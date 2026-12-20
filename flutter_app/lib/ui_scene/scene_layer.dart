@@ -52,3 +52,11 @@ abstract interface class SceneLayer {
 abstract interface class BusyLayer {
   bool get busy;
 }
+
+/// A layer that can say whether something it shows moves by itself right now (waves, turning
+/// parts, walking units, pulsing marks). While no layer animates and nothing else happens, the
+/// map is a still picture and `FramePacer` renders it at a very low rate; the moment any layer
+/// animates, the idle rate returns.
+abstract interface class AnimatedLayer {
+  bool get animating;
+}

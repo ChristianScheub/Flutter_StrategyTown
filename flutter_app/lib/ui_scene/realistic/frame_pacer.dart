@@ -4,12 +4,18 @@ import 'dart:math' as math;
 ///
 /// A still map (nothing touched, the camera at rest, nothing loading) looks the
 /// same at 15 frames per second as at 60 and costs a quarter of the graphics
-/// work. Anything the player does (touch, drag, zoom, a camera flight) or any
-/// loading (terrain, plants, models) gives the full rate back at once, and it
-/// stays for [holdSeconds] after the last activity so a swipe never stutters.
+/// work. If nothing in it moves by itself either (no water in view, no turning
+/// parts, no walking units, no pulsing marks) it is a still picture and a few
+/// frames per second are enough to notice a change from outside. Anything the
+/// player does (touch, drag, zoom, a camera flight) or any loading (terrain,
+/// plants, models) gives the full rate back at once, and it stays for
+/// [holdSeconds] after the last activity so a swipe never stutters.
 class FramePacer {
   /// Frames per second when idle; 0 switches the idle limit off.
   final double idleFps;
+
+  /// Frames per second when idle and nothing in the map moves by itself; 0 uses [idleFps].
+  final double staticFps;
 
   /// Seconds the full rate stays after the last activity.
   final double holdSeconds;
@@ -27,13 +33,23 @@ class FramePacer {
   double _lastActive = -1e9;
   final List<double> _changes = [];
 
-  FramePacer({this.idleFps = 15, this.holdSeconds = 1.5, this.fastFps = 5, this.fastChanges = 3, this.fastWindow = 4});
+  FramePacer({
+    this.idleFps = 15,
+    this.staticFps = 3,
+    this.holdSeconds = 1.5,
+    this.fastFps = 5,
+    this.fastChanges = 3,
+    this.fastWindow = 4,
+  });
 
   /// The game state shown changed at [now] (a round passed, something moved).
   void noteChange(double now) {
     _changes.add(now);
     if (_changes.length > 32) _changes.removeAt(0);
   }
+
+  /// Whether rounds run fast on their own at [now] (see [fastFps]).
+  bool fastRounds(double now) => _fast(now);
 
   bool _fast(double now) {
     if (fastFps <= 0) return false;
@@ -53,15 +69,17 @@ class FramePacer {
   }
 
   /// The frame rate limit at [now]: null for every display frame, else frames per second.
-  /// [frameSeconds] is how long a frame takes at full speed (0 when unknown).
-  double? capAt(double now, {required bool moving, required bool busy, double frameSeconds = 0}) {
+  /// [frameSeconds] is how long a frame takes at full speed (0 when unknown); [animating] says
+  /// whether anything in the map moves by itself (the default keeps the idle rate).
+  double? capAt(double now, {required bool moving, required bool busy, bool animating = true, double frameSeconds = 0}) {
     if (moving || busy) {
       _lastActive = now;
       return null;
     }
     if (idleFps <= 0) return null;
     if (now - _lastActive <= holdSeconds) return null;
-    return _fast(now) ? math.min(idleFps, fastRate(frameSeconds)) : idleFps;
+    final rest = !animating && staticFps > 0 ? math.min(idleFps, staticFps) : idleFps;
+    return _fast(now) ? math.min(rest, fastRate(frameSeconds)) : rest;
   }
 }
 

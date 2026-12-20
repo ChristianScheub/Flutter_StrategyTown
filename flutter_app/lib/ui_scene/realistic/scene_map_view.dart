@@ -123,7 +123,15 @@ class _SceneMapViewState extends State<SceneMapView> {
     super.didUpdateWidget(old);
     final was = old.input.map.cameraPosition, now = widget.input.map.cameraPosition;
     if (was != now) _camera.flyTo(now);
-    if (!identical(old.input.map, widget.input.map)) _pacer.noteChange(_now);
+    if (!identical(old.input.map, widget.input.map)) {
+      _pacer.noteChange(_now);
+      // A change shows at once, also on a map that stood still; not during fast rounds, which are
+      // paced on purpose. The build that follows reads the new limit.
+      if (!_pacer.fastRounds(_now)) {
+        _pacer.wake(_now);
+        _frameCap = null;
+      }
+    }
   }
 
   /// The frame rate readout of `?fps=1` (see [SceneDebug]).
@@ -132,7 +140,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   double _fpsStart = 0;
 
   /// Lowers the frame rate while nothing happens (see [FramePacer]).
-  final FramePacer _pacer = FramePacer(idleFps: SceneDebug.idleFps, fastFps: SceneDebug.fastFps);
+  final FramePacer _pacer = FramePacer(idleFps: SceneDebug.idleFps, staticFps: SceneDebug.staticFps, fastFps: SceneDebug.fastFps);
   final Stopwatch _wall = Stopwatch()..start();
   double? _frameCap;
 
@@ -149,9 +157,19 @@ class _SceneMapViewState extends State<SceneMapView> {
   /// focus blur, and the graphics card is the limit there.
   static double? _pixelRatio(BuildContext context) => capPixelRatio(View.of(context).devicePixelRatio, SceneDebug.maxPixelRatio);
 
+  /// Names of the layers with something moving by itself, joined by "+", or "still" (for the `?fps=1` readout).
+  String _movingLayers() {
+    final names = [
+      for (final l in _layers)
+        if (l is AnimatedLayer && (l as AnimatedLayer).animating) l.name.replaceAll(' ', '-'),
+    ];
+    return names.isEmpty ? 'still' : names.join('+');
+  }
+
   void _updatePace() {
     final busy = _layers.any((l) => !_ready.contains(l) || (l is BusyLayer && (l as BusyLayer).busy));
-    final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy, frameSeconds: _fullFrameSeconds);
+    final animating = _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating);
+    final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy, animating: animating, frameSeconds: _fullFrameSeconds);
     if (cap != _frameCap && mounted) setState(() => _frameCap = cap);
   }
 
@@ -174,7 +192,8 @@ class _SceneMapViewState extends State<SceneMapView> {
         _fps.value = '${fps.toStringAsFixed(1)} fps  ${(1000 / fps).toStringAsFixed(0)} ms'
             '${props == null ? '' : '\nprops ${props.meshCount} far ${props.farCount}'}'
             '${objects == null ? '' : '\nobjects ${objects.objectCount} parts ${objects.partCount}'}'
-            '${walls == null ? '' : '\nwalls ${walls.partCount}'}';
+            '${walls == null ? '' : '\nwalls ${walls.partCount}'}'
+            '\npace ${_frameCap == null ? 'full' : _frameCap!.toStringAsFixed(1)} ${_movingLayers()}';
         // ignore: avoid_print
         print('scene-stats ${_fps.value}');
         _fpsFrames = 0;

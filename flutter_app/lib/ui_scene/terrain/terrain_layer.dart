@@ -45,7 +45,7 @@ class _Chunk {
 /// the mesh first (a plain colour at once), then the ground texture and normal map
 /// from the [GroundBaker]. Far chunks are removed from the scene and dropped; the
 /// engine frees their GPU buffers and textures when nothing refers to them.
-class TerrainLayer implements SceneLayer, BusyLayer {
+class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   final GroundBaker baker;
 
   /// Pixels per side of the fine ground texture of chunks near the camera.
@@ -102,6 +102,10 @@ class TerrainLayer implements SceneLayer, BusyLayer {
 
   @override
   bool get busy => _busy;
+
+  /// Water in view moves with the time.
+  @override
+  bool get animating => _water.animating;
 
   @override
   String get name => 'terrain';

@@ -214,6 +214,14 @@ class UnitMotion {
     return _pos(g, time);
   }
 
+  /// Whether any unit is still gliding to a new tile at [time].
+  bool anyGliding(double time) {
+    for (final g in _units.values) {
+      if (time - g.start < glideSeconds) return true;
+    }
+    return false;
+  }
+
   bool isGliding(String id, double time) {
     final g = _units[id];
     return g != null && time - g.start < glideSeconds;

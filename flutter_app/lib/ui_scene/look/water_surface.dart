@@ -44,6 +44,16 @@ class WaterSurface {
   /// How many chunks are held, with or without water (for tests and logs).
   int get chunkCount => _book.length;
 
+  double _viewX = 0, _viewZ = 0, _viewRadius = 0;
+
+  /// Whether water is in view: its waves move with the time.
+  bool get animating {
+    for (final key in _book.keys) {
+      if (_book[key]?.node != null && ChunkBook.distanceTo(key, _viewX, _viewZ) <= _viewRadius) return true;
+    }
+    return false;
+  }
+
   Future<void> attach(Scene scene) async {
     _scene = scene;
     try {
@@ -91,6 +101,9 @@ class WaterSurface {
     final map = frame.input.map.map;
     final cx = frame.center.x.toDouble();
     final cz = frame.center.y.toDouble();
+    _viewX = cx;
+    _viewZ = cz;
+    _viewRadius = frame.viewRadius;
 
     for (final e in _book.prune(cx, cz, frame.viewRadius)) {
       _free(scene, e.value);
