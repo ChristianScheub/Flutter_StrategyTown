@@ -17,7 +17,7 @@ import 'vegetation_table.dart';
 /// Props of a chunk are placed once ([PropPlacer]), then drawn with one
 /// [InstancedMesh] per model part and chunk. Chunks are built a few per frame
 /// (never a whole area in one frame) and freed when the view moves away.
-class PropsLayer implements SceneLayer {
+class PropsLayer implements SceneLayer, BusyLayer {
   final VegetationTable table;
 
   /// Chunks built per frame at most.
@@ -72,6 +72,11 @@ class PropsLayer implements SceneLayer {
     this.chunksPerFrame = 2,
     int maxChunks = 80,
   }) : _book = PropChunkBook(maxChunks: maxChunks);
+
+  bool _busy = false;
+
+  @override
+  bool get busy => _busy;
 
   @override
   String get name => 'props';
@@ -136,9 +141,11 @@ class PropsLayer implements SceneLayer {
     }
     final map = frame.input.map.map;
     final blocked = {for (final b in frame.input.map.buildings) b.position};
+    var building = false;
     for (final key in _book.wanted(centre, radius, perFrame: chunksPerFrame)) {
       _build(s, key, map, blocked, small: false);
       _book.markBuilt(key);
+      building = true;
     }
 
     // Small props only near the camera; one chunk per frame.
@@ -152,8 +159,10 @@ class PropsLayer implements SceneLayer {
     for (final key in _book.built) {
       if (SceneDebug.off('nograss') || _detailNodes.containsKey(key) || _chebyshev(key, centre) > detailRadius) continue;
       _detailNodes[key] = _build(s, key, map, blocked, small: true);
+      building = true;
       break;
     }
+    _busy = building;
   }
 
   static int _chebyshev(ChunkKey a, ChunkKey b) => math.max((a.cx - b.cx).abs(), (a.cz - b.cz).abs());
