@@ -141,6 +141,8 @@ class _SceneMapViewState extends State<SceneMapView> {
         final props = _layers.whereType<PropsLayer>().firstOrNull;
         _fps.value = '${fps.toStringAsFixed(1)} fps  ${(1000 / fps).toStringAsFixed(0)} ms'
             '${props == null ? '' : '  meshes ${props.meshCount}  far ${props.farCount}'}';
+        // ignore: avoid_print
+        print('scene-stats ${_fps.value}');
         _fpsFrames = 0;
         _fpsStart = _time;
       }

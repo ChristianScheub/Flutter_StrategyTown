@@ -1,0 +1,61 @@
+# Realistic map: performance log
+
+Every performance change of the realistic map, accepted or rejected, newest last.
+Keep this file current: one entry per idea, with the reason and the numbers (or why
+there are none). It is the memory of the performance work.
+
+## How we measure
+
+- **Real traces** from the player (Chrome DevTools performance recording, `.json.gz`):
+  main thread, GPU process, per-second busy time. The trustworthy source.
+- **Software-GL browser** (headless Chromium with swiftshader, seeded `Math.random` so
+  the map is the same): only *relative* numbers, very noisy (the same setting can differ
+  by 2x between runs), so small gains cannot be shown this way.
+- **Web address switches** (`SceneDebug`): `?fps=1` readout (fps, ms, mesh count, far
+  chunks), `?fx=noshadow,noao,nobloom,nograde,novig,nofocus,nofog,noprops,nograss,notrees`,
+  `?cascades=N`, `?shadowres=N`, `?shadowfilter=name`, `?idlefps=N`.
+- Rule: no visible loss of resolution or detail; savings must not be noticeable.
+
+## What the traces say
+
+- Trace 1 (classic autopilot, 48 s): GPU process ~100 % busy, main thread idle 62 %: GPU bound.
+- Trace 2 (20 autopilot rounds, 139 s): the static scene already saturated the GPU; computer
+  players took ~34 s CPU (map independent).
+- Trace 3 (200 s, user's saved game): main thread 100 % busy at ~7 fps (~125 ms per frame),
+  75-85 % of it inside `canvaskit.wasm` (the engine submitting draw commands), my Dart code
+  only 3-5 s per 20 s, `bufferSubData` growing to 3-5 s per 20 s late in the trace; GPU only
+  30-75 % busy. So the limit there is the number of draw calls / buffer uploads on the main
+  thread, not the graphics card. Working theory: draw calls = instanced meshes (chunks x
+  kinds x parts) x (1 + shadow cascades).
+
+## Accepted
+
+| PR | Change | Effect |
+|----|--------|--------|
+| 233 | Ground bake 4x coarser noise, coarse texture first and fine one near the camera, small props only near the camera | bake 728 -> 342 ms per chunk; fewer instances |
+| 236 | `cullInstances` on all plant meshes | fewer drawn instances (software GL: noshadow 0.40 -> 0.78 fps) |
+| 237 / 262 | Far models for trees and bushes (20-100 KB, under 45 % triangles). 262: they were never switched in (set of far chunks never filled); now chosen per chunk | fewer triangles far away |
+| 238 | Shadow distance follows the zoom | seeded A/B 0.10 -> 0.13 fps (~+35 %) |
+| 240 | Ground textures made mip-mapped on the GPU, not in Dart | ~3 s main thread saved per trace |
+| 258 | Idle frame rate 15 fps while nothing happens (full rate on touch, camera motion, loading) | ~75 % less graphics work when still |
+| (this) | Plant meshes per group of 3 x 3 chunks instead of per chunk (kind x part x far/near); the engine culls single instances anyway | mesh count (draw calls per pass, each repeated per shadow cascade) 102-520 in the measured views; the old per-chunk layout needs ~chunks x kinds x parts (80 chunks x ~25 meshes ~ 2000). Frame time not measurable in software GL |
+| 262 | Shadow cascades 3 / 2 / 1 by camera distance (24, 44); grass only 3 x 3 chunks when the view is wider than 50 tiles | fewer draw calls zoomed out (not measurable in software GL) |
+
+## Rejected or not needed
+
+| Idea | Why not |
+|------|---------|
+| Shadow refresh `onDemand` | The engine already keeps cascade tiles while nothing changes (static signature); `onDemand` would freeze shadows of moving units and cascades that follow the camera. |
+| Lower render resolution during fast rounds | Visible loss; only with the player's OK. |
+| Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
+
+## Ideas queue (next first)
+
+1. ~~Merge plant meshes of several chunks~~ done (3 x 3 groups). Next: check if bigger groups or merging the small-props groups further helps; read the real mesh count again in a trace.
+2. Fewer instanced meshes: merge parts of one model where they share a material.
+3. Instance buffer uploads (`bufferSubData`) with `cullInstances` while the camera moves: check cost; maybe cull per chunk instead.
+4. Third tree level far away (flat or very few triangles).
+5. Cache baked ground textures of chunks just left.
+6. Look ahead: load chunks in the direction of travel.
+7. Startup: unpack models (`inflate`) off the critical path.
+8. Walls/objects: check mesh counts of the objects layer.
