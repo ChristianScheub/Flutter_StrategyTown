@@ -23,7 +23,7 @@ class StartFlow {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GameScreen(startSetup: setup)));
   }
 
-  /// The scenario menu, then the set-up of the scenario, then the game. Only Europe so far. Back
+  /// The scenario menu, then the set-up of the scenario, then the game. Back
   /// from the set-up returns to the menu, Back from the menu to the start screen.
   static Future<void> scenarioGame(BuildContext context, WidgetRef ref) async {
     while (true) {

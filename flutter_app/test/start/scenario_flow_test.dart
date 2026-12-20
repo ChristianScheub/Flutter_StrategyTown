@@ -100,7 +100,7 @@ void main() {
       expect(find.byKey(const ValueKey('load-game')), findsOneWidget);
     });
 
-    testWidgets('Scenario Game opens the menu, which offers only Europe; Back returns', (tester) async {
+    testWidgets('Scenario Game opens the menu, which lists the scenarios of the catalog by group; Back returns', (tester) async {
       useSize(tester, wide);
       await tester.pumpWidget(app(const StartScreen()));
       await tester.pumpAndSettle();
@@ -110,7 +110,12 @@ void main() {
       expect(find.byKey(ValueKey('scenario-${europe2020.id}')), findsOneWidget);
       expect(find.text(europe2020.title), findsOneWidget);
       expect(find.text(europe2020.blurb), findsOneWidget);
-      expect(ScenarioCatalog.all.length, 1);
+      expect(find.byKey(ValueKey('scenario-${europeMedieval.id}')), findsOneWidget, reason: 'the second scenario is in the menu too');
+      expect(find.text(europeMedieval.title), findsOneWidget);
+      // Two groups: each has its heading.
+      expect(find.text('MODERN'), findsOneWidget);
+      expect(find.text('MIDDLE AGES'), findsOneWidget);
+      expect(ScenarioCatalog.all.length, 2);
       await tester.tap(find.byKey(const ValueKey('back')));
       await tester.pumpAndSettle();
       expect(find.byType(StartScreen), findsOneWidget);
@@ -148,6 +153,32 @@ void main() {
         expect(result, isNull);
       });
     }
+
+    testWidgets('of another scenario lists its realms, with the noun of the scenario', (tester) async {
+      useSize(tester, wide);
+      SetupChoice? result;
+      await tester.pumpWidget(app(Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () async => result = await Navigator.of(context).push<SetupChoice>(MaterialPageRoute(
+                builder: (_) => GameSetupScreen(scenario: europeMedieval, initial: const GameSetup(), initialFaction: 'FRA'))),
+            child: const Text('open'),
+          ),
+        ),
+      )));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your realm'), findsOneWidget);
+      expect(find.byKey(const ValueKey('faction-HRE')), findsOneWidget);
+      expect(find.byKey(const ValueKey('faction-OTT')), findsOneWidget);
+      expect(find.byKey(const ValueKey('faction-DEU')), findsNothing, reason: 'the realms, not the lands of today');
+      expect(find.textContaining('You play Kingdom of France'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('faction-OTT')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('You play The Ottomans'), findsOneWidget);
+      await tapKey(tester, 'start-game');
+      expect(result!.faction, 'OTT');
+    });
 
     testWidgets('has what a free game has not: no rivals, no start distance, no world style', (tester) async {
       useSize(tester, wide);

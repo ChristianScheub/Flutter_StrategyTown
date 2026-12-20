@@ -133,6 +133,30 @@ void main() {
       expect(s.scenario?.regions, FixtureWorld.layerAId);
     });
 
+    test('a second region layer on the same terrain gives its own factions and its own city names', () async {
+      await Maps.ensureLoaded(FixtureWorld.mapId, layerId: FixtureWorld.layerBId, loader: _fixtureFiles);
+      final onB = Scenario(
+        id: 'fixture_test_b',
+        title: 'Fixture, layer B',
+        start: SiteStart(
+          mapId: FixtureWorld.mapId,
+          regions: FixtureWorld.layerBId,
+          defaultFaction: 'WE',
+          cities: const CityCount.byStrength([], otherwise: 0),
+        ),
+      );
+      final outcome = c.read(gameStarterProvider).startNow(onB, const GameSetup(), faction: 'EA');
+      expect(outcome, isA<GameStarted>(), reason: outcome is StartFailed ? '${outcome.error}\n${outcome.trace}' : '');
+      final s = c.read(gameStateProvider);
+      expect(s.map.mapId, FixtureWorld.mapId);
+      expect(s.scenario?.regions, FixtureWorld.layerBId);
+      expect(s.playerManager.humanPlayers.single.name, 'East');
+      expect(s.playerManager.aiPlayers.single.name, 'West');
+      final area = CityArea.of(s);
+      expect({for (final city in area.cities) area.nameOf(city.id)}, {'West Town', 'East Town'}, reason: 'the names of layer B, not those of layer A');
+      expect(s.regionLayer!.id, FixtureWorld.layerBId);
+    });
+
     test('a faction of two regions has the cities at the sites of both', () {
       c.read(gameStarterProvider).startNow(_fixtureScenario, const GameSetup(), faction: 'N');
       final s = c.read(gameStateProvider);
