@@ -122,6 +122,38 @@ void main() {
       expect(answer, isTrue);
     });
 
+    testWidgets('in a deep game the question also offers a right of passage, which is no war', (tester) async {
+      final deep = world([soldier(4, 0)]).copyWith(diplomacyDeep: true);
+      String? offered;
+      bool? answer;
+      Widget asker(GameState s) => host(Consumer(
+            builder: (context, ref, _) => TextButton(
+                onPressed: () async => answer = await BorderPrompt.ask(context, ref, s, {rival}, onOffer: (id) => offered = id),
+                child: const Text('ask')),
+          ));
+      await tester.pumpWidget(asker(deep));
+      await tester.tap(find.text('ask'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('war-alternative')), findsOneWidget);
+      expect(find.text('Propose right of passage'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('war-alternative')));
+      await tester.pumpAndSettle();
+      expect((offered, answer), (rival, false));
+      // Not in a classic game (there are no deals), nor between allies.
+      offered = null;
+      await tester.pumpWidget(asker(world([soldier(4, 0)])));
+      await tester.tap(find.text('ask'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('war-alternative')), findsNothing);
+      expect(BorderPrompt.canOfferPassage(deep, me, rival), isTrue);
+      expect(BorderPrompt.canOfferPassage(world([soldier(0, 0)], status: DiplomaticStatus.alliance).copyWith(diplomacyDeep: true), me, rival), isFalse,
+          reason: 'between allies there is nothing to open');
+      // An offer of a deal to them that still waits for an answer: the command would refuse, so there is no button.
+      final waiting = executeCommand(deep, const Propose(me, rival, ProposalKind.deal, BorderPrompt.passageTerms)).state;
+      expect(BorderPrompt.canOfferPassage(waiting, me, rival), isFalse);
+      expect(BorderPrompt.canOfferPassage(world([soldier(0, 0)], status: DiplomaticStatus.pact).copyWith(diplomacyDeep: true), me, rival), isTrue);
+    });
+
     testWidgets('two owners: one question each, in the order of their ids; one no ends it', (tester) async {
       final s = world([soldier(4, 0)], thirdCity: true);
       bool? answer;

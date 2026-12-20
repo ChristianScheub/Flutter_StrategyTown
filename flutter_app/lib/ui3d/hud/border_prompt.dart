@@ -41,9 +41,20 @@ abstract final class BorderPrompt {
         'going there means war.$broken';
   }
 
+  /// The terms of the offer "let me cross your land": a right of passage (ten rounds, alone in its deal).
+  static const passageTerms = DealTerms(passage: true, rounds: DealRules.passageRounds);
+
+  /// Whether [me] may offer [other] a right of passage now: the very question the proposal command asks (deep diplomacy, the deal
+  /// rules, no offer of a deal to them that still waits for an answer).
+  static bool canOfferPassage(GameState state, String me, String other) =>
+      DiplomacyRules.propose(state, me, other, ProposalKind.deal, terms: passageTerms).ok;
+
   /// Asks, for each of [owners] in the order of their ids, whether to go to war for the way; true when the answer is yes to every
-  /// one (nothing is declared before; one no ends it).
-  static Future<bool> ask(BuildContext context, WidgetRef ref, GameState state, Set<String> owners, {int units = 1}) async {
+  /// one (nothing is declared before; one no ends it). With [onOffer] and a single owner the question also has the button "Propose
+  /// right of passage" (where the rules allow the offer): it calls [onOffer] and ends the question with a no. With several owners
+  /// the way needs a war with each, and an offer to one of them would not open it: no button then.
+  static Future<bool> ask(BuildContext context, WidgetRef ref, GameState state, Set<String> owners,
+      {int units = 1, void Function(String owner)? onOffer}) async {
     final me = state.currentPlayerId;
     String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
     for (final id in owners.toList()..sort()) {
@@ -53,7 +64,10 @@ abstract final class BorderPrompt {
           facts: Diplomacy3D.warFacts(state, me, id),
           nameOf: name,
           outlook: Diplomacy3D.warOutlook(ref, state, me, id),
-          confirmLabel: 'Declare war and go');
+          confirmLabel: 'Declare war and go',
+          alternative: onOffer != null && owners.length == 1 && canOfferPassage(state, me, id)
+              ? (label: 'Propose right of passage', onPressed: () => onOffer(id))
+              : null);
       if (!yes) return false;
     }
     return true;

@@ -1,0 +1,21 @@
+== hardRules_vs_medium: 60 games
+   hardRules  standing +0.202 +- 0.026
+   medium     standing -0.173 +- 0.021
+   gap hardRules - medium: +0.375 +- 0.042   hardRules ahead in 53 of 60 games
+   rounds 271.9 +- 7.6   agent errors 0
+== medium_mirror: 60 games
+   seat 0     standing +0.019 +- 0.014
+   seat 1     standing -0.019 +- 0.017
+   seat 2     standing +0.000 +- 0.014
+   rounds 298.6 +- 1.5   agent errors 0
+== medium_vs_easy: 60 games
+   medium     standing +0.180 +- 0.021
+   easy       standing -0.151 +- 0.011
+   gap medium - easy: +0.330 +- 0.029   medium ahead in 60 of 60 games
+   rounds 300.1 +- 0.7   agent errors 0
+== determinism lines: 17
+== europe_sim (last lines)
+   start ok in 335 ms (easy, seed 1)
+   round 51: 222 ms a round  players 36  cities 303  buildings 2823  units 1380  wars 0  agent errors 0
+   round 101: 537 ms a round  players 36  cities 304  buildings 3641  units 3207  wars 22  agent errors 0
+   total 37976 ms; most cities: Spain 10, Slovenia 10, France 10, Germany 10, Italy 10
