@@ -8,6 +8,7 @@ import '../widgets/mini_map.dart';
 import '../widgets/unified_action_panel.dart';
 import '../widgets/game_map.dart';
 import '../ui3d/hud/action_panel_3d.dart';
+import '../ui3d/hud/border_prompt.dart';
 import '../ui3d/plan/wall_plan_runner.dart';
 import '../ui3d/plan/wall_plan_ui.dart';
 import '../ui3d/hud/wall_plan_3d.dart';
@@ -1419,6 +1420,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
         if (_orderTroop(position)) return;
+        if (_crossBorderTapped(position)) return;
         if (_keepTroopOnMiss(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },

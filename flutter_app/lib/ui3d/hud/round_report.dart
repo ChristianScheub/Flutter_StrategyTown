@@ -183,7 +183,39 @@ class RoundReport {
     out.addAll(researchNews(before, after, me));
     out.addAll(rankNews(before, after, me));
     out.addAll(_diplomacyNews(before, after, me));
+    out.addAll(borderNews(before, after, me));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// Units moved out of land they had no right to be on in the round: mine (one line for each player whose land they stood on)
+  /// and those of others that stood on my land. Only a display: reads the record of expulsions.
+  static List<ReportEntry> borderNews(GameState before, GameState after, String me) {
+    final fresh = [
+      for (final e in after.events.expulsions)
+        if (e.to != null && !before.events.expulsions.contains(e)) e,
+    ];
+    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String units(int n) => '$n ${n == 1 ? 'unit' : 'units'}';
+    final out = <ReportEntry>[];
+    for (final byLand in _grouped(fresh.where((e) => e.owner == me), (e) => e.landOwner).entries) {
+      out.add(ReportEntry(ReportSection.done, Icons.exit_to_app, HudStyle.gold,
+          '${units(byLand.value.length)} of yours moved out of the land of ${name(byLand.key)}',
+          at: byLand.value.first.from));
+    }
+    for (final byOwner in _grouped(fresh.where((e) => e.landOwner == me), (e) => e.owner).entries) {
+      out.add(ReportEntry(ReportSection.done, Icons.exit_to_app, HudStyle.good,
+          '${units(byOwner.value.length)} of ${name(byOwner.key)} moved out of your land',
+          at: byOwner.value.first.from));
+    }
+    return out;
+  }
+
+  static Map<String, List<Expulsion>> _grouped(Iterable<Expulsion> list, String Function(Expulsion) key) {
+    final out = <String, List<Expulsion>>{};
+    for (final e in list) {
+      (out[key(e)] ??= []).add(e);
+    }
+    return out;
   }
 
   /// The line for a city of mine that was taken: who took it, what it is now,

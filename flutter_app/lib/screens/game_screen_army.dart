@@ -423,6 +423,37 @@ extension _ArmyCommand on _GameScreenState {
     return true;
   }
 
+  /// A tap on a tile that is out of reach only because of a border while a unit or a troop is selected: asks whether to declare
+  /// war on the owners of the land in the way, and on yes declares it and sends the unit or the troop there. False when the tap
+  /// is no such order (the other taps go on).
+  bool _crossBorderTapped(Position position) {
+    final state = ref.read(gameStateProvider);
+    final selection = ref.read(resolvedSelectionProvider);
+    final troop = _activeTroop(state, selection);
+    final focus = _troop;
+    final chosen = troop != null && focus != null ? troop.chosen(focus.count) : [?selection.selectedUnit];
+    if (chosen.isEmpty || chosen.any((u) => u.position == position)) return false;
+    // The prompt is for a tile nobody of them can go to now, because of the border; a unit that can walk there is a plain move.
+    if (chosen.any((u) => MovementRules.isValidMove(state, u, position) || CombatRules.canAttack(state, u, position))) return false;
+    final lead = chosen.where((u) => BorderPrompt.owners(state, u, position).isNotEmpty).firstOrNull;
+    if (lead == null) return false;
+    final owners = BorderPrompt.owners(state, lead, position);
+    BorderPrompt.ask(_dialogContext, state, owners, units: chosen.length).then((yes) {
+      if (!yes || !mounted) return;
+      final controller = ref.read(gameControllerProvider);
+      if (!BorderPrompt.declare(state.currentPlayerId, owners, controller.dispatch)) {
+        _say('The war could not be declared.');
+        return;
+      }
+      if (troop != null && focus != null) {
+        _moveTroop(position);
+      } else {
+        controller.dispatch(MoveUnit(state.currentPlayerId, lead.id, position));
+      }
+    });
+    return true;
+  }
+
   /// The units of the draft that still exist and are mine, the pace setter
   /// first, and where they would go.
   (List<Unit>, Unit, Position)? _marchPlan(GameState state, _MarchDraft draft) {
