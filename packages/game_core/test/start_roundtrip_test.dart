@@ -75,14 +75,8 @@ void main() {
     });
 
     test('the Europe scenario', () {
-      final (text, end) = record(startScenario(seed: 5), 3);
+      final (text, end) = record(startScenario(seed: 5), 8);
       expectExactReplay(text, end);
-    },
-        timeout: const Timeout(Duration(minutes: 3)),
-        skip: 'known, found by PR 1 (before the scenario engine): a Europe game that was saved and loaded plays its first '
-            'round with a little more stone income than the live game (for the human 73 instead of 67; units, buildings, '
-            'map and players are identical at the start), so a replay (which loads the start state) drifts from the first '
-            'round on. The free game replays exactly. Suspect: state that is not in the JSON (a cache of CityArea.of / the '
-            'countryside bonus). Not caused by the start. Find it, then switch this test on.');
+    }, timeout: const Timeout(Duration(minutes: 3)));
   });
 }

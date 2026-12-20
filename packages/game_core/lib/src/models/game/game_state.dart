@@ -1474,7 +1474,8 @@ class GameState extends Equatable {
         return Farm.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
       case BuildingType.mine:
-        return Mine.create(position, ownerID: ownerID)
+        // A mine on iron pays other yields than one on stone: the saved flag says which it was.
+        return Mine.create(position, isIronMine: json['ironMine'] == true, ownerID: ownerID)
             .copyWith(id: id, level: level);
       case BuildingType.lumberCamp:
         return LumberCamp.create(position, ownerID: ownerID)
