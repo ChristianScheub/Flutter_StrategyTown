@@ -79,9 +79,11 @@ extension in its own file, so that the parser stays plain Dart.
 2. Copy the file to `flutter_app/assets/models/`.
 3. Add or change the entry in `manifest.json`. To swap a draft for final art, keep
    the `id` and the `kind`, and change `file` and `status`.
-4. Check that `flutter_app/pubspec.yaml` lists `assets/models/` under `flutter: assets:`
-   (the files are loaded from the bundle; without the entry `loadScene` fails and the
-   caller falls back). Not yet added: the integrator adds it with the scene layer.
+4. Nothing to register in `pubspec.yaml`: it lists only `assets/models/manifest.json`. The glb files
+   are cooked by the build hook (`flutter_app/hook/build.dart`, `buildScenes`) into
+   `flutter_scene_generated/` and loaded by their source path (`assets/models/<file>`) through `loadScene`.
+   A glb that is not in the manifest is never loaded; a manifest entry whose file is missing fails the test
+   "every file named in the manifest exists on disk".
 5. Run the report and the tests (below).
 
 ## Report
@@ -113,3 +115,108 @@ manifest exists.
 Trees and bushes have a second, lighter model `<name>_far.glb` (about a quarter of the triangles, made by the same generator with `lod=True`, see `tools/models/build_vegetation.py`). It has the same parts as the near model and 4 px stand-in textures: `PropsLayer` draws it with the materials of the near model. A chunk uses the far models when its distance to the camera is over 40 world units (`PropsLayer.farDistance`, with 12 % hysteresis). At the closest zoom this lies beyond the view, so nothing seen there changes; further out all chunks switch. The far models also cast the shadows, which saves most of the shadow cost.
 
 To add a far version for a new model: build it with `lod=True`, add its file name to `PropVariant.farModels`; the test checks that it has the same parts and under 45 % of the triangles.
+
+## How the draft models are made
+
+All 60 manifest entries in `assets/models/` (buildings, walls, units) are drafts made from scripts in `tools/models/`:
+no hand modelling, no downloaded art. The same scripts rebuild every file (fixed random seeds, so the same
+`bpy` version gives the same files).
+
+**Tools.** Blender as a Python package (`pip install bpy numpy pillow`), run as `python3 <script>.py -- <out dir>`.
+
+**The kit (`modelkit.py`).** Procedural textures (noise and fractal noise, stone, timber, roofs, wood, cobble;
+a colour map and a normal map from a height field), the material helper `mat()`, a small `Mesh` class
+with box, roof, cylinder, door, window and flag helpers, and `export(ob, name)`, which writes
+`<out>/<name>.glb` (glTF binary, y up, modifiers applied, textures as JPEG quality 90).
+
+**One script per family** (each imports the kit and exports one glb per model):
+
+| Script | Models |
+|---|---|
+| `build_core.py` | tower, library, city centre |
+| `build_economy.py` | farm, mine, lumber camp, sawmill, mill, warehouse, granary, market |
+| `build_military.py` | barracks, fortress, flak tower, masons' lodge, university, great library, arena |
+| `build_misc.py` | housing tiers 1-3, harbour, lighthouse, dam, airfield |
+| `build_walls.py` | wall straight, arm, post, gate, end cap |
+| `build_people.py` | settler, farmer, lumberjack, miner, architect, commander, soldier troop, archer, mercenary, musketeer |
+| `build_heavy.py` | knight, rider, dragoon, ram, cannon, tank |
+| `build_ships.py` | fishing boat, scout boat, galleon, warship, cruiser, flak cruiser, minelayer, minesweeper |
+| `build_air.py` | scout plane, fighter, bomber, transport plane, patrol bomber, paratrooper |
+| `build_vegetation.py` | trees, bushes, grass, reed, ferns, flowers, rocks (own folder, see "Far versions") |
+
+**Conventions every model follows**
+
+- One unit is one map tile. A person is about 0.28 units tall, centred on the origin, standing on y = 0,
+  facing +z (the glTF forward). Buildings stay within 0.9 x 0.9 units.
+- `build_people.py` models figures in their own frame (X right, Y up, Z forward) and converts with `P()`
+  to Blender's frame (Z up, forward -Y); the exporter turns it into glTF's y up.
+- The owner colour lives in **one material named `owner_cloth`** (a tabard, the commander's cloak and banner, a sail,
+  a roof flag). The objects layer tints exactly that material per player (`ownerMaterial` in the manifest).
+- Parts are built with tubes, ellipsoids and boxes (`tube`, `blob`, `bx`, `path` in the people script) and
+  a handful of small textures (cloth weaves are 256 px); one mesh per model.
+
+**Look at a result:** `python3 preview.py -- model.glb sheet.png` renders four views.
+
+**From the script to the game**
+
+1. `python3 build_<family>.py -- /tmp/out`, then copy the `.glb` files to `flutter_app/assets/models/`
+   (the `tex/` folder is only a by-product).
+2. The entries live in `tools/models/manifest_<family>.json` (a list, same fields as the manifest).
+   `python3 tools/models/merge_manifest.py` (from the repository root) merges all fragments into
+   `assets/models/manifest.json` and stops if a file is missing.
+3. `cd flutter_app && dart run tool/model_report.dart` and `flutter test test/ui_scene/models`.
+
+## Adding a new unit
+
+A new unit gets its model the same way as the existing ones. In order:
+
+1. **Game side (not part of the scene work).** Add the value to `UnitType`
+   (`packages/game_core/lib/src/models/units/unit.dart`) and the game rules for it. The scene never decides
+   anything about a unit: `UnitView.kind` is `UnitType.name`, so the manifest `kind` must be exactly that
+   name (camel case, for example `soldierTroop`). The `id` and the file name are snake case
+   (`soldier_troop`, `soldier_troop.glb`). `UnitView.isAir` and `isNaval` come from the unit
+   (`Unit.isAir`, `Unit.isNaval`) and decide where the model stands (below).
+2. **Modelling script.** Add a function `build_<unit>(M, mt)` to the family it belongs to and add it to that
+   file's list at the end (`UNITS` in `build_people.py`, `MODELS` in `build_heavy.py`; `build_ships.py` and
+   `build_air.py` list their builders in the loop under `__main__` / `main()`). Copy a neighbour: people start from `base(M, mt, ...)`, then add what makes the unit recognisable
+   (hat, weapon, tool) with `blob`, `tube`, `bx`, `path`. A new family (for example mounted or space units) is a new
+   `build_<family>.py` that does `from modelkit import *`, builds its models and calls `export`. Use the
+   `owner_cloth` material for whatever carries the player colour (`mt['owner']` in the people script).
+3. **Size.** Stay with what exists, as measured from the current files:
+
+   | Group | Triangles per model |
+   |---|---|
+   | people | 1,180 - 1,460 (a person is 0.28 units tall) |
+   | mounted, ram, cannon, tank | 990 - 2,360 |
+   | ships | 910 - 3,430 (warship) |
+   | aircraft | 1,570 - 3,120 (bomber, 5 meshes) |
+   | paratrooper | 790 |
+
+   Why it matters: a map shows dozens of units, and every part is a draw call that is repeated in the
+   depth pass and in the shadow cascades (units are dynamic shadow casters; the ground, plants and buildings
+   are cached). Units without moving parts are merged into shared instanced
+   meshes (one per geometry and material), so a new still unit costs little; units with moving parts are
+   their own nodes. Keep a new unit at or below the group's upper bound, use few materials and small
+   textures (256 px or less for cloth), and test it zoomed out and zoomed in.
+4. **Build, look, copy.** Run the script, look at it with `preview.py`, copy the glb to
+   `flutter_app/assets/models/`.
+5. **Manifest.** Add the entry to `tools/models/manifest_<family>.json` (`id`, `file`, `kind` = `UnitType.name`,
+   `era` `"*"`, `tier` 1, `scale` 1.0, `groundOffset` 0, `yawDegrees` 0, `ownerMaterial` `"owner_cloth"`,
+   `status` `"draft"`) and run `python3 tools/models/merge_manifest.py`.
+6. **Moving parts (only if it has any).** Rotors and sails: name the parts `propeller`, `propeller_2` ...
+   `propeller_4`, or `sails` (the sails lie in the local xy plane), and add the model id to `_propellerModels`
+   or `_sailModels` in `models/objects/animation_plan.dart`. Boats that bob on the water: add the id to
+   `_boatModels`. Such a unit is drawn as its own node and counts as "moving", which keeps the map at the idle frame
+   rate (15) instead of the still-picture rate; add one only if the motion is worth it. Update
+   `animation_plan_test.dart`.
+7. **Where it stands.** Naval units are lifted to the water level if the ground is lower; air units are lifted
+   by 0.1 (with a model) or 0.8 (placeholder block) above the ground and get no team ring.
+8. **Check.** `dart run tool/model_report.dart` must list `unit <kind> <id> draft <file>` and no `MISSING` for
+   the new kind (`virtualTower` is missing on purpose: it is only used in tower combat calculations and
+   is never shown). Run `flutter test test/ui_scene/models`, then open the realistic map and look at the unit
+   at two zoom levels, owned and enemy (the tint) and dimmed (out of sight).
+
+Replacing a draft with final art keeps the `id` and the `kind`; change `file` and set `status` to `"final"`.
+A unit without a manifest entry is drawn as a coloured capsule in its owner's colour (the placeholder of
+the objects layer; a building without a model is a grey block) until it has a model, so the game never
+breaks for a missing asset.
