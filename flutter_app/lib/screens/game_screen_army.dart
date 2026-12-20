@@ -461,8 +461,13 @@ extension _ArmyCommand on _GameScreenState {
   /// The question, then the wars and the move. After the answer the game is looked at again: when it moved on while the dialog
   /// was open, nothing is declared.
   Future<void> _crossBorder(GameState asked, List<Unit> chosen, Position position, Set<String> owners, {required bool asTroop}) async {
+    // The question hangs at the tile it is about (a ring marks it meanwhile).
+    final anchor = ref.read(gameMapControllerProvider)?.screenOf?.call(position);
+    final ringBefore = _focusTarget;
+    if (mounted) _update(() => _focusTarget = position);
     final yes = await BorderPrompt.ask(_dialogContext, ref, asked, owners,
-        units: chosen.length, onOffer: (owner) => _offerPassage(asked, owner));
+        units: chosen.length, onOffer: (owner) => _offerPassage(asked, owner), anchor: anchor);
+    if (mounted && _focusTarget == position) _update(() => _focusTarget = ringBefore);
     if (!yes || !mounted) return;
     final now = ref.read(gameStateProvider);
     final me = asked.currentPlayerId;

@@ -10,6 +10,7 @@ import '../../widgets/founding_view.dart';
 
 import '../render/resource_look.dart';
 import '../render/defense_view.dart';
+import '../render/claim_preview.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import '../../services/wall_chain.dart';
 import 'building_info.dart';
@@ -745,6 +746,22 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               ),
             ),
           if (actions.isNotEmpty && !_folded) ...[
+            // What a tower or a fortress would do to the land, while its button is pressed or hovered. The line keeps its place, so
+            // that the buttons do not move under the finger.
+            if (widget.preview case final preview? when actions.any((a) => ClaimPreview.claims(a.builds)))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: SizedBox(
+                  height: 18,
+                  child: ValueListenableBuilder<PlacementGhost?>(
+                    valueListenable: preview,
+                    builder: (context, ghost, _) => ghost?.claim == null
+                        ? const SizedBox.shrink()
+                        : Text(ghost!.claim!.line,
+                            key: const ValueKey('claimLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+                  ),
+                ),
+              ),
             SizedBox(height: big ? 10 : 8),
             SizedBox(
               height: big ? 100 : 88,
@@ -913,7 +930,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final type = a.builds;
     final at = _sel.selectedUnit?.position;
     if (widget.preview == null || type == null || at == null) return null;
-    return PlacementGhost(type, at, ok: a.enabled);
+    // The land the player knows, not the whole game: what hides in the fog is not told by the preview.
+    final known = widget.known ?? widget.gameState;
+    return PlacementGhost(type, at,
+        ok: a.enabled,
+        claimOf: a.enabled && ClaimPreview.claims(type) ? () => ClaimPreview.cached(known, type, at, known.currentPlayerId) : null,
+        basis: known);
   }
 
   Widget _header(Unit? unit, Building? building, bool big) {

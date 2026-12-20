@@ -11,11 +11,22 @@ final class TerritoryEdge {
   final String? other;
 }
 
+/// One connected piece of land of one owner that is big enough to name: where its name sign hangs and how big it is. Geometry only; what
+/// the diplomacy says about it comes with `LandSigns.of`, which follows the diplomacy without making the view again.
+final class LandPiece {
+  const LandPiece(this.at, this.owner, this.tiles);
+
+  /// A tile of the piece (not water) near its middle.
+  final Position at;
+  final String owner;
+  final int tiles;
+}
+
 /// The borders of the land as the player knows it (concept ConceptBorder.md, 6.4): a line along the edge of every land, a band of
 /// tint on its outermost tiles, no line along a coast. Pure data made from the [Territory] of a state; both map renderers draw it.
 /// It only shows, no rule reads it.
 final class TerritoryView {
-  const TerritoryView._(this.me, this.edges, this.band, this.others);
+  const TerritoryView._(this.me, this.edges, this.band, this.others, this.land, this.pieces);
 
   /// The player the view is for (its land is drawn in its own colour).
   final String me;
@@ -26,6 +37,12 @@ final class TerritoryView {
 
   /// The other players whose land is in the view (for their colours).
   final Set<String> others;
+
+  /// Every claimed tile of the known land with its owner (for the tint of the whole land).
+  final List<(Position, String)> land;
+
+  /// Every piece of land of some size (for the name signs).
+  final List<LandPiece> pieces;
 
   bool get isEmpty => edges.isEmpty;
 
@@ -51,18 +68,29 @@ final class TerritoryView {
       for (final b in all.band)
         if (seen(b.$1.x, b.$1.y)) b,
     ];
+    final tiles = List<(Position, String)>.unmodifiable([
+      for (final t in made.all.land)
+        if (seen(t.$1.x, t.$1.y)) t,
+    ]);
+    final pieces = List<LandPiece>.unmodifiable([
+      for (final g in made.all.pieces)
+        if (seen(g.at.x, g.at.y)) g,
+    ]);
     final previous = made.masked;
     // Exploring only adds: the same number of edges and tiles is the same view (and the mesh of the realistic map is not rebuilt).
-    final view = previous != null && previous.edges.length == edges.length && previous.band.length == band.length
+    final view = previous != null && previous.edges.length == edges.length && previous.band.length == band.length && previous.land.length == tiles.length
         ? previous
         : edges.isEmpty
             ? null
-            : TerritoryView._(me, List.unmodifiable(edges), List.unmodifiable(band), _othersOf(me, edges));
+            : TerritoryView._(me, List.unmodifiable(edges), List.unmodifiable(band), _othersOf(me, edges), tiles, pieces);
     made
       ..masked = view
       ..maskStamp = seenStamp;
     return view;
   }
+
+  /// The smallest piece of land that gets a name sign (tiles).
+  static const minPiece = 14;
 
   static _Made? _last;
 
@@ -74,7 +102,7 @@ final class TerritoryView {
       };
 
   /// Every border of the territory (no mask).
-  static ({List<TerritoryEdge> edges, List<(Position, String)> band}) _borders(GameState state, Territory land, String me) {
+  static ({List<TerritoryEdge> edges, List<(Position, String)> band, List<(Position, String)> land, List<LandPiece> pieces}) _borders(GameState state, Territory land, String me) {
     final edges = <TerritoryEdge>[];
     final onBand = <int>{};
     final band = <(Position, String)>[];
@@ -97,7 +125,47 @@ final class TerritoryView {
         if (next != null && onBand.add(Position.hashKey(nx, ny))) band.add((Position(x: nx, y: ny), next));
       }
     });
-    return (edges: edges, band: band);
+    final tiles = <(Position, String)>[];
+    land.forEachClaimed((x, y, owner) => tiles.add((Position(x: x, y: y), owner)));
+    return (edges: edges, band: band, land: tiles, pieces: _pieces(state, tiles));
+  }
+
+  /// The pieces of land (tiles of one owner that touch), each big enough to name, with the tile nearest to its middle that is no water.
+  static List<LandPiece> _pieces(GameState state, List<(Position, String)> tiles) {
+    final owner = <int, String>{for (final t in tiles) Position.hashKey(t.$1.x, t.$1.y): t.$2};
+    final seen = <int>{};
+    final out = <LandPiece>[];
+    for (final t in tiles) {
+      if (!seen.add(Position.hashKey(t.$1.x, t.$1.y))) continue;
+      final piece = <Position>[t.$1];
+      for (var i = 0; i < piece.length; i++) {
+        final p = piece[i];
+        for (final (dx, dy) in const [(0, -1), (1, 0), (0, 1), (-1, 0)]) {
+          final k = Position.hashKey(p.x + dx, p.y + dy);
+          if (owner[k] == t.$2 && seen.add(k)) piece.add(Position(x: p.x + dx, y: p.y + dy));
+        }
+      }
+      if (piece.length < minPiece) continue;
+      var cx = 0.0, cy = 0.0;
+      for (final p in piece) {
+        cx += p.x;
+        cy += p.y;
+      }
+      cx /= piece.length;
+      cy /= piece.length;
+      Position? best;
+      var bestD = double.infinity;
+      for (final p in piece) {
+        if (state.map.getTileAt(p.x, p.y).type == TileType.water) continue;
+        final d = (p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy);
+        if (d < bestD) {
+          bestD = d;
+          best = p;
+        }
+      }
+      if (best != null) out.add(LandPiece(best, t.$2, piece.length));
+    }
+    return out;
   }
 }
 
@@ -105,12 +173,13 @@ final class _Made {
   _Made(this.land, this.map, this.me, this.all)
       : unmasked = all.edges.isEmpty
             ? null
-            : TerritoryView._(me, List.unmodifiable(all.edges), List.unmodifiable(all.band), TerritoryView._othersOf(me, all.edges));
+            : TerritoryView._(me, List.unmodifiable(all.edges), List.unmodifiable(all.band), TerritoryView._othersOf(me, all.edges),
+                List.unmodifiable(all.land), List.unmodifiable(all.pieces));
 
   final Territory land;
   final TileMap map;
   final String me;
-  final ({List<TerritoryEdge> edges, List<(Position, String)> band}) all;
+  final ({List<TerritoryEdge> edges, List<(Position, String)> band, List<(Position, String)> land, List<LandPiece> pieces}) all;
 
   /// The view without a mask (null: no border at all).
   final TerritoryView? unmasked;

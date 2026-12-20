@@ -31,6 +31,7 @@ import '../ui3d/hud/weather_report.dart';
 import '../ui3d/render/city_zones.dart';
 import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/event_marks.dart';
+import '../ui3d/render/land_signs.dart';
 import '../ui3d/render/territory_view.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
@@ -249,6 +250,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   GameState? _knownState;
   Vision? _knownVision;
 
+  /// The name signs of the lands the player knows, while the borders and the names are shown (empty: none).
+  List<LandSign> _landSigns(GameState gameState) {
+    if (!ref.watch(territoryLayerProvider) || !ref.watch(landNamesProvider)) return const [];
+    final known = _known(gameState);
+    final view = TerritoryView.of(known, gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp);
+    return view == null ? const [] : LandSigns.of(known, gameState.currentPlayerId, view);
+  }
+
   GameState _known(GameState state) {
     if (!state.fogOfWar) return state;
     if (!identical(_knownOf, state)) {
@@ -331,6 +340,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         territory: ref.watch(territoryLayerProvider)
             ? TerritoryView.of(_known(gameState), gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp)
             : null,
+        landTint: ref.watch(landTintProvider),
+        landNames: ref.watch(landNamesProvider),
+        landSigns: _landSigns(gameState),
+        onLandTint: () => ref.read(landTintProvider.notifier).update((on) => !on),
+        onLandNames: () => ref.read(landNamesProvider.notifier).update((on) => !on),
         focusTarget: selection.selectedUnit == null ? null : _focusTarget,
         attackTargets: selection.selectedUnit == null
             ? const {}
@@ -2017,6 +2031,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return SendBuildSheet(
       key: ValueKey('sendBuild-${draft.unitId}'),
       state: state,
+      known: _known(state),
       draft: draft,
       turns: _draftRoute(state)?.turns,
       preview: _ghost,
