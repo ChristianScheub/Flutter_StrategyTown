@@ -33,6 +33,24 @@ void main() {
   final baker = RecipeGroundBaker();
   const chunk = ChunkKey(3, -2);
 
+  // Checksums of the baked pixels (rgba, then normal), taken before the noise lattice cache was added: a speed-up of the baker
+  // must not change the picture.
+  test('the baked pixels do not change', () {
+    const expected = {
+      '0,0': (12194303, 459845),
+      '3,-2': (6084198, 7170699),
+      '-5,4': (7801757, 13246516),
+      '10,10': (15113648, 1104644),
+    };
+    final seen = <String, (int, int)>{};
+    for (final key in const [ChunkKey(0, 0), ChunkKey(3, -2), ChunkKey(-5, 4), ChunkKey(10, 10)]) {
+      final job = _bake(baker, map, key);
+      int sum(Uint8List bytes) => bytes.fold(0, (h, b) => (h * 31 + b) & 0xffffff);
+      seen['${key.cx},${key.cz}'] = (sum(job.rgba), sum(job.normalRgba));
+    }
+    expect(seen, expected);
+  });
+
   test('the same seed and chunk give the same pixels', () {
     final a = _bake(baker, map, chunk);
     final b = _bake(baker, TileMap(seed: 42), chunk);

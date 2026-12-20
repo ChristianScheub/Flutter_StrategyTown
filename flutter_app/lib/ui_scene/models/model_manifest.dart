@@ -75,8 +75,9 @@ class ModelEntry {
 
 /// The parsed `assets/models/manifest.json`.
 class ModelManifest {
-  ModelManifest._(this.entries)
-      : _byId = {for (final e in entries) e.id: e};
+  ModelManifest._(this.entries, {Map<String, Map<String, Map<String, String>>> textures = const {}, this.sharedTextures})
+      : _byId = {for (final e in entries) e.id: e},
+        _textures = textures;
 
   /// Format version this code reads.
   static const int supportedVersion = 1;
@@ -87,6 +88,15 @@ class ModelManifest {
   final List<ModelEntry> entries;
 
   final Map<String, ModelEntry> _byId;
+
+  final Map<String, Map<String, Map<String, String>>> _textures;
+
+  /// The glb file that holds the textures of all models once (`share_textures.py`), or null when the models carry their own.
+  final String? sharedTextures;
+
+  /// For a model [file] the ids of the images behind its materials: material name, slot (`base` or `normal`), id. Null when
+  /// the file carries its own textures.
+  Map<String, Map<String, String>>? texturesOf(String file) => _textures[file];
 
   /// Entry with [id], or null.
   ModelEntry? byId(String id) => _byId[id];
@@ -131,7 +141,20 @@ class ModelManifest {
       }
       entries.add(entry);
     }
-    return ModelManifest._(List.unmodifiable(entries));
+    final shared = root['sharedTextures'];
+    final textures = <String, Map<String, Map<String, String>>>{};
+    final rawTextures = root['textures'];
+    if (shared is String && rawTextures is Map) {
+      for (final file in rawTextures.entries) {
+        final materials = file.value;
+        if (materials is! Map) continue;
+        textures[file.key as String] = {
+          for (final m in materials.entries)
+            if (m.value is Map) m.key as String: {for (final s in (m.value as Map).entries) s.key as String: s.value as String},
+        };
+      }
+    }
+    return ModelManifest._(List.unmodifiable(entries), textures: textures, sharedTextures: shared is String ? shared : null);
   }
 
   static ModelEntry _entryFrom(Map<String, dynamic> raw, int index) {

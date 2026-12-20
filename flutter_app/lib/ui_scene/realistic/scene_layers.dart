@@ -1,7 +1,6 @@
 import 'scene_debug.dart';
-import '../models/model_library.dart';
+import 'scene_warm_up.dart';
 import '../models/model_manifest.dart';
-import '../models/model_manifest_asset.dart';
 import '../models/model_table.dart';
 import '../models/objects_layer.dart';
 import '../overlays/tile_marks_layer.dart';
@@ -25,9 +24,9 @@ class _TableLookup implements ModelLookup {
 /// layer here (one line); the order is the order of [SceneLayer.attach]. Reads the
 /// model manifest, so it is asynchronous.
 Future<List<SceneLayer>> buildSceneLayers() async {
-  final manifest = await ModelManifestAsset.load();
-  final table = ModelTable(manifest.entries);
-  final library = SceneModelLibrary(manifest);
+  final kit = await SceneWarmUp.kit();
+  final table = kit.table;
+  final library = kit.library;
   return [
     TerrainLayer(baker: RecipeGroundBaker()),
     if (!SceneDebug.off('noprops')) PropsLayer(),
