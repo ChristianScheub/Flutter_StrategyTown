@@ -7,8 +7,9 @@
 // Until the start is rewritten (PR 3b, PR 4) both sides are the same code, so these
 // tests are green by construction; they exist so that the rewrite is proven against
 // the old behaviour in the same commit. The oracle runs on the current engine: no
-// engine change in a PR that relies on it alone (K-24). Delete this file with the
-// oracle after PR 4.
+// engine change in a PR that relies on it alone (K-24). (`initMultiPlayerGame`, which no
+// code called, is gone since PR 4: its test went with it.) Delete this file with the
+// oracle after PR 4 is merged and verified.
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
@@ -115,23 +116,6 @@ void main() {
           expect(startFingerprint(fresh), equals(oldPrint));
         });
       }
-    }
-  });
-
-  group('the hot-seat game (initMultiPlayerGame) starts as the legacy start did', () {
-    for (final (names, ai) in [
-      (['Ada', 'Bob'], false),
-      (['Ada', 'Bob', 'Cy'], true),
-      (['Ada'], true),
-      (<String>[], false),
-    ]) {
-      test('${names.length} humans${ai ? ' and a computer player' : ''}', () {
-        final old = startMultiPlayer(names, includeAi: ai, seed: 4, via: StartVia.legacy);
-        final oldPrint = startFingerprint(old);
-        final fresh = startMultiPlayer(names, includeAi: ai, seed: 4);
-        expect(fresh.ok, old.ok);
-        expect(startFingerprint(fresh), equals(oldPrint));
-      });
     }
   });
 

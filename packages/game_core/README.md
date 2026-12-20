@@ -112,9 +112,8 @@ final gameStateNotifier = GameStateNotifier(ref);
 
 // Initialize with custom settings
 final initService = InitGameForGuiService(ref);
-final success = initService.initMultiPlayerGame(
-  playerNames: ["Player 1", "Player 2"],
-  includeAI: true,
+final success = initService.initCustomGame(
+  playerConfigs: [PlayerConfig.human("Player 1"), PlayerConfig.human("Player 2"), PlayerConfig.ai("Computer")],
 );
 ```
 

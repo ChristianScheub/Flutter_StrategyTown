@@ -8,4 +8,5 @@ export 'scenario.dart';
 export 'scenario_start.dart';
 export 'start/ai_seat.dart';
 export 'start/setup_options.dart';
+export 'start/start_options.dart';
 export 'started_game.dart';

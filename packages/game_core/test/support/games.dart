@@ -107,23 +107,6 @@ Game startCustom(
   return Game(c, ok);
 }
 
-/// A game with several human players and optionally one computer player (`initMultiPlayerGame`;
-/// no caller in the app, deleted in PR 4: its test goes with it).
-Game startMultiPlayer(
-  List<String> names, {
-  bool includeAi = false,
-  int seed = 1,
-  StartVia via = StartVia.current,
-}) {
-  resetGlobals(seed: seed);
-  final c = _container(null);
-  final ok = switch (via) {
-    StartVia.current => c.read(initGameForGuiServiceProvider).initMultiPlayerGame(playerNames: names, includeAI: includeAi),
-    StartVia.legacy => c.read(legacyInitGameProvider).initMultiPlayerGame(playerNames: names, includeAI: includeAi),
-  };
-  return Game(c, ok);
-}
-
 /// The Europe scenario (`TileMap.europeScenario`) with the human playing [nation].
 Game startScenario({
   String nation = 'DEU',

@@ -2,6 +2,8 @@ import 'package:game_world/game_world.dart' show Maps;
 
 import '../agents/rule_based/ai_difficulty.dart';
 import '../agents/rule_based/ai_profile.dart';
+import '../models/game_rng.dart';
+import '../rules/start/settler_circle.dart';
 import '../models/game/game_state.dart';
 import '../models/game/scenario_state.dart';
 import '../models/map/position.dart';
@@ -31,11 +33,40 @@ abstract final class ScenarioStart {
   /// Builds the game of [plan] on the world made from [worldSeed]. Throws a `MapNotLoadedError` if the map or the region
   /// layer of the scenario is not built in or loaded (the adapter loads them first), and a [StateError] if a faction cannot
   /// found a city at any of its sites.
-  static StartedGame build(StartPlan plan, {required int worldSeed}) => switch (plan.scenario.start) {
-        SiteStart start => _siteStart(plan, start, worldSeed),
+  static StartedGame build(StartPlan plan, {required int worldSeed}) => switch (plan) {
+        SitePlan() => _siteStart(plan, plan.scenario.start as SiteStart, worldSeed),
+        CirclePlan() => _circleStart(plan, worldSeed),
       };
 
-  static StartedGame _siteStart(StartPlan plan, SiteStart start, int worldSeed) {
+  /// A generated world and one settler per player on a circle (the free game and the games of the tools).
+  static StartedGame _circleStart(CirclePlan plan, int worldSeed) {
+    var state = GameState.empty();
+    state = state.copyWith(map: TileMap.generated(seed: worldSeed, style: plan.worldStyle));
+
+    // The players in order, each computer player with the profile of its level and play style.
+    var players = state.playerManager;
+    final profiles = <String, AiProfile>{};
+    for (var i = 0; i < plan.seats.length; i++) {
+      final seat = plan.seats[i];
+      final id = seat.id ?? '${seat.isAi ? 'ai' : 'human'}_player_${i + 1}';
+      players = seat.isAi ? players.addAIPlayer(name: seat.name, id: id) : players.addHumanPlayer(name: seat.name, id: id);
+      final profile = seat.isAi ? AiSeat.resolve(seat.level, style: seat.style) : null;
+      if (profile != null) profiles[id] = profile;
+    }
+    state = state.copyWith(playerManager: players);
+    state = AiSeat.recordIn(state, profiles);
+    if (plan.currentId != null) state = state.switchToPlayer(plan.currentId!);
+
+    // One settler each on the circle, then the head start of the level (more resources, a second settler).
+    state = placeSettlerCircle(state, state.playerManager.playerIds, plan.radius, GameRng.misc);
+    for (final p in state.playerManager.allPlayers.where((p) => p.isAI)) {
+      final handicap = (profiles[p.id] ?? plan.defaultProfile).handicap;
+      if (!handicap.isNone) state = AiHandicap.applyAtStart(state, p.id, handicap);
+    }
+    return StartedGame(state: SetupOptions.applyTo(state, plan.options), profiles: profiles);
+  }
+
+  static StartedGame _siteStart(SitePlan plan, SiteStart start, int worldSeed) {
     final layer = Maps.layerOf(start.regions);
     final factions = start.factions ?? Factions.perRegion(layer);
     final territory = FactionTerritory(layer, factions);
