@@ -36,15 +36,13 @@ class FoundingView {
     if (unit.ownerID != me || !real.isHumanPlayer(me) || real.isEmbarked(unit.id)) return null;
     if (unit is! SettlerCapable || !(unit as SettlerCapable).canFoundCity()) return null;
     final names = CityArea.of(real);
-    final area = CityArea.of(known);
     final cities = [
       for (final b in known.buildings)
         if (b.type == BuildingType.cityCenter) FoundingCity(b.position, names.nameOf(b.id)),
     ];
     final sites = <Position>{};
     for (final p in {unit.position, ...reach}) {
-      if (!known.map.getTile(p).canBuildOn || area.ownerAt(p) != null) continue;
-      if (BuildRules.cityGapKept(known, p)) sites.add(p);
+      if (BuildRules.citySiteError(known, me, p) == null) sites.add(p);
     }
     return FoundingView(gap: real.cityGap, cities: cities, sites: sites);
   }
@@ -103,7 +101,6 @@ class FoundingView {
   /// The free site nearest to [from] (by tile distance) among the tiles
   /// within [range] that [accept] takes, or null.
   static Position? nearestSite(GameState known, Position from, {required bool Function(Position p) accept, int? range}) {
-    final area = CityArea.of(known);
     final limit = range ?? known.cityGap * 2 + 4;
     for (var d = 0; d <= limit; d++) {
       final ring = <Position>[];
@@ -115,8 +112,7 @@ class FoundingView {
       }
       ring.sort((a, b) => a.x != b.x ? a.x.compareTo(b.x) : a.y.compareTo(b.y));
       for (final p in ring) {
-        if (!known.map.getTile(p).canBuildOn || area.ownerAt(p) != null) continue;
-        if (BuildRules.cityGapKept(known, p) && accept(p)) return p;
+        if (BuildRules.citySiteError(known, known.currentPlayerId, p) == null && accept(p)) return p;
       }
     }
     return null;

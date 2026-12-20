@@ -4,7 +4,6 @@ import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/build_rules.dart';
-import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -43,12 +42,12 @@ class ExpansionModule {
 
   void _foundFirstCity(Unit unit) {
     final scan = MapScan(s.state);
-    if (scan.tile(unit.position).canBuildOn && _freeLand(unit.position)) {
+    if (_siteOk(unit.position)) {
       s.foundCity(unit.id);
       return;
     }
     final spot = scan.nearestReachable(unit, unit.position, 10,
-        (t) => t.canBuildOn && _freeLand(t.position) && _farFromEnemyCities(t.position, AiView(s.state, s.playerId)));
+        (t) => _siteOk(t.position) && _farFromEnemyCities(t.position, AiView(s.state, s.playerId)));
     if (spot != null) {
       final step = scan.stepToward(unit, spot);
       if (step != null) s.move(unit.id, step);
@@ -75,16 +74,16 @@ class ExpansionModule {
     if (step != null) s.move(unit.id, step);
   }
 
-  /// Whether [p] is no city's tile (a city is never founded on one) and keeps
-  /// the distance the game asks between city centres (none unless chosen).
-  bool _freeLand(Position p) => CityArea.of(s.state).ownerAt(p) == null && BuildRules.cityGapKept(s.state, p);
+  /// Whether the game lets this player found a city on [p] (the rule's own site check: the tile, no city tile, the gap between
+  /// city centres).
+  bool _siteOk(Position p) => BuildRules.citySiteError(s.state, s.playerId, p) == null;
 
   bool _farFromEnemyCities(Position p, AiView v) =>
       v.enemyCities.every((c) => c.position.manhattanDistance(p) >= minDistToEnemyCity);
 
   /// Whether a city may be founded on [t] (also asked by the settling over water).
   bool siteOk(Tile t, AiView v) {
-    if (!t.canBuildOn || !_freeLand(t.position)) return false;
+    if (!_siteOk(t.position)) return false;
     for (final c in v.myCities) {
       if (c.position.manhattanDistance(t.position) < minDistToOwnCity) return false;
     }
