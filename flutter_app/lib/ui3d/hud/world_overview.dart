@@ -37,7 +37,7 @@ class OverviewCity {
   });
 
   /// How far the city's area reaches from its centre (core and countryside).
-  int get reach => CityArea.radiusFor(level) + CityArea.countrysideReach;
+  int get reach => CityArea.claimRadiusFor(level);
 }
 
 /// The way from the nearest own city to a known rival city.
