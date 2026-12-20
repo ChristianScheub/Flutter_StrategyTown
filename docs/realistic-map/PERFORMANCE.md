@@ -46,6 +46,7 @@ there are none). It is the memory of the performance work.
 | 264 | Pixel ratio capped at 2.25 (`?pixelratio=N`, 0 = device ratio) | a phone at 3x draws 2.25x fewer pixels; laptops at 1x-2x unchanged. Not measured (needs a real phone); judge sharpness on the phone |
 | 268 | Units cast no shadow once the camera is further than 30 (10 % margin) | a unit has ~9 parts, each drawn again in every shadow cascade; at that zoom a unit is a few pixels and has its team ring |
 | 271 | Fast rounds (3 game changes in 4 s, no touch): 5 fps instead of 15 (`?fastfps=N`, 0 = off) | in trace 3 the main thread was saturated by drawing (125 ms per frame), starving the computer players; a lower rate leaves it time for the rounds. Expected to shorten autopilot rounds; **to be verified with a 20-round run (same save, with and without)** |
+| 272 | Terrain meshing and baking budget grows with the frame time (a quarter of it, 5-24 ms) | loading used 5 ms per frame; at 125 ms frames a 342 ms fine chunk took ~70 frames (~9 s). Now ~3x faster in slow-frame cases (the frames get ~20 % longer while loading). Needs a real check on the saved game |
 | 262 | Shadow cascades 3 / 2 / 1 by camera distance (24, 44); grass only 3 x 3 chunks when the view is wider than 50 tiles | fewer draw calls zoomed out (not measurable in software GL) |
 
 ## Rejected or not needed
