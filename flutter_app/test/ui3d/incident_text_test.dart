@@ -15,6 +15,6 @@ void main() {
   test('the border incidents say who stands where', () {
     expect(incidentText(const Incident(IncidentKind.borderTension, 'ai', 'player', 10), 'player', name), 'Troops at the border of Rome and you');
     expect(incidentText(const Incident(IncidentKind.borderViolation, 'player', 'ai', 10), 'player', name),
-        'You had troops at the land of Rome against a promise');
+        'You broke a border agreement with Rome');
   });
 }

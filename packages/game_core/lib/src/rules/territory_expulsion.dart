@@ -5,7 +5,7 @@ import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'air_rules.dart';
-import 'diplomacy_rules.dart';
+import '../models/game/diplomacy.dart' show DiplomaticStatus;
 import 'nearest_tile.dart';
 import 'territory.dart';
 import 'territory_rules.dart';
@@ -122,7 +122,7 @@ abstract final class TerritoryExpulsion {
       final found = NearestTile.find(u.position, (x, y) {
         if (!fits(x, y)) return false;
         final others = standing[Position.hashKey(x, y)]?.where((o) => o != u.ownerID) ?? const <String>[];
-        return pass == 0 ? others.isEmpty : !others.any((o) => DiplomacyRules.atWar(state, u.ownerID, o));
+        return pass == 0 ? others.isEmpty : !others.any((o) => state.diplomacy.status(u.ownerID, o) == DiplomaticStatus.war);
       }, maxDistance: searchLimit);
       if (found != null) return found;
     }

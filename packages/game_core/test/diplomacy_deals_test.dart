@@ -310,6 +310,12 @@ void main() {
       final kinds = s.diplomacy.incidents.map((i) => i.kind).toList();
       expect(kinds.where((k) => k == IncidentKind.borderViolation).length, 2);
       expect(kinds.where((k) => k == IncidentKind.treatyBroken).length, 1);
+      // The breaker is the side whose troops stand at the border (a), against the other (b).
+      expect(s.diplomacy.incidents.map((i) => (i.actor, i.victim)).toSet(), {('a', 'b')});
+      expect(DiplomacyRules.hasCause(s, 'b', 'a'), isTrue, reason: 'the breach is a cause for war');
+      // In the next rounds the same troops are no tension on top of it, within the cooldown.
+      final again = advance(s, 2);
+      expect(again.diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension), isEmpty);
       // Without the guarantee it is a tension, once for the pair.
       var plain = world().copyWith(units: s.units);
       plain = advance(plain, 1);

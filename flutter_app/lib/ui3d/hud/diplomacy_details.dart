@@ -178,7 +178,7 @@ String incidentText(Incident i, String me, String Function(String) name) {
     IncidentKind.treatyBroken => '$a broke a peace treaty with $v',
     IncidentKind.allianceLeft => '$a left the alliance with $v',
     IncidentKind.peaceRefused => '$a refused peace from $v',
-    IncidentKind.borderViolation => '$a had troops at the land of $v against a promise',
+    IncidentKind.borderViolation => '$a broke a border agreement with $v',
     IncidentKind.borderTension => 'Troops at the border of $a and $v',
     IncidentKind.sharedWar => '$a and $v fought a common enemy',
     IncidentKind.peaceKept => '$a and $v kept the peace',

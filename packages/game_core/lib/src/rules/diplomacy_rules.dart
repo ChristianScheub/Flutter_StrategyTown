@@ -1,4 +1,3 @@
-import '../models/buildings/building.dart';
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/units/unit.dart';
@@ -78,10 +77,11 @@ class DiplomacyRules {
   /// for war for this many rounds.
   static const int causeRounds = 30;
 
-  /// Rounds between two border violations of one pair of players.
+  /// Rounds between two border incidents (a tension, a violation) of one pair of players.
   static const int borderCooldown = 8;
 
-  /// How close (tiles) to land of another player troops count as at its border, and how many soldiers it takes.
+  /// How close (tiles) to land of another player troops count as at its border, and how many combat units it takes.
+  /// (A troop of several soldiers on one tile is one unit.)
   static const int tensionReach = 2;
   static const int borderTroops = 2;
 
@@ -102,8 +102,8 @@ class DiplomacyRules {
     return r.status == DiplomaticStatus.peace && r.lockUntil > 0 && state.turn - r.since < treatyRounds;
   }
 
-  /// Whether [target] did harm to [declarer] lately (a conquest or troops on
-  /// its land): a reason for war, which softens the reputation loss.
+  /// Whether [target] did harm to [declarer] lately (a conquest, or troops that broke an agreement about the border): a reason for
+  /// war, which softens the reputation loss.
   static bool hasCause(GameState state, String declarer, String target) {
     for (final i in state.diplomacy.incidents) {
       if (i.actor == target &&
@@ -344,15 +344,14 @@ class DiplomacyRules {
     final aged = _aged(state);
     // Deals first: trade moves, what ran out goes.
     final dealt = state.diplomacyDeep ? DealRules.settle(aged, (id) => _known(aged, id)) : aged;
-    final settled = TerritoryExpulsion.settle(dealt).$1;
-    return state.diplomacyDeep ? _incidents(settled, identical(settled, aged)) : settled;
+    final (settled, expelled) = TerritoryExpulsion.settle(dealt);
+    return state.diplomacyDeep ? _incidents(settled, {for (final e in expelled) e.unitId}) : settled;
   }
 
   /// [state] with the pacts that ran out turned into peace and the old proposals gone.
   static GameState _aged(GameState state) {
     final d = state.diplomacy;
-    // (Deep diplomacy watches the borders even with nothing else going on.)
-    if (!state.diplomacyDeep && d.relations.isEmpty && d.proposals.isEmpty) return state;
+    if (d.relations.isEmpty && d.proposals.isEmpty) return state;
     var next = d;
     for (final e in d.relations.entries) {
       if (e.value.status == DiplomaticStatus.pact && state.turn >= e.value.since + Diplomacy.pactRounds) {
@@ -371,9 +370,9 @@ class DiplomacyRules {
   }
 
   /// The incidents of the round's end (deep diplomacy): troops at the border of another player, a common war, a long peace; and
-  /// the faded ones go. [unchanged]: nothing happened to [state] since the aging of the round (what decides whether a quiet
-  /// round returns the very same state).
-  static GameState _incidents(GameState state, bool unchanged) {
+  /// the faded ones go. [expelled]: the units that were moved out of foreign land at the end of this round (they stand at the
+  /// border because they were put there: they do not count).
+  static GameState _incidents(GameState state, Set<String> expelled) {
     final turn = state.turn;
     final d = state.diplomacy;
     final broken = <Deal>{};
@@ -385,10 +384,10 @@ class DiplomacyRules {
     // Troops at the border of somebody they are at peace (or in a pact) with: a sign that either side may attack. With a border
     // guarantee between the two it is a breach instead.
     final tensionOf = <String>{}; // the pairs ("a|b", sorted) that got an incident in this round
-    for (final e in _troopsAtBorders(state).entries) {
+    for (final e in _troopsAtBorders(state, expelled).entries) {
       if (e.value < borderTroops) continue;
       final ids = e.key.split('|');
-      if (state.isEliminated(ids[0]) || state.isEliminated(ids[1])) continue;
+      if (!_known(state, ids[0]) || !_known(state, ids[1])) continue;
       // A border guarantee: the breach counts twice and ends the deal as a broken treaty (directed, from the breaker).
       final guard = d.deals
           .where((x) => x.terms.guarantee && x.involves(ids[0]) && x.involves(ids[1]) && turn < x.until)
@@ -403,7 +402,12 @@ class DiplomacyRules {
         continue;
       }
       final pair = Diplomacy.key(ids[0], ids[1]);
-      if (tensionOf.contains(pair) || recent(IncidentKind.borderTension, ids[0], ids[1], borderCooldown)) continue;
+      // After a breach (the guarantee ended) the same troops are not a tension on top of it.
+      if (tensionOf.contains(pair) ||
+          recent(IncidentKind.borderTension, ids[0], ids[1], borderCooldown) ||
+          recent(IncidentKind.borderViolation, ids[0], ids[1], borderCooldown)) {
+        continue;
+      }
       tensionOf.add(pair);
       add.add(Incident(IncidentKind.borderTension, ids[0], ids[1], turn));
     }
@@ -436,7 +440,7 @@ class DiplomacyRules {
     }
 
     final kept = [for (final i in d.incidents) if (!i.fadedAt(turn)) i];
-    if (add.isEmpty && kept.length == d.incidents.length && broken.isEmpty && unchanged) return state;
+    if (add.isEmpty && kept.length == d.incidents.length && broken.isEmpty) return state;
     return _record(
         state.copyWith(
             diplomacy: d.copyWith(incidents: kept, deals: [for (final x in d.deals) if (!broken.contains(x)) x])),
@@ -445,20 +449,24 @@ class DiplomacyRules {
 
   /// How many combat units (commanders and passengers excluded) of each player stand within [tensionReach] tiles of land of another
   /// player it is at peace or in a pact with, as "owner of the units|owner of the land" (a unit near the land of two players counts
-  /// for both). Units that were moved out of foreign land in this round or the one before do not count: they stand at the border
-  /// because they were put there.
-  static Map<String, int> _troopsAtBorders(GameState state) {
+  /// for both). Units that were moved out of foreign land do not count, those of [expelled] (the end of this round) and those that
+  /// a command moved out during the round just played (the record of expulsions, which keeps the newest
+  /// [GameEvents.expulsionLimit]): they stand at the border because they were put there.
+  static Map<String, int> _troopsAtBorders(GameState state, Set<String> expelled) {
     final land = Territory.of(state);
     if (land.owners.length < 2) return const {};
-    final expelled = {
+    final moved = {
       for (final e in state.events.expulsions)
         if (e.round >= state.turn - 1) e.unitId,
     };
     final aboard = {for (final ids in state.cargo.values) ...ids};
     final counts = <String, int>{};
+    final near = <String>{};
     for (final u in state.units) {
-      if (!u.isCombatUnit || u.type == UnitType.commander || aboard.contains(u.id) || expelled.contains(u.id)) continue;
-      final near = <String>{};
+      if (!u.isCombatUnit || u.type == UnitType.commander || aboard.contains(u.id) || expelled.contains(u.id) || moved.contains(u.id)) {
+        continue;
+      }
+      near.clear();
       for (var dx = -tensionReach; dx <= tensionReach; dx++) {
         final rest = tensionReach - dx.abs();
         for (var dy = -rest; dy <= rest; dy++) {

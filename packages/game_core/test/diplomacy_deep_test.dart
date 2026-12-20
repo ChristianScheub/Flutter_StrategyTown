@@ -139,9 +139,38 @@ void main() {
       final s = walk(walk(world(), 3), 3, x: 0, owner: 'b');
       final one = DiplomacyRules.endOfRound(s);
       expect(one.diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension), hasLength(1));
-      final kind = IncidentKind.borderTension;
-      expect(kind.symmetric, isTrue);
-      expect(kind.label, 'Troops at the border');
+      // It counts for both sides: each thinks less of the other.
+      expect(DiplomacyOpinion.of(one, 'a', 'b').value, lessThan(0));
+      expect(DiplomacyOpinion.of(one, 'b', 'a').value, lessThan(0));
+      // The cooldown holds for troops of either side: b's troops alone, a round later, add nothing within it.
+      final later1 = later(one.copyWith(units: walk(world(), 3, x: 0, owner: 'b').units), 1);
+      expect(DiplomacyRules.endOfRound(later1).diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension), hasLength(1));
+    });
+
+    test('a tower or a city of the owner, a garrison and an enclave count like anything standing at the border', () {
+      final s = world();
+      // Units that stand on land of their own (inside the countryside of their own city) near a foreign enclave: b has a wall
+      // 8 tiles from its city, in the land of nobody; a's troops stand next to it.
+      final enclave = Building.create(BuildingType.wall, pos(100, 120), ownerID: 'b');
+      final next = DiplomacyRules.endOfRound(walk(s, 3, y: 122).copyWith(buildings: [...s.buildings, enclave]));
+      expect(next.diplomacy.incidents.map((i) => i.kind), [IncidentKind.borderTension], reason: 'the tile of a wall is land of its owner');
+    });
+
+    test('a classic game moves units out of foreign land, and records nothing', () {
+      // Not deep, nothing ever said between the players: units inside foreign land are still moved out.
+      final classic = DiplomacyRules.endOfRound(walk(world(deep: false), 3, y: 102));
+      expect(classic.events.expulsions, hasLength(3));
+      expect(classic.diplomacy.incidents, isEmpty);
+    });
+
+    test('units moved out by a command during the round just played are no tension either', () {
+      final s = walk(world(), 3, y: 102);
+      // A peace treaty that ended a war moves the troops out at once (executeCommand): they stand at the border for it.
+      final war = at(s, DiplomaticStatus.war, 'a', 'b');
+      final peace = war.copyWith(diplomacy: war.diplomacy.copyWith(proposals: [Proposal('b', 'a', ProposalKind.peace, s.turn)]));
+      final signed = executeCommand(peace, const Respond('a', 'b', true)).state;
+      expect(signed.events.expulsions, hasLength(3));
+      expect(DiplomacyRules.endOfRound(later(signed, 1)).diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension), isEmpty);
     });
 
     test('a long peace and a common war are good incidents', () {
