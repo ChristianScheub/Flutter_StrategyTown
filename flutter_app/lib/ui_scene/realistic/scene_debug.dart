@@ -24,6 +24,12 @@ class SceneDebug {
   /// Frames per second of a still map (see `FramePacer`).
   static final double idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '') ?? 15;
 
+  /// Measuring only: `?cascades=N`, `?shadowres=N`, `?shadowfilter=name` override the sun's
+  /// shadow settings (null when absent).
+  static final int? cascades = int.tryParse(Uri.base.queryParameters['cascades'] ?? '');
+  static final int? shadowRes = int.tryParse(Uri.base.queryParameters['shadowres'] ?? '');
+  static final String? shadowFilter = Uri.base.queryParameters['shadowfilter'];
+
   /// Whether the frame rate readout is shown.
   static final bool showFps = Uri.base.queryParameters['fps'] == '1';
 }

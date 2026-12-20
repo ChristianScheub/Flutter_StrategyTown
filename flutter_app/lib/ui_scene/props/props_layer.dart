@@ -54,6 +54,10 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// closest zoom the view covers exactly these, so nothing visible loses its grass.
   static const int detailRadius = 2;
 
+  /// The detail radius for a view [viewRadius] tiles wide: zoomed out, a tuft is
+  /// a speck, so only the chunks around the centre get them.
+  static int detailRadiusFor(double viewRadius) => viewRadius > 50 ? 1 : detailRadius;
+
   /// Variants that count as small props.
   static const Set<String> smallVariants = {
     'grass_tall',
@@ -66,6 +70,12 @@ class PropsLayer implements SceneLayer, BusyLayer {
 
   /// Number of chunks that currently have small props (for the tests).
   int get detailChunks => _detailNodes.length;
+
+  /// Number of instanced meshes (draw calls per pass) now in the scene (for the readout).
+  int get meshCount => [..._nodes.values, ..._detailNodes.values].fold(0, (n, l) => n + l.length);
+
+  /// Chunks drawn with the far models (for the readout and the tests).
+  int get farCount => _farChunks.length;
 
   PropsLayer({
     this.table = VegetationTable.standard,
@@ -138,31 +148,70 @@ class PropsLayer implements SceneLayer, BusyLayer {
         s.remove(node);
       }
       _book.markFreed(key);
+      _farChunks.remove(key);
     }
     final map = frame.input.map.map;
     final blocked = {for (final b in frame.input.map.buildings) b.position};
     var building = false;
+    final cameraDistance = frame.viewRadius / 1.7;
     for (final key in _book.wanted(centre, radius, perFrame: chunksPerFrame)) {
+      if (_isFarChunk(key, frame, cameraDistance, wasFar: false)) _farChunks.add(key);
       _build(s, key, map, blocked, small: false);
       _book.markBuilt(key);
       building = true;
     }
 
+    final detail = detailRadiusFor(frame.viewRadius);
+    if (_switchFarNear(frame, s, map, blocked, cameraDistance)) building = true;
+
     // Small props only near the camera; one chunk per frame.
     for (final key in _detailNodes.keys.toList()) {
-      if (_chebyshev(key, centre) > detailRadius + 1) {
+      if (_chebyshev(key, centre) > detail + 1) {
         for (final node in _detailNodes.remove(key)!) {
           s.remove(node);
         }
       }
     }
     for (final key in _book.built) {
-      if (SceneDebug.off('nograss') || _detailNodes.containsKey(key) || _chebyshev(key, centre) > detailRadius) continue;
+      if (SceneDebug.off('nograss') || _detailNodes.containsKey(key) || _chebyshev(key, centre) > detail) continue;
       _detailNodes[key] = _build(s, key, map, blocked, small: true);
       building = true;
       break;
     }
     _busy = building;
+  }
+
+  /// Whether a chunk at [distance] tiles from the view centre, seen from a camera
+  /// [cameraDistance] away, is far: no better than the far models are visible there.
+  /// [wasFar] gives a 12 % margin so a chunk on the border does not flip back and forth.
+  static bool isFar(double distance, double cameraDistance, {required bool wasFar}) {
+    final d = math.sqrt(distance * distance + cameraDistance * cameraDistance);
+    return d > (wasFar ? farDistance * 0.88 : farDistance * 1.12);
+  }
+
+  /// Rebuilds one chunk per frame whose far/near state changed since it was built.
+  bool _switchFarNear(SceneFrame frame, Scene s, TileMap map, Set<Position> blocked, double cameraDistance) {
+    for (final key in _book.built) {
+      final far = _isFarChunk(key, frame, cameraDistance, wasFar: _farChunks.contains(key));
+      if (far == _farChunks.contains(key)) continue;
+      for (final node in _nodes.remove(key) ?? const <Node>[]) {
+        s.remove(node);
+      }
+      if (far) {
+        _farChunks.add(key);
+      } else {
+        _farChunks.remove(key);
+      }
+      _build(s, key, map, blocked, small: false);
+      return true;
+    }
+    return false;
+  }
+
+  bool _isFarChunk(ChunkKey key, SceneFrame frame, double cameraDistance, {required bool wasFar}) {
+    final cx = (key.cx + 0.5) * ChunkKey.size - frame.center.x;
+    final cz = (key.cz + 0.5) * ChunkKey.size - frame.center.y;
+    return isFar(math.sqrt(cx * cx + cz * cz), cameraDistance, wasFar: wasFar);
   }
 
   static int _chebyshev(ChunkKey a, ChunkKey b) => math.max((a.cx - b.cx).abs(), (a.cz - b.cz).abs());

@@ -20,6 +20,7 @@ import '../input/tap_dispatcher.dart';
 import '../look/look_applier.dart';
 import '../look/look_preset.dart';
 import '../map_render_input.dart';
+import '../props/props_layer.dart';
 import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
 import 'frame_pacer.dart';
@@ -137,7 +138,9 @@ class _SceneMapViewState extends State<SceneMapView> {
       _fpsFrames++;
       if (_time - _fpsStart >= 1) {
         final fps = _fpsFrames / (_time - _fpsStart);
-        _fps.value = '${fps.toStringAsFixed(1)} fps  ${(1000 / fps).toStringAsFixed(0)} ms';
+        final props = _layers.whereType<PropsLayer>().firstOrNull;
+        _fps.value = '${fps.toStringAsFixed(1)} fps  ${(1000 / fps).toStringAsFixed(0)} ms'
+            '${props == null ? '' : '  meshes ${props.meshCount}  far ${props.farCount}'}';
         _fpsFrames = 0;
         _fpsStart = _time;
       }

@@ -31,6 +31,13 @@ The default is Classic.
   and models give the full rate back at once (and keep it 1.5 s). Computer-player
   rounds do not count as activity. `?idlefps=N` in the web address changes the rate,
   `?idlefps=0` turns the limit off.
+- **Zoom-dependent load**: the sun uses 3 shadow cascades close up, 2 from a camera
+  distance of 24 and 1 from 44 (with a 10 % margin, `LookApplier.cascadeCount`); grass,
+  flowers and ferns only in the 3 x 3 chunks around the centre once the view is wider than
+  50 tiles (`PropsLayer.detailRadiusFor`). The far tree and bush models are now really
+  switched in per chunk (`PropsLayer.isFar`; before, the switch was never made). Measuring
+  switches in the web address: `?cascades=N`, `?shadowres=N`, `?shadowfilter=name`; with
+  `?fps=1` the readout also shows the instanced mesh count and the far chunks.
 
 ## How to try it
 

@@ -89,14 +89,20 @@ class LookApplier {
       intensity: s.intensity,
       castsShadow: s.castsShadows && !SceneDebug.off('noshadow'),
       shadowStrength: s.shadowStrength,
-      shadowCascadeCount: s.shadowCascades,
-      shadowMapResolution: s.shadowMapResolution,
+      shadowCascadeCount: SceneDebug.cascades ?? s.shadowCascades,
+      shadowMapResolution: SceneDebug.shadowRes ?? s.shadowMapResolution,
       shadowSoftness: s.shadowSoftness,
       shadowMaxDistance: s.shadowMaxDistance,
       shadowDepthBias: s.shadowDepthBias,
       shadowNormalBias: s.shadowNormalBias,
       shadowAmbientStrength: s.shadowAmbientStrength,
     );
+    final filter = SceneDebug.shadowFilter;
+    if (filter != null) {
+      for (final f in DirectionalShadowFilter.values) {
+        if (f.name == filter) scene.directionalLight!.shadowFilter = f;
+      }
+    }
   }
 
   /// Moves the sharp zone of the focus blur and the fog density to the camera's
@@ -105,6 +111,10 @@ class LookApplier {
     final sun = scene.directionalLight;
     if (sun != null && preset.sun.castsShadows) {
       sun.shadowMaxDistance = shadowDistance(cameraDistance, preset.sun.shadowMaxDistance);
+      if (SceneDebug.cascades == null) {
+        _cascades = cascadeCount(cameraDistance, preset.sun.shadowCascades, was: _cascades);
+        sun.shadowCascadeCount = _cascades;
+      }
     }
     if (preset.fog.enabled) scene.fog.density = preset.fog.densityFor(cameraDistance);
     final dof = scene.depthOfField;
@@ -120,6 +130,21 @@ class LookApplier {
   /// the camera is far out (as before).
   static double shadowDistance(double cameraDistance, double cap) =>
       (cameraDistance * 3.4).clamp(math.min(48.0, cap), cap).toDouble();
+
+  int _cascades = 0;
+
+  /// How many shadow cascades the sun needs at [cameraDistance]: the preset's
+  /// number close up (sharp shadows near the camera), fewer when zoomed out,
+  /// where the whole view is far away and one map is as sharp as the eye can see.
+  /// [was] (0 = none yet) gives a margin so the count does not flip at a border.
+  static int cascadeCount(double cameraDistance, int preset, {int was = 0}) {
+    int want(double d) => d <= 24 ? preset : (d <= 44 ? math.min(2, preset) : 1);
+    final wanted = want(cameraDistance);
+    if (was == 0 || wanted == was) return wanted;
+    // Change only once clearly past the border (10 %).
+    final shifted = wanted > was ? cameraDistance * 1.1 : cameraDistance / 1.1;
+    return want(shifted) == wanted ? wanted : was;
+  }
 
   /// The sky source in use (null before [apply]).
   GradientSkySource? get sky => _sky;
