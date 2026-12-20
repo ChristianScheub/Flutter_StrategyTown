@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter_scene/gpu.dart' as gpu;
 import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
@@ -20,6 +24,10 @@ class _Chunk {
   PhysicallyBasedMaterial? material;
   /// 0 none yet, 1 coarse texture, 2 fine texture.
   int level = 0;
+
+  /// A baked texture is being uploaded (the chunk is not baked again meanwhile).
+  bool uploading = false;
+  int uploadFailures = 0;
   bool get textured => level > 0;
 
   _Chunk(this.key, this.job);
@@ -150,7 +158,7 @@ class TerrainLayer implements SceneLayer {
     var best = double.infinity;
     var needsCoarse = false;
     for (final chunk in _book.values) {
-      if (chunk.node == null) continue;
+      if (chunk.node == null || chunk.uploading) continue;
       final d = ChunkBook.distanceTo(chunk.key, cx, cz);
       if (chunk.bake != null && chunk.bake!.isDone) {
         next = chunk; // a finished bake waiting for its upload goes first
@@ -177,15 +185,42 @@ class TerrainLayer implements SceneLayer {
       bake.step(8);
     }
     if (!bake.isDone) return;
-    final side = bake.size;
-    final sampling = TextureSampling(addressMode: gpu.SamplerAddressMode.clampToEdge);
-    final material = next.material!;
-    material.baseColorTexture = Texture2D.fromPixels(bake.rgba, side, side, sampling: sampling);
-    material.normalTexture =
-        Texture2D.fromPixels(bake.normalRgba, side, side, content: TextureContent.normal, sampling: sampling);
-    material.setBaseColor(const Rgba(1, 1, 1, 1));
-    next.level = next.level == 0 ? 1 : 2;
     next.bake = null;
+    next.uploading = true;
+    unawaited(_upload(next, bake.rgba, bake.normalRgba, bake.size));
+  }
+
+  /// Uploads a baked ground texture and its normal map. The pixels go through
+  /// [ui.Image] and [Texture2D.fromImage]: on the web the engine then builds the
+  /// mip chain on the GPU, while [Texture2D.fromPixels] builds it in Dart on the
+  /// main thread (about 100 ms per chunk, a visible stutter).
+  Future<void> _upload(_Chunk chunk, Uint8List rgba, Uint8List normal, int side) async {
+    final sampling = TextureSampling(addressMode: gpu.SamplerAddressMode.clampToEdge);
+    try {
+      final colorImage = await _image(rgba, side);
+      final normalImage = await _image(normal, side);
+      final color = await Texture2D.fromImage(colorImage, sampling: sampling);
+      final normalTexture = await Texture2D.fromImage(normalImage, content: TextureContent.normal, sampling: sampling);
+      colorImage.dispose();
+      normalImage.dispose();
+      final material = chunk.material;
+      if (_scene == null || material == null || chunk.node == null) return; // freed meanwhile
+      material.baseColorTexture = color;
+      material.normalTexture = normalTexture;
+      material.setBaseColor(const Rgba(1, 1, 1, 1));
+      chunk.level = chunk.level == 0 ? 1 : 2;
+    } catch (_) {
+      // The chunk keeps its plain colour (or its coarse texture) and is tried again once.
+      if (++chunk.uploadFailures >= 2) chunk.level = 2;
+    } finally {
+      chunk.uploading = false;
+    }
+  }
+
+  static Future<ui.Image> _image(Uint8List pixels, int side) {
+    final done = Completer<ui.Image>();
+    ui.decodeImageFromPixels(pixels, side, side, ui.PixelFormat.rgba8888, done.complete);
+    return done.future;
   }
 
   void _free(Scene scene, _Chunk chunk) {

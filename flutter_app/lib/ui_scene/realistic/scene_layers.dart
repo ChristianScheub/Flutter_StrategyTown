@@ -1,3 +1,4 @@
+import 'scene_debug.dart';
 import '../models/model_library.dart';
 import '../models/model_manifest.dart';
 import '../models/model_manifest_asset.dart';
@@ -29,7 +30,7 @@ Future<List<SceneLayer>> buildSceneLayers() async {
   final library = SceneModelLibrary(manifest);
   return [
     TerrainLayer(baker: RecipeGroundBaker()),
-    PropsLayer(),
+    if (!SceneDebug.off('noprops')) PropsLayer(),
     ObjectsLayer(library: library, table: _TableLookup(table)),
     WallsLayer(library: library, table: _TableLookup(table)),
     TileMarksLayer(),
