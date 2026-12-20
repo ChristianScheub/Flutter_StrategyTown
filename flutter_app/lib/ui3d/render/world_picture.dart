@@ -69,7 +69,11 @@ class WorldPicture extends ChangeNotifier {
     final key = e.showAll && e.box != null
         ? Object.hash('all', e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY, map.seed, world?.scenarioId, world?.layer.id, own, borders)
         : Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(map), world == null ? null : identityHashCode(world), own, borders);
-    if (key == _key && image != null) return true;
+    if (key == _key && image != null) {
+      // (a job for another key that is still running would put its picture over this one)
+      if (_job != null && _job!.key != key) _cancel();
+      return true;
+    }
     if (background && _job?.key == key) return image != null;
     final w = e.frameMaxX - e.frameMinX + 1, h = e.frameMaxY - e.frameMinY + 1;
     if (w <= 0 || h <= 0 || w > maxSide || h > maxSide) return image != null;

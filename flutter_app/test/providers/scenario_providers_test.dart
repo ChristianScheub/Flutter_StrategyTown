@@ -98,10 +98,12 @@ void main() {
     test('is made once for a scenario and is nothing for an unknown one', () {
       final c = container();
       startEurope(c);
-      final tables = c.read(factionTablesProvider(europe2020.id));
+      final key = (europe2020.id, Maps.europeModern);
+      final tables = c.read(factionTablesProvider(key));
       expect(tables, isNotNull);
-      expect(c.read(factionTablesProvider(europe2020.id)), same(tables));
-      expect(c.read(factionTablesProvider('no_such_scenario')), isNull);
+      expect(c.read(factionTablesProvider(key)), same(tables));
+      expect(c.read(factionTablesProvider(('no_such_scenario', Maps.europeModern))), isNull);
+      expect(c.read(factionTablesProvider((europe2020.id, 'no_such_layer'))), isNull, reason: 'a layer that is not loaded gives no tables');
     });
   });
 }

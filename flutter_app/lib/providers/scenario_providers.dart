@@ -19,18 +19,25 @@ final activeScenarioProvider = Provider<Scenario?>((ref) {
 });
 
 /// What the display knows of the factions of a scenario that never changes while it is played (who owns which tile, the
-/// colours, where the names are written), made once for each scenario that is played.
-final factionTablesProvider = Provider.family<FactionTables?, String>((ref, scenarioId) {
+/// colours, where the names are written), made once for each scenario on each region layer that is played (the key is the
+/// scenario id and the id of the layer the game names). Nothing for a scenario that is not in the catalog or a layer that
+/// is not loaded.
+final factionTablesProvider = Provider.family<FactionTables?, (String, String)>((ref, key) {
+  final (scenarioId, regions) = key;
   final scenario = ref.watch(scenarioCatalogProvider).where((s) => s.id == scenarioId).firstOrNull;
-  final start = scenario?.start;
-  if (scenario == null || start is! SiteStart) return null;
-  return FactionTables.of(scenario, Maps.layerOf(start.regions));
+  if (scenario == null || scenario.start is! SiteStart) return null;
+  try {
+    return FactionTables.of(scenario, Maps.layerOf(regions));
+  } on MapNotLoadedError {
+    return null;
+  }
 });
 
 /// The factions of the running game as the display shows them (null: a game without a scenario). It changes when a
 /// count does (the cities of a faction, who is out), not with every command.
 final factionViewProvider = Provider<FactionView?>((ref) {
   final scenario = ref.watch(activeScenarioProvider);
-  if (scenario == null) return null;
-  return FactionView.of(ref.watch(gameStateProvider), ref.watch(factionTablesProvider(scenario.id)));
+  final regions = ref.watch(gameStateProvider.select((s) => s.scenario?.regions));
+  if (scenario == null || regions == null) return null;
+  return FactionView.of(ref.watch(gameStateProvider), ref.watch(factionTablesProvider((scenario.id, regions))));
 });

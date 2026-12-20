@@ -8,8 +8,3 @@
 #
 # THIS LIST CAN ONLY SHRINK. Never add a file. When a file stops reading `map.scenario`, delete its
 # line here (the test fails until you do), so the new state stays enforced.
-flutter_app/lib/ui3d/hud/nation_view.dart
-flutter_app/lib/ui3d/render/world_image.dart
-flutter_app/lib/ui3d/widgets/game_map_3d.dart
-flutter_app/lib/ui3d/widgets/mini_map_3d.dart
-flutter_app/lib/widgets/mini_map.dart

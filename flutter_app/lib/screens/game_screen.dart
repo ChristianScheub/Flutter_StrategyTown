@@ -333,7 +333,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         passengers: {for (final list in gameState.cargo.values) ...list},
         controlsInsets: GameHud3D.mapInsetsFor(context),
         showPosition: false,
-        factions: ref.watch(factionViewProvider),
+        factions: ref.read(factionViewProvider),
         onFallback: (_) {
           if (!mounted) return;
           final style = ref.read(mapStyleProvider);
@@ -2125,6 +2125,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
+    // The factions of the scenario for the far view and the mini map (read where the map is built; watched here).
+    ref.watch(factionViewProvider);
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);

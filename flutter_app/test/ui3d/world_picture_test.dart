@@ -139,6 +139,24 @@ void main() {
     expect(w.image, isNot(same(plain)));
   });
 
+  testWidgets('drops a background job for another picture when the first one is wanted again', (tester) async {
+    final (s, nv) = europe(tester);
+    final w = WorldPicture();
+    addTearDown(w.dispose);
+    expect(w.ensure(s.map, whole(s), factions: nv), isTrue);
+    final first = w.image;
+    await tester.runAsync(() async {
+      // Another picture is started in the background (no borders) ...
+      w.ensure(s.map, whole(s), factions: nv, borders: false, background: true);
+      expect(w.busy, isTrue);
+      // ... and the first one is wanted again: the job is dropped and the picture stays.
+      expect(w.ensure(s.map, whole(s), factions: nv), isTrue);
+      expect(w.busy, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    expect(w.image, same(first));
+  });
+
   testWidgets('can be made in the background, in slices, and tells its listeners', (tester) async {
     final (s, nv) = europe(tester);
     final w = WorldPicture();

@@ -210,7 +210,7 @@ void main() {
       return seen.length;
     }
 
-    testWidgets('draws the factions of the scenario in their colours', (tester) async {
+    testWidgets('tints the land with the factions: more colours than the same box without them', (tester) async {
       final s = europe();
       final explored = ExploredArea()
         ..see(s, s.currentPlayerId)
