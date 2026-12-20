@@ -28,4 +28,27 @@ void main() {
     p.wake(50);
     expect(p.capAt(50.1, moving: false, busy: false), isNull);
   });
+
+  test('fast rounds on their own lower the rate further, touching lifts it', () {
+    final p = FramePacer(idleFps: 15, fastFps: 5, fastChanges: 3, fastWindow: 4);
+    p.noteChange(100);
+    p.noteChange(101);
+    expect(p.capAt(103, moving: false, busy: false), 15); // two changes are not fast rounds
+    p.noteChange(102);
+    expect(p.capAt(103, moving: false, busy: false), 5);
+    p.wake(103);
+    expect(p.capAt(103.5, moving: false, busy: false), isNull);
+    p.noteChange(104.5);
+    expect(p.capAt(105, moving: false, busy: false), 5);
+    // The changes age out: back to the idle rate.
+    expect(p.capAt(120, moving: false, busy: false), 15);
+  });
+
+  test('fast limit 0 keeps the idle rate', () {
+    final p = FramePacer(idleFps: 15, fastFps: 0);
+    for (var i = 0; i < 10; i++) {
+      p.noteChange(100 + i * 0.1);
+    }
+    expect(p.capAt(105, moving: false, busy: false), 15);
+  });
 }

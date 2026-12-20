@@ -12,20 +12,44 @@ class FramePacer {
   /// Seconds the full rate stays after the last activity.
   final double holdSeconds;
 
-  double _lastActive = -1e9;
+  /// Frames per second while rounds run fast on their own (computer players or
+  /// autopilot) and the player does nothing: the main thread then needs its time
+  /// for the game, and a map that renders at its full cost slows the rounds down.
+  /// 0 switches this limit off.
+  final double fastFps;
 
-  FramePacer({this.idleFps = 15, this.holdSeconds = 1.5});
+  /// Game changes within [fastWindow] seconds that count as fast rounds.
+  final int fastChanges;
+  final double fastWindow;
+
+  double _lastActive = -1e9;
+  final List<double> _changes = [];
+
+  FramePacer({this.idleFps = 15, this.holdSeconds = 1.5, this.fastFps = 5, this.fastChanges = 3, this.fastWindow = 4});
+
+  /// The game state shown changed at [now] (a round passed, something moved).
+  void noteChange(double now) {
+    _changes.add(now);
+    if (_changes.length > 32) _changes.removeAt(0);
+  }
+
+  bool _fast(double now) {
+    if (fastFps <= 0) return false;
+    return _changes.where((t) => now - t <= fastWindow).length >= fastChanges;
+  }
 
   /// The player did something at [now] (seconds on any steady clock).
   void wake(double now) => _lastActive = now;
 
   /// The frame rate limit at [now]: null for every display frame, else frames per second.
   double? capAt(double now, {required bool moving, required bool busy}) {
-    if (idleFps <= 0 || moving || busy) {
-      if (moving || busy) _lastActive = now;
+    if (moving || busy) {
+      _lastActive = now;
       return null;
     }
-    return now - _lastActive > holdSeconds ? idleFps : null;
+    if (idleFps <= 0) return null;
+    if (now - _lastActive <= holdSeconds) return null;
+    return _fast(now) ? fastFps : idleFps;
   }
 }
 

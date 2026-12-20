@@ -45,6 +45,7 @@ there are none). It is the memory of the performance work.
 | 266 | Grass, flowers, ferns and reeds no longer cast shadows (`ShadowCastingMode.off`) | thousands of tiny instances less in every shadow cascade; their shadow is not visible. Looks unchanged in the close-up screenshot; not measurable in software GL |
 | 264 | Pixel ratio capped at 2.25 (`?pixelratio=N`, 0 = device ratio) | a phone at 3x draws 2.25x fewer pixels; laptops at 1x-2x unchanged. Not measured (needs a real phone); judge sharpness on the phone |
 | 268 | Units cast no shadow once the camera is further than 30 (10 % margin) | a unit has ~9 parts, each drawn again in every shadow cascade; at that zoom a unit is a few pixels and has its team ring |
+| 269 | Fast rounds (3 game changes in 4 s, no touch): 5 fps instead of 15 (`?fastfps=N`, 0 = off) | in trace 3 the main thread was saturated by drawing (125 ms per frame), starving the computer players; a lower rate leaves it time for the rounds. Expected to shorten autopilot rounds; **to be verified with a 20-round run (same save, with and without)** |
 | 262 | Shadow cascades 3 / 2 / 1 by camera distance (24, 44); grass only 3 x 3 chunks when the view is wider than 50 tiles | fewer draw calls zoomed out (not measurable in software GL) |
 
 ## Rejected or not needed
@@ -57,6 +58,7 @@ there are none). It is the memory of the performance work.
 
 ## Ideas queue (next first)
 
+0. Buildings and units: about 9 parts each (one per material), drawn one by one and again per shadow cascade. Options: instance equal models (rigs for animated parts stay separate), or merge parts by material class with vertex colours (look risk). Big change.
 1. ~~Merge plant meshes of several chunks~~ done (3 x 3 groups). Next: check if bigger groups or merging the small-props groups further helps; read the real mesh count again in a trace.
 2. Fewer instanced meshes: merge parts of one model where they share a material.
 3. Instance buffer uploads (`bufferSubData`) with `cullInstances` while the camera moves: check cost; maybe cull per chunk instead.

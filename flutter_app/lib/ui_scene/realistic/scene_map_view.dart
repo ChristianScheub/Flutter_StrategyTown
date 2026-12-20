@@ -106,6 +106,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     super.didUpdateWidget(old);
     final was = old.input.map.cameraPosition, now = widget.input.map.cameraPosition;
     if (was != now) _camera.flyTo(now);
+    if (!identical(old.input.map, widget.input.map)) _pacer.noteChange(_now);
   }
 
   /// The frame rate readout of `?fps=1` (see [SceneDebug]).
@@ -114,7 +115,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   double _fpsStart = 0;
 
   /// Lowers the frame rate while nothing happens (see [FramePacer]).
-  final FramePacer _pacer = FramePacer(idleFps: SceneDebug.idleFps);
+  final FramePacer _pacer = FramePacer(idleFps: SceneDebug.idleFps, fastFps: SceneDebug.fastFps);
   final Stopwatch _wall = Stopwatch()..start();
   double? _frameCap;
 
