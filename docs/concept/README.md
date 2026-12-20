@@ -30,3 +30,4 @@ docs/concept/
 | Concept | Status | Created | Last updated | Implementation |
 |---|---|---|---|---|
 | [Territory and borders](borders/ConceptBorder.md) | Draft | 2026-12-20 | 2026-12-20 | Unclear, earliest 2027 |
+| [Scenario engine](scenario_engine/ConceptScenarioEngine.md) | Draft | 2026-12-19 | 2026-12-20 | Not started; waiting for the owner's explicit Go |

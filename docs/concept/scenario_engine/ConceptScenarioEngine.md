@@ -1,0 +1,1268 @@
+# Concept: Scenario Engine
+
+> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
+> **Nothing is built before the owner gives an explicit "Go"** (section 16). Numbers marked *(proposal)* are starting points.
+> The architecture was reviewed by two senior-architect reviewers on 2026-12-20 (section 18): both signed off **with conditions**; the conditions are written into this concept.
+
+| | |
+|---|---|
+| **Status** | Draft |
+| **Created** | 2026-12-19 |
+| **Last updated** | 2026-12-20 |
+| **Implementation** | Not started. Waiting for the owner's explicit "Go". Stages and pull requests are in section 16. |
+| **Scope** | `packages/game_core` (world seam, start, state, kit), `flutter_app` (start screens, providers, display), `tool/` (map pipeline), CI. **Not** `packages/game_core/lib/src/agents/`. |
+| **Related** | [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md) (the Europe scenario that exists today), [Territory and borders](../borders/ConceptBorder.md), [`docs/city-fall.md`](../../city-fall.md), [`docs/era-research.md`](../../era-research.md), [`concept_template.md`](../concept_template.md) |
+
+## Table of contents
+
+1. [Summary](#1-summary)
+2. [Background and motivation](#2-background-and-motivation)
+3. [Goals, non-goals, constraints and principles](#3-goals-non-goals-constraints-and-principles)
+4. [Requirements](#4-requirements)
+5. [Glossary](#5-glossary)
+6. [The concept](#6-the-concept)
+7. [Visuals: mockups and screenshots](#7-visuals-mockups-and-screenshots)
+8. [Where the content of this document lives](#8-where-the-content-of-this-document-lives)
+9. [Design decisions](#9-design-decisions)
+10. [Alternatives considered](#10-alternatives-considered)
+11. [Software architecture](#11-software-architecture)
+12. [UML and other diagrams](#12-uml-and-other-diagrams)
+13. [Impact analysis](#13-impact-analysis)
+14. [Risks and mitigations](#14-risks-and-mitigations)
+15. [Open questions](#15-open-questions)
+16. [Implementation plan](#16-implementation-plan)
+17. [Test and validation plan](#17-test-and-validation-plan)
+18. [Review log](#18-review-log)
+19. [History](#19-history)
+20. [References](#20-references)
+21. [Appendix](#21-appendix)
+
+## 1. Summary
+
+### 1.1 In short
+
+The endless free game is the central gameplay and it works. This concept adds many **scenarios** (Europe 2020 exists; later medieval
+Europe, American Civil War, WW2 worldwide, WW1 Europe, Vietnam, Rome under Caesar, 20+ in total, each with a map of its own) and a
+**campaign** without copying that gameplay. A scenario reuses every rule, unit, building, computer player and screen of the free game and
+differs only in **data**: the map, the factions, the start state (research and era, buildings, cities, armies), the start diplomacy and which
+setup options are fixed. All of it is **one immutable Dart value in one file per scenario**; its heavy data (borders, start sites) is a
+binary asset made by one generic map pipeline.
+
+The work is a **refactoring of how a game starts and how a map is held**, not new gameplay. A world seam below `TileMap` (maps are data,
+loaded by id) and a scenario kit above the engine meet in one start function, `ScenarioStart.build`. **The free game starts through the same
+function as `Scenario.free`** (owner decision), so there is one start, not two. The engine gains exactly one optional state field
+(`ScenarioState`, `null` in the free game, so the free game's checksums do not move). The computer player code (`agents/`) is not touched.
+The existing start API (`InitGameForGuiService` and its four entry points, used by the AI trainer, the tools and 39 files in all) stays as a thin façade.
+
+The cost is 9 small pull requests behind a tests-first PR (differential tests against a frozen copy of today's starts, plus CI that actually runs
+the app tests and the determinism check), then a map phase. After that a new scenario is **one file plus one catalog line** (plus data).
+
+### 1.2 In plain words
+
+Today the Europe scenario is a guest in the game: its settings are spread over about seven files, its start is a second copy of the free game's
+start, and the engine contains a few places that ask "is this Europe?". Adding a second scenario would mean copying all of that again.
+
+The idea: make "what is a game's starting situation" a **piece of data**. The free game is one such piece of data (a random world, a few
+settlers on a circle, the rivals you picked). Europe 2020 is another (a real map, 36 nations with built-up cities). "Medieval Europe" is a third one
+on the *same* map with other borders, other research and other buildings. One central start function turns any such data plus the player's
+choices into a ready game; everything after that is the normal game. The map is not code but a **file loaded by name**, so twenty maps do not make
+the program heavier, and one pipeline script makes every map file. The setup screen is one screen that adapts to the data (some options are
+locked in a scenario). The picture of both paths is in section 12.1.
+
+## 2. Background and motivation
+
+### 2.1 Current state
+
+Facts checked in the code on 2026-12-20 (paths relative to `packages/game_core/lib/src/` unless stated; the numbers come from
+[`analysis/count_code.sh`](analysis/count_code.sh)). "Read" means read, not run.
+
+| Piece | Where | What it does today |
+|---|---|---|
+| Code base | whole repository | `game_core` lib 47,189 lines (agents 16,449), `game_core` test+tool 23,671, `flutter_app` lib 58,686, test 25,016. The Europe-only files (data 1,152, start 306, raster 105, world 33, nation 41, setup screen 263, generator 632, their tests) are about 1 % of the code. |
+| Free start | `services/controlService/init_game_for_gui_service.dart` | **Four** public entry points: `initSinglePlayerGame` (line 27), `initMultiPlayerGame` (95, no caller except README text), `initAITestGame` (151), `initCustomGame` (197). One mutable field `_spawnRadius` (line 23) steers the circle placement (`_generateStartPositions`). AI profile per rival from the level and an optional play style (`fixedDoctrine`). |
+| Who calls the start | `agents/neural/game_env.dart:72`, `agents/neural/episode.dart:114`; `tool/determinism_check.dart:40`; app: `screens/start/start_flow.dart:25,42`, `screens/game_screen.dart:497` and `:2223` (`initCustomGame`), `ui3d/widgets/game_3d_screen.dart:95` | `initSinglePlayerGame`: 22 files; `initAITestGame`: 39 files (46 lines); `initCustomGame`: 5 files; the regression proof `determinism_check` uses **`initAITestGame`**, not `initSinglePlayerGame`. The AI trainer (frozen) imports the start service and `GameSetup`. |
+| Europe start | `services/controlService/europe_start_service.dart` (306 lines) | A second start: players per nation, cities per nation at fixed sites, build-up, resource scaling, iron, handicap, fog and the other options, then `notifier.startNewGame()` and writes the state. It duplicates the player, handicap and option steps of the free start. |
+| Europe data | `models/map/europe_data.dart` (1,152 lines, generated), `europe_raster.dart`, `europe_world.dart`, `europe_nation.dart`; generator `tool/europe_map/build_europe.py` (632 lines) | The raster (592 x 517 tiles, 8 km per tile) and nation table as **Dart source**; the generator hard-codes the frame, the nation list, the start policy (GDP tiers) and the sites. `models.dart` exports the `europe_*` files. |
+| The map | `models/map/tile_map.dart` | `TileMap` holds a `WorldSource`; the Europe case is a type test (`_world is EuropeWorld`) and a `fromJson` mapping of the id `'europe'`. `isValidPosition` caps at +-1,000 (line 104-106); the integer key range is +-16,383 (`_keyLimit = 16384`, line 84). `TileMap.toJson` holds only seed, style, scenario id and overrides (line 519-527). |
+| Real city names | `rules/city_area.dart` (`_realNames`, line 505; gated by `map.scenario == TileMap.europeScenario`, line 535) | Greedy matching of the city centres to the nation sites of `europe_data` (engine code reads scenario data). |
+| Map rebuild | `rules/terrain_events.dart:197-200` | Rebuilds a `TileMap(seed, style, scenario)` from its fields (map identity is assembled in more than one place). |
+| Setup value | `models/game/game_setup.dart` (205 lines) | `GameSetup` with `scenario`, `nation` (line 109-114), `_fit` truncating to `maxOpponents` (8); `copyWith` cannot clear `scenario` (line 151). Imported by the AI trainer. |
+| AI profiles | `services/game/game_state_notifier.dart:94-97`, `agents/turn_orchestrator.dart:57-67,100,118-124` | `setAiPlayerProfile` stores only the level **name** in `state.aiLevels`; the orchestrator applies `aiLevels` by name in each round. `reset()` clears only the agents (line 100), so per-player profiles and applied levels survive `startNewGame` and `loadGameState`. A play style (`fixedDoctrine`) exists only in the in-memory profile, not in any state or save. |
+| Faction identity | display code (`NationView`, `world_overview.dart`, `mini_map*.dart`) | Never stored: the display matches nations by display name; "my country" is found by the first city's position. |
+| Setup screens | `flutter_app/lib/screens/start/new_game_screen.dart` (609), `.../widgets/new_game_dialog.dart` (280), `.../europe_setup_screen.dart` (263) | Three screens that each rebuild the same options (`_Seg`, `_panel`, `_label`). The start screen has two buttons (New free game, Scenario Game); `scenario_menu_screen.dart` (96) holds a hard-coded `ScenarioInfo`. |
+| Layering | `models/buildings/barracks.dart:2`, `services/controlService/{init_game_for_gui_service,game_action_service,europe_start_service}.dart` | Four files under `lib/src` import the public barrel `package:game_core/game_core.dart`, which exports services, agents, rules and commands: every model can therefore reach everything, and no layering test could prove anything. |
+| CI | `.github/workflows/tests.yml`, `speedup-guard.yml`, `deploy-pages.yml` | `tests.yml` triggers on `packages/game_core/**` and runs only `dart test`. No workflow runs `flutter test`. `determinism_check` runs only in the label-gated `speedup-guard.yml`. |
+| Assets | `flutter_app/pubspec.yaml`, `assets/images/` | `../assets/images/` at the repository root holds only a `.gitkeep`: there is no working precedent for assets outside `flutter_app/`. |
+| Packaging | `pubspec.yaml` files | No pub workspace; `game_core` is a path dependency with `sdk: '>=3.0.0 <4.0.0'`, `flutter_app` has `>=3.10.0`. |
+| Research rule | `rules/research_rules.dart` (read) | `ResearchRules.advance` forgets all research of a player without a library at the end of each round; a player's era is derived from its completed technologies (`EraRules.eraOf`). |
+| Diplomacy | `rules/diplomacy_rules.dart:181,287` (read) | `Diplomacy.maxAlliance = 3` (AI training) is enforced only when a pact is **proposed**, not by data; `allianceRounds = 15`. |
+
+### 2.2 Problem
+
+- **A scenario is scattered.** Everything that makes Europe a scenario sits in about seven places (start service, data, menu entry, setup screen, settings, `TileMap`, `CityArea`, plus the display). A second scenario means editing all of them again.
+- **Two starts that duplicate each other.** The free start and the Europe start repeat the player, handicap, option and camera steps. A start feature (a start era, a quick start with built cities) would have to be written twice.
+- **The engine knows Europe.** `TileMap`, `CityArea`, the overview, the mini map and the settings contain Europe type tests and constants.
+- **Faction identity is not stored**, so the display guesses it from names and positions.
+- **Maps are code.** The generator is Europe-specific and its output is Dart source, so 20 maps would be 20 generated Dart files in every build.
+- **Three setup screens** duplicate the option widgets.
+- **The tests cannot protect a refactoring of the start**: the pinned hashes of the plan would move with every AI change (the AI is developed in parallel), the map's raster is not part of any checksum, and CI runs neither the app tests nor the determinism check.
+
+### 2.3 Why now
+
+The owner expects 20+ scenarios, each with its own map ("very many"), and a campaign. The central gameplay "finally works", so the moment before
+the second scenario is the cheapest time for the large refactoring: with one scenario the coupling is still small and the goldens are fresh.
+The AI is under active development by the owner and another agent, which is why the plan is built so that it **never touches `agents/`** and its
+proofs do not depend on AI behaviour.
+
+## 3. Goals, non-goals, constraints and principles
+
+**Goals**
+
+- A new scenario is **one file** (plus generated map data) and **one line in the catalog**: no engine change, no app code, no `pubspec.yaml` change.
+- Scenarios reuse the free game's gameplay completely and differ in data only: map, factions, start research and era per faction, start buildings per scenario, start armies, start diplomacy, fixed/default/hidden setup options, presentation.
+- **One start** for the free game and all scenarios, and **one setup screen**.
+- Many maps without growing the program: maps are binary assets loaded by id, produced by one generic pipeline; the format has no size limit of its own (the engine's coordinate ceiling is the limit).
+- Clean modularity: maps below the engine, scenarios above it, one-way imports enforced by tests; the central gameplay and the scenarios cleanly separated.
+- Protect the free game: its behaviour, ids and checksums stay identical through the whole refactoring.
+
+**Non-goals** (explicitly out of scope, so nobody has to ask)
+
+- No bans (technologies, units, buildings), no scenario objectives, no time limits, no per-player defeat rules, no scoring change: victory, defeat and scoring are exactly those of the free game, permanently.
+- No scripted events or timeline. No per-scenario units, buildings, tech tree or era table: they are central.
+- No validation layer for scenario authors ("if I define it badly, so be it") and no limits on alliance size in the file.
+- No change to the computer players (`agents/`) and no AI tuning. No change to `tool/train_es.dart` and `tool/saves/*`.
+- No migration or compatibility for old saves and replays of the test phase.
+- No work on the flat 2D map (`widgets/game_map.dart`, a relic that goes before release) and none on `ui_scene` (another developer's work; only its use of `TileMap` and `ExploredArea` is a contract).
+- No performance work as a design criterion (slow, local AI play on a huge map is accepted), except the five engine items of 6.8 that a maximum-size map needs.
+- The campaign itself, a central alliance-size setting, and multiplayer/backend are later (6.8).
+
+**Hard constraints** (things that must stay true; each with its source)
+
+| ID | Constraint | Source |
+|---|---|---|
+| C-01 | `packages/game_core/lib/src/agents/`, `tool/train_es.dart` and `tool/saves/*` are not changed. A scenario reaches the AI only through `GameState`. | Owner, 2026-12-19 |
+| C-02 | The free game's behaviour is unchanged: `dart run tool/determinism_check.dart` (in `packages/game_core`) gives identical results before and after each pull request. | Owner, 2026-12-19 |
+| C-03 | Nothing is implemented before the owner's explicit "Go". Plan, question, report; do not build blindly. | Owner, 2026-12-19 |
+| C-04 | `GameState` gains **one** optional field; it is `null` for the free game and written to JSON only when set. | This concept (D-22) |
+| C-05 | The start is deterministic but **not pure**: ids come from the global `GameRng` stream, which the AI's code also draws from. The start must never run in an isolate or `compute` (the static `GameRng` state is per isolate). | Code (`models/game_rng.dart`), 2026-12-20 |
+| C-06 | Coordinates per axis stay inside **[-16,383, 16,383]**: the AI packs positions as `(x + 16384) * 32768 + (y + 16384)` and is not changed. | Code (`TileMap._keyLimit`), C-01 |
+| C-07 | `dart:io` must not be reachable from `package:game_core/game_core.dart` (the web build). File access for maps sits behind its own entry point. | Platform (web) |
+| C-08 | Flutter asset folders are not recursive: each asset directory needs its own `pubspec.yaml` line, so map assets live in **one flat folder**. | Platform (Flutter) |
+| C-09 | `game_core` declares Dart `>=3.0.0`: no extension types, no features above 3.0 in `game_core`. | Code (`pubspec.yaml`) |
+| C-10 | Every pull request leaves the app compiling and its tests green; temporary shims bridge the renames (16). | Review (Fable), D-36 |
+| C-11 | Git: development on branch `claude/vibrant-curie-9t4q7w`; pull requests through the REST API; the concept PR is not merged by the assistant. | Owner / repository rules |
+| C-12 | Everything new is tested; DRY; small modules; one-way dependencies. | Owner (coding practice) |
+
+**Guiding principles** (the few rules that keep the design coherent when details change)
+
+1. **The variation ladder.** A scenario uses the cheapest mechanism that works: (1) the *initial state* (map, players, diplomacy, researched technologies and with them the era, cities, buildings, units, resources): no engine change; (2) the existing *setup options*; (3) only if neither is enough, a small additive mechanism, decided with the owner. No field without an existing mechanism behind it (no god config).
+2. **One file per scenario.** One immutable value (a top-level `final`, not `const`), const-constructible `Equatable` sections, one top-level `copyWith`; strings are plain strings.
+3. **The AI invariant.** No file under `agents/` changes. Hooks that read `GameState.scenario` are one null check.
+4. **A Riverpod-free, deterministic start**, with the id stream pinned by tests (`GameRng.idCalls`, plus a probe of `GameRng.misc`), and order that is load-bearing (so the start is not a generic step pipeline).
+5. **Layering.** world (imports nothing of the engine) -> engine (models, rules, commands, agents) -> kit -> services (adapter) -> scenarios -> app; maps are a layer **below** `TileMap`, scenarios a layer **above** the engine; nothing reaches upward except one recorded, frozen edge (`agents/neural -> services`).
+6. **One vocabulary.** *Region* (an area on the raster), *Faction* (a playable side, a string id), *Player* (the runtime entity). `Nation*` is retired.
+7. **Generic UI.** Setup, menu and briefing are driven by the scenario value; a scenario ships data, not widgets.
+8. **Differential proof over pinned numbers.** A refactoring of the start is proven against a frozen copy of the old start in the same commit, not against hashes that the next AI change moves.
+9. **Do not over-engineer.** Simple first; extension points only where a second user exists or is certain (20+ scenarios make the start abstractions pay).
+
+## 4. Requirements
+
+| ID | Requirement | Priority | Source / decision |
+|---|---|---|---|
+| R-01 | A scenario is defined by one file (one immutable value) and registered by one line in a catalog. | MUST | D-10 |
+| R-02 | The free game starts through the same `ScenarioStart` as `Scenario.free`; behaviour, unit/building/city ids, `GameRng` streams and checksums are identical to today's. | MUST | D-16, C-02 |
+| R-03 | A scenario can set, per faction: start research (and so the era), start buildings and cities, start armies and fleets, resources; and per scenario: start diplomacy (alliances and wars of any size), fixed/default/hidden setup options. | MUST | D-01, D-11, D-07 |
+| R-04 | No bans, objectives, time limits, per-player defeat rules or scripted events exist; victory, defeat and scoring are the free game's. | MUST | D-03, D-08 |
+| R-05 | The `ScenarioState` (id, region layer id, faction of each player) is stored in the save; the scenario definition is never saved. | MUST | D-22 |
+| R-06 | The display identifies factions by id (`factionOf`), not by name or position. | MUST | Problem 2.2 |
+| R-07 | Maps (terrain) and region layers (borders, start sites) are binary, self-describing assets loaded by id on demand; no map is Dart source. | MUST | D-27, D-28 |
+| R-08 | One generic pipeline makes every map file from one small config per terrain map and per region layer; Europe is config no. 1 and its decoded rasters and site lists are identical to today's. | MUST | D-27 |
+| R-09 | `InitGameForGuiService`, its four methods' signatures and its provider keep working for the AI trainer, tests and tools. | MUST | C-01, D-30 |
+| R-10 | `ScenarioStart.build` returns the game state **and the AI profile table and a camera focus**; `notifier.adoptGame` installs them exactly and clears stale profiles. | MUST | D-31 |
+| R-11 | One setup screen serves the free game, scenarios and the must-answer variant; fixed options are read-only, hidden ones not shown, not-applicable ones derived. | MUST | D-17, D-32 |
+| R-12 | Real city names come from the region layer the game was started with, not from a Europe constant. | MUST | D-33 |
+| R-13 | Import rules are enforced by a transitive-closure test; no file under `lib/src` imports the public barrel. | MUST | D-34 |
+| R-14 | The format has no size limit of its own; the engine ceiling (C-06) is the only one. The catalog smoke test checks that each map's frame is inside it. | SHOULD | D-09 |
+| R-15 | A scenario can reuse another scenario's terrain with its own region layer (medieval Europe on the Europe map). | MUST | D-28 |
+| R-16 | Every play style and level chosen at the start reaches the orchestrator (the profile table), including for the free game. | MUST | D-31 |
+| R-17 | The start screen keeps its two buttons (New free game, Scenario Game); the scenario menu is built from the catalog and grouped. | SHOULD | D-17 |
+| R-18 | A campaign is one file (`Campaign(id, nodes)`), progress stored by the app. | MAY (later) | 6.8 |
+
+Non-functional requirements:
+
+| ID | Requirement | Priority |
+|---|---|---|
+| N-01 | **Determinism**: the same `(scenario, setup, worldSeed)` gives the same state; the id stream and the `GameRng.misc` stream after the start equal the legacy start's for the free game and Europe. | MUST |
+| N-02 | **Saves**: old saves may break; free-game saves and `tool/saves/*` still load because the new field is optional. No version bookkeeping. | MUST |
+| N-03 | **Web**: no `dart:io` in `game_core.dart`; maps are fetched on demand; the start shows progress before its synchronous build; asset paths proven on the web release build. | MUST |
+| N-04 | **Mobile**: Android and iOS bundle every asset; the bundle budget has a decision point (6.3). | SHOULD |
+| N-05 | **Performance**: not a design criterion; the free game's start time must not get noticeably worse (measured in PR 4). | SHOULD |
+| N-06 | **Testability**: every central table, step, codec and screen has tests; scenarios are tested by one parametrised catalog smoke test. | MUST |
+| N-07 | **Accessibility / phones**: the setup screen and menu work on phone widths (as the existing screens do). | SHOULD |
+
+## 5. Glossary
+
+| Term | Meaning in this concept |
+|---|---|
+| **Free game** | The endless game with a random world and no scenario. Starts as `Scenario.free`. |
+| **Scenario** | One immutable value in one file: map ids, factions, start profile, setup policy, start diplomacy, presentation. |
+| **`Scenario.free`** | The free game as data (generated world, circle start, rivals from the setup). Never in the catalog and never stored in `ScenarioState`. |
+| **Catalog** | `ScenarioCatalog`: an immutable list of scenarios (the order is the menu order), exposed through a Riverpod provider. |
+| **Faction** | A playable side of a scenario, a string id (`'DEU'`, `'USA'`). One or more regions. Stored per player in `ScenarioState.factionOf`. |
+| **Region** | An area on the region layer's raster, with an explicit id (16-bit capable). Replaces "nation" for the map data. |
+| **Terrain map** | Geography: terrain raster, relief, frame, km per tile, optional gazetteer. Shared by every scenario on the same land. Id such as `europe`. |
+| **Region layer** | Politics on a terrain map: border raster, region table, start sites, optional name overrides. Same frame and resolution as its terrain, bound to one terrain id. Id such as `europe_modern`. |
+| **Start data (bulk)** | Hundreds of historical armies, fleets, cities with coordinates: a data file next to the region layer, never Dart. |
+| **`WorldSource`** | Base class in `world/` that a `TileMap` reads: `kindAt(x, y)` plus nullable capabilities (`frame`, `relief`). |
+| **`WorldCatalog`** | Process-wide registry of loaded terrain maps and region layers: `byId`, `layer`, `ensureLoaded` (async, before a start or a load). |
+| **`StartKind`** | Sealed type of how a game starts: `CircleStart` (generated world, settlers on a circle) or `SiteStart` (fixed map, cities and buildings at sites). |
+| **`StartPlan`** | A resolved, UI-free description of one start: seats (human/AI, level, play style), kind, options, world seed. Built by `Scenario.resolve(setup)` or directly by a façade method. |
+| **`StartedGame`** | The result of a start: `GameState` + AI profile table + camera focus. |
+| **`ScenarioStart`** | The central, Riverpod-free start function `build(scenario, setup, {worldSeed})`. |
+| **`StartSteps`** | The small ordered steps shared by all starts (players, handicap, options, current player, camera). |
+| **Façade** | `InitGameForGuiService`: keeps its provider and the four synchronous methods; each builds a `StartPlan` and delegates. |
+| **`SetupPolicy`** | `preset: GameSetup` + `fixed` and `hidden` option sets + `enforce(GameSetup)`. The free game's policy fixes nothing. |
+| **`StartProfile`** | Era, city preset, resource scaling, ... for a scenario's default and for a faction override; `over(base)` merges. |
+| **Era preset** | A central table: "start in era III" = a set of researched technologies closed under `requires`. |
+| **City preset** | A central table of which buildings a start city of a level and role gets (today's `buildUp` is `CityPreset.modern`). |
+| **`ScenarioState`** | The only new `GameState` field: scenario id, region layer id, `factionOf` (player id to faction id). |
+| **`FactionTerritory`** | One region-to-faction lookup built once; used by the start and by `FactionView`. |
+| **`FactionView`** | The display's view of a scenario's factions (colours, label anchors, counts); replaces `NationView`. |
+| **`GameStarter`** | App-side single owner of "start a game": ensure maps loaded, build, adopt, camera, first steps, recording; in-flight guard and typed outcome. |
+| **`adoptGame`** | The one way a game enters the notifier (start, load, replay): resets the orchestrator, installs profiles, sets the state. |
+| **Legacy oracle** | A test-only frozen copy of today's free start and Europe start, kept until PR 4 is merged; new starts are compared against it. |
+| **World fingerprint** | A hash over `kindAt`, region index, relief and `getTileAt` over a map's frame for two seeds: the proof that a raster decode did not change. |
+| **Phase M** | The map phase: binary codec, assets folder, generic pipeline, Europe as config no. 1. |
+| **Go** | The owner's explicit approval to implement; recorded in section 16. |
+
+## 6. The concept
+
+### 6.1 Overview
+
+**Two paths, one start.** The player chooses either *New free game* or *Scenario Game*. Both open the same setup screen, both end in the
+same function, `ScenarioStart.build(scenario, setup, worldSeed)`, and both hand the result to the same `adoptGame`. What differs is the **data**
+that is passed in (diagram in 12.1):
+
+| | a) Scenario (for example Europe 2020) | b) Free game (endless) |
+|---|---|---|
+| World | a fixed map, loaded by id (`mapId`, `regions`) | generated from the random world seed (`WorldStyle` from the setup) |
+| Players | one per faction; the player picks a faction, the rest are AI | the human plus n rivals from the setup (level and play style per rival) |
+| Placement | cities and buildings at the region layer's start sites (`SiteStart`) | one settler per player on a circle (`CircleStart`) |
+| Setup screen | fixed options read-only, hidden ones not shown | nothing fixed or hidden (`SetupPolicy.free`) |
+| `GameState.scenario` | set (`ScenarioState`) | `null` (so the free game's checksums do not move) |
+| After the start | the central gameplay: rules, AI, combat, research, economy, scoring, victory | identical |
+
+**What a scenario file looks like** (illustrative; the exact shape is fixed in PR 3b and 8):
+
+```dart
+// scenarios/europe_medieval/europe_medieval.dart  -- the ONLY file that says what this scenario is
+final europeMedieval = Scenario(
+  id: 'europe_medieval', title: 'Europe, Middle Ages', blurb: '...', group: 'Middle Ages',
+  start: SiteStart(                                  // a StartKind: fixed map, cities at sites
+    mapId: 'europe',                                 // the terrain map (an asset, loaded on demand)
+    regions: 'europe_modern',                        // the region layer (an asset): borders, region ids, start sites
+    factions: Factions.grouped({                     // sides made of many regions ...
+      'HRE': ['DEU', 'AUT', 'CZE'], 'FRA': ['FRA'],
+    }, overrides: {                                  // ... or Factions.perRegion(): one faction per region
+      'TUR': StartProfile(era: 3),
+    }),
+    defaultFaction: 'FRA',
+  ),
+  setup: SetupPolicy(                                // GameSetup stays THE value carrier; the file only constrains it
+    preset: GameSetup(citySpacing: CitySpacing.normal, events: EventFrequency.low),
+    fixed: {SetupOption.fog, SetupOption.diplomacy}, // value is set, shown read-only
+  ),                                                 // opponents / distance / world style are hidden by the SiteStart itself
+  profile: StartProfile(era: 2, cities: CityPreset.medieval, resourcesPerExtraCity: 0.5),  // defaults; a faction's profile merges over it
+  alliances: [Alliance(['FRA', 'ESP', 'PRT'])],      // any number of members
+  wars: [],
+);
+// variants are copyWith:  gaul58 = romeBase.copyWith(profile: ...)
+```
+
+The free game is the same type: `Scenario.free = Scenario(id: 'free', start: CircleStart(), setup: SetupPolicy.free)`.
+
+**What a scenario is not.** It does not add units, buildings or technologies, ban anything, change victory or scoring, or run scripts. If something
+cannot be expressed as an initial state or an existing setup option, it is a central change decided with the owner (the variation ladder, principle 1).
+
+### 6.2 Rules
+
+**6.2.1 Start research and era (per faction).** A player's era is **derived** from its completed technologies (`EraRules.eraOf`: the highest era whose
+unlocking is met, 60 % of the era plus its key technology). So a seeded set of technologies *is* the era, and everything that depends on the era works as in
+the free game (cost factors, catch-up, the defence of the one behind, technology trade, the AI's reading of the research).
+
+- `ScenarioStart` builds once per faction `PlayerResearch(completed: preset, giftEra: startEra)` (not a `grant` per technology: it copies the sets every call). `giftEra` must be the start era, else `MasteryRules.settleGifts` gives a faction seeded into era IV three free mastery levels at the end of round 1.
+- Start units are created **after the seed through `ResearchRules.shapeNewUnit`** (`grant` only upgrades units that already exist).
+- **Era presets** are a central table (DRY): "start in era III" = all technologies of the lower eras (the unlock test counts all technologies of the previous era, unimplemented ones too: same denominator) plus the start era's share in tree order, closed under `requires`, the key technology always included. The free game has no such option (everyone starts in era I); the presets change nothing there.
+- Existing rules a scenario simply inherits: catch-up (30 % faster on what a visible rival knows, 50 % on what an ally knows), the defence of the one behind (up to +3 in its own city area per era behind), the AI buys technologies from those ahead, the AI turns to sea and air from 40 technologies, the score counts research (15 per technology + 50 per era). Everyone is scored the same, so no scoring change.
+- **No validation layer for scenario authors.** Tests exist only for **our own central tables**: every era preset is closed under `requires` and `EraRules.eraOf` of a preset equals its era.
+
+**6.2.2 Start buildings and cities (per faction).** Which buildings a start city has differs per scenario: a medieval start has, say, three libraries (and a university) among
+its cities, so a faction is in the Middle Ages by its research *and* by its buildings. The kit has a central table of **city presets** (which buildings a start city of a given level
+and role gets; today's `buildUp` becomes its first row, `CityPreset.modern`) and a scenario or a faction picks another preset. **The existing library rule is kept on purpose**:
+`ResearchRules.advance` forgets all completed research of a player without a library at the end of every round (`canTrain` / `canBuild` read `completed` only). A seeded faction lives with
+its libraries; if the last one is destroyed it falls back in research ("c'est la vie", owner). A scenario that seeds research should give the faction its libraries (and a university if it should
+go on researching), else the seed is forgotten at the end of round 1: that is the author's business, nothing checks it.
+
+**6.2.3 Start diplomacy.** `Alliance([...])` with **any number of members** and `War([...])`, written into the start state for **all pairs** (`Diplomacy.groupOf` is a player plus its direct
+allies, not transitive). `Diplomacy.maxAlliance = 3` is enforced only when a pact is *proposed* (`diplomacy_rules.dart:181`, `:287`), not by data, so a larger start alliance is representable today.
+Nothing is validated or limited (6.6 lists the two caveats the author should know).
+
+**6.2.4 Fixed, default and hidden setup options.** `SetupPolicy` = `preset` (a `GameSetup`) + `fixed` (value set, shown read-only) + `hidden` (not shown) sets over the setup options (fog of war, city
+spacing, diplomacy mode, events, sky, AI level, start zoom, opponents, distance, world style). **Not-applicable options are derived** from the start kind: a `SiteStart` hides opponents,
+distance and world style by itself, so a scenario author never repeats them. `SetupOption` is an enhanced enum that carries the function that copies the option from one `GameSetup` to another,
+so a new option is one enum line and one panel row. **The start calls `policy.enforce(setup)` as its first line** (tools, tests and a stale remembered setup bypass the screen).
+Two remappings of today's `GameSetup` stay: the AI level of a scenario is `levels[0]` for all computer players, and "start zoom" is the relabelled `mapSize`.
+
+**6.2.5 Presentation.** Title, blurb, group, briefing, colours: plain strings (no localisation exists). Units are not renamed.
+
+**6.2.6 Unchanged central rules.** Victory (last player or alliance standing, `allianceEndsGame`), defeat, eliminations, scoring, research, economy, combat, diplomacy, events and the AI
+levels are those of the free game for every scenario, permanently. Neutral land stays free land (as in Europe 2020 today).
+
+### 6.3 Numbers and tuning values
+
+| Quantity | Value | Source |
+|---|---|---|
+| Coordinate range per axis (engine ceiling) | [-16,383, 16,383] = 32,767 tiles | `TileMap._keyLimit`; AI key packing ([`analysis/scale_numbers.py`](analysis/scale_numbers.py)) |
+| Whole Earth at that width | about 1.22 km per tile; 32,767 x 16,383 = 536,821,761 tiles | `scale_numbers.py` |
+| Whole Earth at Europe's 8 km per tile | about 5,009 x 2,500 tiles; 23.9 MiB as a dense two-byte raster | `scale_numbers.py` |
+| Dense raster at the ceiling (32,767 squared) | 2,047.9 MiB: why the format is chunked | `scale_numbers.py` |
+| Europe today | 592 x 517 tiles (`europeWidth`, `europeHeight`), 8 km per tile | `models/map/europe_data.dart:8-9` |
+| `TileMap.isValidPosition` | +-1,000 today; must come from the world's frame (6.8) | `tile_map.dart:104-106` |
+| Raster chunk size | 256 x 256, RLE-compressed (proposal) | this concept |
+| Decoded chunk cache | 64 chunks = 8 MiB (proposal) | this concept |
+| Map asset budget | about 5 MB per map compressed (proposal) | this concept |
+| Decision point for downloads / Git LFS | total assets above 50 MB (proposal) | this concept |
+| Start cities per Europe nation (GDP tiers) | 8 / 7 / 6 / 5 by strength: `CityCount.byStrength(tiers: [(1000000, 8), (250000, 7), (50000, 6)], otherwise: 5)` must reproduce today's counts; the differential test proves it | `europe_start_service.dart`, PR 3b |
+| Start-up cost of a Europe start | about 0.2-0.6 s synchronous on the web | measured earlier in the Europe work; re-measure in PR 3b (not re-verified for this concept) |
+| Alliance limit | `Diplomacy.maxAlliance = 3` (AI training), `allianceRounds = 15` | `rules/diplomacy_rules.dart` |
+
+### 6.4 User interface and interaction
+
+- **The start screen keeps its two buttons** (New free game, Scenario Game); both open the **one `GameSetupScreen`**. Scenarios are listed in a menu built from the catalog, grouped by `group` (an era or theme); the order of the catalog list is the order of the menu; the thumbnail is the region layer's `preview.png`.
+- **`GameSetupScreen`** (StatefulWidget holding the draft as local state, no provider) has: a **"who plays" slot** (an exhaustive `switch` over the start kind: for `CircleStart` the rivals list with level and play style per rival plus start distance; for `SiteStart` the faction list sorted A-Z plus one AI level), the shared stateless **`GameOptionsPanel`** (driven by the derived option list; `fixed` read-only, `hidden` not shown), one summary and one Start button. Parameters: `scenario` (policy), `cancellable` (false = the must-answer variant, a page with `PopScope(canPop: false)`, not a third dialog layout) and `runningRound` (the "running game ends" warning). It replaces `NewGameScreen` (609 lines), `NewGameDialog` (280) and `EuropeSetupScreen` (263) and removes their duplicated `_Seg`, `_panel`, `_label` and every option twice. Remembered setups stay per scenario id (`'free'` keeps today's key); `SettingsService.loadSetup(Scenario)` = `scenario.setup.preset` + `defaultFaction`, with `enforce` applied to what was stored; an unknown remembered faction falls back to the default.
+- **`GameStarter`** (app side) is the single owner of "start a game": ensure the maps are loaded (`await WorldCatalog.ensureLoaded`), show progress **before** the synchronous build (the web start blocks for 0.2-0.6 s), build, `adoptGame`, camera/zoom from `StartedGame.focus`, first steps, recording start. It has an in-flight guard (a double tap starts one game) and a typed outcome instead of `bool`. It folds the start call sites of `start_flow.dart`, `game_screen.dart` (two) and `game_3d_screen.dart`, which today each repeat "find the first unit, jump, `setZoom`" (that is why "start zoom" has no effect from the start screen today).
+- **Display modules** (`world_overview`, `mini_map_3d`, `world_image`, `game_map_3d`) receive a `FactionView?` / region layer as a parameter and know no scenario. `activeScenarioProvider` watches `gameStateProvider.select((s) => s.scenario?.id)`; `factionViewProvider` is a `Provider.family` by scenario id for the static tables (colours, label anchors, region to faction) with only the counts depending on the state. `ExploredArea.showWorld` reads `state.map.frame` (signature unchanged for `ui_scene`).
+- Mockups are in section 7. The Europe display (country colours, labels, far zoom) is already merged and is not redesigned here.
+
+### 6.5 Computer players and AI behaviour
+
+- **The AI code does not change** (C-01). The scenario reaches it only through `GameState`: players, `aiLevels`, the world and the diplomacy.
+- **Profiles are installed exactly** (R-10, R-16): the start returns a profile table (`playerId -> AiProfile`, including a play style `fixedDoctrine` and the handicap) and `adoptGame` applies it with the existing the existing `setAiPlayerProfile` calls, after clearing stale per-player profiles through the existing `setAiProfile` (which clears `_playerProfiles`, `_appliedLevels` and the agents); no `agents/` change. The UI reads `aiProfileOf` before round 1 (level label in `game_screen.dart`, the diplomacy memory in `diplomacy_3d.dart`), so profiles are applied eagerly, not lazily by the orchestrator in round 1.
+- **Level resolution is one function** (`AiSeat.resolve(level, style)`, in the kit's `scenario/start/`, not in `agents/`) replacing six copies. Today's differing fallback is preserved: an unknown or unavailable level in the free game keeps the orchestrator default (no `aiLevels` entry); Europe falls back to Easy (`europe_start_service.dart:79-80`). Re-baselining that would be a deliberate, separate decision (Q-09).
+- **Handicap**: `AiHandicap.applyAtStart` runs inside the start from the profile table, not from `notifier.aiProfileOf`.
+- **No bans** means a Caesar-start faction or AI can still research an air force; the AI turns to sea and air from 40 technologies as in the free game.
+- **Large maps**: AI searches are capped (the path finder searches a 256-tile window with a node cap `_packedLimit = 32000`), so on a huge map the AI acts locally. Accepted (D-09).
+
+### 6.6 Special cases and edge cases
+
+- **A start alliance must not contain all players**: the game would end at round 2 (`allianceEndsGame`). A start bloc can be left from round 16 (`allianceRounds = 15`). Not validated; the author's business.
+- **A seeded faction without a library** forgets its research at the end of round 1 (6.2.2).
+- **Scenario id vs map id.** The real city names no longer depend on `map.scenario == 'europe'`; they come from the region layer id in `ScenarioState.regions`. If a scenario's map id and layer id differ from today's constants, names still resolve.
+- **Medieval Europe on terrain `europe`** uses its own region layer, so it must show its own names (a test with a fixture layer proves it, 17), not modern names.
+- **A loaded game** needs its map **and** its region layer: `SaveGameService.loadGame` peeks the ids and `ensureLoaded` both before `GameState.fromJson`; replays call it too (`GameRecorder` replay is synchronous).
+- **`GameRng` order is load-bearing**: any reordering inside a start shifts unit ids and the `misc` stream (the circle placement draws from `GameRng.misc`). Pinned per kind: free = players, settlers, handicap, options; Europe = cities per faction, settler, resources, iron, build-up, handicap. A probe of `GameRng.misc` after the start is part of the differential test.
+- **Starting twice in one container** must equal a fresh start (stale orchestrator state, B1); a test starts B after A and compares to a fresh B.
+- **Play styles are not saved** today (no `fixedDoctrine` in any JSON), so a loaded game loses them. Out of scope; an optional `aiStyles` field is Q-03.
+- **Grouped factions** (`Factions.grouped`) need "region belongs to faction" instead of region equality (today in seven places of the Europe start and in the display): one `FactionTerritory` lookup serves both.
+- **`Scenario.free` is never in the catalog and never in `ScenarioState`**; the free game's `GameState.scenario` stays `null`.
+- **Neutral land** (a region not owned by any faction) stays free land; cities may be founded there as in the free game.
+- **Territory and borders concept.** The [borders concept](../borders/ConceptBorder.md) derives territory from buildings; this concept's region layer is *start and display data* (colours, labels, start sites, names). They do not conflict: no rule reads the region layer during play. The rename (`nationIndexAt` to `RegionLayer.regionIndexAt`, `NationView` to `FactionView`) touches that concept's text (Q-12).
+
+### 6.7 Comparison matrix
+
+| | Today | With this concept |
+|---|---|---|
+| Add a scenario on an existing land | edit about 7 places in the engine and the app | one scenario file + one catalog line (+ a region layer config if the borders differ) |
+| Add a scenario on a new land | as above + a new Europe-like generator | additionally one terrain config; no engine code |
+| Starts | two implementations (free, Europe) plus 3 more free variants | one `ScenarioStart` (two kinds: circle, sites); one engine-level circle placement; the façade keeps the four methods |
+| Faction identity | guessed from display name / position | stored: `ScenarioState.factionOf`; `FactionView` by id |
+| Maps | generated Dart source, Europe-specific generator | binary self-describing assets by id, one generic pipeline |
+| Region/border data | `europe_data.dart`, read by engine code | `RegionLayer` in `world/`, reached by id |
+| Setup screens | three | one `GameSetupScreen` (+ one stateless `GameOptionsPanel`) |
+| AI profile at start | free: set per rival; Europe: set; neither tested; stale profiles survive a new game | `StartedGame.profiles`, installed exactly by `adoptGame`, tested |
+| Proof of the free start | `determinism_check` (uses `initAITestGame` only) | + differential oracle tests for every start variant, world fingerprint, a CI job that runs `flutter test` and the determinism check |
+| `GameState` | no scenario info | one optional field `ScenarioState` (`null` in the free game) |
+
+**Variation matrix** (what differs between scenarios; legend: **=** exists today and is enough, **+** a field of the scenario file, **!** a central engine change not specific to a scenario):
+
+| Variation point | Europe 2020 | Medieval Europe | American Civil War | WW2 worldwide | WW1 Europe | Vietnam | Rome (Caesar) |
+|---|---|---|---|---|---|---|---|
+| Map and borders | = real raster, 8 km | + other borders | + states, rivers | + world map (maximum size, 6.8) | = other borders | + jungle, rivers | + Mediterranean |
+| Factions (count, names, colours) | = 36 nations | + ~25 realms | + 2 sides, states | + ~20 powers | + 2 blocs | + 2 sides | + tribes, provinces |
+| Start research and era, per faction | = none (era I) | + era II | + era IV | + era IV/V, per power | + era IV | + era V, per side | + era I/II |
+| Start buildings and cities, per faction | = built up (`buildUp`) | + libraries, ... | + | + | + | + | + |
+| Start armies, fleets | none | + | + | + | + | + | + |
+| Start diplomacy | = peace | + | + war from turn 1 | + Axis / Allies | + Entente / Central | + war | + |
+| Alliances of any size | - | + | + | ! | ! | + | + |
+| Fixed / default / hidden options | = | + | + | + | + | + | + |
+| Victory, defeat, scoring | = as free game | = | = | = | = | = | = |
+| Units, buildings, tech tree | = central | = | = | = | = | = | = |
+| Presentation | = | + | + | + | + | + | + |
+| Campaign role | none | later | later | later | later | later | later |
+
+### 6.8 Future scope (named, not forgotten)
+
+1. **Alliance size** (owner: alliances will be implemented differently later, and the scenario engine must already allow any number of partners). The central change is one switch at the end of the central gameplay: a game setting `allianceLimit` (default 3, so the free game and the AI training are unchanged); a scenario file may set it. Not scenario-specific code.
+2. **Maximum-scale work items** (the engine can hold a 32,767-tile world only after these; checked against the code on 2026-12-20): (a) the map format becomes a **chunked, lazily decoded raster** (the dense two-byte grid would be 2 GiB); (b) `TileMap.isValidPosition` takes its bound from the world's frame (the generated world keeps +-1,000, so the free game does not change); (c) the **world picture** (`WorldImage`, mini map, overview) is built straight from the raster at reduced resolution, never through `TileMap.getTile` whose cache has no limit (the 4,096 cap goes); (d) `ExploredArea` (key `(x + 5000) * 10001`) gets a 32,768-wide key and bit sets per chunk; (e) the camera's zoom floor (`IsoCamera.farMinZoom = 0.01`; a 32,767-tile world needs about 0.0005) is derived from the world size. Accepted as slow but working: the `TileMap` fast grid covers +-1,024 (beyond it an integer-keyed path, beyond +-16,383 a string path), the path finder searches a 256-tile window.
+3. **Campaign**: one file `Campaign(id, nodes: [...])`; progress stored by the app next to the settings; carry-over of research, resources and a veteran pool placed at named sites of the next scenario.
+4. **Neutral / passive factions**: free land stays (no passive AI level exists; war needs known players).
+5. **A different tech tree or era table per scenario**: `TechTree.standard` and `EraRules.eras` are static and read in 3 places by the AI: not needed (start era and seeded research cover the ages).
+6. **Scripted events (a timeline)**: do not exist and are not planned (owner).
+7. **Save the AI play styles** (optional `aiStyles`, written only when set, so games without styles keep their checksums): Q-03.
+8. **`SettingsService` as a `SetupStore` provider** keyed by scenario id (testable; campaign progress fits next to it).
+9. **Shared picture module** for `WorldOverview` and `MiniMap3D`; `ExploredArea` out of `widgets/mini_map.dart` into its own file (a contract of `ui_scene` and `ui3d`).
+10. **Download on first use / Git LFS** once the assets pass the decision point (6.3).
+11. **`ScenarioMeta` split** (id, title, blurb, group, preview separate from the start sections) if deferred loading of scenario bodies is ever needed: not now.
+12. **Remove `Game3DScreen` or `GameScreen` duplication** once the role of the two screens is decided (Q-06).
+
+### 6.9 How to extend it later
+
+- **A scenario on an existing land** (for example 1914 Europe on the `europe` terrain): a region layer config (if the borders differ) -> run the generator -> `scenarios/<id>/<id>.dart` -> one line in `scenarios/scenarios.dart`. No engine, app or `pubspec.yaml` change.
+- **A scenario on a new land**: additionally a terrain config. A different resolution or a sub-frame is a **new terrain map id** (`"extends": "europe"` plus a frame or km override in its config). Never crop at runtime: tile coordinates are baked into saves, the AI's keys and `TileMap._cellSeed`.
+- **A new unit, building or technology**: added centrally; it then exists in the free game and in every scenario. A scenario never adds one.
+- **A new setup option**: one `SetupOption` enum line (with its copy function) + one `GameOptionsPanel` row; `SetupPolicy` needs no change.
+- **A new start step** (for example a new kind of start unit): a small file under `scenario/start/` called from `ScenarioStart` in its fixed order; its position in the id stream is pinned by the differential test.
+- **A new city preset or era preset**: a row in the central table, with the table test (closed under `requires`, `eraOf` equals the era).
+- **A campaign node**: `Campaign` nodes reference scenarios and may `copyWith` a variant.
+
+### 6.10 Maps at scale (the owner expects 20+ scenarios, most with a map of their own)
+
+**Three kinds of data, three owners.**
+
+| Kind | What | Lives in | Shared? |
+|---|---|---|---|
+| **Terrain map** (geography) | terrain raster (sea / river / lake / ford / land), relief (mountains), frame, km per tile, the **gazetteer** (real places: name, position, population, capital flag) | `<mapId>.terrain.bin` | by every scenario on the same land (Europe 2020, medieval, WW1 share `europe`) |
+| **Region layer** (politics) | border raster (region ids, 16-bit capable), region table (id, name, label anchor, colour hint, `strength`), the **start sites** (per region: capital, ordered sites, spares, the minimum gap; snapped onto the region's own land), optional per-scenario **name overrides** (Constantinople / Istanbul) | `<mapId>.<layerId>.regions.bin` | per scenario or date (modern borders, 1914, 1250) |
+| **Start data** (bulk) | historical armies, fleets, start cities with coordinates | a **data file (binary or JSON) next to the region layer**, referenced by id, **never Dart** | per scenario |
+
+A region layer has **exactly the terrain's frame and resolution** and is bound to one terrain map (its header holds the terrain id and hash). "One map per scenario" therefore costs one new region layer when the land exists and a terrain map only for a new land.
+**`RegionLayer` lives in `world/`** (below the engine), because engine code that must run during play (`CityArea` names) reads it; the scenario only names it.
+
+**Only ids are Dart; all bulk data is binary and self-describing.** A scenario names its map and layer by id (`mapId: 'europe'`, `regions: 'europe_1914'`). There is **no Dart `MapDef` and no separate manifest**: the binary header holds the schema version, frame, km per tile, content hash, the bound terrain id (layers), the config hash, the input hashes and the tool versions, so there is one source of truth. The catalog stays a handful of small values, so 20+ scenarios do not grow the bundle. Bytes come through `typedef MapBytesLoader = Future<Uint8List> Function(String assetKey)` (the app passes `rootBundle`; tools and tests a `FileMapLoader`, which resolves the folder through `Isolate.resolvePackageUri` and an environment override instead of walking up from `Directory.current`; it sits behind its own entry point `package:game_core/maps_io.dart`, because a `dart:io` import reachable from `game_core.dart` breaks the web build).
+
+**Asset location (open, Q-01).** One **flat** folder (`europe.terrain.bin`, `europe.europe_modern.regions.bin`, `europe.europe_modern.preview.png`) declared once in `pubspec.yaml`. The default is `flutter_app/assets/maps/` (package-local; the repository-root `../assets/images/` precedent is an empty folder and proves nothing). A **spike** on the web release build with a base href, on Android and on iOS decides before Phase M. The artefact version belongs in the **file name** (no cache busting is planned otherwise; the header hash covers integrity).
+
+**One generic pipeline, configured by data.** `tool/scenario_maps/` replaces `tool/europe_map/build_europe.py` (which hard-codes the frame, projection centre, km per tile, the nation list, free land, straits, the start policy `GDP_TIERS` and the capital overrides). It stays **Python** (numpy and Pillow do the real work); Python emits raw arrays plus JSON and **one Dart packer** (the codec, encode and decode, with a round-trip test) writes the binary behind one wrapper command.
+- `maps/<mapId>.json`: projection and centre, frame (lon/lat bounds) or `extends`, km per tile, which Natural Earth layers, elevation zoom, switches (relief, rivers, lakes), minimum land patch, straits to carve, free-land areas.
+- `regions/<layerId>.json`: the border source (modern Natural Earth, a historical dataset for a year, or hand-made GeoJSON for what no dataset has: Roman provinces, the 1861 states), which polygons become which region, the merge rules (micro-states join the neighbour, Kosovo + Montenegro + North Macedonia, Russia out), free land, capital overrides and the site rules (`RESERVE`, `MIN_GAP`), a `strength` per region (for example GDP). The number of start sites per region is **region-config data** (for Europe what today's GDP tiers produce), so the site selection stays identical.
+- **Start policy leaves the generator**: the scenario decides how many start cities a faction gets from `strength`; the region data carries enough ordered sites for any count.
+- **Pinned and recorded**: the Natural Earth source is pinned to a commit (today `BASE` fetches `.../master/`, so the input hash check fails once upstream moves); Pillow and numpy in a `requirements.txt` (polygon rasterisation is not guaranteed stable across Pillow versions); the header records `schema: 1`.
+- **Europe is config no. 1**, and the proof is "the decoded rasters and the site lists are identical to today's", not "the same file". Assets are **committed**; the pipeline is **not** run in CI (network, 11 MB of elevation tiles, pinning).
+
+**Loading seams (contracts, all fixed in PR 2).** `WorldCatalog` is process-wide. The table of **built-in maps** lives in `maps/` (above `world/`, imports it) and is what `byId` consults, so `world/` never imports a map. `byId` on an unloaded map throws a typed `MapNotLoadedError` (never a silent fallback); `ensureLoaded(mapId, layerId)` is async and **memoised** (two callers share one load). Who calls it: the start adapter (`GameStarter`), `SaveGameService.loadGame` before `GameState.fromJson` (it peeks the map and layer ids), tools and tests (`FileMapLoader`), and any replay caller. `TileMap.fromJson` stays synchronous.
+**A tiny binary fixture** (64 x 64 map and layer in `test/fixtures`) runs through the real codec and loader from PR 2 on, so the binary and async path is exercised before Phase M.
+
+**The menu and the catalog with 20+ entries.** `Scenario.group` is the only addition for the menu; the list order in `scenarios.dart` is the order (no `order` field). One **catalog smoke test**, parametrised over the catalog: every referenced map and layer exists and decodes, the layer's bound terrain id matches the scenario's map, the header hash verifies, the frame is inside the engine ceiling. It tests our own build, not authors. **CI:** `tests.yml` triggers only on `packages/game_core/**`; add `flutter_app/assets/maps/**` (or the chosen folder) and `tool/scenario_maps/**`, and make `deploy-pages.yml` trigger on map assets too.
+
+### 6.11 The start in detail
+
+**Why the free start must be modelled too.** The first plan modelled only `initSinglePlayerGame`. The free start has four public entry points; the AI trainer, the tools and tests (39 files in all) call `initAITestGame`, and the regression proof `determinism_check` uses it. A start that replaces only `initSinglePlayerGame` would leave the regression proof guarding the old path.
+
+**Types** (illustrative):
+
+```dart
+sealed class StartKind { }                 // how a game starts
+final class CircleStart extends StartKind { }                          // generated world, one settler per player on a circle
+final class SiteStart  extends StartKind { mapId, regions, factions, defaultFaction }   // fixed map, cities and buildings at sites
+
+final class StartPlan {                    // resolved, UI-free; built by Scenario.resolve(setup) or by a façade method
+  final StartKind kind; final List<Seat> seats; final StartOptions options; final int distanceRadius; ...
+}
+final class StartedGame { final GameState state; final Map<String, AiProfile> profiles; final Position? focus; }
+
+abstract final class ScenarioStart {
+  static StartedGame build(Scenario s, GameSetup setup, {required int worldSeed});     // may throw ScenarioStartError
+  static StartedGame buildPlan(StartPlan p, {required int worldSeed});                  // used by the façade methods too
+}
+```
+
+**The façade stays.** `InitGameForGuiService` keeps its provider, its file path (the frozen AI trainer imports it) and the signatures of `initSinglePlayerGame`, `initAITestGame`, `initCustomGame` (and returns `bool`); each builds a `StartPlan`, calls `ScenarioStart.buildPlan` and `adoptGame`. `initMultiPlayerGame` has no caller (README text only) and goes. The mutable `_spawnRadius` field disappears (the radius is part of the plan). `StartDistance` stays in `models/game/game_setup.dart` (imported by the AI trainer). **One engine-level function** `placeSettlerCircle(state, ids, radius, rng)` (in `rules/start/`, below the kit) is the circle placement for all circle variants; the walkable-region key `(x+100000)*200001`, today triplicated in the init service, is merged into it. The façade is **synchronous**; the async variant is a **new** method used by `GameStarter`.
+
+**Where each side effect of today's `EuropeStartService.start` belongs:**
+
+| Side effect | Where |
+|---|---|
+| `policy.enforce(setup)` (first line), the map (`TileMap(seed, mapId)`), players (`PlayerManager.addHumanPlayer/addAIPlayer` directly), ids and names | core (`ScenarioStart`) |
+| `aiLevels`; the handicap via `AiDifficulty.byName(...).profile.handicap` + `AiHandicap.applyAtStart`, from the profile table | core |
+| `currentPlayerId`; city founding, build-up, iron overrides (`map.withTiles`); the camera focus; research seed, units, relations | core |
+| fog, city gap, deep diplomacy, events, sky as plain fields: **one mandatory `applySetupOptions(GameState, GameSetup)`** (today duplicated at `init_game_for_gui_service.dart:77-81` and `europe_start_service.dart:124-128`); `ScenarioState` | core |
+| `GameRng.nextWorldSeed()`; `notifier.adoptGame(StartedGame)`; `await WorldCatalog.ensureLoaded` for fixed maps; try/catch to a typed outcome | adapter (`GameStarter`) |
+
+**`adoptGame(StartedGame)`**: `_turnService.reset()`; re-set the current default through the existing `setAiProfile(...)` to clear per-player profiles and applied levels; `profiles.forEach(setAiPlayerProfile)`; `state = started.state`. Load uses the same entry with profiles **derived from `aiLevels`**. Characterisation: profile table per AI equals the legacy start's (level, `fixedDoctrine`, handicap), and start B after A equals a fresh B.
+
+**Order is code, not a generic pipeline.** `ScenarioStart` is the shared `StartSteps` with each start kind's own order (the id stream is pinned per kind, 6.6). The free game keeps its circle order; Europe keeps cities per faction, settler, resources, iron, build-up, handicap.
+
+## 7. Visuals: mockups and screenshots
+
+All images below are **mockups** drawn for this concept (HTML rendered with Playwright, see the Appendix), **not screenshots of an implemented screen**. They show the intended structure of the unified setup screen and the scenario menu; colours and wording are placeholders. The diagrams of the architecture and the flows are code in section 12.
+
+| # | Image | What it shows | Based on |
+|---|---|---|---|
+| 1 | `images/01-scenario-menu.png` | The scenario menu built from the catalog: entries grouped by era or theme, each with the region layer's preview, title and one-line blurb. | mockup (based on `scenario_menu_screen.dart`, 96 lines, and the Europe 2020 entry) |
+| 2 | `images/02-setup-free-game.png` | The one `GameSetupScreen` for the free game: the rivals list with level and play style per rival, start distance, the shared options panel with nothing fixed, one summary and Start. | mockup (based on `new_game_screen.dart`) |
+| 3 | `images/03-setup-scenario.png` | The same screen for a scenario: a faction list instead of rivals, one AI level, `fixed` options read-only with a lock, hidden options absent, the same panel and Start. | mockup (based on `europe_setup_screen.dart`) |
+
+![Scenario menu](images/01-scenario-menu.png)
+*Image 1: the menu is generated from `ScenarioCatalog`; adding a scenario adds a card.*
+
+![Setup, free game](images/02-setup-free-game.png)
+*Image 2: the free game uses `Scenario.free.setup` (nothing fixed or hidden).*
+
+![Setup, scenario](images/03-setup-scenario.png)
+*Image 3: the same screen and panel; the policy decides what is locked or hidden.*
+
+## 8. Where the content of this document lives
+
+| Looking for | Section |
+|---|---|
+| What was decided, when and why | 9 |
+| What was considered and rejected | 10 |
+| Why the software is built this way | 11 (ADRs) |
+| Pictures of structure and flow | 12 |
+| What is unclear | 15 |
+| What reviewers found and what was done | 18 |
+| What changed in this document and when | 19 |
+
+## 9. Design decisions
+
+Decisions are in the order they were made. **Decided** = explicitly confirmed by the owner. **Proposed** = suggested (by me or a reviewer) and not yet confirmed; the owner's "Go" (section 16) confirms all Proposed rows that are not rejected. A decision is never edited: a changed decision is a new row that supersedes the old one.
+
+| ID | Date | Decision | Rationale | Status |
+|---|---|---|---|---|
+| D-01 | 2026-12-19 | Scenarios and the campaign **reuse the free game's gameplay as completely as possible** and never copy its code. They differ only in map, factions, start state (research and era, buildings, cities, armies per faction), start diplomacy and which setup options are fixed. | The central gameplay works; scenarios are data. (The first wording "must not copy that gameplay" was misread and corrected by the owner.) | Decided |
+| D-02 | 2026-12-19 | `packages/game_core/lib/src/agents/`, `tool/train_es.dart`, `tool/saves/*` are **never changed** by this work. | The owner and another agent work on the AI. | Decided |
+| D-03 | 2026-12-19 | **No bans** of any kind (a Caesar-start faction or AI can still research an air force). **Victory, defeat and scoring exactly as in the free game, permanently** ("the campaign's goal is always to defeat the others"). No objectives, no time limit, no per-player defeat rule, no "score gained since start". | Removes the AI stall risk and a whole rule layer. | Decided |
+| D-04 | 2026-12-19 | **Units and buildings are central.** A new unit is added centrally and also exists in the free game; scenarios never invent them. | One rule set. | Decided |
+| D-05 | 2026-12-19 | **Saves and replays may break**; no migration, no version bookkeeping, no checksum compatibility with old files. | Nothing is published ("forget the old saves", owner). | Decided |
+| D-06 | 2026-12-19 | **Neutral land stays free land.** | As in Europe 2020 today. | Decided |
+| D-07 | 2026-12-19 | **Alliances of any size** in the scenario file; **no validation and no limits**. A central alliance-size setting comes later (the limit `Diplomacy.maxAlliance = 3` exists for AI training). "Locked blocs" were dropped. | "If I define it badly, so be it"; do not over-engineer. | Decided |
+| D-08 | 2026-12-19 | **No timeline and no scripted events.** | Not wanted. | Decided |
+| D-09 | 2026-12-19 | **Maximum scale**: the format has no size limit of its own; only the engine ceiling (coordinates [-16,383, 16,383]) limits. Slow or local AI play and long crossing times are acceptable; performance is not a design criterion. | The owner wants "the maximum the map engine can do". | Decided |
+| D-10 | 2026-12-19 | **One scenario file per scenario** (the owner asked whether a single file is sensible; answer: yes, with the map and bulk start data as separate modules). | Easiest to review; a new scenario is one file and one catalog line. | Decided |
+| D-11 | 2026-12-19 | Start research and era differ **per faction**; start buildings differ **per scenario** (for example 3 libraries at a medieval start). The existing library rule (research is forgotten without a library) is **kept on purpose**. | "C'est la vie." | Decided |
+| D-12 | 2026-12-19 | The first proof scenario is **"Europe, Middle Ages" on the Europe map** (a mechanism test). | Proves the mechanism without a second map. | Decided |
+| D-13 | 2026-12-19 | The flat 2D map (`widgets/game_map.dart`) is a relic to be deleted before release: **ignored**. `ui_scene` belongs to another developer (only its use of `TileMap` and `ExploredArea` is a contract). | Scope. | Decided |
+| D-14 | 2026-12-19 | **Plan only; implement only on explicit "Go".** Question everything and say whether it makes sense; **do not over-engineer**; no validation for authors. | Owner's working rules. | Decided |
+| D-15 | 2026-12-19 | The owner expects **20+ scenarios, most with a map of their own**, after the big refactoring; the design must cater for it (6.10). | Scale of content. | Decided |
+| D-16 | 2026-12-20 | **Consolidation A**: one shared `StartSteps` module for all starts. **Consolidation B**: **the free game also starts through the same `ScenarioStart` as `Scenario.free`**. | Less duplication, one place for every start feature, cleaner architecture; many scenarios pay for the two small abstractions. | Decided |
+| D-17 | 2026-12-20 | **One `GameSetupScreen`** replaces the three setup UIs; the start screen keeps its two buttons (New free game, Scenario Game). | "From the UI we can practically make it the same." | Decided |
+| D-18 | 2026-12-20 | Concept and diagrams are written in **English**, and the concept is entered in `docs/concept/` after the repository's template. | Repository convention. | Decided |
+| D-19 | 2026-12-19 | **Maps below `TileMap`, scenarios above the engine**; no registry that `TileMap` must reach. | The earlier shape created the cycle `tile_map -> registry -> scenario files -> kit -> GameSetup/GameState -> tile_map`. | Decided (owner: "yes, fine" on this plan) |
+| D-20 | 2026-12-19 | `ScenarioState` (the only new `GameState` field, optional, JSON only when set) lives in `models/game/scenario_state.dart`. | The engine must be able to hold it. | Decided (same) |
+| D-21 | 2026-12-19 | `SetupPolicy` = `preset: GameSetup` + `fixed` / `hidden` + `enforce`, **called by the start**; one `StartProfile` type for the scenario default and a faction override; explicit faction-to-region link (`Factions.perRegion` / `grouped`). | `GameSetup` stays the value carrier; no field-by-field mirror. | Decided (same) |
+| D-22 | 2026-12-19 | `ScenarioStart.build` is **Riverpod-free and deterministic, not pure**; ids are drawn from the global `GameRng` and **pinned by tests** (`GameRng.idCalls`); no `IdGenerator`; eager AI profiles through `adoptGame`. | An `IdGenerator` would fork central code. | Decided (same) |
+| D-23 | 2026-12-19 | `WorldSource` becomes a **base class with nullable capabilities** (`frame`, `relief`); `RasterWorld` replaces the Europe-only raster; `WorldCatalog.ensureLoaded` and `MapBytesLoader` for async loading. | No `is` checks; works under decorators. | Decided (same) |
+| D-24 | 2026-12-19 | The PR order is tests -> world seam -> port with a minimal kit; one vocabulary (Region, Faction, Player). | Safety. | Decided (same) |
+| D-25 | 2026-12-19 | Maps are **binary, self-describing assets** loaded by id, in **one flat folder**; **three kinds of data** (terrain map, region layer, bulk start data); **one generic Python pipeline** with one config per map and per layer; Europe is config no. 1 with the decoded-equality proof. | 20+ maps must not grow the bundle or the code. | Proposed |
+| D-26 | 2026-12-20 | **The façade stays**: `InitGameForGuiService`, its provider, its file path and the signatures of `initSinglePlayerGame`, `initAITestGame`, `initCustomGame`; they build a `StartPlan` and delegate. `initMultiPlayerGame` (no caller) is deleted. | The frozen AI trainer, the tools and tests (39 files for `initAITestGame` alone) depend on it; `determinism_check` uses `initAITestGame`. | Proposed |
+| D-27 | 2026-12-20 | **One engine-level circle placement** (`placeSettlerCircle`, in `rules/start/`, below the kit) serves all circle variants; the mutable `_spawnRadius` goes. | One implementation; `determinism_check` then guards the new path. | Proposed |
+| D-28 | 2026-12-20 | `ScenarioStart.build` returns **`StartedGame {state, profiles, focus}`**; `notifier.adoptGame(StartedGame)` installs exactly these profiles, clears stale ones, and is the one way a game enters the notifier (start, load, replay). | AI play styles are not in `GameState`; stale orchestrator state survives a new game. | Proposed |
+| D-29 | 2026-12-20 | The start kind is a **sealed `StartKind`** (`CircleStart` \| `SiteStart`) plus a resolved `StartPlan`; not-applicable options are **derived** from the kind; `SetupOption` is an enhanced enum carrying its copy function. | Three independent axes allowed 8 combinations, 2 valid; authors would repeat `hidden`. | Proposed |
+| D-30 | 2026-12-20 | **`RegionLayer` lives in `world/`**; `ScenarioState` carries `{id, regions, factionOf}`; `CityArea` resolves real names through `WorldCatalog.layer(state.scenario?.regions)`; one `FactionTerritory` lookup serves the start and `FactionView`; `ensureLoaded(map, layer)`; the picture cache key includes the layer id. | Engine code that runs during play must reach region data without importing `scenario/`. | Proposed |
+| D-31 | 2026-12-20 | **Two library entry points plus `maps_io.dart`**: `game_core.dart` (engine, kit, services/adapter) and `scenarios.dart` (catalog and scenarios; imported by one app file). **No self-barrel imports under `lib/src`.** The layering test checks the **transitive import closure** with one allowlisted frozen edge (`agents/neural -> services`). | Today four files import the barrel, so a layering test proved nothing. | Proposed |
+| D-32 | 2026-12-20 | **Differential tests** against a frozen legacy copy of today's starts (`test/support/legacy_start.dart`, deleted after PR 4), a **world fingerprint** in `game_core`, and **CI** that runs `flutter test` and a base-versus-head `determinism_check` before PR 2. No pinned hash over AI rounds. | The AI changes in parallel; `toJson` holds only seed and overrides; CI runs neither. | Proposed |
+| D-33 | 2026-12-20 | **PR slicing**: the free start moves once (PR 4); PR 3 splits into 3a (leaf helpers, `ScenarioState`, `adoptGame`) and 3b (Europe port, kit, `GameStarter`); renames keep **shims** until the PR that migrates their last user; every PR compiles. | Each slice small, behaviour-preserving. | Proposed |
+| D-34 | 2026-12-20 | **Drop `GameSetup.scenario`** (pass `(Scenario, GameSetup)`; keep `faction`); add **`TileMap.mapId`** (the old `scenario` getter stays as an alias for `ui_scene`) and `TileMap.pristine()` so map identity is built in one place (also `terrain_events.dart:197-200`). | `GameSetup.scenario` is a second source of truth and cannot be cleared by `copyWith`. | Proposed |
+| D-35 | 2026-12-20 | **Bulk start data is a binary or JSON file next to the region layer, not a Dart module.** | "Only ids are Dart"; a Dart module grows the web bundle through the catalog. | Proposed |
+| D-36 | 2026-12-20 | **`AiSeat.resolve(level, style)`** (in the kit's `scenario/start/`) is the single level+style-to-profile function (six copies today) with each start's fallback preserved; `applySetupOptions` is mandatory. | DRY; removes subtle differences. | Proposed |
+| D-37 | 2026-12-20 | The start **never runs in an isolate or `compute`**; the web start shows progress before the synchronous build. | `GameRng` is static state per isolate. | Proposed |
+| D-38 | 2026-12-20 | **`GameStarter` (app side)** owns start, adopt, camera, first steps and recording start; async method beside the synchronous façade; in-flight guard and typed outcome. Introduced in PR 3b. | Four new-game sites and three load sites repeat these steps. | Proposed |
+| D-39 | 2026-12-20 | A **tiny binary fixture map** (64 x 64) runs through the real codec and loader from PR 2; the proof scenario uses `Factions.grouped`; a fixture second region layer on `europe` proves layer-specific names. | The Europe-only proof would exercise almost nothing new. | Proposed |
+| D-40 | 2026-12-20 | Scenario values are top-level `final` (not `const`) with const, closure-free sections; the era is a plain `int`; ids are plain strings (no extension types, C-09). | `copyWith` variants are not const; equality must stay meaningful. | Proposed |
+| D-41 | 2026-12-20 | `Scenario.free` is never in the catalog and never in `ScenarioState`. | Keeps the free game's state unchanged. | Proposed |
+
+## 10. Alternatives considered
+
+| ID | Alternative | Why it was considered | Why it was not chosen |
+|---|---|---|---|
+| A-01 | A **registry** that maps scenario ids to files, reachable from `TileMap` | One lookup place | Closes the cycle `tile_map -> registry -> scenario files -> kit -> GameState -> tile_map`; first "sanctioned" as an exempt import, then rejected (D-19). |
+| A-02 | **Separate pub packages** for world, kit and scenarios | Hard layering | No pub workspace exists; packaging does not fix web tree-shaking (a catalog that references every scenario keeps every scenario in the bundle; assets or deferred imports do); tests and tools need kit, scenarios and engine together. Revisit when binary map assets exist. Two entry points instead (D-31). |
+| A-03 | A **generic step pipeline** for the start | Looks clean | Order is load-bearing for the id stream; the start is shared small steps in a per-kind fixed order. |
+| A-04 | **Inject an `IdGenerator`** into the start | A pure start | Forks central code and the AI draws from the same `GameRng`; pinning the stream with tests is enough. |
+| A-05 | **`const` scenario values** | Compile-time values | `copyWith` variants are not const; top-level `final` with const sections instead. |
+| A-06 | **Bans, objectives, time limit, per-player defeat, ranking by score gained, a game-over text change** (planned in v4) | Variety for scenarios | Dropped by the owner (D-03). Also removes the AI pre-check audit that existed for bans. |
+| A-07 | **Locked blocs** (a bloc whose members the AI diplomacy may not break up) | Stable WW2 alliances | Dropped: alliances will be reworked centrally (D-07). |
+| A-08 | **Migration of old saves** (checksum-neutral `withView` gating, `contentHash`, versions) | Keep test saves | Dropped by the owner (D-05). |
+| A-09 | **A scenario timeline / scripted events** | Historic events | Dropped (D-08); nothing in the concept needs a hook in the turn loop. |
+| A-10 | **A validation layer** for scenario authors (era presets, alliances, libraries) | Catch mistakes | Owner: "if I define it badly, so be it" (D-14). Tests exist only for our own central tables. |
+| A-11 | **`SetupPolicy` mirroring `GameSetup` field by field** | Typed per field | A new option would need edits in three places; `preset: GameSetup` + `fixed`/`hidden` sets instead. |
+| A-12 | **Optional capability interfaces on `WorldSource`** with `is` checks | Small types | Nothing breaks under decorators with nullable capability getters on a base class (D-23). |
+| A-13 | A free **`TileAdjuster` hook** for relief | Flexibility | Relief is one generic behaviour (`world.relief`); the 0.3-iron rule stays in `TileMap`. |
+| A-14 | **One dense raster** at any size | Simple | 2 GiB at the engine ceiling; a chunked, RLE, lazily decoded binary format instead. |
+| A-15 | **Maps as generated Dart source** (today) | No async loading | Every map in the catalog lands in the web bundle and compile time; 20+ maps do not scale (D-25). |
+| A-16 | **One pipeline script per map** | Quick | 20 near-duplicates; one generic pipeline with a small config per map and per layer. |
+| A-17 | **Free game as a separate start** (variant A, share only `StartSteps`) | Smaller change, no risk to the free start | Two start implementations to keep in step, a second place for every start feature; the owner chose B (D-16): "less duplication and a cleaner architecture". The risk is contained by differential tests and its own PR. |
+| A-18 | **A new `GameStarter` replacing `InitGameForGuiService`** | One start API | The frozen AI trainer, the tools and tests (39 files call `initAITestGame` alone) use it with its current signatures; it stays as a thin façade (D-26). |
+| A-19 | **Three orthogonal axes** (world spec x placement x player source) | Flexible | 8 combinations, 2 valid; a sealed `StartKind` makes the invalid ones unrepresentable (D-29). |
+| A-20 | **Hard-coded hashes** "after about 10 AI rounds" as goldens | Simple | Move with every AI change; the earlier plan already rejected pinned free-start checksums for that reason. Differential tests instead (D-32). |
+| A-21 | **`ScenarioMeta` as a separate type now** | Deferred loading of scenario bodies | Not needed yet (YAGNI); recorded in 6.8. |
+| A-22 | **Dart extension types** for `FactionId` / `MapId` | Type safety | Needs SDK >= 3.3; `game_core` declares `>=3.0.0` (C-09). |
+| A-23 | **Nested asset folders** per map | Tidy | Flutter asset folders are not recursive: one `pubspec.yaml` line per map (C-08). |
+| A-24 | **Assets at the repository root** (`assets/maps/`) | Shared by tools | The existing `../assets/images/` is an empty folder; a spike decides, default `flutter_app/assets/maps/` (Q-01). |
+| A-25 | **Run the start in an isolate / `compute`** to keep the web UI responsive | Smooth UI | `GameRng` static state is per isolate; the id stream would diverge (D-37). Progress is shown before the synchronous build. |
+| A-26 | **Run the map pipeline in CI** | Always fresh | Network, 11 MB of elevation tiles and pinning issues; assets are committed, the catalog smoke test checks them. |
+| A-27 | **`SiteNames` as a terrain capability** (names from the terrain map) | One place | Medieval Europe on terrain `europe` would show modern names; start sites are region-layer data (they snap onto a region's own land and depend on the start policy). Names come from the region layer; the gazetteer is a later terrain-level addition. |
+| A-28 | **Bulk start data as a Dart module** next to the scenario file | Typed | Contradicts "only ids are Dart"; grows the web bundle (D-35). |
+| A-29 | **Three library entry points** (`game_core`, `scenario`, `scenarios`) | Visible layers | The kit must be reachable by the services that start the free game; `game_core.dart` exports engine + kit + services (D-31). |
+| A-30 | **A third dialog layout** for the must-answer setup | Reuse the old dialog | A page with `PopScope(canPop: false)` over the same screen avoids a third layout (D-17). |
+| A-31 | **Questions asked back to the owner and answers.** "Is one file per scenario sensible?" Yes, with bulk data separate and no field without an existing mechanism. "What is a locked bloc?" Dropped. "Why does the draft say a campaign must not copy that gameplay?" Misread, corrected (D-01). "Can WorldGen and RasterWorld be consolidated, as one world with two modes?" In this concept they share the `WorldSource` base class (generated world and raster world are its two implementations, `WorldGen` and `WorldKind` move into `world/`); the consolidation that was decided is the start (A and B), where it removes duplicated code. | Owner asked to question everything. | Recorded for memory. |
+
+## 11. Software architecture
+
+### 11.1 Components and responsibilities
+
+Layer order (imports go left to right only): **world -> engine (models, rules, commands, agents) -> kit -> services (adapter) -> scenarios -> app**.
+
+| Module (under `packages/game_core/lib/src/` unless stated) | Layer | New / changed | Responsibility |
+|---|---|---|---|
+| `world/` | world | new | `WorldSource` (base class: `kindAt(x, y)` + nullable `frame`, `relief`), `WorldFrame`, `ReliefLayer`, `RasterWorld` (chunked, `fromBytes`, codec encode+decode), `RegionLayer` (border raster, region table, start sites, name overrides), `WorldGen` / `WorldKind` (moved here), `WorldCatalog` (`byId`, `layer`, `ensureLoaded`), `MapBytesLoader`, `MapNotLoadedError`. Imports nothing of the engine. |
+| `maps/` | above world | new (interim) | The table of **built-in maps** that `WorldCatalog.byId` consults, and Europe's current Dart data until Phase M moves all maps to binary assets. Imports `world/` only. |
+| `models/map/tile_map.dart` | engine | changed | `TileMap(seed, style, mapId)` holds a `WorldSource` from `WorldCatalog.byId(mapId)`; `mapId`; `scenario` stays as an alias getter (the `ui_scene` contract); `pristine()`; real mountains from `world.relief` (the 0.3-iron rule stays here); `isValidPosition` later from the frame. The `_world is EuropeWorld` test and `europeScenario` / `nationIndexAt` go. |
+| `models/game/scenario_state.dart` | engine | new | `ScenarioState {id, regions, factionOf}`; the only new `GameState` field (`GameState.scenario`, optional). |
+| `rules/city_area.dart` | engine | changed | Real names through `WorldCatalog.layer(state.scenario?.regions)` (no Europe constant, no import of `europe_data`). |
+| `rules/start/settler_circle.dart` | engine | new | `placeSettlerCircle(state, ids, radius, rng)`: the one circle placement (moved from `init_game_for_gui_service.dart`, unchanged algorithm). |
+| `models/game/game_setup.dart` | engine | changed | `scenario` field removed; `nation` renamed `faction`; `StartDistance` stays (imported by the frozen AI trainer). |
+| `scenario/` (the kit) | kit | new | `Scenario` (+ `Scenario.free`), `StartKind` (`CircleStart`, `SiteStart`), `StartPlan`, `StartedGame`, `SetupPolicy` + `SetupOption`, `StartProfile`, `Factions` + `FactionTerritory`, `Alliance` / `War`, `CityCount`, `presets/{era,city}.dart`, `ScenarioStart`, and the small ordered steps `start/{players,ai_seat,options,city_founder,city_builder,iron,research_seed,relations}.dart`. |
+| `services/controlService/init_game_for_gui_service.dart` | adapter | changed (thin) | The **façade**: provider and the signatures of `initSinglePlayerGame`, `initAITestGame`, `initCustomGame` kept; each builds a `StartPlan`, calls `ScenarioStart.buildPlan`, `adoptGame`. |
+| `services/game/game_state_notifier.dart` | adapter | changed | `adoptGame(StartedGame)`; load goes through it with profiles derived from `aiLevels`. |
+| `scenarios/<id>/<id>.dart` | scenarios | new | One scenario value each; Europe 2020 first, "Europe, Middle Ages" as the proof. |
+| `scenarios/scenarios.dart` | scenarios | new | `ScenarioCatalog`: **the only composition root**; imports every scenario. |
+| `flutter_app/lib/providers/...` | app | new | `scenarioCatalogProvider`, `activeScenarioProvider`, `factionViewProvider`: the only importer of `scenarios.dart`. |
+| `flutter_app/lib/screens/start/` | app | changed | `GameStarter`, `ScenarioMenu` (from the catalog), `GameSetupScreen`, `GameOptionsPanel`. |
+| `tool/scenario_maps/` | tooling | new (Phase M) | The generic Python pipeline and its configs; `tool/europe_map/build_europe.py` retires. |
+
+Three **entry points**, not separate packages: `package:game_core/game_core.dart` (engine, kit, services; **without** today's `europe_*` exports in `models.dart`), `package:game_core/scenarios.dart` (catalog and scenarios; imported by one app file), `package:game_core/maps_io.dart` (`FileMapLoader`; `dart:io` stays out of the main entry).
+
+### 11.2 Data model and persistence
+
+- **`GameState.scenario`**: `ScenarioState`, optional, `null` for the free game, JSON written only when set: `{'id': ..., 'regions': ..., 'factions': {playerId: factionId}}`, keys sorted, so the same game gives the same JSON. `copyWith` cannot clear it (a new game starts from `GameState.empty()`). The scenario **definition is never saved**; the catalog supplies it by id.
+- **`TileMap.toJson`**: keeps `seed`, `style`, `overrides`; the map id is written when set (under `mapId`; `fromJson` also reads the old `scenario` key; the free game never writes it, so its JSON does not move). `TileMap.toJson` does **not** contain the raster: a change of the raster decode is invisible to any `toJson` golden (hence the world fingerprint test, 17).
+- **Not stored**: the scenario definition, the region layer, `FactionTerritory`, the faction display, AI play styles (Q-03), the catalog. **Derived**: era from completed technologies, city areas, real names (from the layer by id), faction colours.
+- **Saves**: free-game saves and `tool/saves/*` keep loading (the field is optional). Europe saves of the test phase may break (D-05). `SaveGameService.loadGame` peeks the map and layer ids and `await`s `ensureLoaded` for both before `GameState.fromJson`.
+- **Remembered setups** (SharedPreferences) are per scenario id; the old `nation` key is not migrated (an unknown faction falls back to the default).
+
+### 11.3 Interfaces and commands
+
+Every entry point that must change (checked 2026-12-20; 4 free-start entry points, 3 load sites, 4 new-game sites):
+
+| Entry point | Today | After |
+|---|---|---|
+| `initSinglePlayerGame(setup:)` | free start, mutates the notifier | façade: `Scenario.free.resolve(setup)` -> `StartPlan` -> `ScenarioStart.buildPlan` -> `adoptGame`; returns `bool` |
+| `initAITestGame(...)` (AI trainer, tools, tests: 39 files) | circle start for AI-only games | façade over the same circle placement; fingerprint unchanged (guarded by `determinism_check`) |
+| `initCustomGame(...)` (`game_screen.dart:2223`, 5 files) | circle start with explicit players | façade, same |
+| `initMultiPlayerGame` | no caller | deleted |
+| `EuropeStartService.start` | second start | deleted; `ScenarioStart.build(europe2020, ...)` |
+| `StartFlow` / `GameScreen._newGame` / `Game3DScreen._newGame` | each repeat the start and the camera steps | `GameStarter.start(scenario, setup)` |
+| `SaveGameService.loadGame`, `GameRecorder` replay, tools | `GameState.fromJson`, `notifier.loadGameState` | `ensureLoaded(map, layer)` first; `adoptGame` with profiles derived from `aiLevels` |
+| `TileMap(...)`, `TileMap.fromJson`, `terrain_events.dart:197-200` | map identity assembled in more than one place | `TileMap(mapId:)`, `TileMap.pristine()` |
+| `CityArea._nameAll` | gated by `map.scenario == europe`, reads `europeNations` | reads `WorldCatalog.layer(state.scenario?.regions)` |
+| `ExploredArea.showWorld`, `WorldImage` (cache key line 66) | Europe knowledge | reads `state.map.frame`; key includes the layer id |
+| `SettingsService.loadScenarioSetup` (`settings_service.dart:59`) | `GameSetup(scenario:, nation: EuropeStartService.defaultNation)` | `loadSetup(Scenario)` |
+| Engine hook **H4 (later)** | `Diplomacy.maxAlliance` static | a game setting `allianceLimit` (6.8) |
+
+There are no new game **commands** (nothing in play changes); the recorded game's first states come from `adoptGame` as today.
+
+### 11.4 Determinism, performance and platform constraints
+
+- **Id stream.** Unit, building and city ids come from the global `GameRng` (also drawn by the AI's code). The differential tests compare, for the free game and Europe, the full `toJson` hash, `GameRng.idCalls` **and a probe of the `GameRng.misc` stream** after the start (the circle placement draws from it).
+- **Never in an isolate** (C-05). The web start blocks for roughly 0.2-0.6 s (not re-measured): progress is painted before the synchronous build, after the `await ensureLoaded`.
+- **Raster decode**: invisible to `toJson`; the world fingerprint (hash of `kindAt`, region index, relief and `getTileAt(x, y).type`/resource over the whole Europe frame for two seeds) protects PR 2 and Phase M.
+- **Memory**: loaded worlds stay process-wide; only chunks are evicted (an optional `release(mapId)` when a game ends); the world picture is built from the raster, never through `TileMap.getTile`'s unbounded cache (6.8).
+- **Web**: `rootBundle` keys for the asset folder must be verified in the deployed web build (a smoke test that loads one map in the PR web build); `dart:io` stays behind `maps_io.dart`.
+- **Mobile**: every asset is bundled (decision point 6.3).
+
+### 11.5 Architecture decision records (ADR)
+
+#### ADR-001: Maps below the engine, scenarios above it
+
+- **Status:** Proposed (the direction is owner-accepted, D-19)
+- **Date:** 2026-12-19
+- **Context:** A registry from scenario id to scenario file that `TileMap` had to reach closes a cycle (`tile_map -> registry -> scenario files -> kit -> GameSetup/GameState -> tile_map`).
+- **Decision:** `TileMap` holds a `WorldSource` by map id from `WorldCatalog` (world layer, imports nothing of the engine); the kit and the scenarios import the engine, never the other way round.
+- **Consequences:** Positive: no cycle, no exempt import. Negative: `tile_map.dart`, `city_area.dart` and the barrel are touched early (PR 2), protected by differential tests. This reverses the earlier statement that the engine is touched in two places only.
+- **Alternatives:** A-01, A-02.
+
+#### ADR-002: One scenario is one immutable value in one file
+
+- **Status:** Proposed (owner request D-10)
+- **Date:** 2026-12-19
+- **Context:** Europe's configuration is spread over about seven places.
+- **Decision:** A scenario is a top-level `final` `Scenario` value with const sections and one top-level `copyWith`; bulk data stays in a data file by id.
+- **Consequences:** A new scenario is one file and one catalog line; variants are `copyWith`; the file is the easiest thing to review. Limit: no field without an existing mechanism behind it.
+- **Alternatives:** A-05, A-28.
+
+#### ADR-003: The free game starts through the same `ScenarioStart`, behind a façade
+
+- **Status:** Proposed (owner decision D-16; façade D-26)
+- **Date:** 2026-12-20
+- **Context:** Two starts duplicate each other; the free start has four public entry points used by the frozen AI trainer, the tools and tests (39 files call `initAITestGame`); `determinism_check` uses `initAITestGame`.
+- **Decision:** `Scenario.free` is `CircleStart`; all circle variants share `placeSettlerCircle`; `InitGameForGuiService` stays as a thin synchronous façade (same path, provider, signatures) that builds a `StartPlan` and delegates.
+- **Consequences:** One start implementation; `determinism_check` guards the new path; the move happens once, in PR 4, under a differential oracle.
+- **Alternatives:** A-17, A-18.
+
+#### ADR-004: `StartKind` (sealed) + `StartPlan` + `StartedGame`
+
+- **Status:** Proposed
+- **Date:** 2026-12-20
+- **Context:** World spec, placement and player source are three axes with 2 valid combinations of 8; a start must return the AI profiles because play styles are not in `GameState`.
+- **Decision:** `sealed StartKind` (`CircleStart | SiteStart`), a resolved UI-free `StartPlan` (seats, kind, options, world seed), `ScenarioStart.build/buildPlan` returning `StartedGame {state, profiles, focus}`; not-applicable options derive from the kind.
+- **Consequences:** Invalid combinations are unrepresentable; the façade methods and the setup screen both produce plans; exhaustive `switch` in the UI.
+- **Alternatives:** A-19.
+
+#### ADR-005: `adoptGame` is the one way a game enters the notifier
+
+- **Status:** Proposed
+- **Date:** 2026-12-20
+- **Context:** `TurnOrchestrator.reset()` clears only the agents (`turn_orchestrator.dart:100`), so per-player profiles and applied levels survive `startNewGame` and `loadGameState`; the orchestrator applies `aiLevels` by level **name** only, so a play style is lost.
+- **Decision:** `adoptGame(StartedGame)`: reset; clear per-player profiles through the existing `setAiProfile`; install the table with `setAiPlayerProfile`; set the state. Load uses it with profiles derived from `aiLevels`.
+- **Consequences:** Stale profiles cannot leak; styles chosen at the start reach the orchestrator; no change to `agents/`. Test: profile table equals the legacy start's; start B after A equals fresh B.
+- **Alternatives:** applying profiles lazily from `aiLevels` (loses styles; the UI reads `aiProfileOf` before round 1).
+
+#### ADR-006: `ScenarioState {id, regions, factionOf}` and `RegionLayer` in `world/`
+
+- **Status:** Proposed
+- **Date:** 2026-12-20
+- **Context:** Engine code that runs during play (`CityArea` names) needs region data; `rules/` must not import `scenario/`; grouped factions need a region-to-faction test.
+- **Decision:** `RegionLayer` is a world-layer type reached by `WorldCatalog.layer(id)`; `ScenarioState` carries the layer id; `FactionTerritory` is built once and shared by the start and `FactionView`.
+- **Consequences:** No cycle; medieval Europe on terrain `europe` shows its own names; `ensureLoaded(map, layer)`; picture caches key on the layer.
+- **Alternatives:** A-27.
+
+#### ADR-007: Binary self-describing map assets and one generic pipeline
+
+- **Status:** Proposed
+- **Date:** 2026-12-19
+- **Context:** 20+ maps, most with a map of their own; Dart-source maps do not scale; one huge dense raster is 2 GiB at the engine ceiling.
+- **Decision:** Terrain maps and region layers are binary assets in one flat folder, chunked and RLE-compressed, with a header that carries frame, km per tile, versions and hashes; one Python pipeline with one config per map/layer; one Dart codec; Europe is config no. 1.
+- **Consequences:** A new scenario is data, not code; assets are committed; mobile bundles all assets (decision point); an asset-location spike precedes Phase M.
+- **Alternatives:** A-14, A-15, A-16, A-23, A-24.
+
+#### ADR-008: Layering is a tested import closure with one frozen exception
+
+- **Status:** Proposed
+- **Date:** 2026-12-20
+- **Context:** Four files under `lib/src` import `package:game_core/game_core.dart`; the barrel exports services, agents, rules and commands, so every model transitively imports everything; `agents/neural` imports the start service (frozen).
+- **Decision:** No self-barrel imports under `lib/src`; a test computes the transitive import closure of each layer and fails on a violation; one allowlisted edge (`agents/neural -> services`); the test starts in PR 1 in measuring mode and the allowlist can only shrink.
+- **Consequences:** The layering is provable; `game_core.dart` exports engine, kit and services; the catalog (`scenarios.dart`) is a separate entry point.
+- **Alternatives:** A-02, A-29.
+
+#### ADR-009: Differential tests and a CI that runs them
+
+- **Status:** Proposed
+- **Date:** 2026-12-20
+- **Context:** The AI changes in parallel (pinned hashes break); `toJson` is blind to the raster and to play styles; CI runs neither `flutter test` nor `determinism_check` on pull requests.
+- **Decision:** Keep a frozen legacy copy of the free start and the Europe start as a test-only oracle until PR 4 is merged and compare the new start against it in the same commit; add the world fingerprint; add CI jobs: `flutter test`, base-versus-head `determinism_check`.
+- **Consequences:** Proof independent of AI behaviour; some CI minutes; the oracle files are deleted after PR 4.
+- **Alternatives:** A-20.
+
+#### ADR-010: One setup screen and an app-side `GameStarter`
+
+- **Status:** Proposed (owner D-17)
+- **Date:** 2026-12-20
+- **Context:** Three setup UIs duplicate the options; four new-game sites and three load sites repeat start steps.
+- **Decision:** One `GameSetupScreen` (local draft state, exhaustive `switch` on the start kind, `PopScope` for the must-answer variant) and one stateless `GameOptionsPanel` driven by a derived option list; `GameStarter` owns start, adopt, camera and recording, async, in-flight guard, typed outcome.
+- **Consequences:** `new_game_screen.dart` shrinks; `europe_setup_screen.dart`, `NewGameDialog`'s layout and `ScenarioInfo` go; the screens' tests are ported with one set of keys (the screen's).
+- **Alternatives:** A-30.
+
+### 11.6 Layering and the import rules
+
+```
+world/           WorldSource, WorldFrame, ReliefLayer, RasterWorld, RegionLayer, WorldGen, WorldCatalog, MapBytesLoader   imports nothing of the engine
+maps/            built-in table; INTERIM Dart data of Europe until Phase M                                                imports world/ only
+engine           models, rules, commands, agents   (TileMap -> world/ by map id; GameState -> models/game/scenario_state.dart)
+scenario/        the kit                                                                                                    imports engine and world/
+services/        the adapter: façade, notifier (adoptGame)                                                                  imports engine and kit
+scenarios/       <id>/<id>.dart, scenarios.dart (the ONLY composition root)                                                 imports the kit (and, interim, maps/europe)
+flutter_app      providers (the only importer of scenarios.dart), screens, ui3d, widgets
+```
+
+**Import tests** (transitive closure, no self-barrel imports under `lib/src`): nothing under `world/` or `maps/` imports the engine; nothing under `models/ rules/ commands/` reaches `scenario/`, `scenarios/` or `services/` except what the allowlist records; `agents/` is **not changed** (C-01), so its upward edge into `services` (`agents/neural/game_env.dart`, `episode.dart`) is the one frozen allowlist entry; in the app, `lib/ui3d/**` and `lib/widgets/**` import the kit's types only (never `scenarios.dart` or maps).
+
+### 11.7 The app layer
+
+- **Providers** (one file, the only importer of `scenarios.dart`): `scenarioCatalogProvider` (an immutable `ScenarioCatalog` value, overridable in tests with a fixture scenario), `activeScenarioProvider` (watches `gameStateProvider.select((s) => s.scenario?.id)` and returns the catalog entry), `factionViewProvider` (static tables by `Provider.family`, counts from the state).
+- **`GameStarter`**: `start(scenario, setup)`: guard -> `await ensureLoaded` -> progress -> `ScenarioStart.build` -> `adoptGame` -> camera -> first steps -> recording start -> typed outcome (`started`, `failed(error)`); also the path for the free game.
+- **Screens**: see 6.4. Test keys: the dialog's and the screen's keys differ; the screen's are kept and `new_game_dialog_test.dart` is ported.
+- **Open screen question**: `Game3DScreen` (`main_3d.dart`) is a second game screen with its own start code; `GameStarter` serves both (Q-06).
+
+### 11.8 CI and tooling
+
+| Workflow | Today | Planned (before PR 2) |
+|---|---|---|
+| `tests.yml` | `dart test` for `game_core`, triggered by `packages/game_core/**` and workflows | + a `flutter test` job for `flutter_app` (`--concurrency=2`), + triggers on the asset folder and `tool/scenario_maps/**` |
+| `speedup-guard.yml` | `determinism_check`, only when a label is set | + a base-versus-head `determinism_check` job on pull requests that touch `packages/game_core/**` |
+| `deploy-pages.yml` | web deploy | + trigger on map assets; + a smoke test that loads one map in the PR web build (Phase M) |
+
+The map pipeline is **not** run in CI (network, pinning); the catalog smoke test checks the committed assets.
+
+### 11.9 Dead code and hygiene (a separate hygiene PR, any time)
+
+Delete or fix: `europe_start_service.dart`, `europe_setup_screen.dart`, `ScenarioInfo`; the `europe_*` exports in `models.dart`; the empty `providers/providers.dart` (exported at `game_core.dart`); the empty `example_game_screen_integration.dart`; the `print` in `GameState.empty()` and the ~15 `print`s on the start path (German); the undeclared `package:collection` import in `init_game_for_gui_service.dart`; the triplicated walkable-region key `(x+100000)*200001` in the init service; `initMultiPlayerGame`. Candidates to verify first: `game_screen_migration_helper.dart`, `terminal_game_example.dart`. Separate clean-up track (not part of the engine): the far-view labels out of `GameMap3DState` (about 1,400 lines), `MiniMap3D` onto `WorldImage`.
+
+## 12. UML and other diagrams
+
+### 12.1 Overview (block diagram)
+
+The two paths and the shared centre.
+
+```mermaid
+flowchart TB
+    subgraph APP["App"]
+        MENU["Start screen<br/>New free game / Scenario Game"]
+        CAT[("Scenario catalog<br/>Europe 2020, ...")]
+        SETUP["GameSetupScreen<br/>(one screen)"]
+        STARTER["GameStarter"]
+        MENU -->|"b) free game"| SETUP
+        MENU -->|"a) scenario"| CAT --> SETUP
+        SETUP --> STARTER
+    end
+    subgraph WORLD["world/ (below the engine)"]
+        WC[("WorldCatalog<br/>terrain maps + region layers")]
+        GEN["WorldGen<br/>(random seed)"]
+        ASSET[/"assets: *.terrain.bin<br/>*.regions.bin"/]
+        ASSET --> WC
+    end
+    subgraph KIT["kit"]
+        FREE["Scenario.free<br/>CircleStart"]
+        SCEN["Scenario file<br/>SiteStart"]
+        START["ScenarioStart.build"]
+        FREE --> START
+        SCEN --> START
+    end
+    STARTER -->|"a) ensureLoaded(map, layer)"| WC
+    STARTER --> START
+    START -->|"a) fixed map"| WC
+    START -->|"b) generated world"| GEN
+    START --> OUT["StartedGame<br/>state + AI profiles + focus"]
+    OUT -->|"adoptGame"| CORE["Central gameplay<br/>GameState, rules, AI, scoring<br/>(identical for both paths)"]
+```
+
+*Caption: both paths end in the same start function and the same central gameplay. The façade `InitGameForGuiService` (not drawn) enters at `ScenarioStart.buildPlan` for the AI trainer, tools and tests.*
+
+### 12.2 Structure (class diagram)
+
+The kit and the types it touches.
+
+```mermaid
+classDiagram
+    class Scenario {
+        +String id
+        +String title
+        +String blurb
+        +String group
+        +StartKind start
+        +SetupPolicy setup
+        +StartProfile profile
+        +List~Alliance~ alliances
+        +List~War~ wars
+        +copyWith()
+        +resolve(GameSetup) StartPlan
+    }
+    class StartKind {
+        <<sealed>>
+    }
+    class CircleStart
+    class SiteStart {
+        +String mapId
+        +String regions
+        +Factions factions
+        +String defaultFaction
+    }
+    class SetupPolicy {
+        +GameSetup preset
+        +Set~SetupOption~ fixed
+        +Set~SetupOption~ hidden
+        +enforce(GameSetup) GameSetup
+    }
+    class StartProfile {
+        +int era
+        +CityPreset cities
+        +double resourcesPerExtraCity
+        +over(StartProfile base) StartProfile
+    }
+    class StartPlan {
+        +StartKind kind
+        +List~Seat~ seats
+        +StartOptions options
+    }
+    class StartedGame {
+        +GameState state
+        +Map profiles
+        +Position focus
+    }
+    class ScenarioState {
+        +String id
+        +String regions
+        +Map factionOf
+    }
+    class GameState {
+        +ScenarioState scenario
+    }
+    class TileMap {
+        +String mapId
+        +WorldSource world
+    }
+    class WorldSource {
+        <<abstract>>
+        +kindAt(x, y) int
+        +WorldFrame frame
+        +ReliefLayer relief
+    }
+    class RasterWorld
+    class WorldGen
+    class RegionLayer {
+        +regionIndexAt(x, y) int
+        +sites
+        +names
+    }
+    Scenario --> StartKind
+    StartKind <|-- CircleStart
+    StartKind <|-- SiteStart
+    Scenario --> SetupPolicy
+    Scenario --> StartProfile
+    Scenario ..> StartPlan : resolve
+    StartPlan ..> StartedGame : ScenarioStart.buildPlan
+    StartedGame --> GameState
+    GameState --> ScenarioState
+    GameState --> TileMap
+    TileMap --> WorldSource
+    WorldSource <|-- RasterWorld
+    WorldSource <|-- WorldGen
+    SiteStart ..> RegionLayer : names by id
+```
+
+### 12.3 Behaviour (sequence diagram)
+
+Two flows: a) a scenario start, b) a free-game start.
+
+**a) Scenario start**
+
+```mermaid
+sequenceDiagram
+    actor P as Player
+    participant S as GameSetupScreen
+    participant G as GameStarter
+    participant W as WorldCatalog
+    participant K as ScenarioStart
+    participant N as GameStateNotifier
+    P->>S: pick Europe 2020, a faction, an AI level
+    S->>G: start(scenario, setup)
+    G->>G: in-flight guard, show progress
+    G->>W: ensureLoaded(mapId, regions)
+    W-->>G: loaded (memoised)
+    G->>K: build(scenario, setup, worldSeed)
+    K->>K: policy.enforce(setup)
+    K->>K: world, players, AI levels, handicap
+    K->>K: cities per faction, build-up, iron, research, relations
+    K-->>G: StartedGame (state, profiles, focus)
+    G->>N: adoptGame(started)
+    N->>N: reset orchestrator, install profiles, set state
+    G->>G: camera to focus, first steps, recording start
+    G-->>S: outcome: started
+```
+
+**b) Free game (random seed, no fixed map)**
+
+```mermaid
+sequenceDiagram
+    actor P as Player
+    participant S as GameSetupScreen
+    participant G as GameStarter
+    participant K as ScenarioStart
+    participant R as placeSettlerCircle
+    participant N as GameStateNotifier
+    P->>S: rivals with level and play style, distance, options
+    S->>G: start(Scenario.free, setup)
+    G->>G: world seed from GameRng.nextWorldSeed()
+    G->>K: build(Scenario.free, setup, worldSeed)
+    K->>K: enforce(setup) (nothing fixed)
+    K->>K: generated world, players, AI levels
+    K->>R: settlers on a circle (radius from distance)
+    R-->>K: state with settlers
+    K->>K: handicap, options (fog, gap, diplomacy, events, sky)
+    K-->>G: StartedGame (state, profiles, focus), scenario = null
+    G->>N: adoptGame(started)
+    G-->>S: outcome: started
+```
+
+*Caption: the AI trainer, tools and tests call the synchronous façade instead of `GameStarter`; it builds a `StartPlan` and calls `ScenarioStart.buildPlan` and `adoptGame` the same way.*
+
+### 12.4 Life cycle (state diagram)
+
+A map asset in memory.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Unloaded
+    Unloaded --> Loading: ensureLoaded(id)
+    Loading --> Loaded: bytes read, header checked, tables decoded
+    Loading --> Failed: missing asset / hash or bound-terrain mismatch
+    Failed --> Loading: ensureLoaded again
+    Loaded --> Loaded: chunk decoded on first read
+    Loaded --> Loaded: chunk evicted (bounded cache)
+    Loaded --> Unloaded: release(id) when a game ends (optional)
+    Unloaded --> [*]
+```
+
+*Caption: `byId` on an `Unloaded` map throws `MapNotLoadedError`; `ensureLoaded` is memoised, so two callers share one load.*
+
+### 12.5 Logic (flowchart)
+
+Where does a scenario difference go?
+
+```mermaid
+flowchart TD
+    Q["A scenario needs something different"] --> A{"Can it be an initial state?<br/>map, players, diplomacy, research,<br/>cities, buildings, units, resources"}
+    A -->|yes| F["Data in the scenario file.<br/>No engine change."]
+    A -->|no| B{"Can it be an existing<br/>setup option?<br/>fog, gap, events, level, ..."}
+    B -->|yes| P["SetupPolicy: preset or fixed or hidden"]
+    B -->|no| C{"Is it a unit, building,<br/>technology or rule?"}
+    C -->|yes| M["Add it centrally.<br/>It exists in the free game too."]
+    C -->|no| X["A small additive mechanism,<br/>decided with the owner first"]
+```
+
+### 12.6 Layering (flowchart)
+
+```mermaid
+flowchart LR
+    W["world/<br/>maps/"] --> E["engine<br/>models, rules, commands, agents"]
+    E --> K["kit<br/>scenario/"]
+    K --> SV["services<br/>(adapter, façade)"]
+    SV --> SC["scenarios/<br/>(catalog)"]
+    SC --> APP["flutter_app"]
+    E -. "frozen edge:<br/>agents/neural -> services" .-> SV
+```
+
+### 12.7 Pull request dependencies (flowchart)
+
+```mermaid
+flowchart LR
+    PR1["PR 1<br/>tests + CI"] --> PR2["PR 2<br/>world seam"]
+    PR2 --> PR3a["PR 3a<br/>state + adoptGame"]
+    PR3a --> PR3b["PR 3b<br/>Europe port + kit + GameStarter"]
+    PR3b --> PR4["PR 4<br/>free game = Scenario.free"]
+    PR4 --> PR5["PR 5<br/>providers + FactionView"]
+    PR5 --> PR6["PR 6<br/>GameOptionsPanel"]
+    PR6 --> PR7["PR 7<br/>GameSetupScreen"]
+    PR4 --> PR8["PR 8<br/>presets + research seed"]
+    PR8 --> PR9["PR 9<br/>proof scenario"]
+    PR7 --> PR9
+    PR3b --> M["Phase M<br/>map assets + pipeline"]
+    PR9 --> LATER["later<br/>scale items, alliance setting, campaign"]
+    M --> LATER
+```
+
+## 13. Impact analysis
+
+| Area | Impact | Action needed |
+|---|---|---|
+| Game rules (`packages/game_core`) | **No rule changes.** Engine touches are structural: `GameState.scenario` (H1), `TileMap(mapId)` + `pristine()`, `CityArea` names, `terrain_events.dart:197-200`, `GameSetup` (`scenario` removed, `nation` -> `faction`), the barrel split, `rules/start/settler_circle.dart`. | Differential tests and `determinism_check` per PR; import-closure test. |
+| Computer players / AI | **None.** `agents/` untouched. Profiles are installed through the existing notifier calls; the façade keeps the path and signatures the AI trainer imports. | `determinism_check` uses `initAITestGame` and so guards the new circle placement; the frozen edge `agents/neural -> services` is allowlisted. |
+| Saves and migration | Free-game saves and `tool/saves/*` load (field optional). Europe saves and replays of the test phase may break (D-05). The `TileMap` JSON key for the map id changes (reader accepts both). Remembered setups: the old `nation` key is ignored. | A test that a free-game save loads; no migration code. |
+| Replays, commands, determinism | No new commands. The recorder's first state comes from `adoptGame`. Replay callers must `await ensureLoaded(map, layer)` first (`GameRecorder` replay is synchronous). `GameRecorder.checksum` uses `withMap: false`: raster decode is not in any checksum. | World fingerprint test; replay test for Europe through the async load path. |
+| Backend / multiplayer | Not applicable to this concept: nothing in the state or the commands changes for a running game. A scenario game's replay needs the same map and layer assets by id. | None. |
+| UI and rendering | Three setup screens become one; the menu comes from the catalog; `NationView` -> `FactionView` by faction id; the overview, mini map, picture caches and `ExploredArea.showWorld` lose their Europe knowledge; progress UI before a synchronous start. `ui_scene` keeps its `TileMap`/`ExploredArea` contract (`TileMap.scenario` alias stays). | Widget tests ported with the screen's keys; shims until PR 5/7; screenshots of the setup screen on phone and desktop widths. |
+| Balance | None. | None. |
+| Performance | The free start must not get slower (measured in PR 4). Maps load asynchronously and chunk-wise; mobile bundles all assets (decision point 6.3). | Measure start time in PR 4 and PR 3b; asset budget (proposal). |
+| Documentation and tests | New: this concept, the analysis scripts. Update: `docs/scenario-europe-plan.md` (what moved), the [borders concept](../borders/ConceptBorder.md) text on `nationIndexAt` / `NationView` when the rename lands, `services/controlService/README.md` (mentions the removed `initMultiPlayerGame`). | Part of the respective PRs. |
+| CI and tooling | `flutter test` job, base-versus-head `determinism_check`, path filters for assets, a web smoke test (Phase M). | Q-04; before PR 2. |
+| Repository | Asset folder and possibly Git LFS later; the old `tool/europe_map/` retires in Phase M. | Q-01, Q-02. |
+
+## 14. Risks and mitigations
+
+| ID | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| K-01 | Variant B changes the free start in a subtle way (ids, `misc` stream, handicap, fallback) | Medium | High | Own PR (4) right after the Europe port; differential oracle across seeds x opponents x distance x handicap level x both world styles x fog; `determinism_check`; probe of `GameRng.misc`; the façade methods' fingerprints. |
+| K-02 | The AI changes in parallel and moves pinned hashes | High | Medium | No pinned hash over AI rounds; differential comparison old-versus-new start in the same commit (D-32). |
+| K-03 | A play style or level is lost, or a stale profile leaks into the next game | High (today) | Medium | `StartedGame.profiles` + `adoptGame`; profile-table characterisation per AI; "start B after A equals fresh B" test. |
+| K-04 | The façade's four methods diverge after the refactor (AI trainer and tools break) | Medium | High | Keep path and signatures; fingerprint tests for `initAITestGame` and `initCustomGame`; `determinism_check`; the frozen edge allowlisted. |
+| K-05 | Barrel imports make the layering unprovable and the new kit unreachable from services | High (today) | High | Ban self-barrel imports; transitive-closure test; the kit sits below services (D-31). |
+| K-06 | Region data needed during play cannot be reached without a cycle | Medium | High | `RegionLayer` in `world/`; `ScenarioState.regions`; names via `WorldCatalog.layer` (D-30). |
+| K-07 | A raster decode change is invisible to every golden (`toJson` has only seed and overrides) | Medium | High | World fingerprint over the whole frame for two seeds; decoded-equality proof in Phase M. |
+| K-08 | CI does not run the app tests or the determinism check, so a regression merges unnoticed | High (today) | High | CI jobs before PR 2 (Q-04). |
+| K-09 | The asset path does not resolve on a web release build, Android or iOS | Medium | High | Spike before Phase M; a smoke test that loads one map in the PR web build. |
+| K-10 | Mobile app size explodes with 20+ maps | Medium | Medium | Budget about 5 MB per map (proposal); decision point at 50 MB total (proposal): download on first use or coarser maps. |
+| K-11 | `GameRng` order changes in a refactor | Medium | High | Order pinned per kind; the start never runs in an isolate; differential id and `misc` probes. |
+| K-12 | The start blocks the web UI for 0.2-0.6 s | High | Low | Show progress before the synchronous build, after the `await`. |
+| K-13 | The maximum-scale work items are mistaken for done (the format has no limit, the engine still caps at +-1,000 in `isValidPosition`, 4,096 in the world picture, etc.) | Medium | Medium | Items listed in 6.8; the catalog smoke test checks the frame against the ceiling; scenarios stay within what the engine supports until the items are built. |
+| K-14 | The app does not compile between pull requests | Medium | Medium | Shims for renames (`EuropeRaster`, `europeNations`, `nationIndexAt`, `NationView`, `map.scenario`), removed in the PR that migrates their last user (C-10). |
+| K-15 | "God config": a field for every wish | Medium | Medium | The variation ladder; no field without an existing mechanism; the owner reviews each new field. |
+| K-16 | `GameScreen` and `Game3DScreen` keep duplicating start code | Medium | Low | `GameStarter` serves both; Q-06. |
+| K-17 | The concept grows into more than the owner wants | Medium | Medium | Staged; every PR behaviour-preserving until the proof scenario; the owner's veto on any stage. |
+| K-18 | Historical border data is unlicensed or inaccurate | Medium | Medium | Licensing and accuracy gate the content, not the code (Q-05). |
+
+## 15. Open questions
+
+| ID | Question | Options | Recommendation | Needed by | Status |
+|---|---|---|---|---|---|
+| Q-01 | Where do map assets live? | `assets/maps/` at the repository root; `flutter_app/assets/maps/` | `flutter_app/assets/maps/`, decided by a spike on the web release build with base href, Android and iOS | Before Phase M | Open |
+| Q-02 | Mobile bundle size: how to handle 20+ maps? | Bundle all; download on first use; fewer or coarser maps; Git LFS for the repository | Decide when total assets pass about 50 MB (proposal); keep each map about 5 MB (proposal) | When the second map lands | Open |
+| Q-03 | Save the AI play styles? | No (loaded games lose them); optional `aiStyles` field written only when set | Yes, optional field: games without styles keep their checksums | Owner decision, later | Open |
+| Q-04 | Add the CI jobs (`flutter test`, base-versus-head `determinism_check`)? | Yes before PR 2; later; never | Yes, before PR 2 (they are the proof of every later PR) | Before PR 2 | Open |
+| Q-05 | Licence and accuracy of historical border data (1914, 1861, Roman provinces) | Natural Earth modern only; a historical dataset; hand-made GeoJSON | Gate each scenario's content on it; not a code decision | Per scenario | Open |
+| Q-06 | What is the role of `Game3DScreen` (`main_3d.dart`) versus `GameScreen`? Both have start code. | Keep both; one replaces the other | `GameStarter` serves both for now; decide when the flat 2D map goes | Before PR 7 | Open |
+| Q-07 | Should `GameStarter` live in `game_core` or the app? | game_core (testable without Flutter); app (needs `rootBundle`, camera) | App side; the loader is injected | PR 3b | Open |
+| Q-08 | Free game: preserve the differing level fallbacks (free keeps the orchestrator default, Europe uses Easy) or re-baseline once? | Preserve both; unify | Preserve both in the refactoring; unifying is a separate, deliberate change | PR 3a | Open |
+| Q-09 | The central alliance-size setting: shape and moment | Game setting `allianceLimit` (default 3); free number | Setting with default 3, built at the end of the central gameplay | Later | Open |
+| Q-10 | The campaign design (nodes, carry-over, progress) | One `Campaign` file | Later, after 2-3 scenarios exist | Later | Open |
+| Q-11 | Who gets the "go" for which scope? | PR 1-9 only; PR 1-9 + Phase M | PR 1 first (tests + CI, no behaviour change), then continue per PR | Now | Open |
+| Q-12 | The borders concept uses `nationIndexAt` / `NationView`; update its text with the rename? | Update in PR 5; leave | Update in PR 5 | PR 5 | Open |
+
+## 16. Implementation plan
+
+**Approval gate.** `Not approved yet.` Nothing is built before an explicit "Go". Record it here as `Go: <date, scope>`.
+
+The earliest start is whenever the owner gives the Go; the stages depend on each other as drawn in 12.7. **Until the proof scenario (PR 9), every pull request is behaviour-preserving**: the free game and Europe 2020 play exactly as today, and the free game's `determinism_check` is identical.
+
+| Stage | Scope | Exit criteria | Must not change | Depends on |
+|---|---|---|---|---|
+| 0 (PR 1) | Tests only, plus CI jobs | Green on `main`; the differential oracle, world fingerprint, profile table, stale-container, import-closure (measuring mode) and fixture tests exist | Any production code; AI behaviour | Go |
+| 1 (PR 2) | The world seam | Differential and fingerprint tests identical; `determinism_check` identical; app compiles through shims | The free game; checksums; `agents/` | PR 1 |
+| 2 (PR 3a, 3b) | State, `adoptGame`, the kit with Europe ported, `GameStarter` | Europe start differential-identical to the legacy oracle (`toJson` hash, `idCalls`, `misc` probe, profile table); `EuropeStartService` deleted | The free start; the AI | PR 2 |
+| 3 (PR 4) | The free game as `Scenario.free` through `ScenarioStart`; the façade | Free-start differential identical across the matrix; `initAITestGame` / `initCustomGame` fingerprints identical; `determinism_check` identical; start time not worse | `determinism_check` results; the AI | PR 3b |
+| 4 (PR 5-7) | Providers + `FactionView`; `GameOptionsPanel`; `GameSetupScreen` + `SetupPolicy` | Widget tests (ported with the screen's keys) green; shims removed | Game behaviour | PR 4 |
+| 5 (PR 8, 9) | `StartProfile`, era and city presets, research seed; the proof scenario "Europe, Middle Ages" | Table tests; Europe 2020 and the free game unchanged; the AI plays the proof scenario N rounds without errors | Europe 2020 and the free game | PR 4 (+ PR 7 for the UI) |
+| M | The map phase | Codec round-trip; decoded Europe equals today's; asset spike done; pipeline with Europe as config no. 1; catalog smoke test; CI path filters | Goldens | PR 3b; spike (Q-01) |
+| later | Maximum-scale items, alliance setting, campaign | Per item | | PR 9 / M |
+
+**Slicing into pull requests** (each small; each compiles; shims until the PR that migrates the last user):
+
+1. **PR 1: tests and CI.** `test/support/games.dart` fixtures (`startFree`, `startAiOnly`, `startScenario`); `test/support/legacy_start.dart` (verbatim copies of today's free start variants and `EuropeStartService`, with a Riverpod container); the differential tests; the world fingerprint; the profile-table test; "start B after A equals fresh B"; the import-closure test in measuring mode; a 64 x 64 binary fixture; a Europe save -> load and replay test; `flutter test` and the base-versus-head `determinism_check` CI jobs.
+2. **PR 2: the world seam (H2).** `world/` with the capabilities, `RasterWorld.fromBytes` (+ codec), `RegionLayer`, `WorldCatalog` with `ensureLoaded` memoised and `MapNotLoadedError`, the built-in table in `maps/`; `maps/europe/` stays Dart (interim); `TileMap(mapId:)`, `pristine()`, `mapId`, the `scenario` alias; `CityArea` names through the layer id for map `europe` (interim, until `ScenarioState`); the barrel split (four files); the closure test enforcing; shims for `EuropeRaster`, `europeNations`, `nationIndexAt`; the `europe_*` exports leave `models.dart` once shims cover their users.
+3. **PR 3a: state and leaf helpers.** `ScenarioState` + `GameState.scenario` (H1); `StartedGame`; `notifier.adoptGame` (used by the load path first); `AiSeat.resolve` and the mandatory `applySetupOptions`, both used by the two existing starts (trivially identical code, no behaviour change); profile-table tests.
+4. **PR 3b: the Europe port.** `Scenario`, `StartKind`, a minimal `ScenarioCatalog`, `StartSteps`, `SiteStart`, `FactionTerritory`, `ScenarioStart.build`, the kit's start files, the city count moved from the data to the scenario file (`CityCount.byStrength`), `scenarios/europe_2020/europe_2020.dart`, `GameStarter` (async, in-flight guard, typed outcome), names via `ScenarioState.regions`, `SaveGameService.loadGame` with `ensureLoaded`; **delete `EuropeStartService`**. No kit-only PR: the kit grows with its first user.
+5. **PR 4: variant B.** `placeSettlerCircle` in `rules/start/`; `CircleStart`, `Rivals`; the façade methods become thin; `_spawnRadius`, `initMultiPlayerGame`, the `print`s and the triplicated walkable key go; `GameSetup.scenario` removed; **delete the legacy oracle after merge**. The riskiest PR; own review.
+6. **PR 5: providers and `FactionView`.** `scenarioCatalogProvider`, `activeScenarioProvider` (select), `factionViewProvider` on `factionOf`; the menu from the catalog; remove the shims.
+7. **PR 6: `GameOptionsPanel`** extracted out of `NewGameScreen` (a pure refactor; `SetupOption` as an enhanced enum).
+8. **PR 7: `GameSetupScreen` + `SetupPolicy`.** The free-game screen, the in-game dialog and the Europe screen become one; `PopScope` variant; the three screens' tests ported with one set of keys; `SettingsService.loadSetup(Scenario)`; delete `europe_setup_screen.dart`, `ScenarioInfo`.
+9. **PR 8: presets.** `StartProfile`, era presets, city presets, research seed, relations; table tests; goldens for Europe 2020 and the free game unchanged.
+10. **PR 9: the proof scenario** "Europe, Middle Ages" on the Europe map with `Factions.grouped`, another era, libraries, a start alliance; a fixture second region layer proves layer-specific names; the AI plays it without errors; measurements.
+11. **Phase M.** The Dart packer and codec round-trip test (the decoder shipped in PR 2), `FileMapLoader` (`maps_io.dart`), the asset folder (after the spike), the generic pipeline with Europe as config no. 1, pinned inputs and `requirements.txt`, per-layer previews, the catalog smoke test, CI path filters, the web smoke test. Phase M only swaps the byte source and the generator because PR 2 and 3 are already shaped for it.
+
+**Feature flags and compatibility.** No feature flags: nothing user-visible changes before PR 9. The old and new starts coexist only inside tests (the legacy oracle). Saves: see 11.2.
+
+**Rollback.** Each PR reverts alone. PR 4 is the riskiest; the old free start stays in git history and in the legacy oracle until PR 4 is merged and verified. PR 1 is tests only and cannot affect behaviour.
+
+## 17. Test and validation plan
+
+- **Unit tests** (new, each with the module): era presets are closed under `requires` and `EraRules.eraOf` of a preset equals its era; city presets; `StartSteps`; `FactionTerritory` (per-region and grouped); `SetupPolicy.enforce` and `SetupOption` copy functions; `AiSeat.resolve` with each start's fallback; `RasterWorld` codec round-trip (64 x 64 fixture and Europe); `WorldCatalog` (typed `MapNotLoadedError`, memoised `ensureLoaded`, bound-terrain mismatch); `placeSettlerCircle`; a second region layer on the `europe` terrain yields its own city names.
+- **Differential tests** (the proof of PR 2, 3, 4): the legacy oracle (frozen copies of the old starts) versus the new start in the same commit: full `state.toJson()` hash, `GameRng.idCalls`, a probe of `GameRng.misc` after the start. Matrix for the free game: several seeds x 1-3 opponents x start distances x a level with a handicap x both world styles x fog on/off, plus the settler positions; for Europe: seeds 5 and 7 x DEU/FRA x one level with a non-empty handicap. Also the **profile table per AI** (level name, `fixedDoctrine`, handicap): free game with play styles, and Europe.
+- **Determinism and replay checks:** `dart run tool/determinism_check.dart` (in `packages/game_core`) base-versus-head in CI; fingerprints of `initAITestGame` and `initCustomGame`; the world fingerprint over the whole Europe frame for two seeds; Europe save -> load -> identical JSON; a Europe replay through the async load path; `aiProfileOf` and the level label before round 1; the `ExploredArea.showWorld` box on Europe; "start B after A in the same container equals a fresh start B".
+- **Structural tests:** the import-closure test (no self-barrel imports under `lib/src`; layers; one allowlisted frozen edge); the catalog smoke test parametrised over the catalog (every referenced map and layer exists and decodes, header hash verifies, bound terrain id matches, frame inside the engine ceiling); in the app, `ui3d/**` and `widgets/**` import no scenario file.
+- **Balance and AI tournaments:** none required (no rule or AI change). One smoke run: the AI plays the proof scenario for N rounds without errors, with measurements (PR 9).
+- **UI checks:** widget tests of the three screens ported to `GameSetupScreen` with one set of keys (`new_game_dialog_test.dart`, `scenario_flow_test.dart` with the exact `GameSetup` the Europe screen pops, start tests); the provider tests (`activeScenarioProvider` only rebuilds on a scenario id change; a fixture catalog override); screenshots of the setup screen and the menu on phone and desktop widths; a web smoke test that loads one map from the deployed bundle (Phase M).
+- **Flutter test command:** `flutter test --concurrency=2` for the app; CI runs it.
+- **Acceptance criteria (how we know the concept works in play):**
+  1. The free game plays exactly as before (identical start, `determinism_check`).
+  2. Europe 2020 plays exactly as before, from the unified screen, with real city names and country colours.
+  3. A new scenario on the Europe map ("Europe, Middle Ages") is **one file and one catalog line** and starts with another era, other buildings, a start alliance and its own names, with no engine, app or `pubspec.yaml` change.
+  4. A scenario on a second map is added by config files and one scenario file only (Phase M).
+  5. The AI plays every catalog scenario without errors.
+
+## 18. Review log
+
+Findings stay here; accepted ones also changed the concept and are in the History. "Verified" means checked against the code on the date given; reviewer claims that could not be checked are marked.
+
+| Date | Reviewer | Scope | Finding | Resolution |
+|---|---|---|---|---|
+| 2026-12-19 | Opus (rounds 1-4) | The first drafts of the concept against the code | Verified the start and the engine facts; kept: a start with a thin adapter; faction identity stored; start research as a once-built `PlayerResearch` with `giftEra`; start units through `shapeNewUnit`; era presets in tree order closed under `requires`; the library rule; coordinate and scale limits. | Accepted (D-11, 6.2). Bans, objectives, per-player defeat, ranking by score gained, migration of old saves and locked blocs were later **dropped on the owner's decisions** (D-03, D-05, D-07). |
+| 2026-12-19 | Opus (round 5, "question everything, also the one-file idea") | The owner's decisions and the one-file shape | The decisions hold. Caveats: a start alliance must not contain all players (game ends at round 2) and a bloc can be left from round 16; the coordinate ceiling is +-16,384; `ExploredArea` fits 5,000 x 2,500 but `WorldImage` (4,096) binds; AI searches are capped; the one-file shape is right **but not `const`** (copyWith variants); `SetupPolicy` needs a third state for not-applicable options; two remappings (AI level = `levels[0]`, start zoom = `mapSize`); nine start side effects. | Accepted: 6.6, D-40, 6.2.4 (not-applicable options now derived, D-29). |
+| 2026-12-19 | Opus (round 6) | Scale | The real ceiling is +-16,383 per axis (AI key packing); five work items: chunked lazy raster, `isValidPosition` from the world's frame, the world picture from the raster, `ExploredArea` keys and bit sets, the zoom floor from the world size. Verdict on the one-file structure: yes, with the data modules separate. | Accepted: 6.3, 6.8, D-09, D-10. |
+| 2026-12-19 | Fable (architecture, software design only) | The whole plan | Direction right; will carry 6+ scenarios and a campaign **but not as drawn**; the biggest flaw: map and scenario were conflated and resolved through one registry that `TileMap` had to reach (a cycle, then "sanctioned" as an exempt import). Further: `ScenarioState` into the engine's model folder; borders as scenario data; `SetupPolicy` over `GameSetup`; one `StartProfile`; explicit faction-region grouping; `build(scenario, setup, {worldSeed})`; "Riverpod-free and deterministic" not "pure"; pin ids; eager profiles via `adoptGame`; `WorldSource` as a base class with capabilities; PR order tests -> world seam -> port; one vocabulary; three entry points; the catalog through Riverpod. Verified against the code: no pub workspace; `models.dart` exports `europe_*`; `aiProfileOf` read by the UI before round 1; the empty `providers.dart`; the undeclared `collection` import. | Accepted: D-19 to D-24. |
+| 2026-12-19 | Fable (maps at scale) | Section 6.10 | Right shape; five corrections: start sites belong to the **region layer** (only the gazetteer is terrain-level, plus optional name overrides); a **flat** asset folder (Flutter folders are not recursive) and mobile bundles every asset; CI path filters; **self-describing binaries** (no Dart `MapDef`, no manifest duplicate); pinned Natural Earth commit and Python dependencies, and Europe's proof redefined as decoded equality; the async seams (`fromBytes`, `ensureLoaded`, `maps_io.dart`) pulled into PR 2 and 3; `order` field and "build the assets in CI" cut. | Accepted: D-25, A-26, A-27, 6.10. |
+| 2026-12-20 | Opus (sign-off: senior architect and Flutter expert) | The whole concept against the code | **APPROVE WITH CONDITIONS.** B1: AI play styles are not in `GameState`; a start plus `adoptGame(state)` loses them and stale profiles survive (`reset()` clears only agents). *Verified: `turn_orchestrator.dart:100`, `:57-67`, `game_state_notifier.dart:94-97`, `init_game_for_gui_service.dart:62-67`.* | Accepted: D-28, ADR-005, K-03, 6.11. |
+| 2026-12-20 | Opus | | B2: the AI and almost every tool depend on the free-start internals (`initAITestGame` 46 call lines in 39 files; `determinism_check.dart:40` uses it, not `initSinglePlayerGame`); keep the façade and put the circle placement in the engine. *Verified by `analysis/count_code.sh`.* | Accepted: D-26, D-27, ADR-003. |
+| 2026-12-20 | Opus | | B3: the layering test as specified proves nothing (four files import the public barrel; `game_core.dart` exports services, agents, rules, commands); "no exemption" contradicts the frozen edge `agents/neural -> services`; define where the adapter lives. *Verified: `barracks.dart:2`, `init_game_for_gui_service.dart:11`, `game_action_service.dart:3`, `europe_start_service.dart:1`; `services.dart` exports.* | Accepted: D-31, ADR-008, 11.6. |
+| 2026-12-20 | Opus | | B4: region data that the engine needs at runtime (`CityArea._realNames` reads the nation sites, which are region-layer data) has no reachable home; grouped factions need a territory lookup. *Verified: `city_area.dart:505-509,535`.* | Accepted: D-30, ADR-006, A-27. |
+| 2026-12-20 | Opus | | B5: pinned hashes after about 10 AI rounds move with every AI change; `TileMap.toJson` holds only seed and overrides and the recorder checksum uses `withMap: false`, so a raster decode change is invisible; CI runs no `flutter test`. *Verified: `tile_map.dart:519-527`, `game_state.dart:1290`, `tests.yml`.* | Accepted: D-32, ADR-009, A-20. |
+| 2026-12-20 | Opus | Non-blocking | `WorldCatalog` registration unspecified (who maps `'europe'` to the Dart constant; fail loudly when unloaded); `WorldGen`/`WorldKind` into `world/`. | Accepted: 6.10 (built-in table in `maps/`, `MapNotLoadedError`), 11.1. |
+| 2026-12-20 | Opus | | The three axes allow 8 combinations, 2 valid; derive not-applicable options; `SetupOption` as an enhanced enum with a copy function. | Accepted: D-29, 6.2.4. |
+| 2026-12-20 | Opus | | PR 3 too big; the free start migrates twice; introduce `GameStarter` in PR 3, not PR 7. | Accepted: D-33, D-38, 16. |
+| 2026-12-20 | Opus | | `GameSetup.scenario` is a second source of truth and `copyWith` cannot clear it; `scenario` means three things; add `TileMap.mapId` + `pristine()`; `terrain_events.dart:197-200` missing from H2. *Verified: `game_setup.dart:151`, `terrain_events.dart:197-200`.* | Accepted: D-34. (`@Deprecated` on the alias is **not** added: it would raise analyzer notices in `ui_scene`, another developer's code.) |
+| 2026-12-20 | Opus | | The proof scenario would exercise almost nothing new (no second layer, no `grouped`, no binary path). | Accepted: D-39 (grouped factions + fixture layer + binary fixture). |
+| 2026-12-20 | Opus | | Bulk start data as a Dart module contradicts "only ids are Dart" and grows the bundle. | Accepted: D-35, A-28. |
+| 2026-12-20 | Opus | | The document contradicts itself (dangling sentences in sections 7, 11, 13; the start-path count; "not adopted now" against "decided"). | Accepted: this document is written fresh in the template's structure; each statement lives in one place. |
+| 2026-12-20 | Opus | | Error and fallback semantics differ per kind (free keeps the orchestrator default for an unknown level, Europe uses Easy); return a result type rather than throw-then-bool. | Accepted: 6.5, Q-08 (preserve both), `GameStarter` returns a typed outcome. |
+| 2026-12-20 | Opus | | The post-start camera/zoom is duplicated in the callers (`game_screen.dart:498-500`, `game_3d_screen.dart` ~95-99); "start zoom" has no effect from the start screen. | Accepted: `StartedGame.focus`, `GameStarter` (D-38). |
+| 2026-12-20 | Opus | | `FileMapLoader` walks up from `Directory.current`; prefer `Isolate.resolvePackageUri`. | Accepted: 6.10. |
+| 2026-12-20 | Opus | DRY / Flutter | One `AiSeat.resolve` (six copies); `adoptGame` as the one entry; `applySetupOptions` mandatory; one façade over one placement; `GameStarter`; `ScenarioMeta` separate; later: `SetupStore`, play styles saved, shared test helpers, `ExploredArea` out of `mini_map.dart`. Flutter: never `compute`/isolate the start; verify web asset keys; `activeScenarioProvider` with `select`; split `factionViewProvider` static/dynamic; local draft state; sealed types and exhaustive `switch`; extension types need SDK 3.3 (game_core is `>=3.0.0`). | Accepted: D-36, D-37, D-40, 6.4. **Deferred:** `ScenarioMeta` (A-21), `SetupStore`, saved play styles (Q-03), shared test helper beyond PR 1 fixtures. Opus's separate form-plus-two-presenters widget structure was merged into one screen with a `PopScope` variant (A-30). |
+| 2026-12-20 | Fable (sign-off) | The whole concept against the code | **APPROVE WITH CONDITIONS** (conditions: start API covers all four entry points and the façade keeps provider and signatures; the start returns AI profiles; every PR compiles; CI before PR 2; differential characterisation; written world-seam contracts; prove the asset location by a spike; synchronous starts stay synchronous). B1: the plan modelled only `initSinglePlayerGame`; introduce a resolved `StartPlan` with a sealed kind. | Accepted: D-26, D-29, ADR-003, ADR-004. |
+| 2026-12-20 | Fable | | B2: `StartedGame` with profiles (`aiLevels` stores only the level name; `fixedDoctrine` would be lost). B3: PR 2/3 as sliced break `nation_view.dart`, `world_overview.dart`, `world_image.dart`, `mini_map_3d.dart`, `game_map_3d.dart`, `mini_map.dart`, `europe_setup_screen.dart`, `scenario_menu_screen.dart`, `settings_service.dart:59`: keep shims in PR 2, move removals to PR 5/7. B4: async `GameStarter.start` as a new method beside the synchronous façade. B5: CI enforcement + differential tests. | Accepted: D-28, D-33, D-38, D-32, C-10. |
+| 2026-12-20 | Fable | Non-blocking | Collapse WorldSpec / placement / player source into one sealed `StartKind`; `RegionLayer` into `world/`; decide city-name ownership; specify `WorldCatalog` (built-in table in `maps/`); drop `GameSetup.scenario`; two entry points instead of three (+ `maps_io.dart`); record the neural-to-services cycle as a frozen exception; `TileMap.mapId` alias; `terrain_events.dart:200` missing; "`Scenario.free` is never in the catalog"; determinism wording (`GameRng.misc` is also drawn); bulk start data binary; version in the asset file name. | Accepted: D-29 to D-35, D-41, 11.6. (The version in the file name: 6.10.) |
+| 2026-12-20 | Fable | DRY / Flutter | Test fixtures `startFree/startAiOnly/startScenario` in `test/support/games.dart` in PR 1; one `resolveLevel`; `PlayerIds.human/ai(i)`; shared grid helpers; `GameStarter` owning start and load and the post-start steps (four new-game sites, three load sites, the static `SaveGameService.pendingExplored`); `SettingsService.loadSetup(Scenario)`; a `SetupOptionInfo` table; later: shared picture module, `ExploredArea` to its own file, split `GameSetup`, remove German `print`s. `activeScenarioProvider` with `select`; split `factionViewProvider`; `GameSetupScreen` as a StatefulWidget with `RivalsSlot` / `FactionSlot`; the dialog's and the screen's test keys differ (choose the screen's, port the dialog test); `GameStarter` in-flight guard and typed outcome. | Accepted: D-36, D-38, 6.4, 16. **Deferred:** the shared picture module, `ExploredArea` move, the `GameSetup` split (6.8). |
+| 2026-12-20 | Assistant | Verification of the reviewers' key claims | Checked in the code: `reset()` clears only agents; `setProfile` clears the per-player maps; four barrel importers; `agents/neural` imports the start service and `GameSetup`; `initAITestGame` in `determinism_check.dart:40`; `initMultiPlayerGame` has no caller; the CI workflows; `ExploredArea`/`TileMap` limits; the empty `assets/images/`. **Not verified:** the web release asset path, the 0.2-0.6 s web start time (earlier measurement), `FileMapLoader` via `resolvePackageUri` on every platform. | Recorded; the unverified items are Q-01 and the PR 3b measurement. |
+
+## 19. History
+
+Newest entry first.
+
+| Date | Change |
+|---|---|
+| 2026-12-20 | **Entered in `docs/concept/` after the repository's template** (this file replaces the draft in `docs/scenario-engine-concept.md`, which is now a pointer). Integrated the two sign-off reviews (Opus, Fable): `StartPlan` / `StartKind` / `StartedGame`, the façade over the four `InitGameForGuiService` entry points, `adoptGame` with profiles, `RegionLayer` in `world/` with `ScenarioState.regions`, a tested import closure, differential tests and CI, the re-sliced PR plan with shims, the contradictions of the earlier draft removed. Added mockups, Mermaid diagrams, ADRs and the analysis scripts. |
+| 2026-12-20 | Owner decision: variant B, the free game starts through the same `ScenarioStart` (commit `9085a374`). |
+| 2026-12-20 | Owner decision: consolidation A (shared `StartSteps`) and one `GameSetupScreen` (commit `e0dba14e`). |
+| 2026-12-19 | Maps at scale, reviewed by Fable: terrain / region layer / bulk start data, flat asset folder, self-describing binaries, generic pipeline (commits `74224025`, `9582300f`). |
+| 2026-12-19 | Architecture review by Fable: maps below the engine, scenarios above it; `ScenarioState`; `SetupPolicy`; PR slicing (commit `9582300f`). |
+| 2026-12-19 | The owner's decisions (no bans, victory/scoring unchanged, no timeline, no validation, maximum scale, one file per scenario) and round 5 and 6 reviews (commits `28dcb10d`, `57f77c2e`, `3989b5a5`). |
+| 2026-12-19 | First concept of a central scenario engine, reviewed in four rounds (commit `d4fccc07`). |
+| 2026-12-19 | Document created (as `docs/scenario-engine-concept.md`). |
+
+## 20. References
+
+- **Code (checked 2026-12-20):** `packages/game_core/lib/src/services/controlService/init_game_for_gui_service.dart`, `.../europe_start_service.dart`, `.../game_action_service.dart`; `models/map/tile_map.dart`, `europe_data.dart`, `europe_raster.dart`, `europe_world.dart`, `europe_nation.dart`; `models/game/game_setup.dart`, `game_state.dart`; `rules/city_area.dart`, `terrain_events.dart`, `research_rules.dart`, `diplomacy_rules.dart`; `services/game/game_state_notifier.dart`, `turn_service.dart`; `agents/turn_orchestrator.dart`, `agents/neural/game_env.dart`, `episode.dart`; `packages/game_core/tool/determinism_check.dart`; `tool/europe_map/build_europe.py`; `.github/workflows/{tests,speedup-guard,deploy-pages}.yml`; `flutter_app/lib/screens/start/*`, `screens/game_screen.dart`, `ui3d/widgets/game_3d_screen.dart`, `services/settings_service.dart`.
+- **Related docs:** [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md) (the Europe scenario as built), [Territory and borders](../borders/ConceptBorder.md), [`docs/city-fall.md`](../../city-fall.md), [`docs/era-research.md`](../../era-research.md), [`docs/ai_levels.md`](../../ai_levels.md), [`concept_template.md`](../concept_template.md).
+- **External:** Natural Earth (the map data of the Europe pipeline; pinned to a commit in Phase M); the Flutter asset documentation (non-recursive asset directories).
+
+## 21. Appendix
+
+### A. Entry point inventory (checked 2026-12-20, `analysis/count_code.sh`)
+
+| Entry point | Defined | Files calling it |
+|---|---|---|
+| `initSinglePlayerGame` | `init_game_for_gui_service.dart:27` | 22 (app: `start_flow.dart:25,42`, `game_screen.dart:497`, `game_3d_screen.dart:95`; many tests and tools) |
+| `initMultiPlayerGame` | `:95` | 1 (no real caller: README text) |
+| `initAITestGame` | `:151` | 39 (the AI trainer `game_env.dart:72`, `episode.dart:114`; `tool/determinism_check.dart:40`; tests; tools) |
+| `initCustomGame` | `:197` | 5 (`game_screen.dart:2223`; screenshot fixtures; tests) |
+
+### B. The Europe start's side effects and where each goes
+See the table in 6.11. The order of the Europe start (pinned): cities per faction, settler, resources, iron, build-up, handicap. The free start's order (pinned): players, settlers (circle), handicap, options.
+
+### C. Binary asset header (proposal)
+
+Common: magic, `schema: 1`, kind (`terrain` / `regions`), frame (originX, originY, width, height), km per tile, content hash, config hash, input hashes, tool versions. Terrain: chunk table (256 x 256, RLE), relief, gazetteer. Region layer: the bound terrain id and hash, 16-bit region raster in chunks, region table (id, name, label anchor, colour hint, `strength`), start sites (per region: capital, ordered sites, spares, minimum gap), name overrides. The artefact version is part of the **file name**.
+
+### D. Pipeline config sketch (proposal)
+
+```json
+// tool/scenario_maps/maps/europe.json
+{ "id": "europe", "projection": {"centre": [10.0, 52.0]}, "frame": {"lon": [-25, 45], "lat": [34, 72]},
+  "kmPerTile": 8, "naturalEarth": ["land", "rivers", "lakes"], "relief": true, "minLandPatch": 4, "straits": [], "freeLand": [] }
+// tool/scenario_maps/regions/europe_modern.json
+{ "id": "europe_modern", "terrain": "europe", "source": "naturalEarth:admin0",
+  "merge": {"microStates": "neighbour", "KOS+MNE+MKD": "balkans"}, "exclude": ["RUS"],
+  "sites": {"reserve": 2, "minGap": 3, "capitalOverrides": {}}, "strength": "gdp" }
+```
+
+### E. Scenario API sketch (illustrative; fixed in PR 3b and 8)
+
+```dart
+final class Scenario extends Equatable {
+  final String id, title, blurb, group;
+  final StartKind start;            // CircleStart | SiteStart
+  final SetupPolicy setup;
+  final StartProfile profile;       // defaults; a faction's StartProfile merges over it
+  final List<Alliance> alliances;
+  final List<War> wars;
+  Scenario copyWith({...});         // the one top-level copyWith
+  StartPlan resolve(GameSetup chosen);
+  static final Scenario free = Scenario(id: 'free', title: 'Free game', start: CircleStart(), setup: SetupPolicy.free);
+}
+```
+
+### F. How the visuals were made
+Section 7: three HTML mockups rendered with Playwright/Chromium at 2x; the source is `analysis/mockups/*.html`, regenerated by `analysis/mockups/render.js`. Section 12: Mermaid in the Markdown; all diagrams were parsed and rendered with `@mermaid-js/mermaid-cli` on 2026-12-20 to check the syntax (not rendered by GitHub itself). The companion explainer page (a Claude artifact, "Scenario engine: the planned architecture in plain words") shows the same architecture in a block diagram and two sequence diagrams.
+
+### G. Discussion timeline (condensed)
+2026-12-19: the owner asks for a central scenario engine with only the differences per scenario (medieval Europe, American Civil War, WW2, WW1, Vietnam, Rome); the concept is reviewed by Opus in six rounds and by Fable for architecture; the owner decides: no bans, victory/scoring as free, no timeline, no validation, maximum scale, one file per scenario; Fable's architecture review splits maps and scenarios; the owner asks for 20+ maps and the maps-at-scale design is added. 2026-12-20: the owner asks whether more can be consolidated; decides A and B and one setup screen; asks for English artefacts and a final sign-off; both reviewers approve with conditions; the concept is rewritten into this folder after the template.
+
+### H. Reproducing the numbers
+`bash docs/concept/scenario_engine/analysis/count_code.sh` (code sizes, Europe-only files, entry points, barrel importers, frozen edge) and `python3 docs/concept/scenario_engine/analysis/scale_numbers.py` (the scale arithmetic of 6.3).
