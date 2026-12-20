@@ -107,6 +107,7 @@ were already worked out; this page keeps them.
 | C-02 | The start order is load-bearing and pinned by tests; a new step must find its place there. | Scenario engine concept 6.6 |
 | C-03 | The start places buildings without cost and without research. | `CityBuilder` |
 | C-04 | The game is in alpha; old saves and recordings may break. | Borders concept D-20 |
+| C-05 | The kit founds every start city through `BuildRules.foundCity`, which the build and settle rules of the borders concept change (no founding in foreign territory). A byte-identical kit PR decouples the founder first (borders concept 11.6, PR 4); a border fill step must not rely on `foundCity` either. | Borders concept 11.6, 16.3 |
 
 **Guiding principles**
 
@@ -215,6 +216,8 @@ peace (no crossing without war or passage).
   off the raster line. Placing the buildings inside the border (at least the radius) avoids it.
 - **Grouped realms.** The borders inside a realm do not count; the ring is computed from the union of its regions.
 - **Neutral land.** A region that no faction owns stays free land (scenario engine concept), and counts as a border for the faction next to it.
+- **Enclaves from round 1.** `CityBuilder` places the countryside buildings by raster country, not by nearest city, so some start farms
+  are enclaves of their faction inside another faction's claim from round 1.
 - **Interior.** Unclaimed land inside a closed ring is reachable only through the faction's own territory: its own room to expand.
 - **Start relations.** Alliances and wars set at the start decide where the border is open at round 1 (Middle Ages).
 - **Coast.** Boats are blocked at borders like troops; coastal gaps let boats land. The coast roughly doubles the numbers.
