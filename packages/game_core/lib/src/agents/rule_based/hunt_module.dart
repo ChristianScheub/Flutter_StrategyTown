@@ -545,6 +545,11 @@ class HuntModule {
       stand = w;
     }
     if (next == null) return false; // built: the army walks over
+    if (BuildRules.zoneError(state, me, BuildingType.dam, next) != null) {
+      // The rival's land (or another's) has grown over the crossing: nobody builds there, look again later.
+      mem.huntBridge = const [];
+      return false;
+    }
     var builder = _architect(v, stand);
     if (builder == null) return true;
     mem.homeBusy.add(builder.id);
@@ -619,7 +624,9 @@ class HuntModule {
               stand = at;
               at = parent[Position.hashKey(at.x, at.y)];
             }
-            return out;
+            // A dam goes only where nobody else's land lies: water of the rival or a third player is no way over.
+            if (out.every((e) => BuildRules.zoneError(state, me, BuildingType.dam, e.$1) == null)) return out;
+            continue;
           }
           if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water || built.contains(k)) continue;
           parent[k] = w;

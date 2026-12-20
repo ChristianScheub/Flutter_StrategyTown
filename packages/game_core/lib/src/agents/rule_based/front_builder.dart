@@ -97,7 +97,7 @@ class FrontBuilder {
 
       if (v.buildingCount(BuildingType.defensiveTower) < _wantTowers(v) &&
           plan.canSpend(v, towerCost)) {
-        final site = _site(unit, front, _enemyPoint(v, front), (t) => MapScan(s.state).canPlace(s.playerId, BuildingType.barracks, t.position, spareCityRoom: true), 2, 4, v);
+        final site = _site(unit, front, _enemyPoint(v, front), (t) => MapScan(s.state).canPlace(s.playerId, BuildingType.defensiveTower, t.position, spareCityRoom: true), 2, 4, v);
         if (site != null && !_unsafe(v, site)) {
           BuildHelper.goAndBuild(s, unit, BuildingType.defensiveTower, site);
           continue;

@@ -39,7 +39,7 @@ abstract final class CityFounder {
       if (!state.map.getTileAt(x, y).canBuildOn) continue;
       final at = Position(x: x, y: y);
       final settler = UnitFactory.createUnit(UnitType.settler, at, ownerID: owner, currentTurn: state.turn);
-      final result = BuildRules.foundCity(state.copyWith(units: [...state.units, settler]), owner, settler.id);
+      final result = BuildRules.foundCity(state.copyWith(units: [...state.units, settler]), owner, settler.id, setup: true);
       if (result.ok) return (result.state, at);
     }
     return null;

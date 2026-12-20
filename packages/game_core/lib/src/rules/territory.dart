@@ -9,26 +9,34 @@ import 'territory_source.dart';
 
 /// Whose land a tile is: derived from the buildings and the map alone, never stored (concept ConceptBorder.md, ADR-001).
 ///
-/// Every building is a source with a Manhattan radius (see [TerritorySource]; a wall only claims its own tile). A tile goes to
-/// the first of these steps that reaches it:
-///  1. a building's own tile belongs to its owner (an enclave when it lies in foreign land), the older building on a shared tile;
-///  2. the core of a city, as [CityArea] works it out;
-///  3. the countryside of a city (its core radius plus [CityArea.countrysideReach]): the nearest city wins, the older on a tie;
-///  4. fortresses and towers, oldest first;
-///  5. mines, lumber camps, farms and harbours, oldest first;
-///  6. otherwise nobody's.
+/// Every building is a source with a Manhattan radius (see [TerritorySource]; a wall only claims its own tile). Two layers answer
+/// whose a tile is:
+///  - the tiles of the buildings: a building's own tile belongs to its owner (an enclave when it lies in foreign land), the older
+///    building on a shared tile ([ownerAt] and [sourceAt] look here first);
+///  - the claims, the first of these steps that reaches a tile (what [claimSourceAt] answers, whatever stands on the tile):
+///    1. the core of a city, as [CityArea] works it out;
+///    2. the countryside of a city (its core radius plus [CityArea.countrysideReach]): the nearest city wins, the older on a tie;
+///    3. fortresses and towers, oldest first;
+///    4. mines, lumber camps, farms and harbours, oldest first;
+///    5. otherwise nobody's.
 /// The claims are diamonds that ignore terrain (water is claimed as far as land); only the cores depend on the map.
 ///
 /// Kept per list of buildings: asking again for the same list, or for a list in which no source changed (a wall hit, a building
 /// trained in), returns the very same instance, so that others can compare territories by identity.
 final class Territory {
-  Territory._(this.sources, this._claims, this._area, this._basis);
+  Territory._(this.sources, this._tiles, this._claims, this.claimedTiles, this._area, this._basis);
 
   /// The sources, in the order of the building list (oldest first).
   final List<TerritorySource> sources;
 
-  /// Tile -> index in [sources] of the source whose tile it is.
+  /// Tile -> index in [sources] of the building that stands on it.
+  final _ClaimGrid _tiles;
+
+  /// Tile -> index in [sources] of the source whose claim holds it (what a building on it would be built on).
   final _ClaimGrid _claims;
+
+  /// How many tiles belong to somebody.
+  final int claimedTiles;
 
   /// The land of the cities this territory was worked out with.
   final CityArea _area;
@@ -42,17 +50,20 @@ final class Territory {
   /// The player whose land [p] is, or null.
   String? ownerAt(Position p) => sourceAt(p)?.ownerId;
 
-  /// The source whose tile [p] is, or null.
+  /// The source whose land [p] is, or null: the building on the tile if there is one, else the source whose claim holds it.
   TerritorySource? sourceAt(Position p) {
+    final i = _tiles.get(p.x, p.y);
+    return i >= 0 ? sources[i] : claimSourceAt(p);
+  }
+
+  /// The source whose claim holds [p], or null, whatever stands on the tile: a wall inside a city core is on the land of the city.
+  TerritorySource? claimSourceAt(Position p) {
     final i = _claims.get(p.x, p.y);
     return i < 0 ? null : sources[i];
   }
 
   /// Whether [p] is land of [playerId].
   bool isOwn(String playerId, Position p) => ownerAt(p) == playerId;
-
-  /// How many tiles belong to somebody.
-  int get claimedTiles => _claims.count;
 
   // ---- the territory of a state ---------------------------------------------------
 
@@ -102,11 +113,7 @@ final class Territory {
   static Territory _build(List<Building> buildings, CityArea area) {
     final sources = [for (var i = 0; i < buildings.length; i++) TerritorySource.of(buildings[i])];
     final claims = _ClaimGrid.around(sources);
-    // 1. The tile a building stands on.
-    for (var i = 0; i < sources.length; i++) {
-      claims.putIfAbsent(sources[i].x, sources[i].y, i);
-    }
-    // 2. The cores of the cities (the k-th city source is the k-th city of the area: both follow the building list).
+    // 1. The cores of the cities (the k-th city source is the k-th city of the area: both follow the building list).
     var k = 0;
     for (var i = 0; i < sources.length; i++) {
       if (sources[i].tier != SourceTier.city) continue;
@@ -115,18 +122,25 @@ final class Territory {
         claims.putIfAbsent(p.x, p.y, i);
       }
     }
-    // 3. The countryside of the cities: the nearest city wins, the older (the lower index) on a tie.
+    // 2. The countryside of the cities: the nearest city wins, the older (the lower index) on a tie.
     for (var i = 0; i < sources.length; i++) {
       if (sources[i].tier == SourceTier.city) _diamond(sources[i], (x, y, d) => claims.offerCountryside(x, y, d, i));
     }
     claims.settleCountryside();
-    // 4. and 5. Fortresses and towers, then outposts and harbours: each claims the tiles of its diamond that are not yet taken.
+    // 3. and 4. Fortresses and towers, then outposts and harbours: each claims the tiles of its diamond that are not yet taken.
     for (final tier in const [SourceTier.fortification, SourceTier.outpost]) {
       for (var i = 0; i < sources.length; i++) {
         if (sources[i].tier == tier) _diamond(sources[i], (x, y, _) => claims.putIfAbsent(x, y, i));
       }
     }
-    return Territory._(List.unmodifiable(sources), claims, area, buildings);
+    // The tile a building stands on is its owner's whatever the claims say; it adds to the count where no claim holds it.
+    final tiles = _ClaimGrid.around(sources);
+    var claimed = claims.count;
+    for (var i = 0; i < sources.length; i++) {
+      final s = sources[i];
+      if (tiles.putIfAbsent(s.x, s.y, i) && claims.get(s.x, s.y) < 0) claimed++;
+    }
+    return Territory._(List.unmodifiable(sources), tiles, claims, claimed, area, buildings);
   }
 
   /// Calls [visit] with the tile and the Manhattan distance of every tile of the diamond of [s].
@@ -213,13 +227,14 @@ final class _ClaimGrid {
     return _chunks[cy * _w + cx] ??= Int32List(_cells)..fillRange(0, _cells, -1);
   }
 
-  /// Gives the tile to [index] unless it already has a value.
-  void putIfAbsent(int x, int y, int index) {
+  /// Gives the tile to [index] unless it already has a value; whether it did.
+  bool putIfAbsent(int x, int y, int index) {
     final chunk = _chunkAt(x, y);
     final at = ((x & _mask) << _shift) | (y & _mask);
-    if (chunk[at] != -1) return;
+    if (chunk[at] != -1) return false;
     chunk[at] = index;
     _count++;
+    return true;
   }
 
   /// A city at the Manhattan distance [distance] of the tile ([x], [y]) reaches it with its countryside: it holds the tile if no
@@ -228,7 +243,7 @@ final class _ClaimGrid {
     final chunk = _chunkAt(x, y);
     final at = ((x & _mask) << _shift) | (y & _mask);
     final value = chunk[at];
-    if (value >= 0) return; // taken by a building tile or a core
+    if (value >= 0) return; // taken by a core
     final candidate = distance * _indexRange + index;
     if (value == -1) {
       _count++;

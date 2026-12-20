@@ -104,6 +104,20 @@ void main() {
       expect(t.sourceAt(pos(4, 4))!.type, BuildingType.wall);
     });
 
+    test('a building on land of a city: the tile is its owner\'s, the claim under it is the city\'s (claimSourceAt)', () {
+      final t = territoryOf([city(0, 0), bld(BuildingType.wall, 2, 0), bld(BuildingType.wall, 4, 0, owner: 'ai_player_1')]);
+      expect(t.sourceAt(pos(2, 0))!.type, BuildingType.wall);
+      expect(t.claimSourceAt(pos(2, 0))!.type, BuildingType.cityCenter);
+      // A wall of a rival in the countryside of the city: its own tile is the rival's, the land under it is the city's.
+      expect(t.ownerAt(pos(4, 0)), 'ai_player_1');
+      expect(t.claimSourceAt(pos(4, 0))!.ownerId, 'player');
+      // Free land under a wall: the wall holds the tile and no claim holds it.
+      final free = territoryOf([bld(BuildingType.wall, 30, 30)]);
+      expect(free.ownerAt(pos(30, 30)), 'player');
+      expect(free.claimSourceAt(pos(30, 30)), isNull);
+      expect(free.claimedTiles, 1);
+    });
+
     test('a tower of level 1 holds 13 tiles, a farm 5, a fortress 41', () {
       expect(tilesOf(territoryOf([bld(BuildingType.defensiveTower, 0, 0)]), 'player'), 13);
       expect(tilesOf(territoryOf([bld(BuildingType.farm, 0, 0)]), 'player'), 5);

@@ -35,10 +35,20 @@ void main() {
       expect(BuildRules.citySiteError(state, 'p1', pos(4, 0)), isNull);
     });
 
+    test('not on land another player holds', () {
+      final state = land([city(0, 0, 'p1'), Building.create(BuildingType.farm, pos(8, 0), ownerID: 'p1')]);
+      expect(BuildRules.citySiteError(state, 'p2', pos(5, 0)), ActionError.foreignTerritory); // the countryside of the city
+      expect(BuildRules.citySiteError(state, 'p2', pos(9, 0)), ActionError.foreignTerritory); // land of a farm
+      expect(BuildRules.citySiteError(state, 'p1', pos(9, 0)), isNull); // the owner may
+      expect(BuildRules.citySiteError(state, 'p2', pos(10, 0)), isNull);
+      // The start of a game founds its cities by authored data: the land of a city founded a moment before does not close a site.
+      expect(BuildRules.citySiteError(state, 'p2', pos(5, 0), setup: true), isNull);
+    });
+
     test('not closer to a city than the gap of the game', () {
-      final state = land([city(0, 0, 'p1')], gap: 6);
-      expect(BuildRules.citySiteError(state, 'p2', pos(5, 0)), ActionError.cityGap);
-      expect(BuildRules.citySiteError(state, 'p2', pos(6, 0)), isNull);
+      final state = land([city(0, 0, 'p1')], gap: 9);
+      expect(BuildRules.citySiteError(state, 'p2', pos(6, 0)), ActionError.cityGap); // outside the land of the city, inside the gap
+      expect(BuildRules.citySiteError(state, 'p2', pos(9, 0)), isNull);
     });
   });
 

@@ -32,6 +32,9 @@ import 'test_world.dart';
 
 GameState broke(GameState s) => s.updatePlayerResources('player', ResourcesCollection.empty());
 
+/// An own fortress next to ([x], [y]): a tower only goes up where it touches land of an own city, tower or fortress.
+List<Building> landAt(int x, int y) => [Building.create(BuildingType.fortress, Position(x: x - 1, y: y), ownerID: 'player')];
+
 void main() {
   group('the order', () {
     test('keeps the building in its JSON; older saves just go', () {
@@ -63,7 +66,7 @@ void main() {
     });
 
     test('an architect just goes by default; unaffordable ones still count, waiting', () {
-      final s = broke(world(testMap(), [unitAt(UnitType.architect, 2, 2, id: 'a')]));
+      final s = broke(world(testMap(), [unitAt(UnitType.architect, 2, 2, id: 'a')], buildings: landAt(9, 9)));
       final unit = GameState.unitById(s.units, 'a')!;
       final options = SendBuild.options(s, unit, const Position(x: 9, y: 9));
       expect(options, isNotEmpty);
@@ -94,7 +97,7 @@ void main() {
     });
 
     test('without the resources it waits there, says so once, and builds when it can', () {
-      final start = broke(world(testMap(), [unitAt(UnitType.architect, 3, 3, id: 'a')]));
+      final start = broke(world(testMap(), [unitAt(UnitType.architect, 3, 3, id: 'a')], buildings: landAt(3, 3)));
       const goal = Position(x: 3, y: 3);
       final placed = start.copyWith(units: [
         for (final u in start.units)
@@ -124,7 +127,7 @@ void main() {
     });
 
     test('too few actions left: it builds next turn instead of giving up', () {
-      final s = world(testMap(), [unitAt(UnitType.architect, 3, 3, id: 'a').copyWith(actionsLeft: 0)]);
+      final s = world(testMap(), [unitAt(UnitType.architect, 3, 3, id: 'a').copyWith(actionsLeft: 0)], buildings: landAt(3, 3));
       final plan = AutoTravelService.planUnit(s, 'player', 'a',
           const AutoOrder.travel(Position(x: 3, y: 3), build: BuildingType.defensiveTower));
       expect(plan.dropped, isEmpty);
@@ -193,7 +196,7 @@ void main() {
     });
 
     testWidgets('an architect without stone: the tower waits, and says what for', (tester) async {
-      final s = broke(world(testMap(), [unitAt(UnitType.architect, 2, 2, id: 'a')]));
+      final s = broke(world(testMap(), [unitAt(UnitType.architect, 2, 2, id: 'a')], buildings: landAt(9, 9)));
       await pump(tester, s, const SendBuildDraft('a', Position(x: 9, y: 9), BuildingType.defensiveTower));
       expect(find.text('Send & build Defensive Tower'), findsOneWidget);
       expect(find.byKey(const ValueKey('sendBuildWaits')), findsWidgets);
