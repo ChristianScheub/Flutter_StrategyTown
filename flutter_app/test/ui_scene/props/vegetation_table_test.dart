@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter_city_frontend/ui_scene/props/props_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_city_frontend/ui_scene/props/vegetation_table.dart';
 
@@ -53,6 +54,12 @@ void main() {
           expect(m['doubleSided'], true, reason: '$f ${m['name']}');
         }
       }
+    }
+  });
+
+  test('every small prop variant of the props layer exists in the table', () {
+    for (final id in PropsLayer.smallVariants) {
+      expect(VegetationTable.standard.variantsById.containsKey(id), isTrue, reason: id);
     }
   });
 }
