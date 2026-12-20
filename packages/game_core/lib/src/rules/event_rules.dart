@@ -14,6 +14,7 @@ import 'combat_rules.dart';
 import 'fog_of_war.dart';
 import 'city_area.dart';
 import 'era_rules.dart';
+import 'heal_zones.dart';
 import 'research_rules.dart';
 import 'terrain_events.dart';
 import 'trade_rules.dart';
@@ -401,18 +402,9 @@ class EventRules {
           if ((e.player == player || e.player == '*') && e.kind != EventKind.meteor && e.runsIn(state.turn)) e,
       ];
 
-  static bool _atOwnCentre(GameState state, Unit u) {
-    for (final b in state.buildings) {
-      if (b.type == BuildingType.cityCenter && b.ownerID == u.ownerID && b.position.manhattanDistance(u.position) <= 1) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// A plague: units away from their cities do not recover.
-  static bool healBlocked(GameState state, Unit u) =>
-      plagueActive(state, u.ownerID) && !_atOwnCentre(state, u);
+  /// A plague: units away from their cities do not recover ([zones] when the caller has them already).
+  static bool healBlocked(GameState state, Unit u, [HealZones? zones]) =>
+      plagueActive(state, u.ownerID) && !(zones ?? HealZones.of(state)).atOwnCentre(u);
 
   /// A plague: units in a city with housing recover faster.
   static double healBonus(GameState state, Unit u) {

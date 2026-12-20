@@ -1303,6 +1303,7 @@ only; none reopened a product decision.
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **PR 3 (healing tiers, stage 4):** units recover 20 % next to a city centre (a combat unit also beside its barracks), 10 % on the rest of a core, 5 % on other own land, a quarter on unclaimed land only with the research, 0 on foreign land (`HealZones`, `HealingRules.heal(units, zoneOf)`); the plague check uses the same "next to an own centre" definition. Duels against the baseline: no gap shrank beyond two standard errors, rounds per game +4 %. |
 | 2026-12-20 | **PR 1 (Territory):** `rules/territory.dart` and `territory_source.dart` (every building a source, the claim steps of 6.2, a chunked typed-data grid, the cache of 11.4 with identical instances), `CityArea.claimRadiusFor` and `sameLand` (the four copies of the radius formula replaced), tests and `tool/territory_bench.dart`. Not wired into any rule. |
 | 2026-12-20 | **PR 0 (baseline) merged:** `analysis/measure.sh`, `summarize.py`, `compare.py` and the recorded baseline of `main`. |
 | 2026-12-20 | **D-30: Go.** All proposals confirmed, autonomous execution of the plan, review at the end of every PR, the assistant merges. |
