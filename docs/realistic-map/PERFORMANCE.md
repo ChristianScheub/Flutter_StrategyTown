@@ -60,6 +60,8 @@ there are none). It is the memory of the performance work.
 |------|---------|
 | Shadow refresh `onDemand` | The engine already keeps cascade tiles while nothing changes (static signature); `onDemand` would freeze shadows of moving units and cascades that follow the camera. |
 | Lower render resolution during fast rounds | Visible loss; only with the player's OK. |
+| Cheaper shadow filter (`bilinearPcf`, `fixedPcf`, `pcss`) | Screenshots next to the default (`rotatedPoisson`) are indistinguishable, but all read about 16 texels per pixel, and the engine's shader already skips the filter where its probes agree (fully lit or fully shadowed): no real saving. |
+| Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 
 ## Ideas queue (next first)
