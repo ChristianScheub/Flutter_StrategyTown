@@ -4,14 +4,6 @@ import 'package:test/test.dart';
 
 import 'package:game_scenarios/game_scenarios.dart';
 
-import 'legacy_start.dart';
-
-/// Which start code runs: the one of the library today ([current]: the façade
-/// `InitGameForGuiService`) or the frozen copy of the old start ([legacy], the
-/// oracle of D-32). The differential tests start the same game both ways and
-/// compare; every other test uses [current].
-enum StartVia { current, legacy }
-
 /// A started game: the container it lives in and whether the start reported success.
 class Game {
   Game(this.container, this.ok);
@@ -55,16 +47,11 @@ ProviderContainer _container(ProviderContainer? into) {
 Game startFree({
   GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
   int seed = 1,
-  StartVia via = StartVia.current,
   ProviderContainer? into,
 }) {
   resetGlobals(seed: seed);
   final c = _container(into);
-  final ok = switch (via) {
-    StartVia.current => c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup),
-    StartVia.legacy => c.read(legacyInitGameProvider).initSinglePlayerGame(setup: setup),
-  };
-  return Game(c, ok);
+  return Game(c, c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup));
 }
 
 /// A game of computer players only (`initAITestGame`), as the tools and the trainer start it.
@@ -75,38 +62,27 @@ Game startAiOnly({
   int cityGap = 0,
   WorldStyle worldStyle = WorldStyle.realistic,
   int seed = 1,
-  StartVia via = StartVia.current,
   ProviderContainer? into,
 }) {
   resetGlobals(seed: seed);
   final c = _container(into);
-  final ok = switch (via) {
-    StartVia.current => c
-        .read(initGameForGuiServiceProvider)
-        .initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, cityGap: cityGap, worldStyle: worldStyle),
-    StartVia.legacy => c
-        .read(legacyInitGameProvider)
-        .initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, cityGap: cityGap, worldStyle: worldStyle),
-  };
-  return Game(c, ok);
+  return Game(
+      c,
+      c
+          .read(initGameForGuiServiceProvider)
+          .initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, cityGap: cityGap, worldStyle: worldStyle));
 }
 
 /// A game from a list of players (`initCustomGame`: the hot-seat dialog and the screenshot tools).
 Game startCustom(
   List<PlayerConfig> players, {
   int seed = 1,
-  StartVia via = StartVia.current,
   ProviderContainer? into,
   StartDistance distance = StartDistance.near,
 }) {
   resetGlobals(seed: seed);
   final c = _container(into);
-  final ok = switch (via) {
-    // (The old start took the distance of the game started before on the same service; the new one is told.)
-    StartVia.current => c.read(initGameForGuiServiceProvider).initCustomGame(playerConfigs: players, distance: distance),
-    StartVia.legacy => c.read(legacyInitGameProvider).initCustomGame(playerConfigs: players),
-  };
-  return Game(c, ok);
+  return Game(c, c.read(initGameForGuiServiceProvider).initCustomGame(playerConfigs: players, distance: distance));
 }
 
 /// The Europe scenario (`TileMap.europeScenario`) with the human playing [nation].
@@ -119,7 +95,6 @@ Game startScenario({
   EventFrequency events = EventFrequency.off,
   EventFrequency sky = EventFrequency.off,
   int seed = 5,
-  StartVia via = StartVia.current,
   ProviderContainer? into,
 }) {
   final setup = GameSetup(
@@ -132,7 +107,6 @@ Game startScenario({
     events: events,
     sky: sky,
   );
-  if (via == StartVia.legacy) return startFree(setup: setup, seed: seed, via: via, into: into);
   resetGlobals(seed: seed);
   final c = _container(into);
   return Game(c, c.read(gameStarterProvider).startNow(europe2020, setup) is GameStarted);

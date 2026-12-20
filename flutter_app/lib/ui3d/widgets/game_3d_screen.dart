@@ -73,16 +73,22 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Remembers what the current player has seen (as the normal screen does).
+  /// Remembers what the current player has seen (as the normal screen does): another player starts the picture again.
   void _trackExplored(GameState? before, GameState next) {
-    if (before == null ||
-        next.turn < before.turn ||
-        next.currentPlayerId != before.currentPlayerId ||
-        next.playerManager.playerIds.length != before.playerManager.playerIds.length) {
-      _explored.clear();
-    }
-    _explored.see(next, next.currentPlayerId);
-    _explored.showWorld(next);
+    if (before != null && next.currentPlayerId != before.currentPlayerId) _explored.clear();
+    _seeNow(next);
+  }
+
+  /// A game that enters (a start, a load) starts the picture again.
+  void _onNewGame(GameState game) {
+    _explored.clear();
+    ref.read(wallPlanProvider).clearAll();
+    _seeNow(game);
+  }
+
+  void _seeNow(GameState game) {
+    _explored.see(game, game.currentPlayerId);
+    _explored.showWorld(game);
   }
 
   Future<void> _newGame({bool cancellable = true}) async {
@@ -115,6 +121,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
+    ref.listen<int>(gameGenerationProvider, (_, __) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (before, next) {
       _trackExplored(before, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), before, next);

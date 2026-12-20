@@ -433,10 +433,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {
         _newGame(cancellable: false);
       } else {
-        // The game was started or loaded before this screen was opened, so no change of it was
-        // heard here: start its recording (and take over what a loaded game brought) now.
+        // The game was started or loaded before this screen was opened, so its generation was not heard here: begin
+        // its recording (and take over what a loaded game brought) now.
         final state = ref.read(gameStateProvider);
-        _trackExplored(null, state);
+        _onNewGame(state);
         final setup = widget.startSetup;
         if (setup != null) {
           // A game just started from the start screen.
@@ -448,36 +448,33 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     });
   }
 
-  /// Remembers what the current player has seen. A new game, a loaded game or
-  /// another player starts the picture again.
-  void _trackExplored(GameState? before, GameState next) {
-    final fresh = SaveGameService.pendingExplored != null ||
-        before == null ||
-        next.turn < before.turn ||
-        next.currentPlayerId != before.currentPlayerId ||
-        next.playerManager.playerIds.length != before.playerManager.playerIds.length;
-    // A loaded game brings the recording it was saved with (an empty one for an old save).
+  /// What belongs to one game begins again: the picture of what was seen (a loaded game brings what it had seen), the
+  /// recording (a loaded game brings the recording it was saved with, an empty one for an old save) and the autosaver.
+  /// Called for every game that enters (the game generation went up) and for a game that was there before the screen opened.
+  void _onNewGame(GameState game) {
     final loadedRecording = RecordingSave.pending;
     RecordingSave.pending = null;
-    final restart = before == null ||
-        next.turn < before.turn ||
-        next.playerManager.playerIds.length != before.playerManager.playerIds.length ||
-        SaveGameService.pendingExplored != null ||
-        loadedRecording != null;
-    if (restart) _autoSaver.reset();
-    if (restart && !next.isGameOver) {
-      RecordingSession.start(next, previous: loadedRecording);
-    }
-    if (fresh) {
-      _explored.clear();
-      // A loaded game brings what it had seen.
-      final saved = SaveGameService.pendingExplored;
-      SaveGameService.pendingExplored = null;
-      if (saved != null) _explored.restore(saved);
-    }
-    _explored.see(next, next.currentPlayerId);
+    _autoSaver.reset();
+    if (!game.isGameOver) RecordingSession.start(game, previous: loadedRecording);
+    _explored.clear();
+    final saved = SaveGameService.pendingExplored;
+    SaveGameService.pendingExplored = null;
+    if (saved != null) _explored.restore(saved);
+    // Wall plans are not saved: every game begins without them (also a load that looks like the same game).
+    ref.read(wallPlanProvider).clearAll();
+    _seeNow(game);
+  }
+
+  /// Remembers what the current player has seen. Another player starts the picture again (a new game does, see [_onNewGame]).
+  void _trackExplored(GameState? before, GameState next) {
+    if (before != null && next.currentPlayerId != before.currentPlayerId) _explored.clear();
+    _seeNow(next);
+  }
+
+  void _seeNow(GameState game) {
+    _explored.see(game, game.currentPlayerId);
     // Without fog of war the display shows the whole world, not only what was explored.
-    _explored.showWorld(next);
+    _explored.showWorld(game);
   }
 
   /// Asks for the rivals, the start distance and the zoom, then starts the game.
@@ -2153,6 +2150,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(armyRemindersProvider);
     ref.watch(wallPlanProvider);
 
+    // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
+    // states of the start, so the screen reads the finished game.)
+    ref.listen<int>(gameGenerationProvider, (_, __) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (previous, next) {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) {
         _showGameOver(next);

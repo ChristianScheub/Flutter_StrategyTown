@@ -1,15 +1,13 @@
-// The new-game detection of the game screens (PR 1 of the scenario-engine refactoring: a safety
-// net, no production code is changed by it).
+// The new-game detection of the game screens (written in PR 1 of the scenario-engine refactoring as a safety net for the
+// state-sequence heuristic, kept in PR 4b for the game generation that replaced it).
 //
-// Today a game screen does not get told "this is a new game"; it concludes it from the sequence of
-// states (`_trackExplored` in `lib/screens/game_screen.dart` and in
-// `lib/ui3d/widgets/game_3d_screen.dart`): there was no state before, the round went down, the
-// number of players changed (plus, in `GameScreen` only, the static hand-over fields
-// `SaveGameService.pendingExplored` and `RecordingSave.pending` that a load leaves behind). A start
-// through the facade (`initGameForGuiServiceProvider`) first emits `GameState.empty()` (0 players),
-// so the detection fires even when the old and the new game have the same players. PR 3a/3b replace
-// the heuristic by an explicit game generation; this file says what the player gets out of it, so
-// that the refactoring has to keep it.
+// A game screen is told "a new game entered" by the game generation (`gameGenerationProvider`, raised by `adoptGame`
+// for every start and every load, D-66); it no longer guesses it from the sequence of states. `_onNewGame` in
+// `lib/screens/game_screen.dart` and in `lib/ui3d/widgets/game_3d_screen.dart` begins the picture, the recording (in
+// `GameScreen` only, together with the static hand-over fields `SaveGameService.pendingExplored` and
+// `RecordingSave.pending` that a load leaves behind) and the autosaver again. A start through the facade
+// (`initGameForGuiServiceProvider`) still emits `GameState.empty()` first (the autopilot hub tells a restart by the
+// number of players), which the screens now ignore. This file says what the player gets out of it.
 //
 // What is covered (the REAL screens are pumped, nothing is faked on the production side):
 //  * `GameScreen`: a start before the screen opens, a second start with the same players while the
@@ -34,16 +32,10 @@
 // Android or iOS, and the GPU renderer (the web/test build falls back to the flat map, as in the
 // other widget tests). It runs on the Dart VM (`flutter test`), not in a browser.
 //
-// Deliberately NOT pinned (so that the refactoring may improve it): where a recording begins when
-// the game is started WHILE the screen is open. Today the recorder restarts at every state of the
-// start sequence in which the number of players changes, so the recording of such a game begins at
-// the half-built state (the players, but 0 units and no current player, followed by a `levels`
-// line); only a game that exists before the screen opens is recorded from its complete start. The
-// checks below therefore compare the round and the players of the start line and the counters, not
-// the units.
-//
-// The last test ("known gaps") documents a gap of today, not a wished-for behaviour; PR 3b may
-// change it on purpose (the concept's A-32 / K-21). Everything above it must stay green.
+// A game started WHILE the screen is open is recorded from its complete start (the players, their units, the current
+// player): the generation arrives after the state of the start, so the recorder never sees the empty or half-built one.
+// The last test turns the old "known gap" around: a state replaced in ONE step by a game with the same players and a
+// round that does not go down is a new game now.
 import 'dart:convert';
 
 // ignore: deprecated_member_use
@@ -297,6 +289,8 @@ void main() {
     expect(RecordingSession.entries, lessThan(oldEntries), reason: 'the counters of the new game, not those of the old');
     expect(recordingStart()['state']['turn'], rig.state.turn, reason: 'it begins in the round of the new game');
     expect(recordedPlayers(recordingStart()), unorderedEquals(players));
+    expect(recordingStart()['state']['currentPlayerId'], rig.state.currentPlayerId, reason: 'from the complete start, not a half-built one');
+    expect((recordingStart()['state']['units'] as List), hasLength(rig.state.units.length), reason: 'with the units of the start');
     // The explored area is what the new game's current player has seen: nothing of the old game.
     expect(anchorsOf(gameScreenExplored()), seenAtStartOf(rig.state));
     // The autosaver forgot its last save: it saves the new game at once.
@@ -495,6 +489,27 @@ void main() {
       });
     }
 
+    testWidgets('a game that replaces the old one in one step (same players, same round) clears it too', (tester) async {
+      final rig = await open(tester, const Game3DScreen(), prepare: (rig) => rig.start(7, duel));
+      await rig.explore();
+      final oldSeen = anchorsOf(exploredOf(tester));
+
+      GameRng.seed(8);
+      final other = ProviderContainer();
+      addTearDown(other.dispose);
+      expect(other.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: duel), isTrue);
+      final replacement = other.read(gameStateProvider);
+      expect(replacement.turn, rig.state.turn);
+      expect(replacement.playerManager.playerIds, rig.state.playerManager.playerIds);
+
+      // No empty state in between: only the game generation tells the screen.
+      rig.container.read(gameStateProvider.notifier).loadGameState(replacement);
+      await rig.settle();
+
+      expect(anchorsOf(exploredOf(tester)), seenAtStartOf(replacement));
+      expect(anchorsOf(exploredOf(tester)), isNot(containsAll(oldSeen)));
+    });
+
     testWidgets('an ordinary round (the round +1, the same players) keeps what was seen', (tester) async {
       final rig = await open(tester, const Game3DScreen(), prepare: (rig) => rig.start(7, duel));
       final atStart = anchorsOf(exploredOf(tester));
@@ -507,20 +522,20 @@ void main() {
     });
   });
 
-  group('known gaps (today\'s behaviour, not a wished-for one)', () {
-    // A state replaced in ONE step (no empty state before it) with the same players and a round
-    // that does not go down is not recognised as a new game: the old recording keeps running, the
-    // explored area keeps the old game's tiles and the autosaver is not reset. This is why the
-    // facade emits `GameState.empty()` first (D-45, A-32), and what the game generation of PR 3b is
-    // meant to end. When PR 3b raises the generation for such a replacement, this test is to be
-    // turned around (or deleted) on purpose; the tests above must stay green.
-    testWidgets('a one-step replacement by a game with the same players, not in an earlier round, is NOT a new game',
-        (tester) async {
+  group('a game that replaces the old one in one step', () {
+    // Before the game generation such a replacement (no empty state before it, the same players, a round that does not go
+    // down) was not recognised: the old recording kept running, the explored area kept the old game's tiles and the
+    // autosaver was not reset. It is a new game now.
+    testWidgets('with the same players, not in an earlier round, begins everything again', (tester) async {
       final rig = await open(tester, const GameScreen(), prepare: (rig) => rig.start(7, duel));
       final recorder = RecordingSession.current!;
       await rig.explore();
       final oldSeen = anchorsOf(gameScreenExplored());
       expect(await rig.autosaveTick(until: 1), hasLength(1));
+      // A unit of the old game is selected (the selection lives apart from the game).
+      final settler = rig.state.units.firstWhere((u) => u.ownerID == rig.state.currentPlayerId && u.type == UnitType.settler);
+      rig.controller.selectUnit(settler.id);
+      expect(rig.container.read(selectionProvider).unitId, settler.id);
 
       // The other game, built apart from the screen (its own providers, a fresh world).
       GameRng.seed(8);
@@ -531,17 +546,22 @@ void main() {
       expect(replacement.turn, rig.state.turn);
       expect(replacement.playerManager.playerIds, rig.state.playerManager.playerIds);
 
-      // (The selection lives apart from the game: left on a unit of the old game, the panel of the
-      // screen cannot find it in the new one. The start sequence's own selection replaces it.)
-      rig.controller.clearSelection();
+      // (`adoptGame` drops the selection of the old game, K-33.)
       rig.container.read(gameStateProvider.notifier).loadGameState(replacement);
+      // At once, before the screen can select the settler of the new game itself.
+      expect(rig.container.read(selectionProvider).unitId, isNull, reason: 'adoptGame dropped the selection of the old game');
       await rig.settle();
 
-      expect(identical(RecordingSession.current, recorder), isTrue, reason: 'the old recording keeps running');
-      expect(RecordingSession.entries, greaterThan(0));
-      expect(anchorsOf(gameScreenExplored()), containsAll(oldSeen), reason: 'the old game\'s explored tiles stay');
-      expect(anchorsOf(gameScreenExplored()), isNot(seenAtStartOf(replacement)));
-      expect(await rig.autosaveTick(until: 1), hasLength(1), reason: 'the autosaver was not reset');
+      final selected = rig.container.read(selectionProvider).unitId;
+      expect(selected, isNot(settler.id), reason: 'the selection of the old game is gone');
+      expect(selected == null || rig.state.units.any((u) => u.id == selected), isTrue,
+          reason: 'what is selected now is a unit of the new game (the screen selects its first settler)');
+      expect(identical(RecordingSession.current, recorder), isFalse, reason: 'a new recording');
+      expect(RecordingSession.entries, 0);
+      expect(recordingStart()['state']['turn'], replacement.turn);
+      expect(anchorsOf(gameScreenExplored()), seenAtStartOf(replacement));
+      expect(anchorsOf(gameScreenExplored()), isNot(containsAll(oldSeen)), reason: 'nothing of the old game stays');
+      expect((await rig.autosaveTick(until: 2)), hasLength(2), reason: 'the autosaver was reset: it saves the new game');
     });
   });
 }

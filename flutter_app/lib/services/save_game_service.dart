@@ -138,10 +138,12 @@ class SaveGameService {
       if (stored == null) return null;
 
       final Map<String, dynamic> gameStateJson = jsonDecode(SaveCodec.unpack(stored));
-      pendingExplored = (gameStateJson['explored'] as List?)?.cast<int>();
+      final explored = (gameStateJson['explored'] as List?)?.cast<int>();
       final loaded = GameState.fromJson(gameStateJson);
       await AutoHarvestSave.loadFor(store, saveKey);
       await RecordingSave.loadFor(store, saveKey);
+      // Only a save that was read whole hands its explored area over (a damaged one must not leak into the next game).
+      pendingExplored = explored;
       return loaded;
     } catch (e) {
       print('Error loading game: $e');

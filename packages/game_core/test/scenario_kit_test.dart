@@ -224,6 +224,18 @@ void main() {
       expect(c.read(gameGenerationProvider), 2, reason: 'a round or a command is not a new game');
     });
 
+    test('drops the selection of the game before (it lives apart from the state, K-33)', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final n = c.read(gameStateProvider.notifier);
+      final game = startFree().live;
+      n.adoptGame(started(game));
+      n.selectUnit(game.units.first.id);
+      expect(c.read(selectionProvider).unitId, game.units.first.id);
+      n.adoptGame(started(startFree(seed: 2).live));
+      expect(c.read(selectionProvider), Selection.none);
+    });
+
     test('gives the same profile table as the setters of a start (K-25)', () {
       const setup = GameSetup(levels: ['hardRules', 'medium', 'nonsense', 'mediumEnhanced'], styles: ['turtle', 'raider', 'rusher', null]);
       final viaSetters = startFree(setup: setup, seed: 6);
@@ -321,10 +333,14 @@ void main() {
     expect(seen, [game.playerManager.playerCount]);
   });
 
-  test('the fingerprint of a styled start is the legacy one (the oracle runs on the same notifier, so it saves the styles too)', () {
+  test('a styled start saves the styles in the game and the profile table agrees', () {
     const setup = GameSetup(levels: ['hardRules', 'medium'], styles: ['turtle', 'raider']);
-    final old = startFingerprint(startFree(setup: setup, via: StartVia.legacy));
-    final now = startFingerprint(startFree(setup: setup));
-    expect(now, old);
+    final first = startFree(setup: setup);
+    final state = first.live;
+    expect(state.aiStyles.keys, unorderedEquals(state.aiLevels.keys), reason: 'a style for every computer player');
+    expect(state.aiStyles.values, everyElement(isNotEmpty));
+    final a = startFingerprint(first);
+    final b = startFingerprint(startFree(setup: setup));
+    expect(b, a, reason: 'the same start gives the same game');
   });
 }

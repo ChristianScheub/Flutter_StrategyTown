@@ -1072,7 +1072,7 @@ class GameState extends Equatable {
 
   /// The region layer of this game: the countries, provinces or tribes of its map and their cities' real names,
   /// or null when the game has none (the free game). The layer the scenario names; interim, for a game without a
-  /// [scenario] on the map of Europe: the countries of today (until the Europe start sets the scenario, PR 3b).
+  /// [scenario] on the map of Europe (a save from before the scenario was kept in the state): the countries of today.
   RegionLayer? get regionLayer {
     final named = scenario?.regions;
     if (named != null) return Maps.layerOf(named);

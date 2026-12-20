@@ -9,7 +9,6 @@ import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
-import 'support/legacy_start.dart';
 
 void main() {
   group('Scenario.free', () {
@@ -107,7 +106,7 @@ void main() {
   });
 
   group('giveStartingUnitsToAllPlayers (the backend puts a game together player by player)', () {
-    ProviderContainer put(StartVia via, {bool withUnit = false}) {
+    ProviderContainer put() {
       resetGlobals(seed: 9);
       final c = ProviderContainer();
       addTearDown(c.dispose);
@@ -117,21 +116,20 @@ void main() {
       ctl.addAIPlayer('A', playerId: 'a');
       ctl.addAIPlayer('B', playerId: 'b');
       c.read(gameStateProvider.notifier).setAiPlayerProfile('b', AiDifficulty.medium.profile);
-      switch (via) {
-        case StartVia.current:
-          c.read(initGameForGuiServiceProvider).giveStartingUnitsToAllPlayers();
-        case StartVia.legacy:
-          c.read(legacyInitGameProvider).giveStartingUnitsToAllPlayers();
-      }
+      c.read(initGameForGuiServiceProvider).giveStartingUnitsToAllPlayers();
       return c;
     }
 
-    test('is what it was: settlers on the circle, the head start of a computer player', () {
-      final old = startFingerprint(Game(put(StartVia.legacy), true));
-      final now = startFingerprint(Game(put(StartVia.current), true));
-      expect(now, old);
-      final s = put(StartVia.current).read(gameStateProvider);
+    test('gives every player a settler on the circle and a computer player its head start', () {
+      final s = put().read(gameStateProvider);
+      for (final id in ['h', 'a', 'b']) {
+        expect(s.units.where((u) => u.ownerID == id && u.type == UnitType.settler), isNotEmpty, reason: '$id has a settler');
+      }
       expect(s.units.where((u) => u.ownerID == 'b' && u.type == UnitType.settler).length, 2, reason: 'medium: a second settler');
+    });
+
+    test('is the same for the same seed', () {
+      expect(startFingerprint(Game(put(), true)), startFingerprint(Game(put(), true)));
     });
   });
 
