@@ -100,8 +100,12 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
     _scene = scene;
     final geometry = RingGeometry(innerRadius: 0.38, outerRadius: 0.5);
     final ring = UnlitMaterial()..setBaseColor(Rgba.fromArgb32(Ui3dTheme.selection.toARGB32()));
-    _ringUnit = Node(mesh: Mesh(geometry, ring))..visible = false;
-    _ringBuilding = Node(mesh: Mesh(geometry, ring))..visible = false;
+    _ringUnit = Node(mesh: Mesh(geometry, ring))
+      ..visible = false
+      ..shadowCastingMode = ShadowCastingMode.off;
+    _ringBuilding = Node(mesh: Mesh(geometry, ring))
+      ..visible = false
+      ..shadowCastingMode = ShadowCastingMode.off;
     scene.add(_ringUnit!);
     scene.add(_ringBuilding!);
   }
@@ -299,7 +303,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer {
       own.toARGB32(),
       () => UnlitMaterial()..setBaseColor(Rgba.fromArgb32(own.toARGB32())),
     );
-    final ring = Node(mesh: Mesh(_teamRingGeometry!, material));
+    final ring = Node(mesh: Mesh(_teamRingGeometry!, material))..shadowCastingMode = ShadowCastingMode.off;
     _teamRings[id] = ring;
     scene.add(ring);
   }
