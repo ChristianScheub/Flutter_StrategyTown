@@ -125,6 +125,45 @@ the colour pass of the plants (~25-40 ms) and the post effects, where **ambient 
 the frame**. Fog, depth of field, grading and vignette are free. The old software-GL finding that single effects
 are each under 10 % does not hold on a real GPU.
 
+### After the first changes (294, 296, 297; 2026-12-20, evening)
+
+Same scene, same machine, `?idlefps=60&staticfps=0` (so the 15 fps idle cap does not hide the frame time), one run per
+variant, steady state (the harness now waits until nothing loads or bakes). A run differs by 5-10 ms from the next one
+(the machine drifts with its temperature), so read the ranking, not the last digit.
+
+| Variant | ms | Reading |
+|---------|----|---------|
+| default | 80-85 | |
+| `shadowfilter=rotatedPoisson` (the old default) | 102 | `bilinearPcf` (296) saves ~23 ms in this series |
+| `fx=noshadow` | 59 | shadows ~25 ms left |
+| `fx=noao` | 44 | **ambient occlusion ~40 ms, half of the frame** |
+| `fx=noprops` | 50 | all plants ~35 ms |
+| `fx=nograss` / `fx=notrees` | 65 / 68 | small plants ~20 ms, trees and bushes ~17 ms |
+| `fx=nobloom` | 85 | free |
+| `pixelratio=1` | 41 | half of the frame depends on the pixel count |
+| `fx=noao` together with one of noprops, nograss, notrees, noshadow | 33-34 | the display locks at 30 fps; nothing below ~33 ms can be told apart |
+
+Ambient occlusion is the biggest block. With the plants switched off it costs at most ~17 ms (50 -> 33), with them 40: the
+**depth pass of the plants (about 3.4 M triangles again) is worth up to ~24 ms**. Its parameters do not change the price.
+The engine has no switch to keep single meshes out of that depth pass (only a material can opt out, and the plant
+materials come from the glb files), so the way down is fewer plant triangles, not a cheaper AO.
+
+**Zoomed out is the most expensive view** (6 wheel notches, view radius over 90, before 301): 119 ms (8.4 fps); `notrees`
+61, `noprops` 45, `noao` 56, `noshadow` 73. There the trees and bushes (all far models) carry the frame: about 58 ms for the
+trees alone. A cheaper far level for trees (Ideas queue, 3) is the next lever; needs models.
+
+**Steady-state main thread** (CPU profile of 15 s idle at ~11 fps, after loading finished): busy 22 % (3.4 s; ~20 ms per
+frame), of which Dart 59 % (~12 ms per frame), the engine submitting draw calls (`canvaskit.wasm`) 19 %. The heaviest
+single function is the engine's per-instance culling of the trees (`RenderItem._outsidePlane`, 188 ms of 15 s); the rest is a
+flat list of engine work (instance packing, `bufferSubData`, vertex array state per draw). Our own code is hardly
+visible. **During loading** the ground bake (`_RecipeGroundJob`) alone took 3.2 s of 15 s (21 % of the thread); a profile
+taken before the bake finished showed the main thread at 44 %. The one-time cost per chunk is why loading is long, not why the
+steady frame is long.
+
+**Still map:** with water, a turning mill or walking units in view the map keeps the 15 fps idle rate (297); in the test
+city that is always the case (`?fps=1` shows `pace 15.0 terrain+objects`), so there it renders what the card can deliver
+(11-13 fps). Only views without anything that moves by themselves drop to 3 fps.
+
 ## Accepted
 
 | PR | Change | Effect |
@@ -154,6 +193,8 @@ are each under 10 % does not hold on a real GPU.
 | 294 | Ground chunks, plant groups (with their shadow stand-ins) and the shared building and wall meshes are promised to the engine as static shadow casters (`Node.shadowStatic`): their shadow tiles are kept between frames and only moving casters are drawn each frame; units stay dynamic. `?fx=nostatic` turns it off | Real GPU (M1, 2560x1326, round 81): still 73-79 ms against 86 ms without (12.6-13.7 against 11.6 fps), pan 89-93 against 96 ms. The picture is the same (mean difference 1.8 of 255, which is JPEG and water noise). Most of the shadow cost is in sampling the shadows and putting the tiles together, not in drawing the casters, so this is a modest gain |
 | 296 | The sun's shadow edge is filtered with the 4-tap bilinear grid (`DirectionalShadowFilter.bilinearPcf`) instead of the engine's default rotated Poisson disk (16 taps, per-pixel rotation). `?shadowfilter=name` still overrides it | Real GPU (M1, 2560x1326, round 81, still): 60-68 ms against 73-86 ms (about 15 ms per frame). The edge is a little smoother and without the dither; full-resolution crops of the city and a close-up read the same (mean difference 4.2 of 255, 0.6 % of the pixels differ, along shadow edges) |
 | 297 | A map where nothing is touched, the camera rests, nothing loads **and nothing moves by itself** renders at 3 frames per second (`?staticfps=N`, 0 = idle rate). The layers say whether they animate (`AnimatedLayer`): water in view, turning parts / boats / planes, units gliding to a tile, pulsing marks. Any of them keeps the idle rate of 15, so nothing that moves looks different. A new game state gives the full rate back at once | A still view costs about a fifth of the graphics and main-thread work (3 against 15 frames). **Not in the test city (round 81, M1):** water and a mill are in view, so it stays at the idle rate (`?fps=1` shows `pace 15.0 terrain+objects`). It only helps inland views away from mills, ports and walking units |
+| 301 | Small plants (grass, flowers, ferns, reeds) only in the **one ring of chunks** around the view centre at every zoom (before: two rings up to a view radius of 50). Their group meshes are not culled one by one, so the second ring was drawn without being in the picture. `?detail=N` sets the ring | Real GPU (M1, round 81): closest zoom 93 -> 54 ms, default zoom 69-86 -> 65-75 ms, zoomed out by 3 notches 105 -> 90 ms. The pictures are the same at all three zooms (mean difference 0.01-0.08 of 255, JPEG noise) |
+| 301 | **Thinner meadows when zoomed out** (owner agreed: bushes and meadow plants may go when zooming out). View radius over 50 keeps 65 % of the small plants and 75 % of the bushes, over 70 keeps 40 % and 55 %; chosen by position, so the same plants stay and zooming out only removes; 8 % margin; trees keep their number; a level change rebuilds the groups (2 per frame) | zoomed out by 6 notches (the most expensive view) 119 -> 87 ms, 3 notches 105 -> 88 ms; close views unchanged. Meadows look cleaner when zoomed out (mean difference 3-4 of 255), forests and buildings the same |
 
 ## Rejected or not needed
 
@@ -162,6 +203,12 @@ are each under 10 % does not hold on a real GPU.
 | Shadow refresh `onDemand` | The engine already keeps cascade tiles while nothing changes (static signature); `onDemand` would freeze shadows of moving units and cascades that follow the camera. |
 | Lower render resolution during fast rounds | Visible loss; only with the player's OK. |
 | Cheaper shadow filter (`fixedPcf`, `pcss`, `vsm`) | The conclusion "no real saving" came from software GL. On a real GPU `bilinearPcf` saves ~15 ms (296, accepted). `fixedPcf` 73-78 ms (no gain over the default 73-86 ms), `vsm` 85-99 ms (worse). `pcss` not measured (its blocker search costs more taps). |
+| Far models from distance 20 instead of 40 (`?fard=20`) | -17 ms (86 -> 69), but the trees look visibly lighter (mean difference 3.4 of 255, 5 % of the pixels; the birch and oak crowns thin out). 28 gives the same picture and no saving. A denser middle model (about 2,500 triangles) would be needed; that is asset work (Blender). |
+| No small plants outside the centre chunk (`?detail=0`) | -15 ms, but grass is visibly missing around the centre chunk (mean difference 2.9 of 255). One ring (301) is the smallest ring with the same picture. |
+| Cache of the value-noise lattice in the ground bake | Same pixels bit for bit (checksum of 16 chunks), but not faster: 109 against 114 ms per 512 px chunk (Node, same V8). The hashing is about 5 % of the bake; the rest is spread over the colour mixing and the coarse interpolation. Dropped. |
+| Ambient occlusion parameters (samples, detail, radius, mip, half or full resolution) | No effect on the cost: the depth pass over the plants and a fixed chain make the price (a full-resolution depth pass costs the same as a half-resolution one: the pass is limited by triangles, not pixels). |
+| `shadowfilter=vsm`, `fixedPcf` | vsm 85-99 ms against 73-86 (worse); fixedPcf 73-78 (no gain). `bilinearPcf` is the one (296). |
+| Metal system trace (`xctrace`) for the GPU timeline | Needs root; the tables stay empty without it. The pass timings come from the page-injected GL probe instead (`tools/realistic-map/measure/glprobe.js`). |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 
@@ -170,12 +217,19 @@ are each under 10 % does not hold on a real GPU.
 Done and moved up: plant groups, objects and walls through shared instanced meshes, ground texture cache,
 parallel layer start, shadow savings (grass, overlays, terrain, units), pixel ratio, idle and fast-round frame rates.
 
-1. ~~Get a new real trace~~ Done, see "Real GPU". Ranked from it: ambient occlusion (~32 ms), shadows (~44 ms:
-   static cache, sampling, resolution), plant colour pass (~25-40 ms), bloom.
-2. Instance buffer uploads (`bufferSubData`) with `cullInstances` while the camera moves: bigger groups
-   mean bigger uploads; check whether per-group culling by distance (hide groups outside the view) helps.
-3. Third tree level far away (flat or very few triangles).
-4. Moving objects with animation rigs (mill, boats, planes) are still own nodes; check their count.
-5. Look ahead: load chunks in the direction of travel.
-6. Idle even lower (for example 8 fps after 10 s of stillness): only if water and flags stay acceptable.
-7. Real-GPU tuning of the shadow resolution and cascade split (needs a real device).
+1. ~~Get a new real trace~~ Done, see "Real GPU". ~~Static shadow tiles, cheaper shadow filter, still-picture rate,
+   one ring of small plants, thinner meadows zoomed out~~ Done (294, 296, 297, 301).
+2. **Third tree level far away** (a flat or very light model for trees beyond the far distance, or a denser middle
+   model so the far distance can come down from 40 to ~20): zoomed out the trees cost ~58 ms of 119 and `?fard=20`
+   already saves 17 ms at the default zoom, but the present far model looks too thin there. Needs a modelling run
+   (Blender, see `MODELS.md`); with `?fard=N` the effect can be tried the moment a model exists.
+3. **Plants out of the ambient-occlusion depth pass** (up to ~24 ms): needs a material that opts out
+   (`depthPrepassParticipates`, an internal engine member); the plant materials come from the glb files. Try for the
+   small plants first (copy their few parameters into a subclass); check the contact darkening stays the same.
+4. Per-instance culling of the trees in the engine (`RenderItem._outsidePlane`, the biggest single main-thread function in the
+   steady state): bigger groups cull coarser, smaller groups mean more draw calls; measure both ways.
+5. Moving objects with animation rigs (mill, boats, planes) are still own nodes and keep the map at 15 fps; check their count.
+6. Look ahead: load chunks in the direction of travel; make the ground bake itself cheaper (the lattice cache did not help,
+   see the rejected list: the colour mixing and the coarse interpolation are the rest).
+7. Idle even lower (for example 8 fps after 10 s of stillness): only if water and flags stay acceptable.
+8. Real-GPU tuning of the shadow resolution and cascade split (needs a real device).
