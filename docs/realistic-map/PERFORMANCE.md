@@ -160,6 +160,12 @@ visible. **During loading** the ground bake (`_RecipeGroundJob`) alone took 3.2 
 taken before the bake finished showed the main thread at 44 %. The one-time cost per chunk is why loading is long, not why the
 steady frame is long.
 
+**The main thread does not follow what is drawn.** Busy time of the main thread over 12 s idle, profile mode: default 3.1 s,
+without bloom 3.2, without depth of field 3.1, without grading, vignette and fog 3.1, without plants 3.3, without trees 3.2,
+without grass 3.2, without shadows 3.2, plant groups of 2, 5 or 8 chunks 3.1-3.2 s, although the frame rate runs from 17 to 25
+fps between them. So there is no single cause in our code to remove: it is the engine's per-frame work (scene to
+frame, draw submission, instance packing, the picture handed to the page). What moves it is the number of frames per second.
+
 **Still map:** with water, a turning mill or walking units in view the map keeps the 15 fps idle rate (297); in the test
 city that is always the case (`?fps=1` shows `pace 15.0 terrain+objects`), so there it renders what the card can deliver
 (11-13 fps). Only views without anything that moves by themselves drop to 3 fps.
@@ -209,6 +215,9 @@ city that is always the case (`?fps=1` shows `pace 15.0 terrain+objects`), so th
 | Ambient occlusion parameters (samples, detail, radius, mip, half or full resolution) | No effect on the cost: the depth pass over the plants and a fixed chain make the price (a full-resolution depth pass costs the same as a half-resolution one: the pass is limited by triangles, not pixels). |
 | `shadowfilter=vsm`, `fixedPcf` | vsm 85-99 ms against 73-86 (worse); fixedPcf 73-78 (no gain). `bilinearPcf` is the one (296). |
 | Metal system trace (`xctrace`) for the GPU timeline | Needs root; the tables stay empty without it. The pass timings come from the page-injected GL probe instead (`tools/realistic-map/measure/glprobe.js`). |
+| Plant group size (2, 5 or 8 chunks per side instead of 3; `?group=N` while measuring) | No effect: 54-61 ms and a busy main thread of 25-26 % for every size (524-1004 meshes). The number of plant draw calls is not what the main thread spends its time on. |
+| Ambient occlusion off beyond a view radius of 70 | -63 ms in the most expensive view (119 -> 56), but the picture is lighter and flatter (mean difference 6.9 of 255, 4 % of the pixels clearly different: the meadows and bush bases lose their shading). Visible, so no. |
+| Switching bloom, depth of field, grading, vignette or fog off to save main-thread time | They cost nothing: busy 25-26 % with all of them off as well, 55-59 ms with and without. |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 
