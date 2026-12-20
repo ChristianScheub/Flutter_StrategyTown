@@ -2,6 +2,7 @@ name: tests
 
 # What runs on every change to the code (concept `docs/concept/scenario_engine`, D-32, D-55):
 #  - game-core:      the engine's unit tests (`dart test`), a pure Dart package;
+#  - game-world:     the world package below the engine (terrain sources, frames, the built-in maps);
 #  - flutter-app:    the app's tests (`flutter test`), which no workflow ran before;
 #  - determinism:    fixed AI games on the base and on the head of a pull request must give
 #                    byte-identical results (a refactoring must not move the game);
@@ -31,6 +32,21 @@ jobs:
         run: dart pub get
       - name: Tests
         working-directory: packages/game_core
+        run: dart test
+
+  game-world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Install dependencies
+        working-directory: packages/game_world
+        run: dart pub get
+      - name: Tests
+        working-directory: packages/game_world
         run: dart test
 
   flutter-app:

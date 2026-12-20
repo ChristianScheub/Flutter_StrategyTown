@@ -11,7 +11,7 @@ GitHub into the cache directory (default ~/.cache/strategytown-europe), once:
   ne_10m_lakes.geojson   the lakes
 and the elevation tiles into <cache>/dem/ (about 180 files, 11 MB).
 
-Writes packages/game_core/lib/src/models/map/europe_data.dart: a raster of the
+Writes packages/game_world/lib/src/maps/europe/europe_data.dart: a raster of the
 map (one byte per tile: 0 sea, 1 free land, 2.. the countries in the order of
 `europeNations`), a second raster of the terrain (bit 0: a mountain range, bits
 1 and 2: water on the land, 1 river, 2 lake, 3 ford) and the country table with
@@ -315,7 +315,7 @@ def main():
     ap.add_argument('--cache', default=os.path.expanduser('~/.cache/strategytown-europe'))
     ap.add_argument('--preview', default='')
     ap.add_argument('--out', default=os.path.join(
-        os.path.dirname(__file__), '..', '..', 'packages', 'game_core', 'lib', 'src', 'models', 'map', 'europe_data.dart'))
+        os.path.dirname(__file__), '..', '..', 'packages', 'game_world', 'lib', 'src', 'maps', 'europe', 'europe_data.dart'))
     args = ap.parse_args()
 
     countries = fetch(args.cache, COUNTRIES)['features']

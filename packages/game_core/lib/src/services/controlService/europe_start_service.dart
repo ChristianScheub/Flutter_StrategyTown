@@ -1,5 +1,12 @@
-import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_world/game_world.dart' show EuropeNation, europeNations;
+import '../../agents/rule_based/ai_difficulty.dart';
+import '../../agents/rule_based/ai_profile.dart';
+import '../../models/models.dart';
+import '../../rules/build_rules.dart';
+import '../../rules/city_area.dart';
+import '../game/game_state_notifier.dart';
+import 'game_controller.dart';
 
 /// Starts the Europe scenario: the fixed map, every country a player with its
 /// cities already founded, one common level for the computer players.
@@ -62,7 +69,7 @@ class EuropeStartService {
       controller.startNewGame();
       // The fixed map instead of a generated one; the seed shapes its mountains, forests and resources.
       final fresh = _ref.read(gameStateProvider);
-      notifier.updateState(fresh.copyWith(map: TileMap(seed: fresh.map.seed, scenario: TileMap.europeScenario)));
+      notifier.updateState(fresh.copyWith(map: TileMap.fixed(TileMap.europeScenario, seed: fresh.map.seed)));
 
       // The players: the human first, then the others by name.
       final playerOf = <String, String>{}; // country id -> player id
