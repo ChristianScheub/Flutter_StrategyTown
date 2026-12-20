@@ -127,7 +127,12 @@ no hand modelling, no downloaded art. The same scripts rebuild every file (fixed
 **The kit (`modelkit.py`).** Procedural textures (noise and fractal noise, stone, timber, roofs, wood, cobble;
 a colour map and a normal map from a height field), the material helper `mat()`, a small `Mesh` class
 with box, roof, cylinder, door, window and flag helpers, and `export(ob, name)`, which writes
-`<out>/<name>.glb` (glTF binary, y up, modifiers applied, textures as JPEG quality 90).
+`<out>/<name>.glb` (glTF binary, y up, modifiers applied, textures as JPEG quality 90). The shared textures are 512 px
+(`R` in the kit, `MODEL_TEX=1024` for a one-off bigger set): a texture covers one world unit, at the closest zoom a tile is about 280
+device pixels wide, so 512 texels give about 1.8 per pixel; 1024 px cost 5 MB of graphics memory each and a lot of loading time (the
+engine inflates them and builds the mip chain in Dart on the main thread). To bring glb files made with bigger textures down,
+without Blender: `python3 tools/models/shrink_textures.py flutter_app/assets/models/*.glb` (Pillow only; it changes nothing that
+is small enough already).
 
 **One script per family** (each imports the kit and exports one glb per model):
 

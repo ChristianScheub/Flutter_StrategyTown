@@ -213,6 +213,24 @@ On the M1 the frame time hardly changes (the frame is bound by the pixels, not t
 the machine); the gain is memory, mesh building time on the main thread (a chunk of 17,000 vertices needs a height lookup each) and
 the vertex load on phones.
 
+### Start of the map (2026-12-20, night)
+
+`tools/realistic-map/measure/startup.js` clicks Continue in a fresh Chrome profile and writes the time of every `scene-stats`
+line (the layers' ready times, the counts of props, objects and ground chunks), takes a picture at chosen times (`--at`),
+and with `--profile 1` a CPU profile of the first seconds. Round 81 on the M1 with a busy machine (60-75 % CPU used by other programs):
+
+| Stage | Props complete | All 295 objects up | Main thread busy |
+|-------|----------------|--------------------|------------------|
+| before | 9.5 s | 17.4 s | 99 % of 12 s |
+| model textures 512 px instead of 1024 px | 6.8 s | 9.8 s | 83 % of 10 s |
+
+The profile of the first 12 s before the change: 3.2 s inflating zlib in Dart (the cooked model textures are stored as zlib-packed
+raw pixels), 2.5 s building mip chains in Dart (`mipmap.dart`: the engine does it on the main thread on the web), 0.9 s copying typed
+data, 1.7 s baking ground textures, 0.4 s linking shaders. The engine inflates and mips every embedded copy of a texture again: 332
+images in the models, 90 different. After shrinking to 512 px the same work is a quarter (inflate 1.3 s, mips 0.9 s). Still
+open for a start of two seconds: load each distinct texture once (the models carry copies), warm the models and shaders up while the game is
+being set up, bake the coarse ground first and keep it between visits, raise the budgets of the layers while the map loads.
+
 ### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
 
 Goal set by the owner: 60 % less graphics-card load and 70 % less main-thread load for the map, with no noticeable loss
@@ -289,6 +307,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | Ground texture size by zoom (512 px, then 256 px for the near chunks when the view radius is over 44 or 74) | Visibly blurrier: a tile in the middle of the screen is 45 device pixels wide even at the zoom-out limit, a chunk there 720 px, so it needs its 1024 px at every zoom. Mean difference 3.8-5.4 of 255 with a clearly softer meadow. Only the distance counts. |
 | Chunk meshes of 2 quads per tile everywhere beyond the first ring | Mountains turn into flat facets with hard dark shapes (the relief has a wavelength of about a tile). Chunks with mountains keep 8 within 44 tiles and 4 at least. |
 | Freeing a ground texture at once (`gpuHost.releaseTexture`) | Not public: `flutter_scene` exports no call to free a single texture, and importing it from the private `scene_core` code would break with the next engine update. The textures are dropped and left to the browser. |
+| `compressTextures: true` in the build hook (block-compressed model textures) | The web build transcodes them to ASTC in Dart on the main thread: 6 s of `transcode_astc.dart` in the first 12 s, and the start was not faster (all objects at 19 s). Smaller files (484 -> 308 MB cooked) but a worse start. |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 
