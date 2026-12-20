@@ -126,6 +126,11 @@ class _SceneMapViewState extends State<SceneMapView> {
     if (_frameCap != null && mounted) setState(() => _frameCap = null);
   }
 
+  /// The device's pixel ratio, but at most [SceneDebug.maxPixelRatio]: a phone at 3x
+  /// draws 2.25x fewer pixels at 2.25, which is hardly seen under the fog, bloom and
+  /// focus blur, and the graphics card is the limit there.
+  static double? _pixelRatio(BuildContext context) => capPixelRatio(View.of(context).devicePixelRatio, SceneDebug.maxPixelRatio);
+
   void _updatePace() {
     final busy = _layers.any((l) => l is BusyLayer && (l as BusyLayer).busy);
     final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy);
@@ -295,7 +300,7 @@ class _SceneMapViewState extends State<SceneMapView> {
             onScaleEnd: _onScaleEnd,
             onTapUp: _onTapUp,
             child: Stack(fit: StackFit.expand, children: [
-              SceneView(_scene, cameraBuilder: _engineCamera, onTick: _tick, maxFrameRate: _frameCap),
+              SceneView(_scene, cameraBuilder: _engineCamera, onTick: _tick, maxFrameRate: _frameCap, pixelRatio: _pixelRatio(context)),
               SceneMapControls(input: widget.input, camera: _camera),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
               if (SceneDebug.showFps)
