@@ -42,7 +42,7 @@ void main() {
       final w = EuropeWorld.instance;
       expect(w.frame, const WorldFrame(originX: -296, originY: -258, width: 592, height: 517, kmPerTile: 8));
       expect(w.relief, isNotNull);
-      expect(w.kindAt(w.frame!.minX - 5, 0), WorldKind.sea, reason: 'sea outside the raster');
+      expect(w.kindAt(w.frame.minX - 5, 0), WorldKind.sea, reason: 'sea outside the raster');
       expect(w.nationIndexAt(0, 0), greaterThanOrEqualTo(-1));
       expect([for (var x = -296; x < 296; x += 4) w.nationIndexAt(x, 0)].any((i) => i >= 0), isTrue, reason: 'some tile on the row belongs to a country');
     });
@@ -55,7 +55,7 @@ void main() {
     });
 
     test('the relief of Europe finds mountains (the Alps) and not the sea', () {
-      final relief = EuropeWorld.instance.relief!;
+      final relief = EuropeWorld.instance.relief;
       var mountains = 0;
       for (var y = -258; y < 259; y += 3) {
         for (var x = -296; x < 296; x += 3) {

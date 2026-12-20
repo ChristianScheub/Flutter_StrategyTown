@@ -12,11 +12,13 @@ on:
     paths:
       - 'flutter_app/**'
       - 'packages/game_core/**'
+      - 'packages/game_world/**'
       - '.github/workflows/deploy-pages.yml'
   pull_request:
     paths:
       - 'flutter_app/**'
       - 'packages/game_core/**'
+      - 'packages/game_world/**'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 

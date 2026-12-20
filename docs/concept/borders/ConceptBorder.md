@@ -83,7 +83,7 @@ verified by us as well.
 |---|---|---|
 | City core | `rules/city_area.dart` (`CityArea`) | Manhattan diamond around each city, radius `CityGrowth.radiusFor(level)` (2 up to level 2, 3 for 3-4, then +1 per 2 levels up to 10, +1 per 4 after, max 20), filled up to `minSitesFor`. The nearer city wins a tile, the older one on a tie (strict `<`). Derived from the buildings and the map, never saved. Cached at four levels *(review)*: a one-entry identity cache, an `Expando` per building list, a ring of 8 earlier areas, and `_reuse`, which compares only the city centres (id, owner, level, position, order). Terrain events use the base tiles (`_tile`). Rules: nobody builds in a foreign core, `cityOnly` buildings need an own core, `outsideOnly` buildings (farm, fortress, airfield) not on a core, a settler cannot found a city in any core (`rules/build_rules.dart`, `zoneError`, `foundCity`). |
 | Countryside | `rules/city_area.dart` (`countrysideReach = 3`) | Reach beyond the core radius. Only a yield bonus for farms, camps and mines (+5 % per city level above 1, cap 20 %). Not ownership: `countrysideCityOf` takes the highest-level own city in reach, not the nearest *(review)*. Drawn dashed in `flutter_app/lib/ui3d/render/city_zones.dart`, and only while a builder or city is selected. |
-| Nation raster | `models/map/europe_raster.dart`, `europe_world.dart` | Which country a tile belongs to (`nationIndexAt`). Used for colours and borders in the overview and the minimap and for the start. No rule uses it. |
+| Nation raster | `game_world` `maps/europe/europe_raster.dart`, `europe_world.dart` | Which country a tile belongs to (`nationIndexAt`). Used for colours and borders in the overview and the minimap and for the start. No rule uses it. |
 | Border violation | `rules/diplomacy_rules.dart` (`_deepRound`, `borderReach = 5`, `borderTroops = 2`) | Only in deep diplomacy: at least 2 combat units (commanders excluded) within 5 tiles of a foreign city at peace or in a pact create an incident *(review)*. It is listed in the diplomacy panel ("had troops on the land of ..."), it is the main input of `hasCause` (a justified war costs half), and it breaks a border `guarantee` deal. |
 | Diplomatic statuses | `models/game/diplomacy.dart`, `rules/diplomacy_rules.dart` | War can only be declared from peace. A pact is peace that cannot be ended for `pactRounds = 10` rounds, after which it turns into plain peace. An alliance cannot be left for `allianceRounds = 15` rounds, leaving gives peace. After a peace treaty war is locked for `peaceLockRounds = 2` rounds. A declaration of war ends all deals with that player *(review, constants verified by us)*. |
 | Movement at peace | `rules/path_finder.dart` | At peace, in a pact or allied, units walk anywhere. Only foreign buildings keep them out. The entry check is `_Context._enterAt`; its cache is shared per owner, kind (naval) and capturer flag, not per unit, and `_sameBuildingPlaces` ignores levels and `_sameWars` compares only war *(review)*. |
@@ -551,7 +551,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | `BuildRules.zoneError`, `foundCity`, `buildAt` | exists | Foreign territory error and the entry points of 11.3. |
 | `CityFall` | exists | Possible change for borders on (Q-13). |
 | Territory layer renderer | `flutter_app/lib/ui3d/render/` | One image per view, like `WorldImage`. Tint, band, line. |
-| Europe border sites | `models/map/europe_data.dart` (generated) + `europe_start_service.dart` | Static list of tower positions per nation, built at the start. |
+| Europe border sites | `game_world` `maps/europe/europe_data.dart` (generated) + `europe_start_service.dart` | Static list of tower positions per nation, built at the start. |
 
 ### 11.2 Data model and persistence
 
@@ -984,7 +984,7 @@ Rules that come from findings are **Proposed**, not Decided (section 9).
   `rules/movement_rules.dart`, `rules/diplomacy_rules.dart`, `rules/diplomacy_deals.dart`, `rules/fog_of_war.dart`,
   `rules/economy_rules.dart`, `rules/engineering_rules.dart`, `rules/training_rules.dart`, `rules/naval_rules.dart`,
   `models/game/deal.dart`, `models/game/diplomacy.dart`, `models/game/game_setup.dart`, `models/game/game_state.dart`,
-  `models/game/fog_memory.dart`, `models/buildings/building.dart`, `models/map/europe_raster.dart`, `models/map/europe_data.dart`,
+  `models/game/fog_memory.dart`, `models/buildings/building.dart`, `game_world` `maps/europe/europe_raster.dart`, `maps/europe/europe_data.dart`,
   `commands/command_codec.dart`, `services/controlService/europe_start_service.dart`, `agents/rule_based/deal_policy.dart`.
 - UI: `flutter_app/lib/ui3d/render/city_zones.dart`, `flutter_app/lib/ui3d/render/world_image.dart`,
   `flutter_app/lib/ui3d/hud/nation_view.dart`, `flutter_app/lib/ui3d/hud/deal_builder.dart`, `flutter_app/lib/widgets/mini_map.dart`.
