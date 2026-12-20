@@ -11,6 +11,7 @@
 ///
 /// * `?idlefps=N` sets the frame rate of a still map (default 15; 0 renders every
 ///   display frame as before).
+/// * `?fard=N` sets the distance from which plants use their far models (default 40).
 /// * `?staticfps=N` sets the frame rate of a map where nothing moves by itself (default 3; 0 uses
 ///   the idle rate).
 ///
@@ -35,6 +36,14 @@ class SceneDebug {
 
   /// Frames per second of a map that is still and where nothing moves by itself.
   static final double staticFps = double.tryParse(Uri.base.queryParameters['staticfps'] ?? '') ?? 3;
+
+  /// Measuring only: `?fard=N` replaces the distance from which plants use their far models
+  /// (`PropsLayer.farDistance`; null when absent).
+  static final double? farDistance = double.tryParse(Uri.base.queryParameters['fard'] ?? '');
+
+  /// Measuring only: `?detail=N` replaces the radius in chunks around the view centre within which
+  /// grass, flowers, ferns and reeds are shown (`PropsLayer.detailRadius`; null when absent).
+  static final int? detailRadius = int.tryParse(Uri.base.queryParameters['detail'] ?? '');
 
   /// Measuring only: `?cascades=N`, `?shadowres=N`, `?shadowfilter=name` override the sun's
   /// shadow settings (null when absent).

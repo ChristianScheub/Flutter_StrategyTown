@@ -66,13 +66,47 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Groups rebuilt per frame at most.
   static const int groupsPerFrame = 2;
 
-  /// Chunks (Chebyshev distance to the view centre) that get their small props. At the
-  /// closest zoom the view covers exactly these, so nothing visible loses its grass.
-  static const int detailRadius = 2;
+  /// Chunks (Chebyshev distance to the view centre) that get their small props. One ring is all
+  /// the view shows at any zoom: the pictures with two rings are the same, but the meshes of
+  /// the grass are not culled one by one, so the second ring was drawn without being seen
+  /// (at the closest zoom 93 against 54 ms on the M1).
+  static const int detailRadius = 1;
 
-  /// The detail radius for a view [viewRadius] tiles wide: zoomed out, a tuft is
-  /// a speck, so only the chunks around the centre get them.
-  static int detailRadiusFor(double viewRadius) => viewRadius > 50 ? 1 : detailRadius;
+  /// The detail radius for a view [viewRadius] tiles wide.
+  static int detailRadiusFor(double viewRadius) => SceneDebug.detailRadius ?? detailRadius;
+
+  /// Bushes: the large plants that are thinned when zoomed out (trees keep their number).
+  static const Set<String> bushVariants = {'bush_a', 'bush_b', 'bush_c', 'forest_bush'};
+
+  /// The share of the small props and of the bushes that stay at thinning level 0 (close), 1 and
+  /// 2 (zoomed far out, where a tuft or a bush is a few pixels and the meadow stays as green).
+  static const List<double> smallKeep = [1.0, 0.65, 0.4];
+  static const List<double> bushKeep = [1.0, 0.75, 0.55];
+
+  /// View radii (tiles) above which thinning level 1 and 2 start.
+  static const List<double> thinLimits = [50, 70];
+
+  /// The thinning level for a view [viewRadius] tiles wide; [was] gives a margin of 8 % so a view
+  /// on a limit does not flip back and forth.
+  static int thinLevelFor(double viewRadius, {required int was}) {
+    var level = 0;
+    for (var i = 0; i < thinLimits.length; i++) {
+      if (viewRadius > thinLimits[i] * (was > i ? 0.92 : 1.0)) level = i + 1;
+    }
+    return level;
+  }
+
+  /// Whether the plant placed by [placed] stays when only the [fraction] of them is kept. The choice
+  /// comes from the position, so the same plants stay every time, and a plant kept at a lower
+  /// fraction is also kept at a higher one (zooming out only removes, never swaps).
+  static bool keeps(vm.Matrix4 placed, double fraction) {
+    if (fraction >= 1) return true;
+    final t = placed.getTranslation();
+    final s = math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453;
+    return s - s.floorToDouble() < fraction;
+  }
+
+  int _thin = 0;
 
   /// Variants that count as small props.
   static const Set<String> smallVariants = {
@@ -236,6 +270,16 @@ class PropsLayer implements SceneLayer, BusyLayer {
     }
 
     final detail = detailRadiusFor(frame.viewRadius);
+    final thin = thinLevelFor(frame.viewRadius, was: _thin);
+    if (thin != _thin) {
+      // Zoomed out or back in: the groups are built again with fewer or more plants.
+      _thin = thin;
+      for (final key in _data.keys) {
+        _dirty.add(_GroupId.of(key, small: false));
+        _dirty.add(_GroupId.of(key, small: true));
+      }
+      building = true;
+    }
     if (_switchFarNear(frame, cameraDistance)) building = true;
 
     // Small props only near the camera.
@@ -262,7 +306,8 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// [wasFar] gives a 12 % margin so a chunk on the border does not flip back and forth.
   static bool isFar(double distance, double cameraDistance, {required bool wasFar}) {
     final d = math.sqrt(distance * distance + cameraDistance * cameraDistance);
-    return d > (wasFar ? farDistance * 0.88 : farDistance * 1.12);
+    final far = SceneDebug.farDistance ?? farDistance;
+    return d > (wasFar ? far * 0.88 : far * 1.12);
   }
 
   /// Switches one chunk per frame whose far/near state changed since it was built.
@@ -354,7 +399,8 @@ class PropsLayer implements SceneLayer, BusyLayer {
         if (id.small && !_detail.contains(key)) continue;
         final far = !id.small && _farChunks.contains(key);
         for (final e in (id.small ? data.small : data.large).entries) {
-          instances.putIfAbsent((e.key, far), () => []).addAll(e.value);
+          final keep = id.small ? smallKeep[_thin] : (bushVariants.contains(e.key) ? bushKeep[_thin] : 1.0);
+          instances.putIfAbsent((e.key, far), () => []).addAll(keep >= 1 ? e.value : e.value.where((m) => keeps(m, keep)));
         }
       }
     }
