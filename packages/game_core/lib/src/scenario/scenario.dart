@@ -1,0 +1,7 @@
+/// The scenario kit: what starts a game, above the engine and below the services (see the concept
+/// `docs/concept/scenario_engine/ConceptScenarioEngine.md`, section 11).
+library;
+
+export 'start/ai_seat.dart';
+export 'start/setup_options.dart';
+export 'started_game.dart';

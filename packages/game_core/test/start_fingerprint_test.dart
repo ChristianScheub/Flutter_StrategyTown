@@ -46,10 +46,11 @@ void main() {
       expect(_free(base, seed: 2), isNot(equals(_free(base, seed: 1))));
     });
 
-    test('sees a play style that is only in the orchestrator, not in the saved state', () {
+    test('sees a play style: in the saved state (aiStyles) and in the profile table', () {
       final plain = _free(const GameSetup(levels: ['hardRules']));
       final styled = _free(const GameSetup(levels: ['hardRules'], styles: ['rusher']));
-      expect((styled['parts'] as Map)['aiLevels'], (plain['parts'] as Map)['aiLevels'], reason: 'the state does not know the style');
+      expect((styled['parts'] as Map)['aiLevels'], (plain['parts'] as Map)['aiLevels'], reason: 'the level is the same');
+      expect((styled['parts'] as Map)['aiStyles'], isNot((plain['parts'] as Map)['aiStyles']));
       expect(styled['profiles'], isNot(equals(plain['profiles'])));
     });
 

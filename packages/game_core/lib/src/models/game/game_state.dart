@@ -1,4 +1,5 @@
 import 'fog_memory.dart';
+import 'scenario_state.dart';
 import '../id_table.dart';
 import '../list_changes.dart';
 import 'package:equatable/equatable.dart';
@@ -120,6 +121,14 @@ class GameState extends Equatable {
   /// With [fogOfWar]: what each player remembers of the others' buildings.
   final Map<String, FogMemory> fogMemory;
 
+  /// The scenario this game was started from (null: a free game; never set by a free start, so its JSON does not move).
+  final ScenarioState? scenario;
+
+  /// The fixed play style (a doctrine name) of the computer players that were given one when the game was set up
+  /// (player id to style); empty for most games. Saved only when it is not empty, so that a loaded game keeps its
+  /// play styles (decision D-62).
+  final Map<String, String> aiStyles;
+
   /// Only in the game as one player knows it (`Perception`): the players
   /// still in the game, whose units and buildings may be out of sight, so
   /// they do not look eliminated. Null in the game itself; never saved.
@@ -155,6 +164,8 @@ class GameState extends Equatable {
     this.skyFrequency = EventFrequency.off,
     this.events = GameEvents.none,
     this.fogMemory = const {},
+    this.scenario,
+    this.aiStyles = const {},
     this.playersIn,
   });
 
@@ -223,6 +234,8 @@ class GameState extends Equatable {
     EventFrequency? skyFrequency,
     GameEvents? events,
     Map<String, FogMemory>? fogMemory,
+    ScenarioState? scenario,
+    Map<String, String>? aiStyles,
     Set<String>? playersIn,
   }) {
     return GameState(
@@ -252,6 +265,8 @@ class GameState extends Equatable {
       skyFrequency: skyFrequency ?? this.skyFrequency,
       events: events ?? this.events,
       fogMemory: fogMemory ?? this.fogMemory,
+      scenario: scenario ?? this.scenario,
+      aiStyles: aiStyles ?? this.aiStyles,
       playersIn: playersIn ?? this.playersIn,
     );
   }
@@ -1056,9 +1071,11 @@ class GameState extends Equatable {
   }
 
   /// The region layer of this game: the countries, provinces or tribes of its map and their cities' real names,
-  /// or null when the game has none (the free game). Interim: the layer is derived from the map (the
-  /// countries of today on the map of Europe) until `GameState.scenario` carries its id (concept D-30).
+  /// or null when the game has none (the free game). The layer the scenario names; interim, for a game without a
+  /// [scenario] on the map of Europe: the countries of today (until the Europe start sets the scenario, PR 3b).
   RegionLayer? get regionLayer {
+    final named = scenario?.regions;
+    if (named != null) return Maps.layerOf(named);
     final mapId = map.mapId;
     final layerId = mapId == null ? null : Maps.defaultLayerOf(mapId);
     return layerId == null ? null : Maps.layerOf(layerId);
@@ -1329,6 +1346,8 @@ class GameState extends Equatable {
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
       if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty))) 'events': events.toJson(withLog: withView),
+      if (scenario != null) 'scenario': scenario!.toJson(),
+      if (aiStyles.isNotEmpty) 'aiStyles': {for (final k in (aiStyles.keys.toList()..sort())) k: aiStyles[k]},
       if (fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
         'fogMemory': {
           for (final e in fogMemory.entries)
@@ -1402,6 +1421,8 @@ class GameState extends Equatable {
         for (final e in (json['fogMemory'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: FogMemory.fromJson(e.value as Map<String, dynamic>?, _deserializeBuilding),
       },
+      scenario: json['scenario'] == null ? null : ScenarioState.fromJson(json['scenario'] as Map<String, dynamic>),
+      aiStyles: {for (final e in (json['aiStyles'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as String},
     );
   }
 
@@ -1541,6 +1562,8 @@ class GameState extends Equatable {
     skyFrequency,
     events,
     fogMemory,
+    scenario,
+    aiStyles,
   ];
 }
 
