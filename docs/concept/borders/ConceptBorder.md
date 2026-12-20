@@ -2,9 +2,9 @@
 
 > **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
 > **Implementation is unclear. Earliest start: 2027.** Numbers marked *(proposal)* are starting points for tuning.
-> **Review findings are not yet incorporated** (see section 18): a review of the whole concept against the code was done
-> and its findings are handled in a separate follow-up change. Until then, details about capturing, deals, healing and
-> city fall in sections 2.1 and 6 are not fully verified.
+> **Reviewed on 2026-12-20 against the code.** The findings are incorporated (section 18, raw report in
+> [`reviews/`](reviews/2026-12-20-independent-ai-review.md)). The rules that came out of the review are **Proposed**
+> (section 9) and several of them need a decision (section 15).
 
 | | |
 |---|---|
@@ -13,7 +13,7 @@
 | **Last updated** | 2026-12-20 |
 | **Implementation** | Not planned. Unclear. Earliest 2027. |
 | **Scope** | Free game and Europe scenario (`packages/game_core`, `flutter_app`; the backend only through replay/command compatibility) |
-| **Related** | [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md), [`docs/city-fall.md`](../../city-fall.md), [`STATUS_BUILDING_LEVELS.md`](../../../STATUS_BUILDING_LEVELS.md), [`concept_template.md`](../concept_template.md) |
+| **Related** | [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md), [`docs/city-fall.md`](../../city-fall.md), [`STATUS_BUILDING_LEVELS.md`](../../../STATUS_BUILDING_LEVELS.md), [`concept_template.md`](../concept_template.md), [review report](reviews/2026-12-20-independent-ai-review.md) |
 
 ## Table of contents
 
@@ -44,19 +44,21 @@
 ### 1.1 In short
 
 The game has cities, units, towers and diplomacy, but no land that is "mine" and no border where enemy land
-begins. This concept adds a **territory layer**: every building is a *source* with a radius, a tile belongs to
-the nearest source that reaches it, and the result is **derived from the buildings, never stored**, exactly like
-the city cores in `CityArea` today. Cities claim their core plus the existing countryside (core radius + 3),
-towers and fortresses claim land at the own edge, and mines, lumber camps and farms claim a small area on free
-land so that the territory can be expanded cheaply and lost just as cheaply.
+begins. This concept adds a **territory layer**: every building is a *source* with a radius, the land of all
+sources is resolved by a fixed order (cities first, then fortresses and towers, then outposts), and the result is
+**derived from the buildings, never stored**, like the city cores in `CityArea` today. Cities claim their core plus
+the existing countryside (core radius + 3), towers and fortresses claim land at the own edge, and mines, lumber camps
+and farms claim a small area on free land so that the territory can be expanded cheaply and lost just as cheaply.
 
 Borders get rules: crossing a border with troops means war, an alliance opens the border, a non-aggression pact
-blocks it, and a mutual 10-round **right of passage** (a new lasting deal term) opens it for everybody. Civilians
-and boats follow the same rule. Nobody builds in foreign territory. Every own land heals 10 % per round (a city 20 %).
+blocks it, and a mutual 10-round **right of passage** (a new lasting deal term, deep diplomacy only) opens it for
+everybody. Civilians and boats follow the same rule. Nobody builds in foreign territory. Units that end up in foreign
+land (a passage ended, peace was signed) are moved out by a fixed rule, so nothing gets stuck. Every own land heals
+half of the city rate.
 
-The Europe scenario uses the same mechanism without a special base layer: the 36 nations get more buildings at
-the start so that their buildings set their borders. The work is staged so that the first two stages do not change
-how the computer players behave.
+The Europe scenario uses the same mechanism without a special base layer: the 36 nations get border buildings
+(level-1 towers) at the start so that their buildings set their borders. The work is staged so that the first two
+stages do not change how the computer players behave.
 
 ### 1.2 In plain words
 
@@ -73,21 +75,27 @@ land is stored in the save: the game recomputes it from the buildings whenever t
 
 ### 2.1 Current state
 
-Facts checked in the code on 2026-12-20 (paths relative to `packages/game_core/lib/src/`).
+Facts checked in the code on 2026-12-20 (paths relative to `packages/game_core/lib/src/`). Rows or details marked
+*(review)* were found or corrected by the independent review and were not all re-verified by us; the deal rules were
+verified by us as well.
 
 | Piece | Where | What it does today |
 |---|---|---|
-| City core | `rules/city_area.dart` (`CityArea`) | Manhattan diamond around each city, radius `CityGrowth.radiusFor(level)` (2 up to level 2, 3 for 3-4, then +1 per 2 levels up to 10, +1 per 4 after, max 20), filled up to `minSitesFor`. The nearer city wins a tile, the older one on a tie. Derived from the buildings and the map, never saved, cached per building list (identity based, plus a small ring of earlier areas). Rules: nobody builds in a foreign core, `cityOnly` buildings need an own core, `outsideOnly` buildings (farm, fortress, airfield) not on a core, a settler cannot found a city in any core (`rules/build_rules.dart`, `zoneError`, `foundCity`). |
-| Countryside | `rules/city_area.dart` (`countrysideReach = 3`) | Reach beyond the core radius. Only a yield bonus for farms, camps and mines (+5 % per city level above 1, cap 20 %). Not ownership. Drawn dashed in `flutter_app/lib/ui3d/render/city_zones.dart`, and only while a builder or city is selected. |
+| City core | `rules/city_area.dart` (`CityArea`) | Manhattan diamond around each city, radius `CityGrowth.radiusFor(level)` (2 up to level 2, 3 for 3-4, then +1 per 2 levels up to 10, +1 per 4 after, max 20), filled up to `minSitesFor`. The nearer city wins a tile, the older one on a tie (strict `<`). Derived from the buildings and the map, never saved. Cached at four levels *(review)*: a one-entry identity cache, an `Expando` per building list, a ring of 8 earlier areas, and `_reuse`, which compares only the city centres (id, owner, level, position, order). Terrain events use the base tiles (`_tile`). Rules: nobody builds in a foreign core, `cityOnly` buildings need an own core, `outsideOnly` buildings (farm, fortress, airfield) not on a core, a settler cannot found a city in any core (`rules/build_rules.dart`, `zoneError`, `foundCity`). |
+| Countryside | `rules/city_area.dart` (`countrysideReach = 3`) | Reach beyond the core radius. Only a yield bonus for farms, camps and mines (+5 % per city level above 1, cap 20 %). Not ownership: `countrysideCityOf` takes the highest-level own city in reach, not the nearest *(review)*. Drawn dashed in `flutter_app/lib/ui3d/render/city_zones.dart`, and only while a builder or city is selected. |
 | Nation raster | `models/map/europe_raster.dart`, `europe_world.dart` | Which country a tile belongs to (`nationIndexAt`). Used for colours and borders in the overview and the minimap and for the start. No rule uses it. |
-| Border violation | `rules/diplomacy_rules.dart` (`_deepRound`, `borderReach = 5`, `borderTroops = 2`) | Only in deep diplomacy: at least 2 combat units within 5 tiles of a foreign city at peace or in a pact create an incident. |
-| Movement at peace | `rules/path_finder.dart` | At peace, in a pact or allied, units walk anywhere. Only foreign buildings keep them out. |
-| Deals | `models/game/deal.dart` (`DealTerms`) | Lasting terms `tradeGive/tradeGet`, `sight` and `guarantee` (both keep troops off the land of the other's cities), each for `rounds` rounds. |
-| Healing | `rules/healing_rules.dart` | 20 % of the maximum health per round, only in or right next to (Manhattan distance 1) an own city centre, or for combat units a barracks. A quarter of that (5 %) anywhere else, only with the "heals anywhere" research. |
-| Capturing | `rules/combat_rules.dart` | Towers, fortresses, flak towers and cities fall by damage and are taken over in breach (`fallsByDamage`). Every other building is taken over directly by a melee unit (`captureBuilding` changes the owner). The exact command path is part of the review (section 18). |
-| City fall | `rules/city_fall.dart`, [`docs/city-fall.md`](../../city-fall.md) | Level halves, buildings outside the new smaller core are demolished, buildings inside go to the taker. |
-| Europe start | `services/controlService/europe_start_service.dart` | 36 nations, each with its capital (level 5) and 5 to 8 more cities (level 3), housing, and farms, lumber camps and mines in the countryside. |
-| Building levels | `models/buildings/building.dart` (`maxBuildingLevels`) | Mine, farm and lumber camp have no level cap. Airfield (cap 10) already has a per-building radius that grows with the level and leaves with the building ([`STATUS_BUILDING_LEVELS.md`](../../../STATUS_BUILDING_LEVELS.md)). |
+| Border violation | `rules/diplomacy_rules.dart` (`_deepRound`, `borderReach = 5`, `borderTroops = 2`) | Only in deep diplomacy: at least 2 combat units (commanders excluded) within 5 tiles of a foreign city at peace or in a pact create an incident *(review)*. It is listed in the diplomacy panel ("had troops on the land of ..."), it is the main input of `hasCause` (a justified war costs half), and it breaks a border `guarantee` deal. |
+| Diplomatic statuses | `models/game/diplomacy.dart`, `rules/diplomacy_rules.dart` | War can only be declared from peace. A pact is peace that cannot be ended for `pactRounds = 10` rounds, after which it turns into plain peace. An alliance cannot be left for `allianceRounds = 15` rounds, leaving gives peace. After a peace treaty war is locked for `peaceLockRounds = 2` rounds. A declaration of war ends all deals with that player *(review, constants verified by us)*. |
+| Movement at peace | `rules/path_finder.dart` | At peace, in a pact or allied, units walk anywhere. Only foreign buildings keep them out. The entry check is `_Context._enterAt`; its cache is shared per owner, kind (naval) and capturer flag, not per unit, and `_sameBuildingPlaces` ignores levels and `_sameWars` compares only war *(review)*. |
+| Deals | `models/game/deal.dart`, `rules/diplomacy_deals.dart` | **Deep diplomacy only** (verified). Lasting terms `tradeGive/tradeGet`, `sight` and `guarantee`, plus one-off terms (payments, technology). `rounds` must be 3 to 30 (`minRounds`, `maxRounds`). No deal at war. A pact or alliance proposal cannot carry terms. At most one of each lasting kind per pair. `EndDeal` ends **every** deal with that player at once and costs a `dealEnded` incident (all verified). Deals expire at the end of a round *(review)*. |
+| Healing | `rules/healing_rules.dart` | The base rate is per owner, `ResearchRules.healFraction` (0.2, or 0.3 with research), at least `minHeal = 5` health. It applies only in or right next to (Manhattan distance 1) an own city centre, or for combat units a barracks, not in the whole core. A quarter of the rate (5 %, or 7.5 %) anywhere else, only with the "heals anywhere" research. Plague blocks healing away from the centre. Runs once per round in `GameState.nextTurn` on the true state *(review)*. |
+| Capturing | `rules/combat_rules.dart`, `rules/movement_rules.dart` | Towers, fortresses, flak towers and cities fall by damage and are taken over in breach (`fallsByDamage`); towers and fortresses come over with half the levels. Every other building is taken over **at war only** by a unit that can capture, in two ways *(review)*: (a) an attack by a melee capturer, which keeps the unit in place and spends all its action points; (b) a move that ends on the tile, by any non-air unit with `canCapture`, ranged units included (archers cannot capture by attack but can by stepping on). The level is kept. Rams, ships and aircraft cannot capture. |
+| City fall | `rules/city_fall.dart`, [`docs/city-fall.md`](../../city-fall.md) | Level halves. The rule takes **every building of the victim whose home city is the fallen city** and demolishes it unless it lies inside the new smaller core (those go to the taker). The home city is the core a building stands on, else the nearest own city (`CityArea.homeCityOf`). So every tower, fortress, farm, mine and camp whose nearest city is the fallen one is demolished, however far away *(review)*. |
+| Placement entry points | `rules/build_rules.dart`, `rules/engineering_rules.dart`, `rules/training_rules.dart`, `rules/naval_rules.dart` | `BuildRules.buildAt` places a building with no unit and no distance check; it is reachable through the command codec and the REST handler, and a farm may stand on any free plain grass. `foundCity` does not use `zoneError`. `EngineeringRules.buildOnWater` has no zone check. `TrainingRules.trainUnit` spawns on the building tile. `NavalRules.disembark` (boats, transport planes, paratroopers up to `dropRange` 4) does not use the path finder *(review)*. |
+| Europe start | `services/controlService/europe_start_service.dart` | 36 nations, each with its capital (level 5) and 5 to 8 more cities (level 3, or level 2 where the core has no room for the housing), housing, and farms, lumber camps and mines in the countryside. One city has about 8 buildings, so the start has about 2,100 buildings *(review)*. [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md) counts 268 cities at the start. |
+| Building levels and economy | `models/buildings/building.dart`, `rules/economy_rules.dart`, `rules/build_rules.dart` | Mine, farm and lumber camp have no level cap. Producer yield grows by about x1.4 per level up to level 7 *(review)*. A farm costs 30 wood, 10 stone and a consumed Farmer (50 food) *(review)*. The airfield (cap 10) already has a per-building radius that grows with the level and leaves with the building ([`STATUS_BUILDING_LEVELS.md`](../../../STATUS_BUILDING_LEVELS.md)). |
+| Age of buildings | `models/buildings/building.dart`, `models/game_rng.dart` | A building has no creation turn and its id is random. Age is only the position in the building list: in the true state builds append, captures and upgrades replace in place. Perceived lists (fog of war) reorder, remembered buildings go last *(review)*. |
+| Fog of war | `rules/fog_of_war.dart`, `models/game/fog_memory.dart` | Sight is 12 tiles. Each computer player plans on its perceived buildings, rules run on the true state *(review)*. |
 
 ### 2.2 Problem
 
@@ -116,14 +124,14 @@ implementation is not scheduled.
 - One mechanism for the free game and for the Europe scenario.
 - Borders that matter in play: crossing, building, settling and healing depend on whose land it is.
 - Cheap expansion (farms, mines, camps) that is just as cheap to lose, and conquest that moves land.
-- Derived data only: no new stored state, no save migration, replays stay valid.
+- Derived data only: no new stored state about land, no save migration, replays stay valid.
 - A staged delivery where the first stages do not change AI behaviour or checksums.
 
 **Non-goals**
 
 - No base land layer, no per-tile purchase or painting of land, no culture or influence points that grow per round.
 - No hex geometry and no change of the Manhattan metric that `CityArea` uses.
-- No change of the diplomacy model (war, peace, pact, alliance) beyond the new deal term.
+- No change of the diplomacy model (war, peace, pact, alliance) beyond the new deal term and the rules in 6.2.
 - No new building type in the first version (a light "border post" is an open option, section 10).
 - No fog-of-war redesign (borders only follow the existing vision and memory).
 - No supply or food-upkeep system (the healing difference is the gentle form of supply).
@@ -134,10 +142,11 @@ implementation is not scheduled.
 |---|---|---|
 | C-01 | Territory is a pure function of the buildings, the map and terrain events. Nothing about it is saved. | ADR-001 |
 | C-02 | Games and saves without the feature behave and checksum exactly as today. | Repository practice (`determinism_check`), ADR-005 |
-| C-03 | The computer players are not changed in stages 1 and 2. | [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md) |
+| C-03 | The computer players are not changed in stages 1 and 2. For games with borders on, stages 3 and 5 need agent changes, so the rule of the Europe plan must be lifted explicitly for them (6.5). | [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md) |
 | C-04 | Integer arithmetic only, web-safe keys as in `CityArea._key`. | Web build, `city_area.dart` |
 | C-05 | The Manhattan metric of `CityArea` stays. | D-01 |
 | C-06 | Nothing is built before an explicit Go (section 16). | Working agreement |
+| C-07 | Rules always run on the true state. The UI shows the territory of the player's perceived buildings. | Fog of war design |
 
 **Guiding principles**
 
@@ -146,7 +155,8 @@ implementation is not scheduled.
 3. **Rules enforce, the UI asks.** The AI, replays and the backend never go through dialogs, so the rule layer refuses
    illegal moves and the UI only explains them.
 4. **Cheap to gain, cheap to lose.** Small sources are cheap and easy to capture. Big sources are expensive and held.
-5. **Same rule for everyone.** Civilians, boats and troops follow one crossing rule, owners and AI included.
+5. **Same rule for everyone.** Civilians, boats and troops follow one crossing rule, human and AI alike.
+6. **No stranded units.** Every rule that can leave units inside foreign land has a defined way out.
 
 ## 4. Requirements
 
@@ -154,25 +164,28 @@ implementation is not scheduled.
 |---|---|---|---|
 | R-01 | A tile has at most one territory owner, derived from the buildings and the map alone. | MUST | D-01, ADR-001 |
 | R-02 | Sources and radii follow the table in 6.3. The radius belongs to the building and grows with its level where stated. | MUST | D-06 |
-| R-03 | The nearest source that reaches a tile wins, the older on a tie. Tiers: city, then fortress and tower, then outposts and harbour. | MUST | ADR-002 |
-| R-04 | Towers and fortresses only claim unclaimed tiles and must touch own territory when built. Outposts only claim unclaimed tiles and need no link. | MUST | D-06, P-03 |
+| R-03 | Claims are resolved in the order of 6.2: building tiles, city cores, city countryside (nearest city wins), fortresses and towers (oldest first), outposts and harbours (oldest first). Age is the position in the building list of the true state. A younger source never takes land from an older one of the same tier. | MUST | ADR-002, P-20 |
+| R-04 | A tower or fortress must touch land claimed by an own city, tower or fortress when built. Outposts need no link. | MUST | D-06, P-12 |
 | R-05 | A building's own tile always belongs to its owner, even inside foreign territory. | MUST | P-04 |
-| R-06 | Claims include water tiles in reach (coastal water). | MUST | D-08 |
+| R-06 | Claims include water tiles in reach; the extent is limited by P-15 (Q-14). | MUST | D-08 |
 | R-07 | A captured building changes its claim to the new owner at once. A destroyed building takes its claim along. | MUST | D-06 |
-| R-08 | Nobody builds or founds a city in foreign territory. | MUST | D-01 |
+| R-08 | Nobody builds in foreign territory, by a unit or by `BuildAt`. Settlers found cities on unclaimed land or own territory, and (P-13) on land held only by a foreign outpost tier. | MUST | D-01, P-12, P-13 |
 | R-09 | Crossing rules: troops at peace: confirmation, then war. Pact: blocked. Alliance and war: free. Civilians and boats: blocked at peace and in a pact. | MUST | D-02, D-03, D-04, D-08 |
-| R-10 | A right of passage is a lasting deal term: mutual, 10 rounds, excludes the border guarantee. | MUST | D-04 |
-| R-11 | Healing: 20 % in the core, 10 % in every other own land, 0 % elsewhere (5 % with the existing research). | MUST | D-05, D-07 |
+| R-10 | A right of passage is a lasting deal term: mutual, exactly 10 rounds, deep diplomacy only, excludes the border guarantee. | MUST | D-04, P-09 |
+| R-11 | Healing: `healFraction` next to an own city centre or barracks (as today), half of it in every other own land, a quarter of it elsewhere only with the existing research, 0 in foreign land. | MUST | D-05, D-07, P-19 |
 | R-12 | The map shows territory (tint, border line, owner and status), a tile info card and a crossing dialog. | MUST | D-01 |
-| R-13 | The Europe start gets border buildings so that the nations' buildings set the borders. | SHOULD | D-09 |
+| R-13 | The Europe start gets border buildings so that the nations' buildings set the borders. | SHOULD | D-09, P-14 |
 | R-14 | A `GameSetup` switch keeps existing games and tuned AI modes unchanged. | SHOULD | ADR-005 |
+| R-15 | Units on foreign land they have no right to be on are moved out by a deterministic rule at defined events. | MUST | P-08 |
+| R-16 | A building in foreign territory cannot train units. | MUST | P-11 |
+| R-17 | `MoveUnit` never declares war. The UI sends `DeclareWar` and then `MoveUnit`. | MUST | P-17 |
 
 | ID | Non-functional requirement | Priority |
 |---|---|---|
 | N-01 | Pure function of (buildings, map, terrain events). Deterministic on all platforms including the web build. | MUST |
 | N-02 | Integer arithmetic only. Keys as in `CityArea._key`. | MUST |
-| N-03 | Recomputed only when the set of sources changes (position, owner, type, level), cached like `CityArea`. | MUST |
-| N-04 | Works with 3,000 sources and the 592 x 517 Europe map without a visible frame drop. | SHOULD |
+| N-03 | Recomputed only when the set of sources changes. Reuse compares every source (id, owner, type, level, position, order) in O(buildings), with separate slots for the true state and the perceived views. `CityArea._reuse` compares only city centres and is not enough. | MUST |
+| N-04 | Works with about 2,100 buildings today plus 1,300 to 2,900 border buildings in Europe (+60 to +135 %) without a visible frame drop. The cost scales with claim area, not with the map size (the raster has 306,000 cells, 104,000 are land). | SHOULD |
 | N-05 | Old saves load unchanged. Replays and `determinism_check` checksums stay identical while the feature is off. | MUST |
 
 ## 5. Glossary
@@ -180,7 +193,7 @@ implementation is not scheduled.
 | Term | Meaning |
 |---|---|
 | Source | A building that claims land: city, fortress, tower, harbour, mine, lumber camp, farm. |
-| Claim | The set of tiles within a source's radius (Manhattan distance). |
+| Claim | The set of tiles within a source's radius (Manhattan distance, terrain independent). |
 | Territory | The tiles a player owns after all claims are resolved. |
 | Core | The city tiles of `CityArea`. Always inside the territory of its city. |
 | Countryside | Core radius + 3. Becomes the city's claim. |
@@ -188,8 +201,13 @@ implementation is not scheduled.
 | Unclaimed land | Land and water that no source reaches. |
 | Foreign territory | Territory of another player. |
 | Enclave | A tile or small area of one owner inside the territory of another. |
-| Right of passage | A mutual lasting deal: both sides may cross each other's borders for N rounds. |
+| Right of passage | A mutual lasting deal: both sides may cross each other's borders for 10 rounds. |
 | Tier | Priority class of a source: city, then fortress and tower, then outposts. |
+| Expulsion | The deterministic move of units from foreign land they have no right to be on to the nearest tile that is not foreign to them. |
+| True state | The real game state on which rules run. |
+| Perceived state | What a player sees under fog of war: its own buildings plus remembered ones. |
+| Peace lock | The 2 rounds after a peace treaty in which war cannot be declared. |
+| Home city | The city a building belongs to: the core it stands on, else the nearest own city. |
 | Base land | Rejected idea: an invisible nation raster under all buildings (section 10, A-02). |
 | Border ring | The generated buildings that close a nation's border at the Europe start. |
 
@@ -199,72 +217,117 @@ implementation is not scheduled.
 
 Three nested layers, each with its own rules (D-01):
 
-1. **City core:** the city tiles of `CityArea`, unchanged. City-only buildings, full healing.
-2. **Territory:** everything claimed by an own source. Outside-core buildings, 10 % healing, crossing rules.
+1. **City core:** the city tiles of `CityArea`, unchanged. City-only buildings. Healing next to the centre as today.
+2. **Territory:** everything claimed by an own source. Outside-core buildings, healing at half rate, crossing rules.
 3. **World:** unclaimed land and water, and foreign territory.
 
 The territory of a player is the union of the claims of its sources after resolution. It is never stored.
 
 ### 6.2 Rules
 
-**Deriving the owner of a tile**
+**Deriving the owner of a tile** (P-20, P-21)
 
-1. Collect all sources with their radius. A source claims a tile if the Manhattan distance is at most the radius.
-   Claims include water tiles.
-2. Tier 1: among the cities that reach the tile the nearest wins (the older city on a tie).
-3. If no city reaches it, tier 2: fortresses and towers, nearest first.
-4. If still none, tier 3: outposts (mine, lumber camp, farm) and harbours, nearest first.
-5. A building's own tile always belongs to its owner (an enclave if it lies in foreign territory).
-6. A tower or fortress only counts as a source if, when built, it touched own territory (tile adjacent or inside).
-   Outposts need no link.
+Claims are pure Manhattan diamonds on the tile grid and do not depend on terrain, so terrain events never move
+borders. Only the city cores depend on the map, through `CityArea`. The resolution order is fixed:
 
-**Growing and losing land.** Found a city on unclaimed land (+61 tiles at once), level a city up (the core radius
-grows at levels 3, 5, 7, 9, 11 ...), build a tower or fortress at the own edge, build outposts, or conquer. Land is
-lost when a source is destroyed, captured or demoted. A captured city halves its level (`CityFall`), so its radius
-shrinks: tiles beyond the new radius become unclaimed (mockup 6: 61 tiles flip to the taker, 24 become free).
+1. **Building tiles:** the tile a building stands on belongs to its owner (an enclave if it lies in foreign territory).
+2. **City cores:** the cores as `CityArea` computes them (not a plain diamond: the core is filled up with the nearest
+   grass tiles beyond the radius).
+3. **City countryside:** the diamond of radius core + 3 of each city on the tiles not yet taken. The nearest city wins,
+   the older (earlier in the building list) on a tie.
+4. **Fortresses and towers:** processed in building-list order (oldest first). Each claims the tiles of its diamond
+   that are not yet taken.
+5. **Outposts and harbours:** the same, in building-list order.
+6. **Otherwise** the tile is unclaimed.
 
-**Building and settling.** Nobody builds in foreign territory (like in a foreign core today, only larger). A
-settler founds cities on unclaimed land or own territory, never in foreign territory. A building that ends up in
-foreign territory because a city grew over it stays and works (like `CityArea.isLegacy` today).
+Consequences: a younger tower or outpost never takes land from an older one of the same tier. A newly founded or levelled
+city takes the land of foreign towers and outposts in its reach (except their building tiles), because cities come first.
+That is the only way land of towers and outposts changes owner without capture, and it is paid for with an expensive upgrade.
 
-**Crossing a border**
+**Linking.** A tower or fortress may only be built where its tile touches (is inside or next to) land claimed by an own
+city, tower or fortress. Outpost land and a bare building tile do not count, otherwise farm, tower, farm, tower would
+hop across the map (P-12). Outposts need no link. `BuildAt` (building without a unit) is limited to own territory when
+borders are on.
+
+**Growing and losing land.** Found a city on unclaimed land (+61 tiles at once), level a city up (the core radius grows at
+levels 3, 5, 7, 9, 11, 15, 19 ...), build a tower or fortress at the own edge, build outposts, or conquer. Land is lost when a
+source is destroyed, captured or demoted. A captured city halves its level (`CityFall`), so its radius shrinks: tiles beyond
+the new radius become unclaimed (image 6: 61 tiles flip to the taker, 24 become free). Today a city fall also demolishes every
+building of the victim whose home city it is, however far away (open question Q-13).
+
+**Building and settling.** Nobody builds in foreign territory (like in a foreign core today, only larger). A settler founds
+cities on unclaimed land or own territory, and (P-13) on land held only by a foreign outpost tier: the new city takes that
+land and the outpost stays as an enclave. Otherwise two farms would close a land bridge against every rival at peace. A
+building that ends up in foreign territory because a city grew over it stays and works (like `CityArea.isLegacy` today) but
+**cannot train units** (P-11), because its units would spawn as a staging army inside foreign land.
+
+**Units inside foreign land (expulsion)** (P-08). The path finder treats every neighbour of a unit standing on foreign land
+as not enterable, so such a unit would be stuck for good. Therefore, at round end and at each of these events, units of an
+owner with no right to be on the land (not at war, not allied, no passage deal) move to the nearest tile that is not foreign
+to them: a war ended by a peace treaty, a passage deal that ended or was cut by `EndDeal`, an alliance that was left, a foreign
+city that was founded or grew around the units, a foreign building that appeared next to them. The search is a breadth-first
+search in a fixed direction order, ties broken by position. Embarked units go with their boat. It changes checksums only with
+borders on.
+
+**Crossing a border** (P-16, P-17)
 
 | Land of | Troops | Civilians and boats |
 |---|---|---|
 | You, unclaimed land | free | free |
 | Ally | free | free |
 | Rival at war | free (their towers fire) | free |
-| Rival at peace | confirmation, then war is declared | blocked, no war prompt |
-| Rival in a pact | blocked (a pact cannot be broken) | blocked |
+| Rival at peace | the UI asks; on confirmation it sends `DeclareWar`, then `MoveUnit` | blocked, no war prompt |
+| Rival in a pact | blocked (a pact cannot be ended for 10 rounds) | blocked |
 | Right of passage active | free | free |
 
-**Right of passage.** A fourth lasting term in `DealTerms` (`passage`, running `rounds` rounds, default 10).
-Mutual like `sight`. Excludes `guarantee`. Proposal for the end: a warning 2 rounds before, then units inside walk back
-to the border automatically (no war by accident).
+`MoveUnit` never declares war by itself (that is how accidental wars happen in the AI and in replays). Crossing is impossible
+during the peace lock and during a pact, because war can only be declared from peace. The UI offers the war prompt only after
+a what-if path search on a copy of the state at war. What counts as troops: every unit that can fight, including warships and
+combat aircraft; civilians are builders, settlers, workers, scouts and traders; transports and fishing boats count as civilians
+(P-16, Q-04, Q-16). Landing from a boat and a paratrooper drop onto foreign land follow the rule of the unit that lands.
 
-**Healing** (replaces the single 20 % / 5 % rule): the core and tiles next to an own city centre or a barracks heal 20 %,
-every other own land 10 %, unclaimed land 0 % (5 % with the existing research), foreign land 0 %. Outposts count as own
-land. Accepted side effect (D-07): a farm chain along a front is a cheap healing corridor, but it is easy to capture.
+**Right of passage** (P-09). A fourth lasting term in `DealTerms` (`passage`). Mutual like `sight`. Exactly 10 rounds (the deal
+check enforces it; deals allow 3 to 30 today). Deep diplomacy only, like every deal, so with classic diplomacy a pact blocks
+absolutely (open question Q-11). Excludes `guarantee`. At the natural end: a warning 2 rounds before, then expulsion. `EndDeal`
+and a declaration of war end it at once and trigger the same expulsion. A declaration of war under a passage deal first expels
+the declarer's units from the victim's land (P-10); otherwise a passage would let an army walk to the capital and then declare
+war for the price of one `treatyBroken` incident.
+
+**Healing** (P-19). In terms of the owner's `healFraction` (0.2, 0.3 with research): next to an own city centre, or at a barracks for
+combat units, `healFraction` as today; in every other own land `healFraction / 2`; elsewhere with the "heals anywhere" research
+`healFraction / 4` as today; in foreign land 0. At least `minHeal`, plague as today. Outposts count as own land. Accepted side effect
+(D-07): a farm chain along a front is a cheap healing corridor, but it is easy to capture. Whether the whole core should heal at the
+full rate, which would be a large new buff, is open (Q-15). The "heals anywhere" research is worth little once own land heals at
+half rate.
+
+**Diplomacy with borders on** (P-18). `borderViolation` is redefined as "units inside my land without a right to be there"; with
+closed borders that is reachable only through a passage or stranded units. The `guarantee` term is hidden. With borders off both stay
+exactly as today. `hasCause` keeps working through the redefined incident.
 
 ### 6.3 Numbers and tuning values
 
-Manhattan radius `r`, tiles in a claim: `2r^2 + 2r + 1`.
+Manhattan radius `r`, tiles in a claim: `2r^2 + 2r + 1`. The core radius of a city is `CityGrowth.radiusFor(level)`; the claim radius is
+that plus 3.
 
 | Source | Radius | Tiles |
 |---|---|---|
-| City, core radius + 3: level 1-2 / 3-4 / 5-6 / 7-8 / 9-10 / 11-14 | 5 / 6 / 7 / 8 / 9 / 10 | 61 / 85 / 113 / 145 / 181 / 221 |
+| City, level 1-2 / 3-4 / 5-6 / 7-8 / 9-10 | 5 / 6 / 7 / 8 / 9 | 61 / 85 / 113 / 145 / 181 |
+| City, level 11-14 / 15-18 / 19-22 / ... up to the cap (level 63) | 10 / 11 / 12 / ... 23 | 221 / 265 / 313 / ... 1,105 |
 | Fortress | 4 | 41 |
 | Defensive tower | 2, +1 at level 5, +1 at level 10 (max 4) *(proposal)* | 13 to 41 |
 | Harbour | 2 | 13 |
 | Mine, lumber camp, farm: level 1-4 / 5-9 / 10 and up (cap) *(proposal)* | 1 / 2 / 3 | 5 / 13 / 25 |
 | Barracks, warehouse, wall, housing, library, ... | none | none |
+| Europe border post: a level-1 defensive tower (P-14) | 2 | 13 |
+
+The radius of a city grows at levels 3, 5, 7, 9, 11, 15, 19, ...
 
 | Healing | Per round |
 |---|---|
-| City core and next to a city centre or barracks | 20 % (today) |
-| Other own land | 10 % *(proposal)* |
-| Unclaimed land | 0 % (5 % with the research, today) |
-| Foreign land | 0 % |
+| Next to an own city centre or barracks | `healFraction` (20 %, 30 % with research), as today |
+| Other own land | `healFraction / 2` (10 %, 15 %) *(proposal)* |
+| Unclaimed land | `healFraction / 4` with the research (5 %, 7.5 %), else 0, as today |
+| Foreign land | 0 |
 
 ### 6.4 User interface and interaction
 
@@ -272,27 +335,41 @@ Manhattan radius `r`, tiles in a claim: `2r^2 + 2r + 1`.
   diplomatic status. A layer switch under the globe button (default on). See images 1 and 4.
 - A tile info card says whose land it is and what applies to the player there (images 2 and 4).
 - A crossing dialog for troops: "Crossing the border means war", with "Declare war and march", "Propose right of
-  passage" and "Cancel" (image 2).
+  passage" and "Cancel" (image 2). It is shown after a what-if path search on a copy of the state at war.
 - "Right of passage" appears as a chip under "Lasting terms" in the deal builder (image 3).
 - Build preview for towers and fortresses shows the claim ring and the new tiles (image 5).
-- The round report states land won and lost after a conquest (image 6).
-- Fog of war: foreign territory is only shown where it has been seen (`FogMemory`).
+- The round report states land won and lost, from the difference between the territory of the previous and the new state
+  (image 6).
+- Fog of war: the territory the player sees is that of its perceived buildings (including remembered ones), masked by
+  `ExploredArea` (UI only, `flutter_app/lib/widgets/mini_map.dart`; not `FogMemory`). Rules use the true state.
+- The worker autopilot reads `ExploredArea` and must respect blocking.
 
 ### 6.5 Computer players and AI behaviour
 
-Stages 1 and 2 do not change the AI. From stage 3 the AI must: declare war before marching into foreign territory,
-never route civilians, settlers, workers or boats through foreign territory, and answer and make passage deals. The
-worker autopilot must skip targets behind foreign land. The Europe plan rule "the computer players are not touched"
-must be relaxed explicitly for this concept.
+Stages 1 and 2 do not change the AI. From stage 3 the agents need changes (C-03):
+
+- Filter founding and building sites with the territory, as `cityGapKept` does today in the expansion module.
+- Declare war before marching into foreign territory, never route civilians, settlers, workers or boats through foreign
+  territory, and treat a target behind foreign land as unreachable early.
+- Value, answer and propose passage deals (`agents/rule_based/deal_policy.dart`); without that the AI never grants passage.
+- Tolerate failed moves (`noPath`) without stalling: agents plan on perceived buildings, and the hidden borders of big cities
+  reach past the 12-tile sight.
+
+The Europe plan rule "the computer players are not touched" must be lifted explicitly for games with borders on (Q-19). Tournaments
+must be re-run with borders on, and borders off must be proven identical with `tool/determinism_check.dart`.
 
 ### 6.6 Special cases and edge cases
 
-- A source is lost while units stand on its land: the tile becomes unclaimed or changes owner. Units stay.
-- Peace is made while troops stand inside foreign territory: they get a grace period, then walk back (to be defined).
-- A passage deal ends with units inside: see 6.2.
+- A source is lost while units stand on its land: the tile becomes unclaimed or changes owner. Units stay unless they now stand on
+  foreign land they have no right to be on; then expulsion applies.
+- Peace is made while troops stand inside foreign territory: expulsion at that event.
+- A passage deal ends with units inside, by time, `EndDeal` or war: warning and expulsion for the natural end, at once otherwise.
+- An alliance is left: peace follows, units inside are expelled.
 - Allied territory: free passage, no healing, no building.
-- Terrain events (floods) change water tiles: claims use the base tile like `CityArea._tile` does.
+- Terrain events (floods) change water tiles: claims are terrain independent, only cores use the base tile like `CityArea._tile`.
 - A nation is eliminated: its buildings are gone or captured, so its land is too.
+- A captured outpost inside own land stays a one-tile enclave of the enemy (R-05). You take it back by stepping onto it.
+- Perceived lists reorder, so a tie in the UI may differ from the true state. Rules always use the true state (C-07).
 
 ### 6.7 Comparison matrix
 
@@ -303,22 +380,23 @@ must be relaxed explicitly for this concept.
 | Peace | Units walk anywhere | Troops: crossing asks and means war. Civilians and boats blocked. Pact blocked. |
 | Alliance | Units walk anywhere | Open |
 | Building near an enemy city | Allowed outside its core | Not allowed in foreign territory |
-| Healing | 20 % next to a city or barracks, 5 % with research | 20 % next to a city or barracks, 10 % in every other own land |
+| Healing | `healFraction` next to a city or barracks, a quarter with research | The same, and half of it in every other own land |
 | Cheap expansion | None | Farms, mines, camps and towers claim land |
-| Capturing a farm | Changes the owner of the building | The owner and its land change |
-| Capturing a city | Level halves, buildings outside the new core demolished | The same, and its land flips |
+| Capturing a farm | Changes the owner of the building (war only) | The owner and its land change |
+| Capturing a city | Level halves, the home city's buildings outside the new core demolished | The same, and its land flips (belt behaviour: Q-13) |
 | Europe nations | Colours only | Real borders set by buildings |
-| Border violation | Hidden incident in deep diplomacy | Replaced by the crossing rule |
+| Border violation | Incident in deep diplomacy, feeds war cause and guarantee | Redefined as "units in my land without a right" (P-18) |
+| Units in foreign land | Walk freely | Expelled when they lose the right (P-08) |
 
 ### 6.8 Future scope (named, not forgotten)
 
 - Coast and sea claims for the Europe border ring (D-10).
-- A light "border post" building without combat (A-09).
+- A light "border post" building without combat, or a non-producing radius override for start outposts (A-09, Q-17).
 - Supply and attrition outside own land (A-14).
 - Land as a score or victory input.
 - Ceding or trading land by deal.
 - Shared vision or healing between allies (Q-08).
-- Territorial waters with "innocent passage" for boats.
+- Territorial waters with "innocent passage" for boats (A-20).
 
 ### 6.9 How to extend it later
 
@@ -332,21 +410,22 @@ must be relaxed explicitly for this concept.
 ## 7. Visuals: mockups and screenshots
 
 All mockups were composed in the design conversation on top of real screenshots. They are illustrations of the
-rules, not game output. Method and caveats are in appendix B. The images carry the label "MOCKUP".
+rules, not game output. Method and caveats are in appendix B. The images carry the label "MOCKUP". After the review
+the images 3, 4, 5, 6, 7, 8 and 10 were updated to the corrected facts.
 
 | # | Image | What it shows | Based on |
 |---|---|---|---|
 | 0 | [`00-source-main-map-real-screenshot.webp`](images/00-source-main-map-real-screenshot.webp) | The real main map today. No territory visible. | real screenshot |
 | 1 | [`01-main-map-territory.png`](images/01-main-map-territory.png) | The same map with territory, border lines, status labels, a layer switch and a legend. | image 0 + computed territory |
 | 2 | [`02-border-crossing-war-vs-peace.png`](images/02-border-crossing-war-vs-peace.png) | Crossing a border at war (free, warning, info card) and at peace (dialog: crossing means war, or ask for passage). | image 0 |
-| 3 | [`03-right-of-passage-deal.png`](images/03-right-of-passage-deal.png) | The real deal dialog with a new "Right of passage" chip, rules and the end-of-deal timeline. | `docs/pr-screenshots/03-deal-builder-relative-cap.png` |
-| 4 | [`04-layers-and-healing.png`](images/04-layers-and-healing.png) | City core, own territory, unclaimed and foreign land with the healing value of each. | image 0 |
+| 3 | [`03-right-of-passage-deal.png`](images/03-right-of-passage-deal.png) | The real deal dialog with a new "Right of passage" chip, rules (deep diplomacy, fixed 10 rounds, ends at once on "End deal" or war) and the end-of-deal timeline. | `docs/pr-screenshots/03-deal-builder-relative-cap.png` |
+| 4 | [`04-layers-and-healing.png`](images/04-layers-and-healing.png) | City, own territory, unclaimed and foreign land with the healing of each (20 % next to the city, 10 % in own land). | image 0 |
 | 5 | [`05-building-and-expanding.png`](images/05-building-and-expanding.png) | A tower claims 2 tiles at the edge, the claim table and the ways to grow. | image 0 |
-| 6 | [`06-conquest-flips-land.png`](images/06-conquest-flips-land.png) | A captured city flips 61 tiles, 24 become free; info card and round report. | image 0, style of `docs/pr-screenshots/buildings-fall-ui/` |
-| 7 | [`07-europe-start-border-ring.png`](images/07-europe-start-border-ring.png) | Europe at the start: start cities alone claim 19 %; plus a computed border ring. | `docs/pr-screenshots/europe/europe_map.png`, `analysis/europe_border_analysis.py` |
+| 6 | [`06-conquest-flips-land.png`](images/06-conquest-flips-land.png) | A captured city flips 61 tiles, 24 become free; info card and round report. Does not show the demolished belt (Q-13). | image 0, style of `docs/pr-screenshots/buildings-fall-ui/` |
+| 7 | [`07-europe-start-border-ring.png`](images/07-europe-start-border-ring.png) | Europe at the start: start cities alone claim 19 %; plus a computed ring of level-1 border towers. | `docs/pr-screenshots/europe/europe_map.png`, `analysis/europe_border_analysis.py` |
 | 8 | [`08-rule-matrix.png`](images/08-rule-matrix.png) | Whose land, what is allowed, how much heals, how land changes hands. | - |
 | 9 | [`09-outposts-by-level.png`](images/09-outposts-by-level.png) | Lumber camps, a mine and a farm as outposts at level 1-4 and at higher levels. | image 0 |
-| 10 | [`10-capture-of-outposts.png`](images/10-capture-of-outposts.png) | A melee unit takes a farm and its land changes owner. | image 0 |
+| 10 | [`10-capture-of-outposts.png`](images/10-capture-of-outposts.png) | A unit takes a farm (at war, by attack or by stepping on it) and its land changes owner. | image 0 |
 
 ![Image 0: the real main map today](images/00-source-main-map-real-screenshot.webp)
 
@@ -384,14 +463,14 @@ Existing screenshots in the repository that informed the concept (not copied): `
 | Why the software is built this way | 11 (ADRs in 11.5) |
 | Pictures of structure and flow | 12 |
 | What is unclear | 15 |
-| What reviewers found and what was done | 18 |
+| What reviewers found and what was done | 18 (raw report in `reviews/`) |
 | What changed in this document and when | 19 |
 
 ## 9. Design decisions
 
-Dates are the day of the design conversation, which ran across 2026-12-19 and 2026-12-20. **Decided** means it was
-explicitly confirmed. **Proposed** means it was suggested in the conversation and not objected to, but not explicitly
-confirmed.
+Dates are the day of the design conversation (2026-12-19 and 2026-12-20) or the day of the review (2026-12-20).
+**Decided** means it was explicitly confirmed. **Proposed** means it was suggested and not yet confirmed. A row is never
+edited: a changed decision becomes a new row and the old one is marked superseded.
 
 | ID | Date | Decision | Rationale | Status |
 |---|---|---|---|---|
@@ -401,18 +480,33 @@ confirmed.
 | D-04 | 2026-12-19 | During a non-aggression pact one cannot cross, except through a trade: a mutual right of passage for 10 rounds. | A pact cannot be broken, so a deal is the only legal way. | Decided |
 | D-05 | 2026-12-19 | Healing in own territory to a degree, lower than in a city. Territory is its own layer for this. | Home advantage, supply light. | Decided |
 | D-06 | 2026-12-19 | Mine, lumber camp and farm claim land around them on free land. | Cheap expansion is intended. They are easy to capture, so land is cheap to lose. | Decided |
-| D-07 | 2026-12-20 | Every own land heals (10 %), outposts included. No special rule for outposts. | Simpler. The healing corridor of a farm chain is accepted. | Decided |
+| D-07 | 2026-12-20 | Every own land heals, outposts included. No special rule for outposts. | Simpler. The healing corridor of a farm chain is accepted. | Decided |
 | D-08 | 2026-12-20 | Civilians and boats may not cross a border without a right of passage or an alliance. | Same rule for everyone. Implies that claims include coastal water. | Decided |
 | D-09 | 2026-12-20 | No base land in Europe. Buildings alone set the borders. The nations get more buildings at the start. | One rule for both modes. | Decided |
 | D-10 | 2026-12-20 | Coast and sea claims for the Europe start are a later topic. Land borders first. | Scope. | Decided |
 | D-11 | 2026-12-20 | Concepts are documented in `docs/concept/<topic>/Concept<Topic>.md` from a common template. | One structure for all concepts. | Decided |
-| P-01 | 2026-12-19 | Owner of a tile: nearest reaching source wins, tiers city > fortress and tower > outposts. | Same rule as `CityArea` ("the nearer city wins"). | Proposed |
+| P-01 | 2026-12-19 | Owner of a tile: nearest reaching source wins, tiers city > fortress and tower > outposts. | Same rule as `CityArea` ("the nearer city wins"). | Superseded in part by P-20 |
 | P-02 | 2026-12-19 | City claim = core radius + 3 (the existing countryside). Table in 6.3. | Reuses an existing number. A fixed 10 would leave no free land at start distance "near" (10) or city spacing 9-16. | Proposed |
-| P-03 | 2026-12-19 | Towers and fortresses must touch own territory and claim only unclaimed tiles. | Prevents claim chains through enemy land and border creeping. | Proposed |
+| P-03 | 2026-12-19 | Towers and fortresses must touch own territory and claim only unclaimed tiles. | Prevents claim chains through enemy land and border creeping. | Superseded by P-12 |
 | P-04 | 2026-12-19 | A building's own tile always belongs to its owner. | A captured farm stays an enclave. Nothing is demolished. | Proposed |
 | P-05 | 2026-12-19 | Outposts need no link to own land, are the weakest tier, and their radius grows with the level (1/2/3). | Pioneers on free land. Cap because farms, mines and camps have no level cap. | Proposed |
-| P-06 | 2026-12-20 | Right of passage: warning 2 rounds before the end, then units walk back. Crossing at peace asks for confirmation first. | No war by accident. | Proposed |
-| P-07 | 2026-12-20 | The Europe border ring is generated offline into the Europe data, type by terrain, level 5. | Deterministic, reviewable, like the existing city sites. | Proposed |
+| P-06 | 2026-12-20 | Right of passage: warning 2 rounds before the end, then units walk back. Crossing at peace asks for confirmation first. | No war by accident. | Proposed (refined by P-09) |
+| P-07 | 2026-12-20 | The Europe border ring is generated offline into the Europe data, type by terrain, level 5. | Deterministic, reviewable, like the existing city sites. | Superseded by P-14 |
+| P-08 | 2026-12-20 | Expulsion: at round end and at defined events, units on foreign land they have no right to be on move to the nearest tile not foreign to them (BFS, fixed direction order, ties by position). | The path finder blocks every neighbour of such a unit, so it would be stuck for good (review D2). | Proposed |
+| P-09 | 2026-12-20 | The right of passage is a deep-diplomacy deal of exactly 10 rounds. `EndDeal` and war end it at once, followed by expulsion. The warning applies to the natural end only. | Deals are deep only, allow 3 to 30 rounds, and `EndDeal` cuts all at once (review D3, verified). | Proposed |
+| P-10 | 2026-12-20 | A declaration of war under a passage deal first expels the declarer's units from the victim's land. | Otherwise passage allows an army to reach the capital and then declare war (review D4). | Proposed |
+| P-11 | 2026-12-20 | A building in foreign territory cannot train units. | An enclosed barracks would be a staging base (review D5). | Proposed |
+| P-12 | 2026-12-20 | A tower or fortress must touch land claimed by an own city, tower or fortress, not outpost land or a bare building tile. `BuildAt` is limited to own territory with borders on. | Outposts plus towers would hop across the map, and `BuildAt` places buildings from home (review D6). Replaces P-03. | Proposed |
+| P-13 | 2026-12-20 | Settlers may found a city on land held only by a foreign outpost tier. The outpost stays as an enclave. | Two farms would close a land bridge against every rival (review D7). | Proposed |
+| P-14 | 2026-12-20 | The Europe border posts are level-1 defensive towers (radius 2) at offline-generated positions placed inside the border. Replaces P-07. | Types cannot be chosen offline (forests and resources come from the seed), level-5 producers would multiply the start economy, 320 border tiles lie in mountains (review D9). | Proposed |
+| P-15 | 2026-12-20 | Water claims reach only water tiles within 1 tile of the owner's land. | Full water claims would close straits for every boat at peace (review D10). | Proposed |
+| P-16 | 2026-12-20 | Troops are all fighting units including warships and combat aircraft. Civilians are builders, settlers, workers, scouts, traders, transports and fishing boats. Landing and drops follow the landing unit. | The table must be complete (review D11). | Proposed |
+| P-17 | 2026-12-20 | `MoveUnit` never declares war. The UI sends `DeclareWar`, then `MoveUnit` (both commands exist and are recorded). Crossing is impossible during the peace lock and in a pact. | No accidental wars in the AI and in replays (review D12). | Proposed |
+| P-18 | 2026-12-20 | With borders on, `borderViolation` means "units in my land without a right", the `guarantee` term is hidden. With borders off both stay as today. | Both would never fire with closed borders, and `hasCause` would lose its input (review D14). | Proposed |
+| P-19 | 2026-12-20 | Healing in terms of `healFraction`: full next to a city centre or barracks (as today), half in other own land, a quarter elsewhere with the research, 0 in foreign land. | The rates are per owner and depend on research (review D13). | Proposed |
+| P-20 | 2026-12-20 | Claim resolution order: building tiles, city cores, city countryside (nearest city), fortresses and towers (oldest first), outposts and harbours (oldest first). Age = position in the building list of the true state. | "Claims only unclaimed tiles" needs a history that a nearest-wins function cannot give (review D1, option b). | Proposed |
+| P-21 | 2026-12-20 | Claims are terrain independent diamonds. Only the city cores depend on the map. | Terrain events must not move borders. | Proposed |
+| P-22 | 2026-12-20 | A `GameState.borders` flag (and `GameSetup`), written to JSON only when on. Stage 1 (display) needs no state field. | Checksums of games without borders stay identical (review). | Proposed |
 
 ## 10. Alternatives considered
 
@@ -420,18 +514,25 @@ confirmed.
 |---|---|---|---|
 | A-01 | Owner by strongest influence (`radius - distance`) instead of the nearest source. | First prototype of the mockups. Lets big cities win more. | `CityArea` already uses "the nearer wins". A new city could steal edge tiles from an older neighbour. Kept as a tuning option. |
 | A-02 | Base land: the Europe raster as an invisible weakest claim under all buildings. | Gives every nation its real shape from round 1. Costs nothing and stores nothing. Asked back: "if the enemy has the buildings, does everything go to him?" Answer: yes, buildings would always win. | Rejected (D-09): a second mechanism and a second source of truth. The cost is that the Europe start needs many more buildings (appendix A). |
-| A-03 | Store claimed tiles in `GameState`. | Allows "first come first served" without a build order. | More state, save migration, replay risk. Derivation is enough if a build order is available (open question Q-05). |
+| A-03 | Store claimed tiles in `GameState`. | Allows "first come first served" without a build order. | More state, save migration, replay risk, and one view per player under fog. Derivation with the list order as age is enough (P-20). |
 | A-04 | Towers and fortresses take enemy land by influence. | Border pressure. | Creeping, hard to defend, no clear event. Conquest is the only way land changes hands from an enemy. |
-| A-05 | Farm claims land only when it touches own land, or not at all. | Farms are built on any grass for 30 wood and 10 stone: a chain could creep across the map. | Rejected (D-06): cheap expansion is intended and farms are easy to take. |
+| A-05 | Farm claims land only when it touches own land, or not at all. | Farms are built on any grass for 30 wood, 10 stone and a farmer: a chain could creep across the map. | Rejected (D-06): cheap expansion is intended and farms are easy to take. |
 | A-06 | Only land of cities, towers and fortresses heals. | Avoids a cheap healing corridor. | Rejected (D-07): one simple rule. |
-| A-07 | Keep the border violation incident (`borderViolation`) as the only consequence of crossing. | Exists already. | Replaced by the hard rule. The incident becomes redundant. |
-| A-08 | Crossing a border declares war without asking. | Simple. | Accidents. The game asks first (P-06). |
-| A-09 | A new light "border post" building for the Europe ring and for pure expansion. | 750 fortresses would be real military sites (a fortress can train units). | Not decided. Needs a new model and balance. Open option (Q-07). |
+| A-07 | Keep the border violation incident (`borderViolation`) as the only consequence of crossing. | Exists already. | Replaced by the hard rule. The incident is redefined (P-18), not removed, because it feeds `hasCause`. |
+| A-08 | Crossing a border declares war without asking. | Simple. | Accidents. The game asks first (P-17). |
+| A-09 | A new light "border post" building for the Europe ring and for pure expansion. | 750 fortresses would be real military sites (a fortress can train units). | Not decided. Needs a new model and balance. Open option (Q-17). |
 | A-10 | Higher start levels for Europe cities instead of more buildings. | No new buildings. | Level 5 start cities would still cover about 2 to 13 % of large nations. Not computed in full. |
 | A-11 | Territory only on land. | Simpler. | Boats would pass along the coast (D-08). |
 | A-12 | One-way right of passage. | Flexible. | A mutual deal was asked for. Mutual is also what `sight` does. |
 | A-13 | A fixed city claim radius of 10 from the start. | The first idea. | At start distance "near" (10 tiles) or city spacing 9-16 it leaves no free land. Reached from level 11 with core + 3. |
 | A-14 | Supply or food upkeep outside own land. | Natural limit for deep thrusts. | Heavier. The healing difference achieves a similar effect with one number. |
+| A-15 | Keep nearest-wins for towers and outposts too and drop "never takes foreign land" (review D1, option a). | Honest and simple to implement. | A tower built just outside an edge would take the edge tiles by distance. P-20 keeps the promise by list order. |
+| A-16 | Per-tile ownership stored in `GameState`, updated on build, capture, demolish and level-up (review D1, option c). | Exact. | Adds save and checksum state and must handle 36 fog views. |
+| A-17 | A per-unit exception: a unit may move within the land it stands on. | Avoids expulsion. | The path finder cache is shared per owner, kind and capturer flag, not per unit. Expulsion is deterministic and simple (P-08). |
+| A-18 | Right of passage for civilians only, as the answer to the surprise attack. | Removes the attack path. | Armies are the point of the deal in a pact. Expulsion on a declaration of war is enough (P-10). |
+| A-19 | Europe border posts as level-5 farms, camps and mines (P-07). | They are economic and capturable. | Types cannot be decided offline, level-5 producers multiply the start economy (yield x1.4 per level), mines need rare tiles, 320 border tiles lie in mountains. |
+| A-20 | Boats may pass foreign water not next to that owner's land ("innocent passage"). | Keeps straits open. | P-15 reaches the same with one number. Kept as future scope. |
+| A-21 | Keep `borderViolation` and `guarantee` unchanged with borders on. | No work. | Peace partners can never stand within 5 tiles of a city (always own land), so both would never fire. |
 
 ## 11. Software architecture
 
@@ -439,40 +540,63 @@ confirmed.
 
 | Component | Where (proposal) | Responsibility |
 |---|---|---|
-| `Territory` | `packages/game_core/lib/src/rules/territory.dart` | Derives the owner of a tile from the buildings and the map. Cached per building list like `CityArea`. Questions: `ownerAt`, `sourceAt`, `isOwn`, `edgeTiles`, `claimOf(player)`. |
-| `TerritorySource` | same | A source: kind, owner, position, radius, tier, id. Built from `Building`s. |
-| `TerritoryRules` | `rules/territory_rules.dart` | `mayEnter(state, unit, position)`, crossing outcome (free, ask, blocked), found/build checks. |
-| `CityArea` | exists | The core. Stays the source of truth for the core. `Territory` uses its radius functions. |
-| `HealingRules` | exists | Gets the 10 % own-land rule. |
-| `DealTerms` / `DealRules` | exists | New lasting term `passage`. |
-| `PathFinder` | exists | Treats forbidden foreign tiles as blocked for the unit's kind. |
-| `BuildRules.zoneError` | exists | New error for foreign territory. |
+| `Territory` | `packages/game_core/lib/src/rules/territory.dart` | Derives the owner of a tile from the buildings and the map in the order of 6.2. Cached; reuse compares every source in O(buildings). Questions: `ownerAt`, `sourceAt`, `isOwn`, `edgeTiles`, `claimOf(player)`. |
+| `TerritorySource` | same | A source: kind, owner, position, radius, tier, id, order. Built from `Building`s. |
+| `TerritoryRules` | `rules/territory_rules.dart` | `mayEnter(state, unit, position)`, crossing outcome (free, ask, blocked), found/build checks, `BuildAt` limit. |
+| `TerritoryExpulsion` | `rules/territory_expulsion.dart` | The deterministic move of stranded units (P-08). |
+| `CityArea` | exists | The core. Stays the source of truth for the core. `Territory` uses its radius functions and its cores. |
+| `HealingRules` | exists | The healing formula of P-19. |
+| `DealTerms` / `DealRules` | exists | New lasting term `passage` (fixed 10 rounds). |
+| `PathFinder` | exists | Treats forbidden foreign tiles as blocked for the unit's kind. Its caches must learn levels, relations and passage. |
+| `BuildRules.zoneError`, `foundCity`, `buildAt` | exists | Foreign territory error and the entry points of 11.3. |
+| `CityFall` | exists | Possible change for borders on (Q-13). |
 | Territory layer renderer | `flutter_app/lib/ui3d/render/` | One image per view, like `WorldImage`. Tint, band, line. |
-| Europe border sites | `models/map/europe_data.dart` (generated) + `europe_start_service.dart` | Static list per nation, built at the start. |
+| Europe border sites | `models/map/europe_data.dart` (generated) + `europe_start_service.dart` | Static list of tower positions per nation, built at the start. |
 
 ### 11.2 Data model and persistence
 
 - **Not stored:** the territory, its owners and edges. Everything is derived.
-- **Stored:** the right of passage as a `Deal` (the deal list is saved today). `GameSetup` gets a switch (for example
-  `borders: off / display / closed`). Border sites for Europe are static generated data.
+- **Stored:** the right of passage as a `Deal` (the deal list is saved today). A `GameState.borders` flag and a
+  `GameSetup` switch (`off / display / closed`), written to JSON only when on (the pattern at `game_state.dart:1316-1318`
+  in the review) so that checksums of games without borders stay identical. A display-only stage 1 needs no `GameState`
+  field at all. Border sites for Europe are static generated data.
 - Old saves: no territory data in them, the switch defaults to off.
+- Watch the save size: `FogMemory` stores every remembered building per player, and 36 players times thousands of
+  buildings adds up.
 
 ### 11.3 Interfaces and commands
 
-- The crossing dialog is a UI decision. The rule layer must still refuse an illegal move (for replays and AI).
-  "Declare war and march" is two recorded commands (declare war, then move) or one new command (open question Q-09).
+- "Declare war and march" is two existing, recorded commands (`DeclareWar`, then `MoveUnit`, see `commands/command_codec.dart`).
+  No new command is needed (P-17).
 - A passage proposal uses the existing deal proposal flow.
+- Every entry point that needs the territory check:
+  - `MovementRules.moveUnit` via `PathFinder.reachable` and `_enterAt`;
+  - `NavalRules.disembark` (boats and planes) and embarking from a boat in foreign water, which do not use the path finder;
+  - `BuildRules.foundCity` (it does not use `zoneError`);
+  - `buildWithUnit` and `buildAt`, both through `zoneError`;
+  - `EngineeringRules.buildOnWater` (no zone check at all today: dams and bridges anywhere);
+  - `TrainingRules.trainUnit` (the spawn on the building tile, P-11);
+  - the AirRules drop; `LayMine` is covered by movement.
+- `DealTerms.passage` must be added in every field-by-field rebuild: the constructor, `lasts`, `lastingPart` (missing it there
+  silently drops it from the stored `Deal`), `mirrored`, `copyWith`, `withTrade`, `toJson`/`fromJson` (`'passage': true` only when
+  set) and `props`; in the duplicate checks in `check` and `accept`; in the deal builder UI (`flutter_app/lib/ui3d/hud/deal_builder.dart`,
+  `diplomacy_details.dart`); and in the AI valuation (`deal_policy.dart`). The codec and the recorder need nothing more.
 
 ### 11.4 Determinism, performance and platform constraints
 
 - Pure function, integer keys, no floats, no `DateTime`, no randomness. Same pattern as `CityArea._key`
   ("plain arithmetic keeps the key exact on the web").
-- Sparse maps: only claimed tiles are stored (Europe has about 300,000 tiles). Ball sizes are small (5 to 221 tiles).
-  Rough size with 3,000 sources: below 300,000 entries.
-- Invalidate only when the set of sources changes (position, owner, type, level, health state does not matter).
+- The checksum hashes the state JSON without derived data, so a stateless derivation is compatible with the recorder.
+- Sparse maps: only claimed tiles are stored. Claims are small (5 to 1,105 tiles). Cost scales with claim area and the number
+  of sources, not with the map size.
+- Cache: compare every source (id, owner, type, level, position, order) for reuse, O(buildings). Keep separate slots for the true
+  state and the perceived views; each of 36 computer players has its own perceived list and a ring of 8 would thrash.
+- `PathFinder` caches: `_sameBuildingPlaces` ignores the level, but radius depends on it; `_sameWars` compares only war, but blocking
+  depends on peace, pact, alliance and passage; `_buildingsKept` and the reach and enter caches would serve stale answers. Do not
+  compute territory at all when borders are off.
 - The renderer must not draw per tile widgets: one raster image per view and zoom, redrawn on change.
-- Europe: 1,300 to 2,900 extra buildings against about 260 cities today: vision, path finding and rendering iterate
-  the building list and need an early measurement.
+- Europe: about 2,100 buildings today, +1,300 to +2,900 with the border ring (+60 to +135 %). Vision, path finding and rendering
+  iterate the building list, so measure with `tool/europe_sim.dart` before and after stage 5.
 
 ### 11.5 Architecture decision records (ADR)
 
@@ -483,18 +607,21 @@ confirmed.
 - **Context:** `CityArea` already derives city cores from the buildings and caches them. Saves, replays and the
   backend stay simple if no new state exists.
 - **Decision:** `Territory` is a pure function of the building list, the map and terrain events.
-- **Consequences:** No migration. Order of building is not available unless the buildings carry it (Q-05). Ties
-  must be broken by data that exists (position, id).
-- **Alternatives:** A-03.
+- **Consequences:** No migration. The only age is the position in the building list of the true state (P-20). Perceived lists
+  reorder, so ties in the UI may differ from the truth.
+- **Alternatives:** A-03, A-16.
 
-#### ADR-002: Nearest reaching source wins, with tiers
+#### ADR-002: Fixed resolution order with tiers
 
 - **Status:** Proposed
 - **Date:** 2026-12-20
-- **Context:** Cities already follow "the nearer wins". Towers and outposts must not take enemy land.
-- **Decision:** Tier 1 cities, tier 2 fortress and tower, tier 3 outposts and harbour. Nearest first inside a tier.
-- **Consequences:** Border pressure by building is impossible. Only conquest moves land.
-- **Alternatives:** A-01, A-04.
+- **Context:** Cities follow "the nearer wins". Towers and outposts must not take enemy land, which a stateless nearest-wins
+  function cannot promise (review D1).
+- **Decision:** Building tiles, cores, city countryside (nearest city), then fortresses and towers and then outposts, each oldest
+  first by list position (P-20).
+- **Consequences:** A younger source never takes land from an older one of its tier. A city that is founded or grows takes land from
+  foreign towers and outposts in reach. Border pressure by building is impossible.
+- **Alternatives:** A-01, A-04, A-15.
 
 #### ADR-003: No base land layer
 
@@ -514,13 +641,34 @@ confirmed.
   before it sends the commands.
 - **Consequences:** Illegal moves fail with a named `ActionError`, like other rules.
 
-#### ADR-005: A `GameSetup` switch guards the feature
+#### ADR-005: A flag guards the feature
 
 - **Status:** Proposed
 - **Date:** 2026-12-20
 - **Context:** The AI is tuned with tournaments. Existing games and saves must not change.
-- **Decision:** `borders: off / display / closed`. Off = today. Display = stage 1 only. Closed = all rules.
+- **Decision:** A `GameSetup` switch `borders: off / display / closed` and a `GameState.borders` flag written only when on (P-22).
+  Off = today. Display = stage 1 only. Closed = all rules. Every rule change sits behind `if (state.borders)`.
 - **Consequences:** Two code paths until the feature is the default.
+
+#### ADR-006: Stranded units are expelled by a deterministic rule
+
+- **Status:** Proposed
+- **Date:** 2026-12-20
+- **Context:** A unit on foreign land it has no right to be on cannot move at all with a plain path finder check, and the enter
+  cache is not per unit.
+- **Decision:** P-08: breadth-first search to the nearest tile not foreign to the owner, fixed direction order, ties by position,
+  at round end and at the listed events.
+- **Consequences:** A rule to document and test. It changes checksums only with borders on.
+- **Alternatives:** A-17.
+
+#### ADR-007: Crossing is two recorded commands
+
+- **Status:** Proposed
+- **Date:** 2026-12-20
+- **Context:** An implicit war inside `MoveUnit` would create accidental wars in the AI and in replays.
+- **Decision:** The UI asks, then sends `DeclareWar` and `MoveUnit`. The rules refuse a move that crosses without the right.
+- **Consequences:** No new command. A what-if path search at war on a copy of the state is needed for the prompt.
+- **Alternatives:** A-08.
 
 ## 12. UML and other diagrams
 
@@ -533,8 +681,7 @@ flowchart LR
         FORT[Fortresses and towers]
         OUT[Mines, camps, farms, harbours]
     end
-    EU[Europe start data] --> OUT
-    EU --> FORT
+    EU[Europe start data] --> FORT
     CITY --> TERR[Territory: derived, never stored]
     FORT --> TERR
     OUT --> TERR
@@ -544,6 +691,7 @@ flowchart LR
     TERR --> MAP[Map layer and tile card]
     DEAL[Right of passage deal] --> CROSS
     DIPL[Diplomatic status] --> CROSS
+    CROSS --> EXP[Expulsion of stranded units]
 ```
 
 ### 12.2 Structure (class diagram)
@@ -563,6 +711,7 @@ classDiagram
         +Position position
         +int radius
         +int tier
+        +int order
         +kind SourceKind
     }
     class CityArea {
@@ -573,6 +722,9 @@ classDiagram
     class TerritoryRules {
         +mayEnter(GameState, Unit, Position) CrossingResult
         +canBuildAt(GameState, String, Position) ActionError
+    }
+    class TerritoryExpulsion {
+        +expel(GameState) GameState
     }
     class HealingRules {
         +heal(units, buildings, territory) List
@@ -587,9 +739,10 @@ classDiagram
         +blocked(GameState, Unit, Position) bool
     }
     Territory --> TerritorySource : resolves
-    Territory ..> CityArea : uses core radius
+    Territory ..> CityArea : uses cores
     TerritoryRules --> Territory
     TerritoryRules --> DealTerms : reads passage
+    TerritoryExpulsion --> TerritoryRules
     PathFinder --> TerritoryRules
     HealingRules --> Territory
 ```
@@ -608,11 +761,12 @@ sequenceDiagram
     Rules->>Dipl: status(player, owner)
     Dipl-->>Rules: peace
     Rules-->>UI: ask (crossing means war)
+    UI->>UI: what-if path search at war on a copy
     UI->>Player: dialog (declare war, propose passage, cancel)
     alt declare war and march
         Player->>UI: confirm
-        UI->>Dipl: declareWar(owner)
-        UI->>Move: move(unit, target)
+        UI->>Dipl: DeclareWar(owner)
+        UI->>Move: MoveUnit(unit, target)
         Move->>Rules: mayEnter(unit, target)
         Rules-->>Move: free (at war)
     else propose passage
@@ -632,30 +786,28 @@ stateDiagram-v2
     Proposed --> [*] : declined or expired
     Active --> Warning : 2 rounds left
     Warning --> Ended : round limit reached
-    Active --> Broken : war declared
-    Warning --> Broken : war declared
-    Ended --> [*] : units inside walk back
-    Broken --> [*] : units inside are at war
+    Active --> Cut : end deal or war declared
+    Warning --> Cut : end deal or war declared
+    Ended --> Expelled : units inside walk out
+    Cut --> Expelled : units inside are expelled at once
+    Expelled --> [*]
 ```
 
 ### 12.5 Logic: who owns a tile
 
 ```mermaid
 flowchart TD
-    T[Tile] --> C{Reached by a city?}
-    C -->|yes| C1[Nearest city wins, older on a tie]
+    T[Tile] --> B{A building stands here?}
+    B -->|yes| BO[Owner of the building]
+    B -->|no| K{Inside a city core?}
+    K -->|yes| KO[Owner of that core]
+    K -->|no| C{Reached by a city countryside?}
+    C -->|yes| CO[Nearest city wins, older on a tie]
     C -->|no| F{Reached by a fortress or tower?}
-    F -->|yes| F1[Nearest wins]
+    F -->|yes| FO[Oldest source that reaches it]
     F -->|no| O{Reached by an outpost or harbour?}
-    O -->|yes| O1[Nearest wins]
+    O -->|yes| OO[Oldest source that reaches it]
     O -->|no| U[Unclaimed]
-    C1 --> E{Building stands on this tile?}
-    F1 --> E
-    O1 --> E
-    E -->|yes, other owner| X[Owner of the building]
-    E -->|no| R[Result]
-    X --> R
-    U --> R
 ```
 
 ### 12.6 Logic: may this unit enter a tile?
@@ -669,52 +821,85 @@ flowchart TD
     B -->|passage deal active| OK
     B -->|pact| NO[Blocked]
     B -->|peace| K{Unit kind}
-    K -->|troops| ASK[Ask, then declare war]
+    K -->|troops| L{Peace lock over?}
+    L -->|yes| ASK[Ask, then DeclareWar and MoveUnit]
+    L -->|no| NO
     K -->|civilian or boat| NO
+```
+
+### 12.7 Logic: expulsion of stranded units
+
+```mermaid
+flowchart TD
+    E[Event or round end] --> U{Unit on foreign land?}
+    U -->|no| N[Nothing]
+    U -->|yes| R{Right to be there?}
+    R -->|war, alliance or passage| N
+    R -->|no| S[Breadth-first search to the nearest tile not foreign to the owner]
+    S --> M[Move there, with the boat if embarked]
 ```
 
 ## 13. Impact analysis
 
 | Area | Impact | Action needed |
 |---|---|---|
-| Game rules (`packages/game_core`) | New `Territory`, `TerritoryRules`. Changes in `BuildRules`, `HealingRules`, `PathFinder`, `MovementRules`, `DealTerms`/`DealRules`, `GameSetup`. `borderViolation` becomes redundant. | Stage 1 to 4. |
-| Computer players / AI | Stage 3 changes their play (war before marching, no routes through foreign land, passage deals). Stages 1 and 2 must not. | Adapt after stage 3, re-run the tournaments in `STATUS.md`. |
-| Saves and migration | No new stored state except the setup switch and the deal. Old saves load with the switch off. | Add the switch to `GameSetup.toJson/fromJson`. |
-| Replays, commands, determinism | Pure function. "Declare war and march" must be recorded. | Q-09. Extend `tool/determinism_check.dart` with territory checksums. |
-| Backend / multiplayer | Rules run on the same core. Nothing server specific found yet. | Check `backend_service` for rule duplication. |
-| UI and rendering | Territory layer, tile card, crossing dialog, deal chip, round report line, layer switch. | Stage 1 and 3. |
-| Balance | Healing 10 %, outpost radii, tower levels. | Tune in play. |
-| Performance | Europe start buildings and the territory rebuild. | Measure early (stage 5 prototype). |
+| Game rules (`packages/game_core`) | New `Territory`, `TerritoryRules`, `TerritoryExpulsion`. Changes in `BuildRules` (`zoneError`, `foundCity`, `buildAt`), `EngineeringRules`, `TrainingRules`, `NavalRules`, `HealingRules`, `PathFinder`, `MovementRules`, `DealTerms`/`DealRules`, `DiplomacyRules`, `CityFall`, `GameSetup`, `GameState`. | Stage 1 to 4. |
+| Diplomacy | `borderViolation` and `guarantee` are redefined with borders on (P-18); `hasCause` keeps its input. Passage deals are deep diplomacy only. | Decide Q-11, Q-20. |
+| Computer players / AI | Stage 3 changes their play (war before marching, no routes through foreign land, passage deals, failed moves). Stages 1 and 2 must not. | Adapt after stage 3, re-run the tournaments in `STATUS.md`. |
+| Saves and migration | A `borders` flag in `GameSetup`/`GameState`, written only when on. Old saves load with it off. | Add the flag to `toJson/fromJson` like the existing pattern. |
+| Replays, commands, determinism | Pure function; `DeclareWar` and `MoveUnit` already exist. | Extend `tool/determinism_check.dart` (seeds 7, 11, 52, also `--fog`) with territory checksums. |
+| Backend / multiplayer | Rules run on the same core. `BuildAt` is reachable through the REST handler and must be limited (R-08). | Check `backend_service` handlers. |
+| UI and rendering | Territory layer, tile card, crossing dialog with a what-if search, deal chip, round report line, layer switch; the worker autopilot. | Stage 1 and 3. |
+| Balance | Healing rates, outpost radii, tower levels, level-1 border towers that fire at war. | Tune in play. |
+| Performance | Europe start buildings, the territory rebuild, path finder caches, `FogMemory` save size. | Measure early (stage 5 prototype). |
 | Documentation and tests | This concept. The Europe plan rule "computer players are not touched" needs a note. | Update `docs/scenario-europe-plan.md` when stage 3 or 5 starts. |
 
 ## 14. Risks and mitigations
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| K-01 | Determinism or checksum break. | Low | High | Pure integer function, feature switch, checksum test. |
-| K-02 | Performance with thousands of sources and 300,000 tiles. | Medium | High | Sparse maps, cache, one raster image for drawing, early measurement. |
+| K-01 | Determinism or checksum break. | Low | High | Pure integer function, flag, checksum test. |
+| K-02 | Performance with thousands of sources. | Medium | High | Sparse maps, O(buildings) reuse check, one raster image for drawing, early measurement. |
 | K-03 | The AI plays badly with borders. | High | High | Stage 3 only after AI work. Tournaments. |
-| K-04 | Units or workers get trapped or blocked by new borders (path finding returns no path). | Medium | Medium | Clear "no path" feedback, autopilot skips such targets. |
-| K-05 | Farm and outpost chains create griefing (blocking a rival's city site) or cheap healing corridors. | Medium | Medium | Accepted (D-06, D-07). Easy capture. Tune radii and heal. |
+| K-04 | Units or workers get blocked by new borders (no path). | Medium | Medium | Clear "no path" feedback, autopilot skips such targets, expulsion for stranded units. |
+| K-05 | Farm and outpost chains create griefing (blocking a rival's city site) or cheap healing corridors. | Medium | Medium | Accepted (D-06, D-07). Easy capture, P-13 for city sites. Tune radii and heal. |
 | K-06 | Europe at peace is locked: 36 nations start at peace, no army crosses a border without war or passage. | High | Medium | Intended. UI must make the dialog and the passage deal easy. |
 | K-07 | Coast gaps in Europe let boats land settlers in unclaimed gaps. | Medium | Medium | Coast ring later (D-10). Boats are blocked at borders anyway. |
-| K-08 | The passage deal is used to scout or to park armies. | Medium | Low | Mutual, 10 rounds, units walk back at the end. |
+| K-08 | The passage deal is used to scout, park armies or to prepare a surprise attack. | Medium | Medium | Mutual, 10 rounds, expulsion at the end and before a war (P-10). |
 | K-09 | Players cannot read territory on the map (clutter). | Medium | Medium | Layer switch, line and band, legend, tile card. |
+| K-10 | Stale `PathFinder` caches serve wrong answers after level, relation or passage changes. | Medium | High | Extend the cache keys (11.4), do not compute territory when off, tests. |
+| K-11 | A city fall wipes the victim's outposts and towers far away, and in Europe whole border belts. | High | High | Decide Q-13. |
+| K-12 | Level-5 outposts would multiply the Europe start economy. | High | High | Avoided by P-14 (level-1 towers). |
+| K-13 | Water claims close straits (Bosporus, Danish straits, Gibraltar) for boats at peace. | Medium | Medium | P-15, or defer water blocking. |
+| K-14 | Computer players plan on perceived buildings and hit hidden borders. | High | Medium | Tolerate failed moves, treat blocked targets as unreachable early. |
+| K-15 | About 1,350 border towers fire at war and change Europe fighting. | Medium | Medium | Decide Q-17 (accept, or a non-producing radius override). |
 
 ## 15. Open questions
+
+Items marked **Decision** need an explicit choice; the others are tuning or details.
 
 | ID | Question | Options | Recommendation | Needed by | Status |
 |---|---|---|---|---|---|
 | Q-01 | Europe coast and sea claims | Land borders first / both | Land first (D-10) | Stage 5 | Open |
-| Q-02 | What happens to units inside when a passage deal ends or peace is made | Walk back / teleport / war | Warning, then walk back | Stage 3 | Open |
+| Q-02 | What happens to units inside when a passage deal ends or peace is made | Walk back / teleport / war | Expulsion (P-08, P-09) | Stage 3 | Resolved, proposed |
 | Q-03 | Tower radius per level, outpost cap 3, harbour radius | Tune | Play-test | Stage 2 | Open |
-| Q-04 | What is a "troop" and what is a civilian? (commander, scout, trader, transport, aircraft, siege) | Per unit capability | Decide per `UnitType` | Stage 3 | Open |
-| Q-05 | Is there a build order for "older on a tie"? | Building id order / creation turn / position | Check `Building.id` and creation data | Stage 1 | Open |
+| Q-04 | What is a "troop" and what is a civilian? | Per unit capability | P-16 | Stage 3 | Open (proposal) |
+| Q-05 | Is there a build order for "older on a tie"? | List position / creation turn / id | List position of the true state (P-20) | Stage 1 | Resolved, proposed |
 | Q-06 | Does a captured outpost inside own land stay a one-tile enclave? | Yes (P-04) / flips the area | Yes | Stage 2 | Open |
-| Q-07 | A light "border post" building for the Europe ring | New building / existing outposts and towers | Existing buildings first | Stage 5 | Open |
+| Q-07 | A light "border post" building for the Europe ring | New building / existing towers | Level-1 towers first (P-14) | Stage 5 | Superseded by Q-17 |
 | Q-08 | Do allied territories share healing or vision? | No / yes | No | Stage 4 | Open |
-| Q-09 | Is "declare war and march" one command or two? | One / two | Check the command log design | Stage 3 | Open |
-| Q-10 | Fog of war: what does a player see of foreign borders? | Seen only / always | Seen only (`FogMemory`) | Stage 1 | Open |
+| Q-09 | Is "declare war and march" one command or two? | One / two | Two, both exist (P-17) | Stage 3 | Resolved, proposed |
+| Q-10 | Fog of war: what does a player see of foreign borders? | Seen only / always | Perceived territory masked by `ExploredArea`; rules on the true state | Stage 1 | Resolved, proposed |
+| Q-11 | **Decision:** do closed borders require deep diplomacy? Passage deals exist only there. | (a) passage only in deep diplomacy, with classic diplomacy a pact blocks absolutely; (b) allow a passage-only deal in classic too | (a) | Stage 3 | Open |
+| Q-12 | **Decision:** may settlers found on land held only by a foreign outpost tier (P-13)? | Yes, the city takes it / no | Yes | Stage 2 | Open |
+| Q-13 | **Decision:** what does a city fall do to the victim's outposts and towers belonging to that city? | (a) as today, all demolished however far; (b) with borders on, demolish only what lies in the new core or in the fallen city's old claim | (b) | Stage 2 | Open |
+| Q-14 | **Decision:** extent of water claims | Full reach / 1 tile from own land (P-15) / defer water blocking | 1 tile (P-15) | Stage 2 | Open |
+| Q-15 | **Decision:** does the whole core heal at the full rate (a big buff) or only next to the centre as today? | Whole core / distance 1 | As today | Stage 4 | Open |
+| Q-16 | **Decision:** aircraft, paratroopers, warships and landings | Aircraft blocked like troops or free overflight; warships as troops or boats | Troops (P-16) | Stage 3 | Open |
+| Q-17 | **Decision:** about 1,350 level-1 border towers fire at war. Accept, or use a non-producing radius override for start outposts? | Towers / override / a new border post building | Towers | Stage 5 | Open |
+| Q-18 | **Decision:** a declaration of war under a passage deal | Expel the declarer's units first (P-10) / they lose all action points / accept | Expel first | Stage 3 | Open |
+| Q-19 | **Decision:** lift the Europe plan rule "computer players are not touched" for games with borders on | Lift / keep | Lift for borders-on games | Stage 3 | Open |
+| Q-20 | **Decision:** redefine `borderViolation` and hide `guarantee` with borders on (P-18) | Redefine / keep | Redefine | Stage 3 | Open |
 
 ## 16. Implementation plan
 
@@ -722,11 +907,13 @@ Earliest start 2027. Nothing is scheduled.
 
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
-| 1 | `Territory` derived from the buildings. Drawn on the map (tint, line, labels, tile card, layer switch). | Territory matches the rule on test maps. Rendering is smooth with Europe-sized maps. | AI behaviour, checksums, saves | - |
-| 2 | Build and settle rules: no building or founding in foreign territory, towers, fortresses and outposts claim land. | Unit tests for the rule table. | Checksums with the switch off | Stage 1 |
-| 3 | Crossing, civilians and boats, pact blocks, right of passage deal. | Illegal moves refused. AI updated. Tournaments re-run. | | Stage 2, AI work |
-| 4 | Healing layer: 10 % in own land. | Tuned in play. | | Stage 1 |
-| 5 | Europe border buildings (land borders first), generated by a tool. | Every nation's land border closed. Performance acceptable. | | Stages 1 to 3 |
+| 1 | A pure `Territory` in `rules/` with tests (cached result equals fresh result; without fog the view equals the truth), wired only into the UI: tint, line, labels, tile card, layer switch. | Territory matches the rule on test maps. Rendering is smooth with Europe-sized maps. | AI behaviour, checksums (identical by construction), saves | - |
+| 2 | The flag, build and settle rules: no building or founding in foreign territory, `BuildAt` limit, towers, fortresses and outposts claim land, the P-11 rule. | Unit tests for the rule table. | Checksums with the flag off | Stage 1 |
+| 3 | Crossing, civilians and boats, pact blocks, the right of passage deal, expulsion, diplomacy redefinition, AI adaptation. | Illegal moves refused. Tournaments re-run with borders on. Borders off proven identical. | | Stage 2, AI work |
+| 4 | Healing layer (P-19). It is independent and can come before stage 3. | Tuned in play. | | Stage 1 |
+| 5 | Europe border towers (land borders first), generated by a tool, built by the start service, behind the same flag. | Every nation's land border closed. Performance acceptable. | | Stages 1 to 3 |
+
+Stage 5 changes the Europe start and the AI economy even with the border rules off, so it stays behind the flag.
 
 **Approval gate.** Nothing is built before an explicit "Go". `Not approved yet.`
 
@@ -734,67 +921,103 @@ Earliest start 2027. Nothing is scheduled.
 
 1. `Territory` and its unit tests, not wired anywhere.
 2. The map layer behind the `borders: display` switch.
-3. Build and settle rules behind `borders: closed`.
-4. Healing layer.
-5. Crossing, deal term, expulsion rule, AI adaptation.
-6. Europe border sites: tool, data, start service.
+3. The flag and the build and settle rules behind `borders: closed`.
+4. The healing layer.
+5. Crossing, the deal term, expulsion, the diplomacy redefinition, the AI adaptation.
+6. The Europe border towers: tool, data, start service.
 
-Feature flag: `GameSetup.borders` (ADR-005). Rollback: switch off, nothing stored.
+Feature flag: `GameSetup.borders` and `GameState.borders` (ADR-005). Rollback: switch off, nothing about land is stored.
 
 ## 17. Test and validation plan
 
-- Unit tests: tile ownership on small maps (tiers, ties, enclaves, water), claim radii by level, crossing matrix,
-  passage deal life cycle, healing table, found and build rules.
-- Determinism and replay: extend `tool/determinism_check.dart`; identical checksums with the switch off.
-- Balance and AI: `tool/ai_duel.dart` and the tournaments; measure how much land is contested in AI self-play before
-  any rule is switched on (stage 1 data).
-- Performance: Europe start with 3,000 sources, territory rebuild time, vision and path finding timing.
+- Unit tests: tile ownership on small maps (tiers, ties, enclaves, water, list order), claim radii by level, the crossing matrix,
+  the passage deal life cycle (including `EndDeal` and war), expulsion cases, the healing table, found and build rules, the
+  `BuildAt` limit, `DealTerms.passage` in every rebuild and in JSON.
+- Cache: a cached result equals a fresh result; without fog the perceived view equals the truth; reuse across perceived lists.
+- Determinism and replay: extend `tool/determinism_check.dart` (seeds 7, 11, 52; also `--fog`); identical checksums with the flag off;
+  a control tournament game.
+- Balance and AI: `tool/ai_duel.dart` and the tournaments; measure how much land is contested in AI self-play before any rule is
+  switched on (stage 1 data); tournaments with borders on.
+- Performance: Europe start with the border towers, territory rebuild time, path finder timing (`tool/europe_sim.dart`), save size.
 - UI: screenshots on desktop and phone for the territory layer, tile card, dialog and deal chip.
 - Acceptance: a player can tell at a glance where the border is, and crossing, building and healing behave as in the
   matrix (image 8).
 
 ## 18. Review log
 
+The raw report is in [`reviews/2026-12-20-independent-ai-review.md`](reviews/2026-12-20-independent-ai-review.md). The review
+checked the first version of this concept against the code (read only). "Accepted" means the finding changed this document.
+Rules that come from findings are **Proposed**, not Decided (section 9).
+
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
-| 2026-12-20 | Independent AI review | Whole concept against the code (read only) | A detailed report with code corrections, 15 defects (claim algorithm, units inside foreign land, passage deal limits, surprise attack under passage, enclave bases, outpost and BuildAt loopholes, city-site denial, city fall wiping border belts, Europe border-site typing, water claims in straits, aircraft and landings, crossing mechanics, healing numbers, border violation redefinition, AI rule conflict) and an implementation checklist. | Deferred: handled in a separate follow-up change. Not incorporated in this version. |
+| 2026-12-20 | Independent AI review | Code claims 1-13 | Corrections to capturing (two paths, war only), city fall (home city belts), deals (deep only, 3-30 rounds, `EndDeal`), pact, border violation, healing, the cache, "older on a tie", the radius table beyond level 14, the Europe start totals, the farm cost, the verified Europe figures. | Accepted: section 2.1, 6.3, 11.4, appendix A. The deal facts were verified by us. |
+| 2026-12-20 | Independent AI review | D1 claim algorithm | "Claims only unclaimed tiles" needs a history a stateless nearest-wins function cannot give. | Accepted as P-20 (list order), A-15, A-16, ADR-002. |
+| 2026-12-20 | Independent AI review | D2 units inside foreign land | Stranded units cannot move. | Accepted as P-08, ADR-006, 6.2, 12.7. |
+| 2026-12-20 | Independent AI review | D3 passage deal | Deep only, 3-30 rounds, `EndDeal` cuts all. | Accepted as P-09; Q-11 needs a decision. |
+| 2026-12-20 | Independent AI review | D4 surprise attack under passage | Army walks in, then declares war. | Accepted as P-10; Q-18 needs a decision. |
+| 2026-12-20 | Independent AI review | D5 enclave staging bases | A barracks in foreign land trains units. | Accepted as P-11. |
+| 2026-12-20 | Independent AI review | D6 tower link and `BuildAt` | Outposts plus towers hop; `BuildAt` works from home. | Accepted as P-12 (replaces P-03). |
+| 2026-12-20 | Independent AI review | D7 city-site denial | Two farms close a land bridge. | Accepted as P-13; Q-12 needs a decision. |
+| 2026-12-20 | Independent AI review | D8 city fall wipes belts | Every building of the home city is demolished. | Deferred: Q-13 needs a decision; image 6 notes it. |
+| 2026-12-20 | Independent AI review | D9 Europe border sites | Types cannot be chosen offline, level 5 breaks the economy, mountains. | Accepted as P-14 (replaces P-07), A-19; Q-17 needs a decision. |
+| 2026-12-20 | Independent AI review | D10 water claims | Straits are closed for boats at peace. | Accepted as P-15; Q-14 needs a decision. |
+| 2026-12-20 | Independent AI review | D11 aircraft, landings, warships | Unspecified. | Accepted as P-16; Q-16 needs a decision. |
+| 2026-12-20 | Independent AI review | D12 crossing mechanics | `MoveUnit` must not declare war. | Accepted as P-17, ADR-007; resolves the old Q-09. |
+| 2026-12-20 | Independent AI review | D13 healing numbers | Absolute numbers ignore research, `minHeal`, plague; the whole-core 20 % is a buff. | Accepted as P-19; Q-15 needs a decision. |
+| 2026-12-20 | Independent AI review | D14 border violation and guarantee | Both become dead with closed borders. | Accepted as P-18; Q-20 needs a decision. |
+| 2026-12-20 | Independent AI review | D15 Europe plan rule | Stages 3 and 5 need agent changes. | Accepted: C-03, 6.5; Q-19 needs a decision. |
+| 2026-12-20 | Independent AI review | Missing pieces 1-13 | Claim spec, flag, entry points, cache keys, `DealTerms.passage`, expulsion, fog, staging, tests. | Accepted: sections 6.2, 11.2 to 11.4, 16, 17. |
+| 2026-12-20 | Independent AI review | Checked and found fine | Radius arithmetic, Europe figures, `CityArea` rules, path finder statement, fall by damage, raster unused by rules, 36 nations at peace, stateless derivation compatible with the recorder, tower range 5. | No action. |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Review incorporated: corrected facts in 2.1, resolution order (P-20), expulsion (P-08), deal limits (P-09), tower link and `BuildAt` (P-12), Europe border towers (P-14), healing formula (P-19), entry points, cache and test notes, new open questions Q-11 to Q-20. Images 3, 4, 5, 6, 7, 8 and 10 updated. Raw review report added. |
 | 2026-12-20 | Document created from the design conversation of 2026-12-19/20: all decisions, alternatives, numbers and mockups. Template `concept_template.md` added. |
 
 ## 20. References
 
 - Code (relative to `packages/game_core/lib/src/`): `rules/city_area.dart`, `rules/city_growth.dart`, `rules/city_fall.dart`,
   `rules/build_rules.dart`, `rules/healing_rules.dart`, `rules/combat_rules.dart`, `rules/path_finder.dart`,
-  `rules/movement_rules.dart`, `rules/diplomacy_rules.dart`, `rules/fog_of_war.dart`, `models/game/deal.dart`,
-  `models/game/diplomacy.dart`, `models/game/game_setup.dart`, `models/buildings/building.dart`,
-  `models/map/europe_raster.dart`, `models/map/europe_data.dart`, `services/controlService/europe_start_service.dart`.
+  `rules/movement_rules.dart`, `rules/diplomacy_rules.dart`, `rules/diplomacy_deals.dart`, `rules/fog_of_war.dart`,
+  `rules/economy_rules.dart`, `rules/engineering_rules.dart`, `rules/training_rules.dart`, `rules/naval_rules.dart`,
+  `models/game/deal.dart`, `models/game/diplomacy.dart`, `models/game/game_setup.dart`, `models/game/game_state.dart`,
+  `models/game/fog_memory.dart`, `models/buildings/building.dart`, `models/map/europe_raster.dart`, `models/map/europe_data.dart`,
+  `commands/command_codec.dart`, `services/controlService/europe_start_service.dart`, `agents/rule_based/deal_policy.dart`.
 - UI: `flutter_app/lib/ui3d/render/city_zones.dart`, `flutter_app/lib/ui3d/render/world_image.dart`,
-  `flutter_app/lib/ui3d/hud/nation_view.dart`.
+  `flutter_app/lib/ui3d/hud/nation_view.dart`, `flutter_app/lib/ui3d/hud/deal_builder.dart`, `flutter_app/lib/widgets/mini_map.dart`.
 - Docs: [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md), [`docs/city-fall.md`](../../city-fall.md),
   [`docs/tower-breach.md`](../../tower-breach.md), [`STATUS_BUILDING_LEVELS.md`](../../../STATUS_BUILDING_LEVELS.md), [`STATUS.md`](../../../STATUS.md).
-- Analysis: [`analysis/europe_border_analysis.py`](analysis/europe_border_analysis.py).
+- Analysis: [`analysis/europe_border_analysis.py`](analysis/europe_border_analysis.py). Review: [`reviews/2026-12-20-independent-ai-review.md`](reviews/2026-12-20-independent-ai-review.md).
 
 ## 21. Appendix
 
 ### A. Europe numbers
 
 Computed with [`analysis/europe_border_analysis.py`](analysis/europe_border_analysis.py) from `europe_data.dart`
-(36 nations, 592 x 517 raster, 103,838 national land tiles, 153 free land tiles).
+(36 nations, 592 x 517 raster, 103,838 national land tiles, 153 free land tiles, 103,991 land tiles in all; the raster has
+306,000 cells including sea).
 
 - Start cities (level 3 = radius 6, capital level 5 = radius 7) claim **17.3 %** of the national land on their own
   and 19.1 % when the nearest city wins across borders. Germany 13 %, France 8 %, Turkey 5 %, Belgium 80 %, Slovenia 89 %.
-- Border tiles: 4,638 on land borders, 10,430 with the coast.
-- Buildings needed to claim every border tile without a gap (greedy set cover):
+  Cities without room for housing stay level 2 (radius 5), which makes the coverage slightly lower.
+- Border tiles: 4,638 on land borders, 10,430 with the coast (5,860 coast tiles). 320 land-border tiles lie in mountain ranges
+  and 415 carry river or lake water (review).
+- Buildings needed to claim every border tile without a gap (greedy set cover; the review got 1,349 for radius 2 and 748 for
+  radius 4, which matches within the variance of the greedy choice):
 
 | Radius | Land borders, all Europe | per nation (median) | Land + coast, all Europe | per nation (median) |
 |---|---|---|---|---|
-| 2 (farm, camp or mine at level 5, tower) | 1,324 | 34 | 2,874 | 53 |
+| 2 (a level-1 defensive tower, P-14) | 1,324 | 34 | 2,874 | 53 |
 | 4 (fortress) | 747 | 19 | 1,563 | 29 |
 | 6 (city at level 3) | 527 | 14 | 1,081 | 21 |
+
+- Today about 2,100 buildings: 36 nations x (1 capital + 5 to 8 cities) x about 8 buildings (centre, 2 to 3 housing, 2 farms,
+  2 camps, 1 mine). The border ring adds +60 % to +135 %.
+- A radius-2 claim reaches 2 tiles into the neighbour's raster country, so borders drift off the raster lines wherever only one
+  side has a post. The generator should place the posts 2 tiles inside the border.
 
 ### B. How the mockups were made
 
@@ -804,8 +1027,9 @@ Computed with [`analysis/europe_border_analysis.py`](analysis/europe_border_anal
   `02a-founding-rings-and-sites-3d-desktop.png` show the same). Territory shapes are therefore boxy. The mockups
   round them for display only (a blur and threshold of the tile mask); the rule itself is on tiles.
 - City positions, owners and levels in the mockups were read from the sprites and are approximate. The territory was
-  computed with the rule of section 6.2 on that grid. Counts in the images (61 tiles flipped, 24 freed, 13 tiles for
-  a level 5 farm, 17 %, 19 %, 26 %) come from that computation.
+  computed with the nearest-city / lower-tier rule on that grid (the first version of the mockups did not yet use the order
+  of P-20; the pictures are illustrations). Counts in the images (61 tiles flipped, 24 freed, 13 tiles for a level 5 farm, 17 %,
+  19 %, 26 %) come from that computation.
 - Image 3 is the real deal dialog with one chip painted in. Image 7's left panel and the percentages are computed
   from the real Europe data; the ring is a greedy cover with radius-2 buildings. All other UI was drawn in HTML to match
   the look of the real screens.
@@ -832,7 +1056,10 @@ Computed with [`analysis/europe_border_analysis.py`](analysis/europe_border_anal
    claim 17 %). It was rejected: buildings must set the borders, the nations get more buildings. What that means was
    computed (appendix A). Coast and performance are a later topic.
 10. An independent AI review of the concept was requested, and a documentation structure (this folder, the template,
-    English only). The review findings are handled in a follow-up change.
+    English only). The first version of the concept and the template were merged first.
 11. A concept written earlier for the scenario engine (version 6.4 in its title, open pull request) was named as the
     counter-example: too thin and chaotic (decisions, questions to the author, reviews and map chapters interleaved).
     The template got fixed places for each kind of content and an "orderly concepts" checklist.
+12. The review findings were incorporated in this follow-up change: corrected facts, a fixed resolution order, an expulsion
+    rule, limits of the deal system, level-1 border towers for Europe, a healing formula and ten new decisions to take
+    (Q-11 to Q-20).

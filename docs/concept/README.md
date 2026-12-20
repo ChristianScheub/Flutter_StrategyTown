@@ -14,6 +14,7 @@ docs/concept/
     Concept<Topic>.md        the concept (English)
     images/                  mockups and screenshots, named NN-short-name.png
     analysis/                scripts and data behind numbers in the concept
+    reviews/                 raw review reports, named YYYY-MM-DD-<reviewer>.md
 ```
 
 ## Rules
@@ -29,5 +30,5 @@ docs/concept/
 
 | Concept | Status | Created | Last updated | Implementation |
 |---|---|---|---|---|
-| [Territory and borders](borders/ConceptBorder.md) | Draft | 2026-12-20 | 2026-12-20 | Unclear, earliest 2027 |
+| [Territory and borders](borders/ConceptBorder.md) | Draft, reviewed | 2026-12-20 | 2026-12-20 | Unclear, earliest 2027 |
 | [Scenario engine](scenario_engine/ConceptScenarioEngine.md) | Draft | 2026-12-19 | 2026-12-20 | Not started; waiting for the owner's explicit Go |
