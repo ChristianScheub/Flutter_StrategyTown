@@ -30,6 +30,10 @@ class SceneDebug {
   static final int? shadowRes = int.tryParse(Uri.base.queryParameters['shadowres'] ?? '');
   static final String? shadowFilter = Uri.base.queryParameters['shadowfilter'];
 
+  /// Largest pixel ratio the scene renders with (see `SceneMapView`); `?pixelratio=N`
+  /// overrides it, 0 means the device's own ratio.
+  static final double maxPixelRatio = double.tryParse(Uri.base.queryParameters['pixelratio'] ?? '') ?? 2.25;
+
   /// Whether the frame rate readout is shown.
   static final bool showFps = Uri.base.queryParameters['fps'] == '1';
 }
