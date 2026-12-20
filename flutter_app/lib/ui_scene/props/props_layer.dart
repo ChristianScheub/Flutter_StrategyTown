@@ -363,7 +363,10 @@ class PropsLayer implements SceneLayer, BusyLayer {
       final (kind, far) = entry.key;
       final variant = table.variantsById[kind]!;
       final parts = (far ? _farParts[variant.file] : null) ?? _parts[variant.file] ?? const <_Part>[];
-      for (final part in parts) {
+      final proxies = id.small || far ? null : _farParts[variant.file];
+      final useProxy = proxies != null && proxies.length == parts.length;
+      for (var i = 0; i < parts.length; i++) {
+        final part = parts[i];
         // Culling checks every instance in the Dart code each frame (and once more per shadow
         // pass); for tens of thousands of grass tufts that costs more than the graphics card
         // needs to draw them, so only the big plants are culled one by one.
@@ -373,10 +376,23 @@ class PropsLayer implements SceneLayer, BusyLayer {
         }
         final node = Node(name: 'props ${id.gx},${id.gz} $kind')..addComponent(InstancedMeshComponent(mesh));
         // The shadow of a tuft of grass or a flower is not seen, but thousands of
-        // them would be drawn again into every shadow cascade.
-        if (id.small) node.shadowCastingMode = ShadowCastingMode.off;
+        // them would be drawn again into every shadow cascade. Near trees and bushes
+        // throw their shadow with the simple far model instead (below): the shadow
+        // passes (one per cascade) then draw a fraction of the triangles.
+        if (id.small || useProxy) node.shadowCastingMode = ShadowCastingMode.off;
         scene.add(node);
         nodes.add(node);
+        if (useProxy) {
+          final proxyMesh = InstancedMesh(geometry: proxies[i].geometry, material: part.material, cullInstances: true);
+          for (final placed in entry.value) {
+            proxyMesh.addInstance(placed * proxies[i].offset);
+          }
+          final proxy = Node(name: 'props shadow ${id.gx},${id.gz} $kind')
+            ..addComponent(InstancedMeshComponent(proxyMesh))
+            ..shadowCastingMode = ShadowCastingMode.shadowsOnly;
+          scene.add(proxy);
+          nodes.add(proxy);
+        }
       }
     }
     return nodes;
