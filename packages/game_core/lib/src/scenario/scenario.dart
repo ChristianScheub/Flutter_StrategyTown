@@ -95,7 +95,8 @@ final class Scenario {
   final List<War> wars;
 
   /// How many players an alliance may hold in this scenario (null: the game's, `Diplomacy.maxAlliance`). Only the proposal of
-  /// a pact and the text of the diplomacy window read it; the AI never does.
+  /// an alliance (by the human or by a computer player: both go through the rules) and the text of the diplomacy window read
+  /// it; the AI's own logic never compares with it.
   final int? allianceLimit;
 
   /// What the player may choose of the set-up (see [SetupPolicy]); the free game and most scenarios leave it all free.

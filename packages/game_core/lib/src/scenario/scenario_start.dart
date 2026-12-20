@@ -177,7 +177,9 @@ abstract final class ScenarioStart {
     return seeded.copyWith(research: {...seeded.research, owner: seeded.researchOf(owner).copyWith(giftEra: stands)});
   }
 
-  /// The start alliances and wars of [scenario], written for every pair of their members.
+  /// The start alliances and wars of [scenario], written for every pair of their members (wars first: a pair named in both an
+  /// alliance and a war is allied). Not checked: it is the author's business that the groups are whole and that they do not
+  /// hold every player (the game would be over in the second round).
   static GameState _relate(GameState state, Scenario scenario, Map<String, String> playerOf) {
     if (scenario.alliances.isEmpty && scenario.wars.isEmpty) return state;
     var d = state.diplomacy;

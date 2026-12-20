@@ -36,7 +36,8 @@ abstract final class CityBuilder {
       for (final city in area.cities) {
         final home = territory.factionIndexAt(city.position.x, city.position.y);
         final free = area.coreOf(city.id).where((p) => !used.contains(p) && territory.factionIndexAt(p.x, p.y) == home && first.map.getTile(p).canBuildOn).length;
-        if (free < presetOf(city.ownerID).coreNeeded(capital: firstOf[city.ownerID] == city.id)) small.add(city.id);
+        final preset = presetOf(city.ownerID);
+        if (free < (firstOf[city.ownerID] == city.id ? preset.capitalHousing : preset.housing)) small.add(city.id);
       }
     }
     state = small.isEmpty ? first : leveled(small);
@@ -52,18 +53,24 @@ abstract final class CityBuilder {
       changed.add(t.copyWith(hasBuilding: true));
     }
 
+    // The place of every city among its owner's, the capital first: what stands beside the housing goes to the first ones.
+    final rank = <String, int>{};
+    final seen = <String, int>{};
+    for (final b in state.buildings) {
+      if (b.type == BuildingType.cityCenter) rank[b.id] = seen[b.ownerID] = (seen[b.ownerID] ?? -1) + 1;
+    }
     for (final city in area.cities) {
       final home = territory.factionIndexAt(city.position.x, city.position.y);
       final isCapital = firstOf[city.ownerID] == city.id;
       final preset = presetOf(city.ownerID);
       // The housing on the core, nearest to the centre first.
       final core = [...area.coreOf(city.id)]..sort((a, b) => a.manhattanDistance(city.position).compareTo(b.manhattanDistance(city.position)));
-      // The housing first, then what stands beside it (a library, a university).
+      // The housing first, then what stands beside it (a library, a university) as far as the core has room.
       final onCore = small.contains(city.id)
           ? <BuildingType>[]
           : [
               for (var h = 0; h < (isCapital ? preset.capitalHousing : preset.housing); h++) BuildingType.housing,
-              ...(isCapital ? preset.capitalCore : preset.cityCore),
+              if (isCapital) ...preset.capitalCore else if (rank[city.id]! <= preset.cityCoreCities) ...preset.cityCore,
             ];
       var next = 0;
       for (final p in core) {

@@ -12,7 +12,7 @@ class DiplomacyRules {
   DiplomacyRules._();
 
   /// How many players an alliance may hold in this game: the limit of its scenario, else [Diplomacy.maxAlliance]. Only the
-  /// proposal of an alliance and the text of the diplomacy window read it (the computer players never do).
+  /// proposal of an alliance (a computer player's too: it goes through `propose`) and the text of the diplomacy window read it.
   static int allianceLimit(GameState state) => state.scenario?.allianceLimit ?? Diplomacy.maxAlliance;
 
   static DiplomaticStatus statusOf(GameState state, String a, String b) =>

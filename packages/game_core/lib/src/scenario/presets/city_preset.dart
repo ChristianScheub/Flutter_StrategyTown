@@ -17,6 +17,7 @@ final class CityPreset {
     required this.mines,
     this.capitalCore = const [],
     this.cityCore = const [],
+    this.cityCoreCities = 0,
   });
 
   /// A city starts as a town (level [cityLevel], the capital level [capitalLevel]: a bigger area of its own), with the
@@ -27,8 +28,11 @@ final class CityPreset {
   /// What stands in the countryside of every city, on the nearest tiles that fit.
   final int farms, lumberCamps, mines;
 
-  /// What stands on the core of the capital and of every other city beside its housing (a library, a university).
+  /// What stands on the core of the capital and of the first [cityCoreCities] other cities beside the housing (a library, a
+  /// university), as far as the core has room: the housing comes first, a city is never made a village for lack of room for
+  /// these. (A player may have three libraries: `BuildRules.maxPerPlayer`.)
   final List<BuildingType> capitalCore, cityCore;
+  final int cityCoreCities;
 
   /// Today's start of Europe 2020 (the first values, not tuned): towns round a larger capital, each with housing, two farms,
   /// two lumber camps and a mine.
@@ -43,7 +47,7 @@ final class CityPreset {
   );
 
   /// The Middle Ages: the same towns, but the capital has a library and a university (the research of a start in a later era
-  /// lives in the library) and every other city a library of its own.
+  /// lives in the library) and the next two cities a library of their own: three libraries, the most a player may have.
   static const CityPreset medieval = CityPreset(
     cityLevel: 3,
     capitalLevel: 5,
@@ -54,6 +58,7 @@ final class CityPreset {
     mines: 1,
     capitalCore: [BuildingType.library, BuildingType.university],
     cityCore: [BuildingType.library],
+    cityCoreCities: 2,
   );
 
   /// Villages: level 2, no housing and nothing beside it, a farm and a lumber camp (a people that has not built towns yet).
@@ -66,7 +71,4 @@ final class CityPreset {
     lumberCamps: 1,
     mines: 0,
   );
-
-  /// How many tiles of the core a city of this preset needs for its housing and what stands beside it.
-  int coreNeeded({required bool capital}) => capital ? capitalHousing + capitalCore.length : housing + cityCore.length;
 }

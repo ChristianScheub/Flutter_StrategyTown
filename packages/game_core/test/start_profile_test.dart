@@ -137,6 +137,32 @@ void main() {
       expect(s.buildings.where((b) => b.ownerID == deu && b.type == BuildingType.university), isNotEmpty);
     });
 
+    test('a player has at most three libraries, and a core without room for the extras does not make a village', () {
+      for (final id in s.playerManager.playerIds) {
+        expect(s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.library).length, lessThanOrEqualTo(3), reason: id);
+      }
+      // The same cities stand as villages as with the modern preset: only the housing decides.
+      resetGlobals(seed: 5);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final modern = Scenario(id: 'europe_test_modern', title: 'M', start: europe, profile: const StartProfile(era: 2));
+      c.read(gameStarterProvider).startNow(modern, const GameSetup(levels: ['easy']), faction: 'DEU');
+      final m = c.read(gameStateProvider);
+      List<int> levels(GameState g) => [for (final b in g.buildings.where((b) => b.type == BuildingType.cityCenter)) b.level]..sort();
+      expect(levels(s), levels(m));
+    });
+
+    test('a start in a later era without a library forgets its research at the end of the first round (the author gives the libraries)', () {
+      resetGlobals(seed: 5);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final noLibrary = Scenario(id: 'europe_test_nolib', title: 'N', start: europe, profile: const StartProfile(era: 3));
+      c.read(gameStarterProvider).startNow(noLibrary, const GameSetup(levels: ['easy']), faction: 'DEU');
+      final g = c.read(gameStateProvider);
+      expect(g.researchOf(ScenarioStart.humanId).completed, EraPresets.techsFor(3));
+      expect(ResearchRules.advance(g).researchOf(ScenarioStart.humanId).completed, isEmpty);
+    });
+
     test('the research is kept at the end of a round (the library holds it)', () {
       var state = s;
       state = ResearchRules.advance(state);
@@ -155,6 +181,17 @@ void main() {
       expect(d.status(idOf(s, 'ITA'), idOf(s, 'AUT')), DiplomaticStatus.peace, reason: 'everybody else is at peace');
     });
 
+    test('the limit is what an alliance proposal is checked against', () {
+      final deu = idOf(s, 'DEU'), ita = idOf(s, 'ITA');
+      // DEU stands in an alliance of four; limit 4: one more would make five.
+      expect(DiplomacyRules.propose(s, ita, deu, ProposalKind.alliance).error, ActionError.groupTooBig);
+      // Two others may ally under the limit of four, and not under a limit of one.
+      final other = idOf(s, 'AUT');
+      expect(DiplomacyRules.propose(s, ita, other, ProposalKind.alliance).error, isNot(ActionError.groupTooBig));
+      final strict = s.copyWith(scenario: ScenarioState(id: s.scenario!.id, regions: s.scenario!.regions, factionOf: s.scenario!.factionOf, allianceLimit: 1));
+      expect(DiplomacyRules.propose(strict, ita, other, ProposalKind.alliance).error, ActionError.groupTooBig);
+    });
+
     test('the alliance limit is the scenario\'s, else the game\'s', () {
       expect(s.scenario!.allianceLimit, 4);
       expect(DiplomacyRules.allianceLimit(s), 4);
@@ -166,7 +203,7 @@ void main() {
       resetGlobals(seed: 5);
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      c.read(gameStarterProvider).startNow(medieval, const GameSetup(levels: ['easy']), faction: 'DEU');
+      expect(c.read(gameStarterProvider).startNow(medieval, const GameSetup(levels: ['easy']), faction: 'DEU'), isA<GameStarted>());
       for (var i = 0; i < 3; i++) {
         c.read(gameStateProvider.notifier).nextTurn();
       }

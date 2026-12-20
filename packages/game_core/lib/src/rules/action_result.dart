@@ -95,7 +95,7 @@ enum ActionError {
   /// An alliance cannot be left in its first rounds.
   allianceLocked,
 
-  /// An alliance would have more than three members.
+  /// An alliance would have more members than the limit of the game (three, or the scenario's own).
   groupTooBig,
 
   /// The alliance would unite everybody still in the game (which would end
