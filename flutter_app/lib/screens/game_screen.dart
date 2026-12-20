@@ -460,6 +460,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
+    // Wall plans are not saved: every game begins without them (also a load that looks like the same game).
+    ref.read(wallPlanProvider).clearAll();
     _seeNow(game);
   }
 

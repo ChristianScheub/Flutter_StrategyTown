@@ -489,6 +489,27 @@ void main() {
       });
     }
 
+    testWidgets('a game that replaces the old one in one step (same players, same round) clears it too', (tester) async {
+      final rig = await open(tester, const Game3DScreen(), prepare: (rig) => rig.start(7, duel));
+      await rig.explore();
+      final oldSeen = anchorsOf(exploredOf(tester));
+
+      GameRng.seed(8);
+      final other = ProviderContainer();
+      addTearDown(other.dispose);
+      expect(other.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: duel), isTrue);
+      final replacement = other.read(gameStateProvider);
+      expect(replacement.turn, rig.state.turn);
+      expect(replacement.playerManager.playerIds, rig.state.playerManager.playerIds);
+
+      // No empty state in between: only the game generation tells the screen.
+      rig.container.read(gameStateProvider.notifier).loadGameState(replacement);
+      await rig.settle();
+
+      expect(anchorsOf(exploredOf(tester)), seenAtStartOf(replacement));
+      expect(anchorsOf(exploredOf(tester)), isNot(containsAll(oldSeen)));
+    });
+
     testWidgets('an ordinary round (the round +1, the same players) keeps what was seen', (tester) async {
       final rig = await open(tester, const Game3DScreen(), prepare: (rig) => rig.start(7, duel));
       final atStart = anchorsOf(exploredOf(tester));
@@ -527,6 +548,8 @@ void main() {
 
       // (`adoptGame` drops the selection of the old game, K-33.)
       rig.container.read(gameStateProvider.notifier).loadGameState(replacement);
+      // At once, before the screen can select the settler of the new game itself.
+      expect(rig.container.read(selectionProvider).unitId, isNull, reason: 'adoptGame dropped the selection of the old game');
       await rig.settle();
 
       final selected = rig.container.read(selectionProvider).unitId;
