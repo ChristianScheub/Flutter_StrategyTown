@@ -263,6 +263,16 @@ List<math.Point<double>> spreadOffsets(int count, {double radius = 0.2}) {
   ];
 }
 
+/// Radius (in tiles) of a ring that surrounds the formation of [count] units from
+/// [spreadOffsets], with a margin of one unit.
+double crowdRadius(int count) {
+  var r = 0.0;
+  for (final o in spreadOffsets(count)) {
+    r = math.max(r, math.sqrt(o.x * o.x + o.y * o.y));
+  }
+  return r + 0.12;
+}
+
 /// For each unit its index among the units on the same tile and how many are
 /// there (ordered by id so the arrangement is stable).
 Map<String, (int, int)> stackSlots(Iterable<UnitView> units) {
