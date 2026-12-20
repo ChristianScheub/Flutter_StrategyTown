@@ -47,7 +47,10 @@ Territory territoryOf(List<Building> buildings, {Set<Position> water = const {}}
     Territory.of(land(buildings: buildings, water: water));
 
 void main() {
-  setUp(() => GameRng.seed(1));
+  setUp(() {
+    GameRng.seed(1);
+    Territory.clearCache();
+  });
 
   group('what a building claims', () {
     int radius(BuildingType type, {int level = 1}) => TerritorySource.claimOf(bld(type, 0, 0, level: level)).$2;
@@ -74,17 +77,11 @@ void main() {
     test('every other building claims only its own tile', () {
       for (final t in BuildingType.values) {
         final (tier, r) = TerritorySource.claimOf(bld(t, 0, 0));
+        expect(r, greaterThanOrEqualTo(0), reason: t.name);
         if (tier == SourceTier.site) expect(r, 0, reason: t.name);
       }
       for (final t in [BuildingType.wall, BuildingType.barracks, BuildingType.warehouse, BuildingType.flakTower, BuildingType.housing]) {
         expect(TerritorySource.claimOf(bld(t, 0, 0)), (SourceTier.site, 0), reason: t.name);
-      }
-    });
-
-    test('every building type has a tier and a radius (the switch is exhaustive)', () {
-      for (final t in BuildingType.values) {
-        final (_, r) = TerritorySource.claimOf(bld(t, 0, 0));
-        expect(r, greaterThanOrEqualTo(0), reason: t.name);
       }
     });
   });
@@ -261,7 +258,7 @@ void main() {
       expect(after.ownerAt(pos(6, 0)), 'player');
     });
 
-    test('a cached result equals a fresh one on a busy map, also after many steps through the ring of earlier territories', () {
+    test('a cached result equals a fresh one on a busy map: noted and unnoted changes, cities, the map, earlier lists asked again', () {
       final rng = Random(7);
       const types = [
         BuildingType.farm,
@@ -270,30 +267,50 @@ void main() {
         BuildingType.defensiveTower,
         BuildingType.wall,
         BuildingType.fortress,
+        BuildingType.cityCenter,
       ];
       String owner() => rng.nextInt(2) == 0 ? 'player' : 'ai_player_1';
-      List<Building> mutate(List<Building> list) {
-        final next = [...list];
-        final i = rng.nextInt(next.length);
-        switch (rng.nextInt(4)) {
+      GameState mutate(GameState state) {
+        final list = [...state.buildings];
+        final i = rng.nextInt(list.length);
+        var map = state.map;
+        var noted = false;
+        switch (rng.nextInt(7)) {
           case 0:
-            next.add(bld(types[rng.nextInt(types.length)], rng.nextInt(41) - 20, rng.nextInt(41) - 20, owner: owner()));
+            list.add(bld(types[rng.nextInt(types.length)], rng.nextInt(41) - 20, rng.nextInt(41) - 20, owner: owner()));
           case 1:
-            if (next.length > 3) next.removeAt(i);
+            if (list.length > 3) list.removeAt(i);
           case 2:
-            if (next[i].type != BuildingType.cityCenter) next[i] = next[i].copyWith(level: 1 + rng.nextInt(12));
+            list[i] = list[i].copyWith(level: 1 + rng.nextInt(12));
+            noted = true;
+          case 3:
+            list[i] = list[i].copyWith(ownerID: owner());
+            noted = true;
+          case 4:
+            list[i] = list[i].copyWith(currentHealth: 1 + rng.nextInt(50));
+            noted = true;
+          case 5:
+            // A flood: a tile near the cities turns to water, which moves the cores.
+            final p = pos(rng.nextInt(21) - 10, rng.nextInt(21) - 10);
+            map = map.withTile(Tile(position: p, type: TileType.water));
           default:
-            next[i] = next[i].copyWith(currentHealth: 1 + rng.nextInt(50));
+            list[i] = list[i].copyWith(currentHealth: 1 + rng.nextInt(50)); // not noted: a list nobody has a note for
         }
-        return next;
+        if (noted) ListChanges.replaced(list, state.buildings, [i]);
+        return state.copyWith(buildings: list, map: map);
       }
 
       var state = land(buildings: [city(0, 0), city(9, 2, owner: 'ai_player_1', level: 3)]);
-      for (var step = 0; step < 60; step++) {
-        state = state.copyWith(buildings: mutate(state.buildings));
-        final cached = Territory.of(state);
-        final fresh = Territory.uncached(state);
+      final history = <GameState>[state];
+      for (var step = 0; step < 120; step++) {
+        // Sometimes go on from an earlier state: the ring and the lists of that time are asked again.
+        state = mutate(rng.nextInt(5) == 0 ? history[rng.nextInt(history.length)] : state);
+        history.add(state);
+        final asked = rng.nextInt(4) == 0 ? history[rng.nextInt(history.length)] : state;
+        final cached = Territory.of(asked);
+        final fresh = Territory.uncached(asked);
         expect(cached.sources, fresh.sources, reason: 'step $step');
+        expect(cached.claimedTiles, fresh.claimedTiles, reason: 'step $step');
         for (var x = -30; x <= 30; x++) {
           for (var y = -30; y <= 30; y++) {
             expect(cached.ownerAt(pos(x, y)), fresh.ownerAt(pos(x, y)), reason: 'step $step tile $x,$y');

@@ -63,8 +63,9 @@ final class Territory {
     final kept = _kept[buildings];
     if (kept != null && CityArea.sameLand(kept._area, area)) return kept;
     // Most changes of the building list leave every source as it was (a wall hit, a building trained in): then the territory of
-    // an earlier list is the territory of this one. Each of the players has its own list with fog of war, so a few earlier
-    // territories are kept, the latest first.
+    // an earlier list is the territory of this one. With fog of war each player has its own list: those with the same sources
+    // share a territory; lists with other sources are worked out and found again by identity (the Expando above). A ring of the
+    // latest few, as [CityArea] keeps.
     Territory? found;
     var slot = -1;
     for (var n = 0; n < _ringSize && found == null; n++) {
@@ -76,7 +77,7 @@ final class Territory {
         slot = s;
       }
     }
-    final territory = found ?? build(buildings, area);
+    final territory = found ?? _build(buildings, area);
     _ringLast = found != null ? slot : (_ringLast + 1) % _ringSize;
     _ring[_ringLast] = territory;
     _kept[buildings] = territory;
@@ -88,21 +89,29 @@ final class Territory {
   static final List<Territory?> _ring = List.filled(_ringSize, null);
   static int _ringLast = 0;
 
+  /// Forgets the territories kept in the ring (for tests that look at identities; [Expando] entries go with their lists).
+  static void clearCache() {
+    _ring.fillRange(0, _ringSize, null);
+    _ringLast = 0;
+  }
+
   /// The territory of [state], worked out afresh (what [of] must always equal).
-  static Territory uncached(GameState state) => build(state.buildings, CityArea.of(state));
+  static Territory uncached(GameState state) => _build(state.buildings, CityArea.of(state));
 
   /// Works the territory of [buildings] out, with the cores of [area].
-  static Territory build(List<Building> buildings, CityArea area) {
-    final sources = [for (var i = 0; i < buildings.length; i++) TerritorySource.of(buildings[i], i)];
+  static Territory _build(List<Building> buildings, CityArea area) {
+    final sources = [for (var i = 0; i < buildings.length; i++) TerritorySource.of(buildings[i])];
     final claims = _ClaimGrid.around(sources);
     // 1. The tile a building stands on.
     for (var i = 0; i < sources.length; i++) {
       claims.putIfAbsent(sources[i].x, sources[i].y, i);
     }
-    // 2. The cores of the cities.
+    // 2. The cores of the cities (the k-th city source is the k-th city of the area: both follow the building list).
+    var k = 0;
     for (var i = 0; i < sources.length; i++) {
       if (sources[i].tier != SourceTier.city) continue;
-      for (final p in area.coreOf(sources[i].id)) {
+      assert(area.cities[k].id == sources[i].id, 'the cities of the area and the city sources are in different order');
+      for (final p in area.coreAt(k++)) {
         claims.putIfAbsent(p.x, p.y, i);
       }
     }
@@ -150,7 +159,8 @@ final class Territory {
   }
 }
 
-/// The owners of the tiles as an array: chunks of 32 x 32 tiles of [Int32List] (the index of the source, -1 for nobody),
+/// The owners of the tiles as an array (like the chunks of the enter cache of the path finder, with a dense table of chunks over
+/// the area of the claims): chunks of 32 x 32 tiles of [Int32List] (the index of the source, -1 for nobody),
 /// allocated where a claim reaches, in a dense table of chunks over the area the claims cover. A look-up is two shifts and an
 /// array read, no hashing, and the cost of working a territory out is that of writing its tiles.
 ///
@@ -181,42 +191,47 @@ final class _ClaimGrid {
   final int _x0, _y0, _w, _h;
   final List<Int32List?> _chunks;
 
+  int _count = 0;
+
   /// How many tiles hold a value.
-  int count = 0;
+  int get count => _count;
 
   /// The value of the tile ([x], [y]): an index, or -1.
   int get(int x, int y) {
     final cx = Position.floorShift(x, _shift) - _x0, cy = Position.floorShift(y, _shift) - _y0;
     if (cx < 0 || cx >= _w || cy < 0 || cy >= _h) return -1;
     final chunk = _chunks[cy * _w + cx];
-    return chunk == null ? -1 : chunk[((y & _mask) << _shift) | (x & _mask)];
+    return chunk == null ? -1 : chunk[((x & _mask) << _shift) | (y & _mask)];
   }
 
-  /// The chunk of the tile ([x], [y]), made when it is not there yet.
+  /// The chunk of the tile ([x], [y]), made when it is not there yet. The tile must lie inside the area the grid was made for
+  /// (the diamonds of the sources; the cores of the cities lie inside their diamonds: the core reaches 2 beyond the radius of
+  /// its city, the countryside 3).
   Int32List _chunkAt(int x, int y) {
-    final at = (Position.floorShift(y, _shift) - _y0) * _w + (Position.floorShift(x, _shift) - _x0);
-    return _chunks[at] ??= Int32List(_cells)..fillRange(0, _cells, -1);
+    final cx = Position.floorShift(x, _shift) - _x0, cy = Position.floorShift(y, _shift) - _y0;
+    assert(cx >= 0 && cx < _w && cy >= 0 && cy < _h, 'the tile $x,$y lies outside the grid of the territory');
+    return _chunks[cy * _w + cx] ??= Int32List(_cells)..fillRange(0, _cells, -1);
   }
 
   /// Gives the tile to [index] unless it already has a value.
   void putIfAbsent(int x, int y, int index) {
     final chunk = _chunkAt(x, y);
-    final at = ((y & _mask) << _shift) | (x & _mask);
+    final at = ((x & _mask) << _shift) | (y & _mask);
     if (chunk[at] != -1) return;
     chunk[at] = index;
-    count++;
+    _count++;
   }
 
   /// A city at the Manhattan distance [distance] of the tile ([x], [y]) reaches it with its countryside: it holds the tile if no
   /// nearer city, and no older one at the same distance, does.
   void offerCountryside(int x, int y, int distance, int index) {
     final chunk = _chunkAt(x, y);
-    final at = ((y & _mask) << _shift) | (x & _mask);
+    final at = ((x & _mask) << _shift) | (y & _mask);
     final value = chunk[at];
     if (value >= 0) return; // taken by a building tile or a core
     final candidate = distance * _indexRange + index;
     if (value == -1) {
-      count++;
+      _count++;
       chunk[at] = -2 - candidate;
     } else if (candidate < -2 - value) {
       chunk[at] = -2 - candidate;

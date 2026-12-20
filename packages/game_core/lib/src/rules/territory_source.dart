@@ -1,6 +1,6 @@
 import '../models/buildings/building.dart';
-import '../models/map/position.dart';
 import 'city_area.dart';
+import 'claim_balance.dart';
 
 /// The order in which the claims of a [Territory] are resolved (concept ConceptBorder.md, section 6.2): a tile goes to the first
 /// tier that reaches it. Cities come first (their core, then their countryside, nearest city wins), then fortresses and towers,
@@ -19,34 +19,6 @@ enum SourceTier {
   site,
 }
 
-/// How far each kind of building claims land around itself. The one place of these numbers (the knobs of Q-03 in the concept),
-/// like [CityGrowth] for the city and [TowerBalance] for the towers.
-abstract final class ClaimBalance {
-  /// A fortress claims a diamond of this radius.
-  static const int fortressRadius = 4;
-
-  /// A harbour claims a diamond of this radius.
-  static const int harbourRadius = 2;
-
-  /// A defensive tower claims 2 tiles around it, one more from level 5 and one more from level 10 (at most 4).
-  static const int towerRadius = 2;
-  static const List<int> towerGrowthLevels = [5, 10];
-
-  /// A mine, lumber camp or farm claims 1 tile around it, 2 from level 5 and 3 from level 10 (they have no level cap, so the
-  /// radius has one).
-  static const int outpostRadius = 1;
-  static const List<int> outpostGrowthLevels = [5, 10];
-
-  /// [base] plus one for each of [levels] that [level] has reached.
-  static int grown(int base, List<int> levels, int level) {
-    var r = base;
-    for (final l in levels) {
-      if (level >= l) r++;
-    }
-    return r;
-  }
-}
-
 /// A building as a source of claims: every building is one (a wall or a barracks claims a radius of 0, only the tile it stands
 /// on). Built from a [Building]; the position in the building list is its age ([order]): the older one comes first.
 final class TerritorySource {
@@ -58,11 +30,11 @@ final class TerritorySource {
     required this.y,
     required this.radius,
     required this.tier,
-    required this.order,
   });
 
-  /// The source of [building], which stands at [order] in the building list.
-  factory TerritorySource.of(Building building, int order) {
+  /// The source of [building]. Its age is the place of the building in the list of buildings (the older first), which is also
+  /// the place of the source in [Territory.sources].
+  factory TerritorySource.of(Building building) {
     final (tier, radius) = claimOf(building);
     return TerritorySource._(
       id: building.id,
@@ -72,7 +44,6 @@ final class TerritorySource {
       y: building.position.y,
       radius: radius,
       tier: tier,
-      order: order,
     );
   }
 
@@ -86,11 +57,6 @@ final class TerritorySource {
   final int radius;
   final SourceTier tier;
 
-  /// The position in the building list of the true state: the age (older first).
-  final int order;
-
-  Position get position => Position(x: x, y: y);
-
   /// Whether this source is [building] as far as claims go: same id, owner, type, tile and radius (health and the like do not
   /// matter).
   bool describes(Building building) =>
@@ -101,8 +67,8 @@ final class TerritorySource {
       y == building.position.y &&
       radius == claimOf(building).$2;
 
-  /// What [b] claims: its tier and the radius, by its type and its effective level. The one exhaustive switch over
-  /// [BuildingType]: a new building type has to say what it claims.
+  /// What [b] claims: its tier and the radius, by its type and its effective level (a city by its level, like [CityArea]). The one
+  /// exhaustive switch over [BuildingType]: a new building type has to say what it claims.
   static (SourceTier, int) claimOf(Building b) {
     final level = b.effectiveLevel;
     return switch (b.type) {
@@ -146,11 +112,10 @@ final class TerritorySource {
       type == other.type &&
       x == other.x &&
       y == other.y &&
-      radius == other.radius &&
-      order == other.order;
+      radius == other.radius;
 
   @override
-  int get hashCode => Object.hash(id, ownerId, type, x, y, radius, order);
+  int get hashCode => Object.hash(id, ownerId, type, x, y, radius);
 
   @override
   String toString() => 'TerritorySource($id, $ownerId, ${type.name} at $x,$y, radius $radius)';

@@ -34,36 +34,40 @@ void main(List<String> args) {
   final ctl = c.read(gameControllerProvider);
 
   void report(String label, GameState state) {
-    final area = CityArea.of(state);
-    print('$label: ${state.buildings.length} buildings, ${area.cities.length} cities');
+    print('$label: ${state.buildings.length} buildings, ${CityArea.of(state).cities.length} cities');
+    // The cores come from the cached CityArea of the state (worked out once, before the timing): the rebuild is the claims alone.
     final fresh = _median(reps, () => Territory.uncached(state));
-    final cores = _median(reps, () => CityArea.of(state.copyWith(buildings: [...state.buildings])));
-    print('   rebuild from scratch   ${fresh.toStringAsFixed(2)} ms   (claims ${Territory.uncached(state).claimedTiles} tiles; the cores alone, for scale: ${cores.toStringAsFixed(2)} ms)');
-    final base = Territory.of(state);
-    // A new list with every entry the same object: the full comparison with no note.
+    print('   rebuild from scratch   ${fresh.toStringAsFixed(2)} ms   (claims ${Territory.uncached(state).claimedTiles} tiles)');
+    Territory.of(state);
+    // A new list with every entry the same object and no note: the full comparison.
     final same = _median(reps, () => Territory.of(state.copyWith(buildings: [...state.buildings])));
     print('   new list, nothing changed, no note     ${same.toStringAsFixed(3)} ms');
-    // A new list with one entry replaced and noted, as a hit wall or a trained unit makes it.
+    // A chain of lists, each the one before with one entry replaced and noted, as a hit wall or a trained unit makes it.
+    var chain = state.copyWith(buildings: [...state.buildings]);
+    Territory.of(chain);
     final hinted = _median(reps, () {
-      final next = [...state.buildings];
+      final next = [...chain.buildings];
       final i = next.length ~/ 2;
       next[i] = next[i].copyWith(currentHealth: max(1, next[i].currentHealth - 1));
-      ListChanges.replaced(next, state.buildings, [i]);
-      return Territory.of(state.copyWith(buildings: next));
+      ListChanges.replaced(next, chain.buildings, [i]);
+      chain = chain.copyWith(buildings: next);
+      Territory.of(chain);
     });
     print('   new list, one entry replaced, noted    ${hinted.toStringAsFixed(3)} ms');
-    // The computer players: every player asks about its own list (36 of them), each a copy with a few entries replaced.
+    // 36 players, each with a list of its own that follows its own chain: the territory remembers one list, so most asks
+    // compare in full.
+    final lists = [for (var p = 0; p < 36; p++) state.copyWith(buildings: [...state.buildings])];
     final round = _median(reps, () {
       for (var p = 0; p < 36; p++) {
-        final next = [...state.buildings];
+        final next = [...lists[p].buildings];
         final i = (p * 37) % next.length;
-        next[i] = next[i].copyWith(currentHealth: max(1, next[i].currentHealth - p));
-        ListChanges.replaced(next, state.buildings, [i]);
-        Territory.of(state.copyWith(buildings: next));
+        next[i] = next[i].copyWith(currentHealth: max(1, next[i].currentHealth - 1));
+        ListChanges.replaced(next, lists[p].buildings, [i]);
+        lists[p] = lists[p].copyWith(buildings: next);
+        Territory.of(lists[p]);
       }
-      return base;
     });
-    print('   36 perceived lists of one round        ${round.toStringAsFixed(2)} ms');
+    print('   36 players, a list each, one round      ${round.toStringAsFixed(2)} ms');
   }
 
   for (var t = 0; t < rounds; t++) {
@@ -91,7 +95,7 @@ void main(List<String> args) {
 }
 
 /// The median in milliseconds of [reps] runs of [run].
-double _median(int reps, Object? Function() run) {
+double _median(int reps, void Function() run) {
   final times = <double>[];
   for (var i = 0; i < reps; i++) {
     final w = Stopwatch()..start();

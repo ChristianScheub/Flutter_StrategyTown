@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'city_growth.dart';
 import 'terrain_events.dart';
 import '../models/buildings/building.dart';
@@ -337,6 +339,9 @@ class CityArea {
 
   /// The player whose city tile [p] is, or null.
   String? ownerAt(Position p) => cityAt(p)?.ownerID;
+
+  /// The tiles of the core of the city at [index] in [cities], as a view (no copy): the rules that work out the land of all cities.
+  List<Position> coreAt(int index) => UnmodifiableListView(_cores[index]);
 
   /// The tiles of the core of [cityId] (empty for an unknown id).
   List<Position> coreOf(String cityId) {
