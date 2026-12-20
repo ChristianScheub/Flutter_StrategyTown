@@ -48,8 +48,8 @@ const TRACE_CATEGORIES = [
   browser.on((msg) => {
     if (msg.method === 'Runtime.consoleAPICalled' && msg.sessionId === page.sessionId) {
       const text = msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ');
-      let m = /^scene-stats ([\d.]+) fps\s+(\d+) ms(?:\s+props (\d+) far (\d+))?(?:\s+objects (\d+) parts (\d+))?(?:\s+walls (\d+))?(?:\s+pace (\S+) (\S+))?/.exec(text);
-      if (m) stats.push({ t: Date.now(), fps: +m[1], ms: +m[2], props: +m[3] || 0, far: +m[4] || 0, objects: +m[5] || 0, parts: +m[6] || 0, walls: +m[7] || 0, pace: m[8] || '', anim: m[9] || '' });
+      let m = /^scene-stats ([\d.]+) fps\s+(\d+) ms(?:\s+props (\d+) far (\d+))?(?:\s+objects (\d+) parts (\d+))?(?:\s+walls (\d+))?(?:\s+ground (\d+) tex (\d+) detail (\d+) cache (\d+))?(?:\s+pace (\S+) (\S+))?/.exec(text);
+      if (m) stats.push({ t: Date.now(), fps: +m[1], ms: +m[2], props: +m[3] || 0, far: +m[4] || 0, objects: +m[5] || 0, parts: +m[6] || 0, walls: +m[7] || 0, chunks: +m[8] || 0, textured: +m[9] || 0, detail: +m[10] || 0, cached: +m[11] || 0, pace: m[12] || '', anim: m[13] || '' });
       m = /^scene-stats ready (\S+) after (\d+) ms/.exec(text);
       if (m) ready.push(`${m[1]}:${m[2]}`);
     }
@@ -172,6 +172,13 @@ const TRACE_CATEGORIES = [
     if (probe) await page.eval('window.__glProbe.reset()');
     await drive(phase, secs * 1000);
     if (probe) fs.writeFileSync(file + '.glprobe.json', await page.eval('JSON.stringify(window.__glProbe.dump())'));
+    if (probe) { const mem = await page.eval('JSON.stringify(window.__glProbe.memory())'); fs.writeFileSync(file + '.memory.json', mem); log('graphics memory ' + mem);
+      if (opt('gc', '0') === '1') {
+        await page.send('HeapProfiler.enable'); await page.send('HeapProfiler.collectGarbage'); await new Promise((r) => setTimeout(r, 1500));
+        await page.send('HeapProfiler.collectGarbage'); await new Promise((r) => setTimeout(r, 1500));
+        const after = await page.eval('JSON.stringify(window.__glProbe.memory())'); fs.writeFileSync(file + '.memory-after-gc.json', after);
+        fs.writeFileSync(file + '.textures-after-gc.json', await page.eval('JSON.stringify(window.__glProbe.textureGroups())')); log('after forced GC ' + after);
+      } fs.writeFileSync(file + '.textures.json', await page.eval('JSON.stringify(window.__glProbe.textureGroups())')); }
     if (mode === 'trace') {
       const done = new Promise((res) => browser.on((m) => { if (m.method === 'Tracing.tracingComplete') res(m.params); }));
       await browser.send('Tracing.end');
@@ -201,7 +208,7 @@ const TRACE_CATEGORIES = [
       label, phase, mode, query, gl, view, loadSecs, secs,
       readouts: s.length, fpsMean: +(fps.reduce((a, b) => a + b, 0) / (fps.length || 1)).toFixed(1), fpsMedian: med(fps), fpsMin: fps[0] || 0,
       msMedian: med(s.map((x) => x.ms).sort((a, b) => a - b)),
-      props: last.props, far: last.far, objects: last.objects, parts: last.parts, walls: last.walls, pace: last.pace, anim: last.anim,
+      props: last.props, far: last.far, objects: last.objects, parts: last.parts, walls: last.walls, chunks: last.chunks, textured: last.textured, detail: last.detail, cached: last.cached, pace: last.pace, anim: last.anim,
     });
     console.log(JSON.stringify(results[results.length - 1]));
     await sleep(1500);
