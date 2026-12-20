@@ -6,6 +6,9 @@
 ///   (depth of field), `nofog`, `nograde`, `novig`, `noprops` (all plants),
 ///   `nograss` (grass, flowers, reeds), `notrees` (trees and bushes).
 ///
+/// * `?fx=nostatic` draws every shadow caster again in every frame instead of letting the engine keep
+///   the shadow tiles of still things (ground, plants, buildings) between frames.
+///
 /// * `?idlefps=N` sets the frame rate of a still map (default 15; 0 renders every
 ///   display frame as before).
 ///
@@ -20,6 +23,10 @@ class SceneDebug {
 
   /// Whether [name] was switched off in the address.
   static bool off(String name) => _off.contains(name);
+
+  /// Whether still things (ground, plants, buildings, walls) are promised to the engine as static
+  /// shadow casters, so their shadow tiles are kept between frames (see `Node.shadowStatic`).
+  static final bool staticShadows = !_off.contains('nostatic');
 
   /// Frames per second of a still map (see `FramePacer`).
   static final double idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '') ?? 15;

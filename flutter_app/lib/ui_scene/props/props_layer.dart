@@ -374,7 +374,11 @@ class PropsLayer implements SceneLayer, BusyLayer {
         for (final placed in entry.value) {
           mesh.addInstance(placed * part.offset);
         }
-        final node = Node(name: 'props ${id.gx},${id.gz} $kind')..addComponent(InstancedMeshComponent(mesh));
+        // The plants of a group never move once placed (a changed group is built again), so the
+        // engine keeps their shadow tiles between frames instead of drawing them into every cascade.
+        final node = Node(name: 'props ${id.gx},${id.gz} $kind')
+          ..addComponent(InstancedMeshComponent(mesh))
+          ..shadowStatic = SceneDebug.staticShadows;
         // The shadow of a tuft of grass or a flower is not seen, but thousands of
         // them would be drawn again into every shadow cascade. Near trees and bushes
         // throw their shadow with the simple far model instead (below): the shadow
@@ -389,7 +393,8 @@ class PropsLayer implements SceneLayer, BusyLayer {
           }
           final proxy = Node(name: 'props shadow ${id.gx},${id.gz} $kind')
             ..addComponent(InstancedMeshComponent(proxyMesh))
-            ..shadowCastingMode = ShadowCastingMode.shadowsOnly;
+            ..shadowCastingMode = ShadowCastingMode.shadowsOnly
+            ..shadowStatic = SceneDebug.staticShadows;
           scene.add(proxy);
           nodes.add(proxy);
         }

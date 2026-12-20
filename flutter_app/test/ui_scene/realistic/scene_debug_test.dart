@@ -11,5 +11,6 @@ void main() {
   test('nothing is switched off without an address', () {
     expect(SceneDebug.off('noshadow'), isFalse);
     expect(SceneDebug.showFps, isFalse);
+    expect(SceneDebug.staticShadows, isTrue);
   });
 }
