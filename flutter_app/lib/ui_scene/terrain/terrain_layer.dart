@@ -31,6 +31,10 @@ class _Chunk {
   int uploadFailures = 0;
   bool get textured => level > 0;
 
+  /// The fine textures (colour, normal map) while the chunk is kept, so a chunk that
+  /// is dropped and comes back soon does not have to be baked and uploaded again.
+  Texture2D? fineColor, fineNormal;
+
   _Chunk(this.key, this.job);
 }
 
@@ -70,6 +74,12 @@ class TerrainLayer implements SceneLayer, BusyLayer {
       math.max(baseMicros, math.min(maxBudgetMicros, (frameMicros / 4).round()));
 
   final ChunkBook<_Chunk> _book;
+
+  /// Fine textures of chunks that were dropped, newest last (about 10 MB of graphics
+  /// memory each). They are used again when the view comes back, instead of baking
+  /// (342 ms) and uploading again.
+  final Map<ChunkKey, ({Texture2D color, Texture2D normal})> _fineCache = {};
+  static const int fineCacheSize = 6;
   Scene? _scene;
   final WaterSurface _water;
   final List<_Chunk> _meshing = [];
@@ -225,6 +235,18 @@ class TerrainLayer implements SceneLayer, BusyLayer {
     }
     if (next == null) return;
     _busy = true;
+    // A chunk baked fine before and dropped since: its textures are used again at once.
+    final cached = next.bake == null ? _fineCache.remove(next.key) : null;
+    final material = next.material;
+    if (cached != null && next.level <= 1 && material != null) {
+      material.baseColorTexture = cached.color;
+      material.normalTexture = cached.normal;
+      material.setBaseColor(const Rgba(1, 1, 1, 1));
+      next.fineColor = cached.color;
+      next.fineNormal = cached.normal;
+      next.level = 2;
+      return;
+    }
     final size = next.level == 0 ? coarseSize : textureSize;
     final bake = next.bake ??= baker.start(map, next.key, size: size);
     while (!bake.isDone && _clock.elapsedMicroseconds < _budget) {
@@ -233,14 +255,14 @@ class TerrainLayer implements SceneLayer, BusyLayer {
     if (!bake.isDone) return;
     next.bake = null;
     next.uploading = true;
-    unawaited(_upload(next, bake.rgba, bake.normalRgba, bake.size));
+    unawaited(_upload(next, bake.rgba, bake.normalRgba, bake.size, fine: bake.size == textureSize));
   }
 
   /// Uploads a baked ground texture and its normal map. The pixels go through
   /// [ui.Image] and [Texture2D.fromImage]: on the web the engine then builds the
   /// mip chain on the GPU, while [Texture2D.fromPixels] builds it in Dart on the
   /// main thread (about 100 ms per chunk, a visible stutter).
-  Future<void> _upload(_Chunk chunk, Uint8List rgba, Uint8List normal, int side) async {
+  Future<void> _upload(_Chunk chunk, Uint8List rgba, Uint8List normal, int side, {bool fine = false}) async {
     final sampling = TextureSampling(addressMode: gpu.SamplerAddressMode.clampToEdge);
     try {
       final colorImage = await _image(rgba, side);
@@ -254,7 +276,11 @@ class TerrainLayer implements SceneLayer, BusyLayer {
       material.baseColorTexture = color;
       material.normalTexture = normalTexture;
       material.setBaseColor(const Rgba(1, 1, 1, 1));
-      chunk.level = chunk.level == 0 ? 1 : 2;
+      chunk.level = fine ? 2 : (chunk.level == 0 ? 1 : 2);
+      if (fine) {
+        chunk.fineColor = color;
+        chunk.fineNormal = normalTexture;
+      }
     } catch (_) {
       // The chunk keeps its plain colour (or its coarse texture) and is tried again once.
       if (++chunk.uploadFailures >= 2) chunk.level = 2;
@@ -270,6 +296,16 @@ class TerrainLayer implements SceneLayer, BusyLayer {
   }
 
   void _free(Scene scene, _Chunk chunk) {
+    final color = chunk.fineColor, normal = chunk.fineNormal;
+    if (color != null && normal != null && chunk.level == 2) {
+      _fineCache.remove(chunk.key);
+      _fineCache[chunk.key] = (color: color, normal: normal);
+      while (_fineCache.length > fineCacheSize) {
+        _fineCache.remove(_fineCache.keys.first);
+      }
+    }
+    chunk.fineColor = null;
+    chunk.fineNormal = null;
     final node = chunk.node;
     if (node != null) scene.remove(node);
     chunk.node = null;
@@ -288,6 +324,7 @@ class TerrainLayer implements SceneLayer, BusyLayer {
       }
     }
     _water.dispose();
+    _fineCache.clear();
     _meshing.clear();
     _scene = null;
   }
