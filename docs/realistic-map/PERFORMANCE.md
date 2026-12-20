@@ -160,9 +160,39 @@ visible. **During loading** the ground bake (`_RecipeGroundJob`) alone took 3.2 
 taken before the bake finished showed the main thread at 44 %. The one-time cost per chunk is why loading is long, not why the
 steady frame is long.
 
+**The main thread does not follow what is drawn.** Busy time of the main thread over 12 s idle, profile mode: default 3.1 s,
+without bloom 3.2, without depth of field 3.1, without grading, vignette and fog 3.1, without plants 3.3, without trees 3.2,
+without grass 3.2, without shadows 3.2, plant groups of 2, 5 or 8 chunks 3.1-3.2 s, although the frame rate runs from 17 to 25
+fps between them. So there is no single cause in our code to remove: it is the engine's per-frame work (scene to
+frame, draw submission, instance packing, the picture handed to the page). What moves it is the number of frames per second.
+
 **Still map:** with water, a turning mill or walking units in view the map keeps the 15 fps idle rate (297); in the test
 city that is always the case (`?fps=1` shows `pace 15.0 terrain+objects`), so there it renders what the card can deliver
 (11-13 fps). Only views without anything that moves by themselves drop to 3 fps.
+
+### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
+
+Goal set by the owner: 60 % less graphics-card load and 70 % less main-thread load for the map, with no noticeable loss
+of quality. Back-to-back runs of both builds in one session, same scene, `?idlefps=60&staticfps=0` (so the frame time is
+visible), median ms per frame, two runs each:
+
+| View | before | now | change |
+|------|--------|-----|--------|
+| idle (default zoom) | 85-86 | 58-59 | -32 % |
+| pan | 94 | 60-63 | -35 % |
+| zoom (wheel in and out) | 59-60 | 56 | -5 % |
+| closest zoom (single run) | 93 | 54 | -42 % |
+| zoomed out by 6 notches (single run) | 119 | 87 | -27 % |
+
+**Not reached:** 60 % less per frame on the card, 70 % less on the main thread. Per frame the card needs about a third less; the
+main thread needs about the same (~15 ms: the engine's flat per-frame work, see above). Load is frames per second times cost per
+frame, and the idle cap of 15 fps now takes up the saving: before, a still city with water ran at 11.8 fps with the card at
+100 %; now it runs at the cap of 15 fps (card ~87 %, main thread ~22 % as before). The gain shows as a smoother map (+27 % fps in
+idle, +60 % in pan), not as a lower load. A lower load needs a lower idle rate (`?idlefps=10`: card ~58 %, main thread ~15 %;
+`?idlefps=5`: card ~29 %, main thread ~7 %, but water and mills then visibly step) or less resolution, both visible.
+
+What is left without a visible change needs models or the engine: a third tree level (trees carry the zoomed-out frame),
+keeping the plants out of the ambient-occlusion depth pass (needs a material that opts out), and the engine's own per-frame work.
 
 ## Accepted
 
@@ -209,6 +239,9 @@ city that is always the case (`?fps=1` shows `pace 15.0 terrain+objects`), so th
 | Ambient occlusion parameters (samples, detail, radius, mip, half or full resolution) | No effect on the cost: the depth pass over the plants and a fixed chain make the price (a full-resolution depth pass costs the same as a half-resolution one: the pass is limited by triangles, not pixels). |
 | `shadowfilter=vsm`, `fixedPcf` | vsm 85-99 ms against 73-86 (worse); fixedPcf 73-78 (no gain). `bilinearPcf` is the one (296). |
 | Metal system trace (`xctrace`) for the GPU timeline | Needs root; the tables stay empty without it. The pass timings come from the page-injected GL probe instead (`tools/realistic-map/measure/glprobe.js`). |
+| Plant group size (2, 5 or 8 chunks per side instead of 3; `?group=N` while measuring) | No effect: 54-61 ms and a busy main thread of 25-26 % for every size (524-1004 meshes). The number of plant draw calls is not what the main thread spends its time on. |
+| Ambient occlusion off beyond a view radius of 70 | -63 ms in the most expensive view (119 -> 56), but the picture is lighter and flatter (mean difference 6.9 of 255, 4 % of the pixels clearly different: the meadows and bush bases lose their shading). Visible, so no. |
+| Switching bloom, depth of field, grading, vignette or fog off to save main-thread time | They cost nothing: busy 25-26 % with all of them off as well, 55-59 ms with and without. |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 
