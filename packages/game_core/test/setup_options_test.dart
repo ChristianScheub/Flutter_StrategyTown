@@ -143,6 +143,8 @@ void main() {
       sky: EventFrequency.rare,
     );
     const base = GameSetup();
+    // What is no option (the map and the faction of a scenario) is in `other` too, to see that no copy takes it.
+    final otherWithIds = other.copyWith(scenario: 'europe', nation: 'FRA');
 
     /// What the option is in [s], as a value that `==` compares.
     Object valueOf(SetupOption o, GameSetup s) => switch (o) {
@@ -159,7 +161,7 @@ void main() {
 
     for (final option in SetupOption.values) {
       test(option.name, () {
-        final copied = option.copy(other, base);
+        final copied = option.copy(otherWithIds, base);
         for (final o in SetupOption.values) {
           expect(valueOf(o, copied), valueOf(o, o == option ? other : base), reason: '${option.name} copied: ${o.name}');
         }

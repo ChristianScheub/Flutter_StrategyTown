@@ -9,14 +9,25 @@ import '../../ui3d/hud/hud_style.dart';
 /// draft decides what to do with it. The rows of the rivals and of the start distance belong to the free game and are
 /// drawn by its screen.
 ///
-/// An option in [hidden] has no row; one in [fixed] has its row with the value, but cannot be changed (a scenario sets it).
+/// An option in [hidden] has no row and keeps the value the set-up has (what a hidden option must be is the business of
+/// the policy that hides it, `SetupPolicy` in PR 7); one in [fixed] has its row with the value, but cannot be changed (a
+/// scenario sets it). [rival] and [rivals] are the words for the other players in the help texts ("country", "countries" in
+/// a game of countries).
 class GameOptionsPanel extends StatelessWidget {
-  const GameOptionsPanel({super.key, required this.setup, required this.onChanged, this.hidden = const {}, this.fixed = const {}});
+  const GameOptionsPanel(
+      {super.key,
+      required this.setup,
+      required this.onChanged,
+      this.hidden = const {},
+      this.fixed = const {},
+      this.rival = 'rival',
+      this.rivals = 'rivals'});
 
   final GameSetup setup;
   final ValueChanged<GameSetup> onChanged;
   final Set<SetupOption> hidden;
   final Set<SetupOption> fixed;
+  final String rival, rivals;
 
   static const Map<MapSize, String> _zoomLabel = {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'};
   static const Map<MapSize, String> _zoomArea = {MapSize.small: 'small', MapSize.medium: 'medium', MapSize.large: 'large'};
@@ -39,7 +50,7 @@ class GameOptionsPanel extends StatelessWidget {
         optionHelp(
             setup.citySpacing == CitySpacing.close
                 ? 'Cities may stand close together, as long as they do not share land.'
-                : 'Two cities need at least ${setup.citySpacing.gap} tiles between them, for you and for every rival. '
+                : 'Two cities need at least ${setup.citySpacing.gap} tiles between them, for you and for every $rival. '
                     'Each city gets more land of its own, and you will settle fewer.',
             key: const ValueKey('spacing-help')),
       ],
@@ -65,8 +76,8 @@ class GameOptionsPanel extends StatelessWidget {
         ),
         optionHelp(
             setup.fogOfWar
-                ? 'You see rivals only where your units and buildings see. The computer players see you the same way.'
-                : 'Off: you see every rival, and the computer players know where your cities are.',
+                ? 'You see $rivals only where your units and buildings see. The computer players see you the same way.'
+                : 'Off: you see every $rival, and the computer players know where your cities are.',
             key: const ValueKey('fog-help')),
       ],
       if (_shows(SetupOption.worldStyle)) ...[

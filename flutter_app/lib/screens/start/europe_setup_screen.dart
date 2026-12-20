@@ -100,7 +100,7 @@ class _EuropeSetupScreenState extends State<EuropeSetupScreen> {
           ),
       ]),
       _help('All computer players play on this level. ${info.blurb}', key: const ValueKey('level-help')),
-      GameOptionsPanel(setup: _setup, onChanged: _set, hidden: const {SetupOption.worldStyle}),
+      GameOptionsPanel(setup: _setup, onChanged: _set, hidden: const {SetupOption.worldStyle}, rival: 'country', rivals: 'countries'),
     ]));
   }
 
