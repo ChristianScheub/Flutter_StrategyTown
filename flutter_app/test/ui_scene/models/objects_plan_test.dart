@@ -183,6 +183,16 @@ void main() {
       }
     });
 
+    test('the crowd ring surrounds every unit of the formation and fits the tile', () {
+      for (final n in [5, 12, 32, 60]) {
+        final r = crowdRadius(n);
+        for (final o in spreadOffsets(n)) {
+          expect(math.sqrt(o.x * o.x + o.y * o.y), lessThan(r));
+        }
+        expect(r, lessThan(0.9));
+      }
+    });
+
     test('stackSlots numbers units on one tile by id', () {
       UnitView u(String id, int x) => UnitView(id: id, kind: 'k', x: x, y: 0, ownerId: 'o', own: true);
       final s = stackSlots([u('b', 1), u('a', 1), u('c', 2)]);

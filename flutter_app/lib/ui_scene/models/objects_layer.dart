@@ -82,6 +82,13 @@ class ObjectsLayer implements SceneLayer {
   final OwnerTint _ownerTint = OwnerTint();
   Node? _ringUnit, _ringBuilding;
 
+  /// A flat ring in the owner's colour under every unit (one for a whole crowd), so
+  /// units stay easy to find between trees and bushes.
+  final Map<String, Node> _teamRings = {};
+  final Map<int, UnlitMaterial> _teamRingMaterials = {};
+  RingGeometry? _teamRingGeometry;
+  static const double _teamRingMid = 0.18;
+
   @override
   String get name => 'objects';
 
@@ -149,6 +156,8 @@ class ObjectsLayer implements SceneLayer {
       _uModelled.remove(id);
       final n = _uNodes.remove(id);
       if (n != null) scene.remove(n);
+      final r = _teamRings.remove(id);
+      if (r != null) scene.remove(r);
     }
     for (final id in u.create) {
       final v = _uViews[id];
@@ -157,6 +166,7 @@ class ObjectsLayer implements SceneLayer {
       _uNodes[id] = node;
       _uKeys[id] = _uWanted[id]!;
       scene.add(node);
+      _addTeamRing(scene, id, _colors[id]!);
       final entry = _uEntries[id];
       if (entry != null) _loadUnitModel(id, node, entry, _uWanted[id]!);
     }
@@ -280,6 +290,17 @@ class ObjectsLayer implements SceneLayer {
     if (rig != null) _uAnim[id] = rig;
   }
 
+  void _addTeamRing(Scene scene, String id, Color own) {
+    _teamRingGeometry ??= RingGeometry(innerRadius: 0.14, outerRadius: 0.22);
+    final material = _teamRingMaterials.putIfAbsent(
+      own.toARGB32(),
+      () => UnlitMaterial()..setBaseColor(Rgba.fromArgb32(own.toARGB32())),
+    );
+    final ring = Node(mesh: Mesh(_teamRingGeometry!, material));
+    _teamRings[id] = ring;
+    scene.add(ring);
+  }
+
   Node _unitNode(Color own) {
     _body ??= CapsuleGeometry(radius: 0.125, height: 0.25, radialSegments: 12, capRings: 4);
     final material = _unitMaterials.putIfAbsent(
@@ -302,15 +323,38 @@ class ObjectsLayer implements SceneLayer {
       if (v == null) continue;
       final p = _motion.position(e.key, time);
       final slot = _slots[e.key] ?? (0, 1);
-      final off = spreadOffsets(slot.$2)[slot.$1];
+      final offsets = spreadOffsets(slot.$2);
+      final off = offsets[slot.$1];
       final x = p.x + off.x, z = p.y + off.y;
       var y = TerrainHeight.at(tiles, x, z);
+      _placeTeamRing(e.key, v, slot, p.x, p.y, x, y, z, tiles);
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
       if (v.isAir) y += _uModelled.contains(e.key) ? 0.1 : 0.8;
       final last = _uLast[e.key];
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
       _uLast[e.key] = (x, y, z);
       e.value.position = vm.Vector3(x, y, z);
+    }
+  }
+
+  /// One ring per unit when few share a tile; for a crowd one ring around the
+  /// whole formation (on its first unit). Air units have none.
+  void _placeTeamRing(String id, UnitView v, (int, int) slot, double cx, double cz, double x, double y, double z, TileMap tiles) {
+    final ring = _teamRings[id];
+    if (ring == null) return;
+    final crowd = slot.$2 > 4;
+    if (v.isAir || (crowd && slot.$1 != 0)) {
+      ring.visible = false;
+      return;
+    }
+    ring.visible = true;
+    if (!crowd) {
+      ring.scale = vm.Vector3.all(1);
+      ring.position = vm.Vector3(x, y + 0.02, z);
+    } else {
+      final r = crowdRadius(slot.$2);
+      ring.scale = vm.Vector3.all(r / _teamRingMid);
+      ring.position = vm.Vector3(cx, TerrainHeight.at(tiles, cx, cz) + 0.02, cz);
     }
   }
 
@@ -345,12 +389,15 @@ class ObjectsLayer implements SceneLayer {
     _disposed = true;
     final scene = _scene;
     if (scene != null) {
-      for (final n in [..._bNodes.values, ..._uNodes.values, ?_ringUnit, ?_ringBuilding]) {
+      for (final n in [..._bNodes.values, ..._uNodes.values, ..._teamRings.values, ?_ringUnit, ?_ringBuilding]) {
         scene.remove(n);
       }
     }
     _bNodes.clear();
     _uNodes.clear();
+    _teamRings.clear();
+    _teamRingMaterials.clear();
+    _teamRingGeometry = null;
     _bAnim.clear();
     _uAnim.clear();
     _bKeys.clear();
