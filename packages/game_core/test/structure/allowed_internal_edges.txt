@@ -1,0 +1,30 @@
+# Folder-to-folder imports inside lib/src, "A -> B": some file in A imports (or exports) a file
+# in B. A folder is the first path segment under lib/src. Edges inside one folder are not listed.
+#
+# Measured 2026-12-20 (concept ADR-008, requirement R-13, section 2.1 "Layering"): models, rules,
+# commands, agents and the engine-side services form ONE connected import block today, so most
+# pairs are present in both directions. Moving round-end logic and score/stats into rules/ is the
+# optional hygiene step that would remove some of them.
+#
+# File-level edges when recorded: 1533 (information only, not enforced).
+#
+# THIS LIST CAN ONLY SHRINK. Never add an edge: a new dependency between folders is a design
+# decision, not a test fix. When an edge disappears, delete its line here (the test fails until
+# you do), so the new state stays enforced.
+agents -> commands
+agents -> models
+agents -> rules
+agents -> services
+commands -> models
+commands -> rules
+commands -> services
+models -> rules
+models -> services
+rules -> agents
+rules -> commands
+rules -> models
+rules -> services
+services -> agents
+services -> commands
+services -> models
+services -> rules
