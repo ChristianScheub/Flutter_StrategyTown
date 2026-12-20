@@ -7,8 +7,12 @@ import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/territory_layer.dart';
 import 'package:flutter_city_frontend/ui3d/render/ambient_clock.dart';
 import 'package:flutter_city_frontend/ui3d/render/claim_preview.dart';
+import 'package:flutter_city_frontend/ui3d/render/land_signs.dart';
 import 'package:flutter_city_frontend/ui3d/render/models.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
+import 'package:flutter_city_frontend/widgets/game_map.dart';
+import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
 import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -54,47 +58,65 @@ void main() {
   setUp(() => GameRng.seed(1));
 
   group('the signs on the pieces of land', () {
+    List<LandSign> signsOf(GameState s) => LandSigns.of(s, me, TerritoryView.of(s, me)!);
+
     test('one sign for each big piece of land: the name, the status towards me and whether my troops may enter', () {
       final s = world();
-      final v = TerritoryView.of(s, me)!;
-      final mine = v.signs.singleWhere((g) => g.owner == me);
+      final signs = signsOf(s);
+      final mine = signs.singleWhere((g) => g.owner == me);
       expect(mine.status, isNull);
       expect(mine.open, isTrue);
-      final theirs = v.signs.singleWhere((g) => g.owner == rival);
+      final theirs = signs.singleWhere((g) => g.owner == rival);
       expect(theirs.name, s.playerManager.getPlayer(rival)!.name);
       expect(theirs.status, DiplomaticStatus.peace);
       expect(theirs.open, isFalse);
       expect(theirs.passage, isFalse);
       expect(Territory.of(s).ownerAt(theirs.at), rival, reason: 'the sign hangs on their land');
-      expect(theirs.tiles, greaterThanOrEqualTo(14));
+      expect(theirs.tiles, greaterThanOrEqualTo(TerritoryView.minPiece));
     });
 
     test('war and an alliance are open land, a pact is closed, a right of passage opens closed land and says so', () {
-      bool? open(DiplomaticStatus st, {bool passage = false}) =>
-          TerritoryView.of(world(status: st, passage: passage), me)!.signs.singleWhere((g) => g.owner == rival).open;
-      expect(open(DiplomaticStatus.war), isTrue);
-      expect(open(DiplomaticStatus.alliance), isTrue);
-      expect(open(DiplomaticStatus.pact), isFalse);
-      expect(open(DiplomaticStatus.pact, passage: true), isTrue);
-      final passed = TerritoryView.of(world(passage: true), me)!.signs.singleWhere((g) => g.owner == rival);
+      LandSign theirs(DiplomaticStatus st, {bool passage = false}) =>
+          signsOf(world(status: st, passage: passage)).singleWhere((g) => g.owner == rival);
+      expect(theirs(DiplomaticStatus.war).open, isTrue);
+      expect(theirs(DiplomaticStatus.alliance).open, isTrue);
+      expect(theirs(DiplomaticStatus.pact).open, isFalse);
+      expect(theirs(DiplomaticStatus.pact, passage: true).open, isTrue);
+      final passed = theirs(DiplomaticStatus.peace, passage: true);
       expect(passed.passage, isTrue);
       expect(passed.status, DiplomaticStatus.peace, reason: 'the status stays what it is');
     });
 
-    test('a small piece of land (a lone farm) has no sign; the whole land is listed for the tint', () {
+    test('the signs follow the diplomacy while the land stays as it is: a declared war shows at once', () {
+      final peace = world();
+      final view = TerritoryView.of(peace, me)!;
+      expect(LandSigns.of(peace, me, view).singleWhere((g) => g.owner == rival).open, isFalse);
+      // The same buildings, the diplomacy changed: the territory and so the view are the very same.
+      final war = peace.copyWith(diplomacy: peace.diplomacy.withRelation(me, rival, const Relation(DiplomaticStatus.war, since: 2)));
+      expect(identical(TerritoryView.of(war, me), view), isTrue);
+      final sign = LandSigns.of(war, me, view).singleWhere((g) => g.owner == rival);
+      expect(sign.status, DiplomaticStatus.war);
+      expect(sign.open, isTrue);
+      expect(identical(LandSigns.of(war, me, view), LandSigns.of(war, me, view)), isTrue, reason: 'made once for the same question');
+    });
+
+    test('a small piece of land (a lone farm) has no sign, and a sign never hangs on water; the whole land is listed for the tint', () {
       final s = world(extra: [Building.create(BuildingType.farm, pos(20, 8), ownerID: rival)]);
       final v = TerritoryView.of(s, me)!;
-      expect(v.signs.where((g) => g.owner == rival), hasLength(1), reason: 'the city, not the farm');
-      expect(v.land.where((t) => t.$2 == rival).length, greaterThan(v.signs.singleWhere((g) => g.owner == rival).tiles - 1));
+      expect(v.pieces.where((g) => g.owner == rival), hasLength(1), reason: 'the city, not the farm');
       final claimed = <Position>{};
       Territory.of(s).forEachClaimed((x, y, o) => claimed.add(pos(x, y)));
       expect(v.land.map((t) => t.$1).toSet(), claimed);
+      // The middle of the rival's land is a lake: the sign moves to a tile of land.
+      final lake = {for (var x = 8; x <= 10; x++) for (var y = -1; y <= 1; y++) pos(x, y)};
+      final wet = TerritoryView.of(world(water: lake), me)!;
+      expect(wet.pieces.where((g) => g.owner == rival).every((g) => !lake.contains(g.at)), isTrue);
     });
 
     test('only what the player has explored: no sign on unexplored land, no tint there', () {
       final s = world();
       final masked = TerritoryView.of(s, me, seen: (x, y) => x <= 0, seenStamp: 'west')!;
-      expect(masked.signs.every((g) => g.at.x <= 0), isTrue);
+      expect(masked.pieces.every((g) => g.at.x <= 0), isTrue);
       expect(masked.land.every((t) => t.$1.x <= 0), isTrue);
     });
   });
@@ -120,14 +142,30 @@ void main() {
       expect(next.line, startsWith('Takes ${next.fresh.length} new tiles'));
     });
 
-    test('my own land is no gain, water is left out, and what is not a tower claims nothing', () {
+    test('my own land is no gain, water counts like land (the rules claim it), and what is not a tower claims nothing', () {
       final inside = ClaimPreview.of(world(), BuildingType.defensiveTower, pos(1, 1), me)!;
       expect(inside.mine, isNotEmpty);
-      expect(inside.fresh.length + inside.mine.length + inside.kept.length, lessThan(1 + 2 * reach * (reach + 1) + 1));
+      expect(inside.fresh.length + inside.mine.length + inside.kept.length, 1 + 2 * reach * (reach + 1));
       final lake = {for (var x = -1; x <= 1; x++) pos(x, 11)};
       final wet = ClaimPreview.of(world(water: lake), BuildingType.defensiveTower, pos(0, 10), me)!;
-      expect(wet.fresh.any(lake.contains), isFalse);
+      expect(wet.fresh.where(lake.contains), hasLength(3), reason: 'the tiles of the lake are taken too');
+      expect(wet.fresh, hasLength(1 + 2 * reach * (reach + 1)));
       expect(ClaimPreview.of(world(), BuildingType.farm, pos(0, 10), me), isNull);
+      expect(ClaimPreview.claims(BuildingType.fortress), isTrue);
+      expect(ClaimPreview.claims(BuildingType.farm), isFalse);
+      expect(ClaimPreview.claims(null), isFalse);
+    });
+
+    test('a tower claims before the outposts: what a farm of the rival held around it goes to the tower, only the farm tile stays', () {
+      final s = world(extra: [Building.create(BuildingType.farm, pos(0, 10), ownerID: rival)]);
+      expect(Territory.of(s).ownerAt(pos(1, 10)), rival, reason: 'the farm claims its neighbours today');
+      final c = ClaimPreview.of(s, BuildingType.defensiveTower, pos(0, 9), me)!;
+      expect(c.fresh, contains(pos(1, 10)));
+      expect(c.kept.map((k) => k.$1), [pos(0, 10)], reason: 'the tile the farm stands on is theirs whatever the claims say');
+      // And it is what the game does.
+      final built = Territory.uncached(s.copyWith(buildings: [...s.buildings, Building.create(BuildingType.defensiveTower, pos(0, 9), ownerID: me)]));
+      expect(built.ownerAt(pos(1, 10)), me);
+      expect(built.ownerAt(pos(0, 10)), rival);
     });
 
     test('the answer for the same question is made once', () {
@@ -135,6 +173,20 @@ void main() {
       final a = ClaimPreview.cached(s, BuildingType.defensiveTower, pos(0, 10), me);
       expect(identical(ClaimPreview.cached(s, BuildingType.defensiveTower, pos(0, 10), me), a), isTrue);
       expect(identical(ClaimPreview.cached(s, BuildingType.defensiveTower, pos(1, 10), me), a), isFalse);
+    });
+
+    test('a ghost works its claim out when it is first asked, once; ghosts of other states are not the same ghost', () {
+      final s = world();
+      var asked = 0;
+      PlacementGhost ghost(GameState basis) => PlacementGhost(BuildingType.defensiveTower, pos(0, 10),
+          ok: true, claimOf: () => ++asked == 0 ? null : ClaimPreview.of(basis, BuildingType.defensiveTower, pos(0, 10), me), basis: basis);
+      final g = ghost(s);
+      expect(asked, 0, reason: 'a ghost of every build button is made on every build of the panel');
+      expect(g.claim, isNotNull);
+      expect(g.claim, isNotNull);
+      expect(asked, 1);
+      expect(ghost(s), g);
+      expect(ghost(world(status: DiplomaticStatus.war)), isNot(g));
     });
   });
 
@@ -152,7 +204,11 @@ void main() {
         camera: IsoCamera.atTile(6, 0, zoom: 1.0, viewport: size),
         scene: const [],
         field: FakeMap().field,
-        overlay: SceneOverlay(territory: TerritoryView.of(state, me), landTint: tint, landNames: names),
+        overlay: SceneOverlay(
+          territory: TerritoryView.of(state, me),
+          landTint: tint,
+          landSigns: names ? LandSigns.of(state, me, TerritoryView.of(state, me)!) : const [],
+        ),
         colors: OwnerColors.of(const [rival]),
         models: models,
         clock: clock,
@@ -196,7 +252,7 @@ void main() {
       final plain = await frame(ghost: PlacementGhost(BuildingType.defensiveTower, at, ok: true));
       final counted = await frame(ghost: PlacementGhost(BuildingType.defensiveTower, at, ok: true, claim: claim));
       expect(differing(plain, counted), greaterThan(300));
-      expect(PlacementGhost(BuildingType.defensiveTower, at, ok: true, claim: claim), PlacementGhost(BuildingType.defensiveTower, at, ok: true, claim: claim));
+      expect(PlacementGhost(BuildingType.defensiveTower, at, ok: true, claim: claim), PlacementGhost(BuildingType.defensiveTower, at, ok: true));
     });
   });
 
@@ -216,10 +272,14 @@ void main() {
           ),
         ),
       ));
-      for (final text in ['At peace', 'Pact', 'Alliance', 'At war', 'Right of passage']) {
+      for (final text in ['Your land', 'At peace', 'Pact', 'Alliance', 'At war', 'Right of passage']) {
         expect(find.text(text), findsOneWidget);
       }
       expect(find.text('Land closed to your troops'), findsNWidgets(2));
+      // Every switch is a finger high.
+      for (final key in ['borders-switch', 'borders-tint', 'borders-names']) {
+        expect(tester.getSize(find.byKey(ValueKey(key))).height, greaterThanOrEqualTo(44));
+      }
       await tester.tap(find.byKey(const ValueKey('borders-switch')));
       await tester.tap(find.byKey(const ValueKey('borders-tint')));
       await tester.tap(find.byKey(const ValueKey('borders-names')));
@@ -251,7 +311,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('with an anchor it is a compact bubble beside the tile, inside the screen', (tester) async {
+    testWidgets('with an anchor it is a compact bubble beside the tile, on the side where it fits', (tester) async {
       await open(tester, anchor: const Offset(400, 300));
       final box = tester.getRect(surface());
       expect(box.left, closeTo(446, 1), reason: 'a little right of the tile');
@@ -259,18 +319,92 @@ void main() {
       expect(box.width, lessThanOrEqualTo(540));
       expect(find.text('Land closed: war on Rivals?'), findsOneWidget);
       expect(find.byKey(const ValueKey('war-confirm')), findsOneWidget);
-    });
-
-    testWidgets('near the edge of the screen it moves in, and without an anchor it is the usual dialog', (tester) async {
-      await open(tester, anchor: const Offset(1270, 700));
-      final box = tester.getRect(surface());
-      expect(box.right, lessThanOrEqualTo(1280));
-      expect(box.bottom, lessThanOrEqualTo(720));
       await tester.tap(find.byKey(const ValueKey('war-cancel')));
       await tester.pumpAndSettle();
-      await open(tester);
+      // Too near the right edge for the right side: it hangs on the left of the tile, and never covers it.
+      await open(tester, anchor: const Offset(1200, 300));
+      final flipped = tester.getRect(surface());
+      expect(flipped.right, lessThan(1200 - 40));
+      expect(flipped.left, greaterThanOrEqualTo(100), reason: 'clear of the navigation bar');
+    });
+
+    testWidgets('where no bubble fits (a phone, a tile off the screen) it is the usual dialog', (tester) async {
+      await open(tester, anchor: const Offset(200, 300), size: const Size(390, 844));
+      expect(find.text('Declare war on Rivals?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('war-cancel')));
+      await tester.pumpAndSettle();
+      await open(tester, anchor: const Offset(-5, 10));
       expect(find.text('Declare war on Rivals?'), findsOneWidget);
       expect(tester.getCenter(surface()).dx, closeTo(640, 1));
+    });
+
+    testWidgets('near the lower edge it stays inside the screen', (tester) async {
+      await open(tester, anchor: const Offset(400, 700));
+      final box = tester.getRect(surface());
+      expect(box.bottom, lessThanOrEqualTo(720));
+    });
+  });
+
+  group('the flag button of the map', () {
+    final start = world();
+
+    Widget host({GameMapController? controller, List<String>? calls, bool tint = false}) => MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 800,
+              height: 600,
+              child: GameMap3D(
+                controller: controller,
+                map: start.map,
+                explored: ExploredArea()..see(start, me),
+                units: const [],
+                buildings: const [],
+                cameraPosition: const Position(x: 3, y: 4),
+                onTileTap: (p) => calls?.add('tile'),
+                onUnitTap: (_) {},
+                onBuildingTap: (_) {},
+                onOverview: () {},
+                onTerritory: () => calls?.add('borders'),
+                onLandTint: () => calls?.add('tint'),
+                onLandNames: () => calls?.add('names'),
+                landTint: tint,
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('opens the window, every switch reaches its own function, a tap on the map closes it', (tester) async {
+      final calls = <String>[];
+      await tester.pumpWidget(host(calls: calls));
+      await tester.pump();
+      expect(find.text('Borders'), findsNothing);
+      expect(find.byTooltip('Borders and legend'), findsOneWidget, reason: 'it opens a window, it does not switch');
+      await tester.tap(find.byKey(const ValueKey('territory-layer')));
+      await tester.pump();
+      expect(find.text('Borders'), findsOneWidget);
+      for (final key in ['borders-switch', 'borders-tint', 'borders-names']) {
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pump();
+      }
+      expect(calls, ['borders', 'tint', 'names']);
+      await tester.tapAt(tester.getTopLeft(find.byType(GameMap3D)) + const Offset(600, 450));
+      await tester.pump();
+      expect(find.text('Borders'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('territory-layer')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('borders-close')));
+      await tester.pump();
+      expect(find.text('Borders'), findsNothing);
+    });
+
+    testWidgets('tells where a tile is on the screen, and lets go of the controller with the map', (tester) async {
+      final controller = GameMapController();
+      await tester.pumpWidget(host(controller: controller));
+      await tester.pump();
+      final at = controller.screenOf!(const Position(x: 3, y: 4))!;
+      expect((at - tester.getCenter(find.byType(GameMap3D))).distance, lessThan(80), reason: 'the view is centred on that tile');
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      expect(controller.screenOf, isNull, reason: 'no closure over the camera of a map that is gone');
     });
   });
 }

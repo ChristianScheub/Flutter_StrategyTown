@@ -30,9 +30,13 @@ class SendBuildSheet extends StatefulWidget with ScrollsItself {
   /// Where the see-through building is shown on the map.
   final ValueNotifier<PlacementGhost?>? preview;
 
+  /// The game as the player knows it (null: [state]), for what the preview tells about the land.
+  final GameState? known;
+
   const SendBuildSheet({
     super.key,
     required this.state,
+    this.known,
     required this.draft,
     required this.turns,
     required this.onChoose,
@@ -91,10 +95,16 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
     final preview = widget.preview;
     if (preview == null) return;
     final type = widget.draft.build;
+    // The land the player knows, not the whole game: what hides in the fog is not told by the preview.
+    final known = widget.known ?? widget.state;
     final ghost = type == null
         ? null
         : PlacementGhost(type, widget.draft.destination,
-            ok: true, claim: ClaimPreview.cached(widget.state, type, widget.draft.destination, widget.state.currentPlayerId));
+            ok: true,
+            claimOf: ClaimPreview.claims(type)
+                ? () => ClaimPreview.cached(known, type, widget.draft.destination, known.currentPlayerId)
+                : null,
+            basis: known);
     if (ghost == _shown) return;
     final before = _shown;
     _shown = ghost;

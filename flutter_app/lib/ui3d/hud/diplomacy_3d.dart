@@ -1,12 +1,13 @@
-// ignore: deprecated_member_use
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../render/scene_painter.dart' show OwnerColors;
+import '../render/status_look.dart';
 import '../../widgets/ai_level_label.dart';
 import 'deal_builder.dart';
 import 'diplomacy_details.dart';
@@ -39,19 +40,9 @@ class Diplomacy3D extends ConsumerWidget {
     ));
   }
 
-  static Color statusColor(DiplomaticStatus s) => switch (s) {
-        DiplomaticStatus.peace => const Color(0xFF7D8DA1),
-        DiplomaticStatus.war => const Color(0xFFD9534F),
-        DiplomaticStatus.pact => const Color(0xFF3FA7A0),
-        DiplomaticStatus.alliance => const Color(0xFF5DB65D),
-      };
+  static Color statusColor(DiplomaticStatus s) => StatusLook.of(s).color;
 
-  static IconData statusIcon(DiplomaticStatus s) => switch (s) {
-        DiplomaticStatus.peace => Icons.spa_outlined,
-        DiplomaticStatus.war => Icons.gpp_maybe,
-        DiplomaticStatus.pact => Icons.handshake_outlined,
-        DiplomaticStatus.alliance => Icons.shield,
-      };
+  static IconData statusIcon(DiplomaticStatus s) => StatusLook.of(s).icon;
 
   /// Asks before war is declared on [name], like tearing down a building:
   /// it cannot be taken back at once. [withdrawn]: my open offers to them end.
@@ -66,17 +57,14 @@ class Diplomacy3D extends ConsumerWidget {
       String confirmLabel = 'Declare war',
       ({String label, VoidCallback onPressed})? alternative,
       Offset? anchor}) async {
-    // With an [anchor] (a point on the screen: the tile the question is about) the question is a compact bubble beside it.
-    final size = MediaQuery.sizeOf(context);
-    const bubble = 540.0;
-    final left = anchor == null ? 0.0 : (anchor.dx + 46).clamp(100.0, math.max(100.0, size.width - bubble - 12)).toDouble();
-    final top = anchor == null ? 0.0 : (anchor.dy - 64).clamp(64.0, math.max(64.0, size.height - 360)).toDouble();
-    Widget dialog(BuildContext context, Widget child) => anchor == null
+    final bubble = _bubbleAt(anchor, MediaQuery.sizeOf(context));
+    Widget dialog(Widget child) => bubble == null
         ? child
         : Stack(children: [
+            // The point of the bubble, half hidden behind its edge, towards the tile.
             Positioned(
-              left: left - 8,
-              top: (anchor.dy - 8).clamp(top + 18, top + 300).toDouble(),
+              left: bubble.left + (bubble.toTheRight ? -8 : _bubbleWidth - 8),
+              top: bubble.pointerTop,
               child: Transform.rotate(
                 angle: math.pi / 4,
                 child: Container(
@@ -90,12 +78,12 @@ class Diplomacy3D extends ConsumerWidget {
           ]);
     final yes = await showDialog<bool>(
       context: context,
-      builder: (context) => dialog(context, AlertDialog(
-        alignment: anchor == null ? null : Alignment.topLeft,
-        insetPadding: anchor == null ? const EdgeInsets.symmetric(horizontal: 40, vertical: 24) : EdgeInsets.only(left: left, top: top),
+      builder: (context) => dialog(AlertDialog(
+        alignment: bubble == null ? null : Alignment.topLeft,
+        insetPadding: bubble == null ? const EdgeInsets.symmetric(horizontal: 40, vertical: 24) : EdgeInsets.only(left: bubble.left, top: bubble.top),
         key: const ValueKey('war-dialog'),
-        title: Text(anchor == null ? 'Declare war on $name?' : 'Land closed: war on $name?', style: anchor == null ? null : const TextStyle(fontSize: 18)),
-        content: SizedBox(width: anchor == null ? null : bubble - 48, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        title: Text(bubble == null ? 'Declare war on $name?' : 'Land closed: war on $name?', style: bubble == null ? null : const TextStyle(fontSize: 18)),
+        content: SizedBox(width: bubble == null ? null : _bubbleWidth - 48, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${intro ?? 'Peace ends now.'}${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
           // What follows from it: their allies, the armies, your cities near
           // theirs. Facts, no advice.
@@ -112,7 +100,7 @@ class Diplomacy3D extends ConsumerWidget {
                 ),
               ]),
             ),
-          if (anchor == null && outlook != null && outlook.deep) _outlook(outlook, name, nameOf ?? (id) => id),
+          if (outlook != null && outlook.deep) _outlook(outlook, name, nameOf ?? (id) => id),
         ]))),
         actions: [
           TextButton(
@@ -141,6 +129,27 @@ class Diplomacy3D extends ConsumerWidget {
       )),
     );
     return yes ?? false;
+  }
+
+  static const _bubbleWidth = 540.0;
+
+  /// Where the war question hangs when it is about a tile at [anchor] (a point on the screen of [size]): beside the tile, on the side
+  /// where it fits, with its point towards the tile. Null, and then the usual dialog, when there is no anchor, the tile is off the
+  /// screen, or the screen is too narrow for a bubble on either side of the tile (a phone).
+  static ({double left, double top, bool toTheRight, double pointerTop})? _bubbleAt(Offset? anchor, Size size) {
+    if (anchor == null || !(Offset.zero & size).contains(anchor)) return null;
+    const gap = 46.0, navWidth = 100.0, edge = 12.0;
+    final right = anchor.dx + gap;
+    final left = anchor.dx - gap - _bubbleWidth;
+    final toTheRight = right + _bubbleWidth <= size.width - edge;
+    if (!toTheRight && left < navWidth) return null;
+    final top = (anchor.dy - 64).clamp(64.0, math.max(64.0, size.height - 420)).toDouble();
+    return (
+      left: toTheRight ? right : left,
+      top: top,
+      toTheRight: toTheRight,
+      pointerTop: (anchor.dy - 8).clamp(top + 18, top + 300).toDouble(),
+    );
   }
 
   /// What a war on [other] would cost [me] in a deep game (null in a classic one): the numbers the computer players use.

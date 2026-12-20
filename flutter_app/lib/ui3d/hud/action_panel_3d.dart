@@ -930,8 +930,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final type = a.builds;
     final at = _sel.selectedUnit?.position;
     if (widget.preview == null || type == null || at == null) return null;
-    final state = widget.gameState;
-    return PlacementGhost(type, at, ok: a.enabled, claim: a.enabled ? ClaimPreview.cached(state, type, at, state.currentPlayerId) : null);
+    // The land the player knows, not the whole game: what hides in the fog is not told by the preview.
+    final known = widget.known ?? widget.gameState;
+    return PlacementGhost(type, at,
+        ok: a.enabled,
+        claimOf: a.enabled && ClaimPreview.claims(type) ? () => ClaimPreview.cached(known, type, at, known.currentPlayerId) : null,
+        basis: known);
   }
 
   Widget _header(Unit? unit, Building? building, bool big) {

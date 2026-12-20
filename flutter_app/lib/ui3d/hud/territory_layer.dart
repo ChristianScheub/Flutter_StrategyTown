@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../render/status_look.dart';
 import 'hud_style.dart';
 
 /// Whether the borders of the land are drawn on the map (the switch under the globe button; it only hides the drawing).
@@ -16,7 +19,10 @@ final landNamesProvider = StateProvider<bool>((ref) => true);
 class TerritoryLayerButton extends StatelessWidget {
   final bool on;
   final VoidCallback onPressed;
-  const TerritoryLayerButton({super.key, required this.on, required this.onPressed});
+
+  /// Whether the button opens the window of the borders ([BordersPopover]) instead of switching them (the realistic map).
+  final bool opensWindow;
+  const TerritoryLayerButton({super.key, required this.on, required this.onPressed, this.opensWindow = false});
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +31,7 @@ class TerritoryLayerButton extends StatelessWidget {
       shape: const CircleBorder(),
       child: IconButton(
         key: const ValueKey('territory-layer'),
-        tooltip: on ? 'Hide borders' : 'Show borders',
+        tooltip: opensWindow ? 'Borders and legend' : (on ? 'Hide borders' : 'Show borders'),
         icon: Icon(Icons.flag_outlined, color: on ? Colors.white : Colors.white38),
         onPressed: onPressed,
       ),
@@ -54,7 +60,7 @@ class BordersPopover extends StatelessWidget {
           key: key,
           onTap: tap,
           child: SizedBox(
-            height: 36,
+            height: HudStyle.touch,
             child: Row(children: [
               Expanded(child: Text(label, style: const TextStyle(color: HudStyle.text, fontSize: 14))),
               Container(
@@ -72,19 +78,19 @@ class BordersPopover extends StatelessWidget {
             ]),
           ),
         );
-    Widget row(Color color, IconData icon, String title, String sub) => ConstrainedBox(
+    Widget row(({Color color, IconData icon, String word}) look, String sub) => ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 38),
           child: Row(children: [
             Container(
               width: 22,
               height: 22,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              child: Icon(icon, size: 14, color: Colors.white),
+              decoration: BoxDecoration(color: look.color, shape: BoxShape.circle),
+              child: Icon(look.icon, size: 14, color: Colors.white),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600, height: 1.15)),
+                Text(look.word, style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600, height: 1.15)),
                 Text(sub, style: const TextStyle(color: HudStyle.muted, fontSize: 12, height: 1.15)),
               ]),
             ),
@@ -92,35 +98,44 @@ class BordersPopover extends StatelessWidget {
         );
     return SizedBox(
       width: 290,
-      child: HudPanel(
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Expanded(child: Text('Borders', style: TextStyle(color: HudStyle.gold, fontSize: 15, fontWeight: FontWeight.w700))),
-            IconButton(
-              key: const ValueKey('borders-close'),
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.close, size: 18, color: HudStyle.muted),
-              onPressed: onClose,
+      child: ConstrainedBox(
+        // On a low screen (a phone on its side) the window scrolls instead of running off it.
+        constraints: BoxConstraints(maxHeight: math.max(240, MediaQuery.sizeOf(context).height - 150)),
+        child: HudPanel(
+          padding: const EdgeInsets.fromLTRB(14, 6, 8, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Expanded(child: Text('Borders', style: TextStyle(color: HudStyle.gold, fontSize: 15, fontWeight: FontWeight.w700))),
+              IconButton(
+                key: const ValueKey('borders-close'),
+                tooltip: 'Close',
+                icon: const Icon(Icons.close, size: 18, color: HudStyle.muted),
+                onPressed: onClose,
+              ),
+            ]),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    toggle('Show borders', borders, onBorders, const ValueKey('borders-switch')),
+                    toggle('Tint the land', tint, onTint, const ValueKey('borders-tint')),
+                    toggle('Show names', names, onNames, const ValueKey('borders-names')),
+                    const Divider(height: 14),
+                    const Text('THE SIGN ON A NAME', style: TextStyle(color: HudStyle.muted, fontSize: 11.5, letterSpacing: 0.6)),
+                    const SizedBox(height: 2),
+                    row(StatusLook.own, 'Land open'),
+                    row(StatusLook.peace, 'Land closed to your troops'),
+                    row(StatusLook.pact, 'Land closed to your troops'),
+                    row(StatusLook.alliance, 'Land open'),
+                    row(StatusLook.war, 'Land open, you may attack'),
+                    row(StatusLook.passage, 'Open until the deal ends'),
+                  ]),
+                ),
+              ),
             ),
           ]),
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: Column(children: [
-              toggle('Show borders', borders, onBorders, const ValueKey('borders-switch')),
-              toggle('Tint the land', tint, onTint, const ValueKey('borders-tint')),
-              toggle('Show names', names, onNames, const ValueKey('borders-names')),
-            ]),
-          ),
-          const Divider(height: 14),
-          const Text('THE SIGN ON A NAME', style: TextStyle(color: HudStyle.muted, fontSize: 11.5, letterSpacing: 0.6)),
-          const SizedBox(height: 2),
-          row(const Color(0xFF7D8DA1), Icons.spa, 'At peace', 'Land closed to your troops'),
-          row(const Color(0xFF3FA7A0), Icons.handshake, 'Pact', 'Land closed to your troops'),
-          row(const Color(0xFF5DB65D), Icons.shield, 'Alliance', 'Land open'),
-          row(const Color(0xFFD9534F), Icons.close, 'At war', 'Land open, you may attack'),
-          row(const Color(0xFFB8892E), Icons.arrow_forward, 'Right of passage', 'Open until the deal ends'),
-        ]),
+        ),
       ),
     );
   }

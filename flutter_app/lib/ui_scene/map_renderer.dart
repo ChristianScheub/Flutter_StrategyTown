@@ -33,6 +33,7 @@ class ClassicMapRenderer implements MapRenderer {
       territory: input.territory,
       landTint: input.landTint,
       landNames: input.landNames,
+      landSigns: input.landSigns,
       onLandTint: input.onLandTint,
       onLandNames: input.onLandNames,
       focusTarget: input.focusTarget,

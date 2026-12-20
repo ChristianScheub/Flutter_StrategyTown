@@ -1,4 +1,5 @@
-// Pictures of the border display (design A) on the real map: run with --dart-define=SCREENSHOTS=true.
+// Pictures of the border display (design A) on the real map (a played game with deep diplomacy, the classic map): run with
+// --dart-define=SCREENSHOTS=true [--dart-define=SCREENSHOT_DIR=...]; plain `flutter test` skips it.
 @Tags(['screenshots'])
 library;
 
@@ -28,16 +29,6 @@ void main() {
   setUpAll(() async {
     await loadFonts();
     game = withHuman(diplomacyGame(seed: 1, rounds: 100, opponents: 3), 'ai_player_1');
-    final t = Territory.of(game);
-    // ignore: avoid_print
-    print('owners: ${t.owners} sources: ${t.sources.length}');
-    final me = game.playerManager.players['ai_player_1']!;
-    for (final o in t.owners) {
-      // ignore: avoid_print
-      print('  $o status=${DiplomacyRules.statusOf(game, 'ai_player_1', o)}');
-    }
-    // ignore: avoid_print
-    print('player ${me.id} cities: ${game.buildings.where((b) => b.ownerID == me.id && b.type == BuildingType.cityCenter).length}');
   });
 
   ThemeData theme() {
@@ -117,8 +108,6 @@ void main() {
 
   shotTest('A1 tint and name signs', (tester) async {
     final at = borderTile(others: {'ai_player_2', 'ai_player_3', 'ai_player_4'});
-    // ignore: avoid_print
-    print('border at $at');
     await open(tester, game, at, 0.4);
     await shoot(tester, 'a1-tint-names-border');
   });
@@ -177,8 +166,6 @@ void main() {
         }
       }
     }
-    // ignore: avoid_print
-    print('tower site $site fresh ${best?.fresh.length} mine ${best?.mine.length} kept ${best?.kept.length} ${best?.keeperName}');
     final tower = site!;
     await open(tester, game, tower, 0.5);
     final map = tester.widget<GameMap3D>(find.byType(GameMap3D));
@@ -212,8 +199,6 @@ void main() {
     });
     final rider = UnitFactory.createUnit(UnitType.rider, from!, ownerID: me).copyWith(id: 'march-rider');
     final state = game.copyWith(units: [...game.units, rider]);
-    // ignore: avoid_print
-    print('march from $from to $to owner ${t.ownerAt(to!)}');
     final c = await open(tester, state, from!, 0.5);
     final map = tester.widget<GameMap3D>(find.byType(GameMap3D));
     map.onUnitTap('march-rider');

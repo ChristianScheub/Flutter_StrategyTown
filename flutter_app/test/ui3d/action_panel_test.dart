@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_city_frontend/ui3d/render/claim_preview.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show PlacementGhost;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -18,8 +19,9 @@ void main() {
         currentPlayerId: 'player',
       );
   final calls = <String>[];
-  ActionPanel3D panel(GameState s, Selection sel, {ValueNotifier<PlacementGhost?>? preview}) => ActionPanel3D(
+  ActionPanel3D panel(GameState s, Selection sel, {ValueNotifier<PlacementGhost?>? preview, GameState? known}) => ActionPanel3D(
         gameState: s,
+        known: known,
         selection: ResolvedSelection(sel, s),
         details: const Text('CLASSIC'),
         onFoundCity: () => calls.add('city'),
@@ -75,7 +77,7 @@ void main() {
     expect(
         preview.value,
         PlacementGhost(BuildingType.cityCenter, settler.position,
-            ok: BuildRules.foundCity(s, 'player', settler.id).ok));
+            ok: BuildRules.foundCity(s, 'player', settler.id).ok, basis: s));
     await gesture.up();
     await tester.pump();
     expect(preview.value, isNull, reason: 'gone once the finger is lifted');
@@ -109,6 +111,35 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(find.byKey(const ValueKey('claimLine')), findsNothing);
+  });
+
+  testWidgets('the tower preview tells only of land the player knows: a rival that hides in the fog is not counted', (tester) async {
+    final worker = UnitFactory.createUnit(UnitType.architect, const Position(x: 1, y: 1), ownerID: 'player');
+    final fortress = Building.create(BuildingType.fortress, const Position(x: 0, y: 1), ownerID: 'player');
+    final rival = Building.create(BuildingType.cityCenter, const Position(x: 7, y: 1), ownerID: 'ai_player');
+    final real = stateWith([worker], map: grass(), buildings: [fortress, rival]);
+    final known = stateWith([worker], map: grass(), buildings: [fortress]);
+    final preview = ValueNotifier<PlacementGhost?>(null);
+    addTearDown(preview.dispose);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(
+          body: Align(
+              alignment: Alignment.bottomCenter,
+              child: panel(real, Selection(unitId: worker.id), preview: preview, known: known))),
+    ));
+    final tower = find.byKey(const ValueKey('action:build:defensiveTower'));
+    await tester.ensureVisible(tower);
+    final gesture = await tester.startGesture(tester.getCenter(tower));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(ClaimPreview.of(real, BuildingType.defensiveTower, const Position(x: 1, y: 1), 'player')!.kept, isNotEmpty,
+        reason: 'the rival does take part of the reach in the real game');
+    expect(preview.value!.claim!.kept, isEmpty, reason: 'but the player does not know it');
+    await gesture.up();
+    await tester.pump();
   });
 
   testWidgets('a held build button leaves nothing behind when the panel goes', (tester) async {

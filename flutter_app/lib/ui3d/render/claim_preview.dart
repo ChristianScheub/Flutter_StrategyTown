@@ -1,34 +1,23 @@
 import 'package:game_core/game_core.dart';
 
-/// What a tower or a fortress on a tile would do to the land (design A): the free tiles it takes, the ones that are the player's
-/// already and the ones that stay with someone else. Worked out with the real territory rules (the building is put into the state and
-/// the territory built again), so what the picture shows is what the game does.
+/// What a tower or a fortress on a tile would do to the land (design A): the tiles it takes, the ones that are the player's already and
+/// the ones that stay with someone else. Worked out with the real territory rules (the building is put into the state and the territory
+/// built again), so what the picture shows is what the game does: a tower claims before the outposts do, so it also takes the tiles
+/// that an outpost of another player held, and it claims water as well, whose tiles are counted like any other.
 final class ClaimPreview {
   const ClaimPreview({required this.fresh, required this.mine, required this.kept, this.keeperName});
 
-  /// Free tiles the building takes.
+  /// Tiles the building takes: free ones, and ones an outpost of another player held.
   final List<Position> fresh;
 
   /// Tiles in its reach that are the player's land already.
   final List<Position> mine;
 
-  /// Tiles in its reach that another player holds (they stay with them), with the owner.
+  /// Tiles in its reach that another player keeps, with the owner.
   final List<(Position, String)> kept;
 
   /// The name of the owner of most of the kept tiles (null: none).
   final String? keeperName;
-
-  String? get keeper {
-    final n = <String, int>{};
-    for (final k in kept) {
-      n[k.$2] = (n[k.$2] ?? 0) + 1;
-    }
-    String? best;
-    for (final e in n.entries) {
-      if (best == null || e.value > n[best]!) best = e.key;
-    }
-    return best;
-  }
 
   /// Whether a building of [type] claims land beyond its own tile that a preview can tell about (towers and fortresses).
   static bool claims(BuildingType? type) {
@@ -44,19 +33,20 @@ final class ClaimPreview {
   String get keptNote => kept.isEmpty ? '' : ' \u00b7 ${kept.length} stay with ${keeperName ?? 'others'}';
 
   /// The line of the action panel while the building is previewed.
-  String get line => fresh.isEmpty
-      ? 'Takes no new land${keptNote.isEmpty ? '' : keptNote.replaceFirst(' \u00b7', ';')}'
-      : 'Takes ${fresh.length} new tiles${keptNote.isEmpty ? '' : keptNote.replaceFirst(' \u00b7', ';')}';
+  String get line {
+    final took = fresh.isEmpty ? 'Takes no new land' : 'Takes ${fresh.length} new tiles';
+    return kept.isEmpty ? took : '$took; ${kept.length} stay with ${keeperName ?? 'others'}';
+  }
 
-  static ({GameState state, BuildingType type, Position at, String me, ClaimPreview? value})? _last;
+  static ({WeakReference<GameState> state, BuildingType type, Position at, String me, ClaimPreview? value})? _last;
 
-  /// [of], for the last question asked again: the panel asks for every action tile on every build, and the territory is built anew
-  /// for each answer.
+  /// [of], for the last question asked again: the territory is built anew for each answer. The state is held weakly, so that the
+  /// answer does not keep a game that has been left alive.
   static ClaimPreview? cached(GameState state, BuildingType type, Position at, String me) {
     final last = _last;
-    if (last != null && identical(last.state, state) && last.type == type && last.at == at && last.me == me) return last.value;
+    if (last != null && identical(last.state.target, state) && last.type == type && last.at == at && last.me == me) return last.value;
     final value = of(state, type, at, me);
-    _last = (state: state, type: type, at: at, me: me, value: value);
+    _last = (state: WeakReference(state), type: type, at: at, me: me, value: value);
     return value;
   }
 
@@ -65,27 +55,28 @@ final class ClaimPreview {
     if (!claims(type)) return null;
     final reach = TerritorySource.claimFor(type).$2;
     final before = Territory.of(state);
-    final probe = Building.create(type, at, ownerID: me);
-    final after = Territory.uncached(state.copyWith(buildings: [...state.buildings, probe]));
+    final after = Territory.uncached(state.copyWith(buildings: [...state.buildings, Building.create(type, at, ownerID: me)]));
     final fresh = <Position>[], mine = <Position>[];
     final kept = <(Position, String)>[];
     for (var dx = -reach; dx <= reach; dx++) {
       for (var dy = -(reach - dx.abs()); dy <= reach - dx.abs(); dy++) {
         final p = Position(x: at.x + dx, y: at.y + dy);
-        if (state.map.getTileAt(p.x, p.y).type == TileType.water) continue;
-        final was = before.ownerAt(p);
+        final was = before.ownerAt(p), now = after.ownerAt(p);
         if (was == me) {
           mine.add(p);
-        } else if (was != null) {
-          kept.add((p, was));
-        } else if (after.ownerAt(p) == me) {
+        } else if (now == me) {
           fresh.add(p);
+        } else if (now != null) {
+          kept.add((p, now));
         }
       }
     }
-    final probeResult = ClaimPreview(fresh: fresh, mine: mine, kept: kept);
-    final id = probeResult.keeper;
+    final count = <String, int>{};
+    for (final k in kept) {
+      count[k.$2] = (count[k.$2] ?? 0) + 1;
+    }
+    final keeper = count.isEmpty ? null : count.entries.reduce((a, b) => b.value > a.value ? b : a).key;
     return ClaimPreview(
-        fresh: fresh, mine: mine, kept: kept, keeperName: id == null ? null : (state.playerManager.getPlayer(id)?.name ?? id));
+        fresh: fresh, mine: mine, kept: kept, keeperName: keeper == null ? null : (state.playerManager.getPlayer(keeper)?.name ?? keeper));
   }
 }
