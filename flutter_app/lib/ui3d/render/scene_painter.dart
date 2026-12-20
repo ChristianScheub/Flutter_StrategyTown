@@ -446,15 +446,20 @@ class ScenePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     Color colorOf(String id) => colors.of(id, own: id == v.me);
+    // Every tile of the border is asked about; the screen is worked out once, not for each of them.
+    final shows = camera.tilesMayShow();
+    final tint = <String, Path>{};
     for (final (p, owner) in v.band) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
-      fill.color = colorOf(owner).withValues(alpha: 0.13);
-      canvas.drawPath(_outline(p, inset: 0), fill);
+      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+    }
+    for (final e in tint.entries) {
+      fill.color = colorOf(e.key).withValues(alpha: 0.13);
+      canvas.drawPath(e.value, fill);
     }
     final byOwner = <String, Path>{};
     final inner = <String, Path>{};
     for (final e in v.edges) {
-      if (!camera.tileMayShow(e.x, e.y)) continue;
+      if (!shows(e.x, e.y)) continue;
       final path = _edge(Position(x: e.x, y: e.y), e.dx, e.dy);
       (byOwner[e.owner] ??= Path()).addPath(path, Offset.zero);
       final other = e.other;
@@ -1092,9 +1097,9 @@ class ScenePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.4
           ..color = color.withValues(alpha: 0.9));
-    // What it would claim: a dashed ring round the tiles of its diamond (the borders show the rest once it stands).
-    final reach = TerritorySource.claimFor(g.type).$2;
-    if (reach > 0) {
+    // What a tower or a fortress would claim: a dashed ring round the tiles of its diamond (the borders show the rest once it stands).
+    final (tier, reach) = TerritorySource.claimFor(g.type);
+    if (g.ok && tier == SourceTier.fortification) {
       final ring = _dashed(
           _rim({
             for (var dx = -reach; dx <= reach; dx++)

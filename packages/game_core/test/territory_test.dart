@@ -133,6 +133,16 @@ void main() {
       expect(seen[pos(2, 0)], 'ai_player_1');
     });
 
+    test('forEachClaimed gives the real coordinates of land left of and above 0 too (no shifts of negative numbers)', () {
+      final t = territoryOf([city(-40, -70)]);
+      var n = 0;
+      t.forEachClaimed((x, y, owner) {
+        n++;
+        expect((x + 40).abs() + (y + 70).abs(), lessThanOrEqualTo(5), reason: '($x,$y) is not near the city at (-40,-70)');
+      });
+      expect(n, 61);
+    });
+
     test('a tower of level 1 holds 13 tiles, a farm 5, a fortress 41', () {
       expect(tilesOf(territoryOf([bld(BuildingType.defensiveTower, 0, 0)]), 'player'), 13);
       expect(tilesOf(territoryOf([bld(BuildingType.farm, 0, 0)]), 'player'), 5);

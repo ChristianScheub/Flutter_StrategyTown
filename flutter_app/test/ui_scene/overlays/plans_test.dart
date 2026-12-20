@@ -187,8 +187,8 @@ void main() {
     });
 
     test('a ghost draws a frame and a box, green and red differ', () {
-      final ok = draw(GhostPlan.of(PlacementGhost(BuildingType.defensiveTower, p(3, 3), ok: true), const [], null)!);
-      final bad = draw(GhostPlan.of(PlacementGhost(BuildingType.defensiveTower, p(3, 3), ok: false), const [], null)!);
+      final ok = draw(GhostPlan.of(PlacementGhost(BuildingType.barracks, p(3, 3), ok: true), const [], null)!);
+      final bad = draw(GhostPlan.of(PlacementGhost(BuildingType.barracks, p(3, 3), ok: false), const [], null)!);
       expect(ok.triangleCount, bad.triangleCount);
       expect(ok.parts.single.colors, isNot(bad.parts.single.colors));
       expect(tilesUnder(ok), contains((3, 3)));
@@ -197,10 +197,13 @@ void main() {
       expect(ys.reduce((a, b) => a > b ? a : b), greaterThan(0.5));
     });
 
-    test('a building that claims land also draws the ring of what it would claim; a wall does not', () {
-      int triangles(BuildingType t) => draw(GhostPlan.of(PlacementGhost(t, p(3, 3), ok: true), const [], null)!).triangleCount;
+    test('a tower or fortress that can be built also draws the ring of what it would claim; a wall, a farm and a refused tower do not', () {
+      int triangles(BuildingType t, {bool ok = true}) =>
+          draw(GhostPlan.of(PlacementGhost(t, p(3, 3), ok: ok), const [], null)!).triangleCount;
       expect(triangles(BuildingType.defensiveTower), greaterThan(triangles(BuildingType.wall)));
       expect(triangles(BuildingType.fortress), greaterThan(triangles(BuildingType.defensiveTower)), reason: 'its diamond is larger');
+      expect(triangles(BuildingType.farm), triangles(BuildingType.wall), reason: 'an outpost claims little: no ring');
+      expect(triangles(BuildingType.defensiveTower, ok: false), triangles(BuildingType.wall), reason: 'it cannot go there: no ring');
       final ring = draw(GhostPlan.of(PlacementGhost(BuildingType.defensiveTower, p(3, 3), ok: true), const [], null)!);
       // The tower claims a diamond of radius 2 round its tile.
       expect(tilesUnder(ring), contains((3, 5)));

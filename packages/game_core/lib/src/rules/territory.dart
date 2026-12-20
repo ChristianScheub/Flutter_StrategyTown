@@ -218,7 +218,7 @@ final class _ClaimGrid {
     return _ClaimGrid._(x0, y0, Position.floorShift(maxX, _shift) - x0 + 1, Position.floorShift(maxY, _shift) - y0 + 1);
   }
 
-  static const _shift = 5, _mask = 31, _cells = 1024;
+  static const _shift = 5, _mask = 31, _cells = 1024, _side = 32;
 
   /// More than the number of buildings in any game: keeps a distance and an index apart in one number.
   static const _indexRange = 1 << 20;
@@ -254,7 +254,8 @@ final class _ClaimGrid {
       for (var cx = 0; cx < _w; cx++) {
         final chunk = _chunks[cy * _w + cx];
         if (chunk == null) continue;
-        final x0 = (_x0 + cx) << _shift, y0 = (_y0 + cy) << _shift;
+        // A product, not a shift: on the web a shift works on 32 bits unsigned, and the chunk indices are negative left of 0.
+        final x0 = (_x0 + cx) * _side, y0 = (_y0 + cy) * _side;
         for (var i = 0; i < _cells; i++) {
           final v = chunk[i];
           if (v >= 0) visit(x0 + (i >> _shift), y0 + (i & _mask), v);

@@ -35,11 +35,14 @@ class CityZoneView {
     for (final c in area.cities) {
       if (c.ownerID == me) {
         own.addAll(area.coreOf(c.id));
-        final reach = CityArea.claimRadiusFor(c.level);
-        for (var dx = -reach; dx <= reach; dx++) {
-          final left = reach - dx.abs();
-          for (var dy = -left; dy <= left; dy++) {
-            countryside.add(Position(x: c.position.x + dx, y: c.position.y + dy));
+        if (pickFor == BuildingType.harbour) {
+          // A harbour may stand beside the city tiles, in the countryside (the borders show where it lies, this only offers its spots).
+          final reach = CityArea.claimRadiusFor(c.level);
+          for (var dx = -reach; dx <= reach; dx++) {
+            final left = reach - dx.abs();
+            for (var dy = -left; dy <= left; dy++) {
+              countryside.add(Position(x: c.position.x + dx, y: c.position.y + dy));
+            }
           }
         }
         // Hammers where something can go: for the building being placed,

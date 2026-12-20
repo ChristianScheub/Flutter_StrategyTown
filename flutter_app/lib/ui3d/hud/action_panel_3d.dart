@@ -266,15 +266,17 @@ class ActionPanel3D extends StatefulWidget {
     final me = state.currentPlayerId;
     final owner = Territory.of(state).ownerAt(p);
     if (owner == null) return null;
-    if (owner == me) return 'Your land: you build here';
+    if (owner == me) return 'Your land';
     final name = state.playerManager.getPlayer(owner)?.name ?? owner;
-    return switch (state.diplomacy.status(me, owner)) {
-      DiplomaticStatus.war => 'Land of $name, at war: your troops may enter; nobody builds or founds here',
-      DiplomaticStatus.alliance => 'Land of $name, allied: your troops may enter; nobody builds or founds here',
-      _ => state.diplomacy.hasPassage(me, owner, state.turn)
-          ? 'Land of $name, right of passage: your troops may enter; nobody builds or founds here'
-          : 'Land of $name: closed to your troops at peace (war opens it); nobody builds or founds here',
-    };
+    // What lets the troops in (or not); the rules of the border are TerritoryRules', the words only follow them.
+    final entry = TerritoryRules.isClosed(state, me, owner)
+        ? 'closed to your troops (war or a right of passage opens it)'
+        : switch (state.diplomacy.status(me, owner)) {
+            DiplomaticStatus.war => 'at war: open to your troops',
+            DiplomaticStatus.alliance => 'allied: open to your troops',
+            _ => 'right of passage: open to your troops',
+          };
+    return 'Land of $name, $entry; nobody builds or founds here';
   }
 
   /// "Barracks need", "Defensive Towers need": the building in the plural.

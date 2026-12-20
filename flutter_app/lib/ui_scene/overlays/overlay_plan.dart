@@ -24,16 +24,26 @@ List<Position> capTiles(Iterable<Position> tiles) {
   return out;
 }
 
+/// The side ([dx], [dy]) of tile ([x], [y]) as a segment (x0, z0, x1, z1) in world coordinates (a tile spans +-0.5 round its
+/// centre), walked clockwise.
+(double, double, double, double) edgeSegment(int x, int y, int dx, int dy) {
+  final cx = x.toDouble(), cz = y.toDouble();
+  return switch ((dx, dy)) {
+    (0, -1) => (cx - 0.5, cz - 0.5, cx + 0.5, cz - 0.5),
+    (1, 0) => (cx + 0.5, cz - 0.5, cx + 0.5, cz + 0.5),
+    (0, 1) => (cx + 0.5, cz + 0.5, cx - 0.5, cz + 0.5),
+    _ => (cx - 0.5, cz + 0.5, cx - 0.5, cz - 0.5),
+  };
+}
+
 /// The edges (x0, z0, x1, z1) between a tile of [tiles] and a neighbour that is
 /// not in the set, as world coordinates (a tile spans +-0.5 round its centre).
 List<(double, double, double, double)> rimSegments(Set<Position> tiles) {
   final out = <(double, double, double, double)>[];
   for (final p in tiles) {
-    final x = p.x.toDouble(), z = p.y.toDouble();
-    if (!tiles.contains(Position(x: p.x, y: p.y - 1))) out.add((x - 0.5, z - 0.5, x + 0.5, z - 0.5));
-    if (!tiles.contains(Position(x: p.x + 1, y: p.y))) out.add((x + 0.5, z - 0.5, x + 0.5, z + 0.5));
-    if (!tiles.contains(Position(x: p.x, y: p.y + 1))) out.add((x + 0.5, z + 0.5, x - 0.5, z + 0.5));
-    if (!tiles.contains(Position(x: p.x - 1, y: p.y))) out.add((x - 0.5, z + 0.5, x - 0.5, z - 0.5));
+    for (final (dx, dy) in const [(0, -1), (1, 0), (0, 1), (-1, 0)]) {
+      if (!tiles.contains(Position(x: p.x + dx, y: p.y + dy))) out.add(edgeSegment(p.x, p.y, dx, dy));
+    }
   }
   return out;
 }

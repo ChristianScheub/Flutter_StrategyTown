@@ -79,6 +79,7 @@ import '../ui3d/army/march_cards.dart';
 import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
 import '../utils/amounts.dart';
+import '../ui3d/hud/territory_layer.dart';
 import '../ui3d/hud/world_overview.dart';
 import '../ui3d/hud/first_steps_view.dart';
 import '../ui3d/hud/hud_nav.dart';
@@ -328,8 +329,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
         // The borders of the land the player knows: its perceived buildings, where it has been.
         territory: ref.watch(territoryLayerProvider)
-            ? TerritoryView.of(_known(gameState), gameState.currentPlayerId,
-                seen: (x, y) => _explored.contains(Position(x: x, y: y)), seenStamp: _explored.count)
+            ? TerritoryView.of(_known(gameState), gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp)
             : null,
         focusTarget: selection.selectedUnit == null ? null : _focusTarget,
         attackTargets: selection.selectedUnit == null

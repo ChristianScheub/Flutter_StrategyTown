@@ -291,6 +291,19 @@ class IsoCamera {
     return TileRect(minX.floor() - 1, minY.floor() - 1, maxX.floor() + 1, maxY.floor() + 1);
   }
 
+  /// [tileMayShow] for many tiles: the screen is worked out once.
+  bool Function(int x, int y) tilesMayShow({double maxZ = 2, double above = 64}) {
+    final r = visibleBase;
+    final up = maxZ * IsoProjection.heightPx + above;
+    return (x, y) {
+      final c = IsoProjection.toBase(x + 0.5, y + 0.5);
+      return c.dx + IsoProjection.halfW >= r.left &&
+          c.dx - IsoProjection.halfW <= r.right &&
+          c.dy + IsoProjection.halfH >= r.top &&
+          c.dy - IsoProjection.halfH - up <= r.bottom;
+    };
+  }
+
   /// Whether tile (x, y) can be on the screen at all (its diamond, raised
   /// by up to [maxZ] and with [above] pixels of things on it).
   bool tileMayShow(int x, int y, {double maxZ = 2, double above = 64}) {

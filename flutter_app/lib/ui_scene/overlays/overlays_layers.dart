@@ -1,4 +1,6 @@
-import '../../ui3d/render/scene_painter.dart' show plannedGhosts;
+import 'package:game_core/game_core.dart' show Building, Unit;
+
+import '../../ui3d/render/scene_painter.dart' show OwnerColors, plannedGhosts;
 import '../scene_layer.dart';
 import 'defense_plan.dart';
 import 'event_plan.dart';
@@ -18,8 +20,13 @@ List<SceneLayer> overlayLayers() => [
       PlanLayer<TerritoryPlan>(
         name: 'territory',
         renderOrder: 0.9,
-        watch: (f) => [f.input.territory],
-        planOf: (f) => TerritoryPlan.of(f.input.territory),
+        watch: (f) => [f.input.territory, f.input.map.enemyBuildings, f.input.map.enemyUnits],
+        planOf: (f) => TerritoryPlan.of(
+            f.input.territory,
+            OwnerColors.of({
+              for (final b in f.input.map.enemyBuildings ?? const <Building>[]) b.ownerID,
+              for (final u in f.input.map.enemyUnits ?? const <Unit>[]) u.ownerID,
+            })),
       ),
       PlanLayer<ZonesPlan>(
         name: 'zones',

@@ -15,7 +15,7 @@ final class TerritoryEdge {
 /// tint on its outermost tiles, no line along a coast. Pure data made from the [Territory] of a state; both map renderers draw it.
 /// It only shows, no rule reads it.
 final class TerritoryView {
-  const TerritoryView._(this.me, this.edges, this.band);
+  const TerritoryView._(this.me, this.edges, this.band, this.others);
 
   /// The player the view is for (its land is drawn in its own colour).
   final String me;
@@ -24,32 +24,57 @@ final class TerritoryView {
   /// The outermost tiles of every land, with their owner: where the tint lies.
   final List<(Position, String)> band;
 
+  /// The other players whose land is in the view (for their colours).
+  final Set<String> others;
+
   bool get isEmpty => edges.isEmpty;
 
-  /// The other players whose land is in the view (for their colours).
-  Set<String> get others => {
+  /// The view of the land in [state] for [me]; [seen] says which tiles the player has explored (null: all, and then [seenStamp]
+  /// is not looked at), [seenStamp] changes whenever the answer of [seen] does. Null when there is no border to draw. A single-slot
+  /// memo of the display: the borders of the same territory, map and player are worked out once (the whole-map pass), and the
+  /// explored area only filters them; when it hides or shows nothing new, the very same view comes back.
+  static TerritoryView? of(GameState state, String me, {bool Function(int x, int y)? seen, Object? seenStamp}) {
+    assert(seen == null || seenStamp != null, 'a mask needs a stamp that changes with it');
+    final land = Territory.of(state);
+    var made = _last;
+    if (made == null || !identical(made.land, land) || !identical(made.map, state.map) || made.me != me) {
+      made = _last = _Made(land, state.map, me, _borders(state, land, me));
+    }
+    if (seen == null) return made.unmasked;
+    if (made.masked != null && made.maskStamp == seenStamp) return made.masked;
+    final all = made.all;
+    final edges = [
+      for (final e in all.edges)
+        if (seen(e.x, e.y) || seen(e.x + e.dx, e.y + e.dy)) e,
+    ];
+    final band = [
+      for (final b in all.band)
+        if (seen(b.$1.x, b.$1.y)) b,
+    ];
+    final previous = made.masked;
+    // Exploring only adds: the same number of edges and tiles is the same view (and the mesh of the realistic map is not rebuilt).
+    final view = previous != null && previous.edges.length == edges.length && previous.band.length == band.length
+        ? previous
+        : edges.isEmpty
+            ? null
+            : TerritoryView._(me, List.unmodifiable(edges), List.unmodifiable(band), _othersOf(me, edges));
+    made
+      ..masked = view
+      ..maskStamp = seenStamp;
+    return view;
+  }
+
+  static _Made? _last;
+
+  static Set<String> _othersOf(String me, List<TerritoryEdge> edges) => {
         for (final e in edges) ...[
           if (e.owner != me) e.owner,
           if (e.other != null && e.other != me) e.other!,
         ],
       };
 
-  /// The view of the land in [state] for [me]; [seen] says which tiles the player has explored (null: all). Null when there is no
-  /// border to draw. The view of the same territory, player and explored area is made once.
-  static TerritoryView? of(GameState state, String me, {bool Function(int x, int y)? seen, Object? seenStamp}) {
-    final land = Territory.of(state);
-    final last = _last;
-    if (last != null && identical(last.land, land) && identical(last.map, state.map) && last.me == me && last.stamp == seenStamp) {
-      return last.view;
-    }
-    final view = _build(state, land, me, seen);
-    _last = _Made(land, state.map, me, seenStamp, view);
-    return view;
-  }
-
-  static _Made? _last;
-
-  static TerritoryView? _build(GameState state, Territory land, String me, bool Function(int, int)? seen) {
+  /// Every border of the territory (no mask).
+  static ({List<TerritoryEdge> edges, List<(Position, String)> band}) _borders(GameState state, Territory land, String me) {
     final edges = <TerritoryEdge>[];
     final onBand = <int>{};
     final band = <(Position, String)>[];
@@ -59,29 +84,37 @@ final class TerritoryView {
         final nx = x + dx, ny = y + dy;
         final next = land.ownerIdAt(nx, ny);
         if (next == owner) continue;
-        if (seen != null && !seen(x, y) && !seen(nx, ny)) continue;
         if (next == null) {
           // Free land is bordered, the sea is not: no line along a coast, or along the edge of land that reaches into the sea.
           if (water(nx, ny) || water(x, y)) continue;
-        } else if (owner.compareTo(next) > 0) {
-          continue; // the other side tells it
+        } else {
+          if (owner.compareTo(next) > 0) continue; // the other side tells it
+          // Two players across a coast: no line along the shore either (open water between them keeps its line).
+          if (water(x, y) != water(nx, ny)) continue;
         }
         edges.add(TerritoryEdge(x, y, dx, dy, owner, next));
         if (onBand.add(Position.hashKey(x, y))) band.add((Position(x: x, y: y), owner));
         if (next != null && onBand.add(Position.hashKey(nx, ny))) band.add((Position(x: nx, y: ny), next));
       }
     });
-    if (edges.isEmpty) return null;
-    return TerritoryView._(me, List.unmodifiable(edges), List.unmodifiable(band));
+    return (edges: edges, band: band);
   }
 }
 
 final class _Made {
-  _Made(this.land, this.map, this.me, this.stamp, this.view);
+  _Made(this.land, this.map, this.me, this.all)
+      : unmasked = all.edges.isEmpty
+            ? null
+            : TerritoryView._(me, List.unmodifiable(all.edges), List.unmodifiable(all.band), TerritoryView._othersOf(me, all.edges));
 
   final Territory land;
   final TileMap map;
   final String me;
-  final Object? stamp;
-  final TerritoryView? view;
+  final ({List<TerritoryEdge> edges, List<(Position, String)> band}) all;
+
+  /// The view without a mask (null: no border at all).
+  final TerritoryView? unmasked;
+
+  TerritoryView? masked;
+  Object? maskStamp;
 }

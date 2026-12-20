@@ -201,12 +201,13 @@ class RoundReport {
       return out;
     }
 
-    final mine = tilesOf(was), minenow = tilesOf(now);
-    final gained = minenow.difference(mine).length, lost = mine.difference(minenow).length;
+    final before0 = tilesOf(was), after0 = tilesOf(now);
+    final gained = after0.difference(before0).length, lost = before0.difference(after0).length;
     String tiles(int n) => '$n ${n == 1 ? 'tile' : 'tiles'}';
+    // Neutral words: the states are what the player knows, so a rival's land that is discovered can take tiles that were thought free.
     return [
       if (gained > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.good, 'Your land grew by ${tiles(gained)}'),
-      if (lost > 0) ReportEntry(ReportSection.underAttack, Icons.flag_outlined, HudStyle.bad, 'You lost ${tiles(lost)} of land'),
+      if (lost > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.gold, 'Your land shrank by ${tiles(lost)}'),
     ];
   }
 

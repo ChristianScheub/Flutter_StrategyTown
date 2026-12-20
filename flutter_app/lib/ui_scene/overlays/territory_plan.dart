@@ -1,7 +1,7 @@
-import 'package:game_core/game_core.dart';
-
 import '../../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../../ui3d/render/territory_view.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
+
 import 'ground_shapes.dart';
 import 'overlay_plan.dart';
 import 'overlay_style.dart';
@@ -17,41 +17,35 @@ class TerritoryPlan extends OverlayPlan {
   /// The colour of every owner in the view (0xAARRGGBB).
   final Map<String, int> colors;
 
-  /// Null when there is nothing to draw.
-  static TerritoryPlan? of(TerritoryView? view) {
+  /// Null when there is nothing to draw. [palette]: the colours of the other players, as the models on the map have them (the
+  /// same ids, so that a border has the colour of the buildings of its owner).
+  static TerritoryPlan? of(TerritoryView? view, OwnerColors palette) {
     if (view == null || view.isEmpty) return null;
-    final enemy = OwnerColors.of(view.others);
     return TerritoryPlan(view, {
-      view.me: enemy.of(view.me, own: true).toARGB32(),
-      for (final id in view.others) id: enemy.of(id, own: false).toARGB32(),
+      view.me: palette.of(view.me, own: true).toARGB32(),
+      for (final id in view.others) id: palette.of(id, own: false).toARGB32(),
     });
   }
 
   @override
-  bool operator ==(Object other) => other is TerritoryPlan && identical(other.view, view);
+  bool operator ==(Object other) => other is TerritoryPlan && identical(other.view, view) && mapEquals(other.colors, colors);
 
   @override
-  int get hashCode => identityHashCode(view);
+  int get hashCode => Object.hash(identityHashCode(view), colors.length);
 
   @override
   Iterable<void> build(ShapeBuffer out, HeightFn h) sync* {
     final shadow = OverlayStyle.c(OverlayStyle.shadow, 0.4);
     var n = 0;
     for (final (p, owner) in view.band) {
-      GroundShapes.tile(out, h, p.x, p.y, OverlayStyle.c(colors[owner] ?? OverlayStyle.ownColor, 0.13), lift: 0.012, sub: 1);
+      GroundShapes.tile(out, h, p.x, p.y, OverlayStyle.c(colors[owner] ?? OverlayStyle.ownColor, 0.13), lift: 0.02);
       if (++n % 200 == 0) yield null;
     }
     yield null;
     final byOwner = <String, List<(double, double, double, double)>>{};
     final inner = <String, List<(double, double, double, double)>>{};
     for (final e in view.edges) {
-      final x = e.x.toDouble(), z = e.y.toDouble();
-      final seg = switch ((e.dx, e.dy)) {
-        (0, -1) => (x - 0.5, z - 0.5, x + 0.5, z - 0.5),
-        (1, 0) => (x + 0.5, z - 0.5, x + 0.5, z + 0.5),
-        (0, 1) => (x + 0.5, z + 0.5, x - 0.5, z + 0.5),
-        _ => (x - 0.5, z + 0.5, x - 0.5, z - 0.5),
-      };
+      final seg = edgeSegment(e.x, e.y, e.dx, e.dy);
       (byOwner[e.owner] ??= []).add(seg);
       final other = e.other;
       if (other != null) (inner[other] ??= []).add(seg);
