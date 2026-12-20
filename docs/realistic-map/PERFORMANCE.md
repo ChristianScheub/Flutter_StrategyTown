@@ -219,17 +219,38 @@ the vertex load on phones.
 line (the layers' ready times, the counts of props, objects and ground chunks), takes a picture at chosen times (`--at`),
 and with `--profile 1` a CPU profile of the first seconds. Round 81 on the M1 with a busy machine (60-75 % CPU used by other programs):
 
-| Stage | Props complete | All 295 objects up | Main thread busy |
-|-------|----------------|--------------------|------------------|
-| before | 9.5 s | 17.4 s | 99 % of 12 s |
-| model textures 512 px instead of 1024 px | 6.8 s | 9.8 s | 83 % of 10 s |
+| Stage | Props complete | All 295 objects up | Whole picture shown |
+|-------|----------------|--------------------|---------------------|
+| before (1024 px model textures, every file with its own copies) | 9.5 s | 17.4 s | 25 s (ground detail) |
+| model textures 512 px (PR 307) | 6.8 s | 9.8 s | |
+| + shared texture files, models loaded while the menus are shown, 12 objects per frame, plants and ground with a startup budget, first ground texture 128 px (menu of 7 s) | 2.4 s | 4.5 s | about 1 s: buildings, units, plants and a ground texture everywhere; sharp near ground follows within 3-9 s |
+| the same with only 1 s of menu (cold: nothing was loaded before Continue) | 5.7 s | 5.7 s | about 2.5 s |
 
-The profile of the first 12 s before the change: 3.2 s inflating zlib in Dart (the cooked model textures are stored as zlib-packed
-raw pixels), 2.5 s building mip chains in Dart (`mipmap.dart`: the engine does it on the main thread on the web), 0.9 s copying typed
-data, 1.7 s baking ground textures, 0.4 s linking shaders. The engine inflates and mips every embedded copy of a texture again: 332
-images in the models, 90 different. After shrinking to 512 px the same work is a quarter (inflate 1.3 s, mips 0.9 s). Still
-open for a start of two seconds: load each distinct texture once (the models carry copies), warm the models and shaders up while the game is
-being set up, bake the coarse ground first and keep it between visits, raise the budgets of the layers while the map loads.
+The machine was busy while these were taken (spotlight indexing used 1.5-2.4 cores in the later runs), so the times are what a
+busy Mac gives; the pictures at 1 s after Continue (`--at 1`) are the proof. `--menu N` of `startup.js` sets how long the menu
+stays up before Continue (default 7 s, the time a player takes), `--menu 1` is the cold case.
+
+What was done, in the order of its effect on the start:
+
+1. **Shared texture files.** 62 model files embedded 374 images, 90 of them different, and the engine inflated, mipped and
+   uploaded every copy. `tools/models/share_textures.py` moves the images into `assets/models/textures/<slot>_<id>.glb`, one
+   small file per image, and writes the index into the manifest; `TextureSharing` loads the files a model needs once. The
+   model folder shrank from 53 to 24 MB, the cooked scene data from 175 to about 50 MB (the web build downloads that), graphics memory by
+   70 MB (all 90 textures are loaded, each once).
+2. **Warm-up** (`SceneWarmUp`, started from `main` when the saved map style is the realistic one): the engine, all building
+   models with their textures and all plant models load in the background, one at a time with a 4 ms pause between two, while
+   the player is in the menus (3.2 s of work, the menus stay usable). The model library and the plant models live as long as
+   the app, so a second visit to the map starts from memory.
+3. **Budgets.** The objects layer starts 12 models per frame instead of 3 (the picture came 3 models per frame, 50 per
+   second). The plants layer places up to 16 chunks and builds groups for 24 ms per frame until it has caught up once. The ground
+   may use 48 ms of a frame in the first 8 s.
+4. **Ground in rounds.** Every chunk gets a 128 px texture first (4 ms, several per frame), then the coarse 256 px where the
+   view wants at least that, then 1024 px near the camera, each round for all chunks before the next. The bake itself keeps the
+   four lattice values of a noise cell between neighbouring pixels (`_vnCell`) and skips the foam noise away from the shore; the
+   pixels are the same (a test pins checksums of four chunks, 24 checksums were compared before and after).
+
+Still open: the 1024 px near ground takes 3-9 s to arrive on a busy machine (a bake is 250-340 ms of main thread per chunk; a
+worker would be the cure, but the web has no isolates); shaders link at the first draw (0.2-0.4 s).
 
 ### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
 
@@ -287,6 +308,8 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | 301 | Small plants (grass, flowers, ferns, reeds) only in the **one ring of chunks** around the view centre at every zoom (before: two rings up to a view radius of 50). Their group meshes are not culled one by one, so the second ring was drawn without being in the picture. `?detail=N` sets the ring | Real GPU (M1, round 81): closest zoom 93 -> 54 ms, default zoom 69-86 -> 65-75 ms, zoomed out by 3 notches 105 -> 90 ms. The pictures are the same at all three zooms (mean difference 0.01-0.08 of 255, JPEG noise) |
 | 301 | **Thinner meadows when zoomed out** (owner agreed: bushes and meadow plants may go when zooming out). View radius over 50 keeps 65 % of the small plants and 75 % of the bushes, over 70 keeps 40 % and 55 %; chosen by position, so the same plants stay and zooming out only removes; 8 % margin; trees keep their number; a level change rebuilds the groups (2 per frame) | zoomed out by 6 notches (the most expensive view) 119 -> 87 ms, 3 notches 105 -> 88 ms; close views unchanged. Meadows look cleaner when zoomed out (mean difference 3-4 of 255), forests and buildings the same |
 | 306 | **Ground meshes by distance** (8, 4 or 2 quads per tile, skirt against cracks, mountains keep 8 within 44 tiles), **ground textures by distance** (1024 px within 20 tiles, 256 px beyond, 128 px beyond 70 tiles, a bounded cache of 48 MB for the detail textures that are no longer wanted), **170 chunks** instead of 80 (the far edge of a zoomed-out view had no ground), several chunk meshes per frame | Zoomed out by 6 notches: ground triangles 4.1 -> ~1.0 million, vertex data 177 -> 93 MB; the pictures are the same (0.05-0.09 % of the pixels clearly different, the noise of two runs). The M1 frame time hardly changes (pixel bound); the gain is graphics memory, mesh building on the main thread and the vertex load on phones |
+| 307 | **512 px model textures** (the shrink tool `tools/models/shrink_textures.py`, the kit makes 512 from now on) | Start with all objects: 17.4 -> 9.8 s; texture memory 1320 -> 856 MB; closest zoom looks the same |
+| 308 | **Shared texture files, warm-up, start budgets, ground in rounds** (see Start of the map) | The scene stands about 1 s after Continue (from a 7 s menu), 2.5 s cold; texture memory 856 -> 786 MB; cooked scene data 175 -> 50 MB |
 
 ## Rejected or not needed
 

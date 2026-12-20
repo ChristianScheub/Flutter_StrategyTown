@@ -234,7 +234,10 @@ A new unit gets its model the same way as the existing ones. In order:
    their own nodes. Keep a new unit at or below the group's upper bound, use few materials and small
    textures (256 px or less for cloth), and test it zoomed out and zoomed in.
 4. **Build, look, copy.** Run the script, look at it with `preview.py`, copy the glb to
-   `flutter_app/assets/models/`.
+   `flutter_app/assets/models/`, then run `python3 tools/models/share_textures.py` (standard library only). It takes the
+   images out of the new file, adds the ones that are new to `assets/models/textures/` (one small file per distinct image;
+   all models that use the same stone texture share one file) and writes the index into the manifest. Run it before
+   committing: a model that still carries its images works, but it is loaded and uploaded a second time.
 5. **Manifest.** Add the entry to `tools/models/manifest_<family>.json` (`id`, `file`, `kind` = `UnitType.name`,
    `era` `"*"`, `tier` 1, `scale` 1.0, `groundOffset` 0, `yawDegrees` 0, `ownerMaterial` `"owner_cloth"`,
    `status` `"draft"`) and run `python3 tools/models/merge_manifest.py`.
