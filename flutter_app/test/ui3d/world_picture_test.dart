@@ -85,6 +85,52 @@ void main() {
     expect(w.image, isNull);
   });
 
+  testWidgets('makes the picture of a world wider than the picture from its map alone, several tiles to a pixel, asking no tile (stage 6)',
+      (tester) async {
+    // 4,100 tiles across: two tiles to a pixel. Bands of sea and land, and a block of mountains.
+    const frame = WorldFrame(originX: -2050, originY: -2050, width: 4100, height: 4100);
+    final kinds = Uint8List(frame.width * frame.height), mountains = Uint8List(frame.width * frame.height);
+    for (var y = 0; y < frame.height; y++) {
+      for (var x = 0; x < frame.width; x++) {
+        kinds[y * frame.width + x] = ((x ~/ 500) % 2 == 0) ? WorldKind.sea : WorldKind.land;
+        if (x >= 1500 && x < 1700 && y >= 1000 && y < 1200) mountains[y * frame.width + x] = 1;
+      }
+    }
+    final bytes = MapCodec.encodeTerrain(id: 'bigtest', frame: frame, kinds: kinds, mountains: mountains);
+    await tester.runAsync(() => WorldCatalog.ensureLoaded('bigtest', loader: (_) async => bytes));
+    addTearDown(WorldCatalog.reset);
+    final map = TileMap.fixed('bigtest', seed: 1);
+    final explored = ExploredArea()
+      ..showAll = true
+      ..box = (minX: frame.minX, minY: frame.minY, maxX: frame.maxX, maxY: frame.maxY);
+    final w = WorldPicture();
+    addTearDown(w.dispose);
+    expect(w.ensure(map, explored), isTrue, reason: 'a world wider than the picture is made too (the 4,096 cap is gone)');
+    expect(w.tilesPerPixel, 2);
+    expect(w.image!.width, 2050);
+    expect(w.image!.height, 2050);
+    expect(w.tiles, const ui.Rect.fromLTWH(-2050, -2050, 4100, 4100), reason: 'the picture still covers the whole world');
+    expect(map.madeTileCount, 0, reason: 'no tile of the map was made: the picture is read from the map of the world');
+
+    Future<int> at(int x, int y) async {
+      final bytes = await tester.runAsync(() => w.image!.toByteData(format: ui.ImageByteFormat.rawRgba));
+      final i = (((y - w.originY) ~/ 2) * w.image!.width + ((x - w.originX) ~/ 2)) * 4;
+      final b = bytes!.buffer.asUint8List();
+      return (b[i + 3] << 24) | (b[i] << 16) | (b[i + 1] << 8) | b[i + 2];
+    }
+
+    // x0 = -2050: tiles -2050..-1551 are the sea (band 0), -1550..-1051 land (band 1), and so on.
+    expect(await at(-1800, 0), WorldPicture.colors[TileType.water]!.toARGB32());
+    expect(await at(-1300, 0), WorldPicture.colors[TileType.grass]!.toARGB32());
+    // The mountain block: tiles 1500..1699 of the frame (x from -550), 1000..1199 (y from -1050).
+    expect(await at(-450, -950), WorldPicture.colors[TileType.mountain]!.toARGB32());
+    // Asking again for the same picture makes nothing new.
+    final first = w.image;
+    expect(w.ensure(map, explored), isTrue);
+    expect(w.image, same(first));
+    expect(map.madeTileCount, 0);
+  });
+
   testWidgets('shows a country in its colour, the own one in gold, and a darker pixel on a border', (tester) async {
     final (s, nv) = europe(tester);
     final frame = s.map.frame!;

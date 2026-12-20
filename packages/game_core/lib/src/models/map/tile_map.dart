@@ -69,6 +69,21 @@ class TileMap extends Equatable {
   /// the interim Europe data when the map comes from a file (Phase M).
   int nationIndexAt(int x, int y) => _world?.nationIndexAt(x, y) ?? -1;
 
+  /// The terrain of the tile ([x], [y]) as the map of the world alone says it (water where it has the sea, a river or a lake,
+  /// a mountain where its relief has one, else grass): no generated detail (forests, resources) and none of the changes of the
+  /// game. For the picture of a world too large to ask every tile; null for a generated world, which has no map to read.
+  TileType? mapTypeAt(int x, int y) {
+    final world = _world;
+    if (world == null || world.frame == null) return null;
+    final kind = world.kindAt(x, y);
+    if (kind == WorldKind.sea || kind == WorldKind.river || kind == WorldKind.lake) return TileType.water;
+    if (world.relief?.isMountain(x, y) ?? false) return TileType.mountain;
+    return TileType.grass;
+  }
+
+  /// How many tiles this map has made so far (what asking every tile of a large world would cost in memory).
+  int get madeTileCount => _generated.length;
+
   /// The extent of the world of a fixed map (null: a generated world, which has no end the display could frame).
   WorldFrame? get frame => _world?.frame;
 

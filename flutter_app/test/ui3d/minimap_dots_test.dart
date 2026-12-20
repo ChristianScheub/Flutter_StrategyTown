@@ -18,7 +18,7 @@ void main() {
   final map = TileMap(seed: 3);
   final explored = ExploredArea();
   for (var i = 0; i < 4; i++) {
-    explored.restore([(i * 7 + 5000) * 10001 + (i * 5 + 5000)]);
+    explored.restore([ExploredArea.keyOf(i * 7, i * 5)]);
   }
 
   final key = GlobalKey();

@@ -65,10 +65,14 @@ class TileRect {
 /// the game.
 class IsoCamera {
   /// The lowest zoom of a map that shows no more than the terrain near by (and the lowest a
-  /// camera goes by default); the map zooms out further, down to [farMinZoom], once the world it
+  /// camera goes by default); the map zooms out further, down to [worldMinZoom], once the world it
   /// shows is larger than this (see [zoomFloor] and [fitZoom]).
   static const double minZoom = 0.25;
   static const double farMinZoom = 0.01;
+
+  /// The lowest zoom a camera goes to at all: far enough to frame a world of the largest size the engine holds (32,767 tiles
+  /// across need about 0.0005). [fitZoom] goes down to it for a world that does not fit before.
+  static const double worldMinZoom = 0.0002;
   static const double maxZoom = 4.0;
 
   /// The far view: from this zoom down to [farEnd] the picture of the whole world fades in over
@@ -206,10 +210,10 @@ class IsoCamera {
   /// The lowest zoom at which the tiles [world] (x0, y0 .. x1, y1; the corner beyond the last tile
   /// is x1, y1) fit the [viewport] (with a little room round them), taking the upright turn of
   /// the far view into account; [minZoom] when they fit at it, so that a small world keeps the
-  /// zoom range it always had. At most as far as [farMinZoom].
+  /// zoom range it always had. At most as far as [worldMinZoom].
   double fitZoom(Rect world, {double fill = 0.94}) {
     if (viewport.isEmpty || world.isEmpty) return minZoom;
-    for (var z = minZoom; z > farMinZoom; z *= 0.97) {
+    for (var z = minZoom; z > worldMinZoom; z *= 0.97) {
       final (a, b, c, d) = matrixAt(flattenAt(z));
       var minX = double.infinity, maxX = -double.infinity, minY = double.infinity, maxY = -double.infinity;
       for (final (x, y) in [(world.left, world.top), (world.right, world.top), (world.left, world.bottom), (world.right, world.bottom)]) {
@@ -221,7 +225,7 @@ class IsoCamera {
       }
       if ((maxX - minX) * z <= viewport.width * fill && (maxY - minY) * z <= viewport.height * fill) return z;
     }
-    return farMinZoom;
+    return worldMinZoom;
   }
 
   /// Moves the view just far enough that no more than [slack] of the screen (a side of it) shows

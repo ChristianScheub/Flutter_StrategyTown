@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:game_core/game_core.dart';
 
 /// The tiles a player has already seen: everything within [radius] of one of
@@ -12,7 +14,10 @@ import 'package:game_core/game_core.dart';
 class ExploredArea {
   static const int radius = 12;
 
-  final Set<int> _tiles = {};
+  /// What has been seen: one bit per tile, a row of 32 tiles in a word, 32 rows to a block (32-bit words, because dart2js has no
+  /// 64-bit integers), the blocks by their place. A block is made when a tile in it is first seen.
+  final Map<int, Uint32List> _blocks = {};
+  int _count = 0;
   final Set<int> _anchors = {};
   int minX = 0, maxX = 0, minY = 0, maxY = 0;
 
@@ -52,7 +57,7 @@ class ExploredArea {
     for (final b in state.buildings) {
       add(b.position.x, b.position.y);
     }
-    if (_tiles.isNotEmpty) {
+    if (_count > 0) {
       add(minX, minY);
       add(maxX, maxY);
     }
@@ -90,15 +95,53 @@ class ExploredArea {
     }
   }
 
-  static int _key(int x, int y) => (x + 5000) * 10001 + (y + 5000);
-  static Position _position(int key) => Position(x: key ~/ 10001 - 5000, y: key % 10001 - 5000);
+  /// The engine holds tiles from -16,383 to 16,383 on each axis (`TileMap`): a key for a tile of that range, and the block of it.
+  static const int _offset = 16384, _side = 32768, _blocksPerSide = 1024;
+  static int _key(int x, int y) => (x + _offset) * _side + (y + _offset);
 
-  int get count => _tiles.length;
-  bool contains(Position p) => _tiles.contains(_key(p.x, p.y));
-  Iterable<Position> get tiles => _tiles.map(_position);
+  /// The key of the place ([x], [y]) in the saved form of the explored area (see [toJson], [restore]).
+  static int keyOf(int x, int y) => _key(x, y);
+  static Position _position(int key) => Position(x: key ~/ _side - _offset, y: key % _side - _offset);
+  static bool _inRange(int x, int y) => x.abs() < _offset && y.abs() < _offset;
+
+  int get count => _count;
+
+  bool contains(Position p) {
+    if (!_inRange(p.x, p.y)) return false;
+    final block = _blocks[((p.x + _offset) >> 5) * _blocksPerSide + ((p.y + _offset) >> 5)];
+    return block != null && (block[(p.y + _offset) & 31] & (1 << ((p.x + _offset) & 31))) != 0;
+  }
+
+  /// The tiles seen, block by block (not in the order they were seen).
+  Iterable<Position> get tiles sync* {
+    for (final entry in _blocks.entries) {
+      final x0 = (entry.key ~/ _blocksPerSide) * 32 - _offset, y0 = (entry.key % _blocksPerSide) * 32 - _offset;
+      final words = entry.value;
+      for (var row = 0; row < 32; row++) {
+        final word = words[row];
+        if (word == 0) continue;
+        for (var bit = 0; bit < 32; bit++) {
+          if ((word & (1 << bit)) != 0) yield Position(x: x0 + bit, y: y0 + row);
+        }
+      }
+    }
+  }
+
+  /// Marks the tile as seen; whether it was new.
+  bool _mark(int x, int y) {
+    if (!_inRange(x, y)) return false;
+    final block = _blocks[((x + _offset) >> 5) * _blocksPerSide + ((y + _offset) >> 5)] ??=
+        Uint32List(32);
+    final row = (y + _offset) & 31, bit = 1 << ((x + _offset) & 31);
+    if ((block[row] & bit) != 0) return false;
+    block[row] |= bit;
+    _count++;
+    return true;
+  }
 
   void clear() {
-    _tiles.clear();
+    _blocks.clear();
+    _count = 0;
     _anchors.clear();
     minX = maxX = minY = maxY = 0;
   }
@@ -109,11 +152,12 @@ class ExploredArea {
       final room = radius - dx.abs();
       for (var dy = -room; dy <= room; dy++) {
         final x = p.x + dx, y = p.y + dy;
-        if (_tiles.isEmpty) {
+        if (!_inRange(x, y)) continue;
+        if (_count == 0) {
           minX = maxX = x;
           minY = maxY = y;
         }
-        _tiles.add(_key(x, y));
+        _mark(x, y);
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;

@@ -237,7 +237,25 @@ void main() {
       expect(c.fitZoom(Rect.zero), IsoCamera.minZoom);
       expect(IsoCamera(centerX: 0, centerY: 0).fitZoom(europe), IsoCamera.minZoom, reason: 'no screen yet');
       // An absurd world stops at the lowest zoom.
-      expect(c.fitZoom(const Rect.fromLTWH(0, 0, 1e6, 1e6)), IsoCamera.farMinZoom);
+      expect(c.fitZoom(const Rect.fromLTWH(0, 0, 1e9, 1e9)), IsoCamera.worldMinZoom);
+    });
+
+    test('frames the largest world the engine holds, 32,767 tiles across (stage 6)', () {
+      final c = cam();
+      const world = Rect.fromLTWH(-16383, -16383, 32767, 32767);
+      final z = c.fitZoom(world);
+      expect(z, lessThan(IsoCamera.farMinZoom), reason: 'further out than the floor of Europe\'s size');
+      expect(z, greaterThan(IsoCamera.worldMinZoom), reason: 'and it fits before the lowest zoom of all');
+      final (a, b, cc, d) = IsoCamera.matrixAt(IsoCamera.flattenAt(z));
+      final corners = [(world.left, world.top), (world.right, world.top), (world.left, world.bottom), (world.right, world.bottom)];
+      double span(Iterable<double> v) => v.reduce((p, q) => p > q ? p : q) - v.reduce((p, q) => p < q ? p : q);
+      expect(span([for (final (x, y) in corners) a * x + b * y]) * z, lessThanOrEqualTo(1000 * 0.94 + 1e-6));
+      expect(span([for (final (x, y) in corners) cc * x + d * y]) * z, lessThanOrEqualTo(700 * 0.94 + 1e-6));
+      // The camera goes there and no further than the floor it was given.
+      c.zoomFloor = z;
+      c.zoom = 1;
+      c.zoomAt(const Offset(500, 350), 1e-9);
+      expect(c.zoom, z);
     });
 
     test('keeps the world in view: centred where it is smaller than the screen, not lost where it is larger', () {
