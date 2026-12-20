@@ -60,16 +60,21 @@ there are none). It is the memory of the performance work.
 |------|---------|
 | Shadow refresh `onDemand` | The engine already keeps cascade tiles while nothing changes (static signature); `onDemand` would freeze shadows of moving units and cascades that follow the camera. |
 | Lower render resolution during fast rounds | Visible loss; only with the player's OK. |
+| Cheaper shadow filter (`bilinearPcf`, `fixedPcf`, `pcss`) | Screenshots next to the default (`rotatedPoisson`) are indistinguishable, but all read about 16 texels per pixel, and the engine's shader already skips the filter where its probes agree (fully lit or fully shadowed): no real saving. |
+| Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 
 ## Ideas queue (next first)
 
-0. ~~Buildings and units~~ batched (see above). Merging parts into one primitive with vertex colours was rejected: the models use per-material textures, it would change the look.
-1. ~~Merge plant meshes of several chunks~~ done (3 x 3 groups). Next: check if bigger groups or merging the small-props groups further helps; read the real mesh count again in a trace.
-2. Fewer instanced meshes: merge parts of one model where they share a material.
-3. Instance buffer uploads (`bufferSubData`) with `cullInstances` while the camera moves: check cost; maybe cull per chunk instead.
-4. Third tree level far away (flat or very few triangles).
-5. Cache baked ground textures of chunks just left.
-6. Look ahead: load chunks in the direction of travel.
-7. Startup: unpack models (`inflate`) off the critical path.
-8. Walls/objects: check mesh counts of the objects layer.
+Done and moved up: plant groups, objects and walls through shared instanced meshes, ground texture cache,
+parallel layer start, shadow savings (grass, overlays, terrain, units), pixel ratio, idle and fast-round frame rates.
+
+1. **Get a new real trace / `?fps=1` screenshot** of the saved game and check the draw call numbers
+   (`props`, `objects ... parts`, `walls`) and the per-frame time. Decide the next step from that.
+2. Instance buffer uploads (`bufferSubData`) with `cullInstances` while the camera moves: bigger groups
+   mean bigger uploads; check whether per-group culling by distance (hide groups outside the view) helps.
+3. Third tree level far away (flat or very few triangles).
+4. Moving objects with animation rigs (mill, boats, planes) are still own nodes; check their count.
+5. Look ahead: load chunks in the direction of travel.
+6. Idle even lower (for example 8 fps after 10 s of stillness): only if water and flags stay acceptable.
+7. Real-GPU tuning of the shadow resolution and cascade split (needs a real device).
