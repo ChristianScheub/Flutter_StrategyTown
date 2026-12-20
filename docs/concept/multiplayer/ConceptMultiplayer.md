@@ -232,7 +232,7 @@ Non-functional requirements:
 
 ### 6.5 Computer players and AI behaviour
 
-- The AI code is used as it is. In an online game every seat is a `Seat.human` with a neutral id (D-19), so the local orchestrator never runs a bot, and the rules treat all seats alike (no `isAI` differences in tech trade or events). "Bot" only means that a human client plans the seat.
+- The AI code is used as it is. In an online game every seat is a `Seat.human` with a neutral id (D-19), so the local orchestrator never runs a bot, and the rules treat all seats alike (no `isAI` differences). Known effects, checked on 2026-12-20 in `rules/tech_trade_rules.dart` and `rules/event_rules.dart`: two bots trade technologies under the longer human window instead of the computer window, and the sword event can hit a bot seat. `agents/rule_based/tactics.dart` counts computer players with `isAI` and treats the other seats as human. "Bot" only means that a human client plans the seat.
 - **Planning a bot batch:** the planner calls the existing `TurnOrchestrator.playPlayer(state, seatId, profile:)` on the round-start state with the id policy active, and collects the commands as they are applied (a bot batch is the commands an agent gave, as the recorder already stores them).
 - **Difference to single player:** in single player the AI plays after the human and sees the human's moves. Online it plans on the round-start state, like every other seat.
 - The agent keeps memory between rounds on the device that planned. If a different device plans the next round the agent starts with fresh memory and plays on from the current state (changing a profile does the same today).
@@ -327,7 +327,7 @@ The plan changes only by new decision rows: a finding that contradicts a row is 
 | D-16 | 2026-12-20 | A seat that misses the deadline plays an empty batch; after 3 misses in a row it is planned by a bot planner. | Games do not stall. | Proposed |
 | D-17 | 2026-12-20 | The server decides time-based things by lazy evaluation when requests arrive; no timers. | Less to build and run. | Proposed |
 | D-18 | 2026-12-20 | The id stream is reseeded before **every** command from (game seed, round, seat, position of the command in the batch). The hook sits at `executeCommand` level, so preview, bot planning and resolution all use it. Resolution sets the stream for (seed, round, "end") before `finishRound`. | Review finding 1: UI what-ifs and AI what-ifs draw ids between commands, so a per-batch restart does not give equal ids. The recorder's counter `'i'` was the alternative (A-15). | Proposed |
-| D-19 | 2026-12-20 | In an online game every seat is a `Seat.human` with a neutral id. "Bot" is only the server's seat kind and decides who plans the batch. The planner uses `TurnOrchestrator.playPlayer`. | Review finding 8: `isAI` changes rules (tech trade, events) and `endTurnAsync` would run the local AI; a bot-planned seat then needs no state change. Slightly changes how bots are treated by the rules, so it needs the owner's confirmation (Q-11). | Proposed |
+| D-19 | 2026-12-20 | In an online game every seat is a `Seat.human` with a neutral id. "Bot" is only the server's seat kind and decides who plans the batch. The planner uses `TurnOrchestrator.playPlayer`. | Review finding 8: `isAI` changes rules (tech trade, events) and `endTurnAsync` would run the local AI; a bot-planned seat then needs no state change. Slightly changes how bots are treated by the rules (tech-trade window between two computer players, the sword event); the owner confirmed it on 2026-12-20 (Q-11). | Decided |
 | D-20 | 2026-12-20 | Every client builds the start state from (seed, seats, settings) with the existing start code; a round-0 checksum is compared. Uploading the start state is the fallback if stage 0 shows a difference between web and native. | Removes the start endpoints and the first-write race. | Proposed |
 | D-21 | 2026-12-20 | The round closes when every non-eliminated seat (bots included) has a batch, or at the deadline (missing batches are empty). A client plans missing bot batches only after its own batch was accepted; the server accepts a bot batch only from a human seat that already submitted. | Review finding 5: no bot gets an empty batch by a race, and the planner gets no look at the bot's orders before committing its own. | Proposed |
 | D-22 | 2026-12-20 | The checksum post carries `{hash, eliminated[], gameOver}`; the server acts on it once all human posts of the round agree. | Review finding 4: the server needs eliminations and game over without knowing rules. | Proposed |
@@ -701,7 +701,7 @@ flowchart TD
 | Area | Impact | Action needed |
 |---|---|---|
 | Game rules (`packages/game_core`) | None. New module `multiplayer/`, one small change in `executeCommand` (observers, id policy). | Stage 2. |
-| Computer players / AI | Not changed. A bot seat runs the existing agent via `playPlayer`; online seats are `Seat.human`, so `isAI` rules do not apply to them. | None in `agents/`. Owner confirmation (Q-11). |
+| Computer players / AI | Not changed. A bot seat runs the existing agent via `playPlayer`; online seats are `Seat.human`, so `isAI` rules do not apply to them. | None in `agents/`. Decided by the owner (D-19). |
 | Saves and migration | New optional `OnlineGameRef`; old saves unaffected. | Stage 4. |
 | Replays, commands, determinism | Every state write must be a command; id policy; web/native equality. | Stage 0, 1, 2. |
 | Backend / multiplayer | New `online_backend/`; old `backend_service/` untouched. | Stage 3. |
@@ -728,7 +728,7 @@ flowchart TD
 | K-11 | Polling exceeds the free request quota | Medium | Low | Back-off, conditional requests, no polling in background, estimates and a cap (Appendix A); exceeding the grant costs cents (to verify). |
 | K-12 | Player names are offensive | Medium | Low | Length limit and a simple word filter (Q-09). |
 | K-13 | Abuse of the join endpoint uses up the free grant | Low | Medium | Daily usage cap; rate limiting deferred until it happens. |
-| K-14 | Treating bot seats as `Seat.human` changes bot behaviour in tech trade and events | Medium | Low | Owner confirmation (Q-11); covered by tests; documented in 6.5. |
+| K-14 | Treating bot seats as `Seat.human` changes bot behaviour in tech trade and events | Medium | Low | Accepted by the owner (D-19, Q-11); covered by tests; documented in 6.5. |
 
 ## 15. Open questions
 
@@ -744,7 +744,7 @@ flowchart TD
 | Q-08 | How does the UI learn the local seat? | `currentPlayerId` / new field | Check in stage 1 | Stage 1 | Open |
 | Q-09 | Privacy (stored id and name), name filter, data deletion | Minimal text and delete-on-request | Decide before store release | Stage 5 | Open |
 | Q-10 | What happens to running games when the compatibility version changes | End them (D-23) / keep old rules builds | End them | Stage 3 | Open |
-| Q-11 | Does the owner accept that online bots are ordinary `Seat.human` seats for the rules (D-19)? | Yes / keep `Seat.ai` with a state change for takeover | Yes | Before stage 2 | Open |
+| Q-11 | Does the owner accept that online bots are ordinary `Seat.human` seats for the rules (D-19)? | Yes / keep `Seat.ai` with a state change for takeover | Yes | Before stage 2 | Closed: yes, all online seats are `Seat.human` (D-19, 2026-12-20) |
 
 ## 16. Implementation plan
 
@@ -752,7 +752,7 @@ flowchart TD
 |---|---|---|---|---|
 | 0 | Spikes and measurements: long game with AI and events resolved on web and native with equal checksums every round; start state from the seed on web and native; bot planning time at rounds 50/100/200 with 2 to 4 bots, native and web; free-tier figures | Written results in section 21; Q-04, Q-05, Q-06 answered | Any behaviour | none |
 | 1 | Classify the 27 direct rule calls into preview and real write; audit every writer of the game state (`updateState`, `playSide`, `nextTurnAsync`, auto-services, autopilot) and route real writes through `executeCommand` or disable them online; add a test that plays a UI-driven session with the recorder on and replays it with all checksums equal | `dart test` and `flutter test` green; existing recordings replay with all checksums equal; Q-07 and Q-08 answered | Game behaviour, AI, `rulesVersion` | none |
-| 2 | `game_core/lib/src/multiplayer/` (batch, id policy, resolver, bot planner), the observer change in `executeCommand`, and a simulation tool that plays N clients against a `MemoryGameStore` | Two simulated clients and a bot reach equal checksums over 100 rounds; preview, bot planning and resolution give equal ids; resolver equals the recorder replay for the same commands | `agents/`, rules | 1, Q-11 |
+| 2 | `game_core/lib/src/multiplayer/` (batch, id policy, resolver, bot planner), the observer change in `executeCommand`, and a simulation tool that plays N clients against a `MemoryGameStore` | Two simulated clients and a bot reach equal checksums over 100 rounds; preview, bot planning and resolution give equal ids; resolver equals the recorder replay for the same commands | `agents/`, rules | 1 |
 | 3 | `online_backend/` (domain, `MemoryGameStore`, handlers, `CosmosGameStore`), contract tests, local run, usage cap | Contract tests green against `MemoryGameStore`; deployed to a test subscription; Q-01, Q-02, Q-10 decided | the app | 0 |
 | 4 | App: identity, `OnlineApi`, `OnlineSession`, `OnlineGameController`, end-of-round seam, lobby/waiting/report screens, notice text, menu entry | Two phones (one web, one native) play a full game through the deployed backend; resume works | single-player flows | 1, 2, 3 |
 | 5 | Release: usage cap check, privacy text, store text, closed test with friends | Closed test of at least 5 games without a desync | | 4 |
@@ -778,7 +778,7 @@ Rollback: the backend is redeployed from the previous commit; online data is dis
 
 - Unit tests: `RoundBatch` JSON round trip and canonical hash; `RoundResolver` order and rotation; rejected commands counted; id policy (preview, bot planning, resolution give equal ids, including UI what-ifs and agent runs); resolution leaves the recorder and the path memo out; backend domain (fill, close, validation, first-write-wins, idempotency) against `MemoryGameStore` with ETag semantics.
 - Determinism and replay checks: the resolver gives the same state as the recorder replay for the same command sequence; a long game with AI and events resolved on web and native has equal checksums every round; resolving the same batches twice gives equal checksums; existing recordings still replay after stage 1; a UI-driven session recorded and replayed matches (finds writes that skip `executeCommand`).
-- Balance and AI tournaments: not applicable, the AI and the rules are not changed (C-02). A short tournament check that bots as `Seat.human` do not play noticeably differently is part of Q-11.
+- Balance and AI tournaments: not applicable, the AI and the rules are not changed (C-02). A short check that bots as `Seat.human` do not play noticeably differently (tech-trade window, sword event) is part of stage 2.
 - UI checks (screenshots, devices): screenshots of lobby, waiting and report on phone and desktop size; a test that every way to end a round in an online game calls the seam.
 - Acceptance criteria (how we know the concept works in play): two real devices (one web, one native) complete a game; the lobby fills with a bot after 60 s; a closed and reopened app resumes; no checksum difference in the closed test; usage stays under 10 percent of the free limits.
 
@@ -808,6 +808,7 @@ Raw reports are in [`reviews/`](reviews/).
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Owner decided D-19: all online seats are `Seat.human` (Q-11 closed). |
 | 2026-12-20 | Revised after two AI reviews (section 18): new decisions D-18 to D-29 (D-11 and D-12 superseded), requirements R-15 and R-16, risks K-13 and K-14, question Q-11, 2.1 rewritten, stages 0 to 2 changed, diagrams and Appendix A revised, raw reports added in `reviews/`. A row "Legal / stores" was added to the table in section 13. |
 | 2026-12-20 | Document created from the design discussion of 2026-12-20. |
 
