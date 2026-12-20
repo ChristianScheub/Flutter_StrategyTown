@@ -30,7 +30,9 @@ def save(name, rgb, h, strength=3.0):
     Image.fromarray(normal_from_height(h, strength * 40)).save(f'{TEX}/{name}_n.png')
 def col(h): return np.array([(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255], np.float32)
 
-R = 1024
+# Pixels per side of the shared textures (stone, timber, roofs, wood, cobble). A texture covers one world unit: at the closest zoom
+# a tile is about 280 device pixels, so 512 gives about 1.8 texels per pixel; 1024 only cost graphics memory and loading time.
+R = int(os.environ.get('MODEL_TEX', 512))
 def tex_stone(name, rows, cols_per_row, base, seed):
     """ashlar blocks; texture covers 1x1 world unit"""
     ys, xs = np.mgrid[0:R, 0:R].astype(np.float32) / R

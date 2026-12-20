@@ -170,6 +170,24 @@ frame, draw submission, instance packing, the picture handed to the page). What 
 city that is always the case (`?fps=1` shows `pace 15.0 terrain+objects`), so there it renders what the card can deliver
 (11-13 fps). Only views without anything that moves by themselves drop to 3 fps.
 
+### Start of the map (2026-12-20, night)
+
+`tools/realistic-map/measure/startup.js` clicks Continue in a fresh Chrome profile and writes the time of every `scene-stats`
+line (the layers' ready times, the counts of props, objects and ground chunks), takes a picture at chosen times (`--at`),
+and with `--profile 1` a CPU profile of the first seconds. Round 81 on the M1 with a busy machine (60-75 % CPU used by other programs):
+
+| Stage | Props complete | All 295 objects up | Main thread busy |
+|-------|----------------|--------------------|------------------|
+| before | 9.5 s | 17.4 s | 99 % of 12 s |
+| model textures 512 px instead of 1024 px | 6.8 s | 9.8 s | 83 % of 10 s |
+
+The profile of the first 12 s before the change: 3.2 s inflating zlib in Dart (the cooked model textures are stored as zlib-packed
+raw pixels), 2.5 s building mip chains in Dart (`mipmap.dart`: the engine does it on the main thread on the web), 0.9 s copying typed
+data, 1.7 s baking ground textures, 0.4 s linking shaders. The engine inflates and mips every embedded copy of a texture again: 332
+images in the models, 90 different. After shrinking to 512 px the same work is a quarter (inflate 1.3 s, mips 0.9 s). Still
+open for a start of two seconds: load each distinct texture once (the models carry copies), warm the models and shaders up while the game is
+being set up, bake the coarse ground first and keep it between visits, raise the budgets of the layers while the map loads.
+
 ### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
 
 Goal set by the owner: 60 % less graphics-card load and 70 % less main-thread load for the map, with no noticeable loss
@@ -242,6 +260,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | Plant group size (2, 5 or 8 chunks per side instead of 3; `?group=N` while measuring) | No effect: 54-61 ms and a busy main thread of 25-26 % for every size (524-1004 meshes). The number of plant draw calls is not what the main thread spends its time on. |
 | Ambient occlusion off beyond a view radius of 70 | -63 ms in the most expensive view (119 -> 56), but the picture is lighter and flatter (mean difference 6.9 of 255, 4 % of the pixels clearly different: the meadows and bush bases lose their shading). Visible, so no. |
 | Switching bloom, depth of field, grading, vignette or fog off to save main-thread time | They cost nothing: busy 25-26 % with all of them off as well, 55-59 ms with and without. |
+| `compressTextures: true` in the build hook (block-compressed model textures) | The web build transcodes them to ASTC in Dart on the main thread: 6 s of `transcode_astc.dart` in the first 12 s, and the start was not faster (all objects at 19 s). Smaller files (484 -> 308 MB cooked) but a worse start. |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 
