@@ -97,6 +97,7 @@ class LookApplier {
       shadowNormalBias: s.shadowNormalBias,
       shadowAmbientStrength: s.shadowAmbientStrength,
     );
+    scene.directionalLight!.shadowFilter = shadowFilter;
     final filter = SceneDebug.shadowFilter;
     if (filter != null) {
       for (final f in DirectionalShadowFilter.values) {
@@ -104,6 +105,11 @@ class LookApplier {
       }
     }
   }
+
+  /// How the sun's shadow edge is filtered. The engine's default (a rotated Poisson disk, 16 taps
+  /// and a per-pixel rotation) costs about 15 ms of a 80 ms frame on a laptop GPU at 2560x1326; the
+  /// 4-tap bilinear grid gives the same soft edge (a little smoother, without the dither).
+  static const DirectionalShadowFilter shadowFilter = DirectionalShadowFilter.bilinearPcf;
 
   /// Moves the sharp zone of the focus blur and the fog density to the camera's
   /// distance from its target; call every frame.

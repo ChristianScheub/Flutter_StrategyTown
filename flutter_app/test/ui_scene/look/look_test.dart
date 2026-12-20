@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_city_frontend/ui_scene/look/look_applier.dart';
 import 'package:flutter_city_frontend/ui_scene/look/look_preset.dart';
+import 'package:flutter_scene/scene.dart' show DirectionalShadowFilter;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -100,5 +101,9 @@ void main() {
     expect(LookApplier.cascadeCount(27, 3, was: 3), 2);
     expect(LookApplier.cascadeCount(23, 3, was: 2), 2);
     expect(LookApplier.cascadeCount(20, 3, was: 2), 3);
+  });
+
+  test('the sun filters its shadow edge with the cheap bilinear grid', () {
+    expect(LookApplier.shadowFilter, DirectionalShadowFilter.bilinearPcf);
   });
 }
