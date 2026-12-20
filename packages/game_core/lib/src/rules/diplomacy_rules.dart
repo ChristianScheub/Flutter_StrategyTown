@@ -11,6 +11,10 @@ import 'diplomacy_deals.dart';
 class DiplomacyRules {
   DiplomacyRules._();
 
+  /// How many players an alliance may hold in this game: the limit of its scenario, else [Diplomacy.maxAlliance]. Only the
+  /// proposal of an alliance and the text of the diplomacy window read it (the computer players never do).
+  static int allianceLimit(GameState state) => state.scenario?.allianceLimit ?? Diplomacy.maxAlliance;
+
   static DiplomaticStatus statusOf(GameState state, String a, String b) =>
       state.diplomacy.status(a, b);
 
@@ -178,7 +182,7 @@ class DiplomacyRules {
 
     final asked = kind == ProposalKind.alliance ? approvers(state, from, to) : {to};
     if (kind == ProposalKind.alliance) {
-      if ({...d.groupOf(from), ...d.groupOf(to)}.length > Diplomacy.maxAlliance) {
+      if ({...d.groupOf(from), ...d.groupOf(to)}.length > allianceLimit(state)) {
         return ActionResult.fail(state, ActionError.groupTooBig);
       }
       if (allianceEndsGame(state, from, to)) return ActionResult.fail(state, ActionError.allianceEndsGame);
@@ -284,7 +288,7 @@ class DiplomacyRules {
     for (final id in {...members}) {
       members.addAll(d.groupOf(id));
     }
-    if (members.length > Diplomacy.maxAlliance) {
+    if (members.length > allianceLimit(state)) {
       return ActionResult.fail(state, ActionError.groupTooBig);
     }
     if (members.containsAll(state.activePlayerIds)) return ActionResult.fail(state, ActionError.allianceEndsGame);

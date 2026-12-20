@@ -8,29 +8,21 @@ import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/city_area.dart';
 import '../faction.dart';
+import '../presets/city_preset.dart';
 
-/// Builds up the start cities of a scenario with sites (moved from the Europe start, unchanged). The first rows of the
-/// future table of city presets (concept PR 8: today's values are `CityPreset.modern`).
+/// Builds up the start cities of a scenario with sites (moved from the Europe start, unchanged for [CityPreset.modern]).
 abstract final class CityBuilder {
-  /// How far the start cities are built up. A city starts as a town (level [cityLevel], the capital level
-  /// [capitalLevel]: a bigger area of its own, radius 3 and 4), with the [housing] that level needs people for (see
-  /// `CityArea.peopleNeededFor`), and farms, lumber camps and mines in its countryside, on the nearest tiles that
-  /// fit. First values, not tuned.
-  static const int cityLevel = 3, capitalLevel = 5;
-  static const int housing = 2, capitalHousing = 3;
-  static const int farms = 2, lumberCamps = 2, mines = 1;
-
-  /// Builds up every city: its level, its housing in the core and farms, lumber camps and mines in its
-  /// countryside, all of them directly (the start is not paid for: no resources are spent and nothing
-  /// needs to be researched), on tiles that fit and are free, outside the cores for the farms (the
-  /// rule of the game), in the country of the city. The cities and the tiles are worked out once.
-  static GameState buildUp(GameState state, FactionTerritory territory) {
+  /// Builds up every city as its owner's [CityPreset] says: its level, its housing and what stands beside it on the core and
+  /// farms, lumber camps and mines in its countryside, all of them directly (the start is not paid for: no resources are
+  /// spent and nothing needs to be researched), on tiles that fit and are free, outside the cores for the farms (the rule of
+  /// the game), in the country of the city. The cities and the tiles are worked out once.
+  static GameState buildUp(GameState state, FactionTerritory territory, CityPreset Function(String owner) presetOf) {
     // The levels first: they decide the size of the cores.
     final firstOf = <String, String>{}; // player -> its first city, the capital
     for (final b in state.buildings) {
       if (b.type == BuildingType.cityCenter) firstOf.putIfAbsent(b.ownerID, () => b.id);
     }
-    int target(Building b) => firstOf[b.ownerID] == b.id ? capitalLevel : cityLevel;
+    int target(Building b) => firstOf[b.ownerID] == b.id ? presetOf(b.ownerID).capitalLevel : presetOf(b.ownerID).cityLevel;
     GameState leveled(Set<String> small) => state.copyWith(buildings: [
           for (final b in state.buildings)
             if (b.type == BuildingType.cityCenter) _leveled(b, small.contains(b.id) ? 2 : target(b)) else b,
@@ -44,7 +36,7 @@ abstract final class CityBuilder {
       for (final city in area.cities) {
         final home = territory.factionIndexAt(city.position.x, city.position.y);
         final free = area.coreOf(city.id).where((p) => !used.contains(p) && territory.factionIndexAt(p.x, p.y) == home && first.map.getTile(p).canBuildOn).length;
-        if (free < (firstOf[city.ownerID] == city.id ? capitalHousing : housing)) small.add(city.id);
+        if (free < presetOf(city.ownerID).coreNeeded(capital: firstOf[city.ownerID] == city.id)) small.add(city.id);
       }
     }
     state = small.isEmpty ? first : leveled(small);
@@ -63,16 +55,23 @@ abstract final class CityBuilder {
     for (final city in area.cities) {
       final home = territory.factionIndexAt(city.position.x, city.position.y);
       final isCapital = firstOf[city.ownerID] == city.id;
+      final preset = presetOf(city.ownerID);
       // The housing on the core, nearest to the centre first.
       final core = [...area.coreOf(city.id)]..sort((a, b) => a.manhattanDistance(city.position).compareTo(b.manhattanDistance(city.position)));
-      var houses = small.contains(city.id) ? 0 : (isCapital ? capitalHousing : housing);
+      // The housing first, then what stands beside it (a library, a university).
+      final onCore = small.contains(city.id)
+          ? <BuildingType>[]
+          : [
+              for (var h = 0; h < (isCapital ? preset.capitalHousing : preset.housing); h++) BuildingType.housing,
+              ...(isCapital ? preset.capitalCore : preset.cityCore),
+            ];
+      var next = 0;
       for (final p in core) {
-        if (houses == 0) break;
+        if (next >= onCore.length) break;
         final t = map.getTile(p);
         // A core can reach over a border: the housing stands in the country of its city.
         if (used.contains(p) || !t.canBuildOn || territory.factionIndexAt(p.x, p.y) != home) continue;
-        place(state.createBuilding(BuildingType.housing, p, ownerID: city.ownerID), t);
-        houses--;
+        place(state.createBuilding(onCore[next++], p, ownerID: city.ownerID), t);
       }
       // The countryside: the tiles round the core, in the country of the city, free, outside every core.
       final reach = CityArea.radiusFor(city.level) + CityArea.countrysideReach;
@@ -100,10 +99,10 @@ abstract final class CityBuilder {
 
       // The mines on the stone and iron first (a farm must not take their tile), then the camps on wood
       // (forest with wood before the bare), then the farms on grass without a resource or with food.
-      take(mines, (t) => t.canBuildMine(), (p, t) => Mine.create(p, isIronMine: t.resourceType == ResourceType.iron, ownerID: city.ownerID));
-      final onWood = take(lumberCamps, (t) => t.canBuildLumberCamp() && t.resourceType == ResourceType.wood, (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
-      take(lumberCamps - onWood, (t) => t.canBuildLumberCamp(), (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
-      take(farms, (t) => t.canBuildFarm() && (t.resourceType == null || t.resourceType == ResourceType.food), (p, t) => Farm.create(p, ownerID: city.ownerID));
+      take(preset.mines, (t) => t.canBuildMine(), (p, t) => Mine.create(p, isIronMine: t.resourceType == ResourceType.iron, ownerID: city.ownerID));
+      final onWood = take(preset.lumberCamps, (t) => t.canBuildLumberCamp() && t.resourceType == ResourceType.wood, (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
+      take(preset.lumberCamps - onWood, (t) => t.canBuildLumberCamp(), (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
+      take(preset.farms, (t) => t.canBuildFarm() && (t.resourceType == null || t.resourceType == ResourceType.food), (p, t) => Farm.create(p, ownerID: city.ownerID));
     }
     if (added.isEmpty) return state;
     return state.copyWith(buildings: [...state.buildings, ...added], map: map.withTiles(changed));

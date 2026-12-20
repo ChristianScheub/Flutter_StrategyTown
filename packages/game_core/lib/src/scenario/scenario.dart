@@ -7,6 +7,8 @@ import '../models/map/world_style.dart';
 import 'city_count.dart';
 import 'faction.dart';
 import 'start/player_ids.dart';
+import 'presets/start_profile.dart';
+import 'relations.dart';
 import 'setup_option.dart';
 import 'setup_policy.dart';
 import 'start/start_options.dart';
@@ -30,7 +32,6 @@ final class SiteStart extends StartKind {
     required this.defaultFaction,
     required this.cities,
     this.factions,
-    this.resourcesPerExtraCity = 0.5,
   });
 
   /// The terrain map (see `Maps`) and the region layer (see `RegionLayer`) the game is played on.
@@ -53,16 +54,17 @@ final class SiteStart extends StartKind {
     final strength = faction.regions.fold<int>(0, (sum, id) => sum + (layer.indexOf(id) >= 0 ? layer.regions[layer.indexOf(id)].strength : 0));
     return cities.of(strength);
   }
-
-  /// The start resources of a faction are the ordinary start times `1 + resourcesPerExtraCity x (cities - 1)`. A first
-  /// value, not tuned (moves into the start profile with PR 8).
-  final double resourcesPerExtraCity;
 }
 
 /// One scenario: an immutable value in its own file. The rest of the game (rules, AI, victory, scoring) is the free
 /// game's, whatever the scenario.
 final class Scenario {
-  const Scenario({required this.id, required this.title, required this.start, this.blurb = '', this.group = '', this.factionNoun = 'faction', this.setup = SetupPolicy.free});
+  const Scenario({required this.id, required this.title, required this.start, this.blurb = '', this.group = '', this.factionNoun = 'faction',
+      this.setup = SetupPolicy.free,
+      this.profile = const StartProfile(),
+      this.alliances = const [],
+      this.wars = const [],
+      this.allianceLimit});
 
   /// The free game: a circle of settlers on a generated world. It is never in the catalog and never in a `ScenarioState`
   /// (a free game has no scenario), so its saves and checksums do not move.
@@ -83,6 +85,18 @@ final class Scenario {
       factionNoun.endsWith('y') ? '${factionNoun.substring(0, factionNoun.length - 1)}ies' : '${factionNoun}s';
 
   final StartKind start;
+
+  /// How the factions start where a faction's own profile says nothing (era, how the cities are built, the start resources);
+  /// unset fields are today's start of Europe 2020 (`StartProfile.standard`).
+  final StartProfile profile;
+
+  /// Alliances and wars that exist from the first round, by faction id (any number of members each).
+  final List<Alliance> alliances;
+  final List<War> wars;
+
+  /// How many players an alliance may hold in this scenario (null: the game's, `Diplomacy.maxAlliance`). Only the proposal of
+  /// a pact and the text of the diplomacy window read it; the AI never does.
+  final int? allianceLimit;
 
   /// What the player may choose of the set-up (see [SetupPolicy]); the free game and most scenarios leave it all free.
   final SetupPolicy setup;

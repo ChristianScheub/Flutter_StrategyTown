@@ -1,0 +1,208 @@
+// The start profile of a scenario and of a faction: eras (the research seed), city presets (what stands in a start city),
+// start alliances and wars, and the alliance limit (concept 6.2.1 to 6.2.3, PR 8). Europe 2020 and the free game are
+// unchanged by all of it (their own tests and `determinism_check` say so).
+import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:test/test.dart';
+
+import 'support/games.dart';
+
+void main() {
+  group('EraPresets', () {
+    test('a start in era 1 knows nothing', () {
+      expect(EraPresets.techsFor(1), isEmpty);
+    });
+
+    for (var era = 2; era <= TechTree.standard.maxEra; era++) {
+      group('era $era', () {
+        final techs = EraPresets.techsFor(era);
+
+        test('is closed under requires', () {
+          for (final id in techs) {
+            expect(techs, containsAll(TechTree.standard.byId(id)!.requires), reason: id);
+          }
+        });
+
+        test('knows every technology of the eras before, the ones not built yet too', () {
+          for (final t in TechTree.standard.technologies.where((t) => t.era < era)) {
+            expect(techs, contains(t.id));
+          }
+        });
+
+        test('stands in its era: the next one is not open', () {
+          final state = _withResearch(techs);
+          expect(EraRules.eraOf(state, 'p'), era);
+        });
+
+        test('knows the key technology of the era and some more of the era, but less than the next era needs', () {
+          final ofEra = [for (final t in TechTree.standard.technologies) if (t.era == era) t.id];
+          expect(techs.where(ofEra.contains), contains(TechTree.eraKeys[era]));
+          expect(techs.where(ofEra.contains).length, lessThan((ofEra.length * TechTree.eraProgress).ceil()));
+          for (final id in techs) {
+            expect(TechTree.standard.byId(id)!.era, lessThanOrEqualTo(era), reason: id);
+          }
+        });
+      });
+    }
+  });
+
+  group('StartProfile', () {
+    test('an unset field takes the base', () {
+      const base = StartProfile(era: 2, cities: CityPreset.medieval, resourcesPerExtraCity: 0.25);
+      final own = const StartProfile(era: 3).over(base);
+      expect(own.era, 3);
+      expect(own.cities, same(CityPreset.medieval));
+      expect(own.resourcesPerExtraCity, 0.25);
+      expect(const StartProfile().over(base).era, 2);
+    });
+
+    test('the standard is today\'s start of Europe 2020', () {
+      const s = StartProfile();
+      expect(s.eraOrFirst, 1);
+      expect(s.cityPreset, same(CityPreset.modern));
+      expect(s.perExtraCity, 0.5);
+    });
+  });
+
+  group('a scenario with its own profile', () {
+    final europe = europe2020.start as SiteStart;
+    final medieval = Scenario(
+      id: 'europe_test_medieval',
+      title: 'Europe, test',
+      start: europe,
+      profile: const StartProfile(era: 2, cities: CityPreset.medieval),
+      alliances: const [Alliance(['DEU', 'FRA', 'POL', 'ESP'])],
+      wars: const [War(['TUR', 'GRC'])],
+      allianceLimit: 4,
+    );
+    final lateTurkey = Scenario(
+      id: 'europe_test_late',
+      title: 'Europe, test',
+      start: SiteStart(
+        mapId: europe.mapId,
+        regions: europe.regions,
+        defaultFaction: 'DEU',
+        cities: europe.cities,
+        factions: [
+          for (final f in Factions.perRegion(Maps.layerOf(europe.regions)))
+            f.id == 'TUR' ? Faction(id: f.id, name: f.name, regions: f.regions, profile: const StartProfile(era: 3)) : f,
+        ],
+      ),
+      profile: const StartProfile(era: 2, cities: CityPreset.medieval),
+    );
+
+    late GameState s;
+    late GameState late;
+    setUpAll(() {
+      TurnOrchestrator.verbose = false;
+      resetGlobals(seed: 5);
+      final c = ProviderContainer();
+      expect(c.read(gameStarterProvider).startNow(medieval, const GameSetup(levels: ['easy']), faction: 'DEU'), isA<GameStarted>());
+      s = c.read(gameStateProvider);
+      c.dispose();
+      resetGlobals(seed: 5);
+      final c2 = ProviderContainer();
+      expect(c2.read(gameStarterProvider).startNow(lateTurkey, const GameSetup(levels: ['easy']), faction: 'DEU'), isA<GameStarted>());
+      late = c2.read(gameStateProvider);
+      c2.dispose();
+    });
+
+    String idOf(GameState g, String faction) => g.scenario!.factionOf.entries.firstWhere((e) => e.value == faction).key;
+
+    test('every faction starts in the era of the profile, with the research of it', () {
+      for (final id in s.playerManager.playerIds) {
+        expect(s.researchOf(id).completed, EraPresets.techsFor(2), reason: id);
+        expect(EraRules.eraOf(s, id), 2, reason: id);
+        expect(s.researchOf(id).giftEra, 2, reason: '$id gets no free mastery level at the end of the first round');
+      }
+    });
+
+    test('a faction\'s own profile wins over the scenario\'s', () {
+      final turkey = idOf(late, 'TUR');
+      expect(EraRules.eraOf(late, turkey), 3);
+      expect(late.researchOf(turkey).completed, EraPresets.techsFor(3));
+      expect(EraRules.eraOf(late, idOf(late, 'DEU')), 2);
+    });
+
+    test('the cities have what the preset puts on their core: a library (and the capital a university where its core has room)', () {
+      for (final id in s.playerManager.playerIds) {
+        final mine = s.buildings.where((b) => b.ownerID == id).toList();
+        final cities = mine.where((b) => b.type == BuildingType.cityCenter).toList();
+        expect(mine.where((b) => b.type == BuildingType.library), isNotEmpty, reason: '$id: a library keeps the research');
+        expect(mine.where((b) => b.type == BuildingType.library).length, lessThanOrEqualTo(cities.length), reason: id);
+      }
+      // A big country has room for the capital's university.
+      final deu = idOf(s, 'DEU');
+      expect(s.buildings.where((b) => b.ownerID == deu && b.type == BuildingType.university), isNotEmpty);
+    });
+
+    test('the research is kept at the end of a round (the library holds it)', () {
+      var state = s;
+      state = ResearchRules.advance(state);
+      for (final id in state.playerManager.playerIds) {
+        expect(state.researchOf(id).completed, EraPresets.techsFor(2), reason: id);
+      }
+    });
+
+    test('the start alliance and the start war stand from the first round', () {
+      final d = s.diplomacy;
+      final deu = idOf(s, 'DEU'), fra = idOf(s, 'FRA'), pol = idOf(s, 'POL'), esp = idOf(s, 'ESP');
+      expect(d.status(deu, fra), DiplomaticStatus.alliance);
+      expect(d.status(pol, esp), DiplomaticStatus.alliance);
+      expect(d.groupOf(deu), containsAll([fra, pol, esp]));
+      expect(d.status(idOf(s, 'TUR'), idOf(s, 'GRC')), DiplomaticStatus.war);
+      expect(d.status(idOf(s, 'ITA'), idOf(s, 'AUT')), DiplomaticStatus.peace, reason: 'everybody else is at peace');
+    });
+
+    test('the alliance limit is the scenario\'s, else the game\'s', () {
+      expect(s.scenario!.allianceLimit, 4);
+      expect(DiplomacyRules.allianceLimit(s), 4);
+      expect(DiplomacyRules.allianceLimit(startScenario().live), Diplomacy.maxAlliance);
+      expect(DiplomacyRules.allianceLimit(startFree().live), Diplomacy.maxAlliance);
+    });
+
+    test('the computer players play the first rounds without errors', () {
+      resetGlobals(seed: 5);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(gameStarterProvider).startNow(medieval, const GameSetup(levels: ['easy']), faction: 'DEU');
+      for (var i = 0; i < 3; i++) {
+        c.read(gameStateProvider.notifier).nextTurn();
+      }
+      expect(c.read(gameStateProvider).turn, 4);
+    });
+  });
+
+  group('the village preset', () {
+    test('starts villages: level 2, no housing, a farm and a lumber camp each', () {
+      final villages = Scenario(id: 'europe_test_villages', title: 'Villages', start: europe2020.start, profile: const StartProfile(cities: CityPreset.village));
+      resetGlobals(seed: 5);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      expect(c.read(gameStarterProvider).startNow(villages, const GameSetup(levels: ['easy']), faction: 'DEU'), isA<GameStarted>());
+      final g = c.read(gameStateProvider);
+      final cities = g.buildings.where((b) => b.type == BuildingType.cityCenter);
+      expect(cities, isNotEmpty);
+      expect(cities.every((b) => b.level == 2), isTrue);
+      expect(g.buildings.where((b) => b.type == BuildingType.housing), isEmpty);
+      expect(g.buildings.where((b) => b.type == BuildingType.farm), isNotEmpty);
+    });
+  });
+
+  group('the free game and Europe 2020 are as they were', () {
+    test('the profile of Europe 2020 is unset: era 1, the modern preset, no research seed', () {
+      final g = startScenario().live;
+      for (final id in g.playerManager.playerIds) {
+        expect(g.researchOf(id).completed, isEmpty, reason: id);
+        expect(g.buildings.where((b) => b.ownerID == id && (b.type == BuildingType.library || b.type == BuildingType.university)), isEmpty, reason: id);
+      }
+      expect(g.diplomacy.relations, isEmpty);
+      expect(g.scenario!.allianceLimit, isNull);
+    });
+  });
+}
+
+/// A game with one player `p` that knows [techs].
+GameState _withResearch(Set<String> techs) =>
+    GameState.empty().copyWith(research: {'p': PlayerResearch(completed: techs)});
