@@ -65,7 +65,7 @@ difficulty, the existing win rule.
   directory outside the repository. The script is deterministic.
 - Projection: Lambert azimuthal equal-area around 15 E, 53 N, 8 km per tile, tile (0, 0) at the middle of the
   map, y growing to the south.
-- Output, committed: `packages/game_core/lib/src/models/map/europe_data.dart` (generated; header names the
+- Output, committed: `packages/game_world/lib/src/maps/europe/europe_data.dart` (generated; header names the
   tool). A run-length encoded raster of ids (0 sea, 1 free land, 2.. the countries) and the country table:
   id, name, capital, city sites (name, x, y; capital first), number of start cities. Pure Dart, no asset
   loading, so the web build and the command line tools read it the same way.

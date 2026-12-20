@@ -8,7 +8,10 @@ import 'package:game_core/src/models/units/unit_factory.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/controlService/game_controller.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
-import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
+import 'package:game_core/src/agents/rule_based/ai_profile.dart';
+import 'package:game_core/src/models/models.dart';
+import 'package:game_core/src/services/controlService/europe_start_service.dart';
 
 /// Service zur Initialisierung von Spielen für die GUI
 /// Stellt vorkonfigurierte Spielsetups zur Verfügung

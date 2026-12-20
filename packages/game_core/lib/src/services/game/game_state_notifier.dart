@@ -115,7 +115,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// see GameState.map and WorldStyle).
   void setWorldStyle(WorldStyle style) {
     if (state.map.style == style) return;
-    state = state.copyWith(map: TileMap(seed: state.map.seed, style: style));
+    state = state.copyWith(map: TileMap.generated(seed: state.map.seed, style: style));
   }
 
   /// Switches deep diplomacy on or off (when a game is set up; see GameState.diplomacyDeep).

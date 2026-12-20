@@ -6,7 +6,4 @@
 #
 # THIS LIST CAN ONLY SHRINK. Never add a file: import the file you need directly. When you remove
 # an import, delete its line here (the test fails until you do), so the new state stays enforced.
-models/buildings/barracks.dart
-services/controlService/europe_start_service.dart
-services/controlService/game_action_service.dart
-services/controlService/init_game_for_gui_service.dart
+# Empty since PR 2 (the barrel split): no file under lib/src may import the barrel, and none does.

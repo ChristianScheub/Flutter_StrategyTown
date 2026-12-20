@@ -8,7 +8,7 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/map/tile_map.dart';
-import '../models/map/world_gen.dart';
+import 'package:game_world/game_world.dart' show WorldKind;
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 import 'city_area.dart';
@@ -194,10 +194,10 @@ class TerrainEvents {
   /// if the game has one), so it never depends on what has happened to the real
   /// one, and the same on every run.
   static ({List<Position> rivers, List<Position> coast}) scan(GameState state, Position home) {
-    final k = '${state.map.seed}|${state.map.style.name}|${state.map.scenario}|${home.x},${home.y}';
+    final k = '${state.map.seed}|${state.map.style.name}|${state.map.mapId}|${home.x},${home.y}';
     final known = _scans[k];
     if (known != null) return known;
-    final fresh = TileMap(seed: state.map.seed, style: state.map.style, scenario: state.map.scenario);
+    final fresh = state.map.pristine();
     final rivers = <Position>[];
     final coast = <Position>[];
     bool water(int x, int y) => fresh.getTileAt(x, y).type == TileType.water;

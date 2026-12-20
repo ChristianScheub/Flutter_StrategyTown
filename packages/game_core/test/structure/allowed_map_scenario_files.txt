@@ -14,4 +14,3 @@ flutter_app/lib/ui3d/widgets/game_map_3d.dart
 flutter_app/lib/ui3d/widgets/mini_map_3d.dart
 flutter_app/lib/widgets/mini_map.dart
 packages/game_core/lib/src/rules/city_area.dart
-packages/game_core/lib/src/rules/terrain_events.dart

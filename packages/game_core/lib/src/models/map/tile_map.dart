@@ -5,9 +5,7 @@ import '../game_rng.dart';
 import 'position.dart';
 import '../resource/resource.dart';
 import 'tile.dart';
-import 'europe_world.dart';
-import 'world_gen.dart';
-import 'world_source.dart';
+import 'package:game_world/game_world.dart';
 import 'world_style.dart';
 
 /// Immutable world map.
@@ -32,25 +30,43 @@ class TileMap extends Equatable {
   /// sharing it between copies with the same seed is safe.
   final Map<String, Tile> _generated;
 
-  /// A map of the seed (a random one if none is given). [scenario] names the fixed
-  /// map of a scenario ([europeScenario]) instead of a generated world; the
-  /// seed then only shapes the mountains, forests and resources on its land.
+  /// A map of the seed (a random one if none is given). [scenario] names a built-in fixed map
+  /// ([europeScenario]) instead of a generated world (a name that is not a built-in map gives a
+  /// generated one); the seed then only shapes the forests and resources on its land. The shim
+  /// of the older code: new code says what it means with [TileMap.generated] or [TileMap.fixed].
   TileMap({int? seed, WorldStyle style = WorldStyle.realistic, String? scenario})
       : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style,
-            scenario == europeScenario ? EuropeWorld.instance : null);
+            scenario != null && Maps.isBuiltIn(scenario) ? Maps.worldOf(scenario) : null,
+            scenario != null && Maps.isBuiltIn(scenario) ? scenario : null);
 
-  /// The name of the fixed map of Europe (see [scenario]).
-  static const String europeScenario = 'europe';
+  /// A generated world of the seed (a random one if none is given) in [style]: the free game.
+  TileMap.generated({int? seed, WorldStyle style = WorldStyle.realistic})
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style);
 
-  /// The scenario whose fixed map this is, or null for a generated world.
-  String? get scenario => _world is EuropeWorld ? europeScenario : null;
+  /// The fixed map [mapId] (see [Maps]); the seed only shapes the forests and resources on its
+  /// land. Throws a [MapNotLoadedError] for a map that is not there.
+  TileMap.fixed(String mapId, {int? seed})
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null,
+            WorldStyle.realistic, Maps.worldOf(mapId), mapId);
+
+  /// The same map as it was made: the same seed, style and world, none of the changes of play. (What the
+  /// terrain events use to work out the land of a game afresh.)
+  TileMap pristine() => TileMap._(seed, _Overrides(const {}), <String, Tile>{}, null, null, null, null, style, _world, mapId);
+
+  /// The id of the fixed map this is (see [Maps]), or null for a generated world.
+  final String? mapId;
+
+  /// The name of the fixed map of Europe (see [mapId]).
+  static const String europeScenario = Maps.europe;
+
+  /// The same as [mapId]: the name the older code and the other developer's `ui_scene` know it by
+  /// (kept as a contract; the engine and the new code say [mapId]).
+  String? get scenario => mapId;
 
   /// The index in `europeNations` of the country the tile ([x], [y]) belongs to
-  /// on the map of Europe, or -1 (sea, free land, or another kind of map).
-  int nationIndexAt(int x, int y) {
-    final w = _world;
-    return w is EuropeWorld ? w.nationIndexAt(x, y) : -1;
-  }
+  /// on the map of Europe, or -1 (sea, free land, or another kind of map). Interim, like the
+  /// countries in `europeNations`: it goes with the region layer (PR 5).
+  int nationIndexAt(int x, int y) => _world?.nationIndexAt(x, y) ?? -1;
 
   /// How the terrain is generated (see [WorldStyle]); part of what makes the
   /// map, like the [seed].
@@ -67,7 +83,7 @@ class TileMap extends Equatable {
 
   TileMap._(this.seed, this._changes, this._generated,
       [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, this._madeFrom,
-      this.style = WorldStyle.realistic, WorldSource? world])
+      this.style = WorldStyle.realistic, WorldSource? world, this.mapId])
       : _generatedByKey = generatedByKey ?? <int, Tile>{},
         _grid = grid ?? _TileGrid(),
         _world = world ?? (style == WorldStyle.realistic ? WorldGen(seed) : null);
@@ -100,10 +116,12 @@ class TileMap extends Equatable {
     return byKey;
   }
 
-  /// Checks if a position is valid in the current map context
+  /// Whether a position is on the map: within 1,000 tiles of the origin, or inside the frame of a
+  /// fixed world (which may be wider; the frame widens the area, it never narrows it).
   bool isValidPosition(Position position) {
     const maxSize = 1000;
-    return position.x.abs() <= maxSize && position.y.abs() <= maxSize;
+    if (position.x.abs() <= maxSize && position.y.abs() <= maxSize) return true;
+    return _world?.frame?.contains(position.x, position.y) ?? false;
   }
 
   Tile getTile(Position position) => getTileAt(position.x, position.y, position);
@@ -178,6 +196,7 @@ class TileMap extends Equatable {
       (this, tile.position.x, tile.position.y),
       style,
       _world,
+      mapId,
     );
     _grid.markOverridden(tile.position.x, tile.position.y);
     return next;
@@ -207,6 +226,7 @@ class TileMap extends Equatable {
       null,
       style,
       _world,
+      mapId,
     );
   }
 
@@ -318,14 +338,14 @@ class TileMap extends Equatable {
   int _cellSeed(int x, int y) =>
       ((x * 73856093) ^ (y * 19349663) ^ ((seed % 65521) * 83492791)) & 0x7fffffff;
 
-  /// The tile of the generator, and on the map of Europe the real mountain ranges instead of its own: a
-  /// mountain on the real range (a mountain without iron cannot be walked; three in ten hold iron, which
-  /// leaves passes), none elsewhere.
+  /// The tile of the generator, and on a fixed map with a relief (Europe) the real mountain ranges instead
+  /// of its own: a mountain on the real range (a mountain without iron cannot be walked; three in ten hold
+  /// iron, which leaves passes), none elsewhere.
   Tile _generateTile(Position position) {
     final tile = _generateBaseTile(position);
-    final world = _world;
-    if (world is! EuropeWorld || tile.type == TileType.water) return tile;
-    if (world.isMountain(position.x, position.y)) {
+    final relief = _world?.relief;
+    if (relief == null || tile.type == TileType.water) return tile;
+    if (relief.isMountain(position.x, position.y)) {
       final r = Random(_cellSeed(position.x, position.y) ^ 0x5A17);
       return r.nextDouble() < 0.3
           ? Tile(position: position, type: TileType.mountain, resourceType: ResourceType.iron, resourceAmount: r.nextInt(30) + 20)
@@ -520,7 +540,7 @@ class TileMap extends Equatable {
         'seed': seed,
         // Only the classic world is named: no entry means the realistic one.
         if (style != WorldStyle.realistic) 'style': style.name,
-        if (scenario != null) 'scenario': scenario,
+        if (mapId != null) 'scenario': mapId,
         'overrides': {
           for (final e in _overrides.entries) e.key: e.value.toJson(),
         },
@@ -531,6 +551,8 @@ class TileMap extends Equatable {
     // Old saves stored every generated tile under 'tiles'; treat them as overrides.
     final raw = (json['overrides'] ?? json['tiles'] ?? const {}) as Map<String, dynamic>;
     final style = WorldStyle.values.firstWhere((s) => s.name == json['style'], orElse: () => WorldStyle.realistic);
+    // The id of the fixed map (the key is still `scenario`, as in the saves; `mapId` is read too).
+    final mapId = (json['mapId'] ?? json['scenario']) as String?;
     return TileMap._(
       seed,
       _Overrides(Map.unmodifiable({
@@ -542,12 +564,13 @@ class TileMap extends Equatable {
       null,
       null,
       style,
-      json['scenario'] == europeScenario ? EuropeWorld.instance : null,
+      mapId == null ? null : Maps.worldOf(mapId),
+      mapId,
     );
   }
 
   @override
-  List<Object?> get props => [seed, style, scenario, _overrides];
+  List<Object?> get props => [seed, style, mapId, _overrides];
 }
 
 /// The changed tiles keyed by integer: a map, and the tiles changed since it

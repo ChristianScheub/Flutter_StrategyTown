@@ -158,7 +158,7 @@ class GameState extends Equatable {
   });
 
   factory GameState.initial() {
-    final map = TileMap();
+    final map = TileMap.generated();
     final initialPosition = const Position(x: 0, y: 0);
     return GameState(
       map: map,
@@ -177,7 +177,7 @@ class GameState extends Equatable {
   /// Wird für moderne Multiplayer-Initialisierung verwendet
   factory GameState.empty() {
     print('🚀 GameState.empty() called - creating truly empty game state');
-    final map = TileMap();
+    final map = TileMap.generated();
     final initialPosition = const Position(x: 0, y: 0);
     
     // Erstelle einen komplett leeren PlayerManager ohne Default-Spieler

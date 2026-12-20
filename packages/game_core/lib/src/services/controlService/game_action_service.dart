@@ -1,12 +1,12 @@
 import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/commands/commands.dart';
-import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
 
 /// Service für Spielaktionen
 /// Stellt eine vereinfachte API für alle Spielaktionen zur Verfügung

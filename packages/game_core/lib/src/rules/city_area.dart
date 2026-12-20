@@ -3,7 +3,7 @@ import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
-import '../models/map/europe_data.dart' show europeNations;
+import 'package:game_world/game_world.dart' show europeNations;
 import '../models/map/position.dart';
 import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';

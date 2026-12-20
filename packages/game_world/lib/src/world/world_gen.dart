@@ -51,7 +51,7 @@ class _Cell {
 /// gap).
 ///
 /// The tiles are worked out in blocks of 64 x 64 and kept.
-class WorldGen implements WorldSource {
+class WorldGen extends WorldSource {
   final int seed;
   WorldGen(this.seed);
 

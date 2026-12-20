@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../world/relief_layer.dart';
 import 'europe_data.dart';
 
 /// The map of the Europe scenario as a raster: for every tile the sea, free
 /// land or the country it belongs to. Decoded once from [europeRaster] (see
 /// `tool/europe_map/build_europe.py` for how it is made), outside the raster
 /// everything is sea.
-class EuropeRaster {
+class EuropeRaster implements ReliefLayer {
   /// Ids of the raster.
   static const int sea = 0;
   static const int freeLand = 1;
@@ -89,6 +90,7 @@ class EuropeRaster {
   }
 
   /// Whether the tile is part of a mountain range (the real ranges: the Alps, the Pyrenees, ...).
+  @override
   bool isMountain(int x, int y) => terrainAt(x, y) & 1 != 0;
 
   /// The water on the land at the tile: 0 none, 1 river, 2 lake, 3 ford (a tile of a river that can be walked).

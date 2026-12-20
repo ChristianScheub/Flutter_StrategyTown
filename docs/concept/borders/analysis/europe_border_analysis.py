@@ -2,7 +2,7 @@
 """Europe border analysis for docs/concept/borders/ConceptBorder.md (appendix A).
 
 Reads the Europe raster and the nation table from
-packages/game_core/lib/src/models/map/europe_data.dart and answers two questions:
+packages/game_world/lib/src/maps/europe/europe_data.dart and answers two questions:
 
 1. How much of each nation's land do its start cities claim on their own?
    (start city = level 3, radius 3 + 3 = 6; capital = level 5, radius 4 + 3 = 7; Manhattan balls;
@@ -25,7 +25,7 @@ import re
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
-DATA = ROOT / "packages/game_core/lib/src/models/map/europe_data.dart"
+DATA = ROOT / "packages/game_world/lib/src/maps/europe/europe_data.dart"
 
 W, H, OX, OY = 592, 517, -296, -258  # europeWidth, europeHeight, europeOriginX, europeOriginY
 CITY_R, CAPITAL_R = 6, 7
