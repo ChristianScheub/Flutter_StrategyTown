@@ -34,3 +34,4 @@ docs/concept/
 | [Scenario engine](scenario_engine/ConceptScenarioEngine.md) | In progress | 2026-12-19 | 2026-12-20 | Go given 2026-12-20; stage 0 (tests and CI) done, stage 1 next |
 | [Europe scenarios: start borders (handover note)](europe_borders/ConceptEuropeBorders.md) | Draft (quick and dirty) | 2026-12-20 | 2026-12-20 | Not planned |
 | [Online multiplayer](multiplayer/ConceptMultiplayer.md) | Draft | 2026-12-20 | 2026-12-20 | Not planned yet (no Go) |
+| [Arsenal and research extension](arsenal/ConceptArsenal.md): counter units, stealth, cyber warfare, the complete Digital Age (era VI), AGI and the research victory, a historic unit ladder for the scenarios | Draft | 2026-12-20 | 2026-12-21 | Not planned (one approval gate, section 16) |
