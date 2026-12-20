@@ -12,6 +12,7 @@ export 'src/maps/maps.dart';
 export 'src/world/map_bytes_loader.dart';
 export 'src/world/map_codec.dart';
 export 'src/world/map_not_loaded_error.dart';
+export 'src/world/map_packer.dart';
 export 'src/world/raster_world.dart';
 export 'src/world/region.dart';
 export 'src/world/region_layer.dart';

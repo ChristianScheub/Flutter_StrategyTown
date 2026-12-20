@@ -44,6 +44,8 @@ flutter:
   assets:
     - ../assets/images/
     - assets/models/manifest.json
+    # The map files (terrain and region layers) of the scenarios; written by packages/game_world/tool/pack_maps.dart.
+    - assets/maps/
     # Cooked by hook/build.dart (flutter_scene); the platform folders are filled at build time.
     - flutter_scene_generated/
     - path: flutter_scene_generated/metal_ios/
