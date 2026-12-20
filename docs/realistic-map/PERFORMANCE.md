@@ -16,6 +16,10 @@ there are none). It is the memory of the performance work.
   `?cascades=N`, `?shadowres=N`, `?shadowfilter=name`, `?idlefps=N`.
 - Rule: no visible loss of resolution or detail; savings must not be noticeable.
 
+A CPU profile (CDP profiler, source maps) of the static map in the software-GL browser was tried: 98 % of
+the main thread's time is one blocking call (`transferToImageBitmap`, waiting for the software renderer), so
+no Dart or engine function can be told apart. CPU questions need a real trace from a real GPU.
+
 ## What the traces say
 
 - Trace 1 (classic autopilot, 48 s): GPU process ~100 % busy, main thread idle 62 %: GPU bound.
