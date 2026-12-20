@@ -189,10 +189,12 @@ class _SceneMapViewState extends State<SceneMapView> {
         final props = _layers.whereType<PropsLayer>().firstOrNull;
         final objects = _layers.whereType<ObjectsLayer>().firstOrNull;
         final walls = _layers.whereType<WallsLayer>().firstOrNull;
+        final terrain = _layers.whereType<TerrainLayer>().firstOrNull;
         _fps.value = '${fps.toStringAsFixed(1)} fps  ${(1000 / fps).toStringAsFixed(0)} ms'
             '${props == null ? '' : '\nprops ${props.meshCount} far ${props.farCount}'}'
             '${objects == null ? '' : '\nobjects ${objects.objectCount} parts ${objects.partCount}'}'
             '${walls == null ? '' : '\nwalls ${walls.partCount}'}'
+            '${terrain == null ? '' : '\nground ${terrain.chunkCount} tex ${terrain.texturedCount} detail ${terrain.detailCount} cache ${terrain.cachedCount}'}'
             '\npace ${_frameCap == null ? 'full' : _frameCap!.toStringAsFixed(1)} ${_movingLayers()}';
         // ignore: avoid_print
         print('scene-stats ${_fps.value}');
