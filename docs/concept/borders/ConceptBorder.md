@@ -883,8 +883,11 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
   one after another at level 1 (claim radius 5). With the foreign-territory check, a later faction's site inside an earlier one's
   claim is refused and the founder shifts or drops the city (in `europe_data.dart` the sites of Belgium and the Netherlands and of
   Moldova and Romania are 6 tiles apart). That would change `europe_start_test`, `start_fingerprint_test` and `scenario_start_test`.
-  Therefore a byte-identical kit PR comes before the build and settle rules (16.3): `CityFounder` places the centres directly, as
-  `CityBuilder` does, with today's core and gap checks inside the kit and not through `foundCity`. The scenario work is told.
+  Therefore `BuildRules.foundCity` gets a named parameter `setup` (default false) together with the check in PR 5: the founder passes
+  it, so the start keeps today's checks (tile, core, gap) and nothing more. The start stays byte-identical, ids included: the settler
+  the founder creates for the rule still draws its id from `GameRng`, which the pinned tests expect. (A founder that places the
+  centres directly like `CityBuilder` would have to keep that id draw by hand, so the flag is the smaller change.) The scenario work
+  is told.
   `CityBuilder` places the countryside buildings by raster country and not by nearest city, so some start farms are enclaves from
   round 1 (scenario work, D-17).
 - **Display.** `FactionView`, `FactionTables` and `WorldPicture` are static tables of regions. Stage 1 draws the live territory; the
@@ -1176,7 +1179,7 @@ files (handover note) and needs no change here, except for the start placement d
 | 1 | `Territory`, the claim function, `CityArea.claimRadiusFor` (replacing the four copies), `CityArea.sameLand`, unit tests, benchmark. Not wired into rules. | 1 | M | green |
 | 2 | The map layer, tile card, tower preview ring, round report land line; the dashed countryside ring is derived or retired. | 1 | M | green |
 | 3 | Healing tiers. | 4 | S | red (first rule PR) |
-| 4 | Preparation for stage 2: `CityFounder` places centres directly (byte-identical start, scenario work told); `BuildRules.citySiteError` extracted and used by `foundCity`, the AI modules and the UI rings; the shared nearest-tile helper extracted from `TerrainEvents`; the AI tolerates rejected commands (measured flat). | - | M | green |
+| 4 | Preparation for stage 2: `BuildRules.citySiteError` extracted and used by `foundCity`, the AI modules and the UI rings; the shared nearest-tile helper (`NearestTile`) extracted from `TerrainEvents`. (The founder keeps `foundCity`, 11.6; that the AI tolerates refusals is checked in PR 5, where the first refusals appear.) | - | M | green |
 | 5 | Build and settle rules with the AI changes for sites; `ActionError.foreignTerritory` and its consumers. | 2 | M to L | red |
 | 6 | The `CityFall` change (D-13, D-19) with its consumers (16.5) and `docs/city-fall.md`. | 2 | M | red |
 | 7 | Preparation for stage 3: `closedOwners` (empty set), the context reuse and route memo key, the `afterCommand` hook (no-op), `ActionError.borderClosed`, the `canLandOn` and `spawnTile` seams, `DealTerms.passage` with JSON and the `_overlaps` helper (not offered yet). | - | M | green |
@@ -1304,6 +1307,7 @@ only; none reopened a product decision.
 | Date | Change |
 |---|---|
 | 2026-12-20 | **PR 3 (healing tiers, stage 4):** units recover 20 % next to a city centre (a combat unit also beside its barracks), 10 % on the rest of a core, 5 % on other own land, a quarter on unclaimed land only with the research, 0 on foreign land (`HealZones`, `HealingRules.heal(units, zoneOf)`); the plague check uses the same "next to an own centre" definition. Duels against the baseline: no gap shrank beyond two standard errors, rounds per game +4 %. |
+| 2026-12-20 | **PR 4 (preparation for stage 2):** `BuildRules.citySiteError` is the one city site check (used by `foundCity`, `expansion_module`, `hunt_module` and the founding view) and `NearestTile` the one nearest-tile search (the terrain events use it). Behaviour-neutral: the determinism lines are identical to the baseline. |
 | 2026-12-20 | **PR 1 (Territory):** `rules/territory.dart` and `territory_source.dart` (every building a source, the claim steps of 6.2, a chunked typed-data grid, the cache of 11.4 with identical instances), `CityArea.claimRadiusFor` and `sameLand` (the four copies of the radius formula replaced), tests and `tool/territory_bench.dart`. Not wired into any rule. |
 | 2026-12-20 | **PR 0 (baseline) merged:** `analysis/measure.sh`, `summarize.py`, `compare.py` and the recorded baseline of `main`. |
 | 2026-12-20 | **D-30: Go.** All proposals confirmed, autonomous execution of the plan, review at the end of every PR, the assistant merges. |

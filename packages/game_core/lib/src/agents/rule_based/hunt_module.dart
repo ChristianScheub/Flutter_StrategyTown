@@ -702,7 +702,6 @@ class HuntModule {
     }
     final better = farD - portGain;
     final scan = MapScan(s.state);
-    final area = CityArea.of(s.state);
     // A site for a harbour in one of my cities on that water.
     Position? site;
     var siteD = 1 << 30;
@@ -724,7 +723,7 @@ class HuntModule {
       return far;
     }
     // No city on that water: a settler founds one, as near the goal as my land allows.
-    _foundPort(v, water, goal, area, better);
+    _foundPort(v, water, goal, better);
     return far;
   }
 
@@ -785,13 +784,12 @@ class HuntModule {
     return builder;
   }
 
-  void _foundPort(AiView v, Set<int> water, Position goal, CityArea area, int better) {
+  void _foundPort(AiView v, Set<int> water, Position goal, int better) {
     final state = s.state;
     final land = mem.huntLand;
     var site = mem.huntPortSite;
     bool ok(Position p) {
-      final t = state.map.getTile(p);
-      if (!t.canBuildOn || area.ownerAt(p) != null || !BuildRules.cityGapKept(state, p)) return false;
+      if (BuildRules.citySiteError(state, me, p) != null) return false;
       if (mem.huntPortBad.contains(p)) return false;
       if (v.myCities.any((c) => c.position.manhattanDistance(p) < 6)) return false;
       return v.enemyCities.every((c) => c.position.manhattanDistance(p) >= 8);

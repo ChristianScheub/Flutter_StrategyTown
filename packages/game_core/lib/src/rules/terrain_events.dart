@@ -14,6 +14,7 @@ import '../models/units/unit.dart';
 import 'city_area.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
+import 'nearest_tile.dart';
 import 'path_finder.dart';
 
 /// What a flood (or a drought) knows about one player: the land that will lie
@@ -617,28 +618,16 @@ class TerrainEvents {
   /// The nearest tile [u] can stand on that is not one of [keys]: empty and
   /// without a building if there is one, else with units of friends only.
   static Position? _nearestDry(GameState state, Unit u, Set<int> keys, Map<int, List<String>> occupied, Set<int> built) {
-    final from = u.position;
     for (var pass = 0; pass < 2; pass++) {
-      for (var d = 1; d <= 30; d++) {
-        for (var dy = -d; dy <= d; dy++) {
-          final rest = d - dy.abs();
-          for (final dx in rest == 0 ? [0] : [-rest, rest]) {
-            final x = from.x + dx, y = from.y + dy;
-            final k = key(x, y);
-            if (keys.contains(k) || built.contains(k)) continue;
-            final t = state.map.getTileAt(x, y);
-            if (!t.isWalkable) continue;
-            final here = occupied[k];
-            if (pass == 0) {
-              if (here != null && here.isNotEmpty) continue;
-            } else if (here != null && here.any((o) => o != u.ownerID && DiplomacyRules.atWar(state, u.ownerID, o))) {
-              continue;
-            }
-            return Position(x: x, y: y);
-          }
-        }
-        // Ties by (y, x): the rows above are tried first (dy runs from -d).
-      }
+      final found = NearestTile.find(u.position, (x, y) {
+        final k = key(x, y);
+        if (keys.contains(k) || built.contains(k)) return false;
+        if (!state.map.getTileAt(x, y).isWalkable) return false;
+        final here = occupied[k];
+        if (pass == 0) return here == null || here.isEmpty;
+        return here == null || !here.any((o) => o != u.ownerID && DiplomacyRules.atWar(state, u.ownerID, o));
+      });
+      if (found != null) return found;
     }
     return null;
   }

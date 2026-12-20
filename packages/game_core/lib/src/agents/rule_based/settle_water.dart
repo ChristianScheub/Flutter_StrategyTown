@@ -107,9 +107,8 @@ class SettleWater {
   Position? goal(AiView v, LandSet land) {
     if (!_active(v, land)) return null;
     final expansion = ExpansionModule(s, mem);
-    final map = s.state.map;
     bool ok(Position p) =>
-        expansion.siteOk(map.getTile(p), v) &&
+        expansion.siteOk(p, v) &&
         !mem.settleBad.any((q) => q.manhattanDistance(p) <= 2) &&
         !mem.settleTargets.values.any((t) => t.manhattanDistance(p) < ExpansionModule.minDistToOwnCity);
     var site = mem.settleSite;

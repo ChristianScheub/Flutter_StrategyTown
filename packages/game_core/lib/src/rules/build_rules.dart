@@ -297,6 +297,17 @@ class BuildRules {
     return true;
   }
 
+  /// Why [playerId] cannot found a city at [p], or null when the site is fine: the tile must take a building, no city core may
+  /// lie on it, and no city may stand closer than the game's gap. The one site check: [foundCity], the computer players and
+  /// the map that shows where a settler may found all ask it.
+  static ActionError? citySiteError(GameState state, String playerId, Position p) {
+    if (!state.map.getTile(p).canBuildOn) return ActionError.cannotBuildHere;
+    final owner = CityArea.of(state).ownerAt(p);
+    if (owner != null) return owner == playerId ? ActionError.tooCloseToCity : ActionError.foreignCityArea;
+    if (!cityGapKept(state, p)) return ActionError.cityGap;
+    return null;
+  }
+
   /// A settler founds a city on its tile and is used up.
   static ActionResult foundCity(GameState state, String playerId, String unitId) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
@@ -305,15 +316,9 @@ class BuildRules {
     if (unit is! SettlerCapable || !(unit as SettlerCapable).canFoundCity()) {
       return ActionResult.fail(state, ActionError.cannotFoundCity);
     }
+    final siteError = citySiteError(state, playerId, unit.position);
+    if (siteError != null) return ActionResult.fail(state, siteError);
     final tile = state.map.getTile(unit.position);
-    if (!tile.canBuildOn) return ActionResult.fail(state, ActionError.cannotBuildHere);
-    final owner = CityArea.of(state).ownerAt(unit.position);
-    if (owner != null) {
-      return ActionResult.fail(state, owner == playerId ? ActionError.tooCloseToCity : ActionError.foreignCityArea);
-    }
-    if (state.cityGap > 0 && !cityGapKept(state, unit.position)) {
-      return ActionResult.fail(state, ActionError.cityGap);
-    }
 
     final city = state.createBuilding(BuildingType.cityCenter, unit.position,
         ownerID: unit.ownerID);
