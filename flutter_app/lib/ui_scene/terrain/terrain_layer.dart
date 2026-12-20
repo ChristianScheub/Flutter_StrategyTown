@@ -138,6 +138,7 @@ class TerrainLayer implements SceneLayer, BusyLayer {
       ..reset()
       ..start();
     _busy = _meshing.isNotEmpty;
+    _updateCasting(cx, cz);
     _stepMeshes(scene);
     _stepBakes(map, cx, cz);
   }
@@ -152,6 +153,23 @@ class TerrainLayer implements SceneLayer, BusyLayer {
       _meshing.removeAt(0);
       _addNode(scene, chunk);
       uploaded = true;
+    }
+  }
+
+  /// Distance (tiles from the view centre) up to which a chunk casts shadows: the
+  /// shadow of a far hill is not seen, and every chunk is drawn again in each cascade.
+  static const double castDistance = 40;
+
+  /// Whether a chunk [distance] tiles away casts shadows, given whether it did.
+  static bool castsAt(double distance, {required bool was}) => distance <= (was ? castDistance * 1.15 : castDistance);
+
+  void _updateCasting(double cx, double cz) {
+    for (final chunk in _book.values) {
+      final node = chunk.node;
+      if (node == null) continue;
+      final was = node.shadowCastingMode != ShadowCastingMode.off;
+      final on = castsAt(ChunkBook.distanceTo(chunk.key, cx, cz), was: was);
+      if (on != was) node.shadowCastingMode = on ? ShadowCastingMode.on : ShadowCastingMode.off;
     }
   }
 
