@@ -26,7 +26,7 @@ The default is Classic.
   as in the classic map). Three draft models exist: tower, library, city centre
   ([MODELS.md](MODELS.md)). All other building kinds show a grey block for now.
 - **Idle frame rate** (`realistic/frame_pacer.dart`): while nothing happens (no touch,
-  camera at rest, nothing loading) the map renders at 15 frames per second instead of
+  camera at rest, nothing loading) the map renders at 10 frames per second instead of
   every display frame. Touch, drag, zoom, a camera flight or loading terrain, plants
   and models give the full rate back at once (and keep it 1.5 s). Computer-player
   rounds do not count as activity. `?idlefps=N` in the web address changes the rate,
