@@ -137,11 +137,12 @@ When a city is taken (`CityFall.take`, called by `CombatRules.captureBuilding`):
 2. Buildings of the former owner inside the new, smaller core go to the new
    owner (towers and fortresses too: enemy towers must not stand in the middle
    of the captured city). Everything of the former owner outside the new core
-   stays with him and nothing is demolished: what claims land of its own
-   (farms, mines, lumber camps, towers, fortresses, harbours) keeps it (see
-   docs/concept/borders/ConceptBorder.md, D-13, D-19), and a wall, barracks or
-   warehouse stays as an enclave in the taker's land. The self-repair setting
-   of changed buildings is dropped.
+   stays with him and nothing is demolished (see
+   docs/concept/borders/ConceptBorder.md, D-13, D-19). What claims land of its
+   own (farms, mines, lumber camps, towers, fortresses, harbours) keeps the land
+   it claims where no city of the taker reaches and holds only its own tile
+   inside the taker's land; a wall, barracks or warehouse is such an enclave of
+   one tile. The self-repair setting of changed buildings is dropped.
 3. Loot: the taker gets `floor(store / N)` of every resource, N = the number
    of cities the former owner had before; the former owner loses exactly that
    amount; the taker's stores are capped at the store limit. With his last
@@ -172,8 +173,8 @@ The mechanism of docs/tower-breach.md (`CombatRules.fallsByDamage`,
 * Below 25 % of its maximum health (`TowerBalance.breachShare`) the city is in
   breach: an adjacent melee unit that can capture takes it by attacking it
   (`CityFall.take`: half the level, half of the new maximum health, the
-  buildings inside the new core change owner, loot, record). Ranged, siege, ships and aircraft
-  only damage it.
+  buildings inside the new core change owner, loot, record). Ranged, siege,
+  ships and aircraft only damage it.
 * Entering or touching a hostile city tile no longer captures it
   (`MovementRules.moveUnit` answers `occupied`, the path finder treats it as
   a wall, `canAttack` allows the attack). `PathFinder.path` to a hostile city

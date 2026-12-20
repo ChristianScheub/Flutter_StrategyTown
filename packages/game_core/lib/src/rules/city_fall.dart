@@ -15,8 +15,9 @@ import 'diplomacy_rules.dart';
 /// * the buildings of its former owner inside the smaller core go to the new
 ///   owner (towers and fortresses too); everything outside it stays with its
 ///   owner and nothing is demolished: what claims land of its own (outposts,
-///   towers, fortresses, harbours) keeps it, and a wall or barracks stays as an
-///   enclave in the taker's land,
+///   towers, fortresses, harbours) keeps the land it claims where no city of
+///   the taker reaches, and holds only its own tile inside the taker's land
+///   (a wall or barracks is such an enclave of one tile),
 /// * the new owner loots 1/N of every store of the former owner (N: the
 ///   cities he had before),
 /// * a [CityCapture] is recorded for the round report.
@@ -81,18 +82,18 @@ class CityFall {
     if (p == null) return state;
     final original = state.buildings.firstWhere((b) => b.id == cityId);
     final scored = ScoreService.handleBuildingCapture(state, original, taker);
-    final keptIds = {for (final b in p.gainedBuildings) b.id};
+    final gainedIds = {for (final b in p.gainedBuildings) b.id};
     final buildings = <Building>[];
     for (final b in scored.buildings) {
       if (b.id == cityId) {
         buildings.add(p.fallen);
-      } else if (keptIds.contains(b.id)) {
+      } else if (gainedIds.contains(b.id)) {
         buildings.add(b.copyWith(ownerID: taker));
       } else {
         buildings.add(b);
       }
     }
-    final moved = {cityId, ...keptIds};
+    final moved = {cityId, ...gainedIds};
     var next = scored.copyWith(
       buildings: buildings,
       autoRepair: scored.autoRepair.any(moved.contains) ? scored.autoRepair.where((i) => !moved.contains(i)).toSet() : null,
@@ -143,8 +144,7 @@ class CityFallPreview {
   /// Half of [newMaxHealth].
   final int newHealth;
 
-  /// The buildings of the former owner inside the new core: they go to the taker. Everything else of the former owner stays as
-  /// it is.
+  /// The buildings of the former owner inside the new core: they go to the taker. Everything else of the former owner stays as it is.
   final List<Building> gainedBuildings;
 
   /// What the taker loots from each store (before the store limit).

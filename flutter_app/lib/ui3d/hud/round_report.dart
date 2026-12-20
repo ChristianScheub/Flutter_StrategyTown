@@ -127,7 +127,8 @@ class RoundReport {
           at: p, place: placeOf(p), hit: true));
     }
 
-    // Cities that fell in the round: one line each says what it cost.
+    // Cities that fell in the round: one line each says what it cost (the buildings that went with it, standing in its new core,
+    // are not told again below).
     final fallen = [
       for (final c in after.events.captures)
         if (c.victim == me && !before.events.captures.contains(c)) c,
@@ -143,6 +144,7 @@ class RoundReport {
       if (b.ownerID != me) continue;
       if (fallenIds.contains(b.id)) continue;
       final now = bNow[b.id];
+      if (now != null && now.ownerID != me && fallenIds.contains(area.cityAt(b.position)?.id)) continue;
       final name = BuildingSpecs.of(b.type).name;
       if (now == null) {
         out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, 'Lost: $name destroyed',

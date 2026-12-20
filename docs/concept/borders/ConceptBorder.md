@@ -1222,7 +1222,7 @@ There is no feature flag (D-16). Rollback is a revert of the change; nothing abo
 |---|---|---|
 | 3 | `research_test` (healing) | `HealingRules`, the tile card, `EventRules._atOwnCentre` (one `zoneOf`) |
 | 4, 5 | `europe_start_test`, `start_fingerprint_test`, `scenario_start_test` (through the founder); AI tests around towers and siege: `city_breach_test`, `tower_breach_test`, `medium_next_test` | callers of `foundCity`; the switches in `send_build.dart` (two), `action_panel_3d.dart` and `ui3d/plan/wall_plan.dart` for `foreignTerritory` |
-| 6 | `city_fall_test` | `ui3d/hud/building_fall.dart` ("... demolished"), `round_report.dart`, `round_digest_sheet.dart`, `CityCapture.lost` in `game_events.dart`, `CityFall.preview` (`lostBuildings` becomes always empty), `docs/city-fall.md` |
+| 6 | `city_fall_test` | `ui3d/hud/building_fall.dart` ("... demolished"), `round_report.dart`, `round_digest_sheet.dart`, `CityCapture.lost` in `game_events.dart`, `CityFall.preview` (`lostBuildings` removed, `keptBuildings` renamed `gainedBuildings`; done in PR 6), `docs/city-fall.md` |
 | 7, 8 | path finder tests, `determinism_check` | `MovementRules`, `PathFinder`, `NavalRules`; the issuers of `MoveUnit` listed in 6.5 |
 | 9, 10 | `diplomacy_deep_test`, `diplomacy_deals_test` | `deal_builder.dart`, `diplomacy_details.dart`, `diplomacy_3d.dart`, `deal_policy.dart`, `diplomacy_module.dart`, `tool/play.dart` |
 
