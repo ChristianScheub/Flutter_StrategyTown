@@ -88,7 +88,7 @@ void main() {
       expectSameYields(live, _roundTrip(live));
     });
 
-    test('a free game in which a mine stands on iron', () {
+    test('a free game with a mine made on iron and one made on stone', () {
       final game = startFree(setup: const GameSetup(levels: ['easy', 'medium']), seed: 12);
       final human = game.live.currentPlayerId;
       final live = game.live.copyWith(buildings: [
@@ -97,6 +97,40 @@ void main() {
         Mine.create(const Position(x: 7, y: 9), ownerID: human),
       ]);
       expectSameYields(live, _roundTrip(live));
+    });
+  });
+
+  group('the checksum of a game does not see how a mine was made (the save does)', () {
+    // The same mine twice, once flagged: only the save is told apart.
+    Mine mine(bool iron) => Mine(
+          id: 'm1',
+          position: const Position(x: 6, y: 9),
+          stonePerTurn: 3,
+          ironPerTurn: 3,
+          ironMine: iron,
+          ownerID: 'p',
+        );
+
+    test('a state with a mine on iron has the checksum it had before the key existed, and the save keeps the key', () {
+      final base = startFree(setup: const GameSetup(levels: ['easy']), seed: 12).live;
+      final flagged = base.copyWith(buildings: [...base.buildings, mine(true)]);
+      final plain = base.copyWith(buildings: [...base.buildings, mine(false)]);
+      expect(GameRecorder.checksum(flagged), GameRecorder.checksum(plain), reason: 'the key is not in the checksum');
+      expect(GameRecorder.checksum(flagged), GameRecorder.checksumOfText(flagged));
+      expect(GameRecorder.checksumOfText(flagged), GameRecorder.checksumOfText(plain));
+      expect(jsonEncode(flagged.toJson()), contains('"ironMine":true'), reason: 'the save keeps it');
+      expect(jsonEncode(plain.toJson()), isNot(contains('ironMine')));
+    });
+
+    test('also in a game with fog of war, where a player remembers the mine it saw', () {
+      final base = startFree(setup: const GameSetup(levels: ['easy']), seed: 12).live;
+      GameState fog(bool iron) => base.copyWith(fogOfWar: true, fogMemory: {
+            'p': FogMemory({'m1': RememberedBuilding(mine(iron), 4)}),
+          });
+      final flagged = fog(true), plain = fog(false);
+      expect(jsonEncode(flagged.toJson()['fogMemory']), contains('"ironMine":true'));
+      expect(GameRecorder.checksum(flagged), GameRecorder.checksum(plain));
+      expect(GameRecorder.checksum(flagged), GameRecorder.checksumOfText(flagged));
     });
   });
 }
