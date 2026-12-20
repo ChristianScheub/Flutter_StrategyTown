@@ -40,8 +40,8 @@ enum ActionError {
   /// The era of this technology is not open yet.
   eraLocked,
 
-  /// The mastery line cannot be bought yet (armour, navy and air are rows of
-  /// the table without effect so far).
+  /// The mastery line cannot be bought: it is unknown or a row of the table
+  /// that is not open (`MasteryLineInfo.available`).
   masteryLocked,
 
   /// The line stands at the highest level its era allows (2 per era).

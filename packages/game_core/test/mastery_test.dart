@@ -90,18 +90,51 @@ void main() {
       expect(MasteryRules.unitsOf(MasteryLine.ranged), [UnitType.archer, UnitType.musketeer]);
     });
 
-    test('five lines can be bought, armour, navy and air are locked placeholders', () {
-      final s = world();
-      for (final l in [MasteryLine.infantry, MasteryLine.ranged, MasteryLine.cavalry, MasteryLine.siege, MasteryLine.fortification]) {
-        expect(MasteryRules.info(l).available, isTrue);
-        expect(MasteryRules.status(s, 'player', l).canBuy, isTrue, reason: l.name);
+    test('only units that fight are in a line: no unarmed boat or plane in navy and air', () {
+      const unarmed = [
+        UnitType.scoutBoat,
+        UnitType.fishingBoat,
+        UnitType.minelayer,
+        UnitType.minesweeper,
+        UnitType.scoutPlane,
+        UnitType.transportPlane,
+      ];
+      for (final t in unarmed) {
+        expect(UnitFactory.createUnit(t, pos(0, 0), ownerID: 'player').isCombatUnit, isFalse, reason: t.name);
+        expect(MasteryRules.lineOf(t), isNull, reason: t.name);
+        for (final l in MasteryLine.values) {
+          expect(MasteryRules.unitsOf(l), isNot(contains(t)), reason: '${l.name}: ${t.name}');
+        }
       }
+      // And the other way round: every unit of a line fights (the tower is no unit that can be built).
+      for (final t in UnitType.values) {
+        if (MasteryRules.lineOf(t) == null || t == UnitType.virtualTower) continue;
+        expect(UnitFactory.createUnit(t, pos(0, 0), ownerID: 'player').isCombatUnit, isTrue, reason: t.name);
+      }
+      expect(MasteryRules.unitsOf(MasteryLine.navy),
+          unorderedEquals([UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser]));
+      expect(MasteryRules.unitsOf(MasteryLine.air),
+          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper]));
+      // The status lists the same units, so the screens count only these.
+      final s = world();
+      expect(MasteryRules.status(s, 'player', MasteryLine.navy).units, isNot(contains(UnitType.fishingBoat)));
+      expect(MasteryRules.status(s, 'player', MasteryLine.air).units, isNot(contains(UnitType.transportPlane)));
+    });
+
+    test('all eight lines can be bought, armour, navy and air too', () {
+      final s = world();
+      for (final l in MasteryLine.values) {
+        expect(MasteryRules.info(l).available, isTrue, reason: l.name);
+        expect(MasteryRules.status(s, 'player', l).canBuy, isTrue, reason: l.name);
+        expect(MasteryRules.giftLines(s, 'player'), contains(l), reason: l.name);
+      }
+      expect(MasteryRules.unitsOf(MasteryLine.armour), [UnitType.tank]);
+      expect(MasteryRules.unitsOf(MasteryLine.navy), contains(UnitType.warship));
+      expect(MasteryRules.unitsOf(MasteryLine.air), contains(UnitType.fighter));
+      // The new lines take a university like the others and finish after their rounds.
       for (final l in [MasteryLine.armour, MasteryLine.navy, MasteryLine.air]) {
-        final st = MasteryRules.status(s, 'player', l);
-        expect(st.blocker, ActionError.masteryLocked);
-        expect(st.reason, contains('era'));
-        expect(MasteryRules.buy(s, 'player', l).error, ActionError.masteryLocked);
-        expect(MasteryRules.giftLines(s, 'player'), isNot(contains(l)));
+        final bought = tick(buy(s, l), 5);
+        expect(bought.researchOf('player').levelOf(l), 1, reason: l.name);
       }
     });
   });
@@ -361,11 +394,16 @@ void main() {
       expect(MasteryRules.chooseGift(r.state, 'player', MasteryLine.infantry).error, ActionError.noEraGift);
     });
 
-    test('a jump over eras gives one level for each, the gift respects cap and locks', () {
+    test('a jump over eras gives one level for each, the gift respects cap and unknown lines', () {
       var s = tick(world(mine: upToEra(2)));
       expect(EraRules.eraOf(s, 'player'), 3);
       expect(s.researchOf('player').giftsPending, 2);
-      expect(MasteryRules.chooseGift(s, 'player', MasteryLine.armour).error, ActionError.masteryLocked);
+      // Armour, navy and air take a gift like any line (the result is not kept).
+      for (final l in [MasteryLine.armour, MasteryLine.navy, MasteryLine.air]) {
+        final g = MasteryRules.chooseGift(s, 'player', l);
+        expect(g.ok, isTrue, reason: l.name);
+        expect(g.state.researchOf('player').levelOf(l), 1, reason: l.name);
+      }
       for (var i = 0; i < 2; i++) {
         s = MasteryRules.chooseGift(s, 'player', MasteryLine.infantry).state;
       }
@@ -412,6 +450,47 @@ void main() {
       // A new unit is shaped from the base with the sum.
       final fresh = ResearchRules.shapeNewUnit(s, 'player', UnitFactory.createUnit(UnitType.soldierTroop, pos(2, 0), ownerID: 'player'));
       expect(fresh.combatCapability!.maxHealth, (base * 1.08).round());
+    });
+
+    test('armour, navy and air: their units follow the level, unarmed boats and planes and other lines do not', () {
+      final tank = UnitFactory.createUnit(UnitType.tank, pos(0, 0), ownerID: 'player');
+      final warship = UnitFactory.createUnit(UnitType.warship, pos(1, 0), ownerID: 'player');
+      final fighter = UnitFactory.createUnit(UnitType.fighter, pos(2, 0), ownerID: 'player');
+      final para = UnitFactory.createUnit(UnitType.paratrooper, pos(3, 0), ownerID: 'player');
+      final fishing = UnitFactory.createUnit(UnitType.fishingBoat, pos(4, 0), ownerID: 'player');
+      final transport = UnitFactory.createUnit(UnitType.transportPlane, pos(5, 0), ownerID: 'player');
+      final soldier = UnitFactory.createUnit(UnitType.soldierTroop, pos(6, 0), ownerID: 'player');
+      final units = [tank, warship, fighter, para, fishing, transport, soldier];
+      final lines = {
+        MasteryLine.armour: [tank],
+        MasteryLine.navy: [warship],
+        MasteryLine.air: [fighter, para],
+      };
+      for (final e in lines.entries) {
+        var s = world(units: units);
+        final line = e.key;
+        s = tick(buy(s, line), 5);
+        Unit now(Unit u) => s.units.firstWhere((x) => x.id == u.id);
+        for (final unit in e.value) {
+          final base = unit.combatCapability!.maxHealth;
+          // The unit of the line is 8% tougher and hits 8% harder ...
+          expect(now(unit).combatCapability!.maxHealth, (base * 1.08).round(), reason: '${line.name}: ${unit.type.name}');
+          expect(now(unit).combatCapability!.currentHealth, now(unit).combatCapability!.maxHealth, reason: unit.type.name);
+          expect(ResearchRules.attackBonus(s, 'player', unit.type), closeTo(0.08, 1e-12), reason: '${line.name}: ${unit.type.name}');
+          // ... and a new one starts with the bonus.
+          final fresh = ResearchRules.shapeNewUnit(s, 'player', UnitFactory.createUnit(unit.type, pos(7, 0), ownerID: 'player'));
+          expect(fresh.combatCapability!.maxHealth, (base * 1.08).round(), reason: '${line.name}: ${unit.type.name}');
+        }
+        // Nobody else changes: other lines, and the boat and the plane without weapons.
+        for (final other in units.where((u) => !e.value.contains(u))) {
+          expect(now(other).maxHealth, other.maxHealth, reason: '${line.name}: ${other.type.name}');
+          expect(ResearchRules.attackBonus(s, 'player', other.type), 0, reason: '${line.name}: ${other.type.name}');
+        }
+        for (final t in [UnitType.fishingBoat, UnitType.transportPlane]) {
+          final fresh = ResearchRules.shapeNewUnit(s, 'player', UnitFactory.createUnit(t, pos(7, 0), ownerID: 'player'));
+          expect(fresh.maxHealth, UnitFactory.createUnit(t, pos(7, 0), ownerID: 'player').maxHealth, reason: '${line.name}: ${t.name}');
+        }
+      }
     });
 
     test('fortification: towers and walls get tougher, new ones start tougher', () {
@@ -467,7 +546,6 @@ void main() {
       final seen = <int>{};
       for (var l = 0; l <= 10; l++) {
         final s = world(mastery: {if (l > 0) MasteryLine.armour: l}, units: [tank, d]);
-        // Armour is locked, so a level cannot be bought: but stored levels count (a saved game).
         final dmg = dealt(s, tank, d);
         expect(dmg, greaterThanOrEqualTo(last), reason: 'level $l');
         last = dmg;
@@ -583,7 +661,7 @@ void main() {
       expect(bought.ok, isTrue);
       expect(bought.state.researchOf('player').masteryActive, hasLength(1));
       expect(executeCommand(s, const BuyMastery('player', 'bogus')).error, ActionError.masteryLocked);
-      expect(executeCommand(s, const BuyMastery('player', 'air')).error, ActionError.masteryLocked);
+      expect(executeCommand(s, const BuyMastery('player', 'air')).ok, isTrue);
     });
 
     test('the query lists every line with level, cap, cost, duration and reason', () {
@@ -603,7 +681,8 @@ void main() {
       expect(all[MasteryLine.fortification.index].effectText, contains('tower damage'));
       expect(all[MasteryLine.siege.index].effectText, contains('against buildings'));
       expect(MasteryRules.effectText(MasteryLine.infantry, 11), startsWith('+2%'));
-      expect(all[MasteryLine.air.index].blocker, ActionError.masteryLocked);
+      expect(all[MasteryLine.air.index].canBuy, isTrue);
+      expect(all[MasteryLine.air.index].effectText, '+8% attack and health of air units');
       expect(all[MasteryLine.air.index].units, contains(UnitType.fighter));
     });
   });
