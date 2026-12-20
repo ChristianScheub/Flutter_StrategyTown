@@ -147,6 +147,7 @@ class _MiniMap3DState extends State<MiniMap3D> {
               image: _picture.image,
               ix0: _picture.originX,
               iy0: _picture.originY,
+              tilesPerPixel: _picture.tilesPerPixel,
               fit: fit,
               camera: widget.camera.copy(),
               myBuildings: widget.myBuildings,
@@ -166,6 +167,9 @@ class _MiniMap3DState extends State<MiniMap3D> {
 class _MiniMap3DPainter extends CustomPainter {
   final ui.Image? image;
   final int ix0, iy0;
+
+  /// How many tiles a pixel of [image] stands for on each side (more than one for a world wider than the picture).
+  final int tilesPerPixel;
   final MiniMapFit fit;
   final IsoCamera camera;
   final List<Building> myBuildings;
@@ -180,6 +184,7 @@ class _MiniMap3DPainter extends CustomPainter {
     required this.image,
     required this.ix0,
     required this.iy0,
+    required this.tilesPerPixel,
     required this.fit,
     required this.camera,
     required this.myBuildings,
@@ -196,7 +201,11 @@ class _MiniMap3DPainter extends CustomPainter {
     if (img != null) {
       canvas.save();
       canvas.transform(fit.matrix);
-      canvas.drawImage(img, Offset(ix0.toDouble(), iy0.toDouble()), Paint()..filterQuality = FilterQuality.none);
+      canvas.drawImageRect(
+          img,
+          Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          Rect.fromLTWH(ix0.toDouble(), iy0.toDouble(), (img.width * tilesPerPixel).toDouble(), (img.height * tilesPerPixel).toDouble()),
+          Paint()..filterQuality = FilterQuality.none);
       canvas.restore();
     }
     // The dots change with the game only, not with the camera: drawn again
@@ -255,6 +264,7 @@ class _MiniMap3DPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MiniMap3DPainter old) =>
       old.image != image ||
+      old.tilesPerPixel != tilesPerPixel ||
       old.camera.centerX != camera.centerX ||
       old.camera.centerY != camera.centerY ||
       old.camera.zoom != camera.zoom ||

@@ -98,6 +98,9 @@ class ExploredArea {
   /// The engine holds tiles from -16,383 to 16,383 on each axis (`TileMap`): a key for a tile of that range, and the block of it.
   static const int _offset = 16384, _side = 32768, _blocksPerSide = 1024;
   static int _key(int x, int y) => (x + _offset) * _side + (y + _offset);
+
+  /// The key of the place ([x], [y]) in the saved form of the explored area (see [toJson], [restore]).
+  static int keyOf(int x, int y) => _key(x, y);
   static Position _position(int key) => Position(x: key ~/ _side - _offset, y: key % _side - _offset);
   static bool _inRange(int x, int y) => x.abs() < _offset && y.abs() < _offset;
 

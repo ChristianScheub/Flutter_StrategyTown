@@ -65,7 +65,7 @@ class TileRect {
 /// the game.
 class IsoCamera {
   /// The lowest zoom of a map that shows no more than the terrain near by (and the lowest a
-  /// camera goes by default); the map zooms out further, down to [farMinZoom], once the world it
+  /// camera goes by default); the map zooms out further, down to [worldMinZoom], once the world it
   /// shows is larger than this (see [zoomFloor] and [fitZoom]).
   static const double minZoom = 0.25;
   static const double farMinZoom = 0.01;
