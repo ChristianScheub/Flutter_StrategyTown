@@ -73,7 +73,7 @@ Game startAiOnly({
           .initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, cityGap: cityGap, worldStyle: worldStyle));
 }
 
-/// A game from a list of players (`initCustomGame`: the hot-seat dialog and the screenshot tools).
+/// A game from a list of players (`initCustomGame`: the screenshot tools and the backend).
 Game startCustom(
   List<PlayerConfig> players, {
   int seed = 1,

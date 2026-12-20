@@ -292,6 +292,16 @@ void main() {
       expect((await SettingsService.loadSetup(Scenario.free)).setup.levels, ['medium', 'medium']);
     });
 
+    test('the free game reads what the old code wrote under its key', () async {
+      SharedPreferences.setMockInitialValues({'setting_game_setup': '{"levels":["medium","hard"],"fogOfWar":true}'});
+      final s = await SettingsService.loadSetup(Scenario.free);
+      expect(s.setup.levels, ['medium', 'hard']);
+      expect(s.setup.fogOfWar, isTrue);
+      expect(s.faction, isNull);
+      await SettingsService.saveSetup(Scenario.free, SetupChoice(s.setup.copyWith(fogOfWar: false)));
+      expect((await SharedPreferences.getInstance()).getString('setting_game_setup'), contains('"levels":["medium","hard"]'));
+    });
+
     test('what the scenario fixes is enforced on what was stored', () async {
       final fixed = Scenario(
           id: 'f2', title: 'F', start: europe2020.start, setup: const SetupPolicy(preset: GameSetup(fogOfWar: true), fixed: {SetupOption.fogOfWar}));

@@ -202,7 +202,7 @@ final class CirclePlan extends StartPlan {
         currentId: count > 0 ? PlayerIds.ai(1) : null,
       );
 
-  /// A game of the given [seats] (the hot-seat dialog of old, the screenshot tools and tests). The first human plays first, else
+  /// A game of the given [seats] (the screenshot tools, the backend and tests; the hot-seat dialog of old is gone). The first human plays first, else
   /// the first player; an id that is not a player leaves nobody current, as it always did.
   factory CirclePlan.custom(List<Seat> seats, {required AiProfile defaultProfile, int? radius}) {
     String? current;

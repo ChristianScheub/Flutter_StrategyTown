@@ -100,13 +100,16 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     styles: [null, 'turtle', 'rusher', 'boomer', null, null],
   );
 
+  /// The draft as the start will take it: what the scenario fixes has the preset's value, whatever the controls say.
+  void _draft(GameSetup next) => _setup = GameSetupScreen.normalize(widget.scenario, next);
+
   void _apply(String key, GameSetup rivals) => setState(() {
         _preset = key;
-        _setup = _setup.copyWith(levels: rivals.levels, styles: rivals.styles);
+        _draft(_setup.copyWith(levels: rivals.levels, styles: rivals.styles));
       });
 
   void _change(GameSetup next) => setState(() {
-        _setup = next;
+        _draft(next);
         _preset = 'custom';
       });
 
@@ -147,7 +150,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     final noun = widget.scenario.factionNoun, nouns = widget.scenario.factionNounPlural;
     final options = GameOptionsPanel(
       setup: _setup,
-      onChanged: (next) => setState(() => _setup = GameSetupScreen.normalize(widget.scenario, next)),
+      onChanged: (next) => setState(() => _draft(next)),
       hidden: widget.scenario.hiddenOptions,
       fixed: widget.scenario.setup.fixed,
       rival: _sites ? noun : 'rival',
@@ -170,7 +173,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
         values: StartDistance.values,
         label: (d) => d.label,
         value: _setup.distance,
-        onChanged: (d) => setState(() => _setup = _setup.copyWith(distance: d)),
+        onChanged: (d) => setState(() => _draft(_setup.copyWith(distance: d))),
       ),
       Padding(
         padding: const EdgeInsets.only(top: 6),
@@ -195,7 +198,9 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
             key: ValueKey('level-${l.level.name}'),
             label: Text(l.level.label),
             selected: l.level.name == level,
-            onSelected: (_) => setState(() => _setup = _setup.copyWith(levels: [l.level.name])),
+            onSelected: widget.scenario.setup.fixed.contains(SetupOption.rivals)
+                ? null
+                : (_) => setState(() => _draft(_setup.copyWith(levels: [l.level.name]))),
           ),
       ]),
       Padding(
