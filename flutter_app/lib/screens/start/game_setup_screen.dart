@@ -5,24 +5,70 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../ui3d/hud/hud_style.dart';
+import '../../services/settings_service.dart';
+import '../../services/setup_choice.dart';
 import 'game_options_panel.dart';
 import 'playstyles.dart';
 import 'rival_sheet.dart';
 import 'start_backdrop.dart';
 
-/// The new game screen: your world on the left, the rivals in the middle (each with a level and a
-/// playstyle), and what you are about to play on the right. On a phone the three stack. Pops
-/// with the chosen [GameSetup] when the player presses Start.
-class NewGameScreen extends StatefulWidget {
+/// The one set-up screen, for the free game and for every scenario: your world on the left, who plays in the middle
+/// (the rivals, each with a level and a playstyle, or the factions of a scenario to choose from), and what you are about
+/// to play on the right. On a phone the three stack. Pops with the chosen [SetupChoice] when the player presses Start.
+///
+/// The scenario decides what is offered: a start at sites has no rivals, no start distance and no generated world, and what
+/// its policy fixes is shown but cannot be changed (see `Scenario.hiddenOptions`, `SetupPolicy`).
+class GameSetupScreen extends StatefulWidget {
+  /// What is played: [Scenario.free] for the free game.
+  final Scenario scenario;
   final GameSetup initial;
+
+  /// The faction played in the last game of the scenario (null: the scenario's default).
+  final String? initialFaction;
 
   /// The round of the game that is running (opened from the game's menu):
   /// the screen says it ends. Null from the start screen.
   final int? runningRound;
-  const NewGameScreen({super.key, required this.initial, this.runningRound});
+
+  /// False when the player has no game yet and must answer: no Back, and the system's back does nothing.
+  final bool cancellable;
+
+  const GameSetupScreen(
+      {super.key, this.scenario = Scenario.free, required this.initial, this.initialFaction, this.runningRound, this.cancellable = true});
+
+  /// The set-up of the last visit made fit for [scenario]: what it fixes has the preset's value, and a scenario with
+  /// sites has one level that can be played (Easy when the one chosen earlier cannot).
+  static GameSetup normalize(Scenario scenario, GameSetup s) {
+    final enforced = scenario.setup.enforce(s);
+    if (scenario.start is! SiteStart) return enforced;
+    final level = enforced.levels.firstOrNull;
+    final playable = LevelInfo.available.any((l) => l.level.name == level);
+    return enforced.copyWith(levels: [playable ? level! : 'easy']);
+  }
+
+  /// [faction] if it is one of [factions], else the scenario's default faction.
+  static String? normalizeFaction(Scenario scenario, List<Faction> factions, String? faction) =>
+      factions.any((f) => f.id == faction) ? faction : scenario.defaultFaction;
+
+  /// Asks how [scenario] should be played on this screen: what was chosen last time is the start, and what is chosen is
+  /// remembered. Null when the player went back (or the context is gone).
+  static Future<SetupChoice?> ask(BuildContext context, Scenario scenario, {int? runningRound, bool cancellable = true}) async {
+    final saved = await SettingsService.loadSetup(scenario);
+    if (!context.mounted) return null;
+    final choice = await Navigator.of(context).push<SetupChoice>(MaterialPageRoute(
+        builder: (_) => GameSetupScreen(
+            scenario: scenario,
+            initial: saved.setup,
+            initialFaction: saved.faction,
+            runningRound: runningRound,
+            cancellable: cancellable)));
+    if (choice == null) return null;
+    await SettingsService.saveSetup(scenario, choice);
+    return choice;
+  }
 
   @override
-  State<NewGameScreen> createState() => _NewGameScreenState();
+  State<GameSetupScreen> createState() => _GameSetupScreenState();
 }
 
 const _rivalColors = [
@@ -30,9 +76,23 @@ const _rivalColors = [
   Color(0xFF7FD1D6), Color(0xFFF2A6C8), Color(0xFFB0C4DE), Color(0xFFD9B38C),
 ];
 
-class _NewGameScreenState extends State<NewGameScreen> {
-  late GameSetup _setup = widget.initial;
+class _GameSetupScreenState extends State<GameSetupScreen> {
+  late GameSetup _setup = GameSetupScreen.normalize(widget.scenario, widget.initial);
   String _preset = 'last';
+
+  /// A scenario with sites: the factions of its region layer (empty for the free game).
+  late final StartKind _kind = widget.scenario.start;
+  late final RegionLayer? _layer = switch (_kind) {
+    SiteStart(:final regions) => Maps.layerOf(regions),
+    CircleStart() => null,
+  };
+  late final List<Faction> _factions = switch (_kind) {
+    SiteStart s => s.factionsOn(_layer!),
+    CircleStart() => const [],
+  };
+  late String? _faction = GameSetupScreen.normalizeFaction(widget.scenario, _factions, widget.initialFaction);
+  bool get _sites => _kind is SiteStart;
+  Faction? get _played => _factions.where((f) => f.id == _faction).firstOrNull;
 
   static const _first = GameSetup(levels: ['easy', 'easy', 'easy']);
   static const _mixed = GameSetup(
@@ -84,6 +144,16 @@ class _NewGameScreenState extends State<NewGameScreen> {
 
   Widget _world() {
     final n = _setup.opponents;
+    final noun = widget.scenario.factionNoun, nouns = widget.scenario.factionNounPlural;
+    final options = GameOptionsPanel(
+      setup: _setup,
+      onChanged: (next) => setState(() => _setup = GameSetupScreen.normalize(widget.scenario, next)),
+      hidden: widget.scenario.hiddenOptions,
+      fixed: widget.scenario.setup.fixed,
+      rival: _sites ? noun : 'rival',
+      rivals: _sites ? nouns : 'rivals',
+    );
+    if (_sites) return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [_title('Computer players'), _difficulty(), options]));
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _title('Your world'),
       _label('Rivals'),
@@ -107,9 +177,70 @@ class _NewGameScreenState extends State<NewGameScreen> {
         child: Text('Rivals start about ${_setup.distance.radius} tiles from the middle. Far and Huge mean a longer, calmer start: it takes many rounds to reach a rival.',
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
-      GameOptionsPanel(setup: _setup, onChanged: (next) => setState(() => _setup = next)),
+      options,
       const SizedBox(height: 14),
       Center(child: _Ring(rivals: n)),
+    ]));
+  }
+
+  /// One level for all the computer players of a scenario.
+  Widget _difficulty() {
+    final level = _setup.levels.first;
+    final info = LevelInfo.of(level);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('Difficulty'),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final l in LevelInfo.available)
+          ChoiceChip(
+            key: ValueKey('level-${l.level.name}'),
+            label: Text(l.level.label),
+            selected: l.level.name == level,
+            onSelected: (_) => setState(() => _setup = _setup.copyWith(levels: [l.level.name])),
+          ),
+      ]),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text('All computer players play on this level. ${info.blurb}', key: const ValueKey('level-help'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      ),
+    ]);
+  }
+
+  /// The factions of a scenario to choose from; the one played is marked.
+  Widget _factionList({required bool scroll}) {
+    final layer = _layer!;
+    final start = _kind as SiteStart;
+    final rows = [
+      for (final f in _factions)
+        InkWell(
+          key: ValueKey('faction-${f.id}'),
+          onTap: () => setState(() => _faction = f.id),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            color: f.id == _faction ? const Color(0x33E3C27E) : Colors.transparent,
+            child: Row(children: [
+              Icon(f.id == _faction ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                  size: 18, color: f.id == _faction ? HudStyle.gold : HudStyle.muted),
+              const SizedBox(width: 10),
+              Expanded(child: Text(f.name, overflow: TextOverflow.ellipsis, style: TextStyle(color: f.id == _faction ? HudStyle.gold : HudStyle.text, fontSize: 16))),
+              Text('${1 + start.citiesBesideCapital(f, layer)} cities', style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+            ]),
+          ),
+        ),
+    ];
+    final list = scroll
+        ? ListView(key: const ValueKey('faction-list'), children: rows)
+        : SizedBox(height: 300, child: ListView(key: const ValueKey('faction-list'), children: rows));
+    final noun = widget.scenario.factionNoun, nouns = widget.scenario.factionNounPlural;
+    return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Your $noun', style: const TextStyle(color: HudStyle.gold, fontSize: 17, fontWeight: FontWeight.w600)),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text('The other ${_factions.length - 1} $nouns are computer players. Cities by the size of the economy.',
+            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      ),
+      const SizedBox(height: 8),
+      if (scroll) Expanded(child: list) else list,
     ]));
   }
 
@@ -184,7 +315,46 @@ class _NewGameScreenState extends State<NewGameScreen> {
 
   bool get _tough => _setup.levels.any((l) => const {'mediumEnhanced', 'hardRules', 'hard'}.contains(l));
 
+  /// What a scenario game is: the faction played and what is set, in a few lines.
+  Widget _siteSummary({required bool withStart}) {
+    final played = _played;
+    final extra = played == null ? 0 : (_kind as SiteStart).citiesBesideCapital(played, _layer!);
+    final level = AiDifficulty.byName(_setup.levels.first)?.label ?? _setup.levels.first;
+    final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _title('Your game'),
+      const SizedBox(height: 8),
+      if (played != null)
+        Text('You play ${played.name}: the capital and $extra more cities',
+            key: const ValueKey('you-play'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+      const SizedBox(height: 10),
+      Text.rich(
+          TextSpan(children: [
+            TextSpan(text: '${widget.scenario.title} · '),
+            TextSpan(text: level, style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+            TextSpan(text: ' · ${const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[_setup.mapSize]} zoom'),
+            if (_setup.citySpacing != CitySpacing.close)
+              TextSpan(text: ' · ${_setup.citySpacing.label.toLowerCase()} city spacing', style: const TextStyle(color: HudStyle.gold)),
+            if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
+            if (_setup.diplomacy == DiplomacyMode.deep) const TextSpan(text: ' · deep diplomacy', style: TextStyle(color: HudStyle.gold)),
+            if (_setup.events.isOn) TextSpan(text: ' · ${_setup.events.label.toLowerCase()} events', style: const TextStyle(color: HudStyle.gold)),
+            if (_setup.events.isOn && _setup.sky.isOn)
+              TextSpan(text: ' · ${_setup.sky.label.toLowerCase()} sky events', style: const TextStyle(color: HudStyle.gold)),
+          ]),
+          key: const ValueKey('world-summary'),
+          style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+    ]);
+    if (!withStart) return _panel(content);
+    return _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Expanded(child: SingleChildScrollView(child: content)),
+      const SizedBox(height: 10),
+      _startButton(),
+      const SizedBox(height: 8),
+      const Center(child: Text('Settings are remembered', style: TextStyle(fontSize: 14, color: HudStyle.muted))),
+    ]));
+  }
+
   Widget _summary({required bool withStart}) {
+    if (_sites) return _siteSummary(withStart: withStart);
     final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _title('Your game'),
       const SizedBox(height: 8),
@@ -261,7 +431,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
       height: 56,
       child: FilledButton(
         key: const ValueKey('start-game'),
-        onPressed: () => Navigator.pop(context, _setup),
+        onPressed: () => Navigator.pop(context, SetupChoice(_setup, _faction)),
         child: Text(running != null ? 'Start new game' : 'Start game', style: const TextStyle(fontSize: 18)),
       ),
     );
@@ -285,7 +455,9 @@ class _NewGameScreenState extends State<NewGameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
+    return PopScope(
+      canPop: widget.cancellable,
+      child: Theme(
       data: HudStyle.theme(Theme.of(context)),
       child: LayoutBuilder(builder: (context, c) {
         // Three columns need height too: on a low window the rival list would be squeezed away.
@@ -293,9 +465,11 @@ class _NewGameScreenState extends State<NewGameScreen> {
         final header = Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Row(children: [
-            OutlinedButton(key: const ValueKey('back'), onPressed: () => Navigator.pop(context), child: const Text('‹ Back')),
-            const SizedBox(width: 12),
-            const Expanded(child: Text('New game', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w500))),
+            if (widget.cancellable) ...[
+              OutlinedButton(key: const ValueKey('back'), onPressed: () => Navigator.pop(context), child: const Text('‹ Back')),
+              const SizedBox(width: 12),
+            ],
+            Expanded(child: Text(_sites ? widget.scenario.title : 'New game', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500))),
           ]),
         );
         final body = wide
@@ -304,7 +478,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   SizedBox(width: 330, child: SingleChildScrollView(child: _world())),
                   const SizedBox(width: 20),
-                  Expanded(child: _rivals(scrollList: true)),
+                  Expanded(child: _sites ? _factionList(scroll: true) : _rivals(scrollList: true)),
                   const SizedBox(width: 20),
                   SizedBox(width: 290, child: _summary(withStart: true)),
                 ]),
@@ -314,7 +488,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 640),
-                    child: Column(children: [_rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
+                    child: Column(children: [_sites ? _factionList(scroll: false) : _rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
                   ),
                 ),
               );
@@ -328,7 +502,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
           ]),
         );
       }),
-    );
+    ));
   }
 }
 

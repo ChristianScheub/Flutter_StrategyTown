@@ -20,7 +20,7 @@ void main() {
   GameState europe({bool fog = false, String nation = 'DEU'}) {
     GameRng.seed(5);
     final c = ProviderContainer();
-    c.read(gameStarterProvider).startNow(europe2020, GameSetup(scenario: 'europe', nation: nation, levels: const ['easy'], fogOfWar: fog));
+    c.read(gameStarterProvider).startNow(europe2020, GameSetup(levels: const ['easy'], fogOfWar: fog), faction: nation);
     final state = c.read(gameStateProvider);
     c.dispose();
     return state;

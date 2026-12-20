@@ -8,6 +8,7 @@ final europe2020 = Scenario(
   title: 'Europe 2020',
   blurb: 'Lead one of the countries of Europe as it is today.',
   group: 'Modern',
+  factionNoun: 'country',
   start: SiteStart(
     mapId: Maps.europe,
     regions: Maps.europeModern,

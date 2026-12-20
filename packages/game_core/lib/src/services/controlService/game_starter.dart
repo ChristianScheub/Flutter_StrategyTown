@@ -58,20 +58,22 @@ class GameStarter {
 
   /// Starts [scenario] with the choices of [setup]: loads its map and region layer (a built-in map returns at once), calls
   /// [onBuilding] (the moment to paint "Building the world"), builds the game and adopts it.
-  Future<StartOutcome> start(Scenario scenario, GameSetup setup, {Future<void> Function()? onBuilding}) =>
+  /// [faction] is the faction the human plays (a scenario with sites; null or unknown: its default).
+  Future<StartOutcome> start(Scenario scenario, GameSetup setup, {String? faction, Future<void> Function()? onBuilding}) =>
       _once(() async {
         await _ensureLoaded(scenario);
         await onBuilding?.call();
-        return _startNow(scenario, setup);
+        return _startNow(scenario, setup, faction);
       });
 
   /// The same, without waiting: for a built-in map and for tools and tests that have loaded what they need. Does nothing
   /// ([StartBusy]) while an asynchronous start or load is running.
-  StartOutcome startNow(Scenario scenario, GameSetup setup) => _busy ? const StartBusy() : _startNow(scenario, setup);
+  StartOutcome startNow(Scenario scenario, GameSetup setup, {String? faction}) =>
+      _busy ? const StartBusy() : _startNow(scenario, setup, faction);
 
-  StartOutcome _startNow(Scenario scenario, GameSetup setup) {
+  StartOutcome _startNow(Scenario scenario, GameSetup setup, String? faction) {
     try {
-      return _adopt(scenario.resolve(setup, defaultProfile: _notifier.aiProfile));
+      return _adopt(scenario.resolve(setup, faction: faction, defaultProfile: _notifier.aiProfile));
     } catch (e, st) {
       return StartFailed(e, st);
     }

@@ -145,10 +145,5 @@ void main() {
       expect(c.read(gameStateProvider), before);
     });
 
-    test('a scenario set-up does not start through the façade', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      expect(c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: const GameSetup(scenario: 'europe')), isFalse);
-    });
   });
 }

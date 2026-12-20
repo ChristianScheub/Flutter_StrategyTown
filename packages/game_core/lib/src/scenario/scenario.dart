@@ -7,6 +7,8 @@ import '../models/map/world_style.dart';
 import 'city_count.dart';
 import 'faction.dart';
 import 'start/player_ids.dart';
+import 'setup_option.dart';
+import 'setup_policy.dart';
 import 'start/start_options.dart';
 
 /// How a game starts: the first axis of a scenario. Sealed, so that every place that starts a game must say what it does
@@ -46,6 +48,12 @@ final class SiteStart extends StartKind {
   /// The factions of the game on [layer]: the ones the scenario names, or one per region.
   List<Faction> factionsOn(RegionLayer layer) => factions ?? Factions.perRegion(layer);
 
+  /// How many cities [faction] starts with beside its capital (from the strength of its regions on [layer]).
+  int citiesBesideCapital(Faction faction, RegionLayer layer) {
+    final strength = faction.regions.fold<int>(0, (sum, id) => sum + (layer.indexOf(id) >= 0 ? layer.regions[layer.indexOf(id)].strength : 0));
+    return cities.of(strength);
+  }
+
   /// The start resources of a faction are the ordinary start times `1 + resourcesPerExtraCity x (cities - 1)`. A first
   /// value, not tuned (moves into the start profile with PR 8).
   final double resourcesPerExtraCity;
@@ -54,7 +62,7 @@ final class SiteStart extends StartKind {
 /// One scenario: an immutable value in its own file. The rest of the game (rules, AI, victory, scoring) is the free
 /// game's, whatever the scenario.
 final class Scenario {
-  const Scenario({required this.id, required this.title, required this.start, this.blurb = '', this.group = ''});
+  const Scenario({required this.id, required this.title, required this.start, this.blurb = '', this.group = '', this.factionNoun = 'faction', this.setup = SetupPolicy.free});
 
   /// The free game: a circle of settlers on a generated world. It is never in the catalog and never in a `ScenarioState`
   /// (a free game has no scenario), so its saves and checksums do not move.
@@ -67,7 +75,24 @@ final class Scenario {
 
   /// The heading of the menu the scenario is listed under.
   final String group;
+
+  /// What the UI calls a faction of this scenario in the singular ("country", "nation", "people"); the plural adds an "s"
+  /// (or turns a final "y" into "ies").
+  final String factionNoun;
+  String get factionNounPlural =>
+      factionNoun.endsWith('y') ? '${factionNoun.substring(0, factionNoun.length - 1)}ies' : '${factionNoun}s';
+
   final StartKind start;
+
+  /// What the player may choose of the set-up (see [SetupPolicy]); the free game and most scenarios leave it all free.
+  final SetupPolicy setup;
+
+  /// The options a screen does not offer: the ones the kind of start cannot use (a start at sites has no rivals to choose, no
+  /// start distance and no generated world; the level of the computer players is the one `levels[0]`) and those the policy hides.
+  Set<SetupOption> get hiddenOptions => {
+        ...setup.hidden,
+        if (start is SiteStart) ...const {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle},
+      };
 
   /// The faction played when the set-up names none (or one that is not there); null for a start without factions.
   String? get defaultFaction => switch (start) {
@@ -75,14 +100,17 @@ final class Scenario {
         CircleStart() => null,
       };
 
-  /// What a start of this scenario does with the choices of [setup] (the faction `setup.nation`, the AI level
-  /// `setup.levels[0]`, the options; for the free game the opponents, their levels and styles and the distance).
-  /// [defaultProfile] is the AI profile of players that have none of their own (the game's current default; Easy if not given).
-  StartPlan resolve(GameSetup setup, {AiProfile? defaultProfile}) {
+  /// What a start of this scenario does with the choices of [setup] (the AI level `setup.levels[0]`, the options; for the free
+  /// game the opponents, their levels and styles and the distance) and the faction [faction] the human plays (a start at
+  /// sites; null or an unknown one: the scenario's default). The policy comes first: a fixed option has the preset's value
+  /// whatever [setup] says. [defaultProfile] is the AI profile of players that have none of their own (the game's current
+  /// default; Easy if not given).
+  StartPlan resolve(GameSetup setup, {String? faction, AiProfile? defaultProfile}) {
     final profile = defaultProfile ?? AiDifficulty.easy.profile;
+    final enforced = this.setup.enforce(setup);
     return switch (start) {
-      SiteStart() => SitePlan(scenario: this, factionId: setup.nation, setup: setup, defaultProfile: profile),
-      CircleStart() => CirclePlan.free(setup, defaultProfile: profile),
+      SiteStart() => SitePlan(scenario: this, factionId: faction, setup: enforced, defaultProfile: profile),
+      CircleStart() => CirclePlan.free(enforced, defaultProfile: profile),
     };
   }
 }

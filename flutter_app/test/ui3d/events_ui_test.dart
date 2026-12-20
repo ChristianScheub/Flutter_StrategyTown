@@ -4,7 +4,8 @@ import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_city_frontend/ui3d/hud/weather_report.dart';
 import 'package:flutter_city_frontend/ui3d/render/event_marks.dart';
-import 'package:flutter_city_frontend/widgets/new_game_dialog.dart';
+import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
+import 'package:flutter_city_frontend/services/setup_choice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
@@ -288,7 +289,7 @@ void main() {
       expect(find.byKey(const ValueKey('weather-running-drought')), findsOneWidget);
     });
 
-    testWidgets('the sky switch is in the new game dialog once events are on', (tester) async {
+    testWidgets('the sky switch is in the set-up once events are on', (tester) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -296,33 +297,33 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () async => result = await NewGameDialog.show(context, const GameSetup(levels: ['easy'])),
+            onPressed: () async => result = (await Navigator.of(context).push<SetupChoice>(MaterialPageRoute(builder: (_) => const GameSetupScreen(initial: GameSetup(levels: ['easy'])))))?.setup,
             child: const Text('open'),
           ),
         ),
       ));
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('sky-mode')), findsNothing);
-      final normal = find.descendant(of: find.byKey(const ValueKey('events-mode')), matching: find.text('Normal'));
+      expect(find.byKey(const ValueKey('sky-help')), findsNothing);
+      final normal = find.byKey(const ValueKey('events-Normal'));
       await tester.ensureVisible(normal);
       await tester.tap(normal);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('sky-mode')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sky-help')), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const ValueKey('sky-help'))).data, startsWith('Off'));
-      final rare = find.descendant(of: find.byKey(const ValueKey('sky-mode')), matching: find.text('Rare'));
+      final rare = find.byKey(const ValueKey('sky-Rare'));
       await tester.ensureVisible(rare);
       await tester.tap(rare);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Start'));
-      await tester.tap(find.text('Start'));
+      await tester.ensureVisible(find.byKey(const ValueKey('start-game')));
+      await tester.tap(find.byKey(const ValueKey('start-game')));
       await tester.pumpAndSettle();
       expect(result!.events, EventFrequency.normal);
       expect(result!.sky, EventFrequency.rare);
     });
   });
 
-  testWidgets('the new game dialog has the random events option, off by default', (tester) async {
+  testWidgets('the set-up has the random events option, off by default', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -330,7 +331,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Builder(
         builder: (context) => TextButton(
-          onPressed: () async => result = await NewGameDialog.show(context, const GameSetup(levels: ['easy'])),
+          onPressed: () async => result = (await Navigator.of(context).push<SetupChoice>(MaterialPageRoute(builder: (_) => const GameSetupScreen(initial: GameSetup(levels: ['easy'])))))?.setup,
           child: const Text('open'),
         ),
       ),
@@ -338,10 +339,11 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const ValueKey('events-help'))).data, startsWith('Off'));
-    await tester.ensureVisible(find.text('Wild'));
-    await tester.tap(find.text('Wild'));
+    await tester.ensureVisible(find.byKey(const ValueKey('events-Wild')));
+    await tester.tap(find.byKey(const ValueKey('events-Wild')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start'));
+    await tester.ensureVisible(find.byKey(const ValueKey('start-game')));
+    await tester.tap(find.byKey(const ValueKey('start-game')));
     await tester.pumpAndSettle();
     expect(result!.events, EventFrequency.wild);
   });

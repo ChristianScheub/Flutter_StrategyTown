@@ -85,7 +85,7 @@ Game startCustom(
   return Game(c, c.read(initGameForGuiServiceProvider).initCustomGame(playerConfigs: players, distance: distance));
 }
 
-/// The Europe scenario (`TileMap.europeScenario`) with the human playing [nation].
+/// The Europe scenario (`TileMap.europeScenario`) with the human playing the faction [nation].
 Game startScenario({
   String nation = 'DEU',
   List<String> levels = const ['easy'],
@@ -98,8 +98,6 @@ Game startScenario({
   ProviderContainer? into,
 }) {
   final setup = GameSetup(
-    scenario: TileMap.europeScenario,
-    nation: nation,
     levels: levels,
     fogOfWar: fog,
     citySpacing: spacing,
@@ -109,5 +107,5 @@ Game startScenario({
   );
   resetGlobals(seed: seed);
   final c = _container(into);
-  return Game(c, c.read(gameStarterProvider).startNow(europe2020, setup) is GameStarted);
+  return Game(c, c.read(gameStarterProvider).startNow(europe2020, setup, faction: nation) is GameStarted);
 }

@@ -15,7 +15,7 @@ void main() {
   }
 
   void startEurope(ProviderContainer c, {String nation = 'DEU'}) {
-    final outcome = c.read(gameStarterProvider).startNow(europe2020, GameSetup(scenario: 'europe', nation: nation, levels: const ['easy']));
+    final outcome = c.read(gameStarterProvider).startNow(europe2020, const GameSetup(levels: ['easy']), faction: nation);
     expect(outcome, isA<GameStarted>());
   }
 

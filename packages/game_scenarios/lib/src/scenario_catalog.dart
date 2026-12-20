@@ -14,16 +14,4 @@ abstract final class ScenarioCatalog {
     }
     return null;
   }
-
-  /// The scenario a `GameSetup` of today asks for: its `scenario` field names the MAP of the scenario (the older way,
-  /// removed when the set-up drops that field, PR 4 and PR 7); null for a free game or a map without a scenario.
-  static Scenario? forSetup(GameSetup setup) {
-    final map = setup.scenario;
-    if (map == null) return null;
-    for (final s in all) {
-      final start = s.start;
-      if (start is SiteStart && start.mapId == map) return s;
-    }
-    return null;
-  }
 }
