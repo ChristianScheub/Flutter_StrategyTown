@@ -18,11 +18,12 @@ class MasteryLineInfo {
   final String name;
 
   /// What level 1 costs (the cost of the tree technology of the same kind:
-  /// Drill, Composite bows, Lances and saddles, Siege crews, Fortification).
+  /// Drill, Composite bows, Lances and saddles, Siege crews, Fortification,
+  /// Armoured warfare, Steel hulls, Flight).
   final Map<ResourceType, int> baseCost;
 
-  /// False for the placeholders (armour, navy, air): the row exists, nothing
-  /// can be bought yet.
+  /// False for a row of the table that cannot be bought yet (none at the
+  /// moment: every line can be bought).
   final bool available;
 
   /// Why the line cannot be bought (null when it can).
@@ -173,12 +174,9 @@ class MasteryRules {
     MasteryLineInfo(MasteryLine.cavalry, 'Cavalry', {ResourceType.wood: 150, ResourceType.stone: 100, ResourceType.iron: 110}),
     MasteryLineInfo(MasteryLine.siege, 'Siege', {ResourceType.wood: 150, ResourceType.stone: 110, ResourceType.iron: 100}),
     MasteryLineInfo(MasteryLine.fortification, 'Fortification', {ResourceType.wood: 150, ResourceType.stone: 200, ResourceType.iron: 60}),
-    MasteryLineInfo(MasteryLine.armour, 'Armour', {ResourceType.wood: 300, ResourceType.stone: 250, ResourceType.iron: 300},
-        available: false, lockedReason: 'Arrives with era IV'),
-    MasteryLineInfo(MasteryLine.navy, 'Navy', {ResourceType.wood: 260, ResourceType.stone: 200, ResourceType.iron: 240},
-        available: false, lockedReason: 'Arrives with era V'),
-    MasteryLineInfo(MasteryLine.air, 'Air', {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 200},
-        available: false, lockedReason: 'Arrives with era V'),
+    MasteryLineInfo(MasteryLine.armour, 'Armour', {ResourceType.wood: 300, ResourceType.stone: 250, ResourceType.iron: 300}),
+    MasteryLineInfo(MasteryLine.navy, 'Navy', {ResourceType.wood: 260, ResourceType.stone: 200, ResourceType.iron: 240}),
+    MasteryLineInfo(MasteryLine.air, 'Air', {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 200}),
   ];
 
   static MasteryLineInfo info(MasteryLine line) => lines[line.index];
@@ -192,8 +190,8 @@ class MasteryRules {
   }
 
   /// The line of every unit type (null: no line, e.g. civilians and the
-  /// commander). A line that cannot be bought yet still has its units, so
-  /// the table does not change when it opens. Musketeers shoot (range 2): they
+  /// commander). Armour, navy and air have their units since the table
+  /// was made (their rows opened later). Musketeers shoot (range 2): they
   /// are ranged although the technology Drill counts them as infantry; the
   /// knight rides: cavalry although Drill counts it as infantry. The tower
   /// that shoots in a fight ([UnitType.virtualTower]) belongs to the

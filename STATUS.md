@@ -928,7 +928,7 @@ Fighting units earn experience and rise from Recruit to Veteran and Elite. One r
 
 ## Military mastery
 
-Repeatable military research per line of units (infantry, ranged, cavalry, siege, fortification; armour, navy and air are locked placeholder rows), +8% attack and health per level (levels 11 to 30: +2%), a free level for every new era, a tail that turns late resources into strength. One rule set for everybody (human and computer players); no option; old saves are not migrated. Rules, formulas and the API for the screens: `docs/military-mastery.md`. All numbers are in `rules/mastery_rules.dart` (`MasteryRules`). Game logic only: no new screens (the tech tree screens only use `PlayerResearch.busy` / `busyCount`).
+Repeatable military research per line of units (infantry, ranged, cavalry, siege, fortification, armour, navy and air), +8% attack and health per level (levels 11 to 30: +2%), a free level for every new era, a tail that turns late resources into strength. One rule set for everybody (human and computer players); no option; old saves are not migrated. Rules, formulas and the API for the screens: `docs/military-mastery.md`. All numbers are in `rules/mastery_rules.dart` (`MasteryRules`). Game logic only: no new screens (the tech tree screens only use `PlayerResearch.busy` / `busyCount`).
 
 | Constant | Value |
 | --- | --- |

@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 /// A line of military mastery: a group of unit types whose attack and health
-/// grow with repeatable research (see `MasteryRules`). Armour, navy and air
-/// are rows of the table that cannot be bought yet.
+/// grow with repeatable research (see `MasteryRules`).
 enum MasteryLine { infantry, ranged, cavalry, siege, fortification, armour, navy, air }
 
 /// A mastery level being researched at one university (the same slot a

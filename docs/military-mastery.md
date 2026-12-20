@@ -17,14 +17,16 @@ migrated. This change is game logic only; the screens follow later. All numbers 
 | Cavalry | rider, knight, dragoon | 150 / 100 / 110 | Lances and saddles |
 | Siege | battering ram, cannon | 150 / 110 / 100 | Siege crews |
 | Fortification | towers (damage), towers and walls (health) | 150 / 200 / 60 | Fortification |
-| Armour | tank | 300 / 250 / 300 | locked: "Arrives with era IV" |
-| Navy | all ships | 260 / 200 / 240 | locked: "Arrives with era V" |
-| Air | all aircraft, paratrooper | 280 / 240 / 200 | locked: "Arrives with era V" |
+| Armour | tank | 300 / 250 / 300 | Armoured warfare |
+| Navy | all ships | 260 / 200 / 240 | Steel hulls |
+| Air | all aircraft, paratrooper | 280 / 240 / 200 | Flight |
 
 The table unit type -> line is `MasteryRules.lineOf`. Two choices: the **musketeer is ranged** (it shoots with
 range 2; the technology Drill counts it as infantry and Sharpshooters as ranged, a unit can only have one
 line), the **knight is cavalry** (it rides; Drill counts it as infantry). The commander and the civilians have
-no line. The locked lines are rows of the table with their units, so opening one later changes no table.
+no line. All eight lines can be bought. A row of the table can still be closed (`MasteryLineInfo.available`
+false, with a `lockedReason`), but none is at the moment; the armed ships and aircraft belong to navy and air, the
+unarmed boats (scout, fishing, minelayer, minesweeper) have no combat value and are not touched.
 The tower that shoots in a fight (`UnitType.virtualTower`) belongs to the fortification line, which is why
 the tower damage runs through the same attack sum as everything else.
 
@@ -132,7 +134,7 @@ has your mastery).
   `eraCap`, `nextLevel`, `nextCost`, `nextTurns` at the best free university, `blocker` (an `ActionError`) and
   `reason` text, `running` level with rounds left, `waitRounds` until a university is free, `units`, `effect`,
   `nextEffect` and `effectText`); `MasteryRules.giftLines`, `info(line)` (name, base cost, `available`,
-  `lockedReason`), `costOf(line, level)`, `baseTurnsOf(level)`, `turnsFor`, `shareAt`, `eraCap`, `lineOf`,
+  `lockedReason`: only for a closed row, none at the moment), `costOf(line, level)`, `baseTurnsOf(level)`, `turnsFor`, `shareAt`, `eraCap`, `lineOf`,
   `unitsOf`. State: `PlayerResearch.mastery`, `masteryActive`, `giftsPending`, `busy(universityId)`,
   `busyCount`, `levelOf(line)`.
 - `ActionError`: `masteryLocked`, `masteryCapReached`, `masteryMaxLevel`, `masteryTailNeedsTen`,

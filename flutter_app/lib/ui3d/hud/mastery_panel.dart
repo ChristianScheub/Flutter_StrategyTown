@@ -42,7 +42,7 @@ abstract final class MasteryView {
     return state.units.where((u) => u.ownerID == me && types.contains(u.type)).length;
   }
 
-  /// The rows of the table that cannot be bought yet ("Armour: arrives with era IV").
+  /// The rows of the table that cannot be bought (none at the moment).
   static List<MasteryLineInfo> locked() => [for (final i in MasteryRules.lines) if (!i.available) i];
 
   /// Own towers and wall pieces: where fortification mastery works at all.
@@ -105,10 +105,10 @@ abstract final class MasteryView {
   static String _cap(String s) => s[0].toUpperCase() + s.substring(1);
 }
 
-/// The mastery of the five lines: level, what it gives, what the next level
+/// The mastery of the lines: level, what it gives, what the next level
 /// costs, takes and why it cannot be bought; a tap on the button opens the
-/// purchase with its details. Three rows of the table (armour, navy, air) are
-/// shown locked.
+/// purchase with its details. A row of the table that is not open
+/// ([MasteryLineInfo.available]) is shown locked (none at the moment).
 class MasteryPanel extends ConsumerStatefulWidget {
   const MasteryPanel({super.key});
 

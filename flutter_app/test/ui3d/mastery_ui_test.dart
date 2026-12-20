@@ -56,16 +56,13 @@ void main() {
     return c;
   }
 
-  testWidgets('the mastery tab shows the five lines, the locked rows, the max level and the slot', (tester) async {
+  testWidgets('the mastery tab shows all eight lines, no locked row, the max level and the slot', (tester) async {
     await open(tester, world());
-    for (final l in ['infantry', 'ranged', 'cavalry', 'siege', 'fortification']) {
+    for (final l in ['infantry', 'ranged', 'cavalry', 'siege', 'fortification', 'armour', 'navy', 'air']) {
       expect(find.byKey(ValueKey('mastery-$l'), skipOffstage: false), findsOneWidget, reason: l);
     }
-    expect(find.byKey(const ValueKey('mastery-armour'), skipOffstage: false), findsNothing);
-    final locked = tester.widget<Row>(find.byKey(const ValueKey('masteryLocked'), skipOffstage: false));
-    expect(locked, isNotNull);
-    expect(find.textContaining('arrives with era IV', skipOffstage: false), findsOneWidget);
-    expect(find.textContaining('arrives with era V', skipOffstage: false), findsOneWidget);
+    expect(find.byKey(const ValueKey('masteryLocked'), skipOffstage: false), findsNothing);
+    expect(find.textContaining('arrives with era', skipOffstage: false), findsNothing);
     expect(find.text('Max level ${MasteryRules.eraCap(4)}'), findsOneWidget);
     expect(find.text('Research slot: 2 free'), findsOneWidget);
     expect(find.byKey(const ValueKey('tab-research')), findsOneWidget);
