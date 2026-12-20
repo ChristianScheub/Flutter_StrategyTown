@@ -546,13 +546,16 @@ class TileMap extends Equatable {
         },
       };
 
+  /// The id of the fixed map a saved map names (the key is `scenario` in the saves, `mapId` is read too), or null.
+  static String? mapIdOfJson(Map<String, dynamic>? json) => (json?['mapId'] ?? json?['scenario']) as String?;
+
   factory TileMap.fromJson(Map<String, dynamic> json) {
     final seed = (json['seed'] as int?) ?? 0;
     // Old saves stored every generated tile under 'tiles'; treat them as overrides.
     final raw = (json['overrides'] ?? json['tiles'] ?? const {}) as Map<String, dynamic>;
     final style = WorldStyle.values.firstWhere((s) => s.name == json['style'], orElse: () => WorldStyle.realistic);
     // The id of the fixed map (the key is still `scenario`, as in the saves; `mapId` is read too).
-    final mapId = (json['mapId'] ?? json['scenario']) as String?;
+    final mapId = mapIdOfJson(json);
     return TileMap._(
       seed,
       _Overrides(Map.unmodifiable({

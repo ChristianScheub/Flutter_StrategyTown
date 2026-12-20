@@ -31,6 +31,7 @@ on:
       - 'flutter_app/**'
       - 'packages/game_core/**'
       - 'packages/game_world/**'
+      - 'packages/game_scenarios/**'
       - '.github/workflows/release-ios.yml'
       - '.github/scripts/**'
   pull_request:
@@ -38,6 +39,7 @@ on:
       - 'flutter_app/**'
       - 'packages/game_core/**'
       - 'packages/game_world/**'
+      - 'packages/game_scenarios/**'
       - '.github/workflows/release-ios.yml'
       - '.github/scripts/**'
   workflow_dispatch:

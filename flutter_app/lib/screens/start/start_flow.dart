@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 import '../../services/save_game_service.dart';
 import '../../services/settings_service.dart';
@@ -39,8 +40,12 @@ class StartFlow {
       if (!context.mounted) return;
       if (setup == null) continue;
       await SettingsService.saveScenarioSetup(setup);
-      final started = ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
-      if (!started) {
+      // The scenario game starts through the starter (the free game through the façade); the map is loaded first.
+      final scenarioToStart = ScenarioCatalog.forSetup(setup);
+      final outcome = scenarioToStart == null ? null : await ref.read(gameStarterProvider).start(scenarioToStart, setup);
+      if (outcome is StartBusy) return; // a start is already running: this tap is the second one
+      if (outcome is StartFailed) debugPrint('The scenario could not be started: ${outcome.error}\n${outcome.trace}');
+      if (outcome is! GameStarted) {
         if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The scenario could not be started.')));
         return;
       }

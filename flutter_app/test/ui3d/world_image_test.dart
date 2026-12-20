@@ -7,6 +7,7 @@ import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 import '../auto_harvest/test_world.dart';
 
@@ -78,7 +79,7 @@ void main() {
     GameRng.seed(5);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
+    c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
     final s = c.read(gameStateProvider);
     final nv = NationView.of(s)!;
     final w = WorldImage();
@@ -123,7 +124,7 @@ void main() {
     GameRng.seed(5);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
+    c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
     final s = c.read(gameStateProvider);
     final w = WorldImage();
     addTearDown(w.dispose);
@@ -167,7 +168,7 @@ void main() {
     GameRng.seed(5);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: const GameSetup(scenario: 'europe', nation: 'FRA', levels: ['easy']));
+    c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', nation: 'FRA', levels: ['easy']));
     final s = c.read(gameStateProvider);
     Future<Uint8List> bytes() async {
       final w = WorldImage();

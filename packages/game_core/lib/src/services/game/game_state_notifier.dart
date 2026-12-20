@@ -21,7 +21,7 @@ import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/services/game/selection.dart';
 import 'package:game_core/src/models/game/game_setup.dart';
-import 'package:game_core/src/scenario/scenario.dart';
+import 'package:game_core/src/scenario/kit.dart';
 
 
 /// True while a round is being ended in steps ([GameStateNotifier.nextTurnAsync]).

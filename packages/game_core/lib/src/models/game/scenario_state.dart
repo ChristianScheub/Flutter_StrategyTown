@@ -27,6 +27,9 @@ final class ScenarioState extends Equatable {
         if (allianceLimit != null) 'allianceLimit': allianceLimit,
       };
 
+  /// The id of the region layer a saved scenario state names, or null (what must be loaded before the game is read).
+  static String? regionsOfJson(Map<String, dynamic>? json) => json?['regions'] as String?;
+
   factory ScenarioState.fromJson(Map<String, dynamic> json) => ScenarioState(
         id: json['id'] as String,
         regions: json['regions'] as String,

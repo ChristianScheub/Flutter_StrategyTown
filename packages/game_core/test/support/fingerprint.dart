@@ -29,7 +29,9 @@ int fnv(String text) {
 /// It does not hash the rounds an AI plays: the AI changes in parallel (D-53).
 Map<String, Object?> startFingerprint(Game game) {
   final state = game.live;
-  final json = state.toJson();
+  // `scenario` is data the scenario engine adds to a scenario game (the legacy Europe start never set it);
+  // `scenario_start_test.dart` pins it.
+  final json = state.toJson()..remove('scenario');
   final notifier = game.container.read(gameStateProvider.notifier);
   return {
     'json': fnv(jsonEncode(json)),

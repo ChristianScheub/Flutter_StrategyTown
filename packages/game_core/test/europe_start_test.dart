@@ -1,6 +1,10 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/scenario/start/city_builder.dart';
+import 'package:game_core/src/scenario/start/city_founder.dart';
+import 'package:game_core/src/scenario/start/start_iron.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -9,8 +13,8 @@ import 'package:test/test.dart';
   GameRng.seed(seed);
   final c = ProviderContainer();
   final s = setup ?? const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']);
-  final ok = c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: s);
-  expect(ok, isTrue);
+  final outcome = c.read(gameStarterProvider).startNow(europe2020, s);
+  expect(outcome, isA<GameStarted>(), reason: outcome is StartFailed ? '${outcome.error}' : '');
   return (c, c.read(gameStateProvider));
 }
 
@@ -47,9 +51,9 @@ void main() {
     test('has one player for every country, the chosen one human', () {
       expect(state.playerManager.playerCount, europeNations.length);
       expect(state.playerManager.humanPlayers.map((p) => p.name), ['Germany']);
-      expect(state.playerManager.humanPlayers.single.id, EuropeStartService.humanId);
+      expect(state.playerManager.humanPlayers.single.id, ScenarioStart.humanId);
       expect(state.playerManager.allPlayers.map((p) => p.name).toSet(), europeNations.map((n) => n.name).toSet());
-      expect(state.currentPlayerId, EuropeStartService.humanId);
+      expect(state.currentPlayerId, ScenarioStart.humanId);
     });
 
     test('lets the human play another country', () {
@@ -85,7 +89,7 @@ void main() {
         for (final n in europeNations) {
           final owner = _idOf(s2, n.name);
           final first = s2.buildings.firstWhere((b) => b.ownerID == owner && b.type == BuildingType.cityCenter);
-          expect(first.position.manhattanDistance(Position(x: n.capital.x, y: n.capital.y)), lessThanOrEqualTo(EuropeStartService.capitalReach),
+          expect(first.position.manhattanDistance(Position(x: n.capital.x, y: n.capital.y)), lessThanOrEqualTo(CityFounder.capitalReach),
               reason: '${n.name}, seed $seed');
         }
         c2.dispose();
@@ -102,7 +106,7 @@ void main() {
           expect(state.map.nationIndexAt(b.position.x, b.position.y), europeNations.indexOf(n), reason: n.name);
         }
         // The capital is the first city, near the real one.
-        expect(cities.first.position.manhattanDistance(Position(x: n.capital.x, y: n.capital.y)), lessThanOrEqualTo(EuropeStartService.capitalReach), reason: n.name);
+        expect(cities.first.position.manhattanDistance(Position(x: n.capital.x, y: n.capital.y)), lessThanOrEqualTo(CityFounder.capitalReach), reason: n.name);
       }
     });
 
@@ -121,7 +125,7 @@ void main() {
         expect(settlers.length, 1, reason: n.name);
         expect(settlers.single.position, capital);
         final cities = state.buildings.where((b) => b.ownerID == owner && b.type == BuildingType.cityCenter).length;
-        final factor = 1 + EuropeStartService.resourcesPerExtraCity * (cities - 1);
+        final factor = 1 + (europe2020.start as SiteStart).resourcesPerExtraCity * (cities - 1);
         expect(state.getPlayerResources(owner).getAmount(ResourceType.wood), (500 * factor).round(), reason: n.name);
         expect(state.getPlayerResources(owner).getAmount(ResourceType.iron), (100 * factor).round(), reason: n.name);
       }
@@ -134,10 +138,10 @@ void main() {
       for (final city in area.cities) {
         // The people its level needs (a village of level 2 needs none).
         expect(area.peopleOf(state, city.id), greaterThanOrEqualTo(CityArea.peopleNeededFor(city.level)), reason: 'city ${city.id}');
-        if (city.level >= EuropeStartService.cityLevel) towns++;
+        if (city.level >= CityBuilder.cityLevel) towns++;
         // The capital of a country (its first city) is the biggest.
         if (state.buildings.firstWhere((b) => b.ownerID == city.ownerID && b.type == BuildingType.cityCenter).id == city.id) {
-          expect(city.level, anyOf(EuropeStartService.capitalLevel, 2));
+          expect(city.level, anyOf(CityBuilder.capitalLevel, 2));
         }
       }
       expect(towns, greaterThan(area.cities.length * 0.95));
@@ -190,8 +194,8 @@ void main() {
         final n = europeNations[i];
         final capital = state.buildings.firstWhere((b) => b.ownerID == _idOf(state, n.name) && b.type == BuildingType.cityCenter).position;
         var iron = 0;
-        for (var dy = -EuropeStartService.ironReach; dy <= EuropeStartService.ironReach; dy++) {
-          for (var dx = -EuropeStartService.ironReach; dx <= EuropeStartService.ironReach; dx++) {
+        for (var dy = -StartIron.ironReach; dy <= StartIron.ironReach; dy++) {
+          for (var dx = -StartIron.ironReach; dx <= StartIron.ironReach; dx++) {
             final x = capital.x + dx, y = capital.y + dy;
             if (state.map.nationIndexAt(x, y) == i && state.map.getTileAt(x, y).resourceType == ResourceType.iron) iron++;
           }
@@ -220,7 +224,7 @@ void main() {
           }
         }
       }
-      expect(added, lessThanOrEqualTo(europeNations.length * EuropeStartService.ironDeposits));
+      expect(added, lessThanOrEqualTo(europeNations.length * StartIron.ironDeposits));
     });
 
     test('applies the options of the set-up', () {
@@ -239,7 +243,7 @@ void main() {
       expect(s2.units.where((u) => u.ownerID == france && u.type == UnitType.settler).length, 2);
       expect(s2.getPlayerResources(france).getAmount(ResourceType.wood), greaterThan(state.getPlayerResources(_idOf(state, 'France')).getAmount(ResourceType.wood)));
       // The human gets no head start.
-      expect(s2.units.where((u) => u.ownerID == EuropeStartService.humanId && u.type == UnitType.settler).length, 1);
+      expect(s2.units.where((u) => u.ownerID == ScenarioStart.humanId && u.type == UnitType.settler).length, 1);
       c2.dispose();
     });
 
@@ -284,7 +288,7 @@ void main() {
     test('opens the map on the capital of the human country', () {
       for (final id in ['DEU', 'PRT', 'ISL']) {
         final (c2, s2) = _start(setup: GameSetup(scenario: 'europe', nation: id, levels: const ['easy']));
-        final capital = s2.buildings.firstWhere((b) => b.ownerID == EuropeStartService.humanId && b.type == BuildingType.cityCenter).position;
+        final capital = s2.buildings.firstWhere((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.cityCenter).position;
         expect(s2.cameraPosition, capital, reason: id);
         c2.dispose();
       }
@@ -309,18 +313,21 @@ void main() {
     });
 
     test('names a city that is founded far from every site as in a free game', () {
-      final far = CityCenter.create(const Position(x: -280, y: -250), ownerID: EuropeStartService.humanId);
+      final far = CityCenter.create(const Position(x: -280, y: -250), ownerID: ScenarioStart.humanId);
       final s2 = state.copyWith(buildings: [...state.buildings, far]);
       final name = CityArea.of(s2).nameOf(far.id);
       final real = {for (final n in europeNations) for (final site in n.sites) site.name};
       expect(real.contains(name), isFalse, reason: name);
     });
 
-    test('plays Easy for no level, an unknown one or one that cannot be played', () {
+    test('leaves the default profile (Easy) for no level, an unknown one or one that cannot be played, as a free game does (D-57)', () {
       for (final levels in [const <String>[], const ['nonsense'], const ['veryHard']]) {
         final (c2, s2) = _start(setup: GameSetup(scenario: 'europe', nation: 'DEU', levels: levels));
-        expect(s2.aiLevels.length, europeNations.length - 1, reason: '$levels');
-        expect(s2.aiLevels.values.toSet(), {'easy'}, reason: '$levels');
+        expect(s2.aiLevels, isEmpty, reason: '$levels: no level in the state');
+        final n = c2.read(gameStateProvider.notifier);
+        for (final p in s2.playerManager.aiPlayers) {
+          expect(AiDifficulty.of(n.aiProfileOf(p.id)), AiDifficulty.easy, reason: '$levels');
+        }
         c2.dispose();
       }
     });

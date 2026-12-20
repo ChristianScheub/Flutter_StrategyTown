@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// Plays the Europe scenario with computer players only and prints the time of a round and the
@@ -27,8 +28,9 @@ void main(List<String> args) {
   GameRng.seed(seed);
   final c = ProviderContainer();
   final start = Stopwatch()..start();
-  final ok = c.read(initGameForGuiServiceProvider).initSinglePlayerGame(
-      setup: GameSetup(scenario: TileMap.europeScenario, nation: 'DEU', levels: [level.name], fogOfWar: args.contains('--fog')));
+  final outcome = c.read(gameStarterProvider).startNow(
+      europe2020, GameSetup(scenario: TileMap.europeScenario, nation: 'DEU', levels: [level.name], fogOfWar: args.contains('--fog')));
+  final ok = outcome is GameStarted;
   print('start ${ok ? 'ok' : 'FAILED'} in ${start.elapsedMilliseconds} ms (${level.name}, seed $seed${args.contains('--fog') ? ', fog' : ''})');
   if (!ok) exit(1);
 

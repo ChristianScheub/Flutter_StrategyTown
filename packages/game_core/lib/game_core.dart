@@ -5,7 +5,7 @@ library game_core;
 export 'src/models/models.dart';
 
 // Export the scenario kit
-export 'src/scenario/scenario.dart';
+export 'src/scenario/kit.dart';
 
 // Export services  
 export 'src/services/services.dart';

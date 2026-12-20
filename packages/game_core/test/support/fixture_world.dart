@@ -32,6 +32,9 @@ abstract final class FixtureWorld {
   static const List<String> layerA = ['Northwest', 'Northeast', 'Southwest', 'Southeast'];
   static const List<String> layerB = ['West', 'East'];
 
+  /// The ids of the regions of each layer (`NW`, `NE`, `SW`, `SE`; `WE`, `EA`).
+  static const List<String> idsA = ['NW', 'NE', 'SW', 'SE'], idsB = ['WE', 'EA'];
+
   static bool _land(int x, int y) => x >= 6 && x < 58 && y >= 6 && y < 58;
   static bool _strip(int x, int y) => (x >= 30 && x <= 33) || (y >= 30 && y <= 33);
 
@@ -93,12 +96,12 @@ abstract final class FixtureWorld {
   /// The regions of layer A (four) and of layer B (two), each with one city site in the middle of its land.
   static List<Region> regionTableA() => [
         for (var i = 0; i < layerA.length; i++)
-          Region(id: layerA[i].substring(0, 2).toUpperCase(), name: layerA[i], strength: 100 * (i + 1), sites: [RegionSite('${layerA[i]} City', _siteX(i, 4), _siteY(i, 4))]),
+          Region(id: idsA[i], name: layerA[i], strength: 100 * (i + 1), sites: [RegionSite('${layerA[i]} City', _siteX(i, 4), _siteY(i, 4))]),
       ];
 
   static List<Region> regionTableB() => [
         for (var i = 0; i < layerB.length; i++)
-          Region(id: layerB[i].substring(0, 2).toUpperCase(), name: layerB[i], strength: 50 * (i + 1), sites: [RegionSite('${layerB[i]} Town', _siteX(i, 2), _siteY(i, 2))]),
+          Region(id: idsB[i], name: layerB[i], strength: 50 * (i + 1), sites: [RegionSite('${layerB[i]} Town', _siteX(i, 2), _siteY(i, 2))]),
       ];
 
   // The middle of a quadrant (four regions) or of a half (two regions), as a tile of the game.
