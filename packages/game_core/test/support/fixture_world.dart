@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:game_world/game_world.dart';
+
 /// A tiny made-up world of 64 x 64 tiles, built by a formula (no randomness), that stands in for
 /// a map asset in the tests (concept D-39): a continent in a sea, a river with a ford, a lake, a
 /// mountain ridge, and TWO region layers over the same land (four regions, and two regions).
@@ -12,6 +14,11 @@ import 'dart:typed_data';
 /// loader reads them (so the binary and the asynchronous path run before Phase M).
 abstract final class FixtureWorld {
   static const int width = 64, height = 64;
+
+  /// The id of the terrain map and of its two region layers in the map files (`fixture64.terrain.bin`, ...).
+  static const String mapId = 'fixture64', layerAId = 'fixture_a', layerBId = 'fixture_b';
+
+  static const WorldFrame frame = WorldFrame(originX: originX, originY: originY, width: width, height: height, kmPerTile: 8);
 
   /// The tile at column 0, row 0 of the raster (the origin is not at the middle on purpose).
   static const int originX = -20, originY = -30;
@@ -62,4 +69,54 @@ abstract final class FixtureWorld {
     }
     return out;
   }
+
+  /// The `WorldKind` of every tile (the terrain map's kind plane): sea where layer A has no land, else by the water of
+  /// the relief (a river, a lake, a ford) or plain land.
+  static Uint8List kinds() {
+    final ids = regionsA(), r = relief();
+    return Uint8List.fromList([
+      for (var i = 0; i < ids.length; i++)
+        ids[i] == sea
+            ? WorldKind.sea
+            : switch ((r[i] >> 1) & 3) {
+                1 => WorldKind.river,
+                2 => WorldKind.lake,
+                3 => WorldKind.ford,
+                _ => WorldKind.land,
+              },
+    ]);
+  }
+
+  /// Whether the tile is part of the mountain ridge (the terrain map's relief plane).
+  static Uint8List mountains() => Uint8List.fromList([for (final b in relief()) b & 1]);
+
+  /// The regions of layer A (four) and of layer B (two), each with one city site in the middle of its land.
+  static List<Region> regionTableA() => [
+        for (var i = 0; i < layerA.length; i++)
+          Region(id: layerA[i].substring(0, 2).toUpperCase(), name: layerA[i], strength: 100 * (i + 1), sites: [RegionSite('${layerA[i]} City', _siteX(i, 4), _siteY(i, 4))]),
+      ];
+
+  static List<Region> regionTableB() => [
+        for (var i = 0; i < layerB.length; i++)
+          Region(id: layerB[i].substring(0, 2).toUpperCase(), name: layerB[i], strength: 50 * (i + 1), sites: [RegionSite('${layerB[i]} Town', _siteX(i, 2), _siteY(i, 2))]),
+      ];
+
+  // The middle of a quadrant (four regions) or of a half (two regions), as a tile of the game.
+  static int _siteX(int i, int regions) => originX + (i % 2 == 0 ? 18 : 46);
+  static int _siteY(int i, int regions) => originY + (regions == 4 ? (i < 2 ? 18 : 46) : 32);
+
+  /// The terrain map file as the codec writes it.
+  static Uint8List terrainFile() => MapCodec.encodeTerrain(
+      id: mapId, frame: frame, kinds: kinds(), mountains: mountains(), meta: const {'tool': 'game_core test fixture'});
+
+  /// The region layer file of layer A or B (bound to [terrainFile]).
+  static Uint8List layerFile({required bool a}) => MapCodec.encodeRegions(
+        id: a ? layerAId : layerBId,
+        terrainId: mapId,
+        terrainHash: MapCodec.readHeader(terrainFile()).contentHash,
+        frame: frame,
+        rasterIds: Uint16List.fromList(a ? regionsA() : regionsB()),
+        regions: a ? regionTableA() : regionTableB(),
+        meta: const {'tool': 'game_core test fixture'},
+      );
 }

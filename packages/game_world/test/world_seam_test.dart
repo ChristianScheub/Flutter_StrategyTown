@@ -33,7 +33,7 @@ void main() {
     });
 
     test('a map that is not there is a typed error, never another world', () {
-      expect(() => Maps.worldOf('mars'), throwsA(isA<MapNotLoadedError>().having((e) => e.mapId, 'mapId', 'mars')));
+      expect(() => Maps.worldOf('mars'), throwsA(isA<MapNotLoadedError>().having((e) => e.id, 'id', 'mars')));
     });
   });
 

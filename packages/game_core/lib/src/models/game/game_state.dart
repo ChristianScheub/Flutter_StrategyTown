@@ -29,6 +29,7 @@ import '../buildings/wall.dart';
 import '../research/player_research.dart';
 import '../research/technology.dart';
 import '../buildings/warehouse.dart';
+import 'package:game_world/game_world.dart' show Maps, RegionLayer;
 import '../map/position.dart';
 import '../resource/resource.dart';
 import '../resource/resources_collection.dart';
@@ -1052,6 +1053,15 @@ class GameState extends Equatable {
         .withHomelessTracked()
         .withDiplomacyAged()
         .withEventsAdvanced();
+  }
+
+  /// The region layer of this game: the countries, provinces or tribes of its map and their cities' real names,
+  /// or null when the game has none (the free game). Interim: the layer is derived from the map (the
+  /// countries of today on the map of Europe) until `GameState.scenario` carries its id (concept D-30).
+  RegionLayer? get regionLayer {
+    final mapId = map.mapId;
+    final layerId = mapId == null ? null : Maps.defaultLayerOf(mapId);
+    return layerId == null ? null : Maps.layerOf(layerId);
   }
 
   /// Removes a destroyed building and frees its tile.

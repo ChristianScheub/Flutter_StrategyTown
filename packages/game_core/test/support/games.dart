@@ -31,6 +31,7 @@ class Game {
 /// world catalog, a game generation) they are reset here, in one place.
 void resetGlobals({int? seed}) {
   GameRecorder.active = null;
+  WorldCatalog.reset();
   TurnOrchestrator.verbose = false;
   if (seed == null) {
     GameRng.unseed();
