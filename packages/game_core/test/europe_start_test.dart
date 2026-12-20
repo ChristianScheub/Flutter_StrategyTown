@@ -9,11 +9,11 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 /// A started Europe scenario.
-(ProviderContainer, GameState) _start({int seed = 5, GameSetup? setup}) {
+(ProviderContainer, GameState) _start({int seed = 5, GameSetup? setup, String? nation = 'DEU'}) {
   GameRng.seed(seed);
   final c = ProviderContainer();
-  final s = setup ?? const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']);
-  final outcome = c.read(gameStarterProvider).startNow(europe2020, s);
+  final s = setup ?? const GameSetup(levels: ['easy']);
+  final outcome = c.read(gameStarterProvider).startNow(europe2020, s, faction: nation);
   expect(outcome, isA<GameStarted>(), reason: outcome is StartFailed ? '${outcome.error}' : '');
   return (c, c.read(gameStateProvider));
 }
@@ -29,17 +29,12 @@ void main() {
   });
 
   group('the set-up of a scenario', () {
-    test('names the scenario and the country, in JSON only when set', () {
-      const s = GameSetup(scenario: 'europe', nation: 'FRA', levels: ['medium']);
-      final back = GameSetup.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
-      expect(back.scenario, 'europe');
-      expect(back.nation, 'FRA');
-      expect(back, s);
-      expect(s.copyWith(fogOfWar: true).nation, 'FRA');
-      final free = const GameSetup().toJson();
-      expect(free.containsKey('scenario'), isFalse);
-      expect(free.containsKey('nation'), isFalse);
-      expect(GameSetup.fromJson(free).scenario, isNull);
+    test('names neither the scenario nor the country: a stored set-up that still has them reads as before', () {
+      const s = GameSetup(levels: ['medium']);
+      expect(GameSetup.fromJson({...s.toJson(), 'scenario': 'europe', 'nation': 'FRA'}), s);
+      final json = s.toJson();
+      expect(json.containsKey('scenario'), isFalse);
+      expect(json.containsKey('nation'), isFalse);
     });
   });
 
@@ -57,7 +52,7 @@ void main() {
     });
 
     test('lets the human play another country', () {
-      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'FRA', levels: ['easy']));
+      final (c2, s2) = _start(nation: 'FRA', setup: const GameSetup(levels: ['easy']));
       expect(s2.playerManager.humanPlayers.single.name, 'France');
       expect(s2.playerManager.aiPlayers.map((p) => p.name), isNot(contains('France')));
       expect(s2.playerManager.aiPlayers.length, europeNations.length - 1);
@@ -65,16 +60,16 @@ void main() {
     });
 
     test('plays Germany for an unknown or missing country', () {
-      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'XXX', levels: ['easy']));
+      final (c2, s2) = _start(nation: 'XXX', setup: const GameSetup(levels: ['easy']));
       expect(s2.playerManager.humanPlayers.single.name, 'Germany');
       c2.dispose();
-      final (c3, s3) = _start(setup: const GameSetup(scenario: 'europe', levels: ['easy']));
+      final (c3, s3) = _start(nation: null, setup: const GameSetup(levels: ['easy']));
       expect(s3.playerManager.humanPlayers.single.name, 'Germany');
       c3.dispose();
     });
 
     test('gives every computer player the one level of the set-up', () {
-      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['hardRules']));
+      final (c2, s2) = _start(nation: 'DEU', setup: const GameSetup(levels: ['hardRules']));
       expect(s2.aiLevels.length, europeNations.length - 1);
       expect(s2.aiLevels.values.toSet(), {'hardRules'});
       expect(state.aiLevels.values.toSet(), {'easy'});
@@ -228,7 +223,7 @@ void main() {
     });
 
     test('applies the options of the set-up', () {
-      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy'], fogOfWar: true, diplomacy: DiplomacyMode.deep, citySpacing: CitySpacing.normal));
+      final (c2, s2) = _start(nation: 'DEU', setup: const GameSetup(levels: ['easy'], fogOfWar: true, diplomacy: DiplomacyMode.deep, citySpacing: CitySpacing.normal));
       expect(s2.fogOfWar, isTrue);
       expect(s2.diplomacyDeep, isTrue);
       expect(s2.cityGap, CitySpacing.normal.gap);
@@ -238,7 +233,7 @@ void main() {
     });
 
     test('gives the head start of a level with one, as in a free game', () {
-      final (c2, s2) = _start(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['mediumEnhanced']));
+      final (c2, s2) = _start(nation: 'DEU', setup: const GameSetup(levels: ['mediumEnhanced']));
       final france = _idOf(s2, 'France');
       expect(s2.units.where((u) => u.ownerID == france && u.type == UnitType.settler).length, 2);
       expect(s2.getPlayerResources(france).getAmount(ResourceType.wood), greaterThan(state.getPlayerResources(_idOf(state, 'France')).getAmount(ResourceType.wood)));
@@ -287,7 +282,7 @@ void main() {
 
     test('opens the map on the capital of the human country', () {
       for (final id in ['DEU', 'PRT', 'ISL']) {
-        final (c2, s2) = _start(setup: GameSetup(scenario: 'europe', nation: id, levels: const ['easy']));
+        final (c2, s2) = _start(nation: id, setup: GameSetup(levels: const ['easy']));
         final capital = s2.buildings.firstWhere((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.cityCenter).position;
         expect(s2.cameraPosition, capital, reason: id);
         c2.dispose();
@@ -322,7 +317,7 @@ void main() {
 
     test('leaves the default profile (Easy) for no level, an unknown one or one that cannot be played, as a free game does (D-57)', () {
       for (final levels in [const <String>[], const ['nonsense'], const ['veryHard']]) {
-        final (c2, s2) = _start(setup: GameSetup(scenario: 'europe', nation: 'DEU', levels: levels));
+        final (c2, s2) = _start(nation: 'DEU', setup: GameSetup(levels: levels));
         expect(s2.aiLevels, isEmpty, reason: '$levels: no level in the state');
         final n = c2.read(gameStateProvider.notifier);
         for (final p in s2.playerManager.aiPlayers) {

@@ -389,7 +389,7 @@ class HudToolPill extends StatelessWidget {
 /// What the More window needs from the game screen and the HUD.
 class MoreMenuData {
   /// Runs a menu entry of the game screen: save, load, autosave, load_autosave,
-  /// new_game, main_menu, multiplayer_setup, player_management, switch_player,
+  /// new_game, main_menu, player_management, switch_player,
   /// ai_difficulty, recording, first_steps, how_to_play, autopilot.
   final void Function(String key) onAction;
   final bool canLeaveToMenu;
@@ -524,7 +524,6 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
       ];
 
   List<_Entry> get _playerRows => [
-        _Entry(const ValueKey('more-multiplayer_setup'), Icons.group_add_outlined, 'Setup multiplayer', '', () => d.onAction('multiplayer_setup')),
         _Entry(const ValueKey('more-player_management'), Icons.manage_accounts_outlined, 'Manage players', '', () => d.onAction('player_management')),
         _Entry(const ValueKey('more-switch_player'), Icons.switch_account_outlined, 'Switch player', '', () => d.onAction('switch_player')),
       ];

@@ -81,7 +81,7 @@ void main() {
     test('plays the faction of the set-up, and the default faction for none or an unknown one', () {
       for (final nation in [null, 'XXX']) {
         final c = _container();
-        final outcome = c.read(gameStarterProvider).startNow(europe2020, GameSetup(scenario: 'europe', nation: nation));
+        final outcome = c.read(gameStarterProvider).startNow(europe2020, const GameSetup(), faction: nation);
         expect(outcome, isA<GameStarted>());
         expect(c.read(gameStateProvider).scenario?.factionOf[ScenarioStart.humanId], 'DEU', reason: '$nation');
       }
@@ -89,14 +89,14 @@ void main() {
 
     test('looks at the capital of the human faction', () {
       final c = _container();
-      final outcome = c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', nation: 'FRA')) as GameStarted;
+      final outcome = c.read(gameStarterProvider).startNow(europe2020, const GameSetup(), faction: 'FRA') as GameStarted;
       final s = c.read(gameStateProvider);
       expect(outcome.focus, s.cameraPosition);
       expect(outcome.focus, s.buildings.firstWhere((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.cityCenter).position);
     });
 
     test('is the same game for the same seed, and builds it without a notifier', () {
-      final plan = europe2020.resolve(const GameSetup(scenario: 'europe', nation: 'POL'));
+      final plan = europe2020.resolve(const GameSetup(), faction: 'POL');
       GameRng.seed(3);
       final a = ScenarioStart.build(plan, worldSeed: 3);
       GameRng.seed(3);
@@ -105,10 +105,7 @@ void main() {
       expect(a.profiles.length, europeNations.length - 1);
     });
 
-    test('the catalog finds the scenario of a set-up of today by its map', () {
-      expect(ScenarioCatalog.forSetup(const GameSetup(scenario: 'europe')), same(europe2020));
-      expect(ScenarioCatalog.forSetup(const GameSetup()), isNull);
-      expect(ScenarioCatalog.forSetup(const GameSetup(scenario: 'mars')), isNull);
+    test('the catalog finds a scenario by its id', () {
       expect(ScenarioCatalog.byId('europe_2020'), same(europe2020));
       expect(ScenarioCatalog.byId('nowhere'), isNull);
     });
@@ -122,7 +119,7 @@ void main() {
     });
 
     test('starts with the factions it names, each with its capital and its cities on the land of its own regions', () {
-      final outcome = c.read(gameStarterProvider).startNow(_fixtureScenario, const GameSetup(nation: 'S', levels: ['easy']));
+      final outcome = c.read(gameStarterProvider).startNow(_fixtureScenario, const GameSetup(levels: ['easy']), faction: 'S');
       expect(outcome, isA<GameStarted>(), reason: outcome is StartFailed ? '${outcome.error}\n${outcome.trace}' : '');
       final s = c.read(gameStateProvider);
       expect(s.playerManager.humanPlayers.single.name, 'South');
@@ -137,7 +134,7 @@ void main() {
     });
 
     test('a faction of two regions has the cities at the sites of both', () {
-      c.read(gameStarterProvider).startNow(_fixtureScenario, const GameSetup(nation: 'N'));
+      c.read(gameStarterProvider).startNow(_fixtureScenario, const GameSetup(), faction: 'N');
       final s = c.read(gameStateProvider);
       final cities = s.buildings.where((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.cityCenter).toList();
       expect(cities.length, 2);
@@ -146,7 +143,7 @@ void main() {
     });
 
     test('the computer players play the first rounds without errors', () {
-      c.read(gameStarterProvider).startNow(_fixtureScenario, const GameSetup(nation: 'N', levels: ['easy']));
+      c.read(gameStarterProvider).startNow(_fixtureScenario, const GameSetup(levels: ['easy']), faction: 'N');
       TurnOrchestrator.verbose = false;
       final ctl = c.read(gameControllerProvider);
       for (var i = 0; i < 3; i++) {
@@ -161,7 +158,7 @@ void main() {
       final c = _container();
       final seen = <int>[];
       c.listen(gameStateProvider, (_, s) => seen.add(s.playerManager.playerCount));
-      final outcome = c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', levels: ['hardRules']));
+      final outcome = c.read(gameStarterProvider).startNow(europe2020, const GameSetup(levels: ['hardRules']));
       expect(outcome, isA<GameStarted>());
       expect(seen, [0, europeNations.length]);
       expect(c.read(gameGenerationProvider), 1);
@@ -172,7 +169,7 @@ void main() {
     test('start loads what the scenario needs, calls onBuilding between loading and building, and returns when it is done', () async {
       final c = _container();
       final events = <String>[];
-      final outcome = await c.read(gameStarterProvider).start(europe2020, const GameSetup(scenario: 'europe'), onBuilding: () async {
+      final outcome = await c.read(gameStarterProvider).start(europe2020, const GameSetup(), onBuilding: () async {
         events.add('building, players: ${c.read(gameStateProvider).playerManager.playerCount}');
       });
       expect(outcome, isA<GameStarted>());
@@ -183,17 +180,17 @@ void main() {
     test('a second start while one is running does nothing', () async {
       final c = _container();
       final starter = c.read(gameStarterProvider);
-      final first = starter.start(europe2020, const GameSetup(scenario: 'europe'), onBuilding: () async => Future<void>.delayed(const Duration(milliseconds: 20)));
-      final second = await starter.start(europe2020, const GameSetup(scenario: 'europe'));
+      final first = starter.start(europe2020, const GameSetup(), onBuilding: () async => Future<void>.delayed(const Duration(milliseconds: 20)));
+      final second = await starter.start(europe2020, const GameSetup());
       expect(second, isA<StartBusy>());
       expect(await first, isA<GameStarted>());
-      expect(await starter.start(europe2020, const GameSetup(scenario: 'europe')), isA<GameStarted>(), reason: 'free again');
+      expect(await starter.start(europe2020, const GameSetup()), isA<GameStarted>(), reason: 'free again');
     });
 
     test('a map that is not there is a failed start, and the game before stays', () async {
       final c = _container();
       final starter = c.read(gameStarterProvider);
-      await starter.start(europe2020, const GameSetup(scenario: 'europe'));
+      await starter.start(europe2020, const GameSetup());
       final before = c.read(gameStateProvider);
       final broken = Scenario(id: 'broken', title: 'Broken', start: SiteStart(mapId: 'mars', regions: 'mars_1', defaultFaction: 'X', cities: const CityCount.byStrength([], otherwise: 1)));
       final outcome = await starter.start(broken, const GameSetup());

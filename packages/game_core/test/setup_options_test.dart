@@ -55,7 +55,7 @@ void main() {
         sky: EventFrequency.rare,
       );
       _expectSame(_json(all), all);
-      const europe = GameSetup(scenario: 'europe', nation: 'POL', levels: ['mediumEnhanced'], fogOfWar: true);
+      const europe = GameSetup(levels: ['mediumEnhanced'], fogOfWar: true);
       _expectSame(_json(europe), europe);
     });
   });
@@ -143,8 +143,6 @@ void main() {
       sky: EventFrequency.rare,
     );
     const base = GameSetup();
-    // What is no option (the map and the faction of a scenario) is in `other` too, to see that no copy takes it.
-    final otherWithIds = other.copyWith(scenario: 'europe', nation: 'FRA');
 
     /// What the option is in [s], as a value that `==` compares.
     Object valueOf(SetupOption o, GameSetup s) => switch (o) {
@@ -161,13 +159,10 @@ void main() {
 
     for (final option in SetupOption.values) {
       test(option.name, () {
-        final copied = option.copy(otherWithIds, base);
+        final copied = option.copy(other, base);
         for (final o in SetupOption.values) {
           expect(valueOf(o, copied), valueOf(o, o == option ? other : base), reason: '${option.name} copied: ${o.name}');
         }
-        // And the other way round: nothing of the set-up that is not an option is touched.
-        expect(copied.scenario, base.scenario);
-        expect(copied.nation, base.nation);
       });
     }
 

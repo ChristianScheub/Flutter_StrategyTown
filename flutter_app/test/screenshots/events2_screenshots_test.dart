@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
-import 'package:flutter_city_frontend/screens/start/new_game_screen.dart';
+import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -340,7 +340,7 @@ void main() {
         useSize(tester, size);
         await tester.pumpWidget(shootable(MaterialApp(
           theme: theme(),
-          home: const NewGameScreen(initial: GameSetup(levels: ['medium', 'medium'], events: EventFrequency.normal)),
+          home: const GameSetupScreen(initial: GameSetup(levels: ['medium', 'medium'], events: EventFrequency.normal)),
           debugShowCheckedModeBanner: false,
         )));
         await tester.pumpAndSettle();

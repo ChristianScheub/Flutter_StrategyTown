@@ -58,8 +58,7 @@ import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
 import '../services/wall_chain.dart';
-import 'start/new_game_screen.dart';
-import '../widgets/new_game_dialog.dart';
+import 'start/game_setup_screen.dart';
 import '../ui3d/hud/send_build_sheet.dart';
 import '../ui3d/hud/tile_strip_3d.dart';
 import '../widgets/auto_explore_button.dart';
@@ -481,18 +480,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// Asks for the rivals, the start distance and the zoom, then starts the game.
   Future<void> _newGame({bool cancellable = true}) async {
-    final saved = await SettingsService.loadGameSetup();
-    if (!mounted) return;
-    // From the menu (a game is running): the same setup screen as on the
-    // start screen, saying that the running game ends ("Back" returns to it).
-    // Without a game nothing can be gone back to: the dialog that must be
-    // answered.
-    final setup = cancellable
-        ? await Navigator.of(context).push<GameSetup>(MaterialPageRoute(
-            builder: (_) => NewGameScreen(initial: saved, runningRound: ref.read(gameStateProvider).turn)))
-        : await NewGameDialog.show(_dialogContext, saved, cancellable: false);
-    if (setup == null || !mounted) return;
-    await SettingsService.saveGameSetup(setup);
+    // From the menu (a game is running): the same setup screen as on the start screen, saying that the running game ends
+    // ("Back" returns to it). Without a game nothing can be gone back to: the screen that must be answered.
+    final choice = await GameSetupScreen.ask(_dialogContext, Scenario.free,
+        runningRound: cancellable ? ref.read(gameStateProvider).turn : null, cancellable: cancellable);
+    if (choice == null || !mounted) return;
+    final setup = choice.setup;
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
     ref.read(firstStepsProvider).startNewGame();
     final state = ref.read(gameStateProvider);
@@ -687,14 +680,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   // Show the load dialog
   void _showLoadDialog() {
     SaveLoad3D.show(context, saving: false);
-  }
-
-  // Show multiplayer setup dialog
-  void _showMultiplayerSetupDialog() {
-    showDialog(
-      context: _dialogContext,
-      builder: (context) => _MultiplayerSetupDialog(),
-    );
   }
 
   // Show player management dialog
@@ -1287,9 +1272,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 const SnackBar(content: Text('No autosave found')),
               );
             }
-            break;
-          case 'multiplayer_setup':
-            _showMultiplayerSetupDialog();
             break;
           case 'player_management':
             _showPlayerManagementDialog();
@@ -2181,153 +2163,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
     return _build3d(gameState, selection);
-  }
-}
-
-// Multiplayer Setup Dialog
-class _MultiplayerSetupDialog extends ConsumerStatefulWidget {
-  @override
-  ConsumerState<_MultiplayerSetupDialog> createState() => _MultiplayerSetupDialogState();
-}
-
-class _MultiplayerSetupDialogState extends ConsumerState<_MultiplayerSetupDialog> {
-  final List<PlayerConfig> _playerConfigs = [
-    PlayerConfig.human('Player 1'),
-    PlayerConfig.human('Player 2'),
-  ];
-
-  void _addPlayer() {
-    setState(() {
-      _playerConfigs.add(PlayerConfig.human('Player ${_playerConfigs.length + 1}'));
-    });
-  }
-
-  void _removePlayer(int index) {
-    if (_playerConfigs.length > 2) {
-      setState(() {
-        _playerConfigs.removeAt(index);
-      });
-    }
-  }
-
-  void _togglePlayerType(int index) {
-    setState(() {
-      final config = _playerConfigs[index];
-      _playerConfigs[index] = PlayerConfig(
-        name: config.name,
-        isAI: !config.isAI,
-        playerId: config.playerId,
-      );
-    });
-  }
-
-  void _setupMultiplayerGame() async {
-    final initService = ref.read(initGameForGuiServiceProvider);
-    
-    final success = await initService.initCustomGame(
-      playerConfigs: _playerConfigs,
-    );
-    
-    if (success && mounted) {
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Multiplayer game started with ${_playerConfigs.length} players!'),
-          backgroundColor: Colors.green,
-        ),
-      );
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to start multiplayer game'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Setup Multiplayer Game'),
-      content: SizedBox(
-        width: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Configure players for the game:'),
-            const SizedBox(height: 16),
-            
-            // Player list
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: _playerConfigs.length,
-                itemBuilder: (context, index) {
-                  final config = _playerConfigs[index];
-                  return Card(
-                    child: ListTile(
-                      leading: Icon(
-                        config.isAI ? Icons.computer : Icons.person,
-                        color: config.isAI ? Colors.red : Colors.blue,
-                      ),
-                      title: TextFormField(
-                        initialValue: config.name,
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          hintText: 'Player name',
-                        ),
-                        onChanged: (value) {
-                          _playerConfigs[index] = PlayerConfig(
-                            name: value,
-                            isAI: config.isAI,
-                            playerId: config.playerId,
-                          );
-                        },
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Switch(
-                            value: config.isAI,
-                            onChanged: (_) => _togglePlayerType(index),
-                          ),
-                          if (_playerConfigs.length > 2)
-                            IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => _removePlayer(index),
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            
-            const SizedBox(height: 16),
-            
-            // Add player button
-            if (_playerConfigs.length < 6)
-              OutlinedButton.icon(
-                onPressed: _addPlayer,
-                icon: const Icon(Icons.add),
-                label: const Text('Add Player'),
-              ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: _setupMultiplayerGame,
-          child: const Text('Start Game'),
-        ),
-      ],
-    );
   }
 }
 

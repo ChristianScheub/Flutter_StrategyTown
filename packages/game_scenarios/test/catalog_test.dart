@@ -14,17 +14,11 @@ void main() {
     expect(ids, isNot(contains('free')));
   });
 
-  test('names its map uniquely, as long as a set-up of today names the map to find its scenario (ScenarioCatalog.forSetup)', () {
-    final maps = [for (final s in ScenarioCatalog.all) if (s.start is SiteStart) (s.start as SiteStart).mapId];
-    expect(maps.toSet().length, maps.length);
-  });
-
-  test('finds a scenario by id and by the set-up of today', () {
+  test('finds a scenario by id', () {
     for (final s in ScenarioCatalog.all) {
       expect(ScenarioCatalog.byId(s.id), same(s));
     }
     expect(ScenarioCatalog.byId('nowhere'), isNull);
-    expect(ScenarioCatalog.forSetup(const GameSetup()), isNull);
   });
 
   for (final scenario in ScenarioCatalog.all) {
@@ -59,7 +53,7 @@ void main() {
           GameRng.seed(5);
           final c = ProviderContainer();
           addTearDown(c.dispose);
-          final outcome = c.read(gameStarterProvider).startNow(scenario, GameSetup(scenario: start.mapId, nation: f.id, levels: const ['easy']));
+          final outcome = c.read(gameStarterProvider).startNow(scenario, const GameSetup(levels: ['easy']), faction: f.id);
           expect(outcome, isA<GameStarted>(), reason: '${f.id}: ${outcome is StartFailed ? outcome.error : ''}');
           final s = c.read(gameStateProvider);
           expect(s.playerManager.humanPlayers.single.name, f.name);

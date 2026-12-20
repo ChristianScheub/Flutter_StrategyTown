@@ -29,7 +29,7 @@ void main(List<String> args) {
   final c = ProviderContainer();
   final start = Stopwatch()..start();
   final outcome = c.read(gameStarterProvider).startNow(
-      europe2020, GameSetup(scenario: TileMap.europeScenario, nation: 'DEU', levels: [level.name], fogOfWar: args.contains('--fog')));
+      europe2020, GameSetup(levels: [level.name], fogOfWar: args.contains('--fog')), faction: 'DEU');
   final ok = outcome is GameStarted;
   print('start ${ok ? 'ok' : 'FAILED'} in ${start.elapsedMilliseconds} ms (${level.name}, seed $seed${args.contains('--fog') ? ', fog' : ''})');
   if (!ok) exit(1);

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_city_frontend/screens/start/europe_setup_screen.dart';
+import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/screens/start/playstyles.dart';
 import 'package:flutter_city_frontend/screens/start/scenario_menu_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/services/settings_service.dart';
+import 'package:flutter_city_frontend/services/setup_choice.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -24,13 +25,14 @@ void useSize(WidgetTester tester, Size size) {
 
 Widget app(Widget home) => ProviderScope(child: MaterialApp(home: home));
 
-/// Opens [EuropeSetupScreen] from a button and gives back what it pops with.
-Future<GameSetup?> Function() openSetup(WidgetTester tester, GameSetup initial, void Function(GameSetup?) onResult) {
+/// Opens the set-up of Europe 2020 from a button and gives back what it pops with.
+Future<GameSetup?> Function() openSetup(WidgetTester tester, GameSetup initial, void Function(SetupChoice?) onResult, {String? faction}) {
   return () async {
     await tester.pumpWidget(app(Builder(
       builder: (context) => Scaffold(
         body: TextButton(
-          onPressed: () async => onResult(await Navigator.of(context).push<GameSetup>(MaterialPageRoute(builder: (_) => EuropeSetupScreen(initial: initial)))),
+          onPressed: () async => onResult(await Navigator.of(context)
+              .push<SetupChoice>(MaterialPageRoute(builder: (_) => GameSetupScreen(scenario: europe2020, initial: initial, initialFaction: faction)))),
           child: const Text('open'),
         ),
       ),
@@ -43,8 +45,8 @@ Future<GameSetup?> Function() openSetup(WidgetTester tester, GameSetup initial, 
 
 /// Scrolls the list of countries to [id] (from the top, so it works in either direction) and taps it.
 Future<void> pickCountry(WidgetTester tester, String id) async {
-  final key = find.byKey(ValueKey('nation-$id'));
-  final list = find.byKey(const ValueKey('nation-list'));
+  final key = find.byKey(ValueKey('faction-$id'));
+  final list = find.byKey(const ValueKey('faction-list'));
   await tester.drag(list, const Offset(0, 5000), warnIfMissed: false);
   await tester.pumpAndSettle();
   for (var i = 0; i < 60 && key.evaluate().isEmpty; i++) {
@@ -122,7 +124,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('scenario-${europe2020.id}')));
       await tester.pumpAndSettle();
-      expect(find.byType(EuropeSetupScreen), findsOneWidget);
+      expect(find.byType(GameSetupScreen), findsOneWidget);
       expect(find.textContaining('You play Germany'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('back')));
       await tester.pumpAndSettle();
@@ -134,49 +136,58 @@ void main() {
     for (final size in [wide, phone]) {
       testWidgets('(${size.width.toInt()} wide) lists the countries by name and preselects Germany', (tester) async {
         useSize(tester, size);
-        GameSetup? result;
-        await openSetup(tester, const GameSetup(scenario: 'europe', nation: 'DEU'), (r) => result = r)();
+        SetupChoice? result;
+        await openSetup(tester, const GameSetup(), (r) => result = r, faction: 'DEU')();
         expect(tester.takeException(), isNull);
-        expect(find.byKey(const ValueKey('nation-list')), findsOneWidget);
-        expect(find.byKey(const ValueKey('nation-ALB')), findsOneWidget, reason: 'Albania is the first of the list');
-        expect(tester.getTopLeft(find.byKey(const ValueKey('nation-ALB'))).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('nation-AUT'))).dy));
+        expect(find.byKey(const ValueKey('faction-list')), findsOneWidget);
+        expect(find.byKey(const ValueKey('faction-ALB')), findsOneWidget, reason: 'Albania is the first of the list');
+        expect(tester.getTopLeft(find.byKey(const ValueKey('faction-ALB'))).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('faction-AUT'))).dy));
         expect(find.textContaining('You play Germany'), findsOneWidget);
         expect(find.textContaining('${europeNations.firstWhere((n) => n.id == 'DEU').cities} more cities'), findsOneWidget);
+        expect(find.text('Your country'), findsOneWidget, reason: 'the scenario names its factions "countries"');
         expect(result, isNull);
       });
     }
 
-    testWidgets('picking a country and a level and pressing Start pops the set-up', (tester) async {
+    testWidgets('has what a free game has not: no rivals, no start distance, no world style', (tester) async {
       useSize(tester, wide);
-      GameSetup? result;
-      await openSetup(tester, const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']), (r) => result = r)();
+      await openSetup(tester, const GameSetup(), (_) {})();
+      for (final k in ['fewer', 'more', 'distance-Near', 'world-Realistic', 'rival-count']) {
+        expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
+      }
+      expect(find.byKey(const ValueKey('fog-Off')), findsOneWidget);
+    });
+
+    testWidgets('picking a country and a level and pressing Start pops the choice', (tester) async {
+      useSize(tester, wide);
+      SetupChoice? result;
+      await openSetup(tester, const GameSetup(levels: ['easy']), (r) => result = r, faction: 'DEU')();
       await pickCountry(tester, 'WBK');
       expect(find.textContaining('You play Western Balkans'), findsOneWidget);
       await tapKey(tester, 'level-medium');
       await tapKey(tester, 'start-game');
       expect(result, isNotNull);
-      expect(result!.scenario, 'europe');
-      expect(result!.nation, 'WBK');
-      expect(result!.levels, ['medium']);
+      expect(result!.faction, 'WBK');
+      expect(result!.setup.levels, ['medium']);
     });
 
     testWidgets('every country of the list can be picked', (tester) async {
       useSize(tester, phone);
-      GameSetup? result;
-      await openSetup(tester, const GameSetup(scenario: 'europe', nation: 'DEU'), (r) => result = r)();
+      SetupChoice? result;
+      await openSetup(tester, const GameSetup(), (r) => result = r, faction: 'DEU')();
       for (final n in [europeNations.first, europeNations[17], europeNations.last]) {
         await pickCountry(tester, n.id);
         expect(find.textContaining('You play ${n.name}'), findsOneWidget);
       }
       await tester.tap(find.byKey(const ValueKey('start-game')));
       await tester.pumpAndSettle();
-      expect(result!.nation, europeNations.last.id);
+      expect(result!.faction, europeNations.last.id);
     });
 
     testWidgets('one difficulty for all, with its explanation; the options of a free game', (tester) async {
       useSize(tester, wide);
-      GameSetup? result;
-      await openSetup(tester, const GameSetup(scenario: 'europe', nation: 'FRA', levels: ['easy']), (r) => result = r)();
+      SetupChoice? result;
+      await openSetup(tester, const GameSetup(levels: ['easy']), (r) => result = r, faction: 'FRA')();
       expect(find.textContaining('All computer players play on this level.'), findsOneWidget);
       for (final l in LevelInfo.available) {
         expect(find.byKey(ValueKey('level-${l.level.name}')), findsOneWidget);
@@ -187,17 +198,46 @@ void main() {
       await tapKey(tester, 'events-${EventFrequency.rare.label}');
       expect(find.byKey(const ValueKey('sky-Off')), findsOneWidget);
       await tapKey(tester, 'start-game');
-      expect(result!.fogOfWar, isTrue);
-      expect(result!.diplomacy, DiplomacyMode.deep);
-      expect(result!.events, EventFrequency.rare);
-      expect(result!.nation, 'FRA');
+      expect(result!.setup.fogOfWar, isTrue);
+      expect(result!.setup.diplomacy, DiplomacyMode.deep);
+      expect(result!.setup.events, EventFrequency.rare);
+      expect(result!.faction, 'FRA');
     });
 
-    testWidgets('Back pops without a set-up', (tester) async {
+    testWidgets('shows what the scenario fixes but does not let it be changed', (tester) async {
+      useSize(tester, wide);
+      final fixedFog = Scenario(
+        id: 'fixed_fog',
+        title: 'Fixed fog',
+        start: europe2020.start,
+        factionNoun: 'country',
+        setup: const SetupPolicy(preset: GameSetup(fogOfWar: true), fixed: {SetupOption.fogOfWar}, hidden: {SetupOption.sky}),
+      );
+      SetupChoice? result;
+      await tester.pumpWidget(app(Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () async => result = await Navigator.of(context)
+                .push<SetupChoice>(MaterialPageRoute(builder: (_) => GameSetupScreen(scenario: fixedFog, initial: const GameSetup(), initialFaction: 'DEU'))),
+            child: const Text('open'),
+          ),
+        ),
+      )));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      // The preset wins over the remembered set-up, and the row cannot be tapped.
+      expect(tester.widget<InkWell>(find.byKey(const ValueKey('fog-On'))).onTap, isNull);
+      await tapKey(tester, 'events-${EventFrequency.rare.label}');
+      expect(find.byKey(const ValueKey('sky-Off')), findsNothing, reason: 'the scenario hides the sky events');
+      await tapKey(tester, 'start-game');
+      expect(result!.setup.fogOfWar, isTrue);
+    });
+
+    testWidgets('Back pops without a choice', (tester) async {
       useSize(tester, wide);
       var popped = false;
-      GameSetup? result = const GameSetup();
-      await openSetup(tester, const GameSetup(scenario: 'europe'), (r) {
+      SetupChoice? result = const SetupChoice(GameSetup());
+      await openSetup(tester, const GameSetup(), (r) {
         popped = true;
         result = r;
       })();
@@ -207,44 +247,66 @@ void main() {
       expect(result, isNull);
     });
 
-    test('makes any set-up fit: the scenario, a known country, one level', () {
-      final s = EuropeSetupScreen.normalize(const GameSetup(levels: ['medium', 'hardRules'], nation: 'XXX'));
-      expect(s.scenario, 'europe');
-      expect(s.nation, 'DEU');
+    test('makes any set-up fit: what the scenario fixes, one level', () {
+      final s = GameSetupScreen.normalize(europe2020, const GameSetup(levels: ['medium', 'hardRules']));
       expect(s.levels, ['medium']);
-      expect(EuropeSetupScreen.normalize(const GameSetup(nation: 'FRA')).nation, 'FRA');
+      final fixed = Scenario(
+          id: 'f', title: 'F', start: europe2020.start, setup: const SetupPolicy(preset: GameSetup(fogOfWar: true), fixed: {SetupOption.fogOfWar}));
+      expect(GameSetupScreen.normalize(fixed, const GameSetup()).fogOfWar, isTrue);
+      // The free game keeps all its rivals.
+      expect(GameSetupScreen.normalize(Scenario.free, const GameSetup(levels: ['medium', 'hardRules'])).levels, ['medium', 'hardRules']);
     });
 
     test('falls back to Easy for a level that is unknown or cannot be played', () {
-      expect(EuropeSetupScreen.normalize(const GameSetup(levels: ['nonsense'])).levels, ['easy']);
-      expect(EuropeSetupScreen.normalize(const GameSetup(levels: ['veryHard'])).levels, ['easy']);
-      expect(EuropeSetupScreen.normalize(const GameSetup(levels: ['hardRules'])).levels, ['hardRules']);
+      expect(GameSetupScreen.normalize(europe2020, const GameSetup(levels: ['nonsense'])).levels, ['easy']);
+      expect(GameSetupScreen.normalize(europe2020, const GameSetup(levels: ['veryHard'])).levels, ['easy']);
+      expect(GameSetupScreen.normalize(europe2020, const GameSetup(levels: ['hardRules'])).levels, ['hardRules']);
+    });
+
+    test('plays a known faction, else the default of the scenario', () {
+      final factions = europe2020.start is SiteStart ? (europe2020.start as SiteStart).factionsOn(Maps.layerOf(Maps.europeModern)) : <Faction>[];
+      expect(GameSetupScreen.normalizeFaction(europe2020, factions, 'FRA'), 'FRA');
+      expect(GameSetupScreen.normalizeFaction(europe2020, factions, 'XXX'), 'DEU');
+      expect(GameSetupScreen.normalizeFaction(europe2020, factions, null), 'DEU');
     });
   });
 
   group('what is remembered', () {
-    test('the first visit is Germany at Easy', () async {
-      final s = await SettingsService.loadScenarioSetup('europe');
-      expect(s.scenario, 'europe');
-      expect(s.nation, 'DEU');
-      expect(s.levels, ['easy']);
+    test('the first visit is the preset and the default faction: Germany at Easy', () async {
+      final s = await SettingsService.loadSetup(europe2020);
+      expect(s.faction, 'DEU');
+      expect(s.setup.levels, ['easy']);
     });
 
     test('the last choice comes back, and the free game keeps its own', () async {
-      await SettingsService.saveScenarioSetup(const GameSetup(scenario: 'europe', nation: 'POL', levels: ['hardRules'], fogOfWar: true));
-      final back = await SettingsService.loadScenarioSetup('europe');
-      expect(back.nation, 'POL');
-      expect(back.levels, ['hardRules']);
-      expect(back.fogOfWar, isTrue);
+      await SettingsService.saveSetup(europe2020, const SetupChoice(GameSetup(levels: ['hardRules'], fogOfWar: true), 'POL'));
+      final back = await SettingsService.loadSetup(europe2020);
+      expect(back.faction, 'POL');
+      expect(back.setup.levels, ['hardRules']);
+      expect(back.setup.fogOfWar, isTrue);
       // The free game's remembered set-up is untouched.
-      expect(await SettingsService.loadGameSetup(), const GameSetup());
-      await SettingsService.saveGameSetup(const GameSetup(levels: ['medium', 'medium']));
-      expect((await SettingsService.loadScenarioSetup('europe')).nation, 'POL');
+      expect((await SettingsService.loadSetup(Scenario.free)).setup, const GameSetup());
+      expect((await SettingsService.loadSetup(Scenario.free)).faction, isNull);
+      await SettingsService.saveSetup(Scenario.free, const SetupChoice(GameSetup(levels: ['medium', 'medium'])));
+      expect((await SettingsService.loadSetup(europe2020)).faction, 'POL');
+      expect((await SettingsService.loadSetup(Scenario.free)).setup.levels, ['medium', 'medium']);
     });
 
-    test('a set-up of no scenario is not saved as one', () async {
-      await SettingsService.saveScenarioSetup(const GameSetup(levels: ['medium']));
-      expect((await SettingsService.loadScenarioSetup('europe')).nation, 'DEU');
+    test('the free game reads what the old code wrote under its key', () async {
+      SharedPreferences.setMockInitialValues({'setting_game_setup': '{"levels":["medium","hard"],"fogOfWar":true}'});
+      final s = await SettingsService.loadSetup(Scenario.free);
+      expect(s.setup.levels, ['medium', 'hard']);
+      expect(s.setup.fogOfWar, isTrue);
+      expect(s.faction, isNull);
+      await SettingsService.saveSetup(Scenario.free, SetupChoice(s.setup.copyWith(fogOfWar: false)));
+      expect((await SharedPreferences.getInstance()).getString('setting_game_setup'), contains('"levels":["medium","hard"]'));
+    });
+
+    test('what the scenario fixes is enforced on what was stored', () async {
+      final fixed = Scenario(
+          id: 'f2', title: 'F', start: europe2020.start, setup: const SetupPolicy(preset: GameSetup(fogOfWar: true), fixed: {SetupOption.fogOfWar}));
+      await SettingsService.saveSetup(fixed, const SetupChoice(GameSetup(), 'DEU'));
+      expect((await SettingsService.loadSetup(fixed)).setup.fogOfWar, isTrue);
     });
   });
 }

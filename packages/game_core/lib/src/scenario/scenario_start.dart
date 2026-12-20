@@ -103,8 +103,7 @@ abstract final class ScenarioStart {
       final faction = factions[i];
       final owner = playerOf[faction.id]!;
       final regions = [for (final id in faction.regions) if (layer.indexOf(id) >= 0) layer.regions[layer.indexOf(id)]];
-      final strength = regions.fold<int>(0, (sum, r) => sum + r.strength);
-      final wanted = 1 + start.cities.of(strength);
+      final wanted = 1 + start.citiesBesideCapital(faction, layer);
       var cities = 0;
       for (final site in [for (final r in regions) ...r.sites]) {
         if (cities >= wanted) break;

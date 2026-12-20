@@ -21,14 +21,12 @@ class InitGameForGuiService {
   GameStateNotifier get _notifier => _ref.read(gameStateProvider.notifier);
 
   /// Starts the free game of [setup]: a human player and the opponents of the set-up, each with its level and play style.
-  /// False when the game could not be started (or when [setup] names a scenario).
+  /// False when the game could not be started.
   bool initSinglePlayerGame({
     String humanPlayerName = "Player",
     String aiPlayerName = "Computer",
     GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
   }) {
-    // A scenario has a start of its own: `GameStarter` (a scenario game does not go through this façade).
-    if (setup.scenario != null) return false;
     return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, defaultProfile: _notifier.aiProfile));
   }
 

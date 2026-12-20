@@ -20,7 +20,7 @@ void main() {
     GameRng.seed(5);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    c.read(gameStarterProvider).startNow(europe2020, GameSetup(scenario: 'europe', nation: nation, levels: const ['easy']));
+    c.read(gameStarterProvider).startNow(europe2020, const GameSetup(levels: ['easy']), faction: nation);
     final s = c.read(gameStateProvider);
     return (s, FactionView.of(s, FactionTables.of(europe2020, s.regionLayer!))!);
   }

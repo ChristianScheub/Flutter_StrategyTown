@@ -1,8 +1,9 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'setup_choice.dart';
 
 /// Settings that stay between sessions.
 class SettingsService {
@@ -34,46 +35,29 @@ class SettingsService {
 
   static const _gameSetupKey = 'setting_game_setup';
 
-  /// The opponents, map size and start distance chosen for the last game.
-  static Future<GameSetup> loadGameSetup() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_gameSetupKey);
-    if (raw == null) return const GameSetup();
-    try {
-      return GameSetup.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-    } catch (_) {
-      return const GameSetup();
-    }
-  }
+  static String _setupKey(Scenario scenario) =>
+      scenario.id == Scenario.free.id ? _gameSetupKey : 'setting_scenario_setup_${scenario.id}';
 
-  static Future<void> saveGameSetup(GameSetup setup) async {
+  /// What was chosen for the last game of [scenario] (the free game is a scenario too): the set-up, and the faction played.
+  /// A scenario keeps its own, so it never changes what the free game remembers; on a first visit, or when what was stored
+  /// cannot be read, it is the scenario's preset and default faction. What the scenario fixes is enforced on what was stored.
+  static Future<SetupChoice> loadSetup(Scenario scenario) async {
+    final fresh = SetupChoice(scenario.setup.preset, scenario.defaultFaction);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_gameSetupKey, jsonEncode(setup.toJson()));
-  }
-
-  static String _scenarioSetupKey(String scenario) => 'setting_scenario_setup_$scenario';
-
-  /// What was chosen for the last game of [scenario]: the country, the level and the options (on
-  /// the first visit Germany at Easy). Kept apart from [loadGameSetup], so a scenario never
-  /// changes what the free game remembers.
-  static Future<GameSetup> loadScenarioSetup(String scenario) async {
-    final fresh = GameSetup(scenario: scenario, nation: ScenarioCatalog.forSetup(GameSetup(scenario: scenario))?.defaultFaction);
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_scenarioSetupKey(scenario));
+    final raw = prefs.getString(_setupKey(scenario));
     if (raw == null) return fresh;
     try {
-      final setup = GameSetup.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-      return setup.scenario == scenario ? setup : fresh;
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      return SetupChoice(scenario.setup.enforce(GameSetup.fromJson(json)), json['faction'] as String? ?? scenario.defaultFaction);
     } catch (_) {
       return fresh;
     }
   }
 
-  static Future<void> saveScenarioSetup(GameSetup setup) async {
-    final scenario = setup.scenario;
-    if (scenario == null) return;
+  static Future<void> saveSetup(Scenario scenario, SetupChoice choice) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_scenarioSetupKey(scenario), jsonEncode(setup.toJson()));
+    await prefs.setString(
+        _setupKey(scenario), jsonEncode({...choice.setup.toJson(), if (choice.faction != null) 'faction': choice.faction}));
   }
 
   static const _eraStampKey = 'setting_era_stamp_seen';

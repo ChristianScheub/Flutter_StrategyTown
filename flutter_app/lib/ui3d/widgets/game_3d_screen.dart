@@ -5,10 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../providers/scenario_providers.dart';
-import '../../services/settings_service.dart';
 import '../../widgets/game_map.dart' show GameMapController;
 import '../../widgets/mini_map.dart';
-import '../../widgets/new_game_dialog.dart';
+import '../../screens/start/game_setup_screen.dart';
 import '../../widgets/unified_action_panel.dart';
 import '../hud/action_panel_3d.dart';
 import '../hud/combat_3d.dart' show CombatPreview;
@@ -93,12 +92,10 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   }
 
   Future<void> _newGame({bool cancellable = true}) async {
-    final saved = await SettingsService.loadGameSetup();
-    if (!mounted) return;
     final hud = _hudContext;
-    final setup = await NewGameDialog.show(hud != null && hud.mounted ? hud : context, saved, cancellable: cancellable);
-    if (setup == null || !mounted) return;
-    await SettingsService.saveGameSetup(setup);
+    final choice = await GameSetupScreen.ask(hud != null && hud.mounted ? hud : context, Scenario.free, cancellable: cancellable);
+    if (choice == null || !mounted) return;
+    final setup = choice.setup;
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;

@@ -4,11 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../services/save_game_service.dart';
-import '../../services/settings_service.dart';
 import '../game_screen.dart';
-import 'europe_setup_screen.dart';
 import 'load_game_screen.dart';
-import 'new_game_screen.dart';
+import 'game_setup_screen.dart';
 import 'scenario_menu_screen.dart';
 
 /// What the buttons of the start screen do: pick a setup and start, continue the newest save,
@@ -17,11 +15,9 @@ class StartFlow {
   StartFlow._();
 
   static Future<void> newGame(BuildContext context, WidgetRef ref) async {
-    final saved = await SettingsService.loadGameSetup();
-    if (!context.mounted) return;
-    final setup = await Navigator.of(context).push<GameSetup>(MaterialPageRoute(builder: (_) => NewGameScreen(initial: saved)));
-    if (setup == null || !context.mounted) return;
-    await SettingsService.saveGameSetup(setup);
+    final choice = await GameSetupScreen.ask(context, Scenario.free);
+    if (choice == null || !context.mounted) return;
+    final setup = choice.setup;
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
     if (!context.mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GameScreen(startSetup: setup)));
@@ -33,16 +29,24 @@ class StartFlow {
     while (true) {
       final scenario = await Navigator.of(context).push<Scenario>(MaterialPageRoute(builder: (_) => const ScenarioMenuScreen()));
       if (scenario == null || !context.mounted) return;
-      // (what was chosen last time is kept by the map of the scenario until the set-up screens become one, PR 7)
+      // The set-up shows the factions of the scenario: its map and region layer are loaded first.
       final start = scenario.start;
-      final saved = await SettingsService.loadScenarioSetup(start is SiteStart ? start.mapId : scenario.id);
+      if (start is SiteStart) {
+        try {
+          await Maps.ensureLoaded(start.mapId, layerId: start.regions, loader: ref.read(mapBytesLoaderProvider));
+        } catch (e) {
+          debugPrint('The map of ${scenario.id} could not be loaded: $e');
+          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The scenario could not be loaded.')));
+          return;
+        }
+      }
       if (!context.mounted) return;
-      final setup = await Navigator.of(context).push<GameSetup>(MaterialPageRoute(builder: (_) => EuropeSetupScreen(initial: saved)));
+      final choice = await GameSetupScreen.ask(context, scenario);
       if (!context.mounted) return;
-      if (setup == null) continue;
-      await SettingsService.saveScenarioSetup(setup);
-      // The scenario game starts through the starter (the free game through the façade); the map is loaded first.
-      final outcome = await ref.read(gameStarterProvider).start(scenario, setup);
+      if (choice == null) continue;
+      final setup = choice.setup;
+      // The scenario game starts through the starter (the free game through the façade).
+      final outcome = await ref.read(gameStarterProvider).start(scenario, setup, faction: choice.faction);
       if (outcome is StartBusy) return; // a start is already running: this tap is the second one
       if (outcome is StartFailed) debugPrint('The scenario could not be started: ${outcome.error}\n${outcome.trace}');
       if (outcome is! GameStarted) {
