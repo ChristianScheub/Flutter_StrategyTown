@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -54,6 +55,19 @@ class TerrainLayer implements SceneLayer, BusyLayer {
   /// Time spent per frame on building meshes and baking, in microseconds.
   final int meshBudgetMicros;
   final int bakeBudgetMicros;
+
+  /// The budget grows with the frame time (a quarter of it, at most
+  /// [maxBudgetMicros] for meshes and baking together): when frames are long anyway,
+  /// 5 ms of work adds nothing noticeable and would take 20 frames more to load.
+  static const int maxBudgetMicros = 24000;
+  double _frameMicros = 0;
+  double _lastTime = -1;
+  int _budget = 5000;
+
+  /// The budget (microseconds, meshes and baking together) for a frame whose
+  /// previous frames took [frameMicros] on average, given the base [baseMicros].
+  static int budgetFor(double frameMicros, int baseMicros) =>
+      math.max(baseMicros, math.min(maxBudgetMicros, (frameMicros / 4).round()));
 
   final ChunkBook<_Chunk> _book;
   Scene? _scene;
@@ -114,6 +128,12 @@ class TerrainLayer implements SceneLayer, BusyLayer {
     }
     _meshing.removeWhere((c) => !identical(_book[c.key], c));
 
+    if (_lastTime >= 0 && frame.time > _lastTime) {
+      final micros = (frame.time - _lastTime) * 1e6;
+      _frameMicros = _frameMicros == 0 ? micros : _frameMicros * 0.9 + micros * 0.1;
+    }
+    _lastTime = frame.time;
+    _budget = budgetFor(_frameMicros, meshBudgetMicros + bakeBudgetMicros);
     _clock
       ..reset()
       ..start();
@@ -124,7 +144,7 @@ class TerrainLayer implements SceneLayer, BusyLayer {
 
   void _stepMeshes(Scene scene) {
     var uploaded = false;
-    while (_meshing.isNotEmpty && _clock.elapsedMicroseconds < meshBudgetMicros) {
+    while (_meshing.isNotEmpty && _clock.elapsedMicroseconds < _budget ~/ 2) {
       final chunk = _meshing.first;
       chunk.job.step(600);
       if (!chunk.job.isDone) continue;
@@ -189,7 +209,7 @@ class TerrainLayer implements SceneLayer, BusyLayer {
     _busy = true;
     final size = next.level == 0 ? coarseSize : textureSize;
     final bake = next.bake ??= baker.start(map, next.key, size: size);
-    while (!bake.isDone && _clock.elapsedMicroseconds < meshBudgetMicros + bakeBudgetMicros) {
+    while (!bake.isDone && _clock.elapsedMicroseconds < _budget) {
       bake.step(8);
     }
     if (!bake.isDone) return;
