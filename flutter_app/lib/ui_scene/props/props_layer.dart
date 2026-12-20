@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_scene/scene.dart';
@@ -101,7 +102,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
   bool _busy = false;
 
   @override
-  bool get busy => _busy;
+  bool get busy => _busy || _loading > 0;
 
   @override
   String get name => 'props';
@@ -109,43 +110,102 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Number of chunks currently built (for the status page and the tests).
   int get builtChunks => _book.built.length;
 
+  /// Models still loading (the layer works with what has arrived, see [attach]).
+  int _loading = 0;
+
+  /// Models loaded at once.
+  static const int loadParallel = 4;
+
   @override
   Future<void> attach(Scene scene) async {
     _scene = scene;
-    final files = {for (final v in table.variantsById.values) v.file};
-    for (final file in files) {
-      final root = await loadScene('assets/models/vegetation/$file');
-      final parts = <_Part>[];
-      for (final node in root.meshNodes) {
-        final mesh = node.mesh;
-        if (mesh == null) continue;
-        final offset = _offsetFromRoot(node);
-        for (final primitive in mesh.primitives) {
-          parts.add(_Part(primitive.geometry, primitive.material, offset));
-        }
-      }
-      _parts[file] = parts;
-    }
-    for (final variant in table.variantsById.values) {
-      final farFile = variant.farFile;
-      if (farFile == null || _farParts.containsKey(variant.file)) continue;
-      final near = _parts[variant.file]!;
-      final root = await loadScene('assets/models/vegetation/$farFile');
-      final far = <_Part>[];
-      for (final node in root.meshNodes) {
-        final mesh = node.mesh;
-        if (mesh == null) continue;
-        final offset = _offsetFromRoot(node);
-        for (final primitive in mesh.primitives) {
-          final i = far.length;
-          if (i >= near.length) break;
-          far.add(_Part(primitive.geometry, near[i].material, offset));
-        }
-      }
-      // Only used when it has the same parts as the near model.
-      if (far.length == near.length) _farParts[variant.file] = far;
-    }
+    // The layer is ready at once: the model files load in the background, a few at
+    // a time, and every chunk is rebuilt with what has arrived (kinds whose model is
+    // still missing are simply not drawn yet). Waiting for all ~45 files first kept
+    // every tree away for a long time after switching to the map.
     _ready = true;
+    final files = [for (final v in table.variantsById.values) v.file].toSet().toList();
+    final farFiles = <String, String>{
+      for (final v in table.variantsById.values)
+        if (v.farFile != null) v.file: v.farFile!,
+    };
+    _loading = files.length + farFiles.length;
+    unawaited(_loadModels(files, farFiles));
+  }
+
+  Future<void> _loadModels(List<String> files, Map<String, String> farFiles) async {
+    var next = 0;
+    Future<void> worker() async {
+      while (next < files.length) {
+        final file = files[next++];
+        try {
+          final root = await loadScene('assets/models/vegetation/$file');
+          if (_scene == null) return;
+          _parts[file] = _partsOf(root);
+        } catch (_) {
+          // The kind stays undrawn.
+        }
+        _loading--;
+        if (_loading % 8 == 0) _markAllDirty();
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < loadParallel; i++) worker()]);
+    // The far versions need the near model (same parts, its materials).
+    final far = farFiles.entries.toList();
+    var nextFar = 0;
+    Future<void> farWorker() async {
+      while (nextFar < far.length) {
+        final e = far[nextFar++];
+        try {
+          final near = _parts[e.key];
+          if (near != null && _scene != null) {
+            final root = await loadScene('assets/models/vegetation/${e.value}');
+            if (_scene == null) return;
+            final parts = <_Part>[];
+            for (final node in root.meshNodes) {
+              final mesh = node.mesh;
+              if (mesh == null) continue;
+              final offset = _offsetFromRoot(node);
+              for (final primitive in mesh.primitives) {
+                final i = parts.length;
+                if (i >= near.length) break;
+                parts.add(_Part(primitive.geometry, near[i].material, offset));
+              }
+            }
+            // Only used when it has the same parts as the near model.
+            if (parts.length == near.length) _farParts[e.key] = parts;
+          }
+        } catch (_) {
+          // The near model is used instead.
+        }
+        _loading--;
+        if (_loading % 8 == 0) _markAllDirty();
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < loadParallel; i++) farWorker()]);
+  }
+
+  static List<_Part> _partsOf(Node root) {
+    final parts = <_Part>[];
+    for (final node in root.meshNodes) {
+      final mesh = node.mesh;
+      if (mesh == null) continue;
+      final offset = _offsetFromRoot(node);
+      for (final primitive in mesh.primitives) {
+        parts.add(_Part(primitive.geometry, primitive.material, offset));
+      }
+    }
+    return parts;
+  }
+
+  /// A model arrived: every built chunk is drawn again (a few groups per frame).
+  void _markAllDirty() {
+    for (final key in _data.keys) {
+      _dirty.add(_GroupId.of(key, small: false));
+      _dirty.add(_GroupId.of(key, small: true));
+    }
   }
 
   @override
