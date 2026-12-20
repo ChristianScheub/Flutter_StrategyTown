@@ -364,7 +364,10 @@ class PropsLayer implements SceneLayer, BusyLayer {
       final variant = table.variantsById[kind]!;
       final parts = (far ? _farParts[variant.file] : null) ?? _parts[variant.file] ?? const <_Part>[];
       for (final part in parts) {
-        final mesh = InstancedMesh(geometry: part.geometry, material: part.material, cullInstances: true);
+        // Culling checks every instance in the Dart code each frame (and once more per shadow
+        // pass); for tens of thousands of grass tufts that costs more than the graphics card
+        // needs to draw them, so only the big plants are culled one by one.
+        final mesh = InstancedMesh(geometry: part.geometry, material: part.material, cullInstances: !id.small);
         for (final placed in entry.value) {
           mesh.addInstance(placed * part.offset);
         }
