@@ -4,7 +4,7 @@ import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/city_area.dart';
 import '../faction.dart';
-import 'city_builder.dart';
+import '../presets/city_preset.dart';
 
 /// Makes sure every faction has iron near its capital (moved from the Europe start, unchanged).
 abstract final class StartIron {
@@ -15,7 +15,7 @@ abstract final class StartIron {
   static const int ironAmount = 40;
 
   /// Gives the country at [factionIndex] iron deposits when it has none near its capital.
-  static GameState ensure(GameState state, int factionIndex, Position capital, FactionTerritory territory) {
+  static GameState ensure(GameState state, int factionIndex, Position capital, FactionTerritory territory, {required CityPreset preset}) {
     final map = state.map;
     for (var dy = -ironReach; dy <= ironReach; dy++) {
       for (var dx = -ironReach; dx <= ironReach; dx++) {
@@ -26,8 +26,8 @@ abstract final class StartIron {
     final area = CityArea.of(state);
     final placed = <Position>[];
     final tiles = <Tile>[];
-    // Outside the core of the capital as it will be (see [capitalLevel]) and within its countryside.
-    for (var dist = CityArea.radiusFor(CityBuilder.capitalLevel) + 1; dist <= 9 && tiles.length < ironDeposits; dist++) {
+    // Outside the core of the capital as it will be (see [CityPreset.capitalLevel]) and within its countryside.
+    for (var dist = CityArea.radiusFor(preset.capitalLevel) + 1; dist <= 9 && tiles.length < ironDeposits; dist++) {
       for (var dy = -dist; dy <= dist && tiles.length < ironDeposits; dy++) {
         for (var dx = -dist; dx <= dist && tiles.length < ironDeposits; dx++) {
           if (dx.abs() + dy.abs() != dist) continue;

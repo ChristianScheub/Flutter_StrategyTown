@@ -1,0 +1,32 @@
+import 'city_preset.dart';
+
+/// How a faction starts besides where it stands: its era, how its cities are built up and how its start resources grow with
+/// its cities. One type for the scenario's default and for a faction's own: a faction's [over] the scenario's, field by
+/// field (an unset field takes the base's value). Everything unset is today's start of Europe 2020.
+final class StartProfile {
+  const StartProfile({this.era, this.cities, this.resourcesPerExtraCity});
+
+  /// The era the faction starts in (1 to 5; 1: the free game's start, no research seed).
+  final int? era;
+
+  /// How its start cities are built up (see [CityPreset]).
+  final CityPreset? cities;
+
+  /// The start resources of a faction are the ordinary start times `1 + resourcesPerExtraCity x (cities - 1)`. A first value,
+  /// not tuned.
+  final double? resourcesPerExtraCity;
+
+  /// What every unset field of every profile is.
+  static const StartProfile standard = StartProfile(era: 1, cities: CityPreset.modern, resourcesPerExtraCity: 0.5);
+
+  /// This profile where it says something, [base] where it does not.
+  StartProfile over(StartProfile base) => StartProfile(
+        era: era ?? base.era,
+        cities: cities ?? base.cities,
+        resourcesPerExtraCity: resourcesPerExtraCity ?? base.resourcesPerExtraCity,
+      );
+
+  int get eraOrFirst => era ?? standard.era!;
+  CityPreset get cityPreset => cities ?? standard.cities!;
+  double get perExtraCity => resourcesPerExtraCity ?? standard.resourcesPerExtraCity!;
+}

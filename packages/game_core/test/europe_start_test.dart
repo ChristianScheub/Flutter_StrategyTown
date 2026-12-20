@@ -120,7 +120,7 @@ void main() {
         expect(settlers.length, 1, reason: n.name);
         expect(settlers.single.position, capital);
         final cities = state.buildings.where((b) => b.ownerID == owner && b.type == BuildingType.cityCenter).length;
-        final factor = 1 + (europe2020.start as SiteStart).resourcesPerExtraCity * (cities - 1);
+        final factor = 1 + StartProfile.standard.resourcesPerExtraCity! * (cities - 1);
         expect(state.getPlayerResources(owner).getAmount(ResourceType.wood), (500 * factor).round(), reason: n.name);
         expect(state.getPlayerResources(owner).getAmount(ResourceType.iron), (100 * factor).round(), reason: n.name);
       }
@@ -133,10 +133,10 @@ void main() {
       for (final city in area.cities) {
         // The people its level needs (a village of level 2 needs none).
         expect(area.peopleOf(state, city.id), greaterThanOrEqualTo(CityArea.peopleNeededFor(city.level)), reason: 'city ${city.id}');
-        if (city.level >= CityBuilder.cityLevel) towns++;
+        if (city.level >= CityPreset.modern.cityLevel) towns++;
         // The capital of a country (its first city) is the biggest.
         if (state.buildings.firstWhere((b) => b.ownerID == city.ownerID && b.type == BuildingType.cityCenter).id == city.id) {
-          expect(city.level, anyOf(CityBuilder.capitalLevel, 2));
+          expect(city.level, anyOf(CityPreset.modern.capitalLevel, 2));
         }
       }
       expect(towns, greaterThan(area.cities.length * 0.95));

@@ -200,12 +200,12 @@ class Diplomacy3D extends ConsumerWidget {
   }
 
   /// What an offer means, with the real numbers of the rules.
-  static String offerMeaning(ProposalKind kind) => switch (kind) {
+  static String offerMeaning(ProposalKind kind, {int allianceLimit = Diplomacy.maxAlliance}) => switch (kind) {
         ProposalKind.peace =>
           'Ends the war now; war can be declared again after ${Diplomacy.peaceLockRounds} rounds.',
         ProposalKind.pact => 'No attacks for ${Diplomacy.pactRounds} rounds, then peace.',
         ProposalKind.alliance =>
-          'Up to ${Diplomacy.maxAlliance} players, binding for ${Diplomacy.allianceRounds} rounds; allies win together.',
+          'Up to $allianceLimit players, binding for ${Diplomacy.allianceRounds} rounds; allies win together.',
         ProposalKind.deal => 'Payments are made when you accept; trade, shared sight and guarantees run for their time.',
       };
 
@@ -294,9 +294,9 @@ class Diplomacy3D extends ConsumerWidget {
                                 'Remembered as traitors: ${d.traitors.map(name).join(', ')}'),
                           ],
                           const SizedBox(height: 18),
-                          const Text(
+                          Text(
                             'Peace is where everybody starts. War is declared by one side. Peace, a pact (10 rounds) '
-                            'and an alliance (15 rounds, up to 3 players) need both sides to say yes. Leaving an '
+                            'and an alliance (15 rounds, up to ${DiplomacyRules.allianceLimit(state)} players) need both sides to say yes. Leaving an '
                             'alliance means peace, not war, and the others remember it. Offers are answered at the '
                             'end of your round.',
                             style: TextStyle(fontSize: 12, color: HudStyle.muted, height: 1.35),
@@ -424,7 +424,7 @@ class Diplomacy3D extends ConsumerWidget {
         Padding(
           key: ValueKey('offer-meaning-${p.from}'),
           padding: const EdgeInsets.only(top: 8),
-          child: Text('${offerMeaning(p.kind)} Expires at the end of this round.',
+          child: Text('${offerMeaning(p.kind, allianceLimit: DiplomacyRules.allianceLimit(state0(ref)))} Expires at the end of this round.',
               style: const TextStyle(color: HudStyle.text, fontSize: 13)),
         ),
         Padding(

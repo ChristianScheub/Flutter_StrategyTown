@@ -2,9 +2,12 @@ import 'package:game_world/game_world.dart' show Maps;
 
 import '../agents/rule_based/ai_profile.dart';
 import '../models/game_rng.dart';
+import '../rules/era_rules.dart';
 import '../rules/start/settler_circle.dart';
 import '../models/game/game_state.dart';
+import '../models/game/diplomacy.dart';
 import '../models/game/scenario_state.dart';
+import '../models/research/player_research.dart';
 import '../models/map/position.dart';
 import '../models/map/tile_map.dart';
 import '../models/resource/resource.dart';
@@ -12,6 +15,9 @@ import '../models/resource/resources_collection.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_factory.dart';
 import 'faction.dart';
+import 'presets/city_preset.dart';
+import 'presets/era_presets.dart';
+import 'presets/start_profile.dart';
 import 'scenario.dart';
 import 'start/ai_seat.dart';
 import 'start/city_builder.dart';
@@ -71,6 +77,9 @@ abstract final class ScenarioStart {
     final factions = start.factionsOn(layer);
     final territory = FactionTerritory(layer, factions);
     final human = factions.firstWhere((f) => f.id == plan.factionId, orElse: () => factions.firstWhere((f) => f.id == start.defaultFaction));
+    // How each faction starts: its own profile over the scenario's over the standard (today's Europe 2020).
+    final scenarioProfile = plan.scenario.profile.over(StartProfile.standard);
+    StartProfile profileOf(Faction f) => f.profile.over(scenarioProfile);
 
     // The world and the players: the human first, then the others in the order of the factions.
     var state = GameState.empty();
@@ -122,12 +131,21 @@ abstract final class ScenarioStart {
         ...state.units,
         UnitFactory.createUnit(UnitType.settler, capital, ownerID: owner, currentTurn: state.turn),
       ]);
-      state = state.updatePlayerResources(owner, _startResources(state.getPlayerResources(owner), cities, start.resourcesPerExtraCity));
+      state = state.updatePlayerResources(owner, _startResources(state.getPlayerResources(owner), cities, profileOf(faction).perExtraCity));
     }
     for (var i = 0; i < factions.length; i++) {
-      state = StartIron.ensure(state, i, capitals[factions[i].id]!, territory);
+      state = StartIron.ensure(state, i, capitals[factions[i].id]!, territory, preset: profileOf(factions[i]).cityPreset);
     }
-    state = CityBuilder.buildUp(state, territory);
+    final presetOf = <String, CityPreset>{for (final f in factions) playerOf[f.id]!: profileOf(f).cityPreset};
+    state = CityBuilder.buildUp(state, territory, (owner) => presetOf[owner]!);
+
+    // A faction that starts in a later era knows what that era's start knows (its libraries keep it, see `CityPreset`), and the
+    // alliances and wars of the scenario stand from the first round.
+    for (final f in factions) {
+      final era = profileOf(f).eraOrFirst;
+      if (era > 1) state = _seedResearch(state, playerOf[f.id]!, era);
+    }
+    state = _relate(state, plan.scenario, playerOf);
 
     // The head start of the level (more resources, a second settler), as in a free game.
     for (final e in playerOf.entries) {
@@ -140,10 +158,47 @@ abstract final class ScenarioStart {
     final focus = capitals[human.id]!;
     state = state.copyWith(
       cameraPosition: focus,
-      scenario: ScenarioState(id: plan.scenario.id, regions: start.regions, factionOf: {for (final e in playerOf.entries) e.value: e.key}),
+      scenario: ScenarioState(
+          id: plan.scenario.id,
+          regions: start.regions,
+          factionOf: {for (final e in playerOf.entries) e.value: e.key},
+          allianceLimit: plan.scenario.allianceLimit),
     );
     state = SetupOptions.apply(state, plan.setup);
     return StartedGame(state: state, profiles: profiles, focus: focus);
+  }
+
+  /// [owner] knows the technologies of a start in [era] (see [EraPresets]); the free mastery levels of the era it starts in are
+  /// not given again at the end of the first round (`giftEra`). Only units without a fight value exist yet (the settlers), so
+  /// there is nothing to shape: the units made later are shaped by `ResearchRules.shapeNewUnit` as ever.
+  static GameState _seedResearch(GameState state, String owner, int era) {
+    final seeded = state.copyWith(research: {...state.research, owner: PlayerResearch(completed: EraPresets.techsFor(era))});
+    final stands = EraRules.eraOf(seeded, owner);
+    return seeded.copyWith(research: {...seeded.research, owner: seeded.researchOf(owner).copyWith(giftEra: stands)});
+  }
+
+  /// The start alliances and wars of [scenario], written for every pair of their members (wars first: a pair named in both an
+  /// alliance and a war is allied). Not checked: it is the author's business that the groups are whole and that they do not
+  /// hold every player (the game would be over in the second round).
+  static GameState _relate(GameState state, Scenario scenario, Map<String, String> playerOf) {
+    if (scenario.alliances.isEmpty && scenario.wars.isEmpty) return state;
+    var d = state.diplomacy;
+    void pairs(List<String> members, DiplomaticStatus status) {
+      final ids = [for (final m in members) if (playerOf[m] != null) playerOf[m]!];
+      for (var a = 0; a < ids.length; a++) {
+        for (var b = a + 1; b < ids.length; b++) {
+          d = d.withRelation(ids[a], ids[b], Relation(status, since: state.turn));
+        }
+      }
+    }
+
+    for (final w in scenario.wars) {
+      pairs(w.members, DiplomaticStatus.war);
+    }
+    for (final a in scenario.alliances) {
+      pairs(a.members, DiplomaticStatus.alliance);
+    }
+    return state.copyWith(diplomacy: d);
   }
 
   static ResourcesCollection _startResources(ResourcesCollection base, int cities, double perExtraCity) {
