@@ -51,4 +51,18 @@ void main() {
     }
     expect(p.capAt(105, moving: false, busy: false), 15);
   });
+
+  test('slow frames get a lower fast-round rate', () {
+    final p = FramePacer(idleFps: 15, fastFps: 5);
+    expect(p.fastRate(0.01), 5); // fast frames: the limit
+    expect(p.fastRate(0.125), 2); // 125 ms frames: a quarter of the time
+    expect(p.fastRate(1.0), 1.5); // never below 1.5
+    expect(p.fastRate(0), 5); // unknown
+  });
+
+  test('fast rounds use the frame time for the cap', () {
+    final p = FramePacer(idleFps: 15, fastFps: 5, fastChanges: 1);
+    p.noteChange(10);
+    expect(p.capAt(11, moving: false, busy: false, frameSeconds: 0.125), 2);
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// Decides how many frames per second the realistic map renders.
 ///
 /// A still map (nothing touched, the camera at rest, nothing loading) looks the
@@ -41,15 +43,25 @@ class FramePacer {
   /// The player did something at [now] (seconds on any steady clock).
   void wake(double now) => _lastActive = now;
 
+  /// The fast-round rate for frames that take [frameSeconds] at full speed: slow frames
+  /// get fewer per second, so drawing takes about a quarter of the main thread and the
+  /// rest is left to the game; never above [fastFps] and never below 1.5.
+  double fastRate(double frameSeconds) {
+    if (frameSeconds <= 0 || fastFps <= 0) return fastFps;
+    final quarter = 0.25 / frameSeconds; // frames per second that take a quarter of the time
+    return math.min(fastFps, math.max(1.5, quarter));
+  }
+
   /// The frame rate limit at [now]: null for every display frame, else frames per second.
-  double? capAt(double now, {required bool moving, required bool busy}) {
+  /// [frameSeconds] is how long a frame takes at full speed (0 when unknown).
+  double? capAt(double now, {required bool moving, required bool busy, double frameSeconds = 0}) {
     if (moving || busy) {
       _lastActive = now;
       return null;
     }
     if (idleFps <= 0) return null;
     if (now - _lastActive <= holdSeconds) return null;
-    return _fast(now) ? fastFps : idleFps;
+    return _fast(now) ? math.min(idleFps, fastRate(frameSeconds)) : idleFps;
   }
 }
 

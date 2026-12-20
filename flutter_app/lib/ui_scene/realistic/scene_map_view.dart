@@ -151,12 +151,19 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   void _updatePace() {
     final busy = _layers.any((l) => !_ready.contains(l) || (l is BusyLayer && (l as BusyLayer).busy));
-    final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy);
+    final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy, frameSeconds: _fullFrameSeconds);
     if (cap != _frameCap && mounted) setState(() => _frameCap = cap);
   }
 
+  /// How long a frame takes at full speed (smoothed), to size the fast-round rate.
+  double _fullFrameSeconds = 0;
+
   void _tick(Duration elapsed, double dt) {
     _time = elapsed.inMicroseconds / 1e6;
+    // Only frames drawn without a limit say what a frame costs.
+    if (_frameCap == null && dt > 0 && dt < 2) {
+      _fullFrameSeconds = _fullFrameSeconds == 0 ? dt : _fullFrameSeconds * 0.9 + dt * 0.1;
+    }
     if (SceneDebug.showFps) {
       _fpsFrames++;
       if (_time - _fpsStart >= 1) {
