@@ -10,6 +10,8 @@ dependencies:
     sdk: flutter
   game_core:
     path: ../packages/game_core
+  game_scenarios:
+    path: ../packages/game_scenarios
   # HTTP server related
   shelf: ^1.4.1
   shelf_router: ^1.1.4

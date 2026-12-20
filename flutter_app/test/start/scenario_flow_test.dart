@@ -139,7 +139,7 @@ void main() {
         expect(find.byKey(const ValueKey('nation-ALB')), findsOneWidget, reason: 'Albania is the first of the list');
         expect(tester.getTopLeft(find.byKey(const ValueKey('nation-ALB'))).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('nation-AUT'))).dy));
         expect(find.textContaining('You play Germany'), findsOneWidget);
-        expect(find.textContaining('${EuropeStartService.nationOf(const GameSetup(nation: 'DEU')).cities} more cities'), findsOneWidget);
+        expect(find.textContaining('${europeNations.firstWhere((n) => n.id == 'DEU').cities} more cities'), findsOneWidget);
         expect(result, isNull);
       });
     }

@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 import '../../ui3d/hud/hud_style.dart';
 import 'playstyles.dart';
@@ -22,7 +23,7 @@ class EuropeSetupScreen extends StatefulWidget {
     final playable = LevelInfo.available.any((l) => l.level.name == level);
     return s.copyWith(
       scenario: TileMap.europeScenario,
-      nation: known ? s.nation : EuropeStartService.defaultNation,
+      nation: known ? s.nation : europe2020.defaultFaction,
       levels: [playable ? level! : 'easy'],
     );
   }
@@ -34,7 +35,7 @@ class EuropeSetupScreen extends StatefulWidget {
 class _EuropeSetupScreenState extends State<EuropeSetupScreen> {
   late GameSetup _setup = EuropeSetupScreen.normalize(widget.initial);
 
-  EuropeNation get _nation => EuropeStartService.nationOf(_setup);
+  EuropeNation get _nation => europeNations.firstWhere((n) => n.id == _setup.nation, orElse: () => europeNations.firstWhere((n) => n.id == europe2020.defaultFaction));
   String get _level => _setup.levels.first;
 
   Widget _panel(Widget child) => Container(

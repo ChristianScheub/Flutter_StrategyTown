@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Settings that stay between sessions.
@@ -56,7 +57,7 @@ class SettingsService {
   /// the first visit Germany at Easy). Kept apart from [loadGameSetup], so a scenario never
   /// changes what the free game remembers.
   static Future<GameSetup> loadScenarioSetup(String scenario) async {
-    final fresh = GameSetup(scenario: scenario, nation: EuropeStartService.defaultNation);
+    final fresh = GameSetup(scenario: scenario, nation: ScenarioCatalog.forSetup(GameSetup(scenario: scenario))?.defaultFaction);
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_scenarioSetupKey(scenario));
     if (raw == null) return fresh;

@@ -201,6 +201,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.0.0"
+  game_scenarios:
+    dependency: "direct dev"
+    description:
+      path: "../game_scenarios"
+      relative: true
+    source: path
+    version: "1.0.0"
   game_world:
     dependency: "direct main"
     description:

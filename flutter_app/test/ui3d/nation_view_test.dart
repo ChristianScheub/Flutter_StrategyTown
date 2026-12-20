@@ -11,6 +11,7 @@ import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 /// The countries of the Europe scenario on the maps: colours, borders, names with the number of their
 /// cities, the player's own country in gold, and nothing of it in any other game.
@@ -19,7 +20,7 @@ void main() {
   GameState europe({bool fog = false, String nation = 'DEU'}) {
     GameRng.seed(5);
     final c = ProviderContainer();
-    c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: GameSetup(scenario: 'europe', nation: nation, levels: const ['easy'], fogOfWar: fog));
+    c.read(gameStarterProvider).startNow(europe2020, GameSetup(scenario: 'europe', nation: nation, levels: const ['easy'], fogOfWar: fog));
     final state = c.read(gameStateProvider);
     c.dispose();
     return state;
@@ -38,7 +39,7 @@ void main() {
       final v = NationView.of(started)!;
       expect(v.own, index('DEU'));
       expect(v.players.every((p) => p != null), isTrue);
-      expect(v.players[index('DEU')], EuropeStartService.humanId);
+      expect(v.players[index('DEU')], ScenarioStart.humanId);
       for (var i = 0; i < europeNations.length; i++) {
         final held = started.buildings.where((b) => b.ownerID == v.players[i] && b.type == BuildingType.cityCenter).length;
         expect(v.cities[i], held, reason: europeNations[i].name);

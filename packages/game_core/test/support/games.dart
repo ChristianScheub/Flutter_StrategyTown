@@ -2,6 +2,8 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
+import 'package:game_scenarios/game_scenarios.dart';
+
 import 'legacy_start.dart';
 
 /// Which start code runs: the one of the library today ([current]: the façade
@@ -145,5 +147,8 @@ Game startScenario({
     events: events,
     sky: sky,
   );
-  return startFree(setup: setup, seed: seed, via: via, into: into);
+  if (via == StartVia.legacy) return startFree(setup: setup, seed: seed, via: via, into: into);
+  resetGlobals(seed: seed);
+  final c = _container(into);
+  return Game(c, c.read(gameStarterProvider).startNow(europe2020, setup) is GameStarted);
 }

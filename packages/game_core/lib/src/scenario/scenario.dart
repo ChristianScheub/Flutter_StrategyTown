@@ -2,6 +2,10 @@
 /// `docs/concept/scenario_engine/ConceptScenarioEngine.md`, section 11).
 library;
 
+export 'city_count.dart';
+export 'faction.dart';
+export 'scenario_value.dart';
+export 'scenario_start.dart';
 export 'start/ai_seat.dart';
 export 'start/setup_options.dart';
 export 'started_game.dart';

@@ -308,6 +308,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  game_scenarios:
+    dependency: "direct main"
+    description:
+      path: "../packages/game_scenarios"
+      relative: true
+    source: path
+    version: "1.0.0"
   game_world:
     dependency: transitive
     description:

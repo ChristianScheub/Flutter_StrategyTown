@@ -1,0 +1,15 @@
+name: game_scenarios
+description: The scenarios of the game - one file each - and their catalog. Depends on the engine (game_core), never the other way round.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  game_core:
+    path: ../game_core
+
+dev_dependencies:
+  test: ^1.24.3
+  lints: ^2.1.0

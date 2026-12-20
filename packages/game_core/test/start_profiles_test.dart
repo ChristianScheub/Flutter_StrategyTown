@@ -72,12 +72,12 @@ void main() {
       expect(table.values.toSet(), {_row('mediumEnhanced', 'mediumEnhanced', handicap: '2.0/1/1/0')});
     });
 
-    test('a level that does not resolve falls back to Easy, with an entry in the state', () {
-      // TODAY only: scenarios behave like the free game from PR 3b on (D-57: no extra
-      // fallback, no `aiLevels` entry, the default profile stays). That PR changes this
-      // one expectation, deliberately, by decision D-57.
+    test('a level that does not resolve leaves the default profile and no entry in the state, as in a free game (D-57)', () {
+      // Until PR 3b Europe fell back to Easy with an entry in the state; the owner decided against the extra
+      // fallback (D-57), and the start was ported then.
       final game = startScenario(levels: ['nonsense']);
-      expect(profileTable(game).values.toSet(), {_row('easy', 'easy')});
+      expect(profileTable(game).values.toSet(), {_row('-', 'easy')});
+      expect(game.live.aiLevels, isEmpty);
     });
   });
 

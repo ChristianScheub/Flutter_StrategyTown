@@ -11,7 +11,6 @@ import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/scenario/scenario.dart';
 import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/models/models.dart';
-import 'package:game_core/src/services/controlService/europe_start_service.dart';
 
 /// Service zur Initialisierung von Spielen für die GUI
 /// Stellt vorkonfigurierte Spielsetups zur Verfügung
@@ -32,8 +31,11 @@ class InitGameForGuiService {
     String aiPlayerName = "Computer",
     GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
   }) {
-    // A scenario has a start of its own.
-    if (setup.scenario == TileMap.europeScenario) return _ref.read(europeStartServiceProvider).start(setup);
+    // A scenario has a start of its own: `GameStarter` (a scenario game does not go through this façade).
+    if (setup.scenario != null) {
+      print('A scenario game starts through GameStarter, not through initSinglePlayerGame');
+      return false;
+    }
     try {
       // Neues Spiel starten (im Mehrspieler-Modus)
       _gameController.startNewGame();

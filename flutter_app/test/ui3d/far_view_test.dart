@@ -10,6 +10,7 @@ import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 /// Zooming far out: the map zooms out until the whole shown world is on the screen, the picture of
 /// the world fades in over the terrain, the world turns upright, and a tap there zooms in.
@@ -211,7 +212,7 @@ void main() {
     GameRng.seed(5);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
+    c.read(gameStarterProvider).startNow(europe2020, const GameSetup(scenario: 'europe', nation: 'DEU', levels: ['easy']));
     final s = c.read(gameStateProvider);
     final me = s.currentPlayerId;
     final explored = ExploredArea()

@@ -1,0 +1,126 @@
+import 'package:game_world/game_world.dart' show Maps;
+
+import '../agents/rule_based/ai_difficulty.dart';
+import '../agents/rule_based/ai_profile.dart';
+import '../models/game/game_state.dart';
+import '../models/game/scenario_state.dart';
+import '../models/map/position.dart';
+import '../models/map/tile_map.dart';
+import '../models/resource/resource.dart';
+import '../models/resource/resources_collection.dart';
+import '../models/units/unit.dart';
+import '../models/units/unit_factory.dart';
+import 'faction.dart';
+import 'scenario_value.dart';
+import 'start/ai_seat.dart';
+import 'start/city_builder.dart';
+import 'start/city_founder.dart';
+import 'start/setup_options.dart';
+import 'start/start_iron.dart';
+import 'started_game.dart';
+
+/// The one entry that turns a resolved [StartPlan] into a game that is ready to be played (see [StartedGame]). Pure: it
+/// touches no notifier and no screen; the adapter (`GameStarter`) adopts the result.
+///
+/// The order of the steps is code, not a pipeline: it is the order the id stream and the `GameRng.misc` stream were drawn in
+/// before the scenario engine, pinned by the differential tests against the frozen oracle.
+abstract final class ScenarioStart {
+  /// The id of the one human player; the computer players are `ai_player_1`, `ai_player_2`, ... in the order of the factions.
+  static const String humanId = 'human_player_1';
+
+  /// Builds the game of [plan] on the world made from [worldSeed]. Throws a `MapNotLoadedError` if the map or the region
+  /// layer of the scenario is not built in or loaded (the adapter loads them first), and a [StateError] if a faction cannot
+  /// found a city at any of its sites.
+  static StartedGame build(StartPlan plan, {required int worldSeed}) => switch (plan.scenario.start) {
+        SiteStart start => _siteStart(plan, start, worldSeed),
+      };
+
+  static StartedGame _siteStart(StartPlan plan, SiteStart start, int worldSeed) {
+    final layer = Maps.layerOf(start.regions);
+    final factions = start.factions ?? Factions.perRegion(layer);
+    final territory = FactionTerritory(layer, factions);
+    final human = factions.firstWhere((f) => f.id == plan.factionId, orElse: () => factions.firstWhere((f) => f.id == start.defaultFaction));
+
+    // The world and the players: the human first, then the others in the order of the factions.
+    var state = GameState.empty();
+    state = state.copyWith(map: TileMap.fixed(start.mapId, seed: worldSeed));
+    var players = state.playerManager.addHumanPlayer(name: human.name, id: humanId);
+    final playerOf = <String, String>{human.id: humanId}; // faction id -> player id
+    var k = 0;
+    for (final f in factions) {
+      if (f.id == human.id) continue;
+      final id = 'ai_player_${++k}';
+      players = players.addAIPlayer(name: f.name, id: id);
+      playerOf[f.id] = id;
+    }
+    state = state.copyWith(playerManager: players);
+
+    // One level for all computer players: the first of the set-up. A level that does not resolve leaves the game's default
+    // profile (and no level in the state), as in a free game.
+    final profile = AiSeat.resolve(plan.setup.levels.firstOrNull);
+    final profiles = <String, AiProfile>{
+      if (profile != null)
+        for (final e in playerOf.entries)
+          if (e.value != humanId) e.value: profile,
+    };
+    state = AiSeat.recordIn(state, profiles);
+    state = state.switchToPlayer(humanId);
+
+    // The cities of every faction, a settler at its capital, and start resources that grow with the cities.
+    final capitals = <String, Position>{};
+    for (var i = 0; i < factions.length; i++) {
+      final faction = factions[i];
+      final owner = playerOf[faction.id]!;
+      final regions = [for (final id in faction.regions) if (layer.indexOf(id) >= 0) layer.regions[layer.indexOf(id)]];
+      final strength = regions.fold<int>(0, (sum, r) => sum + r.strength);
+      final wanted = 1 + start.cities.of(strength);
+      var cities = 0;
+      for (final site in [for (final r in regions) ...r.sites]) {
+        if (cities >= wanted) break;
+        final founded = CityFounder.foundNear(
+            state, owner, site, i, cities == 0 ? CityFounder.capitalReach : CityFounder.cityReach, territory);
+        if (founded == null) continue;
+        state = founded.$1;
+        capitals.putIfAbsent(faction.id, () => founded.$2);
+        cities++;
+      }
+      final capital = capitals[faction.id];
+      if (capital == null) throw StateError('the faction ${faction.id} could not found a city at any of its sites');
+      state = state.copyWith(units: [
+        ...state.units,
+        UnitFactory.createUnit(UnitType.settler, capital, ownerID: owner, currentTurn: state.turn),
+      ]);
+      state = state.updatePlayerResources(owner, _startResources(state.getPlayerResources(owner), cities, start.resourcesPerExtraCity));
+    }
+    for (var i = 0; i < factions.length; i++) {
+      state = StartIron.ensure(state, i, capitals[factions[i].id]!, territory);
+    }
+    state = CityBuilder.buildUp(state, territory);
+
+    // The head start of the level (more resources, a second settler), as in a free game.
+    for (final e in playerOf.entries) {
+      if (e.value == humanId) continue;
+      final handicap = (profiles[e.value] ?? plan.defaultProfile).handicap;
+      if (!handicap.isNone) state = AiHandicap.applyAtStart(state, e.value, handicap);
+    }
+
+    // The map opens on the capital of the faction the player plays; then the options of the set-up.
+    final focus = capitals[human.id]!;
+    state = state.copyWith(
+      cameraPosition: focus,
+      scenario: ScenarioState(id: plan.scenario.id, regions: start.regions, factionOf: {for (final e in playerOf.entries) e.value: e.key}),
+    );
+    state = SetupOptions.apply(state, plan.setup);
+    return StartedGame(state: state, profiles: profiles, focus: focus);
+  }
+
+  static ResourcesCollection _startResources(ResourcesCollection base, int cities, double perExtraCity) {
+    final factor = 1 + perExtraCity * (cities - 1);
+    var res = base;
+    for (final t in ResourceType.values) {
+      final extra = (base.getAmount(t) * (factor - 1)).round();
+      if (extra > 0) res = res.add(t, extra);
+    }
+    return res;
+  }
+}
