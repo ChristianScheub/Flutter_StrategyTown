@@ -141,6 +141,7 @@ implementation is not scheduled.
 - No supply or food-upkeep system (the healing difference is the gentle form of supply).
 - No on/off switch for borders and no per-mode variant (D-16).
 - No Europe-specific design and no scenario start data in this concept (D-17).
+- No work on the neural network (the adaptive AI): its correction is the project owner's own task (D-26).
 
 **Hard constraints**
 
@@ -413,7 +414,7 @@ decision):
 | 3 | `deal_policy`, deal part of `diplomacy_module` | Values sight, trade and `guarantee` (`guaranteePoints` 8, `guaranteeStrength` 0.8); Very easy makes no deals, Easy only payments. | Value, answer and propose passage deals; value `guarantee` as "I keep my troops 2 tiles off your border" (D-24): the staging code must then not breach it. |
 | 3 | `front_builder`, `siege_module` (staging near an enemy border) | Mass troops at the border before the attack. | At peace that now costs opinion (`borderTension`) and breaks a `guarantee`; re-tune with the opinion thresholds by duels. |
 | 3 | `agent_session.issue` | Counts rejected commands only. | No change, but the rejected count per game becomes a metric: a rise means the AI walks into a border. |
-| 3 | `agents/neural` and the client autopilots (`flutter_app/lib/services/autopilot/`, `auto_harvest/`: `march_service`, `auto_travel_service`, `worker_autopilot`, `send_build`, `auto_explore_service`) | Trained on and written for the old rules; they issue `MoveUnit` and builds. | Handle refusals; decide whether the trained network is retrained or accepted as is (open before stage 3). |
+| 3 | Client autopilots (`flutter_app/lib/services/autopilot/architect_*`, `auto_harvest/`: `march_service`, `auto_travel_service`, `worker_autopilot`, `send_build`, `auto_explore_service`) | Written for the old rules; they issue `MoveUnit` and builds. | Handle refusals (`noPath`, the war prompt) without stalling. The neural network (`agents/neural`, `autopilot/neural_agent.dart`) is not part of this plan (D-26). |
 | 4 | Healing (`healing_rules.dart`) | The AI does not plan around healing. | No AI change expected; checked by duels. |
 
 The Europe plan rule "the computer players are not touched" was written for the scenario work and does not apply here: the AI
@@ -561,6 +562,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | D-23 | 2026-12-20 | **Every unit gets the war question at peace.** Settlers, scouts, transports, ships, aircraft and paratrooper drops are asked like troops: the game asks, then sends `DeclareWar` and the move. A pact blocks all, alliance, war and a passage deal open all. There are no crossing classes. Supersedes D-21 and, in part, D-08. Resolves Q-04 and Q-16. A later stealth aircraft is an exception per unit type. | One rule is simpler for the rules, the UI and the AI. A war for a settler is odd, but harmless and allowed. | Decided |
 | D-24 | 2026-12-20 | **The `guarantee` deal term is kept and rebound to border tension:** both sides keep their troops 2 tiles off the other's border; a breach counts twice, ends the deal and is a broken treaty, as today. Supersedes the "hide `guarantee`" part of P-18. Resolves Q-24. | The code exists, and the term gets a purpose again; it stays exclusive with a passage deal (troops let in against troops kept away). | Decided |
 | D-25 | 2026-12-20 | **Three small answers.** (1) Settlers may not found a city on land held by a foreign outpost: a border is a border, whether a farm or a city sets it (Q-12; supersedes P-13). (2) A captured outpost needs no special rule: it keeps its own tile and claims by the normal order, so it is an enclave only where other buildings' claims cover its surroundings (Q-06). (3) Allies do not share healing; their sight is already shared (Q-08). | One rule for every border; no exception for cheap buildings. | Decided |
+| D-26 | 2026-12-20 | **The neural network (adaptive AI) is out of scope:** correcting it for the new rules is the project owner's own task. This concept and its plan only cover the rule-based AI and the client autopilots. | Separate work with its own tooling and training. | Decided |
 | P-01 | 2026-12-19 | Owner of a tile: nearest reaching source wins, tiers city > fortress and tower > outposts. | Same rule as `CityArea` ("the nearer city wins"). | Superseded in part by P-20 |
 | P-02 | 2026-12-19 | City claim = core radius + 3 (the existing countryside). Table in 6.3. | Reuses an existing number. A fixed 10 would leave no free land at start distance "near" (10) or city spacing 9-16. | Proposed |
 | P-03 | 2026-12-19 | Towers and fortresses must touch own territory and claim only unclaimed tiles. | Prevents claim chains through enemy land and border creeping. | Superseded by P-12 |
@@ -1070,8 +1072,8 @@ Expulsion ships in PR 6 and not later: a unit can be stranded in enemy land as s
   it implements (D-xx) and the AI files it touches.
 - **Coordination:** the project owner and the scenario AI work on the AI too (Europe plan). Before each AI change, check which AI
   branches are open and base on fresh main.
-- **Before the Go:** agree the noise band, which AI branches are open, whether the neural network and the autopilots are retrained or
-  accepted (6.5), and the order 1, 4, 2, 3. PR 259 (this concept) should be merged so the concept is the baseline.
+- **Before the Go:** agree the noise band, which AI branches are open, and the order 1, 4, 2, 3. The neural network is the project owner's own task
+  and not a gate (D-26). PR 259 (this concept) should be merged so the concept is the baseline.
 
 There is no feature flag (D-16). Rollback is a revert of the change; nothing about land is stored.
 
@@ -1121,6 +1123,7 @@ Rules that come from findings are **Proposed**, not Decided (section 9).
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **D-26:** the neural network is the project owner's task and not part of this plan. |
 | 2026-12-20 | Plan completed: AI module list (6.5), interaction with the scenario engine (11.6), stages with order 1, 4, 2, 3, PR slicing with sizes, gates (16). |
 | 2026-12-20 | **D-25:** Q-12 no (a border is a border, P-13 superseded), Q-06 no special rule, Q-08 no shared healing. Only Q-03 and Q-25 (tuning) stay open. |
 | 2026-12-20 | **D-24:** the `guarantee` deal term is kept and rebound to border tension (Q-24 resolved); Q-25 also asks whether a breach is a cause for war; Q-08 notes that allies already share sight. |
