@@ -11,5 +11,7 @@ dependencies:
     path: ../game_core
 
 dev_dependencies:
+  game_world:
+    path: ../game_world
   test: ^1.24.3
   lints: ^2.1.0
