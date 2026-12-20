@@ -38,6 +38,7 @@ there are none). It is the memory of the performance work.
 | 238 | Shadow distance follows the zoom | seeded A/B 0.10 -> 0.13 fps (~+35 %) |
 | 240 | Ground textures made mip-mapped on the GPU, not in Dart | ~3 s main thread saved per trace |
 | 258 | Idle frame rate 15 fps while nothing happens (full rate on touch, camera motion, loading) | ~75 % less graphics work when still |
+| (this) | Plant meshes per group of 3 x 3 chunks instead of per chunk (kind x part x far/near); the engine culls single instances anyway | mesh count (draw calls per pass, each repeated per shadow cascade) 102-520 in the measured views; the old per-chunk layout needs ~chunks x kinds x parts (80 chunks x ~25 meshes ~ 2000). Frame time not measurable in software GL |
 | 262 | Shadow cascades 3 / 2 / 1 by camera distance (24, 44); grass only 3 x 3 chunks when the view is wider than 50 tiles | fewer draw calls zoomed out (not measurable in software GL) |
 
 ## Rejected or not needed
@@ -50,7 +51,7 @@ there are none). It is the memory of the performance work.
 
 ## Ideas queue (next first)
 
-1. Merge plant meshes of several chunks (fewer draw calls; per-instance culling keeps working).
+1. ~~Merge plant meshes of several chunks~~ done (3 x 3 groups). Next: check if bigger groups or merging the small-props groups further helps; read the real mesh count again in a trace.
 2. Fewer instanced meshes: merge parts of one model where they share a material.
 3. Instance buffer uploads (`bufferSubData`) with `cullInstances` while the camera moves: check cost; maybe cull per chunk instead.
 4. Third tree level far away (flat or very few triangles).

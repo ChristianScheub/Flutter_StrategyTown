@@ -43,12 +43,27 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// closest zoom this lies beyond the view, so nothing seen there changes.
   static const double farDistance = 40;
 
-  /// Nodes of the built chunks (one node per kind and part).
-  final Map<ChunkKey, List<Node>> _nodes = {};
+  /// The placed instances of every built chunk (large and small props apart).
+  final Map<ChunkKey, _ChunkProps> _data = {};
 
-  /// Nodes of the small props (grass, flowers, ...) of the chunks near the
-  /// camera. Far away they are too small to see and cost most of the instances.
-  final Map<ChunkKey, List<Node>> _detailNodes = {};
+  /// Chunks that show their small props (grass, flowers, ...): only those near
+  /// the camera. Far away they are too small to see and cost most of the instances.
+  final Set<ChunkKey> _detail = {};
+
+  /// The scene nodes: one instanced mesh per kind, model part and far/near state
+  /// for a whole group of [groupChunks] x [groupChunks] chunks, not per chunk. The
+  /// engine culls single instances, so a big group costs no more to draw but far
+  /// fewer draw calls (each call is repeated in every shadow cascade).
+  final Map<_GroupId, List<Node>> _groupNodes = {};
+
+  /// Groups whose meshes must be rebuilt (a chunk was built, freed or switched).
+  final Set<_GroupId> _dirty = {};
+
+  /// Chunks per side of one group of meshes.
+  static const int groupChunks = 3;
+
+  /// Groups rebuilt per frame at most.
+  static const int groupsPerFrame = 2;
 
   /// Chunks (Chebyshev distance to the view centre) that get their small props. At the
   /// closest zoom the view covers exactly these, so nothing visible loses its grass.
@@ -69,10 +84,10 @@ class PropsLayer implements SceneLayer, BusyLayer {
   };
 
   /// Number of chunks that currently have small props (for the tests).
-  int get detailChunks => _detailNodes.length;
+  int get detailChunks => _detail.length;
 
   /// Number of instanced meshes (draw calls per pass) now in the scene (for the readout).
-  int get meshCount => [..._nodes.values, ..._detailNodes.values].fold(0, (n, l) => n + l.length);
+  int get meshCount => _groupNodes.values.fold(0, (n, l) => n + l.length);
 
   /// Chunks drawn with the far models (for the readout and the tests).
   int get farCount => _farChunks.length;
@@ -141,12 +156,10 @@ class PropsLayer implements SceneLayer, BusyLayer {
     final radius = math.min((frame.viewRadius / ChunkKey.size).ceil(), _book.maxRadius);
 
     for (final key in _book.release(centre, radius)) {
-      for (final node in _nodes.remove(key) ?? const <Node>[]) {
-        s.remove(node);
-      }
-      for (final node in _detailNodes.remove(key) ?? const <Node>[]) {
-        s.remove(node);
-      }
+      _data.remove(key);
+      _detail.remove(key);
+      _dirty.add(_GroupId.of(key, small: false));
+      _dirty.add(_GroupId.of(key, small: true));
       _book.markFreed(key);
       _farChunks.remove(key);
     }
@@ -156,28 +169,31 @@ class PropsLayer implements SceneLayer, BusyLayer {
     final cameraDistance = frame.viewRadius / 1.7;
     for (final key in _book.wanted(centre, radius, perFrame: chunksPerFrame)) {
       if (_isFarChunk(key, frame, cameraDistance, wasFar: false)) _farChunks.add(key);
-      _build(s, key, map, blocked, small: false);
+      _data[key] = _place(key, map, blocked);
+      _dirty.add(_GroupId.of(key, small: false));
       _book.markBuilt(key);
       building = true;
     }
 
     final detail = detailRadiusFor(frame.viewRadius);
-    if (_switchFarNear(frame, s, map, blocked, cameraDistance)) building = true;
+    if (_switchFarNear(frame, cameraDistance)) building = true;
 
-    // Small props only near the camera; one chunk per frame.
-    for (final key in _detailNodes.keys.toList()) {
+    // Small props only near the camera.
+    for (final key in _detail.toList()) {
       if (_chebyshev(key, centre) > detail + 1) {
-        for (final node in _detailNodes.remove(key)!) {
-          s.remove(node);
-        }
+        _detail.remove(key);
+        _dirty.add(_GroupId.of(key, small: true));
       }
     }
-    for (final key in _book.built) {
-      if (SceneDebug.off('nograss') || _detailNodes.containsKey(key) || _chebyshev(key, centre) > detail) continue;
-      _detailNodes[key] = _build(s, key, map, blocked, small: true);
-      building = true;
-      break;
+    if (!SceneDebug.off('nograss')) {
+      for (final key in _book.built) {
+        if (_detail.contains(key) || _chebyshev(key, centre) > detail) continue;
+        _detail.add(key);
+        _dirty.add(_GroupId.of(key, small: true));
+        building = true;
+      }
     }
+    if (_rebuildGroups(s)) building = true;
     _busy = building;
   }
 
@@ -189,20 +205,18 @@ class PropsLayer implements SceneLayer, BusyLayer {
     return d > (wasFar ? farDistance * 0.88 : farDistance * 1.12);
   }
 
-  /// Rebuilds one chunk per frame whose far/near state changed since it was built.
-  bool _switchFarNear(SceneFrame frame, Scene s, TileMap map, Set<Position> blocked, double cameraDistance) {
+  /// Switches one chunk per frame whose far/near state changed since it was built.
+  bool _switchFarNear(SceneFrame frame, double cameraDistance) {
     for (final key in _book.built) {
-      final far = _isFarChunk(key, frame, cameraDistance, wasFar: _farChunks.contains(key));
-      if (far == _farChunks.contains(key)) continue;
-      for (final node in _nodes.remove(key) ?? const <Node>[]) {
-        s.remove(node);
-      }
+      final was = _farChunks.contains(key);
+      final far = _isFarChunk(key, frame, cameraDistance, wasFar: was);
+      if (far == was) continue;
       if (far) {
         _farChunks.add(key);
       } else {
         _farChunks.remove(key);
       }
-      _build(s, key, map, blocked, small: false);
+      _dirty.add(_GroupId.of(key, small: false));
       return true;
     }
     return false;
@@ -220,56 +234,85 @@ class PropsLayer implements SceneLayer, BusyLayer {
   void dispose() {
     final s = _scene;
     if (s != null) {
-      for (final nodes in [..._nodes.values, ..._detailNodes.values]) {
+      for (final nodes in _groupNodes.values) {
         for (final node in nodes) {
           s.remove(node);
         }
       }
     }
-    _nodes.clear();
-    _detailNodes.clear();
+    _groupNodes.clear();
+    _data.clear();
+    _detail.clear();
+    _dirty.clear();
+    _farChunks.clear();
     _parts.clear();
     _scene = null;
     _ready = false;
   }
 
-  /// Builds the props of [key]: the small ones when [small], else all others.
-  /// Returns the nodes (also stored in [_nodes] for the large ones).
-  List<Node> _build(Scene scene, ChunkKey key, TileMap map, Set<Position> blocked, {required bool small}) {
-    if (!small && SceneDebug.off('notrees')) {
-      _nodes[key] = const [];
-      return const [];
+  /// Places the props of [key] once: the instance transforms per kind, large and
+  /// small props apart.
+  _ChunkProps _place(ChunkKey key, TileMap map, Set<Position> blocked) {
+    final out = _ChunkProps();
+    for (final p in PropPlacer.place(map, key, table, blocked: blocked)) {
+      final y = TerrainHeight.at(map, p.x, p.z);
+      final placed = vm.Matrix4.compose(
+        vm.Vector3(p.x, y, p.z),
+        vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), p.yawRadians),
+        vm.Vector3.all(p.scale),
+      );
+      final target = smallVariants.contains(p.kind) ? out.small : out.large;
+      target.putIfAbsent(p.kind, () => []).add(placed);
     }
-    final props = PropPlacer.place(map, key, table, blocked: blocked);
-    final nodes = <Node>[];
-    final byKind = <String, List<PropInstance>>{};
-    for (final p in props) {
-      if (smallVariants.contains(p.kind) != small) continue;
-      byKind.putIfAbsent(p.kind, () => []).add(p);
+    return out;
+  }
+
+  /// Rebuilds the meshes of up to [groupsPerFrame] dirty groups; true if any.
+  bool _rebuildGroups(Scene scene) {
+    if (_dirty.isEmpty) return false;
+    for (final id in _dirty.take(groupsPerFrame).toList()) {
+      _dirty.remove(id);
+      for (final node in _groupNodes.remove(id) ?? const <Node>[]) {
+        scene.remove(node);
+      }
+      final nodes = _buildGroup(scene, id);
+      if (nodes.isNotEmpty) _groupNodes[id] = nodes;
     }
-    for (final entry in byKind.entries) {
-      final variant = table.variantsById[entry.key]!;
-      final far = !small && _farChunks.contains(key);
-      final parts = (far ? _farParts[variant.file] : null) ?? _parts[variant.file] ?? const <_Part>[];
-      final meshes = [for (final part in parts) InstancedMesh(geometry: part.geometry, material: part.material, cullInstances: true)];
-      for (final p in entry.value) {
-        final y = TerrainHeight.at(map, p.x, p.z);
-        final placed = vm.Matrix4.compose(
-          vm.Vector3(p.x, y, p.z),
-          vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), p.yawRadians),
-          vm.Vector3.all(p.scale),
-        );
-        for (var i = 0; i < meshes.length; i++) {
-          meshes[i].addInstance(placed * parts[i].offset);
+    return true;
+  }
+
+  /// One instanced mesh per kind, far/near state and model part over all chunks of [id].
+  List<Node> _buildGroup(Scene scene, _GroupId id) {
+    if (!id.small && SceneDebug.off('notrees')) return const [];
+    // (kind, far) -> transforms of all member chunks
+    final instances = <(String, bool), List<vm.Matrix4>>{};
+    for (var dz = 0; dz < groupChunks; dz++) {
+      for (var dx = 0; dx < groupChunks; dx++) {
+        final key = ChunkKey(id.gx * groupChunks + dx, id.gz * groupChunks + dz);
+        final data = _data[key];
+        if (data == null) continue;
+        if (id.small && !_detail.contains(key)) continue;
+        final far = !id.small && _farChunks.contains(key);
+        for (final e in (id.small ? data.small : data.large).entries) {
+          instances.putIfAbsent((e.key, far), () => []).addAll(e.value);
         }
       }
-      for (final mesh in meshes) {
-        final node = Node(name: 'props ${key.cx},${key.cz} ${entry.key}')..addComponent(InstancedMeshComponent(mesh));
+    }
+    final nodes = <Node>[];
+    for (final entry in instances.entries) {
+      final (kind, far) = entry.key;
+      final variant = table.variantsById[kind]!;
+      final parts = (far ? _farParts[variant.file] : null) ?? _parts[variant.file] ?? const <_Part>[];
+      for (final part in parts) {
+        final mesh = InstancedMesh(geometry: part.geometry, material: part.material, cullInstances: true);
+        for (final placed in entry.value) {
+          mesh.addInstance(placed * part.offset);
+        }
+        final node = Node(name: 'props ${id.gx},${id.gz} $kind')..addComponent(InstancedMeshComponent(mesh));
         scene.add(node);
         nodes.add(node);
       }
     }
-    if (!small) _nodes[key] = nodes;
     return nodes;
   }
 
@@ -291,4 +334,30 @@ class _Part {
   final vm.Matrix4 offset;
 
   const _Part(this.geometry, this.material, this.offset);
+}
+
+/// The placed instance transforms of one chunk, per kind.
+class _ChunkProps {
+  final Map<String, List<vm.Matrix4>> large = {};
+  final Map<String, List<vm.Matrix4>> small = {};
+}
+
+/// One group of chunks that share their meshes (large or small props).
+class _GroupId {
+  final int gx;
+  final int gz;
+  final bool small;
+
+  const _GroupId(this.gx, this.gz, this.small);
+
+  factory _GroupId.of(ChunkKey key, {required bool small}) =>
+      _GroupId(_floorDiv(key.cx, PropsLayer.groupChunks), _floorDiv(key.cz, PropsLayer.groupChunks), small);
+
+  static int _floorDiv(int v, int d) => (v / d).floor();
+
+  @override
+  bool operator ==(Object other) => other is _GroupId && other.gx == gx && other.gz == gz && other.small == small;
+
+  @override
+  int get hashCode => Object.hash(gx, gz, small);
 }
