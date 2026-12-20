@@ -66,6 +66,14 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Groups rebuilt per frame at most.
   static const int groupsPerFrame = 2;
 
+  /// While the layer builds up the first picture (until it has caught up once), a frame may spend this long on plants,
+  /// however many chunks and groups that is: nobody pans in the first second, and the picture should be complete fast.
+  static const int startupBudgetMs = 24;
+
+  /// False until the layer has built everything wanted once, with all models loaded.
+  bool _settled = false;
+  final Stopwatch _work = Stopwatch();
+
   /// Chunks (Chebyshev distance to the view centre) that get their small props. One ring is all
   /// the view shows at any zoom: the pictures with two rings are the same, but the meshes of
   /// the grass are not culled one by one, so the second ring was drawn without being seen
@@ -150,6 +158,30 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Models loaded at once.
   static const int loadParallel = 4;
 
+  // The model files by name, loaded once for the whole app: a second visit to the map (or a warm-up while the game is
+  // still being set up) finds them ready.
+  static final Map<String, Future<Node?>> _models = {};
+
+  static Future<Node?> _modelFile(String file) => _models[file] ??= () async {
+        try {
+          return await loadScene('assets/models/vegetation/$file');
+        } catch (_) {
+          return null;
+        }
+      }();
+
+  /// Loads all plant models (near and far) in the background, one after the other with [pause] between two, so the map
+  /// finds them ready. Never throws.
+  static Future<void> warmUp({VegetationTable table = VegetationTable.standard, Future<void> Function()? pause}) async {
+    final files = <String>{
+      for (final v in table.variantsById.values) ...[v.file, if (v.farFile != null) v.farFile!],
+    };
+    for (final file in files) {
+      await _modelFile(file);
+      if (pause != null) await pause();
+    }
+  }
+
   @override
   Future<void> attach(Scene scene) async {
     _scene = scene;
@@ -172,13 +204,10 @@ class PropsLayer implements SceneLayer, BusyLayer {
     Future<void> worker() async {
       while (next < files.length) {
         final file = files[next++];
-        try {
-          final root = await loadScene('assets/models/vegetation/$file');
-          if (_scene == null) return;
-          _parts[file] = _partsOf(root);
-        } catch (_) {
-          // The kind stays undrawn.
-        }
+        final root = await _modelFile(file);
+        if (_scene == null) return;
+        // A model that could not be loaded leaves its kind undrawn.
+        if (root != null) _parts[file] = _partsOf(root);
         _loading--;
         if (_loading % 8 == 0) _markAllDirty();
       }
@@ -193,9 +222,9 @@ class PropsLayer implements SceneLayer, BusyLayer {
         final e = far[nextFar++];
         try {
           final near = _parts[e.key];
-          if (near != null && _scene != null) {
-            final root = await loadScene('assets/models/vegetation/${e.value}');
-            if (_scene == null) return;
+          final root = near == null || _scene == null ? null : await _modelFile(e.value);
+          if (_scene == null) return;
+          if (near != null && root != null) {
             final parts = <_Part>[];
             for (final node in root.meshNodes) {
               final mesh = node.mesh;
@@ -261,12 +290,16 @@ class PropsLayer implements SceneLayer, BusyLayer {
     final blocked = {for (final b in frame.input.map.buildings) b.position};
     var building = false;
     final cameraDistance = frame.viewRadius / 1.7;
-    for (final key in _book.wanted(centre, radius, perFrame: chunksPerFrame)) {
+    _work
+      ..reset()
+      ..start();
+    for (final key in _book.wanted(centre, radius, perFrame: _settled ? chunksPerFrame : 16)) {
       if (_isFarChunk(key, frame, cameraDistance, wasFar: false)) _farChunks.add(key);
       _data[key] = _place(key, map, blocked);
       _dirty.add(_GroupId.of(key, small: false));
       _book.markBuilt(key);
       building = true;
+      if (!_settled && _work.elapsedMilliseconds >= startupBudgetMs ~/ 2) break;
     }
 
     final detail = detailRadiusFor(frame.viewRadius);
@@ -299,6 +332,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
     }
     if (_rebuildGroups(s)) building = true;
     _busy = building;
+    if (!_settled && !building && _loading == 0) _settled = true;
   }
 
   /// Whether a chunk at [distance] tiles from the view centre, seen from a camera
@@ -375,7 +409,8 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Rebuilds the meshes of up to [groupsPerFrame] dirty groups; true if any.
   bool _rebuildGroups(Scene scene) {
     if (_dirty.isEmpty) return false;
-    for (final id in _dirty.take(groupsPerFrame).toList()) {
+    for (final id in _dirty.take(_settled ? groupsPerFrame : 64).toList()) {
+      if (!_settled && _work.elapsedMilliseconds >= startupBudgetMs) break;
       _dirty.remove(id);
       for (final node in _groupNodes.remove(id) ?? const <Node>[]) {
         scene.remove(node);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'screens/start/start_screen.dart';
 import 'services/map_assets.dart';
 import 'theme/app_theme.dart';
+import 'ui_scene/realistic/scene_warm_up.dart';
 
 void main() {
   // Trace every command and its consequences to the console ([EVENT] lines).
@@ -15,6 +16,8 @@ void main() {
       child: const MyApp(),
     ),
   );
+  // Loads the models of the realistic map in the background while the player is in the menus (only when that map style is chosen).
+  SceneWarmUp.startIfRealistic();
 }
 
 class MyApp extends StatelessWidget {

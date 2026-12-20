@@ -781,5 +781,900 @@
       "attachments": {},
       "status": "draft"
     }
-  ]
+  ],
+  "textures": {
+    "airfield.glb": {
+      "asphalt": {
+        "base": "3d25dff54b",
+        "normal": "81b180f4f4"
+      },
+      "sheet": {
+        "base": "1bea4d7112",
+        "normal": "a4b3c0aca0"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "roof_slate": {
+        "base": "1eddabff6e",
+        "normal": "42afcb4746"
+      }
+    },
+    "archer.glb": {
+      "cloth_brown": {
+        "base": "686d5d07b8",
+        "normal": "3149f3a3b7"
+      },
+      "cloth_green": {
+        "base": "fae87332d3",
+        "normal": "e43b391172"
+      }
+    },
+    "architect.glb": {
+      "cloth_coat": {
+        "base": "65b26af732",
+        "normal": "e2e03ca968"
+      }
+    },
+    "arena.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "barracks.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "roof_red": {
+        "base": "64cb791bf9",
+        "normal": "b354b3e49e"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "dirt": {
+        "base": "e85d4d84cb",
+        "normal": "ac0c505ed3"
+      }
+    },
+    "bomber.glb": {
+      "metal_grey": {
+        "base": "0b33dc0b52",
+        "normal": "7418e5a3f5"
+      }
+    },
+    "cannon.glb": {
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "city_center.glb": {
+      "cobble": {
+        "base": "22848eb367",
+        "normal": "74b57483d2"
+      },
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "roof_red": {
+        "base": "64cb791bf9",
+        "normal": "b354b3e49e"
+      }
+    },
+    "commander.glb": {
+      "cloth_navy": {
+        "base": "db56934f8e",
+        "normal": "8e4e2e22ac"
+      },
+      "cloth_uniform": {
+        "base": "189c5b61c4",
+        "normal": "68caf24ce2"
+      }
+    },
+    "cruiser.glb": {
+      "hull_steel": {
+        "base": "de76e5991a",
+        "normal": "07d64ee726"
+      },
+      "steel": {
+        "base": "de76e5991a",
+        "normal": "07d64ee726"
+      }
+    },
+    "dam.glb": {
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "dragoon.glb": {
+      "leather": {
+        "base": "fc4de0e15b",
+        "normal": "42a1250392"
+      },
+      "cloth_weave": {
+        "base": "c3a9a294d3",
+        "normal": "053103f0b0"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "farm.glb": {
+      "econ_crops": {
+        "base": "7123255fe1",
+        "normal": "9358e79416"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "econ_planks": {
+        "base": "f4486e29fe",
+        "normal": "a42dd80cff"
+      },
+      "econ_thatch": {
+        "base": "6b95835f7a",
+        "normal": "3bb22f4b5a"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "farmer.glb": {
+      "cloth_dark": {
+        "base": "364471cf94",
+        "normal": "0bc0a125a0"
+      },
+      "cloth_linen": {
+        "base": "7231db443a",
+        "normal": "959888bd3b"
+      }
+    },
+    "fighter.glb": {
+      "camo": {
+        "base": "b116a3c98c",
+        "normal": "ab739002eb"
+      }
+    },
+    "fishing_boat.glb": {
+      "hull_wood": {
+        "base": "b2227cf5ce",
+        "normal": "468d3742e7"
+      },
+      "deck": {
+        "base": "b2227cf5ce",
+        "normal": "468d3742e7"
+      }
+    },
+    "flakTower.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "flak_cruiser.glb": {
+      "hull_steel": {
+        "base": "de76e5991a",
+        "normal": "07d64ee726"
+      },
+      "steel": {
+        "base": "de76e5991a",
+        "normal": "07d64ee726"
+      }
+    },
+    "fortress.glb": {
+      "dirt": {
+        "base": "e85d4d84cb",
+        "normal": "ac0c505ed3"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "roof_slate": {
+        "base": "1eddabff6e",
+        "normal": "42afcb4746"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "roof_red": {
+        "base": "64cb791bf9",
+        "normal": "b354b3e49e"
+      }
+    },
+    "galleon.glb": {
+      "hull_wood": {
+        "base": "b2227cf5ce",
+        "normal": "468d3742e7"
+      },
+      "deck": {
+        "base": "b2227cf5ce",
+        "normal": "468d3742e7"
+      },
+      "canvas": {
+        "base": "f602b67dae",
+        "normal": "5e8c11d811"
+      }
+    },
+    "granary.glb": {
+      "cobble": {
+        "base": "22848eb367",
+        "normal": "74b57483d2"
+      },
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "econ_planks": {
+        "base": "f4486e29fe",
+        "normal": "a42dd80cff"
+      },
+      "econ_thatch": {
+        "base": "6b95835f7a",
+        "normal": "3bb22f4b5a"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      }
+    },
+    "greatLibrary.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "marble": {
+        "base": "c459149845",
+        "normal": "6538009f76"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "harbour.glb": {
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "roof_red": {
+        "base": "64cb791bf9",
+        "normal": "b354b3e49e"
+      }
+    },
+    "housing_1.glb": {
+      "cobble": {
+        "base": "22848eb367",
+        "normal": "74b57483d2"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "roof_red": {
+        "base": "64cb791bf9",
+        "normal": "b354b3e49e"
+      },
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "housing_2.glb": {
+      "cobble": {
+        "base": "22848eb367",
+        "normal": "74b57483d2"
+      },
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "roof_slate": {
+        "base": "1eddabff6e",
+        "normal": "42afcb4746"
+      }
+    },
+    "housing_3.glb": {
+      "cobble": {
+        "base": "22848eb367",
+        "normal": "74b57483d2"
+      },
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "roof_red": {
+        "base": "64cb791bf9",
+        "normal": "b354b3e49e"
+      },
+      "roof_slate": {
+        "base": "1eddabff6e",
+        "normal": "42afcb4746"
+      }
+    },
+    "knight.glb": {
+      "leather": {
+        "base": "fc4de0e15b",
+        "normal": "42a1250392"
+      },
+      "steel": {
+        "base": "2c8000a278",
+        "normal": "691761bdff"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "library.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "roof_slate": {
+        "base": "1eddabff6e",
+        "normal": "42afcb4746"
+      }
+    },
+    "lighthouse.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "roof_slate": {
+        "base": "1eddabff6e",
+        "normal": "42afcb4746"
+      },
+      "roof_red": {
+        "base": "64cb791bf9",
+        "normal": "b354b3e49e"
+      }
+    },
+    "lumber_camp.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "econ_shingle": {
+        "base": "7e68a04db0",
+        "normal": "6898be4a22"
+      },
+      "econ_planks": {
+        "base": "f4486e29fe",
+        "normal": "a42dd80cff"
+      },
+      "econ_brick": {
+        "base": "d5e3772f76",
+        "normal": "94ff1eda6f"
+      }
+    },
+    "lumberjack.glb": {
+      "cloth_denim": {
+        "base": "6c07f9b60d",
+        "normal": "3472c318ab"
+      },
+      "cloth_flannel": {
+        "base": "a226f4ead4",
+        "normal": "f8e0932230"
+      },
+      "cloth_brown": {
+        "base": "686d5d07b8",
+        "normal": "3149f3a3b7"
+      }
+    },
+    "market.glb": {
+      "cobble": {
+        "base": "22848eb367",
+        "normal": "74b57483d2"
+      },
+      "econ_planks": {
+        "base": "f4486e29fe",
+        "normal": "a42dd80cff"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "econ_awning": {
+        "base": "aed8c03d7e",
+        "normal": "38e2812a89"
+      }
+    },
+    "masonsLodge.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "brick": {
+        "base": "46c6a98758",
+        "normal": "e461ab5cf6"
+      },
+      "marble": {
+        "base": "c459149845",
+        "normal": "6538009f76"
+      }
+    },
+    "mercenary.glb": {
+      "cloth_dark": {
+        "base": "364471cf94",
+        "normal": "0bc0a125a0"
+      },
+      "cloth_red": {
+        "base": "82167fe676",
+        "normal": "d00f7cf8a3"
+      }
+    },
+    "mill.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "econ_thatch": {
+        "base": "6b95835f7a",
+        "normal": "3bb22f4b5a"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      }
+    },
+    "mine.glb": {
+      "econ_rock": {
+        "base": "9fd98e14de",
+        "normal": "bd59fd908f"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "econ_planks": {
+        "base": "f4486e29fe",
+        "normal": "a42dd80cff"
+      }
+    },
+    "minelayer.glb": {
+      "hull_steel": {
+        "base": "de76e5991a",
+        "normal": "07d64ee726"
+      },
+      "steel": {
+        "base": "de76e5991a",
+        "normal": "07d64ee726"
+      }
+    },
+    "miner.glb": {
+      "cloth_dark": {
+        "base": "364471cf94",
+        "normal": "0bc0a125a0"
+      },
+      "cloth_grey": {
+        "base": "782e69d569",
+        "normal": "7b13288c36"
+      }
+    },
+    "minesweeper.glb": {
+      "hull_steel": {
+        "base": "de76e5991a",
+        "normal": "07d64ee726"
+      },
+      "steel": {
+        "base": "de76e5991a",
+        "normal": "07d64ee726"
+      }
+    },
+    "musketeer.glb": {
+      "cloth_dark": {
+        "base": "364471cf94",
+        "normal": "0bc0a125a0"
+      },
+      "cloth_coat": {
+        "base": "65b26af732",
+        "normal": "e2e03ca968"
+      }
+    },
+    "patrol_bomber.glb": {
+      "metal_white": {
+        "base": "41fe430aaf",
+        "normal": "5ca6ac6b76"
+      }
+    },
+    "ram.glb": {
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "leather": {
+        "base": "fc4de0e15b",
+        "normal": "42a1250392"
+      }
+    },
+    "rider.glb": {
+      "leather": {
+        "base": "fc4de0e15b",
+        "normal": "42a1250392"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "steel": {
+        "base": "2c8000a278",
+        "normal": "691761bdff"
+      }
+    },
+    "sawmill.glb": {
+      "econ_planks": {
+        "base": "f4486e29fe",
+        "normal": "a42dd80cff"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "econ_shingle": {
+        "base": "7e68a04db0",
+        "normal": "6898be4a22"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "scout_boat.glb": {
+      "hull_wood": {
+        "base": "b2227cf5ce",
+        "normal": "468d3742e7"
+      },
+      "deck": {
+        "base": "b2227cf5ce",
+        "normal": "468d3742e7"
+      },
+      "canvas": {
+        "base": "f602b67dae",
+        "normal": "5e8c11d811"
+      }
+    },
+    "scout_plane.glb": {
+      "canvas": {
+        "base": "a6b790fd47",
+        "normal": "ad624d6bd1"
+      }
+    },
+    "settler.glb": {
+      "cloth_brown": {
+        "base": "686d5d07b8",
+        "normal": "3149f3a3b7"
+      },
+      "cloth_tan": {
+        "base": "6e2cd74c67",
+        "normal": "a2d90f0221"
+      },
+      "cloth_bundle": {
+        "base": "3b00873108",
+        "normal": "35d454e148"
+      }
+    },
+    "soldier_troop.glb": {
+      "cloth_navy": {
+        "base": "db56934f8e",
+        "normal": "8e4e2e22ac"
+      },
+      "cloth_uniform": {
+        "base": "189c5b61c4",
+        "normal": "68caf24ce2"
+      }
+    },
+    "tower.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "transport_plane.glb": {
+      "metal_olive": {
+        "base": "82a0e59c93",
+        "normal": "5ca757d938"
+      }
+    },
+    "university.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "plaster": {
+        "base": "58294f28ba",
+        "normal": "a28701119d"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "marble": {
+        "base": "c459149845",
+        "normal": "6538009f76"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "brick": {
+        "base": "46c6a98758",
+        "normal": "e461ab5cf6"
+      },
+      "roof_red": {
+        "base": "64cb791bf9",
+        "normal": "b354b3e49e"
+      }
+    },
+    "wall_arm.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      }
+    },
+    "wall_end.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      }
+    },
+    "wall_gate.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "roof_slate": {
+        "base": "1eddabff6e",
+        "normal": "42afcb4746"
+      }
+    },
+    "wall_post.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      }
+    },
+    "wall_straight.glb": {
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "stone": {
+        "base": "e8bb03eb3b",
+        "normal": "ad638ce073"
+      }
+    },
+    "warehouse.glb": {
+      "cobble": {
+        "base": "22848eb367",
+        "normal": "74b57483d2"
+      },
+      "stone_dark": {
+        "base": "18a0fe16ae",
+        "normal": "58e845be21"
+      },
+      "econ_planks": {
+        "base": "f4486e29fe",
+        "normal": "a42dd80cff"
+      },
+      "econ_shingle": {
+        "base": "7e68a04db0",
+        "normal": "6898be4a22"
+      },
+      "timber": {
+        "base": "fc4dbc2003",
+        "normal": "a7d8af62dd"
+      },
+      "wood": {
+        "base": "74ccda8d9d",
+        "normal": "e1a99e9ca8"
+      }
+    },
+    "warship.glb": {
+      "hull_dark": {
+        "base": "a21ef0bf79",
+        "normal": "381bcd0a80"
+      },
+      "deck": {
+        "base": "b2227cf5ce",
+        "normal": "468d3742e7"
+      },
+      "canvas": {
+        "base": "f602b67dae",
+        "normal": "5e8c11d811"
+      }
+    }
+  },
+  "sharedTextures": "textures"
 }
