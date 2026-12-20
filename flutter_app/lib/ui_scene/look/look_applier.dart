@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
@@ -99,12 +101,24 @@ class LookApplier {
   /// Moves the sharp zone of the focus blur and the fog density to the camera's
   /// distance from its target; call every frame.
   void updateFocus(Scene scene, double cameraDistance) {
+    final sun = scene.directionalLight;
+    if (sun != null && preset.sun.castsShadows) {
+      sun.shadowMaxDistance = shadowDistance(cameraDistance, preset.sun.shadowMaxDistance);
+    }
     if (preset.fog.enabled) scene.fog.density = preset.fog.densityFor(cameraDistance);
     final dof = scene.depthOfField;
     if (!preset.focus.enabled) return;
     dof.focusDistance = preset.focus.focusDistance(cameraDistance);
     dof.focusRange = preset.focus.focusRange(cameraDistance);
   }
+
+  /// How far from the camera the sun's shadows reach: the view reaches about
+  /// 3.4 camera distances, so a closer camera needs less. The cascades then cover
+  /// a shorter stretch with the same maps (sharper shadows near the camera) and
+  /// fewer plants are drawn into them. [cap] is the preset's distance, used when
+  /// the camera is far out (as before).
+  static double shadowDistance(double cameraDistance, double cap) =>
+      (cameraDistance * 3.4).clamp(math.min(48.0, cap), cap).toDouble();
 
   /// The sky source in use (null before [apply]).
   GradientSkySource? get sky => _sky;
