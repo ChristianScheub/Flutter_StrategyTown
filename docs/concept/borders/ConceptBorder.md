@@ -4,7 +4,7 @@
 > **Implementation is unclear. Earliest start: 2027.** Numbers marked *(proposal)* are starting points for tuning.
 > **Reviewed on 2026-12-20 against the code.** The findings are incorporated (section 18, raw report in
 > [`reviews/`](reviews/2026-12-20-independent-ai-review.md)). The rules that came out of the review are **Proposed**
-> (section 9) and several of them need a decision (section 15). Decisions on Q-11, Q-13 and Q-14 are recorded (D-12 to D-14), and on Q-04 and Q-16 (D-21).
+> (section 9) and several of them need a decision (section 15). Decisions on Q-11, Q-13 and Q-14 are recorded (D-12 to D-14), and on Q-04, Q-16, Q-18 and Q-20 (D-22, D-23).
 > **There is no on/off switch.** Every game, mode and scenario gets the identical implementation (D-16). **Europe and the start
 > buildings of scenarios are not part of this concept** (D-17). A handover note with the numbers and open questions for the scenario
 > work is in [`../europe_borders/ConceptEuropeBorders.md`](../europe_borders/ConceptEuropeBorders.md).
@@ -53,10 +53,9 @@ sources is resolved by a fixed order (cities first, then fortresses and towers, 
 the existing countryside (core radius + 3), towers and fortresses claim land at the own edge, and mines, lumber camps
 and farms claim a small area on free land so that the territory can be expanded cheaply and lost just as cheaply.
 
-Borders get rules: crossing a border with troops means war, an alliance opens the border, a non-aggression pact
+Borders get rules: crossing a border with any unit means war, an alliance opens the border, a non-aggression pact
 blocks it, and a mutual 10-round **right of passage** (a new lasting deal term, deep diplomacy only) opens it for
-everybody. Every unit follows the same rule: only troops and combat aircraft can cross by declaring war; everything else
-(civilians, scouts, transports, all ships) is simply blocked (D-21). Nobody builds in foreign territory. Units that end up in foreign
+everybody. Every unit follows the same rule: at peace the game asks first and the crossing means war (D-23). Nobody builds in foreign territory. Units that end up in foreign
 land (a passage ended, peace was signed) are moved out by a fixed rule, so nothing gets stuck. Every own land heals,
 the more the nearer to a city centre.
 
@@ -162,7 +161,7 @@ implementation is not scheduled.
 3. **Rules enforce, the UI asks.** The AI, replays and the backend never go through dialogs, so the rule layer refuses
    illegal moves and the UI only explains them.
 4. **Cheap to gain, cheap to lose.** Small sources are cheap and easy to capture. Big sources are expensive and held.
-5. **Same rule for everyone.** Every unit follows one crossing rule (two classes, D-21), human and AI alike.
+5. **Same rule for everyone.** Every unit follows one crossing rule (D-23), human and AI alike.
 6. **No stranded units.** Every rule that can leave units inside foreign land has a defined way out.
 
 ## 4. Requirements
@@ -177,7 +176,7 @@ implementation is not scheduled.
 | R-06 | Claims include water tiles in reach, as far as on land. Straits narrower than the claims are closed to boats at peace. | MUST | D-08, D-14 |
 | R-07 | A captured building changes its claim to the new owner at once. A destroyed building takes its claim along. | MUST | D-06 |
 | R-08 | Nobody builds in foreign territory, by a unit or by `BuildAt`. Settlers found cities on unclaimed land or own territory, and (P-13) on land held only by a foreign outpost tier. | MUST | D-01, P-12, P-13 |
-| R-09 | Crossing rules: troops at peace: confirmation, then war. Pact: blocked. Alliance and war: free. Every other unit (civilians, scouts, transports, all ships): blocked at peace and in a pact. | MUST | D-02, D-03, D-04, D-08 |
+| R-09 | Crossing rules: any unit at peace: confirmation, then war. Pact: blocked. Alliance and war: free. | MUST | D-02, D-03, D-04, D-23 |
 | R-10 | A right of passage is a lasting deal term: mutual, exactly 10 rounds, excludes the border guarantee. It exists in deep diplomacy only; the border rules themselves work in every diplomacy mode. | MUST | D-04, D-12, P-09 |
 | R-11 | Healing in three tiers (D-18), in terms of the owner's `healFraction`: next to an own city centre or barracks (as today) `healFraction`, on the rest of the city core half of it, on other own land a quarter of it; unclaimed land only with the existing research (a quarter, as today); 0 in foreign land. | MUST | D-05, D-07, D-18 |
 | R-12 | The map shows territory (tint, border line, owner and status), a tile info card and a crossing dialog. | MUST | D-01 |
@@ -286,40 +285,33 @@ to them: a war ended by a peace treaty, a passage deal that ended or was cut by 
 city that was founded or grew around the units, a foreign building that appeared next to them. The search is a breadth-first
 search in a fixed direction order, ties broken by position. Embarked units go with their boat.
 
-**Crossing a border** (D-21, P-17)
+**Crossing a border** (D-23, P-17)
 
-| Land of | War class: troops, combat aircraft, paratrooper drops | Every other unit: civilians, scouts, transports, all ships |
-|---|---|---|
-| You, unclaimed land | free | free |
-| Ally | free | free |
-| Rival at war | free (their towers fire) | free |
-| Rival at peace | the UI asks; on confirmation it sends `DeclareWar`, then the move | blocked, no war prompt |
-| Rival in a pact | blocked (a pact cannot be ended for 10 rounds) | blocked |
-| Right of passage active | free | free |
+| Land of | Any unit |
+|---|---|
+| You, unclaimed land | free |
+| Ally | free |
+| Rival at war | free (their towers fire) |
+| Rival at peace | the UI asks; on confirmation it sends `DeclareWar`, then the move |
+| Rival in a pact | blocked (a pact cannot be ended for 10 rounds) |
+| Right of passage active | free |
 
 `MoveUnit` never declares war by itself (that is how accidental wars happen in the AI and in replays). Crossing is impossible
 during the peace lock and during a pact, because war can only be declared from peace. The UI offers the war prompt only after
 a what-if path search on a copy of the state at war.
 
-The border is closed to every unit; the two classes differ only in whether a crossing can be bought with a war (D-21):
-
-- **War class:** every land unit that can fight (commanders, rams and cannons included), the combat aircraft (fighter, bomber,
-  patrol bomber) and paratroopers. At peace a crossing means war: the game asks, then sends `DeclareWar` and the move.
-- **Closed class:** everything else. Settlers and workers, scout boats and scout planes, transport boats and transport planes,
-  fishing boats and all ships, warships included, are simply blocked at peace and in a pact, with no war question.
-- **Landing and drops.** Troops that land from a boat or drop from a plane onto foreign land cross the border as war-class units:
-  at peace the landing or drop needs the war declaration first, so a drop onto foreign land always means war. The boat or the
-  transport plane itself is closed class and cannot enter foreign water or air, so it starts from own, allied or unclaimed
-  water or air.
-- **One table, not if-statements.** The class is a table from unit type to crossing class. A later unit such as a stealth aircraft
-  is a third class ("covert": crosses at peace without declaring war, 6.8); the rules need no change for it, only a new row.
+There is **one rule for every unit** (D-23): settlers, scouts, transports, ships and aircraft are asked like troops. Starting a
+war with a settler is odd, and it is allowed on purpose: one rule has no special cases to keep in step in the rules, the UI and
+the AI. Landing from a boat and a paratrooper drop onto foreign land are crossings like any other: at peace the declaration of
+war comes first, so a drop onto foreign land means war. A later unit such as a stealth aircraft is an exception per unit type
+(crosses at peace without declaring war, 6.8); the rule itself does not change.
 
 **Right of passage** (P-09). A fourth lasting term in `DealTerms` (`passage`). Mutual like `sight`. Exactly 10 rounds (the deal
 check enforces it; deals allow 3 to 30 today). Deals exist in deep diplomacy only, so without it there is no right of passage and a
 pact blocks absolutely. The border rules themselves work the same in every diplomacy mode (D-12). Excludes `guarantee`. At the natural end: a warning 2 rounds before, then expulsion. `EndDeal`
-and a declaration of war end it at once and trigger the same expulsion. A declaration of war under a passage deal first expels
-the declarer's units from the victim's land (P-10); otherwise a passage would let an army walk to the capital and then declare
-war for the price of one `treatyBroken` incident.
+ends it at once and triggers the same expulsion. A declaration of war also ends it, but war makes the border free, so nobody is
+expelled: the declarer's army stays where it stands. That is betrayal and it is accepted (D-22): the victim sees the foreign troops
+in its land and must always reckon with it. The price is the `treatyBroken` incident and the reputation loss, as today.
 
 **Healing** (D-18). In terms of the owner's `healFraction` (0.2, 0.3 with research), in three tiers: next to an own city centre (the
 centre tile and its four neighbours), or at a barracks for combat units, `healFraction` as today (20 %); on the rest of the city core
@@ -328,9 +320,18 @@ gives `healFraction / 4` as today, otherwise 0; in foreign land 0. At least `min
 Accepted side effect (D-07): a farm chain along a front heals a little, which is cheap, but it is easy to capture. The "heals anywhere"
 research now only matters outside own land, because own land already heals at that rate.
 
-**Diplomacy** (P-18). `borderViolation` is redefined as "units inside my land without a right to be there"; that is reachable only
-through a passage or stranded units. The `guarantee` term is hidden (the border keeps armies out by itself). `hasCause` keeps working
-through the redefined incident.
+**Diplomacy** (D-22). Two incidents, both in deep diplomacy only (incidents exist only there). The numbers are proposals to tune (Q-25).
+
+- `borderViolation` means "units in my land without a right to be there": at the natural end of a passage deal at least 2 combat
+  units (commanders excluded) of the other player are still inside and have to be expelled, so they ignored the warning. An expulsion
+  for another reason (peace treaty, alliance left, a city founded around them) is nobody's fault and records nothing. The incident
+  keeps feeding `hasCause`.
+- `borderTension` (new, "Troops at the border"): at the end of a round, at least 2 combat units (commanders excluded) of a player
+  within 2 tiles (Manhattan distance) of land owned by another player it is at peace or in a pact with worsen the relationship of
+  the pair, because it is a sign that either side may attack. It counts for both players of the pair (like "Common war"), weight -4,
+  fading over 10 rounds, at most one per pair every 8 rounds. It does not apply between allies, at war, or while a passage deal runs
+  between the two. It is not a cause for war (`hasCause` ignores it): nobody was harmed.
+- The `guarantee` term: open (Q-24).
 
 ### 6.3 Numbers and tuning values
 
@@ -362,9 +363,10 @@ The radius of a city grows at levels 3, 5, 7, 9, 11, 15, 19, ...
 - Territory tinted in the owner's colour, a stronger band and a line at the edge. Coasts get no line. Names with the
   diplomatic status. A layer switch under the globe button (default on; it only hides the drawing, no rule depends on it). See images 1 and 4.
 - A tile info card says whose land it is and what applies to the player there (images 2 and 4).
-- A crossing dialog for troops: "Crossing the border means war", with "Declare war and march", "Propose right of
+- A crossing dialog for any unit: "Crossing the border means war", with "Declare war and march", "Propose right of
   passage" and "Cancel" (image 2). It is shown after a what-if path search on a copy of the state at war.
 - "Right of passage" appears as a chip under "Lasting terms" in the deal builder (image 3).
+- The diplomacy panel lists the new incident ("<a> had troops at the border of <b>").
 - Build preview for towers and fortresses shows the claim ring and the new tiles (image 5).
 - The round report states land won and lost, from the difference between the territory of the previous and the new state
   (image 6).
@@ -378,11 +380,13 @@ There is no switch, so the AI is adapted together with the rules, not later (C-0
 stages 2 (building and settling) and 3 (crossing) need agent changes:
 
 - Filter founding and building sites with the territory, as `cityGapKept` does today in the expansion module.
-- Declare war before marching into foreign territory, never route civilians, settlers, workers or boats through foreign
-  territory, and treat a target behind foreign land as unreachable early.
-- Treat the crossing classes (D-21): warships, scouts, transports and fishing boats are blocked at peace, so the fleet, explore and
-  air modules and the landing and drop code (`fleet_module`, `explore_module`, `air_module`, `hunt_module`) must not plan across
-  foreign water, land or air without war, alliance or passage; combat aircraft and landings need the war declaration first.
+- Declare war before marching into foreign territory, and treat a target behind foreign land as unreachable early. Every unit is
+  asked (D-23), but the AI keeps civilians, settlers, scouts and transports out of foreign land by itself: a war for a settler is
+  legal and never what it wants. The fleet, explore, air, landing and drop code (`fleet_module`, `explore_module`, `air_module`,
+  `hunt_module`) must not plan across foreign water, land or air without war, alliance or passage.
+- Troops at a neighbour's border now cost opinion (`borderTension`, D-22): the staging code (`front_builder`, `siege_module`) and the
+  opinion thresholds of the deep-diplomacy AI have to be re-tuned by duels, and the panel text
+  (`flutter_app/lib/ui3d/hud/diplomacy_details.dart`) needs the new label.
 - Value, answer and propose passage deals (`agents/rule_based/deal_policy.dart`); without that the AI never grants passage.
 - Tolerate failed moves (`noPath`) without stalling: agents plan on perceived buildings, and the hidden borders of big cities
   reach past the 12-tile sight.
@@ -396,7 +400,8 @@ changes belong to the borders work (D-16). Tournaments (`tool/ai_duel.dart`) are
 - A source is lost while units stand on its land: the tile becomes unclaimed or changes owner. Units stay unless they now stand on
   foreign land they have no right to be on; then expulsion applies.
 - Peace is made while troops stand inside foreign territory: expulsion at that event.
-- A passage deal ends with units inside, by time, `EndDeal` or war: warning and expulsion for the natural end, at once otherwise.
+- A passage deal ends with units inside: by time (warning, then expulsion) or by `EndDeal` (expulsion at once). A declaration of war
+  ends it too but expels nobody (D-22).
 - An alliance is left: peace follows, units inside are expelled.
 - Allied territory: free passage, no healing, no building.
 - Terrain events (floods) change water tiles: claims are terrain independent, only cores use the base tile like `CityArea._tile`.
@@ -410,7 +415,7 @@ changes belong to the borders work (D-16). Tournaments (`tool/ai_duel.dart`) are
 |---|---|---|
 | Where is my land | Only the city cores, visible while a builder is selected | The union of all claims, always visible (layer switch) |
 | What is foreign land | Nothing | Territory of another player, with owner and diplomatic status |
-| Peace | Units walk anywhere | Troops and combat aircraft: crossing asks and means war. Every other unit blocked. Pact blocked. |
+| Peace | Units walk anywhere | Any unit: crossing asks and means war. Pact blocked. |
 | Alliance | Units walk anywhere | Open |
 | Building near an enemy city | Allowed outside its core | Not allowed in foreign territory |
 | Healing | `healFraction` next to a city or barracks, a quarter with research | The same, half of it on the rest of the core and a quarter of it on other own land |
@@ -418,7 +423,7 @@ changes belong to the borders work (D-16). Tournaments (`tool/ai_duel.dart`) are
 | Capturing a farm | Changes the owner of the building (war only) | The owner and its land change |
 | Capturing a city | Level halves, the home city's buildings outside the new core demolished | The same, and its land flips; outposts, towers and fortresses keep their owner and their land (D-13), what stands inside the new core goes to the taker (D-19) |
 | Scenario nations (for example Europe) | Colours only | Borders set by the buildings a scenario starts with |
-| Border violation | Incident in deep diplomacy, feeds war cause and guarantee | Redefined as "units in my land without a right" (P-18) |
+| Troops near a foreign border | Incident `borderViolation` for 2 or more soldiers within 5 tiles of a foreign city (deep diplomacy) | `borderViolation` only for units that overstay a passage; new incident `borderTension` for 2 or more soldiers within 2 tiles of a border (D-22) |
 | Units in foreign land | Walk freely | Expelled when they lose the right (P-08) |
 
 ### 6.8 Future scope (named, not forgotten)
@@ -429,8 +434,8 @@ changes belong to the borders work (D-16). Tournaments (`tool/ai_duel.dart`) are
 - Ceding or trading land by deal.
 - Shared vision or healing between allies (Q-08).
 - Territorial waters with "innocent passage" for boats (A-20).
-- Stealth aircraft: a third crossing class "covert" that crosses at peace without declaring war (D-21). What detects them and what an
-  incident does to opinion is designed with the unit; the crossing table already has room for the row.
+- Stealth aircraft: an exception per unit type that crosses at peace without declaring war (D-23). What detects them and what an
+  incident does to opinion is designed with the unit; the crossing rule itself does not change.
 
 ### 6.9 How to extend it later
 
@@ -514,7 +519,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | D-05 | 2026-12-19 | Healing in own territory to a degree, lower than in a city. Territory is its own layer for this. | Home advantage, supply light. | Decided |
 | D-06 | 2026-12-19 | Mine, lumber camp and farm claim land around them on free land. | Cheap expansion is intended. They are easy to capture, so land is cheap to lose. | Decided |
 | D-07 | 2026-12-20 | Every own land heals, outposts included. No special rule for outposts. | Simpler. The healing corridor of a farm chain is accepted. | Decided |
-| D-08 | 2026-12-20 | Civilians and boats may not cross a border without a right of passage or an alliance. | Same rule for everyone. Implies that claims include coastal water. | Decided |
+| D-08 | 2026-12-20 | Civilians and boats may not cross a border without a right of passage or an alliance. | Same rule for everyone. Implies that claims include coastal water. | Decided; superseded in part by D-23 (they get the war question like every unit) |
 | D-09 | 2026-12-20 | No base land in Europe. Buildings alone set the borders. The nations get more buildings at the start. | One rule for both modes. | Decided |
 | D-10 | 2026-12-20 | Coast and sea claims for the Europe start are a later topic. Land borders first. | Scope. | Handed over to the scenario work (D-17) |
 | D-11 | 2026-12-20 | Concepts are documented in `docs/concept/<topic>/Concept<Topic>.md` from a common template. | One structure for all concepts. | Decided |
@@ -524,7 +529,9 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | D-15 | 2026-12-20 | Towers that fire at war are accepted in general. In the Europe scenario the borders and the land are filled mainly with lumber camps, mines and similar outposts instead of towers. Supersedes P-14. Resolves Q-17. | Cheap, capturable outposts fit the expansion idea (D-06). | Decided (the general part); the Europe part is handed over (D-17) |
 | D-16 | 2026-12-20 | **There is no on/off switch for borders.** Every game, every mode and every scenario gets exactly the same implementation. Scenarios differ only in how many buildings they start with. Wherever earlier rows or sections say "with borders on", "borders off", "flag" or "switch", read: always, or does not exist. Supersedes P-22 and ADR-005. | One implementation is one behaviour to test and to balance; a switch would keep a second code path for good. | Decided |
 | D-17 | 2026-12-20 | **Europe and the start buildings of scenarios are not part of this concept.** How a scenario sets its initial borders is decided later by the scenario work. The Europe-specific items D-10, D-15 (its Europe part), P-07, P-14 and P-24 and the questions Q-01, Q-07, Q-22 and Q-23 are handed over to that work. | The only difference between scenarios is the number of start buildings; the territory rules are the same. | Decided |
-| D-21 | 2026-12-20 | **The border is closed to every unit, in two classes at peace.** (1) War class: every land unit that can fight (commanders, rams and cannons included), combat aircraft and paratroopers. Crossing, landing or dropping onto foreign land means war; the game asks, then sends `DeclareWar` and the move. (2) Closed class: all other units, scouts (boat and plane), transports, fishing boats and all ships, warships included: blocked with no war question. A pact blocks both classes; alliance, war and an active passage deal open both. The class is one table by unit type, so that a future stealth aircraft (crosses without a declaration of war) is a new row. Supersedes P-16. Resolves Q-04 and Q-16. Extends D-08. | One rule for every unit; the classes differ only in whether a crossing can be bought with a war. | Decided (that commanders, rams and cannons are war class follows from "fighting land units") |
+| D-21 | 2026-12-20 | **The border is closed to every unit, in two classes at peace.** (1) War class: every land unit that can fight (commanders, rams and cannons included), combat aircraft and paratroopers. Crossing, landing or dropping onto foreign land means war; the game asks, then sends `DeclareWar` and the move. (2) Closed class: all other units, scouts (boat and plane), transports, fishing boats and all ships, warships included: blocked with no war question. A pact blocks both classes; alliance, war and an active passage deal open both. The class is one table by unit type, so that a future stealth aircraft (crosses without a declaration of war) is a new row. Supersedes P-16. Resolves Q-04 and Q-16. Extends D-08. | One rule for every unit; the classes differ only in whether a crossing can be bought with a war. | Superseded by D-23 the same day (one rule for every unit is simpler) |
+| D-22 | 2026-12-20 | **Betrayal under a passage is accepted; the border incidents are redefined.** (1) A declaration of war under a passage deal ends the deal and nothing else: the declarer's units stay where they are, nobody is expelled (war makes the border free). The victim sees the foreign troops and must always reckon with betrayal; the price is the existing `treatyBroken` incident. Supersedes P-10 and the war part of P-09. Resolves Q-18. (2) `borderViolation` means "units in my land without a right": units still inside at the natural end of a passage. It keeps feeding `hasCause`. (3) New incident `borderTension`: soldiers within 2 tiles of another player's border worsen the relationship of the pair, as a sign that either side may attack. Supersedes P-18. Resolves Q-20. Opens Q-24 and Q-25. | A passage is trust and betrayal is a risk the player takes; a special rule would add a case to keep in step. Troops at a closed border are the new signal because the old test (soldiers near a city) can no longer fire. | Decided (the numbers are proposals to tune, Q-25) |
+| D-23 | 2026-12-20 | **Every unit gets the war question at peace.** Settlers, scouts, transports, ships, aircraft and paratrooper drops are asked like troops: the game asks, then sends `DeclareWar` and the move. A pact blocks all, alliance, war and a passage deal open all. There are no crossing classes. Supersedes D-21 and, in part, D-08. Resolves Q-04 and Q-16. A later stealth aircraft is an exception per unit type. | One rule is simpler for the rules, the UI and the AI. A war for a settler is odd, but harmless and allowed. | Decided |
 | P-01 | 2026-12-19 | Owner of a tile: nearest reaching source wins, tiers city > fortress and tower > outposts. | Same rule as `CityArea` ("the nearer city wins"). | Superseded in part by P-20 |
 | P-02 | 2026-12-19 | City claim = core radius + 3 (the existing countryside). Table in 6.3. | Reuses an existing number. A fixed 10 would leave no free land at start distance "near" (10) or city spacing 9-16. | Proposed |
 | P-03 | 2026-12-19 | Towers and fortresses must touch own territory and claim only unclaimed tiles. | Prevents claim chains through enemy land and border creeping. | Superseded by P-12 |
@@ -533,16 +540,16 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | P-06 | 2026-12-20 | Right of passage: warning 2 rounds before the end, then units walk back. Crossing at peace asks for confirmation first. | No war by accident. | Proposed (refined by P-09) |
 | P-07 | 2026-12-20 | The Europe border ring is generated offline into the Europe data, type by terrain, level 5. | Deterministic, reviewable, like the existing city sites. | Superseded; Europe is out of scope (D-17) |
 | P-08 | 2026-12-20 | Expulsion: at round end and at defined events, units on foreign land they have no right to be on move to the nearest tile not foreign to them (BFS, fixed direction order, ties by position). | The path finder blocks every neighbour of such a unit, so it would be stuck for good (review D2). | Proposed |
-| P-09 | 2026-12-20 | The right of passage is a deep-diplomacy deal of exactly 10 rounds. `EndDeal` and war end it at once, followed by expulsion. The warning applies to the natural end only. | Deals are deep only, allow 3 to 30 rounds, and `EndDeal` cuts all at once (review D3, verified). | Proposed |
-| P-10 | 2026-12-20 | A declaration of war under a passage deal first expels the declarer's units from the victim's land. | Otherwise passage allows an army to reach the capital and then declare war (review D4). | Proposed |
+| P-09 | 2026-12-20 | The right of passage is a deep-diplomacy deal of exactly 10 rounds. `EndDeal` and war end it at once, followed by expulsion. The warning applies to the natural end only. | Deals are deep only, allow 3 to 30 rounds, and `EndDeal` cuts all at once (review D3, verified). | Proposed; the war part is superseded by D-22 (no expulsion at a declaration of war) |
+| P-10 | 2026-12-20 | A declaration of war under a passage deal first expels the declarer's units from the victim's land. | Otherwise passage allows an army to reach the capital and then declare war (review D4). | Superseded by D-22 (accepted as betrayal) |
 | P-11 | 2026-12-20 | A building in foreign territory cannot train units. | An enclosed barracks would be a staging base (review D5). | Proposed |
 | P-12 | 2026-12-20 | A tower or fortress must touch land claimed by an own city, tower or fortress, not outpost land or a bare building tile. `BuildAt` is limited to own territory with borders on. | Outposts plus towers would hop across the map, and `BuildAt` places buildings from home (review D6). Replaces P-03. | Proposed |
 | P-13 | 2026-12-20 | Settlers may found a city on land held only by a foreign outpost tier. The outpost stays as an enclave. | Two farms would close a land bridge against every rival (review D7). | Proposed |
 | P-14 | 2026-12-20 | The Europe border posts are level-1 defensive towers (radius 2) at offline-generated positions placed inside the border. Replaces P-07. | Types cannot be chosen offline (forests and resources come from the seed), level-5 producers would multiply the start economy, 320 border tiles lie in mountains (review D9). | Superseded by D-15, P-24 |
 | P-15 | 2026-12-20 | Water claims reach only water tiles within 1 tile of the owner's land. | Full water claims would close straits for every boat at peace (review D10). | Superseded by D-14 |
-| P-16 | 2026-12-20 | Troops are all fighting units including warships and combat aircraft. Civilians are builders, settlers, workers, scouts, traders, transports and fishing boats. Landing and drops follow the landing unit. | The table must be complete (review D11). | Superseded by D-21 (warships, scouts and transports are closed class, not troops or civilians) |
+| P-16 | 2026-12-20 | Troops are all fighting units including warships and combat aircraft. Civilians are builders, settlers, workers, scouts, traders, transports and fishing boats. Landing and drops follow the landing unit. | The table must be complete (review D11). | Superseded by D-23 (every unit gets the war question, no troop and civilian split) |
 | P-17 | 2026-12-20 | `MoveUnit` never declares war. The UI sends `DeclareWar`, then `MoveUnit` (both commands exist and are recorded). Crossing is impossible during the peace lock and in a pact. | No accidental wars in the AI and in replays (review D12). | Proposed |
-| P-18 | 2026-12-20 | With borders on, `borderViolation` means "units in my land without a right", the `guarantee` term is hidden. With borders off both stay as today. | Both would never fire with closed borders, and `hasCause` would lose its input (review D14). | Proposed |
+| P-18 | 2026-12-20 | With borders on, `borderViolation` means "units in my land without a right", the `guarantee` term is hidden. With borders off both stay as today. | Both would never fire with closed borders, and `hasCause` would lose its input (review D14). | Superseded by D-22 (redefined, plus the new border tension; the on/off wording is moot, D-16) |
 | P-19 | 2026-12-20 | Healing in terms of `healFraction`: full next to a city centre or barracks (as today), half in other own land, a quarter elsewhere with the research, 0 in foreign land. | The rates are per owner and depend on research (review D13). | Superseded by D-18 |
 | P-20 | 2026-12-20 | Claim resolution order: building tiles, city cores, city countryside (nearest city), fortresses and towers (oldest first), outposts and harbours (oldest first). Age = position in the building list of the true state. | "Claims only unclaimed tiles" needs a history that a nearest-wins function cannot give (review D1, option b). | Proposed |
 | P-21 | 2026-12-20 | Claims are terrain independent diamonds. Only the city cores depend on the map. | Terrain events must not move borders. | Proposed |
@@ -571,7 +578,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | A-15 | Keep nearest-wins for towers and outposts too and drop "never takes foreign land" (review D1, option a). | Honest and simple to implement. | A tower built just outside an edge would take the edge tiles by distance. P-20 keeps the promise by list order. |
 | A-16 | Per-tile ownership stored in `GameState`, updated on build, capture, demolish and level-up (review D1, option c). | Exact. | Adds save and checksum state and must handle 36 fog views. |
 | A-17 | A per-unit exception: a unit may move within the land it stands on. | Avoids expulsion. | The path finder cache is shared per owner, kind and capturer flag, not per unit. Expulsion is deterministic and simple (P-08). |
-| A-18 | Right of passage for civilians only, as the answer to the surprise attack. | Removes the attack path. | Armies are the point of the deal in a pact. Expulsion on a declaration of war is enough (P-10). |
+| A-18 | Right of passage for civilians only, as the answer to the surprise attack. | Removes the attack path. | Armies are the point of the deal. A surprise attack from inside is accepted as betrayal (D-22). |
 | A-19 | Europe border posts as level-5 farms, camps and mines (P-07). | They are economic and capturable. | Types cannot be decided offline, level-5 producers multiply the start economy (yield x1.4 per level), mines need rare tiles, 320 border tiles lie in mountains. |
 | A-20 | Boats may pass foreign water not next to that owner's land ("innocent passage"). | Keeps straits open. | P-15 reaches the same with one number. Kept as future scope. |
 | A-21 | Keep `borderViolation` and `guarantee` unchanged with borders on. | No work. | Peace partners can never stand within 5 tiles of a city (always own land), so both would never fire. |
@@ -579,6 +586,8 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | A-23 | A city fall demolishes the buildings of its home city as today, also with borders on. | No change to `CityFall`. | Rejected (D-13): it would wipe the outposts and towers that carry their own land, and in Europe whole border belts. |
 | A-24 | Europe border posts as level-1 defensive towers (P-14). | No production, so no effect on the start economy. | Not chosen (D-15): the borders and the land are filled with outposts. The economy of the producers is the open price (Q-22). |
 | A-25 | A `borders` setting with the values off, display and closed, and a `GameState` flag (ADR-005, P-22). | The tuned AI and old games would stay unchanged until switched on. | Rejected (D-16): two code paths for good. Every game, mode and scenario gets the same implementation. |
+| A-26 | Two crossing classes: troops and combat aircraft get the war question, everything else is blocked without one (D-21). | Settlers, scouts and ships cannot start a war by accident. | Rejected (D-23): every unit gets the question; one rule is simpler for the rules, the UI and the AI, and a war for a settler is odd but harmless. |
+| A-27 | Expel the declarer's units from the victim's land before a war under a passage deal (P-10), or let them lose their action points. | Removes the surprise attack from inside. | Rejected (D-22): it is betrayal and part of the game; the foreign army is visible. |
 
 ## 11. Software architecture
 
@@ -616,7 +625,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
   - `MovementRules.moveUnit` via `PathFinder.reachable` and `_enterAt` (aircraft skip the building marks in the path finder, so the
     crossing check has to run for air movement as well);
   - `NavalRules.disembark` (boats and planes) and embarking from a boat in foreign water, which do not use the path finder; a
-    landing or drop onto foreign land is a war-class crossing (D-21);
+    landing or drop onto foreign land is a crossing like any other (D-23);
   - `BuildRules.foundCity` (it does not use `zoneError`);
   - `buildWithUnit` and `buildAt`, both through `zoneError`;
   - `EngineeringRules.buildOnWater` (no zone check at all today: dams and bridges anywhere);
@@ -840,10 +849,13 @@ stateDiagram-v2
     Proposed --> [*] : declined or expired
     Active --> Warning : 2 rounds left
     Warning --> Ended : round limit reached
-    Active --> Cut : end deal or war declared
-    Warning --> Cut : end deal or war declared
+    Active --> Cut : end deal
+    Warning --> Cut : end deal
+    Active --> Betrayed : war declared
+    Warning --> Betrayed : war declared
     Ended --> Expelled : units inside walk out
     Cut --> Expelled : units inside are expelled at once
+    Betrayed --> [*] : units stay, the border is free at war
     Expelled --> [*]
 ```
 
@@ -874,11 +886,9 @@ flowchart TD
     B -->|war or alliance| OK
     B -->|passage deal active| OK
     B -->|pact| NO[Blocked]
-    B -->|peace| K{Unit kind}
-    K -->|war class: troops, combat aircraft, drops| L{Peace lock over?}
+    B -->|peace| L{Peace lock over?}
     L -->|yes| ASK[Ask, then DeclareWar and MoveUnit]
     L -->|no| NO
-    K -->|every other unit, all ships| NO
 ```
 
 ### 12.7 Logic: expulsion of stranded units
@@ -898,7 +908,7 @@ flowchart TD
 | Area | Impact | Action needed |
 |---|---|---|
 | Game rules (`packages/game_core`) | New `Territory`, `TerritoryRules`, `TerritoryExpulsion`. Changes in `BuildRules` (`zoneError`, `foundCity`, `buildAt`), `EngineeringRules`, `TrainingRules`, `NavalRules`, `HealingRules`, `PathFinder`, `MovementRules`, `DealTerms`/`DealRules`, `DiplomacyRules`, `CityFall`. No setup option and no `GameState` field (D-16). | Stage 1 to 4. |
-| Diplomacy | `borderViolation` and `guarantee` are redefined (P-18); `hasCause` keeps its input. Passage deals are deep diplomacy only (D-12). | Decide Q-20. |
+| Diplomacy | `borderViolation` is redefined and the incident `borderTension` is new (D-22); `hasCause` keeps its input. Passage deals are deep diplomacy only (D-12). | Decide Q-24 (`guarantee`). |
 | Computer players / AI | The rule stages 2 and 3 change their play for every game (building sites, siege towers, war before marching, no routes through foreign land, passage deals, failed moves). Stage 1 does not. | Adapt in the same change as each rule stage; re-run the tournaments in `STATUS.md` before and after. |
 | Saves and migration | Nothing about land is stored. Old saves may be discarded (alpha, D-20). | None. |
 | Replays, commands, determinism | Pure function; `DeclareWar` and `MoveUnit` already exist. The rules change behaviour for every game. | Re-baseline `tool/determinism_check.dart` (seeds 7, 11, 52, also `--fog`) at the first rule stage; old recordings may be discarded (D-20). |
@@ -919,7 +929,7 @@ flowchart TD
 | K-05 | Farm and outpost chains create griefing (blocking a rival's city site) or cheap healing corridors. | Medium | Medium | Accepted (D-06, D-07). Easy capture, P-13 for city sites. Tune radii and heal. |
 | K-06 | A scenario with many factions at peace is locked: no army crosses a border without war or passage. | High | Medium | Intended. The UI must make the dialog and the passage deal easy; a scenario decides its start relations (alliances, wars). |
 | K-07 | Coast gaps in scenarios let boats land settlers in unclaimed gaps. | Medium | Medium | Scenario work (D-17). Boats are blocked at borders anyway. |
-| K-08 | The passage deal is used to scout, park armies or to prepare a surprise attack. | Medium | Medium | Mutual, 10 rounds, expulsion at the end and before a war (P-10). |
+| K-08 | The passage deal is used to scout, park armies or to prepare a surprise attack. | Medium | Medium | Mutual, 10 rounds, expulsion at the end. A surprise attack from inside is accepted as betrayal (D-22); the foreign army is visible. |
 | K-09 | Players cannot read territory on the map (clutter). | Medium | Medium | Layer switch, line and band, legend, tile card. |
 | K-10 | Stale `PathFinder` caches serve wrong answers after level, relation or passage changes. | Medium | High | Extend the cache keys (11.4), tests. |
 | K-11 | A city fall wipes the victim's outposts and towers far away, and in scenarios whole border belts. | High | High | Resolved by D-13: nothing with its own claim is demolished. `CityFall` needs the change. |
@@ -937,7 +947,7 @@ Items marked **Decision** need an explicit choice; the others are tuning or deta
 | Q-01 | Europe coast and sea claims | - | Handed over to the scenario work | - | Handed over (D-17) |
 | Q-02 | What happens to units inside when a passage deal ends or peace is made | Walk back / teleport / war | Expulsion (P-08, P-09) | Stage 3 | Resolved, proposed |
 | Q-03 | Tower radius per level, outpost cap 3, harbour radius | Tune | Play-test | Stage 2 | Open |
-| Q-04 | What is a "troop" and what is a civilian? | Per unit capability | D-21 | Stage 3 | Resolved (D-21) |
+| Q-04 | What is a "troop" and what is a civilian? | Per unit capability | D-23 | Stage 3 | Resolved (D-23) |
 | Q-05 | Is there a build order for "older on a tie"? | List position / creation turn / id | List position of the true state (P-20) | Stage 1 | Resolved, proposed |
 | Q-06 | Does a captured outpost inside own land stay a one-tile enclave? | Yes (P-04) / flips the area | Yes | Stage 2 | Open |
 | Q-07 | A light "border post" building for scenario start borders | New building / existing outposts | Existing outposts | - | Handed over (D-17) |
@@ -949,14 +959,16 @@ Items marked **Decision** need an explicit choice; the others are tuning or deta
 | Q-13 | What does a city fall do to the victim's outposts and towers belonging to that city? | Only the city things change owner, buildings with their own claim stay | D-13 | Stage 2 | Resolved (D-13) |
 | Q-14 | Extent of water claims | Full reach, as far as on land | D-14 | Stage 2 | Resolved (D-14) |
 | Q-15 | Which tiles heal at the full rate? | (A) as today, the centre zone only; (B) the whole core | A (D-18) | Stage 4 | Resolved (D-18) |
-| Q-16 | Aircraft, paratroopers, warships and landings | Aircraft blocked like troops or free overflight; warships as troops or boats | D-21: combat aircraft as troops, scouts and all ships closed, a drop onto foreign land means war | Stage 3 | Resolved (D-21) |
+| Q-16 | Aircraft, paratroopers, warships and landings | Aircraft blocked like troops or free overflight; warships as troops or boats | D-23: every unit, aircraft, ships and drops included, gets the war question | Stage 3 | Resolved (D-23) |
 | Q-17 | Do border towers that fire at war have to be avoided? | Accept in general | D-15 | Stage 2 | Resolved (D-15) |
 | Q-21 | Towers and fortresses that stand on the fallen city's own tiles after a city fall | They go to the taker (D-19) / they stay with the victim | To the taker | Stage 2 | Resolved (D-19) |
 | Q-22 | Yield of the border outposts a scenario places at its start | - | Scenario work | - | Handed over (D-17) |
 | Q-23 | Types, levels and gaps (mountains, water) of the border outposts of a scenario | - | Scenario work | - | Handed over (D-17) |
-| Q-18 | **Decision:** a declaration of war under a passage deal | Expel the declarer's units first (P-10) / they lose all action points / accept | Expel first | Stage 3 | Open |
+| Q-18 | A declaration of war under a passage deal | Expel the declarer's units first / they lose all action points / accept | Accept, it is betrayal (D-22) | Stage 3 | Resolved (D-22) |
 | Q-19 | Lift the Europe plan rule "computer players are not touched"? | - | The AI is adapted as part of this work (D-16, 6.5) | Stage 2 | Resolved (D-16) |
-| Q-20 | **Decision:** redefine `borderViolation` and hide `guarantee` (P-18) | Redefine / keep | Redefine | Stage 3 | Open |
+| Q-20 | Redefine `borderViolation` (P-18) | Redefine / keep | Redefine, plus the new `borderTension` (D-22) | Stage 3 | Resolved (D-22) |
+| Q-24 | **Decision:** what happens to the `guarantee` deal term now | Hide it (P-18) / rebind it to border tension: both keep their troops 2 tiles off the other's border, a breach counts twice and breaks the deal as today | Rebind: the code exists, the term gets a purpose again, passage stays exclusive with it | Stage 3 | Open |
+| Q-25 | Values of the two incidents: distance 2, at least 2 units, weight -4, fade 10 rounds, cooldown 8 rounds | Tune | Play-test with the deep-diplomacy AI | Stage 3 | Open |
 
 ## 16. Implementation plan
 
@@ -966,7 +978,7 @@ Earliest start 2027. Nothing is scheduled.
 |---|---|---|---|---|
 | 1 | A pure `Territory` in `rules/` with tests (cached result equals fresh result; without fog the view equals the truth), wired only into the UI: tint, line, labels, tile card, layer switch. | Territory matches the rule on test maps. Rendering is smooth with Europe-sized maps. | Rules, AI behaviour, checksums, saves (display only) | - |
 | 2 | Build and settle rules: no building or founding in foreign territory, `BuildAt` limit, towers, fortresses and outposts claim land, the P-11 rule, the `CityFall` change (D-13), and the AI changes for building and settling sites (siege and front towers, settlers). | Unit tests for the rule table. Tournaments before and after. | AI strength (measured by duels) | Stage 1 |
-| 3 | Crossing (two classes, D-21), pact blocks, the right of passage deal, expulsion, diplomacy redefinition, and the AI changes for war, passage and reachability. | Illegal moves refused. Tournaments re-run. Checksums re-baselined. | AI strength (measured by duels) | Stage 2 |
+| 3 | Crossing (one rule for every unit, D-23), pact blocks, the right of passage deal, expulsion, diplomacy redefinition, and the AI changes for war, passage and reachability. | Illegal moves refused. Tournaments re-run. Checksums re-baselined. | AI strength (measured by duels) | Stage 2 |
 | 4 | Healing tiers (D-18). It is independent and can come before stage 3. | Tuned in play. | | Stage 1 |
 
 The start buildings of scenarios are scenario work and not a stage of this concept (D-17).
@@ -986,7 +998,7 @@ There is no feature flag (D-16). Rollback is a revert of the change; nothing abo
 ## 17. Test and validation plan
 
 - Unit tests: tile ownership on small maps (tiers, ties, enclaves, water, list order), claim radii by level, the crossing matrix,
-  the passage deal life cycle (including `EndDeal` and war), expulsion cases, the healing table, found and build rules, the
+  the passage deal life cycle (including `EndDeal` and war: no expulsion at a declaration of war), expulsion cases, the two incidents (overstay at a passage end; border tension: yes for peace and pact, no for alliance, war and passage; cooldown), the healing table, found and build rules, the
   `BuildAt` limit, `DealTerms.passage` in every rebuild and in JSON.
 - Cache: a cached result equals a fresh result; without fog the perceived view equals the truth; reuse across perceived lists.
 - Determinism and replay: extend `tool/determinism_check.dart` (seeds 7, 11, 52; also `--fog`) and re-baseline it at the first rule stage;
@@ -1029,6 +1041,7 @@ Rules that come from findings are **Proposed**, not Decided (section 9).
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **D-22:** betrayal under a passage is accepted (Q-18, P-10 superseded); `borderViolation` redefined and the new incident `borderTension` added (Q-20); Q-24 and Q-25 opened. **D-23:** every unit gets the war question at peace, the two crossing classes of D-21 are gone (Q-04, Q-16). Images 2 and 8 updated again. |
 | 2026-12-20 | **D-21 crossing classes (Q-04, Q-16 resolved):** the border is closed to every unit; troops, combat aircraft and drops can cross by declaring war, everything else (scouts, transports, all ships) is blocked; stealth aircraft named as a future third class. Images 2 and 8 updated; image 8 also lost the stale Europe stage and the "AI untouched" note (D-16, D-17). |
 | 2026-12-20 | Handover note for the scenario work added: [`../europe_borders/ConceptEuropeBorders.md`](../europe_borders/ConceptEuropeBorders.md) (numbers, alternatives, open questions of the Europe start borders, with its own analysis script for grouped realms). |
 | 2026-12-20 | **D-19** towers and fortresses inside the city core go to the conqueror (Q-21 resolved). **D-20** alpha: old saves and recordings may be discarded; the save and migration special cases are removed from constraints, requirements, impact, ADR-008 and tests. Image 6 updated. |

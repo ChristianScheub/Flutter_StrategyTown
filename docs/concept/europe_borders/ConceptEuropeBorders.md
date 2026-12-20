@@ -158,7 +158,7 @@ What a scenario author can rely on (the rules themselves are in the borders conc
 - Outposts claim only unclaimed tiles and need no link to own land. Towers and fortresses must touch land claimed by an own city, tower
   or fortress when built (whether the start must respect that is open, Q-E7).
 - Water claims reach as far as land claims (borders concept D-14): coastal water near a claim is claimed too.
-- Crossing: war and alliance are free; peace blocks every unit except troops and combat aircraft, which are asked for a declaration of war (borders concept D-21); a pact blocks all; a
+- Crossing: war and alliance are free; at peace every unit is asked for a declaration of war (borders concept D-23); a pact blocks all; a
   right of passage (deep diplomacy only) opens it. So at the start of Europe 2020 (all at peace) every border is closed.
 
 ### 6.3 Numbers and tuning values
