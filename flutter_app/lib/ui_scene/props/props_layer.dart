@@ -188,7 +188,7 @@ class PropsLayer implements SceneLayer {
       final variant = table.variantsById[entry.key]!;
       final far = !small && _farChunks.contains(key);
       final parts = (far ? _farParts[variant.file] : null) ?? _parts[variant.file] ?? const <_Part>[];
-      final meshes = [for (final part in parts) InstancedMesh(geometry: part.geometry, material: part.material)];
+      final meshes = [for (final part in parts) InstancedMesh(geometry: part.geometry, material: part.material, cullInstances: true)];
       for (final p in entry.value) {
         final y = TerrainHeight.at(map, p.x, p.z);
         final placed = vm.Matrix4.compose(
