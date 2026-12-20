@@ -37,7 +37,6 @@ class HealingRules {
   }
 
   static Unit _healed(Unit unit, HealZone zone, double fraction, bool anywhere) {
-    if (unit.currentHealth >= unit.maxHealth) return unit;
     if (zone == HealZone.foreign || zone == HealZone.unclaimed && !anywhere) return unit;
     final amount = (unit.maxHealth * fraction * zone.share).round().clamp(minHeal, unit.maxHealth);
     final health = (unit.currentHealth + amount).clamp(0, unit.maxHealth);

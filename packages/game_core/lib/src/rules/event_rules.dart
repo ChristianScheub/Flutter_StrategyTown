@@ -402,9 +402,8 @@ class EventRules {
           if ((e.player == player || e.player == '*') && e.kind != EventKind.meteor && e.runsIn(state.turn)) e,
       ];
 
-  /// A plague: units away from their cities do not recover ([zones] when the caller has them already).
-  static bool healBlocked(GameState state, Unit u, [HealZones? zones]) =>
-      plagueActive(state, u.ownerID) && !(zones ?? HealZones.of(state)).atOwnCentre(u);
+  /// A plague: units away from their cities do not recover ([zones] of [state], worked out once by the caller).
+  static bool healBlocked(GameState state, Unit u, HealZones zones) => plagueActive(state, u.ownerID) && !zones.atOwnCentre(u);
 
   /// A plague: units in a city with housing recover faster.
   static double healBonus(GameState state, Unit u) {

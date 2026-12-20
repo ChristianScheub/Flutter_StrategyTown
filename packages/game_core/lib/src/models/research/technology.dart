@@ -531,7 +531,7 @@ class TechTree {
     Technology(
       id: 'modern_medicine',
       name: 'Modern medicine',
-      description: 'Wounded units recover a little everywhere, not only next to a city.',
+      description: 'Wounded units recover a little on land nobody owns too, not only on your own land (never on the land of another player).',
       turns: 10,
       cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 150},
       requires: ['electricity'],

@@ -17,7 +17,8 @@ enum HealZone {
   /// On other land of the owner.
   ownLand(0.25),
 
-  /// On land nobody owns: only with the research that lets units recover anywhere.
+  /// On land nobody owns: a quarter (the D-18 rate for land that is not the owner's, like [ownLand]), but only with the research
+  /// that lets units recover anywhere.
   unclaimed(0.25),
 
   /// On the land of another player (allies too): nothing, also beside a barracks that stands there.
@@ -63,6 +64,23 @@ final class HealZones {
 
   /// Whether [unit] stands on or next to an own city centre.
   bool atOwnCentre(Unit unit) => _within1(_centres[unit.ownerID], unit.position);
+
+  /// The places that heal [unit] in full: the own city centres, and for a combat unit the own barracks that stand on land it may
+  /// heal on (a barracks all of whose neighbours are land of another player heals nobody beside it).
+  List<Position> homesFor(Unit unit) => [
+        ...?_centres[unit.ownerID],
+        if (unit.isCombatUnit)
+          for (final p in _barracks[unit.ownerID] ?? const <Position>[])
+            if (_hasOpenNeighbour(unit.ownerID, p)) p,
+      ];
+
+  bool _hasOpenNeighbour(String owner, Position p) {
+    for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final land = _territory.ownerAt(Position(x: p.x + d.$1, y: p.y + d.$2));
+      if (land == null || land == owner) return true;
+    }
+    return false;
+  }
 
   static bool _within1(List<Position>? places, Position at) {
     if (places == null) return false;

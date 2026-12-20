@@ -5,11 +5,14 @@ import 'package:test/test.dart';
 Position pos(int x, int y) => Position(x: x, y: y);
 
 /// Grass everywhere from -20 to 20.
-GameState land(List<Building> buildings) {
+GameState land(List<Building> buildings, {Set<Position> water = const {}}) {
   var map = TileMap(seed: 1);
   for (var x = -20; x <= 20; x++) {
     for (var y = -20; y <= 20; y++) {
-      map = map.withTile(Tile(position: pos(x, y), type: TileType.grass, hasBuilding: buildings.any((b) => b.position == pos(x, y))));
+      map = map.withTile(Tile(
+          position: pos(x, y),
+          type: water.contains(pos(x, y)) ? TileType.water : TileType.grass,
+          hasBuilding: buildings.any((b) => b.position == pos(x, y))));
     }
   }
   return GameState.empty().copyWith(map: map, buildings: buildings);
@@ -61,6 +64,30 @@ void main() {
       // A barracks of p1 that stands in the land of p2: the units beside it are in foreign land.
       final enclave = bld(BuildingType.barracks, 17, 0);
       expect(zone(hurt(UnitType.soldierTroop, 17, 1), [city, enemy, enclave]), HealZone.foreign);
+    });
+
+    test('a combat unit beside an own barracks on land nobody owns heals in full, a civilian does not', () {
+      final barracks = bld(BuildingType.barracks, 10, 10);
+      expect(zone(hurt(UnitType.soldierTroop, 10, 11), [city, barracks]), HealZone.centre);
+      expect(zone(hurt(UnitType.farmer, 10, 11), [city, barracks]), HealZone.unclaimed);
+    });
+
+    test('a unit on its own barracks tile inside foreign land is on its own land; its neighbours are foreign', () {
+      final enclave = bld(BuildingType.barracks, 17, 0);
+      final all = [city, enemy, enclave];
+      expect(zone(hurt(UnitType.soldierTroop, 17, 0), all), HealZone.centre);
+      expect(zone(hurt(UnitType.soldierTroop, 17, 1), all), HealZone.foreign);
+      // Such a barracks is no place to send a wounded unit to.
+      final zones = HealZones.of(land(all));
+      expect(zones.homesFor(hurt(UnitType.soldierTroop, 3, 3)), [city.position]);
+    });
+
+    test('a boat on water that a city claims: next to the centre in full, farther off as other own land', () {
+      final water = {pos(1, 0), pos(4, 0)};
+      final state = land([city], water: water);
+      final zones = HealZones.of(state);
+      expect(zones.zoneOf(hurt(UnitType.warship, 1, 0)), HealZone.centre);
+      expect(zones.zoneOf(hurt(UnitType.warship, 4, 0)), HealZone.ownLand);
     });
 
     test('an own building tile inside foreign land is the owner\'s land (an enclave)', () {
