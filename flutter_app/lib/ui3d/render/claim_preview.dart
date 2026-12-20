@@ -30,10 +30,40 @@ final class ClaimPreview {
     return best;
   }
 
+  /// Whether a building of [type] claims land beyond its own tile that a preview can tell about (towers and fortresses).
+  static bool claims(BuildingType? type) {
+    if (type == null) return false;
+    final (tier, reach) = TerritorySource.claimFor(type);
+    return tier == SourceTier.fortification && reach > 0;
+  }
+
+  /// "+10 tiles": what the chip on the map says first.
+  String get gain => '+${fresh.length} tiles';
+
+  /// " · 3 stay with Rival 1" (empty when nothing is kept by another).
+  String get keptNote => kept.isEmpty ? '' : ' \u00b7 ${kept.length} stay with ${keeperName ?? 'others'}';
+
+  /// The line of the action panel while the building is previewed.
+  String get line => fresh.isEmpty
+      ? 'Takes no new land${keptNote.isEmpty ? '' : keptNote.replaceFirst(' \u00b7', ';')}'
+      : 'Takes ${fresh.length} new tiles${keptNote.isEmpty ? '' : keptNote.replaceFirst(' \u00b7', ';')}';
+
+  static ({GameState state, BuildingType type, Position at, String me, ClaimPreview? value})? _last;
+
+  /// [of], for the last question asked again: the panel asks for every action tile on every build, and the territory is built anew
+  /// for each answer.
+  static ClaimPreview? cached(GameState state, BuildingType type, Position at, String me) {
+    final last = _last;
+    if (last != null && identical(last.state, state) && last.type == type && last.at == at && last.me == me) return last.value;
+    final value = of(state, type, at, me);
+    _last = (state: state, type: type, at: at, me: me, value: value);
+    return value;
+  }
+
   /// The preview of [type] on [at] for [me], or null when the building claims nothing beyond its tile.
   static ClaimPreview? of(GameState state, BuildingType type, Position at, String me) {
-    final (tier, reach) = TerritorySource.claimFor(type);
-    if (tier != SourceTier.fortification || reach <= 0) return null;
+    if (!claims(type)) return null;
+    final reach = TerritorySource.claimFor(type).$2;
     final before = Territory.of(state);
     final probe = Building.create(type, at, ownerID: me);
     final after = Territory.uncached(state.copyWith(buildings: [...state.buildings, probe]));

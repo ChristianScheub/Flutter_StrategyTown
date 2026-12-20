@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../services/auto_harvest/send_build.dart';
+import '../render/claim_preview.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import 'action_panel_3d.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
@@ -90,7 +91,10 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
     final preview = widget.preview;
     if (preview == null) return;
     final type = widget.draft.build;
-    final ghost = type == null ? null : PlacementGhost(type, widget.draft.destination, ok: true);
+    final ghost = type == null
+        ? null
+        : PlacementGhost(type, widget.draft.destination,
+            ok: true, claim: ClaimPreview.cached(widget.state, type, widget.draft.destination, widget.state.currentPlayerId));
     if (ghost == _shown) return;
     final before = _shown;
     _shown = ghost;

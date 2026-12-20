@@ -179,9 +179,10 @@ void main() {
     }
     // ignore: avoid_print
     print('tower site $site fresh ${best?.fresh.length} mine ${best?.mine.length} kept ${best?.kept.length} ${best?.keeperName}');
-    await open(tester, game, site!, 0.5);
+    final tower = site!;
+    await open(tester, game, tower, 0.5);
     final map = tester.widget<GameMap3D>(find.byType(GameMap3D));
-    (map.ghost as ValueNotifier<PlacementGhost?>).value = PlacementGhost(BuildingType.defensiveTower, site!, ok: true, claim: best);
+    (map.ghost as ValueNotifier<PlacementGhost?>).value = PlacementGhost(BuildingType.defensiveTower, tower, ok: true, claim: best);
     await settle(tester, frames: 4);
     await shoot(tester, 'a3-tower-preview');
   });

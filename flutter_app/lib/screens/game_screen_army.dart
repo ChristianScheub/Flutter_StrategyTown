@@ -463,10 +463,10 @@ extension _ArmyCommand on _GameScreenState {
   Future<void> _crossBorder(GameState asked, List<Unit> chosen, Position position, Set<String> owners, {required bool asTroop}) async {
     // The question hangs at the tile it is about (a ring marks it meanwhile).
     final anchor = ref.read(gameMapControllerProvider)?.screenOf?.call(position);
-    if (mounted) setState(() => _focusTarget = position);
+    if (mounted) _update(() => _focusTarget = position);
     final yes = await BorderPrompt.ask(_dialogContext, ref, asked, owners,
         units: chosen.length, onOffer: (owner) => _offerPassage(asked, owner), anchor: anchor);
-    if (mounted && _focusTarget == position) setState(() => _focusTarget = null);
+    if (mounted && _focusTarget == position) _update(() => _focusTarget = null);
     if (!yes || !mounted) return;
     final now = ref.read(gameStateProvider);
     final me = asked.currentPlayerId;

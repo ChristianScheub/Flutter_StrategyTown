@@ -72,8 +72,8 @@ class BordersPopover extends StatelessWidget {
             ]),
           ),
         );
-    Widget row(Color color, IconData icon, String title, String sub) => SizedBox(
-          height: 38,
+    Widget row(Color color, IconData icon, String title, String sub) => ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 38),
           child: Row(children: [
             Container(
               width: 22,
@@ -82,10 +82,12 @@ class BordersPopover extends StatelessWidget {
               child: Icon(icon, size: 14, color: Colors.white),
             ),
             const SizedBox(width: 10),
-            Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600, height: 1.15)),
-              Text(sub, style: const TextStyle(color: HudStyle.muted, fontSize: 12, height: 1.15)),
-            ]),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600, height: 1.15)),
+                Text(sub, style: const TextStyle(color: HudStyle.muted, fontSize: 12, height: 1.15)),
+              ]),
+            ),
           ]),
         );
     return SizedBox(

@@ -82,6 +82,35 @@ void main() {
     expect(calls, contains('city'));
   });
 
+  testWidgets('holding the tower button says what land it would take, and the line goes with the finger', (tester) async {
+    // An architect next to a fortress of the player: a tower goes up where it touches own land.
+    final worker = UnitFactory.createUnit(UnitType.architect, const Position(x: 1, y: 1), ownerID: 'player');
+    final s = stateWith([worker],
+        map: grass(), buildings: [Building.create(BuildingType.fortress, const Position(x: 0, y: 1), ownerID: 'player')]);
+    final preview = ValueNotifier<PlacementGhost?>(null);
+    addTearDown(preview.dispose);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(
+          body: Align(alignment: Alignment.bottomCenter, child: panel(s, Selection(unitId: worker.id), preview: preview))),
+    ));
+    expect(find.byKey(const ValueKey('claimLine')), findsNothing);
+    final tower = find.byKey(const ValueKey('action:build:defensiveTower'));
+    await tester.ensureVisible(tower);
+    final gesture = await tester.startGesture(tester.getCenter(tower));
+    await tester.pump(const Duration(milliseconds: 200));
+    final claim = preview.value?.claim;
+    expect(claim, isNotNull, reason: 'a tower claims land');
+    expect(find.byKey(const ValueKey('claimLine')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('claimLine'))).data, claim!.line);
+    await gesture.up();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('claimLine')), findsNothing);
+  });
+
   testWidgets('a held build button leaves nothing behind when the panel goes', (tester) async {
     final settler = UnitFactory.createUnit(UnitType.settler, const Position(x: 1, y: 1), ownerID: 'player');
     final s = stateWith([settler], map: grass());

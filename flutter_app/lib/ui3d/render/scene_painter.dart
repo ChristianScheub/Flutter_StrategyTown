@@ -1274,9 +1274,8 @@ class ScenePainter extends CustomPainter {
       canvas.drawPath(ring, line);
     }
     final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
-    final more = c.kept.isEmpty ? '' : ' · ${c.kept.length} stay with ${c.keeperName ?? 'others'}';
-    final label = _signText('+${c.fresh.length} tiles', 12.5, FontWeight.w800, gold);
-    final rest = more.isEmpty ? null : _signText(more, 11.5, FontWeight.w400, const Color(0xFFEFE8DA));
+    final label = _signText(c.gain, 12.5, FontWeight.w800, gold);
+    final rest = c.keptNote.isEmpty ? null : _signText(c.keptNote, 11.5, FontWeight.w400, const Color(0xFFEFE8DA));
     final w = label.width + (rest?.width ?? 0) + 22, h = 26.0;
     final inv = 1 / camera.zoom;
     canvas.save();

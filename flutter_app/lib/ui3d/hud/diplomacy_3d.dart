@@ -68,7 +68,7 @@ class Diplomacy3D extends ConsumerWidget {
       Offset? anchor}) async {
     // With an [anchor] (a point on the screen: the tile the question is about) the question is a compact bubble beside it.
     final size = MediaQuery.sizeOf(context);
-    const bubble = 460.0;
+    const bubble = 540.0;
     final left = anchor == null ? 0.0 : (anchor.dx + 46).clamp(100.0, math.max(100.0, size.width - bubble - 12)).toDouble();
     final top = anchor == null ? 0.0 : (anchor.dy - 64).clamp(64.0, math.max(64.0, size.height - 360)).toDouble();
     Widget dialog(BuildContext context, Widget child) => anchor == null
