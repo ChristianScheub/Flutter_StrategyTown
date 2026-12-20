@@ -170,6 +170,49 @@ frame, draw submission, instance packing, the picture handed to the page). What 
 city that is always the case (`?fps=1` shows `pace 15.0 terrain+objects`), so there it renders what the card can deliver
 (11-13 fps). Only views without anything that moves by themselves drop to 3 fps.
 
+### Graphics memory (2026-12-20, night; found from a phone recording)
+
+A phone recording of a long zoom session showed black squares at the far edge, a blurry ground, and in the end an empty map for
+ten seconds or more. The engine says why: when the browser takes the graphics context away (memory pressure) scenes draw nothing
+until it is given back. So the graphics memory has to come down. `measure.js --probe 1` now writes `<label>-<phase>.memory.json`
+(estimated from the GL calls: textures, render buffers, vertex and index data, peak) and `<label>-<phase>.textures.json` (live
+textures grouped by size; `--gc 1` also after two forced garbage collections). Round 81, default zoom, M1 at 2560 x 1326:
+
+| What | Count | Memory |
+|------|-------|--------|
+| 1024 x 1024 textures with mips (almost all from building models, a few from the ground) | 134-146 | 715-780 MB |
+| Render targets of the frame (HDR colour, depth, post effects) | | ~250 MB |
+| Shadow atlas (6144 x 2048 and 4096 x 2048, two formats each) | | ~320 MB |
+| 256 x 256 ground and plant textures | 92-366 | 30-120 MB |
+| Vertex and index data (ground meshes, plants) | | 65 MB default zoom, 177 MB zoomed out |
+| **Total** | | **1.4-1.6 GB** (peak 1.9 GB in a pan and zoom session) |
+
+The building models carry the largest part: 62 files embed 374 images (332 of them 1024 x 1024), but only 90 differ by their
+bytes. The same stone texture is uploaded again for every model that uses it (1784 MB if all models were loaded, 350 MB without
+the copies). The WebGL backend has no way to free a single texture (no public call; the browser frees the object when its
+JavaScript object is collected), so unneeded textures must not be created in the first place.
+
+**The ground (PR in this section).** Triangles zoomed out by 6 notches: 125 chunks x 32,768 = 4.1 million, in the depth pass and the
+colour pass (8.2 of 10.6 million triangles of a frame). Now a chunk mesh has 8, 4 or 2 quads per tile by its distance to the
+view centre (first ring 8, up to 44 tiles 4, beyond 2; zoomed out beyond a view radius of 56 the first ring gets 4), with a small skirt along
+its edges against cracks between neighbours of different density, and chunks with mountains in or two tiles around them keep 8
+up to 44 tiles and never fewer than 4 (the relief of a mountain has a wavelength of about a tile). The mesh of a chunk is replaced
+when it moves into another band (the textures stay). Ground textures: 1024 px within 20 tiles of the view centre, 256 px beyond,
+128 px beyond 70 tiles; a 1024 px texture that is no longer wanted (the chunk is further than 24 tiles away) goes to a cache of
+48 MB (before: all stayed until their chunk was dropped, over 400 MB after a long pan). The chunk limit is 170 (was 80, which
+left the far edge of a zoomed-out view without ground: the black squares), several meshes are built per frame within the time budget (was one),
+and the readout (`?fps=1`) shows `ground <chunks> tex <textured> detail <1024 px> cache <kept>`.
+
+| View | Triangles of the ground | Vertex data | Picture against the old one |
+|------|------------------------|-------------|-----------------------------|
+| default zoom | ~1.0 -> ~0.6 million | 66 -> 49 MB | mean difference 0.03 of 255 |
+| zoomed out by 3 notches | ~2.2 -> ~0.9 million | 119 -> 86 MB | 1.45 of 255, 0.09 % of the pixels clearly different (noise level) |
+| zoomed out by 6 notches | 4.1 -> ~1.0 million | 177 -> 93 MB | 1.29 of 255, 0.05 % |
+
+On the M1 the frame time hardly changes (the frame is bound by the pixels, not the vertices: 65 -> 65, 91 -> 78, 69 -> 78 ms within the noise of
+the machine); the gain is memory, mesh building time on the main thread (a chunk of 17,000 vertices needs a height lookup each) and
+the vertex load on phones.
+
 ### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
 
 Goal set by the owner: 60 % less graphics-card load and 70 % less main-thread load for the map, with no noticeable loss
@@ -242,6 +285,9 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | Plant group size (2, 5 or 8 chunks per side instead of 3; `?group=N` while measuring) | No effect: 54-61 ms and a busy main thread of 25-26 % for every size (524-1004 meshes). The number of plant draw calls is not what the main thread spends its time on. |
 | Ambient occlusion off beyond a view radius of 70 | -63 ms in the most expensive view (119 -> 56), but the picture is lighter and flatter (mean difference 6.9 of 255, 4 % of the pixels clearly different: the meadows and bush bases lose their shading). Visible, so no. |
 | Switching bloom, depth of field, grading, vignette or fog off to save main-thread time | They cost nothing: busy 25-26 % with all of them off as well, 55-59 ms with and without. |
+| Ground texture size by zoom (512 px, then 256 px for the near chunks when the view radius is over 44 or 74) | Visibly blurrier: a tile in the middle of the screen is 45 device pixels wide even at the zoom-out limit, a chunk there 720 px, so it needs its 1024 px at every zoom. Mean difference 3.8-5.4 of 255 with a clearly softer meadow. Only the distance counts. |
+| Chunk meshes of 2 quads per tile everywhere beyond the first ring | Mountains turn into flat facets with hard dark shapes (the relief has a wavelength of about a tile). Chunks with mountains keep 8 within 44 tiles and 4 at least. |
+| Freeing a ground texture at once (`gpuHost.releaseTexture`) | Not public: `flutter_scene` exports no call to free a single texture, and importing it from the private `scene_core` code would break with the next engine update. The textures are dropped and left to the browser. |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 
