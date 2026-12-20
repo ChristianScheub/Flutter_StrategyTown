@@ -150,6 +150,28 @@ void main() {
       expect(BorderCrossing.ownersToCross(s, walker, pos(2, 0)), isEmpty);
     });
 
+    test('a trip over many turns: the search is as big as the caller says (the app sends units a few hundred tiles)', () {
+      // A strip of grass 9000 tiles long, the rival's city at its far end: the default search of a move gives up on the way, a
+      // search sized for a trip finds that only the rival's land stands in the way.
+      var map = TileMap(seed: 1);
+      map = map.withTiles([
+        for (var x = -20; x <= 9000; x++)
+          for (var y = -2; y <= 2; y++) Tile(position: pos(x, y), type: TileType.grass),
+      ]);
+      final walker = unit(UnitType.soldierTroop, -15, 0);
+      var s = GameState.empty().copyWith(
+        map: map,
+        units: [walker],
+        buildings: [Building.create(BuildingType.cityCenter, pos(8990, 0), ownerID: rival)],
+        playerManager: PlayerManager.withDefaultPlayersAndAI(),
+        currentPlayerId: me,
+        turn: 20,
+      );
+      s = s.copyWith(diplomacy: s.diplomacy.withRelation(me, rival, Relation(DiplomaticStatus.peace, since: 1)));
+      expect(BorderCrossing.ownersToCross(s, walker, pos(8990, 0)), isEmpty, reason: 'the default search is for a move of this round');
+      expect(BorderCrossing.ownersToCross(s, walker, pos(8990, 0), maxNodes: 200000), {rival});
+    });
+
     test('nobody for a pact (no war can be declared), nobody for the peace lock after a treaty', () {
       final walker = unit(UnitType.soldierTroop, 4, 0);
       expect(BorderCrossing.ownersToCross(world(units: [walker], status: DiplomaticStatus.pact), walker, pos(6, 0)), isEmpty);

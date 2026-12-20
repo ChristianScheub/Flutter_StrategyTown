@@ -1964,6 +1964,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final picked = pickCtl.state;
     final unitId = draft?.unitId ?? picked;
     final unit = unitId == null ? null : GameState.unitById(state.units, unitId);
+    if (unit != null) {
+      // A way over land of a player at peace: the war question first, nothing is declared without a yes; with the war declared the order
+      // goes on as it always does (the tap is taken again, the unit is still waiting for its destination).
+      final refused = AutoTravelService.check(state, unit, position);
+      final owners = refused == null || refused == TravelRefusal.closedLand
+          ? AutoTravelService.warOwners(state, [unit], position)
+          : const <String>{};
+      if (owners.isNotEmpty) {
+        unawaited(_travelOverBorder(state, [unit], position, owners, () => _sendPickedUnitTo(position)));
+        return true;
+      }
+    }
     if (unit != null && (draft != null || SendBuild.isBuilder(state, unit))) {
       final refused = AutoTravelService.check(state, unit, position);
       if (refused != null) {

@@ -20,7 +20,8 @@ enum TravelRefusal {
   cannotEnter,
 
   /// The land of a player the unit's owner is at peace or in a pact with (it is closed to the unit, see `TerritoryRules`): no
-  /// order can walk there; war opens it (the tap on the map asks).
+  /// order can walk there; war opens it. The screen asks the war question first (`AutoTravelService.warOwners`) and gives the order
+  /// after a yes, so this is only told where no war can be declared (a pact, the peace lock after a treaty).
   closedLand,
 
   /// Farther than [AutoTravelService.maxDistance].
@@ -141,6 +142,15 @@ class AutoTravelService {
     if (TerritoryRules.isClosedAt(state, unit.ownerID, destination)) return TravelRefusal.closedLand;
     return null;
   }
+
+  /// The owners at peace whose land the way of [units] to [goal] leads over once war is declared on them: what the war question of a
+  /// trip asks (see `BorderCrossing.ownersToCross`; the trip is searched as long as the orders are, [routeNodes]). Empty when no border
+  /// is in the way, when the units can go round the land of the others, or when no war could open the way (a pact, the peace lock after
+  /// a treaty, the sea). Units that cannot be sent are left out.
+  static Set<String> warOwners(GameState state, Iterable<Unit> units, Position goal) => {
+        for (final u in units)
+          if (supports(state, u)) ...BorderCrossing.ownersToCross(state, u, goal, maxNodes: routeNodes),
+      };
 
   /// Whether [unit] could ever end a move on [p] (terrain and buildings; a
   /// unit standing there may move away).
