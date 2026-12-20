@@ -89,3 +89,5 @@ trees and rocks, and your buildings; the camera is fixed over the place the game
 - A forest tile is about 14k triangles; weak phones may be slow (fewer trees per tile in the vegetation table).
 - The tip card of the first round covers part of the map on small phones (HUD, unchanged).
 - Not yet checked on a real iOS or Android device (the CI builds both).
+
+Performance work, measurements and rejected ideas: see [PERFORMANCE.md](PERFORMANCE.md).

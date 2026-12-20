@@ -9,8 +9,9 @@ there are none). It is the memory of the performance work.
 - **Real traces** from the player (Chrome DevTools performance recording, `.json.gz`):
   main thread, GPU process, per-second busy time. The trustworthy source.
 - **Software-GL browser** (headless Chromium with swiftshader, seeded `Math.random` so
-  the map is the same): only *relative* numbers, very noisy (the same setting can differ
-  by 2x between runs), so small gains cannot be shown this way.
+  the map is the same): only *relative* numbers, noisy (the same setting can differ
+  by 2x between runs, so repeat every variant at least twice). This is not a toy: laptops without a
+  real GPU render in software exactly like this, so these numbers describe those machines.
 - **Web address switches** (`SceneDebug`): `?fps=1` readout at the left (fps, ms, plant meshes
   and far chunks, objects and their parts, wall parts; also printed to the console), `?fx=noshadow,noao,nobloom,nograde,novig,nofocus,nofog,noprops,nograss,notrees`,
   `?cascades=N`, `?shadowres=N`, `?shadowfilter=name`, `?idlefps=N`.
@@ -19,6 +20,15 @@ there are none). It is the memory of the performance work.
 A CPU profile (CDP profiler, source maps) of the static map in the software-GL browser was tried: 98 % of
 the main thread's time is one blocking call (`transferToImageBitmap`, waiting for the software renderer), so
 no Dart or engine function can be told apart. CPU questions need a real trace from a real GPU.
+
+## Console output and tools
+
+- `?fps=1` also prints `scene-stats ...` lines to the browser console, including
+  "ready <layer> after N ms" (layer start-up times).
+- Instanced batching (`models/instance_batches.dart`): still buildings, units and wall pieces share one
+  instanced mesh per (geometry, material); moving or animated parts stay own nodes.
+- Mac / real GPU plan: a session on a MacBook can measure with local Chrome (real traces, `?fps=1`);
+  its numbers belong into this file under a "Real GPU" heading. Pending the owner's decision.
 
 ## What the traces say
 
@@ -42,9 +52,7 @@ no Dart or engine function can be told apart. CPU questions need a real trace fr
 | 238 | Shadow distance follows the zoom | seeded A/B 0.10 -> 0.13 fps (~+35 %) |
 | 240 | Ground textures made mip-mapped on the GPU, not in Dart | ~3 s main thread saved per trace |
 | 258 | Idle frame rate 15 fps while nothing happens (full rate on touch, camera motion, loading) | ~75 % less graphics work when still |
-| (this) | Plant meshes per group of 3 x 3 chunks instead of per chunk (kind x part x far/near); the engine culls single instances anyway | mesh count (draw calls per pass, each repeated per shadow cascade) 102-520 in the measured views; the old per-chunk layout needs ~chunks x kinds x parts (80 chunks x ~25 meshes ~ 2000). Frame time not measurable in software GL |
 | 267 | Overlay meshes (fog, plan marks, tile marks), selection and team rings cast no shadows | fewer meshes in every shadow cascade; nothing visible changes |
-| (this) | Pixel ratio capped at 2.25 (`?pixelratio=N`, 0 = device ratio) | a phone at 3x draws 2.25x fewer pixels; laptops at 1x-2x unchanged. Not measured (needs a real phone); judge sharpness on the phone |
 | 263 | Plant meshes per group of 3 x 3 chunks instead of per chunk (kind x part x far/near); the engine culls single instances anyway | mesh count (draw calls per pass, each repeated per shadow cascade) 102-520 in the measured views; the old per-chunk layout needs ~chunks x kinds x parts (80 chunks x ~25 meshes ~ 2000). Frame time not measurable in software GL |
 | 266 | Grass, flowers, ferns and reeds no longer cast shadows (`ShadowCastingMode.off`) | thousands of tiny instances less in every shadow cascade; their shadow is not visible. Looks unchanged in the close-up screenshot; not measurable in software GL |
 | 264 | Pixel ratio capped at 2.25 (`?pixelratio=N`, 0 = device ratio) | a phone at 3x draws 2.25x fewer pixels; laptops at 1x-2x unchanged. Not measured (needs a real phone); judge sharpness on the phone |
