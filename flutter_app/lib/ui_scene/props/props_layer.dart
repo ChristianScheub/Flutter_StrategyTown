@@ -38,8 +38,9 @@ class PropsLayer implements SceneLayer {
   /// camera. Far away they are too small to see and cost most of the instances.
   final Map<ChunkKey, List<Node>> _detailNodes = {};
 
-  /// Chunks (Chebyshev distance to the view centre) that get their small props.
-  static const int detailRadius = 1;
+  /// Chunks (Chebyshev distance to the view centre) that get their small props. At the
+  /// closest zoom the view covers exactly these, so nothing visible loses its grass.
+  static const int detailRadius = 2;
 
   /// Variants that count as small props.
   static const Set<String> smallVariants = {
