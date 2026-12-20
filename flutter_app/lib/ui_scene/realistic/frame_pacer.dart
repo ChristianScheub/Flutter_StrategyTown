@@ -86,3 +86,22 @@ class FramePacer {
 
 /// [ratio] limited to [max] (0 or less: no limit).
 double capPixelRatio(double ratio, double max) => max > 0 && ratio > max ? max : ratio;
+
+/// Renders the map with fewer pixels while the camera moves and with all of them once it has been still for a moment.
+///
+/// A moving picture hides a softer image, and a frame costs about as much as the pixels it has: a 1.5 ratio instead of 2
+/// is 44 % fewer pixels. [scale] is the share of the pixel ratio used in motion (1 turns it off); the change happens
+/// [settleSeconds] after the last movement, so a short pause between two drags does not flip back and forth.
+class MotionScale {
+  MotionScale({this.scale = 1, this.settleSeconds = 0.5});
+
+  final double scale;
+  final double settleSeconds;
+  double _lastMove = -1e9;
+
+  /// The player moved or zoomed the camera at time [now] (seconds).
+  void moved(double now) => _lastMove = now;
+
+  /// The factor for the pixel ratio at [now]; [flying] is true while the camera glides or flies on its own.
+  double factorAt(double now, {required bool flying}) => scale < 1 && (flying || now - _lastMove < settleSeconds) ? scale : 1;
+}

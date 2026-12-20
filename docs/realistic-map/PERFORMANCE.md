@@ -252,6 +252,23 @@ What was done, in the order of its effect on the start:
 Still open: the 1024 px near ground takes 3-9 s to arrive on a busy machine (a bake is 250-340 ms of main thread per chunk; a
 worker would be the cure, but the web has no isolates); shaders link at the first draw (0.2-0.4 s).
 
+### Frame time and resolution (2026-12-21)
+
+The frame time on the M1 follows the pixel ratio the scene renders with (`?pixelratio=N`, window 2560 x 1326, round 81, default
+zoom): ratio 2 60 ms, 1.5 52 ms, 1.25 40 ms, 1 31 ms. A frame costs about 22 ms plus 9.5 ms per ratio squared. A ratio of 1.5 instead of 2
+is 44 % fewer pixels and a mean picture difference of 5 of 255: fine details of the buildings are softer. So the full ratio stays
+at rest, and while the camera moves the scene renders at 75 % of it (`MotionScale`, `?movescale=1` turns it off): a moving picture hides the softness.
+
+The page's animation frames (`measure.js --raf 1`: the time between two `requestAnimationFrame` calls) are not a
+measure of main-thread hitches: at rest with the full frame rate they come in two groups, 17-33 ms and 150 ms, as the browser
+throttles the page while the graphics card is behind (the main thread is 25 % busy). They are good for comparing two builds of the same view.
+
+Also from this round: `releaseTransientRenderTargets()` (public in the engine) drops the pooled intermediate targets (shadow atlases,
+HDR colour, depth, post chain); the pool otherwise settles at the high-water mark of every shape any frame has needed. The map calls it
+0.4 s after each change of the render resolution. The WebGL context loss was tested with `contextloss.js`
+(`WEBGL_lose_context`): the engine rebuilds everything and the picture is back 0.5 s after the context is restored; nothing in the layers had
+to change.
+
 ### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
 
 Goal set by the owner: 60 % less graphics-card load and 70 % less main-thread load for the map, with no noticeable loss
@@ -311,6 +328,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | 307 | **512 px model textures** (the shrink tool `tools/models/shrink_textures.py`, the kit makes 512 from now on) | Start with all objects: 17.4 -> 9.8 s; texture memory 1320 -> 856 MB; closest zoom looks the same |
 | 308 | **Shared texture files, warm-up, start budgets, ground in rounds** (see Start of the map) | The scene stands about 1 s after Continue (from a 7 s menu), 2.5 s cold; texture memory 856 -> 786 MB; cooked scene data 175 -> 50 MB |
 | 310 | **Shadow maps of 1024 px per cascade** instead of 2048 | Graphics memory 857 -> 653 MB (the two shadow atlases were 6144 x 2048 and 4096 x 2048 each); default zoom 2.0/255 mean difference and 0.05 % of the pixels clearly different, closest zoom 0.97 and 0.00 %, zoomed out 3.2 and 0.26 % (the soft edge hides the resolution); frame time unchanged on the M1 |
+| 311 | **Lower render resolution while the camera moves** (75 % of the pixel ratio, back to the full ratio 0.5 s after the last movement), **render targets given back after each change of size**, **sharp ground bakes only while the view is still** | Circle pan on the M1: 69 -> 43 ms per frame (14.5 -> 23 fps), frames over 100 ms 62 -> 13 of ~210; zoom 21.9 -> 35.8 fps; graphics memory after a forced GC 710 -> 653 MB (pan) and 804 -> 730 MB (zoom): the engine pools every render-target shape any frame has needed and never frees it, so the sizes of the zoom/pan states piled up. At rest nothing changes (full ratio) |
 
 ## Rejected or not needed
 

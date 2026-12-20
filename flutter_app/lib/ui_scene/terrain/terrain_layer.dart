@@ -143,6 +143,14 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   static const double startupSeconds = 8;
   double _firstTime = -1;
 
+  /// The sharp (detail) textures are baked only once the view has stood still for this long: a bake is 250-340 ms of main
+  /// thread per chunk, and while the camera moves it costs the player frames, while the chunks that just came into view
+  /// still get their quick 128 px and 256 px textures.
+  static const double stillSeconds = 0.35;
+  double _movedAt = -1e9;
+  double _lastCx = double.nan, _lastCz = double.nan;
+  bool _still = true;
+
   final ChunkBook<_Chunk> _book;
 
   /// Detail textures that are not shown (the chunk was dropped, or the view moved out), newest
@@ -210,6 +218,7 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     if ((radius - _lastRadius).abs() > _lastRadius * 0.004) {
       _lastRadius = radius;
       _radiusChangedAt = frame.time;
+      _movedAt = frame.time;
     }
     if (_tierRadius == 0 || frame.time - _radiusChangedAt >= settleSeconds) _tierRadius = radius;
 
@@ -240,6 +249,10 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     }
     _lastTime = frame.time;
     if (_firstTime < 0) _firstTime = frame.time;
+    if (cx != _lastCx || cz != _lastCz) _movedAt = frame.time;
+    _lastCx = cx;
+    _lastCz = cz;
+    _still = frame.time - _movedAt >= stillSeconds || frame.time - _firstTime < startupSeconds;
     _budget = budgetFor(_frameMicros, meshBudgetMicros + bakeBudgetMicros, starting: frame.time - _firstTime < startupSeconds);
     _clock
       ..reset()
@@ -363,7 +376,7 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       if (_useStored(chunk, want)) continue;
       final shown = chunk.shown?.side ?? 0;
       final mine = shown == 0 ? 1 : (shown < math.min(want, coarseSize) ? 2 : 3);
-      if (mine > round) continue;
+      if (mine > round || (mine == 3 && !_still && !SceneDebug.off('stillbake'))) continue;
       if (mine < round) {
         round = mine;
         best = double.infinity;
