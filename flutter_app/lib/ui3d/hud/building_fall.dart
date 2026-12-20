@@ -35,8 +35,7 @@ abstract final class BuildingFall {
       return [
         'Level ${p.oldLevel} → ${p.newLevel}'
             '${p.newRadius != p.oldRadius ? ', radius ${p.oldRadius} → ${p.newRadius}' : ''}',
-        if (p.lostCount > 0) '${p.lostCount} ${p.lostCount == 1 ? 'building' : 'buildings'} outside the new core are demolished',
-        if (p.keptBuildings.isNotEmpty) '${p.keptBuildings.length} ${p.keptBuildings.length == 1 ? 'building goes' : 'buildings go'} to you',
+        if (p.gainedBuildings.isNotEmpty) '${p.gainedBuildings.length} ${p.gainedBuildings.length == 1 ? 'building goes' : 'buildings go'} to you',
         if (lootText(p.loot) case final loot?)
           p.citiesBefore <= 1 ? 'Their last city: you take all their stores ($loot)' : 'Loot: $loot (1/${p.citiesBefore} of their stores)',
       ];

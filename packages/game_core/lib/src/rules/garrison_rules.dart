@@ -43,20 +43,20 @@ class GarrisonRules {
     // units and the list of buildings only, all of which are never changed.
     final slot = identityHashCode(unit) & 511;
     final units = state.units, buildings = state.buildings;
-    if (identical(_keptUnit[slot], unit) && identical(_keptUnits[slot], units) && identical(_keptBuildings[slot], buildings)) {
+    if (identical(_keptUnit[slot], unit) && identical(_keptUnits[slot], units) && identical(_gainedBuildings[slot], buildings)) {
       return _keptAnswer[slot];
     }
     final answer = _buildingOf(state, unit);
     _keptUnit[slot] = unit;
     _keptUnits[slot] = units;
-    _keptBuildings[slot] = buildings;
+    _gainedBuildings[slot] = buildings;
     _keptAnswer[slot] = answer;
     return answer;
   }
 
   static final List<Unit?> _keptUnit = List.filled(512, null);
   static final List<List<Unit>?> _keptUnits = List.filled(512, null);
-  static final List<List<Building>?> _keptBuildings = List.filled(512, null);
+  static final List<List<Building>?> _gainedBuildings = List.filled(512, null);
   static final List<Building?> _keptAnswer = List.filled(512, null);
 
   static Building? _buildingOf(GameState state, Unit unit) {
