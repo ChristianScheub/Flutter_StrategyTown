@@ -431,27 +431,43 @@ extension _ArmyCommand on _GameScreenState {
     final selection = ref.read(resolvedSelectionProvider);
     final troop = _activeTroop(state, selection);
     final focus = _troop;
-    final chosen = troop != null && focus != null ? troop.chosen(focus.count) : [?selection.selectedUnit];
-    if (chosen.isEmpty || chosen.any((u) => u.position == position)) return false;
-    // The prompt is for a tile nobody of them can go to now, because of the border; a unit that can walk there is a plain move.
-    if (chosen.any((u) => MovementRules.isValidMove(state, u, position) || CombatRules.canAttack(state, u, position))) return false;
-    final lead = chosen.where((u) => BorderPrompt.owners(state, u, position).isNotEmpty).firstOrNull;
-    if (lead == null) return false;
-    final owners = BorderPrompt.owners(state, lead, position);
-    BorderPrompt.ask(_dialogContext, state, owners, units: chosen.length).then((yes) {
-      if (!yes || !mounted) return;
-      final controller = ref.read(gameControllerProvider);
-      if (!BorderPrompt.declare(state.currentPlayerId, owners, controller.dispatch)) {
-        _say('The war could not be declared.');
-        return;
-      }
-      if (troop != null && focus != null) {
-        _moveTroop(position);
-      } else {
-        controller.dispatch(MoveUnit(state.currentPlayerId, lead.id, position));
-      }
-    });
+    final asTroop = troop != null && focus != null;
+    final chosen = asTroop ? troop.chosen(focus.count) : [?selection.selectedUnit];
+    final order = BorderPrompt.orderFor(state, chosen, position);
+    if (order == null) return false;
+    unawaited(_crossBorder(state, chosen, position, order.owners, asTroop: asTroop));
     return true;
+  }
+
+  /// The question, then the wars and the move. After the answer the game is looked at again: when it moved on while the dialog
+  /// was open, nothing is declared.
+  Future<void> _crossBorder(GameState asked, List<Unit> chosen, Position position, Set<String> owners, {required bool asTroop}) async {
+    final yes = await BorderPrompt.ask(_dialogContext, ref, asked, owners, units: chosen.length);
+    if (!yes || !mounted) return;
+    final now = ref.read(gameStateProvider);
+    final me = asked.currentPlayerId;
+    final fresh = [for (final u in chosen) ?GameState.unitById(now.units, u.id)];
+    final order = now.currentPlayerId == me && now.turn == asked.turn ? BorderPrompt.orderFor(now, fresh, position) : null;
+    if (order == null || order.owners.length != owners.length || !order.owners.containsAll(owners)) {
+      _say('The situation changed: nothing was declared.');
+      return;
+    }
+    final controller = ref.read(gameControllerProvider);
+    String name(String id) => now.playerManager.getPlayer(id)?.name ?? id;
+    final result = BorderPrompt.declare(now, me, owners, controller.dispatch);
+    final failed = result.failed;
+    if (failed != null) {
+      _say(result.declared.isEmpty
+          ? 'The war on ${name(failed)} could not be declared.'
+          : 'War declared on ${result.declared.map(name).join(' and ')}, but not on ${name(failed)}.');
+      return;
+    }
+    if (asTroop) {
+      if (_moveTroop(position) == 0) _say('War is declared, but the troop did not get there.');
+    } else {
+      // The ordinary tap: attack, board or move, as the rules allow it now.
+      controller.selectTile(position);
+    }
   }
 
   /// The units of the draft that still exist and are mine, the pace setter

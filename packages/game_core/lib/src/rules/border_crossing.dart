@@ -35,6 +35,16 @@ abstract final class BorderCrossing {
     };
   }
 
+  /// [ownersToCross] when [unit] gets to [target] this round (with the action points it has left) once war is declared on exactly
+  /// those owners; empty otherwise. What the war prompt asks: a war is never declared for a march that cannot start now (the
+  /// way that fits this round may lead over the land of a pact partner, where no war can be declared).
+  static Set<String> ownersToCrossNow(GameState state, Unit unit, Position target) {
+    final owners = ownersToCross(state, unit, target);
+    if (owners.isEmpty) return owners;
+    final atWar = _atWarWith(state, unit.ownerID, owners);
+    return PathFinder.whatIf(() => PathFinder.reachable(atWar, unit, unit.actionsLeft)[target] != null) ? owners : const {};
+  }
+
   /// Whether the borders are what keeps [unit] from reaching [target] this round: it could get there, with the action points it
   /// has left, if the land of the players at peace or in a pact with it were open. What `MovementRules.moveUnit` answers with
   /// `ActionError.borderClosed` instead of "no path".

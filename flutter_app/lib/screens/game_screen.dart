@@ -1419,8 +1419,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         if (_buildOnPickedWater(position)) return;
         if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
-        if (_orderTroop(position)) return;
         if (_crossBorderTapped(position)) return;
+        if (_orderTroop(position)) return;
         if (_keepTroopOnMiss(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },
@@ -1632,11 +1632,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Moves the chosen units of the troop to [to]. A part sent away leaves
   /// the rest selected where they stand; the whole troop stays selected
   /// where it went.
-  void _moveTroop(Position to) {
+  int _moveTroop(Position to) {
     final state = ref.read(gameStateProvider);
     final focus = _troop;
     final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
-    if (focus == null || troop == null) return;
+    if (focus == null || troop == null) return 0;
     final chosen = troop.chosen(focus.count);
     final controller = ref.read(gameControllerProvider);
     final moved = TroopMove.execute(state, TroopMove.movers(state, chosen, to), to, controller.dispatch);
@@ -1652,6 +1652,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     } else {
       _troopNotice('$moved ${troopName(focus.type, moved)} moved.');
     }
+    return moved;
   }
 
   /// "Computer's city" when walking onto [at] took an enemy city, else null.

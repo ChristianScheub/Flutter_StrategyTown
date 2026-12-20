@@ -159,6 +159,30 @@ void main() {
       expect(MovementRules.moveUnit(locked, me, walker.id, pos(6, 0)).error, ActionError.borderClosed, reason: 'the border is the reason all the same');
     });
 
+    test('now: only when the move works this round at war, and not by the way of a pact partner', () {
+      final walker = unit(UnitType.soldierTroop, 4, 0);
+      final s = world(units: [walker]);
+      expect(BorderCrossing.ownersToCrossNow(s, walker, pos(6, 0)), {rival});
+      // Too far for this round even at war: the question would start a war for nothing.
+      expect(BorderCrossing.ownersToCross(s, walker, pos(14, 0)), {rival});
+      expect(BorderCrossing.ownersToCrossNow(s, walker, pos(14, 0)), isEmpty);
+    });
+
+    test('now: the short way over the land of a pact partner does not make a war worth declaring', () {
+      // The third (a pact with me) holds x -7 to 3 around its city at (-2,0), the rival x 5 to 15. From (-9,0) to (6,0) the straight
+      // way (15 steps) crosses the land of both, the way around the land of the third is 27 steps.
+      final c3 = Building.create(BuildingType.cityCenter, pos(-2, 0), ownerID: third);
+      var s = world(units: [unit(UnitType.soldierTroop, -9, 0)], extra: [c3], mine: false);
+      s = s.copyWith(diplomacy: s.diplomacy.withRelation(me, third, const Relation(DiplomaticStatus.pact, since: 15)));
+      final walker = s.units.single.copyWith(actionsLeft: 20);
+      s = s.copyWith(units: [walker]);
+      expect(BorderCrossing.closesTheWay(s, walker, pos(6, 0)), isTrue, reason: 'at war with both it would be 15 steps');
+      expect(BorderCrossing.ownersToCross(s, walker, pos(6, 0)), {rival}, reason: 'the pact stays closed: the long way is the way');
+      expect(BorderCrossing.ownersToCrossNow(s, walker, pos(6, 0)), isEmpty, reason: '27 steps are more than the 20 of this round');
+      final fit = s.copyWith(units: [walker.copyWith(actionsLeft: 30)]);
+      expect(BorderCrossing.ownersToCrossNow(fit, fit.units.single, pos(6, 0)), {rival});
+    });
+
     test('a route over the land of two players needs a war with each', () {
       // The third city at (-2, 0) holds x -7 to 3, the rival's x 5 to 15: a walker at (-9, 0) that wants to go to (8, 0) crosses both.
       final c3 = Building.create(BuildingType.cityCenter, pos(-2, 0), ownerID: third);

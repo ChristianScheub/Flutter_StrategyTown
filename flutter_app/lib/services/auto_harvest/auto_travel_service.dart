@@ -19,6 +19,10 @@ enum TravelRefusal {
   /// boat, a foreign building).
   cannotEnter,
 
+  /// The land of a player the unit's owner is at peace or in a pact with (it is closed to the unit, see `TerritoryRules`): no
+  /// order can walk there; war opens it (the tap on the map asks).
+  closedLand,
+
   /// Farther than [AutoTravelService.maxDistance].
   tooFar,
 
@@ -134,6 +138,7 @@ class AutoTravelService {
     if (unit.position == destination) return TravelRefusal.alreadyThere;
     if (unit.position.manhattanDistance(destination) > maxDistance) return TravelRefusal.tooFar;
     if (!canStandOn(state, unit, destination)) return TravelRefusal.cannotEnter;
+    if (TerritoryRules.isClosedAt(state, unit.ownerID, destination)) return TravelRefusal.closedLand;
     return null;
   }
 

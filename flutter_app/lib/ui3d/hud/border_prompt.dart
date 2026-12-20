@@ -1,65 +1,78 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/widgets.dart';
 import 'package:game_core/game_core.dart';
 
-import 'hud_style.dart';
+import 'diplomacy_3d.dart';
 
 /// The question before a unit crosses the land of a player it is at peace with (concept ConceptBorder.md, D-23): their land is
 /// closed to it, and the way over leads through a declaration of war. `MoveUnit` never declares a war by itself; the player says
-/// yes here, then the app sends `DeclareWar` for each owner and the move.
+/// yes here, then the app sends `DeclareWar` for each owner and the move. The question is the one of the diplomacy window (their
+/// allies, the armies, what a war costs in a deep game) with the border as its reason.
 abstract final class BorderPrompt {
-  /// The owners [unit] has to be at war with to reach [target] this round: empty when the way is free, when the border is not
-  /// what is in the way, when a pact or the peace lock forbids a war, or when the unit cannot get there this round even at war.
-  static Set<String> owners(GameState state, Unit unit, Position target) {
-    if (!unit.canAct || unit.ownerID != state.currentPlayerId) return const {};
-    if (!BorderCrossing.closesTheWay(state, unit, target)) return const {};
-    return BorderCrossing.ownersToCross(state, unit, target);
-  }
-
-  /// The words of the question for [owners] (names, in the order of their ids).
-  static String question(GameState state, Set<String> owners, int units) {
-    final names = [for (final id in (owners.toList()..sort())) state.playerManager.getPlayer(id)?.name ?? id];
-    final who = names.length == 1 ? names.single : '${names.take(names.length - 1).join(', ')} and ${names.last}';
-    final what = units == 1 ? 'The way' : 'The way for these $units units';
-    final broken = [
-      for (final id in owners)
-        if (DiplomacyRules.breaksTreaty(state, state.currentPlayerId, id)) state.playerManager.getPlayer(id)?.name ?? id,
+  /// What a tap on [target] means for the units [chosen] (the unit or the troop that is selected): the unit that leads and the
+  /// owners it needs a war with, or null when the tap is no such order: not the human player's turn, a unit that can walk or
+  /// attack there, or a way that the border is not the only thing in the way of this round.
+  static ({Unit lead, Set<String> owners})? orderFor(GameState state, List<Unit> chosen, Position target) {
+    if (!state.isCurrentPlayerHuman || chosen.isEmpty) return null;
+    final units = [
+      for (final u in chosen)
+        if (u.ownerID == state.currentPlayerId && u.canAct && !state.isEmbarked(u.id) && u.position != target) u,
     ];
-    return '$what leads over the land of $who. You are at peace, so it is closed to you: going there means war.'
-        '${broken.isEmpty ? '' : ' It breaks your recent peace treaty with ${broken.join(' and ')}.'}';
+    if (units.isEmpty) return null;
+    // A unit that can walk there (or attack there) makes it a plain order for the troop.
+    if (units.any((u) => MovementRules.isValidMove(state, u, target) || CombatRules.canAttack(state, u, target))) return null;
+    for (final u in units) {
+      final owners = BorderCrossing.ownersToCrossNow(state, u, target);
+      if (owners.isNotEmpty) return (lead: u, owners: owners);
+    }
+    return null;
   }
 
-  /// Asks whether to go to war for the way; true on yes.
-  static Future<bool> ask(BuildContext context, GameState state, Set<String> owners, {int units = 1}) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        key: const ValueKey('borderPrompt'),
-        title: const Text('Cross the border?'),
-        content: Text(question(state, owners, units)),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Stay'),
-          ),
-          FilledButton(
-            key: const ValueKey('borderPromptWar'),
-            style: FilledButton.styleFrom(minimumSize: const Size(96, HudStyle.touch), backgroundColor: HudStyle.bad),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Declare war and go'),
-          ),
-        ],
-      ),
-    );
-    return yes ?? false;
+  /// The words of the question for [owner] ([others]: the other owners in the way; [units]: how many units go).
+  static String question(GameState state, String owner, Set<String> others, int units) {
+    String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    final rest = (others.toList()..sort()).where((id) => id != owner).map(name).toList();
+    final way = units == 1 ? 'The way' : 'The way for these $units units';
+    final over = rest.isEmpty ? '' : ' (and over the land of ${rest.join(' and ')})';
+    final broken = DiplomacyRules.breaksTreaty(state, state.currentPlayerId, owner)
+        ? ' It breaks your recent peace treaty with ${name(owner)}.'
+        : '';
+    return '$way leads over the land of ${name(owner)}$over. You are at peace with them, so their land is closed to you: '
+        'going there means war.$broken';
   }
 
-  /// Declares war on every one of [owners], in the order of their ids, through [dispatch]; false when one declaration is refused
-  /// (the rest stays as it was).
-  static bool declare(String me, Set<String> owners, ActionResult Function(GameCommand) dispatch) {
+  /// Asks, for each of [owners] in the order of their ids, whether to go to war for the way; true when the answer is yes to every
+  /// one (nothing is declared before; one no ends it).
+  static Future<bool> ask(BuildContext context, WidgetRef ref, GameState state, Set<String> owners, {int units = 1}) async {
+    final me = state.currentPlayerId;
+    String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
     for (final id in owners.toList()..sort()) {
-      if (!dispatch(DeclareWar(me, id)).ok) return false;
+      if (!context.mounted) return false;
+      final yes = await Diplomacy3D.confirmWar(context, name(id),
+          intro: question(state, id, owners, units),
+          facts: Diplomacy3D.warFacts(state, me, id),
+          nameOf: name,
+          outlook: Diplomacy3D.warOutlook(ref, state, me, id),
+          confirmLabel: 'Declare war and go');
+      if (!yes) return false;
     }
     return true;
+  }
+
+  /// Declares war on every one of [owners], in the order of their ids, through [dispatch]: all or none as far as the rules can say
+  /// beforehand (every declaration is checked against [state] first, and nothing is sent when one would be refused). Returns the
+  /// players war was declared on and, when a declaration still failed, who it was.
+  static ({List<String> declared, String? failed}) declare(
+      GameState state, String me, Set<String> owners, ActionResult Function(GameCommand) dispatch) {
+    final ids = owners.toList()..sort();
+    for (final id in ids) {
+      if (DiplomacyRules.declareWarError(state, me, id) != null) return (declared: const [], failed: id);
+    }
+    final declared = <String>[];
+    for (final id in ids) {
+      if (!dispatch(DeclareWar(me, id)).ok) return (declared: declared, failed: id);
+      declared.add(id);
+    }
+    return (declared: declared, failed: null);
   }
 }

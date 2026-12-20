@@ -53,18 +53,21 @@ class Diplomacy3D extends ConsumerWidget {
 
   /// Asks before war is declared on [name], like tearing down a building:
   /// it cannot be taken back at once. [withdrawn]: my open offers to them end.
+  /// [intro] replaces the first sentence ("Peace ends now."), [confirmLabel] the words of the button.
   static Future<bool> confirmWar(BuildContext context, String name,
       {bool withdrawn = false,
       List<(String, String, bool)> facts = const [],
       WarOutlook? outlook,
-      String Function(String)? nameOf}) async {
+      String Function(String)? nameOf,
+      String? intro,
+      String confirmLabel = 'Declare war'}) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('war-dialog'),
         title: Text('Declare war on $name?'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Peace ends now.${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
+          Text('${intro ?? 'Peace ends now.'}${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
           // What follows from it: their allies, the armies, your cities near
           // theirs. Facts, no advice.
           for (final (label, value, warn) in facts)
@@ -93,13 +96,21 @@ class Diplomacy3D extends ConsumerWidget {
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD9534F), foregroundColor: Colors.white),
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.gpp_maybe),
-            label: const Text('Declare war'),
+            label: Text(confirmLabel),
           ),
         ],
       ),
     );
     return yes ?? false;
   }
+
+  /// What a war on [other] would cost [me] in a deep game (null in a classic one): the numbers the computer players use.
+  static WarOutlook? warOutlook(WidgetRef ref, GameState state, String me, String other) => state.diplomacyDeep
+      ? WarOutlook.of(state, me, other,
+          memoryOf: (id) => state.playerManager.isHumanPlayer(id)
+              ? DiplomacyMemory.all
+              : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory)
+      : null;
 
   /// The consequences of a war in a deep game (a4): reputation, what a missing
   /// reason costs, and what the others will think. Numbers from [WarOutlook],
@@ -579,12 +590,7 @@ class Diplomacy3D extends ConsumerWidget {
                 withdrawn: sent.isNotEmpty,
                 facts: warFacts(state, me, other),
                 nameOf: name,
-                outlook: state.diplomacyDeep
-                    ? WarOutlook.of(state, me, other,
-                        memoryOf: (id) => state.playerManager.isHumanPlayer(id)
-                            ? DiplomacyMemory.all
-                            : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory)
-                    : null)),
+                outlook: warOutlook(ref, state, me, other))),
     ];
 
     final deals = state.diplomacy.deals.where((x) => x.involves(me) && x.involves(other)).toList();
