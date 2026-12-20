@@ -3,8 +3,9 @@ import 'dart:math' as math;
 /// Decides how many frames per second the realistic map renders.
 ///
 /// A still map (nothing touched, the camera at rest, nothing loading) looks the
-/// same at 15 frames per second as at 60 and costs a quarter of the graphics
-/// work. If nothing in it moves by itself either (no water in view, no turning
+/// same at 10 frames per second as at 60 and costs a sixth of the graphics
+/// work (waves and turning sails are all that moves, and they stay smooth at 10).
+/// If nothing in it moves by itself either (no water in view, no turning
 /// parts, no walking units, no pulsing marks) it is a still picture and a few
 /// frames per second are enough to notice a change from outside. Anything the
 /// player does (touch, drag, zoom, a camera flight) or any loading (terrain,
@@ -34,7 +35,7 @@ class FramePacer {
   final List<double> _changes = [];
 
   FramePacer({
-    this.idleFps = 15,
+    this.idleFps = 10,
     this.staticFps = 3,
     this.holdSeconds = 1.5,
     this.fastFps = 5,

@@ -12,7 +12,7 @@ void main() {
     expect(SceneDebug.off('noshadow'), isFalse);
     expect(SceneDebug.showFps, isFalse);
     expect(SceneDebug.staticShadows, isTrue);
-    expect(SceneDebug.idleFps, 15);
+    expect(SceneDebug.idleFps, 10);
     expect(SceneDebug.staticFps, 3);
   });
 }
