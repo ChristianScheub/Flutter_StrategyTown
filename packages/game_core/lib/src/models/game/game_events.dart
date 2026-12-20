@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../rules/veteran_rules.dart' show UnitRank, VeteranRules;
+import '../map/position.dart' show Position;
 import '../resource/resource.dart' show ResourceType;
 import '../units/unit.dart' show UnitType;
 
@@ -408,6 +409,58 @@ class Promotion {
   int get hashCode => Object.hash(round, unitId, unitType, owner, rank, x, y);
 }
 
+/// A unit that was moved out of land it had no right to be on (the peace came, a city was founded or grew around it): what the
+/// round report shows. Kept in [GameEvents.expulsions] (a record like [GameEvents.captures], not part of the checksum). [to] is
+/// null when no tile was found: the unit stayed (and is told of once).
+class Expulsion extends Equatable {
+  final int round;
+  final String unitId;
+  final UnitType unitType;
+
+  /// The owner of the unit.
+  final String owner;
+
+  /// The owner of the land it stood on.
+  final String landOwner;
+  final Position from;
+  final Position? to;
+
+  const Expulsion({
+    required this.round,
+    required this.unitId,
+    required this.unitType,
+    required this.owner,
+    required this.landOwner,
+    required this.from,
+    required this.to,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'round': round,
+        'unit': unitId,
+        'type': unitType.name,
+        'owner': owner,
+        'land': landOwner,
+        'x': from.x,
+        'y': from.y,
+        if (to != null) 'toX': to!.x,
+        if (to != null) 'toY': to!.y,
+      };
+
+  factory Expulsion.fromJson(Map<String, dynamic> json) => Expulsion(
+        round: json['round'] as int,
+        unitId: json['unit'] as String,
+        unitType: UnitType.values.firstWhere((t) => t.name == json['type']),
+        owner: json['owner'] as String,
+        landOwner: json['land'] as String,
+        from: Position(x: json['x'] as int, y: json['y'] as int),
+        to: json['toX'] == null ? null : Position(x: json['toX'] as int, y: json['toY'] as int),
+      );
+
+  @override
+  List<Object?> get props => [round, unitId, unitType, owner, landOwner, from, to];
+}
+
 /// A city that fell: what the round report shows. Kept in
 /// [GameEvents.captures] (a record like [GameEvents.promotions], not part of
 /// the checksum).
@@ -508,6 +561,9 @@ class GameEvents extends Equatable {
   /// The cities that fell lately (a record like [promotions], newest last).
   final List<CityCapture> captures;
 
+  /// The units moved out of land they had no right to be on lately (a record like [captures], newest last).
+  final List<Expulsion> expulsions;
+
   const GameEvents({
     this.effects = const [],
     this.sites = const [],
@@ -516,6 +572,7 @@ class GameEvents extends Equatable {
     this.log = const [],
     this.promotions = const [],
     this.captures = const [],
+    this.expulsions = const [],
   });
 
   static const GameEvents none = GameEvents();
@@ -537,7 +594,8 @@ class GameEvents extends Equatable {
           Map<String, String>? choices,
           List<EventLogEntry>? log,
           List<Promotion>? promotions,
-          List<CityCapture>? captures}) =>
+          List<CityCapture>? captures,
+          List<Expulsion>? expulsions}) =>
       GameEvents(
         effects: effects ?? this.effects,
         sites: sites ?? this.sites,
@@ -546,6 +604,7 @@ class GameEvents extends Equatable {
         log: log ?? this.log,
         promotions: promotions ?? this.promotions,
         captures: captures ?? this.captures,
+        expulsions: expulsions ?? this.expulsions,
       );
 
   /// How many fallen cities are kept.
@@ -555,6 +614,16 @@ class GameEvents extends Equatable {
   GameEvents withCapture(CityCapture capture) {
     final all = [...captures, capture];
     return copyWith(captures: all.length > captureLimit ? all.sublist(all.length - captureLimit) : all);
+  }
+
+  /// How many expulsions are kept.
+  static const int expulsionLimit = 100;
+
+  /// [more] added to the record of expulsions.
+  GameEvents withExpulsions(Iterable<Expulsion> more) {
+    if (more.isEmpty) return this;
+    final all = [...expulsions, ...more];
+    return copyWith(expulsions: all.length > expulsionLimit ? all.sublist(all.length - expulsionLimit) : all);
   }
 
   /// [more] added to the record of promotions (the newest 200 are kept).
@@ -582,6 +651,7 @@ class GameEvents extends Equatable {
         if (withLog && log.isNotEmpty) 'log': [for (final e in log) e.toJson()],
         if (withLog && promotions.isNotEmpty) 'promotions': [for (final p in promotions) p.toJson()],
         if (withLog && captures.isNotEmpty) 'captures': [for (final c in captures) c.toJson()],
+        if (withLog && expulsions.isNotEmpty) 'expulsions': [for (final e in expulsions) e.toJson()],
       };
 
   factory GameEvents.fromJson(Map<String, dynamic>? json) {
@@ -594,9 +664,10 @@ class GameEvents extends Equatable {
       log: [for (final e in (json['log'] as List? ?? const [])) EventLogEntry.fromJson(e as Map<String, dynamic>)],
       promotions: [for (final e in (json['promotions'] as List? ?? const [])) Promotion.fromJson(e as Map<String, dynamic>)],
       captures: [for (final e in (json['captures'] as List? ?? const [])) CityCapture.fromJson(e as Map<String, dynamic>)],
+      expulsions: [for (final e in (json['expulsions'] as List? ?? const [])) Expulsion.fromJson(e as Map<String, dynamic>)],
     );
   }
 
   @override
-  List<Object?> get props => [effects, sites, terrain, choices, log, promotions, captures];
+  List<Object?> get props => [effects, sites, terrain, choices, log, promotions, captures, expulsions];
 }

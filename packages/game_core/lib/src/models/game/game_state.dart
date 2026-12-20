@@ -44,6 +44,7 @@ import '../../rules/event_rules.dart';
 import '../../rules/heal_zones.dart';
 import '../../rules/healing_rules.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/territory_expulsion.dart';
 import '../../rules/upkeep_rules.dart';
 import 'player_manager.dart';
 import 'player.dart';
@@ -501,6 +502,10 @@ class GameState extends Equatable {
 
   /// Pacts run out and old proposals lapse.
   GameState withDiplomacyAged() => DiplomacyRules.endOfRound(this);
+
+  /// Units that stand on land they have no right to be on are moved out of it (see [TerritoryExpulsion]); once a round, after
+  /// the diplomacy has aged (a pact may have ended), in every diplomacy mode.
+  GameState withBordersSettled() => TerritoryExpulsion.settle(this).$1;
 
   /// Events: effects that ran out end, the event of the new round starts.
   GameState withEventsAdvanced() => EventRules.endOfRound(this);
@@ -1069,6 +1074,7 @@ class GameState extends Equatable {
         .cleanedCargo()
         .withHomelessTracked()
         .withDiplomacyAged()
+        .withBordersSettled()
         .withEventsAdvanced();
   }
 
@@ -1347,7 +1353,7 @@ class GameState extends Equatable {
       if (diplomacyDeep) 'diplomacyDeep': true,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
-      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty))) 'events': events.toJson(withLog: withView),
+      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty))) 'events': events.toJson(withLog: withView),
       if (scenario != null) 'scenario': scenario!.toJson(),
       if (aiStyles.isNotEmpty) 'aiStyles': {for (final k in (aiStyles.keys.toList()..sort())) k: aiStyles[k]},
       if (fogOfWar && fogMemory.values.any((m) => !m.isEmpty))

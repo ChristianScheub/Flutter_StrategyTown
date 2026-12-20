@@ -47,9 +47,14 @@ class RuinModule {
       for (final site in EventRules.visibleSites(real, me))
         if (site.kind == EventKind.find) Position(x: site.x, y: site.y),
     };
+    // The nearest ruin the seeker can walk to (one in land that is closed to it, behind a border, is none for now).
+    final reachable = [
+      for (final p in known)
+        if (PathFinder.path(s.state, seeker, p) != null) p,
+    ];
     Position target;
-    if (known.isNotEmpty) {
-      target = known.reduce((a, b) =>
+    if (reachable.isNotEmpty) {
+      target = reachable.reduce((a, b) =>
           a.manhattanDistance(seeker.position) <= b.manhattanDistance(seeker.position) ? a : b);
     } else {
       target = _ringPoint(home.position, mem.ruinLeg);
@@ -60,7 +65,7 @@ class RuinModule {
     }
     final route = PathFinder.path(s.state, seeker, target);
     if (route == null || route.isEmpty) {
-      if (known.isEmpty) mem.ruinLeg++; // that point cannot be reached: the next one
+      if (reachable.isEmpty) mem.ruinLeg++; // that point cannot be reached: the next one
       return;
     }
     final steps = min(route.length, seeker.actionsLeft);

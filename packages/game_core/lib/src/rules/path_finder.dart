@@ -13,6 +13,8 @@ import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
+import 'territory_rules.dart';
+import 'territory_source.dart';
 import 'tile_area.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
@@ -24,6 +26,9 @@ import 'tile_area.dart';
 /// walked through; hostile towers, fortresses and flak towers block like
 /// walls (they are attacked, never entered). Own units and buildings do not block. Because walls and
 /// water block, a closed wall line really keeps enemy walkers out.
+///
+/// The land of a player the unit is at peace or in a pact with is closed to it, for every kind of unit (see
+/// [TerritoryRules.closedOwners]): such a tile cannot be entered, whatever it is. War, an alliance and unclaimed land are open.
 class PathFinder {
   PathFinder._();
 
@@ -211,8 +216,25 @@ class PathFinder {
   }
 
   /// Whether every pair of players is at war under [a] exactly when it is
-  /// under [b] (all a search asks of the diplomacy).
+  /// under [b] (what a search asks of the diplomacy about hostility; whose land is closed is asked in
+  /// [TerritoryRules.sameBorders]).
   static bool sameWars(Diplomacy a, Diplomacy b) => _Context._sameWars(a, b);
+
+  /// Runs [search] as a question about a world that is not the game's (a copy with another diplomacy, for what the war prompt
+  /// asks): the routes it finds are not remembered, and the contexts and the route memo of the real game stay as they were.
+  static T whatIf<T>(T Function() search) {
+    final wasMemoizing = memoize, wasTransient = _transient;
+    memoize = false;
+    _transient = true;
+    try {
+      return search();
+    } finally {
+      memoize = wasMemoizing;
+      _transient = wasTransient;
+    }
+  }
+
+  static bool _transient = false;
 
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000}) {
@@ -865,6 +887,9 @@ class _Context {
 
   // What the searches ask of the unit on every tile, worked out once per unit.
   bool _air = false, _naval = false, _captures = false;
+
+  /// The land that is closed to the owner of the unit (the land of players it is at peace or in a pact with).
+  ClosedLand _closed = ClosedLand.none;
   Set<int> hostileUnits = {};
 
   /// What stands on each tile with a building (see [_BuildingTiles]).
@@ -892,6 +917,8 @@ class _Context {
       (was.units.length == now.units.length ? 1 : 0);
 
   static _Context of(GameState state, Unit unit) {
+    // A what-if world does not push the contexts of the real game out of their slots.
+    if (PathFinder._transient) return _Context(state, unit);
     final slots = _cache[unit.ownerID] ??= List.filled(4, null);
     final layer = unit.isAir ? 2 : 0;
     final last = slots[layer], other = slots[layer + 1];
@@ -931,6 +958,7 @@ class _Context {
             ctx._buildingsKept && hit._base == null && base == null) &&
         identical(hit.state.diplomacy, state.diplomacy) &&
         identical(hit.state.map, state.map) &&
+        identical(hit._closed.territory, ctx._closed.territory) &&
         (identical(hit.hostileUnits, ctx.hostileUnits) ||
             hit.hostileUnits.length == ctx.hostileUnits.length &&
                 hit.hostileUnits.containsAll(ctx.hostileUnits))) {
@@ -951,6 +979,7 @@ class _Context {
 
   _Context(this.state, Unit unit, [_Context? previous]) : _unit = unit {
     this.unit = unit;
+    _closed = TerritoryRules.closedLand(state, unit.ownerID);
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
     // The units of one owner stand together in the list: the last answer first.
@@ -1150,6 +1179,8 @@ class _Context {
     }
     final added = now.last.position;
     if (added.x != made.$2 || added.y != made.$3) return null;
+    // A building that claims land beyond its own tile moves borders: what the candidate knows of closed land is no more.
+    if (TerritorySource.of(now.last).radius > 0) return null;
     return candidate;
   }
 
@@ -1218,6 +1249,8 @@ class _Context {
   }
 
   _Enter _enterAt(int x, int y, int k, bool naval, bool captures) {
+    // The land of a player at peace or in a pact is closed to every kind of unit, aircraft and boats too.
+    if (_closed.closedAt(x, y)) return _Enter.no;
     // Aircraft fly over terrain, walls and buildings.
     if (_air) return hostileUnits.contains(k) ? _Enter.no : _Enter.yes;
     final marks = buildingTiles.at(k, x, y);

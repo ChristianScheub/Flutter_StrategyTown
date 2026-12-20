@@ -1,6 +1,7 @@
 import '../models/buildings/building.dart';
 import '../models/combat/combat_system.dart';
 import '../models/game/game_state.dart';
+import '../models/map/position.dart';
 import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 
@@ -31,12 +32,13 @@ class AirRules {
   /// range: the most, over its airfields, of its fuel plus the airfield's
   /// [fuelBonus] minus its distance (null: it has no airfield). Each airfield
   /// covers its own radius, so a far, upgraded one can reach where a near
-  /// one does not.
-  static int? fuelSlack(GameState state, Unit unit) {
+  /// one does not. [at] asks for another place than the one the unit is on.
+  static int? fuelSlack(GameState state, Unit unit, [Position? at]) {
+    final place = at ?? unit.position;
     int? best;
     for (final b in state.buildings) {
       if (b.type != BuildingType.airfield || b.ownerID != unit.ownerID) continue;
-      final slack = unit.spec.fuel + fuelBonus(b) - b.position.manhattanDistance(unit.position);
+      final slack = unit.spec.fuel + fuelBonus(b) - b.position.manhattanDistance(place);
       if (best == null || slack > best) best = slack;
     }
     return best;

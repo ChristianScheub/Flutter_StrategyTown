@@ -29,11 +29,23 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   // Passengers of a sunk boat are lost.
   // With fog of war its player remembers what the actor sees now.
   // Ruins: a unit that stepped on one takes it (nothing happens without events).
-  final settled = EventRules.afterCommand(applied.state.cleanedCargo());
+  final settled = _bordersSettled(state, EventRules.afterCommand(applied.state.cleanedCargo()));
   final result = ActionResult.ok(FogRules.afterCommand(state, settled, command));
   GameEventLog.record(state, result.state, command);
   GameRecorder.active?.command(state, command, idsBefore);
   return result;
+}
+
+/// After a command that moved a border (a war or a peace, an alliance, a new or grown source of land), units that stand on land
+/// they have no right to be on are moved out: one place for every event (a war ended by a peace treaty, a city founded or grown
+/// around a unit). A change of who is closed to whom also ends what the route memo of an AI turn remembers.
+GameState _bordersSettled(GameState before, GameState after) {
+  final borders = TerritoryRules.sameBorders(before.diplomacy, after.diplomacy);
+  if (!borders && PathFinder.memoize) PathFinder.clearMemo();
+  if (borders && identical(before.buildings, after.buildings)) return after;
+  // The same territory (a unit trained, a wall hit) and the same borders: nobody can have been stranded by this command.
+  if (borders && identical(Territory.of(before), Territory.of(after))) return after;
+  return TerritoryExpulsion.settle(after).$1;
 }
 
 ActionResult _apply(GameState state, GameCommand command) {
