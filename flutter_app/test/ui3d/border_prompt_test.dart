@@ -207,6 +207,17 @@ void main() {
       expect(RoundReport.borderNews(after, after, me), isEmpty, reason: 'told once');
     });
 
+    test('warns two rounds before a right of passage ends, for both sides, and not before', () {
+      final s = world([], status: DiplomaticStatus.peace, turn: 30);
+      GameState deal(int until) => s.copyWith(
+          diplomacy: s.diplomacy.copyWith(deals: [Deal(me, rival, const DealTerms(passage: true, rounds: 10), 20, until)]));
+      List<String> warned(GameState g) =>
+          [for (final e in RoundReport.between(g, g.copyWith(turn: g.turn), me).entries) if (e.text.contains('right of passage')) e.text];
+      expect(warned(deal(40)), isEmpty);
+      expect(warned(deal(32)), ['The right of passage with AI Opponent ends in 2 rounds: troops that stay are moved out']);
+      expect(warned(deal(31)), ['The right of passage with AI Opponent ends in 1 round: troops that stay are moved out']);
+    });
+
     test('units of others that I cannot see are not told of', () {
       final before = world([], status: DiplomaticStatus.war);
       final after = before.copyWith(events: before.events.withExpulsions([out('b', rival, me, from: pos(-8, 0), to: pos(-4, 0))]));

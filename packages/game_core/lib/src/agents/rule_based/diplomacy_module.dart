@@ -6,6 +6,7 @@ import '../../models/game/deal.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/diplomacy_factors.dart';
 import '../../models/game/game_state.dart';
+import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/diplomacy_deals.dart';
@@ -13,8 +14,10 @@ import '../../rules/diplomacy_opinion.dart';
 import '../../models/research/technology.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/era_rules.dart';
+import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/tech_trade_rules.dart';
+import '../../rules/territory.dart';
 import '../agent_session.dart';
 import 'deal_policy.dart';
 import 'ai_memory.dart';
@@ -155,6 +158,7 @@ class DiplomacyModule {
   // ---- the turn ---------------------------------------------------------------------
 
   void run() {
+    _leaveBeforePassageEnds();
     if (_deep) _learnFromAnswers();
     _answer();
     _makePeace();
@@ -163,6 +167,38 @@ class DiplomacyModule {
     _declareWar();
     if (_full) _offerPactsAndAlliances();
     _offerDeals();
+  }
+
+  // ---- passages ---------------------------------------------------------------------
+
+  /// A right of passage that ends within [DealRules.passageWarning] rounds: my units leave the land of the partner on their own
+  /// (what stays is moved out by force at the end, and two combat units that stay are an offence against the partner). Each
+  /// walks to the nearest tile it can reach that is not the partner's land.
+  void _leaveBeforePassageEnds() {
+    final start = s.state;
+    final partners = {
+      for (final d in start.diplomacy.deals)
+        if (d.terms.passage && d.involves(me) && d.roundsLeft(start.turn) <= DealRules.passageWarning) d.otherOf(me),
+    };
+    if (partners.isEmpty) return;
+    final land = Territory.of(start);
+    for (final u in start.units) {
+      final owner = land.ownerAt(u.position);
+      if (u.ownerID != me || owner == null || !partners.contains(owner)) continue;
+      final unit = GameState.unitById(s.state.units, u.id);
+      if (unit == null || !unit.canAct || s.state.isEmbarked(unit.id)) continue;
+      Position? best;
+      var cost = 1 << 30;
+      for (final e in PathFinder.reachable(s.state, unit, unit.actionsLeft * 4).entries) {
+        if (e.value < cost && land.ownerAt(e.key) != owner) {
+          best = e.key;
+          cost = e.value;
+        }
+      }
+      final route = best == null ? null : PathFinder.path(s.state, unit, best);
+      if (route == null || route.isEmpty) continue;
+      s.move(unit.id, route[min(route.length, unit.actionsLeft) - 1]);
+    }
   }
 
   // ---- answering --------------------------------------------------------------------

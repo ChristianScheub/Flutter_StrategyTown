@@ -65,7 +65,7 @@ class DealBuilder extends ConsumerStatefulWidget {
 class _DealBuilderState extends ConsumerState<DealBuilder> {
   late ResourceType _giveType, _getType, _tradeGive, _tradeGet;
   late int _give, _get, _tradeGiveAmount, _tradeGetAmount, _rounds;
-  late bool _trade, _sight, _guarantee;
+  late bool _trade, _sight, _guarantee, _passage;
 
   /// The technology I give or take (one per deal at most).
   String? _techGive, _techGet;
@@ -89,6 +89,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     _tradeGetAmount = t.hasTrade ? t.tradeGetAmount : 5;
     _sight = t.sight;
     _guarantee = t.guarantee;
+    _passage = t.passage;
     _rounds = t.rounds >= DealRules.minRounds ? t.rounds : 10;
     _techGive = t.techGive;
     _techGet = t.techGet;
@@ -103,13 +104,14 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
       Text(text, key: ValueKey(key), style: const TextStyle(color: HudStyle.muted, fontSize: 12));
 
   DealTerms get _terms {
-    final lasts = !_atWar && (_trade || _sight || _guarantee);
+    final lasts = !_atWar && (_trade || _sight || _guarantee || _passage);
     var t = DealTerms(
       give: _give > 0 ? {_giveType: _give} : const {},
       get: _get > 0 ? {_getType: _get} : const {},
       sight: !_atWar && _sight,
       guarantee: !_atWar && _guarantee,
-      rounds: lasts ? _rounds : 0,
+      passage: !_atWar && _passage,
+      rounds: !lasts ? 0 : (_passage ? DealRules.passageRounds : _rounds),
       techGive: _atWar ? null : _techGive,
       techGet: _atWar ? null : _techGet,
     );
@@ -194,10 +196,16 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
       // One technology per deal: choosing one side empties the other.
       if (give) {
         _techGive = pick.id;
-        if (pick.id != null) _techGet = null;
+        if (pick.id != null) {
+          _techGet = null;
+          _passage = false;
+        }
       } else {
         _techGet = pick.id;
-        if (pick.id != null) _techGive = null;
+        if (pick.id != null) {
+          _techGive = null;
+          _passage = false;
+        }
       }
     });
   }
@@ -297,6 +305,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         if (!_atWar)
           _quick('deal-quick-sight', 'Map sight ${_sight ? _rounds : 10} R', () => setState(() {
                 _sight = !_sight;
+                if (_sight) _passage = false;
                 if (_sight && _rounds < DealRules.minRounds) _rounds = 10;
               }), on: _sight),
       ]),
@@ -317,20 +326,53 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
               label: const Text('Trade every round'),
               materialTapTargetSize: MaterialTapTargetSize.padded,
               selected: _trade,
-              onSelected: (v) => setState(() => _trade = v)),
+              onSelected: (v) => setState(() {
+                    _trade = v;
+                    if (v) _passage = false;
+                  })),
           FilterChip(
               key: const ValueKey('deal-chip-sight'),
               label: const Text('Share sight'),
               materialTapTargetSize: MaterialTapTargetSize.padded,
               selected: _sight,
-              onSelected: (v) => setState(() => _sight = v)),
+              onSelected: (v) => setState(() {
+                    _sight = v;
+                    if (v) _passage = false;
+                  })),
           FilterChip(
               key: const ValueKey('deal-chip-guarantee'),
               label: const Text('Border guarantee'),
               materialTapTargetSize: MaterialTapTargetSize.padded,
               selected: _guarantee,
-              onSelected: (v) => setState(() => _guarantee = v)),
+              onSelected: (v) => setState(() {
+                    _guarantee = v;
+                    if (v) _passage = false;
+                  })),
+          // A passage stands alone in its deal, lasts ten rounds, and is no use between allies (they cross freely).
+          FilterChip(
+              key: const ValueKey('deal-chip-passage'),
+              label: const Text('Right of passage'),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              selected: _passage,
+              onSelected: state.diplomacy.status(widget.me, widget.other) == DiplomaticStatus.alliance
+                  ? null
+                  : (v) => setState(() {
+                        _passage = v;
+                        if (v) {
+                          _trade = _sight = _guarantee = false;
+                          _techGive = _techGet = null;
+                        }
+                      })),
         ]),
+        if (_passage)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+                'Both may cross the other\'s land for 10 rounds. Two rounds before the end a warning comes, then troops that '
+                'are still there are moved out; two or more that stay count as an offence. A declaration of war ends it at once.',
+                key: ValueKey('deal-passage-note'),
+                style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+          ),
         if (_trade) ...[
           _row('You give each round', [
             _type('tgive-type', _tradeGive, (t) => _tradeGive = t),

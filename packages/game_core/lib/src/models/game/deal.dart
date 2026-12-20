@@ -6,7 +6,7 @@ import '../resource/resource.dart';
 /// alliance. Only in games with deep diplomacy. Read from the side of the one
 /// who proposes: [give] goes from the proposer to the other, [get] the other
 /// way. Payments are made once, when the offer is accepted; trade, shared
-/// sight and the border guarantee run for [rounds] rounds as a [Deal]. A
+/// sight, the border guarantee and the right of passage run for [rounds] rounds as a [Deal]. A
 /// technology changes hands at once, as a payment does (see `TechTradeRules`).
 class DealTerms extends Equatable {
   /// A payment once, from the proposer to the other player.
@@ -28,7 +28,11 @@ class DealTerms extends Equatable {
   /// Both keep their troops off the land of the other's cities, for [rounds] rounds.
   final bool guarantee;
 
-  /// How long trade, sight and guarantee last (0 when there are none).
+  /// Both may cross the land of the other as if they were allied (the border rules do not close it), for [rounds] rounds: a
+  /// right of passage, exactly [DealRules.passageRounds] rounds, in a deal of its own.
+  final bool passage;
+
+  /// How long trade, sight, guarantee and passage last (0 when there are none).
   final int rounds;
 
   /// A technology (its id) the proposer gives to the other player, or the
@@ -46,6 +50,7 @@ class DealTerms extends Equatable {
     this.tradeGetAmount = 0,
     this.sight = false,
     this.guarantee = false,
+    this.passage = false,
     this.rounds = 0,
     this.techGive,
     this.techGet,
@@ -57,7 +62,7 @@ class DealTerms extends Equatable {
   bool get hasTrade => tradeGive != null && tradeGet != null;
 
   /// Whether anything runs over several rounds.
-  bool get lasts => hasTrade || sight || guarantee;
+  bool get lasts => hasTrade || sight || guarantee || passage;
 
   bool get hasPayment => give.values.any((v) => v > 0) || get.values.any((v) => v > 0);
 
@@ -77,6 +82,7 @@ class DealTerms extends Equatable {
       tradeGetAmount: tradeGetAmount,
       sight: sight,
       guarantee: guarantee,
+      passage: passage,
       rounds: rounds);
 
   /// The terms seen from the other side (what they give is what I get).
@@ -89,6 +95,7 @@ class DealTerms extends Equatable {
       tradeGetAmount: tradeGiveAmount,
       sight: sight,
       guarantee: guarantee,
+      passage: passage,
       rounds: rounds,
       techGive: techGet,
       techGet: techGive);
@@ -98,6 +105,7 @@ class DealTerms extends Equatable {
     Map<ResourceType, int>? get,
     bool? sight,
     bool? guarantee,
+    bool? passage,
     int? rounds,
     String? techGive,
     String? techGet,
@@ -111,6 +119,7 @@ class DealTerms extends Equatable {
         tradeGetAmount: tradeGetAmount,
         sight: sight ?? this.sight,
         guarantee: guarantee ?? this.guarantee,
+        passage: passage ?? this.passage,
         rounds: rounds ?? this.rounds,
         techGive: techGive ?? this.techGive,
         techGet: techGet ?? this.techGet,
@@ -126,6 +135,7 @@ class DealTerms extends Equatable {
         tradeGetAmount: getAmount,
         sight: sight,
         guarantee: guarantee,
+        passage: passage,
         rounds: rounds,
         techGive: techGive,
         techGet: techGet,
@@ -152,6 +162,7 @@ class DealTerms extends Equatable {
           },
         if (sight) 'sight': true,
         if (guarantee) 'guarantee': true,
+        if (passage) 'passage': true,
         if (rounds > 0) 'rounds': rounds,
         if (hasTech) 'tech': {if (techGive != null) 'give': techGive, if (techGet != null) 'get': techGet},
       };
@@ -171,6 +182,7 @@ class DealTerms extends Equatable {
       tradeGetAmount: ok ? trade!['getAmount'] as int? ?? 0 : 0,
       sight: json['sight'] == true,
       guarantee: json['guarantee'] == true,
+      passage: json['passage'] == true,
       rounds: json['rounds'] as int? ?? 0,
       techGive: (json['tech'] as Map<String, dynamic>?)?['give'] as String?,
       techGet: (json['tech'] as Map<String, dynamic>?)?['get'] as String?,
@@ -187,6 +199,7 @@ class DealTerms extends Equatable {
         tradeGetAmount,
         sight,
         guarantee,
+        passage,
         rounds,
         techGive,
         techGet,

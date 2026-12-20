@@ -425,6 +425,9 @@ class Expulsion extends Equatable {
   final Position from;
   final Position? to;
 
+  /// Whether the unit fights (a combat unit, not a commander): what the border incidents count.
+  final bool fights;
+
   const Expulsion({
     required this.round,
     required this.unitId,
@@ -433,6 +436,7 @@ class Expulsion extends Equatable {
     required this.landOwner,
     required this.from,
     required this.to,
+    this.fights = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -445,6 +449,7 @@ class Expulsion extends Equatable {
         'y': from.y,
         if (to != null) 'toX': to!.x,
         if (to != null) 'toY': to!.y,
+        if (fights) 'fights': true,
       };
 
   factory Expulsion.fromJson(Map<String, dynamic> json) => Expulsion(
@@ -455,10 +460,11 @@ class Expulsion extends Equatable {
         landOwner: json['land'] as String,
         from: Position(x: json['x'] as int, y: json['y'] as int),
         to: json['toX'] == null ? null : Position(x: json['toX'] as int, y: json['toY'] as int),
+        fights: json['fights'] == true,
       );
 
   @override
-  List<Object?> get props => [round, unitId, unitType, owner, landOwner, from, to];
+  List<Object?> get props => [round, unitId, unitType, owner, landOwner, from, to, fights];
 }
 
 /// A city that fell: what the round report shows. Kept in

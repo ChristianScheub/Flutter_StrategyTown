@@ -325,6 +325,16 @@ class RoundReport {
         }
       }
     }
+    // A right of passage that is about to end: the troops that are still in the other's land are moved out, and two that stay are
+    // an offence.
+    for (final d in after.diplomacy.deals) {
+      final left = d.roundsLeft(after.turn);
+      if (!d.terms.passage || !d.involves(me) || left < 1 || left > DealRules.passageWarning) continue;
+      final name = after.playerManager.getPlayer(d.otherOf(me))?.name ?? d.otherOf(me);
+      out.add(ReportEntry(ReportSection.needsYou, Icons.exit_to_app, HudStyle.gold,
+          'The right of passage with $name ends in $left ${left == 1 ? 'round' : 'rounds'}: troops that stay are moved out',
+          needs: true));
+    }
     return out;
   }
 

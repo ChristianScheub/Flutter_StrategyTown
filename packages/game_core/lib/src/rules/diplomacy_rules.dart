@@ -1,5 +1,6 @@
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
+import '../models/game/game_events.dart' show Expulsion;
 import '../models/units/unit.dart';
 import '../models/game/game_state.dart';
 import 'action_result.dart';
@@ -345,7 +346,29 @@ class DiplomacyRules {
     // Deals first: trade moves, what ran out goes.
     final dealt = state.diplomacyDeep ? DealRules.settle(aged, (id) => _known(aged, id)) : aged;
     final (settled, expelled) = TerritoryExpulsion.settle(dealt);
-    return state.diplomacyDeep ? _incidents(settled, {for (final e in expelled) e.unitId}) : settled;
+    if (!state.diplomacyDeep) return settled;
+    // A right of passage that ran out in this round: troops that stayed after the warning are an offence, and the pair is left
+    // alone by the border tension for a round (their troops stand where they were allowed to).
+    final ended = [
+      for (final d in aged.diplomacy.deals)
+        if (d.terms.passage && aged.turn >= d.until) d,
+    ];
+    final overstays = [
+      for (final d in ended) ..._overstayOf(d, expelled, aged.turn),
+    ];
+    final quiet = {for (final d in ended) Diplomacy.key(d.a, d.b)};
+    return _incidents(settled, {for (final e in expelled) e.unitId}, overstays, quiet);
+  }
+
+  /// The offences of the end of the passage [deal]: for each side whose combat units (commanders excluded) were moved out of the
+  /// land of the other at its end, at least [borderTroops] of them are a `borderViolation` of that side against the other.
+  static List<Incident> _overstayOf(Deal deal, List<Expulsion> expelled, int turn) {
+    final out = <Incident>[];
+    for (final (actor, victim) in [(deal.a, deal.b), (deal.b, deal.a)]) {
+      final stayed = expelled.where((e) => e.owner == actor && e.landOwner == victim && e.to != null && e.fights);
+      if (stayed.length >= borderTroops) out.add(Incident(IncidentKind.borderViolation, actor, victim, turn));
+    }
+    return out;
   }
 
   /// [state] with the pacts that ran out turned into peace and the old proposals gone.
@@ -371,12 +394,13 @@ class DiplomacyRules {
 
   /// The incidents of the round's end (deep diplomacy): troops at the border of another player, a common war, a long peace; and
   /// the faded ones go. [expelled]: the units that were moved out of foreign land at the end of this round (they stand at the
-  /// border because they were put there: they do not count).
-  static GameState _incidents(GameState state, Set<String> expelled) {
+  /// border because they were put there: they do not count). [overstays]: offences of the end of a passage, already found;
+  /// [quiet]: the pairs (`Diplomacy.key`) that get no border tension in this round.
+  static GameState _incidents(GameState state, Set<String> expelled, List<Incident> overstays, Set<String> quiet) {
     final turn = state.turn;
     final d = state.diplomacy;
     final broken = <Deal>{};
-    final add = <Incident>[];
+    final add = <Incident>[...overstays];
 
     bool recent(IncidentKind kind, String a, String b, int rounds) => d.incidents.any((i) =>
         i.kind == kind && turn - i.turn < rounds && ((i.actor == a && i.victim == b) || (i.actor == b && i.victim == a)));
@@ -403,7 +427,8 @@ class DiplomacyRules {
       }
       final pair = Diplomacy.key(ids[0], ids[1]);
       // After a breach (the guarantee ended) the same troops are not a tension on top of it.
-      if (tensionOf.contains(pair) ||
+      if (quiet.contains(pair) ||
+          tensionOf.contains(pair) ||
           recent(IncidentKind.borderTension, ids[0], ids[1], borderCooldown) ||
           recent(IncidentKind.borderViolation, ids[0], ids[1], borderCooldown)) {
         continue;

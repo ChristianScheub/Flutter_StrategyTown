@@ -24,10 +24,10 @@ abstract final class TerritoryRules {
     return owners.isEmpty ? ClosedLand.none : ClosedLand._(owners, Territory.of(state));
   }
 
-  /// Whether the land of [owner] is closed to [player].
+  /// Whether the land of [owner] is closed to [player]: they are at peace or in a pact, and no right of passage runs between them.
   static bool isClosed(GameState state, String player, String owner) {
     if (owner == player) return false;
-    return _closes(state.diplomacy.status(player, owner));
+    return _closes(state.diplomacy.status(player, owner)) && !state.diplomacy.hasPassage(player, owner, state.turn);
   }
 
   /// Whether [target] is land that is closed to [player].
@@ -36,12 +36,21 @@ abstract final class TerritoryRules {
     return owner != null && isClosed(state, player, owner);
   }
 
+  static bool _samePassages(Diplomacy a, Diplomacy b) {
+    final pa = [for (final d in a.deals) if (d.terms.passage) d];
+    final pb = [for (final d in b.deals) if (d.terms.passage) d];
+    if (pa.isEmpty && pb.isEmpty) return true;
+    return pa.length == pb.length && pa.every((d) => pb.any((e) => e.involves(d.a) && e.involves(d.b)));
+  }
+
   static bool _closes(DiplomaticStatus s) => s == DiplomaticStatus.peace || s == DiplomaticStatus.pact;
 
-  /// Whether every pair of players is closed to each other under [a] exactly when it is under [b] (peace or a pact: closed; war
-  /// or an alliance: open). What a search of a route asks of the diplomacy, beyond who is at war.
+  /// Whether every pair of players is closed to each other under [a] exactly when it is under [b] (peace or a pact without a
+  /// right of passage: closed; war, an alliance or a passage: open). What a search of a route asks of the diplomacy, beyond who
+  /// is at war. (A passage that has run out but has not been settled yet counts as running: deals are settled first in a round.)
   static bool sameBorders(Diplomacy a, Diplomacy b) {
     if (identical(a, b)) return true;
+    if (!_samePassages(a, b)) return false;
     if (_closes(a.defaultStatus) != _closes(b.defaultStatus)) return false;
     for (final e in a.relations.entries) {
       if (_closes(e.value.status) != _closes(b.relations[e.key]?.status ?? b.defaultStatus)) return false;

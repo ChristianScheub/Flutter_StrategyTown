@@ -8,7 +8,7 @@ import 'upkeep_rules.dart';
 import 'action_result.dart';
 
 /// Deals between players (deep diplomacy only): payments once, trade every
-/// round, shared sight and a border guarantee for some rounds. Pure and
+/// round, shared sight, a border guarantee and a right of passage for some rounds. Pure and
 /// deterministic: the rounds settle them in `DiplomacyRules.endOfRound`.
 ///
 /// Numbers of the rules (caps, so that nobody ruins an economy with one
@@ -83,6 +83,13 @@ class DealRules {
   static const int minRounds = 3;
   static const int maxRounds = 30;
 
+  /// How long a right of passage lasts: exactly this many rounds (a warning two rounds before the end, then the troops that are
+  /// left are moved out).
+  static const int passageRounds = 10;
+
+  /// How many rounds before its end the end of a passage is announced.
+  static const int passageWarning = 2;
+
   /// What one unit of any resource is worth in "units": the market trades
   /// every resource for every other at the same rate (`TradeRules.rate`), so
   /// none is dearer than the other.
@@ -119,18 +126,37 @@ class DealRules {
     }
     if (terms.lasts && (terms.rounds < minRounds || terms.rounds > maxRounds)) return ActionError.diplomacyInvalid;
     if (!terms.lasts && terms.rounds != 0) return ActionError.diplomacyInvalid;
+    final passage = _checkPassage(state, from, to, terms);
+    if (passage != null) return passage;
     if (!state.getPlayerResources(from).hasEnoughMultiple(_positive(terms.give)) ||
         !state.getPlayerResources(to).hasEnoughMultiple(_positive(terms.get))) {
       return ActionError.notEnoughResources;
     }
     for (final d in state.diplomacy.deals) {
-      if (!(d.involves(from) && d.involves(to))) continue;
-      if ((terms.hasTrade && d.terms.hasTrade) ||
-          (terms.sight && d.terms.sight) ||
-          (terms.guarantee && d.terms.guarantee)) {
-        return ActionError.alreadyProposed;
-      }
+      if (d.involves(from) && d.involves(to) && _overlaps(terms, d.terms)) return ActionError.alreadyProposed;
     }
+    return null;
+  }
+
+  /// Whether [terms] would start again something that [running] (the terms of a deal between the same two players) already
+  /// holds: a trade, shared sight, a guarantee or a passage; and whether a passage and a guarantee would run side by side (they
+  /// exclude each other: a guarantee keeps the troops off the border, a passage lets them in).
+  static bool _overlaps(DealTerms terms, DealTerms running) =>
+      (terms.hasTrade && running.hasTrade) ||
+      (terms.sight && running.sight) ||
+      (terms.guarantee && running.guarantee) ||
+      (terms.passage && running.passage) ||
+      (terms.passage && running.guarantee) ||
+      (terms.guarantee && running.passage);
+
+  /// Why a right of passage in [terms] may not be offered, or null: it stands alone in its deal (no other lasting term, no
+  /// technology: the rounds of a deal are shared by everything that lasts), it lasts exactly [passageRounds], and there is
+  /// nothing to open between allies.
+  static ActionError? _checkPassage(GameState state, String from, String to, DealTerms terms) {
+    if (!terms.passage) return null;
+    if (terms.hasTrade || terms.sight || terms.guarantee || terms.hasTech) return ActionError.diplomacyInvalid;
+    if (terms.rounds != passageRounds) return ActionError.diplomacyInvalid;
+    if (state.diplomacy.status(from, to) == DiplomaticStatus.alliance) return ActionError.diplomacyInvalid;
     return null;
   }
 
@@ -155,14 +181,13 @@ class DealRules {
     }
     // Something of the same kind may have started since the offer was made.
     for (final d in state.diplomacy.deals) {
-      if (d.involves(proposal.from) &&
-          d.involves(proposal.to) &&
-          ((terms.hasTrade && d.terms.hasTrade) ||
-              (terms.sight && d.terms.sight) ||
-              (terms.guarantee && d.terms.guarantee))) {
+      if (d.involves(proposal.from) && d.involves(proposal.to) && _overlaps(terms, d.terms)) {
         return ActionResult.fail(state, ActionError.alreadyProposed);
       }
     }
+    // The situation may have changed since the offer: an alliance was made, a war began.
+    final passage = _checkPassage(state, proposal.from, proposal.to, terms);
+    if (passage != null) return ActionResult.fail(state, passage);
     // A technology must still be tradable at the moment of the answer.
     if (terms.hasTech) {
       final tech = TechTradeRules.check(state, proposal.from, proposal.to, terms);
