@@ -1,6 +1,8 @@
 // The proof scenario "Europe, Middle Ages" (concept PR 9): a second scenario is a file. Realms that group several regions, a
-// start in the Middle Ages (research, libraries), a faction a era ahead, a start alliance and two old wars, on the same map as
+// start in the Middle Ages (research, libraries), a faction an era ahead, a start alliance and two old wars, on the same map as
 // Europe 2020. Every faction starts and the computer players play on (the catalog test does that for the first rounds).
+import 'dart:convert';
+
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
@@ -60,6 +62,9 @@ void main() {
       final libraries = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.library).length;
       expect(libraries, inInclusiveRange(1, 3), reason: f.id);
     }
+    // The capital of a big realm has room for the university beside its library.
+    final hre = idOf(s, 'HRE');
+    expect(s.buildings.where((b) => b.ownerID == hre && b.type == BuildingType.university), isNotEmpty);
     final after = ResearchRules.advance(s);
     for (final f in factions) {
       expect(EraRules.eraOf(after, idOf(s, f.id)), f.id == 'OTT' ? 3 : 2, reason: f.id);
@@ -109,7 +114,7 @@ void main() {
       print('Europe, Middle Ages: start ${started} ms, ten rounds ${watch.elapsedMilliseconds} ms');
       final s = c.read(gameStateProvider);
       expect(s.turn, 11);
-      return '${s.turn}|${s.buildings.length}|${s.units.length}|${s.playerManager.playerIds.length}';
+      return jsonEncode(s.toJson(withMap: false));
     }
 
     expect(play(), play());
