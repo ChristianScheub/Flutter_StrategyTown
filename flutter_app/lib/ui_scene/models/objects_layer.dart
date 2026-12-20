@@ -11,7 +11,9 @@ import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
 import 'model_library.dart';
 import 'model_manifest.dart';
+import 'objects/animation_rig.dart';
 import 'objects/objects_plan.dart';
+import 'owner_tint.dart';
 
 /// What [ObjectsLayer] needs from the model table: the model for a kind and
 /// tier (the lookup falls back to lower tiers). `ModelTable` is adapted to it by
@@ -48,11 +50,17 @@ class ObjectsLayer implements SceneLayer {
   final Set<String> _pending = {};
   final Map<String, (double, double, double)> _uLast = {};
 
+  // Animated parts of the shown models (only objects with moving parts).
+  final Map<String, AnimationRig> _bAnim = {};
+  final Map<String, AnimationRig> _uAnim = {};
+
   // What is wanted (from the last selection).
   Map<String, BuildingView> _bViews = {};
   Map<String, UnitView> _uViews = {};
   Map<String, String> _bWanted = {};
   Map<String, String> _uWanted = {};
+  Map<String, ModelEntry?> _uEntries = {};
+  final Set<String> _uModelled = {};
   Map<String, ModelEntry?> _bEntries = {};
   Map<String, Color> _colors = {};
   Map<String, math.Point<int>> _bPos = {};
@@ -71,7 +79,7 @@ class ObjectsLayer implements SceneLayer {
   CapsuleGeometry? _body;
   PhysicallyBasedMaterial? _blockMaterial;
   final Map<int, PhysicallyBasedMaterial> _unitMaterials = {};
-  final Map<Material, Map<int, PhysicallyBasedMaterial>> _tinted = {};
+  final OwnerTint _ownerTint = OwnerTint();
   Node? _ringUnit, _ringBuilding;
 
   @override
@@ -118,6 +126,7 @@ class ObjectsLayer implements SceneLayer {
     );
     for (final id in b.remove) {
       _bKeys.remove(id);
+      _bAnim.remove(id);
       final n = _bNodes.remove(id);
       if (n != null) scene.remove(n);
     }
@@ -136,6 +145,8 @@ class ObjectsLayer implements SceneLayer {
     for (final id in u.remove) {
       _uKeys.remove(id);
       _uLast.remove(id);
+      _uAnim.remove(id);
+      _uModelled.remove(id);
       final n = _uNodes.remove(id);
       if (n != null) scene.remove(n);
     }
@@ -146,16 +157,26 @@ class ObjectsLayer implements SceneLayer {
       _uNodes[id] = node;
       _uKeys[id] = _uWanted[id]!;
       scene.add(node);
+      final entry = _uEntries[id];
+      if (entry != null) _loadUnitModel(id, node, entry, _uWanted[id]!);
     }
     _placeUnits(tiles, time);
     _placeRings(tiles, time, map.selectedUnitId, map.selectedBuildingId);
+    // Only shown objects with moving parts are in these maps; the rest cost nothing.
+    for (final r in _bAnim.values) {
+      r.apply(time);
+    }
+    for (final r in _uAnim.values) {
+      r.apply(time);
+    }
   }
 
   void _select(SceneFrame frame) {
     final map = frame.input.map;
     final sel = ObjectsSelection.select(
-      buildings: map.buildings,
-      enemyBuildings: map.enemyBuildings ?? const [],
+      // Walls are drawn by the walls layer.
+      buildings: map.buildings.where((b) => b.type != BuildingType.wall),
+      enemyBuildings: (map.enemyBuildings ?? const <Building>[]).where((b) => b.type != BuildingType.wall),
       units: map.units,
       enemyUnits: map.enemyUnits ?? const [],
       center: frame.center,
@@ -181,10 +202,13 @@ class ObjectsLayer implements SceneLayer {
       _bWanted[v.id] = '${entry?.id ?? _placeholderKey}|${color.toARGB32()}|${v.dimmed}';
     }
     _uWanted = {};
+    _uEntries = {};
     for (final v in sel.units) {
       final color = owners.of(v.ownerId, own: v.own);
+      final entry = _lookups.putIfAbsent('${v.kind}#unit', () => table.lookup(v.kind));
       _colors[v.id] = color;
-      _uWanted[v.id] = '${color.toARGB32()}|${v.dimmed}';
+      _uEntries[v.id] = entry;
+      _uWanted[v.id] = '${entry?.id ?? _placeholderKey}|${color.toARGB32()}|${v.dimmed}';
     }
     _bPos = {for (final v in sel.buildings) v.id: math.Point(v.x, v.y)};
     _uPos = {for (final v in sel.units) v.id: math.Point(v.x, v.y)};
@@ -215,6 +239,10 @@ class ObjectsLayer implements SceneLayer {
     } else {
       _tint(model, entry?.ownerMaterial, color);
       root.add(model);
+      final rig = entry == null
+          ? null
+          : AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
+      if (rig != null) _bAnim[id] = rig;
     }
     final y = TerrainHeight.at(tiles, view.x.toDouble(), view.y.toDouble());
     root.position = vm.Vector3(view.x.toDouble(), y, view.y.toDouble());
@@ -231,6 +259,25 @@ class ObjectsLayer implements SceneLayer {
       ..metallicFactor = 0
       ..setBaseColor(const Rgba(0.55, 0.55, 0.55));
     return Node(mesh: Mesh(_block!, _blockMaterial!))..position = vm.Vector3(0, 0.25, 0);
+  }
+
+  /// Replaces the placeholder of a unit by its model once the model is loaded.
+  Future<void> _loadUnitModel(String id, Node root, ModelEntry entry, String key) async {
+    Node? model;
+    try {
+      model = await library.instantiate(entry.id);
+    } catch (_) {
+      model = null;
+    }
+    if (model == null || _disposed || _uWanted[id] != key || _uNodes[id] != root) return;
+    for (final c in List<Node>.of(root.children)) {
+      root.remove(c);
+    }
+    _tint(model, entry.ownerMaterial, _tone(_colors[id]!, _uViews[id]?.dimmed ?? false));
+    root.add(model);
+    _uModelled.add(id);
+    final rig = AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
+    if (rig != null) _uAnim[id] = rig;
   }
 
   Node _unitNode(Color own) {
@@ -259,7 +306,7 @@ class ObjectsLayer implements SceneLayer {
       final x = p.x + off.x, z = p.y + off.y;
       var y = TerrainHeight.at(tiles, x, z);
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
-      if (v.isAir) y += 0.8;
+      if (v.isAir) y += _uModelled.contains(e.key) ? 0.1 : 0.8;
       final last = _uLast[e.key];
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
       _uLast[e.key] = (x, y, z);
@@ -289,60 +336,9 @@ class ObjectsLayer implements SceneLayer {
     }
   }
 
-  /// The colour of an owner, darker for a remembered opponent thing.
-  Rgba _tone(Color c, bool dimmed) {
-    final k = dimmed ? 0.55 : 1.0;
-    final r = Rgba.fromArgb32(c.toARGB32());
-    return Rgba(r.r * k, r.g * k, r.b * k);
-  }
+  Rgba _tone(Color c, bool dimmed) => OwnerTint.tone(c, dimmed);
 
-  /// Gives the material named [materialName] in the instance [root] the owner
-  /// colour. The instance shares its materials with the loaded model, so the
-  /// primitive gets its own (cached) copy of the material; the shared one is
-  /// never changed.
-  void _tint(Node root, String? materialName, Rgba color) {
-    if (materialName == null) return;
-    final key = color.toArgb32();
-    void visit(Node n) {
-      final mesh = n.mesh;
-      if (mesh != null) {
-        for (final p in mesh.primitives) {
-          final m = p.material;
-          if (m.name == materialName && m is PhysicallyBasedMaterial) {
-            p.material = (_tinted[m] ??= {}).putIfAbsent(key, () => _copyWithColor(m, color));
-          }
-        }
-      }
-      for (final c in n.children) {
-        visit(c);
-      }
-    }
-
-    visit(root);
-  }
-
-  static PhysicallyBasedMaterial _copyWithColor(PhysicallyBasedMaterial m, Rgba color) {
-    final c = PhysicallyBasedMaterial(
-      definition: m.definition,
-      baseColorTexture: m.baseColorTexture,
-      metallicRoughnessTexture: m.metallicRoughnessTexture,
-      normalTexture: m.normalTexture,
-      emissiveTexture: m.emissiveTexture,
-      occlusionTexture: m.occlusionTexture,
-      environment: m.environment,
-    )
-      ..name = m.name
-      ..metallicFactor = m.metallicFactor
-      ..roughnessFactor = m.roughnessFactor
-      ..normalScale = m.normalScale
-      ..emissiveFactor = m.emissiveFactor
-      ..occlusionStrength = m.occlusionStrength
-      ..alphaMode = m.alphaMode
-      ..alphaCutoff = m.alphaCutoff
-      ..doubleSided = m.doubleSided
-      ..setBaseColor(color);
-    return c;
-  }
+  void _tint(Node root, String? materialName, Rgba color) => _ownerTint.apply(root, materialName, color);
 
   @override
   void dispose() {
@@ -355,17 +351,21 @@ class ObjectsLayer implements SceneLayer {
     }
     _bNodes.clear();
     _uNodes.clear();
+    _bAnim.clear();
+    _uAnim.clear();
     _bKeys.clear();
     _uKeys.clear();
     _pending.clear();
     _uLast.clear();
     _unitMaterials.clear();
-    _tinted.clear();
+    _ownerTint.clear();
     _lookups.clear();
     _bViews = {};
     _uViews = {};
     _bWanted = {};
     _uWanted = {};
+    _uEntries = {};
+    _uModelled.clear();
     _block = null;
     _body = null;
     _blockMaterial = null;

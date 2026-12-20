@@ -42,20 +42,37 @@ trees and rocks, and your buildings; the camera is fixed over the place the game
     founding sites, placement ghost, wall plan, event marks, fog of war on the ground.
   - **Controls** (`controls/`): zoom buttons, world overview, mini map, position label.
 
-## Next (stage 3: all models, water, look)
+- **Stage 3: models, vegetation, look** (in progress)
+  - **Models** (`assets/models/`, made by `tools/models/*.py`, see [MODELS.md](MODELS.md)): draft
+    models for 18 building kinds, three housing tiers, and 27 unit kinds (people, mounted
+    units and machines, aircraft). All are drafts. Missing: walls (need segment logic), ships
+    the internal virtual tower.
+  - **Units** use their models from the table when there is one (a capsule otherwise).
+  - **Vegetation**: 23 models (spruces, pine, oaks, birches, bushes, grass, reeds, flowers, rocks)
+    with alpha-masked leaf cards, several variants per kind.
+  - **Look** (`lib/ui_scene/look/`): one preset `LookPreset.day`: sun with cascaded shadows, sky,
+    fog tied to the camera distance, AO, bloom, warm grading, vignette, depth of field; water with
+    depth colour, waves, shore foam, sky reflection (`assets/water.fmat`).
 
-- Draft models for the other building kinds and units; owner colour check on real models.
-- Water with waves, foam and reflections; sky, fog, focus, bloom, colour grading.
-- Small animations (flags, smoke, mill sails, boats).
+- **Walls** (`lib/ui_scene/walls/`): stone pieces (straight, half arm, post, end, gate) joined by the
+  four neighbours; a wall is not drawn twice by the objects layer.
+- **Animations**: windmill sails, propellers and bobbing boats (`objects/animation_*`).
+
+## Next
+
+- Smoke, waving flags, a pulsing lighthouse lamp; palisade walls; diagonal wall joins.
+- Tuning of the look on a real GPU (glint, depth of field, deep water colour, AO strength).
 
 ## Known gaps
 
 - Wall-plan frame (`input.frame`) and panel clearance (`input.covered`) are not used by the camera.
 - Overlays have no text (plan order numbers, route turn numbers, damage numbers).
 - Translucent surfaces blend weaker than their alpha says in this engine; dark overlays need strong alpha.
-- Buildings and units: only three draft building models; units are capsules.
+- All models are drafts (see the model report: `dart run tool/model_report.dart`).
 - The ground has no roads or dirt around buildings (the tile map holds no buildings), and
   fields come from tiles with food.
-- Water has no waves or foam yet; no sky, fog or post effects yet (stage 3).
+- The look was only judged in the web build under software GL (slow): glint, wave motion, depth of
+  field and AO strength are unverified; chunks show dark squares while they load.
+- A forest tile is about 14k triangles; weak phones may be slow (fewer trees per tile in the vegetation table).
 - The tip card of the first round covers part of the map on small phones (HUD, unchanged).
 - Not yet checked on a real iOS or Android device (the CI builds both).

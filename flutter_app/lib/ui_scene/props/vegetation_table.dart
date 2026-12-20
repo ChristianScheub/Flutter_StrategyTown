@@ -12,8 +12,8 @@ class PropVariant {
   final double weight;
 
   /// Scale range; each prop draws a random scale in [scaleMin, scaleMax].
-  /// One map tile is one unit, so a tree of 10.5 units high at scale 0.12 stands
-  /// about 1.3 tiles high.
+  /// One map tile is one unit and the models are made in tiles, so a scale of 1
+  /// is the size as modelled.
   final double scaleMin;
   final double scaleMax;
 
@@ -98,18 +98,41 @@ class VegetationTable {
     return out;
   }
 
-  /// The default table of the realistic map.
+  /// The default table of the realistic map. Every kind has several models, so a
+  /// forest does not look cloned; the placer picks one by the position hash and the
+  /// weights. The models are made by `tools/models/build_vegetation.py` and already
+  /// have the size of the map (a tree about 1.1 to 1.6 tiles high, a bush 0.3 to 0.5,
+  /// a rock 0.25 to 0.6 wide), so the scale ranges only add a little variation.
   static const VegetationTable standard = VegetationTable([
-    // Forest: about 10 trees per forest tile, 62 % pines and 38 % broadleaf.
+    // Forest: 3 to 4 trees per forest tile: spruces and a pine, oaks and birches.
     PropRule(
       name: 'forest',
       tileType: TileType.forest,
       anyResource: true,
-      minCount: 8,
-      maxCount: 12,
+      minCount: 3,
+      maxCount: 4,
       variants: [
-        PropVariant(id: 'pine', file: 'pine_tree.glb', weight: 0.62, scaleMin: 0.11, scaleMax: 0.13, sways: true),
-        PropVariant(id: 'broadleaf_forest', file: 'broadleaf_tree.glb', weight: 0.38, scaleMin: 0.13, scaleMax: 0.16, sways: true),
+        PropVariant(id: 'spruce_a', file: 'spruce_a.glb', weight: 0.22, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'spruce_b', file: 'spruce_b.glb', weight: 0.16, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'pine_a', file: 'pine_a.glb', weight: 0.1, scaleMin: 0.85, scaleMax: 1.05, sways: true),
+        PropVariant(id: 'oak_a', file: 'oak_a.glb', weight: 0.14, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'oak_b', file: 'oak_b.glb', weight: 0.1, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'oak_c', file: 'oak_c.glb', weight: 0.04, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'birch_a', file: 'birch_a.glb', weight: 0.12, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'birch_b', file: 'birch_b.glb', weight: 0.12, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+      ],
+    ),
+    // Forest floor: half of the forest tiles get a fern or a bush.
+    PropRule(
+      name: 'forest_floor',
+      tileType: TileType.forest,
+      anyResource: true,
+      chance: 0.5,
+      minCount: 1,
+      maxCount: 2,
+      variants: [
+        PropVariant(id: 'fern', file: 'fern.glb', weight: 0.6, scaleMin: 0.8, scaleMax: 1.2),
+        PropVariant(id: 'forest_bush', file: 'bush_a.glb', weight: 0.4, scaleMin: 0.8, scaleMax: 1.0, sways: true),
       ],
     ),
     // Grass: 5 % of the tiles get one single broadleaf tree.
@@ -120,7 +143,11 @@ class VegetationTable {
       minCount: 1,
       maxCount: 1,
       variants: [
-        PropVariant(id: 'broadleaf_single', file: 'broadleaf_tree.glb', scaleMin: 0.13, scaleMax: 0.16, sways: true),
+        PropVariant(id: 'oak_single_a', file: 'oak_a.glb', weight: 0.3, scaleMin: 0.95, scaleMax: 1.2, sways: true),
+        PropVariant(id: 'oak_single_b', file: 'oak_b.glb', weight: 0.2, scaleMin: 0.95, scaleMax: 1.2, sways: true),
+        PropVariant(id: 'oak_single_c', file: 'oak_c.glb', weight: 0.1, scaleMin: 0.95, scaleMax: 1.2, sways: true),
+        PropVariant(id: 'birch_single_a', file: 'birch_a.glb', weight: 0.2, scaleMin: 0.95, scaleMax: 1.2, sways: true),
+        PropVariant(id: 'birch_single_b', file: 'birch_b.glb', weight: 0.2, scaleMin: 0.95, scaleMax: 1.2, sways: true),
       ],
     ),
     // Grass: 22 % of the tiles get two bushes.
@@ -131,10 +158,27 @@ class VegetationTable {
       minCount: 2,
       maxCount: 2,
       variants: [
-        PropVariant(id: 'bush', file: 'bush_green.glb', scaleMin: 0.3, scaleMax: 0.4, sways: true),
+        PropVariant(id: 'bush_a', file: 'bush_a.glb', weight: 0.4, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'bush_b', file: 'bush_b.glb', weight: 0.3, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'bush_c', file: 'bush_c.glb', weight: 0.3, scaleMin: 0.8, scaleMax: 1.0, sways: true),
       ],
     ),
-    // Mountain without resource: 35 % of the tiles get one rock.
+    // Grass: dense tufts of tall grass, reed and small flowers on nearly every tile.
+    PropRule(
+      name: 'grass_tufts',
+      tileType: TileType.grass,
+      chance: 0.95,
+      minCount: 5,
+      maxCount: 10,
+      variants: [
+        PropVariant(id: 'grass_tall', file: 'grass_tall.glb', weight: 0.4, scaleMin: 0.7, scaleMax: 1.1, sways: true),
+        PropVariant(id: 'grass_dry', file: 'grass_dry.glb', weight: 0.25, scaleMin: 0.7, scaleMax: 1.1, sways: true),
+        PropVariant(id: 'reed', file: 'reed.glb', weight: 0.07, scaleMin: 0.7, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'flowers_white', file: 'flowers_white.glb', weight: 0.14, scaleMin: 0.8, scaleMax: 1.1, sways: true),
+        PropVariant(id: 'flowers_pink', file: 'flowers_pink.glb', weight: 0.14, scaleMin: 0.8, scaleMax: 1.1, sways: true),
+      ],
+    ),
+    // Mountain without resource: 35 % of the tiles get one rock, 12 % a snow-covered spruce.
     PropRule(
       name: 'mountain_rock',
       tileType: TileType.mountain,
@@ -142,7 +186,21 @@ class VegetationTable {
       minCount: 1,
       maxCount: 1,
       variants: [
-        PropVariant(id: 'rock', file: 'rock.glb', scaleMin: 0.3, scaleMax: 0.45),
+        PropVariant(id: 'rock_a', file: 'rock_a.glb', weight: 0.3, scaleMin: 0.85, scaleMax: 1.25),
+        PropVariant(id: 'rock_b', file: 'rock_b.glb', weight: 0.25, scaleMin: 0.85, scaleMax: 1.25),
+        PropVariant(id: 'rock_cluster', file: 'rock_cluster.glb', weight: 0.15, scaleMin: 0.85, scaleMax: 1.15),
+        PropVariant(id: 'rock_snow', file: 'rock_snow.glb', weight: 0.2, scaleMin: 0.85, scaleMax: 1.25),
+        PropVariant(id: 'rock_mossy', file: 'rock_mossy.glb', weight: 0.1, scaleMin: 0.85, scaleMax: 1.25),
+      ],
+    ),
+    PropRule(
+      name: 'mountain_snow_tree',
+      tileType: TileType.mountain,
+      chance: 0.12,
+      minCount: 1,
+      maxCount: 1,
+      variants: [
+        PropVariant(id: 'spruce_snow', file: 'spruce_snow.glb', scaleMin: 0.8, scaleMax: 1.05, sways: true),
       ],
     ),
     // Stone and iron resource tiles: three rocks each.
@@ -153,7 +211,9 @@ class VegetationTable {
       minCount: 3,
       maxCount: 3,
       variants: [
-        PropVariant(id: 'rock_stone', file: 'rock.glb', scaleMin: 0.3, scaleMax: 0.45),
+        PropVariant(id: 'rock_stone_a', file: 'rock_a.glb', weight: 0.4, scaleMin: 0.8, scaleMax: 1.2),
+        PropVariant(id: 'rock_stone_b', file: 'rock_b.glb', weight: 0.35, scaleMin: 0.8, scaleMax: 1.2),
+        PropVariant(id: 'rock_stone_cluster', file: 'rock_cluster.glb', weight: 0.25, scaleMin: 0.8, scaleMax: 1.1),
       ],
     ),
     PropRule(
@@ -163,7 +223,9 @@ class VegetationTable {
       minCount: 3,
       maxCount: 3,
       variants: [
-        PropVariant(id: 'rock_iron', file: 'rock.glb', scaleMin: 0.3, scaleMax: 0.45),
+        PropVariant(id: 'rock_iron_a', file: 'rock_a.glb', weight: 0.4, scaleMin: 0.8, scaleMax: 1.2),
+        PropVariant(id: 'rock_iron_b', file: 'rock_b.glb', weight: 0.35, scaleMin: 0.8, scaleMax: 1.2),
+        PropVariant(id: 'rock_iron_cluster', file: 'rock_cluster.glb', weight: 0.25, scaleMin: 0.8, scaleMax: 1.1),
       ],
     ),
   ]);

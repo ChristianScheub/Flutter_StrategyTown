@@ -1,0 +1,32 @@
+# Concepts
+
+Design concepts for features that are not built yet (or not built the way the concept describes). A concept
+records the background, the reasons, the decisions, the alternatives that were weighed, the software architecture
+and the history, so that later work does not have to rediscover them.
+
+## Structure
+
+```
+docs/concept/
+  README.md                  this index
+  concept_template.md        the template every concept starts from
+  <topic>/
+    Concept<Topic>.md        the concept (English)
+    images/                  mockups and screenshots, named NN-short-name.png
+    analysis/                scripts and data behind numbers in the concept
+```
+
+## Rules
+
+- Copy [`concept_template.md`](concept_template.md) to `docs/concept/<topic>/Concept<Topic>.md` and fill every section.
+- Write in English. Keep "Status", "Created", "Last updated" and the History table current.
+- A concept starts as **Draft**. A concept is not a specification and does not mean the work is scheduled.
+- Decisions are never rewritten: add a new row that supersedes the old one.
+- Diagrams are code. GitHub renders Mermaid in Markdown. PlantUML is not rendered by GitHub; commit the rendered
+  SVG next to the `.puml` source if you use it.
+
+## Concepts
+
+| Concept | Status | Created | Last updated | Implementation |
+|---|---|---|---|---|
+| [Territory and borders](borders/ConceptBorder.md) | Draft | 2026-12-20 | 2026-12-20 | Unclear, earliest 2027 |

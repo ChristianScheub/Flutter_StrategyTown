@@ -1,14 +1,14 @@
 import 'package:flutter_scene/gpu.dart' as gpu;
 import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
-import 'package:vector_math/vector_math.dart' as vm;
 
+import '../look/look_preset.dart';
+import '../look/water_surface.dart';
 import '../scene_layer.dart';
 import 'chunk_book.dart';
 import 'chunk_key.dart';
 import 'chunk_mesh.dart';
 import 'ground_bake_job.dart';
-import 'terrain_height.dart';
 
 /// What the layer knows about one chunk. The GPU objects are created lazily and
 /// only by [TerrainLayer]; the rest is plain data.
@@ -18,7 +18,9 @@ class _Chunk {
   GroundBakeJob? bake;
   Node? node;
   PhysicallyBasedMaterial? material;
-  bool textured = false;
+  /// 0 none yet, 1 coarse texture, 2 fine texture.
+  int level = 0;
+  bool get textured => level > 0;
 
   _Chunk(this.key, this.job);
 }
@@ -32,8 +34,14 @@ class _Chunk {
 class TerrainLayer implements SceneLayer {
   final GroundBaker baker;
 
-  /// Pixels per side of a chunk's ground texture.
+  /// Pixels per side of the fine ground texture of chunks near the camera.
   final int textureSize;
+
+  /// Pixels per side of the first, coarse texture every chunk gets quickly.
+  final int coarseSize;
+
+  /// Chunks closer than this (tiles, to the view centre) are refined to [textureSize].
+  final double fineRadius;
 
   /// Time spent per frame on building meshes and baking, in microseconds.
   final int meshBudgetMicros;
@@ -41,17 +49,21 @@ class TerrainLayer implements SceneLayer {
 
   final ChunkBook<_Chunk> _book;
   Scene? _scene;
-  Node? _water;
+  final WaterSurface _water;
   final List<_Chunk> _meshing = [];
   final Stopwatch _clock = Stopwatch();
 
   TerrainLayer({
     required this.baker,
-    this.textureSize = 512,
+    this.textureSize = 1024,
+    this.coarseSize = 256,
+    this.fineRadius = 20,
     this.meshBudgetMicros = 2500,
     this.bakeBudgetMicros = 2500,
     int maxChunks = 80,
-  }) : _book = ChunkBook<_Chunk>(maxChunks: maxChunks);
+    LookPreset look = LookPreset.day,
+  })  : _book = ChunkBook<_Chunk>(maxChunks: maxChunks),
+        _water = WaterSurface(look: look);
 
   @override
   String get name => 'terrain';
@@ -62,14 +74,7 @@ class TerrainLayer implements SceneLayer {
   @override
   Future<void> attach(Scene scene) async {
     _scene = scene;
-    final material = PhysicallyBasedMaterial()
-      ..roughnessFactor = 0.08
-      ..metallicFactor = 0.0
-      ..alphaMode = AlphaMode.blend
-      ..setBaseColor(const Rgba(0.10, 0.36, 0.45, 0.72));
-    _water = Node(mesh: Mesh(PlaneGeometry(width: 400, depth: 400, segmentsX: 1, segmentsZ: 1), material))
-      ..position = vm.Vector3(0, TerrainHeight.waterLevel, 0);
-    scene.add(_water!);
+    await _water.attach(scene);
   }
 
   @override
@@ -79,7 +84,7 @@ class TerrainLayer implements SceneLayer {
     final map = frame.input.map.map;
     final cx = frame.center.x.toDouble();
     final cz = frame.center.y.toDouble();
-    _water?.position = vm.Vector3(cx.roundToDouble(), TerrainHeight.waterLevel, cz.roundToDouble());
+    _water.update(frame);
 
     // Drop what is far away.
     for (final e in _book.prune(cx, cz, frame.viewRadius)) {
@@ -138,35 +143,48 @@ class TerrainLayer implements SceneLayer {
   }
 
   void _stepBakes(TileMap map, double cx, double cz) {
-    // Textures: bake the nearest chunk that has a mesh and no texture yet.
+    // First every chunk gets a coarse texture (nearest first), so the ground is
+    // never a plain colour for long. Then the chunks near the camera are baked
+    // again at full size, nearest first.
     _Chunk? next;
     var best = double.infinity;
+    var needsCoarse = false;
     for (final chunk in _book.values) {
-      if (chunk.node == null || chunk.textured) continue;
+      if (chunk.node == null) continue;
       final d = ChunkBook.distanceTo(chunk.key, cx, cz);
       if (chunk.bake != null && chunk.bake!.isDone) {
         next = chunk; // a finished bake waiting for its upload goes first
         break;
       }
+      final wantsCoarse = chunk.level == 0;
+      final wantsFine = chunk.level == 1 && d <= fineRadius;
+      if (!wantsCoarse && !wantsFine) continue;
+      // A coarse bake always beats a refinement; within a kind the nearest wins.
+      if (wantsCoarse && !needsCoarse) {
+        needsCoarse = true;
+        best = double.infinity;
+      }
+      if (needsCoarse && !wantsCoarse) continue;
       if (d < best) {
         best = d;
         next = chunk;
       }
     }
     if (next == null) return;
-    final bake = next.bake ??= baker.start(map, next.key, size: textureSize);
+    final size = next.level == 0 ? coarseSize : textureSize;
+    final bake = next.bake ??= baker.start(map, next.key, size: size);
     while (!bake.isDone && _clock.elapsedMicroseconds < meshBudgetMicros + bakeBudgetMicros) {
       bake.step(8);
     }
     if (!bake.isDone) return;
-    final size = bake.size;
+    final side = bake.size;
     final sampling = TextureSampling(addressMode: gpu.SamplerAddressMode.clampToEdge);
     final material = next.material!;
-    material.baseColorTexture = Texture2D.fromPixels(bake.rgba, size, size, sampling: sampling);
+    material.baseColorTexture = Texture2D.fromPixels(bake.rgba, side, side, sampling: sampling);
     material.normalTexture =
-        Texture2D.fromPixels(bake.normalRgba, size, size, content: TextureContent.normal, sampling: sampling);
+        Texture2D.fromPixels(bake.normalRgba, side, side, content: TextureContent.normal, sampling: sampling);
     material.setBaseColor(const Rgba(1, 1, 1, 1));
-    next.textured = true;
+    next.level = next.level == 0 ? 1 : 2;
     next.bake = null;
   }
 
@@ -187,10 +205,9 @@ class TerrainLayer implements SceneLayer {
       for (final e in _book.clear()) {
         _free(scene, e.value);
       }
-      if (_water != null) scene.remove(_water!);
     }
+    _water.dispose();
     _meshing.clear();
-    _water = null;
     _scene = null;
   }
 }

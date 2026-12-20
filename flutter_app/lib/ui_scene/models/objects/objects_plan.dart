@@ -240,11 +240,25 @@ class _Glide {
 /// overlap: one stands in the middle, several on a small circle.
 List<math.Point<double>> spreadOffsets(int count, {double radius = 0.2}) {
   if (count <= 1) return const [math.Point(0, 0)];
+  // Few units stand in a small circle, more of them in ranks and files like a
+  // formation, always inside the tile (half a tile is 0.5).
+  if (count <= 4) {
+    return [
+      for (var i = 0; i < count; i++)
+        math.Point(
+          math.cos(2 * math.pi * i / count + 0.6) * radius,
+          math.sin(2 * math.pi * i / count + 0.6) * radius,
+        ),
+    ];
+  }
+  final cols = math.sqrt(count * 1.3).ceil();
+  final rows = (count / cols).ceil();
+  final step = math.min(0.2, 0.8 / math.max(cols, rows));
   return [
     for (var i = 0; i < count; i++)
       math.Point(
-        math.cos(2 * math.pi * i / count + 0.6) * radius,
-        math.sin(2 * math.pi * i / count + 0.6) * radius,
+        ((i % cols) - (cols - 1) / 2) * step,
+        ((i ~/ cols) - (rows - 1) / 2) * step,
       ),
   ];
 }

@@ -1,0 +1,119 @@
+import 'package:flutter_scene/scene.dart';
+import 'package:vector_math/vector_math.dart' as vm;
+
+import 'look_preset.dart';
+
+/// Applies a [LookPreset] to a [Scene]: sun with shadows, sky, fog, tone mapping,
+/// ambient occlusion, bloom, grading, vignette and the focus blur. A different
+/// preset is swapped by calling [apply] again with another applier.
+///
+/// The water is not part of the scene settings; the water layer reads
+/// [LookPreset.water] itself.
+class LookApplier {
+  final LookPreset preset;
+
+  GradientSkySource? _sky;
+
+  LookApplier(this.preset);
+
+  /// Sets everything on [scene]. Call once, after the engine runs.
+  void apply(Scene scene) {
+    final s = preset.sun;
+    final k = preset.sky;
+    final f = preset.fog;
+    final ao = preset.ao;
+    final bl = preset.bloom;
+    final gr = preset.grading;
+    final vg = preset.vignette;
+    final fo = preset.focus;
+
+    // The settings go first: assigning them also resets what they carry (sky,
+    // environment), which is set again below.
+    scene.environmentSettings = EnvironmentSettings(
+      toneMapping: _toneMapping(preset.toneMapping),
+      exposure: preset.exposure,
+      environmentIntensity: preset.ambientIntensity,
+      fogEnabled: f.enabled,
+      fogMode: FogMode.exponential,
+      fogColor: _v(f.color),
+      fogDensity: f.densityFor(30),
+      fogMaxOpacity: f.maxOpacity,
+      fogSunInScatter: f.sunInScatter,
+      ambientOcclusionEnabled: ao.enabled,
+      ambientOcclusionMethod: ao.groundTruth ? AmbientOcclusionMethod.groundTruth : AmbientOcclusionMethod.obscurance,
+      ambientOcclusionRadius: ao.radius,
+      ambientOcclusionIntensity: ao.intensity,
+      ambientOcclusionPower: ao.power,
+      ambientOcclusionHalfResolution: ao.halfResolution,
+      bloomEnabled: bl.enabled,
+      bloomThreshold: bl.threshold,
+      bloomIntensity: bl.intensity,
+      bloomScatter: bl.scatter,
+      colorGradingEnabled: gr.enabled,
+      brightness: gr.brightness,
+      contrast: gr.contrast,
+      saturation: gr.saturation,
+      temperature: gr.temperature,
+      tint: gr.tint,
+      vignetteEnabled: vg.enabled,
+      vignetteIntensity: vg.intensity,
+      vignetteRadius: vg.radius,
+      vignetteSmoothness: vg.smoothness,
+      depthOfFieldEnabled: fo.enabled,
+      depthOfFieldFStop: fo.fStop,
+      depthOfFieldBlurScale: fo.blurScale,
+      depthOfFieldMaxBackgroundBlur: fo.maxBackgroundBlur,
+      depthOfFieldMaxForegroundBlur: fo.maxForegroundBlur,
+      depthOfFieldQuality: DepthOfFieldQuality.low,
+    );
+
+    final toSun = s.toSun;
+    final sky = GradientSkySource(
+      zenithColor: _v(k.zenith),
+      horizonColor: _v(k.horizon),
+      groundColor: _v(k.ground),
+      sunDirection: vm.Vector3(toSun.x, toSun.y, toSun.z),
+      sunColor: _v(k.sunDisk),
+      sunSharpness: k.sunSharpness,
+    );
+    _sky = sky;
+    scene.skybox = Skybox(sky);
+    scene.skyEnvironment = SkyEnvironment(sky);
+
+    scene.directionalLight = DirectionalLight(
+      direction: vm.Vector3(s.direction.x, s.direction.y, s.direction.z),
+      color: _v(s.color),
+      intensity: s.intensity,
+      castsShadow: s.castsShadows,
+      shadowStrength: s.shadowStrength,
+      shadowCascadeCount: s.shadowCascades,
+      shadowMapResolution: s.shadowMapResolution,
+      shadowSoftness: s.shadowSoftness,
+      shadowMaxDistance: s.shadowMaxDistance,
+      shadowDepthBias: s.shadowDepthBias,
+      shadowNormalBias: s.shadowNormalBias,
+      shadowAmbientStrength: s.shadowAmbientStrength,
+    );
+  }
+
+  /// Moves the sharp zone of the focus blur and the fog density to the camera's
+  /// distance from its target; call every frame.
+  void updateFocus(Scene scene, double cameraDistance) {
+    if (preset.fog.enabled) scene.fog.density = preset.fog.densityFor(cameraDistance);
+    final dof = scene.depthOfField;
+    if (!preset.focus.enabled) return;
+    dof.focusDistance = preset.focus.focusDistance(cameraDistance);
+    dof.focusRange = preset.focus.focusRange(cameraDistance);
+  }
+
+  /// The sky source in use (null before [apply]).
+  GradientSkySource? get sky => _sky;
+
+  static ToneMappingMode _toneMapping(LookToneMapping m) => switch (m) {
+        LookToneMapping.pbrNeutral => ToneMappingMode.pbrNeutral,
+        LookToneMapping.aces => ToneMappingMode.aces,
+        LookToneMapping.agx => ToneMappingMode.agx,
+      };
+
+  static vm.Vector3 _v(LookRgb c) => vm.Vector3(c.r, c.g, c.b);
+}

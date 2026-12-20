@@ -34,6 +34,27 @@ class PropsLayer implements SceneLayer {
   /// Nodes of the built chunks (one node per kind and part).
   final Map<ChunkKey, List<Node>> _nodes = {};
 
+  /// Nodes of the small props (grass, flowers, ...) of the chunks near the
+  /// camera. Far away they are too small to see and cost most of the instances.
+  final Map<ChunkKey, List<Node>> _detailNodes = {};
+
+  /// Chunks (Chebyshev distance to the view centre) that get their small props. At the
+  /// closest zoom the view covers exactly these, so nothing visible loses its grass.
+  static const int detailRadius = 2;
+
+  /// Variants that count as small props.
+  static const Set<String> smallVariants = {
+    'grass_tall',
+    'grass_dry',
+    'reed',
+    'flowers_white',
+    'flowers_pink',
+    'fern',
+  };
+
+  /// Number of chunks that currently have small props (for the tests).
+  int get detailChunks => _detailNodes.length;
+
   PropsLayer({
     this.table = VegetationTable.standard,
     this.chunksPerFrame = 2,
@@ -77,37 +98,60 @@ class PropsLayer implements SceneLayer {
       for (final node in _nodes.remove(key) ?? const <Node>[]) {
         s.remove(node);
       }
+      for (final node in _detailNodes.remove(key) ?? const <Node>[]) {
+        s.remove(node);
+      }
       _book.markFreed(key);
     }
     final map = frame.input.map.map;
     final blocked = {for (final b in frame.input.map.buildings) b.position};
     for (final key in _book.wanted(centre, radius, perFrame: chunksPerFrame)) {
-      _build(s, key, map, blocked);
+      _build(s, key, map, blocked, small: false);
       _book.markBuilt(key);
     }
+
+    // Small props only near the camera; one chunk per frame.
+    for (final key in _detailNodes.keys.toList()) {
+      if (_chebyshev(key, centre) > detailRadius + 1) {
+        for (final node in _detailNodes.remove(key)!) {
+          s.remove(node);
+        }
+      }
+    }
+    for (final key in _book.built) {
+      if (_detailNodes.containsKey(key) || _chebyshev(key, centre) > detailRadius) continue;
+      _detailNodes[key] = _build(s, key, map, blocked, small: true);
+      break;
+    }
   }
+
+  static int _chebyshev(ChunkKey a, ChunkKey b) => math.max((a.cx - b.cx).abs(), (a.cz - b.cz).abs());
 
   @override
   void dispose() {
     final s = _scene;
     if (s != null) {
-      for (final nodes in _nodes.values) {
+      for (final nodes in [..._nodes.values, ..._detailNodes.values]) {
         for (final node in nodes) {
           s.remove(node);
         }
       }
     }
     _nodes.clear();
+    _detailNodes.clear();
     _parts.clear();
     _scene = null;
     _ready = false;
   }
 
-  void _build(Scene scene, ChunkKey key, TileMap map, Set<Position> blocked) {
+  /// Builds the props of [key]: the small ones when [small], else all others.
+  /// Returns the nodes (also stored in [_nodes] for the large ones).
+  List<Node> _build(Scene scene, ChunkKey key, TileMap map, Set<Position> blocked, {required bool small}) {
     final props = PropPlacer.place(map, key, table, blocked: blocked);
     final nodes = <Node>[];
     final byKind = <String, List<PropInstance>>{};
     for (final p in props) {
+      if (smallVariants.contains(p.kind) != small) continue;
       byKind.putIfAbsent(p.kind, () => []).add(p);
     }
     for (final entry in byKind.entries) {
@@ -131,7 +175,8 @@ class PropsLayer implements SceneLayer {
         nodes.add(node);
       }
     }
-    _nodes[key] = nodes;
+    if (!small) _nodes[key] = nodes;
+    return nodes;
   }
 
   /// The transform of [node] inside its glb (all parents up to the root).

@@ -1,0 +1,10 @@
+[
+  {"id": "fishing_boat", "file": "fishing_boat.glb", "kind": "fishingBoat", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "scout_boat", "file": "scout_boat.glb", "kind": "scoutBoat", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "galleon", "file": "galleon.glb", "kind": "galleon", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "warship", "file": "warship.glb", "kind": "warship", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "cruiser", "file": "cruiser.glb", "kind": "cruiser", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "flak_cruiser", "file": "flak_cruiser.glb", "kind": "flakCruiser", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "minelayer", "file": "minelayer.glb", "kind": "minelayer", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "minesweeper", "file": "minesweeper.glb", "kind": "minesweeper", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"}
+]

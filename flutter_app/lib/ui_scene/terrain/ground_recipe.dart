@@ -47,8 +47,10 @@ Float64List _rgb(int hex) => Float64List.fromList([
       (hex & 255) / 255,
     ]);
 
-final Float64List _grassLight = _rgb(0x6fa84a);
-final Float64List _grassDark = _rgb(0x4e8a3a);
+final Float64List _grassLight = _rgb(0x7fc04a);
+final Float64List _grassDark = _rgb(0x4f9a35);
+final Float64List _dirt = _rgb(0xa8764a);
+final Float64List _dirtDark = _rgb(0x7d5532);
 final Float64List _dryGrass = _rgb(0xa5b658);
 final Float64List _forestColour = _rgb(0x3b6b2e);
 final Float64List _sand = _rgb(0xd8c68f);
@@ -98,6 +100,17 @@ class _RecipeGroundJob implements GroundBakeJob {
   final Uint8List _rgba;
   final Uint8List _normal;
   int _row = 0;
+
+  /// Slowly changing values (height, slope, big patches, forest and field
+  /// share ...) are computed every [_cs] pixels and interpolated in between.
+  /// Only the fine grain is computed per pixel.
+  static const int _cs = 4;
+  static const int _cn = 10;
+  late final int _nc = (size - 1) ~/ _cs + 2;
+  late Float32List _rowLo = Float32List(_nc * _cn);
+  late Float32List _rowHi = Float32List(_nc * _cn);
+  int _loIndex = -1;
+  final Float64List _cv = Float64List(_cn);
 
   /// Working colour of the current pixel.
   double _r = 0, _g = 0, _b = 0;
@@ -154,9 +167,69 @@ class _RecipeGroundJob implements GroundBakeJob {
     if (isDone) return;
     final end = math.min(size, _row + math.max(1, rowBudget));
     for (; _row < end; _row++) {
+      _prepareRows(_row ~/ _cs);
       for (var i = 0; i < size; i++) {
         _pixel(i, _row);
       }
+    }
+  }
+
+  /// Makes [_rowLo] hold coarse row [cj] and [_rowHi] row cj + 1.
+  void _prepareRows(int cj) {
+    if (cj == _loIndex) return;
+    if (cj == _loIndex + 1 && _loIndex >= 0) {
+      final t = _rowLo;
+      _rowLo = _rowHi;
+      _rowHi = t;
+    } else {
+      _coarseRow(cj, _rowLo);
+    }
+    _coarseRow(cj + 1, _rowHi);
+    _loIndex = cj;
+  }
+
+  /// Fills one row of the coarse grid: height, gradient, big noise, dry noise,
+  /// patch noise, clump noise, forest share, field share, neighbour mean height.
+  void _coarseRow(int cj, Float32List out) {
+    // Nodes past the chunk edge are clamped to it (they only matter for tiny sizes).
+    final wz = math.min(_z0 + cj * _cs * 16.0 / (size - 1), _z0 + 16);
+    for (var ci = 0; ci < _nc; ci++) {
+      final wx = math.min(_x0 + ci * _cs * 16.0 / (size - 1), _x0 + 16);
+      final o = ci * _cn;
+      final h = _heightAt(wx, wz);
+      out[o] = h;
+      out[o + 1] = _heightAt(wx + 0.5, wz) - _heightAt(wx - 0.5, wz);
+      out[o + 2] = _heightAt(wx, wz + 0.5) - _heightAt(wx, wz - 0.5);
+      out[o + 3] = _fbm(wx, wz, 2, 0.45, 4);
+      out[o + 4] = _fbm(wx, wz, 8, 0.15, 4);
+      out[o + 5] = _fbm(wx, wz, 21, 0.3, 3);
+      out[o + 6] = _fbm(wx, wz, 5, 2.2, 3);
+      out[o + 7] = _gridAt(_forestG, wx, wz);
+      out[o + 8] = _gridAt(_fieldG, wx, wz);
+      out[o + 9] = (h +
+              _heightAt(wx + 1, wz) +
+              _heightAt(wx - 1, wz) +
+              _heightAt(wx, wz + 1) +
+              _heightAt(wx, wz - 1)) /
+          5;
+    }
+  }
+
+  /// Interpolates the coarse values at pixel column [i], row [j] (relative to
+  /// the start of the current coarse row) into [_cv].
+  void _coarseAt(int i, int j) {
+    final fi = i / _cs;
+    final ci = fi.floor();
+    final tx = fi - ci;
+    final tz = j / _cs;
+    final a = ci * _cn;
+    final b = a + _cn;
+    final w00 = (1 - tx) * (1 - tz);
+    final w10 = tx * (1 - tz);
+    final w01 = (1 - tx) * tz;
+    final w11 = tx * tz;
+    for (var k = 0; k < _cn; k++) {
+      _cv[k] = _rowLo[a + k] * w00 + _rowLo[b + k] * w10 + _rowHi[a + k] * w01 + _rowHi[b + k] * w11;
     }
   }
 
@@ -257,35 +330,50 @@ class _RecipeGroundJob implements GroundBakeJob {
     final wx = _x0 + i * 16.0 / (size - 1);
     final wz = _z0 + j * 16.0 / (size - 1);
 
-    final h = _heightAt(wx, wz);
-    final gx = _heightAt(wx + 0.5, wz) - _heightAt(wx - 0.5, wz);
-    final gz = _heightAt(wx, wz + 0.5) - _heightAt(wx, wz - 0.5);
+    _coarseAt(i, j - _loIndex * _cs);
+    final h = _cv[0];
+    final gx = _cv[1];
+    final gz = _cv[2];
     final slope = _clamp01(math.sqrt(gx * gx + gz * gz) / 1.4);
 
-    final big = _fbm(wx, wz, 2, 0.45, 4);
+    final big = _cv[3];
     final fine = _fbm(wx, wz, 6, 6, 3);
     final micro = _vn(wx * 12, wz * 12, 8);
-    final blades = 0.6 * _vn(wx * 12, wz * 2.4, 50) + 0.4 * _vn(wx * 2.4, wz * 12, 51);
-    final tuft = _vn(wx * 8, wz * 8, 52);
+    // Isotropic grain at two scales: no stripes, so a lawn does not look mown.
+    final blades = 0.55 * _vn(wx * 26, wz * 26, 50) + 0.45 * _vn(wx * 44, wz * 44, 51);
+    final tuft = _vn(wx * 9, wz * 9, 52);
+    final clump = _cv[6];
 
     // Grass: two greens, dry patches, blades and tufts.
     _r = _grassLight[0];
     _g = _grassLight[1];
     _b = _grassLight[2];
     _mixTo(_grassDark, 1, big);
-    final dry = _clamp01((_fbm(wx, wz, 8, 0.15, 4) - 0.55) * 3) * 0.6;
+    final dry = _clamp01((_cv[4] - 0.55) * 3) * 0.6;
     _mixTo(_dryGrass, 1, dry);
-    final grassDetail = (0.78 + fine * 0.3) * (0.85 + blades * 0.3) * (0.9 + tuft * 0.2);
+    // Sharpened blade noise: dark gaps and bright tips give the grass a crisp grain.
+    final crisp = _clamp01((blades - 0.5) * 3 + 0.5);
+    final grassDetail = (0.7 + fine * 0.3) * (0.62 + crisp * 0.7) * (0.85 + tuft * 0.3) * (0.88 + clump * 0.3);
     _r *= grassDetail;
     _g *= grassDetail;
     _b *= grassDetail;
 
+    // Bare earth patches in the meadow, with a ragged edge, as in the reference.
+    final patch = _cv[5] + (micro - 0.5) * 0.08;
+    final dirtShare = _clamp01((patch - 0.5) * 7) * (1 - slope);
+    if (dirtShare > 0) {
+      final k = 0.85 + 0.3 * _vn(wx * 16, wz * 16, 23);
+      _mixRgb((_dirt[0] * (1 - micro) + _dirtDark[0] * micro) * k,
+          (_dirt[1] * (1 - micro) + _dirtDark[1] * micro) * k,
+          (_dirt[2] * (1 - micro) + _dirtDark[2] * micro) * k, dirtShare);
+    }
+
     // Forest floor.
-    final forestShare = _clamp01(_gridAt(_forestG, wx, wz) * 1.3);
+    final forestShare = _clamp01(_cv[7] * 1.3);
     _mixTo(_forestColour, (0.7 + fine * 0.6) * (0.9 + micro * 0.2), forestShare);
 
     // Patchwork fields: each tile has its own crop and row direction.
-    final fieldShare = _clamp01(_gridAt(_fieldG, wx, wz) * 1.7 - 0.1);
+    final fieldShare = _clamp01(_cv[8] * 1.7 - 0.1);
     if (fieldShare > 0) {
       final tx = (wx + 0.5).floor();
       final tz = (wz + 0.5).floor();
@@ -331,12 +419,7 @@ class _RecipeGroundJob implements GroundBakeJob {
     final normalLength = math.sqrt(gx * gx + 1 + gz * gz);
     final lit = (-gx * _lightX + _lightY - gz * _lightZ) / normalLength;
     final shade = 0.62 + 0.55 * _clamp01(lit);
-    final neighbourMean = (h +
-            _heightAt(wx + 1, wz) +
-            _heightAt(wx - 1, wz) +
-            _heightAt(wx, wz + 1) +
-            _heightAt(wx, wz - 1)) /
-        5;
+    final neighbourMean = _cv[9];
     final ao = math.min(1.0, math.max(0.55, 1 - (neighbourMean - h) * 0.9));
     final light = shade * ao;
     _r *= light;

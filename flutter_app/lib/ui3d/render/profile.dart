@@ -6,6 +6,9 @@ abstract final class Ui3dProfile {
   static int miniMapUs = 0;
   static int paints = 0;
   static int scenePaints = 0;
+
+  /// How many times the dots of the mini map were made into an image (never reset).
+  static int miniMapImages = 0;
   static int recordUs = 0, records = 0;
   static int imageUs = 0, images = 0;
   static int signatureUs = 0;
