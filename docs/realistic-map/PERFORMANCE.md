@@ -39,7 +39,8 @@ there are none). It is the memory of the performance work.
 | 240 | Ground textures made mip-mapped on the GPU, not in Dart | ~3 s main thread saved per trace |
 | 258 | Idle frame rate 15 fps while nothing happens (full rate on touch, camera motion, loading) | ~75 % less graphics work when still |
 | (this) | Plant meshes per group of 3 x 3 chunks instead of per chunk (kind x part x far/near); the engine culls single instances anyway | mesh count (draw calls per pass, each repeated per shadow cascade) 102-520 in the measured views; the old per-chunk layout needs ~chunks x kinds x parts (80 chunks x ~25 meshes ~ 2000). Frame time not measurable in software GL |
-| (this) | Overlay meshes (fog, plan marks, tile marks), selection and team rings cast no shadows | fewer meshes in every shadow cascade; nothing visible changes |
+| 267 | Overlay meshes (fog, plan marks, tile marks), selection and team rings cast no shadows | fewer meshes in every shadow cascade; nothing visible changes |
+| (this) | Pixel ratio capped at 2.25 (`?pixelratio=N`, 0 = device ratio) | a phone at 3x draws 2.25x fewer pixels; laptops at 1x-2x unchanged. Not measured (needs a real phone); judge sharpness on the phone |
 | 262 | Shadow cascades 3 / 2 / 1 by camera distance (24, 44); grass only 3 x 3 chunks when the view is wider than 50 tiles | fewer draw calls zoomed out (not measurable in software GL) |
 
 ## Rejected or not needed
