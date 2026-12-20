@@ -6,6 +6,7 @@ export 'city_count.dart';
 export 'faction.dart';
 export 'scenario.dart';
 export 'scenario_start.dart';
+export 'setup_option.dart';
 export 'start/ai_seat.dart';
 export 'start/player_ids.dart';
 export 'start/setup_options.dart';

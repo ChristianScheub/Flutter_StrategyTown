@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../ui3d/hud/hud_style.dart';
+import 'game_options_panel.dart';
 import 'playstyles.dart';
 import 'rival_sheet.dart';
 import 'start_backdrop.dart';
@@ -94,7 +95,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
         Text('of ${GameSetup.maxOpponents}', style: const TextStyle(color: HudStyle.muted)),
       ]),
       _label('Start distance'),
-      _Seg<StartDistance>(
+      OptionSeg<StartDistance>(
         keyPrefix: 'distance',
         values: StartDistance.values,
         label: (d) => d.label,
@@ -106,128 +107,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
         child: Text('Rivals start about ${_setup.distance.radius} tiles from the middle. Far and Huge mean a longer, calmer start: it takes many rounds to reach a rival.',
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
-      _label('City spacing'),
-      _Seg<CitySpacing>(
-        keyPrefix: 'spacing',
-        values: CitySpacing.values,
-        label: (c) => c.label,
-        value: _setup.citySpacing,
-        onChanged: (c) => setState(() => _setup = _setup.copyWith(citySpacing: c)),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-            _setup.citySpacing == CitySpacing.close
-                ? 'Cities may stand close together, as long as they do not share land.'
-                : 'Two cities need at least ${_setup.citySpacing.gap} tiles between them, for you and for every rival. '
-                    'Each city gets more land of its own, and you will settle fewer.',
-            key: const ValueKey('spacing-help'),
-            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
-      ),
-      _label('Starting zoom'),
-      _Seg<MapSize>(
-        keyPrefix: 'zoom',
-        values: MapSize.values,
-        label: (m) => const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[m]!,
-        value: _setup.mapSize,
-        onChanged: (m) => setState(() => _setup = _setup.copyWith(mapSize: m)),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text('You see a ${const {MapSize.small: 'small', MapSize.medium: 'medium', MapSize.large: 'large'}[_setup.mapSize]} area at first.',
-            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
-      ),
-      _label('Fog of war'),
-      _Seg<bool>(
-        keyPrefix: 'fog',
-        values: const [false, true],
-        label: (on) => on ? 'On' : 'Off',
-        value: _setup.fogOfWar,
-        onChanged: (on) => setState(() => _setup = _setup.copyWith(fogOfWar: on)),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-            _setup.fogOfWar
-                ? 'You see rivals only where your units and buildings see. The computer players see you the same way.'
-                : 'Off: you see every rival, and the computer players know where your cities are.',
-            key: const ValueKey('fog-help'),
-            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
-      ),
-      _label('World'),
-      _Seg<WorldStyle>(
-        keyPrefix: 'world',
-        values: WorldStyle.values,
-        label: (m) => m.label,
-        value: _setup.worldStyle,
-        onChanged: (m) => setState(() => _setup = _setup.copyWith(worldStyle: m)),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-            _setup.worldStyle == WorldStyle.realistic
-                ? 'Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.'
-                : 'Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.',
-            key: const ValueKey('world-help'),
-            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
-      ),
-      _label('Diplomacy'),
-      _Seg<DiplomacyMode>(
-        keyPrefix: 'diplomacy',
-        values: DiplomacyMode.values,
-        label: (m) => m.label,
-        value: _setup.diplomacy,
-        onChanged: (m) => setState(() => _setup = _setup.copyWith(diplomacy: m)),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-            _setup.diplomacy == DiplomacyMode.deep
-                ? 'Conquests, declared wars, broken treaties and troops on foreign land are remembered and fade over time. '
-                    'Every computer player holds an opinion of every other player, and a reputation follows those who break their word.'
-                : 'Classic: the computer players answer by the strength of the armies; only a left alliance is remembered.',
-            key: const ValueKey('diplomacy-help'),
-            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
-      ),
-      _label('Random events'),
-      _Seg<EventFrequency>(
-        keyPrefix: 'events',
-        values: EventFrequency.values,
-        label: (f) => f.label,
-        value: _setup.events,
-        onChanged: (f) => setState(() => _setup = _setup.copyWith(events: f)),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-            _setup.events.isOn
-                ? '${_setup.events.description} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. '
-                    'Every player gets the same lot, and a weather report warns you three rounds ahead. '
-                    'Floods and the receding water of a drought begin at round 60 or in era 2.'
-                : 'Off: no random events. The game plays as it always did.',
-            key: const ValueKey('events-help'),
-            style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
-      ),
-      if (_setup.events.isOn) ...[
-        _label('Sky events'),
-        _Seg<EventFrequency>(
-          keyPrefix: 'sky',
-          values: EventFrequency.values,
-          label: (f) => f.label,
-          value: _setup.sky,
-          onChanged: (f) => setState(() => _setup = _setup.copyWith(sky: f)),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(
-              _setup.sky.isOn
-                  ? 'Meteorites: four rings are marked on the map two rounds ahead; units in a ring lose most of their health, '
-                      'buildings half, and each crater holds iron. Never the capital. From round 60 or era 2.'
-                  : 'Off: nothing falls from the sky (the default).',
-              key: const ValueKey('sky-help'),
-              style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
-        ),
-      ],
+      GameOptionsPanel(setup: _setup, onChanged: (next) => setState(() => _setup = next)),
       const SizedBox(height: 14),
       Center(child: _Ring(rivals: n)),
     ]));
@@ -538,38 +418,6 @@ class _RoundButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(shape: const CircleBorder(), padding: EdgeInsets.zero),
           onPressed: onTap,
           child: Icon(icon, size: 20),
-        ),
-      );
-}
-
-class _Seg<T> extends StatelessWidget {
-  final String keyPrefix;
-  final List<T> values;
-  final String Function(T) label;
-  final T value;
-  final ValueChanged<T> onChanged;
-  const _Seg({required this.keyPrefix, required this.values, required this.label, required this.value, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(HudStyle.radius),
-        child: Container(
-          decoration: BoxDecoration(border: Border.all(color: HudStyle.rim), borderRadius: BorderRadius.circular(HudStyle.radius)),
-          child: Row(children: [
-            for (final v in values)
-              Expanded(
-                child: InkWell(
-                  key: ValueKey('$keyPrefix-${label(v)}'),
-                  onTap: () => onChanged(v),
-                  child: Container(
-                    height: 44,
-                    alignment: Alignment.center,
-                    color: v == value ? const Color(0x33E3C27E) : const Color(0xFF1D2736),
-                    child: Text(label(v), style: TextStyle(color: v == value ? HudStyle.gold : HudStyle.text)),
-                  ),
-                ),
-              ),
-          ]),
         ),
       );
 }
