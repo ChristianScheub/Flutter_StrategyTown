@@ -39,7 +39,7 @@ void main() {
       }
     });
 
-    test('a way that goes round the land of the others needs nothing; one that cannot, does; aircraft are left out', () {
+    test('a way that goes round the land of the others needs nothing; one that cannot, does; aircraft and units on board are left out', () {
       final soldier = unitAt(UnitType.soldierTroop, 4, 6, id: 'sol');
       final s = field(units: [soldier]);
       // North of the rival's land (y < 1 is free): the unit goes round.
@@ -50,8 +50,21 @@ void main() {
         for (var x = 0; x < 24; x++) ...[for (final y in [0, 1, 12, 13, 14]) Tile(position: Position(x: x, y: y), type: TileType.water)],
       ]));
       expect(AutoTravelService.warOwners(walled, [soldier], const Position(x: 20, y: 6)), {rival});
-      final plane = unitAt(UnitType.settler, 4, 6, id: 'any');
-      expect(AutoTravelService.warOwners(s, [plane], const Position(x: 12, y: 8)), {rival}, reason: 'a settler can be sent like a soldier');
+      final settler = unitAt(UnitType.settler, 4, 6, id: 'any');
+      expect(AutoTravelService.warOwners(s, [settler], const Position(x: 12, y: 8)), {rival}, reason: 'a settler can be sent like a soldier');
+      final plane = unitAt(UnitType.fighter, 4, 6, id: 'air');
+      expect(AutoTravelService.warOwners(s, [plane], const Position(x: 12, y: 8)), isEmpty, reason: 'aircraft cannot be sent');
+    });
+
+    test('only a free or a closed destination is a question of war; every other refusal stays one; a troop searches its way once', () {
+      final soldiers = [for (var i = 0; i < 6; i++) unitAt(UnitType.soldierTroop, 4, 6, id: 's$i')];
+      final s = field(units: soldiers);
+      const closed = Position(x: 12, y: 8);
+      expect(AutoTravelService.warOwnersAfter(null, s, soldiers, closed), {rival});
+      expect(AutoTravelService.warOwnersAfter(TravelRefusal.closedLand, s, soldiers, closed), {rival});
+      expect(AutoTravelService.warOwnersAfter(TravelRefusal.tooFar, s, soldiers, closed), isEmpty);
+      expect(AutoTravelService.warOwnersAfter(TravelRefusal.cannotEnter, s, soldiers, closed), isEmpty);
+      expect(AutoTravelService.warOwners(s, soldiers, closed), {rival}, reason: 'six units of one kind on one tile: one search, one answer');
     });
   });
 
@@ -76,10 +89,10 @@ void main() {
             ),
           );
       await tester.pumpWidget(card(null));
-      expect(find.textContaining('the question of a war'), findsNothing);
+      expect(find.textContaining('question of a war'), findsNothing);
       await tester.pumpWidget(card('Rival 1 and Rival 2'));
       expect(find.textContaining('Rival 1 and Rival 2'), findsOneWidget);
-      expect(find.textContaining('the question of a war'), findsOneWidget);
+      expect(find.textContaining('question of a war'), findsOneWidget);
     });
   });
 
@@ -125,14 +138,14 @@ void main() {
       expect(status(c), DiplomaticStatus.peace);
       expect(c.read(autoHarvestProvider).hasOrder('sol'), isFalse);
       expect(c.read(travelPickProvider), 'sol', reason: 'it still waits for a destination');
+      expect(find.textContaining('No war declared'), findsOneWidget, reason: 'the player is told what the no means');
 
       map.onTileTap(const Position(x: 12, y: 8));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.byKey(const ValueKey('war-confirm')));
       await tester.pump(const Duration(milliseconds: 400));
       expect(status(c), DiplomaticStatus.war);
-      expect(c.read(autoHarvestProvider).hasOrder('sol') || GameState.unitById(c.read(gameStateProvider).units, 'sol')!.position != const Position(x: 4, y: 6),
-          isTrue, reason: 'the trip starts at once');
+      expect(c.read(autoHarvestProvider).orderOf('sol')?.destination, const Position(x: 12, y: 8), reason: 'the trip starts at once');
       expect(c.read(travelPickProvider), isNull);
     });
 
@@ -145,7 +158,7 @@ void main() {
       map.onTileTap(const Position(x: 12, y: 10));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('marchCard')), findsOneWidget, reason: 'the march is offered although the land is closed');
-      expect(find.textContaining('the question of a war'), findsOneWidget);
+      expect(find.textContaining('question of a war'), findsOneWidget);
       expect(status(c), DiplomaticStatus.peace, reason: 'offering a march declares nothing');
 
       await tester.tap(find.byKey(const Key('marchGo')));
@@ -164,6 +177,48 @@ void main() {
       expect(status(c), DiplomaticStatus.war);
       expect(c.read(autoHarvestProvider).marches, isNotEmpty, reason: 'the march is on');
       expect(find.byKey(const Key('marchCard')), findsNothing);
+    });
+
+    testWidgets('a pact partner: no question (no war can be declared), the refusal says so', (tester) async {
+      final soldier = unitAt(UnitType.soldierTroop, 4, 6, id: 'sol');
+      final (c, map) = await open(tester, field(status: DiplomaticStatus.pact, units: [soldier]));
+      c.read(travelPickProvider.notifier).state = 'sol';
+      map.onTileTap(const Position(x: 12, y: 8));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const ValueKey('war-dialog')), findsNothing);
+      expect(find.textContaining('closed to you'), findsOneWidget);
+      expect(status(c), DiplomaticStatus.pact);
+    });
+
+    testWidgets('a unit that builds: the yes declares the war and opens the build sheet, nothing is sent yet', (tester) async {
+      final architect = unitAt(UnitType.architect, 4, 6, id: 'arch');
+      final (c, map) = await open(tester, field(units: [architect]));
+      c.read(travelPickProvider.notifier).state = 'arch';
+      map.onTileTap(const Position(x: 12, y: 8));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const ValueKey('war-dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('war-confirm')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(status(c), DiplomaticStatus.war);
+      expect(c.read(sendBuildDraftProvider)?.destination, const Position(x: 12, y: 8), reason: 'the player chooses what it builds there');
+      expect(c.read(autoHarvestProvider).hasOrder('arch'), isFalse);
+    });
+
+    testWidgets('two taps before the dialog opens ask once; a war declared meanwhile by another way is not declared again',
+        (tester) async {
+      final soldier = unitAt(UnitType.soldierTroop, 4, 6, id: 'sol');
+      final (c, map) = await open(tester, field(units: [soldier]));
+      c.read(travelPickProvider.notifier).state = 'sol';
+      map.onTileTap(const Position(x: 12, y: 8));
+      map.onTileTap(const Position(x: 12, y: 8));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const ValueKey('war-dialog')), findsOneWidget, reason: 'one question, not two');
+      // The game moves on while the question is open: the war is declared elsewhere (the diplomacy window).
+      expect(c.read(gameControllerProvider).dispatch(const DeclareWar(me, rival)).ok, isTrue);
+      await tester.tap(find.byKey(const ValueKey('war-confirm')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('The situation changed'), findsOneWidget);
+      expect(c.read(autoHarvestProvider).hasOrder('sol'), isFalse, reason: 'the yes belonged to another situation');
     });
 
     testWidgets('a destination in free land is an ordinary order: no question', (tester) async {

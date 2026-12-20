@@ -87,7 +87,7 @@ class MarchCard extends StatelessWidget {
         if (staging)
           const _Line(Icons.flag_outlined, 'An enemy building stands there: they stop on the free tile next to it.'),
         if (borders != null)
-          _Line(Icons.gpp_maybe, 'The way leads over the land of $borders, who you are at peace with: the march starts with the question of a war.'),
+          _Line(Icons.gpp_maybe, 'The way leads over the land of $borders (at peace with you): marching starts with the question of a war.'),
         if (others != null)
           Container(
             margin: const EdgeInsets.only(top: 8),

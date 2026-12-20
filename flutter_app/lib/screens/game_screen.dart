@@ -189,6 +189,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// 3D: the march being prepared (who goes where), before it is given.
   _MarchDraft? _march;
 
+  /// Whether a war question is open (a second tap meanwhile is ignored) and, for the march card, the owners of the last answer of
+  /// `AutoTravelService.warOwners` with what it was asked about (the card is built often, the search is not).
+  bool _asking = false;
+  ({_MarchDraft draft, Object diplomacy, Set<String> owners})? _marchOwners;
+
   /// 3D: units waiting for the player to tap where they march ("Send to…"
   /// of the army overview, "New target" of a march).
   List<String>? _marchPick;
@@ -1967,12 +1972,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (unit != null) {
       // A way over land of a player at peace: the war question first, nothing is declared without a yes; with the war declared the order
       // goes on as it always does (the tap is taken again, the unit is still waiting for its destination).
-      final refused = AutoTravelService.check(state, unit, position);
-      final owners = refused == null || refused == TravelRefusal.closedLand
-          ? AutoTravelService.warOwners(state, [unit], position)
-          : const <String>{};
+      final owners = AutoTravelService.warOwnersAfter(AutoTravelService.check(state, unit, position), state, [unit], position);
       if (owners.isNotEmpty) {
-        unawaited(_travelOverBorder(state, [unit], position, owners, () => _sendPickedUnitTo(position)));
+        unawaited(_travelOverBorder(state, unit, position, owners, () => _sendPickedUnitTo(position)));
         return true;
       }
     }
