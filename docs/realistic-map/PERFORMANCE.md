@@ -15,6 +15,10 @@ there are none). It is the memory of the performance work.
 - **Web address switches** (`SceneDebug`): `?fps=1` readout at the left (fps, ms, plant meshes
   and far chunks, objects and their parts, wall parts; also printed to the console), `?fx=noshadow,noao,nobloom,nograde,novig,nofocus,nofog,noprops,nograss,notrees`,
   `?cascades=N`, `?shadowres=N`, `?shadowfilter=name`, `?idlefps=N`.
+- **Real GPU (local Chrome)**: `tools/realistic-map/measure/` (see "Real GPU" below). `make_late_save.dart` builds
+  a late-game save, `measure.js` drives a headed Chrome (fps readout, Chrome traces, CPU profiles), `ab.sh` runs
+  A/B series with the address switches, `analyze_trace.js` / `analyze_profile.js` summarise what was recorded.
+  Only one Chrome may run at a time (the scene is heavy even when still; a second one spoils every number).
 - Rule: no visible loss of resolution or detail; savings must not be noticeable.
 
 A CPU profile (CDP profiler, source maps) of the static map in the software-GL browser was tried: 98 % of
@@ -41,6 +45,76 @@ no Dart or engine function can be told apart. CPU questions need a real trace fr
   30-75 % busy. So the limit there is the number of draw calls / buffer uploads on the main
   thread, not the graphics card. Working theory: draw calls = instanced meshes (chunks x
   kinds x parts) x (1 + shadow cascades).
+
+## Real GPU
+
+### Set-up (2026-12-20)
+
+- Machine: MacBook, Apple M1 (7-core GPU), built-in display 2560x1600 at 2x. Chrome 159, headed, real GPU
+  (`ANGLE Metal Renderer: Apple M1`). `flutter build web --release` (Flutter 3.50.1) of `main` served locally.
+  The desktop apps of the session stayed open (about 40-55 % of one core summed over all processes before each
+  run, mostly the window server and the session's own app); one Chrome at a time.
+- Scene: a generated realistic world (seed 7, 3 computer players, 80 rounds, `tools/realistic-map/make_late_save.dart`),
+  the nation with most buildings as the human player: round 81, 70 buildings (6 cities, 20 farms, 19 mines,
+  9 lumber camps, 5 universities ...), 33 units, no walls, no fog of war, camera at its first city, default zoom,
+  default look. Readout: `props 719 far 30 objects 295 parts 260`.
+- Window 1280x663 CSS px at 2x = 2560x1326 pixels (3.4 M pixels), address `?fps=1`. Each number is the median of
+  the one-second readouts of a 10-15 s phase after the scene stood still; every variant ran twice, each in a fresh
+  Chrome profile. The two runs of one variant differ by up to ~15 ms, so a difference under ~10 ms is not trusted.
+- Phases: **idle** (nothing touched), **pan** (pointer held, camera on a circle), **zoom** (wheel in and out).
+- To repeat (Node 22 or newer, no packages; Chrome in `/Applications`):
+
+  ```
+  (cd packages/game_core && dart pub get)
+  dart run --packages=packages/game_core/.dart_tool/package_config.json \
+    tools/realistic-map/make_late_save.dart --seed 7 --players 3 --turns 80 --out late.json
+  (cd flutter_app && flutter build web --release) && (cd flutter_app/build/web && python3 -m http.server 8765 &)
+  node tools/realistic-map/measure/measure.js --save late.json --phases idle,pan,zoom --secs 15
+  tools/realistic-map/measure/ab.sh late.json out 2 12 "base=" "noshadow=fx=noshadow"   # A/B series
+  node tools/realistic-map/measure/measure.js --save late.json --mode trace --phases idle --secs 10 --out out
+  node tools/realistic-map/measure/analyze_trace.js out/run-idle.trace.json
+  ```
+
+### Baseline (`main`, default settings)
+
+| Phase | fps | ms per frame |
+|-------|-----|--------------|
+| idle | 10.0-11.6 | 91-100 |
+| pan | 9.5-9.6 | 105 |
+| zoom | 12.5 (min 5.4) | 79 |
+
+The idle cap (15 fps) never takes effect: a still frame already takes ~90 ms.
+
+Chrome trace of 10 s idle: the renderer main thread is busy **31 %** (22-59 % per second; `FireAnimationFrame` ~25 ms
+per frame, 11.1 frames per second), the GPU process main thread (`CrGpuMain`) **96-100 %**, the compositor 1 %.
+So on this machine the realistic map is **limited by the GPU side, not by the main thread** (the player's trace of
+7 fps with a saturated main thread came from another machine and a heavier scene).
+
+### What each part costs (idle, ms per frame; two runs each)
+
+| Variant | ms | fps | Reading |
+|---------|----|-----|---------|
+| default | 91-100 | 10.0-11.6 | |
+| `?pixelratio=1` (a quarter of the pixels) | 48-54 | 18.5-21 | about half is resolution independent |
+| `?fx=noshadow` | 50-51 | 19.7-20 | shadows cost ~44 ms |
+| `?fx=noao,nobloom,nofocus,nograde,novig` | 53-54 | 18.7-18.8 | the post effects cost ~40 ms |
+| `?fx=noprops` | 48-55 | 19.7-20.7 | all plants ~43 ms (colour and shadow) |
+| all three of props, shadow and post off | 17 | 60 | the scene itself is cheap (capped by the display) |
+| `?fx=noao` | 61-63 | 15.9-17 | **ambient occlusion alone ~32 ms** |
+| `?fx=nobloom` | 81-97 | 10.3-12.4 | ~0-13 ms (noisy) |
+| `?fx=nofocus` | 94-99 | 10.1-10.6 | ~0 |
+| `?fx=nograde,novig,nofog` | 91 | 11 | ~0 |
+| `?fx=nograss` | 71-85 | 11.8-14.1 | grass, flowers, reeds ~10-25 ms |
+| `?fx=notrees` | 68-70 | 14.3-14.7 | trees and bushes ~25 ms |
+| `?shadowres=1024` | 79 | 12.6-12.7 | ~15 ms less than 2048 |
+| `?cascades=2` / `?cascades=1` | 99-103 / 77-81 | 9.8-10.3 / 12.4-13 | 2 cascades: nothing; 1: ~15 ms |
+
+(The same sets in the pan phase read about 10 ms higher and rank the same.)
+
+What this says: the frame is the sum of three blocks of similar size, not one hot spot: the shadow work (~44 ms),
+the colour pass of the plants (~25-40 ms) and the post effects, where **ambient occlusion alone costs about a third of
+the frame**. Fog, depth of field, grading and vignette are free. The old software-GL finding that single effects
+are each under 10 % does not hold on a real GPU.
 
 ## Accepted
 
@@ -84,8 +158,8 @@ no Dart or engine function can be told apart. CPU questions need a real trace fr
 Done and moved up: plant groups, objects and walls through shared instanced meshes, ground texture cache,
 parallel layer start, shadow savings (grass, overlays, terrain, units), pixel ratio, idle and fast-round frame rates.
 
-1. **Get a new real trace / `?fps=1` screenshot** of the saved game and check the draw call numbers
-   (`props`, `objects ... parts`, `walls`) and the per-frame time. Decide the next step from that.
+1. ~~Get a new real trace~~ Done, see "Real GPU". Ranked from it: ambient occlusion (~32 ms), shadows (~44 ms:
+   static cache, sampling, resolution), plant colour pass (~25-40 ms), bloom.
 2. Instance buffer uploads (`bufferSubData`) with `cullInstances` while the camera moves: bigger groups
    mean bigger uploads; check whether per-group culling by distance (hide groups outside the view) helps.
 3. Third tree level far away (flat or very few triangles).
