@@ -298,21 +298,22 @@ void main() {
       expect(sees(fog.copyWith(units: [...fog.units, UnitFactory.createUnit(UnitType.soldierTroop, pos(59, 60), ownerID: 'b')], diplomacyDeep: false)), isFalse);
     });
 
-    test('troops on the other side\'s land break a border guarantee, and count twice', () {
+    test('troops at the other side\'s border break a border guarantee, and count twice', () {
       var s = agreed(world(), const DealTerms(guarantee: true, rounds: 10));
+      // Two tiles from the land of b (its city at (100,100) holds y 95 to 105): at its border.
       s = s.copyWith(units: [
         ...s.units,
-        for (var i = 0; i < 3; i++) UnitFactory.createUnit(UnitType.soldierTroop, pos(100 + i, 102), ownerID: 'a'),
+        for (final (dx, dy) in [(0, 0), (0, -1), (1, -1)]) UnitFactory.createUnit(UnitType.soldierTroop, pos(100 + dx, 107 + dy), ownerID: 'a'),
       ]);
       s = advance(s, 1);
       expect(s.diplomacy.deals, isEmpty);
       final kinds = s.diplomacy.incidents.map((i) => i.kind).toList();
       expect(kinds.where((k) => k == IncidentKind.borderViolation).length, 2);
       expect(kinds.where((k) => k == IncidentKind.treatyBroken).length, 1);
-      // Without the guarantee it is one violation.
+      // Without the guarantee it is a tension, once for the pair.
       var plain = world().copyWith(units: s.units);
       plain = advance(plain, 1);
-      expect(plain.diplomacy.incidents.map((i) => i.kind), [IncidentKind.borderViolation]);
+      expect(plain.diplomacy.incidents.map((i) => i.kind), [IncidentKind.borderTension]);
     });
 
     test('players who left the game take their deals with them', () {
