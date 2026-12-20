@@ -32,7 +32,7 @@ GameState world({List<Unit> units = const [], bool island = true}) {
         units: [...units, ...army],
         buildings: [
           Building.create(BuildingType.cityCenter, pos(-5, 0), ownerID: me),
-          Building.create(BuildingType.cityCenter, pos(6, 0), ownerID: rival),
+          Building.create(BuildingType.cityCenter, pos(8, 0), ownerID: rival),
         ],
         playerManager: PlayerManager.withDefaultPlayersAndAI(),
         currentPlayerId: me,
@@ -59,20 +59,21 @@ void main() {
   setUp(() => GameRng.seed(1));
   tearDown(AiExperiment.off.clear);
 
-  test('a rival behind narrow water: an architect builds a bridge of dams to it', () {
+  test('a rival behind narrow water: an architect builds a bridge of dams up to its border, not into its land', () {
     final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: me);
     var s = world(units: [architect]);
     final mem = AiMemory();
     s = hunt(s, mem);
     final dams = s.buildings.where((b) => b.type == BuildingType.dam && b.ownerID == me).toList();
     expect(dams.map((d) => d.position), [pos(2, 0)]);
-    // The architect steps onto the dam and builds the next one, up to the rival's shore.
+    // The next tile of the water, (3,0), is land of the rival's city (its land reaches 5 tiles): nobody builds there.
     s = s.copyWith(units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
     s = hunt(s, mem);
     expect(
       s.buildings.where((b) => b.type == BuildingType.dam && b.ownerID == me).map((d) => d.position).toSet(),
-      {pos(2, 0), pos(3, 0)},
+      {pos(2, 0)},
     );
+    expect(Territory.of(s).ownerAt(pos(3, 0)), rival);
   });
 
   test('switched off, the hunt does nothing', () {

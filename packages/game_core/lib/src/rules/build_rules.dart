@@ -22,6 +22,8 @@ import '../models/game/game_state.dart';
 import 'event_rules.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
+import 'territory.dart';
+import 'territory_source.dart';
 import '../models/resource/resource.dart';
 import '../models/units/civilian/architect.dart';
 import '../models/units/civilian/farmer.dart';
@@ -182,9 +184,26 @@ class BuildRules {
     return false;
   }
 
+  /// The buildings that claim land and must touch land of an own city, tower or fortress when they are built: a farm may
+  /// start on free land, a tower may not hop across the map from farm to farm.
+  static const Set<BuildingType> _needsLink = {BuildingType.defensiveTower, BuildingType.fortress};
+
+  /// Whether [p] or a tile right next to it (up, down, left, right) is land of a city, tower or fortress of [playerId].
+  static bool _linked(Territory land, String playerId, Position p) {
+    for (final d in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final source = land.sourceAt(Position(x: p.x + d.$1, y: p.y + d.$2));
+      if (source != null && source.ownerId == playerId && (source.tier == SourceTier.city || source.tier == SourceTier.fortification)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Why [playerId] may not put [type] at [position] because of the city
   /// tiles, or null when the place is right:
-  /// * nobody builds on another player's city ([ActionError.foreignCityArea]);
+  /// * nobody builds on another player's land, a city's tiles or any other ([ActionError.foreignCityArea],
+  ///   [ActionError.foreignTerritory]);
+  /// * a tower or fortress touches land of an own city, tower or fortress ([ActionError.notLinked]);
   /// * city buildings stand on an own city tile, a harbour also right next to
   ///   one ([ActionError.notInCityArea]);
   /// * farms, fortresses and airfields do not stand on a city tile
@@ -197,6 +216,10 @@ class BuildRules {
     final area = CityArea.of(state);
     final city = area.cityAt(position);
     if (city != null && city.ownerID != playerId) return ActionError.foreignCityArea;
+    final land = Territory.of(state);
+    final holder = land.ownerAt(position);
+    if (holder != null && holder != playerId) return ActionError.foreignTerritory;
+    if (_needsLink.contains(type) && !_linked(land, playerId, position)) return ActionError.notLinked;
     if (type == BuildingType.harbour) {
       if (city != null) return null;
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
@@ -298,25 +321,33 @@ class BuildRules {
   }
 
   /// Why [playerId] cannot found a city at [p], or null when the site is fine: the tile must take a building, no city core may
-  /// lie on it, and no city may stand closer than the game's gap. The one site check: [foundCity], the computer players and
-  /// the map that shows where a settler may found all ask it.
-  static ActionError? citySiteError(GameState state, String playerId, Position p) {
+  /// lie on it, the land must not be held by another player (a border is a border, whether a farm or a city sets it), and no
+  /// city may stand closer than the game's gap. The one site check: [foundCity], the computer players and the map that shows
+  /// where a settler may found all ask it. With [foreignLandCloses] false the land another player holds does not count: the
+  /// start of a game founds its cities by authored data and not by play (see [foundCity]).
+  static ActionError? citySiteError(GameState state, String playerId, Position p, {bool foreignLandCloses = true}) {
     if (!state.map.getTile(p).canBuildOn) return ActionError.cannotBuildHere;
     final owner = CityArea.of(state).ownerAt(p);
     if (owner != null) return owner == playerId ? ActionError.tooCloseToCity : ActionError.foreignCityArea;
+    if (foreignLandCloses) {
+      final holder = Territory.of(state).ownerAt(p);
+      if (holder != null && holder != playerId) return ActionError.foreignTerritory;
+    }
     if (!cityGapKept(state, p)) return ActionError.cityGap;
     return null;
   }
 
-  /// A settler founds a city on its tile and is used up.
-  static ActionResult foundCity(GameState state, String playerId, String unitId) {
+  /// A settler founds a city on its tile and is used up. [setup]: the start of a game or scenario founds its cities by authored
+  /// data, in a row, so the land the cities founded a moment before hold does not close a site (everything else is checked as
+  /// ever).
+  static ActionResult foundCity(GameState state, String playerId, String unitId, {bool setup = false}) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
     if (unit is! SettlerCapable || !(unit as SettlerCapable).canFoundCity()) {
       return ActionResult.fail(state, ActionError.cannotFoundCity);
     }
-    final siteError = citySiteError(state, playerId, unit.position);
+    final siteError = citySiteError(state, playerId, unit.position, foreignLandCloses: !setup);
     if (siteError != null) return ActionResult.fail(state, siteError);
     final tile = state.map.getTile(unit.position);
 
@@ -415,6 +446,8 @@ class BuildRules {
 
     final zone = zoneError(state, playerId, type, position);
     if (zone != null) return ActionResult.fail(state, zone);
+    // Without a unit on the spot a building only goes on land of the player (what a unit may do beyond that, it does itself).
+    if (!Territory.of(state).isOwn(playerId, position)) return ActionResult.fail(state, ActionError.notOwnTerritory);
     final cost = ResearchRules.buildCost(state, playerId, type);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {

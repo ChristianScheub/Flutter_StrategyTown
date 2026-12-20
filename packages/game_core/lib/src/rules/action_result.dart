@@ -125,6 +125,16 @@ enum ActionError {
   /// Nobody builds on the tiles of another player's city.
   foreignCityArea,
 
+  /// Nobody builds or founds a city on land that another player holds (its cities, towers, fortresses and outposts claim land,
+  /// see `Territory`).
+  foreignTerritory,
+
+  /// A tower or fortress must touch land of an own city, tower or fortress when it is built.
+  notLinked,
+
+  /// A building put up without a unit (`BuildAt`) only goes on land of the player.
+  notOwnTerritory,
+
   /// A new city cannot be founded on the tiles of a city.
   tooCloseToCity,
 

@@ -116,8 +116,9 @@ abstract final class WallPlanner {
     if (building != null) {
       return building.type == wall && building.ownerID == playerId ? PlanSpot.built : PlanSpot.blocked;
     }
-    // Nobody builds on another player's city tiles: a gap in the plan.
-    if (BuildRules.zoneError(state, playerId, wall, at) == ActionError.foreignCityArea) return PlanSpot.blocked;
+    // Nobody builds on another player's land (its city tiles or any claim): a gap in the plan.
+    final zone = BuildRules.zoneError(state, playerId, wall, at);
+    if (zone == ActionError.foreignCityArea || zone == ActionError.foreignTerritory) return PlanSpot.blocked;
     // Walls stand on any land a walker can use, forest, wheat, stone and a
     // mountain with iron included (see Tile.canBuildDefenceOn).
     return PlanSpot.wall;

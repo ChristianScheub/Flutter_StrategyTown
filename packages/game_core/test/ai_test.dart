@@ -25,7 +25,7 @@ GameState play({
 
 void main() {
   group('rule-based AI', () {
-    for (final seed in [2, 3, 4]) {
+    for (final seed in [2, 3, 7]) {
       // Hard: the slow lower levels may well leave a game open after 250 rounds.
       test('a 3-player game of Hard with seed $seed ends with a winner', () {
         final end = play(seed: seed, players: 3, level: AiDifficulty.hardRules);

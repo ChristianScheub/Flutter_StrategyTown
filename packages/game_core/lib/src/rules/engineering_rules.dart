@@ -7,6 +7,7 @@ import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
+import 'build_rules.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
 
@@ -70,6 +71,9 @@ class EngineeringRules {
     }
     final tile = state.map.getTile(target);
     if (tile.type != TileType.water) return ActionResult.fail(state, ActionError.notWater);
+    // Water is land of whoever claims it: no wall or dam in the water of another player.
+    final zone = BuildRules.zoneError(state, playerId, type, target);
+    if (zone != null) return ActionResult.fail(state, zone);
     // No dam in the water of a flood (it would be a rescue against the rule).
     if (TerrainEvents.isFlooded(state, target)) return ActionResult.fail(state, ActionError.cannotBuildHere);
     if (tile.hasBuilding ||

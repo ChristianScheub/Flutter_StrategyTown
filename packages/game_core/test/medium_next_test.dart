@@ -900,7 +900,11 @@ void main() {
       for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 23 + i % 5, const [-3, -2, 4, 5][i ~/ 5]),
       for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, 14 + i % 6, -2 + i ~/ 6),
     ];
-    var s = world(buildings: [enemy], units: [architect, home, ...army]);
+    // A tower only goes up where it touches land of an own city, tower or fortress, and nobody builds on land of the enemy
+    // tower (4 tiles for a level 20 tower): an own fortress holds the front, the siege tower stands between its land and the
+    // enemy's, 5 tiles from the enemy tower.
+    final front = Building.create(BuildingType.fortress, pos(19, 1), ownerID: me);
+    var s = world(buildings: [front, enemy], units: [architect, home, ...army]);
     // Open grass between the army and the tower.
     var map = s.map;
     for (var x = 13; x <= 27; x++) {

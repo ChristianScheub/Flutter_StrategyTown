@@ -17,7 +17,7 @@ GameState world(Tile Function(Position) tileAt) {
   var s = GameState.empty().copyWith(
     map: TileMap(seed: 1).withTiles(tiles),
     units: [UnitFactory.createUnit(UnitType.architect, pos(0, 0), ownerID: me)],
-    buildings: [Building.create(BuildingType.cityCenter, pos(-40, 0), ownerID: me)],
+    buildings: [Building.create(BuildingType.cityCenter, pos(-3, 0), ownerID: me)], // its land holds the origin: towers must touch own land
     playerManager: PlayerManager.withDefaultPlayersAndAI(),
     currentPlayerId: me,
     turn: 60,
