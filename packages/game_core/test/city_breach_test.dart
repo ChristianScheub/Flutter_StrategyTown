@@ -126,7 +126,7 @@ void main() {
     expect(cityOf(r.state).currentHealth, c.currentHealth);
   });
 
-  test('a captured city demolishes what lies outside its new radius and loots the stores', () {
+  test('a captured city takes what lies inside its new core, leaves what lies outside with its owner and loots the stores', () {
     final c = city(level: 10, health: 2);
     final inside = Building.create(BuildingType.mine, pos(2, 0), ownerID: 'ai_player');
     final outside = Building.create(BuildingType.farm, pos(0, 6), ownerID: 'ai_player');
@@ -135,7 +135,7 @@ void main() {
     final before = s.getPlayerResources('ai_player').getAmount(ResourceType.wood);
     final r = CombatRules.attack(s, 'player', m.id, pos(0, 0));
     expect(cityOf(r.state).level, 5);
-    expect(r.state.buildings.any((b) => b.id == outside.id), isFalse);
+    expect(r.state.buildings.firstWhere((b) => b.id == outside.id).ownerID, 'ai_player', reason: 'nothing is demolished');
     expect(r.state.buildings.firstWhere((b) => b.id == inside.id).ownerID, 'player');
     expect(r.state.getPlayerResources('ai_player').getAmount(ResourceType.wood), 0);
     expect(r.state.getPlayerResources('player').getAmount(ResourceType.wood) >= before, isTrue);

@@ -408,25 +408,6 @@ class Promotion {
   int get hashCode => Object.hash(round, unitId, unitType, owner, rank, x, y);
 }
 
-/// A building of the former owner that a captured city cost him: it was
-/// demolished because it lay outside the smaller radius of the city.
-class LostBuilding extends Equatable {
-  final String type;
-  final int level;
-  final int x;
-  final int y;
-
-  const LostBuilding({required this.type, required this.level, required this.x, required this.y});
-
-  Map<String, dynamic> toJson() => {'type': type, 'level': level, 'x': x, 'y': y};
-
-  factory LostBuilding.fromJson(Map<String, dynamic> json) =>
-      LostBuilding(type: json['type'] as String, level: json['level'] as int, x: json['x'] as int, y: json['y'] as int);
-
-  @override
-  List<Object?> get props => [type, level, x, y];
-}
-
 /// A city that fell: what the round report shows. Kept in
 /// [GameEvents.captures] (a record like [GameEvents.promotions], not part of
 /// the checksum).
@@ -447,10 +428,7 @@ class CityCapture extends Equatable {
   /// What the taker got from the stores of the victim (and the victim lost).
   final Map<ResourceType, int> loot;
 
-  /// The buildings of the victim that were demolished (outside the new radius).
-  final List<LostBuilding> lost;
-
-  /// How many buildings went over to the taker.
+  /// How many buildings went over to the taker (the buildings of the victim inside the new core).
   final int gained;
 
   const CityCapture({
@@ -465,7 +443,6 @@ class CityCapture extends Equatable {
     required this.newLevel,
     required this.newRadius,
     required this.loot,
-    required this.lost,
     required this.gained,
   });
 
@@ -481,7 +458,6 @@ class CityCapture extends Equatable {
         'newLevel': newLevel,
         'radius': newRadius,
         'loot': {for (final e in loot.entries) e.key.name: e.value},
-        'lost': [for (final l in lost) l.toJson()],
         'gained': gained,
       };
 
@@ -500,13 +476,12 @@ class CityCapture extends Equatable {
           for (final e in (json['loot'] as Map<String, dynamic>).entries)
             ResourceType.values.firstWhere((t) => t.name == e.key): e.value as int,
         },
-        lost: [for (final l in json['lost'] as List) LostBuilding.fromJson(l as Map<String, dynamic>)],
         gained: json['gained'] as int,
       );
 
   @override
   List<Object?> get props =>
-      [round, cityId, cityName, x, y, taker, victim, oldLevel, newLevel, newRadius, ...loot.entries.map((e) => '${e.key.name}=${e.value}'), lost, gained];
+      [round, cityId, cityName, x, y, taker, victim, oldLevel, newLevel, newRadius, ...loot.entries.map((e) => '${e.key.name}=${e.value}'), gained];
 }
 
 /// What events have put into the game: the effects that are running, the

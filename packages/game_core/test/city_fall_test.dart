@@ -54,43 +54,64 @@ void main() {
       }
     });
 
-    test('buildings outside the new radius are demolished, those inside go to the new owner', () {
+    test('buildings inside the new core go to the new owner; everything outside stays with its owner, nothing is demolished', () {
       final c = city(0, 0, level: 10); // radius 6 -> level 5, radius 4
       final inside = bld(BuildingType.mine, 2, 0);
       final outside = bld(BuildingType.farm, 6, 0);
       final far = bld(BuildingType.lumberCamp, 6, 1);
+      final wall = bld(BuildingType.wall, 0, 6); // claims only its own tile
+      final tower = bld(BuildingType.defensiveTower, 1, 1); // inside the new core: goes to the taker (D-19)
       final otherCity = city(25, 25);
       final farFromAll = bld(BuildingType.farm, 25, 24); // belongs to the other city
-      final s = land([c, otherCity, inside, outside, far, farFromAll]);
+      final s = land([c, otherCity, inside, outside, far, wall, tower, farFromAll]);
       final t = CityFall.take(s, c.id, 'player');
-      expect(t.buildings.any((b) => b.id == outside.id), isFalse);
-      expect(t.buildings.any((b) => b.id == far.id), isFalse);
+      for (final b in [outside, far, wall]) {
+        expect(t.buildings.firstWhere((x) => x.id == b.id).ownerID, 'ai_player', reason: '${b.type.name} outside the core stays');
+      }
+      for (final b in [inside, tower, outside, far, wall]) {
+        expect(t.map.getTile(b.position).hasBuilding, isTrue, reason: '${b.type.name}: its tile is still built on');
+      }
+      // The wall is a one-tile enclave of its owner in the land of the taker's city.
+      final land5 = Territory.of(t);
+      expect(land5.ownerAt(wall.position), 'ai_player');
+      expect(land5.ownerAt(pos(0, 5)), 'player');
+      expect(t.buildings.length, s.buildings.length, reason: 'nothing is demolished');
       expect(t.buildings.firstWhere((b) => b.id == inside.id).ownerID, 'player');
+      expect(t.buildings.firstWhere((b) => b.id == tower.id).ownerID, 'player');
       expect(t.buildings.firstWhere((b) => b.id == farFromAll.id).ownerID, 'ai_player');
       expect(t.buildings.firstWhere((b) => b.id == otherCity.id).ownerID, 'ai_player');
-      expect(t.map.getTile(outside.position).hasBuilding, isFalse);
       final rec = t.events.captures.single;
-      expect(rec.lost.length, 2);
       expect(rec.oldLevel, 10);
       expect(rec.newLevel, 5);
       expect(rec.newRadius, 4);
-      expect(rec.gained, 1);
+      expect(rec.gained, 2);
+    });
+
+    test('a farm outside the new core keeps what it claims beyond the land of the taker\'s city; the nearer land goes to the city', () {
+      final c = city(0, 0, level: 10); // after the fall level 5: its land reaches 7
+      final outside = bld(BuildingType.farm, 8, 0);
+      final s = land([c, outside]);
+      final t = CityFall.take(s, c.id, 'player');
+      final holds = Territory.of(t);
+      expect(holds.ownerAt(outside.position), 'ai_player');
+      expect(holds.ownerAt(pos(9, 0)), 'ai_player'); // its own claim, where the city no longer reaches
+      expect(holds.ownerAt(pos(7, 0)), 'player'); // cities come first
     });
 
     test('the preview says what really happens', () {
       final c = city(0, 0, level: 12);
-      final s = land([c, city(28, 28), bld(BuildingType.farm, 7, 0), bld(BuildingType.mine, 1, 1), bld(BuildingType.wall, 0, 5)],
+      final mine = bld(BuildingType.mine, 1, 1);
+      final s = land([c, city(28, 28), bld(BuildingType.farm, 7, 0), mine, bld(BuildingType.wall, 0, 5)],
           victim: {ResourceType.wood: 1000, ResourceType.food: 55});
       final p = CityFall.preview(s, c.id, 'player')!;
       final t = CityFall.take(s, c.id, 'player');
       expect(p.newLevel, t.buildings.firstWhere((b) => b.id == c.id).level);
       expect(p.newRadius, CityArea.radiusFor(p.newLevel));
       expect(p.oldRadius, 7);
-      expect({for (final b in p.lostBuildings) b.id}, {for (final b in s.buildings) if (!t.buildings.any((x) => x.id == b.id)) b.id});
-      expect(p.lostCount, p.lostBuildings.length);
-      for (final b in p.keptBuildings) {
-        expect(t.buildings.firstWhere((x) => x.id == b.id).ownerID, 'player');
-      }
+      expect(t.buildings.length, s.buildings.length);
+      expect({for (final b in p.gainedBuildings) b.id}, {mine.id}, reason: 'only the mine lies inside the new core');
+      expect({for (final b in t.buildings) if (b.ownerID == 'player') b.id}, {c.id, mine.id}, reason: 'the take does what the preview says');
+      expect(t.events.captures.single.gained, p.gainedBuildings.length);
       expect(p.newHealth, t.buildings.firstWhere((b) => b.id == c.id).currentHealth);
       expect(t.events.captures.single.loot, p.loot);
       expect(CityFall.preview(s, 'nope', 'player'), isNull);
@@ -128,6 +149,27 @@ void main() {
       final back = GameState.fromJson(s.toJson());
       expect(back.events.captures, s.events.captures);
       expect(back.buildings.firstWhere((b) => b.id == c.id).level, 4);
+    });
+
+    test('the last city falls while a barracks stands outside the new core: it stays, the player has the homeless rounds left', () {
+      final c = city(0, 0);
+      final barracks = bld(BuildingType.barracks, 10, 0);
+      var s = land([c, barracks]).copyWith(turn: 5);
+      s = CityFall.take(s, c.id, 'player');
+      expect(s.buildings.firstWhere((b) => b.id == barracks.id).ownerID, 'ai_player');
+      expect(s.isEliminated('ai_player'), isFalse, reason: 'a barracks is a base');
+      final later = s.copyWith(homeless: {'ai_player': 5}, turn: 5 + GameState.homelessLimit);
+      expect(later.isEliminated('ai_player'), isTrue, reason: 'without a city he has the homeless rounds to found one');
+    });
+
+    test('a save with the old record of demolished buildings still loads', () {
+      final c = city(0, 0, level: 6);
+      final t = CityFall.take(land([c]), c.id, 'player');
+      final json = t.events.captures.single.toJson()
+        ..['lost'] = [
+          {'type': 'mine', 'level': 1, 'x': 3, 'y': 0},
+        ];
+      expect(CityCapture.fromJson(json), t.events.captures.single);
     });
 
     test('the last city of a player falls: he is eliminated once he has nothing else', () {

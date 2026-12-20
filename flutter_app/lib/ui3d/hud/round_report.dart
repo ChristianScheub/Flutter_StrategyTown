@@ -127,16 +127,13 @@ class RoundReport {
           at: p, place: placeOf(p), hit: true));
     }
 
-    // Cities that fell in the round: one line each says what it cost (the
-    // buildings it took with it are not told again below).
+    // Cities that fell in the round: one line each says what it cost (the buildings that went with it, standing in its new core,
+    // are not told again below).
     final fallen = [
       for (final c in after.events.captures)
         if (c.victim == me && !before.events.captures.contains(c)) c,
     ];
     final fallenIds = {for (final c in fallen) c.cityId};
-    final demolished = {
-      for (final c in fallen) for (final l in c.lost) '${l.type}@${l.x},${l.y}',
-    };
     for (final c in fallen) {
       out.add(cityFallEntry(after, c));
     }
@@ -145,8 +142,9 @@ class RoundReport {
     final bNow = {for (final b in after.buildings) b.id: b};
     for (final b in before.buildings) {
       if (b.ownerID != me) continue;
-      if (fallenIds.contains(b.id) || demolished.contains('${b.type.name}@${b.position.x},${b.position.y}')) continue;
+      if (fallenIds.contains(b.id)) continue;
       final now = bNow[b.id];
+      if (now != null && now.ownerID != me && fallenIds.contains(area.cityAt(b.position)?.id)) continue;
       final name = BuildingSpecs.of(b.type).name;
       if (now == null) {
         out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, 'Lost: $name destroyed',
@@ -189,13 +187,13 @@ class RoundReport {
   }
 
   /// The line for a city of mine that was taken: who took it, what it is now,
-  /// what was demolished and what was looted.
+  /// how many buildings went with it and what was looted.
   static ReportEntry cityFallEntry(GameState state, CityCapture c) {
     final who = state.playerManager.getPlayer(c.taker)?.name ?? c.taker;
     final loot = BuildingFall.lootText(c.loot);
     final parts = [
       'now level ${c.newLevel}',
-      if (c.lost.isNotEmpty) '${c.lost.length} ${c.lost.length == 1 ? 'building' : 'buildings'} demolished',
+      if (c.gained > 0) '${c.gained} ${c.gained == 1 ? 'building' : 'buildings'} went with it',
       if (loot != null) 'looted: $loot',
     ];
     return ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad,

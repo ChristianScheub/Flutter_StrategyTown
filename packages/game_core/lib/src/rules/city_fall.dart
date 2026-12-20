@@ -12,8 +12,12 @@ import 'diplomacy_rules.dart';
 ///
 /// * the city keeps its place but loses half its levels ([levelAfter]) and
 ///   half of the health of its new maximum,
-/// * the buildings of its former owner outside the smaller core are
-///   demolished, those inside go to the new owner,
+/// * the buildings of its former owner inside the smaller core go to the new
+///   owner (towers and fortresses too); everything outside it stays with its
+///   owner and nothing is demolished: what claims land of its own (outposts,
+///   towers, fortresses, harbours) keeps the land it claims where no city of
+///   the taker reaches, and holds only its own tile inside the taker's land
+///   (a wall or barracks is such an enclave of one tile),
 /// * the new owner loots 1/N of every store of the former owner (N: the
 ///   cities he had before),
 /// * a [CityCapture] is recorded for the round report.
@@ -46,27 +50,13 @@ class CityFall {
     final fallen = made.copyWith(currentHealth: health);
 
     final area = CityArea.of(state);
-    final home = <Building>[];
-    for (final b in state.buildings) {
-      if (b.ownerID != victim || b.type == BuildingType.cityCenter) continue;
-      if (area.homeCityOf(victim, b.position)?.id == cityId) home.add(b);
-    }
     final after = state.copyWith(buildings: [for (final b in state.buildings) b.id == cityId ? fallen : b]);
     final core = {for (final p in CityArea.of(after).coreOf(cityId)) '${p.x},${p.y}'};
-    final lost = <Building>[], gained = <Building>[];
-    for (final b in home) {
-      (core.contains('${b.position.x},${b.position.y}') ? gained : lost).add(b);
-    }
-    // Buildings of the victim inside the new core that another own city looked after.
-    final homeIds = {for (final b in home) b.id};
-    for (final b in state.buildings) {
-      if (b.ownerID == victim &&
-          b.type != BuildingType.cityCenter &&
-          !homeIds.contains(b.id) &&
-          core.contains('${b.position.x},${b.position.y}')) {
-        gained.add(b);
-      }
-    }
+    // What the victim has inside the new core goes to the taker, whichever of its cities looked after it.
+    final gained = [
+      for (final b in state.buildings)
+        if (b.ownerID == victim && b.type != BuildingType.cityCenter && core.contains('${b.position.x},${b.position.y}')) b,
+    ];
     final cities = state.buildings.where((b) => b.type == BuildingType.cityCenter && b.ownerID == victim).length;
     return CityFallPreview(
       cityId: cityId,
@@ -79,8 +69,7 @@ class CityFall {
       newRadius: CityArea.radiusFor(newLevel),
       newMaxHealth: made.maxHealth,
       newHealth: health,
-      lostBuildings: List.unmodifiable(lost),
-      keptBuildings: List.unmodifiable(gained),
+      gainedBuildings: List.unmodifiable(gained),
       loot: lootOf(state.getPlayerResources(victim), cities),
       citiesBefore: cities,
       fallen: fallen,
@@ -93,26 +82,19 @@ class CityFall {
     if (p == null) return state;
     final original = state.buildings.firstWhere((b) => b.id == cityId);
     final scored = ScoreService.handleBuildingCapture(state, original, taker);
-    final lostIds = {for (final b in p.lostBuildings) b.id};
-    final keptIds = {for (final b in p.keptBuildings) b.id};
-    var map = scored.map;
-    for (final b in p.lostBuildings) {
-      map = map.withTile(map.getTile(b.position).copyWith(hasBuilding: false));
-    }
+    final gainedIds = {for (final b in p.gainedBuildings) b.id};
     final buildings = <Building>[];
     for (final b in scored.buildings) {
-      if (lostIds.contains(b.id)) continue;
       if (b.id == cityId) {
         buildings.add(p.fallen);
-      } else if (keptIds.contains(b.id)) {
+      } else if (gainedIds.contains(b.id)) {
         buildings.add(b.copyWith(ownerID: taker));
       } else {
         buildings.add(b);
       }
     }
-    final moved = {cityId, ...keptIds};
+    final moved = {cityId, ...gainedIds};
     var next = scored.copyWith(
-      map: map,
       buildings: buildings,
       autoRepair: scored.autoRepair.any(moved.contains) ? scored.autoRepair.where((i) => !moved.contains(i)).toSet() : null,
       capitals: scored.capitals[p.victim] == cityId ? ({...scored.capitals}..remove(p.victim)) : null,
@@ -141,8 +123,7 @@ class CityFall {
         newLevel: p.newLevel,
         newRadius: p.newRadius,
         loot: p.loot,
-        lost: [for (final b in p.lostBuildings) LostBuilding(type: b.type.name, level: b.level, x: b.position.x, y: b.position.y)],
-        gained: p.keptBuildings.length,
+        gained: p.gainedBuildings.length,
       )),
     );
   }
@@ -163,11 +144,8 @@ class CityFallPreview {
   /// Half of [newMaxHealth].
   final int newHealth;
 
-  /// The buildings of the former owner that are demolished.
-  final List<Building> lostBuildings;
-
-  /// The buildings of the former owner that stay and go to the taker.
-  final List<Building> keptBuildings;
+  /// The buildings of the former owner inside the new core: they go to the taker. Everything else of the former owner stays as it is.
+  final List<Building> gainedBuildings;
 
   /// What the taker loots from each store (before the store limit).
   final Map<ResourceType, int> loot;
@@ -189,12 +167,9 @@ class CityFallPreview {
     required this.newRadius,
     required this.newMaxHealth,
     required this.newHealth,
-    required this.lostBuildings,
-    required this.keptBuildings,
+    required this.gainedBuildings,
     required this.loot,
     required this.citiesBefore,
     required this.fallen,
   });
-
-  int get lostCount => lostBuildings.length;
 }
