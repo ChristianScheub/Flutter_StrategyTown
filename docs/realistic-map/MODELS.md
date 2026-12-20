@@ -237,7 +237,7 @@ A new unit gets its model the same way as the existing ones. In order:
    `propeller_4`, or `sails` (the sails lie in the local xy plane), and add the model id to `_propellerModels`
    or `_sailModels` in `models/objects/animation_plan.dart`. Boats that bob on the water: add the id to
    `_boatModels`. Such a unit is drawn as its own node and counts as "moving", which keeps the map at the idle frame
-   rate (15) instead of the still-picture rate; add one only if the motion is worth it. Update
+   rate (10) instead of the still-picture rate; add one only if the motion is worth it. Update
    `animation_plan_test.dart`.
 7. **Where it stands.** Naval units are lifted to the water level if the ground is lower; air units are lifted
    by 0.1 (with a model) or 0.8 (placeholder block) above the ground and get no team ring.
