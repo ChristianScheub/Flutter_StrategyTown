@@ -348,13 +348,16 @@ class DiplomacyRules {
     final (settled, expelled) = TerritoryExpulsion.settle(dealt);
     if (!state.diplomacyDeep) return settled;
     // A right of passage that ran out in this round: troops that stayed after the warning are an offence, and the pair is left
-    // alone by the border tension for a round (their troops stand where they were allowed to).
+    // alone by the border tension for this round (one that was cut short by `EndDeal` or a war has no offence and no quiet round:
+    // its troops were moved out at once, or war made the land free). Ending a passage in its last rounds therefore costs the small
+    // mark of an ended deal instead of an offence: accepted (P-09 lets either side end a deal).
     final ended = [
       for (final d in aged.diplomacy.deals)
         if (d.terms.passage && aged.turn >= d.until) d,
     ];
     final overstays = [
-      for (final d in ended) ..._overstayOf(d, expelled, aged.turn),
+      for (final d in ended)
+        if (_known(settled, d.a) && _known(settled, d.b)) ..._overstayOf(d, expelled, aged.turn),
     ];
     final quiet = {for (final d in ended) Diplomacy.key(d.a, d.b)};
     return _incidents(settled, {for (final e in expelled) e.unitId}, overstays, quiet);

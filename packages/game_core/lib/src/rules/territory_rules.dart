@@ -37,6 +37,7 @@ abstract final class TerritoryRules {
   }
 
   static bool _samePassages(Diplomacy a, Diplomacy b) {
+    if (identical(a.deals, b.deals)) return true;
     final pa = [for (final d in a.deals) if (d.terms.passage) d];
     final pb = [for (final d in b.deals) if (d.terms.passage) d];
     if (pa.isEmpty && pb.isEmpty) return true;
@@ -47,7 +48,9 @@ abstract final class TerritoryRules {
 
   /// Whether every pair of players is closed to each other under [a] exactly when it is under [b] (peace or a pact without a
   /// right of passage: closed; war, an alliance or a passage: open). What a search of a route asks of the diplomacy, beyond who
-  /// is at war. (A passage that has run out but has not been settled yet counts as running: deals are settled first in a round.)
+  /// is at war. The passages are compared by their pairs, not by their last round: a passage that ran out is settled (and the
+  /// diplomacy rebuilt) in the same step that turns the round, so no state holds one that has expired but is still in the list.
+  /// Comparing the pairs is conservative: a passage that was renewed for the same pair counts as the same.
   static bool sameBorders(Diplomacy a, Diplomacy b) {
     if (identical(a, b)) return true;
     if (!_samePassages(a, b)) return false;

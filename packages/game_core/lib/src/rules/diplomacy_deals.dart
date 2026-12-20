@@ -185,7 +185,7 @@ class DealRules {
         return ActionResult.fail(state, ActionError.alreadyProposed);
       }
     }
-    // The situation may have changed since the offer: an alliance was made, a war began.
+    // The situation may have changed since the offer: an alliance was made.
     final passage = _checkPassage(state, proposal.from, proposal.to, terms);
     if (passage != null) return ActionResult.fail(state, passage);
     // A technology must still be tradable at the moment of the answer.

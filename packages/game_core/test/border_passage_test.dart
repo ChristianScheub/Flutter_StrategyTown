@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/deal_policy.dart';
 import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
+import 'package:game_core/src/agents/rule_based/passage_exit.dart';
 import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
@@ -59,6 +60,7 @@ void main() {
       expect(passage.mirrored.passage, isTrue);
       expect(passage.lastingPart.passage, isTrue);
       expect(passage.copyWith(rounds: 10).passage, isTrue);
+      expect(passage.copyWith(passage: false).passage, isFalse);
       expect(passage.withTrade(ResourceType.iron, 1, ResourceType.food, 1).passage, isTrue);
       expect(passage, isNot(const DealTerms(rounds: 10, sight: true)));
       expect(DealTerms.fromJson(jsonDecode(jsonEncode(passage.toJson())) as Map<String, dynamic>), passage);
@@ -126,6 +128,32 @@ void main() {
     });
   });
 
+  group('the borders follow the passage', () {
+    test('open in its rounds and closed again from its last one (until)', () {
+      final s = agreed(world());
+      final until = s.diplomacy.deals.single.until;
+      expect(s.diplomacy.hasPassage(me, rival, until - 1), isTrue);
+      expect(s.diplomacy.hasPassage(rival, me, until - 1), isTrue, reason: 'both ways');
+      expect(s.diplomacy.hasPassage(me, rival, until), isFalse);
+      expect(TerritoryRules.isClosed(s.copyWith(turn: until), me, rival), isTrue);
+    });
+
+    test('sameBorders tells a passage that began or ended, not one that only went on', () {
+      final without = world().diplomacy;
+      final withIt = agreed(world()).diplomacy;
+      expect(TerritoryRules.sameBorders(without, withIt), isFalse);
+      expect(TerritoryRules.sameBorders(withIt, withIt), isTrue);
+      expect(TerritoryRules.sameBorders(withIt, withIt.copyWith(deals: [...withIt.deals])), isTrue);
+      expect(TerritoryRules.sameBorders(withIt, without), isFalse);
+    });
+
+    test('a payment may go with it, and is paid', () {
+      final s = agreed(world(), terms: const DealTerms(passage: true, rounds: 10, get: {ResourceType.iron: 10}));
+      expect(s.diplomacy.deals.single.terms.passage, isTrue);
+      expect(s.getPlayerResources(me).getAmount(ResourceType.iron), world().getPlayerResources(me).getAmount(ResourceType.iron) + 10);
+    });
+  });
+
   group('a computer player', () {
     final medium = AiDifficulty.medium.profile;
 
@@ -144,6 +172,32 @@ void main() {
       expect(DealWeights.factors(passage).single.value, DealWeights.passagePoints);
     });
 
+    test('leaves the land of the partner to a tile that is no longer at its border; does not leave allies; and again after a walk back in', () {
+      // In the land of the player (x -15 to -5), two from its edge; the unit has the actions to get out in one go.
+      Unit stranger(String owner) => soldier(-7, 0, owner: owner).copyWith(actionsLeft: 12);
+      GameState ending(Unit u, {DiplomaticStatus status = DiplomaticStatus.peace}) {
+        var s = world(units: [u], status: status);
+        return s.copyWith(diplomacy: s.diplomacy.copyWith(deals: [Deal(me, rival, passage.lastingPart, s.turn - 8, s.turn + 2)]));
+      }
+
+      final u = stranger(rival);
+      final session = AgentSession(ending(u).copyWith(currentPlayerId: rival), rival);
+      PassageExit.leave(session);
+      final land = Territory.of(session.state);
+      final out = session.state.units.single.position;
+      expect(land.ownerAt(out), isNot(me));
+      expect(out.x, greaterThanOrEqualTo(-2), reason: 'not at the border either: more than two tiles from the land of the player');
+      // Walked back in by a later module: the second call at the end of the turn takes it out again.
+      session.issue(MoveUnit(rival, u.id, pos(-6, 0)));
+      expect(Territory.of(session.state).ownerAt(session.state.units.single.position), me, reason: 'back in');
+      PassageExit.leave(session);
+      expect(Territory.of(session.state).ownerAt(session.state.units.single.position), isNot(me));
+      // Allies cross freely: nothing to leave.
+      final allied = AgentSession(ending(stranger(rival), status: DiplomaticStatus.alliance).copyWith(currentPlayerId: rival), rival);
+      PassageExit.leave(allied);
+      expect(allied.state.units.single.position, pos(-7, 0));
+    });
+
     test('leaves the land of the partner when the passage ends in two rounds, and stays while there is time', () {
       // The soldier of the rival stands in the land of the player (its city at (-10,0) holds x -15 to -5).
       GameState passageEnding(int roundsLeft, Unit u) {
@@ -152,10 +206,52 @@ void main() {
       }
 
       final u = soldier(-6, 0, owner: rival);
-      final leaving = turnOf(passageEnding(2, u), rival);
+      GameState exit(GameState s) {
+        final session = AgentSession(s.copyWith(currentPlayerId: rival), rival);
+        PassageExit.leave(session);
+        return session.state;
+      }
+
+      final leaving = exit(passageEnding(2, u));
       expect(Territory.of(leaving).ownerAt(leaving.units.single.position), isNot(me), reason: 'two rounds left: out of the land');
-      final staying = turnOf(passageEnding(6, u), rival);
+      final staying = exit(passageEnding(6, u));
       expect(staying.units.single.position, pos(-6, 0), reason: 'six rounds left: no hurry');
+    });
+  });
+
+  group('the end, more cases', () {
+    GameState inside(List<Unit> units) => agreed(world(units: units));
+
+    test('both sides may overstay: an offence of each against the other', () {
+      final s = inside([soldier(8, 0), soldier(8, 1), soldier(-8, 0, owner: rival), soldier(-8, 1, owner: rival)]);
+      final next = DiplomacyRules.endOfRound(s.copyWith(turn: s.diplomacy.deals.single.until));
+      final offences = next.diplomacy.incidents.where((i) => i.kind == IncidentKind.borderViolation).map((i) => (i.actor, i.victim)).toSet();
+      expect(offences, {(me, rival), (rival, me)});
+    });
+
+    test('a unit that cannot be moved out is no offence (it is told of, not charged)', () {
+      var map = TileMap(seed: 1).withTiles([
+        for (var x = -40; x <= 50; x++)
+          for (var y = -40; y <= 40; y++) Tile(position: pos(x, y), type: TileType.water),
+      ]).withTile(Tile(position: pos(8, 0), type: TileType.grass)).withTile(Tile(position: pos(8, 1), type: TileType.grass));
+      var s = agreed(world(units: [soldier(8, 0), soldier(8, 1)]).copyWith(map: map));
+      final next = DiplomacyRules.endOfRound(s.copyWith(turn: s.diplomacy.deals.single.until));
+      expect(next.events.expulsions.every((e) => e.to == null), isTrue);
+      expect(next.diplomacy.incidents.where((i) => i.kind == IncidentKind.borderViolation), isEmpty);
+    });
+
+    test('the quiet round lasts one round: the troops at the border are a tension from the next on', () {
+      final s = inside([soldier(4, 0), soldier(4, 1), soldier(3, 0)]);
+      final ended = DiplomacyRules.endOfRound(s.copyWith(turn: s.diplomacy.deals.single.until));
+      expect(ended.diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension), isEmpty);
+      final next = DiplomacyRules.endOfRound(ended.copyWith(turn: ended.turn + 1));
+      expect(next.diplomacy.incidents.where((i) => i.kind == IncidentKind.borderTension), hasLength(1));
+    });
+
+    test('Expulsion.fights survives a save', () {
+      final e = Expulsion(round: 3, unitId: 'u', unitType: UnitType.soldierTroop, owner: me, landOwner: rival, from: pos(1, 2), to: pos(3, 4), fights: true);
+      expect(Expulsion.fromJson(jsonDecode(jsonEncode(e.toJson())) as Map<String, dynamic>), e);
+      expect(Expulsion.fromJson(jsonDecode(jsonEncode(e.toJson())) as Map<String, dynamic>).fights, isTrue);
     });
   });
 

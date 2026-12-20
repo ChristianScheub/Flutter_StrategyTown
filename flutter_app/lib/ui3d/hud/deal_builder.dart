@@ -97,6 +97,12 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
 
   bool get _atWar => widget.kind == ProposalKind.peace;
 
+  /// Whether a running deal with them holds what [terms] cannot run beside (a passage and a border guarantee exclude each other).
+  bool _excludesRunning(GameState state, DealTerms terms) => state.diplomacy.deals.any((d) =>
+      d.involves(widget.me) &&
+      d.involves(widget.other) &&
+      ((terms.passage && d.terms.guarantee) || (terms.guarantee && d.terms.passage)));
+
   /// A step that gets from 0 to [cap] in about thirty taps (at least 10).
   static int _step(int cap) => cap <= 600 ? 10 : ((cap / 30) / 10).round() * 10;
 
@@ -354,7 +360,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
               label: const Text('Right of passage'),
               materialTapTargetSize: MaterialTapTargetSize.padded,
               selected: _passage,
-              onSelected: state.diplomacy.status(widget.me, widget.other) == DiplomaticStatus.alliance
+              onSelected: state.diplomacy.status(widget.me, widget.other) == DiplomaticStatus.alliance && !_passage
                   ? null
                   : (v) => setState(() {
                         _passage = v;
@@ -365,13 +371,14 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
                       })),
         ]),
         if (_passage)
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
-                'Both may cross the other\'s land for 10 rounds. Two rounds before the end a warning comes, then troops that '
-                'are still there are moved out; two or more that stay count as an offence. A declaration of war ends it at once.',
-                key: ValueKey('deal-passage-note'),
-                style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+                'Both may cross the other\'s land for ${DealRules.passageRounds} rounds. ${DealRules.passageWarning} rounds before the end a '
+                'warning comes, then troops that are still there are moved out; ${DiplomacyRules.borderTroops} or more that stay count as an '
+                'offence. A declaration of war ends it at once; ending it yourself costs a small mark against you.',
+                key: const ValueKey('deal-passage-note'),
+                style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ),
         if (_trade) ...[
           _row('You give each round', [
@@ -436,7 +443,9 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
                 : err == ActionError.notEnoughResources
                     ? 'One side does not have that much.'
                     : err == ActionError.alreadyProposed
-                        ? 'A deal like this is running already.'
+                        ? (terms.passage || terms.guarantee) && _excludesRunning(state, terms)
+                            ? 'A right of passage and a border guarantee exclude each other.'
+                            : 'A deal like this is running already.'
                         : 'The rules do not allow these terms (limits now: up to $giveCap ${_giveType.name} you give and '
                             '$getCap ${_getType.name} you get at once, $tradeGiveCap ${_tradeGive.name} and '
                             '$tradeGetCap ${_tradeGet.name} a round, ${DealRules.minRounds}-${DealRules.maxRounds} rounds).',
