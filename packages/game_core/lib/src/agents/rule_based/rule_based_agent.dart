@@ -15,6 +15,7 @@ import 'upgrade_module.dart';
 import 'fleet_module.dart';
 import 'defence_module.dart';
 import 'diplomacy_module.dart';
+import 'passage_exit.dart';
 import 'doctrine.dart';
 import 'event_response.dart';
 import 'fortify_module.dart';
@@ -138,6 +139,8 @@ class RuleBasedAgent implements PlayerAgent {
 
     // Who is a friend and who an enemy is settled before the rest is planned.
     timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());
+    // A right of passage that ends soon: the units leave the land of the partner (again at the end of the turn).
+    PassageExit.leave(session);
     final plan = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
     lastPlan = plan;
     lastPhase = plan.phase;
@@ -183,6 +186,7 @@ class RuleBasedAgent implements PlayerAgent {
     timed('military', () => MilitaryModule(session, _memory, plan).run());
     if (siege != null) timed('siege', siege.run);
     timed('air.fly', air.fly);
+    PassageExit.leave(session);
     // A strategic player upgrades by payback, far beyond level 3; the others
     // upgrade with their surplus up to level 3.
     timed('upgrade', () => plan.strategicArmy ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));

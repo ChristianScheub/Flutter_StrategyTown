@@ -101,6 +101,32 @@ void main() {
     expect(sent.terms!.give, {ResourceType.iron: 10});
   });
 
+  testWidgets('a right of passage stands alone: ten rounds, the other lasting terms go off, and it is sent', (tester) async {
+    final c = await open(tester, start(), level: AiDifficulty.medium);
+    await tap(tester, 'make-deal-ai_player');
+    await tap(tester, 'deal-chip-sight');
+    await tap(tester, 'deal-chip-passage');
+    expect(tester.widget<FilterChip>(find.byKey(const ValueKey('deal-chip-passage'))).selected, isTrue);
+    expect(tester.widget<FilterChip>(find.byKey(const ValueKey('deal-chip-sight'))).selected, isFalse, reason: 'it stands alone');
+    expect(find.byKey(const ValueKey('deal-passage-note')), findsOneWidget);
+    expect(find.text('Runs for'), findsNothing, reason: 'always ten rounds');
+    // Another lasting term takes the passage off again.
+    await tap(tester, 'deal-chip-guarantee');
+    expect(tester.widget<FilterChip>(find.byKey(const ValueKey('deal-chip-passage'))).selected, isFalse);
+    await tap(tester, 'deal-chip-passage');
+    await tap(tester, 'deal-send');
+    final sent = c.read(gameStateProvider).diplomacy.proposals.single;
+    expect(sent.terms!.passage, isTrue);
+    expect(sent.terms!.rounds, DealRules.passageRounds);
+    expect(sent.terms!.sight || sent.terms!.guarantee || sent.terms!.hasTrade, isFalse);
+  });
+
+  testWidgets('between allies there is nothing to open: the chip is off', (tester) async {
+    await open(tester, start(status: DiplomaticStatus.alliance), level: AiDifficulty.medium);
+    await tap(tester, 'make-deal-ai_player');
+    expect(tester.widget<FilterChip>(find.byKey(const ValueKey('deal-chip-passage'))).onSelected, isNull);
+  });
+
   testWidgets('terms the rules do not allow are said so, and cannot be sent', (tester) async {
     await open(
       tester,

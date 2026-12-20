@@ -217,7 +217,7 @@ class Diplomacy3D extends ConsumerWidget {
         ProposalKind.pact => 'No attacks for ${Diplomacy.pactRounds} rounds, then peace.',
         ProposalKind.alliance =>
           'Up to $allianceLimit players, binding for ${Diplomacy.allianceRounds} rounds; allies win together.',
-        ProposalKind.deal => 'Payments are made when you accept; trade, shared sight and guarantees run for their time.',
+        ProposalKind.deal => 'Payments are made when you accept; trade, shared sight, guarantees and passages run for their time.',
       };
 
   void _do(BuildContext context, WidgetRef ref, GameCommand command, [String? done]) {
@@ -517,7 +517,7 @@ class Diplomacy3D extends ConsumerWidget {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
               'Worth to you: ${signedUnits(once + perRound)} resource units'
-              '${t.hasTech ? ' (the technology, sight and guarantees are not counted)' : t.sight || t.guarantee ? ' (sight and guarantees are not counted)' : ''}',
+              '${t.hasTech ? ' (the technology, sight, guarantees and passages are not counted)' : t.sight || t.guarantee || t.passage ? ' (sight, guarantees and passages are not counted)' : ''}',
               key: ValueKey('deal-offer-worth-${p.from}'),
               style: TextStyle(color: once + perRound >= 0 ? HudStyle.good : HudStyle.bad, fontSize: 12.5, fontWeight: FontWeight.w700)),
         ),

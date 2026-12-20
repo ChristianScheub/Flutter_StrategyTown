@@ -306,8 +306,8 @@ class RoundReport {
     return out;
   }
 
-  /// Pacts that ran out (pact -> peace) and alliances that can be left now,
-  /// seen by comparing the two states: only a display, nothing is changed.
+  /// Pacts that ran out (pact -> peace), alliances that can be left now and rights of passage that end soon, seen by comparing
+  /// the two states: only a display, nothing is changed.
   static List<ReportEntry> _diplomacyNews(GameState before, GameState after, String me) {
     final out = <ReportEntry>[];
     for (final other in after.playerManager.playerIds) {
@@ -324,6 +324,18 @@ class RoundReport {
               'The alliance with $name can be left now'));
         }
       }
+    }
+    // A right of passage that is about to end: the troops that are still in the other's land are moved out, and two that stay are
+    // an offence.
+    for (final d in after.diplomacy.deals) {
+      final left = d.roundsLeft(after.turn);
+      if (!d.terms.passage || !d.involves(me) || left < 1 || left > DealRules.passageWarning) continue;
+      // Between allies there is nothing to leave.
+      if (after.diplomacy.status(me, d.otherOf(me)) == DiplomaticStatus.alliance) continue;
+      final name = after.playerManager.getPlayer(d.otherOf(me))?.name ?? d.otherOf(me);
+      out.add(ReportEntry(ReportSection.needsYou, Icons.exit_to_app, HudStyle.gold,
+          'The right of passage with $name ends in $left ${left == 1 ? 'round' : 'rounds'}: troops that stay are moved out',
+          needs: true));
     }
     return out;
   }

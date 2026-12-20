@@ -296,6 +296,14 @@ class Diplomacy extends Equatable {
   /// [id] and its allies.
   Set<String> groupOf(String id) => {id, ...alliesOf(id)};
 
+  /// Whether [a] and [b] have a right of passage through a running deal in round [turn] (each may cross the land of the other).
+  bool hasPassage(String a, String b, int turn) {
+    for (final d in deals) {
+      if (d.terms.passage && turn < d.until && d.involves(a) && d.involves(b)) return true;
+    }
+    return false;
+  }
+
   Diplomacy copyWith({
     DiplomaticStatus? defaultStatus,
     Map<String, Relation>? relations,

@@ -160,6 +160,7 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
     if (t.techGet != null) '${_cap(taker)} give${taker == 'they' ? '' : 's'} the technology ${_techName(t.techGet!)}',
     if (t.sight) 'Both see what the other sees, for ${t.rounds} rounds',
     if (t.guarantee) 'Both keep their troops off the other\'s land, for ${t.rounds} rounds',
+    if (t.passage) 'Both may cross the other\'s land, for ${t.rounds} rounds',
   ];
 }
 

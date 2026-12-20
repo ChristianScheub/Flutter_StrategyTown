@@ -62,7 +62,8 @@ abstract final class TerritoryExpulsion {
               owner: u.ownerID,
               landOwner: land.ownerIdAt(u.position.x, u.position.y)!,
               from: u.position,
-              to: null));
+              to: null,
+              fights: _fights(u)));
         }
         continue;
       }
@@ -73,7 +74,8 @@ abstract final class TerritoryExpulsion {
           owner: u.ownerID,
           landOwner: land.ownerIdAt(u.position.x, u.position.y)!,
           from: u.position,
-          to: to));
+          to: to,
+          fights: _fights(u)));
       standing[Position.hashKey(u.position.x, u.position.y)]?.remove(u.ownerID);
       (standing[Position.hashKey(to.x, to.y)] ??= []).add(u.ownerID);
       units[i] = u.copyWith(position: to);
@@ -98,6 +100,8 @@ abstract final class TerritoryExpulsion {
     ListChanges.replaced(units, state.units, changed..sort());
     return (state.copyWith(units: units, events: events), report);
   }
+
+  static bool _fights(Unit u) => u.isCombatUnit && u.type != UnitType.commander;
 
   /// The nearest tile [u] may stand on: open to its owner, of the right kind for the unit (an aircraft within fuel range of an
   /// airfield), with no building of another player and no unit of another player on it (a second try accepts units of players it
