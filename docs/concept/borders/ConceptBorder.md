@@ -6,7 +6,8 @@
 > [`reviews/`](reviews/2026-12-20-independent-ai-review.md)). The rules that came out of the review are **Proposed**
 > (section 9) and several of them need a decision (section 15). Decisions on Q-11, Q-13 and Q-14 are recorded (D-12 to D-14).
 > **There is no on/off switch.** Every game, mode and scenario gets the identical implementation (D-16). **Europe and the start
-> buildings of scenarios are not part of this concept** (D-17).
+> buildings of scenarios are not part of this concept** (D-17). A handover note with the numbers and open questions for the scenario
+> work is in [`../europe_borders/ConceptEuropeBorders.md`](../europe_borders/ConceptEuropeBorders.md).
 
 | | |
 |---|---|
@@ -1008,6 +1009,7 @@ Rules that come from findings are **Proposed**, not Decided (section 9).
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Handover note for the scenario work added: [`../europe_borders/ConceptEuropeBorders.md`](../europe_borders/ConceptEuropeBorders.md) (numbers, alternatives, open questions of the Europe start borders, with its own analysis script for grouped realms). |
 | 2026-12-20 | **D-19** towers and fortresses inside the city core go to the conqueror (Q-21 resolved). **D-20** alpha: old saves and recordings may be discarded; the save and migration special cases are removed from constraints, requirements, impact, ADR-008 and tests. Image 6 updated. |
 | 2026-12-20 | **Healing decided (D-18):** three tiers 20 % next to the city centre, 10 % on the rest of the core, 5 % on other own land; Q-15 resolved. Images 4 and 8 updated. |
 | 2026-12-20 | Decisions on Q-11, Q-13 and Q-14 recorded (D-12 to D-14); Q-15 explained and still open. **D-16: no on/off switch, one implementation for every game, mode and scenario** (supersedes ADR-005 and P-22; ADR-008 added). **D-17: Europe and scenario start buildings are out of scope** (Europe-specific rows handed over). Stages, constraints, impact, risks and tests rewritten without the flag. Images 6 and 7 updated. |
@@ -1027,6 +1029,7 @@ Rules that come from findings are **Proposed**, not Decided (section 9).
   `flutter_app/lib/ui3d/hud/nation_view.dart`, `flutter_app/lib/ui3d/hud/deal_builder.dart`, `flutter_app/lib/widgets/mini_map.dart`.
 - Docs: [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md), [`docs/city-fall.md`](../../city-fall.md),
   [`docs/tower-breach.md`](../../tower-breach.md), [`STATUS_BUILDING_LEVELS.md`](../../../STATUS_BUILDING_LEVELS.md), [`STATUS.md`](../../../STATUS.md).
+- Europe handover note: [`../europe_borders/ConceptEuropeBorders.md`](../europe_borders/ConceptEuropeBorders.md).
 - Analysis: [`analysis/europe_border_analysis.py`](analysis/europe_border_analysis.py). Review: [`reviews/2026-12-20-independent-ai-review.md`](reviews/2026-12-20-independent-ai-review.md).
 
 ## 21. Appendix
