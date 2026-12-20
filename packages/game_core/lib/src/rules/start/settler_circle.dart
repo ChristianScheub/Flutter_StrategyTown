@@ -71,11 +71,11 @@ abstract final class SettlerCircle {
       bool foundValid = false;
       
       // Erhöhe schrittweise den Suchradius
-      for (int radius = 1; radius <= 10 && !foundValid; radius++) {
+      for (int spread = 1; spread <= 10 && !foundValid; spread++) {
         for (int attempt = 0; attempt < maxAttempts && !foundValid; attempt++) {
           // Variiere die Position abhängig vom aktuellen Suchradius
-          int testX = baseX + random.nextInt(radius * 2 + 1) - radius;
-          int testY = baseY + random.nextInt(radius * 2 + 1) - radius;
+          int testX = baseX + random.nextInt(spread * 2 + 1) - spread;
+          int testY = baseY + random.nextInt(spread * 2 + 1) - spread;
           final testPosition = Position(x: testX, y: testY);
           
           // Prüfen, ob die Position gültig ist

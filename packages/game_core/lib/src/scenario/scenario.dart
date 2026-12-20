@@ -4,6 +4,7 @@ import '../models/game/game_setup.dart';
 import '../models/map/world_style.dart';
 import 'city_count.dart';
 import 'faction.dart';
+import 'start/player_ids.dart';
 import 'start/start_options.dart';
 
 /// How a game starts: the first axis of a scenario. Sealed, so that every place that starts a game must say what it does
@@ -83,9 +84,7 @@ final class Scenario {
 
 /// A start, resolved and free of any screen. `ScenarioStart.build` turns it into a game.
 sealed class StartPlan {
-  const StartPlan({required this.scenario, required this.defaultProfile});
-
-  final Scenario scenario;
+  const StartPlan({required this.defaultProfile});
 
   /// The AI profile of the players that have none of their own.
   final AiProfile defaultProfile;
@@ -94,8 +93,13 @@ sealed class StartPlan {
 /// The start of a scenario with sites: the faction the human plays (null or unknown: the scenario's default) and the
 /// choices of the set-up (the level of all computer players, the options).
 final class SitePlan extends StartPlan {
-  const SitePlan({required super.scenario, required super.defaultProfile, required this.factionId, required this.setup});
+  SitePlan({required this.scenario, required super.defaultProfile, required this.factionId, required this.setup})
+      : start = scenario.start is SiteStart ? scenario.start as SiteStart : throw ArgumentError('${scenario.id} is not a scenario with sites');
 
+  final Scenario scenario;
+
+  /// The start of [scenario]: a fixed map with cities at sites.
+  final SiteStart start;
   final String? factionId;
   final GameSetup setup;
 }
@@ -129,21 +133,21 @@ final class CirclePlan extends StartPlan {
     this.worldStyle = WorldStyle.realistic,
     this.options = const StartOptions(),
     this.currentId,
-  }) : super(scenario: Scenario.free);
+  });
 
   /// A human player ("Player") and the opponents of [setup] (`ai_player_1` ...), the human to play first.
   factory CirclePlan.free(GameSetup setup, {String humanName = 'Player', String aiName = 'Computer', required AiProfile defaultProfile}) =>
       CirclePlan(
         defaultProfile: defaultProfile,
         seats: [
-          Seat.human(humanName, id: 'human_player_1'),
+          Seat.human(humanName, id: PlayerIds.human),
           for (var i = 1; i <= setup.opponents; i++)
-            Seat.ai(i == 1 ? aiName : '$aiName $i', id: 'ai_player_$i', level: setup.levels[i - 1], style: setup.styleOf(i - 1)),
+            Seat.ai(i == 1 ? aiName : '$aiName $i', id: PlayerIds.ai(i), level: setup.levels[i - 1], style: setup.styleOf(i - 1)),
         ],
         radius: setup.distance.radius,
         worldStyle: setup.worldStyle,
         options: StartOptions.of(setup),
-        currentId: 'human_player_1',
+        currentId: PlayerIds.human,
       );
 
   /// A game of [count] computer players only, as the tools and the trainer start it.
@@ -158,24 +162,24 @@ final class CirclePlan extends StartPlan {
   }) =>
       CirclePlan(
         defaultProfile: defaultProfile,
-        seats: [for (var i = 0; i < count; i++) Seat.ai('$namePrefix ${i + 1}', id: 'ai_player_${i + 1}')],
+        seats: [for (var i = 0; i < count; i++) Seat.ai('$namePrefix ${i + 1}', id: PlayerIds.ai(i + 1))],
         radius: radius ?? distance.radius,
         worldStyle: worldStyle,
         options: StartOptions(cityGap: cityGap),
-        currentId: count > 0 ? 'ai_player_1' : null,
+        currentId: count > 0 ? PlayerIds.ai(1) : null,
       );
 
   /// A game of the given [seats] (the hot-seat dialog of old, the screenshot tools and tests). The first human plays first, else
   /// the first player; an id that is not a player leaves nobody current, as it always did.
-  factory CirclePlan.custom(List<Seat> seats, {required AiProfile defaultProfile}) {
+  factory CirclePlan.custom(List<Seat> seats, {required AiProfile defaultProfile, int? radius}) {
     String? current;
     final firstHuman = seats.where((s) => !s.isAi).firstOrNull;
     if (firstHuman != null) {
-      current = firstHuman.id ?? 'human_player_1';
+      current = firstHuman.id ?? PlayerIds.human;
     } else if (seats.isNotEmpty) {
-      current = seats.first.id ?? 'ai_player_1';
+      current = seats.first.id ?? PlayerIds.ai(1);
     }
-    return CirclePlan(defaultProfile: defaultProfile, seats: seats, radius: StartDistance.near.radius, currentId: current);
+    return CirclePlan(defaultProfile: defaultProfile, seats: seats, radius: radius ?? StartDistance.near.radius, currentId: current);
   }
 
   final List<Seat> seats;

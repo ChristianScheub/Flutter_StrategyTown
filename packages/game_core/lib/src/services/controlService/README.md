@@ -67,7 +67,6 @@ Vorkonfigurierte Spielinitialisierung:
 - `initSinglePlayerGame()` - Einzelspieler-Spiel
 - `initCustomGame()` - Spiel mit frei gewählten Spielern
 - `initAITestGame()` - KI-Test-Spiel
-- `initCustomGame()` - Benutzerdefiniertes Spiel
 
 ### 6. TerminalGameInterface (`terminal_game_interface.dart`)
 **Zeilen: 232**  

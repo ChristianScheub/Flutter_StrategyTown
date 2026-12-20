@@ -17,6 +17,7 @@ import 'scenario.dart';
 import 'start/ai_seat.dart';
 import 'start/city_builder.dart';
 import 'start/city_founder.dart';
+import 'start/player_ids.dart';
 import 'start/setup_options.dart';
 import 'start/start_iron.dart';
 import 'started_game.dart';
@@ -28,13 +29,13 @@ import 'started_game.dart';
 /// before the scenario engine, pinned by the differential tests against the frozen oracle.
 abstract final class ScenarioStart {
   /// The id of the one human player; the computer players are `ai_player_1`, `ai_player_2`, ... in the order of the factions.
-  static const String humanId = 'human_player_1';
+  static const String humanId = PlayerIds.human;
 
   /// Builds the game of [plan] on the world made from [worldSeed]. Throws a `MapNotLoadedError` if the map or the region
   /// layer of the scenario is not built in or loaded (the adapter loads them first), and a [StateError] if a faction cannot
   /// found a city at any of its sites.
   static StartedGame build(StartPlan plan, {required int worldSeed}) => switch (plan) {
-        SitePlan() => _siteStart(plan, plan.scenario.start as SiteStart, worldSeed),
+        SitePlan() => _siteStart(plan, plan.start, worldSeed),
         CirclePlan() => _circleStart(plan, worldSeed),
       };
 
@@ -48,7 +49,7 @@ abstract final class ScenarioStart {
     final profiles = <String, AiProfile>{};
     for (var i = 0; i < plan.seats.length; i++) {
       final seat = plan.seats[i];
-      final id = seat.id ?? '${seat.isAi ? 'ai' : 'human'}_player_${i + 1}';
+      final id = seat.id ?? PlayerIds.defaultFor(isAi: seat.isAi, index: i);
       players = seat.isAi ? players.addAIPlayer(name: seat.name, id: id) : players.addHumanPlayer(name: seat.name, id: id);
       final profile = seat.isAi ? AiSeat.resolve(seat.level, style: seat.style) : null;
       if (profile != null) profiles[id] = profile;
@@ -80,7 +81,7 @@ abstract final class ScenarioStart {
     var k = 0;
     for (final f in factions) {
       if (f.id == human.id) continue;
-      final id = 'ai_player_${++k}';
+      final id = PlayerIds.ai(++k);
       players = players.addAIPlayer(name: f.name, id: id);
       playerOf[f.id] = id;
     }

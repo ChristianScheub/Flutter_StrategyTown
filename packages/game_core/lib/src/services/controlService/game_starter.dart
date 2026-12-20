@@ -71,15 +71,29 @@ class GameStarter {
 
   StartOutcome _startNow(Scenario scenario, GameSetup setup) {
     try {
-      final plan = scenario.resolve(setup, defaultProfile: _notifier.aiProfile);
-      final started = ScenarioStart.build(plan, worldSeed: GameRng.nextWorldSeed());
-      // The screens that guess a new game from the sequence of states need the empty state first (until they listen to the
-      // generation).
-      _notifier.adoptGame(started, emitEmpty: true);
-      return GameStarted(started.focus);
+      return _adopt(scenario.resolve(setup, defaultProfile: _notifier.aiProfile));
     } catch (e, st) {
       return StartFailed(e, st);
     }
+  }
+
+  /// Starts a resolved plan without waiting (the façade of the free game and the tools start their plans through it). Does
+  /// nothing ([StartBusy]) while an asynchronous start or load is running.
+  StartOutcome startPlan(StartPlan plan) {
+    if (_busy) return const StartBusy();
+    try {
+      return _adopt(plan);
+    } catch (e, st) {
+      return StartFailed(e, st);
+    }
+  }
+
+  StartOutcome _adopt(StartPlan plan) {
+    final started = ScenarioStart.build(plan, worldSeed: GameRng.nextWorldSeed());
+    // The screens that guess a new game from the sequence of states need the empty state first (until they listen to the
+    // generation); a game that cannot be built leaves the game that runs as it is.
+    _notifier.adoptGame(started, emitEmpty: true);
+    return GameStarted(started.focus);
   }
 
   /// Loads a saved game ([json] as `GameState.toJson` wrote it, decoded): first the map and the region layer it names, then the

@@ -7,6 +7,7 @@ import '../../models/map/world_style.dart';
 import '../../rules/start/settler_circle.dart';
 import '../../scenario/kit.dart';
 import '../game/game_state_notifier.dart';
+import 'game_starter.dart';
 
 /// The way the tools, the trainer, the tests and the screens start a FREE game (a generated world, one settler per player on a
 /// circle). A thin façade: each method says who plays and how, the one start (`ScenarioStart`) builds the game and
@@ -51,15 +52,18 @@ class InitGameForGuiService {
       ));
 
   /// Starts a game of the given players.
-  bool initCustomGame({required List<PlayerConfig> playerConfigs}) => _start(CirclePlan.custom([
+  /// The circle of the start positions has the radius of [distance] (or [radius]); it used to be the one of the game started
+  /// before on the same service, which the tools relied on and a hot-seat game by chance.
+  bool initCustomGame({required List<PlayerConfig> playerConfigs, StartDistance distance = StartDistance.near, int? radius}) =>
+      _start(CirclePlan.custom([
         for (final c in playerConfigs) c.isAI ? Seat.ai(c.name, id: c.playerId) : Seat.human(c.name, id: c.playerId),
-      ], defaultProfile: _notifier.aiProfile));
+      ], defaultProfile: _notifier.aiProfile, radius: radius ?? distance.radius));
 
   /// Gives every player that has no unit a settler on the circle (and the computer players their head start): for a game that
   /// was put together player by player (the backend does).
-  void giveStartingUnitsToAllPlayers() {
+  void giveStartingUnitsToAllPlayers({StartDistance distance = StartDistance.near}) {
     var state = _ref.read(gameStateProvider);
-    state = placeSettlerCircle(state, state.playerManager.playerIds, StartDistance.near.radius, GameRng.misc);
+    state = placeSettlerCircle(state, state.playerManager.playerIds, distance.radius, GameRng.misc);
     for (final p in state.playerManager.allPlayers.where((p) => p.isAI)) {
       final handicap = _notifier.aiProfileOf(p.id).handicap;
       if (!handicap.isNone) state = AiHandicap.applyAtStart(state, p.id, handicap);
@@ -68,15 +72,9 @@ class InitGameForGuiService {
   }
 
   bool _start(StartPlan plan) {
-    try {
-      final started = ScenarioStart.build(plan, worldSeed: GameRng.nextWorldSeed());
-      // The screens that guess a new game from the sequence of states need the empty state first.
-      _notifier.adoptGame(started, emitEmpty: true);
-      return true;
-    } catch (e) {
-      print('The game could not be started: $e');
-      return false;
-    }
+    final outcome = _ref.read(gameStarterProvider).startPlan(plan);
+    if (outcome is StartFailed) print('The game could not be started: ${outcome.error}');
+    return outcome is GameStarted;
   }
 }
 
