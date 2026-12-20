@@ -31,6 +31,17 @@ class PropsLayer implements SceneLayer {
   /// transform of its node inside the glb.
   final Map<String, List<_Part>> _parts = {};
 
+  /// The far versions: their geometry with the materials of the near model.
+  final Map<String, List<_Part>> _farParts = {};
+
+  /// Chunks whose large plants are drawn with the far models now.
+  final Set<ChunkKey> _farChunks = {};
+
+  /// Distance (world units) from the camera to a chunk from which the far models
+  /// are used: a tree is then well under a tenth of the view height. At the
+  /// closest zoom this lies beyond the view, so nothing seen there changes.
+  static const double farDistance = 40;
+
   /// Nodes of the built chunks (one node per kind and part).
   final Map<ChunkKey, List<Node>> _nodes = {};
 
@@ -83,6 +94,25 @@ class PropsLayer implements SceneLayer {
         }
       }
       _parts[file] = parts;
+    }
+    for (final variant in table.variantsById.values) {
+      final farFile = variant.farFile;
+      if (farFile == null || _farParts.containsKey(variant.file)) continue;
+      final near = _parts[variant.file]!;
+      final root = await loadScene('assets/models/vegetation/$farFile');
+      final far = <_Part>[];
+      for (final node in root.meshNodes) {
+        final mesh = node.mesh;
+        if (mesh == null) continue;
+        final offset = _offsetFromRoot(node);
+        for (final primitive in mesh.primitives) {
+          final i = far.length;
+          if (i >= near.length) break;
+          far.add(_Part(primitive.geometry, near[i].material, offset));
+        }
+      }
+      // Only used when it has the same parts as the near model.
+      if (far.length == near.length) _farParts[variant.file] = far;
     }
     _ready = true;
   }
@@ -156,7 +186,8 @@ class PropsLayer implements SceneLayer {
     }
     for (final entry in byKind.entries) {
       final variant = table.variantsById[entry.key]!;
-      final parts = _parts[variant.file] ?? const <_Part>[];
+      final far = !small && _farChunks.contains(key);
+      final parts = (far ? _farParts[variant.file] : null) ?? _parts[variant.file] ?? const <_Part>[];
       final meshes = [for (final part in parts) InstancedMesh(geometry: part.geometry, material: part.material)];
       for (final p in entry.value) {
         final y = TerrainHeight.at(map, p.x, p.z);

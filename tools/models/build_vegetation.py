@@ -448,10 +448,21 @@ def polar(az, el): return Vector((math.cos(az) * math.cos(el), math.sin(az) * ma
 def randdir(r):
     v = Vector(r.normal(0, 1, 3)); return v.normalized()
 
-def spruce(name, seed, H=1.5, R=.36, tiers=18, per=9, tex='spray_a', bark='bark_spruce', tipdroop=.3):
+def veg_mats(bark, tex, lod=False):
+    """Bark and leaf materials. The far versions get 4 px stand-in textures: the game draws them
+    with the materials of the near model, so their own textures would only be dead weight."""
+    if lod:
+        for n, mode in (('tiny.jpg', 'RGB'), ('tiny.png', 'RGBA')):
+            Image.new(mode, (4, 4), (60, 90, 40) if mode == 'RGB' else (60, 90, 40, 255)).save(os.path.join(modelkit.TEX, n))
+        return [tmat(bark, 'tiny.jpg', None, .95), tmat('leaf_' + tex, 'tiny.png', None, .85, True)]
+    return [tmat(bark, bark + '_c.jpg', bark + '_n.jpg', .95), tmat('leaf_' + tex, tex + '.png', None, .85, True)]
+
+def spruce(name, seed, H=1.5, R=.36, tiers=18, per=9, tex='spray_a', bark='bark_spruce', tipdroop=.3, lod=False):
+    """lod: far version, about every second tier, fewer branches, two big cards per branch."""
     r = rnd(seed); acc = Acc()
+    if lod: tiers, per = max(9, tiers * 2 // 3), max(6, per * 3 // 4)
     pts = [Vector((r.normal(0, .004), r.normal(0, .004), z)) for z in np.linspace(-.02, H * .98, 8)]
-    tube(acc, 0, pts, [.034 * (1 - .93 * (i / 7)) + .003 for i in range(8)], 7, vscale=2.2)
+    tube(acc, 0, pts, [.034 * (1 - .93 * (i / 7)) + .003 for i in range(8)], 4 if lod else 7, vscale=2.2)
     z0 = H * .13
     for t in range(tiers):
         s = t / (tiers - 1)
@@ -467,17 +478,20 @@ def spruce(name, seed, H=1.5, R=.36, tiers=18, per=9, tex='spray_a', bark='bark_
             base = Vector((0, 0, z)) + d * .02
             Lk = Lb * r.uniform(.85, 1.1)
             tip = base + d * Lk
-            tube(acc, 0, [base, tip + Vector((0, 0, -.015))], [.0085 * (1 - s * .6), .002], 3, vscale=3)
-            for (f, ang, lf, wf) in ((.45, 0, .62, .62), (.2, .0, .55, .5), (.4, 0.75, .48, .55), (.4, -0.75, .48, .55)):
+            if not lod: tube(acc, 0, [base, tip + Vector((0, 0, -.015))], [.0085 * (1 - s * .6), .002], 3, vscale=3)
+            spec = ((.45, 0, .62, .62), (.2, .0, .55, .5), (.4, 0.75, .48, .55), (.4, -0.75, .48, .55))
+            if lod: spec = ((.5, 0, 1.0, 1.05), (.35, 0.6, .8, .9))
+            for (f, ang, lf, wf) in spec:
                 dd = polar(az + ang + r.normal(0, .08), el + r.normal(0, .05))
                 card(acc, 1, base + d * Lk * f, dd, Lk * lf + .06, (Lk * lf + .06) * wf * 1.15, up=Z, fold=.16, droop=tipdroop * (1 - s * .5), crown=crown, round_k=.55)
     for k in range(4):  # leader
         a = k * math.pi / 2 + r.uniform(0, .5)
         card(acc, 1, (0, 0, H * .86), polar(a, 1.25), H * .15, H * .09, up=Z, fold=.1, crown=(0, 0, H * .6), round_k=.5)
-    return acc, [tmat(bark, bark + '_c.jpg', bark + '_n.jpg', .95), tmat('leaf_' + tex, tex + '.png', None, .85, True)]
+    return acc, veg_mats(bark, tex, lod)
 
-def pine(name, seed, H=1.6, tex='spray_pine', bark='bark_pine', limbs=14, tufts=3):
+def pine(name, seed, H=1.6, tex='spray_pine', bark='bark_pine', limbs=14, tufts=3, lod=False):
     r = rnd(seed); acc = Acc()
+    if lod: limbs, tufts = 7, 2
     lean = Vector((r.normal(0, .05), r.normal(0, .05), 0))
     pts = [Vector((0, 0, -.02)) + lean * (z / H) ** 2 + Vector((0, 0, z)) for z in np.linspace(0, H * .96, 9)]
     tube(acc, 0, pts, [.04 * (1 - .8 * (i / 8)) + .004 for i in range(9)], 7, vscale=2.0)
@@ -495,28 +509,31 @@ def pine(name, seed, H=1.6, tex='spray_pine', bark='bark_pine', limbs=14, tufts=
         for tu in range(tufts):
             f = .45 + .55 * tu / max(1, tufts - 1)
             c0 = mid[min(3, int(f * 3))] if tu < tufts - 1 else end
-            for j in range(12):
-                a = az + j * 2 * math.pi / 12 + r.normal(0, .25)
+            nj = 5 if lod else 12
+            for j in range(nj):
+                a = az + j * 2 * math.pi / nj + r.normal(0, .25)
                 dd = polar(a, r.uniform(.05, .5))
-                card(acc, 1, c0, dd, r.uniform(.22, .32), r.uniform(.16, .22), up=Z, fold=.14, droop=.3, crown=ctr, round_k=.6)
-    return acc, [tmat(bark, bark + '_c.jpg', bark + '_n.jpg', .95), tmat('leaf_' + tex, tex + '.png', None, .85, True)]
+                ks = 1.5 if lod else 1.0
+                card(acc, 1, c0, dd, r.uniform(.22, .32) * ks, r.uniform(.16, .22) * ks, up=Z, fold=.14, droop=.3, crown=ctr, round_k=.6)
+    return acc, veg_mats(bark, tex, lod)
 
 def broadleaf(name, seed, th=.5, cr=.42, ch=.7, limbs=6, nfill=55, ncard=5, csize=.26, tex='leaf_oak_a', bark='bark_oak',
-              birch=False, lean=0.0, clump=.16):
+              birch=False, lean=0.0, clump=.16, lod=False):
     r = rnd(seed); acc = Acc()
+    if lod: nfill, ncard, csize = max(10, nfill // 2), 3, csize * 1.45
     H = th + ch
     crown = Vector((0, 0, th + ch * .5))
     lw = Vector((r.normal(0, lean), r.normal(0, lean), 0))
     trunk = [Vector((0, 0, -.02)) + lw * ((z / th) ** 2) + Vector((0, 0, z)) for z in np.linspace(0, th, 6)]
     rad0 = .05 if not birch else .03
     # root flare: wide base ring
-    tube(acc, 0, [Vector((0, 0, -.02))] + trunk[1:], [rad0 * 1.35, rad0 * .9, rad0 * .78, rad0 * .7, rad0 * .62, rad0 * .55], 8, vscale=2.2)
+    tube(acc, 0, [Vector((0, 0, -.02))] + trunk[1:], [rad0 * 1.35, rad0 * .9, rad0 * .78, rad0 * .7, rad0 * .62, rad0 * .55], 5 if lod else 8, vscale=2.2)
     clusters = []
     def twig(p0, d, L, rad, depth):
         end = p0 + d * L
         bend = Vector(r.normal(0, L * .12, 3))
         pts = curve(p0, end, bend, 4)
-        tube(acc, 0, pts, [rad, rad * .8, rad * .62, rad * .45], 5 if rad > .012 else 4, vscale=2.5)
+        tube(acc, 0, pts, [rad, rad * .8, rad * .62, rad * .45], 4 if lod else (5 if rad > .012 else 4), vscale=2.5)
         clusters.append(end)
         if depth > 0:
             for q in range(2 + (depth > 1)):
@@ -533,7 +550,7 @@ def broadleaf(name, seed, th=.5, cr=.42, ch=.7, limbs=6, nfill=55, ncard=5, csiz
         base = trunk[min(5, int(z / th * 5))] + Vector((0, 0, z - trunk[min(5, int(z / th * 5))].z)) * 0
         base = Vector((trunk[-1].x * (z / th) ** 2 / 1, trunk[-1].y * (z / th) ** 2, z))
         el = (.55 if not birch else .95) + r.normal(0, .12)
-        twig(base, polar(az, el), cr * r.uniform(.8, 1.0) * (1.0 if not birch else .75), rad0 * .5, 2)
+        twig(base, polar(az, el), cr * r.uniform(.8, 1.0) * (1.0 if not birch else .75), rad0 * .5, 1 if lod else 2)
     twig(trunk[-1], Z, ch * .5, rad0 * .45, 1)
     for q in range(6): clusters.append(trunk[-1] + Vector((r.normal(0, .12), r.normal(0, .12), ch * r.uniform(.4, .75))))
     for p in clusters:
@@ -549,10 +566,11 @@ def broadleaf(name, seed, th=.5, cr=.42, ch=.7, limbs=6, nfill=55, ncard=5, csiz
             outward = unit((p - crown) + randdir(r) * .5)
             card(acc, 1, p, unit(outward + randdir(r) * .8), csize * r.uniform(.85, 1.2), csize * r.uniform(.85, 1.1), up=Z, fold=.2,
                  droop=.15, crown=crown, round_k=.85, roll=r.uniform(0, 6.28))
-    return acc, [tmat(bark, bark + '_c.jpg', bark + '_n.jpg', .95), tmat('leaf_' + tex, tex + '.png', None, .85, True)]
+    return acc, veg_mats(bark, tex, lod)
 
-def bush(name, seed, rad=.22, h=.28, n=48, ncard=4, csize=.19, tex='leaf_oak_a', stems=True):
+def bush(name, seed, rad=.22, h=.28, n=48, ncard=4, csize=.19, tex='leaf_oak_a', stems=True, lod=False):
     r = rnd(seed); acc = Acc()
+    if lod: n, ncard, csize = max(14, n // 4), 3, csize * 1.5
     crown = Vector((0, 0, h * .35))
     if stems:
         for k in range(6):
@@ -566,7 +584,7 @@ def bush(name, seed, rad=.22, h=.28, n=48, ncard=4, csize=.19, tex='leaf_oak_a',
             outward = unit((p - crown) + randdir(r) * .4)
             card(acc, 1, p, unit(outward + randdir(r) * .7), csize * r.uniform(.8, 1.25), csize * r.uniform(.8, 1.1), up=Z, fold=.2, droop=.1,
                  crown=crown, round_k=.85, roll=r.uniform(0, 6.28))
-    return acc, [tmat('bark_bush', 'bark_bush_c.jpg', 'bark_bush_n.jpg', .95), tmat('leaf_' + tex, tex + '.png', None, .85, True)]
+    return acc, veg_mats('bark_bush', tex, lod)
 
 def tuft(name, seed, n=12, L=.4, W=.3, tilt=(.1, .5), tex='grass_a', droop=.15, round_up=True):
     r = rnd(seed); acc = Acc()
@@ -712,10 +730,27 @@ def models():
         ('rock_snow', lambda: rock_model('rock_snow', 508, (.5, .42, .34), mode='snow', cuts=6, tex='rock_c')),
     ]
 
+# Far versions (about 600 to 900 triangles) used by the realistic map for plants far from the camera.
+# They carry no textures of their own (the game takes the material of the near model).
+FAR = [
+    ('spruce_a_far', lambda: spruce('spruce_a_far', 101, H=1.5, R=.36, tiers=18, per=9, tex='spray_a', lod=True)),
+    ('spruce_b_far', lambda: spruce('spruce_b_far', 102, H=1.25, R=.42, tiers=15, per=9, tex='spray_b', tipdroop=.4, lod=True)),
+    ('pine_a_far', lambda: pine('pine_a_far', 103, H=1.6, lod=True)),
+    ('spruce_snow_far', lambda: spruce('spruce_snow_far', 104, H=1.4, R=.38, tiers=16, per=8, tex='spray_snow', lod=True)),
+    ('oak_a_far', lambda: broadleaf('oak_a_far', 201, th=.6, cr=.30, ch=.78, limbs=6, nfill=40, tex='leaf_oak_a', csize=.22, clump=.13, lod=True)),
+    ('oak_b_far', lambda: broadleaf('oak_b_far', 202, th=.42, cr=.36, ch=.7, limbs=7, nfill=40, tex='leaf_oak_b', csize=.22, clump=.14, lod=True)),
+    ('oak_c_far', lambda: broadleaf('oak_c_far', 203, th=.55, cr=.30, ch=.78, limbs=6, nfill=40, tex='leaf_oak_c', csize=.22, clump=.13, lod=True)),
+    ('birch_a_far', lambda: broadleaf('birch_a_far', 204, th=.7, cr=.3, ch=.75, limbs=6, tex='leaf_birch_a', bark='bark_birch', birch=True, csize=.18, lean=.03, nfill=44, clump=.12, lod=True)),
+    ('birch_b_far', lambda: broadleaf('birch_b_far', 205, th=.62, cr=.33, ch=.7, limbs=6, tex='leaf_birch_b', bark='bark_birch', birch=True, csize=.18, lean=.04, nfill=44, clump=.12, lod=True)),
+    ('bush_a_far', lambda: bush('bush_a_far', 301, rad=.15, h=.24, n=70, csize=.14, tex='leaf_bush_a', lod=True)),
+    ('bush_b_far', lambda: bush('bush_b_far', 302, rad=.13, h=.26, n=70, csize=.14, tex='leaf_bush_b', lod=True)),
+    ('bush_c_far', lambda: bush('bush_c_far', 303, rad=.18, h=.18, n=72, csize=.14, tex='leaf_bush_c', lod=True)),
+]
+
 def main():
     sel = sys.argv[sys.argv.index('--') + 2:] if '--' in sys.argv else []
     make_all_textures()
-    for name, fn in models():
+    for name, fn in models() + FAR:
         if sel and not any(name.startswith(p) for p in sel): continue
         reset(); modelkit.MATS.clear()
         acc, mats = fn()

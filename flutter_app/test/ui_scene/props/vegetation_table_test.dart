@@ -62,4 +62,40 @@ void main() {
       expect(VegetationTable.standard.variantsById.containsKey(id), isTrue, reason: id);
     }
   });
+
+  Map<String, dynamic> doc(String f) {
+    final bytes = File('assets/models/vegetation/$f').readAsBytesSync();
+    final jsonLength = ByteData.sublistView(bytes).getUint32(12, Endian.little);
+    return jsonDecode(utf8.decode(bytes.sublist(20, 20 + jsonLength))) as Map<String, dynamic>;
+  }
+
+  int triangles(Map<String, dynamic> d) {
+    var n = 0;
+    for (final m in (d['meshes'] as List).cast<Map<String, dynamic>>()) {
+      for (final p in (m['primitives'] as List).cast<Map<String, dynamic>>()) {
+        final accessor = (d['accessors'] as List)[p['indices'] as int] as Map;
+        n += (accessor['count'] as int) ~/ 3;
+      }
+    }
+    return n;
+  }
+
+  int primitives(Map<String, dynamic> d) =>
+      (d['meshes'] as List).cast<Map<String, dynamic>>().fold(0, (a, m) => a + (m['primitives'] as List).length);
+
+  test('far models exist, have the same parts as the near model and far fewer triangles', () {
+    final files = {for (final v in VegetationTable.standard.variantsById.values) v.file};
+    for (final f in PropVariant.farModels) {
+      expect(files.contains(f), isTrue, reason: '$f is used by the table');
+    }
+    for (final v in VegetationTable.standard.variantsById.values) {
+      final far = v.farFile;
+      if (far == null) continue;
+      final near = doc(v.file);
+      final farDoc = doc(far);
+      expect(primitives(farDoc), primitives(near), reason: far);
+      expect(triangles(farDoc), lessThan(triangles(near) * 0.45), reason: far);
+      expect(File('assets/models/vegetation/$far').lengthSync(), lessThan(200 * 1024), reason: far);
+    }
+  });
 }

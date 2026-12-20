@@ -20,6 +20,26 @@ class PropVariant {
   /// Whether the prop sways in the wind (the layer reads this later).
   final bool sways;
 
+  /// The far version of this model (about a quarter of the triangles), or null.
+  /// The far models carry no textures: the layer draws them with the materials of [file].
+  String? get farFile => farModels.contains(file) ? file.replaceFirst('.glb', '_far.glb') : null;
+
+  /// Models that have a far version (trees and bushes).
+  static const Set<String> farModels = {
+    'spruce_a.glb',
+    'spruce_b.glb',
+    'pine_a.glb',
+    'spruce_snow.glb',
+    'oak_a.glb',
+    'oak_b.glb',
+    'oak_c.glb',
+    'birch_a.glb',
+    'birch_b.glb',
+    'bush_a.glb',
+    'bush_b.glb',
+    'bush_c.glb',
+  };
+
   const PropVariant({
     required this.id,
     required this.file,

@@ -107,3 +107,9 @@ flutter test test/ui_scene/models
 The tests cover manifest parsing (good and bad input), the lookup order, the fake
 library, the loader with an injected loader, and that every file named in the real
 manifest exists.
+
+## Far versions of trees and bushes
+
+Trees and bushes have a second, lighter model `<name>_far.glb` (about a quarter of the triangles, made by the same generator with `lod=True`, see `tools/models/build_vegetation.py`). It has the same parts as the near model and 4 px stand-in textures: `PropsLayer` draws it with the materials of the near model. A chunk uses the far models when its distance to the camera is over 40 world units (`PropsLayer.farDistance`, with 12 % hysteresis). At the closest zoom this lies beyond the view, so nothing seen there changes; further out all chunks switch. The far models also cast the shadows, which saves most of the shadow cost.
+
+To add a far version for a new model: build it with `lod=True`, add its file name to `PropVariant.farModels`; the test checks that it has the same parts and under 45 % of the triangles.
