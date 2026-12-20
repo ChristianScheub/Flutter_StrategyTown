@@ -1,20 +1,20 @@
 # Concept: Territory and Borders
 
-> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
-> **Implementation is unclear. Earliest start: 2027.** Numbers marked *(proposal)* are starting points for tuning.
+> **APPROVED, IN PROGRESS.** The owner gave the Go for the whole plan (section 16) on 2026-12-20 (D-30). The work is done in the
+> stages and pull requests of section 16; what is built is listed in section 19. Numbers marked *(proposal)* are starting points for tuning.
 > **Reviewed twice on 2026-12-20 against the code:** an earlier review and a final review by two independent reviewers. The findings
-> are incorporated (section 18, raw reports in [`reviews/`](reviews/)). Rows still marked **Proposed** in section 9 are confirmed by
-> the owner before the Go (16.4). Decisions D-12 to D-26 are recorded; only tuning stays open (Q-03, Q-25).
+> are incorporated (section 18, raw reports in [`reviews/`](reviews/)). All proposals were confirmed by the owner (D-30). Decisions D-12
+> to D-30 are recorded; only tuning stays open (Q-03, Q-25).
 > **There is no on/off switch.** Every game, mode and scenario gets the identical implementation (D-16). **Europe and the start
 > buildings of scenarios are not part of this concept** (D-17). A handover note with the numbers and open questions for the scenario
 > work is in [`../europe_borders/ConceptEuropeBorders.md`](../europe_borders/ConceptEuropeBorders.md).
 
 | | |
 |---|---|
-| **Status** | Draft, reviewed |
+| **Status** | Approved, in progress (Go 2026-12-20) |
 | **Created** | 2026-12-20 |
 | **Last updated** | 2026-12-20 |
-| **Implementation** | Not planned. Unclear. Earliest 2027. |
+| **Implementation** | In progress. Go given 2026-12-20, executed stage by stage (section 16). |
 | **Scope** | Every game, mode and scenario, identical (`packages/game_core`, `flutter_app`; the backend only through replay/command compatibility) |
 | **Related** | [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md), [`docs/city-fall.md`](../../city-fall.md), [`STATUS_BUILDING_LEVELS.md`](../../../STATUS_BUILDING_LEVELS.md), [`concept_template.md`](../concept_template.md), [review reports](reviews/) |
 
@@ -604,29 +604,30 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | D-27 | 2026-12-20 | **Two clarifications after the final review.** (1) The countryside rule "nearest city wins" stays: a new or levelled city takes the countryside tiles that are nearer to it, also from a foreign city, as `CityArea` does for cores today. The statements that land changes owner only by conquest are corrected (R-03, ADR-002, A-04, 6.2, image 8). (2) `borderTension` has no exemption: garrisons count, and a city on the border with a garrison makes relations harder, as in reality. | A wording fix, not a rule change; one rule without exceptions. | Decided |
 | D-28 | 2026-12-20 | **One owner per tile, and buildings in foreign land keep working.** A building's tile is its owner's land (a one-tile enclave); there is no second layer of ownership. A building in foreign territory works as usual, training included (P-11 is dropped): if the enemy takes your city but your barracks stays yours, you keep training there. Enclave tiles count as land of their owner for border tension (an enemy garrison next to your enclave is tension, as in reality), and a unit on its own enclave leaves like any crossing: a war or a right. Supersedes ADR-009 and P-11; revises the handling of F-01 of the final review. | Simpler than two layers; the owner finds the staging-base worry unconvincing, since a building that still belongs to you may train. | Decided |
 | D-29 | 2026-12-20 | **Every building claims at least the tile it stands on.** A wall, a barracks or any other building has a claim of radius 0: only its own tile, nothing around it. Buildings with a radius (city, fortress, tower, harbour, outposts) claim that radius on top. This is the same as R-05 and step 1 of the resolution order, now said as one model: every building is a source. Refines R-02, R-05 and D-28. | One model for all buildings; a wall can never grab land beyond its own tile, so it is no cheap land grabber. | Decided |
+| D-30 | 2026-12-20 | **Go.** The owner confirmed all remaining proposals as decisions (P-02, P-04, P-05, P-06, P-08, P-09, P-12, P-17, P-20, P-21, P-23) and the ADRs 001, 002, 004, 006 and 007; gave the Go for the whole implementation plan (section 16) to be executed autonomously; asked for an independent review (a separate reviewer) at the end of every pull request for cleanliness, DRY, coding standards and architecture; and allowed the assistant to merge the pull requests. | The concept was reviewed twice and all questions are answered. | Decided |
 | P-01 | 2026-12-19 | Owner of a tile: nearest reaching source wins, tiers city > fortress and tower > outposts. | Same rule as `CityArea` ("the nearer city wins"). | Superseded in part by P-20 |
-| P-02 | 2026-12-19 | City claim = core radius + 3 (the existing countryside). Table in 6.3. | Reuses an existing number. A fixed 10 would leave no free land at start distance "near" (10) or city spacing 9-16. | Proposed |
+| P-02 | 2026-12-19 | City claim = core radius + 3 (the existing countryside). Table in 6.3. | Reuses an existing number. A fixed 10 would leave no free land at start distance "near" (10) or city spacing 9-16. | Decided (D-30) |
 | P-03 | 2026-12-19 | Towers and fortresses must touch own territory and claim only unclaimed tiles. | Prevents claim chains through enemy land and border creeping. | Superseded by P-12 |
-| P-04 | 2026-12-19 | A building's own tile always belongs to its owner. | A captured farm stays an enclave. Nothing is demolished. | Proposed |
-| P-05 | 2026-12-19 | Outposts need no link to own land, are the weakest tier, and their radius grows with the level (1/2/3). | Pioneers on free land. Cap because farms, mines and camps have no level cap. | Proposed |
-| P-06 | 2026-12-20 | Right of passage: warning 2 rounds before the end, then units walk back. Crossing at peace asks for confirmation first. | No war by accident. | Proposed (refined by P-09) |
+| P-04 | 2026-12-19 | A building's own tile always belongs to its owner. | A captured farm stays an enclave. Nothing is demolished. | Decided (D-30) |
+| P-05 | 2026-12-19 | Outposts need no link to own land, are the weakest tier, and their radius grows with the level (1/2/3). | Pioneers on free land. Cap because farms, mines and camps have no level cap. | Decided (D-30) |
+| P-06 | 2026-12-20 | Right of passage: warning 2 rounds before the end, then units walk back. Crossing at peace asks for confirmation first. | No war by accident. | Decided (D-30) (refined by P-09) |
 | P-07 | 2026-12-20 | The Europe border ring is generated offline into the Europe data, type by terrain, level 5. | Deterministic, reviewable, like the existing city sites. | Superseded; Europe is out of scope (D-17) |
-| P-08 | 2026-12-20 | Expulsion: at round end and at defined events, units on foreign land they have no right to be on move to the nearest tile not foreign to them (BFS, fixed direction order, ties by position). | The path finder blocks every neighbour of such a unit, so it would be stuck for good (review D2). | Proposed; mechanism refined in ADR-006 (ring search, one entry point) |
-| P-09 | 2026-12-20 | The right of passage is a deep-diplomacy deal of exactly 10 rounds. `EndDeal` and war end it at once, followed by expulsion. The warning applies to the natural end only. | Deals are deep only, allow 3 to 30 rounds, and `EndDeal` cuts all at once (review D3, verified). | Proposed; the war part is superseded by D-22 (no expulsion at a declaration of war) |
+| P-08 | 2026-12-20 | Expulsion: at round end and at defined events, units on foreign land they have no right to be on move to the nearest tile not foreign to them (BFS, fixed direction order, ties by position). | The path finder blocks every neighbour of such a unit, so it would be stuck for good (review D2). | Decided (D-30); mechanism refined in ADR-006 (ring search, one entry point) |
+| P-09 | 2026-12-20 | The right of passage is a deep-diplomacy deal of exactly 10 rounds. `EndDeal` and war end it at once, followed by expulsion. The warning applies to the natural end only. | Deals are deep only, allow 3 to 30 rounds, and `EndDeal` cuts all at once (review D3, verified). | Decided (D-30); the war part is superseded by D-22 (no expulsion at a declaration of war) |
 | P-10 | 2026-12-20 | A declaration of war under a passage deal first expels the declarer's units from the victim's land. | Otherwise passage allows an army to reach the capital and then declare war (review D4). | Superseded by D-22 (accepted as betrayal) |
 | P-11 | 2026-12-20 | A building in foreign territory cannot train units. | An enclosed barracks would be a staging base (review D5). | Superseded by D-28 |
-| P-12 | 2026-12-20 | A tower or fortress must touch land claimed by an own city, tower or fortress, not outpost land or a bare building tile. `BuildAt` is limited to own territory. | Outposts plus towers would hop across the map, and `BuildAt` places buildings from home (review D6). Replaces P-03. | Proposed |
+| P-12 | 2026-12-20 | A tower or fortress must touch land claimed by an own city, tower or fortress, not outpost land or a bare building tile. `BuildAt` is limited to own territory. | Outposts plus towers would hop across the map, and `BuildAt` places buildings from home (review D6). Replaces P-03. | Decided (D-30) |
 | P-13 | 2026-12-20 | Settlers may found a city on land held only by a foreign outpost tier. The outpost stays as an enclave. | Two farms would close a land bridge against every rival (review D7). | Superseded by D-25 (a border is a border) |
 | P-14 | 2026-12-20 | The Europe border posts are level-1 defensive towers (radius 2) at offline-generated positions placed inside the border. Replaces P-07. | Types cannot be chosen offline (forests and resources come from the seed), level-5 producers would multiply the start economy, 320 border tiles lie in mountains (review D9). | Superseded by D-15, P-24 |
 | P-15 | 2026-12-20 | Water claims reach only water tiles within 1 tile of the owner's land. | Full water claims would close straits for every boat at peace (review D10). | Superseded by D-14 |
 | P-16 | 2026-12-20 | Troops are all fighting units including warships and combat aircraft. Civilians are builders, settlers, workers, scouts, traders, transports and fishing boats. Landing and drops follow the landing unit. | The table must be complete (review D11). | Superseded by D-23 (every unit gets the war question, no troop and civilian split) |
-| P-17 | 2026-12-20 | `MoveUnit` never declares war. The UI sends `DeclareWar`, then `MoveUnit` (both commands exist and are recorded). Crossing is impossible during the peace lock and in a pact. | No accidental wars in the AI and in replays (review D12). | Proposed |
+| P-17 | 2026-12-20 | `MoveUnit` never declares war. The UI sends `DeclareWar`, then `MoveUnit` (both commands exist and are recorded). Crossing is impossible during the peace lock and in a pact. | No accidental wars in the AI and in replays (review D12). | Decided (D-30) |
 | P-18 | 2026-12-20 | With borders on, `borderViolation` means "units in my land without a right", the `guarantee` term is hidden. With borders off both stay as today. | Both would never fire with closed borders, and `hasCause` would lose its input (review D14). | Superseded by D-22 (redefined, plus the new border tension; the on/off wording is moot, D-16) |
 | P-19 | 2026-12-20 | Healing in terms of `healFraction`: full next to a city centre or barracks (as today), half in other own land, a quarter elsewhere with the research, 0 in foreign land. | The rates are per owner and depend on research (review D13). | Superseded by D-18 |
-| P-20 | 2026-12-20 | Claim resolution order: building tiles, city cores, city countryside (nearest city), fortresses and towers (oldest first), outposts and harbours (oldest first). Age = position in the building list of the true state. | "Claims only unclaimed tiles" needs a history that a nearest-wins function cannot give (review D1, option b). | Proposed |
-| P-21 | 2026-12-20 | Claims are terrain independent diamonds. Only the city cores depend on the map. | Terrain events must not move borders. | Proposed |
+| P-20 | 2026-12-20 | Claim resolution order: building tiles, city cores, city countryside (nearest city), fortresses and towers (oldest first), outposts and harbours (oldest first). Age = position in the building list of the true state. | "Claims only unclaimed tiles" needs a history that a nearest-wins function cannot give (review D1, option b). | Decided (D-30) |
+| P-21 | 2026-12-20 | Claims are terrain independent diamonds. Only the city cores depend on the map. | Terrain events must not move borders. | Decided (D-30) |
 | P-22 | 2026-12-20 | A `GameState.borders` flag (and `GameSetup`), written to JSON only when on. Stage 1 (display) needs no state field. | Checksums of games without borders stay identical (review). | Superseded by D-16 |
-| P-23 | 2026-12-20 | City fall details: what stands inside the new core goes to the taker as today; buildings outside it stay with their owner, those without a claim stay as enclaves. | Follows D-13 and D-19. | Proposed; the "cannot train" part is dropped (D-28) |
+| P-23 | 2026-12-20 | City fall details: what stands inside the new core goes to the taker as today; buildings outside it stay with their owner, those without a claim stay as enclaves. | Follows D-13 and D-19. | Decided (D-30); the "cannot train" part is dropped (D-28) |
 | P-24 | 2026-12-20 | The Europe border fill is a start step of the scenario kit (not a table in the Europe data): per faction, outposts along its land border, the type chosen from the terrain at the start (farm on grass, lumber camp in forest, mine on a resource tile), the radius from the level, towers only where nothing else can stand. | Follows D-15. The kit builds with the real map, so the type can be chosen there (review D9). | Handed over to the scenario work (D-17) |
 
 ## 10. Alternatives considered
@@ -761,7 +762,7 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
 
 #### ADR-001: Territory is derived, not stored
 
-- **Status:** Proposed
+- **Status:** Accepted (D-30)
 - **Date:** 2026-12-20
 - **Context:** `CityArea` already derives city cores from the buildings and caches them. Saves, replays and the
   backend stay simple if no new state exists.
@@ -772,7 +773,7 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
 
 #### ADR-002: Fixed resolution order with tiers
 
-- **Status:** Proposed
+- **Status:** Accepted (D-30)
 - **Date:** 2026-12-20
 - **Context:** Cities follow "the nearer wins". Towers and outposts must not take enemy land, which a stateless nearest-wins
   function cannot promise (review D1).
@@ -794,7 +795,7 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
 
 #### ADR-004: One crossing gate in the path finder; rules enforce, the UI only asks
 
-- **Status:** Proposed
+- **Status:** Accepted (D-30)
 - **Date:** 2026-12-20
 - **Context:** The AI, replays and the backend do not go through the UI. `MovementRules.moveUnit` already enforces through
   `PathFinder.reachable`, and the path finder caches its contexts per owner and its enter answers per tile.
@@ -819,7 +820,7 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
 
 #### ADR-006: Stranded units are expelled by one entry point
 
-- **Status:** Proposed
+- **Status:** Accepted (D-30)
 - **Date:** 2026-12-20
 - **Context:** A unit on foreign land it has no right to be on cannot move at all with a plain path finder check, and the enter
   cache is not per unit. The events that strand units (peace after war, a passage ended, an alliance left, a city founded or grown,
@@ -836,7 +837,7 @@ Every rule goes **into the funnel that exists**, not beside it, so that human, A
 
 #### ADR-007: Crossing is two recorded commands
 
-- **Status:** Proposed
+- **Status:** Accepted (D-30)
 - **Date:** 2026-12-20
 - **Context:** An implicit war inside `MoveUnit` would create accidental wars in the AI and in replays.
 - **Decision:** The UI asks, then sends `DeclareWar` and `MoveUnit`. The rules refuse a move that crosses without the right.
@@ -1129,7 +1130,7 @@ Items marked **Decision** need an explicit choice; the others are tuning or deta
 
 ## 16. Implementation plan
 
-Earliest start 2027. Nothing is scheduled. **Approval gate.** Nothing is built before an explicit "Go". `Not approved yet.`
+**Approval gate.** Nothing is built before an explicit "Go". **Approved: the Go was given on 2026-12-20 for the whole plan (D-30).** The assistant executes it autonomously, pull request by pull request; at the end of every PR an independent reviewer checks the code for cleanliness, DRY, coding standards and architecture and the feedback is incorporated before the merge; the assistant merges the PRs.
 
 ### 16.1 Principles
 
@@ -1197,10 +1198,10 @@ be that close to a foreign city; PR 9 follows PR 8 directly and the window is ac
   `test/structure/allowed_internal_edges.txt` can only shrink, so it gets no new entry.
 - **Coordination:** the project owner and the scenario AI work on the AI too (Europe plan). Before each AI change, check which AI
   branches are open and base on fresh main; tell the scenario work about PR 4.
-- **Before the Go:** agree the noise band and how a red job is accepted; confirm which AI branches are open; **the owner confirms every
-  row of section 9 that is still Proposed** (P-02, P-04, P-05, P-08, P-09, P-12, P-17, P-20, P-21, P-23) **and the ADRs 001, 002,
-  004, 006 and 007**, so the plan stands on decisions; confirm the order 1, 4, 2, 3; merge PR 259 so that this concept is the
-  baseline. The neural network is the owner's own task and not a gate (D-26).
+- **Before the Go (all done):** the owner confirmed every proposal and ADR (D-30); the Go was given (D-30); PR 259 (this concept) is merged
+  so that it is the baseline. The neural network is the owner's own task and not a gate (D-26). What stays: agree the noise band in PR 0,
+  and check which AI branches are open before each AI change. A red determinism job on a rule PR is accepted by the owner's standing
+  permission to merge (D-30), after the PR text has shown two equal runs of head.
 
 There is no feature flag (D-16). Rollback is a revert of the change; nothing about land is stored.
 
@@ -1295,6 +1296,7 @@ only; none reopened a product decision.
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **D-30: Go.** All proposals confirmed, autonomous execution of the plan, review at the end of every PR, the assistant merges. |
 | 2026-12-20 | **D-29:** every building claims at least its own tile (radius 0): one model, every building is a source. |
 | 2026-12-20 | **D-28:** one owner per tile, enclaves are their owner's land, buildings in foreign land keep working (P-11 dropped), enemy enclaves count for border tension. |
 | 2026-12-20 | **Final review by two independent reviewers incorporated** (section 18.2): architecture rewritten (11.1 to 11.4, ADR-004, ADR-006, ADR-009 written and superseded the same day, 11.6), plan rewritten with preparation PRs, gates and an inventory (16), the AI table extended (6.5), stale text and references fixed; **D-27** (cities take nearer countryside, a wording fix; garrisons count for border tension). Images 2 and 8 updated. |

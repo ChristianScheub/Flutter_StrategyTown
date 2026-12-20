@@ -30,6 +30,6 @@ docs/concept/
 
 | Concept | Status | Created | Last updated | Implementation |
 |---|---|---|---|---|
-| [Territory and borders](borders/ConceptBorder.md) | Draft, reviewed | 2026-12-20 | 2026-12-20 | Unclear, earliest 2027 |
+| [Territory and borders](borders/ConceptBorder.md) | Approved, in progress | 2026-12-20 | 2026-12-20 | Go given 2026-12-20, executed in stages |
 | [Scenario engine](scenario_engine/ConceptScenarioEngine.md) | In progress | 2026-12-19 | 2026-12-20 | Go given 2026-12-20; stage 0 (tests and CI) done, stage 1 next |
 | [Europe scenarios: start borders (handover note)](europe_borders/ConceptEuropeBorders.md) | Draft (quick and dirty) | 2026-12-20 | 2026-12-20 | Not planned |
