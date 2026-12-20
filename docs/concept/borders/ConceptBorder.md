@@ -393,6 +393,8 @@ The radius of a city grows at levels 3, 5, 7, 9, 11, 15, 19, ...
 
 ### 6.4 User interface and interaction
 
+*As built: see 16.6. Not built: the tint of the whole land, the names with the diplomatic status on the map, the highlight of the tiles a new building would take, a legend.*
+
 - Territory tinted in the owner's colour, a stronger band and a line at the edge. Coasts get no line. Names with the
   diplomatic status. A layer switch under the globe button (default on; it only hides the drawing, no rule depends on it). See images 1 and 4.
 - A tile info card says whose land it is and what applies to the player there (images 2 and 4).
@@ -408,6 +410,8 @@ The radius of a city grows at levels 3, 5, 7, 9, 11, 15, 19, ...
 - The worker autopilot reads `ExploredArea` and must respect blocking.
 
 ### 6.5 Computer players and AI behaviour
+
+*As built: see 16.6. Built of the table below: the build and founding sites, the passage withdrawal (`PassageExit`), the refused-move handling. Not built: passage proposals, the guarantee, the staging and siege re-tune, the `ai_plan` reachability, the memory of foreign sites.*
 
 There is no switch, so the AI is adapted together with the rules, not later (C-03). Stage 1 changes nothing for the AI. The rule
 stages 2 (building and settling) and 3 (crossing) need agent changes:
@@ -1121,7 +1125,7 @@ Items marked **Decision** need an explicit choice; the others are tuning or deta
 |---|---|---|---|---|---|
 | Q-01 | Europe coast and sea claims | - | Handed over to the scenario work | - | Handed over (D-17) |
 | Q-02 | What happens to units inside when a passage deal ends or peace is made | Walk back / teleport / war | Expulsion (P-08, P-09) | Stage 3 | Resolved, proposed |
-| Q-03 | Tower radius per level, outpost cap 3, harbour radius | Tune | Play-test | Stage 2 | Values kept (`ClaimBalance`); the duels do not move with them, a human play-test may still change them |
+| Q-03 | Tower radius per level, outpost cap 3, harbour radius | Tune | Play-test | Stage 2 | Values kept (`ClaimBalance`); not tuned (no duel with other values was run); a human play-test may still change them |
 | Q-04 | What is a "troop" and what is a civilian? | Per unit capability | D-23 | Stage 3 | Resolved (D-23) |
 | Q-05 | Is there a build order for "older on a tie"? | List position / creation turn / id | List position of the true state (P-20) | Stage 1 | Resolved, proposed |
 | Q-06 | Does a captured outpost inside own land stay a one-tile enclave? | Always / only where other claims cover it | No special rule: it claims by the normal order (D-25) | Stage 2 | Resolved (D-25) |
@@ -1143,7 +1147,7 @@ Items marked **Decision** need an explicit choice; the others are tuning or deta
 | Q-22 | Yield of the border outposts a scenario places at its start | - | Scenario work | - | Handed over (D-17) |
 | Q-23 | Types, levels and gaps (mountains, water) of the border outposts of a scenario | - | Scenario work | - | Handed over (D-17) |
 | Q-24 | What happens to the `guarantee` deal term now | Hide it (P-18) / rebind it to border tension | Rebind (D-24) | Stage 3 | Resolved (D-24) |
-| Q-25 | Values of the two incidents: distance 2, at least 2 units, weight -4, fade 10 rounds, cooldown 8 rounds. No exemption for garrisons (D-27); a guarantee breach is a cause for war through its `borderViolation` incidents (6.2). | Tune | Play-test with the deep-diplomacy AI | Stage 3 | Values kept (see 16.6: 9 tensions a game on average, no runaway) |
+| Q-25 | Values of the two incidents: distance 2, at least 2 units, weight -4, fade 10 rounds, cooldown 8 rounds. No exemption for garrisons (D-27); a guarantee breach is a cause for war through its `borderViolation` incidents (6.2). | Tune | Play-test with the deep-diplomacy AI | Stage 3 | Values kept (see 16.6: 9 tensions a game on average; one game at the cap of a pair without more wars) |
 
 ## 16. Implementation plan
 
@@ -1193,7 +1197,7 @@ files (handover note) and needs no change here, except for the start placement d
 | 8 | Crossing core: the gate is active, `ownersToCross`, `TerritoryExpulsion.settle` with its report, the `canLandOn`, `landing` and `spawnTile` seams, `borderClosed`. Done in two parts: **8** the engine (this row, with the AI left as it is: it declares its wars first, so it meets the gate rarely) and **8b** the war prompt, the refusal texts and the round report line in the app, with the AI changes the measurement asks for (reachability, withdraw). | 3 | L | red |
 | 9 | Incidents: `borderTension`, the guarantee rebound with the old 5-tile test removed, the label in `diplomacy_details.dart`, the AI staging and valuation. | 3 | M | red |
 | 10 | The passage deal: deal builder chip, exclusions in `check` and `accept`, the overstay `borderViolation` from the expulsion report, the AI deal policy. | 3 | M | red |
-| 11 | Tuning pass for Q-03 and Q-25 with play-test numbers, and the siege and staging code of the AI under the build rules (equal Hard AIs on small maps stalemate more since PR 5). | 3 | M | red |
+| 11 | Tuning pass for Q-03 and Q-25 with play-test numbers, and the siege and staging code of the AI under the build rules (equal Hard AIs on small maps stalemate more since PR 5). **Done in PR 11:** the measuring tool, the passage offer in the crossing question and this closing. **Not done:** the AI re-tune, AI passage proposals and the AI guarantee, and the play-test (follow-ups, 16.6). | 3 | M | green |
 
 Expulsion ships in PR 8 and not later: a unit can be stranded as soon as peace follows a war. Between PR 8 and PR 9 the old
 `borderViolation` (soldiers within 5 tiles of a foreign city) and the `guarantee` cannot fire any more, because a unit at peace cannot
@@ -1222,35 +1226,6 @@ be that close to a foreign city; PR 9 follows PR 8 directly and the window is ac
 
 There is no feature flag (D-16). Rollback is a revert of the change; nothing about land is stored.
 
-### 16.6 What was built, what changed against the plan, what is left
-
-Built and merged on 2026-12-20 (the pull requests of the repository in the order of the plan): PR 0 baseline numbers (#260), 1 `Territory` (#261),
-3 healing tiers (#265), 4 preparation for stage 2 (#269), 5 build and settle rules (#270), 6 city fall without demolition (#274), 8 the crossing
-core (#276), 8b war prompt and round report line (#279), 9 border tension and the guarantee rebound (#282), 10 the right of passage (#286), 2 the
-map layer (#288), 11 this closing (tuning numbers, the "propose passage" button, this section). Every PR had an independent review by a
-separate reviewer before the merge; its findings are in the history rows of section 19.
-
-Changed against the plan: PR 7 (preparation for stage 3) was not made as a PR of its own, because with `closedOwners` empty its seams are dead
-code that no test can exercise (path finder and landing seams went into PR 8, `DealTerms.passage` into PR 10); PR 8 was made in two
-parts (8 the engine, 8b the app); PR 2 (the map layer) came last, after the rules it shows.
-
-Measured (PR 11, `packages/game_core/tool/border_incidents.dart`: six games of three Medium computer players with deep diplomacy and a
-near start, 200 rounds each): 55 border tensions (1 to 25 a game, 9 on average; the cooldown of 8 rounds makes about 25 the most), 31 wars,
-no guarantee breach (the AI offers none), 765 units moved out of foreign land (almost all when a peace treaty ended a war with armies inside).
-Duels against the baseline of PR 0 (60 games a set, paired by seed): hard against medium, gap moved -0.057 +- 0.058; medium against easy,
-gap moved -0.065 +- 0.033 (two standard errors); rounds per game +3 % and +5 %. The border rules weaken the computer players a little, as the
-review expected (risk table, section 14): they have to declare war before they march, and they cannot put towers into foreign land.
-
-Left open, as follow-ups (none blocks the rules):
-- **AI:** it proposes no right of passage itself; it neither offers nor accepts a border guarantee (its staging does not yet keep two tiles off the
-  border); the siege and staging code is not re-tuned (two equal Hard AIs on small maps stalemate more, PR 5); it remembers no refused target
-  behind a hidden border.
-- **App:** the names with the diplomatic status on the map; a tint of the whole land (only the band and the line are drawn); the highlight of the
-  tiles a new building would take; the war question for marches and auto-travel orders (they plan around closed land or refuse it).
-- **Engine:** `Territory` is built once for each what-if state of the front builder (an incremental path for an appended outpost would save that);
-  `Expulsion` carries no reason (the overstay is derived from the end of the passage); the numbers of Q-03 and Q-25 below stay as proposed until
-  a human play-test says otherwise.
-
 ### 16.5 Inventory of existing tests and consumers that encode the old rules
 
 | PR | Existing tests | Code and UI consumers |
@@ -1260,6 +1235,49 @@ Left open, as follow-ups (none blocks the rules):
 | 6 | `city_fall_test` | `ui3d/hud/building_fall.dart` ("... demolished"), `round_report.dart`, `round_digest_sheet.dart`, `CityCapture.lost` in `game_events.dart`, `CityFall.preview` (`lostBuildings` removed, `keptBuildings` renamed `gainedBuildings`; done in PR 6), `docs/city-fall.md` |
 | 7, 8 | path finder tests, `determinism_check` | `MovementRules`, `PathFinder`, `NavalRules`; the issuers of `MoveUnit` listed in 6.5 |
 | 9, 10 | `diplomacy_deep_test`, `diplomacy_deals_test` | `deal_builder.dart`, `diplomacy_details.dart`, `diplomacy_3d.dart`, `deal_policy.dart`, `diplomacy_module.dart`, `tool/play.dart` |
+
+### 16.6 What was built, what changed against the plan, what is left
+
+Built and merged on 2026-12-20, in the order of the plan, by the pull requests of the repository: PR 0 baseline numbers (#260), 1 `Territory` (#261),
+3 healing tiers (#265), 4 preparation for stage 2 (#269), 5 build and settle rules (#270), 6 city fall without demolition (#274), 8 the crossing
+core (#276), 8b war prompt and round report line (#279), 9 border tension and the guarantee rebound (#282), 10 the right of passage (#286), 2 the
+map layer (#288); PR 11 (the passage offer in the crossing question, the tool for the numbers, this closing) is the pull request that carries this
+section. Every one of them had an independent review by a separate reviewer before the merge; the findings are in the review-fix commits of the pull
+requests and, for PRs 5, 8, 9, 10 and 2, in the history rows of section 19.
+
+Changed against the plan:
+- PR 7 (preparation for stage 3) was not made as a PR of its own, because with `closedOwners` empty its seams are dead code that no test can
+  exercise (path finder and landing seams went into PR 8, `DealTerms.passage` into PR 10).
+- PR 8 was made in two parts (8 the engine, 8b the app); PR 2 (the map layer) came last, after the rules it shows.
+- PR 11 was planned to re-tune the computer players under the build rules and to tune Q-03 and Q-25 with play-test numbers. It did not: no human
+  play-test took place, the AI re-tune is left as a follow-up (below), and the two questions keep their values.
+
+Measured (files and commands in [`analysis/final/`](analysis/final/README.md)):
+- `tool/border_incidents.dart`, six games of three Medium computer players with deep diplomacy, a near start, 200 rounds each: 55 border tensions
+  (1 to 25 a game, 9 on average; the cap of a pair is about 25 in 200 rounds, and one game, seed 5, had a tension every 8 rounds all through, which
+  led to no more wars than the others: 3), 31 wars, no breach of a guarantee (the AI offers none), at least 765 units moved out of foreign land (a lower
+  bound: the record the tool reads keeps the newest 100; a few rounds moved out more, when a peace ended a war with armies in the enemy's land; the
+  record has no reason, so the count is not broken down).
+- Duels against the baseline of PR 0 (head of PR 10, 60 games a set, paired by seed, one standard error after the +-): `hardRules` against medium, gap moved
+  -0.057 +- 0.058; medium against easy, gap moved -0.065 +- 0.033 (1.97 standard errors, just under the flag of `compare.py`); medium mirror, by seat -0.010,
+  +0.035, -0.025 (each within 2 errors); rounds per game +3 % and +5 %. The border rules weaken the computer players a little, as the review expected
+  (risk table, section 14): they have to declare war before they march, and they cannot put towers into foreign land.
+- Sensitivity of the claim numbers (`ClaimBalance`, Q-03) was not measured: the values were not varied.
+
+Left open, as follow-ups (none blocks the rules):
+- **AI:** it proposes no right of passage itself; it neither offers nor accepts a border guarantee (its staging does not yet keep two tiles off the
+  border); the siege and staging code is not re-tuned (two equal Hard AIs on small maps stalemate more, PR 5); the opinion thresholds of the deep AI
+  are not re-tuned for the border tension; `ai_plan` (`landReachable`, `_landFlood`) still plans by terrain only, no agent reads `closedOwners` or
+  `ownersToCross`, so the AI plans marches and landings that the gate refuses (it declares its wars first, so this costs refused moves, not stalls);
+  `ai_memory` and `fort_memory` do not drop sites that turned foreign; it remembers no refused target behind a hidden border.
+- **App:** the names with the diplomatic status on the map; a tint of the whole land (only the band and the line are drawn); the highlight of the
+  tiles a new building would take; a legend of the borders (K-09); the war question for marches and auto-travel orders (they plan around closed land
+  or refuse it: `TravelRefusal.closedLand`).
+- **Engine:** `Territory` is built once for each what-if state of the front builder (an incremental path for an appended outpost would save that);
+  `Expulsion` carries no reason (the overstay is derived from the end of the passage).
+- **Tuning:** the numbers of Q-03 and Q-25 (section 15, above) stay as proposed until a human play-test says otherwise.
+
+Sections 6.4 and 6.5 describe the design; what is built of them is listed here, and what is not built is in the lists above.
 
 ## 17. Test and validation plan
 

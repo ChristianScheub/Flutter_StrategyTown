@@ -1,0 +1,16 @@
+== hardRules_vs_medium: 60 base / 60 head games
+   hardRules  standing moved -0.0496 +- 0.0290
+   medium     standing moved +0.0072 +- 0.0319
+   gap hardRules - medium moved -0.0569 +- 0.0581
+   rounds per game 262.8 -> 271.9
+== medium_mirror: 60 base / 60 head games
+   seat 0     standing moved -0.0097 +- 0.0196
+   seat 1     standing moved +0.0349 +- 0.0184
+   seat 2     standing moved -0.0253 +- 0.0175
+   rounds per game 294.7 -> 298.6
+== medium_vs_easy: 60 base / 60 head games
+   medium     standing moved -0.0370 +- 0.0199
+   easy       standing moved +0.0282 +- 0.0144
+   gap medium - easy moved -0.0652 +- 0.0328
+   rounds per game 285.9 -> 300.1
+== determinism lines: 0 of 17 identical   (differs)

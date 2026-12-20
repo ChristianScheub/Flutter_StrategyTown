@@ -1,6 +1,8 @@
 // Plays games of computer players with deep diplomacy and counts what the border rules did: the incidents by kind (the border
-// tension and the breach of a guarantee are the two incidents of docs/concept/borders/ConceptBorder.md, Q-25), the units moved
-// out of foreign land, the declarations of war, and how the games ended.
+// tension and the breach of a guarantee are the two incidents of docs/concept/borders/ConceptBorder.md, Q-25; a breach adds two
+// `borderViolation` and a `treatyBroken`, an overstay of a passage one `borderViolation`), the units moved out of foreign land (a
+// lower bound: the record of expulsions the tool reads keeps the newest 100, so a round that moves out more is counted as 100),
+// the declarations of war, and how the games ended.
 //
 //   dart run tool/border_incidents.dart [--seeds 1,2,3] [--players 3] [--turns 200] [--level medium]
 import 'dart:io';
@@ -43,7 +45,7 @@ void main(List<String> args) {
           if (!last.diplomacy.incidents.contains(i)) seen[i.kind.name] = (seen[i.kind.name] ?? 0) + 1;
         }
       }
-      expulsions += now.events.expulsions.where((e) => !last.events.expulsions.contains(e)).length;
+      expulsions += now.events.expulsions.where((e) => e.to != null && !last.events.expulsions.contains(e)).length;
       for (final a in now.playerManager.playerIds) {
         for (final b in now.playerManager.playerIds) {
           if (a.compareTo(b) < 0 &&
@@ -55,7 +57,7 @@ void main(List<String> args) {
       }
       last = now;
     }
-    final line = StringBuffer('seed $seed: rounds ${last.turn}${last.isGameOver ? ' (decided)' : ''}, wars $wars, moved out $expulsions');
+    final line = StringBuffer('seed $seed: rounds ${last.turn}${last.isGameOver ? ' (decided)' : ''}, wars $wars, moved out at least $expulsions');
     for (final e in seen.entries.toList()..sort((a, b) => a.key.compareTo(b.key))) {
       line.write(', ${e.key} ${e.value}');
       totals[e.key] = (totals[e.key] ?? 0) + e.value;

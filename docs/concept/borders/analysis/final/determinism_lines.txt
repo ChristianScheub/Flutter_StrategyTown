@@ -1,0 +1,17 @@
+players 2 seed 7: winner ai_player_1, turn 113, final 1523452934, rounds 26828315, ids 25992
+players 2 seed 11: winner ai_player_1, turn 108, final 377384560, rounds 2991564549, ids 20081
+players 2 seed 52: winner ai_player_1, turn 119, final 4285991713, rounds 3165322137, ids 29799
+players 3 seed 7: winner ai_player_1, turn 130, final 744630736, rounds 1959557602, ids 28637
+players 3 seed 11: winner ai_player_1, turn 131, final 1392717086, rounds 3018948346, ids 32847
+players 3 seed 52: winner ai_player_1, turn 133, final 2245883528, rounds 1072326619, ids 21478
+players 4 seed 7: winner none, turn 151, final 617008036, rounds 1761315476, ids 34322
+players 4 seed 11: winner none, turn 151, final 1310896384, rounds 3774980341, ids 38018
+players 4 seed 52: winner none, turn 151, final 1936520447, rounds 1648659294, ids 23872
+players 2 seed 5: winner ai_player_1, turn 113, final 2390712199, rounds 1883717256, ids 26894
+players 2 seed 21: winner ai_player_1, turn 106, final 1514774838, rounds 2750818702, ids 15590
+players 3 seed 5: winner none, turn 121, final 202390690, rounds 3428158326, ids 20287
+players 3 seed 21: winner none, turn 121, final 4234716353, rounds 312411438, ids 14522
+players 3 seed 9: winner none, turn 121, final 1283071327, rounds 2419591286, ids 56992
+players 3 seed 33: winner none, turn 121, final 796212669, rounds 1078523591, ids 71323
+players 4 seed 9: winner none, turn 121, final 3823125270, rounds 1617169130, ids 12904
+players 4 seed 33: winner none, turn 121, final 2552826436, rounds 701794089, ids 34417

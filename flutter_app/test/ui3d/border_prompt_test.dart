@@ -146,7 +146,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('war-alternative')), findsNothing);
       expect(BorderPrompt.canOfferPassage(deep, me, rival), isTrue);
-      expect(BorderPrompt.canOfferPassage(world([], status: DiplomaticStatus.pact).copyWith(diplomacyDeep: true), me, rival), isTrue);
+      expect(BorderPrompt.canOfferPassage(world([soldier(0, 0)], status: DiplomaticStatus.alliance).copyWith(diplomacyDeep: true), me, rival), isFalse,
+          reason: 'between allies there is nothing to open');
+      // An offer of a deal to them that still waits for an answer: the command would refuse, so there is no button.
+      final waiting = executeCommand(deep, const Propose(me, rival, ProposalKind.deal, BorderPrompt.passageTerms)).state;
+      expect(BorderPrompt.canOfferPassage(waiting, me, rival), isFalse);
+      expect(BorderPrompt.canOfferPassage(world([soldier(0, 0)], status: DiplomaticStatus.pact).copyWith(diplomacyDeep: true), me, rival), isTrue);
     });
 
     testWidgets('two owners: one question each, in the order of their ids; one no ends it', (tester) async {

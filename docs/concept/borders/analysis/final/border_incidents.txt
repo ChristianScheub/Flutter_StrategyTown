@@ -1,0 +1,7 @@
+seed 1: rounds 201, wars 6, moved out at least 41, borderTension 2, peaceKept 3, sharedWar 2, warDeclared 6
+seed 2: rounds 201, wars 7, moved out at least 324, borderTension 7, peaceKept 3, peaceRefused 1, sharedWar 2, warDeclared 7
+seed 3: rounds 201, wars 6, moved out at least 257, borderTension 11, cityTaken 2, peaceKept 3, peaceRefused 20, sharedWar 3, warDeclared 6
+seed 4: rounds 201, wars 5, moved out at least 127, borderTension 9, cityTaken 4, peaceKept 3, peaceRefused 28, sharedWar 3, warDeclared 5
+seed 5: rounds 201, wars 3, moved out at least 2, borderTension 25, cityTaken 1, sharedWar 1, warDeclared 3
+seed 6: rounds 201, wars 4, moved out at least 14, borderTension 1, cityTaken 11, peaceKept 3, peaceRefused 34, sharedWar 3, warDeclared 4
+total over 6 games: {borderTension: 55, peaceKept: 15, sharedWar: 14, warDeclared: 31, wars: 31, movedOut: 765, peaceRefused: 83, cityTaken: 18}
