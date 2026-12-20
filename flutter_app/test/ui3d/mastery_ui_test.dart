@@ -56,19 +56,35 @@ void main() {
     return c;
   }
 
-  testWidgets('the mastery tab shows the five lines, the locked rows, the max level and the slot', (tester) async {
+  testWidgets('the mastery tab shows all eight lines, no locked row, the max level and the slot', (tester) async {
     await open(tester, world());
-    for (final l in ['infantry', 'ranged', 'cavalry', 'siege', 'fortification']) {
+    for (final l in ['infantry', 'ranged', 'cavalry', 'siege', 'fortification', 'armour', 'navy', 'air']) {
       expect(find.byKey(ValueKey('mastery-$l'), skipOffstage: false), findsOneWidget, reason: l);
     }
-    expect(find.byKey(const ValueKey('mastery-armour'), skipOffstage: false), findsNothing);
-    final locked = tester.widget<Row>(find.byKey(const ValueKey('masteryLocked'), skipOffstage: false));
-    expect(locked, isNotNull);
-    expect(find.textContaining('arrives with era IV', skipOffstage: false), findsOneWidget);
-    expect(find.textContaining('arrives with era V', skipOffstage: false), findsOneWidget);
+    expect(find.byKey(const ValueKey('masteryLocked'), skipOffstage: false), findsNothing);
+    expect(find.textContaining('arrives with era', skipOffstage: false), findsNothing);
     expect(find.text('Max level ${MasteryRules.eraCap(4)}'), findsOneWidget);
     expect(find.text('Research slot: 2 free'), findsOneWidget);
     expect(find.byKey(const ValueKey('tab-research')), findsOneWidget);
+  });
+
+  test('unarmed boats and planes are no units of navy and air: star, gift and effect text do not count them', () {
+    var s = world();
+    s = s.copyWith(units: [
+      ...s.units,
+      for (var i = 0; i < 3; i++) UnitFactory.createUnit(UnitType.fishingBoat, pos(i, 81), ownerID: 'h'),
+      UnitFactory.createUnit(UnitType.transportPlane, pos(5, 81), ownerID: 'h'),
+    ]);
+    expect(MasteryView.unitsInLine(s, 'h', MasteryLine.navy), 0);
+    expect(MasteryView.unitsInLine(s, 'h', MasteryLine.air), 0);
+    expect(MasteryView.unitsInLine(s, 'h', MasteryLine.infantry), 4);
+    // Three fishing boats do not make the navy the better advice than the four soldiers.
+    expect(MasteryView.recommended(s, 'h'), isNot(MasteryLine.navy));
+    expect(EraGiftDialog.recommended(s.copyWith(research: {
+      ...s.research,
+      'h': s.researchOf('h').copyWith(giftsPending: 1, giftEra: 1),
+    }), 'h'), MasteryLine.infantry);
+    expect(MasteryBuyDialog.armyEffect(s, 'h', MasteryRules.status(s, 'h', MasteryLine.navy)), startsWith('You have no navy units yet'));
   });
 
   testWidgets('a level shows its pips only up to the max level; from level 10 the late phase', (tester) async {
