@@ -21,6 +21,9 @@ class GameMapController {
 
   /// Sets the zoom (1 = tiles at full size, smaller = further away).
   void Function(double)? setZoom;
+
+  /// Where a tile is on the screen (its middle, on the ground), or null when the map cannot say.
+  Offset? Function(Position)? screenOf;
 }
 
 class GameMap extends StatefulWidget {

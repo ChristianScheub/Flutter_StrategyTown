@@ -1,4 +1,6 @@
 // ignore: deprecated_member_use
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,13 +64,38 @@ class Diplomacy3D extends ConsumerWidget {
       String Function(String)? nameOf,
       String? intro,
       String confirmLabel = 'Declare war',
-      ({String label, VoidCallback onPressed})? alternative}) async {
+      ({String label, VoidCallback onPressed})? alternative,
+      Offset? anchor}) async {
+    // With an [anchor] (a point on the screen: the tile the question is about) the question is a compact bubble beside it.
+    final size = MediaQuery.sizeOf(context);
+    const bubble = 460.0;
+    final left = anchor == null ? 0.0 : (anchor.dx + 46).clamp(100.0, math.max(100.0, size.width - bubble - 12)).toDouble();
+    final top = anchor == null ? 0.0 : (anchor.dy - 64).clamp(64.0, math.max(64.0, size.height - 360)).toDouble();
+    Widget dialog(BuildContext context, Widget child) => anchor == null
+        ? child
+        : Stack(children: [
+            Positioned(
+              left: left - 8,
+              top: (anchor.dy - 8).clamp(top + 18, top + 300).toDouble(),
+              child: Transform.rotate(
+                angle: math.pi / 4,
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(color: HudStyle.panelSolid, border: Border.all(color: HudStyle.rim)),
+                ),
+              ),
+            ),
+            child,
+          ]);
     final yes = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => dialog(context, AlertDialog(
+        alignment: anchor == null ? null : Alignment.topLeft,
+        insetPadding: anchor == null ? const EdgeInsets.symmetric(horizontal: 40, vertical: 24) : EdgeInsets.only(left: left, top: top),
         key: const ValueKey('war-dialog'),
-        title: Text('Declare war on $name?'),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        title: Text(anchor == null ? 'Declare war on $name?' : 'Land closed: war on $name?', style: anchor == null ? null : const TextStyle(fontSize: 18)),
+        content: SizedBox(width: anchor == null ? null : bubble - 48, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${intro ?? 'Peace ends now.'}${withdrawn ? ' Your open offers to $name are withdrawn.' : ''}'),
           // What follows from it: their allies, the armies, your cities near
           // theirs. Facts, no advice.
@@ -85,8 +112,8 @@ class Diplomacy3D extends ConsumerWidget {
                 ),
               ]),
             ),
-          if (outlook != null && outlook.deep) _outlook(outlook, name, nameOf ?? (id) => id),
-        ])),
+          if (anchor == null && outlook != null && outlook.deep) _outlook(outlook, name, nameOf ?? (id) => id),
+        ]))),
         actions: [
           TextButton(
             key: const ValueKey('war-cancel'),
@@ -111,7 +138,7 @@ class Diplomacy3D extends ConsumerWidget {
             label: Text(confirmLabel),
           ),
         ],
-      ),
+      )),
     );
     return yes ?? false;
   }

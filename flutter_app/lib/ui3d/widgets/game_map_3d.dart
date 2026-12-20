@@ -19,7 +19,7 @@ import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
 import '../hud/faction_view.dart';
-import '../hud/territory_layer.dart' show TerritoryLayerButton;
+import '../hud/territory_layer.dart' show BordersPopover, TerritoryLayerButton;
 import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
@@ -101,6 +101,10 @@ class GameMap3D extends StatefulWidget {
   /// Whether the borders are shown, and the switch for it (null: none).
   final bool territoryOn;
   final VoidCallback? onTerritory;
+
+  /// Whether the whole land is tinted and whether the pieces of land carry name signs, with their switches.
+  final bool landTint, landNames;
+  final VoidCallback? onLandTint, onLandNames;
 
   /// The borders of the land the player knows (null: none, or the layer is off).
   final TerritoryView? territory;
@@ -185,6 +189,10 @@ class GameMap3D extends StatefulWidget {
     this.onOverview,
     this.territoryOn = true,
     this.onTerritory,
+    this.landTint = false,
+    this.landNames = false,
+    this.onLandTint,
+    this.onLandNames,
     this.territory,
     this.fallback,
     this.onFallback,
@@ -219,6 +227,10 @@ class GameMap3D extends StatefulWidget {
           ValueListenable<List<Rect>>? covered,
           CityZoneView? cityZones,
           TerritoryView? territory,
+          bool landTint = false,
+          bool landNames = false,
+          VoidCallback? onLandTint,
+          VoidCallback? onLandNames,
           DefenseView? defense,
           EventMarks? eventMarks,
           FactionView? factions,
@@ -252,6 +264,10 @@ class GameMap3D extends StatefulWidget {
         onOverview: map.onOverview,
         territoryOn: map.territoryOn,
         onTerritory: map.onTerritory,
+        landTint: landTint,
+        landNames: landNames,
+        onLandTint: onLandTint,
+        onLandNames: onLandNames,
         territory: territory,
         fallback: map,
         onFallback: onFallback,
@@ -518,6 +534,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void _attach(GameMapController? c) {
     if (c == null) return;
     c.jumpToPosition = flyTo;
+    c.screenOf = (p) => _camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
     c.setZoom =
         (z) => setState(() {
               _camera.zoom = (z * IsoCamera.fromFlatZoom).clamp(_camera.zoomFloor, IsoCamera.maxZoom);
@@ -1300,6 +1317,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         founding: widget.founding,
                         zones: widget.cityZones,
                         territory: widget.territory,
+                        landTint: widget.landTint,
+                        landNames: widget.landNames,
                         defense: widget.defense,
                         events: widget.eventMarks,
                       ),
@@ -1456,12 +1475,28 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           WorldOverviewButton(onPressed: widget.onOverview!),
           if (widget.onTerritory != null) ...[
             const SizedBox(height: 6),
-            TerritoryLayerButton(on: widget.territoryOn, onPressed: widget.onTerritory!),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TerritoryLayerButton(on: widget.territoryOn, onPressed: () => setState(() => _bordersOpen = !_bordersOpen)),
+              if (_bordersOpen) ...[
+                const SizedBox(width: 8),
+                BordersPopover(
+                  borders: widget.territoryOn,
+                  tint: widget.landTint,
+                  names: widget.landNames,
+                  onBorders: widget.onTerritory!,
+                  onTint: widget.onLandTint ?? () {},
+                  onNames: widget.onLandNames ?? () {},
+                  onClose: () => setState(() => _bordersOpen = false),
+                ),
+              ],
+            ]),
           ],
         ],
       ]),
     );
   }
+
+  bool _bordersOpen = false;
 
   /// A finger has touched the map (seen from the first touch, for browsers
   /// that do not tell the platform).

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier;
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:flutter/rendering.dart';
 import 'package:game_core/game_core.dart';
 
@@ -14,6 +14,7 @@ import '../hud/rank_widgets.dart' show RankPainter;
 import 'ambient_clock.dart';
 import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
+import 'claim_preview.dart';
 import 'territory_view.dart';
 import 'defense_view.dart';
 import 'event_marks.dart';
@@ -50,13 +51,17 @@ class PlacementGhost {
   final Position at;
   final bool ok;
 
-  const PlacementGhost(this.type, this.at, {required this.ok});
+  /// What it would do to the land (tower and fortress; null: nothing to tell).
+  final ClaimPreview? claim;
+
+  const PlacementGhost(this.type, this.at, {required this.ok, this.claim});
 
   @override
-  bool operator ==(Object other) => other is PlacementGhost && other.type == type && other.at == at && other.ok == ok;
+  bool operator ==(Object other) =>
+      other is PlacementGhost && other.type == type && other.at == at && other.ok == ok && other.claim?.fresh.length == claim?.fresh.length;
 
   @override
-  int get hashCode => Object.hash(type, at, ok);
+  int get hashCode => Object.hash(type, at, ok, claim?.fresh.length);
 }
 
 /// The buildings the architects have planned, drawn see-through on the 3D and
@@ -102,6 +107,9 @@ class SceneOverlay {
   /// The borders of the land the player knows (null: the layer is off, or there is none).
   final TerritoryView? territory;
 
+  /// Whether the whole land is tinted (else only its outer tiles) and whether the pieces of land carry their name signs.
+  final bool landTint, landNames;
+
   /// Tower reach and enemy fire on the move tiles (null: none).
   final DefenseView? defense;
 
@@ -122,6 +130,8 @@ class SceneOverlay {
     this.founding,
     this.zones,
     this.territory,
+    this.landTint = false,
+    this.landNames = false,
     this.defense,
     this.events,
   });
@@ -233,6 +243,7 @@ class ScenePainter extends CustomPainter {
       }
       // The counts above everything, so no model covers them.
       _troopBadges(canvas, badges, buildingBadges);
+      if (overlay.landNames) _landSigns(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
@@ -449,11 +460,22 @@ class ScenePainter extends CustomPainter {
     // Every tile of the border is asked about; the screen is worked out once, not for each of them.
     final shows = camera.tilesMayShow();
     final tint = <String, Path>{};
+    if (overlay.landTint) {
+      // The whole land, lightly: the band below it then reads as the stronger edge of the same tint.
+      final whole = <String, Path>{};
+      for (final (p, owner) in v.land) {
+        if (shows(p.x, p.y)) (whole[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+      }
+      for (final e in whole.entries) {
+        fill.color = colorOf(e.key).withValues(alpha: 0.17);
+        canvas.drawPath(e.value, fill);
+      }
+    }
     for (final (p, owner) in v.band) {
       if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
     }
     for (final e in tint.entries) {
-      fill.color = colorOf(e.key).withValues(alpha: 0.13);
+      fill.color = colorOf(e.key).withValues(alpha: overlay.landTint ? 0.12 : 0.13);
       canvas.drawPath(e.value, fill);
     }
     final byOwner = <String, Path>{};
@@ -1099,7 +1121,10 @@ class ScenePainter extends CustomPainter {
           ..color = color.withValues(alpha: 0.9));
     // What a tower or a fortress would claim: a dashed ring round the tiles of its diamond (the borders show the rest once it stands).
     final (tier, reach) = TerritorySource.claimFor(g.type);
-    if (g.ok && tier == SourceTier.fortification) {
+    final claim = g.claim;
+    if (g.ok && claim != null) {
+      _claimPreview(canvas, g, claim);
+    } else if (g.ok && tier == SourceTier.fortification) {
       final ring = _dashed(
           _rim({
             for (var dx = -reach; dx <= reach; dx++)
@@ -1120,6 +1145,153 @@ class ScenePainter extends CustomPainter {
     final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);
     canvas.saveLayer(box, Paint()..color = Color.fromRGBO(255, 255, 255, g.ok ? 0.65 : 0.45));
     models.building(canvas, probe, ground, g.ok ? Ui3dTheme.ownColor : Ui3dTheme.attack, t);
+    canvas.restore();
+  }
+
+  static final Map<String, TextPainter> _signTexts = {};
+  static TextPainter _signText(String text, double size, FontWeight weight, Color color) =>
+      _signTexts['$text|$size|${weight.value}|${color.toARGB32()}'] ??= TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(text: text, style: TextStyle(fontFamily: 'Roboto', fontSize: size, fontWeight: weight, color: color, height: 1.1)),
+      )..layout();
+
+  static TextPainter _signIcon(IconData icon, double size) => _signTexts['icon|${icon.codePoint}|$size'] ??= TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(
+          text: String.fromCharCode(icon.codePoint),
+          style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: size, color: const Color(0xFFFFFFFF)),
+        ),
+      )..layout();
+
+  /// The name signs of the pieces of land (design A): the owner's colour, the name and what the diplomacy says, with the sign
+  /// of the status on the right. They keep their size on the screen at every zoom.
+  void _landSigns(Canvas canvas) {
+    final v = overlay.territory;
+    if (v == null) return;
+    final shows = camera.tilesMayShow();
+    final inv = 1 / camera.zoom;
+    for (final g in v.signs) {
+      if (!shows(g.at.x, g.at.y)) continue;
+      final status = g.status;
+      final (Color ring, IconData icon) = g.passage
+          ? (const Color(0xFFB8892E), Icons.arrow_forward)
+          : switch (status) {
+              null => (const Color(0xFF5B9BE6), Icons.flag),
+              DiplomaticStatus.peace => (const Color(0xFF7D8DA1), Icons.spa),
+              DiplomaticStatus.war => (const Color(0xFFD9534F), Icons.close),
+              DiplomaticStatus.pact => (const Color(0xFF3FA7A0), Icons.handshake),
+              DiplomaticStatus.alliance => (const Color(0xFF5DB65D), Icons.shield),
+            };
+      final word = g.passage
+          ? 'Right of passage'
+          : switch (status) {
+              null => 'Your land',
+              DiplomaticStatus.peace => 'At peace',
+              DiplomaticStatus.war => 'At war',
+              DiplomaticStatus.pact => 'Pact',
+              DiplomaticStatus.alliance => 'Alliance',
+            };
+      final name = _signText(g.name, 12.5, FontWeight.w700, const Color(0xFFEFE8DA));
+      final sub = _signText(status == null ? word : '$word · ${g.open ? 'open' : 'closed'}', 10.5, FontWeight.w400, const Color(0xFFB8BFC9));
+      final text = name.width > sub.width ? name.width : sub.width;
+      const padX = 9.0, dot = 11.0, disc = 20.0, gap = 7.0;
+      final w = padX + dot + gap + text + gap + disc + padX, h = 36.0;
+      final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
+      canvas.save();
+      canvas.translate(ground.dx, ground.dy - 22 * inv);
+      canvas.scale(inv);
+      final box = RRect.fromRectAndRadius(Rect.fromLTWH(-w / 2, -h, w, h), const Radius.circular(11));
+      canvas.drawRRect(box.shift(const Offset(0, 2)), Paint()..color = const Color(0x66000000));
+      canvas.drawRRect(box, Paint()..color = const Color(0xF2131A24));
+      canvas.drawRRect(
+          box,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = ring);
+      final x0 = -w / 2 + padX;
+      final cy = -h / 2;
+      final owner = colors.of(g.owner, own: g.owner == v.me);
+      canvas.drawCircle(Offset(x0 + dot / 2, cy), dot / 2, Paint()..color = owner);
+      canvas.drawCircle(
+          Offset(x0 + dot / 2, cy),
+          dot / 2,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = const Color(0xFFFFFFFF));
+      final tx = x0 + dot + gap;
+      name.paint(canvas, Offset(tx, cy - name.height + 1));
+      sub.paint(canvas, Offset(tx, cy + 1));
+      final dc = Offset(w / 2 - padX - disc / 2, cy);
+      canvas.drawCircle(dc, disc / 2, Paint()..color = ring);
+      final ic = _signIcon(icon, 13);
+      ic.paint(canvas, dc - Offset(ic.width / 2, ic.height / 2));
+      canvas.restore();
+    }
+  }
+
+  /// What a tower or a fortress would do to the land (design A): the free tiles it takes in gold, the tiles another player holds
+  /// hatched in red (they stay with them), a dashed rim round everything the player would hold there, and the count in a chip.
+  void _claimPreview(Canvas canvas, PlacementGhost g, ClaimPreview c) {
+    const gold = Color(0xFFFFE08A);
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final fresh = Path();
+    for (final p in c.fresh) {
+      if (camera.tileMayShow(p.x, p.y)) fresh.addPath(_outline(p, inset: 0.02), Offset.zero);
+    }
+    fill.color = gold.withValues(alpha: 0.4);
+    canvas.drawPath(fresh, fill);
+    for (final (p, _) in c.kept) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final path = _outline(p, inset: 0.02);
+      fill.color = Ui3dTheme.attack.withValues(alpha: 0.2);
+      canvas.drawPath(path, fill);
+      final b = path.getBounds();
+      canvas.save();
+      canvas.clipPath(path);
+      line
+        ..color = Ui3dTheme.attack.withValues(alpha: 0.85)
+        ..strokeWidth = 2.2;
+      for (var x = b.left - b.height; x < b.right; x += 7) {
+        canvas.drawLine(Offset(x, b.bottom), Offset(x + b.height, b.top), line);
+      }
+      canvas.restore();
+    }
+    final all = {...c.fresh, ...c.mine};
+    if (all.isNotEmpty) {
+      line
+        ..color = const Color(0x99000000)
+        ..strokeWidth = 4.4;
+      final ring = _dashed(_rim(all), 7, 5);
+      canvas.drawPath(ring, line);
+      line
+        ..color = gold
+        ..strokeWidth = 2.6;
+      canvas.drawPath(ring, line);
+    }
+    final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
+    final more = c.kept.isEmpty ? '' : ' · ${c.kept.length} stay with ${c.keeperName ?? 'others'}';
+    final label = _signText('+${c.fresh.length} tiles', 12.5, FontWeight.w800, gold);
+    final rest = more.isEmpty ? null : _signText(more, 11.5, FontWeight.w400, const Color(0xFFEFE8DA));
+    final w = label.width + (rest?.width ?? 0) + 22, h = 26.0;
+    final inv = 1 / camera.zoom;
+    canvas.save();
+    canvas.translate(ground.dx, ground.dy - 84 * inv);
+    canvas.scale(inv);
+    final box = RRect.fromRectAndRadius(Rect.fromLTWH(-w / 2, -h / 2, w, h), const Radius.circular(13));
+    canvas.drawRRect(box, Paint()..color = const Color(0xF2131A24));
+    canvas.drawRRect(
+        box,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..color = gold);
+    label.paint(canvas, Offset(-w / 2 + 11, -label.height / 2));
+    rest?.paint(canvas, Offset(-w / 2 + 11 + label.width, -rest.height / 2 + 0.5));
     canvas.restore();
   }
 

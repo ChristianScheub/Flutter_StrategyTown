@@ -331,6 +331,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         territory: ref.watch(territoryLayerProvider)
             ? TerritoryView.of(_known(gameState), gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp)
             : null,
+        landTint: ref.watch(landTintProvider),
+        landNames: ref.watch(landNamesProvider),
+        onLandTint: () => ref.read(landTintProvider.notifier).update((on) => !on),
+        onLandNames: () => ref.read(landNamesProvider.notifier).update((on) => !on),
         focusTarget: selection.selectedUnit == null ? null : _focusTarget,
         attackTargets: selection.selectedUnit == null
             ? const {}
