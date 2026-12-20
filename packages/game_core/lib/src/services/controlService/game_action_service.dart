@@ -7,7 +7,7 @@ import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
-import 'package:game_core/src/scenario/scenario.dart';
+import 'package:game_core/src/scenario/kit.dart';
 
 /// Service für Spielaktionen
 /// Stellt eine vereinfachte API für alle Spielaktionen zur Verfügung

@@ -14,6 +14,11 @@ void main() {
     expect(ids, isNot(contains('free')));
   });
 
+  test('names its map uniquely, as long as a set-up of today names the map to find its scenario (ScenarioCatalog.forSetup)', () {
+    final maps = [for (final s in ScenarioCatalog.all) if (s.start is SiteStart) (s.start as SiteStart).mapId];
+    expect(maps.toSet().length, maps.length);
+  });
+
   test('finds a scenario by id and by the set-up of today', () {
     for (final s in ScenarioCatalog.all) {
       expect(ScenarioCatalog.byId(s.id), same(s));
@@ -45,12 +50,12 @@ void main() {
         }
       });
 
-      test('starts for every faction that can be played, and the computer players play the first rounds', () {
+      test('starts for every faction, and the computer players play the first rounds', () {
         final layer = Maps.layerOf(start.regions);
         final factions = start.factions ?? Factions.perRegion(layer);
         TurnOrchestrator.verbose = false;
         // Every faction is started once (the human plays it); only the default one is played on.
-        for (final f in factions.where((f) => f.playable)) {
+        for (final f in factions) {
           GameRng.seed(5);
           final c = ProviderContainer();
           addTearDown(c.dispose);

@@ -8,7 +8,7 @@ import 'package:game_core/src/models/units/unit_factory.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/controlService/game_controller.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
-import 'package:game_core/src/scenario/scenario.dart';
+import 'package:game_core/src/scenario/kit.dart';
 import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/models/models.dart';
 

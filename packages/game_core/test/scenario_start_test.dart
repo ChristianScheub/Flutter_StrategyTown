@@ -31,7 +31,7 @@ final _fixtureScenario = Scenario(
     cities: const CityCount.byStrength([], otherwise: 1),
     factions: const [
       Faction(id: 'N', name: 'North', regions: ['NW', 'NE']),
-      Faction(id: 'S', name: 'South', regions: ['SW', 'SE'], level: 'easy'),
+      Faction(id: 'S', name: 'South', regions: ['SW', 'SE']),
     ],
   ),
 );

@@ -11,7 +11,7 @@ import '../models/resource/resources_collection.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_factory.dart';
 import 'faction.dart';
-import 'scenario_value.dart';
+import 'scenario.dart';
 import 'start/ai_seat.dart';
 import 'start/city_builder.dart';
 import 'start/city_founder.dart';
@@ -85,7 +85,9 @@ abstract final class ScenarioStart {
         cities++;
       }
       final capital = capitals[faction.id];
-      if (capital == null) throw StateError('the faction ${faction.id} could not found a city at any of its sites');
+      if (capital == null) {
+        throw StateError('the faction ${faction.id} could not found a city: it needs a region of the layer with a site on land it can build on');
+      }
       state = state.copyWith(units: [
         ...state.units,
         UnitFactory.createUnit(UnitType.settler, capital, ownerID: owner, currentTurn: state.turn),

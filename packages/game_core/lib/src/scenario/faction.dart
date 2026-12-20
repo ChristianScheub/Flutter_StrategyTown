@@ -1,10 +1,12 @@
 import 'package:equatable/equatable.dart';
 import 'package:game_world/game_world.dart' show RegionLayer;
 
-/// A side in a scenario: who plays and how it is shown. A faction owns the land of zero or more regions of the layer (a
-/// people that arrives from the sea owns none), so a country, a bloc or a tribe is the same kind of value.
+/// A side in a scenario: who plays and how it is shown. A faction owns the land of one or more regions of the layer, so a
+/// country, a bloc or a tribe is the same kind of value. (A faction that owns no region and starts from units and fleets at
+/// named places, a people that arrives from the sea, and a faction's own AI level need holdings and the start profile of
+/// PR 8 and PR 9: until then a faction needs a region with at least one site, else its start fails with a clear message.)
 final class Faction extends Equatable {
-  const Faction({required this.id, required this.name, this.regions = const [], this.colour, this.level, this.playable = true});
+  const Faction({required this.id, required this.name, this.regions = const [], this.colour});
 
   final String id;
   final String name;
@@ -15,14 +17,8 @@ final class Faction extends Equatable {
   /// A colour as 0xAARRGGBB (null: the display chooses).
   final int? colour;
 
-  /// The AI level of this faction when it is a computer player (null: the level of the set-up).
-  final String? level;
-
-  /// Whether a player may choose this faction (an AI-only empire is not offered).
-  final bool playable;
-
   @override
-  List<Object?> get props => [id, name, regions, colour, level, playable];
+  List<Object?> get props => [id, name, regions, colour];
 }
 
 /// How the factions of a scenario are made.

@@ -6,8 +6,10 @@ import 'package:riverpod/riverpod.dart';
 import '../../models/game_rng.dart' show GameRng;
 import '../../models/game/game_setup.dart';
 import '../../models/game/game_state.dart';
+import '../../models/game/scenario_state.dart';
+import '../../models/map/tile_map.dart';
 import '../../models/map/position.dart';
-import '../../scenario/scenario.dart';
+import '../../scenario/kit.dart';
 import '../game/game_state_notifier.dart';
 
 /// Where the bytes of the map files come from: the app passes `rootBundle`, a backend or a tool a loader that reads a folder.
@@ -60,11 +62,14 @@ class GameStarter {
       _once(() async {
         await _ensureLoaded(scenario);
         await onBuilding?.call();
-        return startNow(scenario, setup);
+        return _startNow(scenario, setup);
       });
 
-  /// The same, without waiting: for a built-in map and for tools and tests that have loaded what they need.
-  StartOutcome startNow(Scenario scenario, GameSetup setup) {
+  /// The same, without waiting: for a built-in map and for tools and tests that have loaded what they need. Does nothing
+  /// ([StartBusy]) while an asynchronous start or load is running.
+  StartOutcome startNow(Scenario scenario, GameSetup setup) => _busy ? const StartBusy() : _startNow(scenario, setup);
+
+  StartOutcome _startNow(Scenario scenario, GameSetup setup) {
     try {
       final plan = scenario.resolve(setup, defaultProfile: _notifier.aiProfile);
       final started = ScenarioStart.build(plan, worldSeed: GameRng.nextWorldSeed());
@@ -79,18 +84,23 @@ class GameStarter {
 
   /// Loads a saved game ([json] as `GameState.toJson` wrote it, decoded): first the map and the region layer it names, then the
   /// game itself, which the computer players play on the levels and styles it records.
-  Future<StartOutcome> load(Map<String, dynamic> json) => _once(() async {
-        final map = json['map'] as Map<String, dynamic>?;
-        final mapId = (map?['mapId'] ?? map?['scenario']) as String?;
-        final layerId = (json['scenario'] as Map<String, dynamic>?)?['regions'] as String?;
-        if (mapId != null) await Maps.ensureLoaded(mapId, layerId: layerId, loader: _ref.read(mapBytesLoaderProvider));
-        final GameState state = GameState.fromJson(json);
-        _notifier.loadGameState(state);
-        return GameStarted(null);
-      });
+  Future<StartOutcome> load(Map<String, dynamic> json) => _once(() => _load(json));
+
+  Future<StartOutcome> _load(Map<String, dynamic> json) async {
+    final mapId = TileMap.mapIdOfJson(json['map'] as Map<String, dynamic>?);
+    final layerId = ScenarioState.regionsOfJson(json['scenario'] as Map<String, dynamic>?);
+    if (mapId != null) await Maps.ensureLoaded(mapId, layerId: layerId, loader: _ref.read(mapBytesLoaderProvider));
+    final GameState state = GameState.fromJson(json);
+    _notifier.loadGameState(state);
+    return const GameStarted(null);
+  }
 
   /// Loads a saved game from its text.
-  Future<StartOutcome> loadText(String text) => load(jsonDecode(text) as Map<String, dynamic>);
+  Future<StartOutcome> loadText(String text) => _once(() async {
+        final Object? json = jsonDecode(text);
+        if (json is! Map<String, dynamic>) throw const FormatException('A saved game is a JSON object');
+        return _load(json);
+      });
 
   Future<void> _ensureLoaded(Scenario scenario) async {
     final start = scenario.start;
