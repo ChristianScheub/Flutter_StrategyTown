@@ -1,0 +1,17 @@
+== hardRules_vs_medium: 60 games
+   hardRules  standing +0.192 +- 0.032   best in 59 games
+   medium     standing -0.192 +- 0.022   best in 1 games
+   rounds 262.8 +- 8.0   agent errors 0
+== medium_mirror: 60 games
+   medium     standing +0.000 +- 0.011   best in 60 games
+   rounds 294.7 +- 2.8   agent errors 0
+== medium_vs_easy: 60 games
+   easy       standing -0.176 +- 0.017   best in 2 games
+   medium     standing +0.176 +- 0.023   best in 58 games
+   rounds 285.9 +- 4.8   agent errors 0
+== determinism lines: 17
+== europe_sim (last lines)
+   start ok in 473 ms (easy, seed 1)
+   round 51: 203 ms a round  players 36  cities 303  buildings 2800  units 1410  wars 0  agent errors 0
+   round 101: 568 ms a round  players 36  cities 304  buildings 3594  units 3246  wars 19  agent errors 0
+   total 38550 ms; most cities: United Kingdom 10, France 10, Germany 10, Italy 10, Spain 10
