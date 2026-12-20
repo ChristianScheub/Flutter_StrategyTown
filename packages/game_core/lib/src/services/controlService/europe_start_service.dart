@@ -5,6 +5,7 @@ import '../../agents/rule_based/ai_profile.dart';
 import '../../models/models.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
+import '../../scenario/scenario.dart';
 import '../game/game_state_notifier.dart';
 import 'game_controller.dart';
 
@@ -83,10 +84,9 @@ class EuropeStartService {
         playerOf[n.id] = id;
       }
       // One level for all computer players (Easy when the set-up names none, an unknown one or one that cannot be played).
-      final named = AiDifficulty.byName(setup.levels.firstOrNull ?? '');
-      final level = named != null && named.available ? named : AiDifficulty.easy;
+      final profile = AiSeat.resolve(setup.levels.firstOrNull) ?? AiDifficulty.easy.profile;
       for (final e in playerOf.entries) {
-        if (e.value != humanId) notifier.setAiPlayerProfile(e.value, level.profile);
+        if (e.value != humanId) notifier.setAiPlayerProfile(e.value, profile);
       }
       controller.switchToPlayer(humanId);
 
@@ -128,11 +128,7 @@ class EuropeStartService {
       state = state.copyWith(cameraPosition: capitals[human.id]);
       notifier.updateState(state);
 
-      notifier.setFogOfWar(setup.fogOfWar);
-      notifier.setCityGap(setup.citySpacing.gap);
-      notifier.setDiplomacyDeep(setup.diplomacy == DiplomacyMode.deep);
-      notifier.setEventFrequency(setup.events);
-      notifier.setSkyFrequency(setup.events.isOn ? setup.sky : EventFrequency.off);
+      notifier.applySetupOptions(setup);
       return true;
     } catch (e, st) {
       print('The Europe scenario could not be started: $e\n$st');

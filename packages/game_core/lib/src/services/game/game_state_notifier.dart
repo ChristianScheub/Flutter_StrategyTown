@@ -20,10 +20,17 @@ import 'package:game_core/src/services/game/camera_service.dart';
 import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/services/game/selection.dart';
+import 'package:game_core/src/models/game/game_setup.dart';
+import 'package:game_core/src/scenario/scenario.dart';
 
 
 /// True while a round is being ended in steps ([GameStateNotifier.nextTurnAsync]).
 final turnRunningProvider = StateProvider<bool>((ref) => false);
+
+/// How many games have entered the notifier through [GameStateNotifier.adoptGame] (a start, a load): raised by
+/// every one, so a screen can tell a new game from a round of the same game without guessing from the sequence of
+/// states. It is not part of the game state (no effect on a save or a checksum).
+final gameGenerationProvider = StateProvider<int>((ref) => 0);
 
 final gameStateProvider = StateNotifierProvider<GameStateNotifier, GameState>(
   (ref) => GameStateNotifier(ref),
@@ -82,33 +89,43 @@ class GameStateNotifier extends StateNotifier<GameState> {
   void setAiProfile(AiProfile profile) {
     _turnService.setAiProfile(profile);
     final name = AiDifficulty.of(profile).name;
-    state = state.copyWith(aiLevels: {
-      for (final p in state.playerManager.allPlayers)
-        if (p.isAI) p.id: name,
-    });
+    final ai = [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
+    state = state.copyWith(aiLevels: {for (final id in ai) id: name}, aiStyles: _stylesWith(state.aiStyles, ai, profile));
     GameRecorder.active?.levels(state);
+  }
+
+  /// [styles] with the fixed play style of [profile] noted for [players] (or removed, when the profile has none): a play
+  /// style lives only in the profile, so the game state records it for a save to keep it (`GameState.aiStyles`).
+  static Map<String, String> _stylesWith(Map<String, String> styles, Iterable<String> players, AiProfile profile) {
+    final doctrine = profile.fixedDoctrine;
+    final next = {...styles};
+    for (final id in players) {
+      doctrine == null ? next.remove(id) : next[id] = doctrine;
+    }
+    return next;
   }
 
   AiProfile aiProfileOf(String playerId) => _turnService.aiProfileOf(playerId);
 
   void setAiPlayerProfile(String playerId, AiProfile profile) {
     _turnService.setAiPlayerProfile(playerId, profile);
-    state = state.copyWith(aiLevels: {...state.aiLevels, playerId: AiDifficulty.of(profile).name});
+    state = state.copyWith(
+      aiLevels: {...state.aiLevels, playerId: AiDifficulty.of(profile).name},
+      aiStyles: _stylesWith(state.aiStyles, [playerId], profile),
+    );
     GameRecorder.active?.levels(state);
   }
 
   /// Switches fog of war on or off (when a game is set up; see GameState.fogOfWar).
-  void setFogOfWar(bool on) {
-    if (state.fogOfWar == on) return;
-    state = on ? state.copyWith(fogOfWar: true) : state.copyWith(fogOfWar: false, fogMemory: const {});
-  }
+  void setFogOfWar(bool on) => state = SetupOptions.fogOfWar(state, on);
+
+  /// Applies every option of [setup] to the game (fog of war, city spacing, diplomacy, events, sky): what a start does
+  /// after the players are placed. The setters below do one option each, through the same functions.
+  void applySetupOptions(GameSetup setup) => state = SetupOptions.apply(state, setup);
 
   /// Sets the least distance between two city centres (when a game is set up;
   /// see GameState.cityGap).
-  void setCityGap(int gap) {
-    if (state.cityGap == gap) return;
-    state = state.copyWith(cityGap: gap);
-  }
+  void setCityGap(int gap) => state = SetupOptions.cityGap(state, gap);
 
   /// Sets how the world is generated (when a game is set up, before anybody is
   /// placed: the fresh map is replaced by one of the same seed in that style;
@@ -119,23 +136,14 @@ class GameStateNotifier extends StateNotifier<GameState> {
   }
 
   /// Switches deep diplomacy on or off (when a game is set up; see GameState.diplomacyDeep).
-  void setDiplomacyDeep(bool on) {
-    if (state.diplomacyDeep == on) return;
-    state = state.copyWith(diplomacyDeep: on);
-  }
+  void setDiplomacyDeep(bool on) => state = SetupOptions.diplomacyDeep(state, on);
 
   /// Sets how often random events happen (when a game is set up; see
   /// GameState.eventFrequency).
-  void setEventFrequency(EventFrequency frequency) {
-    if (state.eventFrequency == frequency) return;
-    state = state.copyWith(eventFrequency: frequency);
-  }
+  void setEventFrequency(EventFrequency frequency) => state = SetupOptions.eventFrequency(state, frequency);
 
   /// Sets how often the sky strikes (see GameState.skyFrequency).
-  void setSkyFrequency(EventFrequency frequency) {
-    if (state.skyFrequency == frequency) return;
-    state = state.copyWith(skyFrequency: frequency);
-  }
+  void setSkyFrequency(EventFrequency frequency) => state = SetupOptions.skyFrequency(state, frequency);
 
   /// Starts a fresh, empty game and forgets AI agent memory.
   void startNewGame() {
@@ -148,11 +156,24 @@ class GameStateNotifier extends StateNotifier<GameState> {
     state = newState;
   }
 
-  // Load and save operations
-  void loadGameState(GameState gameState) {
+  /// The one way a game enters the notifier: a start, a load, a replay. It forgets the agents and every per-player profile of
+  /// the game before (through the turn service, which keeps the default profile and does not touch `aiLevels`: the
+  /// notifier's own [setAiProfile] would rewrite them), installs the profile table of [game], sets the state and raises
+  /// the [gameGenerationProvider]. With [emitEmpty] the empty state comes first, as [startNewGame] does it: the screens
+  /// that still guess a new game from the sequence of states need it (until they listen to the generation, PR 3b);
+  /// a load has never emitted it.
+  void adoptGame(StartedGame game, {bool emitEmpty = false}) {
     _turnService.reset();
-    state = gameState;
+    _turnService.setAiProfile(_turnService.aiProfile);
+    game.profiles.forEach(_turnService.setAiPlayerProfile);
+    if (emitEmpty) state = GameState.empty();
+    state = game.state;
+    ref.read(gameGenerationProvider.notifier).state++;
   }
+
+  // Load and save operations
+  /// Loads a saved game: its computer players play on the levels and play styles the state records (`aiLevels`, `aiStyles`).
+  void loadGameState(GameState gameState) => adoptGame(StartedGame(state: gameState, profiles: AiSeat.tableOf(gameState)));
 
   // Delegate to services
   void moveCamera(Position newPosition) => _cameraService.moveCamera(newPosition);

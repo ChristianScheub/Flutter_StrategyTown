@@ -5,7 +5,7 @@
 // state (the play style lives only in the orchestrator), so it is tested through the
 // notifier, as the orchestrator holds it. These tests characterise TODAY's behaviour; the
 // start rewrite (PR 3a, 3b, 4) must keep the table and fixes the known stale-profile leak
-// (the skipped tests below are switched on in PR 3a, when `adoptGame` clears stale profiles).
+// (the skipped tests below are switched on when the starts go through `adoptGame`, PR 3b and PR 4: from PR 3a on a LOADED game clears them).
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
@@ -97,7 +97,7 @@ void main() {
       used.container.read(gameControllerProvider).setAiDifficulty('hardRules');
       final again = startFree(setup: const GameSetup(levels: ['nonsense']), into: used.container);
       expect(profileTable(again).values.single, _row('-', 'easy'));
-    }, skip: 'known leak (B1): the default profile survives a new game; fixed by adoptGame in PR 3a (D-45)');
+    }, skip: 'known leak (B1): the default profile survives a new game; fixed when the starts go through adoptGame (PR 3b and PR 4, D-45)');
   });
 
   group('starting twice in one container equals a fresh start', () {
@@ -136,7 +136,7 @@ void main() {
       final again = startFingerprint(startAiOnly(players: 2, seed: 4, into: used.container));
       final fresh = startFingerprint(startAiOnly(players: 2, seed: 4));
       expect(again, equals(fresh));
-    }, skip: 'known leak (B1): per-player profiles survive a new game; fixed by adoptGame in PR 3a (D-28, D-45)');
+    }, skip: 'known leak (B1): per-player profiles survive a new game; fixed when the starts go through adoptGame (PR 3b and PR 4, D-28, D-45)');
 
     test('a free game with an unresolvable level after a free game with play styles', () {
       final used = startFree(setup: const GameSetup(levels: ['hardRules', 'hardRules'], styles: ['rusher', 'turtle']));
@@ -144,6 +144,6 @@ void main() {
       final again = startFingerprint(startFree(setup: setup, into: used.container));
       final fresh = startFingerprint(startFree(setup: setup));
       expect(again, equals(fresh));
-    }, skip: 'known leak (B1): per-player profiles survive a new game; fixed by adoptGame in PR 3a (D-28, D-45)');
+    }, skip: 'known leak (B1): per-player profiles survive a new game; fixed when the starts go through adoptGame (PR 3b and PR 4, D-28, D-45)');
   });
 }

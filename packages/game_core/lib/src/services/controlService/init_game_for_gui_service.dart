@@ -8,7 +8,7 @@ import 'package:game_core/src/models/units/unit_factory.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/controlService/game_controller.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
-import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
+import 'package:game_core/src/scenario/scenario.dart';
 import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/models/models.dart';
 import 'package:game_core/src/services/controlService/europe_start_service.dart';
@@ -61,14 +61,9 @@ class InitGameForGuiService {
           print('Fehler: Konnte KI-Spieler nicht hinzufügen');
           return false;
         }
-        // Each opponent plays on its own level.
-        final level = AiDifficulty.byName(setup.levels[i - 1]);
-        if (level != null && level.available) {
-          // A fixed play style (a doctrine) only for the levels that play doctrines.
-          final style = level.allowsPlaystyle ? setup.styleOf(i - 1) : null;
-          final profile = style == null ? level.profile : level.profile.copyWith(fixedDoctrine: style);
-          _ref.read(gameStateProvider.notifier).setAiPlayerProfile("ai_player_$i", profile);
-        }
+        // Each opponent plays on its own level (and a fixed play style only on the levels that play doctrines).
+        final profile = AiSeat.resolve(setup.levels[i - 1], style: setup.styleOf(i - 1));
+        if (profile != null) _ref.read(gameStateProvider.notifier).setAiPlayerProfile("ai_player_$i", profile);
       }
       
       // Setze den menschlichen Spieler als aktuellen Player
@@ -77,11 +72,7 @@ class InitGameForGuiService {
       // Alle Spieler bekommen einen Startsiedler
       _spawnRadius = setup.distance.radius;
       _giveStartingUnitsToAllPlayers();
-      _ref.read(gameStateProvider.notifier).setFogOfWar(setup.fogOfWar);
-      _ref.read(gameStateProvider.notifier).setCityGap(setup.citySpacing.gap);
-      _ref.read(gameStateProvider.notifier).setDiplomacyDeep(setup.diplomacy == DiplomacyMode.deep);
-      _ref.read(gameStateProvider.notifier).setEventFrequency(setup.events);
-      _ref.read(gameStateProvider.notifier).setSkyFrequency(setup.events.isOn ? setup.sky : EventFrequency.off);
+      _ref.read(gameStateProvider.notifier).applySetupOptions(setup);
       
       print('Spiel erfolgreich initialisiert (Mehrspielermodus mit einem menschlichen Spieler)');
       print('- Menschlicher Spieler: $humanPlayerName');
