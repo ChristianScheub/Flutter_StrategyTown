@@ -125,8 +125,8 @@ enum ActionError {
   /// Nobody builds on the tiles of another player's city.
   foreignCityArea,
 
-  /// Nobody builds or founds a city on land that another player holds (its cities, towers, fortresses and outposts claim land,
-  /// see `Territory`).
+  /// Nobody builds or founds a city on land that another player holds (every building claims at least its own tile, cities,
+  /// towers, fortresses and outposts more; see `Territory`).
   foreignTerritory,
 
   /// A tower or fortress must touch land of an own city, tower or fortress when it is built.

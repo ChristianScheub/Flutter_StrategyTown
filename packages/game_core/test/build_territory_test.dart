@@ -93,6 +93,22 @@ void main() {
       }
     });
 
+    test('a wall or a barracks on the land of an own city does not hide that land: a tower goes right in front of it', () {
+      final s = world([
+        bld(BuildingType.cityCenter, -15, 0),
+        bld(BuildingType.wall, -10, 0), // on the last tile of the land of the city (5 from the centre)
+        bld(BuildingType.barracks, -15, -5),
+      ]);
+      expect(zone(s, BuildingType.defensiveTower, -9, 0), isNull); // its only neighbour on the land of the city is the wall
+      expect(zone(s, BuildingType.fortress, -9, 0), isNull);
+      expect(zone(s, BuildingType.defensiveTower, -15, -6), isNull); // beside the barracks
+    });
+
+    test('an own tower out in the open links its own land: the next tower goes beside it', () {
+      final s = world([bld(BuildingType.cityCenter, -15, 0), bld(BuildingType.defensiveTower, -8, 0)]);
+      expect(zone(s, BuildingType.defensiveTower, -5, 0), isNull);
+    });
+
     test('land of another player comes first: the error is foreignTerritory, not notLinked', () {
       final s = world([bld(BuildingType.cityCenter, 15, 0, owner: rival)]);
       expect(zone(s, BuildingType.defensiveTower, 12, 0), ActionError.foreignTerritory);
@@ -109,6 +125,18 @@ void main() {
     test('free land and land of another player are refused', () {
       expect(BuildRules.buildAt(s, me, BuildingType.farm, pos(0, 0)).error, ActionError.notOwnTerritory);
       expect(BuildRules.buildAt(s, me, BuildingType.farm, pos(11, 0)).error, ActionError.foreignTerritory);
+    });
+
+    test('the pickers ask the same question (buildAtError)', () {
+      for (final p in [pos(-10, 0), pos(0, 0), pos(11, 0)]) {
+        expect(BuildRules.buildAtError(s, me, BuildingType.farm, p), BuildRules.buildAt(s, me, BuildingType.farm, p).error, reason: '$p');
+      }
+    });
+
+    test('a harbour at the coast of an own city is built by order', () {
+      final sea = {for (var x = -12; x <= -9; x++) for (var y = -2; y <= 2; y++) pos(x, y)};
+      final coast = world([bld(BuildingType.cityCenter, -15, 0)], water: sea);
+      expect(BuildRules.buildAt(coast, me, BuildingType.harbour, pos(-13, 0)).error, isNull);
     });
   });
 

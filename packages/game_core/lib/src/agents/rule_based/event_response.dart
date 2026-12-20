@@ -6,6 +6,7 @@ import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/event_rules.dart';
 import '../../rules/path_finder.dart';
@@ -189,6 +190,7 @@ class EventResponse {
     for (final r in TerrainEvents.scan(state, home.position).rivers) {
       final t = state.map.getTile(r);
       if (t.type != TileType.water || t.hasBuilding || taken.contains(r) || TerrainEvents.isFlooded(state, r)) continue;
+      if (BuildRules.zoneError(state, player, BuildingType.dam, r) != null) continue; // another player's water
       var n = 0;
       for (final p in exposed) {
         if (p.manhattanDistance(r) <= TerrainEvents.damReach) n++;

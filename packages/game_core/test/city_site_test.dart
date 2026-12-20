@@ -42,7 +42,7 @@ void main() {
       expect(BuildRules.citySiteError(state, 'p1', pos(9, 0)), isNull); // the owner may
       expect(BuildRules.citySiteError(state, 'p2', pos(10, 0)), isNull);
       // The start of a game founds its cities by authored data: the land of a city founded a moment before does not close a site.
-      expect(BuildRules.citySiteError(state, 'p2', pos(5, 0), foreignLandCloses: false), isNull);
+      expect(BuildRules.citySiteError(state, 'p2', pos(5, 0), setup: true), isNull);
     });
 
     test('not closer to a city than the gap of the game', () {

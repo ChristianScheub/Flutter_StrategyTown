@@ -12,7 +12,7 @@ class ArchitectSites {
     final tile = state.map.getTile(p);
     if (!tile.canBuildOn || tile.hasBuilding || state.getBuildingAt(p) != null) return false;
     if (type == BuildingType.harbour && !BuildRules.touchesWater(state, p)) return false;
-    return BuildRules.zoneError(state, me, type, p) == null;
+    return BuildRules.buildAtError(state, me, type, p) == null;
   }
 
   /// The free sites of [cityId] for [type], best first: towers and walls

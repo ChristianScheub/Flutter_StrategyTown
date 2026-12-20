@@ -188,21 +188,25 @@ class BuildRules {
   /// start on free land, a tower may not hop across the map from farm to farm.
   static const Set<BuildingType> _needsLink = {BuildingType.defensiveTower, BuildingType.fortress};
 
-  /// Whether [p] or a tile right next to it (up, down, left, right) is land of a city, tower or fortress of [playerId].
+  /// The four tiles right next to a tile (up, down, left, right).
+  static const List<(int, int)> _around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+
+  /// Whether [p] or a tile right next to it is land of a city, tower or fortress of [playerId]: what claims the tile, not what
+  /// stands on it (a wall or a farm on city land does not make it the land of a farm).
   static bool _linked(Territory land, String playerId, Position p) {
-    for (final d in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) {
-      final source = land.sourceAt(Position(x: p.x + d.$1, y: p.y + d.$2));
-      if (source != null && source.ownerId == playerId && (source.tier == SourceTier.city || source.tier == SourceTier.fortification)) {
-        return true;
-      }
+    bool holds(Position at) {
+      final source = land.claimSourceAt(at);
+      return source != null && source.ownerId == playerId && (source.tier == SourceTier.city || source.tier == SourceTier.fortification);
     }
-    return false;
+
+    return holds(p) || _around.any((d) => holds(Position(x: p.x + d.$1, y: p.y + d.$2)));
   }
 
-  /// Why [playerId] may not put [type] at [position] because of the city
-  /// tiles, or null when the place is right:
-  /// * nobody builds on another player's land, a city's tiles or any other ([ActionError.foreignCityArea],
-  ///   [ActionError.foreignTerritory]);
+  /// Why [playerId] may not put [type] at [position] because of the land, or
+  /// null when the place is right (whoever builds there, a unit or the player's
+  /// order; [buildAtError] adds what an order without a unit needs):
+  /// * nobody builds on another player's land, a city's tiles or any other, nor on the tile of another player's building
+  ///   ([ActionError.foreignCityArea], [ActionError.foreignTerritory]);
   /// * a tower or fortress touches land of an own city, tower or fortress ([ActionError.notLinked]);
   /// * city buildings stand on an own city tile, a harbour also right next to
   ///   one ([ActionError.notInCityArea]);
@@ -222,7 +226,7 @@ class BuildRules {
     if (_needsLink.contains(type) && !_linked(land, playerId, position)) return ActionError.notLinked;
     if (type == BuildingType.harbour) {
       if (city != null) return null;
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      for (final d in _around) {
         if (area.ownerAt(Position(x: position.x + d.$1, y: position.y + d.$2)) == playerId) return null;
       }
       return ActionError.notInCityArea;
@@ -245,6 +249,14 @@ class BuildRules {
       if (type == BuildingType.lighthouse && !touchesWater(state, position)) return ActionError.needsCoast;
     }
     return null;
+  }
+
+  /// Why [playerId] may not order [type] at [position] without a unit there ([BuildAt]), or null: what [zoneError] says, and the
+  /// tile must be land of the player (a unit may build where it stands, a bare order only at home).
+  static ActionError? buildAtError(GameState state, String playerId, BuildingType type, Position position) {
+    final zone = zoneError(state, playerId, type, position);
+    if (zone != null) return zone;
+    return Territory.of(state).isOwn(playerId, position) ? null : ActionError.notOwnTerritory;
   }
 
   /// Why the city [city] of [playerId] may not grow to its next level, or
@@ -323,13 +335,13 @@ class BuildRules {
   /// Why [playerId] cannot found a city at [p], or null when the site is fine: the tile must take a building, no city core may
   /// lie on it, the land must not be held by another player (a border is a border, whether a farm or a city sets it), and no
   /// city may stand closer than the game's gap. The one site check: [foundCity], the computer players and the map that shows
-  /// where a settler may found all ask it. With [foreignLandCloses] false the land another player holds does not count: the
-  /// start of a game founds its cities by authored data and not by play (see [foundCity]).
-  static ActionError? citySiteError(GameState state, String playerId, Position p, {bool foreignLandCloses = true}) {
+  /// where a settler may found all ask it. With [setup] the land another player holds does not count: the start of a game
+  /// founds its cities by authored data and not by play (see [foundCity]).
+  static ActionError? citySiteError(GameState state, String playerId, Position p, {bool setup = false}) {
     if (!state.map.getTile(p).canBuildOn) return ActionError.cannotBuildHere;
     final owner = CityArea.of(state).ownerAt(p);
     if (owner != null) return owner == playerId ? ActionError.tooCloseToCity : ActionError.foreignCityArea;
-    if (foreignLandCloses) {
+    if (!setup) {
       final holder = Territory.of(state).ownerAt(p);
       if (holder != null && holder != playerId) return ActionError.foreignTerritory;
     }
@@ -347,7 +359,7 @@ class BuildRules {
     if (unit is! SettlerCapable || !(unit as SettlerCapable).canFoundCity()) {
       return ActionResult.fail(state, ActionError.cannotFoundCity);
     }
-    final siteError = citySiteError(state, playerId, unit.position, foreignLandCloses: !setup);
+    final siteError = citySiteError(state, playerId, unit.position, setup: setup);
     if (siteError != null) return ActionResult.fail(state, siteError);
     final tile = state.map.getTile(unit.position);
 
@@ -444,10 +456,8 @@ class BuildRules {
     final tile = state.map.getTile(position);
     if (!tile.canBuildOnFor(type)) return ActionResult.fail(state, ActionError.cannotBuildHere);
 
-    final zone = zoneError(state, playerId, type, position);
-    if (zone != null) return ActionResult.fail(state, zone);
-    // Without a unit on the spot a building only goes on land of the player (what a unit may do beyond that, it does itself).
-    if (!Territory.of(state).isOwn(playerId, position)) return ActionResult.fail(state, ActionError.notOwnTerritory);
+    final placeError = buildAtError(state, playerId, type, position);
+    if (placeError != null) return ActionResult.fail(state, placeError);
     final cost = ResearchRules.buildCost(state, playerId, type);
     final resources = state.getPlayerResources(playerId);
     if (!resources.hasEnoughMultiple(cost)) {

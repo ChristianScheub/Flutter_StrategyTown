@@ -9,14 +9,14 @@ Position pos(int x, int y) => Position(x: x, y: y);
 const me = 'ai_player';
 const rival = 'player';
 
-/// My land everywhere round; the rival's land (x 4..8, y -2..2) is ringed by
-/// water: two tiles wide to the west (x 2..3), wider everywhere else.
-GameState world({List<Unit> units = const [], bool island = true}) {
+/// My land everywhere round; the rival's land (x 4..[rivalX], y -2..2) is ringed by
+/// water: two tiles wide to the west (x 2..3), wider everywhere else. The rival's city stands at ([rivalX], 0).
+GameState world({List<Unit> units = const [], bool island = true, int rivalX = 8}) {
   var map = TileMap(seed: 1);
   final tiles = <Tile>[];
   for (var x = -20; x <= 20; x++) {
     for (var y = -12; y <= 12; y++) {
-      final theirs = x >= 4 && x <= 8 && y >= -2 && y <= 2;
+      final theirs = x >= 4 && x <= rivalX && y >= -2 && y <= 2;
       final water = island && x >= 2 && x <= 14 && y >= -7 && y <= 7 && !theirs;
       tiles.add(Tile(position: pos(x, y), type: water ? TileType.water : TileType.grass));
     }
@@ -32,7 +32,7 @@ GameState world({List<Unit> units = const [], bool island = true}) {
         units: [...units, ...army],
         buildings: [
           Building.create(BuildingType.cityCenter, pos(-5, 0), ownerID: me),
-          Building.create(BuildingType.cityCenter, pos(8, 0), ownerID: rival),
+          Building.create(BuildingType.cityCenter, pos(rivalX, 0), ownerID: rival),
         ],
         playerManager: PlayerManager.withDefaultPlayersAndAI(),
         currentPlayerId: me,
@@ -59,21 +59,52 @@ void main() {
   setUp(() => GameRng.seed(1));
   tearDown(AiExperiment.off.clear);
 
-  test('a rival behind narrow water: an architect builds a bridge of dams up to its border, not into its land', () {
+  test('a rival behind narrow water: an architect builds a bridge of dams over free water up to its shore', () {
     final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: me);
+    // The rival's city at x 9 holds land from x 4: the water at x 2..3 is free.
+    var s = world(units: [architect], rivalX: 9);
+    final mem = AiMemory();
+    final bridge = <Position>{};
+    for (var round = 0; round < 3; round++) {
+      s = s.copyWith(units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
+      s = hunt(s, mem);
+      bridge.addAll(s.buildings.where((b) => b.type == BuildingType.dam && b.ownerID == me).map((d) => d.position));
+    }
+    expect(bridge, {pos(2, 0), pos(3, 0)});
+    expect(Territory.of(s).ownerAt(pos(3, 0)), me);
+  });
+
+  test('water that the rival claims is no way over: the bridge goes where the water is free, never into its land', () {
+    final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: me);
+    // The city at x 8 holds land from x 3 (at y 0): the straight crossing (2,0),(3,0) ends in its land, nobody builds there.
     var s = world(units: [architect]);
     final mem = AiMemory();
-    s = hunt(s, mem);
-    final dams = s.buildings.where((b) => b.type == BuildingType.dam && b.ownerID == me).toList();
-    expect(dams.map((d) => d.position), [pos(2, 0)]);
-    // The next tile of the water, (3,0), is land of the rival's city (its land reaches 5 tiles): nobody builds there.
-    s = s.copyWith(units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
-    s = hunt(s, mem);
-    expect(
-      s.buildings.where((b) => b.type == BuildingType.dam && b.ownerID == me).map((d) => d.position).toSet(),
-      {pos(2, 0)},
+    for (var round = 0; round < 4; round++) {
+      s = s.copyWith(units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
+      s = hunt(s, mem);
+    }
+    final dams = s.buildings.where((b) => b.type == BuildingType.dam).map((d) => d.position).toSet();
+    expect(dams, isNotEmpty);
+    expect(dams.contains(pos(3, 0)), isFalse);
+    expect(dams.every((p) => Territory.of(s).ownerAt(p) == me), isTrue, reason: 'every dam stands on land of the builder');
+    expect(Territory.of(s).ownerAt(pos(3, 0)), rival);
+  });
+
+  test('a crossing that the rival\'s land has grown over is dropped, not built at for ever', () {
+    final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: me);
+    var s = world(units: [architect], rivalX: 9);
+    final mem = AiMemory();
+    s = hunt(s, mem); // the crossing (3,0),(2,0) is free: the first dam goes up
+    expect(s.buildings.where((b) => b.type == BuildingType.dam).map((d) => d.position), [pos(2, 0)]);
+    // A tower of the rival now holds the next tile of the crossing.
+    s = s.copyWith(
+      buildings: [...s.buildings, Building.create(BuildingType.defensiveTower, pos(4, 0), ownerID: rival)],
+      units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)],
     );
     expect(Territory.of(s).ownerAt(pos(3, 0)), rival);
+    s = hunt(s, mem);
+    expect(s.buildings.where((b) => b.type == BuildingType.dam).map((d) => d.position), [pos(2, 0)]);
+    expect(mem.huntBridge, isEmpty, reason: 'the crossing is given up until the next look');
   });
 
   test('switched off, the hunt does nothing', () {
