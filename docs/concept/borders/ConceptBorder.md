@@ -394,6 +394,28 @@ stages 2 (building and settling) and 3 (crossing) need agent changes:
 - Tolerate failed moves (`noPath`) without stalling: agents plan on perceived buildings, and the hidden borders of big cities
   reach past the 12-tile sight.
 
+**AI module list** (checked against the code on 2026-12-20; `zoneError` is already asked by `economy_module`, `fortify_module`,
+`front_builder`, `map_scan`, `research_module`, `ring_planner` and `siege_module`, and every command goes through
+`AgentSession.issue`, so what runs through those funnels follows the new rules by itself; the list is what bypasses them or needs a
+decision):
+
+| Stage | Module (function) | Today | Change |
+|---|---|---|---|
+| 2 | `expansion_module` (`_freeLand`, `siteOk`) | Founding sites checked with `CityArea.ownerAt` (city areas only) and `cityGapKept`. | Ask the territory: found on unclaimed or own land only (D-25). |
+| 2 | `hunt_module` and `settle_water.dart` (settler goals, overseas cities) | Goals chosen from terrain and city areas. | Sites in foreign land are invalid; the overseas goal must be unclaimed. |
+| 2 | `siege_module` (tower beside the target city, `zoneError` check) and `front_builder` (front towers, walls) | Builds towers next to the enemy city. | Next to a big city that is foreign land (radius up to 23): pick the nearest legal site at the border edge or outside, or build nothing. This is the change most likely to weaken the AI; measure by duels. |
+| 2 | `economy_module`, `fortify_module`, `ring_planner`, `research_module`, `map_scan`, `build_helper.goAndBuild` | Already filter with `BuildRules.zoneError`. | Check only: a rejected candidate must not stall the module. |
+| 2 | `ai_memory`, `fort_memory` | Remember sites and targets by position. | Drop remembered sites that turned foreign. |
+| 3 | `diplomacy_module` (`_declareWar`, which issues `DeclareWar`) | Declares war when it has decided, the army may already be marching. | War is declared first, in the same round before the first `MoveUnit`; respect the peace lock (2 rounds) and the `treatyBroken` window (20 rounds). |
+| 3 | `military_module`, `hunt_module`, `defence_module`, `tactics`, `event_response` | Move towards targets over terrain. | No move into foreign land at peace; targets behind foreign land wait for the war. |
+| 3 | `ai_plan` (`landReachable`, `_landFlood`) | Reachability by terrain only. | Foreign land is not passable at peace (passable at war, in an alliance, under a passage): otherwise the AI plans landings and marches that are refused. |
+| 3 | `fleet_module`, `air_module` (transport planes, paratroopers), `explore_module` (scouts) | Boats, planes and scouts cross freely. | Every unit is asked (D-23): none crosses at peace by itself; paratroopers drop only after the war is declared; scouts stay out of foreign land. |
+| 3 | `deal_policy`, deal part of `diplomacy_module` | Values sight, trade and `guarantee` (`guaranteePoints` 8, `guaranteeStrength` 0.8); Very easy makes no deals, Easy only payments. | Value, answer and propose passage deals; value `guarantee` as "I keep my troops 2 tiles off your border" (D-24): the staging code must then not breach it. |
+| 3 | `front_builder`, `siege_module` (staging near an enemy border) | Mass troops at the border before the attack. | At peace that now costs opinion (`borderTension`) and breaks a `guarantee`; re-tune with the opinion thresholds by duels. |
+| 3 | `agent_session.issue` | Counts rejected commands only. | No change, but the rejected count per game becomes a metric: a rise means the AI walks into a border. |
+| 3 | `agents/neural` and the client autopilots (`flutter_app/lib/services/autopilot/`, `auto_harvest/`: `march_service`, `auto_travel_service`, `worker_autopilot`, `send_build`, `auto_explore_service`) | Trained on and written for the old rules; they issue `MoveUnit` and builds. | Handle refusals; decide whether the trained network is retrained or accepted as is (open before stage 3). |
+| 4 | Healing (`healing_rules.dart`) | The AI does not plan around healing. | No AI change expected; checked by duels. |
+
 The Europe plan rule "the computer players are not touched" was written for the scenario work and does not apply here: the AI
 changes belong to the borders work (D-16). Tournaments (`tool/ai_duel.dart`) are re-run before and after each rule stage, and
 `tool/determinism_check.dart` is re-baselined at the first rule stage.
@@ -742,6 +764,20 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 - **Consequences:** Every rule stage changes the behaviour of all games, so the AI is adapted in the same change, and checksums are re-baselined. Old saves and recordings may be discarded (alpha, D-20).
 - **Alternatives:** A-25.
 
+### 11.6 Interaction with the scenario engine (after its rebuild)
+
+- **Scenario code never in rules, agents or display** (import tests of the scenario engine). `Territory` lives in `rules/` and reads
+  only buildings and the map: it never imports the scenario kit, `FactionTerritory` or the raster of `game_world`.
+- **The kit is unchanged.** `ScenarioStart` and `CityBuilder` place the start buildings without cost; the claims follow from them
+  by themselves (D-16, D-17). The order of the start steps and the `GameRng` id stream stay as pinned by the tests: `Territory`
+  draws no random numbers and creates no ids.
+- **Display.** `FactionView`, `FactionTables` and `WorldPicture` are static tables of regions. Stage 1 draws the live territory; the
+  static tables stay the source of names and colours for scenarios.
+- **State.** No new state field: land is derived. The only persisted additions are `DealTerms.passage` and new `IncidentKind`
+  values, written only when used (the optional-field pattern of `GameState` JSON); old saves may break (D-20).
+- **Terminology.** "Player" owns land. "Faction" and "region" are scenario words (D-60 note of the scenario concept); they appear only
+  in the Europe handover note.
+
 ## 12. UML and other diagrams
 
 ### 12.1 Overview (block diagram)
@@ -980,26 +1016,62 @@ Items marked **Decision** need an explicit choice; the others are tuning or deta
 
 ## 16. Implementation plan
 
-Earliest start 2027. Nothing is scheduled.
+Earliest start 2027. Nothing is scheduled. **Approval gate.** Nothing is built before an explicit "Go". `Not approved yet.`
 
-| Stage | Scope | Exit criteria | Must not change | Depends on |
+### 16.1 Principles
+
+1. **Rules go into the funnels that exist, so every caller inherits them:** `BuildRules.zoneError` (and `foundCity`, `buildAt`,
+   `buildOnWater`, `trainUnit`) for building; `MovementRules`, `PathFinder`, `NavalRules.disembark` and the AirRules drop for
+   crossing; `DiplomacyRules` and `DealRules` for incidents and deals. Human, AI, backend and autopilots then follow. The AI work is
+   what bypasses them (6.5).
+2. **One source of truth:** a pure, cached, never stored `Territory`. Everything else reads it.
+3. **No flag (D-16):** every rule change ships with the AI changes it needs and is judged by duels. Rollback is a revert.
+4. **Display first, then the smallest rule, then the big ones.** Stage 1 changes only the map. The healing tiers (stage 4) are the
+   first rule that reads the territory: small, independent, and a safe first run of the process (baseline, re-baseline, duels).
+5. **One reviewable theme per pull request.** Merged only on the user's word.
+
+### 16.2 Stages
+
+Recommended order: **1, 4, 2, 3** (stage 4 does not depend on stages 2 and 3).
+
+| Stage | Scope | AI work in the same change | Exit criteria | Depends on |
 |---|---|---|---|---|
-| 1 | A pure `Territory` in `rules/` with tests (cached result equals fresh result; without fog the view equals the truth), wired only into the UI: tint, line, labels, tile card, layer switch. | Territory matches the rule on test maps. Rendering is smooth with Europe-sized maps. | Rules, AI behaviour, checksums, saves (display only) | - |
-| 2 | Build and settle rules: no building or founding in foreign territory, `BuildAt` limit, towers, fortresses and outposts claim land, the P-11 rule, the `CityFall` change (D-13), and the AI changes for building and settling sites (siege and front towers, settlers). | Unit tests for the rule table. Tournaments before and after. | AI strength (measured by duels) | Stage 1 |
-| 3 | Crossing (one rule for every unit, D-23), pact blocks, the right of passage deal, expulsion, diplomacy redefinition, and the AI changes for war, passage and reachability. | Illegal moves refused. Tournaments re-run. Checksums re-baselined. | AI strength (measured by duels) | Stage 2 |
-| 4 | Healing tiers (D-18). It is independent and can come before stage 3. | Tuned in play. | | Stage 1 |
+| 1 | `Territory` (pure, cached) with tests; the map layer: tint, line, labels, tile card, layer switch. | None. | Territory matches the rule on test maps (cached equals fresh; without fog the view equals the truth). Rebuild at scenario size (thousands of buildings) is cheap enough, measured. Screenshots on desktop and phone. No rule, AI, checksum or save changes. | Step 0 |
+| 4 | Healing tiers (D-18) in `HealingRules`. | None expected. | Table test; duels flat or better. First checksum re-baseline. | Stage 1 |
+| 2 | Build and settle: no building or founding in foreign land (D-25), `BuildAt` limit, tower and fortress link (P-12), no training in foreign land (P-11), the `CityFall` change (D-13, D-19). | `expansion_module`, `hunt_module`, `settle_water`, `siege_module`, `front_builder`, `ai_memory`, `fort_memory` (6.5). | Unit tests for the rule table and the city fall cases. Duels before and after not worse beyond the noise band. No stalled AI. | Stage 1 |
+| 3 | Crossing for every unit (D-23), pact block, peace lock, war prompt, expulsion, the passage deal (D-22), the incidents `borderTension` and `borderViolation`, `guarantee` rebound (D-24), UI for prompt, chip and labels. | `diplomacy_module`, `military_module`, `hunt_module`, `defence_module`, `ai_plan` reachability, `fleet_module`, `air_module`, `explore_module`, `deal_policy`, staging code, autopilots (6.5). | Illegal moves refused by every entry point (11.3). Duels not worse beyond the noise band; the rejected-command count per game does not rise. Checksums re-baselined. | Stage 2 |
 
-The start buildings of scenarios are scenario work and not a stage of this concept (D-17).
+The start buildings of scenarios are scenario work and not a stage of this concept (D-17). Europe fills its borders in the scenario
+files (handover note) and needs no change here; it can land before or after any stage.
 
-**Approval gate.** Nothing is built before an explicit "Go". `Not approved yet.`
+### 16.3 Slicing into pull requests
 
-**Slicing into pull requests** (each slice small; every slice that changes rules comes with the AI changes it needs, D-16):
+| # | Pull request | Stage | Size | Notes |
+|---|---|---|---|---|
+| 0 | Baseline numbers: duels, `determinism_check` (seeds 7, 11, 52, also `--fog`), `europe_sim` timings. Docs and analysis only. | - | S | The noise band of the duels is agreed here. |
+| 1 | `Territory` and its unit tests, plus a benchmark. Not wired anywhere. | 1 | M | Property test: cached equals fresh. |
+| 2 | The map layer (display only), with the live territory next to the static faction tables. | 1 | M | Screenshots. |
+| 3 | Healing tiers. | 4 | S | First re-baseline. |
+| 4 | Build and settle rules with the AI changes for sites. | 2 | M to L | The siege and front towers are the risk. |
+| 5 | The `CityFall` change (D-13, D-19) with tests. | 2 | S to M | Own PR so the review can focus on `rules/city_fall.dart`. |
+| 6 | Crossing core: movement, naval, air drop, pact, peace lock, war prompt, expulsion at round end and at the events, with the AI changes for war before march, reachability, fleet, air, explore. | 3 | L | The biggest AI change. |
+| 7 | The passage deal (`DealTerms.passage`, JSON, deal builder chip) with the AI deal policy. | 3 | M | |
+| 8 | The incidents `borderTension`, `borderViolation`, `guarantee` rebound, UI labels, with the AI staging and valuation changes. | 3 | M | |
+| 9 | Tuning pass for Q-03 and Q-25 with play-test numbers. | 3 | M | |
 
-1. `Territory` and its unit tests, not wired anywhere.
-2. The map layer (display only).
-3. The build and settle rules together with the AI changes for sites.
-4. The healing layer.
-5. Crossing, the deal term, expulsion and the diplomacy redefinition, together with the AI changes for war, passage and reachability.
+Expulsion ships in PR 6 and not later: a unit can be stranded in enemy land as soon as peace follows a war.
+
+### 16.4 Gates and process
+
+- **Before any rule PR (PR 0):** record the baseline of the duels with fixed seeds, the determinism results and the Europe timings, and
+  agree the noise band. Without it "not worse" cannot be judged.
+- **Every rule PR:** duels before and after with the same seeds; determinism equal on two runs; checksums re-baselined where the rules
+  changed (alpha, D-20); the rejected-command count and the `noPath` count per game must not rise; the PR text names the decisions
+  it implements (D-xx) and the AI files it touches.
+- **Coordination:** the project owner and the scenario AI work on the AI too (Europe plan). Before each AI change, check which AI
+  branches are open and base on fresh main.
+- **Before the Go:** agree the noise band, which AI branches are open, whether the neural network and the autopilots are retrained or
+  accepted (6.5), and the order 1, 4, 2, 3. PR 259 (this concept) should be merged so the concept is the baseline.
 
 There is no feature flag (D-16). Rollback is a revert of the change; nothing about land is stored.
 
@@ -1049,6 +1121,7 @@ Rules that come from findings are **Proposed**, not Decided (section 9).
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Plan completed: AI module list (6.5), interaction with the scenario engine (11.6), stages with order 1, 4, 2, 3, PR slicing with sizes, gates (16). |
 | 2026-12-20 | **D-25:** Q-12 no (a border is a border, P-13 superseded), Q-06 no special rule, Q-08 no shared healing. Only Q-03 and Q-25 (tuning) stay open. |
 | 2026-12-20 | **D-24:** the `guarantee` deal term is kept and rebound to border tension (Q-24 resolved); Q-25 also asks whether a breach is a cause for war; Q-08 notes that allies already share sight. |
 | 2026-12-20 | **D-22:** betrayal under a passage is accepted (Q-18, P-10 superseded); `borderViolation` redefined and the new incident `borderTension` added (Q-20); Q-24 and Q-25 opened. **D-23:** every unit gets the war question at peace, the two crossing classes of D-21 are gone (Q-04, Q-16). Images 2 and 8 updated again. |
