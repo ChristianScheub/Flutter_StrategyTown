@@ -112,6 +112,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  game_world:
+    dependency: transitive
+    description:
+      path: "../packages/game_world"
+      relative: true
+    source: path
+    version: "1.0.0"
   glob:
     dependency: transitive
     description:
