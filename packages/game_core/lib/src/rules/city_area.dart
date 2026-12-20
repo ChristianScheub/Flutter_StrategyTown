@@ -3,7 +3,7 @@ import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
-import 'package:game_world/game_world.dart' show europeNations;
+import 'package:game_world/game_world.dart' show RegionLayer;
 import '../models/map/position.dart';
 import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
@@ -310,7 +310,7 @@ class CityArea {
       }
       sites.add(n);
     }
-    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities, state.map));
+    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities, state.regionLayer));
   }
 
   // ---- questions -------------------------------------------------------------
@@ -494,18 +494,17 @@ class CityArea {
     'Dunmore', 'Everdale', 'Foxley', 'Glenrock', 'Harrowgate', 'Kestrel', 'Larkspur', 'Moorfield',
   ];
 
-  /// How far (in steps along the grid) a city of the Europe scenario may stand from the
-  /// site of a real city to carry its name (a capital is founded up to 24 tiles off its site).
+  /// How far (in steps along the grid) a city may stand from the site of a real city to carry its name
+  /// (a capital of the Europe scenario is founded up to 24 tiles off its site).
   static const int _siteReach = 26;
 
-  /// The real name of each city of the Europe scenario that stands at a site of its table
-  /// (index in [cities] -> name). The nearest pairs of city and site come first, so each
-  /// site names one city at most; a city that was founded elsewhere (by a player, later)
-  /// has none and is named as in every game.
-  static Map<int, String> _realNames(List<CityCenter> cities) {
+  /// The real name of each city that stands at a site of the region layer (index in [cities] -> name). The
+  /// nearest pairs of city and site come first, so each site names one city at most; a city that was founded
+  /// elsewhere (by a player, later) has none and is named as in every game.
+  static Map<int, String> _realNames(List<CityCenter> cities, RegionLayer layer) {
     final sites = <(int, int, String)>[
-      for (final n in europeNations)
-        for (final s in n.sites) (s.x, s.y, s.name),
+      for (final region in layer.regions)
+        for (final s in region.sites) (s.x, s.y, layer.nameOfSite(s)),
     ];
     final pairs = <(int, int, int)>[]; // distance, city, site
     for (var i = 0; i < cities.length; i++) {
@@ -529,10 +528,10 @@ class CityArea {
   }
 
   /// The names of [cities], oldest first: picked by the position (so a
-  /// replay names them alike), the next free one when taken. In the Europe scenario the
-  /// cities at the sites of its table carry the real names (see [_realNames]).
-  static List<String> _nameAll(List<CityCenter> cities, TileMap map) {
-    final real = map.scenario == TileMap.europeScenario ? _realNames(cities) : const <int, String>{};
+  /// replay names them alike), the next free one when taken. In a game with a region layer the
+  /// cities at its sites carry the real names (see [_realNames]).
+  static List<String> _nameAll(List<CityCenter> cities, RegionLayer? layer) {
+    final real = layer == null ? const <int, String>{} : _realNames(cities, layer);
     final used = <int>{};
     final out = <String>[];
     for (var k = 0; k < cities.length; k++) {

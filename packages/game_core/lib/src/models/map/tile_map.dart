@@ -31,13 +31,13 @@ class TileMap extends Equatable {
   final Map<String, Tile> _generated;
 
   /// A map of the seed (a random one if none is given). [scenario] names a built-in fixed map
-  /// ([europeScenario]) instead of a generated world (a name that is not a built-in map gives a
+  /// ([europeScenario]) or loaded map instead of a generated world (a name that is not a map gives a
   /// generated one); the seed then only shapes the forests and resources on its land. The shim
   /// of the older code: new code says what it means with [TileMap.generated] or [TileMap.fixed].
   TileMap({int? seed, WorldStyle style = WorldStyle.realistic, String? scenario})
       : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style,
-            scenario != null && Maps.isBuiltIn(scenario) ? Maps.worldOf(scenario) : null,
-            scenario != null && Maps.isBuiltIn(scenario) ? scenario : null);
+            scenario != null && Maps.has(scenario) ? Maps.worldOf(scenario) : null,
+            scenario != null && Maps.has(scenario) ? scenario : null);
 
   /// A generated world of the seed (a random one if none is given) in [style]: the free game.
   TileMap.generated({int? seed, WorldStyle style = WorldStyle.realistic})
