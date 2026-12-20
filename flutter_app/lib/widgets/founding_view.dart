@@ -112,6 +112,7 @@ class FoundingView {
       }
       ring.sort((a, b) => a.x != b.x ? a.x.compareTo(b.x) : a.y.compareTo(b.y));
       for (final p in ring) {
+        // Whether a site is fine does not depend on the player: the player only changes which error comes back.
         if (BuildRules.citySiteError(known, known.currentPlayerId, p) == null && accept(p)) return p;
       }
     }

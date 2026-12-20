@@ -304,7 +304,7 @@ class BuildRules {
     if (!state.map.getTile(p).canBuildOn) return ActionError.cannotBuildHere;
     final owner = CityArea.of(state).ownerAt(p);
     if (owner != null) return owner == playerId ? ActionError.tooCloseToCity : ActionError.foreignCityArea;
-    if (state.cityGap > 0 && !cityGapKept(state, p)) return ActionError.cityGap;
+    if (!cityGapKept(state, p)) return ActionError.cityGap;
     return null;
   }
 
