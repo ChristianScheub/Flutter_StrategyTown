@@ -166,6 +166,36 @@ with box, roof, cylinder, door, window and flag helpers, and `export(ob, name)`,
    `assets/models/manifest.json` and stops if a file is missing.
 3. `cd flutter_app && dart run tool/model_report.dart` and `flutter test test/ui_scene/models`.
 
+**Commands** (run from `tools/models/`, the scripts import `modelkit` from there; every script takes its
+output folder after a `--`):
+
+```sh
+# one family: the glb files and a tex/ folder with the textures land in /tmp/models
+python3 build_people.py -- /tmp/models        # settler ... musketeer
+python3 build_heavy.py -- /tmp/models         # knight, rider, dragoon, ram, cannon, tank
+python3 build_ships.py -- /tmp/models
+python3 build_air.py -- /tmp/models
+python3 build_core.py -- /tmp/models          # also build_economy, build_military, build_misc, build_walls
+python3 build_vegetation.py -- /tmp/vegetation [name prefix ...]   # glb files belong in assets/models/vegetation/
+
+# the same with a Blender program instead of the bpy package (the `--` is what the scripts look for)
+blender --background --python build_people.py -- /tmp/models
+
+# look at one result (four views)
+python3 preview.py -- /tmp/models/settler.glb /tmp/settler.png
+
+# into the game (from the repository root)
+cp /tmp/models/settler.glb flutter_app/assets/models/
+python3 tools/models/merge_manifest.py
+cd flutter_app && dart run tool/model_report.dart && flutter test test/ui_scene/models
+```
+
+A script builds every model of its family; copy only the files you changed. The `bpy` package exists for
+one Python version per release, so use the Python version its wheel names (`pip install bpy` says if it does
+not fit). These commands are read from the scripts (`modelkit.py` takes the folder after `--`) and were not
+yet run end to end in the setup that wrote this section (no Blender there): fix this paragraph when the
+first new unit is built if something differs.
+
 ## Adding a new unit
 
 A new unit gets its model the same way as the existing ones. In order:
