@@ -77,7 +77,7 @@ no Dart or engine function can be told apart. CPU questions need a real trace fr
 
   More options of `measure.js`: `--zoomin N` (wheel notches before the phases: positive in, negative out, so
   `--zoomin -6` is the zoomed-out view), `--shot 1` (a jpeg of the view per run, for picture comparisons; compare
-  two with `pngdiff`-style tools after converting to png), `--mode profile` (CPU profile, summarised by
+  two with `pngdiff.py a.png b.png` after converting to png, on macOS `sips -s format png a.jpg --out a.png`), `--mode profile` (CPU profile, summarised by
   `analyze_profile.js <file> <main.dart.js.map>`), `--probe 1` (injects `glprobe.js`: counts draws, triangles and
   instances per render pass and times the passes with GL timer queries; `glprobe_report.js` prints the table; the
   timings are inflated by the queries, use them for the ranking of passes only). For builds that print `pace ...` in the
