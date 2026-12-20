@@ -106,8 +106,6 @@ class DealWeights {
   /// Offers of a trader (improved logic): no offers to players it thinks this badly of.
   static const double dislike = -15;
 
-  /// A border guarantee goes to neighbours at least this strong (share of its own army).
-  static const double guaranteeStrength = 0.8;
 
   /// A trade needs this much of the surplus resource, and the resource it is
   /// short of below a [tradeImbalance]-th of it.

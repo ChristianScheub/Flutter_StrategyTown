@@ -117,8 +117,13 @@ enum IncidentKind {
   /// [actor] turned down an offer of peace from [victim].
   peaceRefused('Peace refused', -4, 12),
 
-  /// [actor] had troops in the land of a city of [victim] while at peace.
-  borderViolation('Troops on their land', -8, 20),
+  /// [actor] broke an agreement about the border with [victim]: its troops stood at the border of a border guarantee, or stayed
+  /// in the land of the other after a right of passage ended.
+  borderViolation('Border agreement broken', -8, 20),
+
+  /// Troops of one of [actor] and [victim] stand at the border of the other while the two are at peace or in a pact (counts both
+  /// ways): a sign that either side may attack.
+  borderTension('Troops at the border', -4, 10, symmetric: true),
 
   /// [actor] and [victim] fought the same enemy (counts both ways).
   sharedWar('Common war', 10, 40, symmetric: true),

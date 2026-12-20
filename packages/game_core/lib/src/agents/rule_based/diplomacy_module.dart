@@ -313,6 +313,9 @@ class DiplomacyModule {
         // traitor or somebody they mean to fight gets none.
         if (_traitor(other)) return veto('you left an alliance');
         if (_wantsWarWith(other)) return veto('they mean to fight you');
+        // A guarantee keeps the troops two tiles off the border: the staging of this AI does not know that yet (it would break its
+        // own promise and give the other side a cause for war).
+        if (terms != null && terms.guarantee) return veto('they cannot yet keep their troops off your border');
         // Improved logic: no technology for a rival that is stronger already or
         // runs away with the game; an edge is not for sale to them.
         if (terms != null && terms.techGet != null && _deep && (theirs > techGuardRatio * mine || _runaway(other))) {
@@ -457,8 +460,6 @@ class DiplomacyModule {
   /// [DealWeights.offerEvery] rounds, the most useful first:
   /// - shared sight with whoever fights the same enemy (or is an ally): both
   ///   see the enemy's army coming;
-  /// - a border guarantee to a strong neighbour it does not mean to fight
-  ///   while it is at war elsewhere: one front less to watch;
   /// - a trade of a surplus for what it is short of, sized to its stores,
   ///   with anybody it does not dislike;
   /// - from a much weaker player, a tribute of what it is short of;
@@ -490,11 +491,6 @@ class DiplomacyModule {
       final ally = state.diplomacy.alliesOf(me).contains(id);
       if (!running.any((d) => d.terms.sight) && (ally || _sharedEnemy(me, id))) {
         terms = const DealTerms(sight: true, rounds: DealWeights.sightRounds);
-      } else if (atWar &&
-          !running.any((d) => d.terms.guarantee) &&
-          !_wantsWarWith(id) &&
-          _strengthOf(id) >= DealWeights.guaranteeStrength * _mine) {
-        terms = const DealTerms(guarantee: true, rounds: DealWeights.sightRounds);
       } else if (_strengthOf(id) * DealWeights.demandFrom < _mine) {
         // Much stronger: a tribute of what it is short of, the way a strong
         // neighbour asks (the other weighs it against a war).
