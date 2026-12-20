@@ -1,8 +1,8 @@
 // Every value of every option of the set-up (concept 17: "a round-trip over all
 // SetupOption values: JSON, apply, enforce"): it survives JSON, and a start applies it to
 // the game state, the same way for a free game and for the Europe scenario. In PR 3a the
-// options become one pure apply function each and in PR 6 the enum `SetupOption`; this
-// test keeps the effect of each option fixed through that move. ("Enforce" arrives with
+// options became one pure apply function each and in PR 6 the enum `SetupOption` (the last group:
+// what it copies); this test keeps the effect of each option fixed through that move. ("Enforce" arrives with
 // `SetupPolicy` in PR 7.)
 import 'dart:convert';
 
@@ -126,6 +126,57 @@ void main() {
       final small = startFree(setup: const GameSetup(mapSize: MapSize.small), seed: 3).live;
       final large = startFree(setup: const GameSetup(mapSize: MapSize.large), seed: 3).live;
       expect(jsonEncode(small.toJson()), jsonEncode(large.toJson()), reason: 'the map size is a view setting of the screen, not of the game');
+    });
+  });
+  group('SetupOption copies one option and leaves the rest', () {
+    // Every option away from its default, so that a copy that takes too much or too little shows.
+    const other = GameSetup(
+      levels: ['hardRules', 'medium', 'hard'],
+      styles: ['turtle', null, 'rusher'],
+      mapSize: MapSize.large,
+      distance: StartDistance.far,
+      fogOfWar: true,
+      citySpacing: CitySpacing.wide,
+      diplomacy: DiplomacyMode.deep,
+      worldStyle: WorldStyle.classic,
+      events: EventFrequency.wild,
+      sky: EventFrequency.rare,
+    );
+    const base = GameSetup();
+    // What is no option (the map and the faction of a scenario) is in `other` too, to see that no copy takes it.
+    final otherWithIds = other.copyWith(scenario: 'europe', nation: 'FRA');
+
+    /// What the option is in [s], as a value that `==` compares.
+    Object valueOf(SetupOption o, GameSetup s) => switch (o) {
+          SetupOption.rivals => [s.levels, [for (var i = 0; i < s.opponents; i++) s.styleOf(i)]],
+          SetupOption.distance => s.distance,
+          SetupOption.citySpacing => s.citySpacing,
+          SetupOption.startZoom => s.mapSize,
+          SetupOption.fogOfWar => s.fogOfWar,
+          SetupOption.worldStyle => s.worldStyle,
+          SetupOption.diplomacy => s.diplomacy,
+          SetupOption.events => s.events,
+          SetupOption.sky => s.sky,
+        };
+
+    for (final option in SetupOption.values) {
+      test(option.name, () {
+        final copied = option.copy(otherWithIds, base);
+        for (final o in SetupOption.values) {
+          expect(valueOf(o, copied), valueOf(o, o == option ? other : base), reason: '${option.name} copied: ${o.name}');
+        }
+        // And the other way round: nothing of the set-up that is not an option is touched.
+        expect(copied.scenario, base.scenario);
+        expect(copied.nation, base.nation);
+      });
+    }
+
+    test('all of them together make the set-up', () {
+      var all = base;
+      for (final o in SetupOption.values) {
+        all = o.copy(other, all);
+      }
+      expect(all.toJson(), other.toJson());
     });
   });
 }

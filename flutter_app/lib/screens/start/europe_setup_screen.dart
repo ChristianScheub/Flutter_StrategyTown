@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 
 import '../../ui3d/hud/hud_style.dart';
+import 'game_options_panel.dart';
 import 'playstyles.dart';
 import 'start_backdrop.dart';
 
@@ -99,66 +100,7 @@ class _EuropeSetupScreenState extends State<EuropeSetupScreen> {
           ),
       ]),
       _help('All computer players play on this level. ${info.blurb}', key: const ValueKey('level-help')),
-      _label('City spacing'),
-      _Seg<CitySpacing>(
-        keyPrefix: 'spacing',
-        values: CitySpacing.values,
-        label: (c) => c.label,
-        value: _setup.citySpacing,
-        onChanged: (c) => _set(_setup.copyWith(citySpacing: c)),
-      ),
-      _help(
-          _setup.citySpacing == CitySpacing.close
-              ? 'New cities may stand close together, as long as they do not share land.'
-              : 'A new city needs at least ${_setup.citySpacing.gap} tiles between it and any other city.',
-          key: const ValueKey('spacing-help')),
-      _label('Starting zoom'),
-      _Seg<MapSize>(
-        keyPrefix: 'zoom',
-        values: MapSize.values,
-        label: (m) => const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[m]!,
-        value: _setup.mapSize,
-        onChanged: (m) => _set(_setup.copyWith(mapSize: m)),
-      ),
-      _label('Fog of war'),
-      _Seg<bool>(
-        keyPrefix: 'fog',
-        values: const [false, true],
-        label: (on) => on ? 'On' : 'Off',
-        value: _setup.fogOfWar,
-        onChanged: (on) => _set(_setup.copyWith(fogOfWar: on)),
-      ),
-      _help(
-          _setup.fogOfWar
-              ? 'You see other countries only where your units and buildings see.'
-              : 'Off: you see every country, and the computer players know where your cities are.',
-          key: const ValueKey('fog-help')),
-      _label('Diplomacy'),
-      _Seg<DiplomacyMode>(
-        keyPrefix: 'diplomacy',
-        values: DiplomacyMode.values,
-        label: (m) => m.label,
-        value: _setup.diplomacy,
-        onChanged: (m) => _set(_setup.copyWith(diplomacy: m)),
-      ),
-      _label('Random events'),
-      _Seg<EventFrequency>(
-        keyPrefix: 'events',
-        values: EventFrequency.values,
-        label: (f) => f.label,
-        value: _setup.events,
-        onChanged: (f) => _set(_setup.copyWith(events: f)),
-      ),
-      if (_setup.events.isOn) ...[
-        _label('Sky events'),
-        _Seg<EventFrequency>(
-          keyPrefix: 'sky',
-          values: EventFrequency.values,
-          label: (f) => f.label,
-          value: _setup.sky,
-          onChanged: (f) => _set(_setup.copyWith(sky: f)),
-        ),
-      ],
+      GameOptionsPanel(setup: _setup, onChanged: _set, hidden: const {SetupOption.worldStyle}, rival: 'country', rivals: 'countries'),
     ]));
   }
 
@@ -229,36 +171,4 @@ class _EuropeSetupScreenState extends State<EuropeSetupScreen> {
       }),
     );
   }
-}
-
-class _Seg<T> extends StatelessWidget {
-  final String keyPrefix;
-  final List<T> values;
-  final String Function(T) label;
-  final T value;
-  final ValueChanged<T> onChanged;
-  const _Seg({required this.keyPrefix, required this.values, required this.label, required this.value, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(HudStyle.radius),
-        child: Container(
-          decoration: BoxDecoration(border: Border.all(color: HudStyle.rim), borderRadius: BorderRadius.circular(HudStyle.radius)),
-          child: Row(children: [
-            for (final v in values)
-              Expanded(
-                child: InkWell(
-                  key: ValueKey('$keyPrefix-${label(v)}'),
-                  onTap: () => onChanged(v),
-                  child: Container(
-                    height: 44,
-                    alignment: Alignment.center,
-                    color: v == value ? const Color(0x33E3C27E) : const Color(0xFF1D2736),
-                    child: Text(label(v), style: TextStyle(color: v == value ? HudStyle.gold : HudStyle.text)),
-                  ),
-                ),
-              ),
-          ]),
-        ),
-      );
 }
