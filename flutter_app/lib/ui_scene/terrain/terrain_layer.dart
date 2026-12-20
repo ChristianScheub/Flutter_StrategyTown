@@ -18,7 +18,9 @@ class _Chunk {
   GroundBakeJob? bake;
   Node? node;
   PhysicallyBasedMaterial? material;
-  bool textured = false;
+  /// 0 none yet, 1 coarse texture, 2 fine texture.
+  int level = 0;
+  bool get textured => level > 0;
 
   _Chunk(this.key, this.job);
 }
@@ -32,8 +34,14 @@ class _Chunk {
 class TerrainLayer implements SceneLayer {
   final GroundBaker baker;
 
-  /// Pixels per side of a chunk's ground texture.
+  /// Pixels per side of the fine ground texture of chunks near the camera.
   final int textureSize;
+
+  /// Pixels per side of the first, coarse texture every chunk gets quickly.
+  final int coarseSize;
+
+  /// Chunks closer than this (tiles, to the view centre) are refined to [textureSize].
+  final double fineRadius;
 
   /// Time spent per frame on building meshes and baking, in microseconds.
   final int meshBudgetMicros;
@@ -48,6 +56,8 @@ class TerrainLayer implements SceneLayer {
   TerrainLayer({
     required this.baker,
     this.textureSize = 1024,
+    this.coarseSize = 256,
+    this.fineRadius = 20,
     this.meshBudgetMicros = 2500,
     this.bakeBudgetMicros = 2500,
     int maxChunks = 80,
@@ -133,35 +143,48 @@ class TerrainLayer implements SceneLayer {
   }
 
   void _stepBakes(TileMap map, double cx, double cz) {
-    // Textures: bake the nearest chunk that has a mesh and no texture yet.
+    // First every chunk gets a coarse texture (nearest first), so the ground is
+    // never a plain colour for long. Then the chunks near the camera are baked
+    // again at full size, nearest first.
     _Chunk? next;
     var best = double.infinity;
+    var needsCoarse = false;
     for (final chunk in _book.values) {
-      if (chunk.node == null || chunk.textured) continue;
+      if (chunk.node == null) continue;
       final d = ChunkBook.distanceTo(chunk.key, cx, cz);
       if (chunk.bake != null && chunk.bake!.isDone) {
         next = chunk; // a finished bake waiting for its upload goes first
         break;
       }
+      final wantsCoarse = chunk.level == 0;
+      final wantsFine = chunk.level == 1 && d <= fineRadius;
+      if (!wantsCoarse && !wantsFine) continue;
+      // A coarse bake always beats a refinement; within a kind the nearest wins.
+      if (wantsCoarse && !needsCoarse) {
+        needsCoarse = true;
+        best = double.infinity;
+      }
+      if (needsCoarse && !wantsCoarse) continue;
       if (d < best) {
         best = d;
         next = chunk;
       }
     }
     if (next == null) return;
-    final bake = next.bake ??= baker.start(map, next.key, size: textureSize);
+    final size = next.level == 0 ? coarseSize : textureSize;
+    final bake = next.bake ??= baker.start(map, next.key, size: size);
     while (!bake.isDone && _clock.elapsedMicroseconds < meshBudgetMicros + bakeBudgetMicros) {
       bake.step(8);
     }
     if (!bake.isDone) return;
-    final size = bake.size;
+    final side = bake.size;
     final sampling = TextureSampling(addressMode: gpu.SamplerAddressMode.clampToEdge);
     final material = next.material!;
-    material.baseColorTexture = Texture2D.fromPixels(bake.rgba, size, size, sampling: sampling);
+    material.baseColorTexture = Texture2D.fromPixels(bake.rgba, side, side, sampling: sampling);
     material.normalTexture =
-        Texture2D.fromPixels(bake.normalRgba, size, size, content: TextureContent.normal, sampling: sampling);
+        Texture2D.fromPixels(bake.normalRgba, side, side, content: TextureContent.normal, sampling: sampling);
     material.setBaseColor(const Rgba(1, 1, 1, 1));
-    next.textured = true;
+    next.level = next.level == 0 ? 1 : 2;
     next.bake = null;
   }
 
