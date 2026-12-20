@@ -55,6 +55,9 @@ class SceneDebug {
   /// overrides it, 0 means the device's own ratio.
   static final double maxPixelRatio = double.tryParse(Uri.base.queryParameters['pixelratio'] ?? '') ?? 2.25;
 
+  /// Share of the pixel ratio used while the camera moves (default 0.75; `?movescale=1` always renders at the full ratio).
+  static final double moveScale = double.tryParse(Uri.base.queryParameters['movescale'] ?? '') ?? 0.75;
+
   /// Frames per second while rounds run fast on their own (default 5; 0 = same as idle).
   static final double fastFps = double.tryParse(Uri.base.queryParameters['fastfps'] ?? '') ?? 5;
 
