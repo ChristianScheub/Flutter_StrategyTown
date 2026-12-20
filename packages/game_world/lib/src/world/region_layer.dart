@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
+import 'chunked_plane.dart';
 import 'map_codec.dart';
 import 'region.dart';
+import 'region_table.dart';
 import 'world_frame.dart';
 
 /// The politics of a map: which region every tile belongs to, and what is known about each region.
@@ -26,31 +28,26 @@ final class RegionLayer {
 
   /// A layer read from the bytes of a region layer file (see [MapCodec]); the chunks of the raster are decoded
   /// when a tile in them is first asked for.
-  factory RegionLayer.fromBytes(Uint8List bytes) {
+  factory RegionLayer.fromBytes(Uint8List bytes, {int cacheLimit = ChunkedPlane.defaultCacheLimit}) {
     final h = MapCodec.readHeader(bytes);
     if (h.kind != MapCodec.kindRegions) throw MapFormatError('not a region layer file');
-    final index = MapCodec.indexChunks(bytes, h, 1);
-    final table = MapCodec.readRegionTable(bytes, index.end);
-    final frame = h.frame;
-    final across = MapCodec.chunksAcross(frame.width);
-    final chunks = List<List<int>?>.filled(index.planes.length, null);
-    int rasterAt(int x, int y) {
-      final col = x - frame.originX, row = y - frame.originY;
-      final cx = col ~/ MapCodec.chunkSize, cy = row ~/ MapCodec.chunkSize;
-      final n = cy * across + cx;
-      final (cols, rows) = MapCodec.chunkShape(frame, cx, cy);
-      final plane = chunks[n] ??= MapCodec.decodePlane(bytes, index.planes[n].$1, index.planes[n].$2, cols * rows, wide: true);
-      return plane[(row - cy * MapCodec.chunkSize) * cols + (col - cx * MapCodec.chunkSize)];
-    }
-
+    late final int limit; // set when the table, which follows the chunks, has been read
+    final located = ChunkedPlane.read(bytes, h, planesPerChunk: 1, wide: true, cacheLimit: cacheLimit, verify: (chunk) {
+      for (final v in chunk) {
+        if (v >= limit && v > freeLand) throw MapFormatError('a tile belongs to the region $v, but the table has ${limit - firstRegion} regions');
+      }
+    });
+    final table = readRegionTable(bytes, located.end);
+    limit = firstRegion + table.regions.length;
+    final plane = located.planes.single;
     return RegionLayer(
       id: h.id,
       terrainId: h.terrainId,
       terrainHash: h.terrainHash,
       contentHash: h.contentHash,
-      frame: frame,
+      frame: h.frame,
       regions: table.regions,
-      rasterAt: rasterAt,
+      rasterAt: plane.valueAt,
       nameOverrides: table.nameOverrides,
       namePool: table.namePool,
     );

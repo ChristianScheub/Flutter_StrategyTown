@@ -20,6 +20,9 @@ abstract final class Maps {
   /// Whether [mapId] names a built-in map.
   static bool isBuiltIn(String mapId) => _builtIn.containsKey(mapId);
 
+  /// Whether [layerId] names a built-in region layer.
+  static bool isBuiltInLayer(String layerId) => layerId == europeModern;
+
   /// Whether [mapId] is built in or has been loaded.
   static bool has(String mapId) => isBuiltIn(mapId) || WorldCatalog.terrain(mapId) != null;
 
@@ -28,16 +31,19 @@ abstract final class Maps {
 
   /// The region layer [layerId]. Throws a [MapNotLoadedError] for a layer that is neither built in nor loaded.
   static RegionLayer layerOf(String layerId) =>
-      (layerId == europeModern ? _europeModern : null) ?? WorldCatalog.layer(layerId) ?? (throw MapNotLoadedError(layerId, what: 'region layer'));
+      (isBuiltInLayer(layerId) ? _europeModern : null) ?? WorldCatalog.layer(layerId) ?? (throw MapNotLoadedError(layerId, what: 'region layer'));
 
   /// The layer a game on the map [mapId] uses while the game does not say (interim: the countries of Europe on the
   /// map of Europe; it goes when `GameState.scenario` carries the layer id). Null: the map has none.
   static String? defaultLayerOf(String mapId) => mapId == europe ? europeModern : null;
 
   /// Loads the map [mapId] and its layer [layerId] from files through [loader] (see [WorldCatalog.ensureLoaded]). A
-  /// built-in map needs nothing and returns at once.
+  /// built-in map and its built-in layers need nothing and return at once; a built-in map has no layer in a file.
   static Future<void> ensureLoaded(String mapId, {String? layerId, required MapBytesLoader loader}) {
-    if (isBuiltIn(mapId)) return Future.value();
+    if (isBuiltIn(mapId)) {
+      if (layerId != null && !isBuiltInLayer(layerId)) return Future.error(MapNotLoadedError(layerId, what: 'region layer'));
+      return Future.value();
+    }
     return WorldCatalog.ensureLoaded(mapId, layerId: layerId, loader: loader);
   }
 }

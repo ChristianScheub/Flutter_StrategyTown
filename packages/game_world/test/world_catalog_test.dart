@@ -121,4 +121,30 @@ void main() {
       await expectLater(Maps.ensureLoaded('land', layerId: 'modern', loader: files.call), throwsA(isA<MapFormatError>()));
     });
   });
+
+  test('a built-in map has no layer in a file', () async {
+    await expectLater(Maps.ensureLoaded(Maps.europe, layerId: 'modern', loader: _Files({}).call), throwsA(isA<MapNotLoadedError>()));
+    await Maps.ensureLoaded(Maps.europe, layerId: Maps.europeModern, loader: _Files({}).call);
+  });
+
+  test('a layer id that another map already uses is refused', () async {
+    final other = _terrain('other');
+    final files = _Files({
+      'land.terrain.bin': terrain,
+      'other.terrain.bin': other,
+      'land.modern.regions.bin': _layer('modern', 'land', hash),
+      'other.modern.regions.bin': _layer('modern', 'other', MapCodec.readHeader(other).contentHash),
+    });
+    await Maps.ensureLoaded('land', layerId: 'modern', loader: files.call);
+    await expectLater(Maps.ensureLoaded('other', layerId: 'modern', loader: files.call), throwsA(isA<MapFormatError>()));
+    expect(Maps.layerOf('modern').terrainId, 'land');
+  });
+
+  test('a load that is under way when the catalog is reset does not write into the new catalog', () async {
+    final files = _Files({'land.terrain.bin': terrain});
+    final loading = Maps.ensureLoaded('land', loader: files.call);
+    WorldCatalog.reset();
+    await loading;
+    expect(Maps.has('land'), isFalse);
+  });
 }

@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'byte_io.dart';
 import 'region.dart';
+import 'region_table.dart';
 import 'world_frame.dart';
 
-/// A map file that cannot be read: wrong magic, an unknown schema, a damaged or cut-off body, a hash that does
-/// not match. Never swallowed: a damaged asset is a build error.
+/// A map file that cannot be read: wrong magic, an unknown schema, a damaged or cut-off body, a hash that does not
+/// match, text that is not what it should be. Never swallowed: a damaged asset is a build error.
 class MapFormatError extends Error {
   MapFormatError(this.message);
 
@@ -49,23 +51,36 @@ final class MapHeader {
   final int bodyOffset;
 }
 
-/// The binary format of the map files, schema 1: self-describing (the header says what the file is and what it
-/// was made from), chunked (256 x 256 tiles, so a huge map is read in pieces) and run-length encoded (sea and
-/// open land cost a few bytes per chunk). All numbers are little-endian.
+/// The binary format of the map files, schema 1: self-describing (the header says what the file is and what it was made
+/// from), chunked (256 x 256 tiles, so a huge map is read in pieces) and run-length encoded (sea and open land cost a few
+/// bytes per chunk). The pipeline that writes the files (Phase M) follows this description.
+///
+/// **Numbers**: little-endian; `uN` unsigned N bits, `i32` signed, `f32` IEEE single. A *varint* is an unsigned LEB128
+/// number (7 bits per byte, least significant first, the high bit of a byte says "more follows"), at most 5 bytes. A
+/// *text16* / *text32* is a `u16` / `u32` byte length and that many bytes of UTF-8.
 ///
 /// ```
-/// fixed part (32 bytes)   "GWMP", schema u8, kind u8, 2 reserved, originX i32, originY i32, width u32,
-///                         height u32, kmPerTile f32, contentHash u32 (FNV-1a of every byte after this part)
-/// id                      u16 length + UTF-8
-/// terrain id              u16 length + UTF-8 (a region layer: the terrain it is made for; else empty)
-/// terrain hash            u32 (a region layer: that terrain file's contentHash; else 0)
-/// meta                    u32 length + UTF-8 JSON object
-/// chunks, row by row      terrain: per chunk the planes kind (WorldKind) and relief (bit 0: a mountain);
-///                         regions: per chunk one plane of region ids (u16 values, see RegionLayer);
-///                         a plane is u32 byte length + runs; a run is the value (a byte; a varint in the
-///                         regions plane) and its length (a varint)
-/// regions only            u32 length + UTF-8 JSON: the region table, name overrides and name pool
+/// fixed part, 32 bytes   0   "GWMP"   4  schema u8 (= 1)   5  kind u8 (1 terrain, 2 regions)   6  2 bytes, 0
+///                        8   originX i32   12  originY i32   16  width u32   20  height u32   24  kmPerTile f32
+///                        28  contentHash u32 = FNV-1a (offset basis 0x811c9dc5, prime 0x01000193, 32 bit) over every
+///                            byte of the file from offset 32 to its end
+/// id                     text16: the id of the map, or of the layer
+/// terrain id             text16: a layer: the map it is made for (its id); else empty
+/// terrain hash           u32: a layer: that map file's contentHash; else 0
+/// meta                   text32: a JSON object (config hash, input hashes, tool versions ...; free-form, may be {})
+/// chunks                 row by row (chunk (cx, cy) with cy outer, cx inner; chunks at the right and bottom edge are
+///                        smaller: cols = min(256, width - 256 cx), rows = min(256, height - 256 cy));
+///                        terrain: per chunk two planes, kinds then mountains; regions: per chunk one plane;
+///                        a plane is u32 (the byte length of its runs) and the runs
+/// runs                   the cells of the chunk row by row (inside the chunk, runs may wrap to the next row) as
+///                        (value, length) pairs: the value is a u8 (terrain planes) or a varint (the region plane),
+///                        the length a varint >= 1; the lengths add up to cols * rows
+/// regions only           text32 after the last chunk: the region table, see `readRegionTable`; the file ends there
 /// ```
+///
+/// **Planes**: *kinds* hold the `WorldKind` of a tile (0 land, 1 sea, 2 river, 3 ford, 4 lake); *mountains* 1 where
+/// the tile is part of a real mountain range, else 0; the *region* plane the raster id (0 no region / sea, 1 free land,
+/// 2 + the index in the region table). Outside its frame a map is sea and has no region.
 abstract final class MapCodec {
   static const int schema = 1;
   static const int kindTerrain = 1, kindRegions = 2;
@@ -89,7 +104,7 @@ abstract final class MapCodec {
   }) {
     _checkCells(frame, kinds.length, 'kinds');
     _checkCells(frame, mountains.length, 'mountains');
-    final body = _Writer();
+    final body = ByteWriter();
     _forChunks(frame, (cx, cy, cols, rows) {
       body.bytes(_encodePlane(kinds, frame.width, cx, cy, cols, rows, wide: false));
       body.bytes(_encodePlane(mountains, frame.width, cx, cy, cols, rows, wide: false));
@@ -111,12 +126,16 @@ abstract final class MapCodec {
     Map<String, Object?> meta = const {},
   }) {
     _checkCells(frame, rasterIds.length, 'rasterIds');
-    final body = _Writer();
+    final highest = rasterIds.fold<int>(0, (m, v) => v > m ? v : m);
+    if (highest >= 2 + regions.length && highest > 1) {
+      throw ArgumentError('rasterIds holds the id $highest, but there are only ${regions.length} regions (ids 0 and 1 are none and free land)');
+    }
+    final body = ByteWriter();
     _forChunks(frame, (cx, cy, cols, rows) {
       body.bytes(_encodePlane(rasterIds, frame.width, cx, cy, cols, rows, wide: true));
     });
     body.text32(jsonEncode({
-      'regions': [for (final r in regions) _regionToJson(r)],
+      'regions': [for (final r in regions) regionToJson(r)],
       if (nameOverrides.isNotEmpty) 'nameOverrides': nameOverrides,
       if (namePool.isNotEmpty) 'namePool': namePool,
     }));
@@ -129,8 +148,8 @@ abstract final class MapCodec {
     }
   }
 
-  static Uint8List _file(int kind, WorldFrame frame, String id, String terrainId, int terrainHash, Map<String, Object?> meta, _Writer body) {
-    final head = _Writer()
+  static Uint8List _file(int kind, WorldFrame frame, String id, String terrainId, int terrainHash, Map<String, Object?> meta, ByteWriter body) {
+    final head = ByteWriter()
       ..text16(id)
       ..text16(terrainId)
       ..u32(terrainHash)
@@ -147,7 +166,7 @@ abstract final class MapCodec {
     d.setUint32(20, frame.height, Endian.little);
     d.setFloat32(24, frame.kmPerTile, Endian.little);
     out.setRange(_fixedLength, out.length, rest);
-    d.setUint32(_hashAt, _fnv(out, _fixedLength), Endian.little);
+    d.setUint32(_hashAt, fnv1a(out, _fixedLength), Endian.little);
     return out;
   }
 
@@ -155,22 +174,17 @@ abstract final class MapCodec {
     final cxs = chunksAcross(f.width), cys = chunksAcross(f.height);
     for (var cy = 0; cy < cys; cy++) {
       for (var cx = 0; cx < cxs; cx++) {
-        each(cx, cy, _span(f.width, cx), _span(f.height, cy));
+        final (cols, rows) = chunkShape(f, cx, cy);
+        each(cx, cy, cols, rows);
       }
     }
   }
 
-  /// How many chunks cover [tiles] tiles.
-  static int chunksAcross(int tiles) => (tiles + chunkSize - 1) ~/ chunkSize;
-
-  static int _span(int tiles, int chunk) => tiles - chunk * chunkSize < chunkSize ? tiles - chunk * chunkSize : chunkSize;
-
   static Uint8List _encodePlane(List<int> plane, int width, int cx, int cy, int cols, int rows, {required bool wide}) {
-    final runs = _Writer();
-    int? value;
-    var run = 0;
+    final runs = ByteWriter();
+    var value = -1, run = 0;
     void flush() {
-      if (value == null) return;
+      if (run == 0) return;
       wide ? runs.varint(value) : runs.u8(value);
       runs.varint(run);
     }
@@ -179,7 +193,7 @@ abstract final class MapCodec {
       final rowStart = (cy * chunkSize + r) * width + cx * chunkSize;
       for (var c = 0; c < cols; c++) {
         final v = plane[rowStart + c];
-        if (v == value) {
+        if (run > 0 && v == value) {
           run++;
         } else {
           flush();
@@ -190,22 +204,12 @@ abstract final class MapCodec {
     }
     flush();
     final bytes = runs.takeBytes();
-    final out = _Writer()..u32(bytes.length);
-    return Uint8List.fromList([...out.takeBytes(), ...bytes]);
+    return Uint8List.fromList([...(ByteWriter()..u32(bytes.length)).takeBytes(), ...bytes]);
   }
-
-  static Map<String, Object?> _regionToJson(Region r) => {
-        'id': r.id,
-        'name': r.name,
-        if (r.anchorX != null) 'anchor': [r.anchorX, r.anchorY],
-        if (r.color != null) 'color': r.color,
-        if (r.strength != 0) 'strength': r.strength,
-        if (r.sites.isNotEmpty) 'sites': [for (final s in r.sites) [s.name, s.x, s.y]],
-      };
 
   // ---- decode -------------------------------------------------------------------------------------
 
-  /// The header of [bytes], after checking the magic, the schema, the length and the hash.
+  /// The header of [bytes], after checking the magic, the schema, the length and the hash. Throws a [MapFormatError].
   static MapHeader readHeader(Uint8List bytes) {
     if (bytes.length < _fixedLength) throw MapFormatError('the file is shorter than its header (${bytes.length} bytes)');
     for (var i = 0; i < 4; i++) {
@@ -214,12 +218,17 @@ abstract final class MapCodec {
     if (bytes[4] != schema) throw MapFormatError('schema ${bytes[4]} is not known (this code reads schema $schema)');
     final d = ByteData.sublistView(bytes);
     final stored = d.getUint32(_hashAt, Endian.little);
-    if (_fnv(bytes, _fixedLength) != stored) throw MapFormatError('the content hash does not match (the file is damaged or was changed)');
-    final r = _Reader(bytes, _fixedLength);
+    if (fnv1a(bytes, _fixedLength) != stored) throw MapFormatError('the content hash does not match (the file is damaged or was changed)');
+    final r = ByteReader(bytes, _fixedLength);
     final id = r.text16();
     final terrainId = r.text16();
     final terrainHash = r.u32();
-    final meta = jsonDecode(r.text32());
+    final Object? meta;
+    try {
+      meta = jsonDecode(r.text32());
+    } on FormatException catch (e) {
+      throw MapFormatError('the meta data is not valid JSON (${e.message})');
+    }
     return MapHeader(
       kind: bytes[5],
       frame: WorldFrame(
@@ -238,158 +247,23 @@ abstract final class MapCodec {
     );
   }
 
-  /// Where each chunk's planes lie in [bytes] ([planes] per chunk): a list of (offset, length) of the run bytes,
-  /// chunk by chunk, plane by plane. Also returns the offset after the last chunk.
-  static ({List<(int, int)> planes, int end}) indexChunks(Uint8List bytes, MapHeader h, int planesPerChunk) {
-    final r = _Reader(bytes, h.bodyOffset);
-    final planes = <(int, int)>[];
-    final count = chunksAcross(h.frame.width) * chunksAcross(h.frame.height) * planesPerChunk;
-    for (var i = 0; i < count; i++) {
-      final len = r.u32();
-      planes.add((r.at, len));
-      r.skip(len);
-    }
-    return (planes: planes, end: r.at);
+  /// How many chunks cover [tiles] tiles.
+  static int chunksAcross(int tiles) => (tiles + chunkSize - 1) ~/ chunkSize;
+
+  /// The number of columns and rows of chunk ([cx], [cy]) in a [frame].
+  static (int cols, int rows) chunkShape(WorldFrame frame, int cx, int cy) {
+    int span(int tiles, int chunk) => tiles - chunk * chunkSize < chunkSize ? tiles - chunk * chunkSize : chunkSize;
+    return (span(frame.width, cx), span(frame.height, cy));
   }
 
-  /// Decodes one plane of [cells] values from the runs in [bytes] at [offset], [length] bytes long.
-  static List<int> decodePlane(Uint8List bytes, int offset, int length, int cells, {required bool wide}) {
-    final out = wide ? Uint16List(cells) : Uint8List(cells);
-    final r = _Reader(bytes, offset);
-    final end = offset + length;
-    var at = 0;
-    while (r.at < end) {
-      final value = wide ? r.varint() : r.u8();
-      final run = r.varint();
-      if (run <= 0 || at + run > cells) throw MapFormatError('a run of $run tiles does not fit its chunk');
-      out.fillRange(at, at + run, value);
-      at += run;
-    }
-    if (at != cells) throw MapFormatError('a chunk holds $at tiles, not $cells');
-    return out;
-  }
-
-  /// The region table that follows the chunks of a region layer file.
-  static ({List<Region> regions, Map<String, String> nameOverrides, List<String> namePool}) readRegionTable(Uint8List bytes, int at) {
-    final r = _Reader(bytes, at);
-    final json = jsonDecode(r.text32()) as Map<String, dynamic>;
-    return (
-      regions: [for (final e in (json['regions'] as List? ?? const [])) _regionFromJson(e as Map<String, dynamic>)],
-      nameOverrides: {for (final e in (json['nameOverrides'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as String},
-      namePool: [for (final e in (json['namePool'] as List? ?? const [])) e as String],
-    );
-  }
-
-  static Region _regionFromJson(Map<String, dynamic> j) {
-    final anchor = j['anchor'] as List?;
-    return Region(
-      id: j['id'] as String,
-      name: j['name'] as String,
-      anchorX: anchor == null ? null : anchor[0] as int,
-      anchorY: anchor == null ? null : anchor[1] as int,
-      color: j['color'] as int?,
-      strength: (j['strength'] as int?) ?? 0,
-      sites: [for (final s in (j['sites'] as List? ?? const [])) RegionSite((s as List)[0] as String, s[1] as int, s[2] as int)],
-    );
-  }
-
-  /// The number of tiles of chunk ([cx], [cy]) in a [frame]: `cols` x `rows`.
-  static (int cols, int rows) chunkShape(WorldFrame frame, int cx, int cy) => (_span(frame.width, cx), _span(frame.height, cy));
-
-  /// 32-bit FNV-1a over [bytes] from [from] on.
-  static int _fnv(Uint8List bytes, int from) {
+  /// 32-bit FNV-1a over [bytes] from [from] on. The multiplication by the prime 0x01000193 (2^24 + 0x193) is split, so that
+  /// no intermediate number reaches 2^53 and the result is the same on the web as on the device.
+  static int fnv1a(Uint8List bytes, [int from = 0]) {
     var h = 0x811c9dc5;
     for (var i = from; i < bytes.length; i++) {
-      h = ((h ^ bytes[i]) * 0x01000193) & 0xffffffff;
+      final x = (h ^ bytes[i]) & 0xffffffff;
+      h = (x * 0x193 + (x & 0xff) * 0x1000000) & 0xffffffff;
     }
     return h;
-  }
-}
-
-class _Writer {
-  final BytesBuilder _b = BytesBuilder();
-
-  void u8(int v) => _b.addByte(v);
-
-  void u32(int v) => _b.add((ByteData(4)..setUint32(0, v, Endian.little)).buffer.asUint8List());
-
-  void varint(int v) {
-    while (v >= 0x80) {
-      _b.addByte((v & 0x7f) | 0x80);
-      v >>= 7;
-    }
-    _b.addByte(v);
-  }
-
-  void bytes(Uint8List v) => _b.add(v);
-
-  void text16(String s) {
-    final u = utf8.encode(s);
-    _b.add((ByteData(2)..setUint16(0, u.length, Endian.little)).buffer.asUint8List());
-    _b.add(u);
-  }
-
-  void text32(String s) {
-    final u = utf8.encode(s);
-    u32(u.length);
-    _b.add(u);
-  }
-
-  Uint8List takeBytes() => _b.takeBytes();
-}
-
-class _Reader {
-  _Reader(this._b, this.at) : _d = ByteData.sublistView(_b);
-
-  final Uint8List _b;
-  final ByteData _d;
-  int at;
-
-  void _need(int n) {
-    if (at + n > _b.length) throw MapFormatError('the file ends in the middle of a field');
-  }
-
-  void skip(int n) {
-    _need(n);
-    at += n;
-  }
-
-  int u8() {
-    _need(1);
-    return _b[at++];
-  }
-
-  int u32() {
-    _need(4);
-    final v = _d.getUint32(at, Endian.little);
-    at += 4;
-    return v;
-  }
-
-  int varint() {
-    var v = 0, shift = 0;
-    while (true) {
-      final b = u8();
-      v |= (b & 0x7f) << shift;
-      if (b & 0x80 == 0) return v;
-      shift += 7;
-      if (shift > 35) throw MapFormatError('a number is too long');
-    }
-  }
-
-  String text16() {
-    _need(2);
-    final n = _d.getUint16(at, Endian.little);
-    at += 2;
-    return _text(n);
-  }
-
-  String text32() => _text(u32());
-
-  String _text(int n) {
-    _need(n);
-    final s = utf8.decode(_b.sublist(at, at + n));
-    at += n;
-    return s;
   }
 }

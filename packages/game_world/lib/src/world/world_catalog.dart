@@ -1,5 +1,6 @@
 import 'map_bytes_loader.dart';
 import 'map_codec.dart';
+import 'map_not_loaded_error.dart';
 import 'raster_world.dart';
 import 'region_layer.dart';
 
@@ -12,6 +13,9 @@ abstract final class WorldCatalog {
   static final Map<String, RasterWorld> _terrains = {};
   static final Map<String, RegionLayer> _layers = {};
   static final Map<String, Future<void>> _once = {};
+
+  // Raised by reset: a load that started before it must not write into the maps after it.
+  static int _epoch = 0;
 
   /// The loaded terrain map [mapId], or null.
   static RasterWorld? terrain(String mapId) => _terrains[mapId];
@@ -28,6 +32,7 @@ abstract final class WorldCatalog {
 
   /// Forgets everything that was loaded (for tests; the engine never unloads a map).
   static void reset() {
+    _epoch++;
     _terrains.clear();
     _layers.clear();
     _once.clear();
@@ -43,18 +48,22 @@ abstract final class WorldCatalog {
       }();
 
   static Future<void> _loadTerrain(String mapId, MapBytesLoader loader) async {
+    final epoch = _epoch;
     final world = RasterWorld.fromBytes(await loader(MapAssets.terrainKey(mapId)));
     if (world.id != mapId) throw MapFormatError('the file of the map "$mapId" holds the map "${world.id}"');
-    _terrains[mapId] = world;
+    if (epoch == _epoch) _terrains[mapId] = world;
   }
 
   static Future<void> _loadLayer(String mapId, String layerId, MapBytesLoader loader) async {
-    final terrain = _terrains[mapId]!;
+    final epoch = _epoch;
+    final terrain = _terrains[mapId] ?? (throw MapNotLoadedError(mapId));
     final layer = RegionLayer.fromBytes(await loader(MapAssets.regionsKey(mapId, layerId)));
+    final taken = _layers[layerId];
+    if (taken != null && taken.terrainId != mapId) throw MapFormatError('the layer id "$layerId" is already used by a layer of the map "${taken.terrainId}"');
     if (layer.id != layerId) throw MapFormatError('the file of the layer "$layerId" holds the layer "${layer.id}"');
     if (layer.terrainId != mapId) throw MapFormatError('the layer "$layerId" is made for the map "${layer.terrainId}", not for "$mapId"');
     if (layer.terrainHash != terrain.contentHash) throw MapFormatError('the layer "$layerId" was made for another version of the map "$mapId"');
     if (layer.frame != terrain.frame) throw MapFormatError('the layer "$layerId" does not have the frame of the map "$mapId"');
-    _layers[layerId] = layer;
+    if (epoch == _epoch) _layers[layerId] = layer;
   }
 }
