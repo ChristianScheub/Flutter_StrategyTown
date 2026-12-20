@@ -76,7 +76,8 @@ class RotationAutopilotSheet extends ConsumerWidget {
           const SizedBox(height: 8),
           const HudHelp(
             text: '• Fighters recover a fifth of their health a round in or next to one of your cities (soldiers also at a '
-                'barracks); away from home they hardly heal at all, so a wounded fighter in the field is best brought back.\n'
+                'barracks), half of that on the rest of a city\'s land, a quarter on your other land and nothing on the land of '
+                'another player, so a wounded fighter in the field is best brought back.\n'
                 '• The rotation sends a wounded fighter to the nearest city and sends it back to where it was when it is well.\n'
                 '• Your orders always win: a fighter with an order of yours, or one you move yourself, is left alone and '
                 'forgotten by the rotation.\n'

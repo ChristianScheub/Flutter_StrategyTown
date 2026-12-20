@@ -41,6 +41,7 @@ import '../units/civilian/settler.dart';
 import '../../rules/air_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/event_rules.dart';
+import '../../rules/heal_zones.dart';
 import '../../rules/healing_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/upkeep_rules.dart';
@@ -1054,11 +1055,12 @@ class GameState extends Equatable {
     // Wounded units recover next to their cities, then everyone gets the
     // action points back.
     final raining = s.events.effects.any((e) => e.kind == EventKind.plague);
-    final newUnits = HealingRules.heal(s._resetUnitActions(), s.buildings,
+    final zones = HealZones.of(s);
+    final newUnits = HealingRules.heal(s._resetUnitActions(), zones.zoneOf,
         fractionFor: (owner) => ResearchRules.healFraction(s, owner),
         healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner),
         // A plague (events): no recovery away from cities, more in a city with housing.
-        blocked: raining ? (u) => EventRules.healBlocked(s, u) : null,
+        blocked: raining ? (u) => EventRules.healBlocked(s, u, zones) : null,
         bonusFor: raining ? (u) => EventRules.healBonus(s, u) : null);
 
     // Buildings set to repair themselves take their tenth of health as the

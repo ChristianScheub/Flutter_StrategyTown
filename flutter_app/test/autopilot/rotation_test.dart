@@ -86,7 +86,7 @@ void main() {
     expect(RotationRunner.atHome(rig.state, rig.unit('a')), isTrue);
     // heal by the game's own rule (a fifth a round)
     for (var i = 0; i < 6; i++) {
-      rig.state = rig.state.copyWith(units: HealingRules.heal(rig.state.units, rig.state.buildings));
+      rig.state = rig.state.copyWith(units: HealingRules.heal(rig.state.units, HealZones.of(rig.state).zoneOf));
     }
     expect(rig.unit('a').currentHealth * 100 >= rig.unit('a').maxHealth * 90, isTrue);
     rig.newRound();

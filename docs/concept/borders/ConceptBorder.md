@@ -340,7 +340,7 @@ gives `healFraction / 4` as today, otherwise 0; in foreign land 0. At least `min
 Accepted side effect (D-07): a farm chain along a front heals a little, which is cheap, but it is easy to capture. The "heals anywhere"
 research now only matters outside own land, because own land already heals at that rate. Foreign land heals 0, also beside a
 barracks that stands there. `minHeal` (5) still applies, so for units with 50 health or less the 10 % and 5 % tiers collapse to the
-minimum: accepted, tuned in play. The tier is one function `tierOf(unit)`, used by `HealingRules`, the plague check
+minimum: accepted, tuned in play. The tier is one function `zoneOf(unit)`, used by `HealingRules`, the plague check
 (`EventRules._atOwnCentre`) and the tile card.
 
 **Diplomacy** (D-22, D-24, D-27). Two incident kinds, in deep diplomacy only (incidents exist only there). The numbers are proposals to
@@ -675,7 +675,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | `TerritoryExpulsion` | `rules/territory_expulsion.dart` | `settle(state)`: the one entry point of the deterministic move of stranded units (P-08, ADR-006). Returns the state and a report. |
 | `BuildRules` | exists | New `citySiteError(state, player, position)` extracted from the inline checks of `foundCity`; `zoneError` gains the foreign-territory error and the tower link; `buildAt` and `EngineeringRules.buildOnWater` go through it. |
 | `CityArea` | exists | Stays the source of truth for cores and for the nearest-city rule. New: `claimRadiusFor(level)`, `sameLand(a, b)` (identical `_owner`). `isLegacy` stays as it is. |
-| `HealingRules` | exists | The tiers of D-18. Stays pure over lists and callbacks: `nextTurn` passes `tierOf(unit)` built from `Territory` and `CityArea` (the way it passes `fractionFor`). One zone enum, also used by the tile card. |
+| `HealingRules` | exists | The tiers of D-18. Stays pure over lists and callbacks: `nextTurn` passes `HealZones.of(state).zoneOf` (the zone of a unit from the `Territory` and `CityArea`), the way it passes `fractionFor`. One zone enum, also used by the tile card. |
 | `DealTerms` / `DealRules` | exists | New lasting term `passage` (exactly 10 rounds, stands alone in its deal). One `_overlaps` helper for `check` and `accept`. |
 | `PathFinder` | exists | `_Context` computes `closedOwners` once, beside the war map, and holds the `Territory`; the gate is in `_enterAt`. Details in 11.4. |
 | `NavalRules` | exists | `canLandOn`, `landing` and `spawnTile` ask the same closed-owner predicate; `disembark` and the paratrooper drop go through them. |
@@ -954,7 +954,7 @@ classDiagram
         +zoneError(GameState, String, BuildingType, Position) ActionError
     }
     class HealingRules {
-        +heal(units, buildings, tierOf) List
+        +heal(units, buildings, zoneOf) List
     }
     class DealTerms {
         +bool sight
@@ -973,7 +973,7 @@ classDiagram
     PathFinder --> Territory : holds the instance
     PathFinder --> TerritoryRules : closedOwners once per context
     BuildRules --> Territory
-    HealingRules ..> Territory : tierOf callback
+    HealingRules ..> Territory : zoneOf callback
 ```
 
 ### 12.3 Behaviour: troops marching into foreign territory at peace
@@ -1159,7 +1159,7 @@ Recommended order: **1, 4, 2, 3** (stage 4 does not depend on stages 2 and 3).
 | Stage | Scope | AI work in the same change | Exit criteria | Depends on |
 |---|---|---|---|---|
 | 1 | `Territory` (pure, cached) with tests and a benchmark; `CityArea.claimRadiusFor`; the map layer: tint, line, labels, tile card, tower preview ring, round report line, layer switch. | None. | Territory matches the rule on test vectors (cached equals fresh; reuse returns the identical instance). Rebuild at 2,100 and 10,000 sources measured on native and dart2js and written into 11.4. Screenshots on desktop and phone. No rule, AI, checksum or save changes. | Baseline (PR 0) |
-| 4 | Healing tiers (D-18) in `HealingRules` through `tierOf`. | None expected. | Table test; duels flat or better. | Stage 1 |
+| 4 | Healing tiers (D-18) in `HealingRules` through `zoneOf`. | None expected. | Table test; duels flat or better. | Stage 1 |
 | 2 | Build and settle: no building or founding in foreign land (D-25), `BuildAt` own territory only, tower and fortress link (P-12), the `CityFall` change (D-13, D-19). | `expansion_module`, `hunt_module`, `settle_water`, `siege_module`, `front_builder`, `defence_module`, `ai_memory`, `fort_memory` (6.5). | Unit tests for the rule table and the city fall cases; the start tests stay green (11.6). Duels before and after not worse beyond the noise band. No stalled AI. | Stage 1 |
 | 3 | Crossing for every unit (D-23), pact block, peace lock, war prompt, expulsion, the incidents `borderTension` and `borderViolation`, `guarantee` rebound (D-24), the passage deal (D-22), UI for prompt, chip and labels. | `diplomacy_module`, `military_module`, `hunt_module`, `defence_module`, `ai_plan` reachability, `fleet_module`, `air_module`, `explore_module`, `deal_policy`, staging code, autopilots (6.5). | Illegal moves refused by every entry point (11.3). Duels not worse beyond the noise band; the rejected-command count per game within the agreed band and no stalls. | Stage 2 |
 
@@ -1216,7 +1216,7 @@ There is no feature flag (D-16). Rollback is a revert of the change; nothing abo
 
 | PR | Existing tests | Code and UI consumers |
 |---|---|---|
-| 3 | `research_test` (healing) | `HealingRules`, the tile card, `EventRules._atOwnCentre` (one `tierOf`) |
+| 3 | `research_test` (healing) | `HealingRules`, the tile card, `EventRules._atOwnCentre` (one `zoneOf`) |
 | 4, 5 | `europe_start_test`, `start_fingerprint_test`, `scenario_start_test` (through the founder); AI tests around towers and siege: `city_breach_test`, `tower_breach_test`, `medium_next_test` | callers of `foundCity`; the switches in `send_build.dart` (two), `action_panel_3d.dart` and `ui3d/plan/wall_plan.dart` for `foreignTerritory` |
 | 6 | `city_fall_test` | `ui3d/hud/building_fall.dart` ("... demolished"), `round_report.dart`, `round_digest_sheet.dart`, `CityCapture.lost` in `game_events.dart`, `CityFall.preview` (`lostBuildings` becomes always empty), `docs/city-fall.md` |
 | 7, 8 | path finder tests, `determinism_check` | `MovementRules`, `PathFinder`, `NavalRules`; the issuers of `MoveUnit` listed in 6.5 |
@@ -1291,7 +1291,7 @@ only; none reopened a product decision.
 | O-02, F-05 | Decision rows in the requirements table | Accepted: moved to section 9. |
 | O-13 | Inventory of tests and consumers per PR | Accepted: 16.5 and test vectors in 17. |
 | O-14 | Refusals need their own errors | Accepted: `foreignTerritory`, `borderClosed` (11.3). |
-| O-16 | Healing wiring | Accepted: `tierOf` callback, one definition of "next to a centre", foreign land heals 0 (6.2, 11.1). |
+| O-16 | Healing wiring | Accepted: `zoneOf` callback, one definition of "next to a centre", foreign land heals 0 (6.2, 11.1). |
 | O-17, F-10 | PR slicing | Accepted: preparation PRs 4 and 7, the expulsion in PR 8, PR 9 follows PR 8 (16.3). |
 | O-18, F-13 | `DealTerms` details | Accepted: passage stands alone, shared `_overlaps`, consumers, no passage between allies (6.2, 11.3). |
 | O-19 | AI items | Accepted: withdraw before a passage ends, landing funnels (6.5). |
@@ -1303,6 +1303,7 @@ only; none reopened a product decision.
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **PR 3 (healing tiers, stage 4):** units recover 20 % next to a city centre (a combat unit also beside its barracks), 10 % on the rest of a core, 5 % on other own land, a quarter on unclaimed land only with the research, 0 on foreign land (`HealZones`, `HealingRules.heal(units, zoneOf)`); the plague check uses the same "next to an own centre" definition. Duels against the baseline: no gap shrank beyond two standard errors, rounds per game +4 %. |
 | 2026-12-20 | **PR 1 (Territory):** `rules/territory.dart` and `territory_source.dart` (every building a source, the claim steps of 6.2, a chunked typed-data grid, the cache of 11.4 with identical instances), `CityArea.claimRadiusFor` and `sameLand` (the four copies of the radius formula replaced), tests and `tool/territory_bench.dart`. Not wired into any rule. |
 | 2026-12-20 | **PR 0 (baseline) merged:** `analysis/measure.sh`, `summarize.py`, `compare.py` and the recorded baseline of `main`. |
 | 2026-12-20 | **D-30: Go.** All proposals confirmed, autonomous execution of the plan, review at the end of every PR, the assistant merges. |
