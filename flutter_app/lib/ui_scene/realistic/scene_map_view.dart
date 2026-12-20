@@ -20,7 +20,9 @@ import '../input/tap_dispatcher.dart';
 import '../look/look_applier.dart';
 import '../look/look_preset.dart';
 import '../map_render_input.dart';
+import '../models/objects_layer.dart';
 import '../props/props_layer.dart';
+import '../walls/walls_layer.dart';
 import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
 import 'frame_pacer.dart';
@@ -145,8 +147,12 @@ class _SceneMapViewState extends State<SceneMapView> {
       if (_time - _fpsStart >= 1) {
         final fps = _fpsFrames / (_time - _fpsStart);
         final props = _layers.whereType<PropsLayer>().firstOrNull;
+        final objects = _layers.whereType<ObjectsLayer>().firstOrNull;
+        final walls = _layers.whereType<WallsLayer>().firstOrNull;
         _fps.value = '${fps.toStringAsFixed(1)} fps  ${(1000 / fps).toStringAsFixed(0)} ms'
-            '${props == null ? '' : '  meshes ${props.meshCount}  far ${props.farCount}'}';
+            '${props == null ? '' : '\nprops ${props.meshCount} far ${props.farCount}'}'
+            '${objects == null ? '' : '\nobjects ${objects.objectCount} parts ${objects.partCount}'}'
+            '${walls == null ? '' : '\nwalls ${walls.partCount}'}';
         // ignore: avoid_print
         print('scene-stats ${_fps.value}');
         _fpsFrames = 0;
@@ -307,7 +313,7 @@ class _SceneMapViewState extends State<SceneMapView> {
               if (SceneDebug.showFps)
                 Positioned(
                   left: 8,
-                  bottom: 8,
+                  top: 260,
                   child: IgnorePointer(
                     child: ValueListenableBuilder<String>(
                       valueListenable: _fps,

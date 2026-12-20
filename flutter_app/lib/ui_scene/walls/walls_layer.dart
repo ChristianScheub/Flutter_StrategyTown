@@ -36,6 +36,9 @@ class WallsLayer implements SceneLayer {
   // What is shown (id -> key, node) and what is wanted.
   final Map<String, String> _keys = {};
   final Map<String, Node> _nodes = {};
+
+  /// Number of drawn parts of all wall pieces now in the scene (for the readout).
+  int get partCount => _nodes.values.fold(0, (n, node) => n + node.meshNodes.fold(0, (m, x) => m + (x.mesh?.primitives.length ?? 0)));
   final Set<String> _pending = {};
   Map<String, WallTile> _tiles = {};
   Map<String, String> _wanted = {};
