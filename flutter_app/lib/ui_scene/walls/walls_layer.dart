@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../ui3d/render/scene_painter.dart' show OwnerColors;
+import '../models/instance_batches.dart';
 import '../models/model_library.dart';
 import '../models/model_manifest.dart';
 import '../models/objects/objects_plan.dart' show reconcile;
@@ -37,8 +38,12 @@ class WallsLayer implements SceneLayer {
   final Map<String, String> _keys = {};
   final Map<String, Node> _nodes = {};
 
+  // Wall pieces are still models: they are drawn through shared instanced meshes.
+  final InstanceBatches _batches = InstanceBatches();
+  final Map<String, List<BatchedPart>> _batched = {};
+
   /// Number of drawn parts of all wall pieces now in the scene (for the readout).
-  int get partCount => _nodes.values.fold(0, (n, node) => n + node.meshNodes.fold(0, (m, x) => m + (x.mesh?.primitives.length ?? 0)));
+  int get partCount => _batches.drawCalls + _nodes.values.fold(0, (n, node) => n + node.meshNodes.fold(0, (m, x) => m + (x.mesh?.primitives.length ?? 0)));
   final Set<String> _pending = {};
   Map<String, WallTile> _tiles = {};
   Map<String, String> _wanted = {};
@@ -83,6 +88,7 @@ class WallsLayer implements SceneLayer {
     );
     for (final id in r.remove) {
       _keys.remove(id);
+      _batches.remove(scene, _batched.remove(id));
       final n = _nodes.remove(id);
       if (n != null) scene.remove(n);
     }
@@ -143,11 +149,20 @@ class WallsLayer implements SceneLayer {
     // Gone, changed or disposed while it loaded: drop the result; the next
     // frame decides again.
     if (_disposed || _wanted[id] != key) return;
-    if (!any) root.add(_blockNode(color));
     final y = TerrainHeight.at(tiles, tile.x.toDouble(), tile.y.toDouble());
-    root.position = vm.Vector3(tile.x.toDouble(), y, tile.y.toDouble());
-    scene.add(root);
-    _nodes[id] = root;
+    final position = vm.Vector3(tile.x.toDouble(), y, tile.y.toDouble());
+    final Node shown;
+    if (any) {
+      // The pieces (with their turns) join the shared instanced meshes; the node
+      // that stays only marks the place.
+      _batched[id] = _batches.add(scene, id, root, position);
+      shown = Node();
+    } else {
+      shown = root..add(_blockNode(color));
+    }
+    shown.position = position;
+    scene.add(shown);
+    _nodes[id] = shown;
     _keys[id] = key;
   }
 
@@ -170,6 +185,8 @@ class WallsLayer implements SceneLayer {
         scene.remove(n);
       }
     }
+    _batches.clear(scene);
+    _batched.clear();
     _nodes.clear();
     _keys.clear();
     _pending.clear();
