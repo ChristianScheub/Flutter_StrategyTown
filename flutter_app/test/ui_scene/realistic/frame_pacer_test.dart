@@ -24,7 +24,7 @@ void main() {
 
   test('waking lifts the limit again', () {
     final p = FramePacer();
-    expect(p.capAt(50, moving: false, busy: false), 15);
+    expect(p.capAt(50, moving: false, busy: false), 10);
     p.wake(50);
     expect(p.capAt(50.1, moving: false, busy: false), isNull);
   });

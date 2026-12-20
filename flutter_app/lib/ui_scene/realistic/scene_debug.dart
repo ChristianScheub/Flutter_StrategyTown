@@ -9,7 +9,7 @@
 /// * `?fx=nostatic` draws every shadow caster again in every frame instead of letting the engine keep
 ///   the shadow tiles of still things (ground, plants, buildings) between frames.
 ///
-/// * `?idlefps=N` sets the frame rate of a still map (default 15; 0 renders every
+/// * `?idlefps=N` sets the frame rate of a still map (default 10; 0 renders every
 ///   display frame as before).
 /// * `?fard=N` sets the distance from which plants use their far models (default 40).
 /// * `?staticfps=N` sets the frame rate of a map where nothing moves by itself (default 3; 0 uses
@@ -32,7 +32,7 @@ class SceneDebug {
   static final bool staticShadows = !_off.contains('nostatic');
 
   /// Frames per second of a still map (see `FramePacer`).
-  static final double idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '') ?? 15;
+  static final double idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '') ?? 10;
 
   /// Frames per second of a map that is still and where nothing moves by itself.
   static final double staticFps = double.tryParse(Uri.base.queryParameters['staticfps'] ?? '') ?? 3;
