@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter_city_frontend/ui_scene/look/look_applier.dart';
 import 'package:flutter_city_frontend/ui_scene/look/look_preset.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,5 +75,18 @@ void main() {
     expect(w.deepDepth, greaterThan(w.foamWidth));
     expect(w.shallowAlpha, lessThan(w.deepAlpha));
     expect(w.reflectivity, inInclusiveRange(0, 1));
+  });
+
+  test('the shadow distance follows the camera but never exceeds the preset', () {
+    final cap = p.sun.shadowMaxDistance;
+    expect(LookApplier.shadowDistance(16.5, cap), closeTo(56.1, 0.01)); // closest zoom
+    expect(LookApplier.shadowDistance(5, cap), 48); // very close: not below the floor
+    expect(LookApplier.shadowDistance(100, cap), cap); // far out: as before
+    var last = 0.0;
+    for (var d = 10.0; d < 80; d += 5) {
+      final v = LookApplier.shadowDistance(d, cap);
+      expect(v, greaterThanOrEqualTo(last));
+      last = v;
+    }
   });
 }
