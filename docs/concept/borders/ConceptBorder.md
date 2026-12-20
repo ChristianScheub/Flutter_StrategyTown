@@ -331,7 +331,9 @@ research now only matters outside own land, because own land already heals at th
   the pair, because it is a sign that either side may attack. It counts for both players of the pair (like "Common war"), weight -4,
   fading over 10 rounds, at most one per pair every 8 rounds. It does not apply between allies, at war, or while a passage deal runs
   between the two. It is not a cause for war (`hasCause` ignores it): nobody was harmed.
-- The `guarantee` term: open (Q-24).
+- The `guarantee` term (D-24) is kept and rebound: both sides promise to keep their troops 2 tiles off the other's border. A breach
+  (the same count rule as `borderTension`) counts twice, ends the deal and is a broken treaty (`treatyBroken`), as today. It excludes
+  a passage deal as before. The old test "within 5 tiles of a foreign city" is gone.
 
 ### 6.3 Numbers and tuning values
 
@@ -532,6 +534,7 @@ edited: a changed decision becomes a new row and the old one is marked supersede
 | D-21 | 2026-12-20 | **The border is closed to every unit, in two classes at peace.** (1) War class: every land unit that can fight (commanders, rams and cannons included), combat aircraft and paratroopers. Crossing, landing or dropping onto foreign land means war; the game asks, then sends `DeclareWar` and the move. (2) Closed class: all other units, scouts (boat and plane), transports, fishing boats and all ships, warships included: blocked with no war question. A pact blocks both classes; alliance, war and an active passage deal open both. The class is one table by unit type, so that a future stealth aircraft (crosses without a declaration of war) is a new row. Supersedes P-16. Resolves Q-04 and Q-16. Extends D-08. | One rule for every unit; the classes differ only in whether a crossing can be bought with a war. | Superseded by D-23 the same day (one rule for every unit is simpler) |
 | D-22 | 2026-12-20 | **Betrayal under a passage is accepted; the border incidents are redefined.** (1) A declaration of war under a passage deal ends the deal and nothing else: the declarer's units stay where they are, nobody is expelled (war makes the border free). The victim sees the foreign troops and must always reckon with betrayal; the price is the existing `treatyBroken` incident. Supersedes P-10 and the war part of P-09. Resolves Q-18. (2) `borderViolation` means "units in my land without a right": units still inside at the natural end of a passage. It keeps feeding `hasCause`. (3) New incident `borderTension`: soldiers within 2 tiles of another player's border worsen the relationship of the pair, as a sign that either side may attack. Supersedes P-18. Resolves Q-20. Opens Q-24 and Q-25. | A passage is trust and betrayal is a risk the player takes; a special rule would add a case to keep in step. Troops at a closed border are the new signal because the old test (soldiers near a city) can no longer fire. | Decided (the numbers are proposals to tune, Q-25) |
 | D-23 | 2026-12-20 | **Every unit gets the war question at peace.** Settlers, scouts, transports, ships, aircraft and paratrooper drops are asked like troops: the game asks, then sends `DeclareWar` and the move. A pact blocks all, alliance, war and a passage deal open all. There are no crossing classes. Supersedes D-21 and, in part, D-08. Resolves Q-04 and Q-16. A later stealth aircraft is an exception per unit type. | One rule is simpler for the rules, the UI and the AI. A war for a settler is odd, but harmless and allowed. | Decided |
+| D-24 | 2026-12-20 | **The `guarantee` deal term is kept and rebound to border tension:** both sides keep their troops 2 tiles off the other's border; a breach counts twice, ends the deal and is a broken treaty, as today. Supersedes the "hide `guarantee`" part of P-18. Resolves Q-24. | The code exists, and the term gets a purpose again; it stays exclusive with a passage deal (troops let in against troops kept away). | Decided |
 | P-01 | 2026-12-19 | Owner of a tile: nearest reaching source wins, tiers city > fortress and tower > outposts. | Same rule as `CityArea` ("the nearer city wins"). | Superseded in part by P-20 |
 | P-02 | 2026-12-19 | City claim = core radius + 3 (the existing countryside). Table in 6.3. | Reuses an existing number. A fixed 10 would leave no free land at start distance "near" (10) or city spacing 9-16. | Proposed |
 | P-03 | 2026-12-19 | Towers and fortresses must touch own territory and claim only unclaimed tiles. | Prevents claim chains through enemy land and border creeping. | Superseded by P-12 |
@@ -908,7 +911,7 @@ flowchart TD
 | Area | Impact | Action needed |
 |---|---|---|
 | Game rules (`packages/game_core`) | New `Territory`, `TerritoryRules`, `TerritoryExpulsion`. Changes in `BuildRules` (`zoneError`, `foundCity`, `buildAt`), `EngineeringRules`, `TrainingRules`, `NavalRules`, `HealingRules`, `PathFinder`, `MovementRules`, `DealTerms`/`DealRules`, `DiplomacyRules`, `CityFall`. No setup option and no `GameState` field (D-16). | Stage 1 to 4. |
-| Diplomacy | `borderViolation` is redefined and the incident `borderTension` is new (D-22); `hasCause` keeps its input. Passage deals are deep diplomacy only (D-12). | Decide Q-24 (`guarantee`). |
+| Diplomacy | `borderViolation` is redefined and the incident `borderTension` is new (D-22); `hasCause` keeps its input. Passage deals are deep diplomacy only (D-12). `guarantee` is rebound to border tension (D-24). | Implement with stage 3. |
 | Computer players / AI | The rule stages 2 and 3 change their play for every game (building sites, siege towers, war before marching, no routes through foreign land, passage deals, failed moves). Stage 1 does not. | Adapt in the same change as each rule stage; re-run the tournaments in `STATUS.md` before and after. |
 | Saves and migration | Nothing about land is stored. Old saves may be discarded (alpha, D-20). | None. |
 | Replays, commands, determinism | Pure function; `DeclareWar` and `MoveUnit` already exist. The rules change behaviour for every game. | Re-baseline `tool/determinism_check.dart` (seeds 7, 11, 52, also `--fog`) at the first rule stage; old recordings may be discarded (D-20). |
@@ -951,7 +954,7 @@ Items marked **Decision** need an explicit choice; the others are tuning or deta
 | Q-05 | Is there a build order for "older on a tie"? | List position / creation turn / id | List position of the true state (P-20) | Stage 1 | Resolved, proposed |
 | Q-06 | Does a captured outpost inside own land stay a one-tile enclave? | Yes (P-04) / flips the area | Yes | Stage 2 | Open |
 | Q-07 | A light "border post" building for scenario start borders | New building / existing outposts | Existing outposts | - | Handed over (D-17) |
-| Q-08 | Do allied territories share healing or vision? | No / yes | No | Stage 4 | Open |
+| Q-08 | Do allied territories share healing or vision? | No / yes | No healing. Vision already follows the shared sight and memory of allies (`FogOfWar`) | Stage 4 | Open |
 | Q-09 | Is "declare war and march" one command or two? | One / two | Two, both exist (P-17) | Stage 3 | Resolved, proposed |
 | Q-10 | Fog of war: what does a player see of foreign borders? | Seen only / always | Perceived territory masked by `ExploredArea`; rules on the true state | Stage 1 | Resolved, proposed |
 | Q-11 | Do closed borders require deep diplomacy? Passage deals exist only there. | No: borders work in every mode, passage deals only in deep diplomacy | D-12 | Stage 3 | Resolved (D-12) |
@@ -967,8 +970,8 @@ Items marked **Decision** need an explicit choice; the others are tuning or deta
 | Q-18 | A declaration of war under a passage deal | Expel the declarer's units first / they lose all action points / accept | Accept, it is betrayal (D-22) | Stage 3 | Resolved (D-22) |
 | Q-19 | Lift the Europe plan rule "computer players are not touched"? | - | The AI is adapted as part of this work (D-16, 6.5) | Stage 2 | Resolved (D-16) |
 | Q-20 | Redefine `borderViolation` (P-18) | Redefine / keep | Redefine, plus the new `borderTension` (D-22) | Stage 3 | Resolved (D-22) |
-| Q-24 | **Decision:** what happens to the `guarantee` deal term now | Hide it (P-18) / rebind it to border tension: both keep their troops 2 tiles off the other's border, a breach counts twice and breaks the deal as today | Rebind: the code exists, the term gets a purpose again, passage stays exclusive with it | Stage 3 | Open |
-| Q-25 | Values of the two incidents: distance 2, at least 2 units, weight -4, fade 10 rounds, cooldown 8 rounds | Tune | Play-test with the deep-diplomacy AI | Stage 3 | Open |
+| Q-24 | What happens to the `guarantee` deal term now | Hide it (P-18) / rebind it to border tension | Rebind (D-24) | Stage 3 | Resolved (D-24) |
+| Q-25 | Values of the two incidents: distance 2, at least 2 units, weight -4, fade 10 rounds, cooldown 8 rounds. Also: does breaking a `guarantee` give the victim a cause for war (today it does, through `borderViolation`, which no longer fires for it)? | Tune / yes or no | Play-test with the deep-diplomacy AI; cause for war: yes | Stage 3 | Open |
 
 ## 16. Implementation plan
 
@@ -1041,6 +1044,7 @@ Rules that come from findings are **Proposed**, not Decided (section 9).
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | **D-24:** the `guarantee` deal term is kept and rebound to border tension (Q-24 resolved); Q-25 also asks whether a breach is a cause for war; Q-08 notes that allies already share sight. |
 | 2026-12-20 | **D-22:** betrayal under a passage is accepted (Q-18, P-10 superseded); `borderViolation` redefined and the new incident `borderTension` added (Q-20); Q-24 and Q-25 opened. **D-23:** every unit gets the war question at peace, the two crossing classes of D-21 are gone (Q-04, Q-16). Images 2 and 8 updated again. |
 | 2026-12-20 | **D-21 crossing classes (Q-04, Q-16 resolved):** the border is closed to every unit; troops, combat aircraft and drops can cross by declaring war, everything else (scouts, transports, all ships) is blocked; stealth aircraft named as a future third class. Images 2 and 8 updated; image 8 also lost the stale Europe stage and the "AI untouched" note (D-16, D-17). |
 | 2026-12-20 | Handover note for the scenario work added: [`../europe_borders/ConceptEuropeBorders.md`](../europe_borders/ConceptEuropeBorders.md) (numbers, alternatives, open questions of the Europe start borders, with its own analysis script for grouped realms). |
