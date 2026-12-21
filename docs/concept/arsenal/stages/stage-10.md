@@ -29,7 +29,7 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 - [x] **10.1** The five units and four technologies, appended at the end of the tree, cost, mastery and factory rows.
 - [x] **10.2** Counter rows and the partisan's stealth data and `captures` false (`partisan_capture_test`); `scenario_fit_test` rows.
 - [x] **10.3** AI picks (`CounterPicker`), partisans at `advanced`.
-- [ ] **10.4** UI and models.
+- [x] **10.4** UI and models.
 
 ## Appendix A and C checks
 
@@ -47,3 +47,5 @@ Pin the rebased counts plus the additions of this stage until the last merge. Ch
 10.2 — 18 tests passed across partisan_capture, scenario_fit, unit_roster and unit_specs_table. The four historical rows check every prerequisite, trainability and role coverage. Detection at 3 and 5, adjacency, explicit border crossing and both capture cases passed. The engagement and stealth checks in counter_matrix passed for the five additions after D-86 (partisan 11/20). Reach remains to check.
 
 10.3 — 47 ai_counter_picker tests passed. A recording session checks accepted training commands for every ArsenalSkill on the same board. Only a covert-capable profile trains the partisan. Other additions use existing land, siege and fleet ranking.
+
+10.4 — The five units use the normal panel and wildcard-era model aliases. All 12 model library tests and 3 panel tests passed. The war elephant uses a mounted placeholder until bespoke artwork is available.
