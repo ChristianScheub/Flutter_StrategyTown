@@ -65,7 +65,6 @@ class ResearchModule {
     'stealth_technology', 'special_forces', 'nuclear_propulsion', 'aesa_radar', 'sonar_networks', 'counter_intelligence',
     'liquid_rockets', 'rocketry', 'missile_defence', 'hypersonics',
     'drone_warfare', 'autonomous_vessels', 'laser_defence', 'drone_swarms',
-    'rocketry', 'missile_defence', 'hypersonics',
     'exoskeletons', 'hardened_structures', 'integrated_air_defence', 'composite_hulls',
     'naval_guidance', 'reactive_armour', 'smart_munitions', 'combined_arms',
     'main_battle_tank', 'space_programme',

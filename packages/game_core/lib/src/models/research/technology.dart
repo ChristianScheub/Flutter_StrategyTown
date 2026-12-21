@@ -680,8 +680,8 @@ class TechTree {
       requires: ['ironworking', 'bronze_weapons'],
       era: 2,
       branch: TechBranch.land,
-      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
-      healthBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
+      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.samLauncher: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
+      healthBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.samLauncher: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
     ),
     Technology(
       id: 'steel_armour',
@@ -739,8 +739,8 @@ class TechTree {
       requires: ['gunpowder', 'steel_armour'],
       era: 4,
       branch: TechBranch.land,
-      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
-      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
+      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.samLauncher: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
+      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.samLauncher: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
     ),
     Technology(
       id: 'sharpshooters',

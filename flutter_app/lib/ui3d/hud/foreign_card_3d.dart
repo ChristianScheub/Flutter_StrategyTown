@@ -192,7 +192,7 @@ class ForeignCard3D extends StatelessWidget {
       BuildingType.manhattanProject => 'Enables nuclear warhead training',
       BuildingType.missileDefence => 'Intercepts missiles',
       BuildingType.spaceCentre => 'Reveals the map to its owner every 20 rounds',
-        BuildingType.dataCentre => 'Hacks research',
+      BuildingType.dataCentre => 'Hacks research',
     };
   }
 

@@ -30,7 +30,7 @@ class MovementRules {
           : ResearchRules.landStride(state.researchOf(unit.ownerID));
 
   static int reachBudget(GameState state, Unit unit, {int reserve = 0}) =>
-      math.max(0, unit.actionsLeft - reserve) * strideOf(state, unit);
+      (unit.actionsLeft - reserve) * strideOf(state, unit);
 
   static int fullReach(GameState state, Unit unit) =>
       unit.maxActions * strideOf(state, unit);
@@ -46,7 +46,7 @@ class MovementRules {
 
   static Position? legEnd(GameState state, Unit unit, List<Position> route, {int reserve = 0}) {
     final steps = math.min(route.length, reachBudget(state, unit, reserve: reserve));
-    return steps == 0 ? null : route[steps - 1];
+    return steps <= 0 ? null : route[steps - 1];
   }
 
   static int walkCost(GameState state, Unit unit, int steps) {

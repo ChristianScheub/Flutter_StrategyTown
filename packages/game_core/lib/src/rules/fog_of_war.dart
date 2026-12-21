@@ -75,14 +75,14 @@ class Vision {
   static bool _sideDeep = false;
 
   /// The space centre's reveal is personal and does not change ordinary sight.
-  static bool _spaceReveal(GameState state, String player) =>
+  static bool spaceReveal(GameState state, String player) =>
       state.fogOfWar && state.turn % 20 == 0 &&
       state.buildings.any((b) => b.type == BuildingType.spaceCentre && b.ownerID == player);
 
   factory Vision.of(GameState state, String player, {bool reveal = false}) {
     final side = sideOf(state, player);
     final range = sightOf(state);
-    final vision = Vision._(_EyeCells(), {}, [], range, reveal && _spaceReveal(state, player));
+    final vision = Vision._(_EyeCells(), {}, [], range, reveal && spaceReveal(state, player));
     for (final b in state.buildings) {
       if (side.contains(b.ownerID)) vision._add(b.position);
     }
@@ -511,7 +511,7 @@ class PerceptionTracker {
 
   GameState? _follow(GameState real) {
     final before = _real, known = _known, vision = _vision;
-    if (vision?._reveal == true || Vision._spaceReveal(real, player)) return null;
+    if (vision?._reveal == true || Vision.spaceReveal(real, player)) return null;
     if (before == null || known == null || vision == null) return null;
     // The memories change in a turn only on tiles in sight (which show what
     // is there now), and resources do not count here: the alliances and the

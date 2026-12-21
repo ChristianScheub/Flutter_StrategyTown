@@ -1,6 +1,6 @@
-import '../../rules/movement_rules.dart';
 import 'dart:math';
 
+import '../../rules/movement_rules.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';

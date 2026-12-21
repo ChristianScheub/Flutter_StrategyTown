@@ -1,6 +1,6 @@
-import '../../rules/movement_rules.dart';
 import 'dart:typed_data';
 
+import '../../rules/movement_rules.dart';
 import '../../models/list_changes.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';

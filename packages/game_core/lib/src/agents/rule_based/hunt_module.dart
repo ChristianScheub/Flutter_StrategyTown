@@ -1,7 +1,7 @@
-import '../../rules/movement_rules.dart';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../../rules/movement_rules.dart';
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
