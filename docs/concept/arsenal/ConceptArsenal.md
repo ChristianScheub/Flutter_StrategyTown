@@ -4796,7 +4796,7 @@ so and the test of 11.6 rule 4 catches it.)
 | `rules/era_rules.dart` | the sixth row; literals removed, thresholds derived; the key technology of the previous era in `keyTechs`; `visibleRivals :204-223` skips concealed units (F8); the share rule of `costOf` and `_scaled` for `chapterCostShare` (a second pass over the era after the ordinary technologies are scaled; Appendix D); `skyAndSeaTechs` derived from the sizes of eras I to III (stage 0, 6.2.4 rule 6; read by `agents/rule_based/doctrine.dart:75`) | 0, 3, 15 | F |
 | `rules/research_rules.dart` | tick skip by drag; `hackedUntil` carried through the rebuild at lines 502-505; `victoryTech`, `victors` and `raceOf` (the library rule of `advance` at `:493-505` stays as it is) | 4, 15 | F |
 | `rules/tech_trade_rules.dart` (`problem :76`, `check :122`) | one more `TechTradeRule` value `notTradable` and one test in `problem`: a technology with `tradable == false` is refused; `DealRules` (`diplomacy_deals.dart:124` and `:193`), the AI's `diplomacy_module.dart` (`:243`, `:549`) and the theft of stage 9 all ask `problem`, so they need no change | 15 | F |
-| `agents/neural/features.dart`, `observation.dart` | freeze: a constant list of the 59 legacy technology ids and a frozen `_legacyEra` (no size change) | 0 | F |
+| `agents/neural/features.dart`, `observation.dart` | freeze: a constant list of the 59 legacy technology ids and a frozen `_legacyEra` (no size change); both live in the new `agents/neural/legacy_techs.dart` (`LegacyTechs.byEra`, `LegacyTechs.eraOf`), which the two files read | 0 | F |
 
 **Buildings**
 
