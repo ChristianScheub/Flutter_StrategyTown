@@ -84,6 +84,12 @@ class UnitSpec {
   /// gas artillery, the drone swarm and the nuclear warhead.
   final int splash;
 
+  /// The aircraft this unit supports as an airbase (0: it is no airbase; arsenal concept 6.2.9, D-30): 5 for the carrier, plus one seat for every two
+  /// levels of the owner's navy mastery (`MasteryRules.hangarBonus`). An aircraft that has no own airfield in its fuel range takes a seat at the nearest
+  /// carrier in its range that has one free (`AirRules.carrierSeats`); an aircraft without a seat counts as out of fuel range. "Hangar above 0" says
+  /// "is an airbase": no second field is needed. A carrier carries no land units (`capacity` 0), heals nothing and trains nothing.
+  final int hangar;
+
   const UnitSpec({
     required this.name,
     required this.emoji,
@@ -111,6 +117,7 @@ class UnitSpec {
     this.stealth,
     this.detects = const {},
     this.splash = 0,
+    this.hangar = 0,
   });
 }
 
@@ -218,6 +225,6 @@ class UnitSpecs {
     // UnitType.marines (stage 12): naval infantry, the assault from the sea (D-33)
     UnitSpec(name: 'Marines', emoji: '🎖️', color: 0xFF0D47A1, foodCost: 130, upkeep: 3, builtFromSpec: true, actions: 3, attack: 12, defense: 7, health: 100, role: CombatRole.footman),
     // UnitType.carrier (stage 12): the aircraft carrier, a mobile airbase (6.2.9, D-30)
-    UnitSpec(name: 'Aircraft Carrier', emoji: '⛴️', color: 0xFF263238, foodCost: 270, upkeep: 6, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 4, attack: 8, defense: 10, health: 240, range: 2, vision: 4, role: CombatRole.warship),
+    UnitSpec(name: 'Aircraft Carrier', emoji: '⛴️', color: 0xFF263238, foodCost: 270, upkeep: 6, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 4, attack: 8, defense: 10, health: 240, range: 2, vision: 4, role: CombatRole.warship, hangar: 5),
   ];
 }
