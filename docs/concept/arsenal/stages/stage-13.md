@@ -41,3 +41,7 @@ The merged base has 105 technologies and 71 units. This stage gives 107 and
 instructions, so it displays the runway restriction alongside the cargo list.
 
 - [ ] Dedicated closed-border helicopter test and interactive UI verification.
+
+The independent review found a repeated transport helicopter switch label.
+The runtime tests already reached the civilian factory first. Remove only
+the unreachable second label, keeping helicopter boarding unchanged.
