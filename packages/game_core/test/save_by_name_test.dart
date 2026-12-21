@@ -71,7 +71,7 @@ void main() {
         'housing', 'greatLibrary', 'arena', 'granary', 'lighthouse',
       ]);
       // Appended in the order of the stages that add them (stage 4: the data centre; the later stages append theirs).
-      expect(BuildingType.values.skip(24).map((t) => t.name).take(1).toList(), ['dataCentre']);
+      expect(BuildingType.values.skip(24).map((t) => t.name).take(2).toList(), ['dataCentre', 'laserDefence']);
     });
   });
 

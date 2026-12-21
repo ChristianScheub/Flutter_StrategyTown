@@ -103,7 +103,8 @@ final class TerritorySource {
       BuildingType.arena ||
       BuildingType.granary ||
       BuildingType.lighthouse ||
-      BuildingType.dataCentre =>
+      BuildingType.dataCentre ||
+      BuildingType.laserDefence =>
         (SourceTier.site, 0),
     };
   }

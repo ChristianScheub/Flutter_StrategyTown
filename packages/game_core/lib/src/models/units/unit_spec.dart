@@ -240,6 +240,6 @@ class UnitSpecs {
     // UnitType.unmannedSubmarine
     UnitSpec(name: 'Unmanned Submarine', emoji: '🤿', color: 0xFF455A64, foodCost: 160, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.water, actions: 5, attack: 12, defense: 3, health: 50, range: 2, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 3)),
     // UnitType.droneSwarm
-    UnitSpec(name: 'Drone Swarm', emoji: '🛩️', color: 0xFF455A64, foodCost: 100, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 7, attack: 9, defense: 1, health: 40, fuel: 8, role: CombatRole.drone),
+    UnitSpec(name: 'Drone Swarm', emoji: '🛩️', color: 0xFF455A64, foodCost: 100, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 7, attack: 9, defense: 1, health: 40, fuel: 8, role: CombatRole.drone, splash: 1),
   ];
 }
