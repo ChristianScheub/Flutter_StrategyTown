@@ -38,7 +38,7 @@ first changes (details and numbers in the "Accepted" table of [PERFORMANCE.md](P
   `skills/flutter_scene-performance` that is worth reading before the next idea.
 - **Render target release** (316): the pooled targets go back after 2.5 s of rest, not in the middle of a gesture; fewer stalls.
 - **Ground bake** (315): 350 -> 255 ms per 1024 px chunk, normal map of a sharp texture at a quarter of the pixels (-53 MB).
-- **Idle** (305, 345): 10 frames per second when nothing moves, 3 when also nothing animates. A timer in `scene_map_view.dart` asks for each
+- **Idle** (305, 347): 10 frames per second when nothing moves, 3 when also nothing animates. A timer in `scene_map_view.dart` asks for each
   frame while the rate is limited (the engine's own limit cannot sleep when frames come more than 25 ms apart). At rest the cost is the 10 renders
   a second (about 27 ms of main thread each); the frames in between are gone.
 - **Measuring tools** (309, 312): see "Tools" below.
