@@ -1047,6 +1047,7 @@ class ModelPainter {
 
   double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
     final steam = switch (type) {
+      UnitType.seaDrone || UnitType.unmannedSubmarine ||
       UnitType.nuclearSubmarine || UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper => true,
       _ => false,
     };
@@ -1143,6 +1144,7 @@ class ModelPainter {
   static double _planeLength(UnitType type) => switch (type) {
         UnitType.bomber || UnitType.stealthBomber || UnitType.awacs || UnitType.transportPlane || UnitType.patrolBomber => 24,
         UnitType.fighter || UnitType.stealthFighter => 16,
+        UnitType.reconDrone || UnitType.combatDrone || UnitType.droneSwarm => 10,
         _ => 14,
       };
 
