@@ -114,6 +114,14 @@ void main() {
       ]);
     }
 
+    test('stealth wings on both sides stay within the N-02b work bounds', () {
+      final c = counters(runFixedCalls('stealth_air_r125'));
+      expect(c['stealthUnits'], 4);
+      expect(c['commands'], greaterThan(0));
+      expect(c['perceptionScans'], inInclusiveRange(1, (c['commands'] as int) + 1));
+      expect(c['concealTiles'], inInclusiveRange(1, c['perceptionScans'] * c['stealthUnits'] * c['stealthDiamond']));
+    });
+
     test('a save without a stealth unit counts no scan at all', () {
       final c = counters(runFixedCallsOn(field(alive: true), moves: 1));
       expect(c['perceptionScans'], 0);
