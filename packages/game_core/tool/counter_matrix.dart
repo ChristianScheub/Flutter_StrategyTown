@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import 'counter_matrix_passes.dart';
 import 'counter_matrix_report.dart';
 import 'counter_matrix_rows.dart';
+import 'counter_matrix_stealth.dart';
 
 export 'counter_matrix_rows.dart';
 
@@ -30,8 +31,9 @@ export 'counter_matrix_rows.dart';
 ///
 /// `--new` names the unit types that the stage adds: check (b) gates only those (the roster of today is printed as info, since the
 /// stage changes no existing stat); without it every type is gated. The exit code is 0 when every check of every pass holds, 1 when one fails (the last line says `RESULT PASS` or
-/// `RESULT FAIL`). The stealth strike and check (c) come with PR 2.0, the building-strike table with PR 7.0 and `--prices`
-/// (the price share of every upgrade link) with PR 16.6.
+/// `RESULT FAIL`). The stealth strike, concealment in the reach pass and check (c) (PR 2.0, `counter_matrix_stealth.dart`) run in
+/// every pass whenever a unit of the list has stealth data; the building-strike table comes with PR 7.0 and `--prices` (the price share
+/// of every upgrade link) with PR 16.6.
 const passes = {
   'engagement': 'the engagement pass',
   'reach': 'the reach pass',
@@ -116,10 +118,11 @@ int run(List<String> args) {
         : '${renderTable(rows)}\n\n${rows.length} armed unit types; cost = the sum of the prices at the trainer (level 1).';
   } else {
     final specs = passesOf(pass, budget), checks = checksOf(rows, specs, added: addedTypes);
+    final stealth = stealthChecks(rows, units: unitDetectors(rows));
     text = format == 'json'
-        ? const JsonEncoder.withIndent(' ').convert(reportJson(rows, specs, checks, budget: budget))
-        : renderReport(rows, specs, checks, budget: budget);
-    if (!checks.every((c) => c.holds)) code = 1;
+        ? const JsonEncoder.withIndent(' ').convert(reportJson(rows, specs, checks, budget: budget, stealth: stealth))
+        : renderReport(rows, specs, checks, budget: budget, stealth: stealth);
+    if (!checks.every((c) => c.holds) || !stealth.every((c) => c.holds)) code = 1;
   }
   final out = opt('out');
   if (out != null) {

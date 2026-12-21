@@ -653,8 +653,8 @@ All numbers in this section and in 6.5 are proposals (the tuning table is 6.3, t
    The factor is a small, flat reward for the stealth unit that holds fire between its blows; it replaces a rule that would have
    leaked the position of a detector. One line in `CombatSystem.attackDamage` and one in `AttackBreakdown.of` (C-10); the AI's
    damage cache (`tactics.dart`, key built at `:202-206`) gets a "stealth strike" bit. `tool/counter_matrix.dart` models it
-   with alternate rounds (the stealth side's strikes carry the factor on every second strike, the average of a unit that holds fire
-   and one that never does), so the cross-check (a) of 6.3 sees it. A stealth unit may only attack a player it is at war with
+   with alternate rounds (a stack that strikes in every round has the factor with its **first** strike only, because every strike exposes it for two rounds
+   and renews the exposure; one that holds fire for a round has it again: the tool plays the first kind, the conservative reading, PR 2.0), so the cross-check (a) of 6.3 sees it. A stealth unit may only attack a player it is at war with
    (6.2.3). **Sabotage** needs no rule of its own: `specialForces` (stage 5) has `buildingDamage` 3 and `captures` false (it cannot capture a building), so it is a
    siege unit for `CombatRules.attack` (`unit.isSiege`, `unit.dart:72`) and an attack on an enemy building goes the ordinary way
    (`_ramBuilding`, or `_attackDefensive` for towers, fortresses and city centres, with `CombatRules.damageToBuilding`): war only,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:game_core/game_core.dart';
 
 import 'counter_matrix_rows.dart';
+import 'counter_matrix_stealth.dart';
 
 /// The two passes of `tool/counter_matrix.dart` (arsenal concept 6.3, "Cross-checks" and "The reach pass"; PR 1.0).
 ///
@@ -16,6 +17,12 @@ import 'counter_matrix_rows.dart';
 ///  * the **engagement pass** ignores range and movement: both stacks are in reach of each other from the first round;
 ///  * the **reach pass** puts the stacks on a line at the distance `max(reachOf(A), reachOf(B)) + 1` and lets them walk and
 ///    strike by their actions, at the stride 1 or 2 of a land unit (6.2.11).
+///
+/// Both know the **stealth strike** (PR 2.0, `counter_matrix_stealth.dart`): a stealth stack that is not exposed strikes with the factor
+/// 1.25 and is exposed for two rounds after every strike, so a stack that strikes in every round has the factor with its first strike
+/// only (a round is one move of both sides). The reach pass adds **concealment**: an un-exposed stealth stack is struck only by a stack
+/// that detects it at the distance (`max(1, base range - signature)`, adjacency always), and a stack walks towards a target that it
+/// cannot see up to the distance at which it would.
 
 /// The damage factor of one strike of [attacker] on [defender]: what the tool reads from the counter table.
 typedef Matchup = double Function(UnitSpec attacker, UnitSpec defender);
@@ -38,10 +45,12 @@ const double forceToWin = 0.6;
 bool canHit(UnitRow attacker, UnitRow defender) =>
     defender.domain != UnitDomain.air || UnitSpecs.of(attacker.type).hitsAir;
 
-/// What one strike of [attacker] does to one unit of [defender] (`CombatSystem.attackDamage` with no bonus of any kind).
-int strikeDamage(UnitRow attacker, UnitRow defender, [Matchup matchup = tableMatchup]) {
+/// What one strike of [attacker] does to one unit of [defender] (`CombatSystem.attackDamage` with no bonus of any kind). [factor]
+/// is the stealth strike (1: none), applied after the matchup as `CombatSystem.attackDamage` multiplies it in.
+int strikeDamage(UnitRow attacker, UnitRow defender, [Matchup matchup = tableMatchup, double factor = 1.0]) {
   final raw = math.max(1, (attacker.attack * (1 - defender.defense * 0.05)).round());
-  return math.max(1, (raw * matchup(UnitSpecs.of(attacker.type), UnitSpecs.of(defender.type))).round());
+  final scaled = raw * matchup(UnitSpecs.of(attacker.type), UnitSpecs.of(defender.type));
+  return math.max(1, (factor == 1.0 ? scaled : scaled * factor).round());
 }
 
 /// How many units a stack of [row] has for [budget] (at least one).
@@ -56,6 +65,10 @@ class Stack {
   final int units;
   final int startHealth;
 
+  /// A stealth stack is exposed while the round is below this number (0: never struck; the round of a strike plus [exposeRounds]
+  /// after it, 6.2.2 rule 6).
+  int exposedRound = 0;
+
   Stack(this.row, int count)
       : health = List<int>.generate(count, (_) => row.health),
         units = count,
@@ -65,12 +78,24 @@ class Stack {
 
   /// The share of the starting health that is left: 0 when the stack is gone, 1 when it was not hurt.
   double get force => health.fold(0, (a, b) => a + b) / startHealth;
+
+  /// Whether the stack is exposed in [round]: it is a stealth stack that struck in the round before or in this one.
+  bool exposedIn(int round) => row.stealth != null && round < exposedRound;
+
+  /// The factor of the next volley of the stack in [round]: the stealth strike while it is not exposed, 1 for every other stack.
+  double volleyFactor(int round) => row.stealth != null && !exposedIn(round) ? stealthStrikeFactor : 1.0;
+
+  /// A volley of the stack in [round] has struck: a stealth stack is exposed for [exposeRounds] rounds from now.
+  void struck(int round) {
+    if (row.stealth != null) exposedRound = round + exposeRounds;
+  }
 }
 
-/// One strike of one unit of [attacker] on [defender], as `CombatSystem.stackHits` resolves it. Returns whether it hit.
-bool strike(UnitRow attacker, Stack defender, [Matchup matchup = tableMatchup]) {
+/// One strike of one unit of [attacker] on [defender], as `CombatSystem.stackHits` resolves it. Returns whether it hit. [factor]
+/// is the stealth strike of the volley.
+bool strike(UnitRow attacker, Stack defender, [Matchup matchup = tableMatchup, double factor = 1.0]) {
   if (defender.alive == 0 || !canHit(attacker, defender.row)) return false;
-  final full = strikeDamage(attacker, defender.row, matchup);
+  final full = strikeDamage(attacker, defender.row, matchup, factor);
   final order = [for (var i = 0; i < defender.alive; i++) i]
     ..sort((a, b) {
       final byHealth = defender.health[a].compareTo(defender.health[b]);
@@ -117,24 +142,28 @@ class Outcome {
 }
 
 /// One engagement of [countA] units of [a] against [countB] units of [b], [aFirst] says who strikes first. Neither side
-/// moves: both are in reach of each other from the start.
+/// moves: both are in reach of each other from the start (and next to each other, so a stealth stack is no secret here: the
+/// engagement pass sees the stealth strike, the reach pass sees concealment). [rounds] limits the fight (a round is one move of
+/// each side).
 Outcome engagementFight(UnitRow a, int countA, UnitRow b, int countB,
-    {required bool aFirst, Matchup matchup = tableMatchup}) {
+    {required bool aFirst, Matchup matchup = tableMatchup, int rounds = maxRounds}) {
   final sa = Stack(a, countA), sb = Stack(b, countB);
-  var turnA = aFirst, idle = 0, rounds = 0;
-  for (var step = 0; step < maxRounds * 2 && sa.alive > 0 && sb.alive > 0; step++) {
+  var turnA = aFirst, idle = 0, played = 0;
+  for (var step = 0; step < rounds * 2 && sa.alive > 0 && sb.alive > 0; step++) {
     final mover = turnA ? sa : sb, other = turnA ? sb : sa;
+    final round = step ~/ 2, factor = mover.volleyFactor(round);
     var hit = false;
     for (var i = 0, n = mover.alive; i < n; i++) {
-      if (!strike(mover.row, other, matchup)) break;
+      if (!strike(mover.row, other, matchup, factor)) break;
       hit = true;
     }
+    if (hit) mover.struck(round);
     idle = hit ? 0 : idle + 1;
     if (idle >= 2) break; // neither can hurt the other: a stand-off
-    if (!turnA) rounds++;
+    if (!turnA) played++;
     turnA = !turnA;
   }
-  return Outcome(sa.force, sb.force, rounds.toDouble());
+  return Outcome(sa.force, sb.force, played.toDouble());
 }
 
 /// The engagement of two stacks of equal cost ([budget]), both starting orders averaged.
@@ -163,27 +192,36 @@ int startDistance(UnitRow a, UnitRow b, {int stride = 1}) =>
 /// never closer than its attack range needs, and strikes when it is then within that range; otherwise it walks all its
 /// actions. A side that struck does not move back. A unit that cannot hit the other (an aircraft without a gun in the sky)
 /// only walks.
+///
+/// **Concealment** (PR 2.0, 6.2.2): while the other stack is a stealth stack that is not exposed, the side to move must be within
+/// the distance at which its unit type detects it (`max(1, base range - signature)`, 1 without a detection range of the medium) as
+/// well as within its attack range, so it walks to the nearer of the two; an exposed stealth stack is a target like any other.
+/// [rounds] limits the fight (a round is one move of each side).
 Outcome reachFight(UnitRow a, int countA, UnitRow b, int countB,
-    {required bool aFirst, int stride = 1, Matchup matchup = tableMatchup}) {
+    {required bool aFirst, int stride = 1, Matchup matchup = tableMatchup, int rounds = maxRounds}) {
   final sa = Stack(a, countA), sb = Stack(b, countB);
   var distance = startDistance(a, b, stride: stride);
-  var turnA = aFirst, lastVolleyA = false, lastVolleyB = false, rounds = 0;
+  var turnA = aFirst, lastVolleyA = false, lastVolleyB = false, played = 0;
   var unansweredA = 0, unansweredB = 0;
   // A stand-off from the start: neither side can hurt the other.
   if (!canHit(a, b) && !canHit(b, a)) return const Outcome(1, 1, 0);
-  for (var step = 0; step < maxRounds * 2 && sa.alive > 0 && sb.alive > 0; step++) {
+  for (var step = 0; step < rounds * 2 && sa.alive > 0 && sb.alive > 0; step++) {
     final mover = turnA ? sa : sb, other = turnA ? sb : sa;
-    final row = mover.row;
+    final row = mover.row, round = step ~/ 2;
     final tiles = strideOf(row, stride);
     final free = (row.actions - 1) * tiles; // the tiles it may walk and still strike
-    final need = math.max(0, distance - row.range);
+    final concealed = other.row.stealth != null && !other.exposedIn(round);
+    final strikeRange = concealed ? math.min(row.range, hunterRange(row, other.row)) : row.range;
+    final need = math.max(0, distance - strikeRange);
     var volley = false;
     if (canHit(row, other.row) && need <= free) {
       distance -= need;
+      final factor = mover.volleyFactor(round);
       for (var i = 0, n = mover.alive; i < n; i++) {
-        if (!strike(row, other, matchup)) break;
+        if (!strike(row, other, matchup, factor)) break;
         volley = true;
       }
+      if (volley) mover.struck(round);
     } else {
       distance = math.max(1, distance - row.actions * tiles);
     }
@@ -192,11 +230,11 @@ Outcome reachFight(UnitRow a, int countA, UnitRow b, int countB,
       lastVolleyA = volley;
     } else {
       lastVolleyB = volley;
-      rounds++;
+      played++;
     }
     turnA = !turnA;
   }
-  return Outcome(sa.force, sb.force, rounds.toDouble(), unansweredA.toDouble(), unansweredB.toDouble());
+  return Outcome(sa.force, sb.force, played.toDouble(), unansweredA.toDouble(), unansweredB.toDouble());
 }
 
 /// The reach pass of two stacks of equal cost, both starting orders averaged.

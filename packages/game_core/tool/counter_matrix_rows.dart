@@ -3,6 +3,14 @@ import 'package:game_core/game_core.dart';
 /// The unit list of `tool/counter_matrix.dart` (the skeleton of stage 0, PR 0.3e): every armed unit type with its stats and the
 /// price of the building that trains it. The passes (`counter_matrix_passes.dart`) fight these rows against each other.
 
+/// What makes a unit a stealth unit in the tool (6.2.2 rule 1): the medium it hides in and its signature (a higher value is
+/// harder to detect). The medium is its name (`submerged`, `lowObservable`, `infiltrator`), so the tool needs no enum of its own.
+class RowStealth {
+  final String medium;
+  final int signature;
+  const RowStealth(this.medium, this.signature);
+}
+
 /// One armed unit type of the list.
 class UnitRow {
   final UnitType type;
@@ -14,8 +22,22 @@ class UnitRow {
   final Map<ResourceType, int> price;
   final String? trainer;
 
+  /// Stealth data (PR 2.0): null for an ordinary unit. [detects] holds the base detection range of the unit per medium (6.2.2
+  /// rule 2: no technology bonus, which the tool leaves out of every fight).
+  final RowStealth? stealth;
+  final Map<String, int> detects;
+
   const UnitRow(this.type, this.role, this.domain, this.attack, this.defense, this.health, this.range, this.actions, this.price,
-      this.trainer);
+      this.trainer,
+      {this.stealth, this.detects = const {}});
+
+  /// The same row with other stealth data (the cases of the tests build their stealth stacks this way).
+  UnitRow withStealth({RowStealth? stealth, Map<String, int>? detects}) =>
+      UnitRow(type, role, domain, attack, defense, health, range, actions, price, trainer,
+          stealth: stealth ?? this.stealth, detects: detects ?? this.detects);
+
+  /// The same row as an ordinary unit.
+  UnitRow withoutStealth() => UnitRow(type, role, domain, attack, defense, health, range, actions, price, trainer, detects: detects);
 
   /// The price in one number: the sum of the amounts (what "equal cost" means in the engagements).
   int get cost => price.values.fold(0, (a, b) => a + b);
@@ -30,6 +52,8 @@ class UnitRow {
         'range': range,
         'actions': actions,
         'trainer': trainer,
+        if (stealth != null) 'stealth': {'medium': stealth!.medium, 'signature': stealth!.signature},
+        if (detects.isNotEmpty) 'detects': detects,
         'price': {for (final r in ResourceType.values) if ((price[r] ?? 0) > 0) r.name: price[r]},
         'cost': cost,
       };
