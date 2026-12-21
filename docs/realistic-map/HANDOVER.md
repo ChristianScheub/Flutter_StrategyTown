@@ -83,8 +83,9 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
 - **Ambient occlusion costs about 30 ms of a 60 ms frame** and nothing we can set changes it (see "What the frame costs now" in
   PERFORMANCE.md); it grows with the pixels. A GPU capture of the colour pass with AO on and off would show what in it costs; the idea
   is then to avoid that (a cheaper way to apply the occlusion, or an AO that skips the work).
-- A middle level of tree and bush models (about half the triangles of the near model; the generator is
-  `tools/models/build_vegetation.py`, Blender as the `bpy` package). Helps the vertex load on phones, not the M1.
+- Trees are bound by fill, not by triangles: the cost is the area of the alpha-tested leaf cards (`stats.json` of the generator has a `leaf`
+  column). A third model level with a third of the leaf area made the far crowns look thin (rejected, see PERFORMANCE.md); only models that keep the
+  density of the crown but have fewer overlapping cards, or a cheaper way to shade leaf fragments, would help.
 - The first gesture after a rest still pays about 300 ms of waiting for the graphics card (the low-ratio set of render targets is made
   then); a change of the shadow cascade count while zooming costs 100-200 ms each. Instance culling cost, further render target and shadow savings for phones, the shader link at
   the first draw (0.2-0.4 s).

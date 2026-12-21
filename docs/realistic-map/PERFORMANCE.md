@@ -323,6 +323,34 @@ pixel, each a smoothstep and a bilinear mix); the app's profile shows 6-10 % les
 spends time on the model textures, the shader link and the engine. The next step would be a different recipe (fewer noises per pixel,
 or noise baked once into a small repeating tile), which changes the picture and is not taken for now.
 
+### Trees, shadows and the main thread with the lean lit shaders (2026-12-21)
+
+All numbers on a build with the unused lighting features compiled out (pull request 318), M1, round 81, window 2560 x 1326, ratio 2, still map, ms per frame, two runs each.
+
+**Where a frame goes.** Default view: 33-36; `noshadow` 24-25; `noprops` 20; `noao` 29-31; `pixelratio=1` 19. Farthest zoom-out (6 notches):
+40; `notrees` 25; `noprops` 22; `noshadow` 32; `noterrain` 33; `noobjects` 35; `nograss` 37; `noao` 37.
+
+**The trees are bound by fill, and the fill is the leaf area.** At the farthest zoom the trees cost 17 ms at pixel ratio 2, about 16 at 1.5
+and 6 at 1 (the display lock hides what is below 17 ms): the cost follows the pixels, not the triangles. The leaf cards are alpha tested, so
+every card that covers a pixel is shaded, hidden or not. The generator now writes the summed area of the leaf cards of a model into
+`stats.json` (`leaf`, in square map units): near oak 36, far oak 18, near spruce 17, far spruce 15, far pine 8, far bush 2. Replacing
+all far models by versions with about half the leaf area (8 for the oak) took 9 ms off the farthest view (41 -> 32), roughly 0.9 ms per
+square unit of far oak leaf; so a far model with half the triangles but the same leaf area gains nothing. See the rejected rows for what
+cutting the area does to the picture.
+
+**Shadows.** The atlas pass costs 0.9 ms of graphics card time: the engine keeps the tiles of the still things (static casters), the pass
+draws 181 times (201,000 triangles) per frame, all of them the objects layer (units and parts that move; with the layer off the pass draws
+twice), against 458 draws and 8.3 million triangles with `fx=nostatic`. What `noshadow` saves (9 ms) is on the receiving side, in every
+lit fragment: one cascade instead of three saves 2-4 ms and 512 instead of 1024 px per cascade 1-3 ms, both near the noise.
+
+**The main thread at rest.** A profile of 14 s of a still view: the original build 11.5 fps at 28 % busy (about 24 ms of main thread per
+frame), the build before the shader change 26 % at the same rate, the build with it 29.5 fps at 33 % busy (about 11 ms per frame, 54 % less
+per frame, the same share of time because it draws 2.6 times as many frames). Where that goes: `canvaskit.wasm` (handing the picture to the
+page) 23 %, the engine's culling and packing of instances (`lib/src/render`) 14 %, its graphics backend 6 %, hash maps 3 %, creating and
+deleting vertex arrays per draw 3 %, our own code (`lib/ui_scene`) 3 %. The main thread follows the number of frames: a map with walking
+units renders every display frame (`pace full` in the readout, as in the test city), one where only water, flags or mills move runs at
+`idlefps` (10) and one where nothing moves at `staticfps` (3).
+
 ### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
 
 Goal set by the owner: 60 % less graphics-card load and 70 % less main-thread load for the map, with no noticeable loss
@@ -410,8 +438,16 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | `compressTextures: true` in the build hook (block-compressed model textures) | The web build transcodes them to ASTC in Dart on the main thread: 6 s of `transcode_astc.dart` in the first 12 s, and the start was not faster (all objects at 19 s). Smaller files (484 -> 308 MB cooked) but a worse start. |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
+| A third level of far tree and bush models (leaf area about 8 instead of 18 for an oak, 250-300 triangles: `lod=2` in the generator) | Farthest zoom 41 -> 32 ms, but the crowns turn thin and spiky and the spruces on the mountain sparse (mean difference 6.7 of 255, 10.7 % of the pixels clearly different; 2.5 and 1.3 % at 3 notches, where most chunks are still near). The cost is the leaf area, and the density of the crown is what is seen. |
+| Dropping the leaf cards deep inside the far crowns (they sit behind the outer ones) | Leaf area -20 % (far oak 18 -> 14.4, -33 % at the strongest setting), which is about 1.5 ms at the farthest zoom by the 0.9 ms per square unit above. Not built: too small for a change to the look of every tree. |
+| Units' shadows off at the default zoom (`nounitshadow` in a test build) | Main thread 3.95-4.07 s busy per 12 s against 3.76: 7 %; frame time unchanged (33-35 against 32-33 ms). Not worth the loss. |
+| One cascade or 512 px cascades as a cost lever | 2-4 and 1-3 ms (near the noise); the cost of the shadows is in the lit fragments, not in the maps. |
 
 ## Ideas queue (next first)
+
+New entries (2026-12-21): the 32 shared normal maps of 512 px as 256 px (-32 MB of graphics memory, a softer bump at the closest zoom: check the
+picture); a fixed cascade count or a longer hold of the atlas shapes to stop the 100-200 ms hitch of a count change while zooming; the leaf cards
+of the far models cut to the shape of the leaf (fewer discarded fragments per card).
 
 Done and moved up: plant groups, objects and walls through shared instanced meshes, ground texture cache,
 parallel layer start, shadow savings (grass, overlays, terrain, units), pixel ratio, idle and fast-round frame rates.

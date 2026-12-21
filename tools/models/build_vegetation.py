@@ -439,7 +439,7 @@ def export_obj(ob, name):
     patch_glb(path)
     me = ob.data
     xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]; zs = [v.co.z for v in me.vertices]
-    STATS[name] = dict(tris=len(me.polygons), size=os.path.getsize(path) // 1024, w=(round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2)), h=round(max(zs), 2))
+    STATS[name] = dict(tris=len(me.polygons), leaf=round(sum(q.area for q in me.polygons if q.material_index == 1), 2), size=os.path.getsize(path) // 1024, w=(round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2)), h=round(max(zs), 2))
     print(name, STATS[name])
 
 # ------------------------------------------------------------------ plant builders
