@@ -99,7 +99,8 @@ final class CounterPicker {
   }
 
   /// What one strike of [attacker] does to [defender] in units of its raw damage: the matchup, or nothing at all when the table does
-  /// not let it hit (an aircraft is hit only by units that shoot at the sky).
+  /// not let it hit (an aircraft is hit only by units that shoot at the sky). **For the score of a candidate only**: the comparisons of
+  /// strength ([matchupPowerOf]) read the matchup itself.
   static double _hit(UnitSpec attacker, UnitSpec defender) =>
       defender.domain == UnitDomain.air && !attacker.hitsAir ? 0.0 : CounterTable.matchup(attacker, defender);
 
@@ -134,6 +135,13 @@ final class CounterPicker {
   /// The average of the matchup of [mine] against the units of [theirs] weighted by [weight] (0: the plain sum of the strengths):
   /// `AiView.matchupPower`. The strengths are those of `AiView.powerOf` (mastery and rank included) and are what the modules compare;
   /// the strength that the network sees is not touched.
+  ///
+  /// The factor is the matchup of the table, **without the zero of the score** ([score] gives a unit that cannot shoot at aircraft an
+  /// offence of 0 against them, which is what ranks the mobile flak first against a bomber): a comparison of strengths asks how much
+  /// stronger one side is in the table's terms, and a land unit without a row against aircraft is a plain 1.0 against them, as it is at
+  /// `ArsenalSkill.none`. With the zero, an enemy air force alone made "my strength" shrink to the towers and the city (weight 1) or
+  /// to half (weight 0.5): the threat level rose and `fightersClose` turned on whenever an aircraft was in sight, and Medium pinned twice
+  /// as many defenders against a bomber (review of stage 1, finding 1; D-71). What counters aircraft keeps its factor (the flak x2.5).
   static double matchupPower(AiView view, List<Unit> mine, List<Unit> theirs, {required double weight}) {
     final power = matchupPowerOf(view, theirs, weight: weight);
     var sum = 0.0;
@@ -156,7 +164,7 @@ final class CounterPicker {
       final avg = byType[u.type] ??= () {
         final spec = UnitSpecs.of(u.type);
         var total = 0.0;
-        enemy.forEach((type, count) => total += count * _hit(spec, UnitSpecs.of(type)));
+        enemy.forEach((type, count) => total += count * CounterTable.matchup(spec, UnitSpecs.of(type)));
         return total / n;
       }();
       return plain(u) * ((1 - weight) + weight * avg);

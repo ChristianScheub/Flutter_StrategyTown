@@ -30,11 +30,11 @@ class CyberTarget {
   /// Rounds until it may be hacked again (0: now).
   final int cooldownLeft;
 
-  /// Rounds that a hack on it still runs (0: none).
+  /// Rounds that a hack of the viewer on it still runs (0: none; what another player did to it is not the viewer's to know).
   final int hackLeft;
 
-  /// What its universities research, while a hack on it runs and the viewer can hack (otherwise empty): the research of the target is
-  /// shown with the hack and ends with it.
+  /// What its universities research, while a hack of the viewer on it runs (otherwise empty): the research of the target is shown to the
+  /// player that hacked it, with the hack, and ends with it (6.2.5 rule 3).
   final List<CyberResearchLine> research;
 
   const CyberTarget({
@@ -65,7 +65,8 @@ class CyberView {
   /// How strong a hack on the viewer would be with the technologies it has, in per mille.
   final int dragIfHacked;
 
-  /// The player that hacked the viewer, named only to a viewer with `cryptography` (6.2.5 rule 3), or null.
+  /// The player that hacked the viewer, named only to a viewer with `cryptography` while the hack runs, with or without deep diplomacy
+  /// (6.2.5 rule 3, D-70), or null.
   final String? hackedBy;
 
   /// Whether the viewer has `cryptography`.
@@ -100,24 +101,20 @@ class CyberView {
     String nameOf(String id) => state.playerManager.getPlayer(id)?.name ?? id;
     final resistant = research.completed.contains(CyberRules.attributionTech);
 
-    String? hackedBy;
-    if (drag > 0 && resistant) {
-      // The hack that runs started `hackDuration` rounds before it ends; the incident of the same round names its author.
-      final started = research.hackedUntil - CyberRules.hackDuration;
-      for (final i in state.diplomacy.incidents.reversed) {
-        if (i.kind == IncidentKind.cyberAttack && i.victim == me && i.turn >= started) {
-          hackedBy = nameOf(i.actor);
-          break;
-        }
-      }
-    }
+    // The author is stored with the hack; `cryptography` lets the victim read it (no deep diplomacy needed, only the incident needs it).
+    final culprit = CyberRules.culpritSeenBy(state, me);
+    final hackedBy = culprit == null ? null : nameOf(culprit);
 
+    // Only the rivals the player knows (with fog of war: those it sees, `EraRules.visibleRivals`): the others are not listed, so the panel
+    // does not tell whether they are online. The state is the real one: `Perception.of` keeps every research record whole.
+    final known = CyberRules.knownRivals(state, me);
     final targets = <CyberTarget>[];
     for (final id in state.playerManager.playerIds) {
-      if (id == me || state.isEliminated(id)) continue;
+      if (id == me || state.isEliminated(id) || !known.contains(id)) continue;
       final theirs = state.researchOf(id);
       if (!theirs.completed.contains(CyberRules.onlineTech)) continue;
-      final hackLeft = CyberRules.isHacked(theirs, state.turn) ? theirs.hackedUntil - state.turn : 0;
+      // What a hack does to a target is the hacker's to see: the last hack on it (`hackedBy`) shows to the player that made it only.
+      final hackLeft = CyberRules.isHacked(theirs, state.turn) && theirs.hackedBy == me ? theirs.hackedUntil - state.turn : 0;
       final lines = <CyberResearchLine>[];
       if (hackLeft > 0 && canHack) {
         for (final a in theirs.active.values) {
@@ -209,9 +206,9 @@ class CyberWindow extends ConsumerWidget {
                 style: const TextStyle(color: HudStyle.bad, fontSize: 14, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(
-              view.resistant
-                  ? (view.hackedBy == null ? 'You do not know who did it (no deep diplomacy: nobody is named).' : 'Cryptography named the culprit.')
-                  : 'Research Cryptography to halve a hack and to see who did it.',
+              view.hackedBy != null
+                  ? 'Cryptography named the culprit.'
+                  : (view.resistant ? 'The culprit is not known.' : 'Research Cryptography to halve a hack and to see who did it.'),
               style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
             ),
           ]),

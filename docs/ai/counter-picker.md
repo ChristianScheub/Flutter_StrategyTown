@@ -40,7 +40,10 @@ The score of a candidate `c` is
 | `MilitaryModule._allocate` | how many defenders a threat needs (`matchupPowerOf`: the mix of the threat read once) | plain sums |
 
 `AiView.matchupPower(mine, theirs, weight)` is `powerOf` of each unit times the mean matchup against the opposing mix, blended with 1.0 by the
-weight; weight 0 is the plain sum. The `strengthOf` and `powerOf` that the neural network sees are not touched. `AiView.roleCount(role)` counts
+weight; weight 0 is the plain sum. The matchup here is the table's own (`CounterTable.matchup`): **the zero of the score against aircraft is not used**,
+so a land unit without a row against aircraft counts its plain strength against a bomber (as at `none`), and the mobile flak keeps its x2.5. With the zero an
+enemy air force in sight alone shrank "my strength" in `ThreatModel` to the towers and the city (Hard: ratio 1, posture defensive, an army target three times
+as big) and made Medium pin twice as many defenders (review of stage 1; `test/ai_matchup_air_test.dart`). The `strengthOf` and `powerOf` that the neural network sees are not touched. `AiView.roleCount(role)` counts
 my fighting units by role: `AirModule` counts and wishes by role, not by type (two aircraft of the role fighter are two fighters whatever their
 type; the patrol bomber, the bomber with a water factor of 2 or more, is counted and wished for on its own; `test/ai_air_roles_test.dart`).
 

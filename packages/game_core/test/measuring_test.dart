@@ -21,8 +21,25 @@ void main() {
       expect(p.handicap.extraSettlers, AiLevels.headStartWithSight.extraSettlers);
     });
 
+    test('^arsenal sets the arsenal skill of the level and nothing else', () {
+      final plain = parsePlayerSpec('hardRules');
+      expect(plain.arsenal, ArsenalSkill.advanced);
+      expect(parsePlayerSpec('hardRules^none').arsenal, ArsenalSkill.none);
+      expect(parsePlayerSpec('medium').arsenal, ArsenalSkill.basic);
+      expect(parsePlayerSpec('medium^advanced').arsenal, ArsenalSkill.advanced);
+      final p = parsePlayerSpec('hardRules@turtle~1.5+res^basic');
+      expect(p.arsenal, ArsenalSkill.basic);
+      expect(p.fixedDoctrine, 'turtle');
+      expect(p.noise, 1.5);
+      expect(p.handicap.resourceFactor, 2);
+      final none = parsePlayerSpec('hardRules^none');
+      expect(none.coordination, plain.coordination);
+      expect(none.tactics, plain.tactics);
+      expect(none.handicap.isNone, plain.handicap.isNone);
+    });
+
     test('a typo is an error, not another opponent', () {
-      for (final bad in ['hardRule', 'hardRules@turtel', 'hardRules~x', '', 'hard+']) {
+      for (final bad in ['hardRule', 'hardRules@turtel', 'hardRules~x', '', 'hard+', 'hardRules^', 'hardRules^expert', 'hardRules^NONE']) {
         expect(() => parsePlayerSpec(bad), throwsFormatException, reason: bad);
       }
     });
