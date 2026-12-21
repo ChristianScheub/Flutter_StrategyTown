@@ -3,7 +3,7 @@
 //
 //   node measure.js --save late.json [--url http://localhost:8765/] [--query "fps=1&cascades=2"]
 //        [--phases idle,pan,zoom,travel] [--secs 20] [--mode fps|trace|profile] [--out dir] [--label name]
-//        [--width 1280] [--height 700] [--dpr 0] [--shot 0|1] [--zoomin N] [--probe 0|1]   (dpr 0: the screen's own ratio; else emulated)
+//        [--width 1280] [--height 700] [--dpr 0] [--shot 0|1] [--zoomin N] [--probe 0|1] [--rafstack 0|1]   (dpr 0: the screen's own ratio; else emulated)
 //
 // One run = one fresh Chrome profile: the save is written into IndexedDB, the game is continued,
 // the scene is loaded until it stands still, then every phase runs for --secs seconds.
@@ -60,6 +60,7 @@ const TRACE_CATEGORIES = [
   const click = async (x, y) => { await mouse('mouseMoved', x, y, { buttons: 0 }); await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); };
 
   if (probe) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, 'glprobe.js'), 'utf8') });
+  if (opt('rafstack', '0') === '1') await page.send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, 'rafstack.js'), 'utf8') });
   await page.send('Page.navigate', { url });
   await page.emulate();
   log('navigated');
@@ -172,7 +173,9 @@ const TRACE_CATEGORIES = [
     if (probe) await page.eval('window.__glProbe.reset()');
     // --raf 1: the time between two animation frames of the page (what the player feels), per phase.
     if (opt('raf', '0') === '1') await page.eval('(() => { window.__raf = []; let last = performance.now(); const f = (t) => { window.__raf.push(t - last); last = t; if (window.__rafOn) requestAnimationFrame(f); }; window.__rafOn = true; requestAnimationFrame(f); })()');
+    if (opt('rafstack', '0') === '1') await page.eval('(() => { window.__rafStacks.clear(); window.__rafStackOn = true; })()');
     await drive(phase, secs * 1000);
+    if (opt('rafstack', '0') === '1') fs.writeFileSync(file + '.rafstack.json', await page.eval('(() => { window.__rafStackOn = false; return JSON.stringify([...window.__rafStacks].map(([stack, count]) => ({ stack, count }))); })()'));
     let raf = null;
     if (opt('raf', '0') === '1') {
       const a = JSON.parse(await page.eval('(() => { window.__rafOn = false; return JSON.stringify(window.__raf); })()')).slice(5).sort((x, y) => x - y);
