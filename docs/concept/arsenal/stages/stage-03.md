@@ -5,6 +5,9 @@ copy of the exit checklist of stage 3, extended by one box for every named test 
 column "Stage" names stage 3. Each box has its source line in the concept. A pull request ticks the boxes it completes; stage 3 is complete when
 every box is ticked, or an unticked one is covered by a Proposed decision row (section 16, autonomous execution, rule 3).
 
+**Status: complete, merged on 2026-12-21** (pull requests 335, 337, 342, 346, 348 and the closing record; every box below is ticked, the first number of the pace box is covered by the
+Proposed row D-45). The measurements are in [`analysis/stage-03-exit.md`](../analysis/stage-03-exit.md) and [`analysis/era-six-pace-stage-3.md`](../analysis/era-six-pace-stage-3.md).
+
 Stage 3 is a **content** stage for the games that reach era VI and a pure refactoring for every other game: the sixth `EraRules` row, the table-driven
 counts and the UI of the sixth era change no game by themselves; the ten technologies of era VI change what a game can research once a player has
 opened era VI, and so only the games that get there. Every pull request says which kind it is and follows the determinism procedure of section 16 (the
