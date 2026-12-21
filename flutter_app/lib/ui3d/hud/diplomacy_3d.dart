@@ -592,7 +592,9 @@ class Diplomacy3D extends ConsumerWidget {
     final lock = r.status == DiplomaticStatus.peace && state.turn < r.lockUntil ? r.lockUntil - state.turn : 0;
     final color = colors.of(other, own: false);
     final cities = state.buildings.where((b) => b.ownerID == other && b.type == BuildingType.cityCenter).length;
-    final army = state.units.where((u) => u.ownerID == other && u.isCombatUnit).length;
+    // Their army as far as the player's side has found it (6.2.2 rule 7).
+    final concealed = StealthRules.concealedFrom(state, Vision.sideOf(state, me));
+    final army = state.units.where((u) => u.ownerID == other && u.isCombatUnit && !concealed.contains(u.id)).length;
     final points = ScoreService.getPlayerPoints(state, other);
     final human = state.playerManager.isHumanPlayer(other);
 

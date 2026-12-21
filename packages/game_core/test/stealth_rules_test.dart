@@ -194,24 +194,37 @@ void main() {
       expect(Perception.concealTiles, 0);
     });
 
-    test('the set is worked out once per side for one state, and a second side has a slot of its own', () {
+    test('one scan of a state serves every side: a second viewer asks for nothing, and each side keeps its own set', () {
       final sub = make(UnitType.submarine, 0, 0, foe), destroyer = make(UnitType.destroyer, 9, 0, me);
       final s = world(units: [sub, destroyer]);
       final first = StealthRules.concealedFrom(s, {me});
       expect(Perception.perceptionScans, 1);
       expect(identical(StealthRules.concealedFrom(s, {me}), first), isTrue);
       expect(Perception.perceptionScans, 1, reason: 'a second ask for the same side and state is a hit');
-      // Another viewer: its own scan on the first pass (its own submarine is never concealed from it: no unit to look for).
-      StealthRules.concealedFrom(s, {foe});
-      expect(Perception.perceptionScans, 2);
-      // Two viewers alternating on one state: no scan on the second pass, the same answers.
+      // Another viewer: derived from the same scan (it covers every player), so no new scan.
+      final other = StealthRules.concealedFrom(s, {foe});
+      expect(other, isEmpty, reason: 'its own submarine is never concealed from it');
+      expect(Perception.perceptionScans, 1);
+      // Two viewers alternating on one state: no scan on the second pass, the same sets (identities) for each.
       final again = [StealthRules.concealedFrom(s, {me}), StealthRules.concealedFrom(s, {foe}), StealthRules.concealedFrom(s, {me})];
-      expect(Perception.perceptionScans, 2, reason: 'the one-slot-per-side cache: a single slot would scan again');
+      expect(Perception.perceptionScans, 1);
       expect(identical(again.first, first), isTrue);
       expect(identical(again.last, first), isTrue);
     });
 
-    test('a new unit list, a new round or a new research map is a new scan; an equal side in another order is the same slot', () {
+    test('two states asked in turns (the real one and the one an agent sees) keep a scan each', () {
+      final sub = make(UnitType.submarine, 0, 0, foe), destroyer = make(UnitType.destroyer, 9, 0, me);
+      final mine = make(UnitType.submarine, 20, 20, me);
+      final real = world(units: [sub, destroyer, mine]);
+      final seen = real.copyWith(units: [destroyer, mine]); // what the viewer sees: the foreign submarine is not in the list
+      for (var pass = 0; pass < 3; pass++) {
+        StealthRules.concealedFrom(real, {me});
+        StealthRules.concealedFrom(seen, {me});
+      }
+      expect(Perception.perceptionScans, 2, reason: 'one for each state, not one for every ask');
+    });
+
+    test('a new unit list, a new round or a new research map is a new scan; a side in another order is the same set', () {
       final sub = make(UnitType.submarine, 0, 0, foe), destroyer = make(UnitType.destroyer, 9, 0, me);
       final s = world(units: [sub, destroyer]);
       StealthRules.concealedFrom(s, {me});
@@ -222,9 +235,9 @@ void main() {
       expect(Perception.perceptionScans, 3, reason: 'an exposure ends with the round');
       StealthRules.concealedFrom(s.copyWith(research: {me: const PlayerResearch(completed: {'sonar'})}), {me});
       expect(Perception.perceptionScans, 4, reason: 'a detection bonus may have arrived');
-      StealthRules.concealedFrom(s, {me, friend});
-      StealthRules.concealedFrom(s, {friend, me});
-      expect(Perception.perceptionScans, 5, reason: 'one scan the first time {me, friend} is asked and none for the same side in another order');
+      final both = StealthRules.concealedFrom(s, {me, friend});
+      expect(identical(StealthRules.concealedFrom(s, {friend, me}), both), isTrue);
+      expect(Perception.perceptionScans, 4, reason: 'the first state is still kept: a side is derived from its scan, in either order');
     });
 
     test('a scan looks at most S x (2r^2 + 2r + 1) tiles: the diamond of the largest detection range of the medium', () {
@@ -243,6 +256,31 @@ void main() {
       expect(StealthRules.anyStealth(s.units), isFalse);
       final with_ = s.copyWith(units: [...s.units, make(UnitType.submarine, 5, 5, foe)]);
       expect(StealthRules.anyStealth(with_.units), isTrue);
+    });
+  });
+
+  group('the other readers of the real state (6.2.2 rule 8)', () {
+    GameState fogWorld(List<Unit> units, {List<Building> buildings = const []}) =>
+        GameState.empty().withEveryoneAtWar().copyWith(
+          fogOfWar: true,
+          turn: 5,
+          units: units,
+          buildings: buildings,
+          playerManager: PlayerManager.withDefaultPlayersAndAI(),
+        );
+
+    test('a rival with only a concealed submarine in sight is not a visible rival; exposed, found or with a building in sight it is', () {
+      const viewer = 'player', rival = 'ai_player';
+      final mine = make(UnitType.warship, 0, 0, viewer), hidden = make(UnitType.submarine, 8, 0, rival);
+      final s = fogWorld([mine, hidden]);
+      expect(EraRules.visibleRivals(s, viewer), isNot(contains(rival)), reason: 'it is in sight and concealed: no catch-up, no era comparison');
+      expect(EraRules.visibleRivals(StealthRules.expose(s, [hidden.id]), viewer), contains(rival));
+      final found = fogWorld([make(UnitType.destroyer, 5, 0, viewer), hidden]);
+      expect(EraRules.visibleRivals(found, viewer), contains(rival));
+      final withBuilding = fogWorld([mine, hidden], buildings: [Building.create(BuildingType.farm, pos(6, 0), ownerID: rival)]);
+      expect(EraRules.visibleRivals(withBuilding, viewer), contains(rival), reason: 'seen through its buildings in sight, as today');
+      // Without fog of war every rival is visible, as today.
+      expect(EraRules.visibleRivals(s.copyWith(fogOfWar: false), viewer), contains(rival));
     });
   });
 

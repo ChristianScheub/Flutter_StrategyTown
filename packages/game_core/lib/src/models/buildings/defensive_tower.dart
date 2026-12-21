@@ -9,7 +9,9 @@ import '../map/position.dart';
 import '../game/game_state.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/fog_of_war.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/stealth_rules.dart';
 import '../../rules/tower_balance.dart';
 import '../combat/combat_system.dart';
 import '../units/military/virtual_tower.dart';
@@ -142,8 +144,13 @@ class DefensiveTower extends Building implements DefensiveStructure {
   GameState performAutoAttack(GameState state, {int rangeBonus = 0}) {
     var s = state;
     final used = <int>{};
+    // A tower sees what its owner's side sees (6.2.2 rule 8): the stealth units that no detector of the side found are not shot at
+    // (and are not exposed by it), a detector next to the tower is what makes the fire work. Worked out once for the round's shots.
+    final concealed = StealthRules.anyStealth(state.units)
+        ? StealthRules.concealedFrom(state, Vision.sideOf(state, ownerID))
+        : const <String>{};
     for (var shot = 0; shot < shots; shot++) {
-      s = _fire(s, used, rangeBonus: rangeBonus);
+      s = _fire(s, used, rangeBonus: rangeBonus, concealed: concealed);
     }
     return s;
   }
@@ -156,7 +163,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
 
   /// The units a shot at the tile ([x], [y]) hits: the ground units of
   /// players this tower's owner is at war with (not embarked), by list order.
-  List<Unit> stackAt(GameState state, int x, int y) {
+  List<Unit> stackAt(GameState state, int x, int y, {Set<String> concealed = const {}}) {
     final places = CombatRules.unitPlacesAt(state.units, x, y);
     if (places == null) return const [];
     final sorted = places.length > 1 ? (List<int>.of(places)..sort()) : places;
@@ -164,6 +171,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
     for (final i in sorted) {
       final u = state.units[i];
       if (u.isAir || state.isEmbarked(u.id)) continue;
+      if (concealed.isNotEmpty && concealed.contains(u.id)) continue;
       if (!DiplomacyRules.atWar(state, ownerID, u.ownerID)) continue;
       out.add(u);
     }
@@ -174,7 +182,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
   /// them, a tile with a fighter before one with workers only, the nearest
   /// first, then the one whose first unit is first in the list. Tiles in
   /// [used] (hit by earlier shots of this round) are left out. Null if none.
-  Position? targetTile(GameState state, {int rangeBonus = 0, Set<int> used = const {}}) {
+  Position? targetTile(GameState state, {int rangeBonus = 0, Set<int> used = const {}, Set<String> concealed = const {}}) {
     final range = attackRange + rangeBonus;
     final all = state.units;
     final px = position.x, py = position.y;
@@ -194,6 +202,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
           final i = places[j];
           final u = all[i];
           if (u.isAir) continue;
+          if (concealed.isNotEmpty && concealed.contains(u.id)) continue;
           final owner = u.ownerID;
           if (!identical(owner, lastOwner)) {
             lastOwner = owner;
@@ -229,14 +238,14 @@ class DefensiveTower extends Building implements DefensiveStructure {
   /// One shot: at the best tile not hit by an earlier shot of this round
   /// ([used], which gets the tile); when every tile with enemies on it was
   /// hit already, at the best one again; with no unit in range, at a building.
-  GameState _fire(GameState state, Set<int> used, {int rangeBonus = 0}) {
+  GameState _fire(GameState state, Set<int> used, {int rangeBonus = 0, Set<String> concealed = const {}}) {
     final range = attackRange + rangeBonus;
-    final at = targetTile(state, rangeBonus: rangeBonus, used: used) ??
-        (used.isEmpty ? null : targetTile(state, rangeBonus: rangeBonus));
+    final at = targetTile(state, rangeBonus: rangeBonus, used: used, concealed: concealed) ??
+        (used.isEmpty ? null : targetTile(state, rangeBonus: rangeBonus, concealed: concealed));
     if (at == null) return _fireAtBuilding(state, range, rangeBonus);
     used.add(_tileKey(at.x, at.y));
     return CombatSystem.performStackAttack(
-        state, _createVirtualAttackUnit(rangeBonus: rangeBonus), stackAt(state, at.x, at.y));
+        state, _createVirtualAttackUnit(rangeBonus: rangeBonus), stackAt(state, at.x, at.y, concealed: concealed));
   }
 
   /// With no unit to hit: the nearest enemy building in range by kind.

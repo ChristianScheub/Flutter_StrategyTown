@@ -377,6 +377,23 @@ List<GateRow> gateRows(Map<String, dynamic> run, {Map<String, dynamic>? base}) {
     ratio('gameOverRuns / commands', _ratio(head, 'gameOverRuns', 'commands'), _ratio(baseCounters, 'gameOverRuns', 'commands'),
         (b) => b + 0.01, 'base + 0.01');
 
+    // The concealment layer (N-02b, from stage 2): a state is scanned at most once, for every viewer (D-51), so the scans are at most the number of
+    // distinct unit lists that the program makes (the list of the save and one for each command): `perceptionScans / (commands + 1)` at most 1
+    // on a save with stealth units, exactly 0 on every other; and one scan looks at most at the diamond of the largest detection range for each
+    // stealth unit (`concealTiles / perceptionScans` at most `S x (2r^2 + 2r + 1)`). Absolute bounds: the base has no such counter.
+    if (decides && head.containsKey('perceptionScans')) {
+      final stealthUnits = _count(head, 'stealthUnits') ?? 0;
+      final scans = _count(head, 'perceptionScans') ?? 0, commands = _count(head, 'commands') ?? 0, tiles = _count(head, 'concealTiles') ?? 0;
+      final perList = scans / (commands + 1);
+      final limit = stealthUnits > 0 ? 1.0 : 0.0;
+      rows.add(GateRow(e.key, 'perceptionScans / (commands + 1)', null, perList, stealthUnits > 0 ? 'at most 1' : '0', perList <= limit + 1e-9 ? 'ok' : 'OVER'));
+      if (scans > 0) {
+        final bound = stealthUnits * (_count(head, 'stealthDiamond') ?? 0);
+        rows.add(GateRow(e.key, 'concealTiles / perceptionScans', null, tiles / scans, 'S x (2r^2 + 2r + 1) = $bound',
+            tiles / scans <= bound + 1e-9 ? 'ok' : 'OVER'));
+      }
+    }
+
     // Counters that must be equal: the ids the program draws (none) and, for a pull request that adds no behaviour,
     // the three counters of the game scenarios.
     for (final key in decides ? const ['idCalls'] : const ['pathCalls', 'reachCalls', 'idCalls', 'pathNodes', 'reachNodes', 'gameOverRuns']) {

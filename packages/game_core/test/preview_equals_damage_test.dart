@@ -75,6 +75,22 @@ void main() {
       });
     }
 
+    test('the stealth strike: for a stealth attacker, un-exposed and exposed, against every unit type, the preview is the damage and the line is there only when it counts', () {
+      for (final exposed in [false, true]) {
+        for (final d in UnitType.values) {
+          final attacker = make(UnitType.submarine, pos(10, 11), 'a')!;
+          final marked = exposed ? attacker.copyWith(combatCapability: attacker.combatCapability!.copyWith(exposedRound: 7)) : attacker;
+          final defender = make(d, pos(11, 10), 'b');
+          if (defender == null) continue;
+          final state = world().copyWith(units: [marked, defender], turn: 5);
+          final preview = CombatSystem.breakdown(state, marked, defender);
+          expect(preview.damage, CombatSystem.attackDamage(state, marked, defender), reason: 'exposed $exposed, ${d.name}');
+          expect(preview.stealth, exposed ? 1.0 : 1.25);
+          expect(preview.lines.any((l) => l.key == 'stealth'), !exposed, reason: 'exposed $exposed, ${d.name}');
+        }
+      }
+    });
+
     test('the kind line of the preview is the matchup, and the line is there only when it differs from 1', () {
       final state = world().copyWith(units: []);
       for (final a in UnitType.values) {

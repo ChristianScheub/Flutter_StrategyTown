@@ -103,4 +103,33 @@ void main() {
       });
     }
   });
+
+  group('the concealment counters of the stealth scenarios (N-02b, stage 2)', () {
+    GameState withSubmarines() {
+      final base = field(alive: true);
+      return base.copyWith(units: [
+        ...base.units,
+        UnitFactory.createUnit(UnitType.submarine, pos(3, 17), ownerID: 'player'),
+        UnitFactory.createUnit(UnitType.submarine, pos(16, 3), ownerID: 'ai_player'),
+      ]);
+    }
+
+    test('a save without a stealth unit counts no scan at all', () {
+      final c = counters(runFixedCallsOn(field(alive: true), moves: 1));
+      expect(c['perceptionScans'], 0);
+      expect(c['concealTiles'], 0);
+      expect(c['stealthUnits'], 0);
+    });
+
+    test('with two stealth units each scan looks at the two diamonds of r = 4 (6 - 2 tiles, 41 each), and the state of the save and of each command is scanned once', () {
+      final c = counters(runFixedCallsOn(withSubmarines(), moves: 1));
+      expect(c['stealthUnits'], 2);
+      expect(c['stealthDiamond'], 41);
+      expect(c['commands'], 1);
+      // The reach query of (a) scans the save once; the command makes a new list, which `Perception.of` scans once for everybody.
+      expect(c['perceptionScans'], 2);
+      expect(c['concealTiles'], 2 * 2 * 41);
+      expect(c['perceptionScans'], lessThanOrEqualTo((c['commands'] as int) + 1), reason: 'at most one scan per distinct unit list (D-51)');
+    });
+  });
 }

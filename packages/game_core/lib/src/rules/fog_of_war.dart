@@ -10,6 +10,7 @@ import '../models/id_table.dart';
 import '../models/list_changes.dart';
 import '../models/units/unit.dart';
 import 'combat_rules.dart';
+import 'stealth_rules.dart';
 
 /// What one player sees now in a game with fog of war: everything within
 /// [sight] tiles of its own and its allies' units and buildings (scout planes
@@ -186,9 +187,39 @@ class Perception {
   static int perceptionScans = 0, concealTiles = 0;
 
   static GameState of(GameState state, String player) {
-    if (!state.fogOfWar) return state;
-    return _of(state, player, Vision.of(state, player), Vision.sideOf(state, player));
+    if (!state.fogOfWar) return conceal(state, player, state);
+    return conceal(state, player, _of(state, player, Vision.of(state, player), Vision.sideOf(state, player)));
   }
+
+  /// The concealment layer (arsenal concept 6.2.2 rule 7, D-18): [base], which is [real] with fog of war off and what [_of] made of it with
+  /// fog on, **without the units concealed from [player]'s side**, whether fog of war is on or off. When no unit on the map is concealed from
+  /// the side it is [base] itself (the real state with fog off, the same fog state as before with fog on: the fast path, one scan of the
+  /// unit list per new list). With fog off the filtered state also carries who is still in (`playersIn`, as the fog path does): elimination
+  /// is public, and a rival whose only unit is a concealed submarine and who has no base must not read as eliminated on the perception.
+  /// Everybody reads this one state: the UI, every agent through `AgentSession.state`, and the tracker.
+  static GameState conceal(GameState real, String player, GameState base) {
+    if (!StealthRules.anyStealth(real.units)) return base;
+    final concealed = StealthRules.concealedFrom(real, Vision.sideOf(real, player));
+    if (concealed.isEmpty) return base;
+    final kept = _concealedKept[player];
+    if (kept != null && identical(kept.real, real) && identical(kept.base, base) && identical(kept.concealed, concealed)) return kept.result;
+    // The filtered list of a side is the same list while the base list and the concealed set are (the caches downstream, keyed by the
+    // identity of a unit list, keep hitting).
+    final List<Unit> units;
+    final same = _concealedUnits[player];
+    if (same != null && identical(same.baseUnits, base.units) && identical(same.concealed, concealed)) {
+      units = same.units;
+    } else {
+      units = [for (final u in base.units) if (!concealed.contains(u.id)) u];
+      _concealedUnits[player] = _ConcealedUnits(base.units, concealed, units);
+    }
+    final result = real.fogOfWar ? base.copyWith(units: units) : base.copyWith(units: units, playersIn: _playersIn(real));
+    _concealedKept[player] = _ConcealedKept(real, base, concealed, result);
+    return result;
+  }
+
+  static final Map<String, _ConcealedKept> _concealedKept = {};
+  static final Map<String, _ConcealedUnits> _concealedUnits = {};
 
   /// [of] with [vision] and [side] as [Vision.of] and [Vision.sideOf] give them.
   static GameState _of(GameState state, String player, Vision vision, Set<String> side) {
@@ -300,6 +331,20 @@ class Perception {
   }
 }
 
+/// The last [Perception.conceal] of a player and what it was made from.
+final class _ConcealedKept {
+  final GameState real, base, result;
+  final Set<String> concealed;
+  const _ConcealedKept(this.real, this.base, this.concealed, this.result);
+}
+
+/// The last filtered list of units of a player (the same list while the list it was made from and the concealed set are).
+final class _ConcealedUnits {
+  final List<Unit> baseUnits, units;
+  final Set<String> concealed;
+  const _ConcealedUnits(this.baseUnits, this.concealed, this.units);
+}
+
 /// [Perception.of] for one player through a run of commands (a computer
 /// player's turn). After a command that only changed a few units (a move, a
 /// hit), it changes the same few entries of the known units and notes them
@@ -352,11 +397,27 @@ class PerceptionTracker {
   Set<String>? _knownIds;
 
   GameState of(GameState real) {
-    if (!real.fogOfWar || seesAll.contains(player)) return real;
-    if (identical(real, _real)) return _known!;
+    if (seesAll.contains(player)) return real;
+    // Without fog of war there is nothing to follow: the game itself, less the units concealed from the side (6.2.2 rule 7).
+    if (!real.fogOfWar) {
+      final out = Perception.conceal(real, player, real);
+      if (check) _checkConcealed(real, out);
+      return out;
+    }
+    if (identical(real, _real)) return Perception.conceal(real, player, _known!);
     final known = _follow(real) ?? _anew(real);
-    if (check) _check(real, known);
-    return known;
+    final out = Perception.conceal(real, player, known);
+    if (check) _check(real, out);
+    return out;
+  }
+
+  /// Tests: the answer without fog of war equals what [Perception.of] gives (the concealed units left out, `playersIn` kept).
+  void _checkConcealed(GameState real, GameState out) {
+    final full = Perception.of(real, player);
+    String ids(List<Unit> l) => l.map((u) => '${u.id}@${u.position}').join(',');
+    if (ids(full.units) != ids(out.units)) {
+      throw StateError('PerceptionTracker of $player differs from Perception.of without fog of war');
+    }
   }
 
   GameState _anew(GameState real) {

@@ -45,6 +45,10 @@ class Scenario {
 const midSave = 'mid_r125';
 const lateSave = 'late_r300';
 
+/// The round-125 save with submarines and destroyers on two sides (`make_stealth_save.dart`; arsenal concept N-02b, stage 2): the input of
+/// the stealth scenarios, so the concealed set has work to do on every command.
+const stealthSave = 'stealth_r125';
+
 const _fourLevels = ['medium', 'medium', 'hard', 'medium'];
 
 const scenarios = <Scenario>[
@@ -71,6 +75,10 @@ const scenarios = <Scenario>[
   // The performance gate (concept N-02 (2)): fixed calls on the two stealth-free saves, no computer player.
   Scenario('calls-mid', Kind.calls, 'the fixed calls (reach and path of 200 units, 100 moves) on the round-125 save', save: midSave),
   Scenario('calls-late', Kind.calls, 'the fixed calls (reach and path of 200 units, 100 moves) on the round-300 save', save: lateSave),
+  // The stealth scenarios (stage 2, concept N-02b): the same programs on the save with submarines on two sides.
+  Scenario('calls-stealth', Kind.calls, 'the fixed calls on the round-125 save with submarines and destroyers of two players (the concealed set at work)', save: stealthSave),
+  Scenario('save-stealth', Kind.game, 'from the stealth save, 15 rounds with 4 computer players',
+      spec: GameSpec('save-stealth', seed: 7, players: 4, levels: _fourLevels, turns: 15, save: stealthSave)),
   Scenario('ffa3-late', Kind.game, '3 players (Medium, Hard, Easy), 250 rounds: long game, many units',
       spec: GameSpec('ffa3-late', seed: 21, players: 3, levels: ['medium', 'hardRules', 'easy'], turns: 250)),
   Scenario('ffa4-evlog', Kind.game, 'like ffa4-mixed with the event log on (as in the app), 60 rounds',

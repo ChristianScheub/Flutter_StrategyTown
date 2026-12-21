@@ -6,6 +6,7 @@ import '../models/map/position.dart';
 import 'city_area.dart';
 import 'fog_of_war.dart';
 import 'research_rules.dart';
+import 'stealth_rules.dart';
 
 /// One era of the research tree. The era of a technology is only a field
 /// ([Technology.era]); everything that depends on the era is in the table
@@ -231,8 +232,14 @@ class EraRules {
     final rest = others.where((id) => !seen.contains(id)).toSet();
     if (rest.isEmpty) return seen;
     final vision = Vision.of(state, viewer);
+    // A stealth unit that no detector of the viewer's side found does not make its owner seen (6.2.2 rule 8): a submarine in a
+    // neighbour's sight neither lets that neighbour research faster nor lets it compare eras with the submarine's owner.
+    final concealed = StealthRules.anyStealth(state.units) ? StealthRules.concealedFrom(state, side) : const <String>{};
     for (final u in state.units) {
-      if (rest.contains(u.ownerID) && !seen.contains(u.ownerID) && vision.sees(u.position)) seen.add(u.ownerID);
+      if (rest.contains(u.ownerID) && !seen.contains(u.ownerID) && vision.sees(u.position)) {
+        if (concealed.isNotEmpty && concealed.contains(u.id)) continue;
+        seen.add(u.ownerID);
+      }
     }
     for (final b in state.buildings) {
       if (rest.contains(b.ownerID) && !seen.contains(b.ownerID) && vision.sees(b.position)) seen.add(b.ownerID);

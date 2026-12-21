@@ -120,7 +120,8 @@ class NavalRules {
     if (unit == null) return ActionResult.fail(state, err!);
     final (boat, boatErr) = RuleLookup.ownedUnit(state, playerId, boatId);
     if (boat == null) return ActionResult.fail(state, boatErr!);
-    if (unit.isNaval || unit.isAir || capacity(boat.type) == 0) {
+    // A stealth unit is never carried (no cargo, 6.2.2 rule 12): a partisan would otherwise cross a closed sea in a galley without the covert flag.
+    if (unit.isNaval || unit.isAir || unit.spec.stealth != null || capacity(boat.type) == 0) {
       return ActionResult.fail(state, ActionError.wrongUnitType);
     }
     if (state.isEmbarked(unit.id)) return ActionResult.fail(state, ActionError.embarked);

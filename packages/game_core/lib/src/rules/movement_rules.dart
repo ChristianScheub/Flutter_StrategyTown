@@ -8,9 +8,11 @@ import 'action_result.dart';
 import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
 import 'engineering_rules.dart';
+import 'fog_of_war.dart';
 import 'naval_rules.dart';
 import 'path_finder.dart';
 import 'rule_helpers.dart';
+import 'stealth_rules.dart';
 import 'terrain_events.dart';
 import 'border_crossing.dart';
 
@@ -55,15 +57,32 @@ class MovementRules {
     }
 
 
-    // Sea mines: an enemy mine on the way stops a boat there and hurts it; a
-    // minesweeper clears every mine it sails over.
+    // The bump (6.2.2 rule 10): the path finder lets a stealth unit that no detector of the mover's side found count as a free tile, so the
+    // move was not refused and nothing revealed it; the route is walked here, tile by tile, and the mover stops on the last free tile (it stays
+    // where it is when the first tile of the route is the occupied one), loses its remaining actions, and both units are exposed. Only at
+    // war and only inside the layer, as the path finder blocks. Sea mines: an enemy mine on the way stops a boat there and hurts it; a
+    // minesweeper clears every mine it sails over. The first thing on the route decides.
     var end = target;
     var used = steps;
     var mines = state.mines;
     var hit = false;
-    if (unit.isNaval && mines.isNotEmpty) {
+    var bumped = const <String>[];
+    final concealed = StealthRules.anyStealth(state.units)
+        ? StealthRules.concealedFrom(state, Vision.sideOf(state, playerId))
+        : const <String>{};
+    if (concealed.isNotEmpty || (unit.isNaval && mines.isNotEmpty)) {
       final route = PathFinder.path(state, unit, target) ?? const <Position>[];
       for (var i = 0; i < route.length; i++) {
+        if (concealed.isNotEmpty) {
+          final there = _concealedEnemiesAt(state, unit, concealed, route[i]);
+          if (there.isNotEmpty) {
+            bumped = there;
+            end = i == 0 ? unit.position : route[i - 1];
+            used = i;
+            break;
+          }
+        }
+        if (!unit.isNaval || mines.isEmpty) continue;
         final key = GameState.mineKey(route[i]);
         final owner = mines[key];
         if (owner == null || owner == playerId || !DiplomacyRules.atWar(state, playerId, owner)) continue;
@@ -80,7 +99,7 @@ class MovementRules {
     final replaced = GameState.placesOf(state.units, unit.id);
     for (final i in replaced) {
       final u = units[i];
-      units[i] = u.copyWith(position: end, actionsLeft: hit ? 0 : u.actionsLeft - used);
+      units[i] = u.copyWith(position: end, actionsLeft: hit || bumped.isNotEmpty ? 0 : u.actionsLeft - used);
     }
     ListChanges.replaced(units, state.units, replaced);
     if (hit) units = units.map((u) => u.id == unit.id ? _hurt(u, EngineeringRules.mineDamage) : u).whereType<Unit>().toList();
@@ -89,11 +108,29 @@ class MovementRules {
     final withCargo = carried.isEmpty
         ? units
         : units.map((u) => carried.contains(u.id) ? u.copyWith(position: end) : u).toList();
-    final moved = state.copyWith(units: withCargo, mines: mines);
-    if (hostileBuilding != null && !hit) {
+    var moved = state.copyWith(units: withCargo, mines: mines);
+    // A stealth unit that hit a mine, or that bumped into another or was bumped into, is exposed for two rounds (6.2.2 rule 6); one without
+    // a capability (the unarmed spy and drone) cannot be.
+    if (hit && unit.spec.stealth != null) moved = StealthRules.expose(moved, [unit.id]);
+    if (bumped.isNotEmpty) moved = StealthRules.expose(moved, [unit.id, ...bumped]);
+    if (hostileBuilding != null && !hit && bumped.isEmpty) {
       return ActionResult.ok(CombatRules.captureBuilding(moved, hostileBuilding, playerId));
     }
     return ActionResult.ok(moved);
+  }
+
+  /// The ids of the units concealed from the mover's side that stand on [at], of a player the mover is at war with, in the mover's layer
+  /// and not on board: what the mover bumps into (6.2.2 rule 10).
+  static List<String> _concealedEnemiesAt(GameState state, Unit mover, Set<String> concealed, Position at) {
+    final places = CombatRules.unitPlacesAt(state.units, at.x, at.y);
+    if (places == null) return const [];
+    final out = <String>[];
+    for (final i in places) {
+      final u = state.units[i];
+      if (!concealed.contains(u.id) || u.isAir != mover.isAir || state.isEmbarked(u.id)) continue;
+      if (DiplomacyRules.atWar(state, mover.ownerID, u.ownerID)) out.add(u.id);
+    }
+    return out;
   }
 
   /// [unit] with [damage] taken (null when it does not survive).
@@ -114,7 +151,8 @@ class MovementRules {
 
   /// The boat of [unit]'s owner on [target] that the unit could step on, if any.
   static Unit? boardableBoat(GameState state, Unit unit, Position target) {
-    if (unit.isNaval || unit.isAir || state.isEmbarked(unit.id) || !unit.canAct) return null;
+    // A stealth unit is no passenger (6.2.2 rule 12).
+    if (unit.isNaval || unit.isAir || unit.spec.stealth != null || state.isEmbarked(unit.id) || !unit.canAct) return null;
     if (unit.position.manhattanDistance(target) != 1) return null;
     for (final boat in state.units) {
       if (boat.ownerID == unit.ownerID &&

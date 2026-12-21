@@ -2,10 +2,10 @@
  "schema": 1,
  "note": "Fingerprints of fixed games. Change them only when the game is MEANT to play differently (a rule or an AI change), never for a speed-up. See tool/bench/README.md.",
  "meta": {
-  "commit": "d0c37457",
+  "commit": "394e0268",
   "dirty": false,
   "dart": "3.14.3",
-  "time": "2026-12-21T11:22:53.143203Z"
+  "time": "2026-12-21T12:01:22.969810Z"
  },
  "games": {
   "ci-a-p2-s21": {
@@ -1090,6 +1090,28 @@
      "60": "e459390119b16dce"
     },
     "stateTrail": "09c8020399dc2048"
+   }
+  },
+  "save-stealth": {
+   "spec": "1ed340f6e058e9d7",
+   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=15 fog=false deep=false classic=false events=off sky=off evlog=false save=stealth_r125 human=false",
+   "behaviour": {
+    "winner": "none",
+    "turn": 140,
+    "final": 321136757,
+    "rounds": 3649157989,
+    "ids": 71588,
+    "agentErrors": 0
+   },
+   "verify": {
+    "commands": 18626,
+    "lines": 18641,
+    "trail": "380701f65561bf4d",
+    "checkpoints": {
+     "130": "4b1140b3a97ddcdb",
+     "140": "380701f65561bf4d"
+    },
+    "stateTrail": "9387baa4caa02919"
    }
   }
  }

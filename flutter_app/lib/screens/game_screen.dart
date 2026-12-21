@@ -265,7 +265,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   GameState _known(GameState state) {
-    if (!state.fogOfWar) return state;
+    if (!state.fogOfWar) return Perception.of(state, state.currentPlayerId); // the game itself, less the units concealed from the player (6.2.2 rule 7)
     if (!identical(_knownOf, state)) {
       _knownState = Perception.of(state, state.currentPlayerId);
       _knownVision = Vision.of(state, state.currentPlayerId);

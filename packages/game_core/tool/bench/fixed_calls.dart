@@ -55,6 +55,8 @@ Map<String, dynamic> runFixedCallsOn(GameState start, {int units = unitLimit, in
   // The counters start at 0 and count from here on.
   PathFinder.measure = true;
   GameState.measure = true;
+  Perception.measure = true;
+  Perception.perceptionScans = Perception.concealTiles = 0;
   PathFinder.pathCalls = PathFinder.reachCalls = PathFinder.pathNodes = PathFinder.reachNodes = 0;
   PathFinder.pathMicros = PathFinder.reachMicros = 0;
   GameState.gameOverRuns = 0;
@@ -63,6 +65,7 @@ Map<String, dynamic> runFixedCallsOn(GameState start, {int units = unitLimit, in
   PathFinder.clearMemo();
   final sw = Stopwatch()..start();
   var calls = 0, commands = 0, accepted = 0, lookedAt = 0;
+  final stealth = [for (final u in start.units) if (u.spec.stealth != null) u].length;
 
   // (a) and (b): what each unit could reach and the way to the nearest foreign building.
   for (final unit in chosen) {
@@ -103,6 +106,12 @@ Map<String, dynamic> runFixedCallsOn(GameState start, {int units = unitLimit, in
       'gameOverRuns': GameState.gameOverRuns,
       'calls': calls,
       'commands': commands,
+      // The concealment layer (N-02b): the concealed sets worked out and the tiles they looked at; `stealthUnits` and `stealthDiamond` (the tiles
+      // one unit's scan may look at, `2r^2 + 2r + 1`) give the bound of the gate.
+      'perceptionScans': Perception.perceptionScans,
+      'concealTiles': Perception.concealTiles,
+      'stealthUnits': stealth,
+      'stealthDiamond': _diamond(start),
     },
     // Information, not a gate: what the commands did (the fingerprint of the state they led to).
     'result': {'units': chosen.length, 'accepted': accepted, 'gameOver': lookedAt, 'final': GameRecorder.checksum(state)},
@@ -111,9 +120,28 @@ Map<String, dynamic> runFixedCallsOn(GameState start, {int units = unitLimit, in
   };
   PathFinder.measure = false;
   GameState.measure = false;
+  Perception.measure = false;
   PathFinder.memoize = wasMemoizing;
   PathFinder.clearMemo();
   return out;
+}
+
+/// The tiles that the scan of one stealth unit may look at in [state]: the diamond of the largest detection range of any medium of a stealth
+/// unit that stands in it, `2r^2 + 2r + 1` with `r = max(1, the largest base range + the largest bonus of any player - the least signature)`.
+int _diamond(GameState state) {
+  var r = 1;
+  for (final u in state.units) {
+    final stealth = u.spec.stealth;
+    if (stealth == null) continue;
+    var bonus = 0;
+    for (final p in state.research.keys) {
+      final b = StealthRules.bonusOf(state, p, stealth.medium);
+      if (b > bonus) bonus = b;
+    }
+    final reach = StealthRules.rangeOf(StealthRules.maxBase(stealth.medium), bonus, stealth.signature);
+    if (reach > r) r = reach;
+  }
+  return 2 * r * r + 2 * r + 1;
 }
 
 /// The position of the building of another owner that is nearest to [unit] (Manhattan distance, ties by the lower

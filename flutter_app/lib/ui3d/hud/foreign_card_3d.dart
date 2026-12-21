@@ -55,8 +55,10 @@ class ForeignCard3D extends StatelessWidget {
     for (final b in state.buildings) {
       if (b.position == tile && b.ownerID != me) (out[b.ownerID] ??= []).add(b);
     }
+    // A unit that the player's side has not found is not on the card (6.2.2 rule 7).
+    final concealed = StealthRules.concealedFrom(state, Vision.sideOf(state, me));
     for (final u in state.units) {
-      if (u.position == tile && u.ownerID != me) (out[u.ownerID] ??= []).add(u);
+      if (u.position == tile && u.ownerID != me && !concealed.contains(u.id)) (out[u.ownerID] ??= []).add(u);
     }
     return out;
   }
