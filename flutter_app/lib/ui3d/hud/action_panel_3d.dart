@@ -1022,6 +1022,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 // The role and what the counter table says of it (arsenal concept, 6.4).
                 const SizedBox(height: 3),
                 UnitCounterLines(spec: unit.spec),
+                if (unit.spec.splash > 0)
+                  Text('Area attack: half damage to eligible enemies within ${unit.spec.splash} of the target.'),
                 if (unit.spec.amphibious)
                   const Text('Amphibious: landing costs one action. Keeps remaining actions.'),
                 if (mine && unit.spec.hangar > 0)

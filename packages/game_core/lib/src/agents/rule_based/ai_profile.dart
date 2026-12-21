@@ -148,6 +148,9 @@ enum ArsenalSkill {
   /// has `cyber_warfare`. From `basic`.
   bool get guardsResearch => atLeast(ArsenalSkill.basic);
 
+  /// Whether a fleet supports four or more aircraft with a carrier.
+  bool get usesCarriers => this == ArsenalSkill.advanced;
+
   /// Whether the level sends stealth units across closed land with the covert flag (stage 2, `CovertModule`): only at `advanced`. Below it every
   /// module plans a stealth unit like any ordinary unit, so no incident arises from a computer player of Very easy to Medium.
   bool get crossesCovertly => this == ArsenalSkill.advanced;

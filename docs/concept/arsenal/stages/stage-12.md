@@ -63,9 +63,9 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.3]** `UnitSpec.amphibious` (the marines row `amphibious: true`) and `NavalRules.disembark` leaving an amphibious passenger `max(0, actionsLeft - 1)` instead of 0 (4524, 1183-1191, 4885, 5200-5206) — see landing evidence below.
 - [x] **[12.3]** the action cost of the marines: whether the actions of a unit on board are restored at the next round, so that `actionsLeft - 1` leaves a real action, and what the app's land-unit controls do for a unit on a boat (Appendix C) (5061) — see landing evidence below.
 - [x] **[12.3]** the unit card line "Amphibious: keeps its actions after landing" (1875) — see landing evidence below.
-- [ ] **[12.4]** the AI: the new land units enter the picker by role and counter (no code of their own), `ArsenalSkill.usesCarriers` (`advanced`) and `FleetModule` wishing for one carrier once the AI has a harbour and four aircraft; the seats never bind the AI (4525, 2029-2031, 2047-2051, 1957)
+- [x] **[12.4]** the AI: the new land units enter the picker by role and counter (no code of their own), `ArsenalSkill.usesCarriers` (`advanced`) and `FleetModule` wishing for one carrier once the AI has a harbour and four aircraft; the seats never bind the AI (4525, 2029-2031, 2047-2051, 1957)
 - [ ] **[12.4]** `ArsenalSkill.none` exactly as before: the golden rows of `ai_counter_picker_test` unchanged, the unit mix of Very easy and Easy within its band (`tool/ai_units.dart --mix --compare`) (4163-4164, 2005)
-- [ ] **[12.4]** UI and models: the unit lines of the new types, the manifest entries that reuse an existing `.glb` (an entry may reuse a model; the capsule is the fallback) (4525, 4040)
+- [x] **[12.4]** UI and models: the unit lines of the new types, the manifest entries that reuse an existing `.glb` (an entry may reuse a model; the capsule is the fallback) (4525, 4040)
 - [ ] **[12.4]** the tournament gate of section 17: one measurement of the stage on the head of PR 12.4 (the last content slice) (4042-4044, 4637-4648)
 - [ ] **[closing]** `tool/counter_matrix.dart` with the seven new rows: the cross-checks (a) to (d), the reach pass at stride 1 and 2 for the self-propelled gun, the rocket launcher and the light tank, the report stored under `docs/concept/arsenal/analysis/` (4289, 1823-1870)
 - [ ] **[closing]** the exit measurements under `docs/concept/arsenal/analysis/`, the status row at the end of section 16, `docs/era-research.md`, `docs/military-mastery.md`, `docs/ai/` (4094)
@@ -85,7 +85,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.3]** `rules/naval_rules.dart`: `disembark` leaves an `amphibious` unit `actionsLeft - 1` (at least 0) (the runway part is stage 13); `capacity`, `boatFull` and the travel with the carrier stay (4885) — see landing evidence below.
 - [x] **[12.1]** `models/research/technology.dart`: the four technologies appended at the end of `TechTree.standard`, `armoured_warfare` gaining the three unlocks (4823) — PR 12.1
 - [x] **[12.1]** `models.dart`, other export files: export lines for new files (none expected: no new file in `models/`) (4862) — PR 12.1: no new file in `models/`, no export line
-- [ ] **[12.4]** `agents/rule_based/fleet_module.dart`, `research_module.dart`, `ai_profile.dart`, `ai_levels.dart` (the carrier wish, the research priorities, the getter `usesCarriers`) (4874, 4872)
+- [x] **[12.4]** `agents/rule_based/fleet_module.dart`, `research_module.dart`, `ai_profile.dart`, `ai_levels.dart` (the carrier wish, the research priorities, the getter `usesCarriers`) (4874, 4872)
 - [ ] **[12.4]** `flutter_app/lib/ui3d/hud/**`, `foreign_card_3d.dart`: the unit lines (4876)
 - [x] **[every PR]** `test/era_rules_test.dart` and other pinned counts: the pins are derived from the tables or written relative to the base plus the four technologies and the seven unit types (4878) — PR 12.1: `era_rules_test`, `unit_specs_table_test`, `save_by_name_test`, `counter_matrix_list_test` and the others are written relative to the base plus the four technologies and the seven types
 
@@ -123,3 +123,5 @@ The 30 tests in marines_landing_test and naval_test passed. Boarding spends the 
 so a marine landing next round has two actions left and can damage a soldier. A soldier landing beside the same enemy cannot attack.
 Both remain at zero if they unload immediately. SelectionService dispatches Disembark for a selected passenger before attack or normal movement,
 and the action panel explains the one-action landing cost. The hangar and splash fields are covered by carrier_hangar_test and rocket_launcher_test.
+
+12.4 — ai_carrier and ai_counter_picker passed 58 checks. The recorded fleet commands cover 3/4 aircraft, an existing carrier or none, and all skills. The carrier is outside the general picker so the ceiling holds. Research priorities arrived with 12.1. Carrier preview, model library and unit panel passed 13 Flutter checks. The seven wildcard aliases use existing assets. No tournament or mix claim.
