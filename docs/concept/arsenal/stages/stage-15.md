@@ -1,6 +1,6 @@
 # Stage 15: AGI and the research victory
 
-In progress. Dependencies from section 12.7: 4, 6, 8, 14 (L, risk Medium).
+Gameplay merged in #403 and #404. Dependencies from section 12.7: 4, 6, 8, 14 (L, risk Medium).
 
 `Technology.chapterCostShare` and `tradable`; the share rule of `EraRules.costOf`; `agi_1` and `agi_2` in `techs_digital_age.dart` (they close the science branch; `agi_1` requires the 39 other technologies of era VI); `ResearchRules.victoryTech`, `victors` and `raceOf`; `GameState.researchVictory` (written only when false), the `_gameOver` branch, `winnerIds`, `victoryKind` and the wider cache key of `isGameOver`; `TechTradeRules.problem` with `notTradable` and `EventRules.pickFind` skipping both technologies; the tools that grant the whole tree (`--alltech` of `tool/tournament.dart`, the `alltech` argument of `tool/ai_sim.dart` and `tool/fort_sim.dart`) skip `victoryTech`; `GameSetup.researchVictory`, `SetupOption.researchVictory`, the lines of `SetupOptions` and `StartOptions`, `GameStateNotifier.setResearchVictory`, the options-panel row and the hiding of the option for every scenario (the coordination rule of section 16, K-22); the research cards, the HUD badge and banner and the game-over title; the AI reserve (`AiPlan.agiReserve` through `AiPlan.canSpend`, called by every spending module, `ai_agi_reserve_test`) and race awareness (`AiView.researchRace`, `ResearchModule`, `DiplomacyModule`, `HuntModule`, `SiegeModule`; 6.5); `research_priority_test` entries
 

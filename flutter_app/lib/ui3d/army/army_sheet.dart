@@ -426,6 +426,8 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
       sw('New troops', r.newTroops, (v) => widget.onReminders(r.copyWith(newTroops: v)), const Key('remindNewTroops')),
       sw('Ready units in the field', r.readyField, (v) => widget.onReminders(r.copyWith(readyField: v)),
           const Key('remindReadyField')),
+      sw('Upgradeable units', r.upgradeable, (v) => widget.onReminders(r.copyWith(upgradeable: v)),
+          const Key('remindUpgradeable')),
       // Always on: a march never waits unseen.
       Tooltip(
           message: 'Always on: a stopped march waits for you',
@@ -436,6 +438,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
       return Column(children: [
         Row(children: [Expanded(child: items[0]), const SizedBox(width: 6), Expanded(child: items[1])]),
         Row(children: [Expanded(child: items[2]), const SizedBox(width: 6), Expanded(child: items[3])]),
+        Row(children: [Expanded(child: items[4]), const SizedBox(width: 6), const Expanded(child: SizedBox())]),
       ]);
     });
   }
@@ -451,6 +454,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
         ArmyNeedKind.idleWorkers => Icons.handyman_outlined,
         ArmyNeedKind.newTroops => Icons.flag_outlined,
         ArmyNeedKind.readyField => Icons.pause_circle_outline,
+        ArmyNeedKind.upgradeable => Icons.upgrade,
       };
 
   Widget _section(String text, {String? trailing, Widget? action}) => Padding(

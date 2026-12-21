@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -61,8 +60,9 @@ void main() {
       }
       // The counts are those of the tree: the era sizes add up to the technologies, and the top era of the tree is in the table.
       final sizes = [for (final e in eras) tree.technologies.where((t) => t.era == e.number).length];
-      expect(tree.technologies, hasLength(120 + 2));
+      expect(tree.technologies, hasLength(122));
       expect(sizes, [14, 16, 12, 18, 21, 41]);
+      expect(sizes.take(5).map((n) => (n * TechTree.eraProgress).ceil()), [9, 10, 8, 11, 13]);
       expect(sizes.fold(0, (a, b) => a + b), tree.technologies.length);
       expect(tree.maxEra, lessThanOrEqualTo(eras.length));
       expect(tree.maxEra, eras.lastWhere((e) => tree.technologies.any((t) => t.era == e.number)).number);

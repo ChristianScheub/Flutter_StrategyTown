@@ -100,6 +100,16 @@ void main() {
     expect(r.plan(s, me), isEmpty); // one city already
   });
 
+  test('the autopilot offers the dragoon in place of its rider', () {
+    final s = cityWorld();
+    final ready = s.copyWith(buildings: [...s.buildings,
+      Barracks(id: 'b', ownerID: me, position: const Position(x: 11, y: 10)),
+    ], research: {me: const PlayerResearch(completed: {'horseback_riding', 'cavalry_tactics'})});
+    final offered = TrainingRunner.trainable(ready, me, cityId(s)).map((e) => e.$1);
+    expect(offered, contains(UnitType.dragoon));
+    expect(offered, isNot(contains(UnitType.rider)));
+  });
+
   test('only researched units are offered; paused and off do nothing', () {
     var s = cityWorld();
     final id = cityId(s);

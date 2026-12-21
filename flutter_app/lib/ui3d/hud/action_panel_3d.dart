@@ -34,6 +34,7 @@ class PanelAction {
   final String id;
   final String emoji;
   final String label;
+  final String? help;
   final Map<ResourceType, int> cost;
 
   /// Whether it is something that is paid for (build, train, upgrade).
@@ -57,6 +58,7 @@ class PanelAction {
 
   const PanelAction({
     this.builds,
+    this.help,
     this.fix,
     required this.id,
     required this.emoji,
@@ -93,6 +95,7 @@ class ActionPanel3D extends StatefulWidget {
   final void Function(BuildingType type) onBuild;
   final void Function(UnitType type) onTrain;
   final VoidCallback onUpgrade;
+  final ValueChanged<String>? onUpgradeUnit;
 
   /// Upgrades every wall of the row the selected wall belongs to (null: not
   /// offered).
@@ -149,6 +152,7 @@ class ActionPanel3D extends StatefulWidget {
     required this.onBuild,
     required this.onTrain,
     required this.onUpgrade,
+    this.onUpgradeUnit,
     this.onUpgradeAll,
     required this.onRepairWall,
     required this.onLayMine,
@@ -318,6 +322,8 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cannotHarvest => 'Cannot harvest this',
         ActionError.occupied => 'Tile is taken',
         ActionError.embarked => 'On board',
+        ActionError.actionsSpent => 'Needs all its actions',
+        ActionError.cargoAboard => 'Unload first',
         ActionError.noRunway => 'Needs an own airfield runway',
         ActionError.maxLevel => 'Highest level',
         ActionError.storeFull => 'Store is full',
@@ -366,6 +372,31 @@ class ActionPanel3D extends StatefulWidget {
     String? why(ActionError? e) => e == null && tired ? _why(ActionError.cannotAct) : _why(e);
     String? foundWhy(ActionError? e) =>
         (e == ActionError.cityGap ? FoundingView.blockedText(real, cb.known ?? real, unit.position) : null) ?? why(e);
+    final next = unit.spec.successor;
+    final upgrade = cb.onUpgradeUnit;
+    if (next != null && upgrade != null && ResearchRules.canTrain(real, me, next)) {
+      final spec = UnitSpecs.of(next);
+      final error = UnitUpgradeRules.check(real, me, unit.id);
+      final base = switch (spec.domain) {
+        UnitDomain.land => 'a barracks',
+        UnitDomain.water => 'a harbour',
+        UnitDomain.air => 'an airfield',
+      };
+      final delta = spec.upkeep - unit.spec.upkeep;
+      out.add(PanelAction(
+        id: 'upgradeUnit',
+        emoji: '⬆',
+        art: ModelIcon.unit(next, size: 34),
+        label: 'Upgrade · ${spec.name}',
+        cost: UnitUpgradeRules.price(unit.type, next),
+        paid: true,
+        help: 'No discounts. Keeps rank and share of health. Rests this round. '
+            'Food upkeep ${delta >= 0 ? "+" : ""}$delta · walks ${unit.spec.actions} → ${spec.actions}',
+        blocked: error == ActionError.noUpgradeBase ? 'Needs $base within 2 tiles'
+            : error == ActionError.actionsSpent && tired ? 'No actions left' : _why(error),
+        onPressed: () => upgrade(unit.id),
+      ));
+    }
     if (unit is SettlerCapable) {
       final r = BuildRules.foundCity(state, me, unit.id);
       out.add(PanelAction(
@@ -522,6 +553,7 @@ class ActionPanel3D extends StatefulWidget {
     if (b is UnitTrainer) {
       final trainer = b as UnitTrainer;
       for (final type in trainer.trainableUnits) {
+        if (UnitUpgradeRules.replacedIn(state, me, trainer, type)) continue;
         final r = TrainingRules.trainUnit(state, me, b.id, type);
         if (r.error == ActionError.cannotTrain) continue;
         final spec = UnitSpecs.of(type);
@@ -1177,7 +1209,7 @@ class _ActionTileState extends State<_ActionTile> {
     final a = widget.action;
     final big = widget.big;
     final width = big ? 96.0 : 86.0;
-    final tip = HudStyle.hoverTip(context, a.blocked == null ? a.label : '${a.label}: ${a.blocked}');
+    final tip = HudStyle.hoverTip(context, [a.label, if (a.blocked != null) a.blocked!, if (a.help != null) a.help!].join('\n'));
     return MouseRegion(
       onEnter: (_) => _show(true),
       onExit: (_) => _show(false),

@@ -23,6 +23,10 @@ class UnitCounterLines extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final previous = UnitType.values.where((t) {
+      final next = UnitSpecs.of(t).successor;
+      return next != null && identical(UnitSpecs.of(next), spec);
+    }).firstOrNull;
     final info = UnitCounterInfo.of(spec);
     if (info == null) return const SizedBox.shrink();
     Widget line(Key key, String head, List<CounterEntry> entries, Color tone) => Text.rich(
@@ -43,6 +47,10 @@ class UnitCounterLines extends StatelessWidget {
         key: const ValueKey('unitRole'),
         style: TextStyle(color: color, fontSize: size, height: 1.25),
       ),
+      if (spec.successor != null)
+        Text('Successor: ${UnitSpecs.of(spec.successor!).name}', style: TextStyle(color: color, fontSize: size)),
+      if (previous != null)
+        Text('Replaces: ${UnitSpecs.of(previous).name}', style: TextStyle(color: color, fontSize: size)),
       if (spec.role == CombatRole.gas)
         Text('Hits enemy units only. Cannot damage buildings.', style: TextStyle(color: color, fontSize: size)),
       if (info.strongAgainst.isNotEmpty) line(const ValueKey('strongAgainst'), 'Strong against', info.strongAgainst, HudStyle.good),

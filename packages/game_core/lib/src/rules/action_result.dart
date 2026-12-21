@@ -74,6 +74,9 @@ enum ActionError {
 
   /// A unit on board a boat cannot act.
   embarked,
+  noUpgradeBase,
+  cargoAboard,
+  actionsSpent,
   notEmbarked,
   boatFull,
   notAdjacent,

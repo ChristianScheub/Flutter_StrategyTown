@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/scenario/start/setup_options.dart';
 import 'package:test/test.dart';
 
 void main() {

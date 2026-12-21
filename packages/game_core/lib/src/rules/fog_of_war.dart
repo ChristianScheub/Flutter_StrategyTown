@@ -896,6 +896,7 @@ class FogRules {
       BuildOnWater c => c.unitId,
       Embark c => c.unitId,
       Disembark c => c.unitId,
+      UpgradeUnit c => c.unitId,
       _ => null,
     };
     if (unitId != null) {

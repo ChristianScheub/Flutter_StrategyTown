@@ -14,6 +14,7 @@ import 'air_module.dart';
 import 'ai_view.dart';
 import 'strategy_knobs.dart';
 import 'upgrade_module.dart';
+import 'unit_upgrade_module.dart';
 import 'fleet_module.dart';
 import 'defence_module.dart';
 import 'diplomacy_module.dart';
@@ -229,6 +230,9 @@ class RuleBasedAgent implements PlayerAgent {
     // A strategic player upgrades by payback, far beyond level 3; the others
     // upgrade with their surplus up to level 3.
     timed('upgrade', () => plan.strategicArmy ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));
+    if (plan.profile.arsenal.upgradesUnits) {
+      UnitUpgradeModule(session, plan, reserveIron: _memory.reserveIron).run();
+    }
   }
 
   /// What an upgrade must leave behind, so upgrading never starves other plans.

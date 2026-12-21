@@ -48,7 +48,7 @@ class Airfield extends Building implements UnitTrainer {
     );
   }
 
-  static const _costs = {
+  static const costs = {
     UnitType.scoutPlane: {ResourceType.food: 80, ResourceType.wood: 100, ResourceType.iron: 40},
     UnitType.fighter: {ResourceType.food: 140, ResourceType.wood: 120, ResourceType.iron: 120},
     UnitType.airship: {ResourceType.food: 136, ResourceType.wood: 112, ResourceType.iron: 128},
@@ -73,11 +73,11 @@ class Airfield extends Building implements UnitTrainer {
   };
 
   @override
-  List<UnitType> get trainableUnits => _costs.keys.toList();
+  List<UnitType> get trainableUnits => costs.keys.toList();
 
   @override
-  bool canTrainUnit(UnitType unitType) => _costs.containsKey(unitType);
+  bool canTrainUnit(UnitType unitType) => costs.containsKey(unitType);
 
   @override
-  Map<ResourceType, int> getTrainingCost(UnitType unitType) => _costs[unitType] ?? const {};
+  Map<ResourceType, int> getTrainingCost(UnitType unitType) => costs[unitType] ?? const {};
 }

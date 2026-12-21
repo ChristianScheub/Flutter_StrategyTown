@@ -10,6 +10,7 @@ import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/unit_upgrade_rules.dart';
 import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -197,6 +198,7 @@ class TrainingModule {
     Position? at; // the first city, looked up once when first needed
     for (final trainer in trainers) {
       for (final t in trainer.trainableUnits) {
+        if (UnitUpgradeRules.replacedIn(s.state, s.playerId, trainer, t)) continue;
         if (!_isMilitary(t) || !ResearchRules.canTrain(s.state, s.playerId, t)) continue;
         // A partisan cannot capture. Only an army that plans covert moves recruits one.
         if (t == UnitType.partisan && !plan.profile.arsenal.crossesCovertly) continue;
@@ -361,6 +363,7 @@ class TrainingModule {
         continue;
       }
       for (final b in buildings) {
+        if (b is UnitTrainer && UnitUpgradeRules.replacedIn(s.state, s.playerId, b as UnitTrainer, candidate)) continue;
         if (s.train(b.id, candidate)) return true;
       }
     }

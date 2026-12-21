@@ -177,6 +177,7 @@ class TrainingRunner extends ChangeNotifier {
     ]..sort((a, b) => a.id.compareTo(b.id));
     for (final b in buildings) {
       for (final t in (b as UnitTrainer).trainableUnits) {
+        if (UnitUpgradeRules.replacedIn(state, me, b as UnitTrainer, t)) continue;
         if (seen.contains(t) || !ResearchRules.canTrain(state, me, t)) continue;
         seen.add(t);
         out.add((t, b));

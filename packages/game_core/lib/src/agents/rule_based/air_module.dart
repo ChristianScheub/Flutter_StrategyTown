@@ -14,6 +14,7 @@ import '../../models/units/unit_spec.dart';
 import '../../rules/naval_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/unit_upgrade_rules.dart';
 import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -166,13 +167,13 @@ class AirModule {
   List<UnitType> _candidates(AiView v, UnitTrainer airfield) {
     const today = [UnitType.fighter, UnitType.bomber, UnitType.patrolBomber];
     final listed = airfield.trainableUnits;
-    final first = [for (final t in today) if (listed.contains(t)) t];
+    final first = [for (final t in today) if (listed.contains(t) && !UnitUpgradeRules.replacedIn(s.state, s.playerId, airfield, t)) t];
     if (plan.profile.arsenal == ArsenalSkill.none) return first;
     final rest = [
       for (final t in listed)
         if (!today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.air) t,
     ];
-    return CounterPicker.rank(v, plan.profile, [for (final t in [...first, ...rest]) if (ResearchRules.canTrain(s.state, s.playerId, t)) t],
+    return CounterPicker.rank(v, plan.profile, [for (final t in [...first, ...rest]) if (ResearchRules.canTrain(s.state, s.playerId, t) && !UnitUpgradeRules.replacedIn(s.state, s.playerId, airfield, t)) t],
         costOf: (t) => airfield.getTrainingCost(t).values.fold(0, (a, b) => a + b).toDouble());
   }
 

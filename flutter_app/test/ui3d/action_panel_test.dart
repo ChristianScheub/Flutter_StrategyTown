@@ -5,6 +5,7 @@ import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/render/claim_preview.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show PlacementGhost;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_city_frontend/ui3d/army/army_overview.dart';
 import 'package:game_core/game_core.dart';
 
 void main() {
@@ -29,6 +30,7 @@ void main() {
         onBuild: (t) => calls.add('build ${t.name}'),
         onTrain: (t) => calls.add('train ${t.name}'),
         onUpgrade: () => calls.add('upgrade'),
+        onUpgradeUnit: (id) => calls.add('upgradeUnit $id'),
         onRepairWall: () => calls.add('repair'),
         onLayMine: () => calls.add('mine'),
         onClose: () => calls.add('close'),
@@ -46,6 +48,33 @@ void main() {
     }
     return m;
   }
+
+  test('a rider upgrade shows exact price, movement and the reason it is blocked', () {
+    const pos = Position(x: 1, y: 1);
+    final rider = UnitFactory.createUnit(UnitType.rider, pos, ownerID: 'player');
+    final base = Barracks(id: 'base', position: pos, ownerID: 'player');
+    final s = stateWith([rider], map: grass(), buildings: [base]);
+    List<PanelAction> upgrades(GameState state) => ActionPanel3D.actionsFor(state,
+        ResolvedSelection(Selection(unitId: rider.id), state), panel(state, Selection.none))
+        .where((a) => a.id == 'upgradeUnit').toList();
+    expect(upgrades(s), isEmpty);
+    final learned = s.copyWith(research: {'player': const PlayerResearch(completed: {'horseback_riding', 'cavalry_tactics'})});
+    expect(ArmyOverview.of(learned).needs.any((n) => n.kind == ArmyNeedKind.upgradeable), isFalse);
+    final reminder = ArmyOverview.of(learned, reminders: const ArmyReminders(upgradeable: true));
+    expect(reminder.needs.singleWhere((n) => n.kind == ArmyNeedKind.upgradeable).unitIds, [rider.id]);
+    final tile = upgrades(learned).single;
+    expect(tile.cost, {ResourceType.food: 25, ResourceType.iron: 18});
+    expect(tile.help, contains('4 → 3'));
+    expect(tile.enabled, isTrue);
+    tile.onPressed();
+    expect(calls, ['upgradeUnit ${rider.id}']);
+    expect(upgrades(learned.copyWith(buildings: [])).single.blocked, contains('barracks'));
+    expect(upgrades(learned.copyWith(units: [rider.copyWith(actionsLeft: 1)])).single.blocked, 'Needs all its actions');
+    final training = ActionPanel3D.actionsFor(learned,
+        ResolvedSelection(Selection(buildingId: base.id), learned), panel(learned, Selection.none));
+    expect(training.any((a) => a.id == 'train:rider'), isFalse);
+    expect(training.any((a) => a.id == 'train:dragoon'), isTrue);
+  });
 
   test('a settler can found a city; the actions follow the rules', () {
     final settler = UnitFactory.createUnit(UnitType.settler, const Position(x: 1, y: 1), ownerID: 'player');

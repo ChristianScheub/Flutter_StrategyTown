@@ -250,6 +250,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   onBuild: (type) => controller.buildSelected(type),
                   onTrain: (type) => controller.trainUnitGeneric(type),
                   onUpgrade: () => controller.upgradeBuilding(),
+                  onUpgradeUnit: (id) => controller.dispatch(UpgradeUnit(gameState.currentPlayerId, id)),
                   onRepairWall: () => controller.repairWall(),
                   onLayMine: () => controller.layMine(),
                   onDemolish: demolish,

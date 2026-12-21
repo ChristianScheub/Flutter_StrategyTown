@@ -34,6 +34,7 @@ class CommandCodec {
           Harvest() => {'unitId': c.unitId},
           TrainUnit() => {'buildingId': c.buildingId, 'unitType': c.unitType.name},
           UpgradeBuilding() => {'buildingId': c.buildingId},
+          UpgradeUnit() => {'unitId': c.unitId},
           RepairWall() => {'buildingId': c.buildingId},
           SetAutoRepair() => {'buildingId': c.buildingId, 'on': c.on},
           Attack() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
@@ -82,6 +83,7 @@ class CommandCodec {
       'trainUnit' => TrainUnit(
           player, _string(json, 'buildingId'), _enum(UnitType.values, json, 'unitType')),
       'upgradeBuilding' => UpgradeBuilding(player, _string(json, 'buildingId')),
+      'upgradeUnit' => UpgradeUnit(player, _string(json, 'unitId')),
       'repairWall' => RepairWall(player, _string(json, 'buildingId')),
       'setAutoRepair' => SetAutoRepair(player, _string(json, 'buildingId'),
           json['on'] is bool ? json['on'] as bool : throw const CommandParseException('Missing or invalid "on"')),

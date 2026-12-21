@@ -22,15 +22,19 @@ class ArmyReminders {
   /// Soldiers in the field without a task (off: in peace they just stand).
   final bool readyField;
 
-  const ArmyReminders({this.idleWorkers = true, this.newTroops = false, this.readyField = false});
+  /// Units that can be renewed into their direct successor (off by default).
+  final bool upgradeable;
 
-  ArmyReminders copyWith({bool? idleWorkers, bool? newTroops, bool? readyField}) => ArmyReminders(
+  const ArmyReminders({this.idleWorkers = true, this.newTroops = false, this.readyField = false, this.upgradeable = false});
+
+  ArmyReminders copyWith({bool? idleWorkers, bool? newTroops, bool? readyField, bool? upgradeable}) => ArmyReminders(
         idleWorkers: idleWorkers ?? this.idleWorkers,
         newTroops: newTroops ?? this.newTroops,
         readyField: readyField ?? this.readyField,
+        upgradeable: upgradeable ?? this.upgradeable,
       );
 
-  String encode() => jsonEncode({'idleWorkers': idleWorkers, 'newTroops': newTroops, 'readyField': readyField});
+  String encode() => jsonEncode({'idleWorkers': idleWorkers, 'newTroops': newTroops, 'readyField': readyField, 'upgradeable': upgradeable});
 
   /// The reminders in [text], or the defaults when it cannot be read.
   static ArmyReminders decode(String? text) {
@@ -43,6 +47,7 @@ class ArmyReminders {
         idleWorkers: flag('idleWorkers', true),
         newTroops: flag('newTroops', false),
         readyField: flag('readyField', false),
+        upgradeable: flag('upgradeable', false),
       );
     } catch (_) {
       return const ArmyReminders();
@@ -54,10 +59,11 @@ class ArmyReminders {
       other is ArmyReminders &&
       other.idleWorkers == idleWorkers &&
       other.newTroops == newTroops &&
-      other.readyField == readyField;
+      other.readyField == readyField &&
+      other.upgradeable == upgradeable;
 
   @override
-  int get hashCode => Object.hash(idleWorkers, newTroops, readyField);
+  int get hashCode => Object.hash(idleWorkers, newTroops, readyField, upgradeable);
 }
 
 enum ArmyNeedKind {
@@ -79,6 +85,9 @@ enum ArmyNeedKind {
 
   /// Soldiers in the field without a task.
   readyField,
+
+  /// Units that can be upgraded now, or only lack the resources.
+  upgradeable,
 }
 
 /// Something that needs the player, with where to look.
@@ -230,6 +239,7 @@ class ArmyOverview {
     final fresh = <Unit>[];
     final garrison = <Unit>[];
     final field = <Unit>[];
+    final upgradeable = <Unit>[];
     var garrisonNew = 0, garrisonShips = 0;
     final hitCache = <Position, bool>{};
     bool hit(Position p) => hitCache[p] ??= enemies.any((e) => MarchService.canHit(e, p));
@@ -268,6 +278,14 @@ class ArmyOverview {
       }
     }
 
+    if (reminders.upgradeable) {
+      for (final u in own) {
+        if (u.spec.successor == null) continue;
+        final reason = UnitUpgradeRules.check(state, me, u.id);
+        if (reason == null || reason == ActionError.notEnoughResources) upgradeable.add(u);
+      }
+    }
+
     final needs = <ArmyNeed>[
       ..._emptyCities(state, own, enemies),
       ..._fronts(state, danger, enemies),
@@ -277,6 +295,7 @@ class ArmyOverview {
       if (fresh.isNotEmpty)
         _group(
             ArmyNeedKind.newTroops, fresh, '${fresh.length} new this round', '${armyName(fresh)} · trained this round'),
+      for (final group in _upgradeGroups(upgradeable)) _upgradeable(group),
     ];
     final ready = _places(field);
     if (reminders.readyField && field.isNotEmpty) {
@@ -296,6 +315,21 @@ class ArmyOverview {
       total: own.length,
       atWar: atWar,
     );
+  }
+
+  static ArmyNeed _upgradeable(List<Unit> units) {
+    final next = UnitSpecs.of(units.first.type).successor!;
+    final costs = UnitUpgradeRules.price(units.first.type, next);
+    final costText = costs.entries.map((e) => '${e.value * units.length} ${e.key.name}').join(' and ');
+    return _group(ArmyNeedKind.upgradeable, units,
+        '${units.length} ${troopName(units.first.type, units.length)} can become ${troopName(next, units.length)} for $costText',
+        '${armyName(units)} · upgrade available');
+  }
+
+  static List<List<Unit>> _upgradeGroups(List<Unit> units) {
+    final byType = <UnitType, List<Unit>>{};
+    for (final u in units) (byType[u.type] ??= []).add(u);
+    return byType.values.toList();
   }
 
   static bool _near(Position a, Position b, int range) => (a.x - b.x).abs() <= range && (a.y - b.y).abs() <= range;

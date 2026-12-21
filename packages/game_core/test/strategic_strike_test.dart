@@ -1,8 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/agent_session.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/strike_module.dart';
 import 'package:riverpod/riverpod.dart';

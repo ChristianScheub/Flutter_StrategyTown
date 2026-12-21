@@ -642,7 +642,8 @@ class ActionPanel extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: barracks.trainableUnits
-                  .where((t) => ResearchRules.canTrain(gameState, building.ownerID, t))
+                  .where((t) => ResearchRules.canTrain(gameState, building.ownerID, t) &&
+                      !UnitUpgradeRules.replacedIn(gameState, building.ownerID, barracks, t))
                   .map((unitType) {
                 // Get costs
                 final costs = ResearchRules.trainingCost(
@@ -783,13 +784,13 @@ class ActionPanel extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: hasResource
-                      ? Colors.green.withOpacity(0.2)
-                      : Colors.red.withOpacity(0.2),
+                      ? Colors.green.withValues(alpha: 0.2)
+                      : Colors.red.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: hasResource
-                      ? Colors.green.withOpacity(0.6)
-                      : Colors.red.withOpacity(0.6),
+                      ? Colors.green.withValues(alpha: 0.6)
+                      : Colors.red.withValues(alpha: 0.6),
                 ),
               ),
               child: Text(

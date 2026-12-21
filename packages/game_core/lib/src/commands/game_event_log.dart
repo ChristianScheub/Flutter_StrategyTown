@@ -68,6 +68,9 @@ class GameEventLog {
         lines.add('$who stole ${c.techId}');
       case Hack c:
         lines.add('$who hack -> ${c.target}');
+      case UpgradeUnit c:
+        final u = GameState.unitById(before.units, c.unitId);
+        lines.add('$who upgradeUnit ${u?.type.name ?? '?'} -> ${u?.spec.successor?.name ?? '?'}');
       default:
         lines.add('$who ${command.type}');
     }

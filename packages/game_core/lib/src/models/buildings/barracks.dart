@@ -8,7 +8,7 @@ import '../units/unit_factory.dart';
 
 class Barracks extends Building implements UnitTrainer, DefensiveStructure {
   // Lookup table for unit base costs
-  final Map<UnitType, Map<ResourceType, int>> _unitTypeCosts = {
+  static const Map<UnitType, Map<ResourceType, int>> unitTypeCosts = {
     UnitType.archer: {
       ResourceType.food: 120,
       ResourceType.iron: 20,
@@ -200,7 +200,7 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     if (!canTrainUnit(unitType)) return {};
     
     // Hole die Basiskosten für den Einheitentyp
-    final baseCosts = _unitTypeCosts[unitType] ?? {
+    final baseCosts = unitTypeCosts[unitType] ?? {
       ResourceType.food: UnitFactory.getUnitFoodCost(unitType),
       ResourceType.iron: unitType == UnitType.knight ? 50 : (unitType == UnitType.soldierTroop ? 30 : 20),
     };

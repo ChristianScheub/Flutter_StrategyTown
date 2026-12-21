@@ -1,0 +1,30 @@
+# Stage 16 – Unit upgrade path
+
+Stages 10 through 14 and the research victory were integrated before the final count pins.
+
+## Exit criteria
+
+- [x] **`unit_chain_test`**: the 16 links are exactly those of 6.2.12; no cycle; one predecessor per type; same domain and trainer kind; every type `builtFromSpec` with a cost row (`listCost` not empty); strength (`1.5 x attack + defence + (health / 10)`, the health term a decimal that is not rounded, so the expected value of `legionary` is 15 + 8 + 10 = 33.0) does not fall along a link; `price` is not empty; every successor of a link is one of the 82 types and exists by stage 16, and the hiding of a type follows `canTrain` of its direct successor and nothing else; `listCost` of each trainer equals the cost rows of the table and `getTrainingCost` of a level 1 barracks equals it (the table became `static const`)
+- [x] **`unit_upgrade_test`**: `price` is half the difference rounded up per resource and never below 0 (the worked examples: rider to dragoon 25 food and 18 iron, warship to galleon 40, 35 and 20; a resource in which the successor is cheaper costs 0)
+- [x] the unit keeps its id, list place, `xp` and rank (a veteran stays a veteran), a unit at 25 of 50 becomes 45 of 90 and a unit at 1 point keeps at least 1, the share is the same for every link
+- [x] it has the successor's `maxActions`, attack, defence and range and **0 actions**
+- [x] the owner pays exactly the price and `GameRng.idCalls` is unchanged
+- [x] refused with the named `ActionError` without ownership, without a successor, on board, without the technology (also after the library is lost), without an own building that trains the successor within 2 tiles (an aircraft away from its airfield, a boat away from its harbour), with more passengers than the successor holds (the galley), without all its actions and without the resources
+- [x] the fortress is a base for the musketeer
+- [x] **hidden lists**: the barracks hides the musketeer once `motorisation` is done and the fortress still lists it, a hidden type is still accepted by `TrainUnit`, and a player with `stealth_technology` and without `jet_engines` hides nothing
+- [x] `CommandCodec` round-trips the command and a recorded game with an `UpgradeUnit` replays to its checksums (a state with an upgraded unit: `checksum == checksumOfText`)
+- [ ] **`ai_unit_upgrade_test`**: Medium never issues `UpgradeUnit`, Hard upgrades an idle unit at a base once the successor is researched (rank first, at most 4 a round, the reserve kept), never in the defend phase, never a galley, two runs are identical
+- [ ] widget tests: the tile shows the successor, the price and each reason, the three lists omit replaced types, the army-overview need appears only when its reminder setting (`ArmyReminders`, off by default) is on
+- [x] the tooltip names the change of the walking range (rider to dragoon: walks 4 -> 3)
+- [x] `era_rules_test` and the unit counts are unchanged (122 technologies, 82 unit types)
+- [ ] `counter_matrix --prices` prints the price share of every link (about 8 to 40 % per resource, proposal) and the tournament gate of section 17 passes
+- [ ] the performance gate of N-02 holds
+
+## Evidence
+
+- The final run of unit_chain_test and unit_upgrade_test passed all 12 tests including all sixteen links, two injury levels per link, fortress, cargo, range, command replay and checksum. The rider keeps 45 of 90 health from 25 of 50. The replay used one checkpoint and no unit ID was drawn by the upgrade.
+- The roster and missile integration pass completed 88 checks. The final count tests assert 122 technologies, 82 types, 19 roles, 14/16/12/18/21/41 and 9/10/8/11/13. The nuclear warhead uses the missile role despite dealing a percentage blast instead of normal attack damage.
+- ai_unit_upgrade_test checks Medium abstains, Hard observes the reserve and four-unit limit, and repeated choices match. Explicit defence, rank ordering and ferry fixtures remain open.
+- 35 action panel, army and unit counter tests passed. Another 10 autopilot checks passed. The tile test covers the missing base, spent action, price, walking change, callback, training list and optional army reminder. Exhaustive disabled reasons and the classic panel fixture remain open.
+- dart analyze reported 112 core and 78 Flutter findings, no errors. The price report is [upgrade-prices.csv](../analysis/upgrade-prices.csv). Positive shares span 5–36%. D-97 records the reason for using the actual trainer tables.
+- The owner requested targeted checks and limited simulations. No new tournament or performance series was run.
