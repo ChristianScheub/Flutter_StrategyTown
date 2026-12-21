@@ -86,7 +86,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.1]** `models/research/technology.dart`: the four technologies appended at the end of `TechTree.standard`, `armoured_warfare` gaining the three unlocks (4823) — PR 12.1
 - [x] **[12.1]** `models.dart`, other export files: export lines for new files (none expected: no new file in `models/`) (4862) — PR 12.1: no new file in `models/`, no export line
 - [x] **[12.4]** `agents/rule_based/fleet_module.dart`, `research_module.dart`, `ai_profile.dart`, `ai_levels.dart` (the carrier wish, the research priorities, the getter `usesCarriers`) (4874, 4872)
-- [ ] **[12.4]** `flutter_app/lib/ui3d/hud/**`, `foreign_card_3d.dart`: the unit lines (4876)
+- [x] **[12.4]** `flutter_app/lib/ui3d/hud/**`, `foreign_card_3d.dart`: the unit lines (4876)
 - [x] **[every PR]** `test/era_rules_test.dart` and other pinned counts: the pins are derived from the tables or written relative to the base plus the four technologies and the seven unit types (4878) — PR 12.1: `era_rules_test`, `unit_specs_table_test`, `save_by_name_test`, `counter_matrix_list_test` and the others are written relative to the base plus the four technologies and the seven types
 
 ## Appendix C rows of stage 12 (concept 4995-5072)
@@ -131,3 +131,7 @@ Integration after #374 — 75 tests passed across border_crossing (unchanged Ter
 ## Review disposition
 
 The independent review raised potential stale carrier seats after movement. Position and ownership are final, movement replaces the list and carrier_hangar_test checks recalculation. No mutable position path was found.
+
+## Acceptance evidence (D-101)
+
+ActionPanel3D renders UnitCounterLines plus splash, amphibious and hangar data. ForeignCard3D renders UnitCounterLines on expanded single-unit cards. The action panel suite passed.

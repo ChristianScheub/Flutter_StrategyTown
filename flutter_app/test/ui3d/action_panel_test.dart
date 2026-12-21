@@ -49,6 +49,73 @@ void main() {
     return m;
   }
 
+  testWidgets('transport selection shows runway status and helicopter landing rules', (tester) async {
+    const pos = Position(x: 1, y: 1);
+    final field = Building.create(BuildingType.airfield, pos, ownerID: 'player');
+    for (final (type, atBase, text) in [
+      (UnitType.transportPlane, false, 'Only paratroopers'),
+      (UnitType.transportPlane, true, 'Runway ready'),
+      (UnitType.transportHelicopter, false, 'without a runway'),
+    ]) {
+      final unit = UnitFactory.createUnit(type, pos, ownerID: 'player');
+      final state = stateWith([unit], map: grass(), buildings: [if (atBase) field]);
+      await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
+        body: Align(alignment: Alignment.bottomCenter, child: panel(state, Selection(unitId: unit.id))))));
+      expect(find.textContaining(text), findsOneWidget);
+      await tester.tap(find.text('Details'));
+      await tester.pumpAndSettle();
+      expect(find.text('CLASSIC'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('space centre and SAM selections show their roles', (tester) async {
+    const pos = Position(x: 1, y: 1);
+    final centre = Building.create(BuildingType.spaceCentre, pos, ownerID: 'player');
+    final sam = UnitFactory.createUnit(UnitType.samLauncher, pos, ownerID: 'player');
+    final state = stateWith([sam], map: grass(), buildings: [centre]);
+    for (final (selection, label) in [
+      (Selection(buildingId: centre.id), 'every 20 rounds'),
+      (Selection(unitId: sam.id), 'SAM Launcher'),
+    ]) {
+      await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
+        body: Align(alignment: Alignment.bottomCenter, child: panel(state, selection)))));
+      expect(find.textContaining(label), findsWidgets);
+    }
+  });
+
+  testWidgets('the upgrade tile shows the successor and dispatches the selected unit', (tester) async {
+    const pos = Position(x: 1, y: 1);
+    final rider = UnitFactory.createUnit(UnitType.rider, pos, ownerID: 'player');
+    final base = Barracks(id: 'base', position: pos, ownerID: 'player');
+    final s = stateWith([rider], map: grass(), buildings: [base]).copyWith(
+      research: {'player': const PlayerResearch(completed: {'horseback_riding', 'cavalry_tactics'})},
+    );
+    await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: panel(s, Selection(unitId: rider.id))))));
+    final tile = find.byKey(const ValueKey('action:upgradeUnit'));
+    expect(find.descendant(of: tile, matching: find.textContaining('Dragoon')), findsOneWidget);
+    await tester.tap(tile);
+    expect(calls, ['upgradeUnit ${rider.id}']);
+  });
+
+  test('training menus keep only the latest generation at all three base types', () {
+    const pos = Position(x: 1, y: 1);
+    for (final (kind, old, latest) in [
+      (BuildingType.barracks, UnitType.rider, UnitType.dragoon),
+      (BuildingType.harbour, UnitType.warship, UnitType.galleon),
+      (BuildingType.airfield, UnitType.fighter, UnitType.stealthFighter),
+    ]) {
+      final b = Building.create(kind, pos, ownerID: 'player');
+      final s = stateWith([], map: grass(), buildings: [b]).copyWith(research: {
+        'player': PlayerResearch(completed: {for (final t in TechTree.standard.technologies) if (t.tradable) t.id}),
+      });
+      final actions = ActionPanel3D.actionsFor(s, ResolvedSelection(Selection(buildingId: b.id), s), panel(s, Selection.none));
+      expect(actions.map((a) => a.id), isNot(contains('train:${old.name}')));
+      expect(actions.map((a) => a.id), contains('train:${latest.name}'));
+    }
+  });
+
   test('a rider upgrade shows exact price, movement and the reason it is blocked', () {
     const pos = Position(x: 1, y: 1);
     final rider = UnitFactory.createUnit(UnitType.rider, pos, ownerID: 'player');
@@ -70,6 +137,18 @@ void main() {
     expect(calls, ['upgradeUnit ${rider.id}']);
     expect(upgrades(learned.copyWith(buildings: [])).single.blocked, contains('barracks'));
     expect(upgrades(learned.copyWith(units: [rider.copyWith(actionsLeft: 1)])).single.blocked, 'Needs all its actions');
+    expect(upgrades(learned.copyWith(units: [rider.copyWith(actionsLeft: 0)])).single.blocked, 'No actions left');
+    expect(upgrades(learned.updatePlayerResources('player', ResourcesCollection.empty())).single.blocked, 'Not enough resources');
+    final ship = UnitFactory.createUnit(UnitType.galley, pos, ownerID: 'player');
+    final cargo = learned.copyWith(units: [ship, rider], cargo: {ship.id: [rider.id]});
+    expect(upgrades(cargo).single.blocked, 'On board');
+    final port = Harbour(id: 'port', position: pos, ownerID: 'player');
+    final atSea = cargo.copyWith(buildings: [port], research: {
+      'player': PlayerResearch(completed: {for (final t in TechTree.standard.technologies) if (t.era <= 5) t.id}),
+    });
+    final actions = ActionPanel3D.actionsFor(atSea,
+        ResolvedSelection(Selection(unitId: ship.id), atSea), panel(atSea, Selection.none));
+    expect(actions.singleWhere((a) => a.id == 'upgradeUnit').blocked, 'Unload first');
     final training = ActionPanel3D.actionsFor(learned,
         ResolvedSelection(Selection(buildingId: base.id), learned), panel(learned, Selection.none));
     expect(training.any((a) => a.id == 'train:rider'), isFalse);

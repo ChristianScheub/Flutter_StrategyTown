@@ -141,6 +141,11 @@ void main() {
           reason: 'the receiver has it');
       expect(fails(base, const Propose('h', 'a', ProposalKind.deal, DealTerms(techGet: 'flight', give: pay))), ActionError.techTradeInvalid,
           reason: 'the giver lacks it');
+      for (final id in ['agi_1', 'agi_2']) {
+        final terms = DealTerms(techGet: id, give: pay);
+        expect(TechTradeRules.problem(base, 'h', 'a', terms)!.rule, TechTradeRule.notTradable);
+        expect(fails(base, Propose('h', 'a', ProposalKind.deal, terms)), ActionError.techTradeInvalid);
+      }
       expect(fails(base, const Propose('h', 'a', ProposalKind.deal, DealTerms(techGet: 'nonsense', give: pay))), ActionError.techTradeInvalid);
       expect(fails(base, const Propose('h', 'a', ProposalKind.deal, DealTerms(techGet: gunpowder, techGive: 'milling'))),
           ActionError.techTradeInvalid);

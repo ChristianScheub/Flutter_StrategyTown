@@ -2,6 +2,8 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/trade_module.dart';
+import 'package:game_core/src/agents/rule_based/strike_module.dart';
+import 'ai_cyber_module_test.dart' show turn;
 import 'package:test/test.dart';
 import 'ai_cyber_module_test.dart' show world, me, planOf;
 
@@ -21,6 +23,24 @@ void main() {
     expect(plan.canSpend(view, const {ResourceType.wood: 20}), isFalse);
     expect(plan.canSpend(view, const {ResourceType.wood: 20}, against: 'foe'), isTrue);
     expect(AiPlan.agiReserve(AiView(second.copyWith(researchVictory: false), me), plan.profile), isEmpty);
+  });
+
+  test('Hard pays for a hack and missile below its reserve against an AGI II rival', () {
+    final base = world(mine: {...ordinary, 'agi_1', 'liquid_rockets'}, stock: 500000,
+        theirs: const {'foe': {'agi_1'}}, turn: 41);
+    final silo = Building.create(BuildingType.missileSilo, const Position(x: 54, y: 0), ownerID: me);
+    final university = base.researchOf('foe').active.keys.first;
+    final s = base.copyWith(buildings: [...base.buildings, silo], research: {
+      ...base.research,
+      'foe': PlayerResearch(completed: const {'networks', 'agi_1'}, active: {university: const ActiveResearch('agi_2', 4)}),
+    });
+    final plan = planOf(s, AiDifficulty.hard);
+    expect(plan.canSpend(AiView(s, me), CyberRules.priceOf()), isFalse);
+    expect(CyberRules.check(s, me, 'foe'), isNull);
+    final session = turn(s, AiDifficulty.hard);
+    expect(session.state.researchOf('foe').hackedUntil, greaterThan(s.turn));
+    StrikeModule(session, plan).run();
+    expect(session.state.units.where((u) => u.ownerID == me && u.spec.expendable), hasLength(1));
   });
 
   test('the market sells surplus without selling the next AGI payment', () {

@@ -39,7 +39,8 @@ class GameSetupScreen extends StatefulWidget {
   /// The set-up of the last visit made fit for [scenario]: what it fixes has the preset's value, and a scenario with
   /// sites has one level that can be played (Easy when the one chosen earlier cannot).
   static GameSetup normalize(Scenario scenario, GameSetup s) {
-    final enforced = scenario.setup.enforce(s);
+    final policy = scenario.setup.enforce(s);
+    final enforced = scenario == Scenario.free ? policy : policy.copyWith(researchVictory: true);
     if (scenario.start is! SiteStart) return enforced;
     final level = enforced.levels.firstOrNull;
     final playable = LevelInfo.available.any((l) => l.level.name == level);

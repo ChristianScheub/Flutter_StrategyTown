@@ -102,8 +102,9 @@ class XpBar extends StatelessWidget {
         RankMark(rank, size: 20, showRecruit: true),
         const SizedBox(width: 6),
         Text(rank.label, style: TextStyle(color: rankColor(rank), fontSize: 13, fontWeight: FontWeight.w800)),
-        const Spacer(),
-        Text('XP $xp · $next', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+        const SizedBox(width: 4),
+        Expanded(child: Text('XP $xp · $next', textAlign: TextAlign.end,
+            style: const TextStyle(color: HudStyle.muted, fontSize: 12))),
       ]),
       const SizedBox(height: 4),
       SizedBox(

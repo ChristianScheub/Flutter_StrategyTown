@@ -83,6 +83,17 @@ void main() {
       expect(PathFinder.path(world(units: [walker], status: DiplomaticStatus.alliance), walker, pos(8, 0)), isNotNull);
     });
 
+    test('all helicopters respect closed borders and may enter at war', () {
+      for (final type in [UnitType.attackHelicopter, UnitType.aswHelicopter, UnitType.transportHelicopter]) {
+        final helicopter = unit(type, 0, 1);
+        final peace = world(units: [helicopter]);
+        expect(PathFinder.path(peace, helicopter, pos(3, 1)), isNotNull);
+        expect(PathFinder.path(peace, helicopter, pos(8, 1)), isNull);
+        final war = world(units: [helicopter], status: DiplomaticStatus.war);
+        expect(PathFinder.path(war, helicopter, pos(8, 1)), isNotNull);
+      }
+    });
+
     test('every kind of unit: settlers, aircraft and boats are kept out as troops are', () {
       final settler = unit(UnitType.settler, 0, 0);
       final plane = unit(UnitType.fighter, 0, 1);

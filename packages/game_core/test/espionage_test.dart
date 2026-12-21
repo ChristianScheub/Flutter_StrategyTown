@@ -36,6 +36,8 @@ void main() {
   test('no gain when known, unavailable, missing prerequisites or out of range', () {
     final spy = unit(UnitType.spy, -3, 0, me);
     for (final (s, id) in [
+      (setupSpy(spy, rival: {'agi_1'}), 'agi_1'),
+      (setupSpy(spy, known: {'agi_1'}, rival: {'agi_2'}), 'agi_2'),
       (setupSpy(spy, known: {'tools'}), 'tools'),
       (setupSpy(spy, rival: {}), 'tools'),
       (setupSpy(spy, rival: {'sawmilling'}), 'sawmilling'),

@@ -9,6 +9,10 @@ See [ConceptArsenal.md](../ConceptArsenal.md), sections 6.2.6 and 16, and the [l
 - [x] 7.3 Losing a silo clears missiles on its tile through the conventional removal and capture paths.
 - [x] 7.4 Fixed Basic AI scenario verifies a defensive battery and war-only launches.
 - [x] Launch after save-state round trip reproduces the checksum.
-- [ ] Verify the player's range outline and interception warning by running Flutter.
+- [x] Verify the player's range outline and interception warning by running Flutter.
 - [ ] Observe missile use in seeded games.
 - [ ] Four batteries make equal-cost missile volleys take at least two rounds longer than ground siege (D-90).
+
+## Acceptance evidence (D-101)
+
+Flutter missile_range_test records the actual outline path. combat_test computes interception against a defended target and renders the warning and launch range.

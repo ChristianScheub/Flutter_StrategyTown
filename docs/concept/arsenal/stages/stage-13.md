@@ -40,8 +40,12 @@ The merged base has 105 technologies and 71 units. This stage gives 107 and
 77, with 21 era V entries and a gate of 13. The existing panel uses tap
 instructions, so it displays the runway restriction alongside the cargo list.
 
-- [ ] Dedicated closed-border helicopter test and interactive UI verification.
+- [x] Dedicated closed-border helicopter test and interactive UI verification.
 
 The independent review found a repeated transport helicopter switch label.
 The runtime tests already reached the civilian factory first. Remove only
 the unreachable second label, keeping helicopter boarding unchanged.
+
+## Acceptance evidence (D-101)
+
+border_crossing_test checks attack, ASW and transport helicopters inside and outside closed borders and at war. The Flutter selection test opens Details on transport planes on and off a runway and on the transport helicopter. This was an automated interaction, without a manual device playthrough.
