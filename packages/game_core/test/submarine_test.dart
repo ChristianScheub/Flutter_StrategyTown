@@ -6,7 +6,6 @@ import 'package:test/test.dart';
 import '../tool/counter_matrix.dart';
 import '../tool/counter_matrix_checks.dart';
 import '../tool/counter_matrix_passes.dart';
-import '../tool/counter_matrix_report.dart';
 import '../tool/counter_matrix_stealth.dart';
 
 /// The submarine, the destroyer and the technologies `submarines` and `sonar` (arsenal concept 6.3, stage 2, PR 2.1): the first stealth unit and
