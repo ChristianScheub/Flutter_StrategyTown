@@ -1190,13 +1190,13 @@ class GameState extends Equatable {
         return Airfield.create(position, ownerID: ownerID);
       case BuildingType.flakTower:
         return FlakTower.create(position, ownerID: ownerID);
+      case BuildingType.missileSilo:
+        return MissileSilo.create(position, ownerID: ownerID);
       case BuildingType.housing:
       case BuildingType.greatLibrary:
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
-      case BuildingType.missileSilo:
-        return MissileSilo.create(position, ownerID: ownerID);
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
       case BuildingType.laserDefence:
@@ -1541,13 +1541,13 @@ class GameState extends Equatable {
       case BuildingType.flakTower:
         return FlakTower.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);
+      case BuildingType.missileSilo:
+        return MissileSilo(id: id, position: position, ownerID: ownerID, level: level);
       case BuildingType.housing:
       case BuildingType.greatLibrary:
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
-      case BuildingType.missileSilo:
-        return MissileSilo(id: id, position: position, ownerID: ownerID, level: level);
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
       case BuildingType.laserDefence:

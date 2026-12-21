@@ -515,13 +515,13 @@ abstract class Building extends Equatable {
         return Airfield.create(position, ownerID: ownerID);
       case BuildingType.flakTower:
         return FlakTower.create(position, ownerID: ownerID);
+      case BuildingType.missileSilo:
+        return MissileSilo.create(position, ownerID: ownerID);
       case BuildingType.housing:
       case BuildingType.greatLibrary:
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
-      case BuildingType.missileSilo:
-        return MissileSilo.create(position, ownerID: ownerID);
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
       case BuildingType.laserDefence:

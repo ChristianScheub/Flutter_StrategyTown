@@ -31,6 +31,7 @@ List<UnitTrainer> trainers() => [
       Barracks(id: 'barracks', position: const Position(x: 1, y: 0), level: 3, ownerID: 'a'),
       Building.create(BuildingType.fortress, const Position(x: 2, y: 0), ownerID: 'a') as UnitTrainer,
       Building.create(BuildingType.harbour, const Position(x: 3, y: 0), ownerID: 'a') as UnitTrainer,
+      Building.create(BuildingType.missileSilo, const Position(x: 5, y: 0), ownerID: 'a') as UnitTrainer,
       Building.create(BuildingType.airfield, const Position(x: 4, y: 0), ownerID: 'a') as UnitTrainer,
     ];
 
@@ -72,6 +73,11 @@ void main() {
 
     test('every armed unit type has a role other than none, a mastery line and a veteran group', () {
       for (final t in UnitType.values) {
+        if (UnitSpecs.of(t).expendable) {
+          expect(UnitSpecs.of(t).role, CombatRole.missile);
+          expect(MasteryRules.lineOf(t), isNull);
+          continue;
+        }
         if (!armed(t) || noLineOrGroup.contains(t)) continue;
         expect(UnitSpecs.of(t).role, isNot(CombatRole.none), reason: '${t.name} has no role');
         expect(MasteryRules.lineOf(t), isNotNull, reason: '${t.name} has no mastery line');
