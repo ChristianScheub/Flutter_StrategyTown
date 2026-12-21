@@ -39,6 +39,24 @@ class OwnerTint {
     visit(root);
   }
 
+  // Models share materials. Never change the opacity of a sibling instance.
+  void fade(Node node) {
+    final mesh = node.mesh;
+    if (mesh != null) {
+      for (final p in mesh.primitives) {
+        final m = p.material;
+        if (m is PhysicallyBasedMaterial) {
+          final c = m.baseColorFactor;
+          p.material = _copyWithColor(m, Rgba(c.x, c.y, c.z, c.w * 0.55))
+            ..alphaMode = AlphaMode.blend;
+        }
+      }
+    }
+    for (final child in node.children) {
+      fade(child);
+    }
+  }
+
   /// Drops the cached copies.
   void clear() => _tinted.clear();
 

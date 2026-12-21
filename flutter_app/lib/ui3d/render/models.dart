@@ -1039,7 +1039,7 @@ class ModelPainter {
 
   double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
     final steam = switch (type) {
-      UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper => true,
+      UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper => true,
       _ => false,
     };
     final big = switch (type) {

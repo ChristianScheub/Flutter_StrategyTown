@@ -134,6 +134,18 @@ void main() {
   });
 
   group('what the AI remembers and wishes for', () {
+    test('only advanced requests a first covert scout independently of surface fleet demand', () {
+      final harbour = Building.create(BuildingType.harbour, pos(-6, 8), ownerID: me);
+      final city = Building.create(BuildingType.cityCenter, pos(-8, 8), ownerID: me);
+      final real = world(mine: [city, harbour], done: {'naval_mines', 'steel_hulls', 'submarines', 'shipbuilding', 'navigation', 'fishing'});
+      for (final skill in ArsenalSkill.values) {
+        final session = Recording(real, me);
+        FleetModule(session, planOf(session, skill, phase: AiPhase.found, target: null), AiMemory()).run();
+        final subs = session.issued.whereType<TrainUnit>().where((c) => c.unitType == UnitType.submarine);
+        expect(subs.length, skill == ArsenalSkill.advanced ? 1 : 0, reason: skill.name);
+      }
+    });
+
     test('`stealthSeen` is set when a stealth unit of another player is in the perception, and a destroyer is wished for from basic', () {
       final harbour = Building.create(BuildingType.harbour, pos(-6, 8), ownerID: me);
       final city = Building.create(BuildingType.cityCenter, pos(-8, 8), ownerID: me);

@@ -20,6 +20,20 @@ void main() {
     final myUnit = UnitFactory.createUnit(UnitType.knight, const Position(x: 6, y: 5), ownerID: 'me');
     final foeUnit = UnitFactory.createUnit(UnitType.archer, const Position(x: 7, y: 6), ownerID: 'ai');
 
+    test('concealment fades only the marked own ship, independently of fog', () {
+      final sub = UnitFactory.createUnit(UnitType.submarine, myUnit.position, ownerID: 'me');
+      final selection = ObjectsSelection.select(
+        buildings: [],
+        enemyBuildings: [],
+        units: [sub, myUnit],
+        enemyUnits: [foeUnit],
+        concealed: {sub.id, foeUnit.id},
+        center: myUnit.position,
+        radius: 20,
+      );
+      expect(selection.units.where((u) => u.dimmed).map((u) => u.id), [sub.id]);
+    });
+
     ObjectsSelection run({bool Function(Position)? inSight, bool Function(Position)? explored, double r = 20}) =>
         ObjectsSelection.select(
           buildings: [own, far],

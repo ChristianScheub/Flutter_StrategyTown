@@ -183,7 +183,10 @@ class ScenePainter extends CustomPainter {
   /// A wall plan: the one being laid out, or the selected architect's.
   final ValueListenable<WallPlanView?>? wallPlan;
 
+  final Set<String> concealed;
+
   ScenePainter({
+    this.concealed = const {},
     required this.camera,
     required this.scene,
     required this.field,
@@ -241,12 +244,12 @@ class ScenePainter extends CustomPainter {
           canvas.translate(-o.ground.dx, -o.ground.dy);
         }
         final dim = !o.own && o.kind != SceneKind.mine && (unseen?.call(o.position) ?? false);
-        if (dim) {
-          // Known only from afar: the opponent shows faded.
+        final hidden = o.own && o.kind == SceneKind.unit && concealed.contains(o.id);
+        if (dim || hidden) {
           canvas.saveLayer(o.hitBox.inflate(14).translate(0, -o.lift), Paint()..color = const Color(0x8C000000));
         }
         _object(canvas, o, t, still: identical(o, placed), sprites: grow >= 1);
-        if (dim) canvas.restore();
+        if (dim || hidden) canvas.restore();
         if (grow < 1) canvas.restore();
         if (o.kind == SceneKind.unit && o.stackCount > 1 && grow >= 1) badges.add((o, dim));
         if (o.building case final b? when b.level > 1 || b.currentHealth < b.maxHealth) {

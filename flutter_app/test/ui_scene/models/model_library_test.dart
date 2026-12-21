@@ -2,9 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_city_frontend/ui_scene/models/model_library.dart';
 import 'package:flutter_city_frontend/ui_scene/models/model_manifest.dart';
+import 'package:flutter_city_frontend/ui_scene/models/owner_tint.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 import 'package:flutter_test/flutter_test.dart';
+
+// Material assignment needs no vertex buffers or GPU backend.
+class _Geometry extends Fake implements Geometry {}
 
 void main() {
   group('FakeModelLibrary', () {
@@ -91,8 +95,25 @@ void main() {
     });
   });
 
+  test('concealment blends the instance without fading its shared material', () {
+    final material = PhysicallyBasedMaterial()..setBaseColor(const Rgba(0.25, 0.5, 1));
+    final ship = Node(mesh: Mesh(_Geometry(), material));
+    OwnerTint().fade(Node()..add(ship));
+    final faded = ship.mesh!.primitives.single.material as PhysicallyBasedMaterial;
+    expect(faded.alphaMode, AlphaMode.blend);
+    expect(faded.baseColorFactor.w, closeTo(0.55, 0.001));
+    expect(material.baseColorFactor.w, 1);
+    expect(material.alphaMode, isNot(AlphaMode.blend));
+  });
+
   group('real manifest', () {
     final manifest = ModelManifest.parse(File('assets/models/manifest.json').readAsStringSync());
+
+    test('both stealth-era ships resolve to a model', () {
+      for (final kind in ['submarine', 'destroyer']) {
+        expect(manifest.entries.singleWhere((e) => e.kind == kind).id, kind);
+      }
+    });
 
     test('every file named in the manifest exists on disk', () {
       expect(manifest.entries, isNotEmpty);
