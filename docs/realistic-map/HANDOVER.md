@@ -31,8 +31,9 @@ first changes (details and numbers in the "Accepted" table of [PERFORMANCE.md](P
   ground bakes in rounds (128 px, then 256 px, then 1024 px) and the baker keeps noise lattice values between pixels.
 - **Memory** (310, 311): shadow maps of 1024 px per cascade (-204 MB), the pooled render targets are given back after a
   change of the render resolution.
-- **Moving camera** (311, check the PR list for its state): 75 % of the pixel ratio while the camera moves, sharp ground
+- **Moving camera** (311): 75 % of the pixel ratio while the camera moves, sharp ground
   bakes only while the view is still.
+- **Ground bake** (314): 350 -> 255 ms per 1024 px chunk, normal map of a sharp texture at a quarter of the pixels (-53 MB).
 - **Idle** (305): 10 frames per second when nothing moves, 3 when also nothing animates.
 - **Measuring tools** (309, 312): see "Tools" below.
 
@@ -42,7 +43,7 @@ Numbers (M1, window 2560 x 1326, default zoom unless said otherwise):
 |------|--------|-----|
 | Scene complete after Continue (7 s of menu before) | 17-25 s | about 1 s (buildings, units, plants, a ground texture everywhere; the sharp ground near the camera follows in 3-9 s) |
 | The same with 1 s of menu (nothing warmed up) | 17-25 s | about 2.5 s |
-| Texture memory | 1320 MB | 786 MB (shadow maps another -204 MB) |
+| Texture memory | 1320 MB | 534 MB (shared textures 786, shadow maps -204, ground normal maps -53) |
 | Circle pan, ms per frame | 69 | 43 |
 | Frame time by pixel ratio 2 / 1.5 / 1.25 / 1 | | 60 / 52 / 40 / 31 ms |
 
@@ -72,8 +73,9 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
 
 ## Open ideas
 
-- A faster ground bake: 250-340 ms of main thread per 1024 px chunk is the biggest single cost while travelling over new
-  ground (the noise could come from lookup tables instead of hashes; the colour mixing per pixel is the rest).
+- A still faster ground bake: 255 ms of main thread per 1024 px chunk (after 314) is still the biggest single cost while
+  travelling over new ground; what is left is the nine value noises per pixel (`tools/realistic-map/measure/ground_bench.dart`
+  times the baker alone). Fewer noises or a repeating baked noise tile would change the picture.
 - Ground texture upload: the engine reads the pixels of an image back and builds the mip chain in Dart (about 100 ms per
   chunk on the web). Uploading a browser image source would avoid that but the engine does not refill such textures after a
   lost context, so the ground would stay blank until it is baked again.

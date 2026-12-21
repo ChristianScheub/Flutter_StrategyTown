@@ -55,5 +55,8 @@ class _SolidJob implements GroundBakeJob {
   Uint8List get rgba => _rgba!;
 
   @override
+  int get normalSize => size;
+
+  @override
   Uint8List get normalRgba => _normal!;
 }

@@ -269,6 +269,16 @@ HDR colour, depth, post chain); the pool otherwise settles at the high-water mar
 (`WEBGL_lose_context`): the engine rebuilds everything and the picture is back 0.5 s after the context is restored; nothing in the layers had
 to change.
 
+### Ground bake (2026-12-21)
+
+The bake of one 1024 px chunk was 250-340 ms of main thread, the largest single consumer while travelling over new ground. A profile of
+the baker alone (`tools/realistic-map/measure/ground_bench.dart`, dart2js, Node `--cpu-prof`) showed the time in the pixel function itself
+(object fields for the working colour, palette lookups, ten colour mixes), the lattice noise (22 %) and the coarse interpolation (12 %);
+the hash is not the cost. What was changed is in the accepted row of 314. What did not move much: the noise itself (nine value noises per
+pixel, each a smoothstep and a bilinear mix); the app's profile shows 6-10 % less busy time for the whole start, as the browser also
+spends time on the model textures, the shader link and the engine. The next step would be a different recipe (fewer noises per pixel,
+or noise baked once into a small repeating tile), which changes the picture and is not taken for now.
+
 ### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
 
 Goal set by the owner: 60 % less graphics-card load and 70 % less main-thread load for the map, with no noticeable loss
@@ -329,6 +339,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | 308 | **Shared texture files, warm-up, start budgets, ground in rounds** (see Start of the map) | The scene stands about 1 s after Continue (from a 7 s menu), 2.5 s cold; texture memory 856 -> 786 MB; cooked scene data 175 -> 50 MB |
 | 310 | **Shadow maps of 1024 px per cascade** instead of 2048 | Graphics memory 857 -> 653 MB (the two shadow atlases were 6144 x 2048 and 4096 x 2048 each); default zoom 2.0/255 mean difference and 0.05 % of the pixels clearly different, closest zoom 0.97 and 0.00 %, zoomed out 3.2 and 0.26 % (the soft edge hides the resolution); frame time unchanged on the M1 |
 | 311 | **Lower render resolution while the camera moves** (75 % of the pixel ratio, back to the full ratio 0.5 s after the last movement), **render targets given back after each change of size**, **sharp ground bakes only while the view is still** | Circle pan on the M1: 69 -> 43 ms per frame (14.5 -> 23 fps), frames over 100 ms 62 -> 13 of ~210; zoom 21.9 -> 35.8 fps; graphics memory after a forced GC 710 -> 653 MB (pan) and 804 -> 730 MB (zoom): the engine pools every render-target shape any frame has needed and never frees it, so the sizes of the zoom/pan states piled up. At rest nothing changes (full ratio) |
+| 314 | **Cheaper ground bake**: the colour of a pixel is mixed in local variables with constant palette values (before: object fields and `Float64List` palettes), the hash of every noise gets its salt term once instead of per lattice point, a noise cell moving one step to the right keeps the two lattice values on the shared edge, the coarse relief rows are blended once per pixel row instead of once per pixel, and **the normal map of a sharp ground texture has a quarter of the pixels** (256 px for a 1024 px texture; it follows the smooth relief, computed straight from the height at 16 texels per tile) | Colour bytes are bit for bit the same (the pinned checksums of four chunks did not change). 1024 px chunk (Node, six chunks): 350 -> 255 ms, 256 px chunk 24 -> 22 ms. Graphics memory after a forced GC 653 -> 600 MB (the nine near chunks drop 5.2 MB each); the upload of a chunk reads back and mips a 256 px instead of a 1024 px normal image. Pictures: default zoom 0.13 of 255 mean difference and 0.02 % of the pixels clearly different, closest zoom 0.06 and 0.00 %. In the app's start profile (busy time of the first 14 s) the ground code takes 3.4 -> 3.2 s and the sharp ground near the camera is complete about 2 s earlier |
 
 ## Rejected or not needed
 
@@ -370,7 +381,7 @@ parallel layer start, shadow savings (grass, overlays, terrain, units), pixel ra
 4. Per-instance culling of the trees in the engine (`RenderItem._outsidePlane`, the biggest single main-thread function in the
    steady state): bigger groups cull coarser, smaller groups mean more draw calls; measure both ways.
 5. Moving objects with animation rigs (mill, boats, planes) are still own nodes and keep the map at 15 fps; check their count.
-6. Look ahead: load chunks in the direction of travel; make the ground bake itself cheaper (the lattice cache did not help,
-   see the rejected list: the colour mixing and the coarse interpolation are the rest).
+6. Look ahead: load chunks in the direction of travel. The ground bake itself is cheaper since 314 (350 -> 255 ms per 1024 px
+   chunk); the rest is the nine value noises per pixel (see "Ground bake"); a bake in a web worker would need its own compiled script.
 7. Idle even lower (for example 8 fps after 10 s of stillness): only if water and flags stay acceptable.
 8. Real-GPU tuning of the shadow resolution and cascade split (needs a real device).

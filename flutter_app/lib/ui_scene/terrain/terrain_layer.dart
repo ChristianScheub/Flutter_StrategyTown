@@ -20,12 +20,12 @@ import 'ground_bake_job.dart';
 class _TexSet {
   final Texture2D color, normal;
 
-  /// Pixels per side.
-  final int side;
-  _TexSet(this.color, this.normal, this.side);
+  /// Pixels per side of the colour texture and of the normal map.
+  final int side, normalSide;
+  _TexSet(this.color, this.normal, this.side, this.normalSide);
 
   /// Graphics memory of both textures with their mip chains.
-  int get bytes => (side * side * 4 * 2 * 4 / 3).round();
+  int get bytes => ((side * side + normalSide * normalSide) * 4 * 4 / 3).round();
 }
 
 /// What the layer knows about one chunk. The GPU objects are created lazily and
@@ -397,7 +397,7 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     if (!bake.isDone) return _Bake.unfinished;
     next.bake = null;
     next.uploading = true;
-    unawaited(_upload(next, bake.rgba, bake.normalRgba, bake.size));
+    unawaited(_upload(next, bake.rgba, bake.normalRgba, bake.size, bake.normalSize));
     return bake.size <= firstSize ? _Bake.firstTexture : _Bake.finished;
   }
 
@@ -461,12 +461,12 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// [ui.Image] and [Texture2D.fromImage]: on the web the engine then builds the
   /// mip chain on the GPU, while [Texture2D.fromPixels] builds it in Dart on the
   /// main thread (about 100 ms per chunk, a visible stutter).
-  Future<void> _upload(_Chunk chunk, Uint8List rgba, Uint8List normal, int side) async {
+  Future<void> _upload(_Chunk chunk, Uint8List rgba, Uint8List normal, int side, int normalSide) async {
     final sampling = TextureSampling(addressMode: gpu.SamplerAddressMode.clampToEdge);
     Texture2D? color, normalTexture;
     try {
       final colorImage = await _image(rgba, side);
-      final normalImage = await _image(normal, side);
+      final normalImage = await _image(normal, normalSide);
       color = await Texture2D.fromImage(colorImage, sampling: sampling);
       normalTexture = await Texture2D.fromImage(normalImage, content: TextureContent.normal, sampling: sampling);
       colorImage.dispose();
@@ -476,7 +476,7 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
         // freed meanwhile: nothing refers to the textures any more
         return;
       }
-      final set = _TexSet(color, normalTexture, side);
+      final set = _TexSet(color, normalTexture, side, normalSide);
       if (side > coarseSize) {
         chunk.detail = set;
         _show(chunk, set);
