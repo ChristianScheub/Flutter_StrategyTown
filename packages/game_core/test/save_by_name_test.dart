@@ -41,7 +41,7 @@ void main() {
         'paratrooper', 'architect', 'virtualTower',
       ]);
       // Appended in the order of the stages that add them (stage 1).
-      expect(UnitType.values.skip(31).map((t) => t.name).toList(), ['pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak']);
+      expect(UnitType.values.skip(31).map((t) => t.name).toList(), ['pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak', 'attackHelicopter']);
     });
   });
 
