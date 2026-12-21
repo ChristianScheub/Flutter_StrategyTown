@@ -898,6 +898,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (marked != null) return TapTile(marked);
     final object = SceneLayout.hit(_scene, base);
     final tile = TilePicker.pick(base, TerrainField(_tileAt));
+    final selected = widget.units.where((u) => u.id == widget.selectedUnitId).firstOrNull;
+    if (selected != null && selected.spec.nuclearBlast &&
+        selected.canAct && tile != selected.position &&
+        selected.combatCapability!.canAttackAt(selected.position, tile)) {
+      return TapTile(tile);
+    }
     return _resolver.resolve(object: object, tile: tile);
   }
 

@@ -22,6 +22,9 @@ const leftToDefault = <String>{
   'sonar',
   'air_defence_at_sea',
   'maritime_patrol',
+  'nuclear_weapons', // Strategic preferences are applied only for the corresponding arsenal skills.
+  'intercontinental_missiles',
+  'submarine_launched_missiles',
 };
 
 /// The order of the ten technologies of stage 3 in `priority`: the economy first (computers opens the era), then the science, then the army.

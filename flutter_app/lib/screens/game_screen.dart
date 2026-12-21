@@ -1192,7 +1192,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               if (mounted && _focusTarget != p) setState(() => _focusTarget = p);
             }),
             onAttack: (at) {
-              if (_offerNuclearLaunch(at)) return;
+              if (selection.selectedUnit?.spec.nuclearBlast ?? false) {
+                _offerNuclearLaunch(at);
+                return;
+              }
               final id = selection.selectedUnitId;
               if (id != null) controller.attackTarget(id, at);
             },

@@ -104,7 +104,7 @@ class StrikeModule {
       final current = session.state;
       if (!TrainingRules.hasMissileCapacity(current, me)) break;
       final types = [
-        if (TrainingRules.hasManhattanProject(current, me)) UnitType.nuclearWarhead,
+        if (ResearchRules.hasLandmark(current, me, BuildingType.manhattanProject)) UnitType.nuclearWarhead,
         ...silo.trainableUnits.where((type) => type != UnitType.nuclearWarhead),
       ];
       for (final type in types) {

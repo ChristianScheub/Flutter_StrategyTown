@@ -159,7 +159,7 @@ void main() {
       expect(escort.holds, isTrue);
       expect(escort.best.singleWhere((p) => p.target.type == UnitType.submarine).outcome.forceA, greaterThanOrEqualTo(forceToWin), reason: 'the destroyer beats a cost-equal stack of submarines with 60 % or more left');
       final beats = pass.beats.firstWhere((b) => b.unit.type == UnitType.submarine);
-      expect(beats.beaten.map((row) => row.type), [UnitType.nuclearSubmarine, UnitType.unmannedSubmarine]);
+      expect(beats.beaten.map((row) => row.type), [UnitType.nuclearSubmarine, UnitType.unmannedSubmarine, UnitType.missileSubmarine]);
       expect(beats.exempt.map((u) => u.type), containsAll([UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser]));
       expect(beats.holds, isTrue);
       expect(pass.holds, isTrue);

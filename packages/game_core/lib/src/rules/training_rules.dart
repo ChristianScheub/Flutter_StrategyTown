@@ -20,9 +20,6 @@ class TrainingRules {
     return missiles < MissileSilo.missileCapacity * silos;
   }
 
-  static bool hasManhattanProject(GameState state, String playerId) =>
-      state.buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.manhattanProject);
-
   /// Trains a [unitType] in the given building and pays its cost.
   static ActionResult trainUnit(
       GameState state, String playerId, String buildingId, UnitType unitType) {
@@ -36,7 +33,7 @@ class TrainingRules {
     if (!ResearchRules.canTrain(state, playerId, unitType)) {
       return ActionResult.fail(state, ActionError.notResearched);
     }
-    if (UnitSpecs.of(unitType).nuclearBlast && !hasManhattanProject(state, playerId)) {
+    if (UnitSpecs.of(unitType).nuclearBlast && !ResearchRules.hasLandmark(state, playerId, BuildingType.manhattanProject)) {
       return ActionResult.fail(state, ActionError.wonderMissing);
     }
     if (building is MissileSilo && !hasMissileCapacity(state, playerId)) {
