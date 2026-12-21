@@ -150,15 +150,15 @@ class UnitSpecs {
     // UnitType.minesweeper
     UnitSpec(name: 'Minesweeper', emoji: '🧹', color: 0xFF78909C, foodCost: 70, upkeep: 2, domain: UnitDomain.water, actions: 4, health: 70),
     // UnitType.galleon
-    UnitSpec(name: 'Galleon', emoji: '🏴‍☠️', color: 0xFF1A237E, foodCost: 180, upkeep: 5, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 4, attack: 22, defense: 9, health: 170, range: 3, role: CombatRole.warship),
+    UnitSpec(name: 'Battleship', emoji: '🏴‍☠️', color: 0xFF1A237E, foodCost: 180, upkeep: 5, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 4, attack: 22, defense: 9, health: 170, range: 3, role: CombatRole.warship),
     // UnitType.flakCruiser
     UnitSpec(name: 'Flak Cruiser', emoji: '🛳️', color: 0xFF37474F, foodCost: 170, upkeep: 4, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 5, attack: 8, defense: 8, health: 150, range: 3, hitsAir: true, strongAgainst: {UnitDomain.air: 2.5}, role: CombatRole.warship),
     // UnitType.scoutPlane
     UnitSpec(name: 'Scout Plane', emoji: '🛩️', color: 0xFF81D4FA, foodCost: 80, upkeep: 2, domain: UnitDomain.air, actions: 8, health: 40, fuel: 12, vision: 8),
     // UnitType.fighter
-    UnitSpec(name: 'Fighter', emoji: '✈️', color: 0xFF1565C0, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 7, attack: 14, defense: 6, health: 80, fuel: 8, hitsAir: true, strongAgainst: {UnitDomain.air: 2.0}, role: CombatRole.fighter),
+    UnitSpec(name: 'Propeller Fighter', emoji: '✈️', color: 0xFF1565C0, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 7, attack: 14, defense: 6, health: 80, fuel: 8, hitsAir: true, strongAgainst: {UnitDomain.air: 2.0}, role: CombatRole.fighter),
     // UnitType.bomber
-    UnitSpec(name: 'Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 170, upkeep: 5, domain: UnitDomain.air, buildingDamage: 4, captures: false, builtFromSpec: true, actions: 6, attack: 12, defense: 3, health: 90, fuel: 10, strongAgainst: {UnitDomain.water: 1.5}, role: CombatRole.bomber),
+    UnitSpec(name: 'Propeller Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 170, upkeep: 5, domain: UnitDomain.air, buildingDamage: 4, captures: false, builtFromSpec: true, actions: 6, attack: 12, defense: 3, health: 90, fuel: 10, strongAgainst: {UnitDomain.water: 1.5}, role: CombatRole.bomber),
     // UnitType.transportPlane
     UnitSpec(name: 'Transport Plane', emoji: '🛬', color: 0xFF90A4AE, foodCost: 150, upkeep: 4, domain: UnitDomain.air, capacity: 4, actions: 6, health: 70, fuel: 10),
     // UnitType.patrolBomber
