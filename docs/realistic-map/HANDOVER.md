@@ -38,7 +38,9 @@ first changes (details and numbers in the "Accepted" table of [PERFORMANCE.md](P
   `skills/flutter_scene-performance` that is worth reading before the next idea.
 - **Render target release** (316): the pooled targets go back after 2.5 s of rest, not in the middle of a gesture; fewer stalls.
 - **Ground bake** (315): 350 -> 255 ms per 1024 px chunk, normal map of a sharp texture at a quarter of the pixels (-53 MB).
-- **Idle** (305): 10 frames per second when nothing moves, 3 when also nothing animates.
+- **Idle** (305, 347): 10 frames per second when nothing moves, 3 when also nothing animates. A timer in `scene_map_view.dart` asks for each
+  frame while the rate is limited (the engine's own limit cannot sleep when frames come more than 25 ms apart). At rest the cost is the 10 renders
+  a second (about 27 ms of main thread each); the frames in between are gone.
 - **Measuring tools** (309, 312): see "Tools" below.
 
 Numbers (M1, window 2560 x 1326, default zoom unless said otherwise):
@@ -65,6 +67,8 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
   (`--at`), a CPU profile of the first seconds (`--profile 1`), `--menu N` seconds of menu before Continue (1 = cold).
 - `contextloss.js`: takes the scene's WebGL context away and gives it back.
 - `analyze_profile.js`, `analyze_trace.js`, `glprobe_report.js`, `pngdiff.py` (picture difference): see PERFORMANCE.md.
+- `measure.js --rafstack 1` records who calls `requestAnimationFrame` (`<label>-<phase>.rafstack.json`); `rafstack_report.js <file> <main.dart.js.map>`
+  prints the callers with Dart names. It showed which ticker kept the page at 30 frames a second at rest.
 - `profile_windows.js <profile> <main.dart.js.map> [minMs]` lists the stretches where the main thread was busy without a break (long frames) and
   what ran in them (build the app with `--source-maps` to read the names). Read the shadow pass of a probe frame by frame from the
   `.glprobe.json` (`frames[].passes[0]`: a viewport of 1024 x 1024 is one cascade tile drawn again).

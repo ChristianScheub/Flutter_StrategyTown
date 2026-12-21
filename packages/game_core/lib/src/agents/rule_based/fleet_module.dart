@@ -73,7 +73,8 @@ class FleetModule {
       for (final t in trainer.trainableUnits)
         if (!today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.water) t,
     ];
-    return CounterPicker.rank(v, plan.profile, [...today, ...rest],
+    // The units that the AI can train now (6.5): an untrainable type is not ranked (and costs no id draw).
+    return CounterPicker.rank(v, plan.profile, [for (final t in [...today, ...rest]) if (ResearchRules.canTrain(s.state, s.playerId, t)) t],
         costOf: (t) => trainer.getTrainingCost(t).values.fold(0, (a, b) => a + b).toDouble());
   }
 

@@ -1,6 +1,6 @@
 # Technology tree: proposal
 
-Status: proposal only. Nothing here is implemented yet; the tree in the game is empty.
+Status: the first proposal, of three eras, kept as history. The tree of the game has six eras since the arsenal concept: `docs/era-research.md` and `docs/concept/arsenal/ConceptArsenal.md` (6.3) say what is in it now.
 
 ## Structure (modelled on Civilization VII)
 

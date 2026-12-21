@@ -135,32 +135,32 @@ final class CounterPicker {
   /// `AiView.matchupPower`. The strengths are those of `AiView.powerOf` (mastery and rank included) and are what the modules compare;
   /// the strength that the network sees is not touched.
   static double matchupPower(AiView view, List<Unit> mine, List<Unit> theirs, {required double weight}) {
+    final power = matchupPowerOf(view, theirs, weight: weight);
     var sum = 0.0;
-    if (weight == 0 || theirs.isEmpty) {
-      for (final u in mine) {
-        sum += AiView.powerOf(view.state, u);
-      }
-      return sum;
+    for (final u in mine) {
+      sum += power(u);
     }
+    return sum;
+  }
+
+  /// The strength of one unit against [theirs] (see [matchupPower], whose sum is made of these): the factor per unit type is worked
+  /// out once per call of this method, so a loop over many units builds the opposing mix once.
+  static double Function(Unit) matchupPowerOf(AiView view, List<Unit> theirs, {required double weight}) {
+    double plain(Unit u) => AiView.powerOf(view.state, u);
+    if (weight == 0 || theirs.isEmpty) return plain;
     final enemy = _mix(theirs);
     final n = enemy.values.fold(0, (a, b) => a + b);
-    if (n == 0) {
-      for (final u in mine) {
-        sum += AiView.powerOf(view.state, u);
-      }
-      return sum;
-    }
+    if (n == 0) return plain;
     final byType = <UnitType, double>{};
-    for (final u in mine) {
+    return (u) {
       final avg = byType[u.type] ??= () {
         final spec = UnitSpecs.of(u.type);
         var total = 0.0;
         enemy.forEach((type, count) => total += count * _hit(spec, UnitSpecs.of(type)));
         return total / n;
       }();
-      sum += AiView.powerOf(view.state, u) * ((1 - weight) + weight * avg);
-    }
-    return sum;
+      return plain(u) * ((1 - weight) + weight * avg);
+    };
   }
 }
 
