@@ -642,7 +642,8 @@ class ActionPanel extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: barracks.trainableUnits
-                  .where((t) => ResearchRules.canTrain(gameState, building.ownerID, t))
+                  .where((t) => ResearchRules.canTrain(gameState, building.ownerID, t) &&
+                      !UnitUpgradeRules.replacedIn(gameState, building.ownerID, barracks, t))
                   .map((unitType) {
                 // Get costs
                 final costs = ResearchRules.trainingCost(

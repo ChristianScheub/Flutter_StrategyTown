@@ -11,6 +11,7 @@ import '../../models/units/unit_spec.dart';
 import '../../rules/naval_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/unit_upgrade_rules.dart';
 import '../../rules/upkeep_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -89,14 +90,17 @@ class FleetModule {
   /// ships that the harbour trains (the cruiser and the flak cruiser, and those of the later stages), ordered by `CounterPicker`.
   List<UnitType> _shipOptions(AiView v, List<Building> harbours) {
     const today = [UnitType.galleon, UnitType.warship];
-    if (plan.profile.arsenal == ArsenalSkill.none || harbours.isEmpty || harbours.first is! UnitTrainer) return today;
+    if (harbours.isEmpty || harbours.first is! UnitTrainer) return today;
     final trainer = harbours.first as UnitTrainer;
+    if (plan.profile.arsenal == ArsenalSkill.none) {
+      return today.where((t) => !UnitUpgradeRules.replacedIn(s.state, s.playerId, trainer, t)).toList();
+    }
     final rest = [
       for (final t in trainer.trainableUnits)
         if (t != UnitType.carrier && t != UnitType.missileSubmarine && !today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.water) t,
     ];
     // The units that the AI can train now (6.5): an untrainable type is not ranked (and costs no id draw).
-    return CounterPicker.rank(v, plan.profile, [for (final t in [...today, ...rest]) if (ResearchRules.canTrain(s.state, s.playerId, t)) t],
+    return CounterPicker.rank(v, plan.profile, [for (final t in [...today, ...rest]) if (ResearchRules.canTrain(s.state, s.playerId, t) && !UnitUpgradeRules.replacedIn(s.state, s.playerId, trainer, t)) t],
         costOf: (t) => trainer.getTrainingCost(t).values.fold(0, (a, b) => a + b).toDouble());
   }
 

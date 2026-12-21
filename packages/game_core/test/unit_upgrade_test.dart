@@ -37,6 +37,25 @@ SpecUnit soldier(UnitType type, {int health = 0, int actions = -1}) {
 Set<String> allTech() => TechTree.standard.technologies.map((t) => t.id).toSet();
 
 void main() {
+  test('a wounded rider keeps its share without drawing ids and replays exactly', () {
+    GameRng.seed(72);
+    final old = soldier(UnitType.rider, health: 25);
+    final s = world(unit: old, researched: {'cavalry_tactics'}).copyWith(currentPlayerId: 'p');
+    final recorder = GameRecorder.start(s);
+    final ids = GameRng.idCalls;
+    final result = executeCommand(s, UpgradeUnit('p', old.id));
+    recorder.endRound(result.state);
+    recorder.stop();
+    expect(result.ok, isTrue, reason: result.error?.name);
+    expect(GameRng.idCalls, ids);
+    expect(result.state.units.single.currentHealth, 45);
+    expect(GameRecorder.checksum(result.state), GameRecorder.checksumOfText(result.state));
+    final replay = GameRecorder.replay(recorder.toText());
+    expect(replay.rejected, 0);
+    expect(replay.checked, 1);
+    expect(replay.mismatches, 0);
+  });
+
   test('price is half the positive list-price difference, rounded up', () {
     expect(UnitUpgradeRules.price(UnitType.rider, UnitType.dragoon), {
       ResourceType.food: 25, ResourceType.iron: 18,
@@ -85,6 +104,10 @@ void main() {
       Harbour(id: 'harbour', position: const Position(x: 3, y: 0), ownerID: 'p'),
     ]);
     expect(UnitUpgradeRules.check(far, 'p', old.id), ActionError.noUpgradeBase);
+    final loaded = world(unit: old, researched: researched, buildings: [
+      Harbour(id: 'port', position: const Position(x: 2, y: 0), ownerID: 'p'),
+    ], cargo: {old.id: ['passenger']});
+    expect(UnitUpgradeRules.check(loaded, 'p', old.id), ActionError.cargoAboard);
     final embarked = world(unit: old, researched: researched, cargo: {'boat': [old.id]});
     expect(UnitUpgradeRules.check(embarked, 'p', old.id), ActionError.embarked);
     final spent = world(unit: soldier(UnitType.rider, actions: 0), researched: researched);

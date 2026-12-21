@@ -1156,6 +1156,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onBuild: (type) => controller.buildSelected(type),
               onTrain: (type) => controller.trainUnitGeneric(type),
               onUpgrade: () => controller.upgradeBuilding(),
+                  onUpgradeUnit: (id) => controller.dispatch(UpgradeUnit(gameState.currentPlayerId, id)),
               onUpgradeAll: () => _upgradeWallRow(gameState, selection),
               onRepairWall: () => controller.repairWall(),
               onLayMine: () => controller.layMine(),

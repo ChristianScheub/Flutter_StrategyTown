@@ -39,8 +39,8 @@ class AgentSession {
   final Map<String, int> rejected = {};
 
   /// Applies [command]; the state only changes if the rules accept it.
-  ActionResult issue(GameCommand command, {String? against}) {
-    if (allowsPurchase?.call(command, against) == false) {
+  ActionResult issue(GameCommand command) {
+    if (allowsPurchase?.call(command, _trainingTarget) == false) {
       return ActionResult.fail(real, ActionError.notEnoughResources);
     }
     final result = executeCommand(real, command);
@@ -64,8 +64,15 @@ class AgentSession {
   bool build(String unitId, BuildingType type) =>
       issue(BuildWithUnit(playerId, unitId, type)).ok;
   bool harvest(String unitId) => issue(Harvest(playerId, unitId)).ok;
-  bool train(String buildingId, UnitType type, {String? against}) =>
-      issue(TrainUnit(playerId, buildingId, type), against: against).ok;
+  String? _trainingTarget;
+  bool train(String buildingId, UnitType type, {String? against}) {
+    _trainingTarget = against;
+    try {
+      return issue(TrainUnit(playerId, buildingId, type)).ok;
+    } finally {
+      _trainingTarget = null;
+    }
+  }
   bool attack(String unitId, Position target) =>
       issue(Attack(playerId, unitId, target)).ok;
   bool startResearch(String universityId, String techId) =>

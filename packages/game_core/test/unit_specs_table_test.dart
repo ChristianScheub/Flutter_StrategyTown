@@ -6,6 +6,7 @@ void main() {
     test('the table has one row per unit type and includes all merged stages', () {
       expect(UnitSpecs.length, UnitType.values.length);
       expect(UnitType.values, hasLength(82));
+      expect(CombatRole.values, hasLength(19));
     });
 
     test('the names, in the order of the enum', () {
