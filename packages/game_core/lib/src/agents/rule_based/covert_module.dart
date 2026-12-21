@@ -1,4 +1,7 @@
+import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
+import '../../rules/air_rules.dart';
+import '../../rules/combat_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
@@ -44,7 +47,8 @@ class CovertModule {
   /// while it remembers a stealth unit that it has seen).
   static int researchWish(ArsenalSkill skill, bool seen, String techId) {
     const line = {'submarines', 'naval_mines', 'steel_hulls'};
-    if (skill.wantsDetectors && seen && (line.contains(techId) || techId == 'sonar')) return wishSighted;
+    const detectors = {'sonar', 'radar', 'aesa_radar', 'sonar_networks', 'counter_intelligence'};
+    if (skill.wantsDetectors && seen && (line.contains(techId) || detectors.contains(techId))) return wishSighted;
     if (skill.crossesCovertly && line.contains(techId)) return wishPlanned;
     return wishNone;
   }
@@ -61,6 +65,7 @@ class CovertModule {
       if (u.spec.stealth == null || !u.canAct || s.state.isEmbarked(u.id)) continue;
       final live = GameState.unitById(s.real.units, u.id);
       if (live == null || !live.canAct) continue;
+      if (live.type == UnitType.specialForces && _sabotage(v, live)) continue;
       if (TerritoryRules.isClosedAt(s.real, s.playerId, live.position)) {
         if (StealthRules.isExposed(s.real, live) || plan.phase != AiPhase.attack) _leave(live);
         continue;
@@ -86,6 +91,17 @@ class CovertModule {
     }
   }
 
+  // CombatRules checks war, range and the actual target. Do not query
+  // hidden buildings or declare a war solely to sabotage one.
+  bool _sabotage(AiView view, Unit squad) {
+    for (final building in view.visibleEnemyBuildings) {
+      if (building.type != BuildingType.defensiveTower &&
+          building.type != BuildingType.flakTower && building.type != BuildingType.dataCentre) continue;
+      if (CombatRules.canAttack(s.state, squad, building.position) && s.attack(squad.id, building.position)) return true;
+    }
+    return false;
+  }
+
   /// A covert unit on closed land walks out to the nearest tile that is not closed to it (the open tiles between the buildings).
   void _leave(Unit u) {
     final to = NearestTile.find(u.position, (x, y) => !TerritoryRules.isClosedAt(s.real, s.playerId, Position(x: x, y: y)), maxDistance: 12);
@@ -106,6 +122,7 @@ class CovertModule {
     var bestDistance = 1 << 30;
     for (final city in cities) {
       for (final e in reach.entries) {
+        if (u.isAir && (AirRules.fuelSlack(s.state, u, e.key) ?? -1) < 0) continue;
         final d = e.key.manhattanDistance(city.position);
         if (d < bestDistance || (d == bestDistance && best != null && _before(e.key, best))) {
           best = e.key;

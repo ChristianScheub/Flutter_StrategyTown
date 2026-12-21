@@ -5,6 +5,9 @@ import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_city_frontend/ui3d/hud/stealth_lines.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_travel_service.dart';
+import 'package:flutter_city_frontend/ui3d/troops/troop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -67,7 +70,50 @@ void main() {
     });
   });
 
+  test('a detector outside sight cannot change the crossing prompt', () {
+    final sub = unit(UnitType.submarine, -8, 0);
+    final patrol = unit(UnitType.patrolBomber, 3, 2, rival);
+    final bare = world([sub]).copyWith(fogOfWar: true);
+    final watched = bare.copyWith(units: [sub, patrol]);
+    expect(Perception.of(watched, me).units, isNot(contains(patrol)));
+    final target = pos(8, 0);
+    final plain = BorderPrompt.covertFor(bare, [sub], target);
+    expect(plain, isNotNull);
+    expect(BorderPrompt.covertFor(watched, [sub], target), plain);
+    expect(BorderPrompt.covertFor(watched.copyWith(fogOfWar: false), [sub], target), isNot(plain));
+  });
+
+  test('an intruder exits through closed tiles by troop or travel order without war', () {
+    final sub = unit(UnitType.submarine, -2, 0);
+    final s = world([sub]);
+    final goal = pos(-7, 0);
+    expect(TerritoryRules.isClosedAt(s, me, sub.position), isTrue);
+    expect(MovementRules.isValidMove(s, sub, goal), isTrue);
+    expect(BorderPrompt.orderFor(s, [sub], goal), isNull);
+    expect(TroopMove.execute(s, [sub], goal, (command) {
+      expect((command as MoveUnit).covert, isTrue);
+      return executeCommand(s, command);
+    }), 1);
+    expect(AutoTravelService.warOwners(s, [sub], goal), isEmpty);
+    final plan = AutoTravelService.planUnit(s, me, sub.id, AutoOrder.travel(goal));
+    expect((plan.steps.single.command as MoveUnit).covert, isTrue);
+    expect(MovementRules.continuesCovertly(s, sub.copyWith(position: goal)), isFalse);
+  });
+
   group('StealthLines', () {
+    testWidgets('radar, AWACS and special forces show their own detection values', (tester) async {
+      for (final (kind, range) in [(UnitType.mobileRadar, 9), (UnitType.awacs, 12)]) {
+        final detector = unit(kind, 0, 0);
+        final s = world([detector], done: {'radar', 'aesa_radar'});
+        await tester.pumpWidget(host(StealthLines(state: s, unit: detector)));
+        expect(textOf(tester, 'stealthDetects'), contains('$range tiles'));
+      }
+      final squad = unit(UnitType.specialForces, 0, 0);
+      await tester.pumpWidget(host(StealthLines(state: world([squad]), unit: squad)));
+      expect(textOf(tester, 'stealthKind'), contains('signature 2'));
+      expect(textOf(tester, 'stealthState'), contains('Concealed'));
+    });
+
     testWidgets('own concealed submarine: the kind, "Concealed" with its icon, the range; exposed: "Exposed for 2 more rounds"', (tester) async {
       final sub = unit(UnitType.submarine, -8, 0);
       final s = world([sub]);

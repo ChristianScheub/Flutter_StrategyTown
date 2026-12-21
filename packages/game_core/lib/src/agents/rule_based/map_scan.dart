@@ -149,16 +149,16 @@ class MapScan {
   /// kept back). If there is no complete route (e.g. the target is behind a
   /// lake), it falls back to the reachable tile closest to the target.
   /// Returns null if the unit cannot get any closer.
-  Position? stepToward(Unit unit, Position target, {int reserve = 0}) {
+  Position? stepToward(Unit unit, Position target, {int reserve = 0, bool covert = false}) {
     final budget = unit.actionsLeft - reserve;
     if (budget <= 0) return null;
-    final route = PathFinder.path(state, unit, target);
+    final route = PathFinder.path(state, unit, target, covert: covert);
     if (route != null) {
       if (route.isEmpty) return null;
       if (danger != null) return _safeStep(route, budget);
       return route[(budget < route.length ? budget : route.length) - 1];
     }
-    final reach = PathFinder.reachable(state, unit, budget);
+    final reach = PathFinder.reachable(state, unit, budget, covert: covert);
     Position? best;
     var bestD = unit.position.manhattanDistance(target);
     reach.forEach((p, cost) {
