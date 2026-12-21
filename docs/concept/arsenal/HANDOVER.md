@@ -17,10 +17,28 @@ boxes ticked only with evidence). Summary at the cut:
 | 2 Stealth core, submarines | done, two boxes open (below, section 4) | 358, 359, 364, 369, 375, 376, 377 and the closing record |
 | 3 Era VI base | done (+ fix 352, 353) | 335, 337, 342, 346, 348, 350 |
 | 4 Cyber warfare | done (+ fix 370) | 351, 356, 360, 361, 362, 365, 366, 367 |
-| 12 Ladder IIIa | **stopped early; only the stage file is merged (368); see the draft PR** | 368 |
+| 12 Ladder IIIa | **stopped early: only the stage file is merged; 12.1 and 12.2 are DRAFT pull requests** (see 1a) | 368; drafts 373, 374 |
 | 5-11, 13-16 | not started | |
 
-Open work at the cut: list the open and draft pull requests with `gh api "repos/ChristianScheub/Flutter_StrategyTown/pulls?state=open"`
+### 1a. Open work at the cut
+
+- **Stage 2, two open boxes** (marked in `stages/stage-02.md`, evidence in `analysis/stage-02-exit.md`): (1) the AI trains no submarine or
+  destroyer in seeded games (covert move and destroyer wish are only unit-tested); (2) own concealed units are not drawn translucent and
+  the submarine and destroyer have no manifest entry (capsule fallback). Stage 2 has had **no stage-level Opus review**.
+- **Stage 12, two DRAFT pull requests, tests green only on the agent's machine, CI not seen**:
+  [373](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/373) (12.1: seven units, four technologies, area attack, D-60:
+  heavy tank 34/13/220, mechanised infantry cost 270) and [374](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/374)
+  (12.2, stacked on 12.1: carrier hangar in `game_core`, `carrier_hangar_test`). Left over: 12.1 `golden --check`, determinism procedure,
+  CI, merge; 12.2 the app lines and the `mastery_test` pin; 12.3, 12.4 (with the tournament measurement) and the closing record are not
+  started. Commands and boxes: `stages/stage-12.md` and `stages/stage-12-handover.md`. Rebase both on the newest `origin/main` first;
+  take the next free decision ids (ranges collided before: D-60.. and D-70.. exist).
+- **Counter AI is weaker than no counter AI (D-72, found by the stage-1 fix, PR 371):** Hard with `ArsenalSkill.advanced` against Hard
+  with `none` scores 0.425 and is behind in 85 of 100 games; the agent's diagnosis is the ordering in `CounterPicker.rank`, not the
+  air-matchup fix. The adjacent-level tournament gate cannot see this. **First task for the next agent:** read D-72, fix the ranking,
+  re-measure same-level advanced vs none until it is at least even (tool command in `stages/stage-01.md`), then run the stage-level review.
+- Stage-level Opus reviews are still missing for stages 2 and 12.
+
+Open pull requests: list them with `gh api "repos/ChristianScheub/Flutter_StrategyTown/pulls?state=open"`
 (draft PRs are unfinished work: read their body, then continue on their branch). Do not close and reopen PRs.
 
 ## 2. What to do next (order from 12.7)
