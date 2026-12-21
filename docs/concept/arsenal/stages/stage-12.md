@@ -35,7 +35,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **the same unit list with an upgraded airfield gives a new allocation, and a replay in which `carrierSeats` is called (as the unit card does) before an `UpgradeBuilding` of an airfield has the same checksums as a replay that never calls it** (4282) — draft PR 12.2: `carrier_hangar_test` (the record is keyed by the building list too; a hand-made game of 8 rounds with an `UpgradeBuilding` in round 3 gives the same recording with and without the calls of `carrierSeats`, `nearestBase` and `displacedBy`, and replays exactly)
 - [x] an aircraft on a seat is not out of fuel and outside the seats the existing attrition applies (4283) — draft PR 12.2: `carrier_hangar_test` (`AirRules.endOfRound`)
 - [x] a carrier gives no healing and no training (4284) — draft PR 12.2: `carrier_hangar_test` (a hurt aircraft on a seat stays hurt; capacity 0; no trainer lists the carrier)
-- [ ] `TerritoryExpulsion` needs no change (its test passes unchanged) (4285)
+- [x] `TerritoryExpulsion` needs no change (its test passes unchanged) (4285)
 - [x] **`marines_landing_test`**: a marine attacks a unit on the round it lands, a soldier cannot, a marine with 0 actions left stays at 0 (4286) — see landing evidence below.
 - [x] `light_tank_test` (15/5/90, range 2, **9 actions**, vision 3: three times the driving range of the tank; it captures like the other combat units; D-35, K-27; the 18 tiles with the stride are tested in stage 14) (4287) — PR 12.1: `test/light_tank_test.dart` (15/5/90, range 2, 9 actions, vision 3; walks 9 tiles and takes an unguarded library; cannot take a city centre, a range of 2 makes it a ranged unit; weak when caught)
 - [x] `rocketLauncher` splash test (4288) — PR 12.1: `test/rocket_launcher_test.dart` (the aimed target full, every enemy unit within one tile half; own, allied, peaceful and embarked units, buildings and aircraft it cannot hit are spared; a stealth unit that is hit is exposed; the preview `AttackBreakdown.splash` equals the attack)
@@ -97,7 +97,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.2]** The cost of `AirRules.carrierSeats` against the callers of `fuelSlack` and `inFuelRange` and the round end, and whether one last-value record gives enough hits (5059) — Local measurement below.
 - [x] **[12.2]** `MasteryRules.effectText` for the navy line (5060) — See K-23 evidence above.
 - [x] **[12.3]** The action cost of the marines (5061) — see landing evidence below.
-- [ ] **[every stage]** How many of the new technologies the AI must rank explicitly in `ResearchModule.priority` (5039)
+- [x] **[every stage]** How many of the new technologies the AI must rank explicitly in `ResearchModule.priority` (5039)
 
 ## Documents the stage lists (section 16, rule 6; the closing pull request)
 
@@ -125,3 +125,5 @@ Both remain at zero if they unload immediately. SelectionService dispatches Dise
 and the action panel explains the one-action landing cost. The hangar and splash fields are covered by carrier_hangar_test and rocket_launcher_test.
 
 12.4 — ai_carrier and ai_counter_picker passed 58 checks. The recorded fleet commands cover 3/4 aircraft, an existing carrier or none, and all skills. The carrier is outside the general picker so the ceiling holds. Research priorities arrived with 12.1. Carrier preview, model library and unit panel passed 13 Flutter checks. The seven wildcard aliases use existing assets. No tournament or mix claim.
+
+Integration after #374 — 75 tests passed across border_crossing (unchanged TerritoryExpulsion), ai_carrier, marines_landing, carrier_hangar and research_priority. ResearchModule names all four ids. The carrier, marines and rocket launcher use the standard counter lines with specific information on their own panels.
