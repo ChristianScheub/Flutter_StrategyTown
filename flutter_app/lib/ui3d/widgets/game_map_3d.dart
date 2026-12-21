@@ -1261,7 +1261,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _scene = farAmount >= 1 ? const [] : SceneLayout.visible(_layout, _camera);
       final targets = _targets();
       final selected = widget.units.where((u) => u.id == widget.selectedUnitId).firstOrNull;
-      final missileRange = selected != null && selected.spec.expendable
+      final missileRange = selected != null && (selected.spec.expendable || selected.spec.missileClass != null)
           ? (selected.position, selected.combatCapability!.attackRange)
           : null;
       // Without fog of war nothing is dark: the whole world counts as seen (see ExploredArea.showWorld).

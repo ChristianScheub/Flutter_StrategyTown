@@ -35,6 +35,7 @@ class CityBuilding extends Building {
     BuildingType.dataCentre,
     BuildingType.laserDefence,
     BuildingType.missileDefence,
+    BuildingType.manhattanProject,
 
   };
 

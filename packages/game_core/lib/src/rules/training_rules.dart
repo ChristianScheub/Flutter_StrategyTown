@@ -1,8 +1,10 @@
+import '../models/buildings/building.dart';
 import '../models/buildings/building_abilities.dart';
 import '../models/buildings/missile_silo.dart';
 import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_factory.dart';
+import '../models/units/unit_spec.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
 import 'naval_rules.dart';
@@ -18,6 +20,9 @@ class TrainingRules {
     return missiles < MissileSilo.missileCapacity * silos;
   }
 
+  static bool hasManhattanProject(GameState state, String playerId) =>
+      state.buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.manhattanProject);
+
   /// Trains a [unitType] in the given building and pays its cost.
   static ActionResult trainUnit(
       GameState state, String playerId, String buildingId, UnitType unitType) {
@@ -30,6 +35,9 @@ class TrainingRules {
     }
     if (!ResearchRules.canTrain(state, playerId, unitType)) {
       return ActionResult.fail(state, ActionError.notResearched);
+    }
+    if (UnitSpecs.of(unitType).nuclearBlast && !hasManhattanProject(state, playerId)) {
+      return ActionResult.fail(state, ActionError.wonderMissing);
     }
     if (building is MissileSilo && !hasMissileCapacity(state, playerId)) {
       return ActionResult.fail(state, ActionError.siloLimit);

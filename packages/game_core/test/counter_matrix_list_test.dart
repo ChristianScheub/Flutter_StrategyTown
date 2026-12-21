@@ -27,6 +27,7 @@ void main() {
         'legionary', 'warElephant', 'catapult', 'galley', 'partisan', 'motorizedInfantry', 'armouredCar', 'howitzer', 'gasArtillery', 'airship',
         'combatDrone', 'seaDrone', 'unmannedSubmarine', 'droneSwarm',
         'v2Rocket', 'cruiseMissile', 'ballisticMissile',
+        'nuclearWarhead', 'icbm', 'missileSubmarine',
       ]);
       expect(rows.map((r) => r.type), isNot(contains(UnitType.commander)));
       expect(rows.map((r) => r.type), isNot(contains(UnitType.virtualTower)));

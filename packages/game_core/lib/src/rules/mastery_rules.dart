@@ -228,7 +228,7 @@ class MasteryRules {
         UnitType.galleon ||
         UnitType.flakCruiser ||
         UnitType.submarine ||
-        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier || UnitType.galley ||
+        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.missileSubmarine || UnitType.carrier || UnitType.galley ||
         UnitType.seaDrone || UnitType.unmannedSubmarine =>
           MasteryLine.navy,
         UnitType.fighter ||

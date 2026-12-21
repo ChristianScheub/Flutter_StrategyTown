@@ -94,13 +94,13 @@ class DiplomacyOpinion {
   static DiplomacyOpinion of(GameState state, String a, String b, {DiplomacyMemory? memory}) {
     final m = memory ?? DiplomacyMemory.all;
     final factors = <DiplomacyFactor>[];
-    if (a == b || m.isNone) return DiplomacyOpinion(a, b, factors);
+    if (a == b) return DiplomacyOpinion(a, b, factors);
     final turn = state.turn;
     final incidents = state.diplomacy.incidents;
 
     // What the incidents between them still weigh, one line per kind.
     for (final kind in IncidentKind.values) {
-      if (!m.kinds.contains(kind)) continue;
+      if (kind != IncidentKind.nuclearStrike && !m.kinds.contains(kind)) continue;
       var sum = 0.0, count = 0, last = -1;
       for (final i in incidents) {
         if (i.kind != kind) continue;
@@ -121,10 +121,8 @@ class DiplomacyOpinion {
     }
 
     // What they did to others.
-    if (m.reputation) {
-      final rep = reputationOf(state, b, memory: m, except: a);
-      if (rep != 0) factors.add(DiplomacyFactor('Reputation', rep, 'treaties broken and alliances left, with others'));
-    }
+    final rep = reputationOf(state, b, memory: m.reputation ? m : DiplomacyMemory.none, except: a);
+    if (rep != 0) factors.add(DiplomacyFactor('Reputation', rep, 'conduct affecting other players'));
 
     if (m.situation) {
       final mine = strengthOf(state, a), theirs = strengthOf(state, b);
@@ -192,7 +190,9 @@ class DiplomacyOpinion {
     final m = memory ?? DiplomacyMemory.all;
     var sum = 0.0;
     for (final i in state.diplomacy.incidents) {
-      if (i.actor != player || i.victim == except || !m.kinds.contains(i.kind)) continue;
+      if (i.actor != player) continue;
+      if (i.kind != IncidentKind.nuclearStrike &&
+          (i.victim == except || !m.kinds.contains(i.kind))) continue;
       if (i.kind == IncidentKind.chemicalAttack && except != null &&
           state.diplomacy.status(except, player) == DiplomaticStatus.alliance) continue;
       sum += i.reputation(state.turn);

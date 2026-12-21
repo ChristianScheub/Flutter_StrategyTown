@@ -1,6 +1,9 @@
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/missile_silo.dart';
+import '../../models/game/diplomacy.dart';
+import '../../models/game/game_state.dart';
+import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_spec.dart';
 import '../../rules/build_rules.dart';
@@ -14,7 +17,7 @@ import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
 
-/// Uses conventional missiles through the same build, train and attack rules
+/// Uses missiles through the same build, train and attack rules
 /// as the player. All target and threat choices use the AI's observed state.
 class StrikeModule {
   StrikeModule(this.session, this.plan);
@@ -26,8 +29,32 @@ class StrikeModule {
     'liquid_rockets',
     'rocketry',
     'missile_defence',
-    'hypersonics'
+    'hypersonics',
+    'intercontinental_missiles',
   };
+
+  static const advancedResearch = {'nuclear_weapons', 'submarine_launched_missiles'};
+
+  /// An advanced AI retaliates only against a current enemy that hit it.
+  bool mayLaunchNuclear(GameState state, String enemy) {
+    final me = session.playerId;
+    return plan.profile.arsenal.usesStrategicStrikes &&
+        state.diplomacyDeep &&
+        DiplomacyRules.atWar(state, me, enemy) &&
+        state.diplomacy.incidents.any((i) =>
+            i.kind == IncidentKind.nuclearStrike && i.actor == enemy &&
+            i.victim == me && !i.fadedAt(state.turn));
+  }
+
+  Set<Position> _retaliationTargets(AiView view) {
+    if (!plan.profile.arsenal.usesStrategicStrikes || !view.state.diplomacyDeep) return {};
+    return {
+      for (final building in view.visibleEnemyBuildings)
+        if (mayLaunchNuclear(view.state, building.ownerID)) building.position,
+      for (final unit in view.visibleEnemyUnits)
+        if (!unit.spec.expendable && mayLaunchNuclear(view.state, unit.ownerID)) unit.position,
+    };
+  }
 
   void run() {
     if (!plan.profile.arsenal.usesMissiles) return;
@@ -62,10 +89,11 @@ class StrikeModule {
         if (!u.spec.expendable && DiplomacyRules.atWar(state, me, u.ownerID))
           u.position,
     };
-    if (targets.isEmpty) return;
+    final retaliation = _retaliationTargets(AiView(state, me));
+    if (targets.isEmpty && retaliation.isEmpty) return;
     for (final missile
         in state.units.where((u) => u.ownerID == me && u.spec.expendable)) {
-      for (final target in targets) {
+      for (final target in missile.spec.nuclearBlast ? retaliation : targets) {
         if (!CombatRules.canAttack(session.state, missile, target)) continue;
         if (session.attack(missile.id, target)) break;
       }
@@ -75,10 +103,15 @@ class StrikeModule {
         .where((s) => s.ownerID == me)) {
       final current = session.state;
       if (!TrainingRules.hasMissileCapacity(current, me)) break;
-      for (final type in silo.trainableUnits) {
-        final range = UnitSpecs.of(type).range;
-        if (!targets
-            .any((target) => silo.position.manhattanDistance(target) <= range))
+      final types = [
+        if (TrainingRules.hasManhattanProject(current, me)) UnitType.nuclearWarhead,
+        ...silo.trainableUnits.where((type) => type != UnitType.nuclearWarhead),
+      ];
+      for (final type in types) {
+        final spec = UnitSpecs.of(type);
+        final aim = spec.nuclearBlast ? retaliation : targets;
+        if (!aim
+            .any((target) => silo.position.manhattanDistance(target) <= spec.range))
           continue;
         if (!ResearchRules.canTrain(current, me, type)) continue;
         final cost = ResearchRules.trainingCost(current, me, silo, type);

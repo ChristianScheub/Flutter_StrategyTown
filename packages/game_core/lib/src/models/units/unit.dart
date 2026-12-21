@@ -78,6 +78,9 @@ enum UnitType {
   cruiseMissile,
   ballisticMissile,
   spy,
+  nuclearWarhead,
+  icbm,
+  missileSubmarine,
 }
 
 /// Basisklasse für alle Einheiten im Spiel

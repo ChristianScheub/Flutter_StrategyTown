@@ -97,6 +97,7 @@ class UnitSpec {
   final bool amphibious;
   /// A stationary unit consumed by its attack.
   final bool expendable;
+  final bool nuclearBlast;
   final MissileClass? missileClass;
 
   const UnitSpec({
@@ -129,6 +130,7 @@ class UnitSpec {
     this.hangar = 0,
     this.amphibious = false,
     this.expendable = false,
+    this.nuclearBlast = false,
     this.missileClass,
   });
 }
@@ -294,5 +296,16 @@ class UnitSpecs {
       expendable: true, missileClass: MissileClass.ballistic),
     // UnitType.spy
     UnitSpec(name: 'Spy', emoji: '🕵️', color: 0xFF37474F, foodCost: 60, upkeep: 1, captures: false, actions: 3, health: 50, vision: 6, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 2)),
+    UnitSpec(name: 'Nuclear Warhead', emoji: '☢️', color: 0xFF495363, foodCost: 4000,
+      domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
+      health: 1, range: 25, role: CombatRole.missile, expendable: true, nuclearBlast: true, splash: 2),
+    UnitSpec(name: 'ICBM', emoji: '🚀', color: 0xFF495363, foodCost: 1600,
+      domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
+      attack: 90, health: 1, buildingDamage: 16, range: 50, role: CombatRole.missile,
+      expendable: true, missileClass: MissileClass.ballistic),
+    UnitSpec(name: 'Missile Submarine', emoji: '🤿', color: 0xFF37474F, foodCost: 640, upkeep: 9,
+      domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 3,
+      attack: 26, defense: 8, health: 180, buildingDamage: 6, range: 12, role: CombatRole.submarine,
+      stealth: Stealth(StealthMedium.submerged, 4), missileClass: MissileClass.cruise),
   ];
 }

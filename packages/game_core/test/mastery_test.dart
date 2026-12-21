@@ -121,7 +121,7 @@ void main() {
       expect(MasteryRules.unitsOf(MasteryLine.navy),
           unorderedEquals([
             UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser, UnitType.submarine, UnitType.destroyer,
-            UnitType.nuclearSubmarine, UnitType.carrier, UnitType.galley, UnitType.seaDrone, UnitType.unmannedSubmarine,
+            UnitType.nuclearSubmarine, UnitType.carrier, UnitType.galley, UnitType.seaDrone, UnitType.unmannedSubmarine, UnitType.missileSubmarine,
           ]));
       expect(MasteryRules.unitsOf(MasteryLine.air),
           unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper, UnitType.attackHelicopter, UnitType.stealthFighter, UnitType.stealthBomber, UnitType.airship, UnitType.combatDrone, UnitType.droneSwarm]));

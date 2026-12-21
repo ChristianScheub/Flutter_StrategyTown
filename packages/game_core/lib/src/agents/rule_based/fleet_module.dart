@@ -68,6 +68,10 @@ class FleetModule {
     if (plan.profile.arsenal.crossesCovertly && v.unitCount(UnitType.submarine) == 0) {
       _trainOne(v, harbours, UnitType.submarine);
     }
+    // A full fleet can still add one long-range ship during a war.
+    if (canUseMissileSubmarine(v, plan) && v.unitCount(UnitType.missileSubmarine) == 0) {
+      _trainOne(v, harbours, UnitType.missileSubmarine);
+    }
     // A small fleet once the army is real: ships can wreck buildings on the coast.
     final shipsWanted = ((v.army.length ~/ 8 + mem.knobs.seaBase) * mem.knobs.seaFactor).round().clamp(0, 5 + mem.knobs.seaBase);
     if (v.navy.length < shipsWanted && plan.phase != AiPhase.found) {
@@ -76,6 +80,9 @@ class FleetModule {
       }
     }
   }
+
+  static bool canUseMissileSubmarine(AiView view, AiPlan plan) =>
+      plan.profile.arsenal.usesStrategicStrikes && view.opponents.isNotEmpty;
 
   /// The armed ships that this AI may train, best first. The arsenal concept (stage 1, 6.5): at `ArsenalSkill.none` (Very easy and
   /// Easy) exactly the list of before, the galleon and then the warship; from `basic` the types of today first and then the other armed
@@ -86,7 +93,7 @@ class FleetModule {
     final trainer = harbours.first as UnitTrainer;
     final rest = [
       for (final t in trainer.trainableUnits)
-        if (t != UnitType.carrier && !today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.water) t,
+        if (t != UnitType.carrier && t != UnitType.missileSubmarine && !today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.water) t,
     ];
     // The units that the AI can train now (6.5): an untrainable type is not ranked (and costs no id draw).
     return CounterPicker.rank(v, plan.profile, [for (final t in [...today, ...rest]) if (ResearchRules.canTrain(s.state, s.playerId, t)) t],

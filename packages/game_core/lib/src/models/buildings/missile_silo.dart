@@ -53,6 +53,8 @@ class MissileSilo extends Building implements UnitTrainer {
     UnitType.v2Rocket: {ResourceType.food: 600, ResourceType.iron: 480},
     UnitType.cruiseMissile: {ResourceType.food: 400, ResourceType.iron: 320},
     UnitType.ballisticMissile: {ResourceType.food: 800, ResourceType.iron: 640},
+    UnitType.icbm: {ResourceType.food: 1600, ResourceType.iron: 1280},
+    UnitType.nuclearWarhead: {ResourceType.food: 4000, ResourceType.iron: 3200},
   };
 
   @override

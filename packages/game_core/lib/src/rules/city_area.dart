@@ -81,6 +81,7 @@ class CityArea {
     BuildingType.laserDefence,
     BuildingType.missileSilo,
     BuildingType.missileDefence,
+    BuildingType.manhattanProject,
   };
 
   /// The building types that never stand on a city tile (they belong to the

@@ -8,6 +8,7 @@ import 'military/spec_unit.dart';
 import 'unit_spec.dart';
 import 'civilian/lumberjack.dart';
 import 'civilian/miner.dart';
+import 'civilian/unit_base_classes.dart';
 import 'civilian/settler.dart';
 import 'military/soldier.dart';
 import 'military/soldier_troop.dart';
@@ -112,6 +113,9 @@ class UnitFactory {
       case UnitType.v2Rocket:
       case UnitType.cruiseMissile:
       case UnitType.ballisticMissile:
+      case UnitType.nuclearWarhead:
+      case UnitType.icbm:
+      case UnitType.missileSubmarine:
         throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);
@@ -184,22 +188,16 @@ class UnitFactory {
     final ownerID = json['ownerID'] as String? ?? 'human_player_1'; // Fallback to first human player if missing
     final unit = createUnit(unitType, position, ownerID: ownerID);
     
-    // Identify the correct unit type and update properties
+    if (unit is CivilianUnit) {
+      return unit.copyWithBase(
+        id: json['id'],
+        actionsLeft: json['actionsLeft'],
+        isSelected: json['isSelected'],
+        maxHealth: json['maxHealth'] as int?,
+        currentHealth: json['currentHealth'] as int?,
+      );
+    }
     switch (unitType) {
-      case UnitType.settler:
-        return (unit as Settler).copyWith(
-          id: json['id'],
-          position: position,
-          actionsLeft: json['actionsLeft'],
-          isSelected: json['isSelected'],
-        );
-      case UnitType.farmer:
-        return (unit as Farmer).copyWith(
-          id: json['id'],
-          position: position,
-          actionsLeft: json['actionsLeft'],
-          isSelected: json['isSelected'],
-        );
       default:
         // For other types, use the base copyWith. A fighter gets its values
         // (health and experience) back; a save without them (older ones) keeps
