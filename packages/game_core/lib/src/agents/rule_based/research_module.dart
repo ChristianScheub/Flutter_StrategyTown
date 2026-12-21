@@ -18,6 +18,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'covert_module.dart';
 import 'cyber_module.dart';
 import 'event_response.dart';
 import 'build_helper.dart';
@@ -574,6 +575,8 @@ class ResearchModule {
       if (mem.urgentTechs.contains(t.id)) score -= 10000;
       // The cyber branch (stage 4): the counter against a rival's hack first, the attack early for the levels that hack.
       score -= CyberModule.researchBonus(s.state, s.playerId, plan.profile.arsenal, t.id);
+      // Submarines for a level that crosses covertly, `sonar` and the way to it for a level that has seen a stealth unit (stage 2).
+      score -= CovertModule.researchBonus(plan.profile.arsenal, CovertModule.recent(mem, s.state.turn), t.id);
       // The dials move whole branches up or down the order.
       final k = mem.knobs;
       if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();

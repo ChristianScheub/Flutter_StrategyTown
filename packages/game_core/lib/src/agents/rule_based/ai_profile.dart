@@ -147,6 +147,13 @@ enum ArsenalSkill {
   /// Whether the level guards its research against the hacks of others (stage 4): `cryptography` and then `firewalls` come first once a rival
   /// has `cyber_warfare`. From `basic`.
   bool get guardsResearch => atLeast(ArsenalSkill.basic);
+
+  /// Whether the level sends stealth units across closed land with the covert flag (stage 2, `CovertModule`): only at `advanced`. Below it every
+  /// module plans a stealth unit like any ordinary unit, so no incident arises from a computer player of Very easy to Medium.
+  bool get crossesCovertly => this == ArsenalSkill.advanced;
+
+  /// Whether the level asks for detectors (a destroyer) once a stealth unit has been seen (stage 2, `FleetModule`): from `basic`.
+  bool get wantsDetectors => atLeast(ArsenalSkill.basic);
 }
 
 /// Where the strategy dials (`StrategyKnobs`) of a computer player come from.

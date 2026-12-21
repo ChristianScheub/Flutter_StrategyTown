@@ -179,6 +179,36 @@ class StealthRules {
     return false;
   }
 
+  /// How many detectors that [perceived] shows (the state a player or an agent sees, so only detectors it can see) cover a tile of [path] for a
+  /// unit with a stealth: units and buildings of the other players whose range, `max(1, base + bonus - signature)`, reaches a tile of the path (a
+  /// unit next to a tile counts). 0: none is seen. An estimate for the hint of the UI and for `CovertModule`; the rules never read it (6.2.2).
+  static int detectionRisk(GameState perceived, Unit unit, List<Position> path) {
+    final stealth = unit.spec.stealth;
+    if (stealth == null || path.isEmpty) return 0;
+    final medium = stealth.medium, signature = stealth.signature;
+    final mine = Vision.sideOf(perceived, unit.ownerID);
+    bool covers(Position at, int base, String owner) {
+      final range = rangeOf(base, bonusOf(perceived, owner, medium), signature);
+      for (final p in path) {
+        if (p.manhattanDistance(at) <= range) return true;
+      }
+      return false;
+    }
+
+    var count = 0;
+    for (final d in perceived.units) {
+      if (mine.contains(d.ownerID)) continue;
+      final base = d.spec.detects[medium];
+      if (base != null ? covers(d.position, base, d.ownerID) : path.any((p) => p.manhattanDistance(d.position) <= 1)) count++;
+    }
+    for (final b in perceived.buildings) {
+      if (mine.contains(b.ownerID)) continue;
+      final base = Detectors.baseRange(b.type, medium);
+      if (base > 0 && covers(b.position, base, b.ownerID)) count++;
+    }
+    return count;
+  }
+
   // ---- the concealed set -----------------------------------------------------------
 
   /// The ids of the stealth units that are concealed from [side] (`Vision.sideOf`): empty (the same constant) when there is none. One scan
