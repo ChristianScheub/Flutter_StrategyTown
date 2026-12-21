@@ -44,7 +44,7 @@ void main() {
       expect(UnitType.values.skip(31).map((t) => t.name).toList(),
           ['pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak', 'attackHelicopter', 'submarine', 'destroyer',
         'stealthFighter', 'stealthBomber', 'specialForces', 'nuclearSubmarine', 'awacs', 'mobileRadar', 'heavyTank', 'rocketLauncher', 'lightTank', 'mechanizedInfantry', 'selfPropelledGun', 'marines', 'carrier', 'legionary', 'warElephant', 'catapult', 'galley', 'partisan', 'motorizedInfantry', 'armouredCar', 'howitzer', 'gasArtillery', 'airship',
-        'reconDrone', 'combatDrone', 'seaDrone', 'unmannedSubmarine', 'droneSwarm', 'v2Rocket', 'cruiseMissile', 'ballisticMissile', 'spy']);
+        'reconDrone', 'combatDrone', 'seaDrone', 'unmannedSubmarine', 'droneSwarm', 'v2Rocket', 'cruiseMissile', 'ballisticMissile', 'jetFighter', 'jetBomber', 'heavyBomber', 'strikeFighter', 'aswHelicopter', 'transportHelicopter', 'spy', 'nuclearWarhead', 'icbm', 'missileSubmarine']);
 
     });
   });
@@ -72,7 +72,7 @@ void main() {
         'housing', 'greatLibrary', 'arena', 'granary', 'lighthouse',
       ]);
       // Appended in the order of the stages that add them (stage 4: the data centre; the later stages append theirs).
-      expect(BuildingType.values.skip(24).map((t) => t.name).toList(), ['dataCentre', 'laserDefence', 'missileSilo', 'missileDefence']);
+      expect(BuildingType.values.skip(24).map((t) => t.name).toList(), ['dataCentre', 'laserDefence', 'missileSilo', 'missileDefence', 'manhattanProject']);
     });
   });
 

@@ -64,6 +64,7 @@ enum BuildingType {
   laserDefence,
   missileSilo,
   missileDefence,
+  manhattanProject,
 }
 
 /// Basis Baukosten für alle Gebäude
@@ -131,6 +132,7 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
   },
   BuildingType.missileSilo: _fortressCost,
   BuildingType.missileDefence: _fortressCost,
+  BuildingType.manhattanProject: {ResourceType.wood: 1500, ResourceType.stone: 1500, ResourceType.iron: 500},
   BuildingType.fortress: _fortressCost,
 
   BuildingType.harbour: {
@@ -193,6 +195,7 @@ const Set<BuildingType> landmarkTypes = {
   BuildingType.arena,
   BuildingType.granary,
   BuildingType.lighthouse,
+  BuildingType.manhattanProject,
 };
 
 /// Buildings that can only be built once the technology is researched.
@@ -210,6 +213,7 @@ const Map<BuildingType, String> buildingRequiresTech = {
   BuildingType.laserDefence: 'laser_defence',
   BuildingType.missileSilo: 'liquid_rockets',
   BuildingType.missileDefence: 'missile_defence',
+  BuildingType.manhattanProject: 'nuclear_weapons',
 };
 
 /// The highest level of the building types whose level is capped (the
@@ -242,6 +246,7 @@ const Map<BuildingType, int> maxBuildingLevels = {
   BuildingType.laserDefence: 1,
   BuildingType.missileSilo: 1,
   BuildingType.missileDefence: 1,
+  BuildingType.manhattanProject: 1,
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -522,6 +527,7 @@ abstract class Building extends Equatable {
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
+      case BuildingType.manhattanProject:
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
       case BuildingType.laserDefence:

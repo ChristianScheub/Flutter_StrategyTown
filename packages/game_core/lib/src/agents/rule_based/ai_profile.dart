@@ -163,6 +163,7 @@ enum ArsenalSkill {
   bool get wantsDetectors => atLeast(ArsenalSkill.basic);
 
   bool get usesMissiles => atLeast(ArsenalSkill.basic);
+  bool get usesStrategicStrikes => atLeast(ArsenalSkill.advanced);
 }
 
 /// Where the strategy dials (`StrategyKnobs`) of a computer player come from.

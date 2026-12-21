@@ -9,7 +9,7 @@ List<Map<String, Object>> strikeRows(int budget) {
   final city = CityCenter.create(aim, ownerID: 'defender');
   final silo = MissileSilo(id: 'target', position: aim, ownerID: 'defender');
   final rows = unitRows(
-      only: {'v2Rocket', 'cruiseMissile', 'ballisticMissile', 'cannon'});
+      only: {'v2Rocket', 'cruiseMissile', 'ballisticMissile', 'icbm', 'cannon'});
   return [
     for (final building in [city, silo])
       for (var batteries = 0;

@@ -13,6 +13,7 @@ import '../ui3d/plan/wall_plan_runner.dart';
 import '../ui3d/plan/wall_plan_ui.dart';
 import '../ui3d/hud/wall_plan_3d.dart';
 import '../ui3d/hud/combat_3d.dart' show CombatPreview;
+import '../ui3d/hud/nuclear_launch_dialog.dart';
 import '../ui3d/hud/difficulty_3d.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/era_gift.dart';
@@ -1191,6 +1192,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               if (mounted && _focusTarget != p) setState(() => _focusTarget = p);
             }),
             onAttack: (at) {
+              if (selection.selectedUnit?.spec.nuclearBlast ?? false) {
+                _offerNuclearLaunch(at);
+                return;
+              }
               final id = selection.selectedUnitId;
               if (id != null) controller.attackTarget(id, at);
             },
@@ -1449,6 +1454,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         if (_buildOnPickedWater(position)) return;
         if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
+        if (_offerNuclearLaunch(position)) return;
         if (_crossBorderTapped(position)) return;
         if (_orderTroop(position)) return;
         if (_keepTroopOnMiss(position)) return;
@@ -1471,6 +1477,25 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       enemyBuildings: _known(gameState).buildings.where((b) => b.ownerID != gameState.currentPlayerId).toList(),
       inSight: _inSight(gameState),
     );
+  }
+
+  bool _offerNuclearLaunch(Position target) {
+    final unit = ref.read(resolvedSelectionProvider).selectedUnit;
+    final state = ref.read(gameStateProvider);
+    if (unit == null || !unit.spec.nuclearBlast ||
+        unit.ownerID != state.currentPlayerId ||
+        !CombatRules.canAttack(state, unit, target)) return false;
+    _confirmNuclearLaunch(state, unit, target);
+    return true;
+  }
+
+  Future<void> _confirmNuclearLaunch(GameState state, Unit unit, Position target) async {
+    final confirmed = await NuclearLaunchDialog.show(_dialogContext, target, deepDiplomacy: state.diplomacyDeep);
+    if (!mounted || !confirmed) return;
+    final current = ref.read(gameStateProvider);
+    if (current.currentPlayerId != unit.ownerID || current.turn != state.turn) return;
+    final ok = ref.read(gameControllerProvider).attackTarget(unit.id, target);
+    if (ok) _say('Nuclear warhead launched');
   }
 
   // Troops (3D) ---------------------------------------------------------------
@@ -1506,7 +1531,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final troop = Troop.of(state, at, type, state.currentPlayerId);
     final controller = ref.read(gameControllerProvider);
     final lead = troop.lead;
-    if (lead == null || troop.size == 1 || !lead.isCombatUnit) {
+    if (lead == null || troop.size == 1 || !lead.isCombatUnit || lead.spec.nuclearBlast) {
       // One unit (or only units on board a ship): select it as before.
       // Workers are given their orders one by one: the first that can still
       // act is selected, the strip over the panel steps on to the others.

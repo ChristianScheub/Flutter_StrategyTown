@@ -1,8 +1,10 @@
+import '../models/buildings/building.dart';
 import '../models/buildings/building_abilities.dart';
 import '../models/buildings/missile_silo.dart';
 import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_factory.dart';
+import '../models/units/unit_spec.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
 import 'naval_rules.dart';
@@ -30,6 +32,9 @@ class TrainingRules {
     }
     if (!ResearchRules.canTrain(state, playerId, unitType)) {
       return ActionResult.fail(state, ActionError.notResearched);
+    }
+    if (UnitSpecs.of(unitType).nuclearBlast && !ResearchRules.hasLandmark(state, playerId, BuildingType.manhattanProject)) {
+      return ActionResult.fail(state, ActionError.wonderMissing);
     }
     if (building is MissileSilo && !hasMissileCapacity(state, playerId)) {
       return ActionResult.fail(state, ActionError.siloLimit);

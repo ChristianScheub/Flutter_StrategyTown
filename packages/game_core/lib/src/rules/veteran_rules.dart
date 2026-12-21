@@ -241,7 +241,7 @@ class VeteranRules {
         UnitType.galleon ||
         UnitType.flakCruiser ||
         UnitType.submarine ||
-        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier || UnitType.galley ||
+        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.missileSubmarine || UnitType.carrier || UnitType.galley ||
         UnitType.seaDrone || UnitType.unmannedSubmarine =>
           ArmyGroup.navy,
         UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber || UnitType.airship ||

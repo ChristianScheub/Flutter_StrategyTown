@@ -16,6 +16,7 @@ enum ActionError {
   cannotFoundCity,
   cannotTrain,
   siloLimit,
+  wonderMissing,
   nothingToRepair,
   nothingToAttack,
 

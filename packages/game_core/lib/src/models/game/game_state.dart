@@ -1197,6 +1197,7 @@ class GameState extends Equatable {
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
+      case BuildingType.manhattanProject:
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
       case BuildingType.laserDefence:
@@ -1548,6 +1549,7 @@ class GameState extends Equatable {
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
+      case BuildingType.manhattanProject:
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
       case BuildingType.laserDefence:
