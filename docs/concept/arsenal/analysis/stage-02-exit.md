@@ -16,7 +16,7 @@ the implementing session had no subagent tool.
 | 2.3 | `MoveUnit.covert`, the covert variant of the closed land, `CovertRules`, `TerritoryExpulsion` with the stealth units, the incident `covertIntrusion` | [375](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/375) |
 | 2.4 | `CovertModule`, `ArsenalSkill.crossesCovertly` and `wantsDetectors`, `AiMemory.stealthSeen`, the destroyer wish, the research wishes | [376](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/376) |
 | 2.5 | `StealthInfo` and `StealthLines`, "Go covert" in the border question, `RoundReport.stealthNews` | [377](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/377) |
-| closing | this record, the counter-matrix report, the tournament files, the status row, `docs/ai/covert-module.md`, the handover | the pull request of this file |
+| closing | this record, the counter-matrix report, the tournament files, the status row, `docs/ai/covert-module.md`, the handover | [378](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/378) |
 
 ## The standard criteria, pull request by pull request
 
