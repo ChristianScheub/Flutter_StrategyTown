@@ -41,6 +41,14 @@ void main() {
   setUp(() => GameRng.seed(1));
 
   group('weather report', () {
+    testWidgets('a rogue AI reports the loss of research savings and duration', (tester) async {
+      final s = world(extra: [Building.create(BuildingType.dataCentre, pos(1, 0), ownerID: 'player')])
+          .copyWith(research: {'player': const PlayerResearch(completed: {'computers', 'networks', 'artificial_intelligence'})});
+      final running = EventRules.forceStart(s, EventKind.rogueAi);
+      await tester.pumpWidget(host(WeatherSection(state: running, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      expect(find.textContaining('Rogue AI · now · 3 rounds left · Research savings −2 rounds'), findsOneWidget);
+    });
+
     testWidgets('a coming drought: a high chance, then sure; the numbers; nothing for off', (tester) async {
       final far = droughtIn(world(), certain: false);
       final looked = <Position>[];

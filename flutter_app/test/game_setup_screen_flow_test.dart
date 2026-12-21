@@ -30,6 +30,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('only free games expose the research victory switch and retain an opt-out', (tester) async {
+    const scenario = Scenario(id: 'fixture', title: 'Fixture', start: CircleStart());
+    final off = setup.copyWith(researchVictory: false);
+    expect(GameSetupScreen.normalize(Scenario.free, off).researchVictory, isFalse);
+    expect(GameSetupScreen.normalize(scenario, off).researchVictory, isTrue);
+    for (final mode in [Scenario.free, scenario]) {
+      await tester.pumpWidget(MaterialApp(home: GameSetupScreen(key: ValueKey(mode.id), initial: off, scenario: mode)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('researchVictory-On')), mode == Scenario.free ? findsOneWidget : findsNothing);
+    }
+  });
+
   testWidgets('the first start has no warning and says Start game', (tester) async {
     await open(tester);
     expect(find.byKey(const ValueKey('new-game-warning')), findsNothing);

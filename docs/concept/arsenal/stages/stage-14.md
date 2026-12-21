@@ -10,10 +10,14 @@ See [ConceptArsenal.md](../ConceptArsenal.md), sections 6.2.11, 6.8 and 16, and 
 - [x] Stride-2 land units walk twice as far and pay whole actions per move, including odd-step moves. Research loss, the reach cache, civilians, boats, aircraft, the 16-tile light tank raid, the partisan capture restriction and the stealth bump have focused coverage.
 - [x] The fixed-call stride ratio is 3.33×, below 4.5×. The open-field reach is 685 tiles including the start. The mid and late saves produce the same counters and results as the base.
 - [x] AI research and training use the new content. The route and threat callers use the stride, with a source audit for direct distance comparisons and route cuts.
-- [ ] Run the Flutter overlay widget test and exercise the space centre, SAM launcher and event presentation in the app.
+- [x] Run the Flutter overlay widget test and exercise the space centre, SAM launcher and event presentation in the app.
 - [ ] Exercise every audited route caller with an explicit stride-1 and stride-2 fixture, including a complete AI turn and a border prompt.
 - [ ] Full determinism, golden, tournament and hosted CI runs.
 
 ## Review disposition
 
 The stride overlay widget passed with cached package metadata and --no-pub. The independent review questioned even-distance rounding. In PathFinder the parent distance c is zero-based, so the neighbour is c + 1 and ceil((c + 1) / stride) is (c + stride) ~/ stride. modernisation_test checks distances 2, 3 and 4 at costs 1, 2 and 2.
+
+## Acceptance evidence (D-101)
+
+Flutter stride_overlay_test exercised the stride-2 overlay. action_panel_test selected the space centre and SAM launcher. events_ui_test rendered an actual forced Rogue AI effect with a three-round duration and two rounds of lost research savings.

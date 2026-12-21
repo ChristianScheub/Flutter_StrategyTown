@@ -1054,6 +1054,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                     Text('Walks ${MovementRules.reachBudget(widget.gameState, unit)} tiles'),
                 ],
               ]),
+              if (mine && unit != null && unit.spec.runway)
+                Text(NavalRules.runwayMissing(widget.gameState, unit)
+                    ? 'Needs an airfield. Only paratroopers can jump here.'
+                    : 'Runway ready for boarding and unloading.'),
+              if (mine && unit?.type == UnitType.transportHelicopter)
+                const Text('Can load and unload without a runway.'),
               if (mine && unit != null && unit.type == UnitType.spy) SpyAction(state: widget.gameState, spy: unit),
               if (unit != null && unit.isCombatUnit) ...[
                 const SizedBox(height: 3),

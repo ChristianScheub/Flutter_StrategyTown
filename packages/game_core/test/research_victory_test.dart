@@ -1,3 +1,4 @@
+import 'ai_cyber_module_test.dart' as multiplayer show world;
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 import 'era_rules_test.dart' show world;
@@ -22,6 +23,44 @@ void main() {
     final tie = s.copyWith(research: {'player': won, 'ai_player': won});
     expect(tie.winnerIds, unorderedEquals(['player', 'ai_player']));
     expect(tie.winnerId, isNull);
+  });
+
+  test('an ally does not share AGI victory and eliminated researchers cannot win', () {
+    final s = world(theirs: won.completed).copyWith(turn: 20);
+    final three = multiplayer.world(mine: won.completed);
+    final allied = three.copyWith(diplomacy: three.diplomacy.withRelation(
+        'foe', 'ai_player', const Relation(DiplomaticStatus.alliance, since: 2)));
+    expect(allied.victoryKind, VictoryKind.research);
+    expect(allied.winnerIds, ['ai_player']);
+    final eliminated = s.copyWith(buildings: s.buildings.where((b) => b.ownerID != 'ai_player').toList());
+    expect(eliminated.isEliminated('ai_player'), isTrue);
+    expect(ResearchRules.victors(eliminated), isEmpty);
+    expect(eliminated.winnerIds, ['player']);
+  });
+
+  test('100 changes to units and stores reuse the outcome until research changes', () {
+    final soldier = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 0, y: 0), ownerID: 'player');
+    var s = world(units: [soldier]).copyWith(turn: 20);
+    final previous = GameState.measure;
+    final runs = GameState.gameOverRuns;
+    addTearDown(() {
+      GameState.measure = previous;
+      GameState.gameOverRuns = runs;
+    });
+    GameState.measure = true;
+    expect(s.isGameOver, isFalse);
+    final initial = GameState.gameOverRuns;
+    for (var i = 0; i < 100; i++) {
+      s = s.copyWith(units: [soldier.copyWith(
+        position: Position(x: i.isEven ? 1 : 0, y: 0),
+        combatCapability: soldier.combatCapability!.copyWith(currentHealth: soldier.currentHealth - i % 10),
+      )])
+          .updatePlayerResources('player', s.getPlayerResources('player').add(ResourceType.food, 1));
+      expect(s.isGameOver, isFalse);
+    }
+    expect(GameState.gameOverRuns, initial);
+    expect(s.copyWith(research: {'player': won}).isGameOver, isTrue);
+    expect(GameState.gameOverRuns, initial + 1);
   });
 
   test('public countdown ends without victory when the library falls', () {

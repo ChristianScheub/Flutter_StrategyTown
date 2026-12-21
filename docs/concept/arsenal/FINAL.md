@@ -1,6 +1,6 @@
 # Arsenal gameplay integration
 
-Snapshot at 2b038c3c on main. All 17 stages have merged and received a stage review. Formal acceptance remains open. See [section 16](ConceptArsenal.md) and the [stage records](stages/) for individual checks.
+Gameplay baseline 2b038c3c on main, updated after the D-101 acceptance checks. All 17 stages have merged and received a stage review. Formal acceptance remains open. See [section 16](ConceptArsenal.md) and the [stage records](stages/) for individual checks.
 
 ## Merged work
 
@@ -17,12 +17,16 @@ The stage 5 saved workload measured 380.7 ms median and 686.4 ms p95 over 15 rou
 
 ## Remaining acceptance work
 
-55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 2 (1), 5 (2), 6 (1), 7 (3), 8 (2), 10 (1), 11 (4), 12 (7), 13 (1), 14 (3), 15 (26), 16 (4). All other stage files have zero unchecked entries. The counts exclude the separate D-72 performance target.
+29 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 2 (1), 5 (2), 6 (1), 7 (2), 8 (2), 10 (1), 11 (1), 12 (6), 14 (2), 15 (9), 16 (2). All other stage files have zero unchecked entries. The counts exclude the separate D-72 performance target.
 
-1. Verify [research victory](stages/stage-15.md) edge cases, alliance and spending behaviour, scenario settings, cache and performance. The 20-game pace study remains outstanding. Round 300 is a proposed earliest win. D-45–47 remain subject to measured pace and trade balance.
+1. Complete [research victory](stages/stage-15.md) pace, spending and performance measurements. D-101 added automated alliance, spending, scenario, cache and UI checks. The 20-game pace study remains outstanding. Round 300 is a proposed earliest win. D-45–47 remain subject to measured pace and trade balance.
 2. Check outstanding carrier, upgrade and other stage evidence. Revisit the stage 7 delay target and the stage 8 nuclear submarine margin (+57 against a proposed +60). Keep the partial neural freeze and hack decisions under review (D-42/43, D-48/49/70).
 3. Finish counter AI optimisation last. The original Hard pairing scored 0.425 over 100 games. The local candidate a02b8926 remains separate. Its [29 games](analysis/tournament/1-d72-partial.jsonl) yielded two wins, four losses, 23 unfinished games and zero errors. Parity is unproven.
 
 ## Merge checks
 
-Mobile jobs were excluded from merge decisions. Later merges proceeded without waiting for hosted CI at the owner's request. Intentional gameplay changes affected earlier determinism comparisons. No tests were disabled. The #405 suite failures prompted #406 and targeted reruns. The #406 web build, determinism, world, scenarios and backend checks passed. Flutter passed. Core reported 1961 passes, one skip and one failure. Easy lost its aircraft choices after unlocking successors. #407 restores the section 6.5 rule for air and fleet slots. All 20 targeted tests passed locally, including the failing seed. Hosted results for #407 were pending at integration. No manual deployment was performed.
+Mobile jobs were excluded from merge decisions. Later merges proceeded without waiting for hosted CI at the owner's request. Intentional gameplay changes affected earlier determinism comparisons. No tests were disabled. The #405 suite failures prompted #406 and targeted reruns. The #406 web build, determinism, world, scenarios and backend checks passed. Flutter passed. Core reported 1961 passes, one skip and one failure. Easy lost its aircraft choices after unlocking successors. #407 restores the section 6.5 rule for air and fleet slots. All 20 targeted tests passed locally, including the failing seed. The #407 hosted core, Flutter, web, backend, scenario, world and determinism checks subsequently passed. No manual deployment was performed.
+
+## Beta backlog
+
+Individual Blender models for the experimental realistic map remain optional. The classic renderer draws independently. D-101 widget checks used automated Flutter interactions. No manual device playthrough is claimed.

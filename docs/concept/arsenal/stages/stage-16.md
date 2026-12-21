@@ -13,8 +13,8 @@ Stages 10 through 14 and the research victory were integrated before the final c
 - [x] the fortress is a base for the musketeer
 - [x] **hidden lists**: the barracks hides the musketeer once `motorisation` is done and the fortress still lists it, a hidden type is still accepted by `TrainUnit`, and a player with `stealth_technology` and without `jet_engines` hides nothing
 - [x] `CommandCodec` round-trips the command and a recorded game with an `UpgradeUnit` replays to its checksums (a state with an upgraded unit: `checksum == checksumOfText`)
-- [ ] **`ai_unit_upgrade_test`**: Medium never issues `UpgradeUnit`, Hard upgrades an idle unit at a base once the successor is researched (rank first, at most 4 a round, the reserve kept), never in the defend phase, never a galley, two runs are identical
-- [ ] widget tests: the tile shows the successor, the price and each reason, the three lists omit replaced types, the army-overview need appears only when its reminder setting (`ArmyReminders`, off by default) is on
+- [x] **`ai_unit_upgrade_test`**: Medium never issues `UpgradeUnit`, Hard upgrades an idle unit at a base once the successor is researched (rank first, at most 4 a round, the reserve kept), never in the defend phase, never a galley, two runs are identical
+- [x] widget tests: the tile shows the successor, the price and each reason, the three lists omit replaced types, the army-overview need appears only when its reminder setting (`ArmyReminders`, off by default) is on
 - [x] the tooltip names the change of the walking range (rider to dragoon: walks 4 -> 3)
 - [x] `era_rules_test` and the unit counts are unchanged (122 technologies, 82 unit types)
 - [ ] `counter_matrix --prices` prints the price share of every link (about 8 to 40 % per resource, proposal) and the tournament gate of section 17 passes
@@ -36,3 +36,7 @@ The review of ddba408a..9e56d3f6 reported no actionable issue in command handlin
 ## Successor selection follow-up
 
 The full #406 core run found that Easy built nine airfields but no combat aircraft in seed 4. Section 6.5 requires each hidden legacy slot to follow its unlocked chain. Air and fleet choices now do so, collapsing duplicate ship choices. All 20 tests across ai_sea_air, ai_unit_upgrade and unit_chain passed locally, including the original game and a two-link regression.
+
+## Acceptance evidence (D-101)
+
+ai_unit_upgrade_test exercises the four-unit cap, elite priority over ID order, Medium, iron reserve, defensive phase and a legally upgradeable empty galley. action_panel_test taps the upgrade tile, checks the price, blocked states and opt-in reminder and verifies replacement in the harbour, barracks and airfield. The XP label now wraps within the available width.

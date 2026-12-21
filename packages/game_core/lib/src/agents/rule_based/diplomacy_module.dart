@@ -702,6 +702,7 @@ class DiplomacyModule {
     final target = _planTarget();
     for (final id in others) {
       if (id == target || _wantsWarWith(id) || _fightsMyAlly(id)) continue;
+      if (profile.arsenal.watchesResearchRace && _researchLeader(id)) continue;
       final status = state.diplomacy.status(me, id);
       if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
       if (_strengthOf(id) < 0.6 * _mine) continue;

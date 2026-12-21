@@ -86,6 +86,20 @@ void main() {
     expect(Clash.between(before, after, null), isNull);
   });
 
+  testWidgets('a defended missile target shows the interception warning and range', (tester) async {
+    final missile = UnitFactory.createUnit(UnitType.cruiseMissile, const Position(x: 0, y: 5), ownerID: 'player');
+    final state = atWar([missile, enemy]).copyWith(buildings: [
+      MissileSilo(id: 'silo', position: missile.position, ownerID: 'player'),
+      CityBuilding.create(BuildingType.missileDefence, const Position(x: 7, y: 5), ownerID: 'ai_player'),
+    ]);
+    final odds = CombatPreview.of(state, missile);
+    expect(odds.singleWhere((o) => o.at == enemy.position).interception, lessThan(1));
+    await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(body: CombatPreviewCard(attacker: missile, odds: odds))));
+    expect(find.textContaining('covered by missile defence'), findsOneWidget);
+    expect(find.textContaining('Missile is consumed'), findsOneWidget);
+  });
+
   testWidgets('the combat scene and the preview card show and go away', (tester) async {
     final state = atWar([knight, enemy]);
     final odds = CombatPreview.of(state, knight);
@@ -105,6 +119,15 @@ void main() {
     expect(find.text('Knight'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('Knight'), findsNothing, reason: 'the scene fades away by itself');
+  });
+
+  test('the end screen distinguishes a research win from a rival completing AGI II', () {
+    final s = atWar([knight, enemy]);
+    for (final id in ['player', 'ai_player']) {
+      final result = GameOverText.of(s.copyWith(research: {id: const PlayerResearch(completed: {'agi_1', 'agi_2'})}));
+      expect(result.title, id == 'player' ? 'Research victory' : 'Defeat');
+      expect(result.text, contains('AGI II was completed in round 3'));
+    }
   });
 
   testWidgets('victory and defeat screens', (tester) async {
