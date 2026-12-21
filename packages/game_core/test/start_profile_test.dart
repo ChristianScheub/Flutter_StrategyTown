@@ -37,7 +37,8 @@ void main() {
 
         test('knows the key technology of the era and some more of the era, but less than the next era needs', () {
           final ofEra = [for (final t in TechTree.standard.technologies) if (t.era == era) t.id];
-          expect(techs.where(ofEra.contains), contains(TechTree.eraKeys[era]));
+          // The last era has no key technology of its own (there is no era after it).
+          if (TechTree.eraKeys[era] != null) expect(techs.where(ofEra.contains), contains(TechTree.eraKeys[era]));
           expect(techs.where(ofEra.contains).length, lessThan((ofEra.length * TechTree.eraProgress).ceil()));
           for (final id in techs) {
             expect(TechTree.standard.byId(id)!.era, lessThanOrEqualTo(era), reason: id);
