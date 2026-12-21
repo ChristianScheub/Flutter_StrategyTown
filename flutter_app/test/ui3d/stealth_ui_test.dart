@@ -101,6 +101,19 @@ void main() {
   });
 
   group('StealthLines', () {
+    testWidgets('radar, AWACS and special forces show their own detection values', (tester) async {
+      for (final (kind, range) in [(UnitType.mobileRadar, 9), (UnitType.awacs, 12)]) {
+        final detector = unit(kind, 0, 0);
+        final s = world([detector], done: {'radar', 'aesa_radar'});
+        await tester.pumpWidget(host(StealthLines(state: s, unit: detector)));
+        expect(textOf(tester, 'stealthDetects'), contains('$range tiles'));
+      }
+      final squad = unit(UnitType.specialForces, 0, 0);
+      await tester.pumpWidget(host(StealthLines(state: world([squad]), unit: squad)));
+      expect(textOf(tester, 'stealthKind'), contains('signature 2'));
+      expect(textOf(tester, 'stealthState'), contains('Concealed'));
+    });
+
     testWidgets('own concealed submarine: the kind, "Concealed" with its icon, the range; exposed: "Exposed for 2 more rounds"', (tester) async {
       final sub = unit(UnitType.submarine, -8, 0);
       final s = world([sub]);
