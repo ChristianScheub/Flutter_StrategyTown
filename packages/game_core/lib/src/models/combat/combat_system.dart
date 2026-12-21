@@ -1,3 +1,4 @@
+import '../../rules/laser_defence_rules.dart';
 import '../list_changes.dart';
 import '../resource/resource.dart';
 import '../units/civilian/unit_base_classes.dart';
@@ -105,10 +106,11 @@ class CombatSystem {
     // Veterans: the attacker's rank is a factor of its own after the
     // technology bonus (VeteranRules); its defence points are in [rawDamage].
     final rank = VeteranRules.attackFactor(attacker);
+    final laser = LaserDefenceRules.factorAgainstDrone(state, attacker, defender);
     final interception = StrikeRules.interceptionFactor(state, defender.position, attacker, defender.ownerID);
     return VeteranRules.roundWithRank(
-        raw * attack * kind * stealth / defence * sword * interception,
-        raw * attack * rank * kind * stealth / defence * sword * interception)
+        raw * attack * kind * stealth / defence * sword * interception * laser,
+        raw * attack * rank * kind * stealth / defence * sword * interception * laser)
         .clamp(1, Resource.maxAmount);
   }
 

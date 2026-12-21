@@ -1,3 +1,4 @@
+import '../../rules/laser_defence_rules.dart';
 import '../buildings/building.dart';
 import '../game/game_state.dart';
 import '../units/unit.dart';
@@ -128,6 +129,7 @@ class AttackBreakdown {
     final stealth = StealthRules.strikeFactor(state, attacker);
     final techD = ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final sword = EventRules.attackFactor(state, attacker);
+    final laser = LaserDefenceRules.factorAgainstDrone(state, attacker, defender);
     final interception = StrikeRules.interceptionFactor(state, defender.position, attacker, defender.ownerID);
     final damage = CombatSystem.attackDamage(state, attacker, defender);
     final aRank = VeteranRules.rankOf(attacker), dRank = VeteranRules.rankOf(defender);
@@ -165,6 +167,7 @@ class AttackBreakdown {
         if (stealth != 1.0) BreakdownLine('stealth', 'Stealth strike', factor: stealth),
         if (techD != 0) BreakdownLine('defender_tech', 'Defender technology', factor: 1 / (1 + techD)),
         if (sword != 1.0) BreakdownLine('sword', 'Magic sword', factor: sword),
+        if (laser != 1.0) BreakdownLine('laser', 'Laser defence', factor: laser),
         if (interception < 1.0) BreakdownLine('interception', 'Missile interception', factor: interception),
         if (splash.isNotEmpty) BreakdownLine('splash', splash.length == 1 ? 'Also hits 1 unit' : 'Also hits ${splash.length} units'),
       ],

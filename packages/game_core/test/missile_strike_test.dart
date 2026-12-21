@@ -81,6 +81,26 @@ void main() {
     });
   }
 
+  test('lasers cover both classes at radius three and share the battery cap',
+      () {
+    final cruise = unit(UnitType.cruiseMissile, 'a', 0);
+    final ballistic = unit(UnitType.ballisticMissile, 'a', 0);
+    final aim = at(7);
+    final laser =
+        CityBuilding.create(BuildingType.laserDefence, at(7, 3), ownerID: 'b');
+    final outside =
+        CityBuilding.create(BuildingType.laserDefence, at(7, 4), ownerID: 'b');
+    final state = world([cruise, ballistic], [laser, outside, battery(0)]);
+    expect(StrikeRules.interceptionFactor(state, aim, cruise, 'b'),
+        closeTo(0.65 * 0.80, 1e-10));
+    expect(StrikeRules.interceptionFactor(state, aim, ballistic, 'b'),
+        closeTo(0.85 * 0.90, 1e-10));
+    final crowded = state.copyWith(
+        buildings: [laser, outside, for (var i = 0; i < 4; i++) battery(i)]);
+    expect(StrikeRules.interceptionFactor(crowded, aim, cruise, 'b'),
+        closeTo(0.65 * 0.65 * 0.65 * 0.65, 1e-10));
+  });
+
   test(
       'stationary missiles cannot be targeted, moved or fired from a foreign silo',
       () {

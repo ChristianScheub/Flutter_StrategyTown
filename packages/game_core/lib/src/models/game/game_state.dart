@@ -1199,6 +1199,7 @@ class GameState extends Equatable {
         return MissileSilo.create(position, ownerID: ownerID);
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
+      case BuildingType.laserDefence:
         return CityBuilding.create(type, position, ownerID: ownerID);
     }
   }
@@ -1549,6 +1550,7 @@ class GameState extends Equatable {
         return MissileSilo(id: id, position: position, ownerID: ownerID, level: level);
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
+      case BuildingType.laserDefence:
         return CityBuilding.create(buildingType, position, ownerID: ownerID)
             .copyWith(id: id, level: level);
     }

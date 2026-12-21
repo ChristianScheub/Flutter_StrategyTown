@@ -29,6 +29,7 @@ export 'trade_rules.dart';
 export 'naval_rules.dart';
 export 'engineering_rules.dart';
 export 'upkeep_rules.dart';
+export 'laser_defence_rules.dart';
 export 'economy_rules.dart';
 export 'era_rules.dart';
 export 'mastery_rules.dart';

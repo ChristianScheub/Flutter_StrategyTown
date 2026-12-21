@@ -61,6 +61,7 @@ class UnitFactory {
       case UnitType.fishingBoat:
       case UnitType.minelayer:
       case UnitType.minesweeper:
+      case UnitType.reconDrone:
       case UnitType.awacs:
       case UnitType.mobileRadar:
       case UnitType.scoutPlane:
@@ -103,6 +104,10 @@ class UnitFactory {
       case UnitType.gasArtillery:
       case UnitType.airship:
       case UnitType.carrier:
+      case UnitType.combatDrone:
+      case UnitType.seaDrone:
+      case UnitType.unmannedSubmarine:
+      case UnitType.droneSwarm:
       case UnitType.v2Rocket:
       case UnitType.cruiseMissile:
       case UnitType.ballisticMissile:

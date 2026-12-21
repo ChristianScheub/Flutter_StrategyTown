@@ -3,6 +3,7 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
+import 'laser_defence_rules.dart';
 
 /// Conventional missile basing and interception.
 class StrikeRules {
@@ -30,8 +31,16 @@ class StrikeRules {
     final side = {targetOwner, ...state.diplomacy.alliesOf(targetOwner)};
     final factors = <double>[];
     for (final building in state.buildings) {
-      if (building.position.manhattanDistance(target) > defenceRadius ||
-          !side.contains(building.ownerID)) continue;
+      if (!side.contains(building.ownerID)) continue;
+      final distance = building.position.manhattanDistance(target);
+      if (building.type == BuildingType.laserDefence &&
+          distance <= LaserDefenceRules.radius) {
+        factors.add(missileClass == MissileClass.cruise
+            ? LaserDefenceRules.cruiseFactor
+            : LaserDefenceRules.ballisticFactor);
+        continue;
+      }
+      if (distance > defenceRadius) continue;
       if (building.type == BuildingType.missileDefence) {
         factors.add(missileClass == MissileClass.cruise
             ? cruiseFactor

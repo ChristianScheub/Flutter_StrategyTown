@@ -102,7 +102,9 @@ class MovementRules {
         final owner = mines[key];
         if (owner == null || owner == playerId || !DiplomacyRules.atWar(state, playerId, owner)) continue;
         mines = {...mines}..remove(key);
-        if (unit.type == UnitType.minesweeper) continue; // defused safely
+        if (unit.type == UnitType.minesweeper || unit.type == UnitType.unmannedSubmarine) {
+          continue; // defused safely
+        }
         end = route[i];
         used = i + 1;
         hit = true;

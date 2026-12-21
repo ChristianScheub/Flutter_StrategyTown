@@ -33,6 +33,7 @@ class CityBuilding extends Building {
     BuildingType.granary,
     BuildingType.lighthouse,
     BuildingType.dataCentre,
+    BuildingType.laserDefence,
     BuildingType.missileDefence,
 
   };

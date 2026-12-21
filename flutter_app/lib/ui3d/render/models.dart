@@ -442,6 +442,14 @@ class ModelPainter {
         canvas.drawCircle(light, 5 * o.s, _p);
         _cone(canvas, o, 0.1, 56, 6, _roofSlate);
         top = 64;
+      case BuildingType.laserDefence:
+        _groundShadow(canvas, o, 0.26, 0.24, 21);
+        _box(canvas, o, 0.26, 0.24, 7, _stone);
+        _box(canvas, o, 0.14, 0.14, 14, _steel, z0: 7);
+        _box(canvas, o, 0.22, 0.06, 5, _dark, z0: 19);
+        _p.color = const Color(0xFF7FE3C8);
+        canvas.drawCircle(o.p(0.22, 0, 22), 3 * o.s, _p);
+        top = 24;
       case BuildingType.missileSilo:
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
@@ -1045,6 +1053,7 @@ class ModelPainter {
 
   double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
     final steam = switch (type) {
+      UnitType.seaDrone || UnitType.unmannedSubmarine ||
       UnitType.nuclearSubmarine || UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper || UnitType.carrier => true,
       _ => false,
     };
@@ -1141,6 +1150,7 @@ class ModelPainter {
   static double _planeLength(UnitType type) => switch (type) {
         UnitType.bomber || UnitType.stealthBomber || UnitType.awacs || UnitType.transportPlane || UnitType.patrolBomber => 24,
         UnitType.fighter || UnitType.stealthFighter => 16,
+        UnitType.reconDrone || UnitType.combatDrone || UnitType.droneSwarm => 10,
         _ => 14,
       };
 

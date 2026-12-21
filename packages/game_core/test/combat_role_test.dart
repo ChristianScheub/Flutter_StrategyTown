@@ -64,12 +64,10 @@ void main() {
       }
     });
 
-    test('the roles that no unit type has yet are still values of the enum (and rows of the table)', () {
+    test('every combat role is represented by a unit type', () {
       final used = {for (final t in UnitType.values) UnitSpecs.of(t).role};
       final unused = CombatRole.values.toSet().difference(used);
-      expect(unused.map((r) => r.name), unorderedEquals([
-        'drone', 'missile',
-      ]));
+      expect(unused, isEmpty);
     });
 
     test('the default role of a spec is none', () {

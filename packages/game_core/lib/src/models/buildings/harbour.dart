@@ -64,6 +64,8 @@ class Harbour extends Building implements UnitTrainer {
     // Stage 12 (6.3): the aircraft carrier costs about a galleon x1.5 (a galleon is 500 in all).
     UnitType.carrier: {ResourceType.food: 270, ResourceType.wood: 330, ResourceType.iron: 150},
     UnitType.galley: {ResourceType.food: 60, ResourceType.wood: 90, ResourceType.iron: 36},
+    UnitType.seaDrone: {ResourceType.food: 120, ResourceType.wood: 180, ResourceType.iron: 60},
+    UnitType.unmannedSubmarine: {ResourceType.food: 160, ResourceType.wood: 100, ResourceType.iron: 160},
   };
 
   @override

@@ -88,6 +88,8 @@ class CombatVerdict {
             inf.add(VerdictInfluence('Rank ${pc(l.factor)}', true));
           case 'kind':
             inf.add(VerdictInfluence('Counter x${UnitCounterLines.factorText(l.factor)}', l.factor >= 1));
+          case 'laser':
+            inf.add(VerdictInfluence('Laser defence ${pc(l.factor)}', false));
           case 'garrison':
           case 'era':
           case 'defender_rank':
@@ -96,8 +98,13 @@ class CombatVerdict {
       }
     }
     // A tower, fortress or city: where the breach is and what a capture changes.
+    final knownSplash = b == null || b.splash.isEmpty
+        ? 0
+        : CombatSystem.splashTargets(Perception.of(state, attacker.ownerID), attacker, target!).length;
     final notes = <String>[
       ...odds.facts,
+      if (knownSplash == 1) 'Also hits 1 unit',
+      if (knownSplash > 1) 'Also hits $knownSplash units',
       if (attacker.spec.role == CombatRole.gas && state.diplomacyDeep)
         'Chemical attack lowers opinion by 10 among non-allies, once per opponent each round.',
       if (odds.breachBelow != null && !odds.captured && !odds.destroyed)

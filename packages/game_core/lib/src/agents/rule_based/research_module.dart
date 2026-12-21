@@ -62,6 +62,7 @@ class ResearchModule {
     // or the level of the AI changes is decided in `_pick`.
     'cryptography', 'cyber_warfare', 'firewalls',
     'stealth_technology', 'special_forces', 'nuclear_propulsion', 'aesa_radar', 'sonar_networks', 'counter_intelligence',
+    'drone_warfare', 'autonomous_vessels', 'laser_defence', 'drone_swarms',
   ];
 
   /// The places of the list that the technologies of the stealth line take (`CovertModule.researchWish`).

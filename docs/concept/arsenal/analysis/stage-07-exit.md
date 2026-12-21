@@ -2,7 +2,9 @@
 
 The three conventional missile types use the existing attack, building and training commands. Launches require an owned silo on the missile's tile. Missiles neither block aircraft nor enter ordinary movement, boarding and targeting. The air and ground AI leave the missiles to the Basic and Advanced strike module.
 
-The focus suite checks the launch checksum on a JSON round trip, unit and building attack previews for all three types, ownership at launch, stock and city limits, direct capture, city fall, demolition, ram damage and tower bombardment. A fixed AI scenario verifies a launch and a defensive battery at war, no launch at peace, and no strike-module commands from ArsenalSkill.none.
+The focus suite checks the launch checksum on a JSON round trip, unit and building attack previews for all three types, ownership at launch, stock and city limits, direct capture, city fall, demolition, ram damage, tower bombardment and both missile classes under stage 6 laser defence. A fixed AI scenario verifies a launch and a defensive battery at war, no launch at peace, and no strike-module commands from ArsenalSkill.none.
+
+The focused Dart run passed 72 tests across the strike, drone, role, roster, era and rocket launcher suites. Static analysis of the Flutter UI reached the missile files without reporting errors in them. Full app analysis reported unresolved `RegionLayer` errors in the existing faction view.
 
 ## Building strike table
 

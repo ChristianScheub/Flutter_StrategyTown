@@ -61,7 +61,7 @@ void main() {
       }
       // The counts are those of the tree: the era sizes add up to the technologies, and the top era of the tree is in the table.
       final sizes = [for (final e in eras) tree.technologies.where((t) => t.era == e.number).length];
-      expect(tree.technologies, hasLength(65 + 13 + 6 + 4 + 4 + 4 + 4), reason: 'adds four missile technologies after the stealth and ladder technologies');
+      expect(tree.technologies, hasLength(65 + 13 + 6 + 4 + 4 + 4 + 4 + 4), reason: 'includes stealth, ladder, drone and missile technologies');
       expect(sizes.fold(0, (a, b) => a + b), tree.technologies.length);
       expect(tree.maxEra, lessThanOrEqualTo(eras.length));
       expect(tree.maxEra, eras.lastWhere((e) => tree.technologies.any((t) => t.era == e.number)).number);

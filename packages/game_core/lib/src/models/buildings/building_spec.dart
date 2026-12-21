@@ -46,5 +46,6 @@ class BuildingSpecs {
     BuildingType.missileSilo: BuildingSpec('Missile Silo', '🚀', 0xFF495363),
     BuildingType.missileDefence: BuildingSpec('Missile Defence', '🛡️', 0xFF526783),
     BuildingType.dataCentre: BuildingSpec('Data Centre', '🖥️', 0xFF00838F),
+    BuildingType.laserDefence: BuildingSpec('Laser Defence', '🔦', 0xFF00695C),
   };
 }

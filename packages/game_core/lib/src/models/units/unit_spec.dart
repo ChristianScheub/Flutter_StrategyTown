@@ -270,6 +270,16 @@ class UnitSpecs {
     UnitSpec(name: 'Gas Artillery', emoji: '☣️', color: 0xFF455A64, foodCost: 120, upkeep: 4, builtFromSpec: true, actions: 2, attack: 10, defense: 2, health: 70, range: 3, splash: 1, captures: false, role: CombatRole.gas),
     // UnitType.airship
     UnitSpec(name: 'Airship', emoji: '🎈', color: 0xFF455A64, foodCost: 136, upkeep: 4, builtFromSpec: true, actions: 3, attack: 6, defense: 1, health: 90, domain: UnitDomain.air, buildingDamage: 2, fuel: 14, vision: 6, captures: false, role: CombatRole.bomber),
+    // UnitType.reconDrone
+    UnitSpec(name: 'Recon Drone', emoji: '🛰️', color: 0xFF546E7A, foodCost: 45, upkeep: 1, captures: false, domain: UnitDomain.air, actions: 8, health: 30, fuel: 20, vision: 8, stealth: Stealth(StealthMedium.lowObservable, 1)),
+    // UnitType.combatDrone
+    UnitSpec(name: 'Combat Drone', emoji: '🛩️', color: 0xFF546E7A, foodCost: 65, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 15, defense: 2, health: 40, fuel: 10, role: CombatRole.drone, stealth: Stealth(StealthMedium.lowObservable, 1)),
+    // UnitType.seaDrone
+    UnitSpec(name: 'Sea Drone', emoji: '🚤', color: 0xFF455A64, foodCost: 120, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.water, actions: 6, attack: 10, defense: 4, health: 60, range: 2, role: CombatRole.warship),
+    // UnitType.unmannedSubmarine
+    UnitSpec(name: 'Unmanned Submarine', emoji: '🤿', color: 0xFF455A64, foodCost: 160, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.water, actions: 5, attack: 12, defense: 3, health: 50, range: 2, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 3)),
+    // UnitType.droneSwarm
+    UnitSpec(name: 'Drone Swarm', emoji: '🛩️', color: 0xFF455A64, foodCost: 100, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 7, attack: 9, defense: 1, health: 40, fuel: 8, role: CombatRole.drone, splash: 1),
     UnitSpec(name: 'V2 Rocket', emoji: '🚀', color: 0xFF495363, foodCost: 600, upkeep: 1,
       domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
       attack: 45, health: 1, buildingDamage: 8, range: 14, role: CombatRole.missile,
