@@ -13,7 +13,7 @@ The record of stage 4 of [`ConceptArsenal.md`](../ConceptArsenal.md), written by
 | [360](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/360) 4.2 | the command `Hack`, `CyberRules.hack`, `check` and `priceOf`, `BuildingType.dataCentre`, `cryptography`, `cyber_warfare`, `firewalls`, `IncidentKind.cyberAttack`, the app cases, `hack_command_test`, D-48 | content: only the games that open era VI and go on to the cyber branch | 2026-12-21 |
 | [361](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/361) 4.3 | `CyberModule`, `ArsenalSkill.hacks` and `guardsResearch`, the research weights, `tool/cyber_window.dart` and its measurement, `ai_cyber_module_test`, D-49 | content (the AI minimum): the games in which a Hard player reaches `cyber_warfare` | 2026-12-21 |
 | [362](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/362) 4.4 | the Cyber panel, the research of a hacked target, the banner and the report line, the tile of the data centre, its manifest entry | UI (no game changes) | 2026-12-21 |
-| CLOSINGPR | the closing record (this file, the status row, the history, the stage file) | documents only | 2026-12-21 |
+| [365](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/365) | the closing record (this file, the status row, the history, the stage file) | documents only | 2026-12-21 |
 
 ## The standard exit criteria, pull request by pull request
 
