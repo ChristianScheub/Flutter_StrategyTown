@@ -304,7 +304,7 @@ abstract final class TroopMove {
     for (final unit in units) {
       final now = GameState.unitById(s.units, unit.id);
       if (now == null || now.position == to || !MovementRules.isValidMove(s, now, to)) continue;
-      final r = dispatch(MoveUnit(s.currentPlayerId, now.id, to));
+      final r = dispatch(MoveUnit(s.currentPlayerId, now.id, to, covert: MovementRules.continuesCovertly(s, now)));
       if (!r.ok) continue;
       s = r.state;
       moved++;

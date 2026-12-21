@@ -7,6 +7,8 @@ import 'action_result.dart';
 import 'diplomacy_deals.dart';
 import 'territory.dart';
 import 'covert_rules.dart';
+import 'fog_of_war.dart';
+import 'stealth_rules.dart';
 import 'territory_expulsion.dart';
 import 'territory_rules.dart';
 
@@ -531,6 +533,8 @@ class DiplomacyRules {
       }
       for (final owner in near) {
         if (TerritoryRules.isClosed(state, u.ownerID, owner)) {
+          // A border can only be threatened by troops its owner detects.
+          if (u.spec.stealth != null && StealthRules.isConcealed(state, u, Vision.sideOf(state, owner))) continue;
           final key = '${u.ownerID}|$owner';
           counts[key] = (counts[key] ?? 0) + 1;
         }
