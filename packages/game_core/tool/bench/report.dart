@@ -151,24 +151,42 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
   if (profiled.isNotEmpty) {
     out.write(renderModules(run, base: base));
 
-        out.writeln('### Work counters (exact, no noise: they only change when the code does less or more work)');
+    out.writeln('### Work counters (exact, no noise: they only change when the code does less or more work)');
     out.writeln();
     final crows = <List<String>>[];
     for (final e in profiled) {
       final c = e.value['counters'] as Map<String, dynamic>;
       final bc = (baseScenarios[e.key]?['counters']) as Map<String, dynamic>?;
       String cell(String k) {
-        final v = (c[k] as num).toInt();
+        final raw = c[k];
+        if (raw == null) return '-';
+        final v = (raw as num).toInt();
         if (bc == null || bc[k] == null) return fmt(v.toDouble(), 0);
         final bv = (bc[k] as num).toInt();
         return bv == v ? fmt(v.toDouble(), 0) : '${fmt(v.toDouble(), 0)} (${pct((v - bv) / (bv == 0 ? 1 : bv) * 100)})';
       }
 
-      crows.add([e.key, cell('pathCalls'), cell('reachCalls'), cell('idCalls'), fmt((e.value['pathMs'] as num).toDouble(), 0)]);
+      crows.add([
+        e.key,
+        cell('pathCalls'),
+        cell('reachCalls'),
+        cell('idCalls'),
+        cell('pathNodes'),
+        cell('reachNodes'),
+        cell('gameOverRuns'),
+        fmt((e.value['pathMs'] as num).toDouble(), 0),
+      ]);
     }
-    out.writeln(table(['scenario', 'path searches', 'reach searches', 'ids drawn', 'path ms'], crows, left: {0}));
+    out.writeln(table(
+        ['scenario', 'path searches', 'reach searches', 'ids drawn', 'path nodes', 'reach nodes', 'game-over runs', 'path ms'],
+        crows,
+        left: {0}));
     out.writeln();
   }
+
+  // The ratios of the performance gate (concept N-02 (3)).
+  final gate = renderGate(run, base: base);
+  if (gate.isNotEmpty) out.write(gate);
 
   // 3. Engine operations
   for (final e in scenarios.entries) {
@@ -225,6 +243,138 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
   }
   return out.toString();
 }
+
+// ---------------------------------------------------------------- the performance gate
+
+/// One ratio of the performance gate (arsenal concept, N-02 (3)) for one scenario.
+class GateRow {
+  /// The scenario, the ratio and what it is made of.
+  final String scenario, ratio;
+
+  /// The value on the base (null: the base has none) and on the head (null: the head has none).
+  final double? base, head;
+
+  /// The bound as text, and the verdict: `ok`, `OVER` (a ratio above its bound), `equal`, `DIFFERENT`, `advisory`
+  /// (printed, decides nothing: a game scenario, whose games differ when the change moves the game), `no base`.
+  final String bound, verdict;
+
+  const GateRow(this.scenario, this.ratio, this.base, this.head, this.bound, this.verdict);
+
+  /// Whether this row stops a merge.
+  bool get blocks => verdict == 'OVER' || verdict == 'DIFFERENT';
+}
+
+double? _count(Map<String, dynamic>? c, String key) => c == null ? null : (c[key] as num?)?.toDouble();
+
+/// `a / b`, null when either counter is missing or [b] is not above 0.
+double? _ratio(Map<String, dynamic>? c, String a, String b) {
+  final x = _count(c, a), y = _count(c, b);
+  return x == null || y == null || y <= 0 ? null : x / y;
+}
+
+/// `(a + b) / d`.
+double? _ratioOfSum(Map<String, dynamic>? c, String a, String b, String d) {
+  final x = _count(c, a), y = _count(c, b), z = _count(c, d);
+  return x == null || y == null || z == null || z <= 0 ? null : (x + y) / z;
+}
+
+/// The ratios of N-02 (3) for every scenario that has work counters, head against base. The scenarios of the kind
+/// `calls` (the fixed calls of PR 0.3c) **decide** (`ok` or `OVER`); the counters of a game scenario are printed
+/// and called `advisory`, except that the three counters every game has had since the harness was made (`pathCalls`,
+/// `reachCalls`, `idCalls`, and the three work counters of PR 0.3b where the base has them) are `equal` or `differs`,
+/// which is what a pull request that adds no rule and no AI behaviour must show.
+///
+/// The bounds (proposals of the concept): tiles per search at most `1.05 x` the base `+ 1`; the share of queries that
+/// miss the memos (`(reachCalls + pathCalls) / calls`) at most the base `+ 0.05`; `gameOverRuns / commands` at most the
+/// base `+ 0.01`; `idCalls` equal.
+List<GateRow> gateRows(Map<String, dynamic> run, {Map<String, dynamic>? base}) {
+  final rows = <GateRow>[];
+  final scenarios = run['scenarios'] as Map<String, dynamic>;
+  final baseScenarios = base == null ? <String, dynamic>{} : base['scenarios'] as Map<String, dynamic>;
+  for (final e in scenarios.entries) {
+    final v = e.value as Map<String, dynamic>;
+    final head = v['counters'] as Map<String, dynamic>?;
+    if (head == null) continue;
+    final b = baseScenarios[e.key] as Map<String, dynamic>?;
+    final baseCounters = b?['counters'] as Map<String, dynamic>?;
+    final decides = v['kind'] == 'calls';
+
+    void ratio(String name, double? headValue, double? baseValue, double Function(double) limit, String bound) {
+      if (headValue == null) return;
+      final String verdict;
+      if (baseValue == null) {
+        verdict = 'no base';
+      } else if (!decides) {
+        verdict = 'advisory';
+      } else {
+        verdict = headValue <= limit(baseValue) + 1e-9 ? 'ok' : 'OVER';
+      }
+      rows.add(GateRow(e.key, name, baseValue, headValue, bound, verdict));
+    }
+
+    ratio('reachNodes / reachCalls', _ratio(head, 'reachNodes', 'reachCalls'), _ratio(baseCounters, 'reachNodes', 'reachCalls'),
+        (b) => 1.05 * b + 1, '1.05 x base + 1');
+    ratio('pathNodes / pathCalls', _ratio(head, 'pathNodes', 'pathCalls'), _ratio(baseCounters, 'pathNodes', 'pathCalls'),
+        (b) => 1.05 * b + 1, '1.05 x base + 1');
+    ratio('(reachCalls + pathCalls) / calls', _ratioOfSum(head, 'reachCalls', 'pathCalls', 'calls'),
+        _ratioOfSum(baseCounters, 'reachCalls', 'pathCalls', 'calls'), (b) => b + 0.05, 'base + 0.05');
+    ratio('gameOverRuns / commands', _ratio(head, 'gameOverRuns', 'commands'), _ratio(baseCounters, 'gameOverRuns', 'commands'),
+        (b) => b + 0.01, 'base + 0.01');
+
+    // Counters that must be equal: the ids the program draws (none) and, for a pull request that adds no behaviour,
+    // the three counters of the game scenarios.
+    for (final key in decides ? const ['idCalls'] : const ['pathCalls', 'reachCalls', 'idCalls', 'pathNodes', 'reachNodes', 'gameOverRuns']) {
+      final h = _count(head, key), bv = _count(baseCounters, key);
+      if (h == null) continue;
+      rows.add(GateRow(e.key, key, bv, h, 'equal to base', bv == null ? 'no base' : (h == bv ? 'equal' : (decides ? 'DIFFERENT' : 'differs'))));
+    }
+  }
+  return rows;
+}
+
+/// Whether every counter of every scenario that [run] and [base] both have is equal (null: nothing to compare).
+bool? allCountersEqual(Map<String, dynamic> run, Map<String, dynamic>? base) {
+  if (base == null) return null;
+  final baseScenarios = base['scenarios'] as Map<String, dynamic>;
+  var compared = 0;
+  for (final e in (run['scenarios'] as Map<String, dynamic>).entries) {
+    final head = (e.value as Map<String, dynamic>)['counters'] as Map<String, dynamic>?;
+    final theirs = (baseScenarios[e.key] as Map<String, dynamic>?)?['counters'] as Map<String, dynamic>?;
+    if (head == null || theirs == null) continue;
+    for (final k in head.keys) {
+      if (!theirs.containsKey(k)) continue;
+      compared++;
+      if (head[k] != theirs[k]) return false;
+    }
+  }
+  return compared == 0 ? null : true;
+}
+
+/// The table of [gateRows] (empty text when no scenario has counters).
+String renderGate(Map<String, dynamic> run, {Map<String, dynamic>? base}) {
+  final rows = gateRows(run, base: base);
+  if (rows.isEmpty) return '';
+  String num(double? v) => v == null ? '-' : (v == v.roundToDouble() && v.abs() < 1e9 ? v.toStringAsFixed(0) : v.toStringAsFixed(3));
+  final out = StringBuffer()
+    ..writeln('### The performance gate: work per call against the base (concept N-02 (3))')
+    ..writeln()
+    ..writeln(table(
+        ['scenario', 'ratio', 'base', 'head', 'bound', 'verdict'],
+        [for (final r in rows) [r.scenario, r.ratio, num(r.base), num(r.head), r.bound, r.verdict]],
+        left: {0, 1, 4, 5}))
+    ..writeln();
+  final every = allCountersEqual(run, base);
+  if (every != null) out.writeln('Every counter that the base also has is ${every ? 'equal to the base (the shape of a pull request that adds no behaviour)' : 'NOT equal to the base (the ratios above decide)'}.\n');
+  final blocking = rows.where((r) => r.blocks).toList();
+  if (blocking.isNotEmpty) {
+    out.writeln('GATE FAILED: ${blocking.map((r) => '${r.scenario}: ${r.ratio} ${r.verdict}').join('; ')}');
+    out.writeln();
+  }
+  return out.toString();
+}
+
+/// Whether a comparison of [head] with [base] fails the performance gate (a ratio over its bound, or an exact counter that differs).
+bool gateFails(Map<String, dynamic> head, Map<String, dynamic> base) => gateRows(head, base: base).any((r) => r.blocks);
 
 String scenarioSpecHash(Map<String, dynamic> run, String name) =>
     (run['scenarios'] as Map<String, dynamic>)[name]['specHash'] as String;

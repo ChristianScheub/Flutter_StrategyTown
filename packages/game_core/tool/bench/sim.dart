@@ -206,6 +206,9 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
     RuleBasedAgent.timings.clear();
     PathFinder.measure = true;
     PathFinder.pathCalls = PathFinder.pathMicros = PathFinder.reachCalls = PathFinder.reachMicros = 0;
+    PathFinder.pathNodes = PathFinder.reachNodes = 0;
+    GameState.measure = true;
+    GameState.gameOverRuns = 0;
   }
   final roundUs = <int>[];
   final sw = Stopwatch();
@@ -281,10 +284,15 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
       'pathCalls': PathFinder.pathCalls,
       'reachCalls': PathFinder.reachCalls,
       'idCalls': GameRng.idCalls,
+      // The work counters of the performance gate (arsenal concept N-02).
+      'pathNodes': PathFinder.pathNodes,
+      'reachNodes': PathFinder.reachNodes,
+      'gameOverRuns': GameState.gameOverRuns,
     };
     out['pathMs'] = double.parse(((PathFinder.pathMicros + PathFinder.reachMicros) / 1000).toStringAsFixed(1));
     RuleBasedAgent.measure = false;
     PathFinder.measure = false;
+    GameState.measure = false;
   }
   g.dispose();
   return out;

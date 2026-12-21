@@ -58,7 +58,7 @@ void main() {
         var pairs = 0;
         for (final a in UnitType.values) {
           for (final d in UnitType.values) {
-            final attackerAt = pos(10, 10), defenderAt = entry.key.startsWith('a garrisoned') ? pos(10, 10) : pos(11, 10);
+            final defenderAt = entry.key.startsWith('a garrisoned') ? pos(10, 10) : pos(11, 10);
             final attacker = make(a, pos(10, 11), 'a', xp: entry.value.attackerXp);
             final defender = make(d, defenderAt, 'b', xp: entry.value.defenderXp);
             if (attacker == null || defender == null || attacker.combatCapability == null) continue;
