@@ -1,6 +1,6 @@
 # Stage 5: Stealth air, special forces, nuclear submarine, detectors
 
-In progress. Depends on stages 2 and 3. Content changes apply to all scenarios. The six new technologies are in era VI. Radar gains a detector unlock.
+Gameplay merged. Two seeded observations remain open under D-82. Depends on stages 2 and 3. Content changes apply to all scenarios. The six new technologies are in era VI. Radar gains a detector unlock.
 
 ## The six standard exit criteria (every pull request; concept 3996-4033)
 
@@ -19,7 +19,7 @@ In progress. Depends on stages 2 and 3. Content changes apply to all scenarios. 
 - [x] a sabotage test (a `specialForces` attack on an enemy building at war works, at peace it is refused)
 - [ ] in 10 seeded games at `advanced` the tournament log shows at least one first strike of a covert unit (proposal)
 - [ ] Very easy, Easy and Medium create no incident by themselves (0 in 20 seeded games each)
-- [ ] N-02b on the new bench scenarios `save-stealth-air` and `calls-stealth-air` (stealth aircraft on both sides, made by `ai_duel.dart --start-era 5 --tech stealth_technology --save-at`)
+- [x] N-02b on the new bench scenarios `save-stealth-air` and `calls-stealth-air` (stealth aircraft on both sides, made by `ai_duel.dart --start-era 5 --tech stealth_technology --save-at`)
 - [x] the fast-path test of stage 2 still passes (`stealth_rules_test`)
 
 ## Implementation slices
@@ -68,4 +68,8 @@ The new tests inspect actual trained units and the data centre's remaining healt
 
 The unit panel shows signature, exposure and detection including research. The six manifest entries reuse existing draft meshes. Seventeen Flutter tests passed in stealth_ui_test and model_library_test.
 The two air workloads use a copy of the seeded midgame with supported aircraft on both sides, following the stage 2 fixed-save method to avoid a new series of long games (D-82).
-All ten fixed_calls tests passed, including a nonempty command stream with four stealth aircraft and both N-02b work limits. The game workload is registered but has not been measured yet.
+All ten fixed_calls tests passed, including a nonempty command stream with four stealth aircraft and both N-02b work limits. The [single saved-game measurement](../analysis/stealth-air-stage-5.json) on 51dff1be covered rounds 126–140. It took 6375 ms for 15 measured rounds (p50 380.7 ms, p95 686.4 ms). Round 140 ended with 1242 units and checksum 2955595427. Timing is informational. The fixed-call counters above determine N-02b.
+
+### Integration
+
+#381, #382, #386, #388 and #389. The roster now contains 84 technologies and 45 types. No change to thresholds. The 5.1 base comparison changed the late three-player seed 4 as expected for new content. The detector and UI slices did not move the comparison. Focused examples above do not establish tournament frequencies.
