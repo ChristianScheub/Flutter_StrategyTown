@@ -95,7 +95,9 @@ List<UnitRow> unitRows({Set<String>? only}) {
       }
     }
     final spec = UnitSpecs.of(type);
-    rows.add(UnitRow(type, spec.role, spec.domain, cap.attackValue, cap.defenseValue, cap.maxHealth, cap.attackRange, unit.maxActions, price, at));
+    rows.add(UnitRow(type, spec.role, spec.domain, cap.attackValue, cap.defenseValue, cap.maxHealth, cap.attackRange, unit.maxActions, price, at,
+        stealth: spec.stealth == null ? null : RowStealth(spec.stealth!.medium.name, spec.stealth!.signature),
+        detects: {for (final e in spec.detects.entries) e.key.name: e.value}));
   }
   return rows;
 }

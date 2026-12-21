@@ -20,6 +20,11 @@ class CombatCapability extends UnitCapability {
   /// (once per round at most, 0: never).
   final int guardRound;
 
+  /// The round up to which (excluded) a stealth unit is exposed: it struck, was hit by a mine or an area effect, or bumped in the round
+  /// before this number minus `StealthRules.exposeRounds` and since then (0: never; arsenal concept 6.2.2 rule 6). The unit is exposed
+  /// while `state.turn < exposedRound`: every player sees it, and its next strike has no stealth factor.
+  final int exposedRound;
+
   const CombatCapability({
     required this.attackValue,
     required this.defenseValue,
@@ -28,6 +33,7 @@ class CombatCapability extends UnitCapability {
     this.attackRange = 1,
     this.xp = 0,
     this.guardRound = 0,
+    this.exposedRound = 0,
   }) : this.currentHealth = currentHealth ?? maxHealth;  // defaults to maxHealth if not provided
 
   bool canAttackAt(Position unitPosition, Position targetPosition) {
@@ -60,6 +66,7 @@ class CombatCapability extends UnitCapability {
     int? attackRange,
     int? xp,
     int? guardRound,
+    int? exposedRound,
   }) {
     return CombatCapability(
       attackValue: attackValue ?? this.attackValue,
@@ -69,6 +76,7 @@ class CombatCapability extends UnitCapability {
       attackRange: attackRange ?? this.attackRange,
       xp: xp ?? this.xp,
       guardRound: guardRound ?? this.guardRound,
+      exposedRound: exposedRound ?? this.exposedRound,
     );
   }
 
@@ -81,5 +89,6 @@ class CombatCapability extends UnitCapability {
         attackRange,
         xp,
         guardRound,
+        exposedRound,
       ];
 }

@@ -116,7 +116,9 @@ void main() {
         expect(UnitFactory.createUnit(t, pos(0, 0), ownerID: 'player').isCombatUnit, isTrue, reason: t.name);
       }
       expect(MasteryRules.unitsOf(MasteryLine.navy),
-          unorderedEquals([UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser]));
+          unorderedEquals([
+            UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser, UnitType.submarine, UnitType.destroyer,
+          ]));
       expect(MasteryRules.unitsOf(MasteryLine.air),
           unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper, UnitType.attackHelicopter]));
       // The status lists the same units, so the screens count only these.

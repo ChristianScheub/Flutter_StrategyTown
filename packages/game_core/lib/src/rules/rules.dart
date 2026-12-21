@@ -33,6 +33,7 @@ export 'era_rules.dart';
 export 'mastery_rules.dart';
 export 'upgrade_payback.dart';
 export 'fog_of_war.dart';
+export 'stealth_rules.dart';
 export 'event_rules.dart';
 export 'terrain_events.dart';
 export 'veteran_rules.dart';

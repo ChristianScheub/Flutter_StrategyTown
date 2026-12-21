@@ -1,4 +1,5 @@
 import '../combat/combat_role.dart';
+import 'stealth.dart';
 import 'unit.dart';
 
 /// Where a unit can move. Land units walk, water units sail, air units fly
@@ -68,6 +69,15 @@ class UnitSpec {
   /// next to it; paratroopers jump farther).
   final int dropRange;
 
+  /// What hides the unit from the others (arsenal concept 6.2.2): its medium and signature. Null: an ordinary unit. A stealth unit
+  /// is concealed from every player whose side has not detected it (`StealthRules`), and only a unit with a stealth can go covert
+  /// across closed land (6.2.3).
+  final Stealth? stealth;
+
+  /// The base range at which this unit detects stealth units, per medium (empty: it detects none but the units next to it, which
+  /// every unit does). The technologies of the owner add their `detectionBonus` to it, the signature of the target is subtracted.
+  final Map<StealthMedium, int> detects;
+
   const UnitSpec({
     required this.name,
     required this.emoji,
@@ -92,6 +102,8 @@ class UnitSpec {
     this.hitsAir = false,
     this.dropRange = 1,
     this.vision = 0,
+    this.stealth,
+    this.detects = const {},
   });
 }
 
@@ -162,7 +174,7 @@ class UnitSpecs {
     // UnitType.transportPlane
     UnitSpec(name: 'Transport Plane', emoji: '🛬', color: 0xFF90A4AE, foodCost: 150, upkeep: 4, domain: UnitDomain.air, capacity: 4, actions: 6, health: 70, fuel: 10),
     // UnitType.patrolBomber
-    UnitSpec(name: 'Maritime Patrol Bomber', emoji: '🦅', color: 0xFF006064, foodCost: 160, upkeep: 4, domain: UnitDomain.air, buildingDamage: 2, captures: false, builtFromSpec: true, actions: 7, attack: 14, defense: 3, health: 80, fuel: 14, strongAgainst: {UnitDomain.water: 2.5, UnitDomain.land: 0.6}, role: CombatRole.bomber),
+    UnitSpec(name: 'Maritime Patrol Bomber', emoji: '🦅', color: 0xFF006064, foodCost: 160, upkeep: 4, domain: UnitDomain.air, buildingDamage: 2, captures: false, builtFromSpec: true, actions: 7, attack: 14, defense: 3, health: 80, fuel: 14, strongAgainst: {UnitDomain.water: 2.5, UnitDomain.land: 0.6}, role: CombatRole.bomber, detects: {StealthMedium.submerged: 6}),
     // UnitType.paratrooper
     UnitSpec(name: 'Paratrooper', emoji: '🪂', color: 0xFF558B2F, foodCost: 130, upkeep: 3, builtFromSpec: true, actions: 3, attack: 10, defense: 5, health: 80, dropRange: 4, role: CombatRole.footman),
     // UnitType.architect
@@ -180,6 +192,10 @@ class UnitSpecs {
     // UnitType.mobileFlak: the land twin of the flak cruiser
     UnitSpec(name: 'Mobile Flak', emoji: '🛡️', color: 0xFF455A64, foodCost: 140, upkeep: 4, builtFromSpec: true, actions: 4, attack: 8, defense: 7, health: 110, range: 3, hitsAir: true, strongAgainst: {UnitDomain.air: 2.5}, role: CombatRole.ranged),
     // UnitType.attackHelicopter: the armour hunter of the air (x1.6 against armour by its role)
-    UnitSpec(name: 'Attack Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 6, attack: 16, defense: 5, health: 90, range: 2, fuel: 8, vision: 6, role: CombatRole.helicopter),
+    UnitSpec(name: 'Attack Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 6, attack: 16, defense: 5, health: 90, range: 2, fuel: 8, vision: 6, role: CombatRole.helicopter, detects: {StealthMedium.submerged: 4}),
+    // UnitType.submarine (stage 2): the first stealth unit, hidden in the water (signature 2) and a hard counter of the big ships by its role
+    UnitSpec(name: 'Submarine', emoji: '🤿', color: 0xFF263238, foodCost: 160, upkeep: 5, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 4, attack: 18, defense: 4, health: 90, range: 2, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 2)),
+    // UnitType.destroyer (stage 2): the submarine hunter (x1.8 against submarines by its role), detects submerged 6 (base)
+    UnitSpec(name: 'Destroyer', emoji: '🛥️', color: 0xFF0277BD, foodCost: 130, upkeep: 5, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 5, attack: 13, defense: 7, health: 110, range: 3, role: CombatRole.escort, detects: {StealthMedium.submerged: 6}),
   ];
 }

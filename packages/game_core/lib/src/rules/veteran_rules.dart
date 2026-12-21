@@ -231,7 +231,13 @@ class VeteranRules {
         UnitType.knight || UnitType.rider || UnitType.dragoon => ArmyGroup.cavalry,
         UnitType.ram || UnitType.cannon => ArmyGroup.siege,
         UnitType.tank || UnitType.tankDestroyer => ArmyGroup.armour,
-        UnitType.warship || UnitType.cruiser || UnitType.galleon || UnitType.flakCruiser => ArmyGroup.navy,
+        UnitType.warship ||
+        UnitType.cruiser ||
+        UnitType.galleon ||
+        UnitType.flakCruiser ||
+        UnitType.submarine ||
+        UnitType.destroyer =>
+          ArmyGroup.navy,
         UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.attackHelicopter => ArmyGroup.air,
         _ => null,
       };

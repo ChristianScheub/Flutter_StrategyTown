@@ -44,6 +44,8 @@ enum UnitType {
   tankDestroyer, // stage 1
   mobileFlak, // stage 1
   attackHelicopter, // stage 1
+  submarine, // stage 2
+  destroyer, // stage 2
 }
 
 /// Basisklasse für alle Einheiten im Spiel
@@ -197,6 +199,7 @@ abstract class Unit extends Equatable {
         currentHealth,
         xp,
         combatCapability?.guardRound ?? 0,
+        combatCapability?.exposedRound ?? 0,
         isCombatUnit,
         ownerID,
         creationTurn,
@@ -225,6 +228,8 @@ abstract class Unit extends Equatable {
       // Only written for a unit that has fought (older saves have neither).
       if (xp > 0) 'xp': xp,
       if ((combatCapability?.guardRound ?? 0) > 0) 'guardRound': combatCapability!.guardRound,
+      // Only written for a stealth unit that is or was exposed (arsenal concept 6.2.2 rule 6).
+      if ((combatCapability?.exposedRound ?? 0) > 0) 'exposedRound': combatCapability!.exposedRound,
     };
   }
   

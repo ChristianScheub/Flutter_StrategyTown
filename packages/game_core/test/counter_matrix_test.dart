@@ -325,6 +325,21 @@ void main() {
       expect(beatCounts(rows, knightWins, added: {UnitType.knight}).where((b) => !b.holds).map((b) => b.unit.type), [UnitType.knight]);
     });
 
+    test('check (b) does not count the types of a role that the unit is a hard counter of: (a) gates that relation (D-50)', () {
+      final rows = unitRows(only: {'cruiser', 'galleon', 'warship', 'knight', 'rider', 'pikeman'});
+      Outcome firstAlwaysWins(UnitRow a, UnitRow b) => a.type.index < b.type.index ? const Outcome(0.9, 0.0, 3) : const Outcome(0.0, 0.9, 3);
+      final beats = beatCounts(rows, firstAlwaysWins);
+      // The pikeman (role pikeman) is a hard counter of the cavalry role (1.6): the knight and the rider are not counted among what it beats.
+      final pike = beats.firstWhere((b) => b.unit.type == UnitType.pikeman);
+      expect(isHardCounterOf(row(UnitType.pikeman), row(UnitType.knight)), isTrue);
+      expect(isHardCounterOf(row(UnitType.knight), row(UnitType.pikeman)), isFalse);
+      expect(pike.beaten, isEmpty, reason: 'no type of its own domain outside the cavalry that it beats here');
+      // Types of the other roles still count: the knight beats the rider (cavalry on cavalry, no hard counter between them).
+      final knight = beats.firstWhere((b) => b.unit.type == UnitType.knight);
+      expect(knight.beaten.map((u) => u.type), contains(UnitType.rider));
+      expect(knight.exempt, isEmpty);
+    });
+
     test('check (b) counts engagements only: a fighter that nobody on land can hit beats nothing', () {
       final rows = unitRows(only: {'tank', 'fighter', 'flakCruiser'});
       final beats = beatCounts(rows, (a, b) => engagement(a, b));

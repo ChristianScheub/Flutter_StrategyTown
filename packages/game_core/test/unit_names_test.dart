@@ -46,7 +46,13 @@ void main() {
         UnitType.tankDestroyer: 'Tank Destroyer', UnitType.mobileFlak: 'Mobile Flak', UnitType.attackHelicopter: 'Attack Helicopter',
       };
       names.forEach((type, name) => expect(UnitSpecs.of(type).name, name, reason: type.name));
-      expect(UnitType.values.skip(31).toSet(), names.keys.toSet());
+      expect(UnitType.values.skip(31).take(6).toSet(), names.keys.toSet());
+    });
+
+    test('the display names of the two units that stage 2 adds', () {
+      const names = {UnitType.submarine: 'Submarine', UnitType.destroyer: 'Destroyer'};
+      names.forEach((type, name) => expect(UnitSpecs.of(type).name, name, reason: type.name));
+      expect(UnitType.values.skip(37).take(2).toSet(), names.keys.toSet());
     });
   });
 
