@@ -16,13 +16,19 @@ void main() {
   Widget host(Widget child) => MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(body: child));
   String textOf(WidgetTester tester, String key) => (tester.widget<Text>(find.byKey(ValueKey(key)))).textSpan!.toPlainText();
 
+  testWidgets('chemical artillery identifies its target restrictions', (tester) async {
+    await tester.pumpWidget(host(UnitCounterLines(spec: UnitSpecs.of(UnitType.gasArtillery))));
+    expect(find.text('Hits enemy units only. Cannot damage buildings.'), findsOneWidget);
+    expect(textOf(tester, 'strongAgainst'), contains('Footman x1.5'));
+  });
+
   group('UnitCounterInfo (the view-model)', () {
-    test('a pikeman: strong against cavalry x1.6, weak against armour x0.7 and the machine gun x0.8, countered by ranged, machine gun and siege (the gas row comes with stage 11)', () {
+    test('a pikeman: strong against cavalry x1.6, weak against armour x0.7 and the machine gun x0.8, countered by ranged, machine gun, siege and gas', () {
       final info = UnitCounterInfo.of(UnitSpecs.of(UnitType.pikeman))!;
       expect(info.roleLabel, 'Pikeman');
       expect([for (final e in info.strongAgainst) e.text], ['Cavalry x1.6']);
       expect([for (final e in info.weakAgainst) e.text], ['Armour x0.7', 'Machine gun x0.8']);
-      expect(info.counteredBy, [CombatRole.ranged, CombatRole.machineGun, CombatRole.siege]);
+      expect(info.counteredBy, [CombatRole.ranged, CombatRole.machineGun, CombatRole.siege, CombatRole.gas]);
       expect(info.hitsAir, isFalse);
     });
 

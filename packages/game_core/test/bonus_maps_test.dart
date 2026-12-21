@@ -12,7 +12,7 @@ final follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
   for (final type in [UnitType.legionary, UnitType.partisan])
     type: (
       models: [UnitType.soldierTroop, UnitType.mercenary],
-      maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
+      maps: {'protective_equipment': 'd', 'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
     ),
   UnitType.warElephant: (
     models: [UnitType.knight],
@@ -24,11 +24,11 @@ final follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
   ),
   UnitType.pikeman: (
     models: [UnitType.soldierTroop, UnitType.mercenary],
-    maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
+    maps: {'protective_equipment': 'd', 'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
   ),
   UnitType.specialForces: (
     models: [UnitType.soldierTroop, UnitType.mercenary],
-    maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
+    maps: {'protective_equipment': 'd', 'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
   ),
   UnitType.machineGunTeam: (
     models: [UnitType.musketeer],
@@ -61,6 +61,10 @@ final follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
     models: [UnitType.tank],
     maps: {'armoured_warfare': 'adh', 'robotics': 'h'},
   ),
+  UnitType.armouredCar: (
+    models: [UnitType.tank],
+    maps: {'armoured_warfare': 'adh', 'robotics': 'h'},
+  ),
   UnitType.rocketLauncher: (
     models: [UnitType.cannon],
     maps: {'siege_crews': 'a', 'heavy_ordnance': 'ah', 'robotics': 'h'},
@@ -69,9 +73,21 @@ final follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
     models: [UnitType.cannon],
     maps: {'siege_crews': 'a', 'heavy_ordnance': 'ah', 'robotics': 'h'},
   ),
+  UnitType.howitzer: (
+    models: [UnitType.cannon],
+    maps: {'siege_crews': 'a', 'heavy_ordnance': 'ah', 'robotics': 'h'},
+  ),
+  UnitType.gasArtillery: (
+    models: [UnitType.cannon],
+    maps: {'siege_crews': 'a', 'heavy_ordnance': 'ah', 'robotics': 'h'},
+  ),
   UnitType.marines: (
     models: [UnitType.soldierTroop, UnitType.mercenary],
-    maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
+    maps: {'protective_equipment': 'd', 'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
+  ),
+  UnitType.motorizedInfantry: (
+    models: [UnitType.soldierTroop, UnitType.mercenary],
+    maps: {'protective_equipment': 'd', 'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
   ),
 };
 

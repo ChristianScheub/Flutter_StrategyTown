@@ -252,5 +252,15 @@ class UnitSpecs {
     UnitSpec(name: 'Galley', emoji: '⛵', color: 0xFF795548, foodCost: 60, upkeep: 2, builtFromSpec: true, domain: UnitDomain.water, actions: 4, attack: 8, defense: 4, health: 80, capacity: 3, captures: false, role: CombatRole.warship),
     // UnitType.partisan
     UnitSpec(name: 'Partisan', emoji: '🌲', color: 0xFF795548, foodCost: 80, upkeep: 2, builtFromSpec: true, actions: 3, attack: 8, defense: 4, health: 60, captures: false, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 1)),
+    // UnitType.motorizedInfantry
+    UnitSpec(name: 'Motorised Infantry', emoji: '🪖', color: 0xFF455A64, foodCost: 168, upkeep: 4, builtFromSpec: true, actions: 4, attack: 14, defense: 7, health: 100, role: CombatRole.footman),
+    // UnitType.armouredCar
+    UnitSpec(name: 'Armoured Car', emoji: '🚙', color: 0xFF455A64, foodCost: 140, upkeep: 4, builtFromSpec: true, actions: 5, attack: 10, defense: 5, health: 80, vision: 2, role: CombatRole.armour),
+    // UnitType.howitzer
+    UnitSpec(name: 'Howitzer', emoji: '💥', color: 0xFF455A64, foodCost: 180, upkeep: 5, builtFromSpec: true, actions: 1, attack: 20, defense: 2, health: 80, range: 5, buildingDamage: 7, captures: false, role: CombatRole.siege),
+    // UnitType.gasArtillery
+    UnitSpec(name: 'Gas Artillery', emoji: '☣️', color: 0xFF455A64, foodCost: 120, upkeep: 4, builtFromSpec: true, actions: 2, attack: 10, defense: 2, health: 70, range: 3, splash: 1, captures: false, role: CombatRole.gas),
+    // UnitType.airship
+    UnitSpec(name: 'Airship', emoji: '🎈', color: 0xFF455A64, foodCost: 136, upkeep: 4, builtFromSpec: true, actions: 3, attack: 6, defense: 1, health: 90, domain: UnitDomain.air, buildingDamage: 2, fuel: 14, vision: 6, captures: false, role: CombatRole.bomber),
   ];
 }

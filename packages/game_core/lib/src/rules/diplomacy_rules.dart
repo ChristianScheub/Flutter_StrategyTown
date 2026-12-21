@@ -153,6 +153,14 @@ class DiplomacyRules {
     return _record(state, [Incident(IncidentKind.cityTaken, taker, victim, state.turn)]);
   }
 
+  /// Count a barrage once for each directed pair in a round.
+  static GameState recordChemicalAttack(GameState state, String actor, String victim) {
+    if (!state.diplomacyDeep || actor == victim) return state;
+    final incident = Incident(IncidentKind.chemicalAttack, actor, victim, state.turn);
+    if (state.diplomacy.incidents.contains(incident)) return state;
+    return _record(state, [incident]);
+  }
+
   /// [actor] hacked the research of [victim], and the victim saw who did it (it has `cryptography`, `CyberRules.hack`): one incident,
   /// in games with deep diplomacy only (6.2.3 rule 3).
   static GameState recordCyberAttack(GameState state, String actor, String victim) {

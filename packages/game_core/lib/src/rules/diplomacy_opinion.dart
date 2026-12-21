@@ -193,6 +193,8 @@ class DiplomacyOpinion {
     var sum = 0.0;
     for (final i in state.diplomacy.incidents) {
       if (i.actor != player || i.victim == except || !m.kinds.contains(i.kind)) continue;
+      if (i.kind == IncidentKind.chemicalAttack && except != null &&
+          state.diplomacy.status(except, player) == DiplomaticStatus.alliance) continue;
       sum += i.reputation(state.turn);
     }
     return sum;

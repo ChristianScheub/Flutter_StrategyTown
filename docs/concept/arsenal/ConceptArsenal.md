@@ -1684,7 +1684,7 @@ A unit with role `none` that can fight (the commander, the virtual tower) keeps 
 | `motorisation` | IV | 11 | land | `combustion` | unlocks `motorizedInfantry`, `armouredCar` |
 | `chemical_weapons` | IV | 11 | science | `mathematics`, `rifled_weapons` | unlocks `gasArtillery` (6.2.8) |
 | `protective_equipment` | IV | 11 | defence | `chemical_weapons` | `defenceBonus` +10 % for the infantry-line types (below); the counter of gas |
-| `airships` | IV | 11 | air | `combustion` | unlocks `airship` |
+| `airships` | IV | 11 | air | `combustion` | unlocks `airship` and allows airfield construction (D-87) |
 | `anti_tank_weapons` | V | 1 | land | `armoured_warfare` | unlocks `antiTankGun` and `tankDestroyer` |
 | `rotorcraft` | V | 1 | air | `flight` | unlocks `attackHelicopter` (and, in stage 13, `transportHelicopter` and `aswHelicopter`) |
 | `sonar` | V | 2 | naval | `submarines` | unlocks `destroyer`; `detectionBonus[submerged]` +2 |
@@ -2713,6 +2713,7 @@ a decision is never edited, a new row supersedes it.**
 | D-85 | 2026-12-21 | Keep the five stage 10 units exclusive to their listed trainers. Leave fortress training unchanged. | Section 6.3 specifies barracks and harbour. Adding a discounted second trainer would change early availability and costs. | Proposed |
 | D-86 | 2026-12-21 | Price the partisan at 80 food and 24 iron, keeping signature and combat stats. Use test eras II for Europe 2020 and IV for Napoleon. | At 78 resources the partisan beat 19/20 peers, at 104 it beats 11/20 under equal budgets. The ram requires siege_engineering (II) and the galleon naval_supremacy (IV) in technology.dart. Section 6.10 tests the latest required era without changing starts. | Proposed |
 | D-92 | 2026-12-21 | Bundle outstanding local slices in stage PRs and merge after targeted checks without waiting for hosted CI. Keep published PRs and per-slice commits. | The owner requested accelerated integration and removed CI waiting as a merge gate. Do not disable tests or workflows. | Owner |
+| D-87 | 2026-12-21 | Airships also unlock airfield construction, retaining flight as sufficient. Use the machine_guns price and turns for the four era IV technologies. Land protective equipment with its bonus in 11.1. | The airfield otherwise requires era V flight, stranding the era IV airship. The price follows a technology in the same era and no technology may ship without an effect (D-17). | Proposed |
 
 ## 10. Alternatives considered
 
@@ -4386,7 +4387,7 @@ autonomous execution on 2026-12-20/21, all seventeen stages (0 to 16). No stage 
 waits for the owner, the stages merge in the default numeric order of the table or in any other order that respects the column "Depends on" ("Order of the stages"), and every
 decision the stages need is already taken in section 9 (section 15 has no open question). Record: `Approved for autonomous
 implementation, 2026-12-20/21`. **Status of the stages** (the agent edits this line in the pull request that merges a stage, naming the stages merged so far, so that the stage that merges last is known): stages 0,
-1, 2, 3, 4 and 5 have merged gameplay (2026-12-21). See checklists for outstanding measurements. Stages 6 to 16 are pending.
+1, 2, 3, 4 and 5 have merged gameplay (2026-12-21). See checklists for outstanding measurements. Stages 10, 11 and 12 also have merged gameplay.
 
 | Stage | Pull requests (merged into `main`) | Merged | Checklist |
 |---|---|---|---|
@@ -4396,7 +4397,8 @@ implementation, 2026-12-20/21`. **Status of the stages** (the agent edits this l
 | 3. Era VI base, economy and science | [335](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/335) the stage file; [337](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/337) 3.1 the sixth `EraRules` row and the table-driven counts; [342](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/342) 3.2 the ten technologies, the research weights, `era_six_test`, `tech_effects_test`, `research_priority_test`; [346](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/346) 3.3 the pace of era VI, the research view tests, `neural_new_techs_test`, the documents, D-45 and D-46; [348](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/348) 3.4 the late-era determinism set; [350](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/350) the closing record; [352](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/352) the review fixes in code (the trade value of era VI, D-47; the era help; the scratch tools); [353](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/353) the review fixes in the documents (D-46, 6.2.10, 6.3, K-21, checklist 15) | 2026-12-21 | `stages/stage-03.md` (every box ticked; the first number of the pace box replaced by D-45); the measurements in `analysis/stage-03-exit.md` and `analysis/era-six-pace-stage-3.md` |
 | 4. Cyber warfare | [351](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/351) the stage file; [356](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/356) 4.1 `PlayerResearch.hackedUntil`, `CyberRules.dragOf` and `skipsTick`, the tick skip and the carry-through, `cyber_rules_test`; [360](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/360) 4.2 `Hack`, the data centre, `cryptography`, `cyber_warfare`, `firewalls`, the `cyberAttack` incident, `hack_command_test`, D-48; [361](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/361) 4.3 `CyberModule`, the research weights, `tool/cyber_window.dart` and its measurement, `ai_cyber_module_test`, D-49; [362](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/362) 4.4 the Cyber panel with the research of a hacked target, the notices, the data centre's model entry; [365](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/365) the closing record; [366](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/366) the three named cases of `cyber_rules_test` and no direct `TileMap` call in a test | 2026-12-21 | `stages/stage-04.md` (every box ticked); the measurements in `analysis/stage-04-exit.md` and `analysis/cyber-window-stage-4.md` |
 | 5. Stealth air and detectors | #381 checklist, #382 units and technology, #386 detection boundaries, #388 computer players, #389 HUD and models | 2026-12-21 | [Stage 5](stages/stage-05.md), gameplay complete, two seeded observations deferred under D-82 |
-| 10. Ancient to early modern | #384 checklist, #387 units, research, partisan rules and presentation | 2026-12-21 | [Stage 10](stages/stage-10.md), review pending |
+| 10. Ancient to early modern | #384 checklist, #387 units, research, partisan rules and presentation | 2026-12-21 | [Stage 10](stages/stage-10.md), reviewed |
+| 11. Industrial wars | Stage 11 gameplay and historical fit | 2026-12-21 | [Stage 11](stages/stage-11.md), review pending |
 | 12. World wars | #373 roster and area attacks, #374 carrier hangars, #392 landings and fleet | 2026-12-21 | [Stage 12](stages/stage-12.md), review and remaining evidence pending |
 
 **Slicing into pull requests.** Each slice is small and complete in itself: a unit always comes with its unlocking technology, its

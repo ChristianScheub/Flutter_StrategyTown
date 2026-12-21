@@ -23,6 +23,14 @@ class CounterTable {
   /// in the order of the table of 6.3 (attacker row by row). `infiltrator`, `missile` and `none` have no row.
   static const List<(CombatRole, CombatRole, double)> _entries = [
     // footman
+    (CombatRole.gas, CombatRole.footman, 1.5),
+    (CombatRole.gas, CombatRole.ranged, 1.4),
+    (CombatRole.gas, CombatRole.pikeman, 1.4),
+    (CombatRole.gas, CombatRole.cavalry, 1.3),
+    (CombatRole.gas, CombatRole.machineGun, 1.4),
+    (CombatRole.gas, CombatRole.armour, 0.3),
+    (CombatRole.armour, CombatRole.gas, 1.3),
+    (CombatRole.cavalry, CombatRole.gas, 1.4),
     (CombatRole.footman, CombatRole.siege, 1.3),
     (CombatRole.footman, CombatRole.antiArmour, 1.3),
     (CombatRole.footman, CombatRole.armour, 0.8),

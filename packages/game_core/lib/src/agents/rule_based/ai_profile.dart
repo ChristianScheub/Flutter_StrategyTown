@@ -130,6 +130,8 @@ enum ArsenalSkill {
   /// of nuclear use (Hard and up).
   advanced;
 
+  bool get usesGas => this == ArsenalSkill.advanced;
+
   bool atLeast(ArsenalSkill other) => index >= other.index;
 
   /// How much of the counter table the unit picker and the strength comparisons use (stage 1, `CounterPicker`, `AiView.matchupPower`):

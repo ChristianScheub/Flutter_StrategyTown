@@ -184,6 +184,7 @@ String incidentText(Incident i, String me, String Function(String) name) {
     IncidentKind.sharedWar => '$a and $v fought a common enemy',
     IncidentKind.peaceKept => '$a and $v kept the peace',
     IncidentKind.dealEnded => '$a ended a deal with $v early',
+    IncidentKind.chemicalAttack => '$a used chemical weapons against $v',
     IncidentKind.cyberAttack => '$a hacked the research of $v',
     IncidentKind.covertIntrusion => '$a was found on the land of $v without leave',
   };

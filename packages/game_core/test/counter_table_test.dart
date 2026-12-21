@@ -4,8 +4,16 @@ import 'package:test/test.dart';
 /// The counter table of the arsenal concept (6.3, "Counter table"; stage 1, PR 1.1). Expectations are written by role name, never
 /// by index (6.2.1 rule 2).
 
-/// The table of 6.3, entry by entry (attacker role, defender role, factor), without the `gas` row of stage 11.
+/// The table of 6.3, entry by entry (attacker role, defender role, factor), including the `gas` row of stage 11.
 const expected = <(CombatRole, CombatRole, double)>[
+  (CombatRole.gas, CombatRole.footman, 1.5),
+  (CombatRole.gas, CombatRole.ranged, 1.4),
+  (CombatRole.gas, CombatRole.pikeman, 1.4),
+  (CombatRole.gas, CombatRole.cavalry, 1.3),
+  (CombatRole.gas, CombatRole.machineGun, 1.4),
+  (CombatRole.gas, CombatRole.armour, 0.3),
+  (CombatRole.armour, CombatRole.gas, 1.3),
+  (CombatRole.cavalry, CombatRole.gas, 1.4),
   (CombatRole.footman, CombatRole.siege, 1.3),
   (CombatRole.footman, CombatRole.antiArmour, 1.3),
   (CombatRole.footman, CombatRole.armour, 0.8),
@@ -103,16 +111,12 @@ void main() {
           }
         }
       }
-      expect(expected, hasLength(52));
+      expect(expected, hasLength(60));
       expect(listed, hasLength(expected.length), reason: 'no pair is listed twice');
       expect(others + expected.length, 19 * 19);
     });
 
-    test('the gas row waits for stage 11 and infiltrator, missile and none have no row', () {
-      for (final r in CombatRole.values) {
-        expect(CounterTable.factor(CombatRole.gas, r), 1.0, reason: 'gas against ${r.name}');
-        expect(CounterTable.factor(r, CombatRole.gas), 1.0, reason: '${r.name} against gas');
-      }
+    test('infiltrator, missile and none have no row', () {
       for (final r in [CombatRole.infiltrator, CombatRole.missile, CombatRole.none]) {
         for (final other in CombatRole.values) {
           expect(CounterTable.factor(r, other), 1.0, reason: '${r.name} against ${other.name}');
@@ -136,14 +140,14 @@ void main() {
           expect(CounterTable.counteredBy(b).contains(a), CounterTable.strongAgainstOf(a).contains(b), reason: '${a.name} / ${b.name}');
         }
       }
-      expect(CounterTable.counteredBy(CombatRole.cavalry), [CombatRole.pikeman, CombatRole.machineGun]);
+      expect(CounterTable.counteredBy(CombatRole.cavalry), [CombatRole.pikeman, CombatRole.machineGun, CombatRole.gas]);
       expect(CounterTable.strongAgainstOf(CombatRole.antiArmour), [CombatRole.armour]);
       expect(CounterTable.counteredBy(CombatRole.armour), [CombatRole.antiArmour, CombatRole.helicopter]);
     });
 
     test('every role of the first design that fights has a role that is strong against it', () {
       // The fighter is countered by flak, a domain factor of 2.0 to 2.5 (6.3), not by a role.
-      const withoutCounter = {CombatRole.infiltrator, CombatRole.missile, CombatRole.none, CombatRole.gas, CombatRole.fighter};
+      const withoutCounter = {CombatRole.infiltrator, CombatRole.missile, CombatRole.none, CombatRole.fighter};
       for (final r in CombatRole.values) {
         if (withoutCounter.contains(r)) continue;
         expect(CounterTable.counteredBy(r), isNotEmpty, reason: '${r.name} has a counter');

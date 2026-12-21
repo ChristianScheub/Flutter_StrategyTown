@@ -203,7 +203,7 @@ class MasteryRules {
   /// that shoots in a fight ([UnitType.virtualTower]) belongs to the
   /// fortification line.
   static MasteryLine? lineOf(UnitType type) => switch (type) {
-        UnitType.soldierTroop || UnitType.mercenary || UnitType.pikeman || UnitType.specialForces || UnitType.marines || UnitType.legionary || UnitType.partisan => MasteryLine.infantry,
+        UnitType.soldierTroop || UnitType.mercenary || UnitType.pikeman || UnitType.specialForces || UnitType.marines || UnitType.legionary || UnitType.partisan || UnitType.motorizedInfantry => MasteryLine.infantry,
         UnitType.archer ||
         UnitType.musketeer ||
         UnitType.machineGunTeam ||
@@ -214,14 +214,14 @@ class MasteryRules {
         UnitType.ram ||
         UnitType.cannon ||
         UnitType.rocketLauncher ||
-        UnitType.selfPropelledGun || UnitType.catapult =>
+        UnitType.selfPropelledGun || UnitType.catapult || UnitType.howitzer || UnitType.gasArtillery =>
           MasteryLine.siege,
         UnitType.virtualTower => MasteryLine.fortification,
         UnitType.tank ||
         UnitType.tankDestroyer ||
         UnitType.heavyTank ||
         UnitType.lightTank ||
-        UnitType.mechanizedInfantry =>
+        UnitType.mechanizedInfantry || UnitType.armouredCar =>
           MasteryLine.armour,
         UnitType.warship ||
         UnitType.cruiser ||
@@ -234,7 +234,7 @@ class MasteryRules {
         UnitType.bomber ||
         UnitType.patrolBomber ||
         UnitType.paratrooper ||
-        UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber =>
+        UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber || UnitType.airship =>
           MasteryLine.air,
         _ => null,
       };
