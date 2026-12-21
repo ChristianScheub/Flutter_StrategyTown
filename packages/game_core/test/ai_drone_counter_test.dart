@@ -3,7 +3,8 @@ import 'package:game_core/src/agents/rule_based/air_module.dart';
 import 'package:game_core/src/agents/rule_based/training_module.dart';
 import 'package:test/test.dart';
 
-import 'ai_covert_module_test.dart' show Recording, planOf, world, unit, pos, me, other;
+import 'ai_covert_module_test.dart'
+    show Recording, planOf, world, unit, pos, me, other;
 
 void main() {
   test('basic AI trains mobile flak when it sees a drone swarm', () {
@@ -17,8 +18,12 @@ void main() {
       war: true,
     );
     final session = Recording(s, me);
-    TrainingModule(session, planOf(session, ArsenalSkill.basic), AiMemory()).run();
-    expect(session.real.units.where((u) => u.ownerID == me && u.type == UnitType.mobileFlak), hasLength(1));
+    TrainingModule(session, planOf(session, ArsenalSkill.basic), AiMemory())
+        .run();
+    expect(
+        session.real.units
+            .where((u) => u.ownerID == me && u.type == UnitType.mobileFlak),
+        hasLength(1));
   });
 
   test('basic AI can add a fighter when its air roster is already full', () {
@@ -37,7 +42,9 @@ void main() {
     for (final skill in ArsenalSkill.values) {
       final session = Recording(s, me);
       AirModule(session, planOf(session, skill), AiMemory()).train();
-      expect(session.real.units.where((u) => u.ownerID == me && u.type == UnitType.fighter),
+      expect(
+          session.real.units
+              .where((u) => u.ownerID == me && u.type == UnitType.fighter),
           hasLength(skill == ArsenalSkill.none ? 0 : 1));
     }
   });

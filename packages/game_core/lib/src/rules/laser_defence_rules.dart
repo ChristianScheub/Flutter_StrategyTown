@@ -20,9 +20,11 @@ class LaserDefenceRules {
       laser.position.manhattanDistance(target) <= radius;
 
   /// Any laser coverage reduces drone damage once, including damage from splash.
-  static double factorAgainstDrone(GameState state, Unit attacker, Unit defender) {
+  static double factorAgainstDrone(
+      GameState state, Unit attacker, Unit defender) {
     if (attacker.spec.role != CombatRole.drone) return 1.0;
-    return state.buildings.any((b) => covers(b, defender.ownerID, defender.position))
+    return state.buildings
+            .any((b) => covers(b, defender.ownerID, defender.position))
         ? droneFactor
         : 1.0;
   }

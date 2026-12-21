@@ -279,6 +279,17 @@ See the end of the pull request description; in short: `EraRules.eras`,
 `TechTradeRules.problem` (reason text) and `EraRules.valueOf` (price),
 `DiplomacyModule.prognosis` for the computer players' answers.
 
+**Drone technologies (stage 6)**
+
+| Technology | Branch | Requires | Unlocks |
+| --- | --- | --- | --- |
+| `drone_warfare` | Air | `networks`, `flight` | Recon drone and combat drone at airfields |
+| `autonomous_vessels` | Naval | `robotics`, `networks` | Sea drone and unmanned submarine at harbours |
+| `drone_swarms` | Air | `drone_warfare`, `artificial_intelligence` | Drone swarm at airfields |
+| `laser_defence` | Defence | `computers`, `anti_air` | Laser defence in cities |
+
+Laser defence reduces drone damage to its owner's units within three tiles. Missile interception uses the same range in stage 7. The five autonomous units cost one food in upkeep per round.
+
 ## Measurement
 
 Tools: `tool/tournament.dart` (now also prints the average era per slot and
