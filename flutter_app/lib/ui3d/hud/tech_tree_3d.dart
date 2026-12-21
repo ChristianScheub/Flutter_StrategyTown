@@ -35,7 +35,7 @@ enum TechFilter {
 }
 
 /// The research tree in the style of the 3D interface: one band per era
-/// (tabs I to V, with the planned first and last era locked), columns are
+/// (one tab per era of `EraRules.eras`, with the planned Stone Age before the first era locked), columns are
 /// tiers, rows are branches, lines show what the selected technology needs
 /// and what it opens. Tap a technology for its details and to start it: in a
 /// side column on a wide screen, in a sheet at the bottom on a narrow one.
@@ -336,7 +336,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
   Widget _header(GameState state, String me, PlayerResearch research, int era, _Mode mode, String? star) {
     final tree = TechTree.standard;
     final sheet = mode == _Mode.sheet;
-    // Era 0 (Stone Age) and VI (Digitalisation) are only planned: locked.
+    // Era 0 (Stone Age) is only planned: locked. Every era of the table has its tab (the Digital Age is the last).
     Widget tab(int e) => _eraTab(
           e,
           selected: e == era,
@@ -348,7 +348,6 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final tabs = <Widget>[
       _plannedTab('0', 'Stone Age'),
       for (final i in EraRules.eras) tab(i.number),
-      _plannedTab('VI', 'Digitalisation'),
     ];
     final close = HudButton(
       icon: Icons.close,
@@ -600,7 +599,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     );
   }
 
-  /// A planned era (before the first, after the last): locked, no tree yet.
+  /// A planned era (before the first): locked, no tree yet.
   Widget _plannedTab(String roman, String name) => Tooltip(
         message: '$name: planned, not part of the game yet',
         child: Semantics(
@@ -695,7 +694,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           Flexible(child: head),
           const Flexible(
               flex: 2,
-              child: Text('  ·  Gate to VI Digitalisation: planned',
+              child: Text('  ·  No gate: the last era',
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: HudStyle.muted, fontSize: 13))),
         ]),
       );

@@ -227,7 +227,7 @@ abstract final class StatsService {
     );
   }
 
-  /// The highest era of the technology tree (five eras, see EraRules).
+  /// The highest era of the technology tree (see EraRules).
   static final int maxEra =
       TechTree.standard.technologies.fold(1, (m, t) => t.era > m ? t.era : m);
 }

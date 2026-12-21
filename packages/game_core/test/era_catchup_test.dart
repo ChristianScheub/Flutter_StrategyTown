@@ -139,8 +139,9 @@ void main() {
         expect(d, lessThan(last), reason: 'gap $gap');
         last = d;
       }
-      // The cap: four eras ahead still three points.
-      final f4 = fight(mineEra: 5);
+      // The cap: four eras ahead (the top era of the tree: at least five eras exist) still three points.
+      final f4 = fight(mineEra: TechTree.standard.maxEra);
+      expect(EraRules.eraOf(f4.state, 'player') - EraRules.eraOf(f4.state, 'ai_player'), greaterThanOrEqualTo(4));
       expect(CombatSystem.extraDefence(f4.state, f4.attacker, f4.defender), 3);
       expect(dealt(f4.state, f4.attacker, f4.defender), last);
       // Exactly the 5%-per-point formula (damage of the table aside): attack x (1 - 5% x (defence + gap)).

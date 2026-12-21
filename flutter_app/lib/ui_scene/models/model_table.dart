@@ -38,7 +38,7 @@ class ModelTable {
   /// Kinds that have at least one entry.
   Iterable<String> get kinds => _index.keys;
 
-  /// Model entry for [kind] at [era] (1..5, or null for unknown) and [tier], or
+  /// Model entry for [kind] at [era] (an era of the table, or null for unknown) and [tier], or
   /// null when no entry applies. See the class comment for the order.
   ModelEntry? lookup(String kind, {int? era, int tier = 1}) {
     final byKey = _index[kind];

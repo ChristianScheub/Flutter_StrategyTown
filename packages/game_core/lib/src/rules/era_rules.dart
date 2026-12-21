@@ -33,7 +33,7 @@ class EraInfo {
 /// up): see [EraRules.catchUpShare].
 enum CatchUp { none, rival, ally }
 
-/// Research eras: the one place where the numbers of the five eras are
+/// Research eras: the one place where the numbers of the eras are
 /// defined (cost factors, research time bands, key technologies, catch-up,
 /// the defence of the one who is behind, technology trade). Research rules,
 /// combat, deals, events, the score and the computer players all go through
@@ -43,22 +43,20 @@ class EraRules {
 
   // ---- the eras ------------------------------------------------------------------
 
-  /// The five eras, first to last. The technologies of an era are those of
+  /// The eras, first to last (six: the Digital Age follows the Modern one). The technologies of an era are those of
   /// [Technology.era]; the next era opens at [TechTree.eraProgress] of the
-  /// technologies of the current one plus its key technology.
+  /// technologies of the current one plus its key technology. Every count of eras and of technologies is read from
+  /// this table and from [TechTree.standard]: nothing else spells out how many there are.
   static const List<EraInfo> eras = [
     EraInfo(1, 'I', 'Antiquity', costFactor: 1, minTurns: 3, maxTurns: 6),
     EraInfo(2, 'II', 'Middle Ages', costFactor: 3, minTurns: 6, maxTurns: 9),
     EraInfo(3, 'III', 'Gunpowder Age', costFactor: 20, minTurns: 8, maxTurns: 12),
     EraInfo(4, 'IV', 'Industrialisation', costFactor: 200, minTurns: 10, maxTurns: 14),
     EraInfo(5, 'V', 'Modern', costFactor: 150, minTurns: 12, maxTurns: 16),
+    EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, minTurns: 14, maxTurns: 18),
   ];
 
-  /// The cost factor planned for a sixth era (Digitalisation): only kept
-  /// here for later, no technology belongs to it yet.
-  static const int plannedCostFactorVI = 1500;
-
-  /// The technology that must be researched to leave each era.
+  /// The technology that must be researched to leave each era. The last era has none: there is no era after it.
   static const Map<int, String> keyTechs = {
     1: 'bronze_weapons',
     2: 'ironworking',
@@ -167,7 +165,7 @@ class EraRules {
   /// market (trade) is researched in it. The dam (hydraulics) is one era
   /// earlier, so the flood remedy can be there before the events turn full.
   /// The events of the rules asked for "era 2" of three; with five eras it
-  /// is the third one (Gunpowder Age).
+  /// was the third one (Gunpowder Age), and it stays that one.
   static const int remediesEra = 3;
 
   // ---- score and doctrines -----------------------------------------------------------

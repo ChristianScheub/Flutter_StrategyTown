@@ -1,3 +1,5 @@
+import 'package:game_core/game_core.dart';
+
 /// What the research autopilot researches.
 enum ResearchGoal {
   recommended('Recommended path', 'Follows the star of the tech tree.'),
@@ -23,7 +25,7 @@ class ResearchSettings {
   final bool enabled;
   final ResearchGoal goal;
 
-  /// The era (2 to 5) of the goal "Reach an era".
+  /// The era (2 to the top era of the tree) of the goal "Reach an era".
   final int era;
 
   /// The technology of the goal "Reach one technology".
@@ -107,7 +109,7 @@ class ResearchSettings {
     return ResearchSettings(
       enabled: json['enabled'] == true,
       goal: pick(ResearchGoal.values, json['goal'], ResearchGoal.recommended),
-      era: era is int && era >= 2 && era <= 5 ? era : 2,
+      era: era is int && era >= 2 && era <= TechTree.standard.maxEra ? era : 2,
       techId: json['techId'] is String ? json['techId'] as String : null,
       preference: pick(ResearchPreference.values, json['preference'], ResearchPreference.balanced),
       preferRival: json['preferRival'] != false,
