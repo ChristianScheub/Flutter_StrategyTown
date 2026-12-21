@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import 'hud_style.dart';
+
+/// The role of a unit and what the counter table says of it (arsenal concept, 6.4 "Unit panel", stage 1): a badge with the role
+/// ("Role: Pikeman"), "Strong against" with the roles and the factor of one strike, "Weak against" the same, and what an aircraft
+/// that this unit can shoot at is called ("Shoots at aircraft"). One reusable widget, no screen of its own; it reads the view-model
+/// [UnitCounterInfo] and holds no rule. Nothing is told by colour alone: the words come first.
+class UnitCounterLines extends StatelessWidget {
+  final UnitSpec spec;
+  final double size;
+  final Color color;
+
+  const UnitCounterLines({super.key, required this.spec, this.size = 12, this.color = HudStyle.muted});
+
+  /// A factor as the screens write it after "x": 1.6 as "1.6", 2 as "2", 1.0499999 (a domain factor times a role factor) as "1.05".
+  static String factorText(double f) {
+    final text = f.toStringAsFixed(2);
+    return text.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final info = UnitCounterInfo.of(spec);
+    if (info == null) return const SizedBox.shrink();
+    Widget line(Key key, String head, List<CounterEntry> entries, Color tone) => Text.rich(
+          TextSpan(children: [
+            TextSpan(text: '$head: ', style: TextStyle(color: tone, fontWeight: FontWeight.w700)),
+            TextSpan(text: entries.map((e) => e.text).join(', ')),
+          ]),
+          key: key,
+          style: TextStyle(color: color, fontSize: size, height: 1.25),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text.rich(
+        TextSpan(children: [
+          const WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(Icons.shield_outlined, size: 13, color: HudStyle.gold)),
+          TextSpan(text: ' Role: ${info.roleLabel}', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
+          if (info.hitsAir) const TextSpan(text: ' · shoots at aircraft'),
+        ]),
+        key: const ValueKey('unitRole'),
+        style: TextStyle(color: color, fontSize: size, height: 1.25),
+      ),
+      if (info.strongAgainst.isNotEmpty) line(const ValueKey('strongAgainst'), 'Strong against', info.strongAgainst, HudStyle.good),
+      if (info.weakAgainst.isNotEmpty) line(const ValueKey('weakAgainst'), 'Weak against', info.weakAgainst, HudStyle.bad),
+    ]);
+  }
+}
