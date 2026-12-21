@@ -14,6 +14,7 @@ The record of stage 4 of [`ConceptArsenal.md`](../ConceptArsenal.md), written by
 | [361](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/361) 4.3 | `CyberModule`, `ArsenalSkill.hacks` and `guardsResearch`, the research weights, `tool/cyber_window.dart` and its measurement, `ai_cyber_module_test`, D-49 | content (the AI minimum): the games in which a Hard player reaches `cyber_warfare` | 2026-12-21 |
 | [362](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/362) 4.4 | the Cyber panel, the research of a hacked target, the banner and the report line, the tile of the data centre, its manifest entry | UI (no game changes) | 2026-12-21 |
 | [365](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/365) | the closing record (this file, the status row, the history, the stage file) | documents only | 2026-12-21 |
+| [366](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/366) | the cooldown, the price and the stacking as cases of `cyber_rules_test` (section 17 names them there), and no direct `TileMap(...)` call in `hack_command_test` | tests only | 2026-12-21 |
 
 ## The standard exit criteria, pull request by pull request
 
