@@ -59,43 +59,50 @@ class PathFinder {
   static bool blocked(GameState state, Unit unit, Position target) =>
       _Context.of(state, unit).hostileUnits.contains(_key(target.x, target.y));
 
-  static Map<Position, int> reachable(GameState state, Unit unit, int budget) {
+  /// The tiles [unit] reaches within [budget] steps with their action costs. [covert] asks for the covert variant of the closed land
+  /// (6.2.3 rule 1): it has an effect only for a unit with a stealth (the effective flag, [_covertOf]), and a caller sets it only when it will
+  /// issue a covert move.
+  static Map<Position, int> reachable(GameState state, Unit unit, int budget, {bool covert = false}) {
     // A boat on the seabed of a drought goes nowhere.
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return <Position, int>{};
+    final cov = _covertOf(unit, covert);
     if (memoize) {
       // Exact: the answer only depends on what the context holds (it is
       // carried to a new context only when that holds the same), on the
-      // start, the budget and the kind of unit.
-      final ctx = _Context.of(state, unit);
+      // start, the budget, the kind of unit and the covert flag.
+      final ctx = _Context.of(state, unit, covert: cov);
       final key = _ReachKey(_key(unit.position.x, unit.position.y), budget,
-          (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0));
-      return ctx.reach[key] ??= _reachableMeasured(state, unit, budget);
+          (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (cov ? 4 : 0));
+      return ctx.reach[key] ??= _reachableMeasured(state, unit, budget, cov);
     }
-    return _reachableMeasured(state, unit, budget);
+    return _reachableMeasured(state, unit, budget, cov);
   }
 
-  static Map<Position, int> _reachableMeasured(GameState state, Unit unit, int budget) {
+  /// The covert flag that counts: only a unit with a stealth can go covert (the flag is ignored for every other unit).
+  static bool _covertOf(Unit unit, bool covert) => covert && unit.spec.stealth != null;
+
+  static Map<Position, int> _reachableMeasured(GameState state, Unit unit, int budget, bool covert) {
     if (measure) {
       final w = Stopwatch()..start();
-      final r = _reachable(state, unit, budget);
+      final r = _reachable(state, unit, budget, covert);
       reachCalls++;
       reachNodes += r.length; // the start tile and the tiles reached
       reachMicros += w.elapsedMicroseconds;
       return r;
     }
-    return _reachable(state, unit, budget);
+    return _reachable(state, unit, budget, covert);
   }
 
-  static Map<Position, int> _reachable(GameState state, Unit unit, int budget) {
+  static Map<Position, int> _reachable(GameState state, Unit unit, int budget, bool covert) {
     // The queue's buffers are used again from walk to walk; a walk started
     // while another runs gets its own.
     if (_queueBusy) {
-      return _reachableWith(state, unit, budget, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
+      return _reachableWith(state, unit, budget, covert, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
           Int32List(256), Int32List(256));
     }
     _queueBusy = true;
     try {
-      return _reachableWith(state, unit, budget, _qx, _qy, _qc, _rx, _ry, _rc);
+      return _reachableWith(state, unit, budget, covert, _qx, _qy, _qc, _rx, _ry, _rc);
     } finally {
       _queueBusy = false;
     }
@@ -108,9 +115,9 @@ class PathFinder {
   static Int32List _rx = Int32List(1024), _ry = Int32List(1024), _rc = Int32List(1024);
   static bool _queueBusy = false;
 
-  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, Int32List xs, Int32List ys,
+  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, bool covert, Int32List xs, Int32List ys,
       Int32List cs, Int32List rx, Int32List ry, Int32List rc) {
-    final ctx = _Context.of(state, unit);
+    final ctx = _Context.of(state, unit, covert: covert);
     final start = unit.position;
     // The tiles reached in order with their costs (the answer); tiles outside
     // the array are remembered by key.
@@ -244,11 +251,12 @@ class PathFinder {
   static bool _transient = false;
 
   static List<Position>? path(GameState state, Unit unit, Position target,
-      {int maxNodes = 4000}) {
+      {int maxNodes = 4000, bool covert = false}) {
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return null;
+    final cov = _covertOf(unit, covert);
     if (memoize) {
       final key = _RouteKey(
-        (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (unit.isAir ? 4 : 0),
+        (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (unit.isAir ? 4 : 0) + (cov ? 8 : 0),
         unit.ownerID,
         _key(unit.position.x, unit.position.y),
         _key(target.x, target.y),
@@ -257,22 +265,22 @@ class PathFinder {
       );
       final known = _memo[key];
       if (known != null) return identical(known, _noRoute) ? null : known;
-      final route = _pathMeasured(state, unit, target, maxNodes);
+      final route = _pathMeasured(state, unit, target, maxNodes, cov);
       _memo[key] = route ?? _noRoute;
       return route;
     }
-    return _pathMeasured(state, unit, target, maxNodes);
+    return _pathMeasured(state, unit, target, maxNodes, cov);
   }
 
-  static List<Position>? _pathMeasured(GameState state, Unit unit, Position target, int maxNodes) {
+  static List<Position>? _pathMeasured(GameState state, Unit unit, Position target, int maxNodes, bool covert) {
     if (measure) {
       final w = Stopwatch()..start();
-      final r = _path(state, unit, target, maxNodes);
+      final r = _path(state, unit, target, maxNodes, covert);
       pathCalls++;
       pathMicros += w.elapsedMicroseconds;
       return r;
     }
-    return _path(state, unit, target, maxNodes);
+    return _path(state, unit, target, maxNodes, covert);
   }
 
   // Tiles are keyed by one integer in the searches: hashing a Position (an
@@ -281,13 +289,13 @@ class PathFinder {
   static const _span = 32768, _shift = 16384, _bits = 15, _mask = 32767;
   static int _key(int x, int y) => (x + _shift) * _span + (y + _shift);
 
-  static List<Position>? _path(GameState state, Unit unit, Position target, int maxNodes) {
+  static List<Position>? _path(GameState state, Unit unit, Position target, int maxNodes, bool covert) {
     // One heap is used again from search to search (its lists keep their
     // size); a search started while another runs gets its own.
-    if (_heapBusy) return _pathWith(state, unit, target, maxNodes, _KeyHeap());
+    if (_heapBusy) return _pathWith(state, unit, target, maxNodes, covert, _KeyHeap());
     _heapBusy = true;
     try {
-      return _pathWith(state, unit, target, maxNodes, _heap.._n = 0);
+      return _pathWith(state, unit, target, maxNodes, covert, _heap.._n = 0);
     } finally {
       _heapBusy = false;
     }
@@ -309,13 +317,13 @@ class PathFinder {
   static Position? sideHint;
 
   static List<Position>? _pathWith(
-      GameState state, Unit unit, Position target, int maxNodes, _KeyHeap open) {
+      GameState state, Unit unit, Position target, int maxNodes, bool covert, _KeyHeap open) {
     final bound = _routeBound;
     _routeBound = _noBound;
     final hint = sideHint;
     sideHint = null;
     if (unit.position == target) return const [];
-    final ctx = _Context.of(state, unit);
+    final ctx = _Context.of(state, unit, covert: covert);
     if (ctx.enterAt(target.x, target.y) == _Enter.no) {
       // A hostile city centre is attacked, never entered: the way to it
       // (as the computer players ask for it) ends next to it.
@@ -349,7 +357,7 @@ class PathFinder {
         if (straight >= room) continue;
         final n = Position(x: target.x + sides[i].$1, y: target.y + sides[i].$2);
         _routeBound = room;
-        final r = _path(state, unit, n, maxNodes);
+        final r = _path(state, unit, n, maxNodes, covert);
         if (r != null && (best == null || r.length < room)) {
           best = r;
           bestSide = i;
@@ -934,11 +942,15 @@ class _Context {
       (identical(was.buildings, now.buildings) ? 2 : 0) +
       (was.units.length == now.units.length ? 1 : 0);
 
-  static _Context of(GameState state, Unit unit) {
+  /// The context for [unit] in [state]; [covert] is the effective covert flag (`PathFinder._covertOf`): the closed land of a covert move is
+  /// another set of tiles, so a covert context is never handed to a query without the flag and the other way round. Eight slots per
+  /// owner (6.2.3 rule 1): the layer is 0, 2, 4 or 6, `(isAir ? 2 : 0) + (covert ? 4 : 0)`, and each layer owns the slots `layer` and
+  /// `layer + 1`, the pair of contexts it has always had.
+  static _Context of(GameState state, Unit unit, {bool covert = false}) {
     // A what-if world does not push the contexts of the real game out of their slots.
-    if (PathFinder._transient) return _Context(state, unit);
-    final slots = _cache[unit.ownerID] ??= List.filled(4, null);
-    final layer = unit.isAir ? 2 : 0;
+    if (PathFinder._transient) return _Context(state, unit, null, covert);
+    final slots = _cache[unit.ownerID] ??= List.filled(8, null);
+    final layer = (unit.isAir ? 2 : 0) + (covert ? 4 : 0);
     final last = slots[layer], other = slots[layer + 1];
     if (last != null && _sameWorld(last.state, state)) {
       last.unit = unit;
@@ -963,7 +975,7 @@ class _Context {
         slots[layer + 1] = last;
       }
     }
-    final ctx = _Context(state, unit, hit);
+    final ctx = _Context(state, unit, hit, covert);
     final base = ctx._base = _Context._baseFor(state, hit) ?? _Context._baseFor(state, hit?._base);
     if (base != null) {
       final added = state.buildings.last.position;
@@ -995,9 +1007,12 @@ class _Context {
   /// [PathFinder._enclosure].
   Map<(int, int), (int, TileArea?)> enclosures = {};
 
-  _Context(this.state, Unit unit, [_Context? previous]) : _unit = unit {
+  /// Whether this context answers covert moves (the closed land is the covert variant).
+  final bool covert;
+
+  _Context(this.state, Unit unit, [_Context? previous, this.covert = false]) : _unit = unit {
     this.unit = unit;
-    _closed = TerritoryRules.closedLand(state, unit.ownerID);
+    _closed = TerritoryRules.closedLand(state, unit.ownerID, covert: covert);
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
     // The units of one owner stand together in the list: the last answer first.

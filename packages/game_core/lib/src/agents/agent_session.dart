@@ -52,7 +52,7 @@ class AgentSession {
   }
 
   // Convenience wrappers so agents do not repeat the player id.
-  bool move(String unitId, Position target) => issue(MoveUnit(playerId, unitId, target)).ok;
+  bool move(String unitId, Position target, {bool covert = false}) => issue(MoveUnit(playerId, unitId, target, covert: covert)).ok;
   bool foundCity(String unitId) => issue(FoundCity(playerId, unitId)).ok;
   bool build(String unitId, BuildingType type) =>
       issue(BuildWithUnit(playerId, unitId, type)).ok;

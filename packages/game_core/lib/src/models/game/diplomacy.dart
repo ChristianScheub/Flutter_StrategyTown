@@ -135,7 +135,11 @@ enum IncidentKind {
   dealEnded('Deal ended early', -3, 20),
 
   /// [actor] hacked the research of [victim], who had `cryptography` and so saw who did it (only then is there an incident).
-  cyberAttack('Cyber attack', -10, 30);
+  cyberAttack('Cyber attack', -10, 30),
+
+  /// A stealth unit of [actor] crossed or stayed on land of [victim] (closed to it at peace) and the victim's side found it. Directed (one per pair
+  /// of players and [covertWindow] rounds, so a squadron costs one incident), no reputation weight: a detected intruder is a matter of the two.
+  covertIntrusion('Covert intrusion', -8, 20);
 
   final String label;
 
@@ -160,6 +164,9 @@ enum IncidentKind {
 
   /// A war with a reason (the other side did harm first) counts for half.
   static const double justifiedFactor = 0.5;
+
+  /// The window of the covert intrusion (6.2.3 rule 3): at most one incident of the directed pair (actor, victim) in this many rounds.
+  static const int covertWindow = 3;
 }
 
 /// One thing that happened: [kind], who did it, to whom, in which round.

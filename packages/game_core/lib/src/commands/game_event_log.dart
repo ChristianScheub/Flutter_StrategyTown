@@ -49,7 +49,7 @@ class GameEventLog {
       case MoveUnit c:
         if (includeMoves) {
           final u = GameState.unitById(before.units, c.unitId);
-          lines.add('$who move ${u?.type.name} ${u == null ? '?' : _p(u.position)} -> ${_p(c.target)}');
+          lines.add('$who move${c.covert ? ' covert' : ''} ${u?.type.name} ${u == null ? '?' : _p(u.position)} -> ${_p(c.target)}');
         }
       case Attack c:
         final u = GameState.unitById(before.units, c.unitId);

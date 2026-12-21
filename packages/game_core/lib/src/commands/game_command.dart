@@ -20,7 +20,13 @@ sealed class GameCommand {
 class MoveUnit extends GameCommand {
   final String unitId;
   final Position target;
-  const MoveUnit(super.playerId, this.unitId, this.target);
+
+  /// A covert move (arsenal concept 6.2.3, D-23 of that document, ADR-009): a unit with a stealth treats closed land as closed on the
+  /// tiles that hold a building of the land owners only, so it may pass beside a city and cross the land of a player at peace
+  /// without a declaration of war. Ignored for every other unit. Only a caller that asks for it can cause an incident: the player
+  /// after a confirmation, `CovertModule` at `advanced`, and the senders of a move out of closed land.
+  final bool covert;
+  const MoveUnit(super.playerId, this.unitId, this.target, {this.covert = false});
   @override
   String get type => 'moveUnit';
 }

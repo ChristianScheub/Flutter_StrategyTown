@@ -5,7 +5,7 @@ import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'air_rules.dart';
-import '../models/game/diplomacy.dart' show DiplomaticStatus;
+import '../models/game/diplomacy.dart' show Diplomacy, DiplomaticStatus;
 import 'nearest_tile.dart';
 import 'territory.dart';
 import 'territory_rules.dart';
@@ -23,7 +23,12 @@ abstract final class TerritoryExpulsion {
   /// that has no tile within reach stays and is told of once: asking again for the same unit on the same tile adds nothing).
   /// The same state when nobody can be moved and nothing is new. Passengers go with their boat. Deterministic: the units in the
   /// order of the list, each to the first tile of a ring search with a fixed tie order ([NearestTile]).
-  static (GameState, List<Expulsion>) settle(GameState state) {
+  ///
+  /// A **stealth unit is skipped** (arsenal concept 6.2.3 rule 3): it is an intruder, and `CovertRules.settle` decides about it (it moves
+  /// the ones that the land owner's side found through [expel], and leaves the others alone, so a covert unit that nobody finds may stay).
+  /// The one exception is a stealth unit that stands on the land of a player whose right of passage with the unit's owner ran out in
+  /// this round ([passageEnded], the pair keys `Diplomacy.key` of `endOfRound`): it came in by right and is moved out like any ship.
+  static (GameState, List<Expulsion>) settle(GameState state, {Set<String> passageEnded = const {}}) {
     final land = Territory.of(state);
     if (land.owners.isEmpty) return (state, const []);
     final closedFor = <String, ClosedLand>{};
@@ -32,10 +37,34 @@ abstract final class TerritoryExpulsion {
     final stranded = <int>[];
     for (var i = 0; i < state.units.length; i++) {
       final u = state.units[i];
-      if (!aboard.contains(u.id) && closed(u.ownerID).closedAt(u.position.x, u.position.y)) stranded.add(i);
+      if (aboard.contains(u.id) || !closed(u.ownerID).closedAt(u.position.x, u.position.y)) continue;
+      if (u.spec.stealth != null && !passageEnded.contains(Diplomacy.key(u.ownerID, land.ownerIdAt(u.position.x, u.position.y)!))) continue;
+      stranded.add(i);
     }
-    if (stranded.isEmpty) return (state, const []);
+    return _move(state, land, closed, stranded);
+  }
 
+  /// [state] with the units [unitIds] moved to the nearest tile they may stand on, and what happened to each (the same function that
+  /// [settle] moves the stranded ordinary units with: 6.2.3 rule 3). `CovertRules.settle` hands it the intruders that were found. A unit
+  /// that does not stand on land closed to its owner is left where it is.
+  static (GameState, List<Expulsion>) expel(GameState state, Iterable<String> unitIds) {
+    final land = Territory.of(state);
+    if (land.owners.isEmpty) return (state, const []);
+    final closedFor = <String, ClosedLand>{};
+    ClosedLand closed(String player) => closedFor[player] ??= TerritoryRules.closedLand(state, player);
+    final wanted = unitIds.toSet();
+    final aboard = {for (final ids in state.cargo.values) ...ids};
+    final stranded = <int>[];
+    for (var i = 0; i < state.units.length; i++) {
+      final u = state.units[i];
+      if (wanted.contains(u.id) && !aboard.contains(u.id) && closed(u.ownerID).closedAt(u.position.x, u.position.y)) stranded.add(i);
+    }
+    return _move(state, land, closed, stranded);
+  }
+
+  static (GameState, List<Expulsion>) _move(GameState state, Territory land, ClosedLand Function(String) closed, List<int> stranded) {
+    if (stranded.isEmpty) return (state, const []);
+    final aboard = {for (final ids in state.cargo.values) ...ids};
     final units = [...state.units];
     // Who stands where and what is built where, to keep clear of what would be in the way.
     final standing = <int, List<String>>{};

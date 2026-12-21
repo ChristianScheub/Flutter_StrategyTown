@@ -23,7 +23,7 @@ class CommandCodec {
         'type': c.type,
         'playerId': c.playerId,
         ...switch (c) {
-          MoveUnit() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
+          MoveUnit() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y, if (c.covert) 'covert': true},
           FoundCity() => {'unitId': c.unitId},
           BuildWithUnit() => {'unitId': c.unitId, 'buildingType': c.buildingType.name},
           BuildAt() => {
@@ -71,7 +71,7 @@ class CommandCodec {
     final type = _string(json, 'type');
     final player = _string(json, 'playerId');
     return switch (type) {
-      'moveUnit' => MoveUnit(player, _string(json, 'unitId'), _position(json)),
+      'moveUnit' => MoveUnit(player, _string(json, 'unitId'), _position(json), covert: json['covert'] == true),
       'foundCity' => FoundCity(player, _string(json, 'unitId')),
       'buildWithUnit' => BuildWithUnit(
           player, _string(json, 'unitId'), _enum(BuildingType.values, json, 'buildingType')),

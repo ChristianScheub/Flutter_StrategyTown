@@ -6,6 +6,7 @@ import '../models/game/game_state.dart';
 import 'action_result.dart';
 import 'diplomacy_deals.dart';
 import 'territory.dart';
+import 'covert_rules.dart';
 import 'territory_expulsion.dart';
 import 'territory_rules.dart';
 
@@ -155,6 +156,21 @@ class DiplomacyRules {
   static GameState recordCyberAttack(GameState state, String actor, String victim) {
     if (!state.diplomacyDeep || actor == victim) return state;
     return _record(state, [Incident(IncidentKind.cyberAttack, actor, victim, state.turn)]);
+  }
+
+  /// Whether [actor] already has a covert intrusion against [victim] on record within [IncidentKind.covertWindow] rounds (the directed pair:
+  /// the existing helper of `_incidents` is symmetric, this window is not, 6.2.3 rule 3).
+  static bool covertRecent(GameState state, String actor, String victim) => state.diplomacy.incidents.any((i) =>
+      i.kind == IncidentKind.covertIntrusion &&
+      i.actor == actor &&
+      i.victim == victim &&
+      state.turn - i.turn < IncidentKind.covertWindow);
+
+  /// A detected stealth unit of [actor] on or across the land of [victim] (called by `CovertRules`): one incident per directed pair and window,
+  /// in games with deep diplomacy only (with it off a detected intruder is only expelled).
+  static GameState recordCovertIntrusion(GameState state, String actor, String victim) {
+    if (!state.diplomacyDeep || actor == victim || covertRecent(state, actor, victim)) return state;
+    return _record(state, [Incident(IncidentKind.covertIntrusion, actor, victim, state.turn)]);
   }
 
   // ---- proposals --------------------------------------------------------------
@@ -352,8 +368,6 @@ class DiplomacyRules {
     final aged = _aged(state);
     // Deals first: trade moves, what ran out goes.
     final dealt = state.diplomacyDeep ? DealRules.settle(aged, (id) => _known(aged, id)) : aged;
-    final (settled, expelled) = TerritoryExpulsion.settle(dealt);
-    if (!state.diplomacyDeep) return settled;
     // A right of passage that ran out in this round: troops that stayed after the warning are an offence, and the pair is left
     // alone by the border tension for this round (one that was cut short by `EndDeal` or a war has no offence and no quiet round:
     // its troops were moved out at once, or war made the land free). Ending a passage in its last rounds therefore costs the small
@@ -362,12 +376,18 @@ class DiplomacyRules {
       for (final d in aged.diplomacy.deals)
         if (d.terms.passage && aged.turn >= d.until) d,
     ];
+    final passageEnded = {for (final d in ended) Diplomacy.key(d.a, d.b)};
+    // The stealth units that stand on land closed to them (6.2.3 rule 3): the ones that the land owner's side found are moved out and are
+    // an incident (deep diplomacy); the others stay. Then the ordinary units, and the stealth units whose passage ran out this round.
+    final (covertState, covertIncidents, covertMoved) = CovertRules.settle(dealt, passageEnded);
+    final (settled, expelled) = TerritoryExpulsion.settle(covertState, passageEnded: passageEnded);
+    if (!state.diplomacyDeep) return settled;
     final overstays = [
       for (final d in ended)
         if (_known(settled, d.a) && _known(settled, d.b)) ..._overstayOf(d, expelled, aged.turn),
     ];
-    final quiet = {for (final d in ended) Diplomacy.key(d.a, d.b)};
-    return _incidents(settled, {for (final e in expelled) e.unitId}, overstays, quiet);
+    final quiet = passageEnded;
+    return _incidents(settled, {for (final e in expelled) e.unitId, ...covertMoved}, [...overstays, ...covertIncidents], quiet);
   }
 
   /// The offences of the end of the passage [deal]: for each side whose combat units (commanders excluded) were moved out of the

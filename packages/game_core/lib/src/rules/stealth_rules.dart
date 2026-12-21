@@ -11,6 +11,8 @@ import '../models/units/unit_spec.dart';
 import 'combat_rules.dart';
 import 'fog_of_war.dart';
 import 'research_rules.dart';
+import 'territory.dart';
+import 'territory_rules.dart';
 
 /// Stealth and detection (arsenal concept 6.2.2): which units are **concealed** from a side, and the exposure that ends a concealment.
 ///
@@ -117,6 +119,64 @@ class StealthRules {
     changed.sort();
     ListChanges.replaced(units, state.units, changed);
     return state.copyWith(units: units);
+  }
+
+  // ---- detection at a place --------------------------------------------------------
+
+  /// Whether a detector of [side] finds a stealth unit with [stealth] standing on [at]: a pure question about the real state (a unit next to
+  /// it always does, a detector of the medium within `max(1, base + bonus - signature)`; the units of the stealth unit's own owner never
+  /// count, its [owner] is left out). Used for the tiles of a path (`seenOnPath`); the concealed set answers the same question for where
+  /// the units stand.
+  static bool detectedAt(GameState state, Set<String> side, Position at, Stealth stealth, {String? owner}) {
+    final units = state.units;
+    final medium = stealth.medium, signature = stealth.signature;
+    var bonus = 0;
+    for (final p in side) {
+      bonus = math.max(bonus, bonusOf(state, p, medium));
+    }
+    final reach = rangeOf(maxBase(medium), bonus, signature);
+    for (var dx = -reach; dx <= reach; dx++) {
+      final rest = reach - dx.abs();
+      for (var dy = -rest; dy <= rest; dy++) {
+        final distance = dx.abs() + dy.abs();
+        final x = at.x + dx, y = at.y + dy;
+        final places = CombatRules.unitPlacesAt(units, x, y);
+        if (places != null) {
+          for (final i in places) {
+            final d = units[i];
+            if (!side.contains(d.ownerID) || d.ownerID == owner) continue;
+            if (distance <= 1) return true;
+            final base = d.spec.detects[medium];
+            if (base != null && distance <= rangeOf(base, bonusOf(state, d.ownerID, medium), signature)) return true;
+          }
+        }
+        final b = CombatRules.buildingAt(state, Position(x: x, y: y));
+        if (b != null && side.contains(b.ownerID) && b.ownerID != owner) {
+          final base = Detectors.baseRange(b.type, medium);
+          if (base > 0 && distance <= rangeOf(base, bonusOf(state, b.ownerID, medium), signature)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Whether [unit], moving along [path], was within the detection range of the side of the land owner on a tile of the path that lies on
+  /// land closed to the unit's owner (6.2.3 rule 4): a pure bool on the real state (no hidden information is read: the detectors stand
+  /// where they stand), true when the owner's side would have found the unit there. The move has already succeeded; this decides only the
+  /// consequence.
+  static bool seenOnPath(GameState state, Unit unit, List<Position> path) {
+    final stealth = unit.spec.stealth;
+    if (stealth == null) return false;
+    final closed = TerritoryRules.closedLand(state, unit.ownerID);
+    if (closed.isEmpty) return false;
+    final land = Territory.of(state);
+    for (final p in path) {
+      if (!closed.closedAt(p.x, p.y)) continue;
+      final owner = land.ownerIdAt(p.x, p.y);
+      if (owner == null) continue;
+      if (detectedAt(state, Vision.sideOf(state, owner), p, stealth, owner: unit.ownerID)) return true;
+    }
+    return false;
   }
 
   // ---- the concealed set -----------------------------------------------------------
