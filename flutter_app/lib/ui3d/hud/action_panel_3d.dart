@@ -114,6 +114,9 @@ class ActionPanel3D extends StatefulWidget {
   /// Opens the build plan of the selected own city (the architects' queue).
   final VoidCallback? onPlan;
 
+  /// Opens the Cyber panel (the tile of a selected own data centre; null: not offered).
+  final VoidCallback? onCyber;
+
   /// A city building cannot stand where the selected unit is: the player
   /// picks one of the free city tiles for it (null: not offered).
   final void Function(BuildingType type)? onPickSpot;
@@ -152,6 +155,7 @@ class ActionPanel3D extends StatefulWidget {
     this.onPickSpot,
     this.onMoveCapital,
     this.onPlan,
+    this.onCyber,
     this.onAutoRepair,
     this.onDemolish,
     this.aiLevelOf,
@@ -577,6 +581,20 @@ class ActionPanel3D extends StatefulWidget {
         paid: false,
         blocked: null,
         onPressed: plan,
+      ));
+    }
+    // A data centre: the Cyber panel, where the research of the others is hacked (stage 4).
+    final cyber = cb.onCyber;
+    if (b.type == BuildingType.dataCentre && cyber != null) {
+      out.add(PanelAction(
+        id: 'cyber',
+        emoji: '🖥️',
+        art: const Icon(Icons.security, color: HudStyle.gold, size: 28),
+        label: 'Cyber',
+        cost: const {},
+        paid: false,
+        blocked: null,
+        onPressed: cyber,
       ));
     }
     // A city: make it the capital (only the capital reaches level 8).
