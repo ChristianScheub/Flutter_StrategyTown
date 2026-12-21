@@ -4408,7 +4408,7 @@ implementation, 2026-12-20/21`. **Status of the stages** (the agent edits this l
 | 10. Ancient to early modern | #384 checklist, #387 units, research, partisan rules and presentation | 2026-12-21 | [Stage 10](stages/stage-10.md), reviewed |
 | 11. Industrial wars | Stage 11 #393 and historical fit | 2026-12-21 | [Stage 11](stages/stage-11.md), reviewed |
 | 12. World wars | #373 roster and area attacks, #374 carrier hangars, #392 landings and fleet | 2026-12-21 | [Stage 12](stages/stage-12.md), reviewed, remaining measurements pending |
-| 13. Aircraft | Six aircraft, jets, strategic bombing and runway rules | 2026-12-21 | [Stage 13](stages/stage-13.md), review pending |
+| 13. Aircraft | Six aircraft, jets, strategic bombing and runway rules | 2026-12-21 | [Stage 13](stages/stage-13.md), reviewed, duplicate factory case removed |
 
 **Slicing into pull requests.** Each slice is small and complete in itself: a unit always comes with its unlocking technology, its
 trainer and cost rows, its mastery row and its `UnitFactory` case, and a technology always with an effect or a unit
