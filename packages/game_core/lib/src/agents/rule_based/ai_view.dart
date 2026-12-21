@@ -1025,6 +1025,9 @@ class AiView {
   late final bool enemyAirSeen = visibleEnemyUnits.any((u) => u.isAir) ||
       anyVisibleEnemyBuilding((b) => b.type == BuildingType.airfield);
 
+  /// Armed aerial drones in sight.
+  late final bool enemyDronesSeen = visibleEnemyUnits.any((u) => u.spec.role == CombatRole.drone);
+
   /// Enemy ships in sight.
   late final List<Unit> visibleEnemyShips = visibleEnemyUnits.where((u) => u.isNaval).toList();
 
