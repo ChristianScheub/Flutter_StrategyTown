@@ -77,7 +77,13 @@ enum UnitType {
   v2Rocket,
   cruiseMissile,
   ballisticMissile,
-  spy,
+  jetFighter, // stage 13
+  jetBomber, // stage 13
+  heavyBomber, // stage 13
+  strikeFighter, // stage 13
+  aswHelicopter, // stage 13
+  transportHelicopter, // stage 13
+  spy, // stage 9
   nuclearWarhead,
   icbm,
   missileSubmarine,

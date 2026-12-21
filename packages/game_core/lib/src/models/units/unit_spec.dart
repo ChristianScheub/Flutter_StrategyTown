@@ -93,6 +93,9 @@ class UnitSpec {
   /// "is an airbase": no second field is needed. A carrier carries no land units (`capacity` 0), heals nothing and trains nothing.
   final int hangar;
 
+  /// Whether this transport must load and unload on an own airfield.
+  final bool runway;
+
   /// Unloading costs one action and preserves the remaining budget.
   final bool amphibious;
   /// A stationary unit consumed by its attack.
@@ -128,6 +131,7 @@ class UnitSpec {
     this.detects = const {},
     this.splash = 0,
     this.hangar = 0,
+    this.runway = false,
     this.amphibious = false,
     this.expendable = false,
     this.nuclearBlast = false,
@@ -200,7 +204,7 @@ class UnitSpecs {
     // UnitType.bomber
     UnitSpec(name: 'Propeller Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 170, upkeep: 5, domain: UnitDomain.air, buildingDamage: 4, captures: false, builtFromSpec: true, actions: 6, attack: 12, defense: 3, health: 90, fuel: 10, strongAgainst: {UnitDomain.water: 1.5}, role: CombatRole.bomber),
     // UnitType.transportPlane
-    UnitSpec(name: 'Transport Plane', emoji: '🛬', color: 0xFF90A4AE, foodCost: 150, upkeep: 4, domain: UnitDomain.air, capacity: 4, actions: 6, health: 70, fuel: 10),
+    UnitSpec(name: 'Transport Plane', emoji: '🛬', color: 0xFF90A4AE, foodCost: 150, upkeep: 4, domain: UnitDomain.air, capacity: 4, actions: 6, health: 70, fuel: 10, runway: true),
     // UnitType.patrolBomber
     UnitSpec(name: 'Maritime Patrol Bomber', emoji: '🦅', color: 0xFF006064, foodCost: 160, upkeep: 4, domain: UnitDomain.air, buildingDamage: 2, captures: false, builtFromSpec: true, actions: 7, attack: 14, defense: 3, health: 80, fuel: 14, strongAgainst: {UnitDomain.water: 2.5, UnitDomain.land: 0.6}, role: CombatRole.bomber, detects: {StealthMedium.submerged: 6}),
     // UnitType.paratrooper
@@ -294,6 +298,12 @@ class UnitSpecs {
       domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
       attack: 70, health: 1, buildingDamage: 12, range: 25, role: CombatRole.missile,
       expendable: true, missileClass: MissileClass.ballistic),
+    UnitSpec(name: 'Jet Fighter', emoji: '✈️', color: 0xFF1565C0, foodCost: 224, upkeep: 5, builtFromSpec: true, domain: UnitDomain.air, actions: 9, attack: 20, defense: 6, health: 90, fuel: 12, hitsAir: true, strongAgainst: {UnitDomain.air: 2.0}, role: CombatRole.fighter),
+    UnitSpec(name: 'Jet Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 255, upkeep: 6, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 16, defense: 4, health: 100, fuel: 14, buildingDamage: 5, strongAgainst: {UnitDomain.water: 1.5}, role: CombatRole.bomber),
+    UnitSpec(name: 'Heavy Bomber', emoji: '🛬', color: 0xFF263238, foodCost: 289, upkeep: 7, builtFromSpec: true, domain: UnitDomain.air, actions: 5, attack: 14, defense: 4, health: 140, fuel: 12, buildingDamage: 8, strongAgainst: {UnitDomain.land: 1.2}, role: CombatRole.bomber),
+    UnitSpec(name: 'Strike Fighter', emoji: '🛩️', color: 0xFF0D47A1, foodCost: 238, upkeep: 6, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 17, defense: 5, health: 90, fuel: 11, buildingDamage: 3, strongAgainst: {UnitDomain.land: 1.2}, role: CombatRole.bomber),
+    UnitSpec(name: 'ASW Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 126, upkeep: 4, builtFromSpec: true, domain: UnitDomain.air, actions: 6, attack: 10, defense: 4, health: 80, range: 2, fuel: 7, vision: 5, role: CombatRole.escort, detects: {StealthMedium.submerged: 4}),
+    UnitSpec(name: 'Transport Helicopter', emoji: '🚁', color: 0xFF558B2F, foodCost: 180, upkeep: 5, domain: UnitDomain.air, capacity: 2, actions: 6, defense: 3, health: 70, fuel: 6, vision: 4),
     // UnitType.spy
     UnitSpec(name: 'Spy', emoji: '🕵️', color: 0xFF37474F, foodCost: 60, upkeep: 1, captures: false, actions: 3, health: 50, vision: 6, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 2)),
     UnitSpec(name: 'Nuclear Warhead', emoji: '☢️', color: 0xFF495363, foodCost: 4000,

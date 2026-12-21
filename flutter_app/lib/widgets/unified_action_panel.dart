@@ -223,6 +223,11 @@ class ActionPanel extends StatelessWidget {
     final capacity = NavalRules.capacity(unit.type);
     if (capacity > 0) {
       final onBoard = NavalRules.cargoOf(gameState, unit.id);
+      if (unit.spec.runway) {
+        actions.add(Text(NavalRules.runwayMissing(gameState, unit)
+            ? 'Needs an airfield. Only paratroopers can jump here.'
+            : 'Runway needed for boarding and ordinary unloading.'));
+      }
       actions.add(Card(
         child: Padding(
           padding: const EdgeInsets.all(8),

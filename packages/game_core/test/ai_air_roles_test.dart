@@ -74,6 +74,15 @@ class _Recording extends AgentSession {
 void main() {
   setUp(() => GameRng.seed(1));
 
+  test('jet fighters create a bomber wish and jet bombers count toward it', () {
+    final jets = [for (var i = 0; i < 4; i++) unit(UnitType.jetFighter, -10, i)];
+    final state = world(units: [...soldiers(32), ...jets], done: air);
+    expect(trained(state, AiDifficulty.medium).first, UnitType.bomber);
+    final v = AiView(world(units: [...jets, unit(UnitType.jetBomber, -9, 0)]), me);
+    expect(v.roleCount(CombatRole.fighter), 4);
+    expect(v.roleCount(CombatRole.bomber), 1);
+  });
+
   group('the counts by role', () {
     test('two aircraft of the role fighter are two fighters, and an attack helicopter is none', () {
       final v = AiView(world(units: [unit(UnitType.fighter, -10, 0), unit(UnitType.fighter, -10, 1), unit(UnitType.attackHelicopter, -10, 2)]), me);
@@ -88,6 +97,15 @@ void main() {
       expect(v.myUnits.where((u) => u.spec.role == CombatRole.bomber && (u.spec.strongAgainst[UnitDomain.water] ?? 1.0) >= 2), hasLength(1),
           reason: 'one of them, the patrol bomber, is the sea hunter and is counted apart');
     });
+  });
+
+  test('jet fighters create a bomber wish and jet bombers count toward it', () {
+    final jets = [for (var i = 0; i < 4; i++) unit(UnitType.jetFighter, -10, i)];
+    final state = world(units: [...soldiers(32), ...jets], done: air);
+    expect(trained(state, AiDifficulty.medium).first, UnitType.bomber);
+    final v = AiView(world(units: [...jets, unit(UnitType.jetBomber, -9, 0)]), me);
+    expect(v.roleCount(CombatRole.fighter), 4);
+    expect(v.roleCount(CombatRole.bomber), 1);
   });
 
   group('the counts by role equal the counts by type for the 31 types of today (6.5)', () {

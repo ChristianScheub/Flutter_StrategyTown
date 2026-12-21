@@ -22,6 +22,8 @@ const leftToDefault = <String>{
   'sonar',
   'air_defence_at_sea',
   'maritime_patrol',
+  'jet_engines', // Stage 13 leaves jet research to the standard fallback.
+  'strategic_bombing',
   'nuclear_weapons', // Strategic preferences are applied only for the corresponding arsenal skills.
   'intercontinental_missiles',
   'submarine_launched_missiles',
