@@ -27,7 +27,7 @@ In progress. Depends on stages 2 and 3. Content changes apply to all scenarios. 
 - [x] **5.1** `stealthFighter`, `stealthBomber`, `specialForces`, `nuclearSubmarine`, `awacs`, `mobileRadar`, the six technologies, the `radar` detection
   bonus, the detection tables for air and infiltrators.
 - [x] **5.2** Rules: airborne and infiltrator detection by flak tower, airfield, city centre and awacs; sabotage by `buildingDamage`.
-- [ ] **5.3** AI: `CovertModule` extension, wishes for detectors, research weights.
+- [x] **5.3** AI: `CovertModule` extension, wishes for detectors, research weights.
 - [ ] **5.4** UI and models.
 
 ## Appendix A and C checks
@@ -56,3 +56,10 @@ The stage 2 matrix test now checks the exact target and the expanded set of oppo
 The existing StealthRules detector scan and CombatRules building checks already read the stage 5 fields.
 All 29 tests passed in stealth_air_test, stealth_attack_test and tower_fire_stealth_test. They include both sides of each detection boundary,
 aircraft fuel, war-only farm sabotage with actual health loss, and detection by airfields, flak towers, mobile radar, AWACS, city centres and destroyers.
+
+### 5.3
+
+A recent sighting or incident accelerates detector research and requests one AWACS and one mobile radar from basic.
+Advanced aircraft check fuel before approaching covertly. Special forces attack a visible hostile tower or data centre in range.
+The missile silo joins this list when its type exists. All 22 tests in ai_stealth_air_test, ai_covert_module_test and ai_air_roles_test passed.
+The new tests inspect actual trained units and the data centre's remaining health at peace and war across all skills.
