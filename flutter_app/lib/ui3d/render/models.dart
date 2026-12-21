@@ -454,6 +454,7 @@ class ModelPainter {
       case BuildingType.manhattanProject:
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
+      case BuildingType.spaceCentre:
         // A low windowless hall in steel grey with two rows of lit server slots, two cooling units on the roof and a mast.
         _groundShadow(canvas, o, 0.34, 0.22, 17);
         _box(canvas, o, 0.34, 0.22, 15, _steel, top: _shade(_steel, 0.85));
@@ -856,6 +857,8 @@ class ModelPainter {
         canvas.drawCircle(o.p(-0.12, 0, 3), 1.5, _p);
         return 10;
       case UnitType.heavyTank:
+      case UnitType.mainBattleTank:
+      case UnitType.samLauncher:
       case UnitType.lightTank:
       case UnitType.mechanizedInfantry:
       case UnitType.selfPropelledGun:

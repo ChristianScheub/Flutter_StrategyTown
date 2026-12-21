@@ -90,7 +90,7 @@ void main() {
       // The machine-gun team, the anti-tank gun and the mobile flak join the ranged line (arsenal concept, 6.3: the order of UnitType),
       // the pikeman the infantry line and the tank destroyer the armour line.
       expect(MasteryRules.unitsOf(MasteryLine.ranged),
-          [UnitType.archer, UnitType.musketeer, UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.mobileFlak]);
+          [UnitType.archer, UnitType.musketeer, UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.mobileFlak, UnitType.samLauncher]);
       expect(MasteryRules.unitsOf(MasteryLine.infantry), [UnitType.soldierTroop, UnitType.mercenary, UnitType.pikeman, UnitType.specialForces, UnitType.marines, UnitType.legionary, UnitType.partisan, UnitType.motorizedInfantry]);
       // Stage 12: the heavy tank, the light tank and the mechanised infantry join the armour line (6.3: they are `armour` units), the
       // rocket launcher and the self-propelled gun the siege line, the marines the infantry line and the carrier the navy line.
@@ -139,7 +139,7 @@ void main() {
         expect(MasteryRules.giftLines(s, 'player'), contains(l), reason: l.name);
       }
       expect(MasteryRules.unitsOf(MasteryLine.armour),
-          [UnitType.tank, UnitType.tankDestroyer, UnitType.heavyTank, UnitType.lightTank, UnitType.mechanizedInfantry, UnitType.armouredCar]);
+          [UnitType.tank, UnitType.tankDestroyer, UnitType.heavyTank, UnitType.lightTank, UnitType.mechanizedInfantry, UnitType.armouredCar, UnitType.mainBattleTank]);
       expect(MasteryRules.unitsOf(MasteryLine.navy), contains(UnitType.warship));
       expect(MasteryRules.unitsOf(MasteryLine.air), contains(UnitType.fighter));
       // The new lines take a university like the others and finish after their rounds.

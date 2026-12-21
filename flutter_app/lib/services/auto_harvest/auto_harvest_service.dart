@@ -319,7 +319,7 @@ class AutoHarvestService {
       HarvestMemory? memory, int radius) {
     // The same search the map uses to show where a unit can go: walls,
     // water, foreign buildings and hostile units are respected.
-    final reach = PathFinder.reachable(s, unit, radius);
+    final reach = PathFinder.reachableSteps(s, unit, radius);
     final home = [
       for (final b in s.buildings)
         if (b.ownerID == playerId) b.position,
@@ -337,7 +337,7 @@ class AutoHarvestService {
       if (!_harvestableHere(unit, tile, resource)) continue;
       if (seen != null && !seen(p)) continue;
       if (PathFinder.blocked(s, unit, p)) continue;
-      if (_inEnemyReach(p, enemies)) {
+      if (inEnemyReach(p, enemies, state: s, viewer: playerId)) {
         threatened = true;
         continue;
       }
@@ -382,7 +382,7 @@ class AutoHarvestService {
       final p = route[i];
       final cost = reach[p];
       if (cost == null || cost > unit.actionsLeft) continue;
-      if (unit.position.manhattanDistance(p) > unit.actionsLeft) continue;
+      if (unit.position.manhattanDistance(p) > MovementRules.reachBudget(s, unit)) continue;
       if (PathFinder.blocked(s, unit, p)) continue;
       if (!s.map.getTile(p).isWalkable && !s.hasDamAt(p)) continue;
       return p;
@@ -392,10 +392,6 @@ class AutoHarvestService {
 
   /// The fighting units of players [playerId] is at war with.
   static List<Unit> enemiesOf(GameState s, String playerId) => _enemies(s, playerId);
-
-  /// Whether one of [enemies] stands within [dangerRadius] of [p] or could
-  /// reach and attack it in its next turn.
-  static bool inEnemyReach(Position p, List<Unit> enemies) => _inEnemyReach(p, enemies);
 
   static List<Unit> _enemies(GameState s, String playerId) => [
         for (final u in s.units)
@@ -407,10 +403,14 @@ class AutoHarvestService {
 
   /// Whether one of [enemies] could reach and attack [p] in its next turn, or
   /// stands within [dangerRadius] of it.
-  static bool _inEnemyReach(Position p, List<Unit> enemies) {
+  static bool inEnemyReach(Position p, List<Unit> enemies, {GameState? state, String? viewer}) {
+    final visible = state == null || viewer == null || enemies.isEmpty ? null : EraRules.visibleRivals(state, viewer);
     for (final e in enemies) {
       final range = e.combatCapability?.attackRange ?? 1;
-      final reach = e.maxActions + range;
+      final stride = state == null || viewer == null
+          ? 1
+          : MovementRules.observedStride(state, viewer, e, visibleRivals: visible);
+      final reach = e.maxActions * stride + range;
       final d = e.position.manhattanDistance(p);
       if (d <= dangerRadius || d <= reach) return true;
     }

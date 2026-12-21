@@ -65,6 +65,7 @@ enum BuildingType {
   missileSilo,
   missileDefence,
   manhattanProject,
+  spaceCentre,
 }
 
 /// Basis Baukosten für alle Gebäude
@@ -162,6 +163,7 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
   BuildingType.arena: _landmarkCost,
   BuildingType.granary: _landmarkCost,
   BuildingType.lighthouse: _landmarkCost,
+  BuildingType.spaceCentre: _landmarkCost,
   // A building of the Digital Age (proposal): about two and a half universities, and nothing next to a hack, which costs a twentieth of
   // an era VI technology (`CyberRules.priceOf`).
   BuildingType.laserDefence: {
@@ -196,6 +198,7 @@ const Set<BuildingType> landmarkTypes = {
   BuildingType.granary,
   BuildingType.lighthouse,
   BuildingType.manhattanProject,
+  BuildingType.spaceCentre,
 };
 
 /// Buildings that can only be built once the technology is researched.
@@ -210,6 +213,7 @@ const Map<BuildingType, String> buildingRequiresTech = {
   BuildingType.airfield: 'flight',
   BuildingType.flakTower: 'anti_air',
   BuildingType.dataCentre: 'computers',
+  BuildingType.spaceCentre: 'space_programme',
   BuildingType.laserDefence: 'laser_defence',
   BuildingType.missileSilo: 'liquid_rockets',
   BuildingType.missileDefence: 'missile_defence',
@@ -241,6 +245,7 @@ const Map<BuildingType, int> maxBuildingLevels = {
   BuildingType.arena: 1,
   BuildingType.granary: 1,
   BuildingType.lighthouse: 1,
+  BuildingType.spaceCentre: 1,
   // It has no level effect: one data centre is enough, and it cannot be upgraded.
   BuildingType.dataCentre: 1,
   BuildingType.laserDefence: 1,
@@ -530,6 +535,7 @@ abstract class Building extends Equatable {
       case BuildingType.manhattanProject:
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
+      case BuildingType.spaceCentre:
       case BuildingType.laserDefence:
         return CityBuilding.create(type, position, ownerID: ownerID);
     }

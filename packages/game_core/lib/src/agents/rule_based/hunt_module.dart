@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../../rules/movement_rules.dart';
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
@@ -484,7 +485,7 @@ class HuntModule {
       mem.huntWalker = null;
       return false;
     }
-    final steps = min(walker.actionsLeft, route.length);
+    final steps = min(MovementRules.reachBudget(s.state, walker), route.length);
     if (steps > 0) s.move(walker.id, route[steps - 1]);
     return true;
   }
@@ -560,7 +561,7 @@ class HuntModule {
         mem.huntBuilder = null;
         return true;
       }
-      final steps = min(builder.actionsLeft, route.length);
+      final steps = min(MovementRules.reachBudget(s.state, builder), route.length);
       if (steps > 0) s.move(builder.id, route[steps - 1]);
       builder = GameState.unitById(s.state.units, builder.id);
       if (builder == null || builder.position != stand || !builder.canAct) return true;
@@ -758,7 +759,7 @@ class HuntModule {
         return;
       }
       // Up to the tile before the site (building from beside it is allowed).
-      final steps = min(builder.actionsLeft, route.length - 1);
+      final steps = min(MovementRules.reachBudget(s.state, builder), route.length - 1);
       if (steps > 0) s.move(builder.id, route[steps - 1]);
       if (!enough) return;
       builder = GameState.unitById(s.state.units, builder.id);
@@ -872,7 +873,7 @@ class HuntModule {
       mem.huntPortSite = null;
       return;
     }
-    final steps = min(settler.actionsLeft, route.length);
+    final steps = min(MovementRules.reachBudget(s.state, settler), route.length);
     if (steps > 0 && s.move(settler.id, route[steps - 1]) && route[steps - 1] == site) {
       final arrived = GameState.unitById(s.state.units, settler.id);
       if (arrived != null && arrived.canAct && s.foundCity(settler.id)) mem.huntSettler = null;

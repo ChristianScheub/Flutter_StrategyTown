@@ -208,7 +208,8 @@ class MasteryRules {
         UnitType.musketeer ||
         UnitType.machineGunTeam ||
         UnitType.antiTankGun ||
-        UnitType.mobileFlak =>
+        UnitType.mobileFlak ||
+        UnitType.samLauncher =>
           MasteryLine.ranged,
         UnitType.rider || UnitType.knight || UnitType.dragoon || UnitType.warElephant => MasteryLine.cavalry,
         UnitType.ram ||
@@ -220,6 +221,7 @@ class MasteryRules {
         UnitType.tank ||
         UnitType.tankDestroyer ||
         UnitType.heavyTank ||
+        UnitType.mainBattleTank ||
         UnitType.lightTank ||
         UnitType.mechanizedInfantry || UnitType.armouredCar =>
           MasteryLine.armour,

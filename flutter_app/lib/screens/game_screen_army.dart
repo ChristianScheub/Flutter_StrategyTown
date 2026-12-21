@@ -205,10 +205,11 @@ extension _ArmyCommand on _GameScreenState {
                   } else {
                     // Walk as far as it can now, the rest as a march.
                     final route = PathFinder.path(now, unit, need.focus, maxNodes: 3000);
-                    if (route != null && unit.actionsLeft > 0 && route.length > unit.actionsLeft) {
+                    final budget = MovementRules.reachBudget(now, unit);
+                    if (route != null && budget > 0 && route.length > budget) {
                       ref
                           .read(gameControllerProvider)
-                          .dispatch(MoveUnit(now.currentPlayerId, unit.id, route[unit.actionsLeft - 1]));
+                          .dispatch(MoveUnit(now.currentPlayerId, unit.id, route[budget - 1]));
                     }
                     final text =
                         TravelButton.sendTo(ref.read(autoHarvestProvider), ref.read(gameStateProvider), unit.id, need.focus);
@@ -360,7 +361,7 @@ extension _ArmyCommand on _GameScreenState {
   /// there. False when the troop cannot march there.
   bool _offerMarch(GameState state, Troop troop, List<Unit> chosen, Position target) {
     final marching = [for (final u in chosen) if (MarchService.supports(state, u)) u];
-    final lead = MarchService.pacer(marching) ?? marching.firstOrNull;
+    final lead = MarchService.pacer(marching, state: state) ?? marching.firstOrNull;
     if (lead == null || !state.map.isValidPosition(target)) return false;
     final goal = MarchService.destinationFor(state, lead, target, lead.position);
     if (goal == null || goal == lead.position) return false;
@@ -410,7 +411,7 @@ extension _ArmyCommand on _GameScreenState {
       for (final id in pick)
         if (GameState.unitById(state.units, id) case final u? when u.ownerID == state.currentPlayerId) u,
     ];
-    final lead = MarchService.pacer(units) ?? units.firstOrNull;
+    final lead = MarchService.pacer(units, state: state) ?? units.firstOrNull;
     final goal = lead == null ? null : MarchService.destinationFor(state, lead, position, lead.position);
     if (goal == null) {
       _say(lead == null ? 'These units are gone.' : 'They cannot march onto that tile.');
@@ -578,7 +579,7 @@ extension _ArmyCommand on _GameScreenState {
             when u.ownerID == state.currentPlayerId && MarchService.supports(state, u))
           u,
     ];
-    final lead = MarchService.pacer(units) ?? units.firstOrNull;
+    final lead = MarchService.pacer(units, state: state) ?? units.firstOrNull;
     if (lead == null || !state.isCurrentPlayerHuman) return null;
     final goal = MarchService.destinationFor(state, lead, draft.target, lead.position);
     if (goal == null) return null;
@@ -746,7 +747,7 @@ extension _ArmyCommand on _GameScreenState {
         if (GameState.unitById(state.units, id) case final u?) u,
     ];
     final kinds = {for (final u in members) u.type};
-    final pacer = MarchService.pacer(members);
+    final pacer = MarchService.pacer(members, state: state);
     return MarchPanel(
       key: ValueKey('marching-$group'),
       name: armyName(members),

@@ -1,3 +1,4 @@
+import '../rules/movement_rules.dart';
 import '../models/game/game_state.dart';
 import 'dart:math';
 
@@ -63,7 +64,7 @@ class ErraticAgent implements PlayerAgent {
           if (unit == null || !unit.canAct) continue;
           final path = PathFinder.path(s.state, unit, target.position);
           if (path == null || path.isEmpty) continue;
-          final steps = min(path.length, unit.actionsLeft);
+          final steps = min(path.length, MovementRules.reachBudget(s.state, unit));
           s.move(unit.id, path[steps - 1]);
           if (s.state.units.any((x) => x.id == unit.id)) s.attack(unit.id, target.position);
         }

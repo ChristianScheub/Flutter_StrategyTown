@@ -194,6 +194,13 @@ class EventRules {
         EventFrequency.wild => 2,
       };
 
+  static const rogueAiRounds = 3;
+  static const rogueAiResearchLoss = 2;
+
+  static bool _rogueAiTarget(GameState state, String player) =>
+      state.researchOf(player).completed.contains('artificial_intelligence') &&
+      state.buildings.any((b) => b.ownerID == player && b.type == BuildingType.dataCentre);
+
   static double chanceOf(EventKind k) => switch (k) {
         EventKind.drought => 0.70,
         EventKind.richHarvest => 0.55,
@@ -203,6 +210,7 @@ class EventRules {
         EventKind.flood => 0.45,
         EventKind.meteor => 1.0,
         EventKind.fog => 0.60,
+        EventKind.rogueAi => 0.35,
       };
 
   static int _weightOf(EventKind k) => switch (k) {
@@ -214,6 +222,7 @@ class EventRules {
         EventKind.flood => 2,
         EventKind.meteor => 0,
         EventKind.fog => 2,
+        EventKind.rogueAi => 1,
       };
 
   /// The first round a kind may happen in.
@@ -226,6 +235,7 @@ class EventRules {
         EventKind.flood => 20,
         EventKind.meteor => TerrainEvents.skyFirstRound,
         EventKind.fog => 10,
+        EventKind.rogueAi => 60,
       };
 
   // ---- the schedule ----------------------------------------------------------
@@ -567,6 +577,9 @@ class EventRules {
       case EventKind.fog:
         rounds = TerrainEvents.fogRounds;
         value = TerrainEvents.fogSight;
+      case EventKind.rogueAi:
+        rounds = rogueAiRounds;
+        value = rogueAiResearchLoss;
       case EventKind.find:
       case EventKind.sword:
       case EventKind.meteor:
@@ -593,6 +606,7 @@ class EventRules {
       EventKind.sword => home != null && (state.playerManager.getPlayer(player)?.isHuman ?? false),
       EventKind.flood => home != null && why.isEmpty,
       EventKind.fog => true,
+      EventKind.rogueAi => _rogueAiTarget(state, player),
       EventKind.meteor => true,
     };
     return EventForecast(
@@ -741,6 +755,8 @@ class EventRules {
       case EventKind.fog:
         all.add(const EventAdvice(AdviceKind.keepWatch,
             'Keep your army close to home and your scouts safe: you see only half as far'));
+      case EventKind.rogueAi:
+        all.add(const EventAdvice(AdviceKind.keepWatch, 'Research firewalls to protect your data centres'));
       case EventKind.find:
         all.add(const EventAdvice(AdviceKind.explore, 'Send units exploring: a ruin will lie 14 to 24 tiles out'));
       case EventKind.sword:
@@ -875,6 +891,19 @@ class EventRules {
         case EventKind.find:
         case EventKind.sword:
           s = _placeSite(s, player, p.kind, log);
+        case EventKind.rogueAi:
+          if (!_rogueAiTarget(s, player) || s.researchOf(player).completed.contains('firewalls')) continue;
+          s = _addEffect(s, ActiveEffect(
+              id: choiceKey(p.kind, turn, player),
+              kind: p.kind,
+              player: player,
+              start: turn,
+              end: turn + rogueAiRounds - 1,
+              x: 0,
+              y: 0,
+              radius: 0,
+              value: rogueAiResearchLoss));
+          log.add(EventLogEntry(round: turn, kind: p.kind, player: player, phase: 'started'));
         case EventKind.fog:
         case EventKind.meteor:
           break;

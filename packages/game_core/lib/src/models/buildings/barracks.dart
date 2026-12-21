@@ -82,6 +82,15 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     },
     // The arsenal concept (stage 12, 6.3): about two tanks, a cannon x1.2, a tank x0.7 (the light tank; the mechanised infantry costs about a tank x0.75, D-60),
     // a howitzer x1.3 (a cannon x1.5 is the class of the howitzer) and a mercenary x1.4.
+    UnitType.mainBattleTank: {
+      ResourceType.food: 480,
+      ResourceType.iron: 384,
+    },
+    UnitType.samLauncher: {
+      ResourceType.food: 210,
+      ResourceType.wood: 180,
+      ResourceType.iron: 210,
+    },
     UnitType.heavyTank: {
       ResourceType.food: 400,
       ResourceType.iron: 320,
@@ -241,6 +250,8 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.tankDestroyer, // needs anti-tank weapons
     UnitType.mobileFlak, // needs anti-air
     UnitType.heavyTank, // needs heavy armour
+    UnitType.mainBattleTank,
+    UnitType.samLauncher,
     UnitType.rocketLauncher, // needs rocket artillery
     UnitType.lightTank, // needs armoured warfare
     UnitType.mechanizedInfantry, // needs armoured warfare
