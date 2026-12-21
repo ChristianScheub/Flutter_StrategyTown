@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import '../../widgets/building_level_text.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import 'fire_stats.dart';
+import 'unit_counter_lines.dart';
 import 'building_fall.dart';
 import 'hud_style.dart';
 import '../troops/troop.dart' show troopName;
@@ -385,6 +386,7 @@ class ForeignCard3D extends StatelessWidget {
             // Fighters and shooting buildings: attack, defence, range, shots.
             if (combat != null) ...[
               many ? FireStats.troop(group, color: soft) : FireStats.unit(u!, color: soft),
+              if (!many && big) UnitCounterLines(spec: u!.spec, color: soft),
               // Sheltered by its tower, barracks or wall: harder to hit.
               if (u != null)
                 if (GarrisonRules.buildingOf(state, u) case final shelter?)

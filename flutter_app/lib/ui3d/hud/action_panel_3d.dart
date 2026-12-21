@@ -16,6 +16,7 @@ import '../../services/wall_chain.dart';
 import 'building_info.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
+import 'unit_counter_lines.dart';
 import 'foreign_card_3d.dart';
 import 'building_fall.dart';
 import 'hud_style.dart';
@@ -999,6 +1000,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               if (unit != null && unit.isCombatUnit) ...[
                 const SizedBox(height: 3),
                 FireStats.unit(unit, color: HudStyle.muted, size: 12, moves: false),
+                // The role and what the counter table says of it (arsenal concept, 6.4).
+                const SizedBox(height: 3),
+                UnitCounterLines(spec: unit.spec),
               ],
               if (unit != null && VeteranRules.canRank(unit)) ...[
                 const SizedBox(height: 4),
