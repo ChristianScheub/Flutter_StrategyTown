@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 /// Era VI, the Digital Age (arsenal concept, stage 3): the ten technologies of the economy, the science branch and `robotics`.
