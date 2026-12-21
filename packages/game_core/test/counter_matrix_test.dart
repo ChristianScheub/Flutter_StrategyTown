@@ -384,6 +384,27 @@ void main() {
       expect(antiArmour.meanForce, greaterThanOrEqualTo(forceToWin));
     }, tags: 'slow');
 
+    test('the stage 12 roster holds every check in every pass when only the seven units of the stage are gated, the reach pass at stride 1 and 2 included (slow: about 10 s)', () {
+      const added = {
+        UnitType.heavyTank, UnitType.rocketLauncher, UnitType.lightTank, UnitType.mechanizedInfantry, UnitType.selfPropelledGun, UnitType.marines,
+        UnitType.carrier,
+      };
+      final rows = unitRows();
+      final specs = passesOf('all', defaultBudget);
+      final checks = checksOf(rows, specs, added: added);
+      expect(checks.map((c) => c.name), ['engagement', 'reach stride 1', 'reach stride 2']);
+      for (final c in checks) {
+        expect([for (final r in c.relations) if (!r.holds) '${r.counter.name}>${r.target.name}'], isEmpty, reason: '${c.name}: check (a)');
+        expect([for (final b in c.beats) if (!b.holds) b.unit.type.name], isEmpty, reason: '${c.name}: check (b)');
+        // The units of the stage are gated in every pass, the reach pass at stride 1 and at stride 2 for the three units that win by
+        // range or tempo: the rocket launcher and the self-propelled gun (range 5) and the light tank (9 actions).
+        final gated = {for (final b in c.beats) b.unit.type};
+        for (final t in [UnitType.selfPropelledGun, UnitType.rocketLauncher, UnitType.lightTank, UnitType.heavyTank, UnitType.mechanizedInfantry]) {
+          expect(gated, contains(t), reason: '${c.name}: ${t.name} is gated by check (b)');
+        }
+      }
+    }, tags: 'slow');
+
     test('--pass runs a pass, writes the report and exits 1 when a check fails; an unknown pass or budget is refused with 64', () {
       final file = File('${Directory.systemTemp.path}/counter_matrix_test_${pid}_report.md');
       addTearDown(() {

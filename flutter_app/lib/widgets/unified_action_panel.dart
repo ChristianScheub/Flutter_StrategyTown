@@ -197,6 +197,7 @@ class ActionPanel extends StatelessWidget {
 
     // Aircraft: how far it may stray from its airfield
     if (unit.isAir && unit.spec.fuel > 0) {
+      final base = AirRules.nearestBase(gameState, unit);
       final away = AirRules.distanceToAirfield(gameState, unit);
       final ok = AirRules.inFuelRange(gameState, unit);
       // Upgraded airfields reach farther: what is left of the range.
@@ -206,7 +207,9 @@ class ActionPanel extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Text(
-            away == null
+            base != null
+                ? '⛽ Airbase: ${base.text}. Fuel range ${unit.spec.fuel}, $slack remaining.'
+                : away == null
                 ? '⛽ No airfield: it loses half its health every round. Build an airfield.'
                 : '⛽ Fuel range ${unit.spec.fuel} (more around upgraded airfields). Airfield $away tiles away'
                     '${ok ? ', $slack more ${slack == 1 ? 'tile' : 'tiles'} possible.' : ': out of range, it loses half its health at the end of the round.'}',

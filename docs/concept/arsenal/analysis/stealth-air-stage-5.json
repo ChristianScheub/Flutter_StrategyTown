@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "meta": {
+  "suite": "full",
+  "reps": 1,
+  "mode": "jit",
+  "dart": "3.14.0",
+  "os": "macos",
+  "cpus": 8,
+  "cpu": "",
+  "commit": "51dff1be",
+  "dirty": false,
+  "time": "2026-12-21T21:51:33.737271Z"
+ },
+ "scenarios": {
+  "save-stealth-air": {
+   "kind": "game",
+   "specHash": "18f97653a5737ea4",
+   "about": "15 rounds with two stealth wings and AWACS",
+   "reps": 1,
+   "totalMsMin": 6374.517,
+   "totalMsMedian": 6374.517,
+   "totalMsMax": 6374.517,
+   "spreadPct": 0.0,
+   "rounds": 15,
+   "roundMsP50": 380.68,
+   "roundMsP95": 686.4293999999996,
+   "roundMsMax": 915.916,
+   "units": 1242,
+   "buildings": 440,
+   "peakRssMb": 424,
+   "behaviour": {
+    "winner": "none",
+    "turn": 140,
+    "final": 2955595427,
+    "rounds": 2045954964,
+    "ids": 73907,
+    "agentErrors": 0
+   },
+   "behaviourStable": true
+  }
+ }
+}

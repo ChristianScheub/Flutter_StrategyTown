@@ -123,7 +123,7 @@ class AutoExploreService {
       state.isHumanPlayer(unit.ownerID) &&
       offerFor(unit) != ExploreOffer.no &&
       !state.isEmbarked(unit.id) &&
-      (!unit.isAir || unit.spec.fuel == 0 || _airfields(state, unit.ownerID).isNotEmpty);
+      (!unit.isAir || unit.spec.fuel == 0 || _hasBase(state, unit.ownerID));
 
   // ---- the plan ------------------------------------------------------------------
 
@@ -159,9 +159,9 @@ class AutoExploreService {
       notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near'));
       return UnitPlan(steps, notices, const {}, state);
     }
-    if (unit.isAir && unit.spec.fuel > 0 && _airfields(state, playerId).isEmpty) {
+    if (unit.isAir && unit.spec.fuel > 0 && !_hasBase(state, playerId)) {
       memory.forget(unitId);
-      notices.add(AutoNotice(unitId, AutoNoticeKind.removed, '$name needs an airfield: exploring stopped'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.removed, '$name needs an airfield or carrier: exploring stopped'));
       return UnitPlan(steps, notices, {unitId}, state);
     }
 
@@ -243,10 +243,9 @@ class AutoExploreService {
   static bool _usable(GameState state, Unit unit, Position target) =>
       unit.isAir ? true : AutoTravelService.canStandOn(state, unit, target);
 
-  static List<Building> _airfields(GameState state, String playerId) => [
-        for (final b in state.buildings)
-          if (b.type == BuildingType.airfield && b.ownerID == playerId) b,
-      ];
+  static bool _hasBase(GameState state, String playerId) =>
+      state.buildings.any((b) => b.type == BuildingType.airfield && b.ownerID == playerId) ||
+      AirRules.carriersOf(state, playerId).isNotEmpty;
 
   /// The tile an aircraft can reach this turn on its way to [target] while it
   /// still ends the round within reach of an airfield, and the state after
@@ -300,7 +299,7 @@ class AutoExploreService {
     final mode = order.explore ?? ExploreMode.outward;
     final bad = memory.unreachable[unit.id] ?? const <Position>{};
     final home = _homeOf(state, unit);
-    final fuel = unit.isAir && unit.spec.fuel > 0 ? _airfields(state, unit.ownerID) : const <Building>[];
+    final checkFuel = unit.isAir && unit.spec.fuel > 0 && _hasBase(state, unit.ownerID);
     final towers = [
       for (final b in state.buildings)
         if (b.ownerID != unit.ownerID && DiplomacyRules.atWar(state, unit.ownerID, b.ownerID) && b.type == BuildingType.defensiveTower)
@@ -331,7 +330,7 @@ class AutoExploreService {
           final gain = gainAt(p, seen);
           if (gain == 0) continue;
           if (!_usable(state, unit, p)) continue;
-          if (fuel.isNotEmpty && !fuel.any((b) => unit.spec.fuel + AirRules.fuelBonus(b) - b.position.manhattanDistance(p) >= 0)) {
+          if (checkFuel && (AirRules.fuelSlack(state, unit, p) ?? -1) < 0) {
             continue;
           }
           var score = gain * 10.0 - d;

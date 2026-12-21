@@ -15,10 +15,16 @@ import 'path_finder.dart';
 import 'rule_helpers.dart';
 import 'stealth_rules.dart';
 import 'terrain_events.dart';
+import 'territory_rules.dart';
 import 'border_crossing.dart';
 
 class MovementRules {
   MovementRules._();
+
+  /// Entering closed territory requires confirmation. A stealth unit already
+  /// inside must be able to leave without declaring war (6.2.3 rule 9).
+  static bool continuesCovertly(GameState state, Unit unit) =>
+      unit.spec.stealth != null && TerritoryRules.isClosedAt(state, unit.ownerID, unit.position);
 
   /// Moves a unit to [target] along a walkable route. Every step costs one
   /// action point; terrain, hostile walls and hostile units block the route.
@@ -193,7 +199,7 @@ class MovementRules {
       ];
     }
     if (!unit.canAct) return [];
-    final moves = PathFinder.reachable(state, unit, unit.actionsLeft)
+    final moves = PathFinder.reachable(state, unit, unit.actionsLeft, covert: continuesCovertly(state, unit))
         .keys
         .where((p) => p != unit.position)
         .toList();

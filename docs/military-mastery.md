@@ -12,13 +12,13 @@ migrated. This change is game logic only; the screens follow later. All numbers 
 
 | Line | Unit types | Base cost of level 1 (wood / stone / iron) | Takes the cost of |
 | --- | --- | --- | --- |
-| Infantry | soldier, mercenary, pikeman | 140 / 100 / 110 | Drill |
+| Infantry | soldier, mercenary, pikeman, marines | 140 / 100 / 110 | Drill |
 | Ranged | archer, musketeer, machine-gun team, anti-tank gun, mobile flak | 140 / 100 / 90 | Composite bows |
 | Cavalry | rider, knight, dragoon | 150 / 100 / 110 | Lances and saddles |
-| Siege | battering ram, cannon | 150 / 110 / 100 | Siege crews |
+| Siege | battering ram, cannon, rocket launcher, self-propelled gun | 150 / 110 / 100 | Siege crews |
 | Fortification | towers (damage), towers and walls (health) | 150 / 200 / 60 | Fortification |
-| Armour | tank, tank destroyer | 300 / 250 / 300 | Armoured warfare |
-| Navy | armed ships (warship, cruiser, galleon, flak cruiser, submarine, destroyer) | 260 / 200 / 240 | Steel hulls |
+| Armour | tank, tank destroyer, heavy tank, light tank, mechanised infantry | 300 / 250 / 300 | Armoured warfare |
+| Navy | armed ships (warship, cruiser, galleon, flak cruiser, submarine, destroyer, aircraft carrier) | 260 / 200 / 240 | Steel hulls |
 | Air | fighter, bomber, patrol bomber, paratrooper, attack helicopter | 280 / 240 / 200 | Flight |
 
 The table unit type -> line is `MasteryRules.lineOf`. Two choices: the **musketeer is ranged** (it shoots with
