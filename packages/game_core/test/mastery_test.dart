@@ -91,7 +91,7 @@ void main() {
       // the pikeman the infantry line and the tank destroyer the armour line.
       expect(MasteryRules.unitsOf(MasteryLine.ranged),
           [UnitType.archer, UnitType.musketeer, UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.mobileFlak]);
-      expect(MasteryRules.unitsOf(MasteryLine.infantry), [UnitType.soldierTroop, UnitType.mercenary, UnitType.pikeman]);
+      expect(MasteryRules.unitsOf(MasteryLine.infantry), [UnitType.soldierTroop, UnitType.mercenary, UnitType.pikeman, UnitType.specialForces]);
     });
 
     test('only units that fight are in a line: no unarmed boat or plane in navy and air', () {
@@ -117,10 +117,10 @@ void main() {
       }
       expect(MasteryRules.unitsOf(MasteryLine.navy),
           unorderedEquals([
-            UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser, UnitType.submarine, UnitType.destroyer,
+            UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser, UnitType.submarine, UnitType.destroyer, UnitType.nuclearSubmarine,
           ]));
       expect(MasteryRules.unitsOf(MasteryLine.air),
-          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper, UnitType.attackHelicopter]));
+          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper, UnitType.attackHelicopter, UnitType.stealthFighter, UnitType.stealthBomber]));
       // The status lists the same units, so the screens count only these.
       final s = world();
       expect(MasteryRules.status(s, 'player', MasteryLine.navy).units, isNot(contains(UnitType.fishingBoat)));

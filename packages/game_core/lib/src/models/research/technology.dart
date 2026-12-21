@@ -238,7 +238,7 @@ class TechTree {
       cost: {ResourceType.wood: 60, ResourceType.stone: 40, ResourceType.iron: 30},
       era: 1,
       branch: TechBranch.land,
-      attackBonus: {UnitType.soldierTroop: 0.15, UnitType.pikeman: 0.15},
+      attackBonus: {UnitType.soldierTroop: 0.15, UnitType.pikeman: 0.15, UnitType.specialForces: 0.15},
     ),
     Technology(
       id: 'archery',
@@ -314,7 +314,7 @@ class TechTree {
       requires: ['bronze_weapons', 'quarrying'],
       era: 2,
       branch: TechBranch.defence,
-      defenceBonus: {UnitType.soldierTroop: 0.15, UnitType.mercenary: 0.15, UnitType.knight: 0.15, UnitType.rider: 0.15, UnitType.pikeman: 0.15},
+      defenceBonus: {UnitType.soldierTroop: 0.15, UnitType.mercenary: 0.15, UnitType.knight: 0.15, UnitType.rider: 0.15, UnitType.pikeman: 0.15, UnitType.specialForces: 0.15},
     ),
     Technology(
       id: 'crop_rotation',
@@ -558,13 +558,15 @@ class TechTree {
     Technology(
       id: 'radar',
       name: 'Radar',
-      description: 'Towers and flak towers spot targets one tile farther. Opens anti-air and air defence at sea.',
+      description: 'Towers and flak towers spot targets one tile farther. Unlocks mobile radar and extends aircraft detection by one tile.',
       turns: 11,
       cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 160},
       requires: ['electricity'],
       era: 5,
       branch: TechBranch.science,
       towerRange: 1,
+      detectionBonus: {StealthMedium.lowObservable: 1},
+      unlocksUnits: [UnitType.mobileRadar],
     ),
     Technology(
       id: 'combustion',
@@ -674,8 +676,8 @@ class TechTree {
       requires: ['ironworking', 'bronze_weapons'],
       era: 2,
       branch: TechBranch.land,
-      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
-      healthBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
+      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
+      healthBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
     ),
     Technology(
       id: 'steel_armour',
@@ -686,7 +688,7 @@ class TechTree {
       requires: ['ironworking'],
       era: 2,
       branch: TechBranch.land,
-      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1},
+      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1},
     ),
     Technology(
       id: 'composite_bows',
@@ -732,8 +734,8 @@ class TechTree {
       requires: ['gunpowder', 'steel_armour'],
       era: 4,
       branch: TechBranch.land,
-      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
-      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
+      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
+      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
     ),
     Technology(
       id: 'sharpshooters',

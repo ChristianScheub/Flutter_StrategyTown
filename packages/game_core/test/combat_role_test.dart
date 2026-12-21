@@ -68,7 +68,7 @@ void main() {
       final used = {for (final t in UnitType.values) UnitSpecs.of(t).role};
       final unused = CombatRole.values.toSet().difference(used);
       expect(unused.map((r) => r.name), unorderedEquals([
-        'gas', 'drone', 'infiltrator', 'missile',
+        'gas', 'drone', 'missile',
       ]));
     });
 

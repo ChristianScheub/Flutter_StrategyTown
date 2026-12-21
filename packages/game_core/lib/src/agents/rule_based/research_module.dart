@@ -54,12 +54,13 @@ class ResearchModule {
     'combustion', 'cavalry_doctrine', 'armoured_warfare', 'anti_tank_weapons', 'modern_medicine',
     'navigation', 'naval_supremacy',
     // Era VI, the Digital Age (arsenal concept, K-20): the economy first, then the science that builds on it, then the army.
-    // `computers` opens everything else of the era and shortens every later research.
+    // `computers` opens the digital research branches and shortens every later research.
     'computers', 'automation', 'precision_agriculture', 'smart_grid', 'smart_logistics', 'additive_manufacturing',
     'vertical_farming', 'networks', 'artificial_intelligence', 'robotics',
     // The cyber branch (stage 4): the defence first, then the attack and the second wall against it. What a rival's `cyber_warfare`
     // or the level of the AI changes is decided in `_pick`.
     'cryptography', 'cyber_warfare', 'firewalls',
+    'stealth_technology', 'special_forces', 'nuclear_propulsion', 'aesa_radar', 'sonar_networks', 'counter_intelligence',
   ];
 
   /// The places of the list that the technologies of the stealth line take (`CovertModule.researchWish`).

@@ -15,16 +15,16 @@ In progress. Depends on stages 2 and 3. Content changes apply to all scenarios. 
 
 ## Exit criteria from section 16
 
-- [ ] The detection scenarios of 6.3 per medium pass (a `mobileRadar` finds a `lowObservable` unit within 5 tiles, an AWACS within 8: test), the fuel of the stealth fighter is 14 and of the stealth bomber 18 (the top of the aircraft ladder: test), including a flak tower against a stealth fighter without radar, with `radar` and with `aesa_radar`
+- [ ] The detection scenarios of 6.3 per medium pass (mobile radar and AWACS bases 5 and 8 before signature and research (D-84)), the fuel of the stealth fighter is 14 and of the stealth bomber 18 (the top of the aircraft ladder: test), including a flak tower against a stealth fighter without radar, with `radar` and with `aesa_radar`
 - [ ] a sabotage test (a `specialForces` attack on an enemy building at war works, at peace it is refused)
 - [ ] in 10 seeded games at `advanced` the tournament log shows at least one first strike of a covert unit (proposal)
 - [ ] Very easy, Easy and Medium create no incident by themselves (0 in 20 seeded games each)
 - [ ] N-02b on the new bench scenarios `save-stealth-air` and `calls-stealth-air` (stealth aircraft on both sides, made by `ai_duel.dart --start-era 5 --tech stealth_technology --save-at`)
-- [ ] the fast-path test of stage 2 still passes
+- [x] the fast-path test of stage 2 still passes (`stealth_rules_test`)
 
 ## Implementation slices
 
-- [ ] **5.1** `stealthFighter`, `stealthBomber`, `specialForces`, `nuclearSubmarine`, `awacs`, `mobileRadar`, the six technologies, the `radar` detection
+- [x] **5.1** `stealthFighter`, `stealthBomber`, `specialForces`, `nuclearSubmarine`, `awacs`, `mobileRadar`, the six technologies, the `radar` detection
   bonus, the detection tables for air and infiltrators.
 - [ ] **5.2** Rules: airborne and infiltrator detection by flak tower, airfield, city centre and awacs; sabotage by `buildingDamage`.
 - [ ] **5.3** AI: `CovertModule` extension, wishes for detectors, research weights.
@@ -32,13 +32,21 @@ In progress. Depends on stages 2 and 3. Content changes apply to all scenarios. 
 
 ## Appendix A and C checks
 
-- [ ] `models/units/unit_factory.dart` — one `case` per new type in the exhaustive `createUnit`: an armed type `throw StateError('built from the unit table')`; the unarmed `awacs`, `reconDrone`, `spy`, `mobileRadar` and `transportHelicopter` join the `CivilianBoat.create` case of `scoutPlane` and `transportPlane` (the class name is misleading, it builds from the table; Appendix C)
-- [ ] `models/buildings/barracks.dart` — the barracks units of 6.3: a row in `_unitTypeCosts` (`:11`) and the type in `trainableUnits` (`:158`); the fallback at `:133` is not reached by a listed type
-- [ ] `models/buildings/harbour.dart` — a row in `_costs` (`:51`; its keys are the trainable list) for `submarine`, `destroyer`, `nuclearSubmarine`, `seaDrone`, `unmannedSubmarine`, `galley`, `carrier`, `missileSubmarine`
-- [ ] `models/buildings/airfield.dart` — a row in `_costs` (`:51`) for the air units of 6.3 (`attackHelicopter`, `stealthFighter`, `stealthBomber`, `awacs`, `reconDrone`, `combatDrone`, `droneSwarm`, `airship`, `jetFighter`, `jetBomber`, `heavyBomber`, `strikeFighter`, `aswHelicopter`, `transportHelicopter`)
-- [ ] `models/buildings/fortress.dart` (`:54`) — the list of units a fortress trains: add the new barracks units that a fortress should train too (the list is **not** exhaustive; decide per unit and let the test of 11.6 rule 4 name the omissions)
-- [ ] `models/research/technology.dart` — new fields with defaults (`detectionBonus`, `hackResistance`, `enablesHack`, `chapterCostShare`, `tradable`); the 22 new technologies of eras I to V **appended at the end** of `TechTree.standard`, with each requirement checked against the real ids; existing technologies that gain an unlock or an effect (`siege_crews` and `heavy_ordnance` unlock `catapult` and `howitzer`, `armoured_warfare` the light tank, the mechanized infantry and the self-propelled gun, `anti_air` the mobile flak, `radar` the mobile radar and its detection bonus); technologies of this plan with a second unlock, counted once in the stage that introduces them (`rotorcraft` the two helicopters of stage 13, `anti_tank_weapons` the tank destroyer, `jet_engines` three aircraft, `integrated_air_defence` the SAM launcher)
+- [x] `models/units/unit_factory.dart` — one `case` per new type in the exhaustive `createUnit`: an armed type `throw StateError('built from the unit table')`; the unarmed `awacs`, `reconDrone`, `spy`, `mobileRadar` and `transportHelicopter` join the `CivilianBoat.create` case of `scoutPlane` and `transportPlane` (the class name is misleading, it builds from the table; Appendix C)
+- [x] `models/buildings/barracks.dart` — the barracks units of 6.3: a row in `_unitTypeCosts` (`:11`) and the type in `trainableUnits` (`:158`); the fallback at `:133` is not reached by a listed type
+- [x] `models/buildings/harbour.dart` — a row in `_costs` (`:51`; its keys are the trainable list) for `submarine`, `destroyer`, `nuclearSubmarine`, `seaDrone`, `unmannedSubmarine`, `galley`, `carrier`, `missileSubmarine`
+- [x] `models/buildings/airfield.dart` — a row in `_costs` (`:51`) for the air units of 6.3 (`attackHelicopter`, `stealthFighter`, `stealthBomber`, `awacs`, `reconDrone`, `combatDrone`, `droneSwarm`, `airship`, `jetFighter`, `jetBomber`, `heavyBomber`, `strikeFighter`, `aswHelicopter`, `transportHelicopter`)
+- [x] `models/buildings/fortress.dart` (`:54`) — the list of units a fortress trains: add the new barracks units that a fortress should train too (the list is **not** exhaustive; decide per unit and let the test of 11.6 rule 4 name the omissions)
+- [x] `models/research/technology.dart` — new fields with defaults (`detectionBonus`, `hackResistance`, `enablesHack`, `chapterCostShare`, `tradable`); the 22 new technologies of eras I to V **appended at the end** of `TechTree.standard`, with each requirement checked against the real ids; existing technologies that gain an unlock or an effect (`siege_crews` and `heavy_ordnance` unlock `catapult` and `howitzer`, `armoured_warfare` the light tank, the mechanized infantry and the self-propelled gun, `anti_air` the mobile flak, `radar` the mobile radar and its detection bonus); technologies of this plan with a second unlock, counted once in the stage that introduces them (`rotorcraft` the two helicopters of stage 13, `anti_tank_weapons` the tank destroyer, `jet_engines` three aircraft, `integrated_air_defence` the SAM launcher)
 
 ## Decisions and evidence
 
 See section 9 of the concept. Record completed checks here as each slice lands.
+
+### 5.1
+
+The stage adds six units and six era VI technologies (45 units, 84 technologies on the stage 4 base). No earlier era changes size.
+`stealth_air_test` verifies one trainer and one unlock per type, including the absence of a fortress unlock, JSON round trips, fuel and mobile radar defence.
+The focused roster, mastery, era, technology effect, save, submarine and detector tests passed after updating their pins. The engagement pass of
+`tool/counter_matrix.dart` passed for all four armed additions. A cost-equal stack of conventional submarines beats the nuclear model, which costs three cruisers.
+The stage 2 matrix test now checks the exact target and the expanded set of opponents. See D-84 for prices and effective ranges.
