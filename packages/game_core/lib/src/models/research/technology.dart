@@ -1,5 +1,6 @@
 import '../../rules/era_rules.dart';
 import '../resource/resource.dart';
+import '../units/stealth.dart';
 import '../units/unit.dart';
 import 'techs_digital_age.dart';
 
@@ -90,6 +91,10 @@ class Technology {
   /// Whether a player that has completed this technology may hack (the command `Hack`, `CyberRules.hack`).
   final bool enablesHack;
 
+  /// How many tiles farther every detector of the player finds stealth units of a medium (arsenal concept 6.2.2 rule 2): the bonuses of
+  /// the completed technologies add up and apply to the base range of **every** unit and building of the owner that detects that medium.
+  final Map<StealthMedium, int> detectionBonus;
+
   const Technology({
     required this.id,
     required this.name,
@@ -117,6 +122,7 @@ class Technology {
     this.wallDiscount = 0,
     this.hackResistance = 0,
     this.enablesHack = false,
+    this.detectionBonus = const {},
   })  : baseTurns = turns,
         baseCost = cost;
 }
@@ -835,6 +841,30 @@ class TechTree {
       era: 5,
       branch: TechBranch.air,
       unlocksUnits: [UnitType.attackHelicopter],
+    ),
+    // The arsenal concept, stage 2 (6.3): the first stealth unit and its hunter.
+    Technology(
+      id: 'submarines',
+      name: 'Submarines',
+      description: 'Unlocks the submarine: hidden below the waves, it strikes big ships and can slip through closed waters. A destroyer finds it from 4 tiles.',
+      turns: 11,
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 260},
+      requires: ['naval_mines', 'steel_hulls'],
+      era: 4,
+      branch: TechBranch.naval,
+      unlocksUnits: [UnitType.submarine],
+    ),
+    Technology(
+      id: 'sonar',
+      name: 'Sonar',
+      description: 'Unlocks the destroyer, the submarine hunter. Every harbour, ship and aircraft of yours that listens for submarines finds them 2 tiles farther.',
+      turns: 11,
+      cost: {ResourceType.wood: 280, ResourceType.stone: 220, ResourceType.iron: 260},
+      requires: ['submarines'],
+      era: 5,
+      branch: TechBranch.naval,
+      unlocksUnits: [UnitType.destroyer],
+      detectionBonus: {StealthMedium.submerged: 2},
     ),
     // Era VI, the Digital Age: appended at the end, so `EraPresets.techsFor` picks the technologies of the older eras as before.
     ...digitalAgeTechnologies,

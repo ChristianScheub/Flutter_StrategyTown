@@ -225,7 +225,7 @@ enum ArsenalSkill { none, basic, advanced }
 |---|---|---|---|
 | the unit picker orders the candidates by the counter table (`CounterPicker`; `counterWeight`) | no (the lists of before, the input order) | half (0.5) | fully (1.0) |
 | the strength of an army in the threat model and in the defender allocation is weighed by the matchups (`AiView.matchupPower`) | no (the plain sums) | half | fully |
-| the fleet may train the cruiser and the flak cruiser, the air force the attack helicopter (two, once enemy armour is seen) | no | yes | yes |
+| the fleet may train the cruiser, the flak cruiser, the submarine and the destroyer, the air force the attack helicopter (two, once enemy armour is seen) | no | yes | yes |
 
 Very easy and Easy play `none` (the golden choices of `ai_counter_picker_test` are their record), Medium `basic`, Hard, Very hard and the Adaptive AI `advanced`.
 

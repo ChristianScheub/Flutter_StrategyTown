@@ -214,7 +214,13 @@ class MasteryRules {
         UnitType.ram || UnitType.cannon => MasteryLine.siege,
         UnitType.virtualTower => MasteryLine.fortification,
         UnitType.tank || UnitType.tankDestroyer => MasteryLine.armour,
-        UnitType.warship || UnitType.cruiser || UnitType.galleon || UnitType.flakCruiser => MasteryLine.navy,
+        UnitType.warship ||
+        UnitType.cruiser ||
+        UnitType.galleon ||
+        UnitType.flakCruiser ||
+        UnitType.submarine ||
+        UnitType.destroyer =>
+          MasteryLine.navy,
         UnitType.fighter ||
         UnitType.bomber ||
         UnitType.patrolBomber ||

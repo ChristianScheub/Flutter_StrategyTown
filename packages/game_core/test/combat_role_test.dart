@@ -55,7 +55,7 @@ void main() {
         UnitType.attackHelicopter: CombatRole.helicopter,
       };
       expected.forEach((type, role) => expect(UnitSpecs.of(type).role, role, reason: type.name));
-      expect(UnitType.values.skip(31).toSet(), expected.keys.toSet());
+      expect(UnitType.values.skip(31).take(6).toSet(), expected.keys.toSet());
     });
 
     test('a unit type of today has a role other than none exactly when it is armed', () {
@@ -68,7 +68,7 @@ void main() {
       final used = {for (final t in UnitType.values) UnitSpecs.of(t).role};
       final unused = CombatRole.values.toSet().difference(used);
       expect(unused.map((r) => r.name), unorderedEquals([
-        'gas', 'drone', 'escort', 'submarine', 'infiltrator', 'missile',
+        'gas', 'drone', 'infiltrator', 'missile',
       ]));
     });
 

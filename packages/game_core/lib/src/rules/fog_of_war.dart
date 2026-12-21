@@ -179,6 +179,12 @@ class Vision {
 class Perception {
   Perception._();
 
+  /// The work counters of the performance gate for the concealment layer (arsenal concept N-02 (1), N-02b), counted only while
+  /// [measure] is on (a tool switches it on), so the normal path pays one boolean test: [perceptionScans] is the number of concealed
+  /// sets worked out past the fast path (a game without a stealth unit never counts one), [concealTiles] the tiles those scans looked at.
+  static bool measure = false;
+  static int perceptionScans = 0, concealTiles = 0;
+
   static GameState of(GameState state, String player) {
     if (!state.fogOfWar) return state;
     return _of(state, player, Vision.of(state, player), Vision.sideOf(state, player));

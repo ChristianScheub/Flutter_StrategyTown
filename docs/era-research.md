@@ -1,7 +1,7 @@
 # Research eras: six eras, era costs and durations, catch-up, technology trade
 
 The technologies are spread over six eras (three in the first design, five later, six since the arsenal concept). The 59 technologies of the first five eras are
-what the measurements below were made with (stage 1 of the arsenal concept added four to them: `pike_formations` in era II, `machine_guns` in IV, `anti_tank_weapons` and `rotorcraft` in V, so the table shows 12 / 15 / 11 / 12 / 13 and the thresholds that open eras II to V are 8, 9, 7 and 8); the sixth era is described in "The sixth era" after them. What an era
+what the measurements below were made with (stage 1 of the arsenal concept added four to them: `pike_formations` in era II, `machine_guns` in IV, `anti_tank_weapons` and `rotorcraft` in V; stage 2 added `submarines` in IV and `sonar` in V, so the table shows 12 / 15 / 11 / 13 / 14 and the thresholds that open eras II to VI are 8, 9, 7, 8 and 9); the sixth era is described in "The sixth era" after them. What an era
 costs and how long it takes, what a player who is behind gets (catch-up, a
 bonus in defence) and how technologies change hands in deals is defined in one
 place: `packages/game_core/lib/src/rules/era_rules.dart` (`EraRules`, the
@@ -17,8 +17,8 @@ screens follow later. Old saves are not migrated (see "Saves").
 | I | Antiquity | 12 | `bronze_weapons` | 1 | 3 - 6 |
 | II | Middle Ages | 15 | `ironworking` | 3 | 6 - 9 |
 | III | Gunpowder Age | 11 | `engineering` | 20 | 8 - 12 |
-| IV | Industrialisation | 12 | `electricity` | 200 | 10 - 14 |
-| V | Modern | 13 | `radar` | 150 | 12 - 16 |
+| IV | Industrialisation | 13 | `electricity` | 200 | 10 - 14 |
+| V | Modern | 14 | `radar` | 150 | 12 - 16 |
 | VI | Digital Age | the Digital Age technologies (ten in stage 3, 41 at the end of the arsenal concept) | none: there is no era after it | 1500 | 14 - 18 |
 
 (The sixth era is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, tradeFactor: 75, minTurns: 14, maxTurns: 18)` of `EraRules.eras`; the constant that

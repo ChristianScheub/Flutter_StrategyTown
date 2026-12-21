@@ -18,6 +18,8 @@ const leftToDefault = <String>{
   'naval_mines',
   'minesweeping',
   'steel_hulls',
+  'submarines', // stage 2: the AI weights it and `sonar` when it has seen a stealth unit (PR 2.4); until then both come last
+  'sonar',
   'air_defence_at_sea',
   'maritime_patrol',
 };

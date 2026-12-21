@@ -6,6 +6,7 @@ import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
 import '../models/buildings/building_abilities.dart';
 import '../models/buildings/wall.dart';
+import '../models/units/stealth.dart';
 import '../models/units/unit.dart';
 import '../models/map/position.dart';
 import 'action_result.dart';
@@ -153,6 +154,16 @@ class ResearchRules {
     final done = _done0(state, playerId, tree);
     return _towerRangeOf[done] ??= done.fold<int>(0, (sum, t) => sum + t.towerRange);
   }
+
+  /// How many tiles farther every detector of [playerId] finds stealth units of [medium]: the sum of the `detectionBonus` of the
+  /// completed technologies (arsenal concept 6.2.2 rule 2), kept per list of completed technologies like the sums below.
+  static int detectionBonus(GameState state, String playerId, StealthMedium medium, {TechTree tree = TechTree.standard}) {
+    final done = _done0(state, playerId, tree);
+    final sums = _detectionOf[done] ??= List<int?>.filled(StealthMedium.values.length, null);
+    return sums[medium.index] ??= done.fold<int>(0, (sum, t) => sum + (t.detectionBonus[medium] ?? 0));
+  }
+
+  static final Expando<List<int?>> _detectionOf = Expando();
 
   /// Sums asked again and again (in every fight and AI check), kept per list
   /// of completed technologies; each is summed as before, in the same order.

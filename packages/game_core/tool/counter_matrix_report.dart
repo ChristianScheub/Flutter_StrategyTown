@@ -61,7 +61,8 @@ List<String> renderRelations(PassChecks c) => [
 List<String> renderBeats(PassChecks c) => [
       for (final b in c.beats)
         '- ${!b.gated ? 'info' : b.holds ? 'ok  ' : 'FAIL'} ${b.unit.type.name} beats ${b.beaten.length} of ${b.others} ${b.unit.domain.name} types'
-            '${b.beaten.isEmpty ? '' : ': ${b.beaten.map((u) => u.type.name).join(', ')}'}',
+            '${b.beaten.isEmpty ? '' : ': ${b.beaten.map((u) => u.type.name).join(', ')}'}'
+            '${b.exempt.isEmpty ? '' : '${b.beaten.isEmpty ? ':' : ';'} not counted, it is a hard counter of their role (check (a)): ${b.exempt.map((u) => u.type.name).join(', ')}'}',
     ];
 
 /// The checks of every pass of [specs].
@@ -94,7 +95,7 @@ String renderReport(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> c
       ..writeln()
       ..writeln(renderRelations(c).join('\n'))
       ..writeln()
-      ..writeln('### Check (b): no unit type of the stage beats more than ${(beatLimit * 100).round()} % of the other armed types of its domain (a win is ${(beatMargin * 100).round()} points or more; the others are printed as info)')
+      ..writeln('### Check (b): no unit type of the stage beats more than ${(beatLimit * 100).round()} % of the other armed types of its domain (a win is ${(beatMargin * 100).round()} points or more; the types of a role that the unit is a hard counter of are not counted, check (a) gates them (D-48); the others are printed as info)')
       ..writeln()
       ..writeln(renderBeats(c).join('\n'))
       ..writeln();

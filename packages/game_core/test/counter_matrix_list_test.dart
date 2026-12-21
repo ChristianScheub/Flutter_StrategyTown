@@ -19,6 +19,8 @@ void main() {
         'warship', 'cruiser', 'galleon', 'flakCruiser', 'fighter', 'bomber', 'patrolBomber', 'paratrooper',
         // appended by stage 1
         'pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak', 'attackHelicopter',
+        // appended by stage 2
+        'submarine', 'destroyer',
       ]);
       expect(rows.map((r) => r.type), isNot(contains(UnitType.commander)));
       expect(rows.map((r) => r.type), isNot(contains(UnitType.virtualTower)));
@@ -74,7 +76,7 @@ void main() {
 
     test('the table has a line per type, a header and a separator', () {
       final text = renderTable(unitRows());
-      expect(text.split('\n'), hasLength(24 + 2));
+      expect(text.split('\n'), hasLength(26 + 2));
       expect(text.split('\n').first, startsWith('| type'));
       expect(text, contains('| tank'));
     });

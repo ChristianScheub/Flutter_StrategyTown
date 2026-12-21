@@ -3,9 +3,9 @@ import 'package:test/test.dart';
 
 void main() {
   group('UnitSpecs', () {
-    test('the table has one row per unit type (pinned: the 31 of today and the 6 that stage 1 adds)', () {
+    test('the table has one row per unit type (pinned: the 31 of today, the 6 that stage 1 adds and the 2 of stage 2)', () {
       expect(UnitSpecs.length, UnitType.values.length);
-      expect(UnitType.values, hasLength(31 + 6));
+      expect(UnitType.values, hasLength(31 + 6 + 2));
     });
 
     test('the names, in the order of the enum', () {
@@ -14,7 +14,7 @@ void main() {
         'Mercenary', 'Battering Ram', 'Musketeer', 'Dragoon', 'Cannon', 'Tank', 'Scout Boat', 'Fishing Boat',
         'Warship', 'Cruiser', 'Minelayer', 'Minesweeper', 'Battleship', 'Flak Cruiser', 'Scout Plane', 'Propeller Fighter',
         'Propeller Bomber', 'Transport Plane', 'Maritime Patrol Bomber', 'Paratrooper', 'Architect', 'Virtual Tower',
-        'Pikeman', 'Machine-gun Team', 'Anti-tank Gun', 'Tank Destroyer', 'Mobile Flak', 'Attack Helicopter',
+        'Pikeman', 'Machine-gun Team', 'Anti-tank Gun', 'Tank Destroyer', 'Mobile Flak', 'Attack Helicopter', 'Submarine', 'Destroyer',
       ]);
     });
 
@@ -22,8 +22,8 @@ void main() {
       expect(UnitSpecs.of(UnitType.settler).name, 'Settler');
       expect(UnitSpecs.of(UnitType.virtualTower).name, 'Virtual Tower');
       expect(UnitType.virtualTower.index, 30, reason: 'the 31 types of today come first, the new ones are appended');
-      expect(UnitSpecs.of(UnitType.values.last).name, 'Attack Helicopter');
-      expect(UnitType.values.last, UnitType.attackHelicopter);
+      expect(UnitSpecs.of(UnitType.values.last).name, 'Destroyer');
+      expect(UnitType.values.last, UnitType.destroyer);
     });
   });
 }

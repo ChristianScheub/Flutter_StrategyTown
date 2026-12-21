@@ -118,22 +118,25 @@ void main() {
     test('the technologies that the arsenal concept appends are at the end of the tree, in the order of the stages that add them', () {
       expect(tree.technologies.take(59).map((t) => t.id).toSet(), {for (final e in legacyEraTable.values) ...e},
           reason: 'the 59 of before the concept are the first 59 of the tree: what `EraPresets.techsFor` picks stays');
-      expect([for (final t in tree.technologies.skip(59)) if (t.era <= 5) t.id], ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'rotorcraft'],
-          reason: 'stage 1 (the stages that follow append theirs after these)');
+      expect([for (final t in tree.technologies.skip(59)) if (t.era <= 5) t.id], ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'rotorcraft', 'submarines', 'sonar'],
+          reason: 'stages 1 and 2 (the stages that follow append theirs after these)');
       // Era VI, the Digital Age, comes after all of them: its technologies stand at the very end (stage 3 and the stages that add to it).
       final afterLegacy = tree.technologies.skip(59).toList();
       final firstOfLast = afterLegacy.indexWhere((t) => t.era == EraRules.eras.last.number);
       expect(afterLegacy.skip(firstOfLast).every((t) => t.era == EraRules.eras.last.number), isTrue);
       expect(afterLegacy.take(firstOfLast).every((t) => t.era < EraRules.eras.last.number), isTrue);
-      // The sizes of eras I to V after stage 1: the era of a technology is its field, wherever it stands in the list.
+      // The sizes of eras I to V after stages 1 and 2: the era of a technology is its field, wherever it stands in the list.
       final sizes = [for (var e = 1; e <= 5; e++) tree.technologies.where((t) => t.era == e).length];
       expect(sizes, [for (var e = 1; e <= 5; e++) legacyEraTable[e]!.length + tree.technologies.skip(59).where((t) => t.era == e).length]);
     });
 
-    test('the thresholds of eras II to V after stage 1 are 8, 9, 7 and 8 (era V from 7 to 8): ceil(0.6 x 12, 15, 11 and 12)', () {
+    test('the thresholds of eras II to V after stages 1 and 2 are 8, 9, 7 and 8 (era V from 7 to 8): ceil(0.6 x 12, 15, 11 and 13)', () {
       final sizes = [for (var e = 1; e <= 4; e++) tree.technologies.where((t) => t.era == e).length];
-      expect(sizes, [12, 15, 11, 12]);
+      expect(sizes, [12, 15, 11, 13]);
       expect([for (final n in sizes) (n * TechTree.eraProgress).ceil()], [8, 9, 7, 8]);
+      // Era V holds 14 after `sonar` (11 of before the concept, `anti_tank_weapons`, `rotorcraft` and `sonar`): it opens era VI at 9 (8 before stage 2).
+      expect(tree.technologies.where((t) => t.era == 5), hasLength(14));
+      expect((14 * TechTree.eraProgress).ceil(), 9);
     });
 
     test('the thresholds are derived from the sizes of the eras: ceil(0.6 x size), the key technology counted', () {

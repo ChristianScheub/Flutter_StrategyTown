@@ -118,7 +118,7 @@ int run(List<String> args) {
         : '${renderTable(rows)}\n\n${rows.length} armed unit types; cost = the sum of the prices at the trainer (level 1).';
   } else {
     final specs = passesOf(pass, budget), checks = checksOf(rows, specs, added: addedTypes);
-    final stealth = stealthChecks(rows, units: unitDetectors(rows));
+    final stealth = stealthChecks(rows, units: unitDetectors(rows), buildings: buildingDetectors());
     text = format == 'json'
         ? const JsonEncoder.withIndent(' ').convert(reportJson(rows, specs, checks, budget: budget, stealth: stealth))
         : renderReport(rows, specs, checks, budget: budget, stealth: stealth);

@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:game_core/game_core.dart';
+
 import 'counter_matrix_rows.dart';
 
 /// The stealth part of `tool/counter_matrix.dart` (arsenal concept 6.2.2 rules 6 and 9, 6.3 "Cross-checks" (c); PR 2.0).
@@ -59,6 +61,13 @@ class DetectorSource {
 List<DetectorSource> unitDetectors(List<UnitRow> rows) => [
       for (final r in rows)
         for (final e in r.detects.entries) DetectorSource(r.type.name, e.key, e.value, cost: r.cost),
+    ];
+
+/// The buildings that detect: one source per medium of every row of `Detectors.buildings` (a building stands anyway, so check (c) counts
+/// it whatever it costs).
+List<DetectorSource> buildingDetectors() => [
+      for (final b in Detectors.buildings.entries)
+        for (final m in b.value.entries) DetectorSource(b.key.name, m.key.name, m.value, building: true),
     ];
 
 /// Check (c) for one stealth unit: the detectors that find it from [minDetectionTiles] tiles or more and cost no more than it (or

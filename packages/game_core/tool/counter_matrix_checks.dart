@@ -107,10 +107,19 @@ List<RelationCheck> relationChecks(List<UnitRow> rows, Fight fight, {List<(Comba
 /// makes them strong against, which is most of the land roster, so "half" of the first design cannot hold for a counter unit).
 const double beatLimit = 0.75;
 
-/// Check (b) for one unit type: the other armed types of its domain that it beats at equal cost.
+/// Whether [a] is a hard counter of the role of [b] (factor [hardCounterFactor] or more): check (a) gates that relation, so check (b)
+/// does not count the type among those that [a] beats (D-48: a unit that the table makes the counter of a role is no dominator for
+/// beating it; the submarine against the four types of the warship role, which hold the galleon, the strongest ship).
+bool isHardCounterOf(UnitRow a, UnitRow b) => CounterTable.factor(a.role, b.role) >= hardCounterFactor;
+
+/// Check (b) for one unit type: the other armed types of its domain that it beats at equal cost, the types of a role that it is a hard
+/// counter of ([exempt]) left out (they are checked by (a)).
 class BeatCount {
   final UnitRow unit;
   final List<UnitRow> beaten;
+
+  /// The types of its domain that it beats and that are not counted, because it is a hard counter of their role.
+  final List<UnitRow> exempt;
 
   /// The number of other armed types of the same domain.
   final int others;
@@ -119,7 +128,7 @@ class BeatCount {
   /// changes no existing stat).
   final bool gated;
 
-  const BeatCount(this.unit, this.beaten, this.others, {this.gated = true});
+  const BeatCount(this.unit, this.beaten, this.others, {this.gated = true, this.exempt = const []});
 
   /// No unit type of the stage beats more than [beatLimit] of the other armed types of its domain.
   bool get holds => !gated || beaten.length <= others * beatLimit;
@@ -136,10 +145,14 @@ List<BeatCount> beatCounts(List<UnitRow> rows, Fight fight, {Set<UnitType>? adde
             a,
             [
               for (final b in rows)
-                if (a != b && a.domain == b.domain && isEngagement(a, b) && fight(a, b).margin >= beatMargin) b,
+                if (a != b && a.domain == b.domain && isEngagement(a, b) && !isHardCounterOf(a, b) && fight(a, b).margin >= beatMargin) b,
             ],
             rows.where((b) => b != a && b.domain == a.domain).length,
-            gated: added == null || added.contains(a.type)),
+            gated: added == null || added.contains(a.type),
+            exempt: [
+              for (final b in rows)
+                if (a != b && a.domain == b.domain && isEngagement(a, b) && isHardCounterOf(a, b) && fight(a, b).margin >= beatMargin) b,
+            ]),
     ];
 
 /// The pairs in which only the first can hit the second (no engagement): listed so that nobody takes them for a win.

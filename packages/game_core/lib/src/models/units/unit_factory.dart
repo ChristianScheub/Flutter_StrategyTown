@@ -78,6 +78,8 @@ class UnitFactory {
       case UnitType.tankDestroyer:
       case UnitType.mobileFlak:
       case UnitType.attackHelicopter:
+      case UnitType.submarine:
+      case UnitType.destroyer:
         throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);
@@ -185,6 +187,7 @@ class UnitFactory {
                   currentHealth: json['currentHealth'] as int?,
                   xp: json['xp'] as int? ?? 0,
                   guardRound: json['guardRound'] as int? ?? 0,
+                  exposedRound: json['exposedRound'] as int? ?? 0,
                 ),
         );
     }
