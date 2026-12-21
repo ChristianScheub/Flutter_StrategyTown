@@ -20,6 +20,7 @@ import 'ai_memory.dart';
 import 'rule_based_agent.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
+import 'covert_module.dart';
 import 'counter_picker.dart';
 import 'map_scan.dart';
 import 'ai_profile.dart';
@@ -84,7 +85,10 @@ class AirModule {
     if (fields.isEmpty || plan.phase == AiPhase.found) return;
     final have = v.airForce.length;
     final want = _wantedCount(v);
-    if (have >= want) return;
+    final needRadar = plan.profile.arsenal.wantsDetectors &&
+        CovertModule.recent(mem, v.turn) && v.unitCount(UnitType.awacs) == 0 &&
+        ResearchRules.canTrain(s.state, s.playerId, UnitType.awacs);
+    if (have >= want && !needRadar) return;
     // The counts are by role, not by type (the arsenal concept, 6.5): two aircraft of the role fighter are two fighters whatever their
     // type. The patrol bomber is the bomber that the water factor makes a ship hunter (`strongAgainst[water]` of 2 or more), counted
     // and wished for on its own, as before; for the types of today these are the numbers that the counts by type gave.
@@ -105,23 +109,26 @@ class AirModule {
     final seaHunter = ofRole(_isSeaHunter);
     final helicopter = ofRole((spec) => spec.role == CombatRole.helicopter);
     final options = <UnitType>[
-      // Against enemy aircraft the first fighters come first; otherwise bombers
-      // (the ones that break towers) keep pace with the fighters that guard them.
-      if (v.enemyAirSeen && fighters < 2 && fighter != null) fighter,
-      if (needsBombers && bomber != null && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) bomber,
-      if (v.visibleEnemyShips.isNotEmpty && seaHunters < 2 && seaHunter != null) seaHunter,
-      if (helicopter != null && wantsHelicopter(v, plan.profile)) helicopter,
-      // The fall-back: the fighter and the bomber, as before, at `ArsenalSkill.none`; from `basic` the candidates, best first, without
-      // the two that have a wish and a limit of their own above (the attack helicopter and the sea hunter are not trained "because they
-      // rank first": a helicopter ranks well against infantry as well, and it is wished for against armour only, two at a time).
-      if (plan.profile.arsenal != ArsenalSkill.none)
-        ...[
-          for (final t in candidates)
-            if (UnitSpecs.of(t).role != CombatRole.helicopter && !_isSeaHunter(UnitSpecs.of(t))) t,
-        ]
-      else ...[
-        if (fighter != null) fighter,
-        if (bomber != null) bomber,
+      if (needRadar) UnitType.awacs,
+      if (have < want) ...[
+        // Against enemy aircraft the first fighters come first; otherwise bombers
+        // (the ones that break towers) keep pace with the fighters that guard them.
+        if (v.enemyAirSeen && fighters < 2 && fighter != null) fighter,
+        if (needsBombers && bomber != null && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) bomber,
+        if (v.visibleEnemyShips.isNotEmpty && seaHunters < 2 && seaHunter != null) seaHunter,
+        if (helicopter != null && wantsHelicopter(v, plan.profile)) helicopter,
+        // The fall-back: the fighter and the bomber, as before, at `ArsenalSkill.none`; from `basic` the candidates, best first, without
+        // the two that have a wish and a limit of their own above (the attack helicopter and the sea hunter are not trained "because they
+        // rank first": a helicopter ranks well against infantry as well, and it is wished for against armour only, two at a time).
+        if (plan.profile.arsenal != ArsenalSkill.none)
+          ...[
+            for (final t in candidates)
+              if (UnitSpecs.of(t).role != CombatRole.helicopter && !_isSeaHunter(UnitSpecs.of(t))) t,
+          ]
+        else ...[
+          if (fighter != null) fighter,
+          if (bomber != null) bomber,
+        ],
       ],
     ];
 
