@@ -58,7 +58,17 @@ class ThreatModel {
       final fighters = v.visibleEnemyUnits
           .where((u) => u.ownerID == o && u.isCombatUnit && u.type != UnitType.commander)
           .toList();
-      final strength = fighters.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u));
+      // The arsenal concept (stage 1, 6.5): from `basic` both strengths are weighed by how well the two armies' unit types meet
+      // (`AiView.matchupPower`); at `ArsenalSkill.none` they are the plain sums, as before.
+      final weight = profile.arsenal.counterWeight;
+      final strength = weight == 0
+          ? fighters.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u))
+          : v.matchupPower(fighters, v.army, weight: weight);
+      // (From `basic`, with an enemy in sight, `mine` is the sum of `powerOf` (veterans by their rank) where `myStrength` is `armyPower`,
+      // which is the sum of `strengthOf` while no mastery is bought: the two differ by the veterans only.)
+      final mine = weight == 0 || fighters.isEmpty
+          ? myStrength
+          : v.matchupPower(v.army, fighters, weight: weight) + 12.0 * v.buildingCount(BuildingType.defensiveTower) + 10;
 
       var prox = 0.0;
       if (fighters.isNotEmpty) {
@@ -77,7 +87,7 @@ class ThreatModel {
         }
         prox = ((AiView.visionRadius - d) / AiView.visionRadius).clamp(0.0, 1.0);
       }
-      final ratio = (strength / myStrength).clamp(0.0, 1.0);
+      final ratio = (strength / mine).clamp(0.0, 1.0);
       // Fighters nearby only worry the AI if they are not clearly outmatched.
       if (prox >= 0.6 && (ratio >= 0.35 || prox >= 0.85)) fightersClose = true;
       // Weak fighters standing nearby are less of a danger than strong ones.

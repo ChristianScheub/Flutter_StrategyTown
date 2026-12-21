@@ -407,7 +407,13 @@ class MilitaryModule {
     final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final defenders = <String>{};
     if (threats.isNotEmpty) {
-      final need = 1.6 * threats.fold(0.0, (a, u) => a + AiView.powerOf(view.state, u));
+      // The arsenal concept (stage 1, 6.5): from `basic` the threat is weighed by how well my unit types meet it and a defender by how
+      // well it meets the threat; at `ArsenalSkill.none` the plain strengths, as before.
+      final weight = plan.profile.arsenal.counterWeight;
+      final need = 1.6 *
+          (weight == 0
+              ? threats.fold(0.0, (a, u) => a + AiView.powerOf(view.state, u))
+              : view.matchupPower(threats, units, weight: weight));
       int distToThreat(Unit u) {
         var best = 1 << 30;
         for (var i = 0; i < threats.length; i++) {
@@ -422,11 +428,13 @@ class MilitaryModule {
       final keyed = [for (final u in units) (distToThreat(u), u)];
       keyed.sort((a, b) => a.$1.compareTo(b.$1));
       final sorted = [for (final k in keyed) k.$2];
+      // The mix of the threat is read once, not for every defender (`matchupPowerOf` is `AiView.powerOf` at weight 0).
+      final powerOf = view.matchupPowerOf(threats, weight: weight);
       var have = 0.0;
       for (final u in sorted) {
         if (have >= need && u.type != UnitType.commander) continue;
         defenders.add(u.id);
-        have += AiView.powerOf(view.state, u);
+        have += powerOf(u);
       }
     }
     final campaign = plan.phase == AiPhase.attack || plan.attackReady;

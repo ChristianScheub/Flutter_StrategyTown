@@ -69,4 +69,9 @@ void main() {
     expect(ArsenalSkill.basic.atLeast(ArsenalSkill.advanced), isFalse);
     expect(ArsenalSkill.none.atLeast(ArsenalSkill.none), isTrue);
   });
+
+  test('the counter weight of a skill (stage 1: the unit picker and the strength comparisons): 0, 0.5 and 1.0', () {
+    expect([for (final s in ArsenalSkill.values) s.counterWeight], [0.0, 0.5, 1.0]);
+    expect([for (final l in AiDifficulty.values) if (l.available) l.profile.arsenal.counterWeight], [0.0, 0.0, 0.5, 1.0, 1.0, 1.0]);
+  });
 }

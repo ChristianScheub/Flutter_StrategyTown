@@ -16,6 +16,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'counter_picker.dart';
 import 'fortify_module.dart';
 import 'event_response.dart';
 
@@ -190,7 +191,18 @@ class TrainingModule {
         options[t] = facts.strength;
       }
     }
-    return (options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!)));
+    final byStrength = options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!));
+    // The arsenal concept (stage 1, 6.5): the picker orders the candidates of this class by how well they meet the enemy army that
+    // is in sight; at `ArsenalSkill.none` (Very easy and Easy) it returns the list as it is, strongest first, as before.
+    return CounterPicker.rank(v, plan.profile, byStrength, strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers));
+  }
+
+  /// What a unit of [type] costs at the first of [trainers] that trains it (the sum of the amounts of the price).
+  static double _priceOf(UnitType type, List<UnitTrainer> trainers) {
+    for (final trainer in trainers) {
+      if (trainer.canTrainUnit(type)) return trainer.getTrainingCost(type).values.fold(0, (a, b) => a + b).toDouble();
+    }
+    return UnitSpecs.of(type).foodCost.toDouble();
   }
 
   /// What the table says of a unit of each type, found from a unit made once.
