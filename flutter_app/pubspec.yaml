@@ -56,3 +56,33 @@ flutter:
       platforms: [android, linux, windows]
     - path: flutter_scene_generated/opengl_es/
       platforms: [web]
+
+# The realistic map's lit shaders only need the sun with bilinear shadows and ambient occlusion: everything else the
+# engine can compile into them (irradiance field, area lights, environment blending, parallax reflection, point and spot
+# shadows, the other sun filters, coloured shadow transmission, advanced occlusion) is left out of the shaders.
+hooks:
+  user_defines:
+    flutter_scene:
+      lighting_features:
+        irradiance_field: false
+        rect_area_lights: false
+        environment_blending: false
+        parallax_reflection: false
+        point_shadows: false
+        spot_shadows: false
+        pcss_shadows: false
+        variance_shadows: false
+        shadow_transmission: false
+        advanced_ambient_occlusion: false
+    flutter_city_frontend:
+      flutter_scene_lighting_features:
+        irradiance_field: false
+        rect_area_lights: false
+        environment_blending: false
+        parallax_reflection: false
+        point_shadows: false
+        spot_shadows: false
+        pcss_shadows: false
+        variance_shadows: false
+        shadow_transmission: false
+        advanced_ambient_occlusion: false
