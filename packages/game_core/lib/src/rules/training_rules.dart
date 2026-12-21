@@ -1,4 +1,5 @@
 import '../models/buildings/building_abilities.dart';
+import '../models/buildings/missile_silo.dart';
 import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_factory.dart';
@@ -10,6 +11,12 @@ import 'rule_helpers.dart';
 
 class TrainingRules {
   TrainingRules._();
+
+  static bool hasMissileCapacity(GameState state, String playerId) {
+    final silos = state.buildings.where((b) => b is MissileSilo && b.ownerID == playerId).length;
+    final missiles = state.units.where((u) => u.spec.expendable && u.ownerID == playerId).length;
+    return missiles < MissileSilo.missileCapacity * silos;
+  }
 
   /// Trains a [unitType] in the given building and pays its cost.
   static ActionResult trainUnit(
@@ -23,6 +30,9 @@ class TrainingRules {
     }
     if (!ResearchRules.canTrain(state, playerId, unitType)) {
       return ActionResult.fail(state, ActionError.notResearched);
+    }
+    if (building is MissileSilo && !hasMissileCapacity(state, playerId)) {
+      return ActionResult.fail(state, ActionError.siloLimit);
     }
     final cost = ResearchRules.trainingCost(state, playerId, trainer, unitType);
     final resources = state.getPlayerResources(playerId);

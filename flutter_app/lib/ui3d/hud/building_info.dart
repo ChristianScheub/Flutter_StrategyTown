@@ -40,6 +40,8 @@ class BuildingInfo extends StatelessWidget {
         BuildingType.arena => 'Landmark: units trained in this city get 10 % more health',
         BuildingType.granary => 'Landmark: your units eat 10 % less',
         BuildingType.lighthouse => 'Landmark: boats cost 20 % less',
+        BuildingType.missileSilo => 'Trains and launches conventional missiles',
+        BuildingType.missileDefence => 'Reduces missile damage within six tiles',
         BuildingType.dataCentre => 'Hacks the research of another player (needs Cyber warfare)',
       };
 

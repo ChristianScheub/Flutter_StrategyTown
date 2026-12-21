@@ -328,6 +328,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.notOwnTerritory => 'Only on your land',
         ActionError.tooCloseToCity => "On a city's tiles",
         ActionError.cityGap => 'Too close to another city',
+        ActionError.siloLimit => 'Missile stock is full',
         ActionError.cityLimit => 'City is full: upgrade it',
         ActionError.needsPeople => 'Needs more people',
         ActionError.cityTooSmall => 'Needs a City (level 5)',

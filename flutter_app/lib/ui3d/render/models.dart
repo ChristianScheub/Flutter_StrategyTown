@@ -442,6 +442,8 @@ class ModelPainter {
         canvas.drawCircle(light, 5 * o.s, _p);
         _cone(canvas, o, 0.1, 56, 6, _roofSlate);
         top = 64;
+      case BuildingType.missileSilo:
+      case BuildingType.missileDefence:
       case BuildingType.dataCentre:
         // A low windowless hall in steel grey with two rows of lit server slots, two cooling units on the roof and a mast.
         _groundShadow(canvas, o, 0.34, 0.22, 17);

@@ -187,6 +187,8 @@ class ForeignCard3D extends StatelessWidget {
       BuildingType.arena => 'Landmark: stronger recruits',
       BuildingType.granary => 'Landmark: units eat less',
       BuildingType.lighthouse => 'Landmark: cheaper boats',
+      BuildingType.missileSilo => 'Launches missiles',
+      BuildingType.missileDefence => 'Intercepts missiles',
       BuildingType.dataCentre => 'Hacks research',
     };
   }
