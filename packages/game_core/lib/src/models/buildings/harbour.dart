@@ -57,7 +57,7 @@ class Harbour extends Building implements UnitTrainer {
     UnitType.minesweeper: {ResourceType.food: 70, ResourceType.wood: 100, ResourceType.iron: 30},
     UnitType.galleon: {ResourceType.food: 180, ResourceType.wood: 220, ResourceType.iron: 100},
     UnitType.flakCruiser: {ResourceType.food: 170, ResourceType.wood: 120, ResourceType.iron: 150},
-    // The arsenal concept, stage 2 (6.3, D-49): the submarine costs about a cruiser, the destroyer about a warship x1.3.
+    // The arsenal concept, stage 2 (6.3, D-50): the submarine costs about a cruiser, the destroyer about a warship x1.3.
     UnitType.submarine: {ResourceType.food: 160, ResourceType.wood: 100, ResourceType.iron: 160},
     UnitType.destroyer: {ResourceType.food: 130, ResourceType.wood: 150, ResourceType.iron: 120},
   };

@@ -74,4 +74,10 @@ void main() {
     expect([for (final s in ArsenalSkill.values) s.counterWeight], [0.0, 0.5, 1.0]);
     expect([for (final l in AiDifficulty.values) if (l.available) l.profile.arsenal.counterWeight], [0.0, 0.0, 0.5, 1.0, 1.0, 1.0]);
   });
+
+  test('the cyber getters (stage 4): the hack at advanced only, the guard of the research from basic', () {
+    expect([for (final s in ArsenalSkill.values) s.hacks], [false, false, true]);
+    expect([for (final s in ArsenalSkill.values) s.guardsResearch], [false, true, true]);
+    expect([for (final l in AiDifficulty.values) if (l.available) l.profile.arsenal.hacks], [false, false, false, true, true, true]);
+  });
 }

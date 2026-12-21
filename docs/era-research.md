@@ -114,7 +114,9 @@ of the military mastery is given for the eras II to V only: era VI opens no leve
 Only the research of technologies is slowed: a level of military mastery that a university works on ticks as before. The target must have `networks`, must not be the actor or an ally, and must not have been hacked in the
 last 8 rounds (per target, so two hackers do not stack and one victim is not hacked by everybody at once); a hack that is still running is refreshed and nothing else. One hack costs **5 % of `cyber_warfare`** in each of its
 resources (1 125 wood, 975 stone and 900 iron: base costs 15 / 13 / 12 times the factor 1500, of which a twentieth). Only a victim with `cryptography` is told who did it, and only then (and only with deep diplomacy) is the incident
-`cyberAttack` recorded (-10, 30 rounds). A data centre that is destroyed stops new hacks and does not recall a running one. The computer players rank the three at the end of `ResearchModule.priority`.
+`cyberAttack` recorded (-10, 30 rounds). A data centre that is destroyed stops new hacks and does not recall a running one.
+
+**The computer players** (`CyberModule`, `ArsenalSkill`): the three stand after `robotics` in `ResearchModule.priority`; from Medium up (`guardsResearch`) `cryptography` and then `firewalls` jump the list while a rival that the AI sees has `cyber_warfare`; Hard and up (`hacks`) research `cyber_warfare` right after the economy of the era, build the data centre as one more project of their architect once it is done and, once a round at most, hack the enemy that leads in research (the most technologies, among those with research running; an enemy is a player at war, or one that hacked them and was seen: 30 rounds). Very easy and Easy never hack. The measurement of the window is `tool/cyber_window.dart` (`docs/concept/arsenal/analysis/cyber-window-stage-4.md`).
 
 ### The dam in era II
 

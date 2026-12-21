@@ -50,7 +50,7 @@ void main() {
       expect(UnitSpecs.of(UnitType.patrolBomber).detects, {StealthMedium.submerged: 6});
     });
 
-    test('are trained at the harbour after the types of today, for about a cruiser (420, D-49) and about a warship x1.3 (400), and by no other building', () {
+    test('are trained at the harbour after the types of today, for about a cruiser (420, D-50) and about a warship x1.3 (400), and by no other building', () {
       final harbour = Building.create(BuildingType.harbour, const Position(x: 0, y: 0), ownerID: 'a') as UnitTrainer;
       expect(harbour.trainableUnits.take(8), [
         UnitType.scoutBoat, UnitType.fishingBoat, UnitType.warship, UnitType.cruiser, UnitType.minelayer, UnitType.minesweeper, UnitType.galleon, UnitType.flakCruiser,
@@ -146,7 +146,7 @@ void main() {
       expect(check.detectors.firstWhere((d) => d.name == 'harbour').rangeVs(2), 2);
     });
 
-    test('check (a) holds for the submarine against the warship role and for the destroyer against it, check (b) does not count a hard counter\'s targets (D-49)', () {
+    test('check (a) holds for the submarine against the warship role and for the destroyer against it, check (b) does not count a hard counter\'s targets (D-50)', () {
       final rows = unitRows();
       final pass = passChecks('engagement', rows, (a, b) => engagement(a, b), added: {UnitType.submarine, UnitType.destroyer});
       final sub = pass.relations.firstWhere((r) => r.counter == CombatRole.submarine && r.target == CombatRole.warship);

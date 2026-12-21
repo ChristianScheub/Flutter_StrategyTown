@@ -325,7 +325,7 @@ void main() {
       expect(beatCounts(rows, knightWins, added: {UnitType.knight}).where((b) => !b.holds).map((b) => b.unit.type), [UnitType.knight]);
     });
 
-    test('check (b) does not count the types of a role that the unit is a hard counter of: (a) gates that relation (D-49)', () {
+    test('check (b) does not count the types of a role that the unit is a hard counter of: (a) gates that relation (D-50)', () {
       final rows = unitRows(only: {'cruiser', 'galleon', 'warship', 'knight', 'rider', 'pikeman'});
       Outcome firstAlwaysWins(UnitRow a, UnitRow b) => a.type.index < b.type.index ? const Outcome(0.9, 0.0, 3) : const Outcome(0.0, 0.9, 3);
       final beats = beatCounts(rows, firstAlwaysWins);

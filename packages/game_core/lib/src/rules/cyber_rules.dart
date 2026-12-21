@@ -90,10 +90,13 @@ class CyberRules {
     return null;
   }
 
+  /// Whether the technology [techId] of [tree] lets its owner hack.
+  static bool enablesHack(String techId, {TechTree tree = TechTree.standard}) => tree.byId(techId)?.enablesHack ?? false;
+
   /// Whether [playerId] may hack at all: a data centre of its own that still stands and a completed technology with `enablesHack`.
   static bool canHack(GameState state, String playerId, {TechTree tree = TechTree.standard}) {
     final done = state.researchOf(playerId).completed;
-    if (!done.any((id) => tree.byId(id)?.enablesHack ?? false)) return false;
+    if (!done.any((id) => enablesHack(id, tree: tree))) return false;
     return state.buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.dataCentre);
   }
 

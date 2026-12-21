@@ -95,7 +95,7 @@ String renderReport(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> c
       ..writeln()
       ..writeln(renderRelations(c).join('\n'))
       ..writeln()
-      ..writeln('### Check (b): no unit type of the stage beats more than ${(beatLimit * 100).round()} % of the other armed types of its domain (a win is ${(beatMargin * 100).round()} points or more; the types of a role that the unit is a hard counter of are not counted, check (a) gates them (D-49); the others are printed as info)')
+      ..writeln('### Check (b): no unit type of the stage beats more than ${(beatLimit * 100).round()} % of the other armed types of its domain (a win is ${(beatMargin * 100).round()} points or more; the types of a role that the unit is a hard counter of are not counted, check (a) gates them (D-50); the others are printed as info)')
       ..writeln()
       ..writeln(renderBeats(c).join('\n'))
       ..writeln();

@@ -66,4 +66,5 @@ class AgentSession {
   bool buyMastery(MasteryLine line) => issue(BuyMastery(playerId, line.name)).ok;
   bool chooseEraGift(MasteryLine line) => issue(ChooseEraGift(playerId, line.name)).ok;
   bool upgrade(String buildingId) => issue(UpgradeBuilding(playerId, buildingId)).ok;
+  bool hack(String target) => issue(Hack(playerId, target)).ok;
 }

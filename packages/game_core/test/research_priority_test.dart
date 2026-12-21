@@ -30,6 +30,9 @@ const eraSixOrder = [
   'vertical_farming', 'networks', 'artificial_intelligence', 'robotics',
 ];
 
+/// The order of the three technologies of the cyber branch (stage 4) in `priority`: `cryptography`, `cyber_warfare`, `firewalls`.
+const cyberOrder = ['cryptography', 'cyber_warfare', 'firewalls'];
+
 Position pos(int x, int y) => Position(x: x, y: y);
 const me = 'ai_player';
 const foe = 'player';
@@ -93,6 +96,17 @@ void main() {
       }
     });
 
+    test('the cyber branch of stage 4 comes after the ten of stage 3: the defence, then the attack, then the second wall', () {
+      int at(String id) => priority.indexOf(id);
+      for (final id in cyberOrder) {
+        expect(at(id), isNonNegative, reason: id);
+        expect(at(id), greaterThan(at('robotics')), reason: id);
+      }
+      for (var i = 1; i < cyberOrder.length; i++) {
+        expect(at(cyberOrder[i]), greaterThan(at(cyberOrder[i - 1])), reason: '${cyberOrder[i - 1]} before ${cyberOrder[i]}');
+      }
+    });
+
     test('era VI: the economy first, then the science that builds on it, then the army; computers opens everything', () {
       int at(String id) => priority.indexOf(id);
       final order = eraSixOrder;
@@ -131,7 +145,8 @@ void main() {
           done = {...done, id};
         }
         expect(picks.toSet().length, picks.length, reason: 'no technology twice');
-        expect(picks, eraSixOrder);
+        // The levels that hack (stage 4) take `cyber_warfare` before `robotics`: it is their tenth pick (`CyberModule.researchBonus`).
+        expect(picks, e.value.profile.arsenal.hacks ? [...eraSixOrder.take(9), 'cyber_warfare'] : eraSixOrder);
       });
     }
 
