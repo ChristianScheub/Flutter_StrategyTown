@@ -9,6 +9,7 @@ import '../../rules/event_rules.dart';
 import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/stealth_rules.dart';
+import '../../rules/strike_rules.dart';
 import '../../rules/veteran_rules.dart';
 import 'attack_breakdown.dart';
 import 'counter_table.dart';
@@ -104,7 +105,10 @@ class CombatSystem {
     // Veterans: the attacker's rank is a factor of its own after the
     // technology bonus (VeteranRules); its defence points are in [rawDamage].
     final rank = VeteranRules.attackFactor(attacker);
-    return VeteranRules.roundWithRank(raw * attack * kind * stealth / defence * sword, raw * attack * rank * kind * stealth / defence * sword)
+    final interception = StrikeRules.interceptionFactor(state, defender.position, attacker, defender.ownerID);
+    return VeteranRules.roundWithRank(
+        raw * attack * kind * stealth / defence * sword * interception,
+        raw * attack * rank * kind * stealth / defence * sword * interception)
         .clamp(1, Resource.maxAmount);
   }
 

@@ -20,6 +20,7 @@ import 'fog_of_war.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
 import 'stealth_rules.dart';
+import 'strike_rules.dart';
 import 'tower_balance.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
@@ -321,7 +322,7 @@ class CombatRules {
   /// Whether [attacker] could attack [target] right now.
   static bool canAttack(GameState state, Unit attacker, Position target) {
     final cap = attacker.combatCapability;
-    if (cap == null || !attacker.canAct) return false;
+    if (cap == null || !attacker.canAct || !StrikeRules.canLaunch(state, attacker)) return false;
     if (!cap.canAttackAt(attacker.position, target)) return false;
     if (targetAt(state, attacker, target) != null) return true;
     if (attacker.spec.role == CombatRole.gas) return false;
@@ -369,6 +370,7 @@ class CombatRules {
       return ActionResult.fail(state, ActionError.wrongUnitType);
     }
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (!StrikeRules.canLaunch(state, unit)) return ActionResult.fail(state, ActionError.wrongUnitType);
     if (!unit.combatCapability!.canAttackAt(unit.position, target)) {
       return ActionResult.fail(state, ActionError.outOfRange);
     }
@@ -419,12 +421,12 @@ class CombatRules {
 
   /// A battering ram wrecks buildings (city centres fall by damage and never get here).
   static GameState _ramBuilding(GameState state, Unit ram, Building building) {
-    final damage = damageToBuilding(state, ram);
+    final damage = damageToBuilding(state, ram, building);
     var health = building.currentHealth - damage;
     if (building.type == BuildingType.cityCenter) {
       if (health < 1) health = 1;
     } else if (health <= 0) {
-      return state.withoutBuilding(building);
+      return StrikeRules.onBuildingLost(state.withoutBuilding(building), building);
     }
     return state.copyWith(
       buildings: state.buildings
@@ -438,21 +440,22 @@ class CombatRules {
   /// mastery bonus and the sword of the events; a unit with a building factor
   /// (siege, ships, bombers) multiplies it and gets the siege mastery's extra
   /// against buildings, any other unit hits with its attack as it is.
-  static int damageToBuilding(GameState state, Unit unit) {
+  static int damageToBuilding(GameState state, Unit unit, [Building? target]) {
     if (unit.spec.role == CombatRole.gas) return 0;
     final siege = unit.isSiege;
     final bonus = 1 +
         ResearchRules.attackBonus(state, unit.ownerID, unit.type) +
         (siege ? MasteryRules.buildingDamageBonus(state.researchOf(unit.ownerID)) : 0);
     final multiplier = siege ? unit.spec.buildingDamage : 1;
-    return (unit.combatCapability!.attackValue * multiplier * bonus * EventRules.attackFactor(state, unit)).round();
+    final interception = target == null ? 1.0 : StrikeRules.interceptionFactor(state, target.position, unit, target.ownerID);
+    return (unit.combatCapability!.attackValue * multiplier * bonus * EventRules.attackFactor(state, unit) * interception).round();
   }
 
   /// What [unit]'s attack on the tower, fortress or flak tower [building]
   /// (nothing standing on its tile) would do: damage, take it over, or
   /// demolish it. [attack] does exactly this.
   static BuildingAttackPreview _planDefensive(GameState state, Unit unit, Building building) {
-    final damage = damageToBuilding(state, unit);
+    final damage = damageToBuilding(state, unit, building);
     final max = building.maxHealth, before = building.currentHealth;
     final breachBefore = inBreach(building);
     if (breachBefore && isMeleeCapturer(unit)) {
@@ -504,7 +507,7 @@ class CombatRules {
       case BuildingAttackKind.capture:
         return captureBuilding(state, building, unit.ownerID);
       case BuildingAttackKind.demolish:
-        return state.withoutBuilding(building);
+        return StrikeRules.onBuildingLost(state.withoutBuilding(building), building);
       case BuildingAttackKind.damage:
         return state.copyWith(
           buildings: state.buildings
@@ -523,11 +526,14 @@ class CombatRules {
   /// cannot attack there. For the screens: it is what [attack] does.
   static BuildingAttackPreview? buildingAttackPreview(GameState state, Unit attacker, Position target) {
     final cap = attacker.combatCapability;
-    if (cap == null || !attacker.canAct) return null;
+    if (cap == null || !attacker.canAct || !StrikeRules.canLaunch(state, attacker)) return null;
     if (!cap.canAttackAt(attacker.position, target)) return null;
     if (attacker.spec.role == CombatRole.gas || targetAt(state, attacker, target) != null) return null;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
-    if (building == null || !fallsByDamage(building)) return null;
+    if (building == null) return null;
+    if (!fallsByDamage(building)) {
+      if (!attacker.isSiege || attacker.spec.missileClass == null) return null;
+    }
     return _planDefensive(state, attacker, building);
   }
 
@@ -581,7 +587,7 @@ class CombatRules {
     // fortress or flak tower comes over with half the levels.
     final scored = ScoreService.handleBuildingCapture(state, building, newOwner);
     final taken = fallsByDamage(building) ? takenOver(state, building, newOwner) : null;
-    final handed = scored.copyWith(
+    final handed = StrikeRules.onBuildingLost(scored, building).copyWith(
       buildings: scored.buildings
           .map((b) => b.id == building.id ? (taken ?? b.copyWith(ownerID: newOwner)) : b)
           .toList(),
