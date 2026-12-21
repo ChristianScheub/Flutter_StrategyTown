@@ -80,6 +80,9 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
 - Ground texture upload: the engine reads the pixels of an image back and builds the mip chain in Dart (about 100 ms per
   chunk on the web). Uploading a browser image source would avoid that but the engine does not refill such textures after a
   lost context, so the ground would stay blank until it is baked again.
+- **Ambient occlusion costs about 30 ms of a 60 ms frame** and nothing we can set changes it (see "What the frame costs now" in
+  PERFORMANCE.md); it grows with the pixels. A GPU capture of the colour pass with AO on and off would show what in it costs; the idea
+  is then to avoid that (a cheaper way to apply the occlusion, or an AO that skips the work).
 - A middle level of tree and bush models (about half the triangles of the near model; the generator is
   `tools/models/build_vegetation.py`, Blender as the `bpy` package). Helps the vertex load on phones, not the M1.
 - The first gesture after a rest still pays about 300 ms of waiting for the graphics card (the low-ratio set of render targets is made

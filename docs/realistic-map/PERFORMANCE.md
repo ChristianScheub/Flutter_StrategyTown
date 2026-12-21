@@ -281,6 +281,38 @@ What is left in a zoom: a change of the number of shadow cascades makes a new at
 distances 24 and 44), about 100-200 ms of waiting each time; fixed counts (`?cascades=2` or `3`) did not show a clear gain over the
 run-to-run noise (frames over 100 ms 21-29 against 18-29).
 
+### What the frame costs now (2026-12-21)
+
+M1, window 2560 x 1326 at ratio 2, round 81, still map, `measure.js --phases idle`, milliseconds per frame (two runs each; below
+about 17 ms the display lock hides the difference).
+
+| Variant | ms | Reading |
+|---------|----|---------|
+| default | 60-65 | |
+| `fx=noao` | 33-34 | **ambient occlusion costs about 30 ms, half of the frame** |
+| `fx=noshadow` | 47-50 | shadows about 12 ms |
+| `fx=noprops` | 39-41 | all plants about 21 ms |
+| `fx=noprops,noao` | 19 | plants without AO about 14 ms; AO without plants about 20 ms |
+| `fx=notrees` / `fx=nograss` | 49-53 / 52-53 | trees and bushes about 12 ms, small plants about 11 ms |
+| `fx=noao,nobloom,nofocus,nograde,novig` | 27-29 | the rest of the post effects together about 5 ms |
+| `pixelratio=1.5` / `pixelratio=1` | 44-46 / 28-30 | with `noao`: 24-26 / 19: **AO costs 31 / 19.5 / 10 ms at ratio 2 / 1.5 / 1, in step with the pixels** |
+| ground only (`fx=noprops,noobjects`), 2 / 8 quads per tile | 28-29 / 33 | AO on the bare ground 12-16 ms; without AO 17 (the display lock) |
+| objects only (`fx=noprops,noterrain`) | 22-23 | AO there 5 ms |
+
+What the AO costs does not depend on how it is made: `aosamples` 4 / 16 / 32 gives 60 / 63.5 / 67 ms, `aohalf=0` (the whole chain at full
+resolution) 65 against 66 at half, `aomethod=groundtruth` 65, `aodirect=0.5` 57.5 (noise). Taking the plants out of the camera
+depth that AO reads (a copy of their glb materials that opts out of the depth prepass, checked with `fx=noao`: the pictures were identical
+to 0.01 of 255) saved 2 ms (64 -> 62) and changed the picture by 5.9 of 255 (3.6 % of the pixels clearly), so it was dropped.
+
+The pass list of the GL probe (`measure.js --probe 1`, `glprobe_report.js`) shows what AO adds: with it the frame has 26 passes, the shadow atlas
+(181 draws), a **half-resolution depth prepass** (225 draws, 2.3 million triangles), three half-resolution occlusion passes, the colour pass
+(264 draws, 3.7 million triangles), the post chain and the final passes; with `noao` 23 passes, the depth prepass at **full** resolution (depth of field
+needs it) and no occlusion passes, and the colour pass takes less than half of the time. The occlusion passes themselves are cheap (about 2 ms each
+even at full resolution); the extra time sits in the colour pass, which reads the occlusion in every lit fragment (the engine applies it to the
+ambient light inside the main pass). The per-pass GPU times of the probe cannot tell more (the timer queries of this ANGLE/Metal setup read
+back one cumulative value). A GPU capture (Metal System Trace) of the colour pass with AO on and off is the next step to see what in it costs.
+Taking AO away is no option (the look loses its contact shading: mean difference 6-10 of 255).
+
 ### Ground bake (2026-12-21)
 
 The bake of one 1024 px chunk was 250-340 ms of main thread, the largest single consumer while travelling over new ground. A profile of
@@ -365,6 +397,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | No small plants outside the centre chunk (`?detail=0`) | -15 ms, but grass is visibly missing around the centre chunk (mean difference 2.9 of 255). One ring (301) is the smallest ring with the same picture. |
 | Cache of the value-noise lattice in the ground bake | Same pixels bit for bit (checksum of 16 chunks), but not faster: 109 against 114 ms per 512 px chunk (Node, same V8). The hashing is about 5 % of the bake; the rest is spread over the colour mixing and the coarse interpolation. Dropped. |
 | Never giving the pooled render targets back (`?releasedelay=-1`) | Frame times like the release after calm (pan 23.5 fps, zoom 25.2), but 850 MB (pan) and 1004 MB (zoom) of graphics memory at rest against about 650: the pool keeps every size and every shadow atlas shape the view has been through. Dropped |
+| Plants out of the camera depth prepass that ambient occlusion reads (a `PhysicallyBasedMaterial` subclass overriding `depthPrepassParticipates`, copies of the glb materials) | The copy is exact (with `fx=noao` 0.01 of 255 difference) but the frame only gets 2 ms faster (64 -> 62) and the picture changes (5.9 of 255, 3.6 % of the pixels clearly different, small plants only 3.9 / 1.5 %). The depth prepass of the plants is not what AO costs. Dropped |
 | Ambient occlusion parameters (samples, detail, radius, mip, half or full resolution) | No effect on the cost: the depth pass over the plants and a fixed chain make the price (a full-resolution depth pass costs the same as a half-resolution one: the pass is limited by triangles, not pixels). |
 | `shadowfilter=vsm`, `fixedPcf` | vsm 85-99 ms against 73-86 (worse); fixedPcf 73-78 (no gain). `bilinearPcf` is the one (296). |
 | Metal system trace (`xctrace`) for the GPU timeline | Needs root; the tables stay empty without it. The pass timings come from the page-injected GL probe instead (`tools/realistic-map/measure/glprobe.js`). |
