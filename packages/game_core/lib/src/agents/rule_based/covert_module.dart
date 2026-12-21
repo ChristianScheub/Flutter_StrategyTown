@@ -1,0 +1,125 @@
+import '../../models/game/diplomacy.dart';
+import '../../models/game/game_state.dart';
+import '../../models/map/position.dart';
+import '../../models/units/unit.dart';
+import '../../rules/fog_of_war.dart';
+import '../../rules/nearest_tile.dart';
+import '../../rules/path_finder.dart';
+import '../../rules/stealth_rules.dart';
+import '../../rules/territory_rules.dart';
+import '../agent_session.dart';
+import 'ai_memory.dart';
+import 'ai_plan.dart';
+import 'ai_profile.dart';
+import 'ai_view.dart';
+
+/// The covert crossing of the computer player (arsenal concept 6.5, stage 2 in a minimal form): its **only distinct verb is the covert move**,
+/// and only at `advanced` (`ArsenalSkill.crossesCovertly`). In the attack phase against a neighbour it moves its stealth units (the
+/// submarines of stage 2) next to the cities of the target before the declaration of war, so that the first strike comes from concealment (the
+/// stealth strike, 6.2.2 rule 9); and it walks a covert unit that stands on closed land and is exposed back out over the open tiles between the
+/// buildings, with the flag, because an ordinary move from closed land finds every neighbour closed (6.2.3 rule 9). The module is the **only** AI
+/// code that sends `MoveUnit(covert: true)` and plans with `PathFinder.path(..., covert: true)`, and it sends a unit only when the attack phase
+/// is on or no detector that the AI can see covers the way (`StealthRules.detectionRisk` on its own perception). Below `advanced` every module plans
+/// a stealth unit as any ordinary unit, so Very easy, Easy and Medium never create an incident by themselves.
+///
+/// [note] keeps `AiMemory.stealthSeen`, which the fleet (a destroyer) and the research (`sonar`) read from `basic`. Nothing here draws a random number.
+class CovertModule {
+  final AgentSession s;
+  final AiPlan plan;
+  final AiMemory mem;
+
+  CovertModule(this.s, this.plan, this.mem);
+
+  /// How long a stealth unit that was seen keeps the wish for detectors, in rounds.
+  static const int memoryRounds = 60;
+
+  /// How many rounds ago a stealth unit was seen counts as recent.
+  static bool recent(AiMemory mem, int turn) => mem.stealthSeen > 0 && turn - mem.stealthSeen < memoryRounds;
+
+  // ---- the hooks of the fleet and of the research ------------------------------------------------
+
+  /// What the research wants of [techId] (a technology that the list of `ResearchModule` leaves to the end, so a score bonus would not move it):
+  /// [wishNone], [wishPlanned] (a place after the army, where the sea opens up: `submarines` and the two technologies that it needs, for a level
+  /// that crosses covertly) or [wishSighted] (a place among the first of the later ages: those three and `sonar` for a level from `basic`
+  /// while it remembers a stealth unit that it has seen).
+  static int researchWish(ArsenalSkill skill, bool seen, String techId) {
+    const line = {'submarines', 'naval_mines', 'steel_hulls'};
+    if (skill.wantsDetectors && seen && (line.contains(techId) || techId == 'sonar')) return wishSighted;
+    if (skill.crossesCovertly && line.contains(techId)) return wishPlanned;
+    return wishNone;
+  }
+
+  static const int wishNone = 0, wishPlanned = 1, wishSighted = 2;
+
+  // ---- the turn -----------------------------------------------------------------------------------
+
+  void run() {
+    note();
+    if (!plan.profile.arsenal.crossesCovertly) return;
+    final v = AiView(s.state, s.playerId);
+    for (final u in v.myUnits.toList()) {
+      if (u.spec.stealth == null || !u.canAct || s.state.isEmbarked(u.id)) continue;
+      final live = GameState.unitById(s.real.units, u.id);
+      if (live == null || !live.canAct) continue;
+      if (TerritoryRules.isClosedAt(s.real, s.playerId, live.position)) {
+        if (StealthRules.isExposed(s.real, live) || plan.phase != AiPhase.attack) _leave(live);
+        continue;
+      }
+      if (plan.phase == AiPhase.attack && plan.targetOwner != null) _approach(live);
+    }
+  }
+
+  /// Remembers that a stealth unit of another player was seen: one that the perception holds (it is exposed or found), or a covert intrusion
+  /// that this player suffered (it has a detector at work, and the intruder was found).
+  void note() {
+    final state = s.state;
+    for (final u in state.units) {
+      if (u.spec.stealth != null && u.ownerID != s.playerId && !Vision.sideOf(state, s.playerId).contains(u.ownerID)) {
+        mem.stealthSeen = state.turn;
+        return;
+      }
+    }
+    for (final i in state.diplomacy.incidents) {
+      if (i.kind == IncidentKind.covertIntrusion && i.victim == s.playerId && state.turn - i.turn < memoryRounds) {
+        mem.stealthSeen = i.turn > mem.stealthSeen ? i.turn : mem.stealthSeen;
+      }
+    }
+  }
+
+  /// A covert unit on closed land walks out to the nearest tile that is not closed to it (the open tiles between the buildings).
+  void _leave(Unit u) {
+    final to = NearestTile.find(u.position, (x, y) => !TerritoryRules.isClosedAt(s.real, s.playerId, Position(x: x, y: y)), maxDistance: 12);
+    if (to == null) return;
+    final reach = PathFinder.reachable(s.real, u, u.actionsLeft, covert: true);
+    if (!reach.containsKey(to)) return;
+    s.move(u.id, to, covert: true);
+  }
+
+  /// The reachable tile (with the covert flag) nearest to a city of the target that is not a building tile of it, when the way is not covered
+  /// by a detector that the AI can see, or the attack is on.
+  void _approach(Unit u) {
+    // The target may still be at peace (that is the point), so the cities come from a planning view: every player who is not allied counts.
+    final cities = AiView(s.state, s.playerId, planning: true).citiesOf(plan.targetOwner!);
+    if (cities.isEmpty) return;
+    final reach = PathFinder.reachable(s.real, u, u.actionsLeft, covert: true);
+    Position? best;
+    var bestDistance = 1 << 30;
+    for (final city in cities) {
+      for (final e in reach.entries) {
+        final d = e.key.manhattanDistance(city.position);
+        if (d < bestDistance || (d == bestDistance && best != null && _before(e.key, best))) {
+          best = e.key;
+          bestDistance = d;
+        }
+      }
+    }
+    if (best == null || best == u.position) return;
+    final route = PathFinder.path(s.real, u, best, covert: true);
+    if (route == null) return;
+    // In the attack phase the unit goes whatever is seen; the risk is read for the record of the decision only.
+    if (plan.phase != AiPhase.attack && StealthRules.detectionRisk(s.state, u, route) > 0) return;
+    s.move(u.id, best, covert: true);
+  }
+
+  static bool _before(Position a, Position b) => a.x != b.x ? a.x < b.x : a.y < b.y;
+}

@@ -36,6 +36,11 @@ void main() {
       expected.forEach((level, skill) => expect(level.profile.arsenal, skill, reason: level.name));
     });
 
+    test('the stealth wishes of the skill (stage 2, 6.5): only advanced crosses covertly, basic and advanced want detectors', () {
+      expect([for (final s in ArsenalSkill.values) s.crossesCovertly], [false, false, true]);
+      expect([for (final s in ArsenalSkill.values) s.wantsDetectors], [false, true, true]);
+    });
+
     test('the plain constructor and the knob presets play without it', () {
       expect(const AiProfile(aggressiveness: 0.5, caution: 0.5).arsenal, ArsenalSkill.none);
       expect(AiProfile.passive.arsenal, ArsenalSkill.none);

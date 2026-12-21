@@ -141,6 +141,10 @@ class AiMemory {
   /// author counts as an enemy, whether the two are at war or not.
   final Map<String, int> hackedBy = {};
 
+  /// The round in which this player last saw a stealth unit of another player (an exposed submarine in its perception) or was the victim of a
+  /// covert intrusion (stage 2, `CovertModule.note`); 0: never. The detectors and the research of `sonar` are wished for a while after it.
+  int stealthSeen = 0;
+
   /// The hunt over the water (on trial, see HuntModule): what it goes for
   /// (a rival's city, or land to look at) and the water by it; the land my
   /// cities stand on, with when and for which cities it was worked out; the

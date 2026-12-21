@@ -18,6 +18,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'counter_picker.dart';
+import 'covert_module.dart';
 import 'map_scan.dart';
 
 /// The AI at sea: fishing boats feed it from the water, and a few warships
@@ -52,6 +53,10 @@ class FleetModule {
     final fishWanted = (harbours.length * 2).clamp(0, 4);
     if (fishers < fishWanted && _hasFishNear(v, harbours)) {
       _trainOne(v, harbours, UnitType.fishingBoat);
+    }
+    // A detector once a stealth unit has been seen, or was found on our land (6.5, from `basic`): one destroyer, then a second when it keeps coming.
+    if (plan.profile.arsenal.wantsDetectors && CovertModule.recent(mem, s.state.turn) && v.unitCount(UnitType.destroyer) < 2) {
+      _trainOne(v, harbours, UnitType.destroyer);
     }
     // A small fleet once the army is real: ships can wreck buildings on the coast.
     final shipsWanted = ((v.army.length ~/ 8 + mem.knobs.seaBase) * mem.knobs.seaFactor).round().clamp(0, 5 + mem.knobs.seaBase);

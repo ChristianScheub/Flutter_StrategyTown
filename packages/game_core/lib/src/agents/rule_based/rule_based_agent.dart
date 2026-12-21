@@ -17,6 +17,7 @@ import 'defence_module.dart';
 import 'diplomacy_module.dart';
 import 'passage_exit.dart';
 import 'doctrine.dart';
+import 'covert_module.dart';
 import 'cyber_module.dart';
 import 'event_response.dart';
 import 'fortify_module.dart';
@@ -163,6 +164,8 @@ class RuleBasedAgent implements PlayerAgent {
     timed('research', () => ResearchModule(session, _memory, plan).run());
     // The hack of the levels that have it (stage 4): after the research, which comes first for the stores.
     timed('cyber', () => CyberModule(session, plan, _memory).run());
+    // The covert moves of the level that has them (stage 2), and what it remembers of stealth units seen (every level from `basic` reads it).
+    timed('covert', () => CovertModule(session, plan, _memory).run());
     if (plan.strategicArmy) timed('defence', () => DefenceModule(session, _memory, plan).run());
     // A player whose doctrine is turtle (fixed or adaptive) walls itself in.
     if (profile.doctrines && _memory.doctrine == Doctrine.turtle) {
