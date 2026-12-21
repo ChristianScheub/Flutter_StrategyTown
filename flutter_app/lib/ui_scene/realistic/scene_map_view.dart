@@ -50,6 +50,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   bool _disposed = false;
   bool _attached = false;
   double _time = 0;
+  final SceneViewController _viewController = SceneViewController();
   final LookApplier _look = LookApplier(LookPreset.day);
 
   // Gesture state.
@@ -130,6 +131,7 @@ class _SceneMapViewState extends State<SceneMapView> {
       if (!_pacer.fastRounds(_now)) {
         _pacer.wake(_now);
         _frameCap = null;
+        _syncPaceTimer();
       }
     }
   }
@@ -146,10 +148,34 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   double get _now => _wall.elapsedMicroseconds / 1e6;
 
+  /// While the frame rate is limited the engine's ticker is asleep and this timer asks for each frame. The engine's own limit
+  /// (`SceneView.maxFrameRate`) cannot sleep when the display delivers frames more than 25 ms apart (a loaded graphics card,
+  /// a 30 Hz display), and then the map renders and composes a frame at every display frame without being asked to.
+  Timer? _paceTimer;
+  double? _paceTimerRate;
+
+  void _syncPaceTimer() {
+    final rate = _frameCap;
+    if (rate == _paceTimerRate) return;
+    _paceTimerRate = rate;
+    _paceTimer?.cancel();
+    _paceTimer = null;
+    if (rate == null || rate <= 0) return;
+    _paceTimer = Timer.periodic(Duration(microseconds: (1e6 / rate).round()), (_) {
+      if (mounted && _frameCap != null) _viewController.requestFrame(settleFrames: 1);
+    });
+  }
+
+  double _lastTickAt = -1;
+  bool _lastTickFull = false;
+
   /// The player touched the map: back to the full frame rate at once.
   void _wake() {
     _pacer.wake(_now);
-    if (_frameCap != null && mounted) setState(() => _frameCap = null);
+    if (_frameCap != null && mounted) {
+      setState(() => _frameCap = null);
+      _syncPaceTimer();
+    }
   }
 
   /// The device's pixel ratio, but at most [SceneDebug.maxPixelRatio]: a phone at 3x
@@ -184,6 +210,7 @@ class _SceneMapViewState extends State<SceneMapView> {
         _frameCap = cap;
         _motionFactor = factor;
       });
+      _syncPaceTimer();
       // The engine pools the render targets of every size (and shadow atlas shape) a frame has needed. Creating a set costs
       // a few hundred milliseconds of waiting for the graphics card, so the pools are given back only when the view has
       // been still for a while (the stall then falls where nobody moves), never in the middle of a drag or zoom, where it
@@ -201,9 +228,15 @@ class _SceneMapViewState extends State<SceneMapView> {
   double _fullFrameSeconds = 0;
 
   void _tick(Duration elapsed, double dt) {
-    _time = elapsed.inMicroseconds / 1e6;
-    // Only frames drawn without a limit say what a frame costs.
-    if (_frameCap == null && dt > 0 && dt < 2) {
+    // The engine's clock stands still while its ticker sleeps, so the time and the step come from the wall clock.
+    final now = _now;
+    dt = _lastTickAt < 0 ? 0 : now - _lastTickAt;
+    _lastTickAt = now;
+    _time = now;
+    // Only frames drawn without a limit, after one that was also drawn without a limit, say what a frame costs.
+    final steady = _frameCap == null && _lastTickFull;
+    _lastTickFull = _frameCap == null;
+    if (steady && dt > 0 && dt < 2) {
       _fullFrameSeconds = _fullFrameSeconds == 0 ? dt : _fullFrameSeconds * 0.9 + dt * 0.1;
     }
     if (SceneDebug.showFps) {
@@ -229,7 +262,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     }
     // A frame that took long (the graphics card was waited for) delays the input that came in meanwhile: a movement that was
     // going on is not over just because the clock moved on.
-    if (dt > MotionScale.stallSeconds) _motionScale.stalled(_now, dt);
+    if (steady && dt > MotionScale.stallSeconds) _motionScale.stalled(_now, dt);
     _camera.tick(dt);
     _look.updateFocus(_scene, (_camera.eye - _camera.lookAt).length);
     if (!_attached) return;
@@ -250,6 +283,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     _disposed = true;
     _noteTimer?.cancel();
     _releaseTimer?.cancel();
+    _paceTimer?.cancel();
     _fps.dispose();
     _handover?.release();
     for (final layer in _layers) {
@@ -381,7 +415,16 @@ class _SceneMapViewState extends State<SceneMapView> {
             onScaleEnd: _onScaleEnd,
             onTapUp: _onTapUp,
             child: Stack(fit: StackFit.expand, children: [
-              SceneView(_scene, cameraBuilder: _engineCamera, onTick: _tick, maxFrameRate: _frameCap, pixelRatio: _pixelRatio(context)),
+              SceneView(
+                _scene,
+                controller: _viewController,
+                cameraBuilder: _engineCamera,
+                onTick: _tick,
+                // Limited: one frame per request of the timer, then the ticker sleeps; else a frame at every display frame.
+                renderMode: _frameCap == null ? SceneRenderMode.continuous : SceneRenderMode.onDemand,
+                settleFrames: 1,
+                pixelRatio: _pixelRatio(context),
+              ),
               SceneMapControls(input: widget.input, camera: _camera),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
               if (SceneDebug.showFps)
