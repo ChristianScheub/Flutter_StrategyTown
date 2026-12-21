@@ -54,7 +54,6 @@ play era V). The lines are printed at the end of every run (`era VI costs in rou
 
 ## The base costs
 
-Tried on the head of PR 3.2 before the merge of stage 1.2 (20 seeded games each, the same levels, 220 rounds, a scratch tool that printed the same facts): at the cost of era V (base about 28 / 24 / 22, as the concept's first
-estimate said) **7 of 20** basic or advanced players got 3 technologies in 60 rounds (the iron and the stone are the limit); at half of it, the base costs of `techs_digital_age.dart` (14 / 12 / 11 for a plain
+Tried on the head of PR 3.2 before the merge of stage 1.2 (20 seeded games each, the same levels, 220 rounds, a scratch tool that printed the same facts): at the cost of a technology of era V (base 28 / 24 / 22, which is 42 000 / 36 000 / 33 000 at the factor 1500 and so as dear as an era V technology; the concept's first text called it "base costs of era V's size", but era V's base costs are about 280 / 240 / 220 and the first design assumed about 270, so this base was already a tenth of the first design) **7 of 20** basic or advanced players got 3 technologies in 60 rounds (the iron and the stone are the limit); at half of it, the base costs of `techs_digital_age.dart` (14 / 12 / 11 for a plain
 technology), **16 of 20 and 17 of 20** in two sets of ten seeds (33 of 40); a third of that (about 7 / 6 / 5) gave 16 of 20, and a cheap entry (`computers` 9 / 8 / 7, `automation` 11 / 9 / 8) gave 31 of 40,
-so below this level the cost is no longer what limits the AIs: the wait for the first technology and the 14 to 18 rounds of each research are. The base costs of PR 3.2 stay (D-46).
+so below this level the cost is no longer what limits the AIs: the wait for the first technology and the 14 to 18 rounds of each research are. The base costs of PR 3.2 stay (D-46): a twentieth of the first design, about half the price of a technology of era V (corrected after the review of stage 3; D-46 has the figures).
