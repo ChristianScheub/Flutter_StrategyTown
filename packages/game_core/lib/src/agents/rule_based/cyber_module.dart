@@ -9,11 +9,14 @@ import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
+import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
 
 /// The AI's use of the hack (arsenal concept 6.5, stage 4). From the level `advanced` (`ArsenalSkill.hacks`) it researches
 /// `cyber_warfare` early, builds the data centre once the technology is done and pays for one hack per round at the rival that leads in
-/// research and is an enemy (at war, or a player that hacked it and was seen doing so), honouring the cooldown of each target. From `basic`
+/// research and is an enemy (at war, or a player that hacked it and was seen doing so), honouring the cooldown of each target. It hacks only
+/// rivals it knows (`CyberRules.knownRivals`: without fog of war all of them, with it those it sees and, while its hack runs, the one that hacked it) and not
+/// while it feels threatened (`Posture.defensive`: the price is a share of the iron and stone that the defence needs). From `basic`
 /// (`ArsenalSkill.guardsResearch`) it researches `cryptography` and then `firewalls` first once a rival has `cyber_warfare`.
 ///
 /// Two small hooks are read by [ResearchModule]: [wantsDataCentre] (the data centre is one more project of the architect that builds the
@@ -79,6 +82,8 @@ class CyberModule {
     final me = s.playerId;
     _noteAttribution(s.state);
     if (!CyberRules.canHack(s.state, me)) return;
+    // The defence and the training that follow in the turn need the same wood, stone and iron: no hack under threat (D-70).
+    if (plan.posture == Posture.defensive) return;
     final price = CyberRules.priceOf();
     final v = AiView(s.state, me);
     if (!price.entries.every((e) => v.amount(e.key) - e.value >= (_reserve[e.key] ?? 0)) || !plan.canSpend(v, price)) return;
@@ -86,14 +91,14 @@ class CyberModule {
     if (target != null) s.hack(target);
   }
 
-  /// Writes down who hacked this player and was seen doing so: the victim has `cryptography` and the game has deep diplomacy, so the
-  /// hack left an incident. The author stays an enemy for [grudgeRounds].
+  /// Writes down who hacked this player and was seen doing so: the hack runs and the victim has `cryptography`, which names the author with
+  /// or without deep diplomacy (`CyberRules.culpritSeenBy`, D-70; the incident of a deep game is the diplomatic side of the same fact). The
+  /// author stays an enemy for [grudgeRounds] from the round of the hack.
   void _noteAttribution(GameState state) {
-    final me = s.playerId;
-    for (final i in state.diplomacy.incidents) {
-      if (i.kind != IncidentKind.cyberAttack || i.victim != me) continue;
-      if ((mem.hackedBy[i.actor] ?? -1) < i.turn) mem.hackedBy[i.actor] = i.turn;
-    }
+    final culprit = CyberRules.culpritSeenBy(state, s.playerId);
+    if (culprit == null) return;
+    final round = CyberRules.hackRound(state.researchOf(s.playerId));
+    if ((mem.hackedBy[culprit] ?? -1) < round) mem.hackedBy[culprit] = round;
   }
 
   bool _isEnemy(AiView v, String id) {
@@ -102,14 +107,15 @@ class CyberModule {
     return since != null && v.turn - since < grudgeRounds;
   }
 
-  /// The enemy that leads in research (most technologies, then the lowest id) among those that can be hacked now and have a research
-  /// running (a hack on idle universities slows nothing), or null.
+  /// The enemy that leads in research (most technologies, then the lowest id) among those it knows that can be hacked now and have a
+  /// research running (a hack on idle universities slows nothing), or null. The research of a rival out of sight is not looked at.
   String? _target(AiView v) {
     final me = s.playerId;
+    final known = CyberRules.knownRivals(v.state, me);
     String? best;
     var most = -1;
     for (final id in v.state.playerManager.playerIds) {
-      if (id == me || !_isEnemy(v, id)) continue;
+      if (id == me || !known.contains(id) || !_isEnemy(v, id)) continue;
       if (CyberRules.check(v.state, me, id) != null) continue;
       final research = v.state.researchOf(id);
       if (research.active.isEmpty) continue;

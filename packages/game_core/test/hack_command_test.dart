@@ -218,7 +218,9 @@ void main() {
       final s = world(turn: 30);
       final after = hacked(s);
       expect(after.researchOf('b').hackedUntil, 40);
-      expect(after.researchOf('b').copyWith(hackedUntil: 0), s.researchOf('b'), reason: 'only hackedUntil of the target is written');
+      expect(after.researchOf('b').hackedBy, 'a', reason: 'the author is written next to it (D-70)');
+      expect(after.researchOf('b').copyWith(hackedUntil: 0, hackedBy: ''), s.researchOf('b'),
+          reason: 'only hackedUntil and its author are written on the target');
       for (final id in ['a', 'c', 'd']) {
         expect(after.researchOf(id), s.researchOf(id), reason: id);
       }
@@ -285,7 +287,7 @@ void main() {
   group('who is told: the attribution', () {
     List<Incident> cyberIncidents(GameState s) => [for (final i in s.diplomacy.incidents) if (i.kind == IncidentKind.cyberAttack) i];
 
-    test('only a victim with cryptography sees the culprit: then one incident of weight -10 for 30 rounds', () {
+    test('with deep diplomacy a victim with cryptography sees the culprit and one incident of weight -10 for 30 rounds is recorded', () {
       final s = hacked(world(bKnows: {'networks', 'cryptography'}, turn: 30));
       final incidents = cyberIncidents(s);
       expect(incidents, hasLength(1));
@@ -294,20 +296,85 @@ void main() {
       expect(IncidentKind.cyberAttack.rounds, 30);
       expect(incidents.single.influence(30), -10);
       expect(incidents.single.influence(60), 0, reason: 'faded out after 30 rounds');
+      expect(CyberRules.culpritSeenBy(s, 'b'), 'a');
     });
 
-    test('without cryptography there is no incident and the hacker pays nothing diplomatically', () {
-      expect(cyberIncidents(hacked(world(bKnows: {'networks'}))), isEmpty);
-      expect(hacked(world(bKnows: {'networks'})).diplomacy.incidents, world().diplomacy.incidents);
+    test('without cryptography there is no incident, the victim sees nobody, and the hacker pays nothing diplomatically', () {
+      final s = hacked(world(bKnows: {'networks'}));
+      expect(cyberIncidents(s), isEmpty);
+      expect(s.diplomacy.incidents, world().diplomacy.incidents);
+      expect(CyberRules.culpritSeenBy(s, 'b'), isNull, reason: 'the author is stored, but a victim without cryptography is not told');
+      expect(s.researchOf('b').hackedBy, 'a');
     });
 
-    test('with deep diplomacy off nothing is recorded even for a victim with cryptography', () {
-      expect(cyberIncidents(hacked(world(deep: false, bKnows: {'networks', 'cryptography'}))), isEmpty);
+    test('in a default game (no deep diplomacy) cryptography still names the culprit; only the incident needs deep diplomacy (D-70)', () {
+      final s = hacked(world(deep: false, bKnows: {'networks', 'cryptography'}));
+      expect(cyberIncidents(s), isEmpty, reason: 'no incident without deep diplomacy');
+      expect(s.diplomacyDeep, isFalse);
+      expect(CyberRules.culpritSeenBy(s, 'b'), 'a');
+      expect(CyberRules.culpritSeenBy(hacked(world(deep: false, bKnows: {'networks'})), 'b'), isNull);
+    });
+
+    test('nobody else is told: not the hacker, not a third player, not a victim that was never hacked', () {
+      final s = hacked(world(bKnows: {'networks', 'cryptography'}));
+      for (final id in ['a', 'c', 'd']) {
+        expect(CyberRules.culpritSeenBy(s, id), isNull, reason: id);
+      }
+      // A third player with cryptography is not the victim: it sees nothing either.
+      final third = s.copyWith(research: {...s.research, 'c': s.researchOf('c').copyWith(completed: {'networks', 'cryptography'})});
+      expect(CyberRules.culpritSeenBy(third, 'c'), isNull);
+    });
+
+    test('the culprit is told while the hack runs, and to a victim that learns cryptography during it', () {
+      final s = hacked(world(bKnows: {'networks'}, turn: 30));
+      expect(CyberRules.culpritSeenBy(s, 'b'), isNull);
+      final learned = s.copyWith(research: {...s.research, 'b': s.researchOf('b').copyWith(completed: {'networks', 'cryptography'})});
+      expect(CyberRules.culpritSeenBy(learned.copyWith(turn: 39), 'b'), 'a');
+      expect(CyberRules.culpritSeenBy(learned.copyWith(turn: 40), 'b'), isNull, reason: 'the hack is over in round 40');
+      expect(CyberRules.hackRound(learned.researchOf('b')), 30);
+    });
+
+    test('a hack that refreshes a running one replaces the author', () {
+      var s = world(bKnows: {'networks', 'cryptography'}, turn: 30);
+      // 'c' can hack too: a data centre, cyber_warfare and the technologies.
+      s = s.copyWith(
+        buildings: [...s.buildings, Building.create(BuildingType.dataCentre, pos(201, 100), ownerID: 'c')],
+        research: {...s.research, 'c': const PlayerResearch(completed: {'networks', 'computers', 'cyber_warfare'})},
+      );
+      s = hacked(s);
+      expect(CyberRules.culpritSeenBy(s, 'b'), 'a');
+      final again = executeCommand(s.copyWith(turn: 38), const Hack('c', 'b'));
+      expect(again.error, isNull, reason: 'the cooldown of eight rounds is over, the first hack still runs for two');
+      expect(again.state.researchOf('b').hackedUntil, 48);
+      expect(CyberRules.culpritSeenBy(again.state, 'b'), 'c');
+      expect(CyberRules.dragOf(again.state, 'b'), 150, reason: 'they do not stack');
     });
 
     test('an incident for another player is not recorded: the other targets stay clean', () {
       final s = hacked(world(bKnows: {'networks', 'cryptography'}));
       expect(cyberIncidents(hacked(s, 'c')), hasLength(1), reason: 'c has networks only: no new one');
+    });
+  });
+
+  group('the rivals a player knows (fog of war)', () {
+    test('without fog every rival that is still in the game', () {
+      final s = world();
+      expect(CyberRules.knownRivals(s, 'a'), {'b', 'c', 'd'});
+      expect(CyberRules.knownRivals(s.copyWith(playersIn: {'a', 'b', 'c'}), 'a'), {'b', 'c'}, reason: 'd is out of the game');
+    });
+
+    test('with fog only the rivals in sight (EraRules.visibleRivals), and the one that hacked it while it can name it', () {
+      var s = world(bKnows: {'networks', 'cryptography'}).copyWith(fogOfWar: true);
+      expect(CyberRules.knownRivals(s, 'a'), isEmpty, reason: 'the cities are a hundred tiles apart');
+      // A farm of b within the sight of the data centre of a: b is seen, c and d still are not.
+      final seen = s.copyWith(buildings: [...s.buildings, Building.create(BuildingType.farm, pos(5, 100), ownerID: 'b')]);
+      expect(CyberRules.knownRivals(seen, 'a'), {'b'});
+      // The victim that cannot see the culprit is told its name: it may answer it. Without cryptography it knows nobody.
+      final hit = hacked(s);
+      expect(CyberRules.knownRivals(hit, 'b'), {'a'});
+      expect(CyberRules.knownRivals(hacked(world(bKnows: {'networks'}).copyWith(fogOfWar: true)), 'b'), isEmpty);
+      // The hack is over: the name is no longer told.
+      expect(CyberRules.knownRivals(hit.copyWith(turn: 40), 'b'), isEmpty);
     });
   });
 

@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/ai_threat.dart' show Posture;
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/cyber_module.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
@@ -187,15 +188,15 @@ void main() {
     });
 
     test('a player that hacked it and was seen doing so stays an enemy for 30 rounds, at peace too', () {
+      // The hack of round 38 runs until 48; the victim has cryptography, which names the author (a default game: no deep diplomacy).
       var s = world(peace: true, theirs: const {'foe': {'networks'}}, mine: {...known, 'cryptography'});
-      s = s.copyWith(
-        diplomacy: s.diplomacy.copyWith(incidents: [Incident(IncidentKind.cyberAttack, 'foe', me, 38)]),
-      );
+      s = s.copyWith(research: {...s.research, me: s.researchOf(me).copyWith(hackedUntil: 48, hackedBy: 'foe')});
+      expect(s.diplomacyDeep, isFalse);
       final mem = AiMemory();
       var session = turn(s, AiDifficulty.hardRules, mem: mem);
       expect(mem.hackedBy, {'foe': 38});
       expect(until(session, 'foe'), 50, reason: 'it hacks back');
-      // 30 rounds later the grudge is over.
+      // 30 rounds later the grudge is over (and the hack that named the author has long ended).
       final later = AgentSession(s.copyWith(turn: 38 + CyberModule.grudgeRounds), me);
       CyberModule(later, planOf(later.state, AiDifficulty.hardRules, mem), mem).run();
       expect(hacks(later), 0);
@@ -204,6 +205,109 @@ void main() {
       session = turn(s, AiDifficulty.medium, mem: basic);
       expect(basic.hackedBy, isEmpty);
       expect(hacks(session), 0);
+    });
+
+    /// 'foe' hacks the AI in round [at] (the real rule, the real price): a data centre and `cyber_warfare` for foe, the AI with [mine].
+    GameState hackedByFoe(Set<String> mine, {int at = 40, bool deep = false}) {
+      var s = world(peace: true, theirs: const {'foe': {'networks', 'computers', 'cyber_warfare'}}, mine: mine, turn: at);
+      s = s.copyWith(
+        diplomacyDeep: deep,
+        buildings: [...s.buildings, Building.create(BuildingType.dataCentre, pos(62, 3), ownerID: 'foe')],
+      );
+      final r = CyberRules.hack(s, 'foe', me);
+      expect(r.error, isNull);
+      return r.state;
+    }
+
+    test('in a default game a hack that it sees with cryptography is written down and answered; the incident is not needed', () {
+      final s = hackedByFoe({...known, 'cryptography'});
+      expect(s.diplomacy.incidents, isEmpty, reason: 'no deep diplomacy: no incident is recorded');
+      final mem = AiMemory();
+      final session = turn(s, AiDifficulty.hardRules, mem: mem);
+      expect(mem.hackedBy, {'foe': 40});
+      expect(until(session, 'foe'), 50, reason: 'at peace with the culprit, it hacks back: a hack is no longer free');
+    });
+
+    test('without cryptography it does not see who did it: nothing is written down and there is no answer at peace', () {
+      final s = hackedByFoe(known);
+      expect(s.researchOf(me).hackedBy, 'foe', reason: 'the rule stores the author');
+      final mem = AiMemory();
+      final session = turn(s, AiDifficulty.hardRules, mem: mem);
+      expect(mem.hackedBy, isEmpty);
+      expect(hacks(session), 0);
+    });
+
+    test('the same hack in a deep game leaves the incident as well, and the answer is the same', () {
+      final s = hackedByFoe({...known, 'cryptography'}, deep: true);
+      expect(s.diplomacy.incidents.where((i) => i.kind == IncidentKind.cyberAttack), hasLength(1));
+      final mem = AiMemory();
+      expect(until(turn(s, AiDifficulty.hardRules, mem: mem), 'foe'), 50);
+      expect(mem.hackedBy, {'foe': 40});
+    });
+
+    test('the author of a hack that is over is not written down: the AI is told while the hack runs', () {
+      final s = hackedByFoe({...known, 'cryptography'});
+      final over = s.copyWith(turn: 50);
+      final mem = AiMemory();
+      turn(over, AiDifficulty.hardRules, mem: mem);
+      expect(mem.hackedBy, isEmpty, reason: 'the hack ended in round 50: the AI was not told in time');
+    });
+
+    test('it hacks only rivals it knows: with fog of war those in sight, the research of the others is not looked at', () {
+      final fog = world().copyWith(fogOfWar: true);
+      expect(hacks(turn(fog, AiDifficulty.hardRules)), 0, reason: 'the rivals stand 60 and 100 tiles away: nobody is in sight');
+      // A unit of 'other' stands within sight of the capital: only that player is known, and it is the one that is hacked.
+      final scout = UnitFactory.createUnit(UnitType.architect, pos(5, 0), ownerID: 'other');
+      final seen = fog.copyWith(units: [...fog.units, scout]);
+      final session = turn(seen, AiDifficulty.hardRules);
+      expect(until(session, 'other'), 50);
+      expect(until(session, 'foe'), 0, reason: 'foe leads in research here, but it is not in sight');
+      // The same world without fog: both are known and the leader is picked.
+      expect(until(turn(world(theirs: {'foe': {'networks', 'a', 'b'}, 'other': {'networks'}}), AiDifficulty.hardRules), 'foe'), 50);
+      expect(until(turn(world(theirs: {'foe': {'networks', 'a', 'b'}, 'other': {'networks'}}).copyWith(fogOfWar: true, units: [scout]), AiDifficulty.hardRules), 'foe'), 0);
+    });
+
+    test('a rival it has not seen but that hacked it (named by cryptography) is known while the hack runs, and answered', () {
+      final s = hackedByFoe({...known, 'cryptography'}).copyWith(fogOfWar: true);
+      expect(CyberRules.knownRivals(s, me), {'foe'});
+      expect(until(turn(s, AiDifficulty.hardRules), 'foe'), 50);
+    });
+
+    group('under threat', () {
+      List<Unit> tanks(String owner, int n) =>
+          [for (var i = 0; i < n; i++) UnitFactory.createUnit(UnitType.tank, pos(4 + i % 3, 4 + i ~/ 3), ownerID: owner)];
+
+      test('a Hard player with enemy fighters at its city does not pay for a hack: the price is the iron of the defence', () {
+        final calm = world(theirs: const {'foe': {'networks'}});
+        expect(planOf(calm, AiDifficulty.hardRules).posture, isNot(Posture.defensive));
+        expect(hacks(turn(calm, AiDifficulty.hardRules)), 1);
+        final threatened = world(theirs: const {'foe': {'networks'}}, units: tanks('foe', 6));
+        expect(planOf(threatened, AiDifficulty.hardRules).posture, Posture.defensive, reason: 'the test world is a threat: the AI feels it');
+        final session = turn(threatened, AiDifficulty.hardRules);
+        expect(hacks(session), 0);
+        expect(until(session, 'foe'), 0);
+        // Its stores are untouched: nothing was paid.
+        expect(session.state.getPlayerResources(me), threatened.getPlayerResources(me));
+      });
+
+      test('the grudge is still written down under threat, and the hack comes when the threat is over', () {
+        var s = world(theirs: const {'foe': {'networks'}}, mine: {...known, 'cryptography'}, units: tanks('foe', 6));
+        s = s.copyWith(research: {...s.research, me: s.researchOf(me).copyWith(hackedUntil: 48, hackedBy: 'foe')});
+        final mem = AiMemory();
+        expect(hacks(turn(s, AiDifficulty.hardRules, mem: mem)), 0);
+        expect(mem.hackedBy, {'foe': 38}, reason: 'it noted who did it, and paid nothing');
+        // The same player without the fighters hacks back.
+        final quiet = s.copyWith(units: const []);
+        expect(until(turn(quiet, AiDifficulty.hardRules, mem: AiMemory()), 'foe'), 50);
+      });
+
+      test('Very easy, Easy and Medium still never hack, threatened or not', () {
+        final threatened = world(units: tanks('foe', 6));
+        for (final level in [AiDifficulty.veryEasy, AiDifficulty.easy, AiDifficulty.medium]) {
+          expect(hacks(turn(threatened, level)), 0, reason: level.name);
+          expect(hacks(turn(world(), level)), 0, reason: level.name);
+        }
+      });
     });
 
     test('a refused hack is no crash: the module asks the rule first', () {
