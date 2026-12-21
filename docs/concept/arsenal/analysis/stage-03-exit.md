@@ -13,6 +13,7 @@ The record of stage 3 of [`ConceptArsenal.md`](../ConceptArsenal.md), written by
 | [342](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/342) 3.2 | the ten technologies, the research weights, `era_six_test`, `tech_effects_test`, `research_priority_test`; no free mastery level for era VI | content: only the games that open era VI | 2026-12-21 |
 | [346](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/346) 3.3 | the era lines of `ai_duel`, the research view tests, `neural_new_techs_test`, the documents, the pace measurement and D-45, D-46 | tool, tests, documents | 2026-12-21 |
 | [348](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/348) 3.4 | the late-era determinism set in both scripts and the workflow comment | scripts | 2026-12-21 |
+| [350](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/350) | the closing record (this file, the status table, the history) | documents only | 2026-12-21 |
 
 ## The standard exit criteria, pull request by pull request
 
