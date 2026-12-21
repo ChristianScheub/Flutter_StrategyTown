@@ -22,7 +22,7 @@ The default order of the pull requests is 0.3a, 0.1, 0.2, 0.3b, 0.3c, 0.3d, 0.3e
 - [ ] **[every PR]** `determinism_base_vs_head.sh` PASS on all sets (identical) (4130)
 - [x] **[0.1]** a test proves `matchup == strongAgainst[domain] ?? 1.0` for every pair of the 31 existing unit types (4131)
 - [x] **[0.1]** preview equals damage (4132)
-- [ ] **[0.2]** feature vectors for existing states equal the golden vectors, including a state exactly at an era threshold and one at the V to VI boundary (7 of the 11 era V ids plus `radar` gives era 5, N-05) (4133)
+- [x] **[0.2]** feature vectors for existing states equal the golden vectors, including a state exactly at an era threshold and one at the V to VI boundary (7 of the 11 era V ids plus `radar` gives era 5, N-05) (4133)
 - [x] **[0.1]** `UnitSpecs` length equals the enum length (pinned) (4134)
 - [ ] **[0.5]** `unit_names_test` (every display name is unique and every `UnitType` id and save name is unchanged, D-35) (4135)
 - [ ] **[0.3d]** `ai_counter_picker_test` passes on this head with expected values written from the unchanged modules (the only frozen record of Very easy and Easy), and `tool/ai_units.dart --mix --compare` against the base record stored by this stage prints no difference (4136)
@@ -45,7 +45,7 @@ The default order of the pull requests is 0.3a, 0.1, 0.2, 0.3b, 0.3c, 0.3d, 0.3e
 - [x] **[0.1]** the unlocker test (`canTrain` without an unlocker; `unit_unlocker_test`, section 17) (4385)
 - [x] **[0.1]** `preview_equals_damage_test` (every pair of unit types) (4386)
 - [x] **[0.1]** the trainer test of 6.3 for the types that exist: every unit type a trainer lists costs at least one resource above 0 and is listed by exactly one trainer (1625)
-- [ ] **[0.2]** `features_golden_test` (the frozen neural vectors) (4133, section 17)
+- [x] **[0.2]** `features_golden_test` (the frozen neural vectors) (4133, section 17)
 - [ ] **[0.3b]** the work counters `pathNodes`, `reachNodes` and `gameOverRuns` behind their flags (4394)
 - [ ] **[0.3c]** `Kind.calls`, `fixed_calls.dart`, `calls-mid` and `calls-late` (4395)
 - [ ] **[0.3d]** `ai_counter_picker_test` with the golden choices only; `tool/ai_units.dart --mix` and `--compare`; `ai-unit-mix-base.json` (4396)
@@ -61,7 +61,7 @@ The default order of the pull requests is 0.3a, 0.1, 0.2, 0.3b, 0.3c, 0.3d, 0.3e
 - [x] **[0.1]** `models/combat/counter_table.dart`: new, no entries in stage 0 (the values arrive in stage 1)
 - [x] **[0.1]** `models/combat/combat_system.dart`, `attack_breakdown.dart`: `matchup` instead of `strongAgainst[domain]` (one line each)
 - [x] **[0.1]** `agents/rule_based/tactics.dart` (~226), `air_module.dart` (~229): the other two readers call `matchup`
-- [ ] **[0.2]** `agents/neural/features.dart`, `observation.dart`: freeze (the 59 legacy technology ids and a frozen `_legacyEra`; no size change)
+- [x] **[0.2]** `agents/neural/features.dart`, `observation.dart`: freeze (the 59 legacy technology ids and a frozen `_legacyEra`; no size change)
 - [ ] **[0.6]** `rules/era_rules.dart`: `skyAndSeaTechs` derived from the sizes of eras I to III (read by `agents/rule_based/doctrine.dart:75`)
 - [ ] **[0.4]** `agents/rule_based/ai_profile.dart`, `ai_levels.dart`: `ArsenalSkill`, `AiProfile.arsenal`, one line each in `copyWith` and `sameDials`, a value per level
 - [ ] **[0.3e]** `packages/game_core/tool/counter_matrix.dart`: new tool, the skeleton
