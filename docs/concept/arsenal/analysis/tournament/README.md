@@ -39,3 +39,23 @@ The two lowest pairings end with almost no decided game (Very easy against Easy:
 
 Stage 1 compares its own
 head with these files by the statistic of section 17 (the paired difference of the share of the higher level).
+
+## The stage 1 record
+
+The head side of the gate of stage 1 (section 17; the report is `../stage-01-exit.md`): the same four pairings, the same options and the same seeds as above, **seeds 1 to 100** (the first look of the gate; the base side is the first 100 games of the files above), played with the
+binary of the commit `212a9f32`, the code of PR 1.4 as merged (`87b7f123`), three shards at a time (`--games 100 --seed 1 --shard i/3`; the shard files are joined and sorted by seed).
+
+| File | Run |
+|---|---|
+| `1-head-ve-e.jsonl`, `1-head-e-m.jsonl`, `1-head-m-h.jsonl`, `1-head-h-vh.jsonl` | the measurement that counts: the binary built from `212a9f32` (after the review of PR 1.4) |
+| `1-head-eff86153-<pairing>.jsonl` | the first measurement, from the binary of `eff86153` (PR 1.4 before the fix of the review, which stopped Medium and up from training attack helicopters against infantry, and before part of the stage 3 content reached `main`); kept because the gate was passed on it too |
+
+| pairing | lower | higher | base share (first 100 games) | head share | m (points) | L (points) | decided games of the higher level (base / head) | mean rounds (base / head) | agent errors | verdict |
+|---|---|---|---:|---:|---:|---:|---|---|---:|---|
+| ve-e | Very easy | Easy | 0.595 | 0.600 | +0.5 | -2.7 | 0 / 0 | 401.0 / 401.0 | 0 | pass |
+| e-m | Easy | Medium | 0.825 | 0.845 | +2.0 | -1.4 | 8 / 12 | 391.7 / 389.9 | 0 | pass |
+| m-h | Medium | Hard | 0.980 | 0.980 | 0.0 | -1.6 | 46 / 57 | 321.4 / 307.4 | 0 | pass |
+| h-vh | Hard | Very hard | 0.710 | 0.700 | -1.0 | -4.2 | 42 / 38 | 278.8 / 288.7 | 0 | pass |
+
+The statistic is the paired one-sided 90 % interval of section 17: per seed x = the score of the higher level's seat on the head minus on the base, L = mean(x) - 1.2816 s / sqrt(n); the gate passes when L is at least -10 points (and the order of
+the levels holds). Reproduce it with the scores of `tool/baseline_plan.dart` (above): 1 for a win, 0 for a loss, a game without a winner by the standing (1 at 0.2 or more, 0 at -0.2 or less, otherwise one half). Not one game of the 800 had an agent error.

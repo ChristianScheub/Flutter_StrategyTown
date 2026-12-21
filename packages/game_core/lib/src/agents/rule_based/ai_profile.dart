@@ -210,7 +210,8 @@ class AiProfile {
   /// How much diplomacy it uses.
   final DiplomacyLevel diplomacy;
 
-  /// How well it uses the content of the arsenal concept ([ArsenalSkill]); nothing reads it yet.
+  /// How well it uses the content of the arsenal concept ([ArsenalSkill]); stage 1 reads it (`CounterPicker`, `AiView.matchupPower`,
+  /// `AirModule`), later stages add readers.
   final ArsenalSkill arsenal;
 
   /// What it does with deals in a game with deep diplomacy, by level (one
