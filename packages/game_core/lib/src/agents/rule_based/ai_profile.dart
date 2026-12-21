@@ -139,6 +139,14 @@ enum ArsenalSkill {
         ArsenalSkill.basic => 0.5,
         ArsenalSkill.advanced => 1.0,
       };
+
+  /// Whether the level hacks the research of a rival (stage 4, `CyberModule`): builds the data centre, researches `cyber_warfare` early and
+  /// pays for a hack at the rival that leads in research. Only at `advanced`.
+  bool get hacks => this == ArsenalSkill.advanced;
+
+  /// Whether the level guards its research against the hacks of others (stage 4): `cryptography` and then `firewalls` come first once a rival
+  /// has `cyber_warfare`. From `basic`.
+  bool get guardsResearch => atLeast(ArsenalSkill.basic);
 }
 
 /// Where the strategy dials (`StrategyKnobs`) of a computer player come from.

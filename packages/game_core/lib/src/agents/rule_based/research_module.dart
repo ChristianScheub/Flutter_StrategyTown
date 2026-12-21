@@ -18,6 +18,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'cyber_module.dart';
 import 'event_response.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
@@ -142,6 +143,8 @@ class ResearchModule {
         v.buildingCount(BuildingType.flakTower) < v.myCities.length.clamp(1, 3)) {
       return BuildingType.flakTower;
     }
+    // The data centre of a level that hacks, once `cyber_warfare` is known (stage 4, `CyberModule`).
+    if (CyberModule.wantsDataCentre(s.state, s.playerId, plan.profile.arsenal)) return BuildingType.dataCentre;
     // A landmark for every big city with room for one, once the stores allow.
     final landmark = _nextLandmark(v);
     if (landmark != null) return landmark;
@@ -569,6 +572,8 @@ class ResearchModule {
       if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
       // What another module needs now comes first (the hunt over the water).
       if (mem.urgentTechs.contains(t.id)) score -= 10000;
+      // The cyber branch (stage 4): the counter against a rival's hack first, the attack early for the levels that hack.
+      score -= CyberModule.researchBonus(s.state, s.playerId, plan.profile.arsenal, t.id);
       // The dials move whole branches up or down the order.
       final k = mem.knobs;
       if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();
