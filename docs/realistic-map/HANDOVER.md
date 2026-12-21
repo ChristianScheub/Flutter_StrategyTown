@@ -92,7 +92,43 @@ They are flags, all `false`: the realistic map does not use them and the shader 
 (PERFORMANCE.md, row 318). To bring one back when phone graphics cards allow it, set its key to `true` in both blocks (`flutter_scene`
 and the mirror under `flutter_city_frontend`), run a clean build, and drop its pattern from `test/ui_scene/lighting_features_test.dart`.
 
+## Where the owner's targets stand (closing note, 2026-12-21)
+
+The autonomous round of work ended here (the two-hourly loop was stopped by the owner); everything below is measured on the M1 in
+headed Chrome with the round 81 save. Numbers and the rejected experiments are in [PERFORMANCE.md](PERFORMANCE.md).
+
+| Target | Status |
+|--------|--------|
+| At least 60 % less graphics-card and main-thread work per frame | Reached per frame: still map 91-100 -> 34 ms, circle pan 69 -> 28, zoom about 70 -> 21, graphics memory 1320 -> 502 MB. **Not reached as load at rest:** the idle map costs about 57 % of a core (renderer 30 %, graphics process 27 %) before and after, because the cost is the 10 renders a second (about 27 ms of main thread each), not the frames in between (347). |
+| No stutter or hang while zooming and panning | Better, not gone: a travel over new ground still shows slow frames because the static shadow tiles are drawn again in about 70 % of the frames (3-8 million triangles, almost all plants), and the first gesture after a rest waits about 300 ms for the graphics card. |
+| Map completely rendered at most 2 s after opening | About 1 s after Continue with the usual 7 s of menu, about 2.5 s with 1 s of menu; the sharp (1024 px) ground near the camera follows after 3-9 s. |
+
+Reading the numbers: a profile of the first 9 s of a cold start is 99 % busy main thread: the ground bake 3.4 s, decoding the leaf card PNGs in Dart
+about 1 s, the mip chains of the model textures 0.6 s. With the menu time these run before Continue.
+
 ## Open ideas
+
+Ordered by what I would do first (gain for the owner's targets against effort); the entries below the list say more.
+
+1. **Cheaper renders at rest.** The idle map is 10 renders a second at about 27 ms of main thread. A cheaper render is the only way to lower
+   the CPU at rest without a visible loss: cull and pack the instance data less often when neither the camera nor anything in a layer
+   changed (the engine does it every render: `RenderItem.cullVisibleInstances`, `packInstanceDataBatches`, `Node.scenePrePass` are the
+   top Dart entries of an idle profile), and skip the sun's shadow pass for frames where only waves move. Lowering the rest rate to 5
+   would halve the load but makes waves and sails visibly choppy (the owner asked for 10).
+2. **Shadow models for the near plants** (travel). A model made for shadows with the density of the far model but fewer triangles; the
+   third level `*_far2.glb` made for far chunks (339) is too thin for near ones (forest shadows 1.3-1.7 of 255 darker). Needs the generator
+   (`tools/models/build_vegetation.py`, Blender through bpy). Expected: the slow frames of a travel (14-24 per run) mostly gone.
+3. **Start.** Ground bake 255 ms per 1024 px chunk (nine value noises per pixel) and the Dart PNG inflate of the leaf cards. A decode
+   through the browser (not available for the engine's textures, they are read back in Dart) or fewer, smaller leaf cards would
+   shorten the cold start by 1-1.5 s.
+4. Small: a fixed shadow cascade count or longer hold of the atlas shapes (a change of the count costs 100-200 ms while zooming); the first
+   gesture stall (300 ms) by keeping the low-ratio render targets (costs memory, bad for phones); a hint when the browser takes the
+   graphics context away (the map rebuilds itself within half a second when it returns).
+5. Not worth it (measured): more texture shrinking (row in PERFORMANCE.md), a shorter or stepped shadow reach, a third tree level as a
+   colour model, render cap 2.0, cascade count or shadow map size as levers.
+
+Known, not mine: two runs of the same build with the engine's own frame limit off can start with different cameras (a start-up
+variance of the camera flight; a pixel comparison of such runs shows 6 of 255); compare only runs that start on the same view.
 
 - A still faster ground bake: 255 ms of main thread per 1024 px chunk (after 315) is still the biggest single cost while
   travelling over new ground; what is left is the nine value noises per pixel (`tools/realistic-map/measure/ground_bench.dart`
@@ -129,7 +165,7 @@ and the mirror under `flutter_city_frontend`), run a clean build, and drop its p
   (`git -c user.name="Christian Scheub" -c user.email="christian.developer.app@gmail.com" commit`, also for merges).
 - Stay in `flutter_app/lib/ui_scene/**`, `tools/models`, `docs/realistic-map`. Another line of work owns
   scenario/borders/start screens/game state/`tile_map`/`world_*`/`europe_*`/`game_*_screen`/`hud_nav`/
-  save-load/recording/`iso_camera`/mini maps/`test/support`/workflows/`pubspec.yaml`: do not touch them.
+  save-load/recording/`iso_camera`/mini maps/`test/support`/workflows/`pubspec.yaml`: do not touch them (one exception with the owner's OK: the `hooks: user_defines` block of the lighting features, 318).
 - No game-rule changes, no change to the order of `GameRng` draws. Do not touch
   `packages/game_core/lib/src/agents/neural/`, `packages/game_core/tool/train_es.dart`,
   `packages/game_core/tool/saves/*` (network weights). No retraining. No `dart format` on existing files.
