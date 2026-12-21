@@ -414,8 +414,7 @@ abstract final class WallPlanner {
       // Short of stone, the architect still walks to the next wall, so he
       // builds as soon as there is enough; he does not stand on it waiting
       // forever without saying so.
-      final steps = route.length <= unit.actionsLeft ? route.length : unit.actionsLeft;
-      final to = route[steps - 1];
+      final to = MovementRules.legEnd(state, unit, route)!;
       final r = MovementRules.moveUnit(state, playerId, unit.id, to);
       if (!r.ok) {
         hold = PlanHold.noWay;
@@ -483,7 +482,7 @@ abstract final class WallPlanner {
         holdAt = todo.first;
         break;
       }
-      final to = route[(route.length <= unit.actionsLeft ? route.length : unit.actionsLeft) - 1];
+      final to = MovementRules.legEnd(state, unit, route)!;
       final r = MovementRules.moveUnit(state, playerId, unit.id, to);
       if (!r.ok) {
         hold = PlanHold.noWay;

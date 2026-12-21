@@ -107,7 +107,8 @@ final class TerritorySource {
       BuildingType.missileDefence ||
       BuildingType.manhattanProject ||
       BuildingType.laserDefence ||
-      BuildingType.dataCentre =>
+      BuildingType.dataCentre ||
+      BuildingType.spaceCentre =>
         (SourceTier.site, 0),
     };
   }

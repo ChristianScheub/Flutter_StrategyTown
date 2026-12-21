@@ -17,6 +17,7 @@ abstract final class EventLook {
         EventKind.flood => Icons.waves,
         EventKind.meteor => Icons.flare,
         EventKind.fog => Icons.foggy,
+        EventKind.rogueAi => Icons.computer,
       };
 
   static Color color(EventKind k) => switch (k) {
@@ -28,12 +29,14 @@ abstract final class EventLook {
         EventKind.flood => const Color(0xFF4FA3E0),
         EventKind.meteor => const Color(0xFFFF7A59),
         EventKind.fog => const Color(0xFFB0BEC5),
+        EventKind.rogueAi => const Color(0xFF9575CD),
       };
 
   static String title(EventKind k, {bool mild = false}) => switch (k) {
         EventKind.drought when mild => 'Mild drought',
         EventKind.flood when mild => 'Storm surge',
         EventKind.fog => 'Fog',
+        EventKind.rogueAi => 'Rogue AI',
         _ => k.label,
       };
 
@@ -101,6 +104,8 @@ abstract final class EventLook {
           'In the rings: ${impact.units} of your ${impact.units == 1 ? 'unit' : 'units'}, ${impact.buildings} of your ${impact.buildings == 1 ? 'building' : 'buildings'}',
           'Each crater holds ${TerrainEvents.craterIron} iron that a miner can dig out',
         ];
+      case EventKind.rogueAi:
+        return ['Unprotected data centres lose up to ${f.value} rounds of research savings for ${f.rounds} rounds'];
       case EventKind.fog:
         return ['Everybody, you and your rivals, sees only ${f.value} tiles instead of ${Vision.sight} for ${f.rounds} rounds'];
       case EventKind.find:
@@ -145,6 +150,8 @@ abstract final class EventLook {
       case EventKind.meteor:
         return 'Meteorites struck: ${e.amount} ${e.amount == 1 ? 'unit' : 'units'} hurt'
             '${e.detail.startsWith('buildings:') && e.detail != 'buildings:0' ? ', ${e.detail.substring(10)} buildings hit' : ''}';
+      case EventKind.rogueAi:
+        return e.phase == 'ended' ? 'Research savings recovered' : 'Rogue AI disrupted research savings';
       case EventKind.fog:
         return e.phase == 'ended' ? 'The fog lifted' : 'Fog: sight halved for ${TerrainEvents.fogRounds} rounds';
       case EventKind.sword:
@@ -261,6 +268,7 @@ class WeatherSection extends StatelessWidget {
       EventKind.richHarvest => 'Food +${e.value - 100}%',
       EventKind.plague => 'No healing away from cities',
       EventKind.flood => 'Water at ring ${TerrainEvents.floodLevel(e, state.turn)} of ${e.value}',
+      EventKind.rogueAi => 'Research savings −${e.value} rounds',
       EventKind.fog => 'Sight ${e.value} tiles for everybody',
       _ => '',
     };

@@ -32,6 +32,7 @@ class CityBuilding extends Building {
     BuildingType.arena,
     BuildingType.granary,
     BuildingType.lighthouse,
+    BuildingType.spaceCentre,
     BuildingType.dataCentre,
     BuildingType.laserDefence,
     BuildingType.missileDefence,

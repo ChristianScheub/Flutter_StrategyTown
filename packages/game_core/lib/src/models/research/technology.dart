@@ -52,6 +52,9 @@ class Technology {
   /// Share of maximum health units recover per round (null: no change).
   final double? healFraction;
 
+  /// Tiles a land unit can walk for one action.
+  final int landStride;
+
   /// Extra attack / defence of one kind of unit, e.g. 0.15 for +15%.
   final Map<UnitType, double> attackBonus;
   final Map<UnitType, double> defenceBonus;
@@ -108,6 +111,7 @@ class Technology {
     this.yieldBonus = const {},
     this.researchTurnsSaved = 0,
     this.healFraction,
+    this.landStride = 1,
     this.attackBonus = const {},
     this.defenceBonus = const {},
     this.healthBonus = const {},
@@ -747,8 +751,8 @@ class TechTree {
       requires: ['composite_bows', 'gunpowder'],
       era: 4,
       branch: TechBranch.land,
-      attackBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
-      defenceBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
+      attackBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.samLauncher: 0.1},
+      defenceBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.samLauncher: 0.1},
     ),
     Technology(
       id: 'cavalry_doctrine',
@@ -785,9 +789,9 @@ class TechTree {
       era: 5,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.lightTank, UnitType.mechanizedInfantry, UnitType.selfPropelledGun],
-      attackBonus: {UnitType.tank: 0.15, UnitType.tankDestroyer: 0.15, UnitType.lightTank: 0.15, UnitType.mechanizedInfantry: 0.15, UnitType.armouredCar: 0.15, UnitType.heavyTank: 0.15},
-      defenceBonus: {UnitType.tank: 0.15, UnitType.tankDestroyer: 0.15, UnitType.lightTank: 0.15, UnitType.mechanizedInfantry: 0.15, UnitType.armouredCar: 0.15, UnitType.heavyTank: 0.15},
-      healthBonus: {UnitType.tank: 0.10, UnitType.tankDestroyer: 0.10, UnitType.lightTank: 0.10, UnitType.mechanizedInfantry: 0.10, UnitType.armouredCar: 0.10, UnitType.heavyTank: 0.10},
+      attackBonus: {UnitType.tank: 0.15, UnitType.tankDestroyer: 0.15, UnitType.lightTank: 0.15, UnitType.mechanizedInfantry: 0.15, UnitType.armouredCar: 0.15, UnitType.heavyTank: 0.15, UnitType.mainBattleTank: 0.15},
+      defenceBonus: {UnitType.tank: 0.15, UnitType.tankDestroyer: 0.15, UnitType.lightTank: 0.15, UnitType.mechanizedInfantry: 0.15, UnitType.armouredCar: 0.15, UnitType.heavyTank: 0.15, UnitType.mainBattleTank: 0.15},
+      healthBonus: {UnitType.tank: 0.10, UnitType.tankDestroyer: 0.10, UnitType.lightTank: 0.10, UnitType.mechanizedInfantry: 0.10, UnitType.armouredCar: 0.10, UnitType.heavyTank: 0.10, UnitType.mainBattleTank: 0.10},
     ),
     Technology(
       id: 'steel_hulls',

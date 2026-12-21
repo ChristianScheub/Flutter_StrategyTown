@@ -191,7 +191,8 @@ class ForeignCard3D extends StatelessWidget {
       BuildingType.missileSilo => 'Launches missiles',
       BuildingType.manhattanProject => 'Enables nuclear warhead training',
       BuildingType.missileDefence => 'Intercepts missiles',
-      BuildingType.dataCentre => 'Hacks research',
+      BuildingType.spaceCentre => 'Reveals the map to its owner every 20 rounds',
+        BuildingType.dataCentre => 'Hacks research',
     };
   }
 
@@ -200,7 +201,7 @@ class ForeignCard3D extends StatelessWidget {
     final groups = objectsAt(state, tile);
     final grouped = {for (final e in groups.entries) e.key: _grouped(e.value)};
     // With fog of war a building out of sight is shown as it was last seen.
-    final sight = state.fogOfWar ? Vision.of(state, state.currentPlayerId) : null;
+    final sight = state.fogOfWar ? Vision.of(state, state.currentPlayerId, reveal: true) : null;
     int? lastSeen(Object o) => o is Building && sight != null && !sight.sees(o.position)
         ? Perception.lastSeen(state, state.currentPlayerId, o.id) ?? state.turn
         : null;

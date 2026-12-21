@@ -128,7 +128,7 @@ class AutoWorkerService {
         if (b.ownerID == playerId && b.type == BuildingType.cityCenter) b.position,
     ];
     if (cities.isEmpty) return null;
-    final reach = PathFinder.reachable(state, unit, searchRadius);
+    final reach = PathFinder.reachableSteps(state, unit, searchRadius);
     final enemies = AutoHarvestService.enemiesOf(state, playerId);
     final candidates = <(int, int, int)>[]; // (steps, y, x)
     for (final entry in reach.entries) {
@@ -141,7 +141,7 @@ class AutoWorkerService {
       if (PathFinder.blocked(state, unit, p)) continue;
       if (state.getBuildingAt(p) != null) continue;
       if (BuildRules.zoneError(state, playerId, type, p) != null) continue;
-      if (AutoHarvestService.inEnemyReach(p, enemies)) continue;
+      if (AutoHarvestService.inEnemyReach(p, enemies, state: state, viewer: unit.ownerID)) continue;
       if (EventResponse.floodSite(state, playerId, p)) continue;
       candidates.add((entry.value, p.y, p.x));
     }

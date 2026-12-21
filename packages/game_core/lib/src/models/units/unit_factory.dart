@@ -133,6 +133,8 @@ class UnitFactory {
       case UnitType.nuclearWarhead:
       case UnitType.icbm:
       case UnitType.missileSubmarine:
+      case UnitType.mainBattleTank:
+      case UnitType.samLauncher:
         throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position,

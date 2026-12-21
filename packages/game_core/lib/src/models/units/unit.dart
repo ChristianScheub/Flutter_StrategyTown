@@ -87,6 +87,8 @@ enum UnitType {
   nuclearWarhead,
   icbm,
   missileSubmarine,
+  mainBattleTank,
+  samLauncher,
 }
 
 /// Basisklasse für alle Einheiten im Spiel

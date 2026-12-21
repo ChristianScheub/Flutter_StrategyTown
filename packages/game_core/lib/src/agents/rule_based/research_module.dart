@@ -1,3 +1,4 @@
+import '../../rules/movement_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/research/technology.dart';
@@ -64,6 +65,10 @@ class ResearchModule {
     'stealth_technology', 'special_forces', 'nuclear_propulsion', 'aesa_radar', 'sonar_networks', 'counter_intelligence',
     'liquid_rockets', 'rocketry', 'missile_defence', 'hypersonics',
     'drone_warfare', 'autonomous_vessels', 'laser_defence', 'drone_swarms',
+    'rocketry', 'missile_defence', 'hypersonics',
+    'exoskeletons', 'hardened_structures', 'integrated_air_defence', 'composite_hulls',
+    'naval_guidance', 'reactive_armour', 'smart_munitions', 'combined_arms',
+    'main_battle_tank', 'space_programme',
   ];
 
   /// The places of the list that the technologies of the stealth line take (`CovertModule.researchWish`).
@@ -272,6 +277,7 @@ class ResearchModule {
     BuildingType.arena,
     BuildingType.lighthouse,
     BuildingType.manhattanProject,
+    BuildingType.spaceCentre,
   ];
 
   /// The next landmark to build, when a city of level 5 has a free place for
@@ -283,11 +289,11 @@ class ResearchModule {
     if (big.isEmpty) return null;
     for (final t in _landmarks) {
       if (t == BuildingType.manhattanProject &&
-          (!plan.profile.arsenal.usesStrategicStrikes || !ResearchRules.canBuild(s.state, s.playerId, t))) continue;
+          !plan.profile.arsenal.usesStrategicStrikes) continue;
       // Only out of plenty: twice this landmark's price in the stores.
       final cost = baseBuildingCosts[t]!;
       if (!cost.entries.every((e) => v.amount(e.key) >= 2 * e.value + (_reserve[e.key] ?? 0))) continue;
-      if (v.buildingCount(t) > 0) continue;
+      if (v.buildingCount(t) > 0 || !ResearchRules.canBuild(s.state, s.playerId, t)) continue;
       for (final c in big) {
         if (area.freeSitesOf(s.state, c.id).any((p) => BuildRules.zoneError(s.state, s.playerId, t, p) == null)) return t;
       }
@@ -439,7 +445,7 @@ class ResearchModule {
       final route = PathFinder.path(s.state, builder, site);
       if (route != null && route.length > 1) {
         // Up to the tile before the site: building there costs no step later.
-        final steps = route.length - 1 < builder.actionsLeft ? route.length - 1 : builder.actionsLeft;
+        final steps = route.length - 1 < MovementRules.reachBudget(s.state, builder) ? route.length - 1 : MovementRules.reachBudget(s.state, builder);
         if (steps > 0) s.move(builder.id, route[steps - 1]);
       }
       return;

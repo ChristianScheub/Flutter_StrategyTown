@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../models/list_changes.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
@@ -13,6 +14,8 @@ import 'fog_of_war.dart';
 import 'naval_rules.dart';
 import 'path_finder.dart';
 import 'rule_helpers.dart';
+import 'research_rules.dart';
+import 'era_rules.dart';
 import 'stealth_rules.dart';
 import 'terrain_events.dart';
 import 'territory_rules.dart';
@@ -21,13 +24,42 @@ import 'border_crossing.dart';
 class MovementRules {
   MovementRules._();
 
+  static int strideOf(GameState state, Unit unit) =>
+      unit.isNaval || unit.isAir || unit.spec.expendable || unit.type == UnitType.virtualTower || state.isEmbarked(unit.id)
+          ? 1
+          : ResearchRules.landStride(state.researchOf(unit.ownerID));
+
+  static int reachBudget(GameState state, Unit unit, {int reserve = 0}) =>
+      math.max(0, unit.actionsLeft - reserve) * strideOf(state, unit);
+
+  static int fullReach(GameState state, Unit unit) =>
+      unit.maxActions * strideOf(state, unit);
+
+  /// Estimate a rival's stride from its public era.
+  static int observedStride(GameState state, String viewer, Unit unit, {Set<String>? visibleRivals}) {
+    if (unit.isAir || unit.isNaval || unit.spec.expendable || unit.type == UnitType.virtualTower ||
+        state.isEmbarked(unit.id)) return 1;
+    if (unit.ownerID == viewer) return strideOf(state, unit);
+    final visible = visibleRivals ?? EraRules.visibleRivals(state, viewer);
+    return visible.contains(unit.ownerID) && EraRules.eraOf(state, unit.ownerID) >= 6 ? 2 : 1;
+  }
+
+  static Position? legEnd(GameState state, Unit unit, List<Position> route, {int reserve = 0}) {
+    final steps = math.min(route.length, reachBudget(state, unit, reserve: reserve));
+    return steps == 0 ? null : route[steps - 1];
+  }
+
+  static int walkCost(GameState state, Unit unit, int steps) {
+    final stride = strideOf(state, unit);
+    return (steps + stride - 1) ~/ stride;
+  }
+
   /// Entering closed territory requires confirmation. A stealth unit already
   /// inside must be able to leave without declaring war (6.2.3 rule 9).
   static bool continuesCovertly(GameState state, Unit unit) =>
       unit.spec.stealth != null && TerritoryRules.isClosedAt(state, unit.ownerID, unit.position);
 
-  /// Moves a unit to [target] along a walkable route. Every step costs one
-  /// action point; terrain, hostile walls and hostile units block the route.
+  /// Moves a unit to [target] along a walkable route. Walking costs actions according to the unit's stride; terrain, hostile walls and hostile units block the route.
   /// A fighter that ends on a hostile building (not a tower, fortress or
   /// flak tower, which have to be attacked) takes it over.
   ///
@@ -50,7 +82,7 @@ class MovementRules {
     } else if (unit.isNaval ? targetTile.type != TileType.water || state.hasDamAt(target) : !landOk) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
-    if (unit.position.manhattanDistance(target) > unit.actionsLeft) {
+    if (unit.position.manhattanDistance(target) > reachBudget(state, unit)) {
       return ActionResult.fail(state, ActionError.outOfRange);
     }
     // Hostile units must be attacked, not walked onto.
@@ -63,8 +95,8 @@ class MovementRules {
       // Not to be entered: only attacked (breached, then taken or demolished).
       return ActionResult.fail(state, ActionError.occupied);
     }
-    final steps = PathFinder.reachable(state, unit, unit.actionsLeft, covert: cov)[target];
-    if (steps == null) {
+    final cost = PathFinder.reachable(state, unit, unit.actionsLeft, covert: cov)[target];
+    if (cost == null) {
       // Close enough but no route: the border, a wall, a hostile building or terrain is in the way.
       return ActionResult.fail(
           state, BorderCrossing.closesTheWay(state, unit, target, covert: cov) ? ActionError.borderClosed : ActionError.noPath);
@@ -77,7 +109,7 @@ class MovementRules {
     // war and only inside the layer, as the path finder blocks. Sea mines: an enemy mine on the way stops a boat there and hurts it; a
     // minesweeper clears every mine it sails over. The first thing on the route decides.
     var end = target;
-    var used = steps;
+    var used = cost;
     var mines = state.mines;
     var hit = false;
     var bumped = const <String>[];

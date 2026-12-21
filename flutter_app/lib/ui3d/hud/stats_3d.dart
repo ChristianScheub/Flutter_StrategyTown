@@ -611,7 +611,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   /// without a city and a settler.
   Widget _standing(String id) {
     final hidden = _state.fogOfWar && !Vision.sideOf(_state, _me).contains(id);
-    final seen = hidden ? (_sees ??= Vision.of(_state, _me).sees) : null;
+    final seen = hidden ? (_sees ??= Vision.of(_state, _me, reveal: true).sees) : null;
     // The units of another player that the player cannot see are not counted (6.2.2 rule 7): the counts read what the player's side has found.
     final concealed = StealthRules.concealedFrom(_state, Vision.sideOf(_state, _me));
     final units = _state.units.where((u) => u.ownerID == id && !concealed.contains(u.id) && (seen == null || seen(u.position))).length;

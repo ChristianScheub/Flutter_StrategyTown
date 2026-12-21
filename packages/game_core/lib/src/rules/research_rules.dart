@@ -1,5 +1,6 @@
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
+import '../models/game/game_events.dart';
 import '../models/game/type_counts.dart';
 import '../models/research/player_research.dart';
 import '../models/research/technology.dart';
@@ -56,6 +57,13 @@ class ResearchRules {
   /// The attack and defence bonuses per unit type, kept per list of completed
   /// technologies (asked in every fight; summed as before on the first ask).
   static final Expando<_Bonuses> _bonusesOf = Expando();
+  static final Expando<int> _strides = Expando();
+
+  static int landStride(PlayerResearch research) =>
+      _strides[research.completed] ??= research.completed.fold<int>(1, (stride, id) {
+        final next = TechTree.standard.byId(id)?.landStride ?? 1;
+        return next > stride ? next : stride;
+      });
 
   /// What [unit] costs when trained in [trainer] after research discounts
   /// (barracks units get cheaper with a standing army).
@@ -414,6 +422,11 @@ class ResearchRules {
     // and housing right next to it one more.
     if (hasLandmark(state, playerId, BuildingType.greatLibrary)) saved += 1;
     if (university != null && universityNeighbourhood(state, playerId, university)) saved += 1;
+    for (final effect in state.events.effects) {
+      if (effect.kind == EventKind.rogueAi && effect.player == playerId && effect.runsIn(state.turn)) {
+        return saved > effect.value ? saved - effect.value : 0;
+      }
+    }
     return saved;
   }
 

@@ -77,6 +77,7 @@ class CityArea {
     BuildingType.arena,
     BuildingType.granary,
     BuildingType.lighthouse,
+    BuildingType.spaceCentre,
     BuildingType.dataCentre,
     BuildingType.laserDefence,
     BuildingType.missileSilo,
