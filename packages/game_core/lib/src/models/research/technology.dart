@@ -845,7 +845,7 @@ class TechTree {
       requires: ['flight'],
       era: 5,
       branch: TechBranch.air,
-      unlocksUnits: [UnitType.attackHelicopter],
+      unlocksUnits: [UnitType.attackHelicopter, UnitType.aswHelicopter, UnitType.transportHelicopter],
     ),
     // The arsenal concept, stage 2 (6.3): the first stealth unit and its hunter.
     Technology(
@@ -1014,6 +1014,41 @@ class TechTree {
       era: 4,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.spy],
+    ),
+    Technology(
+      id: 'jet_engines',
+      name: 'Jet engines',
+      description: 'Unlocks the jet fighter, jet bomber and strike fighter.',
+      turns: 12,
+      cost: {
+        ResourceType.wood: 300,
+        ResourceType.stone: 260,
+        ResourceType.iron: 300
+      },
+      requires: ['fighters', 'combustion'],
+      era: 5,
+      branch: TechBranch.air,
+      unlocksUnits: [
+        UnitType.jetFighter,
+        UnitType.jetBomber,
+        UnitType.strikeFighter
+      ],
+    ),
+    Technology(
+      id: 'strategic_bombing',
+      name: 'Strategic bombing',
+      description:
+          'Unlocks the heavy bomber, built to break fortifications and infantry lines.',
+      turns: 13,
+      cost: {
+        ResourceType.wood: 320,
+        ResourceType.stone: 280,
+        ResourceType.iron: 320
+      },
+      requires: ['bombers', 'heavy_ordnance'],
+      era: 5,
+      branch: TechBranch.air,
+      unlocksUnits: [UnitType.heavyBomber],
     ),
     // Era VI, the Digital Age: appended at the end, so `EraPresets.techsFor` picks the technologies of the older eras as before.
     Technology(

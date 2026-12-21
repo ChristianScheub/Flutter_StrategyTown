@@ -15,6 +15,8 @@ const rows = [
     [CombatRole.cavalry, CombatRole.footman, CombatRole.ranged, CombatRole.pikeman, CombatRole.siege, CombatRole.warship]),
   ('Napoleon', 4, [UnitType.musketeer, UnitType.dragoon, UnitType.cannon, UnitType.knight, UnitType.rider, UnitType.warship, UnitType.galleon, UnitType.partisan],
     [CombatRole.ranged, CombatRole.cavalry, CombatRole.siege, CombatRole.warship, CombatRole.infiltrator]),
+  ('Jet age', 5, [UnitType.jetFighter, UnitType.jetBomber, UnitType.heavyBomber, UnitType.strikeFighter, UnitType.aswHelicopter, UnitType.transportHelicopter],
+    [CombatRole.fighter, CombatRole.bomber, CombatRole.escort, CombatRole.none]),
 ];
 
 void main() {
