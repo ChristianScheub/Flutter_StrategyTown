@@ -20,6 +20,7 @@ import 'ai_memory.dart';
 import 'rule_based_agent.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
+import 'counter_picker.dart';
 import 'map_scan.dart';
 import 'ai_profile.dart';
 
@@ -84,18 +85,39 @@ class AirModule {
     final have = v.airForce.length;
     final want = _wantedCount(v);
     if (have >= want) return;
-    final bombers = v.unitCount(UnitType.bomber);
+    // The counts are by role, not by type (the arsenal concept, 6.5): two aircraft of the role fighter are two fighters whatever their
+    // type. The patrol bomber is the bomber that the water factor makes a ship hunter (`strongAgainst[water]` of 2 or more), counted
+    // and wished for on its own, as before; for the types of today these are the numbers that the counts by type gave.
+    final seaHunters = v.airForce.where((u) => _isSeaHunter(u.spec)).length;
+    final bombers = v.roleCount(CombatRole.bomber) - seaHunters;
     final needsBombers = v.knownEnemyTowers.isNotEmpty || plan.breachId != null || v.enemyCities.isNotEmpty;
-    final fighters = v.unitCount(UnitType.fighter);
+    final fighters = v.roleCount(CombatRole.fighter);
+    final candidates = _candidates(v, fields.first as UnitTrainer);
+    UnitType? ofRole(bool Function(UnitSpec spec) test) {
+      for (final t in candidates) {
+        if (test(UnitSpecs.of(t))) return t;
+      }
+      return null;
+    }
+
+    final fighter = ofRole((spec) => spec.role == CombatRole.fighter);
+    final bomber = ofRole((spec) => spec.role == CombatRole.bomber && !_isSeaHunter(spec));
+    final seaHunter = ofRole(_isSeaHunter);
+    final helicopter = ofRole((spec) => spec.role == CombatRole.helicopter);
     final options = <UnitType>[
       // Against enemy aircraft the first fighters come first; otherwise bombers
       // (the ones that break towers) keep pace with the fighters that guard them.
-      if (v.enemyAirSeen && fighters < 2) UnitType.fighter,
-      if (needsBombers && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) UnitType.bomber,
-      if (v.visibleEnemyShips.isNotEmpty && v.unitCount(UnitType.patrolBomber) < 2) UnitType.patrolBomber,
-      if (wantsHelicopter(v, plan.profile)) UnitType.attackHelicopter,
-      UnitType.fighter,
-      UnitType.bomber,
+      if (v.enemyAirSeen && fighters < 2 && fighter != null) fighter,
+      if (needsBombers && bomber != null && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) bomber,
+      if (v.visibleEnemyShips.isNotEmpty && seaHunters < 2 && seaHunter != null) seaHunter,
+      if (helicopter != null && wantsHelicopter(v, plan.profile)) helicopter,
+      // The fall-back: the fighter and the bomber, as before, at `ArsenalSkill.none`; from `basic` every candidate, best first.
+      if (plan.profile.arsenal != ArsenalSkill.none)
+        ...candidates
+      else ...[
+        if (fighter != null) fighter,
+        if (bomber != null) bomber,
+      ],
     ];
 
     var trained = 0;
@@ -120,12 +142,31 @@ class AirModule {
     }
   }
 
+  /// Whether [spec] is the sea hunter among the bombers (the patrol bomber: the water factor is 2 or more).
+  static bool _isSeaHunter(UnitSpec spec) => spec.role == CombatRole.bomber && (spec.strongAgainst[UnitDomain.water] ?? 1.0) >= 2;
+
+  /// The armed aircraft that this AI may train, best first (the arsenal concept, 6.5): at `ArsenalSkill.none` the fighter, the
+  /// bomber and the patrol bomber, as the options of before named them; from `basic` those first and then the other armed aircraft
+  /// that the airfield trains, ordered by `CounterPicker`.
+  List<UnitType> _candidates(AiView v, UnitTrainer airfield) {
+    const today = [UnitType.fighter, UnitType.bomber, UnitType.patrolBomber];
+    final listed = airfield.trainableUnits;
+    final first = [for (final t in today) if (listed.contains(t)) t];
+    if (plan.profile.arsenal == ArsenalSkill.none) return first;
+    final rest = [
+      for (final t in listed)
+        if (!today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.air) t,
+    ];
+    return CounterPicker.rank(v, plan.profile, [for (final t in [...first, ...rest]) if (ResearchRules.canTrain(s.state, s.playerId, t)) t],
+        costOf: (t) => airfield.getTrainingCost(t).values.fold(0, (a, b) => a + b).toDouble());
+  }
+
   /// The arsenal concept (stage 1): from `basic` the AI wishes for two attack helicopters once it has seen enemy armour (x1.6 against it
   /// by the counter table); Very easy and Easy keep the air list of today. The picker of PR 1.4 builds the whole list by role and keeps
   /// this gate (a candidate list is cut to the legacy types at `ArsenalSkill.none`).
   static bool wantsHelicopter(AiView v, AiProfile profile) =>
       profile.arsenal.atLeast(ArsenalSkill.basic) &&
-      v.unitCount(UnitType.attackHelicopter) < 2 &&
+      v.roleCount(CombatRole.helicopter) < 2 &&
       v.visibleEnemyUnits.any((u) => u.spec.role == CombatRole.armour);
 
   int _foodAfter(AiView v, UnitType type) =>

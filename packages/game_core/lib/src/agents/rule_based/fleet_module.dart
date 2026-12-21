@@ -1,11 +1,13 @@
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
+import '../../models/buildings/building_abilities.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../commands/game_command.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
+import '../../models/units/unit_spec.dart';
 import '../../rules/naval_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
@@ -15,6 +17,7 @@ import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
+import 'counter_picker.dart';
 import 'map_scan.dart';
 
 /// The AI at sea: fishing boats feed it from the water, and a few warships
@@ -53,10 +56,25 @@ class FleetModule {
     // A small fleet once the army is real: ships can wreck buildings on the coast.
     final shipsWanted = ((v.army.length ~/ 8 + mem.knobs.seaBase) * mem.knobs.seaFactor).round().clamp(0, 5 + mem.knobs.seaBase);
     if (v.navy.length < shipsWanted && plan.phase != AiPhase.found) {
-      for (final t in const [UnitType.galleon, UnitType.warship]) {
+      for (final t in _shipOptions(v, harbours)) {
         if (ResearchRules.canTrain(s.state, s.playerId, t) && _trainOne(v, harbours, t)) break;
       }
     }
+  }
+
+  /// The armed ships that this AI may train, best first. The arsenal concept (stage 1, 6.5): at `ArsenalSkill.none` (Very easy and
+  /// Easy) exactly the list of before, the galleon and then the warship; from `basic` the types of today first and then the other armed
+  /// ships that the harbour trains (the cruiser and the flak cruiser, and those of the later stages), ordered by `CounterPicker`.
+  List<UnitType> _shipOptions(AiView v, List<Building> harbours) {
+    const today = [UnitType.galleon, UnitType.warship];
+    if (plan.profile.arsenal == ArsenalSkill.none || harbours.isEmpty || harbours.first is! UnitTrainer) return today;
+    final trainer = harbours.first as UnitTrainer;
+    final rest = [
+      for (final t in trainer.trainableUnits)
+        if (!today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.water) t,
+    ];
+    return CounterPicker.rank(v, plan.profile, [...today, ...rest],
+        costOf: (t) => trainer.getTrainingCost(t).values.fold(0, (a, b) => a + b).toDouble());
   }
 
   bool _hasFishNear(AiView v, List<Building> harbours) {

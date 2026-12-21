@@ -117,9 +117,8 @@ enum TacticsLevel {
 /// **not** a feature switch: the units, technologies and buildings exist for everybody. One dial per level in `AiLevels`:
 /// Very easy and Easy `none`, Medium `basic`, Hard, Very hard, the Adaptive AI and the development level `advanced`.
 ///
-/// Stage 0 only adds the dial: every level has its value and nothing reads it yet (D-27). The getters that the modules
-/// read (`counterWeight`, `wantsDetectors`, `crossesCovertly`, and so on) are added by the stage of the module that reads
-/// them, so that a module never compares a level.
+/// Stage 0 added the dial (D-27); the getters that the modules read are added by the stage of the module that reads them (stage 1:
+/// `counterWeight`; later `wantsDetectors`, `crossesCovertly`, and so on), so that a module never compares a level.
 enum ArsenalSkill {
   /// Units are chosen as before the concept (Very easy and Easy).
   none,
@@ -132,6 +131,14 @@ enum ArsenalSkill {
   advanced;
 
   bool atLeast(ArsenalSkill other) => index >= other.index;
+
+  /// How much of the counter table the unit picker and the strength comparisons use (stage 1, `CounterPicker`, `AiView.matchupPower`):
+  /// 0 (the level chooses as before the concept), 0.5 or 1.0.
+  double get counterWeight => switch (this) {
+        ArsenalSkill.none => 0.0,
+        ArsenalSkill.basic => 0.5,
+        ArsenalSkill.advanced => 1.0,
+      };
 }
 
 /// Where the strategy dials (`StrategyKnobs`) of a computer player come from.

@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/air_module.dart';
+import 'package:game_core/src/agents/rule_based/counter_picker.dart';
 import 'package:game_core/src/agents/rule_based/fleet_module.dart';
 import 'package:game_core/src/agents/rule_based/training_module.dart';
 import 'package:test/test.dart';
@@ -277,6 +278,147 @@ void main() {
       for (final module in const ['fleet', 'air', 'land']) {
         expect(golden.values.any((row) => row[module]!.isNotEmpty), isTrue, reason: module);
       }
+    });
+  });
+
+  // ---- the picker (arsenal concept, stage 1, PR 1.4): cases added to the file of PR 0.3d; the golden rows above are never edited ----
+
+  group('the CounterPicker', () {
+    AiView viewOf({List<Unit> mine = const [], List<Unit> theirs = const []}) {
+      final s = world(units: [...mine, ...theirs], buildings: [building(BuildingType.barracks, -8, 3)]);
+      return AiView(s, me);
+    }
+
+    // What the training module passes: the price at the barracks (the sum of the amounts).
+    final barracks = Barracks(id: 'b', position: pos(0, 0), level: 3, ownerID: me);
+    double price(UnitType t) => barracks.canTrainUnit(t)
+        ? barracks.getTrainingCost(t).values.fold(0, (a, b) => a + b).toDouble()
+        : UnitSpecs.of(t).foodCost * 2.0;
+
+    List<UnitType> rank(AiView v, ArsenalSkill skill, List<UnitType> candidates) =>
+        CounterPicker.rank(v, AiDifficulty.easy.profile.copyWith(arsenal: skill), candidates, costOf: price);
+
+    const land = [UnitType.soldierTroop, UnitType.archer, UnitType.musketeer, UnitType.pikeman, UnitType.dragoon, UnitType.antiTankGun, UnitType.tankDestroyer, UnitType.mobileFlak];
+    List<Unit> foes(UnitType t, int n) => [for (var i = 0; i < n; i++) unit(t, -4 - i % 3, i ~/ 3, enemy)];
+
+    test('ArsenalSkill.none returns the input order unchanged, whatever is in sight, and draws no id', () {
+      final v = viewOf(theirs: foes(UnitType.rider, 6));
+      final before = GameRng.idCalls;
+      for (final candidates in [land, land.reversed.toList(), [UnitType.tank], const <UnitType>[]]) {
+        expect(rank(v, ArsenalSkill.none, candidates), candidates);
+      }
+      expect(GameRng.idCalls, before);
+      expect(identical(rank(v, ArsenalSkill.none, land), land), isFalse, reason: 'a new list: the caller may change it');
+    });
+
+    test('against cavalry the pikeman comes first, at Medium and at Hard (x1.6 against it, the cavalry x0.6 against the pikeman)', () {
+      final v = viewOf(theirs: [...foes(UnitType.rider, 3), ...foes(UnitType.knight, 2), ...foes(UnitType.dragoon, 2)]);
+      expect(rank(v, ArsenalSkill.basic, land).first, UnitType.pikeman);
+      expect(rank(v, ArsenalSkill.advanced, land).first, UnitType.pikeman);
+    });
+
+    test('against armour the anti-armour units come first, the tank destroyer before the gun that dies to a tank', () {
+      final v = viewOf(theirs: foes(UnitType.tank, 4));
+      final ranked = rank(v, ArsenalSkill.advanced, land);
+      expect(ranked.take(2), unorderedEquals([UnitType.tankDestroyer, UnitType.antiTankGun]));
+      expect(ranked.first, UnitType.tankDestroyer);
+      expect(ranked.indexOf(UnitType.soldierTroop), lessThan(ranked.indexOf(UnitType.musketeer)), reason: 'the footman hits armour at x0.8, a ranged unit at x0.6 (the table)');
+    });
+
+    test('against aircraft the mobile flak comes first, because nothing else on the list can hit them', () {
+      final v = viewOf(theirs: [...foes(UnitType.fighter, 2), ...foes(UnitType.bomber, 2)]);
+      expect(rank(v, ArsenalSkill.basic, land).first, UnitType.mobileFlak);
+      expect(rank(v, ArsenalSkill.advanced, land).first, UnitType.mobileFlak);
+    });
+
+    test('with no enemy in sight the score is strength over cost, the same for every weight (diversity apart)', () {
+      final v = viewOf();
+      expect(rank(v, ArsenalSkill.basic, land), rank(v, ArsenalSkill.advanced, land));
+      final byStrengthOverCost = [...land]..sort((a, b) {
+          double q(UnitType t) => UnitFacts.strengthOf(t) / price(t);
+          return q(b).compareTo(q(a));
+        });
+      expect(rank(v, ArsenalSkill.advanced, land), byStrengthOverCost);
+    });
+
+    test('a weight of 0.5 moves the order less than 1.0: the score of the pikeman against cavalry grows with the weight', () {
+      final enemyMix = {UnitType.rider: 3, UnitType.knight: 2};
+      double score(double w) => CounterPicker.score(UnitType.pikeman, enemy: enemyMix, ownShare: 0, weight: w, strength: 27, cost: 140);
+      expect(score(0), 27 / 140);
+      expect(score(0.5), greaterThan(score(0)));
+      expect(score(1.0), greaterThan(score(0.5)));
+    });
+
+    test('the diversity keeps the AI from one role only: a candidate of the role it has most of scores lower', () {
+      final base = CounterPicker.score(UnitType.musketeer, enemy: const {}, ownShare: 0, weight: 1, strength: 37, cost: 170);
+      final crowded = CounterPicker.score(UnitType.musketeer, enemy: const {}, ownShare: 1, weight: 1, strength: 37, cost: 170);
+      expect(crowded, closeTo(base / 1.5, 1e-12));
+      // The own army counts: an army of musketeers lowers the next musketeer against the same enemy.
+      final theirs = foes(UnitType.soldierTroop, 3);
+      final plain = viewOf(theirs: theirs);
+      final ranged = viewOf(mine: [for (var i = 0; i < 6; i++) unit(UnitType.musketeer, -12, i)], theirs: theirs);
+      final pa = rank(plain, ArsenalSkill.advanced, [UnitType.musketeer, UnitType.mercenary]);
+      final pb = rank(ranged, ArsenalSkill.advanced, [UnitType.musketeer, UnitType.mercenary]);
+      expect(pb.first, UnitType.mercenary);
+      expect(pa.length, pb.length);
+    });
+
+    test('the exposure is floored: nothing of the enemy can hit an aircraft of mine, and the score stays finite', () {
+      final s = CounterPicker.score(UnitType.fighter, enemy: {UnitType.soldierTroop: 4}, ownShare: 0, weight: 1, strength: 30, cost: 380);
+      expect(s.isFinite, isTrue);
+      // offence of an aircraft against infantry is 1.0 (the fighter row has no entry), its exposure 0, so the floor 0.1 is the divisor.
+      expect(s, closeTo(30 * 1.0 / 0.1 / 380, 1e-9));
+    });
+
+    test('equal scores keep the input order, and the answer is the same for the same state', () {
+      final v = viewOf();
+      final twice = [UnitType.soldierTroop, UnitType.soldierTroop, UnitType.soldierTroop];
+      expect(rank(v, ArsenalSkill.advanced, twice), twice);
+      expect(rank(v, ArsenalSkill.advanced, land), rank(v, ArsenalSkill.advanced, land));
+    });
+
+    test('UnitFacts draws one id whether the strength is known or not, so the ids that follow do not depend on the cache', () {
+      final first = GameRng.idCalls;
+      UnitFacts.strengthOf(UnitType.pikeman);
+      UnitFacts.strengthOf(UnitType.pikeman);
+      UnitFacts.strengthOf(UnitType.pikeman);
+      expect(GameRng.idCalls - first, 3);
+    });
+  });
+
+  group('AiView.matchupPower and roleCount', () {
+    test('a weight of 0 is the plain sum of powerOf, so a level without the dial compares as before', () {
+      final s = world(units: [unit(UnitType.pikeman, -12, 0), unit(UnitType.pikeman, -12, 1), unit(UnitType.rider, -4, 0, enemy)]);
+      final v = AiView(s, me);
+      final mine = v.myUnits.where((u) => u.type == UnitType.pikeman).toList();
+      final theirs = v.enemyUnits;
+      final plain = mine.fold(0.0, (a, u) => a + AiView.powerOf(s, u));
+      expect(v.matchupPower(mine, theirs, weight: 0), plain);
+      expect(v.matchupPower(mine, const [], weight: 1.0), plain, reason: 'no enemy: nothing to weigh');
+    });
+
+    test('a weight of 1 multiplies each unit by its matchup against the mix: pikemen against cavalry count x1.6, against infantry x1.0', () {
+      final s = world(units: [unit(UnitType.pikeman, -12, 0), unit(UnitType.rider, -4, 0, enemy), unit(UnitType.soldierTroop, -4, 1, enemy)]);
+      final v = AiView(s, me);
+      final mine = v.myUnits.where((u) => u.type == UnitType.pikeman).toList();
+      final power = AiView.powerOf(s, mine.single);
+      expect(v.matchupPower(mine, [unit(UnitType.rider, -4, 0, enemy)], weight: 1.0), closeTo(power * 1.6, 1e-9));
+      expect(v.matchupPower(mine, [unit(UnitType.soldierTroop, -4, 0, enemy)], weight: 1.0), closeTo(power, 1e-9));
+      expect(v.matchupPower(mine, [unit(UnitType.rider, -4, 0, enemy), unit(UnitType.soldierTroop, -4, 1, enemy)], weight: 1.0), closeTo(power * 1.3, 1e-9));
+      expect(v.matchupPower(mine, [unit(UnitType.rider, -4, 0, enemy)], weight: 0.5), closeTo(power * 1.3, 1e-9));
+    });
+
+    test('roleCount counts the own fighting units of a role, whatever their type', () {
+      final s = world(units: [
+        unit(UnitType.soldierTroop, -12, 0), unit(UnitType.mercenary, -12, 1), unit(UnitType.pikeman, -12, 2), unit(UnitType.fighter, -10, 0),
+        unit(UnitType.patrolBomber, -10, 1), unit(UnitType.bomber, -10, 2), unit(UnitType.fighter, -4, 0, enemy), unit(UnitType.settler, -13, 0),
+      ]);
+      final v = AiView(s, me);
+      expect(v.roleCount(CombatRole.footman), 2);
+      expect(v.roleCount(CombatRole.pikeman), 1);
+      expect(v.roleCount(CombatRole.fighter), 1, reason: 'the enemy fighter is not mine');
+      expect(v.roleCount(CombatRole.bomber), 2, reason: 'the bomber and the patrol bomber');
+      expect(v.roleCount(CombatRole.none), 0, reason: 'a settler is no fighting unit');
     });
   });
 }

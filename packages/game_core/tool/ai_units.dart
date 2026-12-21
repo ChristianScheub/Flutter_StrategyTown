@@ -3,6 +3,11 @@ import 'dart:io';
 
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:game_core/src/agents/rule_based/training_module.dart';
+
+import 'start_era.dart';
 
 /// What the AIs ended up with: techs and unit types.
 ///
@@ -13,6 +18,15 @@ import 'package:game_core/game_core.dart';
 ///
 ///   dart run tool/ai_units.dart --mix [--games 20] [--turns 150] [--levels veryEasy,easy] [--players 2]
 ///       [--out file.json] [--compare docs/concept/arsenal/analysis/ai-unit-mix-base.json]
+///
+/// And, new in stage 1 (PR 1.4): **what each level trains against a given enemy army**, the counter picker made visible:
+///
+///   dart run tool/ai_units.dart --versus cavalry|armour|air|infantry [--rounds 3] [--levels veryEasy,easy,medium,hardRules,mediumEnhanced]
+///
+/// builds a fixed state (two barracks and the research of the land units, a small own army, rich stores, six enemy units of the named
+/// kind in sight) and lets `TrainingModule` train for `--rounds` rounds; it prints the units trained per level. Against cavalry Medium
+/// and up train pikemen, against armour anti-armour units, against aircraft the mobile flak; Very easy and Easy train what they always
+/// train (`ArsenalSkill.none`: the list strongest first).
 ///
 /// `--mix` plays `--games` seeded AI-only games per level (seeds 1 to `--games`, all players at that level), counts
 /// the `TrainUnit` commands of the AI by the type they train and prints the share of each of the 19 combat roles among
@@ -34,6 +48,9 @@ const double band = 10.0;
 void main(List<String> args) {
   if (args.contains('--mix')) {
     exit(mix(args));
+  }
+  if (args.contains('--versus')) {
+    exit(versusCommand(args));
   }
   units(args);
 }
@@ -219,4 +236,86 @@ void units(List<String> args) {
     print('   units=$types');
     print('   buildings=$b food=${s.getPlayerResources(id).getAmount(ResourceType.food)} net=${UpkeepRules.netFood(s, id)}');
   }
+}
+
+
+// ---------------------------------------------------------------- what the levels train against an enemy army
+
+/// The enemy armies of `--versus`: the unit types that stand in sight of the AI.
+const versusArmies = <String, List<UnitType>>{
+  'cavalry': [UnitType.rider, UnitType.knight, UnitType.dragoon, UnitType.rider, UnitType.knight, UnitType.dragoon],
+  'armour': [UnitType.tank, UnitType.tank, UnitType.tank, UnitType.tank, UnitType.tank, UnitType.tank],
+  'air': [UnitType.fighter, UnitType.bomber, UnitType.fighter, UnitType.bomber, UnitType.fighter, UnitType.bomber],
+  'infantry': [UnitType.soldierTroop, UnitType.mercenary, UnitType.musketeer, UnitType.soldierTroop, UnitType.mercenary, UnitType.musketeer],
+};
+
+/// The land units that [level] trains in [rounds] rounds against the army [enemy] (a key of [versusArmies]), by type name.
+Map<String, int> versus(String enemy, AiDifficulty level, {int rounds = 3}) {
+  TurnOrchestrator.verbose = false;
+  GameEventLog.enabled = false;
+  GameRng.seed(1);
+  const me = 'ai_player', foe = 'player';
+  Position pos(int x, int y) => Position(x: x, y: y);
+  final tiles = [
+    for (var x = -20; x <= 14; x++)
+      for (var y = -10; y <= 10; y++) Tile(position: pos(x, y), type: x >= 1 ? TileType.water : TileType.grass),
+  ];
+  final techs = SeededResearch.closureOf(const ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'anti_air', 'cavalry_doctrine', 'artillery']);
+  var s = GameState.empty().withEveryoneAtWar().copyWith(
+        map: TileMap.generated(seed: 1, style: WorldStyle.classic).withTiles(tiles),
+        units: [
+          for (var i = 0; i < 10; i++) UnitFactory.createUnit(UnitType.soldierTroop, pos(-12 - i % 3, -4 + i ~/ 3), ownerID: me),
+          for (final (i, t) in versusArmies[enemy]!.indexed) UnitFactory.createUnit(t, pos(-4 - i % 3, i ~/ 3), ownerID: foe),
+        ],
+        buildings: [
+          Building.create(BuildingType.barracks, pos(-8, 3), ownerID: me),
+          Building.create(BuildingType.barracks, pos(-8, -3), ownerID: me),
+          Building.create(BuildingType.farm, pos(-14, 6), ownerID: me),
+          Building.create(BuildingType.lumberCamp, pos(-14, 8), ownerID: me),
+          Building.create(BuildingType.mine, pos(-14, 4), ownerID: me),
+          for (final (i, id) in PlayerManager.withDefaultPlayersAndAI().playerIds.indexed)
+            Building.create(BuildingType.cityCenter, pos(-20, 10 - i * 3), ownerID: id),
+        ],
+        playerManager: PlayerManager.withDefaultPlayersAndAI(),
+        currentPlayerId: me,
+        turn: 30,
+        research: {me: PlayerResearch(completed: techs)},
+      );
+  var res = s.getPlayerResources(me);
+  for (final t in ResourceType.values) {
+    res = res.add(t, 50000);
+  }
+  s = s.updatePlayerResources(me, res);
+  final trained = <String, int>{};
+  final session = AgentSession(s, me);
+  for (var r = 0; r < rounds; r++) {
+    final before = {for (final u in session.state.units) u.id};
+    final plan = AiPlan.decide(AiView(session.state, me), AiMemory(), level.profile);
+    TrainingModule(session, plan, AiMemory()).run();
+    for (final u in session.state.units) {
+      if (!before.contains(u.id) && u.ownerID == me && u.isCombatUnit) trained[u.type.name] = (trained[u.type.name] ?? 0) + 1;
+    }
+  }
+  return trained;
+}
+
+int versusCommand(List<String> args) {
+  final enemy = _opt(args, 'versus', 'cavalry');
+  if (!versusArmies.containsKey(enemy)) {
+    stderr.writeln('unknown army "$enemy" (${versusArmies.keys.join(', ')})');
+    return 64;
+  }
+  final rounds = int.parse(_opt(args, 'rounds', '3'));
+  final names = _opt(args, 'levels', 'veryEasy,easy,medium,hardRules,mediumEnhanced').split(',');
+  print('Units trained in $rounds rounds against ${versusArmies[enemy]!.length} enemy units in sight (${versusArmies[enemy]!.map((t) => t.name).toSet().join(', ')}):');
+  for (final name in names) {
+    final level = AiDifficulty.byName(name);
+    if (level == null) {
+      stderr.writeln('unknown level "$name"');
+      return 64;
+    }
+    final trained = versus(enemy, level, rounds: rounds);
+    print('  ${level.name.padRight(10)} ${trained.isEmpty ? '(nothing)' : (trained.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key} ${e.value}').join(', ')}');
+  }
+  return 0;
 }

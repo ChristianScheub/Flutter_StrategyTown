@@ -1,0 +1,136 @@
+import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_memory.dart';
+import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:game_core/src/agents/rule_based/air_module.dart';
+import 'package:test/test.dart';
+
+/// `AirModule` counts and wishes by role, not by type (arsenal concept, 6.5, stage 1, PR 1.4): two aircraft of the role fighter are two
+/// fighters whatever their type, the patrol bomber is the bomber that the water factor makes a ship hunter and is counted and wished for
+/// on its own, and for the types of today the numbers are the ones that the counts by type gave (the golden choices of
+/// `ai_counter_picker_test` pin the same thing at `ArsenalSkill.none`).
+
+Position pos(int x, int y) => Position(x: x, y: y);
+const me = 'ai_player';
+const enemy = 'player';
+
+GameState world({List<Unit> units = const [], Set<String> done = const {}, bool enemyCity = true}) {
+  final tiles = [
+    for (var x = -20; x <= 14; x++)
+      for (var y = -10; y <= 10; y++) Tile(position: pos(x, y), type: x >= 1 ? TileType.water : TileType.grass),
+  ];
+  var s = GameState.empty().withEveryoneAtWar().copyWith(
+        map: TileMap.generated(seed: 1, style: WorldStyle.classic).withTiles(tiles),
+        units: units,
+        buildings: [
+          Building.create(BuildingType.airfield, pos(-10, 0), ownerID: me),
+          Building.create(BuildingType.farm, pos(-14, 6), ownerID: me),
+          Building.create(BuildingType.lumberCamp, pos(-14, 8), ownerID: me),
+          Building.create(BuildingType.mine, pos(-14, 4), ownerID: me),
+          // With an enemy city in sight bombers are wanted.
+          if (enemyCity) Building.create(BuildingType.cityCenter, pos(-3, 4), ownerID: enemy),
+          for (final (i, id) in PlayerManager.withDefaultPlayersAndAI().playerIds.indexed)
+            if (id != enemy) Building.create(BuildingType.cityCenter, pos(-20, 10 - i * 3), ownerID: id),
+        ],
+        playerManager: PlayerManager.withDefaultPlayersAndAI(),
+        currentPlayerId: me,
+        turn: 30,
+        research: {me: PlayerResearch(completed: done)},
+      );
+  var res = s.getPlayerResources(me);
+  for (final t in ResourceType.values) {
+    res = res.add(t, 5000);
+  }
+  return s.updatePlayerResources(me, res);
+}
+
+Unit unit(UnitType t, int x, int y, [String owner = me]) => UnitFactory.createUnit(t, pos(x, y), ownerID: owner);
+
+/// An army on the ground: the air module wants a few aircraft per four soldiers.
+List<Unit> soldiers(int n) => [for (var i = 0; i < n; i++) unit(UnitType.soldierTroop, -12 - i % 3, -4 + i ~/ 3)];
+
+const air = {'tools', 'flight', 'fighters', 'bombers', 'maritime_patrol'};
+
+/// The aircraft that the air module trains, in the order of the commands.
+List<UnitType> trained(GameState s, AiDifficulty level, {Set<String>? only}) {
+  GameRng.seed(1);
+  final session = _Recording(s, me);
+  final plan = AiPlan.decide(AiView(session.state, me), AiMemory(), level.profile);
+  AirModule(session, plan, AiMemory()).train();
+  return session.trained;
+}
+
+class _Recording extends AgentSession {
+  final List<UnitType> trained = [];
+  _Recording(super.real, super.playerId);
+
+  @override
+  ActionResult issue(GameCommand command) {
+    final result = super.issue(command);
+    if (command is TrainUnit && result.ok) trained.add(command.unitType);
+    return result;
+  }
+}
+
+void main() {
+  setUp(() => GameRng.seed(1));
+
+  group('the counts by role', () {
+    test('two aircraft of the role fighter are two fighters, and an attack helicopter is none', () {
+      final v = AiView(world(units: [unit(UnitType.fighter, -10, 0), unit(UnitType.fighter, -10, 1), unit(UnitType.attackHelicopter, -10, 2)]), me);
+      expect(v.roleCount(CombatRole.fighter), 2);
+      expect(v.roleCount(CombatRole.helicopter), 1);
+      expect(v.roleCount(CombatRole.bomber), 0);
+    });
+
+    test('a bomber ratio counts the bombers by role: the bomber and the patrol bomber are both of the role bomber', () {
+      final v = AiView(world(units: [unit(UnitType.bomber, -10, 0), unit(UnitType.patrolBomber, -10, 1)]), me);
+      expect(v.roleCount(CombatRole.bomber), 2);
+      expect(v.myUnits.where((u) => u.spec.role == CombatRole.bomber && (u.spec.strongAgainst[UnitDomain.water] ?? 1.0) >= 2), hasLength(1),
+          reason: 'one of them, the patrol bomber, is the sea hunter and is counted apart');
+    });
+  });
+
+  group('the wishes, for the types of today, as before (ArsenalSkill.none and basic alike)', () {
+    for (final level in [AiDifficulty.easy, AiDifficulty.medium]) {
+      test('${level.name}: against an enemy city the first aircraft is a bomber, even with a patrol bomber already flying', () {
+        final s = world(units: [...soldiers(16), unit(UnitType.patrolBomber, -10, 0)], done: air);
+        expect(trained(s, level).first, UnitType.bomber, reason: 'a patrol bomber is not a bomber for the bomber wish');
+      });
+
+      test('${level.name}: against enemy aircraft the first aircraft is a fighter while there are fewer than two', () {
+        final s = world(units: [...soldiers(16), unit(UnitType.fighter, -10, 0), unit(UnitType.bomber, -6, 2, enemy)], done: air);
+        expect(trained(s, level).first, UnitType.fighter);
+      });
+
+      test('${level.name}: with two fighters and the bombers in step the air force goes on with the plain list', () {
+        final s = world(units: [...soldiers(16), unit(UnitType.fighter, -10, 0), unit(UnitType.fighter, -10, 1), unit(UnitType.bomber, -6, 2, enemy)], done: air);
+        expect(trained(s, level), isNot(contains(UnitType.patrolBomber)));
+      });
+    }
+
+    test('enemy ships in sight wish for patrol bombers until two fly, and then no more', () {
+      final ships = [unit(UnitType.warship, 1, 1, enemy)];
+      expect(trained(world(units: [...soldiers(16), ...ships], done: air, enemyCity: false), AiDifficulty.easy), contains(UnitType.patrolBomber));
+      final two = world(units: [...soldiers(16), ...ships, unit(UnitType.patrolBomber, -10, 0), unit(UnitType.patrolBomber, -10, 1)], done: air, enemyCity: false);
+      expect(trained(two, AiDifficulty.easy), isNot(contains(UnitType.patrolBomber)));
+    });
+  });
+
+  group('the candidates by level', () {
+    test('Very easy and Easy never train an aircraft of a type outside the 31 of today, whatever they know', () {
+      final s = world(units: [...soldiers(16), unit(UnitType.tank, -4, 0, enemy)], done: {...air, 'rotorcraft', 'armoured_warfare'});
+      for (final level in [AiDifficulty.veryEasy, AiDifficulty.easy]) {
+        for (final t in trained(s, level)) {
+          expect(UnitType.values.indexOf(t), lessThan(31), reason: '${level.name} trained ${t.name}');
+        }
+      }
+    });
+
+    test('Medium and up may train the attack helicopter against armour, the rest of the list is ranked by the picker', () {
+      final s = world(units: [...soldiers(16), unit(UnitType.tank, -4, 0, enemy), unit(UnitType.tank, -4, 1, enemy)], done: {...air, 'rotorcraft'}, enemyCity: false);
+      expect(trained(s, AiDifficulty.medium), contains(UnitType.attackHelicopter));
+      expect(trained(s, AiDifficulty.hardRules), contains(UnitType.attackHelicopter));
+    });
+  });
+}

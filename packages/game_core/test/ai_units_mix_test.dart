@@ -54,4 +54,34 @@ void main() {
       expect(band, 10.0);
     });
   });
+
+  group('--versus: what each level trains against an enemy army in sight (stage 1, the counter picker)', () {
+    Map<String, int> train(String enemy, AiDifficulty l) => versus(enemy, l);
+
+    test('against cavalry Medium and up train pikemen (and machine-gun teams), Very easy and Easy train neither', () {
+      for (final l in [AiDifficulty.medium, AiDifficulty.hardRules, AiDifficulty.mediumEnhanced]) {
+        final t = train('cavalry', l);
+        expect(t['pikeman'], greaterThan(0), reason: l.name);
+        expect(t['machineGunTeam'], greaterThan(0), reason: l.name);
+        expect(t['knight'] ?? 0, 0, reason: l.name);
+      }
+      for (final l in [AiDifficulty.veryEasy, AiDifficulty.easy]) {
+        final t = train('cavalry', l);
+        expect(t['pikeman'] ?? 0, 0, reason: l.name);
+        expect(t['machineGunTeam'] ?? 0, 0, reason: l.name);
+      }
+    });
+
+    test('against armour they train anti-armour units, against aircraft the mobile flak', () {
+      for (final l in [AiDifficulty.medium, AiDifficulty.hardRules]) {
+        expect(train('armour', l)['tankDestroyer'], greaterThan(0), reason: l.name);
+        expect(train('air', l)['mobileFlak'], greaterThan(0), reason: l.name);
+      }
+      expect(train('air', AiDifficulty.easy)['mobileFlak'] ?? 0, 0, reason: 'at ArsenalSkill.none the list is strongest first, as before');
+    });
+
+    test('the same state gives the same answer twice', () {
+      expect(train('cavalry', AiDifficulty.medium), train('cavalry', AiDifficulty.medium));
+    });
+  });
 }
