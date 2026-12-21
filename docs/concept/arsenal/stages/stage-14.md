@@ -1,0 +1,19 @@
+# Stage 14 — Modernisation, main battle tank and space programme
+
+See [ConceptArsenal.md](../ConceptArsenal.md), sections 6.2.11, 6.8 and 16, and the [local evidence](../analysis/stage-14-exit.md).
+
+- [x] Ten era VI technologies, main battle tank and SAM launcher. The integrated roster pins 82 unit types, 19 roles, 120 technologies and thresholds 9/10/8/11/13.
+- [x] Technology effects, prerequisites, training, mastery, veteran groups and the three modern-era scenario fit rows.
+- [x] The new units pass the engagement and both reach gates. D-95 records the tank defence change.
+- [x] The space centre is a technology-gated wonder, saves normally and reveals the map to its owner in rounds divisible by 20. Ordinary sight and visible-rival queries continue to use local vision.
+- [x] Rogue AI removes two turns of research savings for three rounds. Firewalls protect the owner and the schedule before round 60 matches the base.
+- [x] Stride-2 land units walk twice as far and pay whole actions per move, including odd-step moves. Research loss, the reach cache, civilians, boats, aircraft, the 16-tile light tank raid, the partisan capture restriction and the stealth bump have focused coverage.
+- [x] The fixed-call stride ratio is 3.33×, below 4.5×. The open-field reach is 685 tiles including the start. The mid and late saves produce the same counters and results as the base.
+- [x] AI research and training use the new content. The route and threat callers use the stride, with a source audit for direct distance comparisons and route cuts.
+- [ ] Run the Flutter overlay widget test and exercise the space centre, SAM launcher and event presentation in the app.
+- [ ] Exercise every audited route caller with an explicit stride-1 and stride-2 fixture, including a complete AI turn and a border prompt.
+- [ ] Full determinism, golden, tournament and hosted CI runs.
+
+## Review disposition
+
+The stride overlay widget passed with cached package metadata and --no-pub. The independent review questioned even-distance rounding. In PathFinder the parent distance c is zero-based, so the neighbour is c + 1 and ceil((c + 1) / stride) is (c + stride) ~/ stride. modernisation_test checks distances 2, 3 and 4 at costs 1, 2 and 2.

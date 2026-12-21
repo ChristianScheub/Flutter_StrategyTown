@@ -316,7 +316,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       for (final id in unitIds)
         if (GameState.unitById(state.units, id) case final u?) u,
     ];
-    final lead = MarchService.pacer(units) ?? units.firstOrNull;
+    final lead = MarchService.pacer(units, state: state) ?? units.firstOrNull;
     if (lead == null) return const MarchStart(null, 0, null, TravelRefusal.notYours);
     final goal = MarchService.destinationFor(state, lead, destination, lead.position);
     if (goal == null) return const MarchStart(null, 0, null, TravelRefusal.cannotEnter);
@@ -388,8 +388,8 @@ class AutoHarvestRunner extends ChangeNotifier {
       for (final id in marches[group] ?? const <String>[])
         if (GameState.unitById(state.units, id) case final u? when u.position != goal) u,
     ];
-    final lead = MarchService.pacer(members) ??
-        (members.isEmpty ? null : members.reduce((a, b) => a.maxActions <= b.maxActions ? a : b));
+    final lead = MarchService.pacer(members, state: state) ??
+        (members.isEmpty ? null : members.reduce((a, b) => MovementRules.fullReach(state, a) <= MovementRules.fullReach(state, b) ? a : b));
     if (lead == null) return null;
     return AutoTravelService.plannedRoute(state, lead, goal, _routes);
   }

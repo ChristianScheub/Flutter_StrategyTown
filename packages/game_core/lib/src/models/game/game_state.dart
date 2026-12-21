@@ -1211,6 +1211,7 @@ class GameState extends Equatable {
       case BuildingType.manhattanProject:
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
+      case BuildingType.spaceCentre:
       case BuildingType.laserDefence:
         return CityBuilding.create(type, position, ownerID: ownerID);
     }
@@ -1565,6 +1566,7 @@ class GameState extends Equatable {
       case BuildingType.manhattanProject:
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
+      case BuildingType.spaceCentre:
       case BuildingType.laserDefence:
         return CityBuilding.create(buildingType, position, ownerID: ownerID)
             .copyWith(id: id, level: level);

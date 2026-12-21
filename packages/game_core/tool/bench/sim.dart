@@ -59,6 +59,9 @@ class GameSpec {
   /// Start from a saved game (name of a file, see [loadSaveText]) instead of a new one.
   final String? save;
 
+  /// Remove this completed technology from every player's research in the save.
+  final String? stripTech;
+
   /// With a save: the first player is a human who only ends the turn (the AI
   /// reacts differently to a human opponent).
   final bool humanSeat;
@@ -77,13 +80,15 @@ class GameSpec {
     this.sky = EventFrequency.off,
     this.eventLog = false,
     this.save,
+    this.stripTech,
     this.humanSeat = false,
   });
 
   /// Everything that decides the game, as text (what [hash] covers).
   String get description => 'seed=$seed players=$players distance=${distance.name} levels=${levels.join(',')} '
       'turns=$turns fog=$fog deep=$deepDiplomacy classic=$classic events=${events.name} sky=${sky.name} '
-      'evlog=$eventLog save=${save ?? '-'} human=$humanSeat';
+      'evlog=$eventLog save=${save ?? '-'} human=$humanSeat'
+      '${stripTech == null ? '' : ' stripTech=$stripTech'}';
 
   /// Covers the bytes of the save too: a regenerated or edited save is another scenario.
   String get hash => Hash64.of('$description savebytes=${save == null ? '-' : saveHash(save!)}');
@@ -113,6 +118,14 @@ String loadSaveText(String name) {
 final Map<String, String> _saveHashes = {};
 
 /// A hash of the text of a save (what the scenarios that use it depend on).
+GameState withoutTechnology(GameState state, String? stripTech) {
+  if (stripTech == null) return state;
+  return state.copyWith(research: {
+    for (final entry in state.research.entries)
+      entry.key: entry.value.copyWith(completed: {...entry.value.completed}..remove(stripTech)),
+  });
+}
+
 String saveHash(String name) => _saveHashes[name] ??= Hash64.of(loadSaveText(name));
 
 class SimGame {
@@ -148,7 +161,7 @@ SimGame setup(GameSpec spec) {
       final players = (json['playerManager'] as Map<String, dynamic>)['players'] as Map<String, dynamic>;
       (players.values.first as Map<String, dynamic>)['type'] = 'human';
     }
-    notifier.updateState(GameState.fromJson(json));
+    notifier.updateState(withoutTechnology(GameState.fromJson(json), spec.stripTech));
   }
   notifier.setEventFrequency(spec.events);
   notifier.setSkyFrequency(spec.sky);

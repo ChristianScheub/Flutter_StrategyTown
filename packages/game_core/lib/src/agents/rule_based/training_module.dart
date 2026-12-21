@@ -64,6 +64,10 @@ class TrainingModule {
         v.unitCount(UnitType.mobileRadar) == 0 && ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileRadar) &&
         _train(UnitType.mobileRadar)) trained++;
     if (plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
+        v.enemyAirSeen && v.unitCount(UnitType.samLauncher) == 0 &&
+        ResearchRules.canTrain(s.state, s.playerId, UnitType.samLauncher) &&
+        _train(UnitType.samLauncher, exact: true)) trained++;
+    if (plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
         v.roleCount(CombatRole.fighter) == 0 &&
         v.unitCount(UnitType.mobileFlak) == 0 && v.enemyDronesSeen &&
         ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileFlak) &&

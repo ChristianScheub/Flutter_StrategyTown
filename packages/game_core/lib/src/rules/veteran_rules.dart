@@ -226,13 +226,15 @@ class VeteranRules {
         UnitType.musketeer ||
         UnitType.machineGunTeam ||
         UnitType.antiTankGun ||
-        UnitType.mobileFlak =>
+        UnitType.mobileFlak ||
+        UnitType.samLauncher =>
           ArmyGroup.ranged,
         UnitType.knight || UnitType.rider || UnitType.dragoon || UnitType.warElephant => ArmyGroup.cavalry,
         UnitType.ram || UnitType.cannon || UnitType.rocketLauncher || UnitType.selfPropelledGun || UnitType.catapult || UnitType.howitzer || UnitType.gasArtillery => ArmyGroup.siege,
         UnitType.tank ||
         UnitType.tankDestroyer ||
         UnitType.heavyTank ||
+        UnitType.mainBattleTank ||
         UnitType.lightTank ||
         UnitType.mechanizedInfantry || UnitType.armouredCar =>
           ArmyGroup.armour,

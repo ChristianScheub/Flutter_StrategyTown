@@ -1,3 +1,4 @@
+import '../../rules/movement_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
@@ -168,7 +169,7 @@ class EconomyModule {
 
     final dist = unit.position.manhattanDistance(target);
     if (dist > 0) {
-      if (dist <= unit.actionsLeft - 1) {
+      if (dist <= MovementRules.reachBudget(s.state, unit, reserve: 1)) {
         s.move(unit.id, target);
       } else {
         final step = scan.stepToward(unit, target);

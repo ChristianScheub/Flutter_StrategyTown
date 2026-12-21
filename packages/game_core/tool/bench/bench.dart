@@ -100,7 +100,8 @@ int childCommand(List<String> args) {
     final sc = scenarioByName(name)!;
     result = runEngineOps(sc.save!);
   } else if (mode == 'calls') {
-    result = runFixedCalls(scenarioByName(name)!.save!);
+    final scenario = scenarioByName(name)!;
+    result = runFixedCalls(scenario.save!, stripTech: scenario.stripTech);
   } else {
     final spec = specByName(name);
     if (spec == null) {

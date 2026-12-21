@@ -21,6 +21,7 @@ String? effectOf(Technology t) {
   if (t.yieldBonus.isNotEmpty) return 'yieldBonus';
   if (t.researchTurnsSaved > 0) return 'researchTurnsSaved';
   if (t.healFraction != null) return 'healFraction';
+  if (t.landStride > 1) return 'landStride';
   if (t.attackBonus.isNotEmpty) return 'attackBonus';
   if (t.defenceBonus.isNotEmpty) return 'defenceBonus';
   if (t.healthBonus.isNotEmpty) return 'healthBonus';

@@ -116,8 +116,8 @@ class StrikeModule {
         if (!ResearchRules.canTrain(current, me, type)) continue;
         final cost = ResearchRules.trainingCost(current, me, silo, type);
         final view = AiView(current, me);
-        final against = state.buildings.where((b) => targets.contains(b.position) &&
-            silo.position.manhattanDistance(b.position) <= range && DiplomacyRules.atWar(state, me, b.ownerID) &&
+        final against = state.buildings.where((b) => aim.contains(b.position) &&
+            silo.position.manhattanDistance(b.position) <= spec.range && DiplomacyRules.atWar(state, me, b.ownerID) &&
             state.researchOf(b.ownerID).completed.contains('agi_1')).firstOrNull?.ownerID;
         if (!plan.canSpend(view, cost, against: against)) continue;
         if (session.train(silo.id, type, against: against)) break;

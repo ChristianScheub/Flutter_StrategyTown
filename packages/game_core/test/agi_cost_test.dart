@@ -5,6 +5,7 @@ void main() {
   test('AGI prices use all ordinary chapter costs once and twice', () {
     const tree = TechTree.standard;
     final ordinary = tree.technologies.where((t) => t.era == 6 && !t.id.startsWith('agi_'));
+    expect(ordinary, hasLength(39));
     final first = tree.byId('agi_1')!, last = tree.byId('agi_2')!;
     expect(first.requires, unorderedEquals(ordinary.map((t) => t.id)));
     expect(last.requires, ['agi_1']);

@@ -348,7 +348,7 @@ class ArmyOverview {
       final route = guard == null ? null : PathFinder.path(state, guard, c.position, maxNodes: 3000);
       final rounds = guard == null || route == null
           ? null
-          : (route.length <= guard.actionsLeft ? 0 : ((route.length - guard.actionsLeft) / guard.maxActions).ceil());
+          : ((route.length - MovementRules.reachBudget(state, guard)) / MovementRules.fullReach(state, guard)).ceil().clamp(0, route.length);
       out.add(ArmyNeed(
         ArmyNeedKind.cityEmpty,
         '${area.nameOf(c.id)} has no defenders · ${threat.spec.name} $d ${d == 1 ? 'tile' : 'tiles'} away',

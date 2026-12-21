@@ -85,9 +85,9 @@ void main() {
       }
     });
 
-    test('the other way round: a spy is the sole unarmed type with a role', () {
+    test('the other way round: a spy is the sole unarmed non-missile with a role', () {
       for (final t in UnitType.values) {
-        if (UnitSpecs.of(t).role == CombatRole.none) continue;
+        if (UnitSpecs.of(t).role == CombatRole.none || UnitSpecs.of(t).expendable) continue;
         expect(armed(t), t != UnitType.spy, reason: t.name);
       }
     });

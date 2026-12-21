@@ -1,3 +1,4 @@
+import '../../rules/movement_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
@@ -20,11 +21,11 @@ class BuildHelper {
     final route = PathFinder.path(session.state, unit, site);
     if (route == null) return false;
     if (route.isEmpty) return session.build(unit.id, type);
-    if (route.length + cost <= unit.actionsLeft) {
+    if (MovementRules.walkCost(session.state, unit, route.length) + cost <= unit.actionsLeft) {
       return session.move(unit.id, site) && session.build(unit.id, type);
     }
-    final steps = route.length < unit.actionsLeft ? route.length : unit.actionsLeft;
-    if (steps > 0) session.move(unit.id, route[steps - 1]);
+    final end = MovementRules.legEnd(session.state, unit, route);
+    if (end != null) session.move(unit.id, end);
     return false;
   }
 }

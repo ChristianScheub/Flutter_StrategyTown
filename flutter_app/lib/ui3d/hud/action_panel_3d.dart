@@ -1018,6 +1018,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 if (building != null) _LevelBadge(level: building.level),
                 if (unit != null && mine) ...[
                   _ActionPips(left: unit.actionsLeft, max: unit.maxActions),
+                  if (MovementRules.strideOf(widget.gameState, unit) > 1)
+                    Text('Walks ${MovementRules.reachBudget(widget.gameState, unit)} tiles'),
                 ],
               ]),
               if (mine && unit != null && unit.type == UnitType.spy) SpyAction(state: widget.gameState, spy: unit),

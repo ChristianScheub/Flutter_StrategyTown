@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../rules/movement_rules.dart';
 import '../../models/combat/combat_system.dart';
 import '../../models/combat/counter_table.dart';
 import '../../models/game/game_state.dart';
@@ -103,7 +104,12 @@ class Tactics {
   }
 
   /// How far [u] can strike in its next turn: walk, then attack.
-  static int reachOf(Unit u) => u.maxActions - 1 + (u.combatCapability?.attackRange ?? 1);
+  static int reachOf(Unit u, {int stride = 1}) =>
+      (u.maxActions - 1) * stride + (u.combatCapability?.attackRange ?? 1);
+
+  late final _visibleRivals = EraRules.visibleRivals(state, me);
+
+  int _stride(Unit unit) => MovementRules.observedStride(state, me, unit, visibleRivals: _visibleRivals);
 
   /// The AI players move one after another, and the order turns by one each
   /// round (a human moves before them). So between two turns of mine some
@@ -179,9 +185,10 @@ class Tactics {
     final k = turnsOf(e.ownerID);
     if (k == 0) return 0;
     final d = e.position.manhattanDistance(p);
-    final r = reachOf(e);
+    final stride = _stride(e);
+    final r = reachOf(e, stride: stride);
     if (d <= r) return k >= 2 ? 2 : 1;
-    if (k >= 2 && d <= r + e.maxActions) return 1;
+    if (k >= 2 && d <= r + e.maxActions * stride) return 1;
     return 0;
   }
 
@@ -348,8 +355,9 @@ class Tactics {
       xs[i] = e.position.x;
       ys[i] = e.position.y;
       ks[i] = turnsOf(e.ownerID);
-      rs[i] = reachOf(e);
-      ms[i] = e.maxActions;
+      final stride = _stride(e);
+      rs[i] = reachOf(e, stride: stride);
+      ms[i] = e.maxActions * stride;
     }
     _enemyX = xs;
     _enemyY = ys;
@@ -436,7 +444,7 @@ class Tactics {
       _candXyl = Int32List(count * 8);
     }
     final xyl = near.xyl, cxyl = _candXyl, cat = _candAt;
-    final ux = unit.position.x, uy = unit.position.y, a = unit.actionsLeft;
+    final ux = unit.position.x, uy = unit.position.y, a = MovementRules.reachBudget(state, unit);
     var m = 0;
     for (var j = 0, k = 0; j < count; j++, k += 4) {
       final limit = xyl[k + 2];
