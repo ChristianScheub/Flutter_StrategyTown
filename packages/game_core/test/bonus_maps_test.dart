@@ -1,0 +1,75 @@
+import 'package:game_core/game_core.dart';
+import 'package:test/test.dart';
+
+/// The bonus-map test of the arsenal concept (6.3, rule 3 of the technologies; section 17): `Technology.attackBonus`, `defenceBonus`
+/// and `healthBonus` are maps keyed by unit type, so a new type gets no bonus unless it joins the map of the unit it extends. This
+/// compares every map with the table below, which is the table of 6.3: the model units, and the technologies and maps in which the new
+/// type follows them. A new armed unit adds its rows here in the pull request that adds the type.
+
+/// What a new type follows: the units whose entries it copies, and for each technology the maps (a: attack, d: defence, h: health)
+/// in which it joins.
+const follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
+  UnitType.pikeman: (
+    models: [UnitType.soldierTroop, UnitType.mercenary],
+    maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad'},
+  ),
+  UnitType.machineGunTeam: (
+    models: [UnitType.musketeer],
+    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad'},
+  ),
+  UnitType.antiTankGun: (
+    models: [UnitType.musketeer],
+    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad'},
+  ),
+  UnitType.mobileFlak: (
+    models: [UnitType.musketeer],
+    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad'},
+  ),
+  UnitType.tankDestroyer: (
+    models: [UnitType.tank],
+    maps: {'armoured_warfare': 'adh'},
+  ),
+};
+
+Map<UnitType, double> mapOf(Technology t, String which) => switch (which) {
+      'a' => t.attackBonus,
+      'd' => t.defenceBonus,
+      _ => t.healthBonus,
+    };
+
+void main() {
+  group('the bonus maps follow the table of 6.3', () {
+    test('a new type is in exactly the maps of the table, with the value of the unit it extends', () {
+      follows.forEach((type, spec) {
+        for (final t in TechTree.standard.technologies) {
+          for (final which in ['a', 'd', 'h']) {
+            final map = mapOf(t, which);
+            final joins = (spec.maps[t.id] ?? '').contains(which);
+            expect(map.containsKey(type), joins, reason: '${t.id} ${which == 'a' ? 'attackBonus' : which == 'd' ? 'defenceBonus' : 'healthBonus'}: ${type.name}');
+            if (joins) {
+              final modelValues = [for (final m in spec.models) if (map.containsKey(m)) map[m]!];
+              expect(modelValues, isNotEmpty, reason: '${t.id}: ${type.name} follows a unit that is in the map');
+              expect(map[type], modelValues.first, reason: '${t.id}: ${type.name}');
+              expect(modelValues.toSet(), hasLength(1), reason: '${t.id}: the models have one value');
+            }
+          }
+        }
+      });
+    });
+
+    test('every type that a bonus map names is a unit type that fights', () {
+      for (final t in TechTree.standard.technologies) {
+        for (final which in ['a', 'd', 'h']) {
+          for (final type in mapOf(t, which).keys) {
+            expect(UnitFactory.isCombatUnit(type), isTrue, reason: '${t.id}: ${type.name}');
+          }
+        }
+      }
+    });
+
+    test('the new armed land types of the stage are all in the table above (the unit table says which types are new)', () {
+      final added = UnitType.values.skip(31).where((t) => UnitSpecs.of(t).domain == UnitDomain.land && UnitSpecs.of(t).attack > 0);
+      expect(follows.keys.toSet(), added.toSet());
+    });
+  });
+}

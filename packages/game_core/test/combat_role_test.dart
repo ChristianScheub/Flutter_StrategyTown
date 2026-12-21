@@ -42,8 +42,19 @@ void main() {
           expect(seen.add(t), isTrue, reason: '${t.name} is listed twice');
         }
       });
-      expect(seen, UnitType.values.toSet(), reason: 'every one of the 31 types has a row');
-      expect(UnitType.values, hasLength(31));
+      expect(seen, UnitType.values.take(31).toSet(), reason: 'every one of the 31 types of today has a row');
+    });
+
+    test('the units that stage 1 adds have the roles of the table of section 6.3', () {
+      const expected = {
+        UnitType.pikeman: CombatRole.pikeman,
+        UnitType.machineGunTeam: CombatRole.machineGun,
+        UnitType.antiTankGun: CombatRole.antiArmour,
+        UnitType.tankDestroyer: CombatRole.antiArmour,
+        UnitType.mobileFlak: CombatRole.ranged,
+      };
+      expected.forEach((type, role) => expect(UnitSpecs.of(type).role, role, reason: type.name));
+      expect(UnitType.values.skip(31).toSet(), expected.keys.toSet());
     });
 
     test('a unit type of today has a role other than none exactly when it is armed', () {
@@ -52,11 +63,11 @@ void main() {
       }
     });
 
-    test('the roles that no unit of today has are still values of the enum (and rows of the table)', () {
+    test('the roles that no unit type has yet are still values of the enum (and rows of the table)', () {
       final used = {for (final t in UnitType.values) UnitSpecs.of(t).role};
       final unused = CombatRole.values.toSet().difference(used);
       expect(unused.map((r) => r.name), unorderedEquals([
-        'pikeman', 'machineGun', 'antiArmour', 'gas', 'helicopter', 'drone', 'escort', 'submarine', 'infiltrator', 'missile',
+        'gas', 'helicopter', 'drone', 'escort', 'submarine', 'infiltrator', 'missile',
       ]));
     });
 

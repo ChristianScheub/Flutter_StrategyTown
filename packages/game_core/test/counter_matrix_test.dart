@@ -151,6 +151,37 @@ void main() {
       expect(none.holds, isTrue);
     });
 
+    test('only a hard counter (a factor of 1.6 or more) is gated by check (a): a soft counter and a tilt are listed and hold', () {
+      final tank = row(UnitType.tank), musketeer = row(UnitType.musketeer);
+      Outcome lost(UnitRow a, UnitRow b) => const Outcome(0.1, 0.9, 5);
+      final tilt = relationChecks([tank, musketeer], lost, relations: [(CombatRole.armour, CombatRole.ranged, 1.2)]).single;
+      final soft = relationChecks([tank, musketeer], lost, relations: [(CombatRole.armour, CombatRole.ranged, 1.4)]).single;
+      final hard = relationChecks([tank, musketeer], lost, relations: [(CombatRole.armour, CombatRole.ranged, 1.6)]).single;
+      expect([tilt.kind, soft.kind, hard.kind], ['tilt', 'soft', 'hard']);
+      expect([tilt.holds, soft.holds, hard.holds], [true, true, false]);
+    });
+
+    test('check (a) takes the best counter against each target: a weak unit of the counter role does not fail it', () {
+      final rider = row(UnitType.rider), knight = row(UnitType.knight), archer = row(UnitType.archer);
+      final check = relationChecks([rider, knight, archer], (a, b) => engagement(a, b), relations: [(CombatRole.cavalry, CombatRole.ranged, 1.6)]).single;
+      expect(check.pairs, hasLength(2), reason: 'the rider and the knight against the archer');
+      expect(check.best.single.counter.type, UnitType.knight, reason: 'the best counter against the archer is the knight, not the rider');
+      expect(check.pairs.firstWhere((p) => p.counter.type == UnitType.rider).holds, isFalse);
+      expect(check.holds, isTrue);
+    });
+
+    test('check (b) gates only the types the stage adds (--new), at three quarters of the types of their own domain', () {
+      final rows = unitRows(only: {'knight', 'soldierTroop', 'archer', 'rider', 'mercenary'});
+      Outcome knightWins(UnitRow a, UnitRow b) => a.type == UnitType.knight ? const Outcome(0.9, 0.0, 3) : const Outcome(0.0, 0.9, 3);
+      final all = beatCounts(rows, knightWins);
+      final knight = all.firstWhere((b) => b.unit.type == UnitType.knight);
+      expect(knight.beaten, hasLength(4));
+      expect(knight.others, 4);
+      expect(knight.holds, isFalse, reason: '4 of 4 is more than three quarters');
+      expect(beatCounts(rows, knightWins, added: {UnitType.rider}).every((b) => b.holds), isTrue, reason: 'the knight is not a new type');
+      expect(beatCounts(rows, knightWins, added: {UnitType.knight}).where((b) => !b.holds).map((b) => b.unit.type), [UnitType.knight]);
+    });
+
     test('check (b) counts engagements only: a fighter that nobody on land can hit beats nothing', () {
       final rows = unitRows(only: {'tank', 'fighter', 'flakCruiser'});
       final beats = beatCounts(rows, (a, b) => engagement(a, b));
@@ -175,6 +206,24 @@ void main() {
       expect((json['passes'] as List).map((p) => p['name']), ['engagement', 'reach stride 1', 'reach stride 2']);
     });
 
+    test('the stage 1 roster holds every check in every pass when only the units of the stage are gated (slow: about 10 s)', () {
+      const added = {UnitType.pikeman, UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.tankDestroyer, UnitType.mobileFlak};
+      final rows = unitRows();
+      final specs = passesOf('all', defaultBudget);
+      final checks = checksOf(rows, specs, added: added);
+      for (final c in checks) {
+        expect([for (final r in c.relations) if (!r.holds) '${r.counter.name}>${r.target.name}'], isEmpty, reason: '${c.name}: check (a)');
+        expect([for (final b in c.beats) if (!b.holds) b.unit.type.name], isEmpty, reason: '${c.name}: check (b)');
+      }
+      // The hard counters of the table hold with room: the pikeman against cavalry, anti-armour against armour.
+      final engagementChecks = checks.first;
+      final pike = engagementChecks.relations.firstWhere((r) => r.counter == CombatRole.pikeman && r.target == CombatRole.cavalry);
+      expect(pike.kind, 'hard');
+      expect(pike.meanForce, greaterThanOrEqualTo(forceToWin));
+      final antiArmour = engagementChecks.relations.firstWhere((r) => r.counter == CombatRole.antiArmour);
+      expect(antiArmour.meanForce, greaterThanOrEqualTo(forceToWin));
+    }, tags: 'slow');
+
     test('--pass runs a pass, writes the report and exits 1 when a check fails; an unknown pass or budget is refused with 64', () {
       final file = File('${Directory.systemTemp.path}/counter_matrix_test_${pid}_report.md');
       addTearDown(() {
@@ -185,6 +234,7 @@ void main() {
       expect(run(['--pass', 'nonsense']), 64);
       expect(run(['--pass', 'reach', '--budget', '0']), 64);
       expect(run(['--pass', 'reach', '--budget', 'many']), 64);
+      expect(run(['--pass', 'reach', '--new', 'nonsense']), 64);
     });
   });
 }

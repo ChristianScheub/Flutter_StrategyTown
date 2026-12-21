@@ -37,6 +37,12 @@ enum UnitType {
   paratrooper,
   architect,
   virtualTower, // For tower combat calculations
+  // The arsenal concept (docs/concept/arsenal/ConceptArsenal.md): new types are appended in the order of the stages that add them.
+  pikeman, // stage 1
+  machineGunTeam, // stage 1
+  antiTankGun, // stage 1
+  tankDestroyer, // stage 1
+  mobileFlak, // stage 1
 }
 
 /// Basisklasse für alle Einheiten im Spiel

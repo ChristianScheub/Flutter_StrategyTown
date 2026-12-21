@@ -72,6 +72,11 @@ class UnitFactory {
       case UnitType.bomber:
       case UnitType.patrolBomber:
       case UnitType.paratrooper:
+      case UnitType.pikeman:
+      case UnitType.machineGunTeam:
+      case UnitType.antiTankGun:
+      case UnitType.tankDestroyer:
+      case UnitType.mobileFlak:
         throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);

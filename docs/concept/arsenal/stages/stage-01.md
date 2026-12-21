@@ -31,7 +31,7 @@ units and four technologies; the AI that picks by counter). Every pull request s
 - [ ] `tool/ai_units.dart` shows pikemen trained against cavalry-heavy opponents (4154)
 - [ ] `era_rules_test` pins 63 technologies and derives the thresholds from the tables instead of typing them; 37 unit types are pinned (relative pins) (4155)
 - [ ] `mastery_test` and `unit_roster_test` cover the six new units (4156)
-- [ ] `tank_destroyer_test` (24/8/150, range 2, 4 actions: it beats a cost-equal tank engagement and loses to infantry by the counter table) (4157)
+- [x] `tank_destroyer_test` (24/8/150, range 2, 4 actions: it beats a cost-equal tank engagement and loses to infantry by the counter table) (4157) — PR 1.2: `test/tank_destroyer_test.dart`
 - [ ] the stage 1 replay fixture is committed and replays exactly (`ReplayResult.exact`: 0 mismatches, 0 rejected) (4158)
 
 ## The named tests and tool runs of stage 1 (concept 4414-4427, 1619-1625, 4585)
@@ -40,10 +40,10 @@ units and four technologies; the AI that picks by counter). Every pull request s
 - [x] **[1.0]** the engagement pass (alternating first strikes, both starting orders averaged, checks (a) and (b)), the reach pass (checks (d)) and the report format over the unit types that exist (4414) — [PR 336](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/336): `tool/counter_matrix_passes.dart`, `counter_matrix_checks.dart`, `counter_matrix_report.dart`
 - [x] **[1.1]** the table values of 6.3 with the shape tests: no dominator over the unit types, the cap 2.5, the symmetry of the derived `counteredBy` (4415, 17) — PR 1.1: `counter_table_test` (the 52 entries, the cap, the symmetry of `counteredBy`, no dominator over the unit types with the types that wait for PRs 1.2 and 1.3 written in the test)
 - [x] **[1.1]** `counter_matrix` run on the table and the balance report stored under `docs/concept/arsenal/analysis/` (4415) — PR 1.1: `docs/concept/arsenal/analysis/counter-matrix-1.1.md` (interim: the 18 types of today with the table; the report the stage accepts is made on the head of PR 1.4)
-- [ ] **[1.2]** the four technologies and the five land units (`pikeman`, `machineGunTeam`, `antiTankGun`, `tankDestroyer`, `mobileFlak`), the barracks cost rows, `anti_air` unlocking `mobileFlak`, the mastery and group rows, the `UnitFactory` cases, appended at the end of `TechTree.standard`; the `era_rules_test` pins change (4417)
-- [ ] **[1.2]** `bonus_maps_test`: each `attackBonus`, `defenceBonus` and `healthBonus` map equals the table of 6.3 rule 3 (the new land types join the maps of the unit they extend) (4585, 1700)
-- [ ] **[1.2]** `mastery_test` pins the ranged line to `[archer, musketeer, machineGunTeam, antiTankGun, mobileFlak]` and the armour line holds the tank destroyer (1619)
-- [ ] **[1.2]** the note for the scenario session (the ids that arrive and the thresholds that move) in the description of the first pull request that adds a technology (K-19)
+- [x] **[1.2]** the four technologies and the five land units (`pikeman`, `machineGunTeam`, `antiTankGun`, `tankDestroyer`, `mobileFlak`), the barracks cost rows, `anti_air` unlocking `mobileFlak`, the mastery and group rows, the `UnitFactory` cases, appended at the end of `TechTree.standard`; the `era_rules_test` pins change (4417) — PR 1.2: three technologies (`pike_formations`, `machine_guns`, `anti_tank_weapons`; `rotorcraft` comes with PR 1.3) and the five land units, `land_units_test`
+- [x] **[1.2]** `bonus_maps_test`: each `attackBonus`, `defenceBonus` and `healthBonus` map equals the table of 6.3 rule 3 (the new land types join the maps of the unit they extend) (4585, 1700) — PR 1.2: `test/bonus_maps_test.dart`
+- [x] **[1.2]** `mastery_test` pins the ranged line to `[archer, musketeer, machineGunTeam, antiTankGun, mobileFlak]` and the armour line holds the tank destroyer (1619) — PR 1.2: `mastery_test` (the ranged line holds the machine-gun team, the anti-tank gun and the mobile flak; the infantry line the pikeman; the armour line the tank destroyer)
+- [x] **[1.2]** the note for the scenario session (the ids that arrive and the thresholds that move) in the description of the first pull request that adds a technology (K-19) — PR 1.0 (before any technology merges) and PR 1.2 (with the measured start sets)
 - [ ] **[1.3]** `attackHelicopter` with `rotorcraft`, the airfield cost row, the air module wish, the `air` mastery line and group row (4420)
 - [ ] **[1.4]** `CounterPicker`, `AiView.matchupPower`, `AiView.roleCount`, the calls in `TrainingModule`, `FleetModule` and `AirModule` with the lists of today first (4421)
 - [ ] **[1.4]** the picker cases of `ai_counter_picker_test` (`none` returns the input order; the golden rows stay as recorded) and `ai_air_roles_test` (4421)
