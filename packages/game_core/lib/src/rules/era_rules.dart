@@ -20,13 +20,20 @@ class EraInfo {
   /// The base cost of every technology of the era is multiplied by this.
   final int costFactor;
 
+  /// What a technology of the era is worth in a trade is its research time times this times [EraRules.valuePerRoundAndFactor]
+  /// ([EraRules.valueOf]). It is the [costFactor] (the default, and what eras I to V use) while the base costs of the era follow the
+  /// scale of the table; an era whose base costs do not sets its own, so that the worth of a technology stays near the price of its
+  /// research: see the row of era VI.
+  final int tradeFactor;
+
   /// The research time of the technologies of the era lies in this band (in
   /// rounds, both ends included).
   final int minTurns;
   final int maxTurns;
 
   const EraInfo(this.number, this.roman, this.name,
-      {required this.costFactor, required this.minTurns, required this.maxTurns});
+      {required this.costFactor, int? tradeFactor, required this.minTurns, required this.maxTurns})
+      : tradeFactor = tradeFactor ?? costFactor;
 }
 
 /// What a player may know of another one's research and how it helps (catch
@@ -53,7 +60,14 @@ class EraRules {
     EraInfo(3, 'III', 'Gunpowder Age', costFactor: 20, minTurns: 8, maxTurns: 12),
     EraInfo(4, 'IV', 'Industrialisation', costFactor: 200, minTurns: 10, maxTurns: 14),
     EraInfo(5, 'V', 'Modern', costFactor: 150, minTurns: 12, maxTurns: 16),
-    EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, minTurns: 14, maxTurns: 18),
+    // Era VI trades at 75, not at its cost factor 1500. The worth of a technology (research time x trade factor x 20, `valueOf`)
+    // follows the price of its research in eras I to V: 0.35 to 0.93 of the summed cost of a technology (0.81 on average in era I,
+    // then 0.52, 0.61, 0.44 and 0.39 in eras II to V). The base costs of era VI are about a nineteenth of those of era V (14 / 12 / 11
+    // for `computers` against about 280 / 240 / 220, decision D-46), so at 1500 the worth was 7.9 to 8.5 times the price: 450 000 for
+    // `computers`, whose research costs 55 500, and a computer player offers 1.6 times the worth, 720 000, for it. 1500 / 20 = 75 undoes
+    // that cut: the worth is 0.39 to 0.43 of the price (22 500 for `computers`), the band of eras IV and V. `era_rules_test` holds
+    // every era to one band; a technology of a later stage whose base cost leaves it moves the test, not the table.
+    EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, tradeFactor: 75, minTurns: 14, maxTurns: 18),
   ];
 
   /// The technology that must be researched to leave each era. The last era has none: there is no era after it.
@@ -320,9 +334,10 @@ class EraRules {
   /// The longest time a record of a transfer is kept (the longest window).
   static const int recordRounds = 20;
 
-  /// What [tech] is worth in value points: its research time times the cost
-  /// factor of its era times [valuePerRoundAndFactor].
-  static int valueOf(Technology tech) => tech.turns * info(tech.era).costFactor * valuePerRoundAndFactor;
+  /// What [tech] is worth in value points: its research time times the trade
+  /// factor of its era ([EraInfo.tradeFactor], the cost factor but for era VI)
+  /// times [valuePerRoundAndFactor]. About 0.35 to 0.95 of the price of its research in every era.
+  static int valueOf(Technology tech) => tech.turns * info(tech.era).tradeFactor * valuePerRoundAndFactor;
 
   /// Whether [t] happened in the last [window] rounds before round [now].
   static bool recent(TechTransfer t, int now, int window) => now - t.round < window;

@@ -21,7 +21,7 @@ screens follow later. Old saves are not migrated (see "Saves").
 | V | Modern | 11 | `radar` | 150 | 12 - 16 |
 | VI | Digital Age | the Digital Age technologies (ten in stage 3, 41 at the end of the arsenal concept) | none: there is no era after it | 1500 | 14 - 18 |
 
-(The sixth era is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, minTurns: 14, maxTurns: 18)` of `EraRules.eras`; the constant that
+(The sixth era is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, tradeFactor: 75, minTurns: 14, maxTurns: 18)` of `EraRules.eras`; the constant that
 reserved its factor, `plannedCostFactorVI`, is gone. A Stone Age before era I is not built. The era of a technology is just its
 `era` field and everything that depends on it is read from the table `EraRules.eras`, so an era is one more row and its
 technologies. Era VI opens like every other era: 60 % of the technologies of era V and its key technology, `radar`. It has no key
@@ -61,7 +61,7 @@ technology of its own, because no era follows it.)
 
 ### The sixth era
 
-The Digital Age is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, minTurns: 14, maxTurns: 18)` (stage 3 of the arsenal concept,
+The Digital Age is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, tradeFactor: 75, minTurns: 14, maxTurns: 18)` (stage 3 of the arsenal concept,
 `docs/concept/arsenal/ConceptArsenal.md`, 6.2.4). It opens like every other era, with 60 % of the technologies of era V and `radar`, and
 has no key technology of its own. Its cost factor is ten times that of era V and its band is two rounds above era V's. The technologies of the
 era are in `models/research/techs_digital_age.dart` and arrive stage by stage (ten in stage 3, 41 at the end of the concept); they are appended at the end of
@@ -84,11 +84,16 @@ changes: their technologies keep their costs and times (`era_rules_test` derives
 | `robotics` | land | `automation` | every armed land unit +10 % health |
 
 Times and costs: the base times are 11 to 14 rounds, placed in the band 14 to 18 (`automation` takes 14 rounds before any saving, the shortest, `artificial_intelligence` 18, the longest), and a
-technology of a later stage keeps its base time inside 11 to 14 so that none of these moves. The base costs are 10 to 17 per resource (about half of a technology of era V):
-about 21 000 wood, 18 000 stone and 16 500 iron for a plain technology at the factor 1500. The AIs can afford them: in ten seeded three-player games started with `--start-era 5` (Hard, Medium, Easy;
+technology of a later stage keeps its base time inside 11 to 14 so that none of these moves. The base costs are 10 to 17 per resource, about a nineteenth of those of era V (about
+280 / 240 / 220) and a twentieth of the first design of the concept (about 270); with the factor ten times higher a technology of the era costs **about half** of a technology of era V:
+about 21 000 wood, 18 000 stone and 16 500 iron for a plain one at the factor 1500, against about 41 000, 35 000 and 32 000 in era V at 150. The AIs can afford them: in ten seeded three-player games started with `--start-era 5` (Hard, Medium, Easy;
 `tool/ai_duel.dart`, which prints when a player enters an era, every technology of the last era it completes and what each costs in rounds of its income) the first player opens
 era VI between rounds 76 and 110, and **17 of 20** Hard and Medium players complete three technologies of the era within 60 rounds of reaching it; a plain technology costs
-2 to 5 rounds of the income of the scarcest resource, iron (`docs/concept/arsenal/analysis/era-six-pace-stage-3.md`, decisions D-45 and D-46 of the concept). At the cost of era V it was 7 of 20.
+2 to 5 rounds of the income of the scarcest resource, iron (`docs/concept/arsenal/analysis/era-six-pace-stage-3.md`, decisions D-45 and D-46 of the concept). At a base cost ten times as high (28 / 24 / 22, which was already a tenth of the first design) it was 7 of 20.
+
+**Trade.** A technology is worth its time times the *trade factor* of its era times 20 (see "Price" below). For eras I to V the trade factor is the cost factor; era VI has `tradeFactor: 75`, one twentieth of
+its 1500, because its base costs were cut by that much after the first design: at 1500 a technology was worth 8 times the price of its research (450 000 for `computers`, which costs 55 500) and a computer
+player offered 720 000 for it. At 75 the worth is 0.39 to 0.43 of the price, the band of eras IV and V (`era_rules_test`, "what a technology is worth in a trade").
 
 The computer players rank the ten at the end of `ResearchModule.priority`: `computers` first (it opens the era), then the economy, then `networks` and `artificial_intelligence`, then
 `robotics`; `research_priority_test` pins the order and that every technology of the tree is on the list or on a written list of those left to the default. The free level of an era
@@ -215,12 +220,14 @@ Valid (`TechTradeRules.problem`, `DealRules.check`, again at the answer;
   `resaleBan` = 20 rounds. Mastery levels (not built yet) are not tradable.
 - Records of transfers are kept in `Diplomacy.techTransfers` for 20 rounds
   (`TechTransfer`; written to the save only when there are any).
-- **Price.** A technology is worth `duration x cost factor of its era x 20`
+- **Price.** A technology is worth `duration x trade factor of its era x 20`
   value points (`EraRules.valueOf`; the points are units of resources like the
-  payments of a deal): about 100 for era I, 460 era II, 2,050 era III, 30,500
-  era IV, 42,800 era V on average. The price is for the two to agree on in the
-  other terms (a payment, a trade, shared sight); payments are capped by the
-  rules as ever (10% of a store).
+  payments of a deal; the trade factor is the cost factor of the era, except in
+  era VI where it is 75 and not 1500, so that the worth stays about 0.35 to 0.95
+  of the price of the research in every era): about 100 for era I, 460 era II,
+  4,000 era III, 51,000 era IV, 43,000 era V and 24,000 era VI on average. The
+  price is for the two to agree on in the other terms (a payment, a trade,
+  shared sight); payments are capped by the rules as ever (10% of a store).
 
 ### Computer players (`deal_policy.dart`, `diplomacy_module.dart`)
 
