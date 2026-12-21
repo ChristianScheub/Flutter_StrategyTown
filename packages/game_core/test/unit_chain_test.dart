@@ -40,6 +40,10 @@ void main() {
       expect(UnitSpecs.of(to).builtFromSpec, isTrue, reason: to.name);
       expect(UnitSpecs.of(from).domain, UnitSpecs.of(to).domain);
       final bases = trainers.where((b) => b.canTrainUnit(from) && b.canTrainUnit(to));
+      for (final base in bases) {
+        expect(UnitUpgradeRules.listCost(from), base.getTrainingCost(from), reason: from.name);
+        expect(UnitUpgradeRules.listCost(to), base.getTrainingCost(to), reason: to.name);
+      }
       expect(bases, isNotEmpty, reason: '${from.name} -> ${to.name}');
       expect(UnitUpgradeRules.listCost(from), isNotEmpty);
       expect(UnitUpgradeRules.listCost(to), isNotEmpty);

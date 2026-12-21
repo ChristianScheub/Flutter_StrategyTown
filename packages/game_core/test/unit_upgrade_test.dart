@@ -56,6 +56,60 @@ void main() {
     expect(replay.mismatches, 0);
   });
 
+  test('all links preserve position, rank and health share and use the new combat values', () {
+    for (final from in UnitType.values) {
+      final next = UnitSpecs.of(from).successor;
+      if (next == null) continue;
+      for (final health in [1, UnitSpecs.of(from).health ~/ 2]) {
+        final old = soldier(from, health: health);
+        final sentinel = UnitFactory.createUnit(UnitType.farmer, const Position(x: 1, y: 1), ownerID: 'p');
+        final s = world(unit: old, researched: allTech(), buildings: [
+          Harbour(id: 'port', position: old.position, ownerID: 'p'),
+          Airfield(id: 'air', position: old.position, ownerID: 'p'),
+        ]).copyWith(units: [sentinel, old]).updatePlayerResources('p', ResourcesCollection.empty().addMultiple(
+            {for (final r in ResourceType.values) r: 10000}));
+        final ids = GameRng.idCalls;
+        final result = UnitUpgradeRules.upgrade(s, 'p', old.id);
+        expect(result.ok, isTrue, reason: '${from.name} ${result.error}');
+        expect(GameRng.idCalls, ids);
+        expect(result.state.units.first, same(sentinel));
+        final u = result.state.units[1];
+        final spec = UnitSpecs.of(next);
+        final combat = u.combatCapability!;
+        expect(u.type, next);
+        expect(u.position, old.position);
+        expect(u.id, old.id);
+        expect(u.xp, old.xp);
+        expect(VeteranRules.rankOf(u), VeteranRules.rankOf(old));
+        expect(u.actionsLeft, 0);
+        expect(u.maxActions, spec.actions);
+        expect(combat.attackValue, spec.attack);
+        expect(combat.defenseValue, spec.defense);
+        expect(combat.attackRange, spec.range);
+        expect(u.currentHealth, (health * combat.maxHealth ~/ old.combatCapability!.maxHealth).clamp(1, combat.maxHealth));
+        final price = UnitUpgradeRules.price(from, next);
+        for (final r in ResourceType.values) {
+          expect(result.state.getPlayerResources('p').getAmount(r), 10000 - (price[r] ?? 0));
+        }
+      }
+    }
+  });
+
+  test('fortress trains musketeers, barracks hides them, direct training remains legal', () {
+    final old = soldier(UnitType.legionary);
+    final fort = Fortress(id: 'fort', position: old.position, ownerID: 'p');
+    final s = world(unit: old, researched: {'gunpowder','motorisation'});
+    final b = s.buildings.single as Barracks;
+    expect(UnitUpgradeRules.canUpgrade(s.copyWith(buildings: [fort]), 'p', old.id), isTrue);
+    expect(UnitUpgradeRules.replacedIn(s, 'p', fort, UnitType.musketeer), isFalse);
+    expect(UnitUpgradeRules.replacedIn(s, 'p', b, UnitType.musketeer), isTrue);
+    expect(TrainingRules.trainUnit(s, 'p', b.id, UnitType.musketeer).ok, isTrue);
+    expect(UnitUpgradeRules.check(ResearchRules.advance(s), 'p', old.id), ActionError.notResearched);
+    expect(UnitUpgradeRules.check(s.updatePlayerResources('p', ResourcesCollection.empty()), 'p', old.id),
+        ActionError.notEnoughResources);
+    expect(UnitUpgradeRules.check(world(unit: soldier(UnitType.dragoon)), 'p', 'u'), ActionError.wrongUnitType);
+  });
+
   test('price is half the positive list-price difference, rounded up', () {
     expect(UnitUpgradeRules.price(UnitType.rider, UnitType.dragoon), {
       ResourceType.food: 25, ResourceType.iron: 18,
@@ -64,7 +118,7 @@ void main() {
       ResourceType.food: 40, ResourceType.wood: 35, ResourceType.iron: 20,
     });
     expect(UnitUpgradeRules.price(UnitType.legionary, UnitType.musketeer), {
-      ResourceType.food: 29,
+      ResourceType.food: 28,
     });
   });
 
@@ -95,6 +149,17 @@ void main() {
     expect(UnitUpgradeRules.check(state, 'p', old.id), ActionError.notResearched);
     final command = UpgradeUnit('p', old.id);
     expect(CommandCodec.fromJson(CommandCodec.toJson(command)), isA<UpgradeUnit>());
+  });
+
+  test('an aircraft needs its airfield and a later technology cannot replace a missing link', () {
+    final fighter = soldier(UnitType.fighter);
+    final field = Airfield(id: 'air', position: fighter.position, ownerID: 'p');
+    final s = world(unit: fighter, researched: {'stealth_technology'});
+    expect(UnitUpgradeRules.replacedIn(s, 'p', field, UnitType.fighter), isFalse);
+    final jets = world(unit: fighter, researched: {'jet_engines'});
+    expect(UnitUpgradeRules.replacedIn(jets, 'p', field, UnitType.fighter), isTrue);
+    expect(UnitUpgradeRules.check(jets, 'p', fighter.id), ActionError.noUpgradeBase);
+    expect(UnitUpgradeRules.canUpgrade(jets.copyWith(buildings: [field]), 'p', fighter.id), isTrue);
   });
 
   test('base, cargo and spent-action guards are enforced', () {

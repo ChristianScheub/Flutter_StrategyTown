@@ -78,8 +78,25 @@ int run(List<String> args) {
     return 64;
   }
   if (args.contains('--prices')) {
-    stderr.writeln('--prices is not built yet: PR 16.6 builds it');
-    return 2;
+    final rows = <String>['from,to,resource,price,successor,percent'];
+    for (final from in UnitType.values) {
+      final to = UnitSpecs.of(from).successor;
+      if (to == null) continue;
+      final cost = UnitUpgradeRules.price(from, to);
+      for (final e in UnitUpgradeRules.listCost(to).entries) {
+        if (e.value <= 0) continue;
+        final n = cost[e.key] ?? 0;
+        rows.add('${from.name},${to.name},${e.key.name},$n,${e.value},${(100 * n / e.value).toStringAsFixed(2)}');
+      }
+    }
+    final path = opt('out');
+    final report = rows.join('\n');
+    if (path == null) {
+      print(report);
+    } else {
+      File(path).writeAsStringSync('$report\n');
+    }
+    return 0;
   }
   final format = opt('format') ?? 'table';
   if (format != 'table' && format != 'json') {

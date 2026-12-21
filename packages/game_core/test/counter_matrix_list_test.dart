@@ -28,7 +28,7 @@ void main() {
         'combatDrone', 'seaDrone', 'unmannedSubmarine', 'droneSwarm',
         'v2Rocket', 'cruiseMissile', 'ballisticMissile',
         'jetFighter', 'jetBomber', 'heavyBomber', 'strikeFighter', 'aswHelicopter',
-        'icbm', 'missileSubmarine',
+        'icbm', 'missileSubmarine', 'mainBattleTank', 'samLauncher',
       ]);
       expect(rows.map((r) => r.type), isNot(contains(UnitType.commander)));
       expect(rows.map((r) => r.type), isNot(contains(UnitType.virtualTower)));
@@ -84,14 +84,14 @@ void main() {
 
     test('the table has a line per type, a header and a separator', () {
       final text = renderTable(unitRows());
-      expect(text.split('\n'), hasLength(30 + 7 + 5 + 5 + 4 + 3 + 2 + 5 + 2));
+      expect(text.split('\n'), hasLength(30 + 7 + 5 + 5 + 4 + 3 + 2 + 5 + 2 + 2));
       expect(text.split('\n').first, startsWith('| type'));
       expect(text, contains('| tank'));
     });
 
-    test('the mode of a later pull request is refused with exit code 2, an unknown pass with 64', () {
+    test('price reporting succeeds and invalid inputs return 64', () {
       expect(passes.keys, containsAll(['engagement', 'reach', 'all']));
-      expect(run(const ['--prices']), 2);
+      expect(run(const ['--prices']), 0);
       expect(run(const ['--pass', 'nonsense']), 64);
       expect(run(const ['--format', 'xml']), 64);
       expect(run(const ['--types', 'nonsense']), 64);

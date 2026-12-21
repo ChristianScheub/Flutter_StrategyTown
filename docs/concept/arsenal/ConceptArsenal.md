@@ -1424,22 +1424,22 @@ of 6.3 and are proposals):
 
 | Link | Successor exists from | Stats | Strength | Price |
 |---|---|---|---|---|
-| `legionary` -> `musketeer` | today (the legionary: stage 10) | 10/8/100 a2 -> 14/7/90 a2 r2 | 33.0 -> 37.0 | 29 food |
+| `legionary` -> `musketeer` | today (the legionary: stage 10) | 10/8/100 a2 -> 14/7/90 a2 r2 | 33.0 -> 37.0 | 28 food |
 | `musketeer` -> `motorizedInfantry` | stage 11 | -> 14/7/100 a4 r1 | 37.0 -> 38.0 | 19 food, 10 iron |
-| `motorizedInfantry` -> `mechanizedInfantry` | stage 12 | -> 15/9/120 a4 | 38.0 -> 43.5 | 26 iron |
+| `motorizedInfantry` -> `mechanizedInfantry` | stage 12 | -> 15/9/120 a4 | 38.0 -> 43.5 | 30 iron |
 | `catapult` -> `cannon` | today (the catapult: stage 10) | 10/2/70 a2 r3 -> 14/2/70 a2 r4 | 24.0 -> 30.0 | 12 food, 12 wood, 9 iron |
 | `cannon` -> `howitzer` | stage 11 | -> 20/2/80 a1 r5 | 30.0 -> 40.0 | 30 food, 30 wood, 23 iron |
-| `howitzer` -> `selfPropelledGun` | stage 12 | -> 18/6/110 a3 r5 | 40.0 -> 44.0 | 27 food, 27 wood, 21 iron |
+| `howitzer` -> `selfPropelledGun` | stage 12 | -> 18/6/110 a3 r5 | 40.0 -> 44.0 | 10 food, 73 iron |
 | `galley` -> `warship` | today (the galley: stage 10) | 8/4/80 a4 r1 -> 15/6/100 a4 r3 | 24.0 -> 38.5 | 20 food, 30 wood, 12 iron |
-| `warship` -> `galleon` | today | -> 22/9/170 a4 r3 | 38.5 -> 59.0 | **40 food, 35 wood, 20 iron** (real rows) |
-| `fighter` -> `jetFighter` | stage 13 | 14/6/80 a7 -> 20/6/90 a9 | 35.0 -> 45.0 | 42 food, 36 wood, 36 iron |
-| `jetFighter` -> `stealthFighter` | stage 5 | -> 22/8/90 a8 | 45.0 -> 50.0 | 63 food, 54 wood, 54 iron |
-| `bomber` -> `jetBomber` | stage 13 | 12/3/90 a6 -> 16/4/100 a8 | 30.0 -> 38.0 | 43 food, 35 wood, 40 iron |
-| `jetBomber` -> `stealthBomber` | stage 5 | -> 18/4/100 a7 | 38.0 -> 41.0 | 85 food, 70 wood, 80 iron |
+| `warship` -> `galleon` | today | -> 22/9/170 a4 r3 | 38.5 -> 59.0 | 40 food, 35 wood, 20 iron |
+| `fighter` -> `jetFighter` | stage 13 | 14/6/80 a7 -> 20/6/90 a9 | 35.0 -> 45.0 | 42 food, 30 wood, 30 iron |
+| `jetFighter` -> `stealthFighter` | stage 5 | -> 22/8/90 a8 | 45.0 -> 50.0 | 63 food, 60 wood, 60 iron |
+| `bomber` -> `jetBomber` | stage 13 | 12/3/90 a6 -> 16/4/100 a8 | 30.0 -> 38.0 | 43 food, 35 wood, 25 iron |
+| `jetBomber` -> `stealthBomber` | stage 5 | -> 18/4/100 a7 | 38.0 -> 41.0 | 85 food, 70 wood, 95 iron |
 | `tank` -> `heavyTank` | stage 12 | 24/12/160 a3 -> 34/13/220 a2 (D-60) | 64.0 -> 86.0 | 100 food, 80 iron |
 | `heavyTank` -> `mainBattleTank` | stage 14 | -> 36/13/240 a3 r2 (D-95) | 86.0 -> 91.0 | 40 food, 32 iron |
-| `rider` -> `dragoon` | today | 6/2/50 a4 -> 12/6/90 a3 | 16.0 -> 33.0 | **25 food, 18 iron** (real rows) |
-| `armouredCar` -> `lightTank` | stage 12 | 10/5/80 a5 -> 15/5/90 a9 r2 | 28.0 -> 36.5 | 31 iron |
+| `rider` -> `dragoon` | today | 6/2/50 a4 -> 12/6/90 a3 | 16.0 -> 33.0 | 25 food, 18 iron |
+| `armouredCar` -> `lightTank` | stage 12 | 10/5/80 a5 -> 15/5/90 a9 r2 | 28.0 -> 36.5 | 30 iron |
 
 **Stages along a link.** A successor may exist at an earlier stage than its predecessor (the stealth fighter and the stealth bomber are stage 5 units, the jet fighter and the jet bomber stage 13): that is harmless, because the command `UpgradeUnit` is stage 16, when all 82 units exist, and the lists hide a type by the availability of its **direct** successor (rule 8), so a player with `stealth_technology` and without `jet_engines` still trains the propeller fighter. `unit_chain_test` pins both: every successor of a link is one of the 82 types and exists by stage 16, and the hiding of a type follows `canTrain` of its direct successor and nothing else.
 
@@ -1471,7 +1471,7 @@ An upgrade costs about 8 to 40 % of the successor's list price per resource (pro
    and the unit card can show it before any base is chosen. `UnitUpgradeRules.listCost(type)` is the row of the type in its trainer's table before any discount; stage 16 gives `Barracks`, `Harbour` and `Airfield` a static `listCost` (the `_unitTypeCosts`
    of the barracks becomes a `static const` map, only `getTrainingCost` reads it, `barracks.dart:133`; `getTrainingCost` then calls `listCost` and applies the level discount, so each table keeps one source). **Examples:** a rider (90 food, 15 iron) to a dragoon
    (140 food, 50 iron) costs 50 and 35 more, so **25 food and 18 iron** (17.5 rounded up); a warship (100 food, 150 wood, 60 iron) to a galleon (180, 220, 100) costs 80, 70 and 40 more, so **40 food, 35 wood and 20 iron**; a legionary (about mercenary x1.2:
-   72 food, 96 iron; proposal) to a musketeer (130 food, 40 iron) costs 58 more food and 56 *less* iron, so **29 food** and no iron: a resource never goes below 0.
+   75 food, 95 iron; D-97) to a musketeer (130 food, 40 iron) costs 55 more food and 55 *less* iron, so **28 food** and no iron: a resource never goes below 0.
 5. **The result.** `UnitUpgradeRules.upgrade(state, playerId, unitId)` returns an `ActionResult`. The unit is **replaced in place** by a `SpecUnit` of the successor type built directly from the table (not by `UnitFactory.createUnit`, which draws an id):
    - the same `id`, `position`, `ownerID`, `creationTurn`, `hasBuiltSomething` and `isSelected`, and the same place in `state.units`, so the selection, `GameState.cargo`, the app's travel and harvest orders and every reference by id stay valid; the one replaced entry is noted with
      `ListChanges.replaced` as `MovementRules.moveUnit` does (`movement_rules.dart:80`);
@@ -2721,6 +2721,7 @@ a decision is never edited, a new row supersedes it.**
 | D-89 | 2026-12-21 | Stage 6 uses 13 base turns and 15 wood, 13 stone and 12 iron for each technology. Recon drones use eight actions. Training prices are 90 for recon drones, 105 for combat drones, 360 for sea drones, 420 for unmanned submarines and 160 for swarms. Unmanned submarines clear hostile sea mines on their route. Laser defence is a level-one city building with the fortress build price. A single x0.70 modifier applies to each drone damage calculation if any laser owned by the target's owner covers its tile, including splash. | Section 6.3 gives relative prices and the unmanned submarine's mine-hunting role. Section 6.2.6 sets the radius and factors. Separate coverage for each splash target keeps the preview aligned with combat. Fighters meet the cost-equal counter criterion for both armed drone aircraft. See the [exit record](analysis/stage-06-exit.md). | Proposed |
 | D-95 | 2026-12-21 | Stage 14 sets the main battle tank to 36/13/240, with three actions and range two. Its price is 480 food and 384 iron. The SAM launcher costs 210 food, 180 wood and 210 iron. Each new technology has 14 base turns and costs 16 wood, 14 stone and 13 iron before era scaling. The space centre uses the standard landmark price. | At defence 20 the tank beats 32 of 32 peer types at equal cost. Defence 14 beats 25 of 32 and still exceeds the 75% cap. Defence 13 beats 19 of 32 and passes the engagement and both reach gates, while the modern tank still improves the heavy tank's attack, health, movement, range and strength. The prices retain the 1.2 and 1.5 multiples of the heavy tank and mobile flak. | Proposed |
 | D-96 | 2026-12-21 | Keep scenario definitions unchanged. Hide research victory on the scenario setup screen and enforce true in SetupOptions when ScenarioState is present. | The site-start pipeline attaches ScenarioState before applying options. This also overrides a remembered free-game false without modifying the parallel scenario work. | Stage 15 |
+| D-97 | 2026-12-21 | Keep the stage 10 Legionary price of 75 food and 95 iron. Use the actual trainer prices for all 16 links, recorded in analysis/upgrade-prices.csv. | The worked 72/96 example was a proposal. Changing the trained unit to match that example would disturb the balanced roster. The Musketeer upgrade costs 28 food. The small positive Howitzer food share of 5% follows the same rule. | Stage 16 |
 
 ## 10. Alternatives considered
 
@@ -4396,7 +4397,7 @@ autonomous execution on 2026-12-20/21, all seventeen stages (0 to 16). No stage 
 waits for the owner, the stages merge in the default numeric order of the table or in any other order that respects the column "Depends on" ("Order of the stages"), and every
 decision the stages need is already taken in section 9 (section 15 has no open question). Record: `Approved for autonomous
 implementation, 2026-12-20/21`. **Status of the stages** (the agent edits this line in the pull request that merges a stage, naming the stages merged so far, so that the stage that merges last is known): stages 0
-through 15 have merged gameplay. See stage checklists for outstanding measurements.
+through 16 have merged gameplay. Stage 16 pins the final totals. See stage checklists for outstanding measurements.
 
 | Stage | Pull requests (merged into `main`) | Merged | Checklist |
 |---|---|---|---|
@@ -4416,6 +4417,7 @@ through 15 have merged gameplay. See stage checklists for outstanding measuremen
 | 13. Aircraft | Six aircraft, jets, strategic bombing and runway rules | 2026-12-21 | [Stage 13](stages/stage-13.md), reviewed, duplicate factory case removed |
 | 14. Modernisation and space programme | Single stage branch | 2026-12-21 | [Stage 14](stages/stage-14.md), reviewed, stride overlay and core tests passed, broader validation pending |
 | 15. Research victory | Two AGI stages, public race, setup and diplomacy | 2026-12-21 | [Stage 15](stages/stage-15.md), reviewed, market reserve and trade text fixed, pace samples pending |
+| 16. Unit upgrades | All 16 links, command, UI and AI | 2026-12-21 | [Stage 16](stages/stage-16.md), review pending |
 
 **Slicing into pull requests.** Each slice is small and complete in itself: a unit always comes with its unlocking technology, its
 trainer and cost rows, its mastery row and its `UnitFactory` case, and a technology always with an effect or a unit

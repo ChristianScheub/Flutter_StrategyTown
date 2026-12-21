@@ -126,3 +126,15 @@ migrated.
 ## Measurements
 
 (see STATUS.md, section Veterans)
+
+## Upgrading an experienced unit
+
+Select a rested unit within two tiles of an owned building that trains its
+researched successor. The upgrade keeps its identity, experience, rank and
+health proportion. It consumes all actions for this round. The cost is half
+the positive difference in the two list prices per resource, rounded up.
+Training discounts do not apply. Unload a galley before upgrading it.
+
+The training list hides a predecessor only where that building can train
+its direct successor. The army overview can show available upgrades via
+the optional Upgradeable units reminder.

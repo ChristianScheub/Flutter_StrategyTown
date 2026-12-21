@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
-import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
 import 'package:game_core/src/agents/rule_based/trade_module.dart';
 import 'package:test/test.dart';
 import 'ai_cyber_module_test.dart' show world, me, planOf;
