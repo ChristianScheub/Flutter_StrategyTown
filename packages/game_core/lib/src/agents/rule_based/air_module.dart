@@ -167,8 +167,10 @@ class AirModule {
   List<UnitType> _candidates(AiView v, UnitTrainer airfield) {
     const today = [UnitType.fighter, UnitType.bomber, UnitType.patrolBomber];
     final listed = airfield.trainableUnits;
+    if (plan.profile.arsenal == ArsenalSkill.none) {
+      return [for (final t in today) if (listed.contains(t)) UnitUpgradeRules.trainingChoice(s.state, s.playerId, airfield, t)];
+    }
     final first = [for (final t in today) if (listed.contains(t) && !UnitUpgradeRules.replacedIn(s.state, s.playerId, airfield, t)) t];
-    if (plan.profile.arsenal == ArsenalSkill.none) return first;
     final rest = [
       for (final t in listed)
         if (!today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.air) t,

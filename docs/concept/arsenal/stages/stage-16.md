@@ -32,3 +32,7 @@ Stages 10 through 14 and the research victory were integrated before the final c
 ## Independent review
 
 The review of ddba408a..9e56d3f6 reported no actionable issue in command handling, pricing, unit replacement, selection, training lists, AI reserves or reminders.
+
+## Successor selection follow-up
+
+The full #406 core run found that Easy built nine airfields but no combat aircraft in seed 4. Section 6.5 requires each hidden legacy slot to follow its unlocked chain. Air and fleet choices now do so, collapsing duplicate ship choices. All 20 tests across ai_sea_air, ai_unit_upgrade and unit_chain passed locally, including the original game and a two-link regression.
