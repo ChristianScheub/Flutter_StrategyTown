@@ -232,6 +232,54 @@ void main() {
     expect(find.textContaining('Rival 3 knows it'), findsOneWidget);
   });
 
+  // The last era of the table, the Digital Age: a tab like the others, a gate from the era before it, no gate of its own.
+  group('the last era (the Digital Age)', () {
+    final last = EraRules.eras.last;
+    final lastIds = eraIds(last.number);
+
+    /// 'h' has everything of the eras before the last one: the last era is open and its first technology is the star.
+    GameState lastOpen() => eraWorld(research: {'h': upToEra(last.number - 1)});
+
+    testWidgets('it opens in the last era with its technologies as cards, and the gate meter is gone', (tester) async {
+      final s = lastOpen();
+      expect(EraRules.eraOf(s, 'h'), last.number);
+      await open(tester, s, size: desktop);
+      expect(find.text('${last.roman} ${last.name}'), findsOneWidget);
+      for (final id in lastIds) {
+        expect(find.byKey(ValueKey('tech-$id')), findsOneWidget, reason: id);
+      }
+      expect(find.textContaining('No gate: the last era'), findsOneWidget);
+      expect(find.byKey(const ValueKey('eraGateMeter')), findsNothing);
+      expect(find.byKey(const ValueKey('recommendedStar')), findsOneWidget);
+    });
+
+    testWidgets('the era before it has a gate to it: the share against 60 % and its key technology', (tester) async {
+      final before = EraRules.eras[EraRules.eras.length - 2];
+      final key = TechTree.eraKeys[before.number]!;
+      final ids = eraIds(before.number);
+      // The key technology and one short of the share that opens the last era.
+      final need = (ids.length * TechTree.eraProgress).ceil();
+      final some = ids.where((id) => id != key).take(need - 2).toSet();
+      final s = eraWorld(research: {'h': {...upToEra(before.number - 1), key, ...some}});
+      await open(tester, s, size: desktop);
+      await tester.tap(find.byKey(ValueKey('eraTab-${before.roman}')));
+      await tester.pumpAndSettle();
+      expect(find.text('Gate to ${last.roman}'), findsOneWidget);
+      expect(find.byKey(const ValueKey('eraGateMeter')), findsOneWidget);
+      expect(find.text('${((some.length + 1) * 100 / ids.length).round()} % of 60 %'), findsOneWidget);
+      expect(find.text('${TechTree.standard.byId(key)!.name}: done'), findsOneWidget);
+    });
+
+    testWidgets('a tab for the last era says how much of it is researched', (tester) async {
+      final s = eraWorld(research: {'h': {...upToEra(last.number - 1), lastIds.first}});
+      await open(tester, s, size: desktop);
+      final tab = find.byKey(ValueKey('eraTab-${last.roman}'));
+      expect(tab, findsOneWidget);
+      final label = '${last.name}, 1 of ${lastIds.length} researched';
+      expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == label), findsOneWidget);
+    });
+  });
+
   for (final (name, size) in [('landscape', landscape), ('portrait', portrait)]) {
     testWidgets('at text scale 1.3 nothing overflows ($name)', (tester) async {
       final s = third();
