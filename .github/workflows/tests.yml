@@ -98,6 +98,15 @@ jobs:
           sdk: stable
       - name: Base against head
         run: bash packages/game_core/tool/determinism_base_vs_head.sh "${{ github.event.pull_request.head.sha }}" "origin/${{ github.base_ref }}"
+      # The whole difference reports of the sets (the log prints only the first lines of each): a content pull
+      # request attaches them (section 16 of docs/concept/arsenal/ConceptArsenal.md). Uploaded when the check is red too.
+      - name: Difference reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: determinism-diffs
+          path: ${{ runner.temp }}/determinism_check/out/diff.*.txt
+          if-no-files-found: ignore
 
   backend-service:
     runs-on: ubuntu-latest
