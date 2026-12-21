@@ -257,4 +257,66 @@ void main() {
       expect(GameRecorder.checksum(hacked), isNot(GameRecorder.checksum(free)), reason: 'a state with a hack hashes differently on purpose');
     });
   });
+
+  group('the rule itself: the price, the cooldown, no stacking', () {
+    // 'a' (a data centre and `cyber_warfare`, a library, plenty of everything) and 'b' (`networks`, a library, a university at work).
+    GameState duel({int turn = 30}) {
+      final uni = Building.create(BuildingType.university, pos(101, 100), ownerID: 'b');
+      var s = GameState.empty().copyWith(
+        turn: turn,
+        playerManager: PlayerManager(players: {
+          for (final id in ['a', 'b']) id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
+        }),
+        currentPlayerId: 'a',
+        buildings: [
+          Building.create(BuildingType.cityCenter, pos(0, 100), ownerID: 'a'),
+          Building.create(BuildingType.library, pos(0, 101), ownerID: 'a'),
+          Building.create(BuildingType.dataCentre, pos(1, 100), ownerID: 'a'),
+          Building.create(BuildingType.cityCenter, pos(100, 100), ownerID: 'b'),
+          Building.create(BuildingType.library, pos(100, 101), ownerID: 'b'),
+          uni,
+        ],
+        research: {
+          'a': const PlayerResearch(completed: {'computers', 'networks', 'cyber_warfare'}),
+          'b': PlayerResearch(completed: const {'networks'}, active: {uni.id: const ActiveResearch('artificial_intelligence', 100)}),
+        },
+      );
+      var res = ResourcesCollection.empty();
+      for (final t in ResourceType.values) {
+        res = res.add(t, 100000);
+      }
+      return s.updatePlayerResources('a', res);
+    }
+
+    test('the price is 5 % of the scaled cost of cyber_warfare in each of its resources, and the rule charges exactly it', () {
+      final cost = TechTree.standard.byId('cyber_warfare')!.cost;
+      final price = CyberRules.priceOf();
+      expect(price.keys, cost.keys);
+      for (final e in cost.entries) {
+        expect(price[e.key], e.value * 5 ~/ 100, reason: e.key.name);
+      }
+      final s = duel();
+      final after = CyberRules.hack(s, 'a', 'b').state;
+      for (final e in price.entries) {
+        expect(s.getPlayerResources('a').getAmount(e.key) - after.getPlayerResources('a').getAmount(e.key), e.value, reason: e.key.name);
+      }
+      expect(CyberRules.hack(s.updatePlayerResources('a', ResourcesCollection.empty()), 'a', 'b').error, ActionError.notEnoughResources);
+    });
+
+    test('the cooldown of a target runs eight rounds from the hack, whoever asks, and is derived from hackedUntil', () {
+      var s = duel(turn: 30);
+      expect(CyberRules.cooldownLeft(s, 'b'), 0);
+      s = CyberRules.hack(s, 'a', 'b').state;
+      expect([for (final t in [30, 31, 37, 38, 40, 99]) CyberRules.cooldownLeft(s.copyWith(turn: t), 'b')], [8, 7, 1, 0, 0, 0]);
+      expect(CyberRules.hack(s.copyWith(turn: 37), 'a', 'b').error, ActionError.hackCooldown);
+      expect(CyberRules.hack(s.copyWith(turn: 38), 'a', 'b').error, isNull);
+    });
+
+    test('hacks do not stack: a hack within the duration refreshes hackedUntil and the drag stays what it was', () {
+      var s = CyberRules.hack(duel(turn: 30), 'a', 'b').state;
+      expect((s.researchOf('b').hackedUntil, CyberRules.dragOf(s, 'b')), (40, 300));
+      s = CyberRules.hack(s.copyWith(turn: 38), 'a', 'b').state;
+      expect((s.researchOf('b').hackedUntil, CyberRules.dragOf(s, 'b')), (48, 300));
+    });
+  });
 }
