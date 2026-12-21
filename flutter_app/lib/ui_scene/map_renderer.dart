@@ -39,6 +39,7 @@ class ClassicMapRenderer implements MapRenderer {
       focusTarget: input.focusTarget,
       attackTargets: input.attackTargets,
       onTroopTap: input.onTroopTap,
+      concealed: input.concealed,
       passengers: input.passengers,
       controlsInsets: input.controlsInsets,
       showPosition: input.showPosition,

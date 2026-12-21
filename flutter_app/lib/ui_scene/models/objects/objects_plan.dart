@@ -74,6 +74,7 @@ class ObjectsSelection {
     required Iterable<Building> buildings,
     required Iterable<Building> enemyBuildings,
     required Iterable<Unit> units,
+    Set<String> concealed = const {},
     required Iterable<Unit> enemyUnits,
     required Position center,
     required double radius,
@@ -106,7 +107,7 @@ class ObjectsSelection {
     final us = <UnitView>[];
     for (final u in units) {
       if (!near(u.position)) continue;
-      us.add(_unit(u, own: true, dimmed: false));
+      us.add(_unit(u, own: true, dimmed: concealed.contains(u.id)));
     }
     for (final u in enemyUnits) {
       if (!near(u.position)) continue;

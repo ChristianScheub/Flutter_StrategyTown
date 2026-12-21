@@ -192,6 +192,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       final v = _uViews[id];
       if (v == null) continue;
       final node = _unitNode(_colors[id]!);
+      if (v.own && v.dimmed) _ownerTint.fade(node);
       _uNodes[id] = node;
       _uKeys[id] = _uWanted[id]!;
       scene.add(node);
@@ -218,6 +219,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       buildings: map.buildings.where((b) => b.type != BuildingType.wall),
       enemyBuildings: (map.enemyBuildings ?? const <Building>[]).where((b) => b.type != BuildingType.wall),
       units: map.units,
+      concealed: frame.input.concealed,
       enemyUnits: map.enemyUnits ?? const [],
       center: frame.center,
       radius: frame.viewRadius,
@@ -320,7 +322,9 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     for (final c in List<Node>.of(root.children)) {
       root.remove(c);
     }
-    _tint(model, entry.ownerMaterial, _tone(_colors[id]!, _uViews[id]?.dimmed ?? false));
+    final view = _uViews[id]!;
+    _tint(model, entry.ownerMaterial, _tone(_colors[id]!, !view.own && view.dimmed));
+    if (view.own && view.dimmed) _ownerTint.fade(model);
     final rig = AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
     if (rig != null) {
       _setShadows(model, _unitShadows);
