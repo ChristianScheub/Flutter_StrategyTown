@@ -185,6 +185,7 @@ void main() {
     final s = world(aLibrary: false);
     final id = eraIds(2).first;
     String? why(DealTerms t) => TechTradeText.reason(s, 'h', 'a', t, (x) => x == 'h' ? 'You' : 'Rival 1');
+    expect(why(const DealTerms(techGet: 'agi_2')), 'AGI cannot be traded');
     expect(why(DealTerms(techGive: eraIds(2).first)), 'Rival 1 has no library to keep it in');
     expect(why(DealTerms(techGet: id)), isNotNull, reason: 'Rival 1 does not know it');
     final s2 = world();

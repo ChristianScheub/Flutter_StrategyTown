@@ -4415,7 +4415,7 @@ through 15 have merged gameplay. See stage checklists for outstanding measuremen
 | 12. World wars | #373 roster and area attacks, #374 carrier hangars, #392 landings and fleet | 2026-12-21 | [Stage 12](stages/stage-12.md), reviewed, remaining measurements pending |
 | 13. Aircraft | Six aircraft, jets, strategic bombing and runway rules | 2026-12-21 | [Stage 13](stages/stage-13.md), reviewed, duplicate factory case removed |
 | 14. Modernisation and space programme | Single stage branch | 2026-12-21 | [Stage 14](stages/stage-14.md), reviewed, stride overlay and core tests passed, broader validation pending |
-| 15. Research victory | Two AGI stages, public race, setup and diplomacy | 2026-12-21 | [Stage 15](stages/stage-15.md), targeted tests passed, pace samples pending |
+| 15. Research victory | Two AGI stages, public race, setup and diplomacy | 2026-12-21 | [Stage 15](stages/stage-15.md), reviewed, market reserve and trade text fixed, pace samples pending |
 
 **Slicing into pull requests.** Each slice is small and complete in itself: a unit always comes with its unlocking technology, its
 trainer and cost rows, its mastery row and its `UnitFactory` case, and a technology always with an effect or a unit

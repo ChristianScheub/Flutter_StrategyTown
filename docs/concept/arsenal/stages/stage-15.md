@@ -66,3 +66,7 @@ Pin the rebased counts plus the additions of this stage until the last merge.
 162 focused core checks passed across research victory, prices, effects, era rules, setup, trade, AI reserve, cyber, diplomacy, priority, modernisation and strategic strikes. 32 Flutter checks passed across the era chip, technology tree and setup flow, including both AGI cards and victory disabled. GameRecorder.checksum matches checksumOfText with the option off. D-96 covers the setup boundary.
 
 The 39 ordinary technologies cost 892,500 wood, 775,500 stone and 717,000 iron, the exact AGI I price. AGI II costs 1,785,000 wood, 1,551,000 stone and 1,434,000 iron. The price-only invocation of tool/agi_pace.dart ran. Its --reference and --long samples remain unmeasured under the owner's request to limit simulation work. No early-victory or reachability claim follows from the cost test.
+
+## Review follow-up
+
+The market now subtracts the AGI reserve before choosing sale quantities. The diplomacy screen explains the non-tradable rule. Three reserve and alliance tests and 12 technology-deal widget tests passed.
