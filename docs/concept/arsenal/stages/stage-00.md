@@ -29,9 +29,9 @@ The default order of the pull requests is 0.3a, 0.1, 0.2, 0.3b, 0.3c, 0.3d, 0.3e
 - [ ] **[0.4]** `ai_levels_test` pins the `ArsenalSkill` of every level, and a grep in the pull request shows `.arsenal` only in `ai_profile.dart` and `ai_levels.dart` (4137)
 - [ ] **[0.3e]** `--start-era 4` on the three tools starts every player with `EraPresets.techsFor(4)` and research goes on (test; the library rule is handled, Appendix C) (4138)
 - [ ] **[0.6]** `EraRules.skyAndSeaTechs` is 40 and derived (eras I to III plus 3; `era_rules_test`) (4139)
-- [ ] **[0.3a]** `determinism_head_twice.sh` prints PASS on the head (the sets of `determinism_base_vs_head.sh`, each run twice) (4140)
-- [ ] **[0.3a]** `docs/concept/arsenal/analysis/baseline-<date>.md` holds `dart --version` and `flutter --version`, the `dart analyze` counts of `game_core` and `flutter_app`, the CI durations of `game-core` and `flutter-app` (against half of their `timeout-minutes`) and the branch protection of `main` (4141)
-- [ ] **[0.3a]** `packages/game_core/dart_test.yaml` declares the tag `slow`; `determinism_check.dart` prints the `eras` line per game; the `determinism` job uploads `out/diff.*.txt` with `if: always()` (4142)
+- [x] **[0.3a]** `determinism_head_twice.sh` prints PASS on the head (the sets of `determinism_base_vs_head.sh`, each run twice) (4140)
+- [x] **[0.3a]** `docs/concept/arsenal/analysis/baseline-<date>.md` holds `dart --version` and `flutter --version`, the `dart analyze` counts of `game_core` and `flutter_app`, the CI durations of `game-core` and `flutter-app` (against half of their `timeout-minutes`) and the branch protection of `main` (4141)
+- [x] **[0.3a]** `packages/game_core/dart_test.yaml` declares the tag `slow`; `determinism_check.dart` prints the `eras` line per game; the `determinism` job uploads `out/diff.*.txt` with `if: always()` (4142)
 - [ ] **[0.3b]** the bench scenarios print the new work counters (N-02) and `bench.dart compare` prints the ratios of N-02 (3); the three existing counters equal the base (4143)
 - [ ] **[0.3c]** the hand-count test of the fixed-call program passes (one reach query of budget 3 gives `reachCalls` 1 and `reachNodes` 25) and `calls-mid` and `calls-late` have their base record in `baseline-<date>.md` (4144)
 - [ ] **[0.3e]** the Q-09 save-by-name test passes and the stage 0 record of the tournament gate (section 17) is stored under `docs/concept/arsenal/analysis/tournament/` (4145)
@@ -70,7 +70,7 @@ The default order of the pull requests is 0.3a, 0.1, 0.2, 0.3b, 0.3c, 0.3d, 0.3e
 
 - [ ] **[0.3e]** How a seeded start set of `--start-era N` survives `ResearchRules.advance` (a player without a library forgets it): seed again in every round for a player with a library, as `--alltech` does
 - [ ] **[0.3e]** That a save made by `ai_duel.dart --save-at` with `--start-era` and `--tech` loads in the bench harness unchanged, that `bench.dart run --only <names>` selects it, that the fixed-call program of PR 0.3c runs on it and that `compare` prints the counters of a scenario the base lacks
-- [ ] **[0.3a]** That the commands of the determinism procedure exist as written: `bench.dart golden --suite full --check` and `--update`, `tool/determinism_head_twice.sh`, and that `determinism_base_vs_head.sh` prints the `diff.<set>.txt` files that the pull request attaches (`tool/record_fixture.dart` arrives with PR 1.6)
-- [ ] **[0.3a]** The `dart analyze` baseline: the root `analysis_options.yaml` includes `flutter_lints` while the pubspecs list `lints`, and CI runs no analyzer
+- [x] **[0.3a]** That the commands of the determinism procedure exist as written: `bench.dart golden --suite full --check` and `--update`, `tool/determinism_head_twice.sh`, and that `determinism_base_vs_head.sh` prints the `diff.<set>.txt` files that the pull request attaches (`tool/record_fixture.dart` arrives with PR 1.6)
+- [x] **[0.3a]** The `dart analyze` baseline: the root `analysis_options.yaml` includes `flutter_lints` while the pubspecs list `lints`, and CI runs no analyzer
 - [ ] **[0.1]** How `AttackBreakdown` is used outside the combat rule (C-10)
 - [ ] **[0.5]** Where the display names `Galleon`, `Fighter` and `Bomber` (`UnitSpec.name`) are shown and whether any display name enters a checksum or a log text (saves are by enum name)
