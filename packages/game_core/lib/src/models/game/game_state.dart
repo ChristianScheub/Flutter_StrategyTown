@@ -51,6 +51,8 @@ import 'player.dart';
 import 'round_stats.dart';
 
 /// Main state class for the game, following equatable pattern
+enum VictoryKind { conquest, research }
+
 class GameState extends Equatable {
   final TileMap map;
   final List<Unit> units;
@@ -109,6 +111,7 @@ class GameState extends Equatable {
   /// the computer players hold opinions and a reputation, and answer by them
   /// (see `DiplomacyOpinion`). Off (classic): nothing of it happens.
   final bool diplomacyDeep;
+  final bool researchVictory;
 
   /// How often random events happen (chosen when the game starts; see
   /// `EventRules`). Off: nothing of it happens.
@@ -162,6 +165,7 @@ class GameState extends Equatable {
     this.fogOfWar = false,
     this.cityGap = 0,
     this.diplomacyDeep = false,
+    this.researchVictory = true,
     this.eventFrequency = EventFrequency.off,
     this.skyFrequency = EventFrequency.off,
     this.events = GameEvents.none,
@@ -232,6 +236,7 @@ class GameState extends Equatable {
     bool? fogOfWar,
     int? cityGap,
     bool? diplomacyDeep,
+    bool? researchVictory,
     EventFrequency? eventFrequency,
     EventFrequency? skyFrequency,
     GameEvents? events,
@@ -263,6 +268,7 @@ class GameState extends Equatable {
       fogOfWar: fogOfWar ?? this.fogOfWar,
       cityGap: cityGap ?? this.cityGap,
       diplomacyDeep: diplomacyDeep ?? this.diplomacyDeep,
+      researchVictory: researchVictory ?? this.researchVictory,
       eventFrequency: eventFrequency ?? this.eventFrequency,
       skyFrequency: skyFrequency ?? this.skyFrequency,
       events: events ?? this.events,
@@ -967,6 +973,7 @@ class GameState extends Equatable {
     final last = _lastGameOver;
     if (last != null &&
         last.$1 == turn &&
+        identical(last.$8, research) && last.$9 == researchVictory &&
         identical(last.$3, homeless) &&
         identical(last.$4, diplomacy) &&
         identical(last.$5, buildings) &&
@@ -978,11 +985,11 @@ class GameState extends Equatable {
     if (measure) gameOverRuns++;
     final over = _gameOver();
     final owners = _ownersAsked ? _ownersOf(units) : null;
-    _lastGameOver = (turn, playerManager, homeless, diplomacy, buildings, owners, over);
+    _lastGameOver = (turn, playerManager, homeless, diplomacy, buildings, owners, over, research, researchVictory);
     return over;
   }
 
-  static (int, PlayerManager, Map<String, int>, Diplomacy, List<Building>, (Set<String>, Set<String>)?, bool)?
+  static (int, PlayerManager, Map<String, int>, Diplomacy, List<Building>, (Set<String>, Set<String>)?, bool, Map<String, PlayerResearch>, bool)?
       _lastGameOver;
 
   /// A work counter of the performance gate (arsenal concept N-02), counted only while [measure] is on (a tool
@@ -993,7 +1000,11 @@ class GameState extends Equatable {
   /// Set when the owners of settlers and fighters are asked for.
   static bool _ownersAsked = false;
 
-  bool _gameOver() {
+  bool _gameOver() => _conquestOver() || (researchVictory && ResearchRules.victors(this).isNotEmpty);
+
+  VictoryKind? get victoryKind => !isGameOver ? null : _conquestOver() ? VictoryKind.conquest : VictoryKind.research;
+
+  bool _conquestOver() {
     // The players still in are counted without building the list, and the
     // alliance of the first one is kept per diplomacy (which is never changed).
     final ids = playerManager.playerIds;
@@ -1023,16 +1034,16 @@ class GameState extends Equatable {
 
   /// The last player standing, or null while the game goes on (or on a draw).
   String? get winnerId {
-    if (!isGameOver) return null;
-    final active = activePlayerIds;
+    final active = winnerIds;
     return active.length == 1 ? active.first : null;
   }
 
   /// Everybody who has won: the last player, or the last alliance together.
   List<String> get winnerIds {
     if (!isGameOver) return const [];
+    if (!_conquestOver()) return ResearchRules.victors(this);
     final active = activePlayerIds;
-    if (active.length == 1) return active;
+    if (active.length <= 1) return active;
     return diplomacy.groupOf(active.first).containsAll(active) ? active : const [];
   }
 
@@ -1359,6 +1370,7 @@ class GameState extends Equatable {
       if (fogOfWar) 'fogOfWar': true,
       if (cityGap > 0) 'cityGap': cityGap,
       if (diplomacyDeep) 'diplomacyDeep': true,
+      if (!researchVictory) 'researchVictory': false,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
       if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty))) 'events': events.toJson(withLog: withView),
@@ -1430,6 +1442,7 @@ class GameState extends Equatable {
       fogOfWar: json['fogOfWar'] == true,
       cityGap: json['cityGap'] as int? ?? 0,
       diplomacyDeep: json['diplomacyDeep'] == true,
+      researchVictory: json['researchVictory'] != false,
       eventFrequency: EventFrequency.values.firstWhere((e) => e.name == json['eventFrequency'], orElse: () => EventFrequency.off),
       skyFrequency: EventFrequency.values.firstWhere((e) => e.name == json['skyFrequency'], orElse: () => EventFrequency.off),
       events: GameEvents.fromJson(json['events'] as Map<String, dynamic>?),
@@ -1580,6 +1593,7 @@ class GameState extends Equatable {
     fogOfWar,
     cityGap,
     diplomacyDeep,
+    researchVictory,
     eventFrequency,
     skyFrequency,
     events,

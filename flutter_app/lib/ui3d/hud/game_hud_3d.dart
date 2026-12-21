@@ -253,6 +253,15 @@ class _GameHud3DState extends State<GameHud3D> {
       HudNavHost.instance.refresh();
     }
     final before = old.gameState;
+    if (_state.researchVictory && !identical(before.research, _state.research)) {
+      for (final id in _state.activePlayerIds) {
+        if (id == _state.currentPlayerId || !ResearchRules.runningFinal(_state, id) || ResearchRules.runningFinal(before, id)) continue;
+        final name = _state.playerManager.getPlayer(id)?.name ?? id;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('$name started AGI II.')));
+        });
+      }
+    }
     if (before.turn != _state.turn || before.currentPlayerId != _state.currentPlayerId) {
       _lastFocused = null;
       // A new round, or a person takes over (hot seat); not every computer
@@ -378,6 +387,9 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ),
             Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
+            if (_state.researchVictory && _state.research.values.any((r) => r.completed.contains('agi_1')))
+              Positioned(top: 68 + MediaQuery.paddingOf(context).top, left: 10,
+                child: ResearchRaceBadge(_state)),
             // Mode chip and the defence tool share one row under the top bar, centred on
             // the same line and flush with the right edge.
             Positioned(

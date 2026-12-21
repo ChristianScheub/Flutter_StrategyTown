@@ -20,6 +20,7 @@ enum SetupOption {
 
   /// Whether the player sees only what the units and buildings see.
   fogOfWar(_fogOfWar),
+  researchVictory(_researchVictory),
 
   /// The kind of generated world (a free game).
   worldStyle(_worldStyle),
@@ -44,6 +45,7 @@ GameSetup _rivals(GameSetup from, GameSetup to) =>
 GameSetup _distance(GameSetup from, GameSetup to) => to.copyWith(distance: from.distance);
 GameSetup _citySpacing(GameSetup from, GameSetup to) => to.copyWith(citySpacing: from.citySpacing);
 GameSetup _startZoom(GameSetup from, GameSetup to) => to.copyWith(mapSize: from.mapSize);
+GameSetup _researchVictory(GameSetup from, GameSetup to) => to.copyWith(researchVictory: from.researchVictory);
 GameSetup _fogOfWar(GameSetup from, GameSetup to) => to.copyWith(fogOfWar: from.fogOfWar);
 GameSetup _worldStyle(GameSetup from, GameSetup to) => to.copyWith(worldStyle: from.worldStyle);
 GameSetup _diplomacy(GameSetup from, GameSetup to) => to.copyWith(diplomacy: from.diplomacy);

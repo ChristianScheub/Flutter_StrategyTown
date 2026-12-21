@@ -731,19 +731,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   // Shown once when the game ends: victory, defeat or draw.
   void _showGameOver(GameState state) {
-    final winners = state.winnerIds;
-    final humanWon = winners.any(state.playerManager.isHumanPlayer);
-    final title = humanWon ? 'Victory!' : (winners.isEmpty ? 'Game over' : 'Defeat');
-    final winnerNames = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
-    final text = humanWon
-        ? (winners.length > 1
-            ? 'Your alliance is the last one standing. You won together in round\u00a0${state.turn}.'
-            : 'All opponents are eliminated. You won in round\u00a0${state.turn}.')
-        : (winners.isNotEmpty
-            ? '$winnerNames ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
-            : 'No human player is left in the game.');
+    final result = GameOverText.of(state);
     GameOver3D.show(_dialogContext,
-        victory: humanWon, title: title, text: text, onNewGame: _newGame, onStats: Stats3D.show);
+        victory: result.victory, title: result.title, text: result.text, onNewGame: _newGame, onStats: Stats3D.show);
   }
 
   void _endTurn(GameState gameState) {

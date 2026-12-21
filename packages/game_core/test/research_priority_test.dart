@@ -13,6 +13,7 @@ import 'package:test/test.dart';
 /// comment of `ResearchModule.priority`: not researched on purpose), the flak cruiser and the patrol bomber. A new technology is not
 /// added here to silence the test: it gets an entry in `priority` in a sensible place, or a reason here.
 const leftToDefault = <String>{
+  'agi_1', 'agi_2', // Capstones are the last picks, with payment protected by AiPlan.
   'hydraulics', // researched when a flood is announced or a river is near (`EventResponse`), else as a late one
   'harbour_defences',
   'naval_mines',

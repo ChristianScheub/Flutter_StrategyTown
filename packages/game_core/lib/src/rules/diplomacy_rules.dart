@@ -4,6 +4,7 @@ import '../models/game/game_events.dart' show Expulsion;
 import '../models/units/unit.dart';
 import '../models/game/game_state.dart';
 import 'action_result.dart';
+import 'research_rules.dart';
 import 'diplomacy_deals.dart';
 import 'territory.dart';
 import 'covert_rules.dart';
@@ -347,6 +348,9 @@ class DiplomacyRules {
 
   // ---- leaving an alliance ------------------------------------------------------
 
+  static bool canLeaveEarly(GameState state, String player) =>
+      state.diplomacy.alliesOf(player).any((a) => ResearchRules.runningFinal(state, a));
+
   /// [player] leaves its alliance: peace with the allies, no war. Only after
   /// the first [Diplomacy.allianceRounds] rounds, and everybody remembers it
   /// as a betrayal.
@@ -354,7 +358,7 @@ class DiplomacyRules {
     final d = state.diplomacy;
     final allies = d.alliesOf(player);
     if (allies.isEmpty) return ActionResult.fail(state, ActionError.diplomacyInvalid);
-    if (allies.any((a) => roundsLeft(state, player, a)! > 0)) {
+    if (!canLeaveEarly(state, player) && allies.any((a) => roundsLeft(state, player, a)! > 0)) {
       return ActionResult.fail(state, ActionError.allianceLocked);
     }
     var next = d;

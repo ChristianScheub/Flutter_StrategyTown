@@ -1,6 +1,8 @@
 import '../../commands/game_command.dart';
 import '../../rules/event_rules.dart';
 import '../../models/buildings/building.dart';
+import '../../models/buildings/building_abilities.dart';
+import '../../rules/research_rules.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
@@ -87,6 +89,7 @@ class RuleBasedAgent implements PlayerAgent {
     try {
       _playTurn(session);
     } finally {
+      session.allowsPurchase = null;
       PathFinder.memoize = false;
       PathFinder.clearMemo();
     }
@@ -145,6 +148,33 @@ class RuleBasedAgent implements PlayerAgent {
     // A right of passage that ends soon: the units leave the land of the partner (again at the end of the turn).
     PassageExit.leave(session);
     final plan = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
+    // All training, construction and building upgrades pass through the session,
+    // including the modules which normally decide using only a food floor.
+    if (AiPlan.agiReserve(AiView(session.state, session.playerId), effective).isNotEmpty) {
+      session.allowsPurchase = (command, against) {
+        final state = session.state;
+        final me = session.playerId;
+        Map<ResourceType, int> cost;
+        if (command is TrainUnit) {
+          final b = state.buildings.where((b) => b.id == command.buildingId).firstOrNull;
+          if (b is! UnitTrainer) return true;
+          cost = ResearchRules.trainingCost(state, me, b as UnitTrainer, command.unitType);
+        } else if (command is UpgradeBuilding) {
+          final b = state.buildings.where((b) => b.id == command.buildingId).firstOrNull;
+          if (b == null) return true;
+          cost = ResearchRules.upgradeCost(state, me, b);
+        } else if (command is BuildWithUnit) {
+          cost = ResearchRules.buildCost(state, me, command.buildingType);
+        } else if (command is BuildAt) {
+          cost = ResearchRules.buildCost(state, me, command.buildingType);
+        } else if (command is BuildOnWater) {
+          cost = ResearchRules.buildCost(state, me, command.buildingType);
+        } else {
+          return true;
+        }
+        return plan.canSpend(AiView(state, me), cost, against: against);
+      };
+    }
     lastPlan = plan;
     lastPhase = plan.phase;
 

@@ -17,6 +17,7 @@ class TechTradeProblem {
 }
 
 enum TechTradeRule {
+  notTradable,
   /// More than one technology in a deal.
   oneOnly,
 
@@ -84,6 +85,7 @@ class TechTradeRules {
     if (tech == null || !tech.implemented) {
       return const TechTradeProblem(TechTradeRule.unknown, 'there is no such technology');
     }
+    if (!tech.tradable) return const TechTradeProblem(TechTradeRule.notTradable, 'AGI cannot be traded');
     final have = state.researchOf(giver);
     final got = state.researchOf(receiver);
     if (!have.completed.contains(id)) {

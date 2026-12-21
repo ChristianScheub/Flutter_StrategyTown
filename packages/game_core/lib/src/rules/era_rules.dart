@@ -133,6 +133,15 @@ class EraRules {
               : era.minTurns + ((t.baseTurns - lo) * span * 2 + (hi - lo)) ~/ (2 * (hi - lo));
           table[t] = _Scaled(turns, {for (final c in t.baseCost.entries) c.key: scaledAmount(c.value, e.key)});
         }
+        for (final t in e.value.where((t) => t.chapterCostShare > 0)) {
+          final cost = <ResourceType, int>{};
+          for (final ordinary in e.value.where((t) => t.chapterCostShare == 0)) {
+            for (final c in table[ordinary]!.cost.entries) {
+              cost[c.key] = (cost[c.key] ?? 0) + c.value * t.chapterCostShare;
+            }
+          }
+          table[t] = _Scaled(table[t]!.turns, cost);
+        }
       }
       _table = table;
     }

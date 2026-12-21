@@ -597,7 +597,11 @@ class ResearchModule {
       final k = mem.knobs;
       if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();
       if (t.branch == TechBranch.naval || t.branch == TechBranch.air) score -= (25 * k.navalAirResearch).round();
-      if (score >= bestScore || !_affordable(v, t.cost)) continue;
+      // The AGI payment is the reserve itself: it is allowed to consume the
+      // hoarded amount, while every ordinary technology must leave it intact.
+      final canPayAgi = (t.id == 'agi_1' || t.id == ResearchRules.victoryTech) &&
+          t.cost.entries.every((e) => v.amount(e.key) >= e.value);
+      if (score >= bestScore || !(canPayAgi || _affordable(v, t.cost))) continue;
       bestScore = score;
       best = t;
     }

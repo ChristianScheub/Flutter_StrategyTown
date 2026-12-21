@@ -132,6 +132,13 @@ class DiplomacyModule {
 
   bool _traitor(String id) => s.state.diplomacy.traitors.contains(id);
 
+  bool _researchLeader(String id) {
+    final race = AiView(s.state, me).researchRace[id];
+    return race != null && (race.stage >= 1 || race.running?.techId == ResearchRules.victoryTech);
+  }
+
+  bool _runningFinal(String id) => ResearchRules.raceOf(s.state)[id]?.running?.techId == ResearchRules.victoryTech;
+
   /// The players who are neither me nor allied with me and still in the game.
   List<String> _outsiders() => [
         for (final id in s.state.activePlayerIds)
@@ -157,6 +164,15 @@ class DiplomacyModule {
   void run() {
     if (_deep) _learnFromAnswers();
     _answer();
+    if (profile.arsenal == ArsenalSkill.advanced && s.state.researchVictory) {
+      final leaders = s.state.activePlayerIds.where((id) => id != me && _runningFinal(id)).toList();
+      if (leaders.isNotEmpty) {
+        final rival = leaders.first;
+        if (s.state.diplomacy.alliesOf(me).contains(rival)) s.issue(LeaveAlliance(me));
+        if (!DiplomacyRules.atWar(s.state, me, rival)) s.issue(DeclareWar(me, rival));
+        return;
+      }
+    }
     _makePeace();
     if (_smart) _betrayIfWinning();
     // War before pacts: whoever it wants to fight is not offered a pact.
@@ -243,6 +259,8 @@ class DiplomacyModule {
         final problem = TechTradeRules.problem(s.state, other, me, terms);
         if (problem != null) return veto(problem.reason);
       }
+      final available = _stock();
+      if (terms.get.entries.any((e) => e.value > (available[e.key] ?? 0))) return veto('they cannot pay that');
       final stock = s.state.getPlayerResources(me);
       if (!stock.hasEnoughMultiple({
         for (final e in terms.get.entries)
@@ -295,6 +313,9 @@ class DiplomacyModule {
         return conclude('they want calm borders', '');
       case ProposalKind.alliance:
         if (!_full) return veto('this AI makes no alliances');
+        if (profile.arsenal.watchesResearchRace && _researchLeader(other)) {
+          return veto('they are in the research race');
+        }
         if (_traitor(other)) return veto('you left an alliance');
         if (!mem.knobs.likesAlliances) return veto('their plan avoids alliances');
         if (_wantsWarWith(other)) return veto('they mean to fight you');
@@ -443,7 +464,8 @@ class DiplomacyModule {
 
   Map<ResourceType, int> _stock() {
     final r = s.state.getPlayerResources(me);
-    return {for (final t in ResourceType.values) t: r.getAmount(t)};
+    final reserve = AiPlan.agiReserve(AiView(s.state, me), profile);
+    return {for (final t in ResourceType.values) t: max(0, r.getAmount(t) - (reserve[t] ?? 0))};
   }
 
   /// Deep diplomacy: offers of its own (levels that offer deals): a
@@ -617,6 +639,7 @@ class DiplomacyModule {
 
     // Alliance with someone who fights my enemy too.
     for (final id in others.where((id) => mem.knobs.offersAlliances && !_wantsWarWith(id))) {
+      if (profile.arsenal.watchesResearchRace && _researchLeader(id)) continue;
       final status = state.diplomacy.status(me, id);
       if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
       if (_sharedEnemy(me, id) && (!_smart || _strengthOf(id) >= 0.6 * _mine)) {
@@ -711,8 +734,7 @@ class DiplomacyModule {
     if (atWar.isNotEmpty) mem.lastWarTurn = s.state.turn;
     if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
-    final target =
-        _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? targetWhenTheChanceComes();
+    final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? targetWhenTheChanceComes();
     if (target == null || atWar.contains(target)) return;
     // Deep diplomacy: no war on a friend, unless it is the last one left.
     if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {

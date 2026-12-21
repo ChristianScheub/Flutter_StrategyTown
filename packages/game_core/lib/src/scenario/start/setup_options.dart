@@ -16,6 +16,11 @@ abstract final class SetupOptions {
   /// The least distance between two city centres.
   static GameState cityGap(GameState s, int gap) => s.cityGap == gap ? s : s.copyWith(cityGap: gap);
 
+  static GameState researchVictory(GameState s, bool on) {
+    final enabled = s.scenario != null || on;
+    return s.researchVictory == enabled ? s : s.copyWith(researchVictory: enabled);
+  }
+
   /// Deep diplomacy on or off.
   static GameState diplomacyDeep(GameState s, bool on) => s.diplomacyDeep == on ? s : s.copyWith(diplomacyDeep: on);
 
@@ -32,6 +37,7 @@ abstract final class SetupOptions {
   /// The same for options that are already resolved (see [StartOptions]).
   static GameState applyTo(GameState s, StartOptions options) {
     var next = fogOfWar(s, options.fogOfWar);
+    next = researchVictory(next, options.researchVictory);
     next = cityGap(next, options.cityGap);
     next = diplomacyDeep(next, options.diplomacyDeep);
     next = eventFrequency(next, options.events);

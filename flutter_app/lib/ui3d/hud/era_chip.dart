@@ -393,3 +393,30 @@ class EraComparison extends StatelessWidget {
     );
   }
 }
+
+class ResearchRaceBadge extends StatelessWidget {
+  const ResearchRaceBadge(this.state, {super.key});
+  final GameState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = <String>[];
+    for (final e in ResearchRules.raceOf(state).entries) {
+      final a = e.value.running;
+      if (e.value.stage == 0 && a?.techId != ResearchRules.victoryTech) continue;
+      final name = state.playerManager.getPlayer(e.key)?.name ?? e.key;
+      final progress = a == null ? (e.value.stage == 2 ? 'AGI II' : 'AGI I') :
+          'AGI II · ${a.turnsLeft} rounds to victory';
+      lines.add('$name · $progress');
+    }
+    if (lines.isEmpty) return const SizedBox.shrink();
+    final details = lines.join('\n');
+    return Tooltip(message: details, child: Container(
+      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .53),
+      decoration: BoxDecoration(color: const Color(0xEB101D2A), borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      child: Text('Research race\n$details', maxLines: 4, overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: HudStyle.text, fontSize: 12)),
+    ));
+  }
+}

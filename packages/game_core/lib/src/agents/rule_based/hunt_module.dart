@@ -885,7 +885,7 @@ class HuntModule {
     final extra = (UnitSpecs.of(type).upkeep * ResearchRules.upkeepFactor(s.state, me)).ceil();
     final net = UpkeepRules.netFood(s.state, me) - extra;
     if (net < 0 && v.amount(ResourceType.food) < -net * 25) return false;
-    return s.train(buildingId, type);
+    return s.train(buildingId, type, against: plan.targetOwner);
   }
 
   // ---- the fleet ------------------------------------------------------------------

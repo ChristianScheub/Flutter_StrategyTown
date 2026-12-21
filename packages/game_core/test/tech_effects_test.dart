@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 /// Every technology of the tree has an effect or an unlock (arsenal concept, 6.2.4 rule 2 and section 17): no placeholder, no
 /// technology that exists to be seen only (D-17: no `implemented: false`). The one exemption that the concept names, the research
 /// victory technology of stage 15 (`ResearchRules.victoryTech`: its effect is the victory), is added to [exempt] by that stage.
-const exempt = <String>{};
+const exempt = <String>{ResearchRules.victoryTech};
 
 /// Technologies whose effect is an ability that a rule reads by the id of the technology and not by a field: sea barriers (the
 /// minelayer builds walls on water, `EngineeringRules.buildOnWater` asks for `harbour_defences`). A new entry needs the rule that
