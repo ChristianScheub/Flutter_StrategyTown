@@ -5,7 +5,7 @@ void main() {
   group('UnitSpecs', () {
     test('the table has one row per unit type and includes all merged stages', () {
       expect(UnitSpecs.length, UnitType.values.length);
-      expect(UnitType.values, hasLength(31 + 6 + 2 + 6 + 7 + 5 + 5 + 5 + 3 + 6 + 1 + 3 + 2));
+      expect(UnitType.values, hasLength(82));
     });
 
     test('the names, in the order of the enum', () {

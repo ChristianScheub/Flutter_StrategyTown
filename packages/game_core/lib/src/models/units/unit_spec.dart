@@ -318,7 +318,7 @@ class UnitSpecs {
       attack: 26, defense: 8, health: 180, buildingDamage: 6, range: 12, role: CombatRole.submarine,
       stealth: Stealth(StealthMedium.submerged, 4), missileClass: MissileClass.cruise),
     UnitSpec(name: 'Main Battle Tank', emoji: '🛡️', color: 0xFF33691E, foodCost: 480,
-        upkeep: 8, builtFromSpec: true, actions: 3, attack: 36, defense: 20, health: 240,
+        upkeep: 8, builtFromSpec: true, actions: 3, attack: 36, defense: 13, health: 240,
         range: 2, role: CombatRole.armour),
     UnitSpec(name: 'SAM Launcher', emoji: '🚀', color: 0xFF455A64, foodCost: 210,
         upkeep: 5, builtFromSpec: true, actions: 3, attack: 14, defense: 5, health: 90,

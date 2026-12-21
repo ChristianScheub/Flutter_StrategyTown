@@ -521,6 +521,7 @@ const _armedShipBonus = <UnitType, double>{
   UnitType.submarine: 0.10,
   UnitType.destroyer: 0.10,
   UnitType.nuclearSubmarine: 0.10,
+  UnitType.missileSubmarine: 0.10,
   UnitType.carrier: 0.10,
   UnitType.seaDrone: 0.10,
   UnitType.unmannedSubmarine: 0.10,

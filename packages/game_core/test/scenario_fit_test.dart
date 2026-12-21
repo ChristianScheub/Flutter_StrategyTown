@@ -17,6 +17,12 @@ const rows = [
     [CombatRole.ranged, CombatRole.cavalry, CombatRole.siege, CombatRole.warship, CombatRole.infiltrator]),
   ('Jet age', 5, [UnitType.jetFighter, UnitType.jetBomber, UnitType.heavyBomber, UnitType.strikeFighter, UnitType.aswHelicopter, UnitType.transportHelicopter],
     [CombatRole.fighter, CombatRole.bomber, CombatRole.escort, CombatRole.none]),
+  ('Iraq 2003', 6, [UnitType.mainBattleTank, UnitType.attackHelicopter, UnitType.combatDrone, UnitType.reconDrone, UnitType.stealthBomber, UnitType.cruiseMissile, UnitType.specialForces, UnitType.awacs, UnitType.samLauncher, UnitType.mobileRadar, UnitType.tankDestroyer],
+    [CombatRole.armour, CombatRole.helicopter, CombatRole.drone, CombatRole.bomber, CombatRole.missile, CombatRole.infiltrator, CombatRole.ranged, CombatRole.antiArmour]),
+  ('Modern Europe', 6, [UnitType.mainBattleTank, UnitType.attackHelicopter, UnitType.combatDrone, UnitType.stealthFighter, UnitType.specialForces, UnitType.spy, UnitType.awacs, UnitType.cruiseMissile, UnitType.samLauncher, UnitType.mobileRadar, UnitType.tank, UnitType.howitzer, UnitType.rocketLauncher],
+    [CombatRole.armour, CombatRole.helicopter, CombatRole.drone, CombatRole.fighter, CombatRole.infiltrator, CombatRole.missile, CombatRole.siege, CombatRole.ranged]),
+  ('Modern world powers', 6, [UnitType.droneSwarm, UnitType.combatDrone, UnitType.seaDrone, UnitType.unmannedSubmarine, UnitType.stealthFighter, UnitType.stealthBomber, UnitType.nuclearSubmarine, UnitType.missileSubmarine, UnitType.carrier, UnitType.cruiseMissile, UnitType.ballisticMissile, UnitType.icbm, UnitType.nuclearWarhead, UnitType.mainBattleTank, UnitType.samLauncher, UnitType.awacs],
+    [CombatRole.drone, CombatRole.submarine, CombatRole.missile, CombatRole.armour, CombatRole.fighter, CombatRole.bomber, CombatRole.warship, CombatRole.ranged]),
 ];
 
 void main() {

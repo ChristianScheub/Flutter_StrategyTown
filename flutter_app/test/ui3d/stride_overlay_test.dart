@@ -17,11 +17,21 @@ void main() {
     }
     const owner = 'player';
     const origin = Position(x: 0, y: 0);
-    final tank = UnitFactory.createUnit(UnitType.lightTank, origin, ownerID: owner);
-    final normal = state.copyWith(map: map, units: [tank], currentPlayerId: owner);
-    final modern = normal.copyWith(research: {
-      owner: const PlayerResearch(completed: {'exoskeletons'}),
-    });
+    final tank = UnitFactory.createUnit(
+      UnitType.lightTank,
+      origin,
+      ownerID: owner,
+    );
+    final normal = state.copyWith(
+      map: map,
+      units: [tank],
+      currentPlayerId: owner,
+    );
+    final modern = normal.copyWith(
+      research: {
+        owner: const PlayerResearch(completed: {'exoskeletons'}),
+      },
+    );
     final ordinaryReach = MovementRules.validMoves(normal, tank);
     final modernReach = MovementRules.validMoves(modern, tank);
     expect(ordinaryReach, hasLength(180));
@@ -51,6 +61,11 @@ void main() {
     await tester.pumpWidget(host(modernReach));
     expect(painter, findsOneWidget);
     expect(find.byType(CustomPaint).evaluate().length, ordinaryWidgets);
-    expect((tester.widget<CustomPaint>(painter).painter! as ScenePainter).overlay.moves, modernReach);
+    expect(
+      (tester.widget<CustomPaint>(painter).painter! as ScenePainter)
+          .overlay
+          .moves,
+      modernReach,
+    );
   });
 }
