@@ -5,8 +5,8 @@ import 'package:test/test.dart';
 
 import '../tool/counter_matrix.dart';
 
-/// The skeleton of `tool/counter_matrix.dart` (arsenal concept, stage 0, PR 0.3e): the unit list with the prices of the
-/// trainers and the output format. The passes are built by PRs 1.0, 2.0 and 7.0 (`counter_matrix_test` of those).
+/// The unit list of `tool/counter_matrix.dart` (arsenal concept, stage 0, PR 0.3e): the unit list with the prices of the
+/// trainers and the output format. The passes of PR 1.0 are in `counter_matrix_test.dart`.
 
 void main() {
   group('the unit list', () {
@@ -77,10 +77,8 @@ void main() {
       expect(text, contains('| tank'));
     });
 
-    test('the passes that later pull requests build are refused with exit code 2, an unknown one with 64', () {
+    test('the mode of a later pull request is refused with exit code 2, an unknown pass with 64', () {
       expect(passes.keys, containsAll(['engagement', 'reach', 'all']));
-      expect(run(const ['--pass', 'engagement']), 2);
-      expect(run(const ['--pass', 'reach']), 2);
       expect(run(const ['--prices']), 2);
       expect(run(const ['--pass', 'nonsense']), 64);
       expect(run(const ['--format', 'xml']), 64);
