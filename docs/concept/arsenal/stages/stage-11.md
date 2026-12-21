@@ -29,7 +29,7 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 
 - [x] **11.1** The five units and four technologies.
 - [x] **11.2** The `gas` role, its row, the splash rule for the players at war and the gas incident.
-- [ ] **11.3** AI (gas at `advanced`), `protective_equipment` effect.
+- [x] **11.3** AI (gas at `advanced`), `protective_equipment` effect.
 - [ ] **11.4** UI and models.
 
 ## Appendix A and C checks
@@ -51,3 +51,5 @@ Pin the rebased counts plus the additions of this stage until the last merge. Ch
 11.1 — Based on #373 to share the splash rule. Industrial unit, combat role, technology effect and bonus map tests passed (17). D-87 brings the infantry defence effect forward. Relative totals here are 92 technologies and 57 types, with era V opening at 11.
 
 11.2 — 12 counter table tests pass with all 60 pairs. Three chemical attack and eight launcher tests pass. Gas attacks cannot target buildings. Two shots per directed pair book one incident, renewed next turn. With deep diplomacy the victim and neutral lose ten each, the ally loses zero. Without it there is no incident.
+
+11.3 — All six combinations of skill and peace/war passed in ai_chemical_test, including a gun already on the map. All 46 legacy picker checks passed. No seeded frequency measurement.

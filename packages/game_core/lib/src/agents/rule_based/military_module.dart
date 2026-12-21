@@ -46,7 +46,8 @@ class MilitaryModule {
     final view = _view();
     // Commanders defend too when the city is under threat.
     final ids = [
-      ...view.army,
+      for (final u in view.army)
+        if (u.type != UnitType.gasArtillery || (plan.profile.arsenal.usesGas && view.opponents.isNotEmpty)) u,
       ...view.navy,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
@@ -792,6 +793,7 @@ class MilitaryModule {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = _view();
+    if (unit.type == UnitType.gasArtillery && (!plan.profile.arsenal.usesGas || v.opponents.isEmpty)) return;
     final scan = MapScan(s.state);
     if (_engage(unit, v.enemyUnits, v.enemyBuildings, scan: scan)) return;
     final range = _anyUnitAt(v.enemyUnits, goal) ? (unit.combatCapability?.attackRange ?? 1) : 0;
