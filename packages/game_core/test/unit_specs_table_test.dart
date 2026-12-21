@@ -12,8 +12,8 @@ void main() {
       expect(UnitType.values.map((t) => UnitSpecs.of(t).name).toList(), [
         'Settler', 'Farmer', 'Lumberjack', 'Miner', 'Commander', 'Knight', 'Soldier Troop', 'Archer', 'Rider',
         'Mercenary', 'Battering Ram', 'Musketeer', 'Dragoon', 'Cannon', 'Tank', 'Scout Boat', 'Fishing Boat',
-        'Warship', 'Cruiser', 'Minelayer', 'Minesweeper', 'Galleon', 'Flak Cruiser', 'Scout Plane', 'Fighter',
-        'Bomber', 'Transport Plane', 'Maritime Patrol Bomber', 'Paratrooper', 'Architect', 'Virtual Tower',
+        'Warship', 'Cruiser', 'Minelayer', 'Minesweeper', 'Battleship', 'Flak Cruiser', 'Scout Plane', 'Propeller Fighter',
+        'Propeller Bomber', 'Transport Plane', 'Maritime Patrol Bomber', 'Paratrooper', 'Architect', 'Virtual Tower',
       ]);
     });
 
