@@ -85,6 +85,11 @@ class UnitFactory {
       case UnitType.stealthBomber:
       case UnitType.specialForces:
       case UnitType.nuclearSubmarine:
+      case UnitType.legionary:
+      case UnitType.warElephant:
+      case UnitType.catapult:
+      case UnitType.galley:
+      case UnitType.partisan:
       case UnitType.destroyer:
       case UnitType.heavyTank:
       case UnitType.rocketLauncher:

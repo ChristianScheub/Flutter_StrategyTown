@@ -242,5 +242,15 @@ class UnitSpecs {
     UnitSpec(name: 'Marines', amphibious: true, emoji: '🎖️', color: 0xFF0D47A1, foodCost: 130, upkeep: 3, builtFromSpec: true, actions: 3, attack: 12, defense: 7, health: 100, role: CombatRole.footman),
     // UnitType.carrier (stage 12): the aircraft carrier, a mobile airbase (6.2.9, D-30)
     UnitSpec(name: 'Aircraft Carrier', emoji: '⛴️', color: 0xFF263238, foodCost: 270, upkeep: 6, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 4, attack: 8, defense: 10, health: 240, range: 2, vision: 4, role: CombatRole.warship, hangar: 5),
+    // UnitType.legionary
+    UnitSpec(name: 'Legionary', emoji: '🛡️', color: 0xFF795548, foodCost: 75, upkeep: 3, builtFromSpec: true, actions: 2, attack: 10, defense: 8, health: 100, role: CombatRole.footman),
+    // UnitType.warElephant
+    UnitSpec(name: 'War Elephant', emoji: '🐘', color: 0xFF795548, foodCost: 225, upkeep: 5, builtFromSpec: true, actions: 2, attack: 15, defense: 6, health: 170, role: CombatRole.cavalry),
+    // UnitType.catapult
+    UnitSpec(name: 'Catapult', emoji: '🪨', color: 0xFF795548, foodCost: 96, upkeep: 3, builtFromSpec: true, actions: 2, attack: 10, defense: 2, health: 70, range: 3, buildingDamage: 4, captures: false, role: CombatRole.siege),
+    // UnitType.galley
+    UnitSpec(name: 'Galley', emoji: '⛵', color: 0xFF795548, foodCost: 60, upkeep: 2, builtFromSpec: true, domain: UnitDomain.water, actions: 4, attack: 8, defense: 4, health: 80, capacity: 3, captures: false, role: CombatRole.warship),
+    // UnitType.partisan
+    UnitSpec(name: 'Partisan', emoji: '🌲', color: 0xFF795548, foodCost: 80, upkeep: 2, builtFromSpec: true, actions: 3, attack: 8, defense: 4, health: 60, captures: false, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 1)),
   ];
 }

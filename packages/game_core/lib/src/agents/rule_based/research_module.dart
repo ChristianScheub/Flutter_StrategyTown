@@ -44,7 +44,7 @@ class ResearchModule {
     'bronze_weapons', 'archery', 'masonry', 'ironworking', 'medicine',
     'mathematics', 'watchtowers', 'horseback_riding', 'siege_engineering', 'mercenaries',
     'drill', 'pike_formations', 'steel_armour', 'composite_bows', 'trade', 'gunpowder', 'forestry',
-    'shipbuilding', 'fishing', 'crop_rotation', 'deep_mining', 'standing_army',
+    'seafaring', 'shipbuilding', 'fishing', 'legions', 'war_elephants', 'guerrilla_warfare', 'crop_rotation', 'deep_mining', 'standing_army',
     'cavalry_charge', 'artillery', 'supply_lines', 'siege_crews', 'cavalry_tactics',
     'fortification', 'engineering',
     // The sky and the sea open up as soon as the age allows.

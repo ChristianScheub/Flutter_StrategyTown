@@ -188,7 +188,7 @@ const Map<BuildingType, String> buildingRequiresTech = {
   BuildingType.masonsLodge: 'quarrying',
   BuildingType.market: 'trade',
   BuildingType.fortress: 'fortification',
-  BuildingType.harbour: 'shipbuilding',
+  BuildingType.harbour: 'seafaring',
   BuildingType.dam: 'hydraulics',
   BuildingType.airfield: 'flight',
   BuildingType.flakTower: 'anti_air',

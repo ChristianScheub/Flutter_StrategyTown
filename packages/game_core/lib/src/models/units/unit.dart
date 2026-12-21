@@ -59,6 +59,11 @@ enum UnitType {
   selfPropelledGun, // stage 12
   marines, // stage 12
   carrier, // stage 12
+  legionary,
+  warElephant,
+  catapult,
+  galley,
+  partisan,
 }
 
 /// Basisklasse für alle Einheiten im Spiel

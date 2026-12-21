@@ -8,7 +8,20 @@ import 'package:test/test.dart';
 
 /// What a new type follows: the units whose entries it copies, and for each technology the maps (a: attack, d: defence, h: health)
 /// in which it joins.
-const follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
+final follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
+  for (final type in [UnitType.legionary, UnitType.partisan])
+    type: (
+      models: [UnitType.soldierTroop, UnitType.mercenary],
+      maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
+    ),
+  UnitType.warElephant: (
+    models: [UnitType.knight],
+    maps: {'ironworking': 'd', 'cavalry_charge': 'ah', 'cavalry_doctrine': 'ad', 'robotics': 'h'},
+  ),
+  UnitType.catapult: (
+    models: [UnitType.cannon],
+    maps: {'siege_crews': 'a', 'heavy_ordnance': 'ah', 'robotics': 'h'},
+  ),
   UnitType.pikeman: (
     models: [UnitType.soldierTroop, UnitType.mercenary],
     maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},

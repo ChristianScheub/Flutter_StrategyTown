@@ -44,7 +44,7 @@ void main() {
       expect(UnitSpecs.of(UnitType.destroyer).detects, {StealthMedium.submerged: 6});
       // Pin the stealth roster independently of technology unlocks.
       expect([for (final t in UnitType.values) if (UnitSpecs.of(t).stealth != null) t],
-          [UnitType.submarine, UnitType.stealthFighter, UnitType.stealthBomber, UnitType.specialForces, UnitType.nuclearSubmarine]);
+          [UnitType.submarine, UnitType.stealthFighter, UnitType.stealthBomber, UnitType.specialForces, UnitType.nuclearSubmarine, UnitType.partisan]);
       expect({for (final t in UnitType.values) if (UnitSpecs.of(t).detects.isNotEmpty) t},
           {UnitType.destroyer, UnitType.patrolBomber, UnitType.attackHelicopter, UnitType.awacs, UnitType.mobileRadar});
       expect(UnitSpecs.of(UnitType.attackHelicopter).detects, {StealthMedium.submerged: 4});
@@ -56,7 +56,7 @@ void main() {
       expect(harbour.trainableUnits.take(8), [
         UnitType.scoutBoat, UnitType.fishingBoat, UnitType.warship, UnitType.cruiser, UnitType.minelayer, UnitType.minesweeper, UnitType.galleon, UnitType.flakCruiser,
       ], reason: 'the types of today come first, in their order (the picker builds its fleet list from it)');
-      expect(harbour.trainableUnits.skip(8), [UnitType.submarine, UnitType.destroyer, UnitType.nuclearSubmarine, UnitType.carrier]);
+      expect(harbour.trainableUnits.skip(8), [UnitType.submarine, UnitType.destroyer, UnitType.nuclearSubmarine, UnitType.carrier, UnitType.galley]);
       expect(total(harbour.getTrainingCost(UnitType.submarine)), 420);
       expect(total(harbour.getTrainingCost(UnitType.submarine)), total(harbour.getTrainingCost(UnitType.cruiser)), reason: 'about a cruiser');
       expect(total(harbour.getTrainingCost(UnitType.destroyer)), 400);
