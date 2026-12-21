@@ -76,6 +76,21 @@ Map<String, dynamic> aggregateGame(List<Map<String, dynamic>> reps, Map<String, 
   };
 }
 
+/// One scenario of the fixed calls: the counters are exact and must be the same in every repetition (the program
+/// uses nothing but the save); the time is advisory.
+Map<String, dynamic> aggregateCalls(List<Map<String, dynamic>> reps) {
+  final times = [for (final r in reps) (r['totalMs'] as num).toDouble()];
+  return {
+    'reps': reps.length,
+    'totalMsMin': minOf(times),
+    'totalMsMedian': median(times),
+    'totalMsMax': maxOf(times),
+    'counters': reps.first['counters'],
+    'countersStable': reps.every((r) => '${r['counters']}' == '${reps.first['counters']}'),
+    'result': reps.first['result'],
+  };
+}
+
 Map<String, dynamic> aggregateEngine(List<Map<String, dynamic>> reps) {
   final rows = <String, dynamic>{};
   final first = (reps.first['rows'] as Map<String, dynamic>);
@@ -187,6 +202,47 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
   // The ratios of the performance gate (concept N-02 (3)).
   final gate = renderGate(run, base: base);
   if (gate.isNotEmpty) out.write(gate);
+
+  // The fixed calls of the performance gate.
+  final fixedCalls = [for (final e in scenarios.entries) if (e.value['kind'] == 'calls') e];
+  if (fixedCalls.isNotEmpty) {
+    out.writeln('### The fixed calls (no computer player; the counters are exact, the time is advisory)');
+    out.writeln();
+    final rows = <List<String>>[];
+    for (final e in fixedCalls) {
+      final v = e.value as Map<String, dynamic>;
+      final c = v['counters'] as Map<String, dynamic>;
+      final b = baseScenarios[e.key] as Map<String, dynamic>?;
+      final bc = b?['counters'] as Map<String, dynamic>?;
+      String cell(String k) {
+        final raw = c[k];
+        if (raw == null) return '-';
+        final x = (raw as num).toInt();
+        if (bc == null || bc[k] == null) return fmt(x.toDouble(), 0);
+        final y = (bc[k] as num).toInt();
+        return x == y ? fmt(x.toDouble(), 0) : '${fmt(x.toDouble(), 0)} (${pct((x - y) / (y == 0 ? 1 : y) * 100)})';
+      }
+
+      rows.add([
+        e.key,
+        cell('calls'),
+        cell('commands'),
+        cell('reachCalls'),
+        cell('reachNodes'),
+        cell('pathCalls'),
+        cell('pathNodes'),
+        cell('gameOverRuns'),
+        cell('idCalls'),
+        fmt((v['totalMsMedian'] as num).toDouble(), 0),
+        if (v['countersStable'] == false) 'NOT STABLE' else '',
+      ]);
+    }
+    out.writeln(table(
+        ['scenario', 'calls', 'commands', 'reach searches', 'reach nodes', 'path searches', 'path nodes', 'game-over runs', 'ids drawn', 'ms', ''],
+        rows,
+        left: {0, 10}));
+    out.writeln();
+  }
 
   // 3. Engine operations
   for (final e in scenarios.entries) {
@@ -400,6 +456,9 @@ List<String> behaviourProblems(Map<String, dynamic> run, Map<String, dynamic>? g
   final gm = golden == null ? <String, dynamic>{} : golden['games'] as Map<String, dynamic>;
   for (final e in (run['scenarios'] as Map<String, dynamic>).entries) {
     final v = e.value as Map<String, dynamic>;
+    if (v['kind'] == 'calls' && v['countersStable'] == false) {
+      out.add('${e.key}: the counters of the fixed calls differ between repetitions (they are exact: the program uses nothing but the save).');
+    }
     if (v['kind'] != 'game') continue;
     final b = v['behaviour'] as Map<String, dynamic>;
     if (v['behaviourStable'] == false) out.add('${e.key} is NOT DETERMINISTIC: repetitions of the same game differ.');
