@@ -83,6 +83,13 @@ class Technology {
   final double wallHealthBonus;
   final double wallDiscount;
 
+  /// How much of a hack's drag this technology takes off, in per mille of it (500: the drag is halved). The resistances of all the
+  /// completed technologies of a player add up, to at most 1000 (`CyberRules.dragOf`).
+  final int hackResistance;
+
+  /// Whether a player that has completed this technology may hack (the command `Hack`, `CyberRules.hack`).
+  final bool enablesHack;
+
   const Technology({
     required this.id,
     required this.name,
@@ -108,6 +115,8 @@ class Technology {
     this.upkeepDiscount = 0,
     this.wallHealthBonus = 0,
     this.wallDiscount = 0,
+    this.hackResistance = 0,
+    this.enablesHack = false,
   })  : baseTurns = turns,
         baseCost = cost;
 }

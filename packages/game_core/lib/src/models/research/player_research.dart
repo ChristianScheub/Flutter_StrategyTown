@@ -42,6 +42,10 @@ class PlayerResearch extends Equatable {
   /// Free mastery levels waiting for the player to choose a line.
   final int giftsPending;
 
+  /// The round after which a hack on this player's research is over (0: never hacked). The hack is active while `state.turn` is
+  /// below it; the drag is derived and never stored (`CyberRules.dragOf`, arsenal concept 6.2.5). It stays when the library is lost.
+  final int hackedUntil;
+
   const PlayerResearch({
     this.completed = const {},
     this.active = const {},
@@ -49,6 +53,7 @@ class PlayerResearch extends Equatable {
     this.masteryActive = const {},
     this.giftEra = 1,
     this.giftsPending = 0,
+    this.hackedUntil = 0,
   });
 
   static const PlayerResearch none = PlayerResearch();
@@ -59,7 +64,8 @@ class PlayerResearch extends Equatable {
       mastery.isEmpty &&
       masteryActive.isEmpty &&
       giftEra <= 1 &&
-      giftsPending == 0;
+      giftsPending == 0 &&
+      hackedUntil == 0;
 
   /// Whether the university [id] has a technology or a mastery level running.
   bool busy(String id) => active.containsKey(id) || masteryActive.containsKey(id);
@@ -77,6 +83,7 @@ class PlayerResearch extends Equatable {
     Map<String, ActiveMastery>? masteryActive,
     int? giftEra,
     int? giftsPending,
+    int? hackedUntil,
   }) =>
       PlayerResearch(
         completed: completed ?? this.completed,
@@ -85,6 +92,7 @@ class PlayerResearch extends Equatable {
         masteryActive: masteryActive ?? this.masteryActive,
         giftEra: giftEra ?? this.giftEra,
         giftsPending: giftsPending ?? this.giftsPending,
+        hackedUntil: hackedUntil ?? this.hackedUntil,
       );
 
   /// Only what differs from the default is written (old saves stay valid).
@@ -96,6 +104,7 @@ class PlayerResearch extends Equatable {
         if (masteryActive.isNotEmpty) 'masteryActive': {for (final e in masteryActive.entries) e.key: e.value.toJson()},
         if (giftEra > 1) 'giftEra': giftEra,
         if (giftsPending > 0) 'giftsPending': giftsPending,
+        if (hackedUntil > 0) 'hackedUntil': hackedUntil,
       };
 
   factory PlayerResearch.fromJson(Map<String, dynamic> json) => PlayerResearch(
@@ -114,8 +123,9 @@ class PlayerResearch extends Equatable {
         },
         giftEra: json['giftEra'] as int? ?? 1,
         giftsPending: json['giftsPending'] as int? ?? 0,
+        hackedUntil: json['hackedUntil'] as int? ?? 0,
       );
 
   @override
-  List<Object?> get props => [completed, active, mastery, masteryActive, giftEra, giftsPending];
+  List<Object?> get props => [completed, active, mastery, masteryActive, giftEra, giftsPending, hackedUntil];
 }

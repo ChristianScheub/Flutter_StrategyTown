@@ -10,6 +10,7 @@ import '../models/units/unit.dart';
 import '../models/map/position.dart';
 import 'action_result.dart';
 import 'city_area.dart';
+import 'cyber_rules.dart';
 import 'era_rules.dart';
 import 'mastery_rules.dart';
 import 'rule_helpers.dart';
@@ -502,7 +503,8 @@ class ResearchRules {
       if (!hasLibrary(state, playerId)) {
         // Everything researched is forgotten, and what runs is lost; the
         // mastery levels and the free levels not yet chosen stay.
-        r = PlayerResearch(mastery: r.mastery, giftEra: r.giftEra, giftsPending: r.giftsPending);
+        // A hack stays (arsenal concept 6.2.5): losing the library does not end it.
+        r = PlayerResearch(mastery: r.mastery, giftEra: r.giftEra, giftsPending: r.giftsPending, hackedUntil: r.hackedUntil);
       } else {
         final universities = state.buildings
             .where((b) => b.ownerID == playerId && b.type == BuildingType.university)
@@ -510,8 +512,15 @@ class ResearchRules {
             .toSet();
         final completed = {...r.completed};
         final active = <String, ActiveResearch>{};
+        // A hacked player skips some of the ticks of every university, by the integer pattern of [CyberRules.skipsTick] (the round is
+        // the one that ends now); a player that is not hacked takes the same path as before.
+        final skip = r.hackedUntil > state.turn && CyberRules.skipsTick(state.turn, CyberRules.dragFor(r, state.turn, tree: tree));
         for (final a in r.active.entries) {
           if (!universities.contains(a.key)) continue; // university lost: work lost
+          if (skip) {
+            active[a.key] = a.value;
+            continue;
+          }
           final ticked = a.value.ticked();
           if (ticked.turnsLeft <= 0) {
             completed.add(ticked.techId);

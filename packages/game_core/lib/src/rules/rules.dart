@@ -16,6 +16,7 @@ export 'path_finder.dart';
 export 'heal_zones.dart';
 export 'healing_rules.dart';
 export 'research_rules.dart';
+export 'cyber_rules.dart';
 export 'tech_trade_rules.dart';
 export 'territory.dart';
 export 'territory_expulsion.dart';
