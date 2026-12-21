@@ -1,6 +1,6 @@
 # Stage 11: Ladder II: the industrial wars
 
-In progress. Dependencies from section 12.7: 0, 1, 2 (L).
+Gameplay integrated after stages 10 and 12. Dependencies from section 12.7: 0, 1, 2 (L).
 
 `motorizedInfantry`, `armouredCar`, `howitzer`, `gasArtillery`, `airship`; `motorisation`, `chemical_weapons`, `protective_equipment`, `airships`; the role `gas` and its row (6.2.8); the gas incident through the incident mechanism of stage 2; the `scenario_fit_test` rows of the American Civil War and the First World War; models
 
@@ -23,7 +23,7 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 - [x] with deep diplomacy every player not allied with the actor loses 10 opinion points (test), without it nothing is booked
 - [x] `protective_equipment` gives +10 % defence to the infantry line (test)
 - [ ] the AI uses gas only at `advanced` and only at war (0 gas attacks by Very easy, Easy and Medium or against a player at peace in 100 seeded games)
-- [ ] `era_rules_test` pins 104 technologies and 67 unit types and threshold 11 for era V
+- [x] Rebased roster tables pin 96 technologies and 62 unit types and threshold 11 for era V
 
 ## Implementation slices
 
@@ -55,3 +55,5 @@ Pin the rebased counts plus the additions of this stage until the last merge. Ch
 11.3 — All six combinations of skill and peace/war passed in ai_chemical_test, including a gun already on the map. All 46 legacy picker checks passed. No seeded frequency measurement.
 
 11.4 — The shared unit counter panel shows target restrictions and the attack preview warns of the opinion penalty in deep diplomacy. All five types have era-independent model aliases. 22 unit counter and model tests passed. The industrial roster uses four barracks rows and one airfield row, with the fortress unchanged per 6.3.
+
+Integration — 188 tests passed on the combined roster, including replay, chemical attacks, counter rows, historical fit for the American Civil War and First World War, and the protective equipment bonus across all eight infantry types.

@@ -3,6 +3,10 @@ import 'package:test/test.dart';
 
 /// Central research and training only. No scenario overrides (section 6.10).
 const rows = [
+  ('American Civil War', 4, [UnitType.musketeer, UnitType.machineGunTeam, UnitType.cannon, UnitType.howitzer, UnitType.dragoon, UnitType.cruiser, UnitType.minelayer, UnitType.airship],
+    [CombatRole.ranged, CombatRole.machineGun, CombatRole.siege, CombatRole.cavalry, CombatRole.warship, CombatRole.bomber]),
+  ('First World War', 5, [UnitType.tank, UnitType.armouredCar, UnitType.motorizedInfantry, UnitType.machineGunTeam, UnitType.howitzer, UnitType.gasArtillery, UnitType.airship, UnitType.submarine, UnitType.scoutPlane, UnitType.fighter, UnitType.bomber],
+    [CombatRole.armour, CombatRole.footman, CombatRole.machineGun, CombatRole.siege, CombatRole.gas, CombatRole.bomber, CombatRole.submarine, CombatRole.fighter]),
   ('Europe 2020', 2, [UnitType.soldierTroop, UnitType.archer, UnitType.rider, UnitType.ram, UnitType.legionary, UnitType.galley],
     [CombatRole.footman, CombatRole.ranged, CombatRole.cavalry, CombatRole.siege, CombatRole.warship]),
   ('Rome and Hannibal', 2, [UnitType.soldierTroop, UnitType.archer, UnitType.rider, UnitType.knight, UnitType.ram, UnitType.legionary, UnitType.warElephant, UnitType.catapult, UnitType.galley, UnitType.pikeman],
