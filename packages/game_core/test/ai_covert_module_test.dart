@@ -143,6 +143,7 @@ void main() {
         FleetModule(session, planOf(session, skill, phase: AiPhase.found, target: null), AiMemory()).run();
         final subs = session.issued.whereType<TrainUnit>().where((c) => c.unitType == UnitType.submarine);
         expect(subs.length, skill == ArsenalSkill.advanced ? 1 : 0, reason: skill.name);
+        expect(session.real.units.any((u) => u.type == UnitType.submarine), skill == ArsenalSkill.advanced, reason: skill.name);
       }
     });
 
@@ -160,6 +161,7 @@ void main() {
         FleetModule(session, plan, mem).run();
         final trained = session.issued.whereType<TrainUnit>().map((c) => c.unitType).toList();
         expect(trained.contains(UnitType.destroyer), skill.wantsDetectors, reason: skill.name);
+        expect(session.real.units.any((u) => u.type == UnitType.destroyer), skill.wantsDetectors, reason: skill.name);
       }
       // Nothing seen: no destroyer wish.
       final mem = AiMemory();
