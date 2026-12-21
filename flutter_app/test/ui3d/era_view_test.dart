@@ -35,8 +35,25 @@ void main() {
       expect(EraRules.eraOf(withKey, 'h'), 4);
     });
 
-    test('the last era has no gate (the next is only planned)', () {
+    test('the last era has no gate (nothing follows it)', () {
       expect(EraView.gateOf(eraWorld(), 'h', tree.maxEra), isNull);
+    });
+
+    test('the era before the last one has a gate to it, with radar as its key technology', () {
+      final before = tree.maxEra - 1;
+      final ids = eraIds(before);
+      final need = (ids.length * TechTree.eraProgress).ceil();
+      final s = eraWorld(research: {'h': {...upToEra(before - 1), 'radar', ...ids.where((id) => id != 'radar').take(need - 2)}});
+      final gate = EraView.gateOf(s, 'h', before)!;
+      expect(gate.next, tree.maxEra);
+      expect(gate.key!.id, 'radar');
+      expect(gate.keyDone, isTrue);
+      expect(gate.needed, need);
+      expect(gate.have, need - 1);
+      expect(gate.open, isFalse);
+      final open = eraWorld(research: {'h': {...upToEra(before - 1), 'radar', ...ids.where((id) => id != 'radar').take(need - 1)}});
+      expect(EraView.gateOf(open, 'h', before)!.open, isTrue);
+      expect(EraRules.eraOf(open, 'h'), tree.maxEra);
     });
   });
 
@@ -66,6 +83,12 @@ void main() {
         if (tree.byId('engineering') == other) continue;
         expect(o.base - o.now, lessThanOrEqualTo(saved.base - saved.now));
       }
+    });
+
+    test('in the last era, which has no key technology, it is the first technology that can be started', () {
+      final s = eraWorld(research: {'h': upToEra(tree.maxEra - 1)});
+      expect(EraRules.eraOf(s, 'h'), tree.maxEra);
+      expect(EraView.recommended(s, 'h'), 'computers', reason: 'the only technology of the era that has its requirements');
     });
 
     test('is null when nothing can be started', () {

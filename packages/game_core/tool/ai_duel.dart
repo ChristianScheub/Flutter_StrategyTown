@@ -22,6 +22,12 @@ import 'start_era.dart';
 ///
 /// `--attacks` also prints every round's number of attacks per player.
 ///
+/// Research (arsenal concept, stage 3): a line when a player enters an era it has not stood in before (`enters era V Modern`) and
+/// one for every technology of the last era that it completes, and at the end one line per player with the cost of each technology of
+/// the last era in rounds of its income (`StatsService` production per round at the end of the game: the cost of each resource over
+/// the production of it, the largest of the three is the number and the resource is named), the way to tell whether the AIs can
+/// afford the era (`docs/era-research.md`).
+///
 /// `--start-era N` and `--tech ids` start every player with `EraPresets.techsFor(N)` and/or those technologies and what they
 /// require, and research goes on (see start_era.dart); a save made with them (`--save-at`) holds the seeded research, so
 /// the saves of the late-era scenarios of the benchmark (`tool/bench/README.md`) are made this way.
@@ -80,6 +86,10 @@ void main(List<String> args) {
   print('seed $seed, $players players, ${distance.name}${args.contains('--fog') ? ', fog of war' : ''}: '
       '${ids.map((id) => '${short(id)}=${levelOf[id]}').join(' ')}${seeded == null ? '' : ', ${seeded.description}'}');
 
+  // Eras entered and technologies of the last era completed, to tell when a player gets there and how fast it goes on.
+  final lastEra = EraRules.eras.last.number;
+  final eraSeen = <String, int>{};
+  final lastEraDone = {for (final id in ids) id: <String>{}};
   final lostToUnits = {for (final id in ids) id: 0};
   final lostToTowers = {for (final id in ids) id: 0};
   final kills = {for (final id in ids) id: 0};
@@ -157,6 +167,16 @@ void main(List<String> args) {
     for (final id in before.difference(s.activePlayerIds.toSet())) {
       print('  t${s.turn} ${short(id)} (${levelOf[id]}) is out');
     }
+    for (final id in s.activePlayerIds) {
+      final era = EraRules.eraOf(s, id);
+      if (era > (eraSeen[id] ?? 1)) print('  t${s.turn} ${short(id)} (${levelOf[id]}) enters era ${EraRules.romanOf(era)} ${EraRules.nameOf(era)}');
+      if (era > (eraSeen[id] ?? 0)) eraSeen[id] = era;
+      for (final t in TechTree.standard.technologies) {
+        if (t.era == lastEra && s.researchOf(id).completed.contains(t.id) && lastEraDone[id]!.add(t.id)) {
+          print('  t${s.turn} ${short(id)} (${levelOf[id]}) completes ${t.id}, technology ${lastEraDone[id]!.length} of era ${EraRules.romanOf(lastEra)}');
+        }
+      }
+    }
     if (s.turn == saveAt && savePath.isNotEmpty) {
       File(savePath).writeAsStringSync(jsonEncode(s.toJson()));
       print('  saved round ${s.turn} to $savePath');
@@ -188,6 +208,30 @@ void main(List<String> args) {
     print('  kills of ${short(id)} by type: ${e.map((x) => '${x.key} ${x.value}').join(', ')}');
   }
   final end = c.read(gameStateProvider);
+  // What a technology of the last era costs in rounds of the income of each player (the line of PR 3.3, stage 3).
+  final lastTechs = [for (final t in TechTree.standard.technologies) if (t.era == lastEra) t];
+  if (lastTechs.isNotEmpty) {
+    for (final id in end.activePlayerIds) {
+      final production = StatsService.of(end, id).production;
+      String rounds(Technology t) {
+        var worst = 0.0;
+        var which = '';
+        for (final c in t.cost.entries) {
+          final p = production[c.key] ?? 0;
+          final r = p <= 0 ? double.infinity : c.value / p;
+          if (r > worst) {
+            worst = r;
+            which = c.key.name;
+          }
+        }
+        return worst.isInfinite ? '${t.id} never ($which)' : '${t.id} ${worst.toStringAsFixed(1)} ($which)';
+      }
+
+      final income = [for (final r in const [ResourceType.wood, ResourceType.stone, ResourceType.iron]) '${r.name} ${production[r] ?? 0}'].join(', ');
+      print('  era ${EraRules.romanOf(lastEra)} costs in rounds of the income of ${short(id)} (${levelOf[id]}) at t${end.turn} [$income per round]: '
+          '${lastTechs.map(rounds).join(', ')}');
+    }
+  }
   final winners = end.isGameOver ? end.winnerIds : const <String>[];
   print('end t${end.turn}: ${winners.isEmpty ? 'no winner' : winners.map((w) => '${short(w)} (${levelOf[w]})').join(' + ')}');
   exit(0);
