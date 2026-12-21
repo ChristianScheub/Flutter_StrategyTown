@@ -1,7 +1,7 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
-import 'stealth_rules_test.dart' show make, me;
+import 'stealth_rules_test.dart' show make, pos, world, me, foe;
 
 void main() {
   test('the six new types survive a save with their domains and stats', () {
@@ -35,5 +35,43 @@ void main() {
       expect(trainers, [trainer], reason: type.name);
       expect(TechTree.standard.technologies.where((t) => t.unlocksUnits.contains(type)).single.id, tech);
     }
+  });
+
+  test('detector bases and research bonuses apply before subtracting the signature', () {
+    void boundary(Object detector, UnitType target, Set<String> techs, int range) {
+      final s = world(units: [if (detector is Unit) detector], buildings: [if (detector is Building) detector], done: {me: techs});
+      bool sees(int x) => StealthRules.detectedAt(s, {me}, pos(x, 0), UnitSpecs.of(target).stealth!, owner: foe);
+      expect(sees(range), isTrue, reason: '$target $techs at $range');
+      expect(sees(range + 1), isFalse, reason: '$target $techs past $range');
+    }
+
+    for (final d in [
+      Building.create(BuildingType.flakTower, pos(0, 0), ownerID: me),
+      Building.create(BuildingType.airfield, pos(0, 0), ownerID: me),
+      make(UnitType.mobileRadar, 0, 0, me)
+    ]) {
+      boundary(d, UnitType.stealthFighter, {}, 2);
+      boundary(d, UnitType.stealthFighter, {'radar'}, 3);
+      boundary(d, UnitType.stealthFighter, {'radar', 'aesa_radar'}, 6);
+    }
+    boundary(make(UnitType.awacs, 0, 0, me), UnitType.stealthBomber, {}, 5);
+    boundary(make(UnitType.awacs, 0, 0, me), UnitType.stealthBomber, {'radar', 'aesa_radar'}, 9);
+    final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: me);
+    boundary(city, UnitType.specialForces, {}, 2);
+    boundary(city, UnitType.specialForces, {'counter_intelligence'}, 4);
+    boundary(make(UnitType.destroyer, 0, 0, me), UnitType.nuclearSubmarine, {'sonar', 'sonar_networks'}, 6);
+  });
+
+  test('special forces sabotage damages an enemy building only at war', () {
+    final squad = make(UnitType.specialForces, 0, 0, 'player');
+    final farm = Building.create(BuildingType.farm, pos(1, 0), ownerID: 'ai_player');
+    final s = world(units: [squad], buildings: [farm]).copyWith(playerManager: PlayerManager.withDefaultPlayersAndAI());
+    ActionResult strike(GameState state) => CombatRules.attack(state, 'player', squad.id, farm.position);
+    expect(strike(s).ok, isFalse);
+    final hit = strike(s.withEveryoneAtWar());
+    expect(hit.ok, isTrue, reason: hit.error.toString());
+    expect(squad.spec.buildingDamage, 3);
+    expect(squad.spec.captures, isFalse);
+    expect(hit.state.buildings.firstOrNull?.currentHealth ?? 0, lessThan(farm.currentHealth));
   });
 }
