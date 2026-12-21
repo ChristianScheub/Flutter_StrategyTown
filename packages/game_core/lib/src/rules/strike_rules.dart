@@ -33,20 +33,26 @@ class StrikeRules {
       if (building.position.manhattanDistance(target) > defenceRadius ||
           !side.contains(building.ownerID)) continue;
       if (building.type == BuildingType.missileDefence) {
-        factors.add(missileClass == MissileClass.cruise ? cruiseFactor : ballisticFactor);
-      } else if (building.type == BuildingType.flakTower && missileClass == MissileClass.cruise) {
+        factors.add(missileClass == MissileClass.cruise
+            ? cruiseFactor
+            : ballisticFactor);
+      } else if (building.type == BuildingType.flakTower &&
+          missileClass == MissileClass.cruise) {
         factors.add(flakFactor);
       }
     }
     factors.sort();
-    return factors.take(maxBatteries).fold(1.0, (total, factor) => total * factor);
+    return factors
+        .take(maxBatteries)
+        .fold(1.0, (total, factor) => total * factor);
   }
 
   /// Applied before a silo is removed or transferred.
   static GameState withoutMissilesAt(GameState state, Position position) {
     bool cleared(Unit u) => u.spec.expendable && u.position == position;
     if (!state.units.any(cleared)) return state;
-    return state.copyWith(units: state.units.where((u) => !cleared(u)).toList());
+    return state.copyWith(
+        units: state.units.where((u) => !cleared(u)).toList());
   }
 
   static GameState onBuildingLost(GameState state, Building building) =>

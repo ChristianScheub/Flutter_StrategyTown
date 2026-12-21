@@ -22,23 +22,32 @@ class StrikeModule {
   final AgentSession session;
   final AiPlan plan;
 
-  static const research = {'liquid_rockets', 'rocketry', 'missile_defence', 'hypersonics'};
+  static const research = {
+    'liquid_rockets',
+    'rocketry',
+    'missile_defence',
+    'hypersonics'
+  };
 
   void run() {
     if (!plan.profile.arsenal.usesMissiles) return;
     final me = session.playerId;
     final view = AiView(session.state, me);
     final silos = view.myBuildings.whereType<MissileSilo>().toList();
-    if (silos.isEmpty && ResearchRules.canBuild(view.state, me, BuildingType.missileSilo)) {
+    if (silos.isEmpty &&
+        ResearchRules.canBuild(view.state, me, BuildingType.missileSilo)) {
       for (final city in view.myCities) {
         if (_build(city, BuildingType.missileSilo)) break;
       }
     }
     if (ResearchRules.canBuild(view.state, me, BuildingType.missileDefence)) {
-      final threats = view.visibleEnemyUnits.where((u) => u.spec.expendable).toList();
+      final threats =
+          view.visibleEnemyUnits.where((u) => u.spec.expendable).toList();
       final area = CityArea.of(session.state);
       for (final city in view.myCities) {
-        if (!threats.any((u) => u.position.manhattanDistance(city.position) <= u.combatCapability!.attackRange)) continue;
+        if (!threats.any((u) =>
+            u.position.manhattanDistance(city.position) <=
+            u.combatCapability!.attackRange)) continue;
         final batteries = area.countIn(session.state, city.id,
             (b) => b.type == BuildingType.missileDefence && b.ownerID == me);
         if (batteries == 0) _build(city, BuildingType.missileDefence);
@@ -50,21 +59,27 @@ class StrikeModule {
       for (final b in state.buildings)
         if (DiplomacyRules.atWar(state, me, b.ownerID)) b.position,
       for (final u in state.units)
-        if (!u.spec.expendable && DiplomacyRules.atWar(state, me, u.ownerID)) u.position,
+        if (!u.spec.expendable && DiplomacyRules.atWar(state, me, u.ownerID))
+          u.position,
     };
     if (targets.isEmpty) return;
-    for (final missile in state.units.where((u) => u.ownerID == me && u.spec.expendable)) {
+    for (final missile
+        in state.units.where((u) => u.ownerID == me && u.spec.expendable)) {
       for (final target in targets) {
         if (!CombatRules.canAttack(session.state, missile, target)) continue;
         if (session.attack(missile.id, target)) break;
       }
     }
-    for (final silo in session.state.buildings.whereType<MissileSilo>().where((s) => s.ownerID == me)) {
+    for (final silo in session.state.buildings
+        .whereType<MissileSilo>()
+        .where((s) => s.ownerID == me)) {
       final current = session.state;
       if (!TrainingRules.hasMissileCapacity(current, me)) break;
       for (final type in silo.trainableUnits) {
         final range = UnitSpecs.of(type).range;
-        if (!targets.any((target) => silo.position.manhattanDistance(target) <= range)) continue;
+        if (!targets
+            .any((target) => silo.position.manhattanDistance(target) <= range))
+          continue;
         if (!ResearchRules.canTrain(current, me, type)) continue;
         final cost = ResearchRules.trainingCost(current, me, silo, type);
         if (!plan.canSpend(AiView(current, me), cost)) continue;
@@ -79,8 +94,12 @@ class StrikeModule {
     final cost = ResearchRules.buildCost(state, me, type);
     if (!plan.canSpend(AiView(state, me), cost)) return false;
     final area = CityArea.of(state);
-    final tile = MapScan(state).nearest(city.position, CityArea.radiusFor(city.level),
-        (t) => t.canBuildOnFor(type) && area.cityAt(t.position)?.id == city.id &&
+    final tile = MapScan(state).nearest(
+        city.position,
+        CityArea.radiusFor(city.level),
+        (t) =>
+            t.canBuildOnFor(type) &&
+            area.cityAt(t.position)?.id == city.id &&
             BuildRules.buildAtError(state, me, type, t.position) == null,
         minRadius: 1);
     return tile != null && session.issue(BuildAt(me, type, tile)).ok;

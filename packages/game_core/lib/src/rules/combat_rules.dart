@@ -203,7 +203,7 @@ class CombatRules {
         ? StealthRules.concealedFrom(state, Vision.sideOf(state, mover.ownerID))
         : const <String>{};
     for (final u in state.units) {
-      if (concealed.isNotEmpty && concealed.contains(u.id)) continue;
+      if (u.spec.expendable || concealed.contains(u.id)) continue;
       final p = u.position;
       if (p.x == x &&
           p.y == y &&

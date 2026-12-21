@@ -62,5 +62,6 @@ class MissileSilo extends Building implements UnitTrainer {
   bool canTrainUnit(UnitType unitType) => _costs.containsKey(unitType);
 
   @override
-  Map<ResourceType, int> getTrainingCost(UnitType unitType) => _costs[unitType] ?? const {};
+  Map<ResourceType, int> getTrainingCost(UnitType unitType) =>
+      _costs[unitType] ?? const {};
 }
