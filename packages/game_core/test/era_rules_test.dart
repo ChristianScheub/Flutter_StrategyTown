@@ -4,8 +4,10 @@ import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
 
-/// The era table of the five eras, by technology id (the owner's table).
-const eraTable = {
+/// The technologies the game had before the arsenal concept, by era (the owner's table). Technologies were added to the tree after
+/// it was written (the arsenal concept), so it names what must stay where it is and never how many there are: every count of
+/// the tests below is read from [TechTree.standard] and [EraRules.eras].
+const legacyEraTable = {
   1: ['tools', 'sawmilling', 'milling', 'quarrying', 'granaries', 'writing', 'mathematics', 'medicine', 'bronze_weapons', 'archery', 'horseback_riding', 'masonry'],
   2: ['ironworking', 'mercenaries', 'siege_engineering', 'watchtowers', 'standing_army', 'drill', 'steel_armour', 'composite_bows', 'cavalry_charge', 'siege_crews', 'fortification', 'crop_rotation', 'deep_mining', 'hydraulics'],
   3: ['gunpowder', 'cavalry_tactics', 'artillery', 'trade', 'supply_lines', 'engineering', 'forestry', 'shipbuilding', 'fishing', 'navigation', 'harbour_defences'],
@@ -43,17 +45,40 @@ void main() {
   setUp(() => GameRng.seed(1));
   final tree = TechTree.standard;
 
-  group('five eras', () {
-    test('every technology is in the era of the table, 12/14/11/11/11 of them', () {
-      expect(tree.technologies.length, 59);
-      for (final e in eraTable.entries) {
+  group('the eras of the table', () {
+    test('every technology is in an era of the table, and the technologies of the owner\'s table stay in their eras', () {
+      for (final e in legacyEraTable.entries) {
         for (final id in e.value) {
           expect(tree.byId(id)!.era, e.key, reason: id);
         }
       }
-      expect({for (final e in eraTable.values) ...e}.length, 59);
-      expect([for (var e = 1; e <= 5; e++) tree.technologies.where((t) => t.era == e).length], [12, 14, 11, 11, 11]);
-      expect(tree.maxEra, 5);
+      expect({for (final e in legacyEraTable.values) ...e}.length, legacyEraTable.values.fold(0, (n, ids) => n + ids.length));
+      // The numbers of the table run 1, 2, 3 ... and no technology lies outside them.
+      final eras = EraRules.eras;
+      expect([for (final e in eras) e.number], [for (var i = 1; i <= eras.length; i++) i]);
+      for (final t in tree.technologies) {
+        expect(t.era, inInclusiveRange(1, eras.length), reason: t.id);
+      }
+      // The counts are those of the tree: the era sizes add up to the technologies, and the top era of the tree is in the table.
+      final sizes = [for (final e in eras) tree.technologies.where((t) => t.era == e.number).length];
+      expect(sizes.fold(0, (a, b) => a + b), tree.technologies.length);
+      expect(tree.maxEra, lessThanOrEqualTo(eras.length));
+      expect(tree.maxEra, eras.lastWhere((e) => tree.technologies.any((t) => t.era == e.number)).number);
+      // The legacy eras all hold technologies (a table row without one is a hole in the tree).
+      for (final e in legacyEraTable.entries) {
+        expect(sizes[e.key - 1], greaterThanOrEqualTo(e.value.length), reason: 'era ${e.key}');
+      }
+    });
+
+    test('there are six eras: the Digital Age follows the Modern one, and nothing follows it', () {
+      expect(EraRules.eras.length, 6);
+      final sixth = EraRules.info(6);
+      expect((sixth.number, sixth.roman, sixth.name), (6, 'VI', 'Digital Age'));
+      expect((sixth.costFactor, sixth.minTurns, sixth.maxTurns), (1500, 14, 18));
+      // The table is asked for the nearest listed era outside it: no era after the last.
+      expect(EraRules.info(7), same(sixth));
+      expect(EraRules.nameOf(6), 'Digital Age');
+      expect(EraRules.romanOf(6), 'VI');
     });
 
     test('no technology needs one of a later era', () {
@@ -64,17 +89,18 @@ void main() {
       }
     });
 
-    test('the key technologies belong to their eras, and the table names them', () {
+    test('the key technologies belong to their eras, and the table names them: every era has one except the last', () {
       expect(TechTree.eraKeys, {1: 'bronze_weapons', 2: 'ironworking', 3: 'engineering', 4: 'electricity', 5: 'radar'});
+      expect(TechTree.eraKeys.keys, [for (var i = 1; i < EraRules.eras.length; i++) i], reason: 'no key for the last era: there is none after it');
       for (final e in TechTree.eraKeys.entries) {
         expect(tree.byId(e.value)!.era, e.key);
       }
-      expect(EraRules.eras.map((e) => e.name), ['Antiquity', 'Middle Ages', 'Gunpowder Age', 'Industrialisation', 'Modern']);
-      expect(EraRules.eras.map((e) => e.roman), ['I', 'II', 'III', 'IV', 'V']);
+      expect(EraRules.eras.map((e) => e.name), ['Antiquity', 'Middle Ages', 'Gunpowder Age', 'Industrialisation', 'Modern', 'Digital Age']);
+      expect(EraRules.eras.map((e) => e.roman), ['I', 'II', 'III', 'IV', 'V', 'VI']);
     });
 
     test('an era opens at 60% of the one before with its key technology', () {
-      for (var era = 2; era <= 5; era++) {
+      for (var era = 2; era <= EraRules.eras.length; era++) {
         final before = tree.technologies.where((t) => t.era == era - 1).map((t) => t.id).toList();
         final key = TechTree.eraKeys[era - 1]!;
         final need = (before.length * TechTree.eraProgress).ceil();
@@ -89,15 +115,54 @@ void main() {
       }
     });
 
+    test('the technologies that the arsenal concept appends are at the end of the tree, in the order of the stages that add them', () {
+      expect(tree.technologies.take(59).map((t) => t.id).toSet(), {for (final e in legacyEraTable.values) ...e},
+          reason: 'the 59 of before the concept are the first 59 of the tree: what `EraPresets.techsFor` picks stays');
+      expect([for (final t in tree.technologies.skip(59)) t.id], ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'rotorcraft'],
+          reason: 'stage 1 (the stages that follow append theirs after these)');
+      // The sizes of eras I to V after stage 1: the era of a technology is its field, wherever it stands in the list.
+      final sizes = [for (var e = 1; e <= 5; e++) tree.technologies.where((t) => t.era == e).length];
+      expect(sizes, [for (var e = 1; e <= 5; e++) legacyEraTable[e]!.length + tree.technologies.skip(59).where((t) => t.era == e).length]);
+    });
+
+    test('the thresholds of eras II to V after stage 1 are 8, 9, 7 and 8 (era V from 7 to 8): ceil(0.6 x 12, 15, 11 and 12)', () {
+      final sizes = [for (var e = 1; e <= 4; e++) tree.technologies.where((t) => t.era == e).length];
+      expect(sizes, [12, 15, 11, 12]);
+      expect([for (final n in sizes) (n * TechTree.eraProgress).ceil()], [8, 9, 7, 8]);
+    });
+
+    test('the thresholds are derived from the sizes of the eras: ceil(0.6 x size), the key technology counted', () {
+      // The last era opens nothing, so its size feeds no threshold.
+      final thresholds = [
+        for (var era = 1; era < EraRules.eras.length; era++)
+          (tree.technologies.where((t) => t.era == era).length * TechTree.eraProgress).ceil(),
+      ];
+      for (var era = 1; era < EraRules.eras.length; era++) {
+        final size = tree.technologies.where((t) => t.era == era).length;
+        if (size == 0) continue;
+        final need = thresholds[era - 1];
+        expect(need, greaterThan(0));
+        expect(need, lessThanOrEqualTo(size));
+        // Exactly `need` technologies of the era (with its key) open the next one, and one fewer do not.
+        final ids = [for (final t in tree.technologies) if (t.era == era) t.id];
+        final key = TechTree.eraKeys[era]!;
+        final others = ids.where((id) => id != key).toList();
+        expect(ResearchRules.eraUnlocked(world(mine: {key, ...others.take(need - 1)}), 'player', era + 1), isTrue, reason: 'era ${era + 1}');
+        expect(ResearchRules.eraUnlocked(world(mine: {key, ...others.take(need - 2)}), 'player', era + 1), isFalse, reason: 'era ${era + 1}');
+      }
+    });
+
     test('the era of a player is the highest that is open to it', () {
       expect(EraRules.eraOf(world(), 'player'), 1);
-      for (var era = 2; era <= 5; era++) {
+      for (var era = 2; era <= tree.maxEra; era++) {
         // All of the eras below researched: the next one is open.
         expect(EraRules.eraOf(world(mine: upToEra(era - 1)), 'player'), era, reason: 'eras below $era done');
       }
-      expect(EraRules.eraOf(world(mine: upToEra(5)), 'player'), 5);
-      // Nothing is in a sixth era, so there is none.
-      expect(EraRules.eraOf(world(mine: upToEra(5)), 'ai_player'), 1);
+      expect(EraRules.eraOf(world(mine: upToEra(tree.maxEra)), 'player'), tree.maxEra);
+      // A player with the whole tree stands in the top era of the tree.
+      expect(EraRules.eraOf(world(mine: {for (final t in tree.technologies) t.id}), 'player'), tree.maxEra);
+      // Nobody has researched anything: the first era.
+      expect(EraRules.eraOf(world(mine: upToEra(tree.maxEra)), 'ai_player'), 1);
     });
 
     test('the era of a technology is a field: another tree with a seventh era still works', () {
@@ -113,14 +178,14 @@ void main() {
 
   group('costs and durations', () {
     test('a technology costs its base cost times the factor of its era', () {
-      const factor = {1: 1, 2: 3, 3: 20, 4: 200, 5: 150};
+      final factor = {for (final e in EraRules.eras) e.number: e.costFactor};
+      expect(factor, {1: 1, 2: 3, 3: 20, 4: 200, 5: 150, 6: 1500});
       for (final t in tree.technologies) {
         for (final c in t.baseCost.entries) {
           expect(t.cost[c.key], c.value * factor[t.era]!, reason: '${t.id} ${c.key}');
         }
         expect(t.cost.keys, t.baseCost.keys);
       }
-      expect(EraRules.plannedCostFactorVI, 1500);
     });
 
     test('no cost reaches the limit of the stores, and the arithmetic stops at it', () {
@@ -130,6 +195,8 @@ void main() {
         }
       }
       expect(EraRules.scaledAmount(Resource.maxAmount, 5), Resource.maxAmount);
+      expect(EraRules.scaledAmount(Resource.maxAmount, 6), Resource.maxAmount);
+      expect(EraRules.scaledAmount(100000, 6), 100000 * 1500, reason: 'era VI: the factor of the sixth row');
       expect(EraRules.scaledAmount(4000000, 4), 800000000);
       expect(EraRules.scaledAmount(7000000, 4), Resource.maxAmount);
     });
@@ -137,6 +204,7 @@ void main() {
     test('the research time lies in the band of the era, and keeps its order', () {
       for (final era in EraRules.eras) {
         final techs = tree.technologies.where((t) => t.era == era.number).toList();
+        if (techs.isEmpty) continue; // a row of the table that no technology of the tree belongs to has no time to place
         for (final t in techs) {
           expect(t.turns, inInclusiveRange(era.minTurns, era.maxTurns), reason: t.id);
         }
@@ -149,7 +217,7 @@ void main() {
         expect(techs.map((t) => t.turns).reduce((a, b) => a < b ? a : b), era.minTurns);
         expect(techs.map((t) => t.turns).reduce((a, b) => a > b ? a : b), era.maxTurns);
       }
-      expect([for (final e in EraRules.eras) '${e.minTurns}-${e.maxTurns}'], ['3-6', '6-9', '8-12', '10-14', '12-16']);
+      expect([for (final e in EraRules.eras) '${e.minTurns}-${e.maxTurns}'], ['3-6', '6-9', '8-12', '10-14', '12-16', '14-18']);
     });
 
     test('a technology of a tree of your own keeps what it says', () {
@@ -169,11 +237,11 @@ void main() {
   });
 
   group('score, events and doctrines keep their meaning', () {
-    test('the research score counts the five eras at 50 points each', () {
+    test('the research score counts every era at 50 points each', () {
       final s = world(mine: upToEra(3));
       final stats = StatsService.of(s, 'player');
       expect(stats.era, 4);
-      expect(StatsService.maxEra, 5);
+      expect(StatsService.maxEra, tree.maxEra);
       expect(stats.score[ScoreCategory.research], stats.technologies * StatsService.pointsPerTechnology + 3 * StatsService.pointsPerEra);
     });
 
@@ -197,20 +265,23 @@ void main() {
       }
     });
 
-    test('the era II gate is 60% of 14 technologies: 9, plus ironworking', () {
+    test('the era II gate is 60% of the technologies of era II, plus ironworking', () {
       final era2 = tree.technologies.where((t) => t.era == 2).map((t) => t.id).toList();
-      expect(era2.length, 14);
-      final nine = <String>{...upToEra(1), ...era2.where((id) => id != 'ironworking').take(8), 'ironworking'};
-      expect(ResearchRules.eraUnlocked(world(mine: nine), 'player', 3), isTrue);
-      final eight = <String>{...upToEra(1), ...era2.where((id) => id != 'ironworking').take(7), 'ironworking'};
-      expect(ResearchRules.eraUnlocked(world(mine: eight), 'player', 3), isFalse);
+      final need = (era2.length * TechTree.eraProgress).ceil();
+      final enough = <String>{...upToEra(1), ...era2.where((id) => id != 'ironworking').take(need - 1), 'ironworking'};
+      expect(ResearchRules.eraUnlocked(world(mine: enough), 'player', 3), isTrue);
+      final oneShort = <String>{...upToEra(1), ...era2.where((id) => id != 'ironworking').take(need - 2), 'ironworking'};
+      expect(ResearchRules.eraUnlocked(world(mine: oneShort), 'player', 3), isFalse);
     });
 
-    test('the doctrine threshold is derived: the technologies of eras I to III plus 3, which is 40 today', () {
+    test('the doctrine threshold is derived: the technologies of eras I to III plus 3, which was 40 with 37 of them', () {
       final early = tree.technologies.where((t) => t.era <= 3).length;
-      expect(early, 12 + 14 + 11, reason: 'eras I to III hold 37 technologies today');
       expect(EraRules.skyAndSeaTechs, early + 3);
-      expect(EraRules.skyAndSeaTechs, 40, reason: 'stage 0 changes nothing: the value of the raw constant it replaces');
+      // The 37 technologies of eras I to III before the arsenal concept, and one more for each that its stages add there
+      // (`pike_formations`, era II, stage 1): the value is 40 plus those.
+      final added = tree.technologies.skip(59).where((t) => t.era <= 3).length;
+      expect(early, 37 + added);
+      expect(EraRules.skyAndSeaTechs, 40 + added);
       expect(EraRules.skyAndSeaEras, 3);
       expect(EraRules.skyAndSeaMargin, 3);
     });

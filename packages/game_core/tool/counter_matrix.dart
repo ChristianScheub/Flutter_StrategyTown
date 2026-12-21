@@ -3,102 +3,40 @@ import 'dart:io';
 
 import 'package:game_core/game_core.dart';
 
+import 'counter_matrix_passes.dart';
+import 'counter_matrix_report.dart';
+import 'counter_matrix_rows.dart';
+
+export 'counter_matrix_rows.dart';
+
 /// The balance tool of the arsenal concept (section 17, 6.3): it fights stacks of equal cost against each other and prints
-/// the matrix and the cross-checks that the stages gate on.
+/// the matrices and the cross-checks that the stages gate on.
 ///
-///   dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--types a,b,c] [--format table|json] [--out file]
-///       [--prices]
-///
-/// **This is the skeleton of stage 0 (PR 0.3e):** the arguments, the unit list with the prices from the trainer tables
-/// and the output format. The passes are built by later pull requests and are refused here, with exit code 2:
-///
-///  * `--pass engagement` and `--pass reach`: PR 1.0 (alternating first strikes of cost-equal stacks, both starting orders
-///    averaged; the reach pass at stride 1 and 2; checks (a), (b) and (d) of 6.3);
-///  * the stealth strike and check (c): PR 2.0; the building-strike table: PR 7.0; `--prices` (the price share of every
-///    upgrade link): PR 16.6.
+///   dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--budget N] [--types a,b,c] [--new a,b,c]
+///       [--format table|json] [--out file] [--prices]
 ///
 /// Without a pass it prints the **unit list**: every armed unit type (the definition of 6.2.1 rule 7: the unit that
 /// `UnitFactory.createUnit` makes has an attack above 0, except the commander and the virtual tower) with its role, domain,
 /// stats and price, and the price in one number (`cost`, the sum of the per-resource prices at level 1 of the building that
 /// trains it) that "of equal cost" means. The JSON has the same fields.
+///
+/// With `--pass` it fights (PR 1.0; `counter_matrix_passes.dart`, `counter_matrix_checks.dart`, `counter_matrix_report.dart`):
+///
+///  * `engagement`: stacks of equal cost (`--budget`, default 6000) with alternating strikes, both starting orders averaged,
+///    range and movement ignored; the matrix and the checks (a) and (b) of 6.3;
+///  * `reach`: the same stacks on a line at the distance `max(reachOf(A), reachOf(B)) + 1`, walking and striking by their
+///    actions, at the stride 1 and at the stride 2 of the land units; the same checks (check (d));
+///  * `all`: both.
+///
+/// `--new` names the unit types that the stage adds: check (b) gates only those (the roster of today is printed as info, since the
+/// stage changes no existing stat); without it every type is gated. The exit code is 0 when every check of every pass holds, 1 when one fails (the last line says `RESULT PASS` or
+/// `RESULT FAIL`). The stealth strike and check (c) come with PR 2.0, the building-strike table with PR 7.0 and `--prices`
+/// (the price share of every upgrade link) with PR 16.6.
 const passes = {
-  'engagement': 'PR 1.0',
-  'reach': 'PR 1.0',
-  'all': 'PR 1.0',
+  'engagement': 'the engagement pass',
+  'reach': 'the reach pass',
+  'all': 'both passes',
 };
-
-/// One armed unit type of the list.
-class UnitRow {
-  final UnitType type;
-  final CombatRole role;
-  final UnitDomain domain;
-  final int attack, defense, health, range, actions;
-
-  /// The price per resource at the trainer of level 1, and where it is trained.
-  final Map<ResourceType, int> price;
-  final String? trainer;
-
-  const UnitRow(this.type, this.role, this.domain, this.attack, this.defense, this.health, this.range, this.actions, this.price,
-      this.trainer);
-
-  /// The price in one number: the sum of the amounts (what "equal cost" means in the engagements).
-  int get cost => price.values.fold(0, (a, b) => a + b);
-
-  Map<String, dynamic> toJson() => {
-        'type': type.name,
-        'role': role.name,
-        'domain': domain.name,
-        'attack': attack,
-        'defense': defense,
-        'health': health,
-        'range': range,
-        'actions': actions,
-        'trainer': trainer,
-        'price': {for (final r in ResourceType.values) if ((price[r] ?? 0) > 0) r.name: price[r]},
-        'cost': cost,
-      };
-}
-
-/// The trainers, level 1, in the order that a type is looked up: the first that lists it gives its price. The knight is
-/// listed from barracks level 3 only (its price there carries the level discount of about 11 %, `trainer` says `barracks3`).
-List<(String, UnitTrainer)> _trainers() => [
-      ('barracks', Barracks(id: 'barracks', position: const Position(x: 0, y: 0), level: 1, ownerID: 'p')),
-      ('barracks3', Barracks(id: 'barracks3', position: const Position(x: 0, y: 1), level: 3, ownerID: 'p')),
-      ('harbour', Building.create(BuildingType.harbour, const Position(x: 1, y: 0), ownerID: 'p') as UnitTrainer),
-      ('airfield', Building.create(BuildingType.airfield, const Position(x: 2, y: 0), ownerID: 'p') as UnitTrainer),
-      ('cityCenter', Building.create(BuildingType.cityCenter, const Position(x: 3, y: 0), ownerID: 'p') as UnitTrainer),
-    ];
-
-/// Armed, as 6.2.1 rule 7 defines it.
-bool isArmed(UnitType type) =>
-    type != UnitType.commander &&
-    type != UnitType.virtualTower &&
-    (UnitFactory.createUnit(type, const Position(x: 0, y: 0), ownerID: 'p').combatCapability?.attackValue ?? 0) > 0;
-
-/// The armed unit types in the order of [UnitType], with the stats of the unit that is made and the price of its trainer.
-/// [only] limits the list to those names.
-List<UnitRow> unitRows({Set<String>? only}) {
-  final trainers = _trainers();
-  final rows = <UnitRow>[];
-  for (final type in UnitType.values) {
-    if (only != null && !only.contains(type.name)) continue;
-    if (!isArmed(type)) continue;
-    final unit = UnitFactory.createUnit(type, const Position(x: 0, y: 0), ownerID: 'p');
-    final cap = unit.combatCapability!;
-    String? at;
-    Map<ResourceType, int> price = {ResourceType.food: UnitSpecs.of(type).foodCost};
-    for (final (name, t) in trainers) {
-      if (t.trainableUnits.contains(type)) {
-        at = name;
-        price = t.getTrainingCost(type);
-        break;
-      }
-    }
-    final spec = UnitSpecs.of(type);
-    rows.add(UnitRow(type, spec.role, spec.domain, cap.attackValue, cap.defenseValue, cap.maxHealth, cap.attackRange, unit.maxActions, price, at));
-  }
-  return rows;
-}
 
 String renderTable(List<UnitRow> rows) {
   final head = ['type', 'role', 'domain', 'attack', 'defence', 'health', 'range', 'actions', 'trainer', for (final r in ResourceType.values) r.name, 'cost'];
@@ -128,14 +66,13 @@ int run(List<String> args) {
   }
 
   if (args.contains('--help') || args.contains('-h')) {
-    print('dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--types a,b,c] [--format table|json] [--out file] [--prices]');
+    print('dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--budget N] [--types a,b,c] [--new a,b,c] [--format table|json] [--out file] [--prices]');
     return 0;
   }
   final pass = opt('pass');
-  if (pass != null) {
-    final by = passes[pass];
-    stderr.writeln(by == null ? 'unknown pass "$pass" (engagement, reach, all)' : 'the $pass pass is not built yet: $by builds it');
-    return by == null ? 64 : 2;
+  if (pass != null && !passes.containsKey(pass)) {
+    stderr.writeln('unknown pass "$pass" (engagement, reach, all)');
+    return 64;
   }
   if (args.contains('--prices')) {
     stderr.writeln('--prices is not built yet: PR 16.6 builds it');
@@ -144,6 +81,11 @@ int run(List<String> args) {
   final format = opt('format') ?? 'table';
   if (format != 'table' && format != 'json') {
     stderr.writeln('unknown format "$format" (table, json)');
+    return 64;
+  }
+  final budget = int.tryParse(opt('budget') ?? '$defaultBudget');
+  if (budget == null || budget < 1) {
+    stderr.writeln('--budget wants a whole number above 0');
     return 64;
   }
   final types = opt('types');
@@ -155,15 +97,30 @@ int run(List<String> args) {
       return 64;
     }
   }
+  final added = opt('new')?.split(',').where((s) => s.isNotEmpty).toSet();
+  final unknownNew = added?.where((n) => !UnitType.values.any((t) => t.name == n));
+  if (unknownNew != null && unknownNew.isNotEmpty) {
+    stderr.writeln('unknown unit types in --new: ${unknownNew.join(', ')}');
+    return 64;
+  }
+  final addedTypes = added == null ? null : {for (final t in UnitType.values) if (added.contains(t.name)) t};
   final rows = unitRows(only: only);
-  final text = format == 'json'
-      ? const JsonEncoder.withIndent(' ').convert({
-          'tool': 'counter_matrix',
-          'stage': 'skeleton (PR 0.3e): the passes are built by PRs 1.0, 2.0, 7.0 and 16.6',
-          'units': [for (final r in rows) r.toJson()],
-        })
-      : '${renderTable(rows)}\n\n${rows.length} armed unit types; cost = the sum of the prices at the trainer (level 1). '
-          'The engagement and the reach pass are built by PR 1.0.';
+  var code = 0;
+  final String text;
+  if (pass == null) {
+    text = format == 'json'
+        ? const JsonEncoder.withIndent(' ').convert({
+            'tool': 'counter_matrix',
+            'units': [for (final r in rows) r.toJson()],
+          })
+        : '${renderTable(rows)}\n\n${rows.length} armed unit types; cost = the sum of the prices at the trainer (level 1).';
+  } else {
+    final specs = passesOf(pass, budget), checks = checksOf(rows, specs, added: addedTypes);
+    text = format == 'json'
+        ? const JsonEncoder.withIndent(' ').convert(reportJson(rows, specs, checks, budget: budget))
+        : renderReport(rows, specs, checks, budget: budget);
+    if (!checks.every((c) => c.holds)) code = 1;
+  }
   final out = opt('out');
   if (out != null) {
     File(out).writeAsStringSync('$text\n');
@@ -171,5 +128,5 @@ int run(List<String> args) {
   } else {
     print(text);
   }
-  return 0;
+  return code;
 }

@@ -116,6 +116,8 @@ Trees and bushes have a second, lighter model `<name>_far.glb` (about a quarter 
 
 To add a far version for a new model: build it with `lod=True`, add its file name to `PropVariant.farModels`; the test checks that it has the same parts and under 45 % of the triangles.
 
+A third level `<name>_far2.glb` (`lod=2` in the generator: 200 to 300 triangles, about half the leaf area of the far model) is only drawn into the shadow cascades: the plants of far chunks (over 40 world units from the camera) throw their shadow with it, so the cascade tiles that are drawn again while the camera moves (and the farthest cascade has the most plants) cost fewer triangles. The colour pass never draws it (its crowns are thinner than the far model's). A new model in `farModels` needs both files; the test checks the same parts, under a quarter of the triangles of the near model and under half those of the far model.
+
 ## How the draft models are made
 
 All 60 manifest entries in `assets/models/` (buildings, walls, units) are drafts made from scripts in `tools/models/`:

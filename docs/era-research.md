@@ -1,6 +1,7 @@
-# Research eras: five eras, era costs and durations, catch-up, technology trade
+# Research eras: six eras, era costs and durations, catch-up, technology trade
 
-The 59 technologies are spread over five eras instead of three. What an era
+The technologies are spread over six eras (three in the first design, five later, six since the arsenal concept). The 59 technologies of the first five eras are
+what the measurements below were made with; the sixth era is described in "The sixth era" after them. What an era
 costs and how long it takes, what a player who is behind gets (catch-up, a
 bonus in defence) and how technologies change hands in deals is defined in one
 place: `packages/game_core/lib/src/rules/era_rules.dart` (`EraRules`, the
@@ -9,7 +10,7 @@ technology deal). There is no option and no classic mode: everything applies to
 all players and all computer players. This change is game logic only; the
 screens follow later. Old saves are not migrated (see "Saves").
 
-## The five eras
+## The eras
 
 | Era | Name | Technologies | Key technology | Cost factor | Time band (rounds) |
 | --- | --- | --- | --- | --- | --- |
@@ -18,12 +19,13 @@ screens follow later. Old saves are not migrated (see "Saves").
 | III | Gunpowder Age | 11 | `engineering` | 20 | 8 - 12 |
 | IV | Industrialisation | 11 | `electricity` | 200 | 10 - 14 |
 | V | Modern | 11 | `radar` | 150 | 12 - 16 |
+| VI | Digital Age | the Digital Age technologies (ten in stage 3, 41 at the end of the arsenal concept) | none: there is no era after it | 1500 | 14 - 18 |
 
-(A sixth era, Digitalisation, has only a planned cost factor,
-`EraRules.plannedCostFactorVI = 1500`; a Stone Age before era I is not built
-either. The era of a technology is just its `era` field and everything that
-depends on it is read from the table `EraRules.eras`, so an era is one more row
-and its technologies.)
+(The sixth era is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, minTurns: 14, maxTurns: 18)` of `EraRules.eras`; the constant that
+reserved its factor, `plannedCostFactorVI`, is gone. A Stone Age before era I is not built. The era of a technology is just its
+`era` field and everything that depends on it is read from the table `EraRules.eras`, so an era is one more row and its
+technologies. Era VI opens like every other era: 60 % of the technologies of era V and its key technology, `radar`. It has no key
+technology of its own, because no era follows it.)
 
 - **Assignment.** Every technology keeps its effect and its prerequisites; only
   `era` changed (12 / 14 / 11 / 11 / 11). No technology needs one of a later era
@@ -56,6 +58,15 @@ and its technologies.)
 | III | 329 | 6,580 | 10.1 | 111 |
 | IV | 574 | 114,727 | 12.7 | 140 |
 | V | 723 | 108,409 | 14.3 | 157 |
+
+### The sixth era
+
+The Digital Age is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, minTurns: 14, maxTurns: 18)` (stage 3 of the arsenal concept,
+`docs/concept/arsenal/ConceptArsenal.md`, 6.2.4). It opens like every other era, with 60 % of the technologies of era V and `radar`, and
+has no key technology of its own. Its cost factor is ten times that of era V and its band is two rounds above era V's, so every
+technology of the era costs about ten times what a technology of era V costs in each resource (the base costs are of the same size as era V's) and takes
+14 to 18 rounds before any saving. The technologies of the era arrive stage by stage (ten in stage 3, 41 at the end); nothing about the
+five older eras changes: their technologies keep their costs and times (a test pins the table).
 
 ### The dam in era II
 
@@ -111,8 +122,8 @@ Era II and III open in the same rounds before and after (the factors 1 and 3 do 
 | --- | --- |
 | `ResearchModule` (computer players) | none needed: the priority list works with the new eras (era locks do the ordering), `_affordable` waits for the money, and the number of universities is unchanged. Measured with the single-player economy tool (below): the key technologies come at about the same rounds as in the estimate. |
 | `Doctrine` | "Sky and sea" at 40 technologies instead of 30 (`EraRules.skyAndSeaTechs`): the air opens with the last era now, about ten technologies later than with three eras. The number is derived (the technologies of eras I to III plus 3), so it moves with the early eras and not with the content that later stages add to them. |
-| Score (`StatsService`) | 15 points per technology and 50 per era as before, so a player can now earn up to 200 era points instead of 100. `StatsService.maxEra` is 5. |
-| Events | "Drought" and "flood" are full from round 60 or once the player has the means: that was "era 2" of three, where trade (market) and hydraulics (dam) were researched. Trade is in era III, so `EraRules.remediesEra = 3` stays (`EventRules.remediesOpen`, the forecast text); hydraulics (the dam) was moved to era II (see "The dam in era II"), so the flood remedy can be researched before the events turn full, and the drought remedy (the market) arrives with the events. "Find" (a technology of the best era researched, gaps allowed) works on the five eras; the materials of a find are still 150 / 100 / 50 times the era. |
+| Score (`StatsService`) | 15 points per technology and 50 per era as before, so a player could earn up to 200 era points with five eras instead of 100, and 250 with the sixth. `StatsService.maxEra` is the top era of the tree (read from the tree, not typed). |
+| Events | "Drought" and "flood" are full from round 60 or once the player has the means: that was "era 2" of three, where trade (market) and hydraulics (dam) were researched. Trade is in era III, so `EraRules.remediesEra = 3` stays (`EventRules.remediesOpen`, the forecast text); hydraulics (the dam) was moved to era II (see "The dam in era II"), so the flood remedy can be researched before the events turn full, and the drought remedy (the market) arrives with the events. "Find" (a technology of the best era researched, gaps allowed) works on the eras of the table; the materials of a find are still 150 / 100 / 50 times the era. |
 | Neural network | untouched. It still sees the share of the 59 legacy technologies that are completed and the same observation; it was not retrained. Since the arsenal concept (stage 0) what it reads about research is frozen to those 59 technologies and the thresholds of the five eras (`agents/neural/legacy_techs.dart`), so technologies that are added later change none of its inputs. |
 | App | only the minimum: the two tech tree screens read the era names and the number of era tabs from `EraRules.eras` (no new screens or widgets). |
 

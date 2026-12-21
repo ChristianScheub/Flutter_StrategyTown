@@ -5,18 +5,20 @@ import 'package:test/test.dart';
 
 import '../tool/counter_matrix.dart';
 
-/// The skeleton of `tool/counter_matrix.dart` (arsenal concept, stage 0, PR 0.3e): the unit list with the prices of the
-/// trainers and the output format. The passes are built by PRs 1.0, 2.0 and 7.0 (`counter_matrix_test` of those).
+/// The unit list of `tool/counter_matrix.dart` (arsenal concept, stage 0, PR 0.3e): the unit list with the prices of the
+/// trainers and the output format. The passes of PR 1.0 are in `counter_matrix_test.dart`.
 
 void main() {
   group('the unit list', () {
     final rows = unitRows();
     UnitRow row(UnitType t) => rows.singleWhere((r) => r.type == t);
 
-    test('holds the 18 armed unit types of today, in the order of the enum, without the commander and the virtual tower', () {
+    test('holds the armed unit types, in the order of the enum, without the commander and the virtual tower', () {
       expect(rows.map((r) => r.type.name), [
         'knight', 'soldierTroop', 'archer', 'rider', 'mercenary', 'ram', 'musketeer', 'dragoon', 'cannon', 'tank',
         'warship', 'cruiser', 'galleon', 'flakCruiser', 'fighter', 'bomber', 'patrolBomber', 'paratrooper',
+        // appended by stage 1
+        'pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak', 'attackHelicopter',
       ]);
       expect(rows.map((r) => r.type), isNot(contains(UnitType.commander)));
       expect(rows.map((r) => r.type), isNot(contains(UnitType.virtualTower)));
@@ -72,15 +74,13 @@ void main() {
 
     test('the table has a line per type, a header and a separator', () {
       final text = renderTable(unitRows());
-      expect(text.split('\n'), hasLength(18 + 2));
+      expect(text.split('\n'), hasLength(24 + 2));
       expect(text.split('\n').first, startsWith('| type'));
       expect(text, contains('| tank'));
     });
 
-    test('the passes that later pull requests build are refused with exit code 2, an unknown one with 64', () {
+    test('the mode of a later pull request is refused with exit code 2, an unknown pass with 64', () {
       expect(passes.keys, containsAll(['engagement', 'reach', 'all']));
-      expect(run(const ['--pass', 'engagement']), 2);
-      expect(run(const ['--pass', 'reach']), 2);
       expect(run(const ['--prices']), 2);
       expect(run(const ['--pass', 'nonsense']), 64);
       expect(run(const ['--format', 'xml']), 64);

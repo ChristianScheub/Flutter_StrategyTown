@@ -47,6 +47,29 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
       ResourceType.food: 200,
       ResourceType.iron: 160,
     },
+    // The arsenal concept (stage 1): about a mercenary, a musketeer x1.2, a cannon, a tank x0.8 and a flak cruiser.
+    UnitType.pikeman: {
+      ResourceType.food: 100,
+      ResourceType.iron: 40,
+    },
+    UnitType.machineGunTeam: {
+      ResourceType.food: 150,
+      ResourceType.iron: 55,
+    },
+    UnitType.antiTankGun: {
+      ResourceType.food: 110,
+      ResourceType.wood: 100,
+      ResourceType.iron: 110,
+    },
+    UnitType.tankDestroyer: {
+      ResourceType.food: 170,
+      ResourceType.iron: 140,
+    },
+    UnitType.mobileFlak: {
+      ResourceType.food: 140,
+      ResourceType.wood: 120,
+      ResourceType.iron: 140,
+    },
   };
   
   Barracks({
@@ -164,6 +187,11 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.dragoon, // needs cavalry tactics
     UnitType.cannon, // needs artillery
     UnitType.tank, // needs the combustion engine
+    UnitType.pikeman, // needs pike formations
+    UnitType.machineGunTeam, // needs machine guns
+    UnitType.antiTankGun, // needs anti-tank weapons
+    UnitType.tankDestroyer, // needs anti-tank weapons
+    UnitType.mobileFlak, // needs anti-air
     if (level >= 3) UnitType.knight, // Unlock knight at level 3
   ];
 

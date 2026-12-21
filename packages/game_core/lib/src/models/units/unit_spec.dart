@@ -169,5 +169,17 @@ class UnitSpecs {
     UnitSpec(name: 'Architect', emoji: '🏗️', panelEmoji: '👷', color: 0xFF9E9E9E, foodCost: 80, upkeep: 1),
     // UnitType.virtualTower
     UnitSpec(name: 'Virtual Tower', emoji: '🗼', color: 0xFF00BCD4, foodCost: 0, upkeep: 0),
+    // UnitType.pikeman (arsenal concept, stage 1): holds off cavalry
+    UnitSpec(name: 'Pikeman', emoji: '🔱', color: 0xFF8D6E63, foodCost: 100, upkeep: 2, builtFromSpec: true, actions: 3, attack: 6, defense: 9, health: 90, role: CombatRole.pikeman),
+    // UnitType.machineGunTeam: shreds infantry and cavalry, slow, weak against armour
+    UnitSpec(name: 'Machine-gun Team', emoji: '🔫', color: 0xFF6D4C41, foodCost: 150, upkeep: 3, builtFromSpec: true, actions: 2, attack: 13, defense: 5, health: 80, range: 3, role: CombatRole.machineGun),
+    // UnitType.antiTankGun: x1.8 against armour, slow and fragile
+    UnitSpec(name: 'Anti-tank Gun', emoji: '🎯', color: 0xFF546E7A, foodCost: 110, upkeep: 3, builtFromSpec: true, actions: 2, attack: 20, defense: 4, health: 70, range: 3, role: CombatRole.antiArmour),
+    // UnitType.tankDestroyer: the mobile anti-armour specialist beside the slow gun
+    UnitSpec(name: 'Tank Destroyer', emoji: '🚜', color: 0xFF33691E, foodCost: 170, upkeep: 4, builtFromSpec: true, actions: 4, attack: 24, defense: 8, health: 150, range: 2, role: CombatRole.antiArmour),
+    // UnitType.mobileFlak: the land twin of the flak cruiser
+    UnitSpec(name: 'Mobile Flak', emoji: '🛡️', color: 0xFF455A64, foodCost: 140, upkeep: 4, builtFromSpec: true, actions: 4, attack: 8, defense: 7, health: 110, range: 3, hitsAir: true, strongAgainst: {UnitDomain.air: 2.5}, role: CombatRole.ranged),
+    // UnitType.attackHelicopter: the armour hunter of the air (x1.6 against armour by its role)
+    UnitSpec(name: 'Attack Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 6, attack: 16, defense: 5, health: 90, range: 2, fuel: 8, vision: 6, role: CombatRole.helicopter),
   ];
 }

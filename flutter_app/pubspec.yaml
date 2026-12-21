@@ -60,6 +60,11 @@ flutter:
 # The realistic map's lit shaders only need the sun with bilinear shadows and ambient occlusion: everything else the
 # engine can compile into them (irradiance field, area lights, environment blending, parallax reflection, point and spot
 # shadows, the other sun filters, coloured shadow transmission, advanced occlusion) is left out of the shaders.
+# These are feature flags, all false for now: the lit shader is much smaller and a frame costs about half as much on a
+# phone. To bring a feature back (say, when phone graphics cards are faster), set its key to true in BOTH blocks below
+# (flutter_scene and the mirror under flutter_city_frontend) and run a clean build; test/ui_scene/lighting_features_test.dart
+# keeps the two blocks equal and, while a feature is off, its API out of lib/ (drop its pattern there when it comes back).
+# docs/realistic-map/PERFORMANCE.md (row 318) has the costs.
 hooks:
   user_defines:
     flutter_scene:

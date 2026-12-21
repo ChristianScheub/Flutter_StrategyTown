@@ -86,7 +86,7 @@ class ResearchAutopilotSheet extends ConsumerWidget {
               for (var e = 2; e <= TechTree.standard.maxEra; e++)
                 HudPill(
                   key: ValueKey('researchEra-$e'),
-                  label: 'Era ${_roman(e)}',
+                  label: 'Era ${EraRules.romanOf(e)}',
                   selected: s.era == e,
                   onTap: () => set(s.copyWith(era: e)),
                 ),
@@ -100,7 +100,7 @@ class ResearchAutopilotSheet extends ConsumerWidget {
               hint: const Text('Choose a technology'),
               value: techs.any((t) => t.id == s.techId) ? s.techId : null,
               items: [
-                for (final t in techs) DropdownMenuItem(value: t.id, child: Text('${t.name} · era ${_roman(t.era)}')),
+                for (final t in techs) DropdownMenuItem(value: t.id, child: Text('${t.name} · era ${EraRules.romanOf(t.era)}')),
               ],
               onChanged: (id) => set(s.copyWith(techId: id)),
             ),
@@ -149,6 +149,4 @@ class ResearchAutopilotSheet extends ConsumerWidget {
       ),
     );
   }
-
-  static String _roman(int e) => const ['', 'I', 'II', 'III', 'IV', 'V'][e.clamp(0, 5)];
 }

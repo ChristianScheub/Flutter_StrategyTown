@@ -65,24 +65,28 @@ void main() {
     expect(find.byKey(const ValueKey('nextTag')), findsNothing);
   });
 
-  testWidgets('five eras, and the planned first and last era as locked tabs', (tester) async {
+  testWidgets('a tab for every era of the table, and the planned first era as a locked tab', (tester) async {
     await open(tester, third());
-    for (final roman in ['I', 'II', 'III', 'IV', 'V']) {
-      expect(find.byKey(ValueKey(roman == 'III' ? 'eraTab-III' : 'eraTab-$roman')), findsWidgets, reason: roman);
+    final romans = [for (final e in EraRules.eras) e.roman];
+    for (final roman in romans) {
+      expect(find.byKey(ValueKey('eraTab-$roman')), findsWidgets, reason: roman);
     }
     expect(find.byKey(const ValueKey('plannedEra-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('plannedEra-VI')), findsOneWidget);
+    expect(find.byKey(ValueKey('plannedEra-${EraRules.romanOf(EraRules.eras.length + 1)}')), findsNothing,
+        reason: 'no era is planned after the last one of the table');
     // It opens in the era of the recommended technology; a tap on an era's tab changes it.
     expect(find.text('III Gunpowder Age'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('eraTab-II')));
     await tester.pumpAndSettle();
     expect(find.text('II Middle Ages'), findsOneWidget);
     // A planned era cannot be opened.
-    await tester.tap(find.byKey(const ValueKey('plannedEra-VI')), warnIfMissed: false);
+    await tester.ensureVisible(find.byKey(const ValueKey('plannedEra-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plannedEra-0')));
     await tester.pumpAndSettle();
     expect(find.text('II Middle Ages'), findsOneWidget);
     // Every tab is at least a finger high.
-    for (final k in ['eraTab-I', 'eraTab-II', 'eraTab-IV', 'eraTab-V', 'plannedEra-0', 'plannedEra-VI']) {
+    for (final k in ['eraTab-I', 'eraTab-II', 'eraTab-IV', 'eraTab-V', 'plannedEra-0']) {
       expect(tester.getSize(find.byKey(ValueKey(k))).height, greaterThanOrEqualTo(HudStyle.touch), reason: k);
     }
     expect(tester.getSize(find.byKey(const ValueKey('techFilter'))).shortestSide, greaterThanOrEqualTo(HudStyle.touch));
@@ -94,10 +98,13 @@ void main() {
     expect(find.text('${(4 * 100 / eraIds(3).length).round()} % of 60 %'), findsOneWidget);
     expect(find.text('Engineering: locked'), findsOneWidget);
     expect(find.byKey(const ValueKey('eraGateMeter')), findsOneWidget);
-    // The last era has no gate yet.
-    await tester.tap(find.byKey(const ValueKey('eraTab-V')));
+    // The last era of the table has no gate: nothing follows it.
+    final last = find.byKey(ValueKey('eraTab-${EraRules.eras.last.roman}'));
+    await tester.ensureVisible(last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('planned'), findsWidgets);
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No gate: the last era'), findsOneWidget);
   });
 
   testWidgets('the filters dim what they do not show', (tester) async {

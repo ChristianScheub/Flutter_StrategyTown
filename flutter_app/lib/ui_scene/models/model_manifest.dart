@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:game_core/game_core.dart' show EraRules;
+
 /// Thrown for a manifest that cannot be read or does not follow the format.
 class ModelManifestException implements Exception {
   ModelManifestException(this.message);
@@ -39,7 +41,7 @@ class ModelEntry {
   /// string for other objects.
   final String kind;
 
-  /// Era 1..5, or `null` for the wildcard "every era".
+  /// An era of `EraRules.eras` (1 to the last), or `null` for the wildcard "every era".
   final int? era;
 
   /// Level tier (1 is the base level).
@@ -182,10 +184,10 @@ class ModelManifest {
     final int? era;
     if (eraRaw == '*') {
       era = null;
-    } else if (eraRaw is int && eraRaw >= 1 && eraRaw <= 5) {
+    } else if (eraRaw is int && eraRaw >= 1 && eraRaw <= EraRules.eras.length) {
       era = eraRaw;
     } else {
-      throw ModelManifestException('${where('era')} must be 1..5 or "*" (got $eraRaw)');
+      throw ModelManifestException('${where('era')} must be 1..${EraRules.eras.length} or "*" (got $eraRaw)');
     }
 
     final tierRaw = raw['tier'];

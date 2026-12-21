@@ -106,6 +106,16 @@ List<String> _rivals(GameState state, String me) => [
         if (id != me) id,
     ];
 
+/// The score total of a player with its research part frozen like the other research inputs (N-05): the points for the
+/// technologies and the era count the 59 legacy technologies and the legacy era rule (`LegacyTechs`), whatever the live era rule
+/// and the tree hold now. For a player that knows only legacy technologies at the legacy thresholds it is `stats.total` of the
+/// game the networks were trained on, so the golden vectors stay valid.
+int _frozenTotal(PlayerStats stats, Set<String> completed) =>
+    stats.total -
+    (stats.score[ScoreCategory.research] ?? 0) +
+    LegacyTechs.doneCount(completed) * StatsService.pointsPerTechnology +
+    (LegacyTechs.eraOf(completed) - 1) * StatsService.pointsPerEra;
+
 /// The rank of [me] by score among those still in, from 0 (first) to 1 (last).
 double _scoreRank(GameState state, String me) {
   final mine = _statsNow(state, me)?.score ?? 0;
@@ -158,6 +168,7 @@ class EmpireFeatures {
     final cities = v.myCities;
     // The research inputs are frozen to the 59 technologies and the era rule of the game they were trained on.
     final era = LegacyTechs.eraOf(research.completed);
+    final total = _frozenTotal(stats, research.completed);
 
     // Reich.
     var levelSum = 0, levelMax = 0;
@@ -167,7 +178,7 @@ class EmpireFeatures {
     }
     final income = stats.production.values.toList();
     final out = <double>[
-      _log(stats.total),
+      _log(total),
       _scoreRank(state, me),
       cities.isEmpty ? 0 : _squash(levelSum / cities.length / 5),
       _squash(levelMax / 10),
@@ -214,7 +225,7 @@ class EmpireFeatures {
       past == null || now == null ? 0 : _squash((now.cities - past.cities) / 3),
       past == null || now == null ? 0 : _ratio(now.army, past.army),
       past == null || now == null ? 0 : _ratio(now.score, past.score),
-      _ratio(best, stats.total),
+      _ratio(best, total),
     ]);
 
     // Map and events.

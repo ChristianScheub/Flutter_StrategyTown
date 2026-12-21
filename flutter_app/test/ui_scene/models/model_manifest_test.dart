@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_city_frontend/ui_scene/models/model_manifest.dart';
+import 'package:game_core/game_core.dart' show EraRules;
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _model({
@@ -99,7 +100,10 @@ void main() {
     test('empty file name', () => expectBad(_manifest([_model(file: '  ')]), 'models[0].file'));
     test('file not a glb', () => expectBad(_manifest([_model(file: 'tower.png')]), '.glb'));
     test('file with a path', () => expectBad(_manifest([_model(file: '../tower.glb')]), 'plain file name'));
-    test('era out of range', () => expectBad(_manifest([_model(era: 6)]), 'models[0].era'));
+    test('era out of range', () => expectBad(_manifest([_model(era: EraRules.eras.length + 1)]), 'models[0].era'));
+    test('the last era of the table is accepted', () {
+      expect(ModelManifest.parse(_manifest([_model(era: EraRules.eras.length)])).entries.single.era, EraRules.eras.length);
+    });
     test('era zero', () => expectBad(_manifest([_model(era: 0)]), 'models[0].era'));
     test('era as text other than wildcard', () => expectBad(_manifest([_model(era: '2')]), 'models[0].era'));
     test('tier zero', () => expectBad(_manifest([_model(tier: 0)]), 'models[0].tier'));

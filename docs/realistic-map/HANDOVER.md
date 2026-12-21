@@ -65,6 +65,9 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
   (`--at`), a CPU profile of the first seconds (`--profile 1`), `--menu N` seconds of menu before Continue (1 = cold).
 - `contextloss.js`: takes the scene's WebGL context away and gives it back.
 - `analyze_profile.js`, `analyze_trace.js`, `glprobe_report.js`, `pngdiff.py` (picture difference): see PERFORMANCE.md.
+- `profile_windows.js <profile> <main.dart.js.map> [minMs]` lists the stretches where the main thread was busy without a break (long frames) and
+  what ran in them (build the app with `--source-maps` to read the names). Read the shadow pass of a probe frame by frame from the
+  `.glprobe.json` (`frames[].passes[0]`: a viewport of 1024 x 1024 is one cascade tile drawn again).
 - The save for the scene is a round 81 save; put it anywhere and pass `--save`. Use the address switches (`?fps=1`,
   `?pixelratio=N`, `?movescale=N`, `?shadowres=N`, `?fx=...`) to compare two variants; repeat each twice.
 
@@ -77,6 +80,14 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
 3. Keep the machine quiet while measuring (another Chrome, indexing or a build skews every number; the start profile shows
    the machine load before the run).
 
+## Lighting features as flags
+
+`flutter_app/pubspec.yaml` compiles ten lighting features of the engine out of the lit shaders (irradiance field, area lights,
+environment blending, parallax reflection, point and spot shadows, PCSS and variance shadows, shadow transmission, advanced occlusion).
+They are flags, all `false`: the realistic map does not use them and the shader without them is about half as expensive on a phone
+(PERFORMANCE.md, row 318). To bring one back when phone graphics cards allow it, set its key to `true` in both blocks (`flutter_scene`
+and the mirror under `flutter_city_frontend`), run a clean build, and drop its pattern from `test/ui_scene/lighting_features_test.dart`.
+
 ## Open ideas
 
 - A still faster ground bake: 255 ms of main thread per 1024 px chunk (after 315) is still the biggest single cost while
@@ -85,6 +96,11 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
 - Ground texture upload: the engine reads the pixels of an image back and builds the mip chain in Dart (about 100 ms per
   chunk on the web). Uploading a browser image source would avoid that but the engine does not refill such textures after a
   lost context, so the ground would stay blank until it is baked again.
+- While the camera moves the engine draws the static shadow tiles again in most frames (a travel: 71 %, 3-4 million triangles each, up to 8 with
+  the third model level of the far plants, 13 before it); `fx=noshadow` takes the travel from 28 to 37 fps and the slow frames from 14-24 to 2. The plants are
+  almost all of those triangles (`fx=noprops`: 0.6 million). Cheaper shadow casters for the near chunks too would help, but a third level at all distances
+  makes the shadows of the forests visibly denser (mean difference 1.3-1.7 of 255 at the default and the closest zoom), so it needs
+  models made for shadows (same density as the far model with fewer triangles).
 - Trees are bound by fill, not by triangles: the cost is the area of the alpha-tested leaf cards (`stats.json` of the generator has a `leaf`
   column). A third model level with a third of the leaf area made the far crowns look thin (rejected, see PERFORMANCE.md); only models that keep the
   density of the crown but have fewer overlapping cards, or a cheaper way to shade leaf fragments, would help.

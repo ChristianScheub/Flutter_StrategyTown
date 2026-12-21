@@ -34,13 +34,25 @@ void main() {
         UnitType.virtualTower: 'Virtual Tower',
       };
       unchanged.forEach((type, name) => expect(UnitSpecs.of(type).name, name, reason: type.name));
-      expect(unchanged.length + 3, UnitType.values.length);
+      expect(unchanged.length + 3, 31, reason: 'the 31 types of before the arsenal concept; the units of the stages have their own names below');
+      expect(UnitType.values.take(31).toSet(), {...unchanged.keys, UnitType.galleon, UnitType.fighter, UnitType.bomber});
+    });
+  });
+
+  group('the units of the stages', () {
+    test('the display names of the six units that stage 1 adds', () {
+      const names = {
+        UnitType.pikeman: 'Pikeman', UnitType.machineGunTeam: 'Machine-gun Team', UnitType.antiTankGun: 'Anti-tank Gun',
+        UnitType.tankDestroyer: 'Tank Destroyer', UnitType.mobileFlak: 'Mobile Flak', UnitType.attackHelicopter: 'Attack Helicopter',
+      };
+      names.forEach((type, name) => expect(UnitSpecs.of(type).name, name, reason: type.name));
+      expect(UnitType.values.skip(31).toSet(), names.keys.toSet());
     });
   });
 
   group('ids and saves are unchanged', () {
     test('every UnitType id and save name is the one of before the renames (units are saved by name, Q-09)', () {
-      expect(UnitType.values.map((t) => t.name).toList(), [
+      expect(UnitType.values.take(31).map((t) => t.name).toList(), [
         'settler', 'farmer', 'lumberjack', 'miner', 'commander', 'knight', 'soldierTroop', 'archer', 'rider', 'mercenary',
         'ram', 'musketeer', 'dragoon', 'cannon', 'tank', 'scoutBoat', 'fishingBoat', 'warship', 'cruiser', 'minelayer',
         'minesweeper', 'galleon', 'flakCruiser', 'scoutPlane', 'fighter', 'bomber', 'transportPlane', 'patrolBomber',

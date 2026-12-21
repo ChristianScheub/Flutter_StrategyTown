@@ -41,15 +41,15 @@ class ResearchModule {
     'tools', 'writing', 'milling', 'sawmilling', 'quarrying', 'granaries',
     'bronze_weapons', 'archery', 'masonry', 'ironworking', 'medicine',
     'mathematics', 'watchtowers', 'horseback_riding', 'siege_engineering', 'mercenaries',
-    'drill', 'steel_armour', 'composite_bows', 'trade', 'gunpowder', 'forestry',
+    'drill', 'pike_formations', 'steel_armour', 'composite_bows', 'trade', 'gunpowder', 'forestry',
     'shipbuilding', 'fishing', 'crop_rotation', 'deep_mining', 'standing_army',
     'cavalry_charge', 'artillery', 'supply_lines', 'siege_crews', 'cavalry_tactics',
     'fortification', 'engineering',
     // The sky and the sea open up as soon as the age allows.
     'flight', 'air_transport', 'paratroopers', 'electricity', 'radar', 'fighters',
-    'bombers', 'anti_air',
-    'rifled_weapons', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
-    'combustion', 'cavalry_doctrine', 'armoured_warfare', 'modern_medicine',
+    'bombers', 'anti_air', 'rotorcraft',
+    'rifled_weapons', 'machine_guns', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
+    'combustion', 'cavalry_doctrine', 'armoured_warfare', 'anti_tank_weapons', 'modern_medicine',
     'navigation', 'naval_supremacy',
   ];
 

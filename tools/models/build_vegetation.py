@@ -461,6 +461,7 @@ def spruce(name, seed, H=1.5, R=.36, tiers=18, per=9, tex='spray_a', bark='bark_
     """lod: far version, about every second tier, fewer branches, two big cards per branch."""
     r = rnd(seed); acc = Acc()
     if lod: tiers, per = max(9, tiers * 2 // 3), max(6, per * 3 // 4)
+    if lod == 2: tiers, per = 6, 6
     pts = [Vector((r.normal(0, .004), r.normal(0, .004), z)) for z in np.linspace(-.02, H * .98, 8)]
     tube(acc, 0, pts, [.034 * (1 - .93 * (i / 7)) + .003 for i in range(8)], 4 if lod else 7, vscale=2.2)
     z0 = H * .13
@@ -481,6 +482,7 @@ def spruce(name, seed, H=1.5, R=.36, tiers=18, per=9, tex='spray_a', bark='bark_
             if not lod: tube(acc, 0, [base, tip + Vector((0, 0, -.015))], [.0085 * (1 - s * .6), .002], 3, vscale=3)
             spec = ((.45, 0, .62, .62), (.2, .0, .55, .5), (.4, 0.75, .48, .55), (.4, -0.75, .48, .55))
             if lod: spec = ((.5, 0, 1.0, 1.05), (.35, 0.6, .8, .9))
+            if lod == 2: spec = ((.55, 0, 1.0, 1.0),)
             for (f, ang, lf, wf) in spec:
                 dd = polar(az + ang + r.normal(0, .08), el + r.normal(0, .05))
                 card(acc, 1, base + d * Lk * f, dd, Lk * lf + .06, (Lk * lf + .06) * wf * 1.15, up=Z, fold=.16, droop=tipdroop * (1 - s * .5), crown=crown, round_k=.55)
@@ -492,6 +494,7 @@ def spruce(name, seed, H=1.5, R=.36, tiers=18, per=9, tex='spray_a', bark='bark_
 def pine(name, seed, H=1.6, tex='spray_pine', bark='bark_pine', limbs=14, tufts=3, lod=False):
     r = rnd(seed); acc = Acc()
     if lod: limbs, tufts = 7, 2
+    if lod == 2: limbs, tufts = 4, 1
     lean = Vector((r.normal(0, .05), r.normal(0, .05), 0))
     pts = [Vector((0, 0, -.02)) + lean * (z / H) ** 2 + Vector((0, 0, z)) for z in np.linspace(0, H * .96, 9)]
     tube(acc, 0, pts, [.04 * (1 - .8 * (i / 8)) + .004 for i in range(9)], 7, vscale=2.0)
@@ -509,11 +512,11 @@ def pine(name, seed, H=1.6, tex='spray_pine', bark='bark_pine', limbs=14, tufts=
         for tu in range(tufts):
             f = .45 + .55 * tu / max(1, tufts - 1)
             c0 = mid[min(3, int(f * 3))] if tu < tufts - 1 else end
-            nj = 5 if lod else 12
+            nj = (3 if lod == 2 else 5) if lod else 12
             for j in range(nj):
                 a = az + j * 2 * math.pi / nj + r.normal(0, .25)
                 dd = polar(a, r.uniform(.05, .5))
-                ks = 1.5 if lod else 1.0
+                ks = (2.0 if lod == 2 else 1.5) if lod else 1.0
                 card(acc, 1, c0, dd, r.uniform(.22, .32) * ks, r.uniform(.16, .22) * ks, up=Z, fold=.14, droop=.3, crown=ctr, round_k=.6)
     return acc, veg_mats(bark, tex, lod)
 
@@ -521,6 +524,7 @@ def broadleaf(name, seed, th=.5, cr=.42, ch=.7, limbs=6, nfill=55, ncard=5, csiz
               birch=False, lean=0.0, clump=.16, lod=False):
     r = rnd(seed); acc = Acc()
     if lod: nfill, ncard, csize = max(10, nfill // 2), 3, csize * 1.45
+    if lod == 2: nfill, ncard, csize, limbs = 6, 2, csize * 1.5, min(limbs, 4)
     H = th + ch
     crown = Vector((0, 0, th + ch * .5))
     lw = Vector((r.normal(0, lean), r.normal(0, lean), 0))
@@ -550,9 +554,9 @@ def broadleaf(name, seed, th=.5, cr=.42, ch=.7, limbs=6, nfill=55, ncard=5, csiz
         base = trunk[min(5, int(z / th * 5))] + Vector((0, 0, z - trunk[min(5, int(z / th * 5))].z)) * 0
         base = Vector((trunk[-1].x * (z / th) ** 2 / 1, trunk[-1].y * (z / th) ** 2, z))
         el = (.55 if not birch else .95) + r.normal(0, .12)
-        twig(base, polar(az, el), cr * r.uniform(.8, 1.0) * (1.0 if not birch else .75), rad0 * .5, 1 if lod else 2)
-    twig(trunk[-1], Z, ch * .5, rad0 * .45, 1)
-    for q in range(6): clusters.append(trunk[-1] + Vector((r.normal(0, .12), r.normal(0, .12), ch * r.uniform(.4, .75))))
+        twig(base, polar(az, el), cr * r.uniform(.8, 1.0) * (1.0 if not birch else .75), rad0 * .5, (0 if lod == 2 else 1) if lod else 2)
+    twig(trunk[-1], Z, ch * .5, rad0 * .45, 0 if lod == 2 else 1)
+    for q in range(4 if lod == 2 else 6): clusters.append(trunk[-1] + Vector((r.normal(0, .12), r.normal(0, .12), ch * r.uniform(.4, .75))))
     for p in clusters:
         for q in range(ncard):
             outward = unit((p - crown) * 1.0 + randdir(r) * .35)
@@ -571,6 +575,7 @@ def broadleaf(name, seed, th=.5, cr=.42, ch=.7, limbs=6, nfill=55, ncard=5, csiz
 def bush(name, seed, rad=.22, h=.28, n=48, ncard=4, csize=.19, tex='leaf_oak_a', stems=True, lod=False):
     r = rnd(seed); acc = Acc()
     if lod: n, ncard, csize = max(14, n // 4), 3, csize * 1.5
+    if lod == 2: n, ncard, csize = 5, 2, csize * 1.6
     crown = Vector((0, 0, h * .35))
     if stems:
         for k in range(6):
@@ -733,24 +738,28 @@ def models():
 # Far versions (about 600 to 900 triangles) used by the realistic map for plants far from the camera.
 # They carry no textures of their own (the game takes the material of the near model).
 FAR = [
-    ('spruce_a_far', lambda: spruce('spruce_a_far', 101, H=1.5, R=.36, tiers=18, per=9, tex='spray_a', lod=True)),
-    ('spruce_b_far', lambda: spruce('spruce_b_far', 102, H=1.25, R=.42, tiers=15, per=9, tex='spray_b', tipdroop=.4, lod=True)),
-    ('pine_a_far', lambda: pine('pine_a_far', 103, H=1.6, lod=True)),
-    ('spruce_snow_far', lambda: spruce('spruce_snow_far', 104, H=1.4, R=.38, tiers=16, per=8, tex='spray_snow', lod=True)),
-    ('oak_a_far', lambda: broadleaf('oak_a_far', 201, th=.6, cr=.30, ch=.78, limbs=6, nfill=40, tex='leaf_oak_a', csize=.22, clump=.13, lod=True)),
-    ('oak_b_far', lambda: broadleaf('oak_b_far', 202, th=.42, cr=.36, ch=.7, limbs=7, nfill=40, tex='leaf_oak_b', csize=.22, clump=.14, lod=True)),
-    ('oak_c_far', lambda: broadleaf('oak_c_far', 203, th=.55, cr=.30, ch=.78, limbs=6, nfill=40, tex='leaf_oak_c', csize=.22, clump=.13, lod=True)),
-    ('birch_a_far', lambda: broadleaf('birch_a_far', 204, th=.7, cr=.3, ch=.75, limbs=6, tex='leaf_birch_a', bark='bark_birch', birch=True, csize=.18, lean=.03, nfill=44, clump=.12, lod=True)),
-    ('birch_b_far', lambda: broadleaf('birch_b_far', 205, th=.62, cr=.33, ch=.7, limbs=6, tex='leaf_birch_b', bark='bark_birch', birch=True, csize=.18, lean=.04, nfill=44, clump=.12, lod=True)),
-    ('bush_a_far', lambda: bush('bush_a_far', 301, rad=.15, h=.24, n=70, csize=.14, tex='leaf_bush_a', lod=True)),
-    ('bush_b_far', lambda: bush('bush_b_far', 302, rad=.13, h=.26, n=70, csize=.14, tex='leaf_bush_b', lod=True)),
-    ('bush_c_far', lambda: bush('bush_c_far', 303, rad=.18, h=.18, n=72, csize=.14, tex='leaf_bush_c', lod=True)),
+    ('spruce_a_far', lambda lod=True: spruce('spruce_a_far', 101, H=1.5, R=.36, tiers=18, per=9, tex='spray_a', lod=lod)),
+    ('spruce_b_far', lambda lod=True: spruce('spruce_b_far', 102, H=1.25, R=.42, tiers=15, per=9, tex='spray_b', tipdroop=.4, lod=lod)),
+    ('pine_a_far', lambda lod=True: pine('pine_a_far', 103, H=1.6, lod=lod)),
+    ('spruce_snow_far', lambda lod=True: spruce('spruce_snow_far', 104, H=1.4, R=.38, tiers=16, per=8, tex='spray_snow', lod=lod)),
+    ('oak_a_far', lambda lod=True: broadleaf('oak_a_far', 201, th=.6, cr=.30, ch=.78, limbs=6, nfill=40, tex='leaf_oak_a', csize=.22, clump=.13, lod=lod)),
+    ('oak_b_far', lambda lod=True: broadleaf('oak_b_far', 202, th=.42, cr=.36, ch=.7, limbs=7, nfill=40, tex='leaf_oak_b', csize=.22, clump=.14, lod=lod)),
+    ('oak_c_far', lambda lod=True: broadleaf('oak_c_far', 203, th=.55, cr=.30, ch=.78, limbs=6, nfill=40, tex='leaf_oak_c', csize=.22, clump=.13, lod=lod)),
+    ('birch_a_far', lambda lod=True: broadleaf('birch_a_far', 204, th=.7, cr=.3, ch=.75, limbs=6, tex='leaf_birch_a', bark='bark_birch', birch=True, csize=.18, lean=.03, nfill=44, clump=.12, lod=lod)),
+    ('birch_b_far', lambda lod=True: broadleaf('birch_b_far', 205, th=.62, cr=.33, ch=.7, limbs=6, tex='leaf_birch_b', bark='bark_birch', birch=True, csize=.18, lean=.04, nfill=44, clump=.12, lod=lod)),
+    ('bush_a_far', lambda lod=True: bush('bush_a_far', 301, rad=.15, h=.24, n=70, csize=.14, tex='leaf_bush_a', lod=lod)),
+    ('bush_b_far', lambda lod=True: bush('bush_b_far', 302, rad=.13, h=.26, n=70, csize=.14, tex='leaf_bush_b', lod=lod)),
+    ('bush_c_far', lambda lod=True: bush('bush_c_far', 303, rad=.18, h=.18, n=72, csize=.14, tex='leaf_bush_c', lod=lod)),
 ]
+
+# Third level (250 to 300 triangles, `lod=2`) that only throws shadows: the realistic map draws it into the shadow cascades for
+# plants far from the camera, where a crown is a few texels of the shadow map.
+FAR2 = [(n.replace('_far', '_far2'), (lambda fn=fn: fn(lod=2))) for n, fn in FAR]
 
 def main():
     sel = sys.argv[sys.argv.index('--') + 2:] if '--' in sys.argv else []
     make_all_textures()
-    for name, fn in models() + FAR:
+    for name, fn in models() + FAR + FAR2:
         if sel and not any(name.startswith(p) for p in sel): continue
         reset(); modelkit.MATS.clear()
         acc, mats = fn()

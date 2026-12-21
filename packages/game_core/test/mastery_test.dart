@@ -87,7 +87,11 @@ void main() {
         final spec = UnitSpecs.of(t);
         if (spec.attack > 0 && t != UnitType.commander) expect(MasteryRules.lineOf(t), isNotNull, reason: t.name);
       }
-      expect(MasteryRules.unitsOf(MasteryLine.ranged), [UnitType.archer, UnitType.musketeer]);
+      // The machine-gun team, the anti-tank gun and the mobile flak join the ranged line (arsenal concept, 6.3: the order of UnitType),
+      // the pikeman the infantry line and the tank destroyer the armour line.
+      expect(MasteryRules.unitsOf(MasteryLine.ranged),
+          [UnitType.archer, UnitType.musketeer, UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.mobileFlak]);
+      expect(MasteryRules.unitsOf(MasteryLine.infantry), [UnitType.soldierTroop, UnitType.mercenary, UnitType.pikeman]);
     });
 
     test('only units that fight are in a line: no unarmed boat or plane in navy and air', () {
@@ -114,7 +118,7 @@ void main() {
       expect(MasteryRules.unitsOf(MasteryLine.navy),
           unorderedEquals([UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser]));
       expect(MasteryRules.unitsOf(MasteryLine.air),
-          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper]));
+          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper, UnitType.attackHelicopter]));
       // The status lists the same units, so the screens count only these.
       final s = world();
       expect(MasteryRules.status(s, 'player', MasteryLine.navy).units, isNot(contains(UnitType.fishingBoat)));
@@ -128,7 +132,7 @@ void main() {
         expect(MasteryRules.status(s, 'player', l).canBuy, isTrue, reason: l.name);
         expect(MasteryRules.giftLines(s, 'player'), contains(l), reason: l.name);
       }
-      expect(MasteryRules.unitsOf(MasteryLine.armour), [UnitType.tank]);
+      expect(MasteryRules.unitsOf(MasteryLine.armour), [UnitType.tank, UnitType.tankDestroyer]);
       expect(MasteryRules.unitsOf(MasteryLine.navy), contains(UnitType.warship));
       expect(MasteryRules.unitsOf(MasteryLine.air), contains(UnitType.fighter));
       // The new lines take a university like the others and finish after their rounds.
