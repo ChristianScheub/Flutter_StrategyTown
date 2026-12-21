@@ -44,7 +44,7 @@ Numbers (M1, window 2560 x 1326, default zoom unless said otherwise):
 |------|--------|-----|
 | Scene complete after Continue (7 s of menu before) | 17-25 s | about 1 s (buildings, units, plants, a ground texture everywhere; the sharp ground near the camera follows in 3-9 s) |
 | The same with 1 s of menu (nothing warmed up) | 17-25 s | about 2.5 s |
-| Texture memory | 1320 MB | 534 MB (shared textures 786, shadow maps -204, ground normal maps -53) |
+| Texture memory | 1320 MB | 502 MB (shared textures 786, shadow maps -204, ground normal maps -53, model normal maps -32) |
 | Circle pan, ms per frame | 69 | 43 |
 | Frame time by pixel ratio 2 / 1.5 / 1.25 / 1 | | 60 / 52 / 40 / 31 ms |
 

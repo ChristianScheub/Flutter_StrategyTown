@@ -238,6 +238,9 @@ A new unit gets its model the same way as the existing ones. In order:
    images out of the new file, adds the ones that are new to `assets/models/textures/` (one small file per distinct image;
    all models that use the same stone texture share one file) and writes the index into the manifest. Run it before
    committing: a model that still carries its images works, but it is loaded and uploaded a second time.
+   The normal maps are kept at 256 px (the colour maps at 512): a bump pattern is soft at the closest zoom and a 512 px one costs 1.3 MB of
+   graphics memory for nothing seen (the picture differs by 0.3 of 255). After a new model has been shared, run
+   `python3 tools/models/shrink_textures.py flutter_app/assets/models/textures/normal_*.glb --max 256` (it leaves the small ones alone).
 5. **Manifest.** Add the entry to `tools/models/manifest_<family>.json` (`id`, `file`, `kind` = `UnitType.name`,
    `era` `"*"`, `tier` 1, `scale` 1.0, `groundOffset` 0, `yawDegrees` 0, `ownerMaterial` `"owner_cloth"`,
    `status` `"draft"`) and run `python3 tools/models/merge_manifest.py`.
