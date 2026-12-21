@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import 'cyber_panel.dart' show CyberView;
 import 'era_view.dart';
 import 'hud_nav.dart';
 import 'hud_style.dart';
@@ -246,6 +247,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                     _autoStrip(auto),
                     const Divider(height: 1, color: HudStyle.rim),
                     _gate(state, me, era, mode),
+                    if (CyberView.slowedLine(state, me) case final slowed?) _hackBanner(slowed),
                     if (!ResearchRules.hasLibrary(state, me)) _noLibrary(),
                     const Divider(height: 1, color: HudStyle.rim),
                     Expanded(
@@ -283,6 +285,19 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
   }
 
   // Header -------------------------------------------------------------------
+
+  /// "Research slowed 30 % for 6 more rounds, by Borealis": a hack on the player's research runs (arsenal concept 6.2.5, stage 4).
+  Widget _hackBanner(String text) => Container(
+        key: const ValueKey('hackBanner'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        color: const Color(0x24FF8A7A),
+        child: Row(children: [
+          const Icon(Icons.security, size: 16, color: HudStyle.bad),
+          const SizedBox(width: 8),
+          Flexible(child: Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 12.5))),
+        ]),
+      );
 
   Widget _noLibrary() => Container(
         key: const ValueKey('noLibraryBanner'),

@@ -6,6 +6,7 @@ import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../utils/unit_names.dart';
 import '../render/defense_view.dart';
 import 'building_fall.dart';
+import 'cyber_panel.dart' show CyberView;
 import 'hud_style.dart';
 import 'rank_widgets.dart' show rankColor;
 
@@ -317,6 +318,15 @@ class RoundReport {
         CatchUp.ally => ' \u00b7 caught up: an ally knew it',
       };
       out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, 'Research done: ${tech.name}$help'));
+    }
+    // A hack on the player's research (stage 4): it began, or was renewed, since the round before.
+    if (after.researchOf(me).hackedUntil > before.researchOf(me).hackedUntil) {
+      final slowed = CyberView.slowedLine(after, me);
+      if (slowed != null) {
+        out.add(ReportEntry(ReportSection.underAttack, Icons.security, HudStyle.bad,
+            '$slowed${after.researchOf(me).completed.contains(CyberRules.attributionTech) ? '' : ' (Cryptography halves it and names the culprit)'}',
+            place: 'Your research'));
+      }
     }
     for (final t in after.diplomacy.techTransfers) {
       if (before.diplomacy.techTransfers.contains(t)) continue;
