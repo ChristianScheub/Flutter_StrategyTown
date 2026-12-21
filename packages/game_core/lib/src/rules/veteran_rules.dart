@@ -232,7 +232,7 @@ class VeteranRules {
         UnitType.ram || UnitType.cannon => ArmyGroup.siege,
         UnitType.tank || UnitType.tankDestroyer => ArmyGroup.armour,
         UnitType.warship || UnitType.cruiser || UnitType.galleon || UnitType.flakCruiser => ArmyGroup.navy,
-        UnitType.fighter || UnitType.bomber || UnitType.patrolBomber => ArmyGroup.air,
+        UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.attackHelicopter => ArmyGroup.air,
         _ => null,
       };
 

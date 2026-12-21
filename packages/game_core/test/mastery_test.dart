@@ -118,7 +118,7 @@ void main() {
       expect(MasteryRules.unitsOf(MasteryLine.navy),
           unorderedEquals([UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser]));
       expect(MasteryRules.unitsOf(MasteryLine.air),
-          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper]));
+          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper, UnitType.attackHelicopter]));
       // The status lists the same units, so the screens count only these.
       final s = world();
       expect(MasteryRules.status(s, 'player', MasteryLine.navy).units, isNot(contains(UnitType.fishingBoat)));

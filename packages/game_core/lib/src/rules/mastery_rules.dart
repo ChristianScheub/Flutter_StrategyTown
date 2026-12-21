@@ -215,7 +215,12 @@ class MasteryRules {
         UnitType.virtualTower => MasteryLine.fortification,
         UnitType.tank || UnitType.tankDestroyer => MasteryLine.armour,
         UnitType.warship || UnitType.cruiser || UnitType.galleon || UnitType.flakCruiser => MasteryLine.navy,
-        UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.paratrooper => MasteryLine.air,
+        UnitType.fighter ||
+        UnitType.bomber ||
+        UnitType.patrolBomber ||
+        UnitType.paratrooper ||
+        UnitType.attackHelicopter =>
+          MasteryLine.air,
         _ => null,
       };
 

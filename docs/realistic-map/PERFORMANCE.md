@@ -252,6 +252,13 @@ What was done, in the order of its effect on the start:
 Still open: the 1024 px near ground takes 3-9 s to arrive on a busy machine (a bake is 250-340 ms of main thread per chunk; a
 worker would be the cure, but the web has no isolates); shaders link at the first draw (0.2-0.4 s).
 
+**Where the first 9 s of a cold start go (2026-12-21, 1 s of menu, nothing warmed up; profile of the main thread, 99 % busy):** the ground
+bake 3.4 s (`_RecipeGroundJob.step` 1.2, `_vnCell` 1.1, `_coarseAt` 0.3, the heights and the fractal noise 0.4), decoding the leaf card
+PNGs in Dart (`Inflate`, `writeBackReference`, Huffman tables) about 1 s, the mip chains of the model textures in Dart (`mipmap.dart`)
+0.6 s, the shader link 0.1 s, the rest the engine and the scene. The longest unbroken stretch is 2.2 s (from 1.6 s: inflate and the first
+bakes). With the usual menu time (7 s) all of this runs before Continue; the stretches that the player can feel are only the bakes after it.
+`profile_windows.js` lists such stretches for any profile.
+
 ### Frame time and resolution (2026-12-21)
 
 The frame time on the M1 follows the pixel ratio the scene renders with (`?pixelratio=N`, window 2560 x 1326, round 81, default
@@ -440,6 +447,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | `compressTextures: true` in the build hook (block-compressed model textures) | The web build transcodes them to ASTC in Dart on the main thread: 6 s of `transcode_astc.dart` in the first 12 s, and the start was not faster (all objects at 19 s). Smaller files (484 -> 308 MB cooked) but a worse start. |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
+| The shadow reach in steps (16 or 32 units) or fixed (`?shadowdist=110`) so that the cascade tiles stay valid while zooming | The tiles are not drawn again because the reach changes: with a fixed reach 65 of 113 probed frames of a zoom still draw a tile (63 of 114 with the continuous reach, 69 and 66 with steps 16 and 32), mean shadow pass 1.35 / 1.86 / 1.46 / 1.41 million triangles, frame times 44-48 ms in all four. The camera moving is what leaves the slack of a tile. Test build with `?shadowdist=` and `?shadowstep=`, removed. |
 | A shorter reach of the sun's shadows (`shadowMaxDistance` cap 80 or 60 instead of 110; fewer plants in the farthest cascade tile, which is the tile that costs up to 13 million triangles per refresh) | The pictures change too much: at 6 notches out 3.2 of 255 (0.22 % of the pixels clearly different) with 80 and 3.9 (0.81 %) with 60, at 3 notches out 2.7 and 2.9; the shadows end earlier and the cascades are sharper everywhere (a test build with `?shadowdist=X`, since removed). The frame times at rest did not move (74 and 69 against 77 ms). |
 | Render size cap 2.0 instead of 2.25 for displays with a ratio over 2.25 (`?pixelratio=2`; a window of 1280 x 700 emulated at ratio 3) | 40-43 -> 34-36 ms (-15 %), but a visible softening at 1:1 (mean difference 3.6 of 255, 1.2 % of the pixels clearly different; small plants and the stone of the buildings lose their edge). Only with the player's OK; phones are the ones that would gain. |
 | A third level of far tree and bush models (leaf area about 8 instead of 18 for an oak, 250-300 triangles: `lod=2` in the generator) | Farthest zoom 41 -> 32 ms, but the crowns turn thin and spiky and the spruces on the mountain sparse (mean difference 6.7 of 255, 10.7 % of the pixels clearly different; 2.5 and 1.3 % at 3 notches, where most chunks are still near). The cost is the leaf area, and the density of the crown is what is seen. |

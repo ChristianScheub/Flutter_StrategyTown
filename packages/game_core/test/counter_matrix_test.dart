@@ -207,7 +207,9 @@ void main() {
     });
 
     test('the stage 1 roster holds every check in every pass when only the units of the stage are gated (slow: about 10 s)', () {
-      const added = {UnitType.pikeman, UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.tankDestroyer, UnitType.mobileFlak};
+      const added = {
+        UnitType.pikeman, UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.tankDestroyer, UnitType.mobileFlak, UnitType.attackHelicopter,
+      };
       final rows = unitRows();
       final specs = passesOf('all', defaultBudget);
       final checks = checksOf(rows, specs, added: added);
