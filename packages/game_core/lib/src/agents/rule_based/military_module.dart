@@ -428,11 +428,13 @@ class MilitaryModule {
       final keyed = [for (final u in units) (distToThreat(u), u)];
       keyed.sort((a, b) => a.$1.compareTo(b.$1));
       final sorted = [for (final k in keyed) k.$2];
+      // The mix of the threat is read once, not for every defender (`matchupPowerOf` is `AiView.powerOf` at weight 0).
+      final powerOf = view.matchupPowerOf(threats, weight: weight);
       var have = 0.0;
       for (final u in sorted) {
         if (have >= need && u.type != UnitType.commander) continue;
         defenders.add(u.id);
-        have += weight == 0 ? AiView.powerOf(view.state, u) : view.matchupPower([u], threats, weight: weight);
+        have += powerOf(u);
       }
     }
     final campaign = plan.phase == AiPhase.attack || plan.attackReady;

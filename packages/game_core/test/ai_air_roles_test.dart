@@ -90,6 +90,26 @@ void main() {
     });
   });
 
+  group('the counts by role equal the counts by type for the 31 types of today (6.5)', () {
+    test('for every legacy type alone and for a mix of all of them', () {
+      bool seaHunter(Unit u) => u.spec.role == CombatRole.bomber && (u.spec.strongAgainst[UnitDomain.water] ?? 1.0) >= 2;
+      final legacy = [for (final t in UnitType.values.take(31)) if (t != UnitType.virtualTower) t]; // the virtual tower cannot be created
+      final mixes = [
+        for (final t in legacy) [unit(t, -10, 0), unit(t, -10, 1)],
+        [for (final (i, t) in legacy.indexed) unit(t, -10, i % 8)],
+      ];
+      for (final units in mixes) {
+        final v = AiView(world(units: units), me);
+        final hunters = v.myUnits.where(seaHunter).length;
+        final reason = units.map((u) => u.type.name).toSet().join(',');
+        expect(v.roleCount(CombatRole.fighter), v.unitCount(UnitType.fighter), reason: reason);
+        expect(v.roleCount(CombatRole.bomber) - hunters, v.unitCount(UnitType.bomber), reason: reason);
+        expect(hunters, v.unitCount(UnitType.patrolBomber), reason: reason);
+        expect(v.roleCount(CombatRole.helicopter), 0, reason: reason);
+      }
+    });
+  });
+
   group('the wishes, for the types of today, as before (ArsenalSkill.none and basic alike)', () {
     for (final level in [AiDifficulty.easy, AiDifficulty.medium]) {
       test('${level.name}: against an enemy city the first aircraft is a bomber, even with a patrol bomber already flying', () {
@@ -123,6 +143,18 @@ void main() {
         for (final t in trained(s, level)) {
           expect(UnitType.values.indexOf(t), lessThan(31), reason: '${level.name} trained ${t.name}');
         }
+      }
+    });
+
+    test('Medium and up train no attack helicopter and no patrol bomber that nothing wishes for (no armour, no ships in sight)', () {
+      // The ranking puts the helicopter first against footmen (x1.2) and the patrol bomber well up; only the wishes with their limits may
+      // train them, not the fall-back list.
+      final s = world(units: [...soldiers(16), unit(UnitType.soldierTroop, -4, 0, enemy), unit(UnitType.soldierTroop, -4, 1, enemy)], done: {...air, 'rotorcraft'});
+      for (final level in [AiDifficulty.medium, AiDifficulty.hardRules, AiDifficulty.veryHard]) {
+        final got = trained(s, level);
+        expect(got, isNotEmpty, reason: level.name);
+        expect(got, isNot(contains(UnitType.attackHelicopter)), reason: level.name);
+        expect(got, isNot(contains(UnitType.patrolBomber)), reason: level.name);
       }
     });
 

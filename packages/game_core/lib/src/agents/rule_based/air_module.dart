@@ -111,9 +111,14 @@ class AirModule {
       if (needsBombers && bomber != null && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) bomber,
       if (v.visibleEnemyShips.isNotEmpty && seaHunters < 2 && seaHunter != null) seaHunter,
       if (helicopter != null && wantsHelicopter(v, plan.profile)) helicopter,
-      // The fall-back: the fighter and the bomber, as before, at `ArsenalSkill.none`; from `basic` every candidate, best first.
+      // The fall-back: the fighter and the bomber, as before, at `ArsenalSkill.none`; from `basic` the candidates, best first, without
+      // the two that have a wish and a limit of their own above (the attack helicopter and the sea hunter are not trained "because they
+      // rank first": a helicopter ranks well against infantry as well, and it is wished for against armour only, two at a time).
       if (plan.profile.arsenal != ArsenalSkill.none)
-        ...candidates
+        ...[
+          for (final t in candidates)
+            if (UnitSpecs.of(t).role != CombatRole.helicopter && !_isSeaHunter(UnitSpecs.of(t))) t,
+        ]
       else ...[
         if (fighter != null) fighter,
         if (bomber != null) bomber,

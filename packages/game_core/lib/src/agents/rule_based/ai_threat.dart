@@ -64,6 +64,8 @@ class ThreatModel {
       final strength = weight == 0
           ? fighters.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u))
           : v.matchupPower(fighters, v.army, weight: weight);
+      // (From `basic`, with an enemy in sight, `mine` is the sum of `powerOf` (veterans by their rank) where `myStrength` is `armyPower`,
+      // which is the sum of `strengthOf` while no mastery is bought: the two differ by the veterans only.)
       final mine = weight == 0 || fighters.isEmpty
           ? myStrength
           : v.matchupPower(v.army, fighters, weight: weight) + 12.0 * v.buildingCount(BuildingType.defensiveTower) + 10;
