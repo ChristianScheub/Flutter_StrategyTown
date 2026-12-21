@@ -13,7 +13,8 @@ import 'ai_view.dart';
 class TradeModule {
   final AgentSession s;
 
-  TradeModule(this.s);
+  final Map<ResourceType, int> reserve;
+  TradeModule(this.s, {this.reserve = const {}});
 
   static const _traded = [ResourceType.food, ResourceType.wood, ResourceType.stone, ResourceType.iron];
 
@@ -37,7 +38,7 @@ class TradeModule {
       var surplus = 0, deficit = 0;
       for (final t in _traded) {
         final want = target(t, cities);
-        final over = have(t) - 2 * want;
+        final over = have(t) - (reserve[t] ?? 0) - 2 * want;
         if (over > surplus) {
           surplus = over;
           seller = t;

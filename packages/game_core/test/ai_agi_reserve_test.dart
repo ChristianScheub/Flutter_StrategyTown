@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
+import 'package:game_core/src/agents/rule_based/trade_module.dart';
 import 'package:test/test.dart';
 import 'ai_cyber_module_test.dart' show world, me, planOf;
 
@@ -21,6 +22,18 @@ void main() {
     expect(plan.canSpend(view, const {ResourceType.wood: 20}), isFalse);
     expect(plan.canSpend(view, const {ResourceType.wood: 20}, against: 'foe'), isTrue);
     expect(AiPlan.agiReserve(AiView(second.copyWith(researchVictory: false), me), plan.profile), isEmpty);
+  });
+
+  test('the market sells surplus without selling the next AGI payment', () {
+    final s = world(mine: ordinary, stock: 0);
+    final cost = TechTree.standard.byId('agi_1')!.cost;
+    final wood = cost[ResourceType.wood]!;
+    final market = Building.create(BuildingType.market, const Position(x: 0, y: 1), ownerID: me);
+    final state = s.copyWith(buildings: [...s.buildings, market]).updatePlayerResources(
+        me, ResourcesCollection.empty().add(ResourceType.wood, wood + 2000));
+    final session = AgentSession(state, me);
+    TradeModule(session, reserve: cost).run();
+    expect(session.state.getPlayerResources(me).getAmount(ResourceType.wood), inInclusiveRange(wood, wood + 1999));
   });
 
   test('a recent alliance is binding until AGI II starts, then Hard leaves and declares war', () {

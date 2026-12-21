@@ -22,6 +22,8 @@ abstract final class TechTradeText {
     final giver = transfer?.$1, receiver = transfer?.$2;
     final tech = transfer == null ? null : TechTree.standard.byId(transfer.$3);
     switch (p.rule) {
+      case TechTradeRule.notTradable:
+        return 'AGI cannot be traded';
       case TechTradeRule.window:
         final n = TechTradeRules.windowLeft(state, giver!, receiver!);
         return 'Time window: next trade in $n ${n == 1 ? 'round' : 'rounds'}';
