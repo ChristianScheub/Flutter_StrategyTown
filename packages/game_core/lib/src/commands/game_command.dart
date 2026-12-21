@@ -242,3 +242,12 @@ class EndDeal extends GameCommand {
   @override
   String get type => 'endDeal';
 }
+
+/// [playerId] hacks the research of [target] from its data centre: the target's universities work slower for a number of rounds
+/// (`CyberRules.hack`). There is one kind of hack, so the command carries none (arsenal concept 6.2.5 rule 6).
+class Hack extends GameCommand {
+  final String target;
+  const Hack(super.playerId, this.target);
+  @override
+  String get type => 'hack';
+}

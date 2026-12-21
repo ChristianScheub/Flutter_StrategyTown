@@ -150,6 +150,13 @@ class DiplomacyRules {
     return _record(state, [Incident(IncidentKind.cityTaken, taker, victim, state.turn)]);
   }
 
+  /// [actor] hacked the research of [victim], and the victim saw who did it (it has `cryptography`, `CyberRules.hack`): one incident,
+  /// in games with deep diplomacy only (6.2.3 rule 3).
+  static GameState recordCyberAttack(GameState state, String actor, String victim) {
+    if (!state.diplomacyDeep || actor == victim) return state;
+    return _record(state, [Incident(IncidentKind.cyberAttack, actor, victim, state.turn)]);
+  }
+
   // ---- proposals --------------------------------------------------------------
 
   /// The players who must say yes to [from] asking [to] for an alliance: the

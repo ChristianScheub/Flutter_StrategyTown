@@ -2,9 +2,9 @@ import '../game_rng.dart';
 import '../map/position.dart';
 import 'building.dart';
 
-/// The buildings of the city life (housing and the landmarks): they only
+/// The buildings of the city life (housing, the landmarks and the data centre): they only
 /// stand on a tile of a city and do nothing on their own; their effects are
-/// in the rules (see CityArea and ResearchRules).
+/// in the rules (see CityArea, ResearchRules and CyberRules).
 class CityBuilding extends Building {
   CityBuilding({
     required String id,
@@ -32,6 +32,7 @@ class CityBuilding extends Building {
     BuildingType.arena,
     BuildingType.granary,
     BuildingType.lighthouse,
+    BuildingType.dataCentre,
   };
 
   factory CityBuilding.create(BuildingType type, Position position, {required String ownerID}) =>

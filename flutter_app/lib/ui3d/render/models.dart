@@ -442,6 +442,22 @@ class ModelPainter {
         canvas.drawCircle(light, 5 * o.s, _p);
         _cone(canvas, o, 0.1, 56, 6, _roofSlate);
         top = 64;
+      case BuildingType.dataCentre:
+        // A low windowless hall in steel grey with two rows of lit server slots, two cooling units on the roof and a mast.
+        _groundShadow(canvas, o, 0.34, 0.22, 17);
+        _box(canvas, o, 0.34, 0.22, 15, _steel, top: _shade(_steel, 0.85));
+        for (var row = 0; row < 2; row++) {
+          for (var i = 0; i < 5; i++) {
+            _door(canvas, o, 0.22, -0.27 + i * 0.12, -0.2 + i * 0.12, 4 + row * 5, 7.5 + row * 5, i.isEven ? const Color(0xFF7FE3C8) : const Color(0xFF4FA8E8));
+          }
+        }
+        _door(canvas, o, 0.22, -0.04, 0.04, 0, 4, _dark);
+        for (final x in [-0.17, 0.12]) {
+          _box(canvas, _Iso(o.p(x, -0.05), o.s), 0.08, 0.07, 5, _shade(_steel, 0.7), z0: 15);
+        }
+        _box(canvas, _Iso(o.p(0.26, 0.12), o.s), 0.02, 0.02, 14, _dark, z0: 15);
+        _flag(canvas, o.p(0.26, 0.12, 29), owner, t, height: 8);
+        top = 38;
     }
     _badges(canvas, b, ground.translate(0, -top * s - 6), owner);
   }
