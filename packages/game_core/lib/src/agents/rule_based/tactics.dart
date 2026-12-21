@@ -187,6 +187,9 @@ class Tactics {
 
   /// The damage [attacker] does to [defender] in one attack (the rules' formula).
   double damage(Unit attacker, Unit defender) {
+    if (attacker.spec.missileClass != null) {
+      return CombatSystem.attackDamage(state, attacker, defender).toDouble();
+    }
     final cap = attacker.combatCapability;
     if (cap == null || !CombatSystem.canHit(attacker, defender)) return 0;
     const n = 128;

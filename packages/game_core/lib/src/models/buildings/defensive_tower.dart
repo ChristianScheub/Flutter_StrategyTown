@@ -1,3 +1,4 @@
+import '../../rules/strike_rules.dart';
 import 'dart:math';
 
 import '../game_rng.dart';
@@ -277,7 +278,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
     // The fortification mastery makes the tower hit buildings harder too (the
     // same factor as against units).
     final health = target.currentHealth - ResearchRules.towerDamage(state, ownerID, attackValue);
-    if (health <= 0) return state.withoutBuilding(target);
+    if (health <= 0) return StrikeRules.onBuildingLost(state.withoutBuilding(target), target);
     return state.copyWith(
       buildings: state.buildings
           .map((b) => b.id == target.id ? b.copyWith(currentHealth: health) : b)

@@ -15,6 +15,7 @@ enum ActionError {
   cannotHarvest,
   cannotFoundCity,
   cannotTrain,
+  siloLimit,
   nothingToRepair,
   nothingToAttack,
 

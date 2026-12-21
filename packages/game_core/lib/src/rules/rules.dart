@@ -8,6 +8,7 @@ export 'city_area.dart';
 export 'city_fall.dart';
 export 'claim_balance.dart';
 export 'combat_rules.dart';
+export 'strike_rules.dart';
 export 'garrison_rules.dart';
 export 'harvest_rules.dart';
 export 'movement_rules.dart';

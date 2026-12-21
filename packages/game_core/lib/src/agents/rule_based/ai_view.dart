@@ -1019,7 +1019,7 @@ class AiView {
   List<Unit> get navy => myUnits.where((u) => u.isCombatUnit && u.isNaval).toList();
 
   /// Armed aircraft.
-  List<Unit> get airForce => myUnits.where((u) => u.isCombatUnit && u.isAir).toList();
+  List<Unit> get airForce => myUnits.where((u) => u.isCombatUnit && u.isAir && !u.spec.expendable).toList();
 
   /// Whether the AI has seen enemy aircraft or an enemy airfield.
   late final bool enemyAirSeen = visibleEnemyUnits.any((u) => u.isAir) ||

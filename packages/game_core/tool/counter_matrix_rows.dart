@@ -65,6 +65,7 @@ List<(String, UnitTrainer)> _trainers() => [
       ('barracks', Barracks(id: 'barracks', position: const Position(x: 0, y: 0), level: 1, ownerID: 'p')),
       ('barracks3', Barracks(id: 'barracks3', position: const Position(x: 0, y: 1), level: 3, ownerID: 'p')),
       ('harbour', Building.create(BuildingType.harbour, const Position(x: 1, y: 0), ownerID: 'p') as UnitTrainer),
+      ('missileSilo', MissileSilo(id: 'silo', position: const Position(x: 4, y: 0), ownerID: 'p')),
       ('airfield', Building.create(BuildingType.airfield, const Position(x: 2, y: 0), ownerID: 'p') as UnitTrainer),
       ('cityCenter', Building.create(BuildingType.cityCenter, const Position(x: 3, y: 0), ownerID: 'p') as UnitTrainer),
     ];

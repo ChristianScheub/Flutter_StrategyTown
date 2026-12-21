@@ -74,6 +74,9 @@ enum UnitType {
   seaDrone,
   unmannedSubmarine,
   droneSwarm,
+  v2Rocket,
+  cruiseMissile,
+  ballisticMissile,
 }
 
 /// Basisklasse für alle Einheiten im Spiel

@@ -129,7 +129,10 @@ class SceneOverlay {
   /// Ruins, the sword's reach and a plague (random events; null: none).
   final EventMarks? events;
 
+  final (Position, int)? missileRange;
+
   const SceneOverlay({
+    this.missileRange,
     this.selectedTile,
     this.moves = const [],
     this.selectedUnitId,
@@ -689,6 +692,21 @@ class ScenePainter extends CustomPainter {
     if (zones != null) _cityZones(canvas, zones, pulse);
     final founding = overlay.founding;
     if (founding != null) _founding(canvas, founding);
+    final missileRange = overlay.missileRange;
+    if (missileRange != null) {
+      final (center, radius) = missileRange;
+      final diamond = Path()
+        ..addPolygon([
+          _groundOf(Position(x: center.x - radius, y: center.y)),
+          _groundOf(Position(x: center.x, y: center.y - radius)),
+          _groundOf(Position(x: center.x + radius, y: center.y)),
+          _groundOf(Position(x: center.x, y: center.y + radius)),
+        ], true);
+      canvas.drawPath(diamond, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = Ui3dTheme.selection);
+    }
     final defense = overlay.defense;
     if (defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
     final events = overlay.events;

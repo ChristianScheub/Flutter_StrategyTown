@@ -1260,6 +1260,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _syncMotion(TickerMode.valuesOf(context).enabled);
       _scene = farAmount >= 1 ? const [] : SceneLayout.visible(_layout, _camera);
       final targets = _targets();
+      final selected = widget.units.where((u) => u.id == widget.selectedUnitId).firstOrNull;
+      final missileRange = selected != null && selected.spec.expendable
+          ? (selected.position, selected.combatCapability!.attackRange)
+          : null;
       // Without fog of war nothing is dark: the whole world counts as seen (see ExploredArea.showWorld).
       final SeenLookup? seen = explored == null || explored.showAll ? null : (x, y) => explored.contains(Position(x: x, y: y));
       final water = _visibleWater(seen);
@@ -1329,6 +1333,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         selectedUnitId: widget.selectedUnitId,
                         selectedBuildingId: widget.selectedBuildingId,
                         targets: targets,
+                        missileRange: missileRange,
                         focusTarget: widget.focusTarget,
                         route: _routeTiles(),
                         routeStops: [

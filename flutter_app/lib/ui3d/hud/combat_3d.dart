@@ -28,6 +28,7 @@ class CombatOdds {
 
   /// The defence the target has from a tower, barracks or wall it stands in.
   final int garrison;
+  final double interception;
 
   /// A building that falls by damage (tower, fortress, flak tower, city): what
   /// the attack does to it, the health below which it is in breach (a melee
@@ -53,6 +54,7 @@ class CombatOdds {
     this.destroyed = false,
     this.captured = false,
     this.garrison = 0,
+    this.interception = 1.0,
     this.kind,
     this.breachBelow,
     this.breachBefore = false,
@@ -114,6 +116,7 @@ abstract final class CombatPreview {
         maxHealth: unit.maxHealth,
         destroyed: left == null,
         garrison: GarrisonRules.bonus(state, unit),
+        interception: StrikeRules.interceptionFactor(state, at, attacker, unit.ownerID),
       );
     }
     final building = CombatRules.hostileBuildingAt(state, attacker.ownerID, at);
@@ -132,6 +135,7 @@ abstract final class CombatPreview {
       destroyed: left == null,
       captured: captured,
       kind: plan?.kind,
+      interception: StrikeRules.interceptionFactor(state, at, attacker, building.ownerID),
       breachBelow: BuildingFall.applies(building) ? BuildingFall.breachBelow(building) : null,
       breachBefore: plan?.breachBefore ?? false,
       breachAfter: plan?.breachAfter ?? false,
@@ -179,6 +183,12 @@ class CombatPreviewCard extends StatelessWidget {
                 Text('⚔ ${shortAmount(combat.attackValue)}  🛡 ${shortAmount(combat.defenseValue)}',
                     style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
             ]),
+            if (attacker.spec.expendable)
+              Text('Range ${combat!.attackRange} tiles · Missile is consumed on launch.',
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 10.5)),
+            if (odds.any((o) => o.interception < 1.0))
+              const Text('A shield marks targets covered by missile defence.',
+                  style: TextStyle(color: HudStyle.muted, fontSize: 10.5)),
             const SizedBox(height: 4),
             for (final o in odds) _row(o),
             const Padding(
@@ -211,6 +221,11 @@ class CombatPreviewCard extends StatelessWidget {
             child: Text(o.garrison > 0 ? '${o.name} 🛡+${o.garrison}' : o.name,
                 overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 12)),
           ),
+          if (o.interception < 1.0)
+            Tooltip(
+              message: '${((1 - o.interception) * 100).round()}% less damage from interception',
+              child: const Icon(Icons.shield, size: 14, color: HudStyle.muted),
+            ),
           Expanded(child: HealthForecast(odds: o)),
           const SizedBox(width: 8),
           SizedBox(

@@ -1043,6 +1043,7 @@ class _Context {
     final hides = concealed.isNotEmpty;
     // Aircraft only block aircraft, everything else blocks its own layer.
     bool blocks(Unit u) =>
+        !u.spec.expendable &&
         atWar(u.ownerID) &&
         !(aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id) &&
         u.isAir == unit.isAir &&
@@ -1058,7 +1059,7 @@ class _Context {
       var lastKey = -1;
       for (var i = 0; i < units.length; i++) {
         final u = units[i];
-        if (!atWar(u.ownerID) || u.isAir != air) continue;
+        if (u.spec.expendable || !atWar(u.ownerID) || u.isAir != air) continue;
         if (hides && concealed.contains(u.id)) continue;
         if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
         final p = u.position;
