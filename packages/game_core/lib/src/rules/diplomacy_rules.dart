@@ -154,6 +154,15 @@ class DiplomacyRules {
     return _record(state, [Incident(IncidentKind.cityTaken, taker, victim, state.turn)]);
   }
 
+  static GameState recordNuclearStrike(GameState state, String actor, Set<String> victims) {
+    if (!state.diplomacyDeep) return state;
+    return _record(state, [
+      Incident(IncidentKind.nuclearStrike, actor, actor, state.turn),
+      for (final victim in victims)
+        if (victim != actor) Incident(IncidentKind.nuclearStrike, actor, victim, state.turn),
+    ]);
+  }
+
   /// Count a barrage once for each directed pair in a round.
   static GameState recordChemicalAttack(GameState state, String actor, String victim) {
     if (!state.diplomacyDeep || actor == victim) return state;

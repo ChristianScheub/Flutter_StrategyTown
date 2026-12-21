@@ -192,7 +192,7 @@ class TroopAttack {
     final me = state.currentPlayerId;
     final kinds = <(Position, UnitType)>{};
     for (final u in state.units) {
-      if (u.ownerID != me || except.contains(u.id) || !u.canAct || state.isEmbarked(u.id)) continue;
+      if (u.ownerID != me || u.spec.nuclearBlast || except.contains(u.id) || !u.canAct || state.isEmbarked(u.id)) continue;
       if (CombatRules.canAttack(state, u, target)) kinds.add((u.position, u.type));
     }
     final out = [

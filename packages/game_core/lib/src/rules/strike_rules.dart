@@ -1,11 +1,13 @@
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
+import 'diplomacy_rules.dart';
 import 'laser_defence_rules.dart';
 
-/// Conventional missile basing and interception.
+/// Missile basing, interception and area strikes.
 class StrikeRules {
   StrikeRules._();
 
@@ -54,6 +56,45 @@ class StrikeRules {
     return factors
         .take(maxBatteries)
         .fold(1.0, (total, factor) => total * factor);
+  }
+
+  /// Applies the flat area effect of a validated launch to every side.
+  static GameState nuclearBlast(GameState state, Unit warhead, Position target) {
+    final victims = <String>{};
+    final riderPositions = {
+      for (final carrier in state.units)
+        for (final id in state.cargo[carrier.id] ?? const <String>[])
+          id: carrier.position,
+    };
+    bool hit(Position p) => p.manhattanDistance(target) <= warhead.spec.splash;
+
+    final units = <Unit>[];
+    for (final unit in state.units) {
+      if (unit.id == warhead.id) continue;
+      if (!hit(riderPositions[unit.id] ?? unit.position)) {
+        units.add(unit);
+        continue;
+      }
+      victims.add(unit.ownerID);
+      final health = unit.currentHealth * 10 ~/ 100;
+      if (health == 0) continue;
+      final combat = unit.combatCapability;
+      units.add(combat != null
+          ? unit.copyWith(combatCapability: combat.copyWith(currentHealth: health))
+          : (unit as CivilianUnit).copyWithBase(currentHealth: health));
+    }
+    final buildings = <Building>[];
+    for (final building in state.buildings) {
+      if (!hit(building.position)) {
+        buildings.add(building);
+        continue;
+      }
+      victims.add(building.ownerID);
+      final health = building.currentHealth * 20 ~/ 100;
+      buildings.add(building.copyWith(currentHealth: health < 1 ? 1 : health));
+    }
+    final next = state.copyWith(units: units, buildings: buildings).cleanedCargo();
+    return DiplomacyRules.recordNuclearStrike(next, warhead.ownerID, victims);
   }
 
   /// Applied before a silo is removed or transferred.

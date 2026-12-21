@@ -163,6 +163,7 @@ enum ArsenalSkill {
   bool get wantsDetectors => atLeast(ArsenalSkill.basic);
 
   bool get usesMissiles => atLeast(ArsenalSkill.basic);
+  bool get usesStrategicStrikes => atLeast(ArsenalSkill.advanced);
 
   /// Whether this level protects the AGI race and treats its leader as a
   /// diplomatic and military threat (stage 15).

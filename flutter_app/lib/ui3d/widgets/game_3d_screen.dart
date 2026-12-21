@@ -13,6 +13,7 @@ import '../hud/action_panel_3d.dart';
 import '../hud/combat_3d.dart' show CombatPreview;
 import '../hud/diplomacy_3d.dart';
 import '../hud/game_hud_3d.dart';
+import '../hud/nuclear_launch_dialog.dart';
 import '../hud/hud_nav.dart' show MoreMenuData;
 import '../hud/game_over_3d.dart';
 import '../hud/hud_style.dart';
@@ -164,7 +165,21 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               validMovePositions:
                   selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : [],
               mines: gameState.visibleMines(me).keys.map(GameState.mineKeyPosition).toList(),
-              onTileTap: (p) => ref.read(gameControllerProvider).selectTile(p),
+              onTileTap: (p) async {
+                final unit = selection.selectedUnit;
+                if (unit == null || !unit.spec.nuclearBlast ||
+                    !CombatRules.canAttack(gameState, unit, p)) {
+                  controller.selectTile(p);
+                  return;
+                }
+                final confirmed = await NuclearLaunchDialog.show(
+                    hudContext, p, deepDiplomacy: gameState.diplomacyDeep);
+                if (!mounted || !confirmed) return;
+                final now = ref.read(gameStateProvider);
+                if (now.currentPlayerId == unit.ownerID && now.turn == gameState.turn) {
+                  controller.attackTarget(unit.id, p);
+                }
+              },
               onUnitTap: (id) => ref.read(gameControllerProvider).selectUnit(id),
               onBuildingTap: (id) => ref.read(gameControllerProvider).selectBuilding(id),
               enemyUnits: [

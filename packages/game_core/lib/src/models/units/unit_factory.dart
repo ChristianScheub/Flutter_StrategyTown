@@ -8,6 +8,7 @@ import 'military/spec_unit.dart';
 import 'unit_spec.dart';
 import 'civilian/lumberjack.dart';
 import 'civilian/miner.dart';
+import 'civilian/unit_base_classes.dart';
 import 'civilian/settler.dart';
 import 'military/soldier.dart';
 import 'military/soldier_troop.dart';
@@ -129,6 +130,9 @@ class UnitFactory {
       case UnitType.v2Rocket:
       case UnitType.cruiseMissile:
       case UnitType.ballisticMissile:
+      case UnitType.nuclearWarhead:
+      case UnitType.icbm:
+      case UnitType.missileSubmarine:
         throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position,
@@ -208,44 +212,32 @@ class UnitFactory {
         'human_player_1'; // Fallback to first human player if missing
     final unit = createUnit(unitType, position, ownerID: ownerID);
 
-    // Identify the correct unit type and update properties
-    switch (unitType) {
-      case UnitType.settler:
-        return (unit as Settler).copyWith(
-          id: json['id'],
-          position: position,
-          actionsLeft: json['actionsLeft'],
-          isSelected: json['isSelected'],
-        );
-      case UnitType.farmer:
-        return (unit as Farmer).copyWith(
-          id: json['id'],
-          position: position,
-          actionsLeft: json['actionsLeft'],
-          isSelected: json['isSelected'],
-        );
-      default:
-        // For other types, use the base copyWith. A fighter gets its values
-        // (health and experience) back; a save without them (older ones) keeps
-        // what the type starts with.
-        final cap = unit.combatCapability;
-        return unit.copyWith(
-          id: json['id'],
-          position: position,
-          actionsLeft: json['actionsLeft'],
-          isSelected: json['isSelected'],
-          combatCapability: cap == null || json['maxHealth'] == null
-              ? null
-              : cap.copyWith(
-                  attackValue: json['attackValue'] as int?,
-                  defenseValue: json['defenseValue'] as int?,
-                  maxHealth: json['maxHealth'] as int?,
-                  currentHealth: json['currentHealth'] as int?,
-                  xp: json['xp'] as int? ?? 0,
-                  guardRound: json['guardRound'] as int? ?? 0,
-                  exposedRound: json['exposedRound'] as int? ?? 0,
-                ),
-        );
+    if (unit is CivilianUnit) {
+      return unit.copyWithBase(
+        id: json['id'],
+        actionsLeft: json['actionsLeft'],
+        isSelected: json['isSelected'],
+        maxHealth: json['maxHealth'] as int?,
+        currentHealth: json['currentHealth'] as int?,
+      );
     }
+    final cap = unit.combatCapability;
+    return unit.copyWith(
+      id: json['id'],
+      position: position,
+      actionsLeft: json['actionsLeft'],
+      isSelected: json['isSelected'],
+      combatCapability: cap == null || json['maxHealth'] == null
+          ? null
+          : cap.copyWith(
+              attackValue: json['attackValue'] as int?,
+              defenseValue: json['defenseValue'] as int?,
+              maxHealth: json['maxHealth'] as int?,
+              currentHealth: json['currentHealth'] as int?,
+              xp: json['xp'] as int? ?? 0,
+              guardRound: json['guardRound'] as int? ?? 0,
+              exposedRound: json['exposedRound'] as int? ?? 0,
+            ),
+    );
   }
 }

@@ -141,7 +141,11 @@ enum IncidentKind {
   /// of players and [covertWindow] rounds, so a squadron costs one incident), no reputation weight: a detected intruder is a matter of the two.
   covertIntrusion('Covert intrusion', -8, 20),
   chemicalAttack('Chemical attack', -10, 60, repWeight: -10, repRounds: 100),
-  espionage('Espionage', -6, 20);
+  espionage('Espionage', -6, 20),
+
+  /// The actor-to-self entry records the worldwide cost once for each launch.
+  /// The other entries record each affected player's direct grievance.
+  nuclearStrike('Nuclear strike', -40, 300, repWeight: -30, repRounds: 300);
 
   final String label;
 
@@ -194,6 +198,7 @@ class Incident extends Equatable {
 
   /// How much of the reputation weight is left in round [now] (0 once faded).
   double reputation(int now) {
+    if (kind == IncidentKind.nuclearStrike && actor != victim) return 0;
     final age = now - turn;
     if (kind.repRounds == 0 || age < 0 || age >= kind.repRounds) return 0;
     return kind.repWeight * _scale * (1 - age / kind.repRounds);

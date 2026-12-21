@@ -271,6 +271,7 @@ class ResearchModule {
     BuildingType.greatLibrary,
     BuildingType.arena,
     BuildingType.lighthouse,
+    BuildingType.manhattanProject,
   ];
 
   /// The next landmark to build, when a city of level 5 has a free place for
@@ -280,10 +281,12 @@ class ResearchModule {
     final big = v.myCities.where((c) => CityArea.landmarkSlotsFor(c.level) >
         area.countIn(s.state, c.id, (b) => landmarkTypes.contains(b.type)));
     if (big.isEmpty) return null;
-    final cost = baseBuildingCosts[BuildingType.granary]!;
-    // Only out of plenty: twice the price in the stores.
-    if (!cost.entries.every((e) => v.amount(e.key) >= 2 * e.value + (_reserve[e.key] ?? 0))) return null;
     for (final t in _landmarks) {
+      if (t == BuildingType.manhattanProject &&
+          (!plan.profile.arsenal.usesStrategicStrikes || !ResearchRules.canBuild(s.state, s.playerId, t))) continue;
+      // Only out of plenty: twice this landmark's price in the stores.
+      final cost = baseBuildingCosts[t]!;
+      if (!cost.entries.every((e) => v.amount(e.key) >= 2 * e.value + (_reserve[e.key] ?? 0))) continue;
       if (v.buildingCount(t) > 0) continue;
       for (final c in big) {
         if (area.freeSitesOf(s.state, c.id).any((p) => BuildRules.zoneError(s.state, s.playerId, t, p) == null)) return t;
@@ -572,7 +575,8 @@ class ResearchModule {
     final hydraulics = EventResponse.wantsHydraulics(s.state, s.playerId);
     for (final t in available) {
       var score = priority.indexOf(t.id);
-      if (plan.profile.arsenal.usesMissiles && StrikeModule.research.contains(t.id)) {
+      if ((plan.profile.arsenal.usesMissiles && StrikeModule.research.contains(t.id)) ||
+          (plan.profile.arsenal.usesStrategicStrikes && StrikeModule.advancedResearch.contains(t.id))) {
         score = priority.indexOf('nuclear_propulsion');
       }
       if (medicine && (t.id == 'medicine' || t.id == 'modern_medicine')) score -= 60;

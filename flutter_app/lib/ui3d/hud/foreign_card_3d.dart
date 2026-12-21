@@ -190,6 +190,7 @@ class ForeignCard3D extends StatelessWidget {
       BuildingType.lighthouse => 'Landmark: cheaper boats',
       BuildingType.laserDefence => 'Drone and missile defence within 3 tiles',
       BuildingType.missileSilo => 'Launches missiles',
+      BuildingType.manhattanProject => 'Enables nuclear warhead training',
       BuildingType.missileDefence => 'Intercepts missiles',
       BuildingType.dataCentre => 'Hacks research',
     };

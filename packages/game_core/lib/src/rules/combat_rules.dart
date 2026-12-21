@@ -324,6 +324,7 @@ class CombatRules {
     final cap = attacker.combatCapability;
     if (cap == null || !attacker.canAct || !StrikeRules.canLaunch(state, attacker)) return false;
     if (!cap.canAttackAt(attacker.position, target)) return false;
+    if (attacker.spec.nuclearBlast) return state.map.isValidPosition(target);
     if (targetAt(state, attacker, target) != null) return true;
     if (attacker.spec.role == CombatRole.gas) return false;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
@@ -373,6 +374,11 @@ class CombatRules {
     if (!StrikeRules.canLaunch(state, unit)) return ActionResult.fail(state, ActionError.wrongUnitType);
     if (!unit.combatCapability!.canAttackAt(unit.position, target)) {
       return ActionResult.fail(state, ActionError.outOfRange);
+    }
+
+    if (unit.spec.nuclearBlast) {
+      if (!state.map.isValidPosition(target)) return ActionResult.fail(state, ActionError.outOfRange);
+      return ActionResult.ok(StrikeRules.nuclearBlast(state, unit, target));
     }
 
     GameState next;
@@ -528,7 +534,7 @@ class CombatRules {
     final cap = attacker.combatCapability;
     if (cap == null || !attacker.canAct || !StrikeRules.canLaunch(state, attacker)) return null;
     if (!cap.canAttackAt(attacker.position, target)) return null;
-    if (attacker.spec.role == CombatRole.gas || targetAt(state, attacker, target) != null) return null;
+    if (attacker.spec.nuclearBlast || attacker.spec.role == CombatRole.gas || targetAt(state, attacker, target) != null) return null;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
     if (building == null) return null;
     if (!fallsByDamage(building)) {

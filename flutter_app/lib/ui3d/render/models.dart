@@ -451,6 +451,7 @@ class ModelPainter {
         canvas.drawCircle(o.p(0.22, 0, 22), 3 * o.s, _p);
         top = 24;
       case BuildingType.missileSilo:
+      case BuildingType.manhattanProject:
       case BuildingType.missileDefence:
       case BuildingType.dataCentre:
         // A low windowless hall in steel grey with two rows of lit server slots, two cooling units on the roof and a mast.
@@ -1054,7 +1055,7 @@ class ModelPainter {
   double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
     final steam = switch (type) {
       UnitType.seaDrone || UnitType.unmannedSubmarine ||
-      UnitType.nuclearSubmarine || UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper || UnitType.carrier => true,
+      UnitType.nuclearSubmarine || UnitType.missileSubmarine || UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper || UnitType.carrier => true,
       _ => false,
     };
     final big = switch (type) {

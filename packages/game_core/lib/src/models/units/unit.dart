@@ -84,6 +84,9 @@ enum UnitType {
   aswHelicopter, // stage 13
   transportHelicopter, // stage 13
   spy, // stage 9
+  nuclearWarhead,
+  icbm,
+  missileSubmarine,
 }
 
 /// Basisklasse für alle Einheiten im Spiel

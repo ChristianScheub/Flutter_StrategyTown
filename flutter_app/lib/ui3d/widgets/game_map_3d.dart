@@ -898,6 +898,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (marked != null) return TapTile(marked);
     final object = SceneLayout.hit(_scene, base);
     final tile = TilePicker.pick(base, TerrainField(_tileAt));
+    final selected = widget.units.where((u) => u.id == widget.selectedUnitId).firstOrNull;
+    if (selected != null && selected.spec.nuclearBlast &&
+        selected.canAct && tile != selected.position &&
+        selected.combatCapability!.canAttackAt(selected.position, tile)) {
+      return TapTile(tile);
+    }
     return _resolver.resolve(object: object, tile: tile);
   }
 
@@ -1261,7 +1267,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _scene = farAmount >= 1 ? const [] : SceneLayout.visible(_layout, _camera);
       final targets = _targets();
       final selected = widget.units.where((u) => u.id == widget.selectedUnitId).firstOrNull;
-      final missileRange = selected != null && selected.spec.expendable
+      final missileRange = selected != null && (selected.spec.expendable || selected.spec.missileClass != null)
           ? (selected.position, selected.combatCapability!.attackRange)
           : null;
       // Without fog of war nothing is dark: the whole world counts as seen (see ExploredArea.showWorld).
