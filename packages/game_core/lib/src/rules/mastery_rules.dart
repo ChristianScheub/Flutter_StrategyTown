@@ -157,13 +157,16 @@ class MasteryRules {
     return main * perLevel + tail * perTailLevel;
   }
 
+  /// The eras that carry levels of the main range (two levels each: the first five), and so the eras that give a free level.
+  static const int giftEras = mainLevels ~/ levelsPerEra;
+
   /// The highest level of the main range [era] allows: two per era (2 to 10).
   static int eraCap(int era) {
     final c = era * levelsPerEra;
     return c > mainLevels ? mainLevels : (c < levelsPerEra ? levelsPerEra : c);
   }
 
-  /// The era (1 to 5) a level of the main range belongs to: ceil(level / 2).
+  /// The era (1 to [giftEras]) a level of the main range belongs to: ceil(level / 2).
   static int tierOf(int level) => (level + levelsPerEra - 1) ~/ levelsPerEra;
 
   // ---- the lines -----------------------------------------------------------------
@@ -585,10 +588,14 @@ class MasteryRules {
   /// A player entering era II to V for the first time gets one free level in
   /// a line of its choice: [PlayerResearch.giftsPending] counts them until it
   /// chooses. [giftEra] remembers the highest era counted (it never falls, so
-  /// losing the library and coming back gives nothing twice).
+  /// losing the library and coming back gives nothing twice). Only an era that
+  /// opens levels of the main range gives one ([giftEras]: two levels per era,
+  /// ten levels, so the first five eras): the Digital Age (era VI) adds no level
+  /// to the main range and so no gift (arsenal concept, stage 3).
   static GameState settleGifts(GameState state, String playerId, {TechTree tree = TechTree.standard}) {
     final r = state.researchOf(playerId);
-    final era = _era(state, playerId, tree);
+    final reached = _era(state, playerId, tree);
+    final era = reached > giftEras ? giftEras : reached;
     if (era <= r.giftEra) return state;
     final next = r.copyWith(giftEra: era, giftsPending: r.giftsPending + (era - r.giftEra));
     return state.copyWith(research: {...state.research, playerId: next});

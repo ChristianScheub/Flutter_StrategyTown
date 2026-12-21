@@ -75,6 +75,12 @@ class Sighting {
   double strengthAt(int now) => strength * pow(0.99, max(0, now - turn));
 }
 
+/// [PlayerStats.total] with the era points of the era the network knows: the score pays [StatsService.pointsPerEra] for each era above
+/// the first, and the era of the rules moves with the eras and the technologies that later stages add (a player with the whole
+/// legacy tree stands in the sixth era), while the network keeps the era of the 59 legacy technologies, [legacyEra]. The technologies
+/// themselves still count in the score: that input changes value with new content, as N-05 says.
+int _frozenTotal(PlayerStats stats, int legacyEra) => stats.total + (legacyEra - stats.era) * StatsService.pointsPerEra;
+
 double _squash(num v) => v / (1 + v.abs());
 double _log(num v) => log(1 + max(0, v)) / ln10 / 5;
 double _ratio(num a, num b) => _squash(log((a + 1) / (b + 1)) / ln2);
@@ -167,7 +173,7 @@ class EmpireFeatures {
     }
     final income = stats.production.values.toList();
     final out = <double>[
-      _log(stats.total),
+      _log(_frozenTotal(stats, era)),
       _scoreRank(state, me),
       cities.isEmpty ? 0 : _squash(levelSum / cities.length / 5),
       _squash(levelMax / 10),
@@ -214,7 +220,7 @@ class EmpireFeatures {
       past == null || now == null ? 0 : _squash((now.cities - past.cities) / 3),
       past == null || now == null ? 0 : _ratio(now.army, past.army),
       past == null || now == null ? 0 : _ratio(now.score, past.score),
-      _ratio(best, stats.total),
+      _ratio(best, _frozenTotal(stats, era)),
     ]);
 
     // Map and events.

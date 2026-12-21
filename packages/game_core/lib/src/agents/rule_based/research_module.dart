@@ -51,6 +51,10 @@ class ResearchModule {
     'rifled_weapons', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
     'combustion', 'cavalry_doctrine', 'armoured_warfare', 'modern_medicine',
     'navigation', 'naval_supremacy',
+    // Era VI, the Digital Age (arsenal concept, K-20): the economy first, then the science that builds on it, then the army.
+    // `computers` opens everything else of the era and shortens every later research.
+    'computers', 'automation', 'precision_agriculture', 'smart_grid', 'smart_logistics', 'additive_manufacturing',
+    'vertical_farming', 'networks', 'artificial_intelligence', 'robotics',
   ];
 
   /// Technologies that matter more when the AI feels threatened.

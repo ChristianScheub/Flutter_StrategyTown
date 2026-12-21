@@ -170,8 +170,10 @@ void main() {
       // Just below the cap the sum is exact: 35% + level 10 (80%) = 115%.
       final s10 = world(mine: all, mastery: {MasteryLine.infantry: 10});
       expect(ResearchRules.attackBonus(s10, 'player', UnitType.soldierTroop), closeTo(1.15, 1e-12));
-      // Health has no cap.
-      expect(ResearchRules.healthBonus(s, 'player', UnitType.soldierTroop), closeTo(0.1 + 1.2, 1e-12));
+      // Health has no cap: the technologies (drill, and robotics of era VI) and the whole of the mastery (level 30: 120%).
+      final techHealth = ResearchRules.techHealthBonus(world(mine: all), 'player', UnitType.soldierTroop);
+      expect(techHealth, closeTo(0.1 + 0.1, 1e-12), reason: 'drill +10% and robotics +10%');
+      expect(ResearchRules.healthBonus(s, 'player', UnitType.soldierTroop), closeTo(techHealth + 1.2, 1e-12));
     });
 
     test('fortification is the tower damage, siege adds damage against buildings', () {

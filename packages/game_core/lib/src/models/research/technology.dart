@@ -1,6 +1,7 @@
 import '../../rules/era_rules.dart';
 import '../resource/resource.dart';
 import '../units/unit.dart';
+import 'techs_digital_age.dart';
 
 /// What an output bonus applies to.
 enum YieldKind { food, wood, minerals }
@@ -779,6 +780,8 @@ class TechTree {
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.cruiser],
     ),
+    // Era VI, the Digital Age: appended at the end, so `EraPresets.techsFor` picks the technologies of the older eras as before.
+    ...digitalAgeTechnologies,
   ]);
 
   Technology? byId(String id) {
