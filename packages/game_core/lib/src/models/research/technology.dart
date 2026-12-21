@@ -914,6 +914,7 @@ class TechTree {
       era: 5,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.marines],
+    ),
     Technology(
       id: 'legions',
       name: 'Legions',

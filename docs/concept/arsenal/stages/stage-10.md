@@ -1,6 +1,6 @@
 # Stage 10: Ladder I: ancient to early modern
 
-In progress. Dependencies from section 12.7: 0, 1, 2 (L).
+Gameplay integrated after stage 12. Dependencies from section 12.7: 0, 1, 2 (L).
 
 `legionary`, `warElephant`, `catapult`, `galley`, `partisan`; `legions`, `seafaring`, `war_elephants`, `guerrilla_warfare`; counter rows of the five units (roles `footman`, `cavalry`, `siege`, `warship` and `infiltrator`; the existing `siege_crews` gains the catapult unlock), barracks and harbour cost rows, mastery rows, `UnitFactory` cases; the `partisan` as a stealth unit that never captures (`captures` false, 6.2.2 rule 13); the `scenario_fit_test` rows of Europe 2020, Rome, medieval Europe and Napoleon; models; the scenario session is told (K-19)
 
@@ -21,7 +21,7 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 - [x] the `scenario_fit_test` rows of Rome (with Hannibal), medieval Europe and Napoleon pass
 - [x] the partisan detection scenario (found by a city centre within 3, by any unit adjacent, by a `counter_intelligence` holder from 5, 6.2.2) passes and a partisan crosses covertly only with the flag
 - [x] **`partisan_capture_test`** (6.2.2 rule 13: a partisan beside an undefended library of a player it is at war with cannot take it, a `rider` can; a partisan 4 tiles from each rival library at peace, war declared, takes none in that turn; every land spec with a `stealth` field has `captures` false)
-- [ ] `era_rules_test` pins 100 technologies and 62 unit types and derives thresholds 9, 10, 8 for eras II to IV
+- [x] `era_rules_test` and `unit_specs_table_test` pin 92 technologies and 57 unit types after stage 12 and derives thresholds 9, 10, 8 for eras II to IV
 - [x] if the replay fixture breaks, it is re-recorded in this pull request and the reason is stated
 
 ## Implementation slices
@@ -49,3 +49,5 @@ Pin the rebased counts plus the additions of this stage until the last merge. Ch
 10.3 — 47 ai_counter_picker tests passed. A recording session checks accepted training commands for every ArsenalSkill on the same board. Only a covert-capable profile trains the partisan. Other additions use existing land, siege and fleet ranking.
 
 10.4 — The five units use the normal panel and wildcard-era model aliases. All 12 model library tests and 3 panel tests passed. The war elephant uses a mounted placeholder until bespoke artwork is available.
+
+Integration — 163 tests passed after merging #392, including the 60-round replay, historical fit, combat bonuses, both roster pins and era thresholds. No second recording required.

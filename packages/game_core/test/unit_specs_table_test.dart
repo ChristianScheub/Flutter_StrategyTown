@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 
 void main() {
   group('UnitSpecs', () {
-    test('the table has one row per unit type (pinned: the 31 of today, the 6 that stage 1 adds the 2 of stage 2 and the 6 of stage 5 plus 7 of stage 12)', () {
+    test('the table has one row per unit type (pinned: the 31 of today, the 6 that stage 1 adds the 2 of stage 2 and the 6 of stage 5 plus 7 of stage 12 and 5 of stage 10)', () {
       expect(UnitSpecs.length, UnitType.values.length);
       expect(UnitType.values, hasLength(31 + 6 + 2 + 6 + 7 + 5));
     });
