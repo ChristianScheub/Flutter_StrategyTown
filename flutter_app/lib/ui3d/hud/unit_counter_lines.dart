@@ -43,6 +43,8 @@ class UnitCounterLines extends StatelessWidget {
         key: const ValueKey('unitRole'),
         style: TextStyle(color: color, fontSize: size, height: 1.25),
       ),
+      if (spec.role == CombatRole.gas)
+        Text('Hits enemy units only. Cannot damage buildings.', style: TextStyle(color: color, fontSize: size)),
       if (info.strongAgainst.isNotEmpty) line(const ValueKey('strongAgainst'), 'Strong against', info.strongAgainst, HudStyle.good),
       if (info.weakAgainst.isNotEmpty) line(const ValueKey('weakAgainst'), 'Weak against', info.weakAgainst, HudStyle.bad),
     ]);

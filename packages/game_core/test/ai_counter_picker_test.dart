@@ -245,6 +245,21 @@ Map<String, List<String>> choices(GameState state, AiDifficulty level) {
 }
 
 void main() {
+  test('only advanced armies recruit partisans for covert moves', () {
+    final s = world(
+      units: [unit(UnitType.archer, -6, 0), unit(UnitType.rider, -7, 0, 'player')],
+      buildings: [building(BuildingType.barracks, -8, 3)],
+      done: {...base, 'guerrilla_warfare'},
+    );
+    for (final skill in ArsenalSkill.values) {
+      final session = Recording(s, me);
+      final mem = AiMemory();
+      final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.hard.profile.copyWith(arsenal: skill));
+      TrainingModule(session, plan, mem).run();
+      expect(session.trained.contains('partisan@barracks'), skill.crossesCovertly, reason: '$skill: ${session.trained}');
+    }
+  });
+
   test('the fixed states hold only legacy technologies and none that gains an unlock later (a test-setup check)', () {
     expect(states.length, greaterThanOrEqualTo(12));
     for (final entry in states.entries) {

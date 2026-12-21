@@ -445,7 +445,10 @@ class AirModule {
   /// shows the AI what is there (towers, flak, armies).
   void scout() {
     final v = AiView(s.state, s.playerId);
-    for (final plane in v.unitsOf(UnitType.scoutPlane)) {
+    for (final plane in [
+      ...v.unitsOf(UnitType.scoutPlane),
+      if (plan.profile.arsenal.wantsDetectors) ...v.unitsOf(UnitType.awacs),
+    ]) {
       final p = _unit(plane.id);
       if (p == null || !p.canAct) continue;
       _stage(p, AiView(s.state, s.playerId));

@@ -38,6 +38,10 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
       ResourceType.food: 140,
       ResourceType.iron: 50,
     },
+    UnitType.motorizedInfantry: {ResourceType.food: 168, ResourceType.iron: 60},
+    UnitType.armouredCar: {ResourceType.food: 140, ResourceType.iron: 50},
+    UnitType.howitzer: {ResourceType.food: 180, ResourceType.wood: 180, ResourceType.iron: 135},
+    UnitType.gasArtillery: {ResourceType.food: 120, ResourceType.wood: 120, ResourceType.iron: 90},
     UnitType.cannon: {
       ResourceType.food: 120,
       ResourceType.wood: 120,
@@ -63,6 +67,10 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     },
     UnitType.specialForces: {ResourceType.food: 210, ResourceType.iron: 75},
     UnitType.mobileRadar: {ResourceType.food: 80, ResourceType.wood: 40, ResourceType.iron: 40},
+    UnitType.legionary: {ResourceType.food: 75, ResourceType.iron: 95},
+    UnitType.warElephant: {ResourceType.food: 225, ResourceType.iron: 75},
+    UnitType.catapult: {ResourceType.food: 96, ResourceType.wood: 96, ResourceType.iron: 72},
+    UnitType.partisan: {ResourceType.food: 80, ResourceType.iron: 24},
     UnitType.tankDestroyer: {
       ResourceType.food: 170,
       ResourceType.iron: 140,
@@ -71,6 +79,34 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
       ResourceType.food: 140,
       ResourceType.wood: 120,
       ResourceType.iron: 140,
+    },
+    // The arsenal concept (stage 12, 6.3): about two tanks, a cannon x1.2, a tank x0.7 (the light tank; the mechanised infantry costs about a tank x0.75, D-60),
+    // a howitzer x1.3 (a cannon x1.5 is the class of the howitzer) and a mercenary x1.4.
+    UnitType.heavyTank: {
+      ResourceType.food: 400,
+      ResourceType.iron: 320,
+    },
+    UnitType.rocketLauncher: {
+      ResourceType.food: 145,
+      ResourceType.wood: 145,
+      ResourceType.iron: 105,
+    },
+    UnitType.lightTank: {
+      ResourceType.food: 140,
+      ResourceType.iron: 110,
+    },
+    UnitType.mechanizedInfantry: {
+      ResourceType.food: 150,
+      ResourceType.iron: 120,
+    },
+    UnitType.selfPropelledGun: {
+      ResourceType.food: 200,
+      ResourceType.wood: 160,
+      ResourceType.iron: 280,
+    },
+    UnitType.marines: {
+      ResourceType.food: 130,
+      ResourceType.iron: 70,
     },
   };
   
@@ -187,6 +223,10 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.ram, // needs siege engineering
     UnitType.musketeer, // needs gunpowder
     UnitType.dragoon, // needs cavalry tactics
+    UnitType.motorizedInfantry,
+    UnitType.armouredCar,
+    UnitType.howitzer,
+    UnitType.gasArtillery,
     UnitType.cannon, // needs artillery
     UnitType.tank, // needs the combustion engine
     UnitType.pikeman, // needs pike formations
@@ -194,8 +234,18 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.antiTankGun, // needs anti-tank weapons
     UnitType.specialForces,
     UnitType.mobileRadar,
+    UnitType.legionary,
+    UnitType.warElephant,
+    UnitType.catapult,
+    UnitType.partisan,
     UnitType.tankDestroyer, // needs anti-tank weapons
     UnitType.mobileFlak, // needs anti-air
+    UnitType.heavyTank, // needs heavy armour
+    UnitType.rocketLauncher, // needs rocket artillery
+    UnitType.lightTank, // needs armoured warfare
+    UnitType.mechanizedInfantry, // needs armoured warfare
+    UnitType.selfPropelledGun, // needs armoured warfare
+    UnitType.marines, // needs amphibious warfare
     if (level >= 3) UnitType.knight, // Unlock knight at level 3
   ];
 

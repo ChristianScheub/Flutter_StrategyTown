@@ -98,6 +98,8 @@ class CombatVerdict {
     // A tower, fortress or city: where the breach is and what a capture changes.
     final notes = <String>[
       ...odds.facts,
+      if (attacker.spec.role == CombatRole.gas && state.diplomacyDeep)
+        'Chemical attack lowers opinion by 10 among non-allies, once per opponent each round.',
       if (odds.breachBelow != null && !odds.captured && !odds.destroyed)
         if (odds.breachBefore && !odds.canTake)
           'Already in breach: only a melee unit can take it'

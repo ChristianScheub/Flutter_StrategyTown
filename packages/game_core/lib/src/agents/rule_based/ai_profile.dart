@@ -130,6 +130,8 @@ enum ArsenalSkill {
   /// of nuclear use (Hard and up).
   advanced;
 
+  bool get usesGas => this == ArsenalSkill.advanced;
+
   bool atLeast(ArsenalSkill other) => index >= other.index;
 
   /// How much of the counter table the unit picker and the strength comparisons use (stage 1, `CounterPicker`, `AiView.matchupPower`):
@@ -147,6 +149,9 @@ enum ArsenalSkill {
   /// Whether the level guards its research against the hacks of others (stage 4): `cryptography` and then `firewalls` come first once a rival
   /// has `cyber_warfare`. From `basic`.
   bool get guardsResearch => atLeast(ArsenalSkill.basic);
+
+  /// Whether a fleet supports four or more aircraft with a carrier.
+  bool get usesCarriers => this == ArsenalSkill.advanced;
 
   /// Whether the level sends stealth units across closed land with the covert flag (stage 2, `CovertModule`): only at `advanced`. Below it every
   /// module plans a stealth unit like any ordinary unit, so no incident arises from a computer player of Very easy to Medium.

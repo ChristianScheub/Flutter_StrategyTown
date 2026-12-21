@@ -37,9 +37,12 @@ abstract final class BorderPrompt {
         if (u.ownerID == state.currentPlayerId && u.canAct && !state.isEmbarked(u.id) && u.position != target) u,
     ];
     if (units.isEmpty || units.any((u) => u.spec.stealth == null)) return null;
-    final path = PathFinder.path(state, units.first, target, covert: true);
+    // The confirmation is built from the live game. Filter both the route
+    // and its risk so hidden units cannot change the offer or its wording.
+    final known = Perception.of(state, state.currentPlayerId);
+    final path = PathFinder.path(known, units.first, target, covert: true);
     if (path == null) return null;
-    final risk = StealthRules.detectionRisk(state, units.first, path);
+    final risk = StealthRules.detectionRisk(known, units.first, path);
     final hint = risk == 0
         ? 'Go covert: no war is declared. No detector that you can see covers the way.'
         : 'Go covert: no war is declared. $risk detector${risk == 1 ? '' : 's'} that you can see cover${risk == 1 ? 's' : ''} the way: '

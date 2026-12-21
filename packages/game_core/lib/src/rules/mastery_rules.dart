@@ -203,29 +203,38 @@ class MasteryRules {
   /// that shoots in a fight ([UnitType.virtualTower]) belongs to the
   /// fortification line.
   static MasteryLine? lineOf(UnitType type) => switch (type) {
-        UnitType.soldierTroop || UnitType.mercenary || UnitType.pikeman || UnitType.specialForces => MasteryLine.infantry,
+        UnitType.soldierTroop || UnitType.mercenary || UnitType.pikeman || UnitType.specialForces || UnitType.marines || UnitType.legionary || UnitType.partisan || UnitType.motorizedInfantry => MasteryLine.infantry,
         UnitType.archer ||
         UnitType.musketeer ||
         UnitType.machineGunTeam ||
         UnitType.antiTankGun ||
         UnitType.mobileFlak =>
           MasteryLine.ranged,
-        UnitType.rider || UnitType.knight || UnitType.dragoon => MasteryLine.cavalry,
-        UnitType.ram || UnitType.cannon => MasteryLine.siege,
+        UnitType.rider || UnitType.knight || UnitType.dragoon || UnitType.warElephant => MasteryLine.cavalry,
+        UnitType.ram ||
+        UnitType.cannon ||
+        UnitType.rocketLauncher ||
+        UnitType.selfPropelledGun || UnitType.catapult || UnitType.howitzer || UnitType.gasArtillery =>
+          MasteryLine.siege,
         UnitType.virtualTower => MasteryLine.fortification,
-        UnitType.tank || UnitType.tankDestroyer => MasteryLine.armour,
+        UnitType.tank ||
+        UnitType.tankDestroyer ||
+        UnitType.heavyTank ||
+        UnitType.lightTank ||
+        UnitType.mechanizedInfantry || UnitType.armouredCar =>
+          MasteryLine.armour,
         UnitType.warship ||
         UnitType.cruiser ||
         UnitType.galleon ||
         UnitType.flakCruiser ||
         UnitType.submarine ||
-        UnitType.destroyer || UnitType.nuclearSubmarine =>
+        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier || UnitType.galley =>
           MasteryLine.navy,
         UnitType.fighter ||
         UnitType.bomber ||
         UnitType.patrolBomber ||
         UnitType.paratrooper ||
-        UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber =>
+        UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber || UnitType.airship =>
           MasteryLine.air,
         _ => null,
       };
@@ -407,9 +416,17 @@ class MasteryRules {
     return switch (line) {
       MasteryLine.fortification => '$pc tower damage, $pc tower health, $pc wall health',
       MasteryLine.siege => '$pc attack and health of $who units, $pc damage against buildings',
+      // Every second level of the navy line also gives every carrier one more hangar seat (6.2.9, K-23).
+      MasteryLine.navy when level.isEven => '$pc attack and health of $who units, +1 hangar seat per carrier',
       _ => '$pc attack and health of $who units',
     };
   }
+
+  /// The hangar seats that the navy mastery of [research] adds to every carrier: one for every two levels of the navy line (level 2: 1, level 10: 5,
+  /// level 30: 15). **Derived from the level**, never stored, so a lost library takes nothing away (mastery is kept, `ResearchRules.advance`) and no
+  /// `MasteryEffect` field is needed. The carrier has `UnitSpec.hangar` seats of its own: `AirRules.carrierSeats` (arsenal concept 6.2.9, D-30,
+  /// D-36 answer 3).
+  static int hangarBonus(PlayerResearch research) => research.levelOf(MasteryLine.navy) ~/ 2;
 
   // ---- the computer players ------------------------------------------------------------------
 

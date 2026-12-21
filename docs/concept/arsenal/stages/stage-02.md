@@ -123,3 +123,13 @@ derives every threshold from the tables.
 - **D-50** (PR 2.1): the submarine costs about a cruiser (420), not x1.3, and check (b) of `counter_matrix` does not count the types of a role that the unit is a hard counter of; measured in PR 2.1.
 - **D-51** (PR 2.2): one scan of a state serves every viewer (`StealthRules`), and the perception gate counts the distinct unit lists (`perceptionScans / (commands + 1)`); measured in PR 2.2 (1.59 scans per command with one scan per side).
 - Concept corrections that the implementation found, in the pull request that found them: 6.2.2 rule 9 (the stealth strike is on the first strike of a stack that strikes in every round, PR 2.0), 6.2.2 rule 10 case (vii) (a first-tile bump cannot arise, PR 2.2), 11.4 (2) (the cache as built, PR 2.2), Appendix C (the stealth save is made by `tool/bench/make_stealth_save.dart`, PR 2.2).
+
+## Independent review through f0a9f9b5
+
+Verdict before fixes was changes required. The reviewer found three major defects.
+
+1. `border_prompt.dart:40` used the full state. The prompt now uses the player's perception for the path and risk. A patrol bomber outside sight cannot change the text, while the same visible bomber does.
+2. `diplomacy_rules.dart:532` counted concealed units at the border. The check now runs for each land owner's side. A destroyer makes the difference between silence and tension or a guarantee breach in `diplomacy_deals_test`.
+3. `movement_rules.dart:196` and the move senders lost the covert flag on exit. Selection, troop and travel orders now use the same starting-tile predicate for reachability, planning and dispatch. The travel cache distinguishes covert routes. No flag is added to ordinary entry.
+
+Focused runs passed 55 core tests (diplomacy deals and covert crossing) and 19 Flutter tests (stealth UI and travel borders). PR 380 also verified that the seeded fleet commands create the requested ships. No new long tournament was run under D-82.

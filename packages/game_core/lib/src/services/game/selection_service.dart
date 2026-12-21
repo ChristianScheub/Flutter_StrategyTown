@@ -42,7 +42,7 @@ class SelectionService extends BaseGameService {
         return;
       }
       if (MovementRules.isValidMove(state, unit, position)) {
-        dispatch(MoveUnit(state.currentPlayerId, unit.id, position));
+        dispatch(MoveUnit(state.currentPlayerId, unit.id, position, covert: MovementRules.continuesCovertly(state, unit)));
         return;
       }
       if (unit.position == position) return;

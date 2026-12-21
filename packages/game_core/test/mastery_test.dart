@@ -91,7 +91,10 @@ void main() {
       // the pikeman the infantry line and the tank destroyer the armour line.
       expect(MasteryRules.unitsOf(MasteryLine.ranged),
           [UnitType.archer, UnitType.musketeer, UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.mobileFlak]);
-      expect(MasteryRules.unitsOf(MasteryLine.infantry), [UnitType.soldierTroop, UnitType.mercenary, UnitType.pikeman, UnitType.specialForces]);
+      expect(MasteryRules.unitsOf(MasteryLine.infantry), [UnitType.soldierTroop, UnitType.mercenary, UnitType.pikeman, UnitType.specialForces, UnitType.marines, UnitType.legionary, UnitType.partisan, UnitType.motorizedInfantry]);
+      // Stage 12: the heavy tank, the light tank and the mechanised infantry join the armour line (6.3: they are `armour` units), the
+      // rocket launcher and the self-propelled gun the siege line, the marines the infantry line and the carrier the navy line.
+      expect(MasteryRules.unitsOf(MasteryLine.siege), [UnitType.ram, UnitType.cannon, UnitType.rocketLauncher, UnitType.selfPropelledGun, UnitType.catapult, UnitType.howitzer, UnitType.gasArtillery]);
     });
 
     test('only units that fight are in a line: no unarmed boat or plane in navy and air', () {
@@ -117,10 +120,11 @@ void main() {
       }
       expect(MasteryRules.unitsOf(MasteryLine.navy),
           unorderedEquals([
-            UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser, UnitType.submarine, UnitType.destroyer, UnitType.nuclearSubmarine,
+            UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser, UnitType.submarine, UnitType.destroyer,
+            UnitType.nuclearSubmarine, UnitType.carrier, UnitType.galley,
           ]));
       expect(MasteryRules.unitsOf(MasteryLine.air),
-          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper, UnitType.attackHelicopter, UnitType.stealthFighter, UnitType.stealthBomber]));
+          unorderedEquals([UnitType.fighter, UnitType.bomber, UnitType.patrolBomber, UnitType.paratrooper, UnitType.attackHelicopter, UnitType.stealthFighter, UnitType.stealthBomber, UnitType.airship]));
       // The status lists the same units, so the screens count only these.
       final s = world();
       expect(MasteryRules.status(s, 'player', MasteryLine.navy).units, isNot(contains(UnitType.fishingBoat)));
@@ -134,7 +138,8 @@ void main() {
         expect(MasteryRules.status(s, 'player', l).canBuy, isTrue, reason: l.name);
         expect(MasteryRules.giftLines(s, 'player'), contains(l), reason: l.name);
       }
-      expect(MasteryRules.unitsOf(MasteryLine.armour), [UnitType.tank, UnitType.tankDestroyer]);
+      expect(MasteryRules.unitsOf(MasteryLine.armour),
+          [UnitType.tank, UnitType.tankDestroyer, UnitType.heavyTank, UnitType.lightTank, UnitType.mechanizedInfantry, UnitType.armouredCar]);
       expect(MasteryRules.unitsOf(MasteryLine.navy), contains(UnitType.warship));
       expect(MasteryRules.unitsOf(MasteryLine.air), contains(UnitType.fighter));
       // The new lines take a university like the others and finish after their rounds.
@@ -690,6 +695,8 @@ void main() {
       expect(all[MasteryLine.siege.index].effectText, contains('against buildings'));
       expect(MasteryRules.effectText(MasteryLine.infantry, 11), startsWith('+2%'));
       expect(all[MasteryLine.air.index].canBuy, isTrue);
+      expect(MasteryRules.effectText(MasteryLine.navy, 1), '+8% attack and health of navy units');
+      expect(MasteryRules.effectText(MasteryLine.navy, 2), '+8% attack and health of navy units, +1 hangar seat per carrier');
       expect(all[MasteryLine.air.index].effectText, '+8% attack and health of air units');
       expect(all[MasteryLine.air.index].units, contains(UnitType.fighter));
     });

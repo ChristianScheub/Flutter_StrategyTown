@@ -188,6 +188,9 @@ class TrainingModule {
     for (final trainer in trainers) {
       for (final t in trainer.trainableUnits) {
         if (!_isMilitary(t) || !ResearchRules.canTrain(s.state, s.playerId, t)) continue;
+        // A partisan cannot capture. Only an army that plans covert moves recruits one.
+        if (t == UnitType.partisan && !plan.profile.arsenal.crossesCovertly) continue;
+        if (t == UnitType.gasArtillery && (!plan.profile.arsenal.usesGas || v.opponents.isEmpty)) continue;
         final facts = _factsOf(t, at ??= v.myCities.first.position);
         if (facts.siege != siege) continue;
         // Knights stay a late, iron-rich choice as before.

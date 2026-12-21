@@ -54,6 +54,12 @@ class FleetModule {
     if (fishers < fishWanted && _hasFishNear(v, harbours)) {
       _trainOne(v, harbours, UnitType.fishingBoat);
     }
+    // Carriers serve an existing air force. Keep them out of the ordinary ship
+    // ranking below, which otherwise bypasses both the threshold and the cap.
+    if (plan.profile.arsenal.usesCarriers && v.unitCount(UnitType.carrier) == 0 &&
+        v.myUnits.where((u) => u.isAir).take(4).length == 4) {
+      _trainOne(v, harbours, UnitType.carrier);
+    }
     // A detector once a stealth unit has been seen, or was found on our land (6.5, from `basic`): one destroyer, then a second when it keeps coming.
     if (plan.profile.arsenal.wantsDetectors && CovertModule.recent(mem, s.state.turn) && v.unitCount(UnitType.destroyer) < 2) {
       _trainOne(v, harbours, UnitType.destroyer);
@@ -80,7 +86,7 @@ class FleetModule {
     final trainer = harbours.first as UnitTrainer;
     final rest = [
       for (final t in trainer.trainableUnits)
-        if (!today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.water) t,
+        if (t != UnitType.carrier && !today.contains(t) && UnitFactory.isCombatUnit(t) && UnitSpecs.of(t).domain == UnitDomain.water) t,
     ];
     // The units that the AI can train now (6.5): an untrainable type is not ranked (and costs no id draw).
     return CounterPicker.rank(v, plan.profile, [for (final t in [...today, ...rest]) if (ResearchRules.canTrain(s.state, s.playerId, t)) t],

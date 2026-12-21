@@ -109,6 +109,12 @@ void main() {
   group('real manifest', () {
     final manifest = ModelManifest.parse(File('assets/models/manifest.json').readAsStringSync());
 
+    test('historical units have a fallback in every era', () {
+      for (final kind in ['legionary', 'warElephant', 'catapult', 'galley', 'partisan']) {
+        expect(manifest.entries.singleWhere((e) => e.kind == kind).isWildcardEra, isTrue, reason: kind);
+      }
+    });
+
     test('both stealth-era ships resolve to a model', () {
       for (final kind in ['submarine', 'destroyer']) {
         expect(manifest.entries.singleWhere((e) => e.kind == kind).id, kind);

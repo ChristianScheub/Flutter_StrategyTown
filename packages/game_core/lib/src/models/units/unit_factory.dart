@@ -86,7 +86,24 @@ class UnitFactory {
       case UnitType.stealthBomber:
       case UnitType.specialForces:
       case UnitType.nuclearSubmarine:
+      case UnitType.legionary:
+      case UnitType.warElephant:
+      case UnitType.catapult:
+      case UnitType.galley:
+      case UnitType.partisan:
       case UnitType.destroyer:
+      case UnitType.heavyTank:
+      case UnitType.rocketLauncher:
+      case UnitType.lightTank:
+      case UnitType.mechanizedInfantry:
+      case UnitType.selfPropelledGun:
+      case UnitType.marines:
+      case UnitType.motorizedInfantry:
+      case UnitType.armouredCar:
+      case UnitType.howitzer:
+      case UnitType.gasArtillery:
+      case UnitType.airship:
+      case UnitType.carrier:
         throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);

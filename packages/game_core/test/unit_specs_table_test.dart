@@ -3,9 +3,9 @@ import 'package:test/test.dart';
 
 void main() {
   group('UnitSpecs', () {
-    test('the table has one row per unit type (pinned: the 31 of today, the 6 that stage 1 adds the 2 of stage 2 and the 6 of stage 5)', () {
+    test('the table has one row per unit type (pinned: the 31 of today, the 6 that stage 1 adds the 2 of stage 2 and the 6 of stage 5 plus 7 of stage 12 and 5 of stage 10)', () {
       expect(UnitSpecs.length, UnitType.values.length);
-      expect(UnitType.values, hasLength(31 + 6 + 2 + 6 + 1));
+      expect(UnitType.values, hasLength(31 + 6 + 2 + 6 + 7 + 5 + 5 + 1));
     });
 
     test('the names, in the order of the enum', () {
@@ -15,7 +15,11 @@ void main() {
         'Warship', 'Cruiser', 'Minelayer', 'Minesweeper', 'Battleship', 'Flak Cruiser', 'Scout Plane', 'Propeller Fighter',
         'Propeller Bomber', 'Transport Plane', 'Maritime Patrol Bomber', 'Paratrooper', 'Architect', 'Virtual Tower',
         'Pikeman', 'Machine-gun Team', 'Anti-tank Gun', 'Tank Destroyer', 'Mobile Flak', 'Attack Helicopter', 'Submarine', 'Destroyer',
-        'Stealth Fighter', 'Stealth Bomber', 'Special Forces', 'Nuclear Submarine', 'AWACS', 'Mobile Radar', 'Spy',
+        'Stealth Fighter', 'Stealth Bomber', 'Special Forces', 'Nuclear Submarine', 'AWACS', 'Mobile Radar',
+        'Heavy Tank', 'Rocket Launcher', 'Light Tank', 'Mechanised Infantry', 'Self-propelled Gun', 'Marines', 'Aircraft Carrier',
+        'Legionary', 'War Elephant', 'Catapult', 'Galley', 'Partisan',
+        'Motorised Infantry', 'Armoured Car', 'Howitzer', 'Gas Artillery', 'Airship',
+        'Spy',
       ]);
     });
 
