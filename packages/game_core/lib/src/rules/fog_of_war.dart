@@ -31,6 +31,7 @@ class Vision {
 
   /// The reach this view was made with (see [sightOf]).
   final int _range;
+  final bool _reveal;
 
   /// The tiles eyes stand on, by cell of [sight] tiles, and how many eyes
   /// stand on each tile.
@@ -38,7 +39,7 @@ class Vision {
   final Map<int, int> _eyes;
   final List<(Position, int)> _far;
 
-  Vision._(this._cells, this._eyes, this._far, this._range);
+  Vision._(this._cells, this._eyes, this._far, this._range, this._reveal);
 
   /// The players who share what they see with [player]: itself and its
   /// allies, and (deep diplomacy) those it has a deal to share sight with.
@@ -73,10 +74,15 @@ class Vision {
   static int _sideTurn = 0;
   static bool _sideDeep = false;
 
-  factory Vision.of(GameState state, String player) {
+  /// The space centre's reveal is personal and does not change ordinary sight.
+  static bool spaceReveal(GameState state, String player) =>
+      state.fogOfWar && state.turn % 20 == 0 &&
+      state.buildings.any((b) => b.type == BuildingType.spaceCentre && b.ownerID == player);
+
+  factory Vision.of(GameState state, String player, {bool reveal = false}) {
     final side = sideOf(state, player);
     final range = sightOf(state);
-    final vision = Vision._(_EyeCells(), {}, [], range);
+    final vision = Vision._(_EyeCells(), {}, [], range, reveal && spaceReveal(state, player));
     for (final b in state.buildings) {
       if (side.contains(b.ownerID)) vision._add(b.position);
     }
@@ -144,6 +150,7 @@ class Vision {
 
   /// Whether [p] is in sight.
   bool sees(Position p) {
+    if (_reveal) return true;
     final px = p.x, py = p.y, range = _range;
     // Only the cells the diamond of [range] around [p] touches can hold an
     // eye in reach: those of the box around it, and of those only the cells
@@ -188,7 +195,7 @@ class Perception {
 
   static GameState of(GameState state, String player) {
     if (!state.fogOfWar) return conceal(state, player, state);
-    return conceal(state, player, _of(state, player, Vision.of(state, player), Vision.sideOf(state, player)));
+    return conceal(state, player, _of(state, player, Vision.of(state, player, reveal: true), Vision.sideOf(state, player)));
   }
 
   /// The concealment layer (arsenal concept 6.2.2 rule 7, D-18): [base], which is [real] with fog of war off and what [_of] made of it with
@@ -422,7 +429,7 @@ class PerceptionTracker {
 
   GameState _anew(GameState real) {
     // Only asked with fog of war (see [of]); the view's vision is the one kept.
-    final vision = Vision.of(real, player);
+    final vision = Vision.of(real, player, reveal: true);
     final side = Vision.sideOf(real, player);
     final sideIds = side.toList(growable: false);
     _realCells.leaveOut(sideIds);
@@ -504,6 +511,7 @@ class PerceptionTracker {
 
   GameState? _follow(GameState real) {
     final before = _real, known = _known, vision = _vision;
+    if (vision?._reveal == true || Vision.spaceReveal(real, player)) return null;
     if (before == null || known == null || vision == null) return null;
     // The memories change in a turn only on tiles in sight (which show what
     // is there now), and resources do not count here: the alliances and the
@@ -850,7 +858,7 @@ class FogRules {
       for (final u in state.units) u.ownerID,
     };
     for (final id in players) {
-      final vision = Vision.of(next, id);
+      final vision = Vision.of(next, id, reveal: true);
       next = _remember(next, id, vision.sees, round: round);
     }
     return next;

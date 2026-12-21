@@ -49,7 +49,10 @@ enum EventKind {
   meteor('Meteorites'),
 
   /// Everybody sees only half as far (needs fog of war).
-  fog('Fog');
+  fog('Fog'),
+
+  /// Temporarily suppresses research savings for vulnerable players.
+  rogueAi('Rogue AI');
 
   final String label;
   const EventKind(this.label);

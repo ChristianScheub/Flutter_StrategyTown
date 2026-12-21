@@ -1,3 +1,4 @@
+import '../../rules/movement_rules.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
@@ -155,8 +156,8 @@ class MapScan {
     final route = PathFinder.path(state, unit, target, covert: covert);
     if (route != null) {
       if (route.isEmpty) return null;
-      if (danger != null) return _safeStep(route, budget);
-      return route[(budget < route.length ? budget : route.length) - 1];
+      if (danger != null) return _safeStep(route, MovementRules.reachBudget(state, unit, reserve: reserve));
+      return MovementRules.legEnd(state, unit, route, reserve: reserve);
     }
     final reach = PathFinder.reachable(state, unit, budget, covert: covert);
     Position? best;
@@ -200,9 +201,8 @@ class MapScan {
     }
     if (best == null && noRoute != null) return noRoute() ?? direct;
     if (best == null || best.isEmpty) return direct;
-    final budget = unit.actionsLeft;
-    if (danger != null) return _safeStep(best, budget);
-    return best[(budget < best.length ? budget : best.length) - 1];
+    if (danger != null) return _safeStep(best, MovementRules.reachBudget(state, unit));
+    return MovementRules.legEnd(state, unit, best);
   }
 
   /// A tile within [range] of [target] that [unit] can reach while keeping

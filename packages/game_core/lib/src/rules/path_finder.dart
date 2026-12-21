@@ -14,13 +14,14 @@ import '../models/units/unit.dart';
 import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
 import 'fog_of_war.dart';
+import 'movement_rules.dart';
 import 'stealth_rules.dart';
 import 'territory_rules.dart';
 import 'territory_source.dart';
 import 'tile_area.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
-/// right) and every step costs one action point.
+/// right), with the action cost determined by the unit's stride.
 ///
 /// A tile can be entered if it is walkable terrain and holds no hostile unit
 /// and no hostile wall. A hostile non-wall building can only be entered as the
@@ -39,6 +40,7 @@ class PathFinder {
   /// The tiles around the start of a search kept in arrays (see [_path]):
   /// [_window] tiles wide, a stamp per search instead of clearing them.
   static const _window = 256, _half = 128;
+  static const maxReachSteps = _half;
   static final Int32List _gValue = Int32List(_window * _window);
   static final Int32List _gStamp = Int32List(_window * _window);
   static final Uint8List _step = Uint8List(_window * _window);
@@ -52,17 +54,25 @@ class PathFinder {
   static bool measure = false;
   static int pathCalls = 0, pathMicros = 0, reachCalls = 0, reachMicros = 0, pathNodes = 0, reachNodes = 0;
 
-  /// Action-point cost to reach every tile within [budget] steps of [unit].
   /// Whether a hostile unit on [target] stops [unit] from entering it: the
   /// same as [CombatRules.blockingUnitAt] being non-null, read from the
   /// blocked tiles the searches work out anyway.
   static bool blocked(GameState state, Unit unit, Position target) =>
       _Context.of(state, unit).hostileUnits.contains(_key(target.x, target.y));
 
-  /// The tiles [unit] reaches within [budget] steps with their action costs. [covert] asks for the covert variant of the closed land
+  /// The tiles [unit] reaches within [budget] actions with their action costs. [covert] asks for the covert variant of the closed land
   /// (6.2.3 rule 1): it has an effect only for a unit with a stealth (the effective flag, [_covertOf]), and a caller sets it only when it will
   /// issue a covert move.
   static Map<Position, int> reachable(GameState state, Unit unit, int budget, {bool covert = false}) {
+    final stride = MovementRules.strideOf(state, unit);
+    return _reach(state, unit, budget * stride, stride, covert);
+  }
+
+  /// A search bounded by tile distance, returning costs in steps.
+  static Map<Position, int> reachableSteps(GameState state, Unit unit, int steps, {bool covert = false}) =>
+      _reach(state, unit, steps, 1, covert);
+
+  static Map<Position, int> _reach(GameState state, Unit unit, int budget, int stride, bool covert) {
     // A boat on the seabed of a drought goes nowhere.
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return <Position, int>{};
     final cov = _covertOf(unit, covert);
@@ -71,38 +81,38 @@ class PathFinder {
       // carried to a new context only when that holds the same), on the
       // start, the budget, the kind of unit and the covert flag.
       final ctx = _Context.of(state, unit, covert: cov);
-      final key = _ReachKey(_key(unit.position.x, unit.position.y), budget,
+      final key = _ReachKey(_key(unit.position.x, unit.position.y), budget, stride,
           (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (cov ? 4 : 0));
-      return ctx.reach[key] ??= _reachableMeasured(state, unit, budget, cov);
+      return ctx.reach[key] ??= _reachableMeasured(state, unit, budget, stride, cov);
     }
-    return _reachableMeasured(state, unit, budget, cov);
+    return _reachableMeasured(state, unit, budget, stride, cov);
   }
 
   /// The covert flag that counts: only a unit with a stealth can go covert (the flag is ignored for every other unit).
   static bool _covertOf(Unit unit, bool covert) => covert && unit.spec.stealth != null;
 
-  static Map<Position, int> _reachableMeasured(GameState state, Unit unit, int budget, bool covert) {
+  static Map<Position, int> _reachableMeasured(GameState state, Unit unit, int budget, int stride, bool covert) {
     if (measure) {
       final w = Stopwatch()..start();
-      final r = _reachable(state, unit, budget, covert);
+      final r = _reachable(state, unit, budget, stride, covert);
       reachCalls++;
       reachNodes += r.length; // the start tile and the tiles reached
       reachMicros += w.elapsedMicroseconds;
       return r;
     }
-    return _reachable(state, unit, budget, covert);
+    return _reachable(state, unit, budget, stride, covert);
   }
 
-  static Map<Position, int> _reachable(GameState state, Unit unit, int budget, bool covert) {
+  static Map<Position, int> _reachable(GameState state, Unit unit, int budget, int stride, bool covert) {
     // The queue's buffers are used again from walk to walk; a walk started
     // while another runs gets its own.
     if (_queueBusy) {
-      return _reachableWith(state, unit, budget, covert, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
+      return _reachableWith(state, unit, budget, stride, covert, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
           Int32List(256), Int32List(256));
     }
     _queueBusy = true;
     try {
-      return _reachableWith(state, unit, budget, covert, _qx, _qy, _qc, _rx, _ry, _rc);
+      return _reachableWith(state, unit, budget, stride, covert, _qx, _qy, _qc, _rx, _ry, _rc);
     } finally {
       _queueBusy = false;
     }
@@ -115,7 +125,7 @@ class PathFinder {
   static Int32List _rx = Int32List(1024), _ry = Int32List(1024), _rc = Int32List(1024);
   static bool _queueBusy = false;
 
-  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, bool covert, Int32List xs, Int32List ys,
+  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, int stride, bool covert, Int32List xs, Int32List ys,
       Int32List cs, Int32List rx, Int32List ry, Int32List rc) {
     final ctx = _Context.of(state, unit, covert: covert);
     final start = unit.position;
@@ -174,7 +184,7 @@ class PathFinder {
         }
         rx[found] = nx;
         ry[found] = ny;
-        rc[found++] = c + 1;
+        rc[found++] = (c + stride) ~/ stride;
         if (enter == _Enter.yes) {
           // goal-only tiles are not walked through
           if (n == xs.length) {
@@ -1352,15 +1362,15 @@ final class _RouteKey {
 
 /// The key of a remembered reach search: start, budget and kind of unit.
 final class _ReachKey {
-  final int from, budget, kind;
+  final int from, budget, stride, kind;
   @override
   final int hashCode;
 
-  _ReachKey(this.from, this.budget, this.kind) : hashCode = Object.hash(from, budget, kind);
+  _ReachKey(this.from, this.budget, this.stride, this.kind) : hashCode = Object.hash(from, budget, stride, kind);
 
   @override
   bool operator ==(Object other) =>
-      other is _ReachKey && other.from == from && other.budget == budget && other.kind == kind;
+      other is _ReachKey && other.from == from && other.budget == budget && other.stride == stride && other.kind == kind;
 }
 
 /// The answer of [PathFinder.reachable]: the tiles in the order they were

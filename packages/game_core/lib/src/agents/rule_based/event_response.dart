@@ -1,3 +1,4 @@
+import '../../rules/movement_rules.dart';
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/game_events.dart';
@@ -326,7 +327,7 @@ class EventResponseModule {
     if (shore == null) return;
     final route = PathFinder.path(state, builder, shore);
     if (route == null || route.isEmpty) return;
-    final steps = route.length < builder.actionsLeft ? route.length : builder.actionsLeft;
+    final steps = route.length < MovementRules.reachBudget(s.state, builder) ? route.length : MovementRules.reachBudget(s.state, builder);
     s.move(builder.id, route[steps - 1]);
     final moved = GameState.unitById(s.state.units, builder.id);
     if (moved != null && moved.position.manhattanDistance(site) == 1 && moved.actionsLeft > 0) {
@@ -380,7 +381,7 @@ class EventResponseModule {
       mem.ruinSeeker = null;
       return;
     }
-    final steps = route.length < seeker.actionsLeft ? route.length : seeker.actionsLeft;
+    final steps = route.length < MovementRules.reachBudget(s.state, seeker) ? route.length : MovementRules.reachBudget(s.state, seeker);
     s.move(seeker.id, route[steps - 1]);
   }
 
@@ -416,7 +417,7 @@ class EventResponseModule {
       mem.drafted.add(u.id);
       final route = PathFinder.path(s.state, u, to);
       if (route == null || route.isEmpty) continue;
-      final steps = route.length < u.actionsLeft ? route.length : u.actionsLeft;
+      final steps = route.length < MovementRules.reachBudget(s.state, u) ? route.length : MovementRules.reachBudget(s.state, u);
       s.move(u.id, route[steps - 1]);
     }
   }
@@ -432,7 +433,7 @@ class EventResponseModule {
 
   /// A free tile next to a city of [u]'s within [reach] rounds: housing first, then the nearest.
   Position? _home(Unit u, List<Building> cities, Set<String> housed) {
-    final moves = u.maxActions;
+    final moves = MovementRules.fullReach(s.state, u);
     Building? best;
     var bestScore = 1 << 30;
     for (final c in cities) {

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../rules/movement_rules.dart';
 import '../../models/list_changes.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
@@ -113,7 +114,7 @@ class MilitaryModule {
         final path = occupied ? null : PathFinder.path(s.state, unit, home);
         var moved = false;
         if (path != null && path.isNotEmpty && unit.actionsLeft > 0) {
-          moved = s.move(unit.id, path[(path.length < unit.actionsLeft ? path.length : unit.actionsLeft) - 1]);
+          moved = s.move(unit.id, MovementRules.legEnd(s.state, unit, path)!);
         }
         if (!moved) {
           final step = MapScan(s.state).stepToward(unit, home, reserve: 0);
@@ -157,7 +158,7 @@ class MilitaryModule {
           for (final id in ids)
             if (byId[id] case final u?
                 when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
-                    u.type != UnitType.commander && u.position.manhattanDistance(home) <= 2 * u.actionsLeft)
+                    u.type != UnitType.commander && u.position.manhattanDistance(home) <= 2 * MovementRules.reachBudget(s.state, u))
               u,
         ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
         Unit? onWay;
@@ -165,8 +166,8 @@ class MilitaryModule {
         for (final u in candidates) {
           final path = PathFinder.path(s.state, u, home);
           if (path == null || path.isEmpty) continue;
-          if (path.length > u.actionsLeft) {
-            if (onWay == null && path.length <= 2 * u.actionsLeft) {
+          if (path.length > MovementRules.reachBudget(s.state, u)) {
+            if (onWay == null && path.length <= 2 * MovementRules.reachBudget(s.state, u)) {
               onWay = u;
               onWayPath = path;
             }
@@ -180,7 +181,7 @@ class MilitaryModule {
         }
         // None gets there this turn: the nearest sets out and is there next.
         if (guard == null && onWay != null && onWay.actionsLeft > 0) {
-          final step = onWayPath![onWay.actionsLeft - 1];
+          final step = MovementRules.legEnd(s.state, onWay, onWayPath!)!;
           if (!standing.containsKey(step) && s.move(onWay.id, step)) {
             ids.remove(onWay.id);
             standing[step] = _unit(onWay.id)!;
@@ -221,13 +222,13 @@ class MilitaryModule {
         for (final id in ids)
           if (byId[id] case final u?
               when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
-                  u.type != UnitType.commander && u.position.manhattanDistance(home) <= u.actionsLeft)
+                  u.type != UnitType.commander && u.position.manhattanDistance(home) <= MovementRules.reachBudget(s.state, u))
             u,
       ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
       for (final u in candidates) {
         if (have >= towerGarrison) break;
         final path = PathFinder.path(s.state, u, home);
-        if (path == null || path.isEmpty || path.length > u.actionsLeft) continue;
+        if (path == null || path.isEmpty || path.length > MovementRules.reachBudget(s.state, u)) continue;
         if (s.move(u.id, home)) {
           have++;
           ids.remove(u.id);
@@ -829,7 +830,7 @@ class MilitaryModule {
   /// few moves of it.
   bool _meleeNear(Building tower) {
     for (final u in s.state.units) {
-      if (u.ownerID == s.playerId && CombatRules.isMeleeCapturer(u) && u.position.manhattanDistance(tower.position) <= 3 * u.maxActions) {
+      if (u.ownerID == s.playerId && CombatRules.isMeleeCapturer(u) && u.position.manhattanDistance(tower.position) <= 3 * MovementRules.fullReach(s.state, u)) {
         return true;
       }
     }
@@ -840,7 +841,7 @@ class MilitaryModule {
   /// this turn that the army is out to break.
   bool _firesOnTower(Unit unit, AiView v) {
     if (CombatRules.isMeleeCapturer(unit)) return false;
-    final reach = unit.actionsLeft - 1 + (unit.combatCapability?.attackRange ?? 1);
+    final reach = MovementRules.reachBudget(s.state, unit, reserve: 1) + (unit.combatCapability?.attackRange ?? 1);
     for (final t in v.knownEnemyTowers) {
       if (t.position.manhattanDistance(unit.position) <= reach && !CombatRules.inBreach(t) && _canBreak(t)) return true;
     }
@@ -897,7 +898,7 @@ class MilitaryModule {
   /// The enemy towers and fortresses within [unit]'s reach that are in
   /// breach: the ones a melee unit can take over now.
   List<Building> _towersInBreach(Unit unit, AiView v) {
-    final reach = unit.actionsLeft - 1 + (unit.combatCapability?.attackRange ?? 1);
+    final reach = MovementRules.reachBudget(s.state, unit, reserve: 1) + (unit.combatCapability?.attackRange ?? 1);
     // The ones in breach are the same for every unit: listed once per list of
     // enemy buildings (a few of the many walls and houses), in its order.
     final all = v.enemyBuildings;
@@ -971,7 +972,7 @@ class MilitaryModule {
     final cap = unit.combatCapability;
     if (cap == null) return false;
     scan ??= MapScan(s.state);
-    final reach = unit.actionsLeft - 1 + cap.attackRange;
+    final reach = MovementRules.reachBudget(s.state, unit, reserve: 1) + cap.attackRange;
 
     Position? bestTarget;
     var bestScore = -1e9;

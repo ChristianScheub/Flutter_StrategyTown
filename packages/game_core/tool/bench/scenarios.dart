@@ -26,6 +26,7 @@ class Scenario {
 
   /// For [Kind.engine] and [Kind.calls]: the save the operations run on.
   final String? save;
+  final String? stripTech;
 
   /// Part of the quick suite (the default); everything is in the full one.
   final bool quick;
@@ -33,9 +34,10 @@ class Scenario {
   /// What the scenario tells about, in a line (shown by `list`).
   final String about;
 
-  const Scenario(this.name, this.kind, this.about, {this.spec, this.save, this.quick = false});
+  const Scenario(this.name, this.kind, this.about, {this.spec, this.save, this.stripTech, this.quick = false});
 
-  String get hash => spec?.hash ?? Hash64.of('${kind == Kind.calls ? '${kind.name} ${fixed.version}' : 'engine'} $save ${saveHash(save!)}');
+  String get hash => spec?.hash ?? Hash64.of('${kind == Kind.calls ? '${kind.name} ${fixed.version}' : 'engine'} $save ${saveHash(save!)}'
+      '${stripTech == null ? '' : ' stripTech=$stripTech'}');
 }
 
 /// The saves the scenarios start from: states of a 4-player game (seed 7,
@@ -44,6 +46,7 @@ class Scenario {
 /// computer players do today.
 const midSave = 'mid_r125';
 const lateSave = 'late_r300';
+const strideSave = 'stride_r30';
 
 /// The round-125 save with submarines and destroyers on two sides (`make_stealth_save.dart`; arsenal concept N-02b, stage 2): the input of
 /// the stealth scenarios, so the concealed set has work to do on every command.
@@ -75,6 +78,14 @@ const scenarios = <Scenario>[
   // The performance gate (concept N-02 (2)): fixed calls on the two stealth-free saves, no computer player.
   Scenario('calls-mid', Kind.calls, 'the fixed calls (reach and path of 200 units, 100 moves) on the round-125 save', save: midSave),
   Scenario('calls-late', Kind.calls, 'the fixed calls (reach and path of 200 units, 100 moves) on the round-300 save', save: lateSave),
+  Scenario('calls-stride', Kind.calls, 'fixed calls with exoskeletons', save: strideSave),
+  Scenario('calls-stride-off', Kind.calls, 'fixed calls on the same save with exoskeletons removed',
+      save: strideSave, stripTech: 'exoskeletons'),
+  Scenario('save-stride', Kind.game, '10 rounds with exoskeletons',
+      spec: GameSpec('save-stride', seed: 7, players: 4, levels: ['medium'], turns: 10, save: strideSave)),
+  Scenario('save-stride-off', Kind.game, '10 rounds on the same save with exoskeletons removed',
+      spec: GameSpec('save-stride-off', seed: 7, players: 4, levels: ['medium'], turns: 10,
+          save: strideSave, stripTech: 'exoskeletons')),
   // The stealth scenarios (stage 2, concept N-02b): the same programs on the save with submarines on two sides.
   Scenario('calls-stealth', Kind.calls, 'the fixed calls on the round-125 save with submarines and destroyers of two players (the concealed set at work)', save: stealthSave),
   Scenario('save-stealth', Kind.game, 'from the stealth save, 15 rounds with 4 computer players',

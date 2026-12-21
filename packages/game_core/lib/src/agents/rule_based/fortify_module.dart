@@ -1,3 +1,4 @@
+import '../../rules/movement_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
@@ -300,7 +301,7 @@ class FortifyModule {
     final next = free.first;
     final route = PathFinder.path(s.state, now, next);
     if (route == null || route.isEmpty) return;
-    final steps = route.length < now.actionsLeft ? route.length : now.actionsLeft;
+    final steps = route.length < MovementRules.reachBudget(s.state, now) ? route.length : MovementRules.reachBudget(s.state, now);
     if (s.move(now.id, route[steps - 1])) {
       _fort.site[now.id] = next;
       taken.add(next);

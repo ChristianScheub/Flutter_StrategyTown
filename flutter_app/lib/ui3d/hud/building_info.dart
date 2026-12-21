@@ -44,6 +44,7 @@ class BuildingInfo extends StatelessWidget {
         BuildingType.missileSilo => 'Trains and launches missiles',
         BuildingType.manhattanProject => 'Required to train nuclear warheads at a missile silo',
         BuildingType.missileDefence => 'Reduces missile damage within six tiles',
+        BuildingType.spaceCentre => 'Reveals the map to its owner every 20 rounds',
         BuildingType.dataCentre => 'Hacks the research of another player (needs Cyber warfare)',
       };
 

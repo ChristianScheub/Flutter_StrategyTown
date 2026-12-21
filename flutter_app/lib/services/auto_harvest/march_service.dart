@@ -65,24 +65,27 @@ class MarchTurn {
 abstract final class MarchService {
   /// How far [u] can strike in its next turn: walk, then attack (as the AI
   /// reckons it).
-  static int reachOf(Unit u) => u.maxActions - 1 + (u.combatCapability?.attackRange ?? 1);
+  static int reachOf(Unit u, {int stride = 1}) => (u.maxActions - 1) * stride + (u.combatCapability?.attackRange ?? 1);
 
   /// Whether [enemy] could attack [p] in its next turn.
-  static bool canHit(Unit enemy, Position p) => enemy.position.manhattanDistance(p) <= reachOf(enemy);
+  static bool canHit(Unit enemy, Position p, {int stride = 1}) =>
+      enemy.position.manhattanDistance(p) <= reachOf(enemy, stride: stride);
 
   /// Whether [unit] can join a march (aircraft and units on board cannot).
   static bool supports(GameState state, Unit unit) => AutoTravelService.supports(state, unit);
 
   /// The member that sets the pace: the one with the fewest steps this turn
   /// (then the fewest per turn, then by id, so it stays the same).
-  static Unit? pacer(Iterable<Unit> members) {
+  static Unit? pacer(Iterable<Unit> members, {GameState? state}) {
+    int now(Unit unit) => state == null ? unit.actionsLeft : MovementRules.reachBudget(state, unit);
+    int full(Unit unit) => state == null ? unit.maxActions : MovementRules.fullReach(state, unit);
     Unit? best;
     for (final u in members) {
       if (!u.canAct) continue;
       if (best == null ||
-          u.actionsLeft < best.actionsLeft ||
-          u.actionsLeft == best.actionsLeft &&
-              (u.maxActions < best.maxActions || u.maxActions == best.maxActions && u.id.compareTo(best.id) < 0)) {
+          now(u) < now(best) ||
+          now(u) == now(best) &&
+              (full(u) < full(best) || full(u) == full(best) && u.id.compareTo(best.id) < 0)) {
         best = u;
       }
     }
@@ -148,24 +151,30 @@ abstract final class MarchService {
         if (!ignore.contains(e.id)) e,
     ];
     // Enemies in reach: the group stops and the player decides.
+    final visible = enemies.isEmpty ? const <String>{} : EraRules.visibleRivals(state, playerId);
+    bool threatens(Unit enemy, Position p) =>
+        canHit(enemy, p,
+            stride: MovementRules.observedStride(state, playerId, enemy, visibleRivals: visible));
     final near = <Unit>{};
     for (final u in moving) {
       if (!u.canAct) continue;
-      final mine = u.isCombatUnit ? reachOf(u) : AutoHarvestService.dangerRadius;
+      final mine = u.isCombatUnit
+          ? reachOf(u, stride: MovementRules.strideOf(state, u))
+          : AutoHarvestService.dangerRadius;
       for (final e in enemies) {
         final d = e.position.manhattanDistance(u.position);
-        if (d <= mine || canHit(e, u.position)) near.add(e);
+        if (d <= mine || threatens(e, u.position)) near.add(e);
       }
     }
     if (near.isNotEmpty) {
       return MarchTurn(const [], state, gone: gone, arrived: arrived, stop: _stop(state, name, near, moving));
     }
 
-    final lead = pacer(moving);
+    final lead = pacer(moving, state: state);
     if (lead == null) return MarchTurn(const [], state, gone: gone, arrived: arrived);
     // Never end a step where an enemy could strike next turn (the
     // destination excepted: the player chose it).
-    final danger = enemies.isEmpty ? null : (Position p) => p != goal && enemies.any((e) => canHit(e, p));
+    final danger = enemies.isEmpty ? null : (Position p) => p != goal && enemies.any((e) => threatens(e, p));
     final local = AutoTravelService.waypointFor(state, lead, goal, routes) ?? goal;
     final step = MapScan(state, danger: danger).stepToward(lead, local);
     if (step == null || step == lead.position) {
@@ -174,7 +183,7 @@ abstract final class MarchService {
         if (route != null && route.isNotEmpty) {
           final blocking = {
             for (final e in enemies)
-              if (canHit(e, route.first)) e,
+              if (threatens(e, route.first)) e,
           };
           if (blocking.isNotEmpty) {
             return MarchTurn(const [], state, gone: gone, arrived: arrived, stop: _stop(state, name, blocking, moving));

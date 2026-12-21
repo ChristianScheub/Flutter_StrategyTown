@@ -182,26 +182,26 @@ class AutoTravelService {
   static TravelEstimate estimate(GameState state, Unit unit, Position destination) {
     final route = PathFinder.path(state, unit, destination, maxNodes: routeNodes, covert: MovementRules.continuesCovertly(state, unit));
     if (route == null) return const TravelEstimate(null, null);
-    return estimateFor(unit, route.length);
+    return estimateFor(unit, route.length, stride: MovementRules.strideOf(state, unit));
   }
 
   /// The turns for [steps] steps of [unit] (the first turn with the actions
   /// it has left).
-  static TravelEstimate estimateFor(Unit unit, int steps) {
+  static TravelEstimate estimateFor(Unit unit, int steps, {int stride = 1}) {
     if (steps == 0) return const TravelEstimate(0, 0);
-    final first = unit.actionsLeft;
+    final first = unit.actionsLeft * stride;
     if (steps <= first) return TravelEstimate(steps, first > 0 ? 1 : 2);
-    final per = unit.maxActions < 1 ? 1 : unit.maxActions;
+    final per = unit.maxActions < 1 ? 1 : unit.maxActions * stride;
     final rest = steps - first;
     return TravelEstimate(steps, (first > 0 ? 1 : 0) + (rest + per - 1) ~/ per);
   }
 
   /// Where in a route of [steps] steps [unit] should stand at the end of each
   /// turn (the first turn with the actions it has left).
-  static List<int> turnEnds(Unit unit, int steps) {
+  static List<int> turnEnds(Unit unit, int steps, {int stride = 1}) {
     final ends = <int>[];
-    final per = unit.maxActions < 1 ? 1 : unit.maxActions;
-    var walked = unit.actionsLeft > 0 ? unit.actionsLeft : per;
+    final per = unit.maxActions < 1 ? 1 : unit.maxActions * stride;
+    var walked = unit.actionsLeft > 0 ? unit.actionsLeft * stride : per;
     while (walked < steps) {
       ends.add(walked - 1);
       walked += per;
@@ -218,7 +218,7 @@ class AutoTravelService {
     if (unit.position == goal) return null;
     final ahead = _ahead(state, unit, goal, routes);
     if (ahead == null || ahead.isEmpty) return null;
-    return TravelRoute(unit.id, goal, ahead, turnEnds(unit, ahead.length));
+    return TravelRoute(unit.id, goal, ahead, turnEnds(unit, ahead.length, stride: MovementRules.strideOf(state, unit)));
   }
 
   /// The tiles after [unit] on its kept route to [goal], worked out and kept
@@ -266,7 +266,7 @@ class AutoTravelService {
     if (unit.isCombatUnit) {
       // A fighter is not walked into a fight: with an enemy in reach the
       // player decides.
-      if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= _reachOf(unit))) {
+      if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit) + (unit.combatCapability?.attackRange ?? 1))) {
         notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy in reach'));
         return UnitPlan(steps, notices, const {}, state);
       }
@@ -280,7 +280,7 @@ class AutoTravelService {
     // goes along its route only as far as it is safe and waits there.
     final danger = unit.isCombatUnit || enemies.isEmpty
         ? null
-        : (Position p) => p != goal && AutoHarvestService.inEnemyReach(p, enemies);
+        : (Position p) => p != goal && AutoHarvestService.inEnemyReach(p, enemies, state: state, viewer: playerId);
     // Far away: head for a waypoint on the long route (the AI's own step
     // logic finds its way there; a far goal is beyond its search).
     final local = waypointFor(state, unit, goal, routes) ?? goal;
@@ -377,5 +377,4 @@ class AutoTravelService {
   }
 
   /// How far a fighter can strike in its next turn (as the AI reckons it).
-  static int _reachOf(Unit u) => u.maxActions - 1 + (u.combatCapability?.attackRange ?? 1);
 }

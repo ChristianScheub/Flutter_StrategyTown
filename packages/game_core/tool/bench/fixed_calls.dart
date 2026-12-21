@@ -32,11 +32,12 @@ const int unitLimit = 200, moveLimit = 100;
 const String version = 'fixed-calls-1: reach+path of the first $unitLimit land units in id order, then $moveLimit moves';
 
 /// The program on the save [save] (the scenarios `calls-mid` and `calls-late`).
-Map<String, dynamic> runFixedCalls(String save) {
+Map<String, dynamic> runFixedCalls(String save, {String? stripTech}) {
   TurnOrchestrator.verbose = false;
   GameEventLog.enabled = false;
   GameRng.seed(1);
-  return runFixedCallsOn(GameState.fromJson(jsonDecode(loadSaveText(save)) as Map<String, dynamic>));
+  final state = GameState.fromJson(jsonDecode(loadSaveText(save)) as Map<String, dynamic>);
+  return runFixedCallsOn(withoutTechnology(state, stripTech));
 }
 
 /// The program on [start], with at most [units] land units and [moves] commands (the test of the hand counts uses

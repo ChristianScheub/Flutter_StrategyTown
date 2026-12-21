@@ -35,6 +35,15 @@ void main() {
     });
   }
 
+  test('exoskeletons do not let a partisan capture an undefended library', () {
+    final partisan = UnitFactory.createUnit(UnitType.partisan, pos(-3, 0), ownerID: me);
+    final library = Building.create(BuildingType.library, pos(-4, 0), ownerID: owner);
+    final state = field([partisan], war: true, extra: [library])
+        .copyWith(research: {me: const PlayerResearch(completed: {'exoskeletons'})});
+    expect(MovementRules.strideOf(state, partisan), 2);
+    expect(MovementRules.moveUnit(state, me, partisan.id, library.position).ok, isFalse);
+  });
+
   test('declaring war cannot turn infiltrators into library capturers', () {
     final units = [for (final sign in [-1, 1]) UnitFactory.createUnit(UnitType.partisan, pos(sign * 3, 0), ownerID: me)];
     final libraries = [for (final sign in [-1, 1]) Building.create(BuildingType.library, pos(sign * 7, 0), ownerID: owner)];

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../rules/movement_rules.dart';
 import '../../models/game/game_events.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
@@ -68,7 +69,7 @@ class RuinModule {
       if (reachable.isEmpty) mem.ruinLeg++; // that point cannot be reached: the next one
       return;
     }
-    final steps = min(route.length, seeker.actionsLeft);
+    final steps = min(route.length, MovementRules.reachBudget(s.state, seeker));
     if (steps > 0) s.move(seeker.id, route[steps - 1]);
   }
 
