@@ -51,6 +51,7 @@ import '../services/autopilot/architect_provider.dart';
 import '../services/autopilot/training_provider.dart';
 import '../services/autopilot/repair_provider.dart';
 import '../services/autopilot/rotation_provider.dart';
+import '../ui3d/hud/cyber_panel.dart';
 import '../ui3d/hud/plan_panel.dart';
 import '../ui3d/hud/mode_chip.dart';
 import '../ui3d/hud/round_digest_sheet.dart';
@@ -1172,6 +1173,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onClose: controller.clearSelection,
               onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
               onMoveCapital: () => _moveCapital(gameState, selection.selectedBuilding),
+              onCyber: () => CyberWindow.show(_dialogContext),
               onPlan: selection.selectedBuilding is CityCenter && selection.selectedBuilding!.ownerID == gameState.currentPlayerId
                   ? () => PlanWindow.show(_dialogContext, selection.selectedBuilding!.id)
                   : null,
