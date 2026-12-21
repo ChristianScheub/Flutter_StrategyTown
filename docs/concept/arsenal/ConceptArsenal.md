@@ -4405,7 +4405,7 @@ implementation, 2026-12-20/21`. **Status of the stages** (the agent edits this l
 | 5. Stealth air and detectors | #381 checklist, #382 units and technology, #386 detection boundaries, #388 computer players, #389 HUD and models | 2026-12-21 | [Stage 5](stages/stage-05.md), gameplay complete, two seeded observations deferred under D-82 |
 | 6. Drones, autonomous vessels, swarms, laser | Stage 6 #395 | 2026-12-21 | [Stage 6](stages/stage-06.md), reviewed, missile integration in #396, seeded AI evidence open |
 | 7. Rockets and missile defence | #396 and #397 | 2026-12-21 | [Stage 7](stages/stage-07.md), focused tests green, balance target open under D-90 |
-| 8. Nuclear and strategic missiles | Local implementation | — | [Stage 8](stages/stage-08.md), fixed gameplay and widget checks, with seeded AI evidence and the nuclear submarine balance target open |
+| 8. Nuclear and strategic missiles | Strategic weapons and launch confirmation | 2026-12-21 | [Stage 8](stages/stage-08.md), fixed gameplay and widget checks, with seeded AI evidence and the nuclear submarine balance target open |
 | 9. Espionage | Single stage PR, command through UI | 2026-12-21 | [Stage 9](stages/stage-09.md), reviewed, no findings |
 | 10. Ancient to early modern | #384 checklist, #387 units, research, partisan rules and presentation | 2026-12-21 | [Stage 10](stages/stage-10.md), reviewed |
 | 11. Industrial wars | Stage 11 #393 and historical fit | 2026-12-21 | [Stage 11](stages/stage-11.md), reviewed |
