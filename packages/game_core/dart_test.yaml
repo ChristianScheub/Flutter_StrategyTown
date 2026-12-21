@@ -1,0 +1,6 @@
+# Test configuration of game_core.
+tags:
+  # A test case that takes longer than 5 seconds carries `@Tags(['slow'])`. It still runs in CI (where its
+  # time counts toward half of the job's `timeout-minutes`); `dart test -x slow` leaves it out for a quick
+  # local run (section 16, standard exit criterion 1, of docs/concept/arsenal/ConceptArsenal.md).
+  slow:

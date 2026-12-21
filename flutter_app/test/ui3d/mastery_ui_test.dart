@@ -77,7 +77,8 @@ void main() {
     ]);
     expect(MasteryView.unitsInLine(s, 'h', MasteryLine.navy), 0);
     expect(MasteryView.unitsInLine(s, 'h', MasteryLine.air), 0);
-    expect(MasteryView.unitsInLine(s, 'h', MasteryLine.infantry), 4);
+    // The three soldiers of the era world and the four of world().
+    expect(MasteryView.unitsInLine(s, 'h', MasteryLine.infantry), 7);
     // Three fishing boats do not make the navy the better advice than the four soldiers.
     expect(MasteryView.recommended(s, 'h'), isNot(MasteryLine.navy));
     expect(EraGiftDialog.recommended(s.copyWith(research: {

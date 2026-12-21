@@ -10,6 +10,11 @@ import 'package:riverpod/riverpod.dart';
 ///       [--turns 150] [--distance near] [--levels medium,easy,veryEasy] [--classic]
 ///       [--events off|rare|normal|wild] [--sky off|rare|normal|wild] [--fog]
 ///
+/// After the result line of each game it prints one more line, `eras players N seed S: <the highest
+/// era any player reached>`. It is no result line: `determinism_base_vs_head.sh` compares only the lines
+/// that start with `players`, so no comparison sees it; the agent reads it to decide which determinism
+/// sets a content pull request can reach (section 16 of docs/concept/arsenal/ConceptArsenal.md).
+///
 /// The world is the realistic one unless `--classic` is given (the first
 /// generator: the lines of before the realistic world was made are
 /// reproduced with it).
@@ -63,6 +68,12 @@ void main(List<String> args) {
       print('players $players seed $seed: winner $winner, turn ${end.turn}, '
           'final ${GameRecorder.checksum(end)}, rounds $rounds, ids ${GameRng.idCalls}'
           '  (${watch.elapsedMilliseconds} ms)');
+      var highestEra = 0;
+      for (final id in end.playerManager.playerIds) {
+        final era = EraRules.eraOf(end, id);
+        if (era > highestEra) highestEra = era;
+      }
+      print('eras players $players seed $seed: $highestEra');
       c.dispose();
     }
   }
