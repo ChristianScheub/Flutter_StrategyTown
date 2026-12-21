@@ -112,6 +112,28 @@ enum TacticsLevel {
   bool atLeast(TacticsLevel other) => index >= other.index;
 }
 
+/// How well a computer player uses the content of the arsenal concept (counter units, stealth, cyber warfare, missiles and
+/// the rest, `docs/concept/arsenal/ConceptArsenal.md`, 6.5). A difficulty gradient (how well a level uses the content),
+/// **not** a feature switch: the units, technologies and buildings exist for everybody. One dial per level in `AiLevels`:
+/// Very easy and Easy `none`, Medium `basic`, Hard, Very hard, the Adaptive AI and the development level `advanced`.
+///
+/// Stage 0 only adds the dial: every level has its value and nothing reads it yet (D-27). The getters that the modules
+/// read (`counterWeight`, `wantsDetectors`, `crossesCovertly`, and so on) are added by the stage of the module that reads
+/// them, so that a module never compares a level.
+enum ArsenalSkill {
+  /// Units are chosen as before the concept (Very easy and Easy).
+  none,
+
+  /// Counter-aware training, detectors, missiles (Medium).
+  basic,
+
+  /// Everything, including the covert crossing, the hack, spies, gas, carriers, the upgrade of units and the last resort
+  /// of nuclear use (Hard and up).
+  advanced;
+
+  bool atLeast(ArsenalSkill other) => index >= other.index;
+}
+
 /// Where the strategy dials (`StrategyKnobs`) of a computer player come from.
 enum StyleMode {
   /// No doctrine: the dials are set from outside (a network's training, tests).
@@ -181,6 +203,9 @@ class AiProfile {
   /// How much diplomacy it uses.
   final DiplomacyLevel diplomacy;
 
+  /// How well it uses the content of the arsenal concept ([ArsenalSkill]); nothing reads it yet.
+  final ArsenalSkill arsenal;
+
   /// What it does with deals in a game with deep diplomacy, by level (one
   /// table): Very easy nothing, Easy takes simple payments and tribute, every
   /// other level takes and offers everything (see [DealPolicy]).
@@ -240,6 +265,7 @@ class AiProfile {
     this.researches = false,
     this.handicap = AiHandicap.none,
     this.diplomacy = DiplomacyLevel.basic,
+    this.arsenal = ArsenalSkill.none,
     this.neural = false,
     this.next = false,
     this.noise = 0,
@@ -258,6 +284,7 @@ class AiProfile {
           bool? researches,
           AiHandicap? handicap,
           DiplomacyLevel? diplomacy,
+          ArsenalSkill? arsenal,
           bool? neural,
           bool? next,
           double? noise,
@@ -274,6 +301,7 @@ class AiProfile {
         researches: researches ?? this.researches,
         handicap: handicap ?? this.handicap,
         diplomacy: diplomacy ?? this.diplomacy,
+        arsenal: arsenal ?? this.arsenal,
         neural: neural ?? this.neural,
         next: next ?? this.next,
         noise: noise ?? this.noise,
@@ -293,6 +321,7 @@ class AiProfile {
       style == other.style &&
       researches == other.researches &&
       diplomacy == other.diplomacy &&
+      arsenal == other.arsenal &&
       neural == other.neural &&
       next == other.next &&
       handicap.resourceFactor == other.handicap.resourceFactor &&
