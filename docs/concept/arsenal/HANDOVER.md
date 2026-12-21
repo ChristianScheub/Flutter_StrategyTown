@@ -1,3 +1,5 @@
+> See [FINAL.md](FINAL.md) for merged gameplay and outstanding verification. This earlier handover records the starting point.
+
 # Arsenal implementation: handover (2026-12-21)
 
 The implementation of [ConceptArsenal.md](ConceptArsenal.md) was run autonomously by one coordinator session with implementing
