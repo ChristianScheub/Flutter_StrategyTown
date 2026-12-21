@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use (every widget of the app imports material.dart; the move to material_ui is not part of this work)
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
