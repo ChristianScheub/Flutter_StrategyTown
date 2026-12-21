@@ -1,8 +1,197 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
 
-/// What the AIs ended up with: techs and unit types. dart run tool/ai_units.dart [turns] [seed] [players] [level]
+/// What the AIs ended up with: techs and unit types.
+///
+///   dart run tool/ai_units.dart [turns] [seed] [players] [level]
+///
+/// And, new in the arsenal concept (stage 0, PR 0.3d, section 6.5): **the unit mix** of Very easy and Easy, a tool run
+/// (not a frozen record: stage 1 changes how these levels play on purpose):
+///
+///   dart run tool/ai_units.dart --mix [--games 20] [--turns 150] [--levels veryEasy,easy] [--players 2]
+///       [--out file.json] [--compare docs/concept/arsenal/analysis/ai-unit-mix-base.json]
+///
+/// `--mix` plays `--games` seeded AI-only games per level (seeds 1 to `--games`, all players at that level), counts
+/// the `TrainUnit` commands of the AI by the type they train and prints the share of each of the 19 combat roles among
+/// all trained units, as a table and as JSON (`--out` writes the JSON). `--compare` prints the stored mix beside this
+/// one and exits 1 **only if** the share of a role that one of the 31 legacy types has is more than 10 points away
+/// from the stored one, or if a player trained a ship or an aircraft of a type outside the 31 legacy types. Roles that
+/// only new types have are printed and not gated. The comparison is always with the stage 0 file, never with the
+/// previous stage, so the drift of many stages cannot hide.
+
+/// The 31 unit types of the game before the arsenal concept (new types are appended to [UnitType]).
+final legacyTypes = UnitType.values.take(31).toSet();
+
+/// The roles that a legacy type has: only their shares are gated.
+final legacyRoles = {for (final t in legacyTypes) UnitSpecs.of(t).role};
+
+/// How far a gated share may move, in points (proposal of the concept).
+const double band = 10.0;
+
 void main(List<String> args) {
+  if (args.contains('--mix')) {
+    exit(mix(args));
+  }
+  units(args);
+}
+
+String _opt(List<String> args, String name, String fallback) {
+  final i = args.indexOf('--$name');
+  return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
+}
+
+// ---------------------------------------------------------------- the unit mix
+
+/// One level: how many units of each type the AI trained over [games] games.
+Map<String, int> _trainedBy(AiDifficulty level, {required int games, required int turns, required int players}) {
+  final trained = <String, int>{};
+  for (var seed = 1; seed <= games; seed++) {
+    GameRng.seed(seed);
+    final c = ProviderContainer();
+    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
+    c.read(gameStateProvider.notifier).setAiProfile(level.profile);
+    final ctl = c.read(gameControllerProvider);
+    final rec = GameRecorder.start(c.read(gameStateProvider));
+    rec.lines.clear(); // the start line holds the whole state: not needed
+    for (var i = 0; i < turns && !c.read(gameStateProvider).isGameOver; i++) {
+      ctl.endTurn();
+      for (final line in rec.lines) {
+        if (!line.startsWith('{"e":"cmd"')) continue;
+        final cmd = (jsonDecode(line) as Map<String, dynamic>)['c'] as Map<String, dynamic>;
+        if (cmd['type'] == 'trainUnit') {
+          final type = cmd['unitType'] as String;
+          trained[type] = (trained[type] ?? 0) + 1;
+        }
+      }
+      rec.lines.clear();
+    }
+    rec.stop();
+    c.dispose();
+  }
+  return trained;
+}
+
+UnitType _typeNamed(String name) => UnitType.values.firstWhere((t) => t.name == name);
+
+/// The mix of one level as JSON: counts by type, shares by role (percent, all 19 roles).
+Map<String, dynamic> _mixOf(Map<String, int> trained) {
+  final total = trained.values.fold<int>(0, (a, b) => a + b);
+  final byRole = <String, int>{for (final r in CombatRole.values) r.name: 0};
+  for (final e in trained.entries) {
+    final role = UnitSpecs.of(_typeNamed(e.key)).role.name;
+    byRole[role] = byRole[role]! + e.value;
+  }
+  // A ship or an aircraft of a type outside the 31 legacy types.
+  final outside = [
+    for (final e in trained.entries)
+      if (!legacyTypes.contains(_typeNamed(e.key)) && UnitSpecs.of(_typeNamed(e.key)).domain != UnitDomain.land) e.key,
+  ]..sort();
+  return {
+    'total': total,
+    'trained': {for (final k in (trained.keys.toList()..sort())) k: trained[k]},
+    'roleShare': {for (final r in CombatRole.values) r.name: total == 0 ? 0.0 : double.parse((100 * byRole[r.name]! / total).toStringAsFixed(3))},
+    'outsideLegacyShipsAndAircraft': outside,
+  };
+}
+
+int mix(List<String> args) {
+  TurnOrchestrator.verbose = false;
+  GameEventLog.enabled = false;
+  final games = int.parse(_opt(args, 'games', '20'));
+  final turns = int.parse(_opt(args, 'turns', '150'));
+  final players = int.parse(_opt(args, 'players', '2'));
+  final names = _opt(args, 'levels', 'veryEasy,easy').split(',');
+  final result = <String, dynamic>{
+    'what': 'unit mix of the AI by role (arsenal concept 6.5)',
+    'games': games,
+    'turns': turns,
+    'players': players,
+    'seeds': '1..$games',
+    'levels': <String, dynamic>{},
+  };
+  for (final name in names) {
+    final level = AiDifficulty.byName(name);
+    if (level == null) {
+      stderr.writeln('unknown level "$name"');
+      return 64;
+    }
+    stderr.writeln('level $name: $games games of $turns turns ...');
+    (result['levels'] as Map<String, dynamic>)[name] = _mixOf(_trainedBy(level, games: games, turns: turns, players: players));
+  }
+  final json = const JsonEncoder.withIndent(' ').convert(result);
+  final out = _opt(args, 'out', '');
+  if (out.isNotEmpty) {
+    File(out).writeAsStringSync('$json\n');
+    stderr.writeln('wrote $out');
+  }
+  print(_table(result, null));
+  final compare = _opt(args, 'compare', '');
+  if (compare.isEmpty) {
+    if (out.isEmpty) print(json);
+    return 0;
+  }
+  final base = jsonDecode(File(compare).readAsStringSync()) as Map<String, dynamic>;
+  print('Compared with $compare (${base['games']} games of ${base['turns']} turns):\n');
+  print(_table(result, base));
+  final problems = problemsOf(result, base);
+  for (final p in problems) {
+    print('!! $p');
+  }
+  print(problems.isEmpty ? 'unit mix: within the band of $band points' : 'unit mix: OUTSIDE THE BAND (${problems.length} problem(s))');
+  return problems.isEmpty ? 0 : 1;
+}
+
+/// What is wrong with [now] against [base]: a legacy role whose share moved by more than [band] points, and a ship or an
+/// aircraft of a new type. Empty when all is well.
+List<String> problemsOf(Map<String, dynamic> now, Map<String, dynamic> base) {
+  final problems = <String>[];
+  final baseLevels = base['levels'] as Map<String, dynamic>;
+  for (final e in (now['levels'] as Map<String, dynamic>).entries) {
+    final cur = e.value as Map<String, dynamic>;
+    final old = baseLevels[e.key] as Map<String, dynamic>?;
+    if (old == null) {
+      problems.add('${e.key}: the stored mix has no such level');
+      continue;
+    }
+    final outside = cur['outsideLegacyShipsAndAircraft'] as List;
+    if (outside.isNotEmpty) problems.add('${e.key}: trained a ship or an aircraft of a new type: ${outside.join(', ')}');
+    final shares = cur['roleShare'] as Map<String, dynamic>, oldShares = old['roleShare'] as Map<String, dynamic>;
+    for (final role in CombatRole.values.where(legacyRoles.contains)) {
+      final d = ((shares[role.name] as num) - (oldShares[role.name] as num)).abs().toDouble();
+      if (d > band) {
+        problems.add('${e.key}: role ${role.name} is at ${shares[role.name]} % against ${oldShares[role.name]} % stored (${d.toStringAsFixed(1)} points)');
+      }
+    }
+  }
+  return problems;
+}
+
+String _table(Map<String, dynamic> now, Map<String, dynamic>? base) {
+  final out = StringBuffer();
+  for (final e in (now['levels'] as Map<String, dynamic>).entries) {
+    final cur = e.value as Map<String, dynamic>;
+    final old = base == null ? null : (base['levels'] as Map<String, dynamic>)[e.key] as Map<String, dynamic>?;
+    out.writeln('${e.key}: ${cur['total']} units trained${old == null ? '' : ' (stored: ${old['total']})'}');
+    out.writeln('| role | now % |${old == null ? '' : ' stored % | points |'} gated |');
+    out.writeln('|---|---:|${old == null ? '' : '---:|---:|'}---|');
+    final shares = cur['roleShare'] as Map<String, dynamic>;
+    for (final r in CombatRole.values) {
+      final s = (shares[r.name] as num).toDouble();
+      final o = old == null ? null : (old['roleShare'] as Map<String, dynamic>)[r.name] as num?;
+      if (s == 0 && (o ?? 0) == 0) continue;
+      out.writeln('| ${r.name} | ${s.toStringAsFixed(2)} |${o == null ? '' : ' ${o.toStringAsFixed(2)} | ${(s - o).toStringAsFixed(2)} |'} ${legacyRoles.contains(r) ? 'yes' : 'no'} |');
+    }
+    out.writeln();
+  }
+  return out.toString();
+}
+
+// ---------------------------------------------------------------- what the AIs ended up with
+
+void units(List<String> args) {
   TurnOrchestrator.verbose = false;
   final turns = args.isNotEmpty ? int.parse(args[0]) : 150;
   GameRng.seed(args.length > 1 ? int.parse(args[1]) : 4);
