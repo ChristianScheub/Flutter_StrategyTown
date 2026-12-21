@@ -30,15 +30,15 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 - [x] **11.1** The five units and four technologies.
 - [x] **11.2** The `gas` role, its row, the splash rule for the players at war and the gas incident.
 - [x] **11.3** AI (gas at `advanced`), `protective_equipment` effect.
-- [ ] **11.4** UI and models.
+- [x] **11.4** UI and models.
 
 ## Appendix A and C checks
 
-- [ ] `models/units/unit_factory.dart` — one `case` per new type in the exhaustive `createUnit`: an armed type `throw StateError('built from the unit table')`; the unarmed `awacs`, `reconDrone`, `spy`, `mobileRadar` and `transportHelicopter` join the `CivilianBoat.create` case of `scoutPlane` and `transportPlane` (the class name is misleading, it builds from the table; Appendix C)
+- [x] `models/units/unit_factory.dart` — one `case` per new type in the exhaustive `createUnit`: an armed type `throw StateError('built from the unit table')`; the unarmed `awacs`, `reconDrone`, `spy`, `mobileRadar` and `transportHelicopter` join the `CivilianBoat.create` case of `scoutPlane` and `transportPlane` (the class name is misleading, it builds from the table; Appendix C)
 - [ ] `models/combat/combat_role.dart` (`gas` joins in stage 11), `models/units/stealth.dart`, `models/units/detectors.dart` — new
-- [ ] `models/buildings/barracks.dart` — the barracks units of 6.3: a row in `_unitTypeCosts` (`:11`) and the type in `trainableUnits` (`:158`); the fallback at `:133` is not reached by a listed type
-- [ ] `models/buildings/airfield.dart` — a row in `_costs` (`:51`) for the air units of 6.3 (`attackHelicopter`, `stealthFighter`, `stealthBomber`, `awacs`, `reconDrone`, `combatDrone`, `droneSwarm`, `airship`, `jetFighter`, `jetBomber`, `heavyBomber`, `strikeFighter`, `aswHelicopter`, `transportHelicopter`)
-- [ ] `models/buildings/fortress.dart` (`:54`) — the list of units a fortress trains: add the new barracks units that a fortress should train too (the list is **not** exhaustive; decide per unit and let the test of 11.6 rule 4 name the omissions)
+- [x] `models/buildings/barracks.dart` — the barracks units of 6.3: a row in `_unitTypeCosts` (`:11`) and the type in `trainableUnits` (`:158`); the fallback at `:133` is not reached by a listed type
+- [x] `models/buildings/airfield.dart` — a row in `_costs` (`:51`) for the air units of 6.3 (`attackHelicopter`, `stealthFighter`, `stealthBomber`, `awacs`, `reconDrone`, `combatDrone`, `droneSwarm`, `airship`, `jetFighter`, `jetBomber`, `heavyBomber`, `strikeFighter`, `aswHelicopter`, `transportHelicopter`)
+- [x] `models/buildings/fortress.dart` (`:54`) — the list of units a fortress trains: add the new barracks units that a fortress should train too (the list is **not** exhaustive; decide per unit and let the test of 11.6 rule 4 name the omissions)
 - [ ] `rules/combat_rules.dart` — `damageToBuilding(state, unit)` (`:413`; callers `_ramBuilding :393`, `_planDefensive :426`, `ai_view.dart:1303`, tests) gets an optional target building and takes the interception factor from `StrikeRules`; `_ramBuilding`, `_attackDefensive (:472)` and `captureBuilding (:548)` call `StrikeRules.withoutMissilesAt`; `blockingUnitAt (:189)` stays in step with the path finder's blocker predicate (it is documentation of `blocked`); splash and the gas incident in `attack`
 - [ ] `flutter_app/lib/ui3d/hud/building_info.dart` (`:18`), `ui3d/hud/foreign_card_3d.dart` (`:161`), `ui3d/render/models.dart` (`:220-445`), `ui3d/hud/diplomacy_details.dart` (`:175-186`) — one `case` per new `BuildingType` (the first three) and per new `IncidentKind` (the last): exhaustive switches, in the pull request that adds the value
 - [x] `models/game/diplomacy.dart` — `IncidentKind` (`:104`): `covertIntrusion`, `cyberAttack`, `nuclearStrike`, the gas incident (`chemicalAttack`, 6.2.8 rule 4), the espionage incident (`espionage`, weight -6 (proposal), 6.2.3 rule 5); each with a weight
@@ -53,3 +53,5 @@ Pin the rebased counts plus the additions of this stage until the last merge. Ch
 11.2 — 12 counter table tests pass with all 60 pairs. Three chemical attack and eight launcher tests pass. Gas attacks cannot target buildings. Two shots per directed pair book one incident, renewed next turn. With deep diplomacy the victim and neutral lose ten each, the ally loses zero. Without it there is no incident.
 
 11.3 — All six combinations of skill and peace/war passed in ai_chemical_test, including a gun already on the map. All 46 legacy picker checks passed. No seeded frequency measurement.
+
+11.4 — The shared unit counter panel shows target restrictions and the attack preview warns of the opinion penalty in deep diplomacy. All five types have era-independent model aliases. 22 unit counter and model tests passed. The industrial roster uses four barracks rows and one airfield row, with the fortress unchanged per 6.3.
