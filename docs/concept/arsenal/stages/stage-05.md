@@ -15,8 +15,8 @@ In progress. Depends on stages 2 and 3. Content changes apply to all scenarios. 
 
 ## Exit criteria from section 16
 
-- [ ] The detection scenarios of 6.3 per medium pass (mobile radar and AWACS bases 5 and 8 before signature and research (D-84)), the fuel of the stealth fighter is 14 and of the stealth bomber 18 (the top of the aircraft ladder: test), including a flak tower against a stealth fighter without radar, with `radar` and with `aesa_radar`
-- [ ] a sabotage test (a `specialForces` attack on an enemy building at war works, at peace it is refused)
+- [x] The detection scenarios of 6.3 per medium pass (mobile radar and AWACS bases 5 and 8 before signature and research (D-84)), the fuel of the stealth fighter is 14 and of the stealth bomber 18 (the top of the aircraft ladder: test), including a flak tower against a stealth fighter without radar, with `radar` and with `aesa_radar`
+- [x] a sabotage test (a `specialForces` attack on an enemy building at war works, at peace it is refused)
 - [ ] in 10 seeded games at `advanced` the tournament log shows at least one first strike of a covert unit (proposal)
 - [ ] Very easy, Easy and Medium create no incident by themselves (0 in 20 seeded games each)
 - [ ] N-02b on the new bench scenarios `save-stealth-air` and `calls-stealth-air` (stealth aircraft on both sides, made by `ai_duel.dart --start-era 5 --tech stealth_technology --save-at`)
@@ -26,7 +26,7 @@ In progress. Depends on stages 2 and 3. Content changes apply to all scenarios. 
 
 - [x] **5.1** `stealthFighter`, `stealthBomber`, `specialForces`, `nuclearSubmarine`, `awacs`, `mobileRadar`, the six technologies, the `radar` detection
   bonus, the detection tables for air and infiltrators.
-- [ ] **5.2** Rules: airborne and infiltrator detection by flak tower, airfield, city centre and awacs; sabotage by `buildingDamage`.
+- [x] **5.2** Rules: airborne and infiltrator detection by flak tower, airfield, city centre and awacs; sabotage by `buildingDamage`.
 - [ ] **5.3** AI: `CovertModule` extension, wishes for detectors, research weights.
 - [ ] **5.4** UI and models.
 
@@ -50,3 +50,9 @@ The stage adds six units and six era VI technologies (45 units, 84 technologies 
 The focused roster, mastery, era, technology effect, save, submarine and detector tests passed after updating their pins. The engagement pass of
 `tool/counter_matrix.dart` passed for all four armed additions. A cost-equal stack of conventional submarines beats the nuclear model, which costs three cruisers.
 The stage 2 matrix test now checks the exact target and the expanded set of opponents. See D-84 for prices and effective ranges.
+
+### 5.2
+
+The existing StealthRules detector scan and CombatRules building checks already read the stage 5 fields.
+All 29 tests passed in stealth_air_test, stealth_attack_test and tower_fire_stealth_test. They include both sides of each detection boundary,
+aircraft fuel, war-only farm sabotage with actual health loss, and detection by airfields, flak towers, mobile radar, AWACS, city centres and destroyers.
