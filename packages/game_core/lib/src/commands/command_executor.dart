@@ -11,6 +11,7 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   final idsBefore = GameRng.idCalls;
   // A unit on board a boat can only be told to step off.
   final actor = switch (command) {
+    StealTechnology c => c.spyId,
     MoveUnit c => c.unitId,
     FoundCity c => c.unitId,
     BuildWithUnit c => c.unitId,
@@ -90,6 +91,7 @@ ActionResult _apply(GameState state, GameCommand command) {
     ChooseEventOption c => EventRules.choose(state, c.playerId, c.eventKey, c.option),
     Respond c => DiplomacyRules.respond(state, c.playerId, c.from, c.accept),
     LeaveAlliance c => DiplomacyRules.leaveAlliance(state, c.playerId),
+    StealTechnology c => EspionageRules.steal(state, c.playerId, c.spyId, c.techId),
     Hack c => CyberRules.hack(state, c.playerId, c.target),
   };
 }

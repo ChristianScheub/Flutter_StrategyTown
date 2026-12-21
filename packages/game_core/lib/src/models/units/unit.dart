@@ -77,6 +77,7 @@ enum UnitType {
   v2Rocket,
   cruiseMissile,
   ballisticMissile,
+  spy,
 }
 
 /// Basisklasse für alle Einheiten im Spiel

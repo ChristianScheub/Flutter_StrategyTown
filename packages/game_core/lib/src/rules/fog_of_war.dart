@@ -877,6 +877,7 @@ class FogRules {
 
   static Position? _actorPosition(GameState before, GameState after, GameCommand command) {
     final unitId = switch (command) {
+      StealTechnology c => c.spyId,
       MoveUnit c => c.unitId,
       FoundCity c => c.unitId,
       BuildWithUnit c => c.unitId,

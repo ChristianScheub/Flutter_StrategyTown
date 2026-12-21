@@ -292,5 +292,7 @@ class UnitSpecs {
       domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
       attack: 70, health: 1, buildingDamage: 12, range: 25, role: CombatRole.missile,
       expendable: true, missileClass: MissileClass.ballistic),
+    // UnitType.spy
+    UnitSpec(name: 'Spy', emoji: '🕵️', color: 0xFF37474F, foodCost: 60, upkeep: 1, captures: false, actions: 3, health: 50, vision: 6, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 2)),
   ];
 }

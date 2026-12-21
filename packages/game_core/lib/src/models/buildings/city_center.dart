@@ -37,6 +37,7 @@ class CityCenter extends Building implements UnitTrainer {
         UnitType.miner: 60,
         UnitType.commander: 70,
         UnitType.architect: 55,
+        UnitType.spy: 60,
       },
       ownerID: ownerID,
     );
@@ -99,6 +100,7 @@ class CityCenter extends Building implements UnitTrainer {
         UnitType.miner,
         UnitType.commander,
         UnitType.architect,
+        UnitType.spy,
         UnitType.mercenary, // needs mercenaries (research)
       ];
 

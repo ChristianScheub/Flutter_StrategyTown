@@ -18,6 +18,7 @@ import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'unit_counter_lines.dart';
 import 'stealth_lines.dart';
+import 'spy_action.dart';
 import 'foreign_card_3d.dart';
 import 'building_fall.dart';
 import 'hud_style.dart';
@@ -1017,6 +1018,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   _ActionPips(left: unit.actionsLeft, max: unit.maxActions),
                 ],
               ]),
+              if (mine && unit != null && unit.type == UnitType.spy) SpyAction(state: widget.gameState, spy: unit),
               if (unit != null && unit.isCombatUnit) ...[
                 const SizedBox(height: 3),
                 FireStats.unit(unit, color: HudStyle.muted, size: 12, moves: false),

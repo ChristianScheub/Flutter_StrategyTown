@@ -61,7 +61,7 @@ void main() {
       }
       // The counts are those of the tree: the era sizes add up to the technologies, and the top era of the tree is in the table.
       final sizes = [for (final e in eras) tree.technologies.where((t) => t.era == e.number).length];
-      expect(tree.technologies, hasLength(65 + 13 + 6 + 4 + 4 + 4 + 4 + 4), reason: 'includes stealth, ladder, drone and missile technologies');
+      expect(tree.technologies, hasLength(65 + 13 + 6 + 4 + 4 + 4 + 4 + 4 + 1), reason: 'includes stealth, ladder, drone and missile technologies');
       expect(sizes.fold(0, (a, b) => a + b), tree.technologies.length);
       expect(tree.maxEra, lessThanOrEqualTo(eras.length));
       expect(tree.maxEra, eras.lastWhere((e) => tree.technologies.any((t) => t.era == e.number)).number);
@@ -136,9 +136,9 @@ void main() {
       expect(sizes, [for (var e = 1; e <= 5; e++) legacyEraTable[e]!.length + tree.technologies.skip(59).where((t) => t.era == e).length]);
     });
 
-    test('the thresholds of eras II to V after stages 1 and 2 are 8, 9, 7 and 8 (era V from 7 to 8): ceil(0.6 x 12, 15, 11 and 13)', () {
+    test('the thresholds of eras II to V after espionage are 8, 9, 7 and 9', () {
       final sizes = [for (var e = 1; e <= 4; e++) tree.technologies.where((t) => t.era == e).length];
-      expect(sizes, [14, 16, 12, 17]);
+      expect(sizes, [14, 16, 12, 18]);
       expect([for (final n in sizes) (n * TechTree.eraProgress).ceil()], [9, 10, 8, 11]);
     });
 

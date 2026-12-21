@@ -130,6 +130,8 @@ enum ArsenalSkill {
   /// of nuclear use (Hard and up).
   advanced;
 
+  bool get spies => this == ArsenalSkill.advanced;
+
   bool get usesGas => this == ArsenalSkill.advanced;
 
   bool atLeast(ArsenalSkill other) => index >= other.index;
