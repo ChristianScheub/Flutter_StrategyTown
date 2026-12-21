@@ -34,6 +34,21 @@ final class CounterPicker {
   /// How much one share of the own army in a role cuts the score of a candidate of that role (proposal of 6.5).
   static const double diversityWeight = 0.5;
 
+  /// Land candidates arrive strongest first. Preserve that order when
+  /// there is no visible army to counter. The purchase still checks cost.
+  static List<UnitType> rankLand(
+    AiView view,
+    AiProfile profile,
+    List<UnitType> candidates, {
+    required double Function(UnitType) strengthOf,
+    required double Function(UnitType) costOf,
+  }) {
+    if (profile.arsenal == ArsenalSkill.none || candidates.length < 2 || view.enemyArmy.isEmpty) {
+      return List.of(candidates);
+    }
+    return rank(view, profile, candidates, strengthOf: strengthOf, costOf: costOf);
+  }
+
   /// [candidates] ordered best first for [profile] (equal scores keep the input order), as a new list. With
   /// [ArsenalSkill.none] the list is the input order and nothing else happens.
   ///

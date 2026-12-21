@@ -213,7 +213,7 @@ class TrainingModule {
     final byStrength = options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!));
     // The arsenal concept (stage 1, 6.5): the picker orders the candidates of this class by how well they meet the enemy army that
     // is in sight; at `ArsenalSkill.none` (Very easy and Easy) it returns the list as it is, strongest first, as before.
-    return CounterPicker.rank(v, plan.profile, byStrength, strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers));
+    return CounterPicker.rankLand(v, plan.profile, byStrength, strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers));
   }
 
   /// What a unit of [type] costs at the first of [trainers] that trains it (the sum of the amounts of the price).
