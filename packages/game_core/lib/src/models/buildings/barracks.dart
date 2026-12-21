@@ -61,6 +61,8 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
       ResourceType.wood: 100,
       ResourceType.iron: 110,
     },
+    UnitType.specialForces: {ResourceType.food: 210, ResourceType.iron: 75},
+    UnitType.mobileRadar: {ResourceType.food: 80, ResourceType.wood: 40, ResourceType.iron: 40},
     UnitType.tankDestroyer: {
       ResourceType.food: 170,
       ResourceType.iron: 140,
@@ -218,6 +220,8 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.pikeman, // needs pike formations
     UnitType.machineGunTeam, // needs machine guns
     UnitType.antiTankGun, // needs anti-tank weapons
+    UnitType.specialForces,
+    UnitType.mobileRadar,
     UnitType.tankDestroyer, // needs anti-tank weapons
     UnitType.mobileFlak, // needs anti-air
     UnitType.heavyTank, // needs heavy armour

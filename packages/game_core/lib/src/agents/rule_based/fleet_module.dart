@@ -58,6 +58,10 @@ class FleetModule {
     if (plan.profile.arsenal.wantsDetectors && CovertModule.recent(mem, s.state.turn) && v.unitCount(UnitType.destroyer) < 2) {
       _trainOne(v, harbours, UnitType.destroyer);
     }
+    // A full surface fleet must not crowd out the first covert scout.
+    if (plan.profile.arsenal.crossesCovertly && v.unitCount(UnitType.submarine) == 0) {
+      _trainOne(v, harbours, UnitType.submarine);
+    }
     // A small fleet once the army is real: ships can wreck buildings on the coast.
     final shipsWanted = ((v.army.length ~/ 8 + mem.knobs.seaBase) * mem.knobs.seaFactor).round().clamp(0, 5 + mem.knobs.seaBase);
     if (v.navy.length < shipsWanted && plan.phase != AiPhase.found) {

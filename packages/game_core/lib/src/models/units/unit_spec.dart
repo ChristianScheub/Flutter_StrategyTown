@@ -204,6 +204,18 @@ class UnitSpecs {
     UnitSpec(name: 'Submarine', emoji: '🤿', color: 0xFF263238, foodCost: 160, upkeep: 5, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 4, attack: 18, defense: 4, health: 90, range: 2, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 2)),
     // UnitType.destroyer (stage 2): the submarine hunter (x1.8 against submarines by its role), detects submerged 6 (base)
     UnitSpec(name: 'Destroyer', emoji: '🛥️', color: 0xFF0277BD, foodCost: 130, upkeep: 5, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 5, attack: 13, defense: 7, health: 110, range: 3, role: CombatRole.escort, detects: {StealthMedium.submerged: 6}),
+    // UnitType.stealthFighter
+    UnitSpec(name: 'Stealth Fighter', emoji: '✈️', color: 0xFF37474F, foodCost: 350, upkeep: 8, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 22, defense: 8, health: 90, fuel: 14, hitsAir: true, strongAgainst: {UnitDomain.air: 2.2}, role: CombatRole.fighter, stealth: Stealth(StealthMedium.lowObservable, 3)),
+    // UnitType.stealthBomber
+    UnitSpec(name: 'Stealth Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 425, upkeep: 9, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 7, attack: 18, defense: 4, health: 100, fuel: 18, buildingDamage: 5, role: CombatRole.bomber, stealth: Stealth(StealthMedium.lowObservable, 3)),
+    // UnitType.specialForces
+    UnitSpec(name: 'Special Forces', emoji: '🥷', color: 0xFF37474F, foodCost: 210, upkeep: 5, captures: false, builtFromSpec: true, actions: 4, attack: 14, defense: 6, health: 70, buildingDamage: 3, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 2)),
+    // UnitType.nuclearSubmarine
+    UnitSpec(name: 'Nuclear Submarine', emoji: '🤿', color: 0xFF37474F, foodCost: 480, upkeep: 9, captures: false, builtFromSpec: true, domain: UnitDomain.water, actions: 5, attack: 20, defense: 8, health: 200, range: 3, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 4)),
+    // UnitType.awacs
+    UnitSpec(name: 'AWACS', emoji: '📡', color: 0xFF37474F, foodCost: 160, upkeep: 4, captures: false, domain: UnitDomain.air, actions: 7, health: 70, fuel: 10, vision: 14, detects: {StealthMedium.lowObservable: 8}),
+    // UnitType.mobileRadar
+    UnitSpec(name: 'Mobile Radar', emoji: '📡', color: 0xFF37474F, foodCost: 80, upkeep: 2, captures: false, actions: 3, defense: 2, health: 60, vision: 9, detects: {StealthMedium.lowObservable: 5}),
     // UnitType.heavyTank (stage 12): the slow heavy tank of the world wars, about two tanks; 34/13/220, not the 34/18/260 of the first draft (D-60: at
     // a defence of 16 or more the 80 % cap makes it immune to the units of its age and it beat every land type of a cost-equal engagement)
     UnitSpec(name: 'Heavy Tank', emoji: '🦏', color: 0xFF33691E, foodCost: 400, upkeep: 7, builtFromSpec: true, actions: 2, attack: 34, defense: 13, health: 220, role: CombatRole.armour),

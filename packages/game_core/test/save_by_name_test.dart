@@ -40,13 +40,10 @@ void main() {
         'minesweeper', 'galleon', 'flakCruiser', 'scoutPlane', 'fighter', 'bomber', 'transportPlane', 'patrolBomber',
         'paratrooper', 'architect', 'virtualTower',
       ]);
-      // Appended in the order of the stages that add them (stage 1, stage 2, stage 12; a stage that merges in between adds its own).
-      final appended = UnitType.values.skip(31).map((t) => t.name).toList();
-      expect(appended.take(8).toList(),
-          ['pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak', 'attackHelicopter', 'submarine', 'destroyer']);
-      const stage12 = ['heavyTank', 'rocketLauncher', 'lightTank', 'mechanizedInfantry', 'selfPropelledGun', 'marines', 'carrier'];
-      expect(appended.where(stage12.contains).toList(), stage12);
-      expect(appended.indexOf('heavyTank'), greaterThan(appended.indexOf('destroyer')));
+      // Appended in the order of the stages that add them (stage 1, stage 2).
+      expect(UnitType.values.skip(31).map((t) => t.name).toList(),
+          ['pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak', 'attackHelicopter', 'submarine', 'destroyer',
+        'stealthFighter', 'stealthBomber', 'specialForces', 'nuclearSubmarine', 'awacs', 'mobileRadar', 'heavyTank', 'rocketLauncher', 'lightTank', 'mechanizedInfantry', 'selfPropelledGun', 'marines', 'carrier']);
     });
   });
 

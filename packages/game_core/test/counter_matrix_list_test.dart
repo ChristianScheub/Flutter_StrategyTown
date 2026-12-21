@@ -21,6 +21,7 @@ void main() {
         'pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak', 'attackHelicopter',
         // appended by stage 2
         'submarine', 'destroyer',
+        'stealthFighter', 'stealthBomber', 'specialForces', 'nuclearSubmarine',
         // appended by stage 12
         'heavyTank', 'rocketLauncher', 'lightTank', 'mechanizedInfantry', 'selfPropelledGun', 'marines', 'carrier',
       ]);
@@ -78,7 +79,7 @@ void main() {
 
     test('the table has a line per type, a header and a separator', () {
       final text = renderTable(unitRows());
-      expect(text.split('\n'), hasLength(26 + 7 + 2), reason: 'the 26 armed types of stages 0 to 2 and the 7 of stage 12, a header and a separator');
+      expect(text.split('\n'), hasLength(30 + 7 + 2));
       expect(text.split('\n').first, startsWith('| type'));
       expect(text, contains('| tank'));
     });

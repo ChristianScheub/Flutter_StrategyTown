@@ -73,6 +73,7 @@ class GameMap3D extends StatefulWidget {
 
   /// My and others' units on board a ship: the ship stands for them on the
   /// map, and they are no troop (each is chosen on its own to go ashore).
+  final Set<String> concealed;
   final Set<String> passengers;
   final GameMapController? controller;
   final List<Unit>? enemyUnits;
@@ -181,6 +182,7 @@ class GameMap3D extends StatefulWidget {
     required this.onUnitTap,
     required this.onBuildingTap,
     this.onTroopTap,
+    this.concealed = const {},
     this.passengers = const {},
     this.enemyUnits,
     this.enemyBuildings,
@@ -241,6 +243,7 @@ class GameMap3D extends StatefulWidget {
           EventMarks? eventMarks,
           FactionView? factions,
           void Function(Position at, UnitType type)? onTroopTap,
+          Set<String> concealed = const {},
           Set<String> passengers = const {}}) =>
       GameMap3D(
         key: key,
@@ -258,6 +261,7 @@ class GameMap3D extends StatefulWidget {
         onUnitTap: map.onUnitTap,
         onBuildingTap: map.onBuildingTap,
         onTroopTap: onTroopTap,
+        concealed: concealed,
         passengers: passengers,
         enemyUnits: map.enemyUnits,
         enemyBuildings: map.enemyBuildings,
@@ -1346,6 +1350,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       clock: _clock,
                       devicePixelRatio: dpr,
                       water: water,
+                      concealed: widget.concealed,
                       unseen: widget.inSight != null
                           ? (p) => !widget.inSight!(p)
                           : explored == null || explored.showAll

@@ -104,3 +104,5 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [ ] the status line and the status table at the end of section 16 name stage 12 with its pull requests and the date merged
 - [ ] the stage 12 record of the tournament gate under `docs/concept/arsenal/analysis/tournament/` and its report
 - [ ] `docs/ai/`, `docs/era-research.md`, `docs/military-mastery.md` and the other documents that describe the units, the research tree and the carrier rules are updated (the seven units, the four technologies, the hangar, the marines, the area attack)
+
+After integrating #382, 163 focused roster, technology and rules tests plus 58 world war, launcher, light tank and matrix tests passed (88 technologies, 52 units).
