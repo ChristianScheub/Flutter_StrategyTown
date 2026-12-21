@@ -76,7 +76,8 @@ packages/game_core/test/mastery_test.dart:263:      for (var era = 1; era <= 5; 
 
 - **D-44** (PR 3.2): era VI gives no free mastery level (the table-driven code would have granted one; 6.2.4 rule 6 and `docs/military-mastery.md` say so).
 - **D-45** (PR 3.3): "within 80 rounds" becomes "within 120 rounds" (measured 1 of 10 and 10 of 10); the second half of the box holds.
-- **D-46** (PR 3.3): the base costs of the ten technologies are about half of era V's; the estimate of the AGI chapter (6.2.10, K-21) moves from 15 M to about 0.85 M wood per resource, stage 15 recomputes it.
+- **D-46** (PR 3.3, text corrected after the review of stage 3): the base costs of the ten technologies are about **a twentieth** of the first design and of era V's (14 / 12 / 11 against about 280 / 240 / 220), so a technology costs about **half** of one of era V; the estimate of the AGI chapter (6.2.10, K-21) falls about 18-fold, from 15 M to about 0.85 M wood per resource; stage 15 recomputes it and the owner may revisit the cost level before then.
+- **D-47** (the review fix): the worth of a technology in a trade reads `EraInfo.tradeFactor` (the cost factor, 75 for era VI), because at 1500 a technology of era VI was worth 8 times the price of its research.
 - 6.3 rule 3: `robotics` lists every armed land type and a new armed land type joins it (and has a `robotics` entry in the table of `bonus_maps_test`); 6.3 carries the base costs and times of the ten.
 - The score of the neural features: found in PR 3.2 and fixed there for a moment, then taken from stage 1 (D-43), which froze the same input at the same time; `neural_new_techs_test` pins the rest.
 
@@ -84,4 +85,4 @@ packages/game_core/test/mastery_test.dart:263:      for (var era = 1; era <= 5; 
 
 - The first number of the pace box (80 rounds): replaced by D-45, no criterion dropped.
 - The raise of `timeout-minutes` of the `determinism` job (PR 3.4): not needed, the four sets take about 3 minutes on a 4-core machine and about 2 in CI, 60 minutes is far above twice that; the workflow comment says what to do if a set ever comes near half of it.
-- No independent Opus review was asked for (an option for a pull request of size L, section 16, autonomous execution, rule 5): the tools of this session cannot start a subagent.
+- No independent Opus review was asked for during the stage (an option for a pull request of size L, section 16, autonomous execution, rule 5): the tools of that session cannot start a subagent. One was made afterwards (2026-12-21, read-only, of the merged stage): its findings are fixed in [352](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/352) (the trade value of era VI, D-47; the scratch tools; the era help) and [353](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/353) (D-46, 6.2.10, 6.3 and K-21 stated with the true ratios, the statuses of D-43 to D-46, the reachability box of stage 15).
