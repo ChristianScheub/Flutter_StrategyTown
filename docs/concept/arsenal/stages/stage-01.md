@@ -32,7 +32,7 @@ units and four technologies; the AI that picks by counter). Every pull request s
 - [x] `era_rules_test` pins 63 technologies and derives the thresholds from the tables instead of typing them; 37 unit types are pinned (relative pins) (4155) — PR 1.2 and 1.3: the tail of the tree (`pike_formations`, `machine_guns`, `anti_tank_weapons`, `rotorcraft`) is pinned, the sizes 12 / 15 / 11 / 12 / 13 and the thresholds 8, 9, 7 and 8 are derived from `TechTree.standard`; `unit_specs_table_test` pins 31 + 6 = 37 unit types
 - [x] `mastery_test` and `unit_roster_test` cover the six new units (4156) — `mastery_test` pins the lines (ranged, infantry, armour, air), `unit_roster_test` and `unit_unlocker_test` run over every `UnitType` (role, trainer, price, unlocker, line, group)
 - [x] `tank_destroyer_test` (24/8/150, range 2, 4 actions: it beats a cost-equal tank engagement and loses to infantry by the counter table) (4157) — PR 1.2: `test/tank_destroyer_test.dart`
-- [ ] the stage 1 replay fixture is committed and replays exactly (`ReplayResult.exact`: 0 mismatches, 0 rejected) (4158)
+- [x] the stage 1 replay fixture is committed and replays exactly (`ReplayResult.exact`: 0 mismatches, 0 rejected) (4158) — PR 1.6: `test/fixtures/stage1_replay.jsonl` (721 KB), `replay_fixture_test`: 60 of 60 rounds checked, 0 mismatches, 0 rejected, the recorded final checksum 3400208166
 
 ## The named tests and tool runs of stage 1 (concept 4414-4427, 1619-1625, 4585)
 
@@ -50,7 +50,7 @@ units and four technologies; the AI that picks by counter). Every pull request s
 - [x] **[1.4]** the unit-mix tool run (`tool/ai_units.dart --mix --compare`) attached to the pull request (4421) — PR 1.4 (and 1.2, 1.3)
 - [x] **[1.5]** UI: role badge, "Strong against" / "Weak against" lists, "Counter: x1.6" line of the attack preview, widget tests (4423, 6.4) — PR 1.5: `UnitCounterInfo` (game_core), `UnitCounterLines` (the unit panel header and the large foreign card), the "Counter" line of the preview and of "Why?", `unit_counter_lines_test`
 - [x] **[1.5]** (optional, criterion 5) manifest entries for the six units that reuse an existing `.glb`; the capsule is the fallback (4423) — PR 1.5: pikeman, machine-gun team, anti-tank gun, tank destroyer and mobile flak reuse `soldier_troop.glb`, `musketeer.glb`, `cannon.glb` and `tank.glb`; the attack helicopter has no suitable model and is drawn as the capsule (`model_report.dart`: MISSING, exit 0)
-- [ ] **[1.6]** the replay fixture of a seeded three-player AI game of 60 rounds under `packages/game_core/test/fixtures/`, `replay_fixture_test` and `tool/record_fixture.dart` (4424)
+- [x] **[1.6]** the replay fixture of a seeded three-player AI game of 60 rounds under `packages/game_core/test/fixtures/`, `replay_fixture_test` and `tool/record_fixture.dart` (4424) — PR 1.6
 
 ## Appendix A rows of stage 1 (concept 4756-4921)
 
@@ -71,8 +71,8 @@ units and four technologies; the AI that picks by counter). Every pull request s
 
 ## Appendix C rows of stage 1 (concept 4965-5042)
 
-- [ ] **[1.6]** `tool/record_fixture.dart` and the commands of the determinism procedure (`tool/record_fixture.dart` arrives with PR 1.6) (5005)
-- [ ] **[1.6]** The size of the stage 1 replay fixture (its first line holds the whole start state) and whether a seeded game of 60 rounds passes an era threshold, so that the fixture exercises it (5006)
+- [x] **[1.6]** `tool/record_fixture.dart` and the commands of the determinism procedure (`tool/record_fixture.dart` arrives with PR 1.6) (5005) — PR 1.6: `tool/record_fixture.dart` (records, and `--check` replays); `bench.dart golden --suite full --check` and `--update`, `determinism_head_twice.sh` and `determinism_base_vs_head.sh` exist as written and were run on every content pull request of the stage
+- [x] **[1.6]** The size of the stage 1 replay fixture (its first line holds the whole start state) and whether a seeded game of 60 rounds passes an era threshold, so that the fixture exercises it (5006) — PR 1.6: the first line is 2.4 KB (the map is rebuilt from the seed, not stored), the file 721 KB; the game passes the first era threshold (two of three players reach era II and choose the era gift), none reaches era III in 60 rounds
 - [x] **[1.2]** Whether files under `scenario/` or tests such as `scenario_kit_test.dart` and `start_profiles_test.dart` name technology ids, era sizes or counts that this concept moves (a search for `techsFor`, `59` and the era sizes) (5008) — PR 1.2: no scenario file or scenario test pins an era size or a count (`start_profile_test`, `europe_medieval_test`, `start_era_test` compare with `EraPresets.techsFor`); the measured sets are in the description of PR 1.2
 - [x] **[1.2]** Which existing technology bonuses name unit types (`defenceBonus`, `attackBonus` maps) and whether the new units are added to them (5012) — PR 1.2: `bonus_maps_test` (the maps of `bronze_weapons`, `ironworking`, `drill`, `steel_armour`, `rifled_weapons`, `sharpshooters` and `armoured_warfare`)
 - [x] **[1.2]** Existing tests that pin counts besides `era_rules_test.dart` (a search for `59`, `31`, `5`, `60 %` and the per-era numbers) (5013) — PR 1.2: found by running the suite and by a search for `59`, `31`; the list is in the description of PR 1.2
