@@ -25,6 +25,7 @@ String? effectOf(Technology t) {
   if (t.defenceBonus.isNotEmpty) return 'defenceBonus';
   if (t.healthBonus.isNotEmpty) return 'healthBonus';
   if (t.unlocksUnits.isNotEmpty) return 'unlocksUnits';
+  if (t.detectionBonus.values.any((bonus) => bonus > 0)) return 'detectionBonus';
   if (t.towerRange != 0) return 'towerRange';
   if (t.upkeepDiscount > 0) return 'upkeepDiscount';
   if (t.upgradeDiscount > 0) return 'upgradeDiscount';

@@ -56,6 +56,9 @@ class Airfield extends Building implements UnitTrainer {
     UnitType.patrolBomber: {ResourceType.food: 160, ResourceType.wood: 130, ResourceType.iron: 140},
     UnitType.paratrooper: {ResourceType.food: 130, ResourceType.wood: 40, ResourceType.iron: 60},
     // The arsenal concept (stage 1): about a fighter.
+    UnitType.stealthFighter: {ResourceType.food: 350, ResourceType.wood: 300, ResourceType.iron: 300},
+    UnitType.stealthBomber: {ResourceType.food: 425, ResourceType.wood: 350, ResourceType.iron: 400},
+    UnitType.awacs: {ResourceType.food: 160, ResourceType.wood: 130, ResourceType.iron: 140},
     UnitType.attackHelicopter: {ResourceType.food: 140, ResourceType.wood: 110, ResourceType.iron: 130},
   };
 
