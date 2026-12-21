@@ -47,7 +47,7 @@ String _pct(double v) => '${(v * 100).round()} %';
 /// The lines of check (a) of one pass.
 List<String> renderRelations(PassChecks c) => [
       for (final r in c.relations)
-        '- ${r.holds ? 'ok  ' : 'FAIL'} ${r.counter.name} x${r.factor} against ${r.target.name}: ' +
+        '- ${!r.gated ? 'tilt' : r.holds ? 'ok  ' : 'FAIL'} ${r.counter.name} x${r.factor} against ${r.target.name}: ' +
             (r.pairs.isEmpty
                 ? 'no pair of unit types that exist'
                 : '${r.pairs.length} pairs, ${r.holding} win with at least ${_pct(forceToWin)} left, the counter side keeps ${_pct(r.meanForce)} on average' +
@@ -87,7 +87,7 @@ String renderReport(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> c
       ..writeln(renderMatrix(rows, spec.fight))
       ..writeln('```')
       ..writeln()
-      ..writeln('### Check (a): the counter side wins with at least ${_pct(forceToWin)} of its force left')
+      ..writeln('### Check (a): the counter side (a factor of $counterFactor or more; a milder entry is a tilt, listed and not gated) keeps at least ${_pct(forceToWin)} of its force on average')
       ..writeln()
       ..writeln(renderRelations(c).join('\n'))
       ..writeln()
