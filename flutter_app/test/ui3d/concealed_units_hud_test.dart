@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/foreign_card_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/stats_3d.dart';

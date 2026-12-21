@@ -131,6 +131,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
       _explored.showWorld(gameState);
     }
     final me = gameState.currentPlayerId;
+    final concealed = StealthRules.concealedFrom(gameState, Vision.sideOf(gameState, me));
     final controller = ref.read(gameControllerProvider);
     // The selected architect tears down its building once it is confirmed.
     void demolish() => DemolishConfirm.run(context, gameState, selection.selectedUnit?.id, controller.demolish);
@@ -166,7 +167,11 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               onTileTap: (p) => ref.read(gameControllerProvider).selectTile(p),
               onUnitTap: (id) => ref.read(gameControllerProvider).selectUnit(id),
               onBuildingTap: (id) => ref.read(gameControllerProvider).selectBuilding(id),
-              enemyUnits: gameState.units.where((u) => u.ownerID != me).toList(),
+              enemyUnits: [
+                // A unit that the player's side has not found is not drawn (6.2.2 rule 7).
+                for (final u in gameState.units)
+                  if (u.ownerID != me && !concealed.contains(u.id)) u,
+              ],
               enemyBuildings: gameState.buildings.where((b) => b.ownerID != me).toList(),
               controlsInsets: GameHud3D.mapInsetsFor(context),
               showPosition: false,
