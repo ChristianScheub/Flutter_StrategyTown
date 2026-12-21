@@ -469,6 +469,8 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 
 ## Ideas queue (next first)
 
+Closing note (2026-12-21): the ordered list of what is left is "Open ideas" in [HANDOVER.md](HANDOVER.md); this queue is the history of how it grew.
+
 New first entries (2026-12-21): after row 318 look at what is next in the frame with the same method (switch a part off, read the pass list, read
 the engine's own notes in the package's `skills/flutter_scene-performance`): the shadow atlas (about 12 ms before 318), the plants' colour pass (about 14 ms), and the
 fixed part below that.

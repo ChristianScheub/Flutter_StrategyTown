@@ -313,7 +313,8 @@ void main() {
 
   group('the data centre', () {
     GameState land({Set<String> done = const {'computers'}}) {
-      var map = TileMap(seed: 1);
+      // The map of an empty game with a field of grass drawn over it (no direct call of the TileMap constructor).
+      var map = GameState.empty().map;
       for (var x = -20; x <= 20; x++) {
         for (var y = -20; y <= 20; y++) {
           map = map.withTile(Tile(position: pos(x, y), type: TileType.grass));
