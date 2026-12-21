@@ -7,6 +7,7 @@ import 'fire_stats.dart';
 import 'unit_counter_lines.dart';
 import 'building_fall.dart';
 import 'hud_style.dart';
+import 'stealth_lines.dart';
 import '../troops/troop.dart' show troopName;
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
@@ -390,6 +391,7 @@ class ForeignCard3D extends StatelessWidget {
             if (combat != null) ...[
               many ? FireStats.troop(group, color: soft) : FireStats.unit(u!, color: soft),
               if (!many && big) UnitCounterLines(spec: u!.spec, color: soft),
+              if (!many && big) StealthLines(state: state, unit: u!, mine: false, color: soft),
               // Sheltered by its tower, barracks or wall: harder to hit.
               if (u != null)
                 if (GarrisonRules.buildingOf(state, u) case final shelter?)

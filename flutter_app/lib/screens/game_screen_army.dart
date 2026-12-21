@@ -460,11 +460,36 @@ extension _ArmyCommand on _GameScreenState {
             : 'The offer could not be made.');
   }
 
+  /// The covert move of the units [chosen] to [position] (the answer "Go covert" of the border question): `MoveUnit(covert: true)` for each, no war.
+  /// When the game has moved on since the question, nothing is sent.
+  void _goCovert(GameState asked, List<Unit> chosen, Position position) {
+    if (!mounted) return;
+    final now = ref.read(gameStateProvider);
+    final me = asked.currentPlayerId;
+    if (now.currentPlayerId != me || now.turn != asked.turn) {
+      _say('The situation changed: nothing was sent.');
+      return;
+    }
+    var moved = 0;
+    for (final u in chosen) {
+      if (ref.read(gameControllerProvider).dispatch(MoveUnit(me, u.id, position, covert: true)).ok) moved++;
+    }
+    _say(moved == chosen.length
+        ? 'Covert move: no war was declared.'
+        : moved == 0
+            ? 'The covert move was refused.'
+            : '$moved of ${chosen.length} units went covert.');
+  }
+
   /// The question, then the wars and the move. After the answer the game is looked at again: when it moved on while the dialog
   /// was open, nothing is declared.
   Future<void> _crossBorder(GameState asked, List<Unit> chosen, Position position, Set<String> owners, {required bool asTroop}) async {
+    // A stealth unit may go over the closed land without a war (the covert move, arsenal concept 6.2.3).
+    final covert = BorderPrompt.covertFor(asked, chosen, position);
     final declared = await _declareForOrder(asked, owners, position,
         units: chosen.length,
+        covert: covert,
+        onCovert: covert == null ? null : () => _goCovert(asked, chosen, position),
         needs: (now) => BorderPrompt.orderFor(now, [for (final u in chosen) ?GameState.unitById(now.units, u.id)], position)?.owners ?? const {});
     if (!declared || !mounted) return;
     if (asTroop) {
@@ -482,7 +507,11 @@ extension _ArmyCommand on _GameScreenState {
   /// declared and the order may go on; false on a no, when the game changed, when a question is open already (a second tap meanwhile
   /// is ignored), or when a declaration failed (it says so).
   Future<bool> _declareForOrder(GameState asked, Set<String> owners, Position at,
-      {required int units, required Set<String> Function(GameState now) needs, String? onNo}) async {
+      {required int units,
+      required Set<String> Function(GameState now) needs,
+      String? onNo,
+      ({String label, String hint})? covert,
+      VoidCallback? onCovert}) async {
     if (_asking) return false;
     _asking = true;
     try {
@@ -493,7 +522,12 @@ extension _ArmyCommand on _GameScreenState {
       final yes = await BorderPrompt.ask(_dialogContext, ref, asked, owners, units: units, anchor: anchor, onOffer: (owner) {
         offered = true;
         _offerPassage(asked, owner);
-      });
+      }, covert: covert, onCovert: onCovert == null
+          ? null
+          : () {
+              offered = true;
+              onCovert();
+            });
       if (mounted && _focusTarget == at) _update(() => _focusTarget = ringBefore);
       if (!mounted) return false;
       if (!yes) {
