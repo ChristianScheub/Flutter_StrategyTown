@@ -43,6 +43,7 @@ enum UnitType {
   antiTankGun, // stage 1
   tankDestroyer, // stage 1
   mobileFlak, // stage 1
+  attackHelicopter, // stage 1
 }
 
 /// Basisklasse für alle Einheiten im Spiel

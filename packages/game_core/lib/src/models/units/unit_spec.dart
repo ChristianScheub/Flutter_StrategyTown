@@ -179,5 +179,7 @@ class UnitSpecs {
     UnitSpec(name: 'Tank Destroyer', emoji: '🚜', color: 0xFF33691E, foodCost: 170, upkeep: 4, builtFromSpec: true, actions: 4, attack: 24, defense: 8, health: 150, range: 2, role: CombatRole.antiArmour),
     // UnitType.mobileFlak: the land twin of the flak cruiser
     UnitSpec(name: 'Mobile Flak', emoji: '🛡️', color: 0xFF455A64, foodCost: 140, upkeep: 4, builtFromSpec: true, actions: 4, attack: 8, defense: 7, health: 110, range: 3, hitsAir: true, strongAgainst: {UnitDomain.air: 2.5}, role: CombatRole.ranged),
+    // UnitType.attackHelicopter: the armour hunter of the air (x1.6 against armour by its role)
+    UnitSpec(name: 'Attack Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 6, attack: 16, defense: 5, health: 90, range: 2, fuel: 8, vision: 6, role: CombatRole.helicopter),
   ];
 }

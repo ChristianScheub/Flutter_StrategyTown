@@ -47,7 +47,7 @@ class ResearchModule {
     'fortification', 'engineering',
     // The sky and the sea open up as soon as the age allows.
     'flight', 'air_transport', 'paratroopers', 'electricity', 'radar', 'fighters',
-    'bombers', 'anti_air',
+    'bombers', 'anti_air', 'rotorcraft',
     'rifled_weapons', 'machine_guns', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
     'combustion', 'cavalry_doctrine', 'armoured_warfare', 'anti_tank_weapons', 'modern_medicine',
     'navigation', 'naval_supremacy',

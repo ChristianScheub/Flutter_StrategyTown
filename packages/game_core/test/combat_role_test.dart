@@ -45,13 +45,14 @@ void main() {
       expect(seen, UnitType.values.take(31).toSet(), reason: 'every one of the 31 types of today has a row');
     });
 
-    test('the units that stage 1 adds have the roles of the table of section 6.3', () {
+    test('the six units that stage 1 adds have the roles of the table of section 6.3', () {
       const expected = {
         UnitType.pikeman: CombatRole.pikeman,
         UnitType.machineGunTeam: CombatRole.machineGun,
         UnitType.antiTankGun: CombatRole.antiArmour,
         UnitType.tankDestroyer: CombatRole.antiArmour,
         UnitType.mobileFlak: CombatRole.ranged,
+        UnitType.attackHelicopter: CombatRole.helicopter,
       };
       expected.forEach((type, role) => expect(UnitSpecs.of(type).role, role, reason: type.name));
       expect(UnitType.values.skip(31).toSet(), expected.keys.toSet());
@@ -67,7 +68,7 @@ void main() {
       final used = {for (final t in UnitType.values) UnitSpecs.of(t).role};
       final unused = CombatRole.values.toSet().difference(used);
       expect(unused.map((r) => r.name), unorderedEquals([
-        'gas', 'helicopter', 'drone', 'escort', 'submarine', 'infiltrator', 'missile',
+        'gas', 'drone', 'escort', 'submarine', 'infiltrator', 'missile',
       ]));
     });
 

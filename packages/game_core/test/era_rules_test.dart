@@ -118,7 +118,7 @@ void main() {
     test('the technologies that the arsenal concept appends are at the end of the tree, in the order of the stages that add them', () {
       expect(tree.technologies.take(59).map((t) => t.id).toSet(), {for (final e in legacyEraTable.values) ...e},
           reason: 'the 59 of before the concept are the first 59 of the tree: what `EraPresets.techsFor` picks stays');
-      expect([for (final t in tree.technologies.skip(59)) t.id], ['pike_formations', 'machine_guns', 'anti_tank_weapons'],
+      expect([for (final t in tree.technologies.skip(59)) t.id], ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'rotorcraft'],
           reason: 'stage 1 (the stages that follow append theirs after these)');
       // The sizes of eras I to V after stage 1: the era of a technology is its field, wherever it stands in the list.
       final sizes = [for (var e = 1; e <= 5; e++) tree.technologies.where((t) => t.era == e).length];
