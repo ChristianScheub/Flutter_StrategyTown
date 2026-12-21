@@ -118,7 +118,10 @@ void main() {
         final t = TechTree.standard.byId(id)!;
         expect(t.turns, inInclusiveRange(EraRules.info(t.era).minTurns, EraRules.info(t.era).maxTurns), reason: id);
         for (final c in t.cost.entries) {
-          expect(c.value, t.baseCost[c.key]! * EraRules.info(t.era).costFactor, reason: id);
+          final ordinary = TechTree.standard.technologies.where((x) => x.era == t.era && x.chapterCostShare == 0);
+          final base = t.chapterCostShare == 0 ? t.baseCost[c.key]! :
+              ordinary.fold<int>(0, (v, x) => v + (x.baseCost[c.key] ?? 0)) * t.chapterCostShare;
+          expect(c.value, base * EraRules.info(t.era).costFactor, reason: id);
         }
       }
     });

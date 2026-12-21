@@ -110,6 +110,17 @@ void main() {
   group('flood', () {
     GameState flood(GameState s) => EventRules.forceStart(s, EventKind.flood);
 
+    test('a flood leaves an existing ruin on walkable ground', () {
+      final s = world();
+      final p = TerrainEvents.planFor(s, 'h', s.turn).tiles.firstWhere((e) => e.$2 == 1).$1;
+      final site = FindSite(id: 'ruin', kind: EventKind.find, player: 'h', x: p.x, y: p.y);
+      expect(flooded(flood(s)), contains(p));
+      final protected = flood(s.copyWith(events: s.events.copyWith(sites: [site])));
+      expect(protected.events.sites, contains(site));
+      expect(protected.map.getTile(p).isWalkable, isTrue);
+      expect(flooded(protected), isNotEmpty);
+    });
+
     test('runs along the real river of the map, ring by ring, and back', () {
       final s0 = world();
       final plan = TerrainEvents.planFor(s0, 'h', s0.turn);

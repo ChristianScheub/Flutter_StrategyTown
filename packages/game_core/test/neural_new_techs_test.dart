@@ -23,7 +23,9 @@ const observationMoved = {10};
 
 /// ... and the empire features 4 to 7, the four incomes (the yield bonuses), and 0 and 28, the score and the best rival against it (the economy
 /// part of the score is the income over 5; its research part is frozen).
-const empireMoved = {0, 4, 5, 6, 7, 28};
+/// Index 24 is the log of actual army power. Modernisation changes the
+/// attack and defence of the units on the board, independently of the research inputs.
+const empireMoved = {0, 4, 5, 6, 7, 24, 28};
 
 /// `Observation` index 11 (done / 59) and the research block of the empire features (the era, its share, the busy universities and the eight lines
 /// of mastery: the indices 9 to 19).
@@ -60,10 +62,25 @@ void main() {
           reason: 'an input of the empire features moved that is not named in this test');
       expect(e1[0], greaterThanOrEqualTo(e0[0]), reason: 'only the economy part of the score grows: the research part counts the legacy technologies and the legacy era (D-43)');
 
+      // Isolate actual combat bonuses from the legacy research features. The
+      // five strength inputs include the units' modified attack and defence.
+      final military = state.copyWith(research: {
+        ...state.research, me: state.researchOf(me).copyWith(completed: {
+          ...state.researchOf(me).completed, 'reactive_armour', 'combined_arms', 'smart_munitions', 'naval_guidance',
+        }),
+      });
+      expect(e1[24], EmpireFeatures.encode(military, me)[24]);
       for (final other in state.activePlayerIds.where((id) => id != me)) {
-        // What the others make of this player, and what this player makes of them: no input moves (the rival era is the legacy era).
-        expect(RivalFeatures.encode(plus, other, me, Sightings()), RivalFeatures.encode(state, other, me, Sightings()), reason: '$me seen by $other');
-        expect(RivalFeatures.encode(plus, me, other, Sightings()), RivalFeatures.encode(state, me, other, Sightings()), reason: '$other seen by $me');
+        for (final (viewer, rival) in [(other, me), (me, other)]) {
+          final original = RivalFeatures.encode(state, viewer, rival, Sightings());
+          final combat = RivalFeatures.encode(military, viewer, rival, Sightings());
+          final actual = RivalFeatures.encode(plus, viewer, rival, Sightings());
+          expect(actual.length, original.length);
+          for (var i = 0; i < original.length; i++) {
+            expect(actual[i], const {8, 9, 19, 20, 21}.contains(i) ? combat[i] : original[i],
+                reason: '$rival seen by $viewer at input $i');
+          }
+        }
       }
     });
   }

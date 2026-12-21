@@ -627,7 +627,7 @@
     },
     {
       "id": "asw_helicopter",
-      "file": "attack_helicopter.glb",
+      "file": "scout_plane.glb",
       "kind": "aswHelicopter",
       "era": "*",
       "tier": 1,
@@ -640,7 +640,7 @@
     },
     {
       "id": "transport_helicopter",
-      "file": "attack_helicopter.glb",
+      "file": "transport_plane.glb",
       "kind": "transportHelicopter",
       "era": "*",
       "tier": 1,

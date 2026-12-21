@@ -195,7 +195,7 @@ void main() {
 
     /// The first round from [from] whose forecast has [kind] (as [certain] says).
     GameState roundWith(GameState s, EventKind kind, {required bool certain, int from = 62}) {
-      for (var t = from; t < 500; t++) {
+      for (var t = from; t < from + 500; t++) {
         final f = EventRules.upcoming(s.copyWith(turn: t), 'player');
         if (f.any((x) => x.kind == kind && x.certain == certain && x.happens && x.affected)) return s.copyWith(turn: t);
       }
@@ -203,7 +203,8 @@ void main() {
     }
 
     testWidgets('a coming flood: the numbers, what is in the way, and the dam that needs Hydraulics', (tester) async {
-      final s = roundWith(river(), EventKind.flood, certain: false);
+      // Seed 5 has its first full flood at 514 with the rogue AI in the schedule.
+      final s = roundWith(river(), EventKind.flood, certain: false, from: 512);
       await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
       expect(find.text('Flood'), findsOneWidget);
       expect(find.textContaining('The rivers near your capital rise'), findsOneWidget);

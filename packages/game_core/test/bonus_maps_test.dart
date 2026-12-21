@@ -38,6 +38,14 @@ final follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
     models: [UnitType.musketeer],
     maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad', 'robotics': 'h'},
   ),
+  UnitType.samLauncher: (
+    models: [UnitType.mobileFlak],
+    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad', 'robotics': 'h'},
+  ),
+  UnitType.mainBattleTank: (
+    models: [UnitType.tank],
+    maps: {'armoured_warfare': 'adh', 'robotics': 'h'},
+  ),
   UnitType.mobileFlak: (
     models: [UnitType.musketeer],
     maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad', 'robotics': 'h'},
@@ -104,6 +112,20 @@ void main() {
         for (final t in TechTree.standard.technologies) {
           for (final which in ['a', 'd', 'h']) {
             final map = mapOf(t, which);
+            // Modernisation bonuses name particular weapons, not every descendant.
+            final modern = switch (t.id) {
+              'smart_munitions' => const {UnitType.machineGunTeam, UnitType.antiTankGun, UnitType.tankDestroyer,
+                  UnitType.howitzer, UnitType.selfPropelledGun, UnitType.rocketLauncher},
+              'reactive_armour' => const {UnitType.armouredCar, UnitType.lightTank, UnitType.heavyTank, UnitType.mainBattleTank, UnitType.mechanizedInfantry},
+              'combined_arms' => const {UnitType.lightTank, UnitType.heavyTank, UnitType.mainBattleTank, UnitType.mechanizedInfantry, UnitType.motorizedInfantry},
+              _ => null,
+            };
+            if (modern != null) {
+              final armour = t.id == 'reactive_armour';
+              final applies = modern.contains(type) && which == (armour ? 'd' : 'a');
+              expect(map[type], applies ? (armour ? 0.15 : 0.10) : null, reason: '${t.id} $type $which');
+              continue;
+            }
             final joins = (spec.maps[t.id] ?? '').contains(which);
             expect(map.containsKey(type), joins, reason: '${t.id} ${which == 'a' ? 'attackBonus' : which == 'd' ? 'defenceBonus' : 'healthBonus'}: ${type.name}');
             if (joins) {
