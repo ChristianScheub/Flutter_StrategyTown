@@ -38,21 +38,18 @@ class CovertModule {
 
   // ---- the hooks of the fleet and of the research ------------------------------------------------
 
-  /// How far the research choice moves [techId] up the priority list (a score bonus, a larger number is picked sooner): `submarines` for a level
-  /// that crosses covertly, `submarines` and `sonar` from `basic` for a while after a stealth unit was seen.
-  static int researchBonus(ArsenalSkill skill, bool seen, String techId) {
-    switch (techId) {
-      case 'submarines':
-        return skill.crossesCovertly || (skill.wantsDetectors && seen) ? 1000 : 0;
-      case 'sonar':
-        return skill.wantsDetectors && seen ? 1000 : 0;
-      case 'naval_mines':
-      case 'steel_hulls':
-        // The two technologies that `submarines` needs, for the levels that want it.
-        return skill.crossesCovertly || (skill.wantsDetectors && seen) ? 1000 : 0;
-    }
-    return 0;
+  /// What the research wants of [techId] (a technology that the list of `ResearchModule` leaves to the end, so a score bonus would not move it):
+  /// [wishNone], [wishPlanned] (a place after the army, where the sea opens up: `submarines` and the two technologies that it needs, for a level
+  /// that crosses covertly) or [wishSighted] (a place among the first of the later ages: those three and `sonar` for a level from `basic`
+  /// while it remembers a stealth unit that it has seen).
+  static int researchWish(ArsenalSkill skill, bool seen, String techId) {
+    const line = {'submarines', 'naval_mines', 'steel_hulls'};
+    if (skill.wantsDetectors && seen && (line.contains(techId) || techId == 'sonar')) return wishSighted;
+    if (skill.crossesCovertly && line.contains(techId)) return wishPlanned;
+    return wishNone;
   }
+
+  static const int wishNone = 0, wishPlanned = 1, wishSighted = 2;
 
   // ---- the turn -----------------------------------------------------------------------------------
 

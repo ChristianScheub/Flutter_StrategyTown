@@ -62,6 +62,9 @@ class ResearchModule {
     'cryptography', 'cyber_warfare', 'firewalls',
   ];
 
+  /// The places of the list that the technologies of the stealth line take (`CovertModule.researchWish`).
+  static final int _planned = priority.indexOf('navigation'), _sighted = priority.indexOf('anti_air');
+
   /// Technologies that matter more when the AI feels threatened.
   static const _martial = {
     'bronze_weapons', 'archery', 'masonry', 'ironworking', 'watchtowers', 'drill',
@@ -575,8 +578,14 @@ class ResearchModule {
       if (mem.urgentTechs.contains(t.id)) score -= 10000;
       // The cyber branch (stage 4): the counter against a rival's hack first, the attack early for the levels that hack.
       score -= CyberModule.researchBonus(s.state, s.playerId, plan.profile.arsenal, t.id);
-      // Submarines for a level that crosses covertly, `sonar` and the way to it for a level that has seen a stealth unit (stage 2).
-      score -= CovertModule.researchBonus(plan.profile.arsenal, CovertModule.recent(mem, s.state.turn), t.id);
+      // Submarines for a level that crosses covertly, `sonar` and the way to it for a level that has seen a stealth unit (stage 2): the list
+      // leaves them to the end, so they take the place of a technology of the list (after the army, or soon after a sighting).
+      switch (CovertModule.researchWish(plan.profile.arsenal, CovertModule.recent(mem, s.state.turn), t.id)) {
+        case CovertModule.wishPlanned:
+          score = score < _planned ? score : _planned;
+        case CovertModule.wishSighted:
+          score = score < _sighted ? score : _sighted;
+      }
       // The dials move whole branches up or down the order.
       final k = mem.knobs;
       if (t.branch == TechBranch.land || t.branch == TechBranch.defence) score -= (12 * k.martialResearch).round();

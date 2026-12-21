@@ -156,13 +156,15 @@ void main() {
       expect(session.issued.whereType<TrainUnit>().map((c) => c.unitType), isNot(contains(UnitType.destroyer)));
     });
 
-    test('the research weights: submarines for a level that crosses covertly, sonar and the way to it for a level that has seen a stealth unit', () {
-      int bonus(ArsenalSkill s, bool seen, String id) => CovertModule.researchBonus(s, seen, id);
-      expect([for (final s in ArsenalSkill.values) bonus(s, false, 'submarines')], [0, 0, 1000]);
-      expect([for (final s in ArsenalSkill.values) bonus(s, true, 'submarines')], [0, 1000, 1000]);
-      expect([for (final s in ArsenalSkill.values) bonus(s, true, 'sonar')], [0, 1000, 1000]);
-      expect([for (final s in ArsenalSkill.values) bonus(s, false, 'sonar')], [0, 0, 0]);
-      expect(bonus(ArsenalSkill.advanced, false, 'tools'), 0);
+    test('the research wishes: submarines for a level that crosses covertly, sonar and the way to it for a level that has seen a stealth unit', () {
+      int wish(ArsenalSkill s, bool seen, String id) => CovertModule.researchWish(s, seen, id);
+      const sub = CovertModule.wishPlanned, sighted = CovertModule.wishSighted, none = CovertModule.wishNone;
+      expect([for (final s in ArsenalSkill.values) wish(s, false, 'submarines')], [none, none, sub]);
+      expect([for (final s in ArsenalSkill.values) wish(s, true, 'submarines')], [none, sighted, sighted]);
+      expect([for (final s in ArsenalSkill.values) wish(s, true, 'sonar')], [none, sighted, sighted]);
+      expect([for (final s in ArsenalSkill.values) wish(s, false, 'sonar')], [none, none, none]);
+      expect(wish(ArsenalSkill.advanced, true, 'naval_mines'), sighted);
+      expect(wish(ArsenalSkill.advanced, false, 'tools'), none);
       expect(CovertModule.recent(AiMemory()..stealthSeen = 30, 40), isTrue);
       expect(CovertModule.recent(AiMemory()..stealthSeen = 30, 90), isFalse);
       expect(CovertModule.recent(AiMemory(), 40), isFalse);
