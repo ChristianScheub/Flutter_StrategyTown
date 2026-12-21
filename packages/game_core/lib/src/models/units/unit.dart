@@ -46,6 +46,12 @@ enum UnitType {
   attackHelicopter, // stage 1
   submarine, // stage 2
   destroyer, // stage 2
+  stealthFighter,
+  stealthBomber,
+  specialForces,
+  nuclearSubmarine,
+  awacs,
+  mobileRadar,
 }
 
 /// Basisklasse für alle Einheiten im Spiel
@@ -88,7 +94,7 @@ abstract class Unit extends Equatable {
   bool get isAir => spec.domain == UnitDomain.air;
 
   int get attackValue => combatCapability?.attackValue ?? 0;
-  int get defenseValue => combatCapability?.defenseValue ?? 0;
+  int get defenseValue => combatCapability?.defenseValue ?? spec.defense;
   int get maxHealth => combatCapability?.maxHealth ?? 50;
   int get currentHealth => combatCapability?.currentHealth ?? maxHealth;
 

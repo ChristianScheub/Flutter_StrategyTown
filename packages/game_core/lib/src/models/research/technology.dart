@@ -558,13 +558,15 @@ class TechTree {
     Technology(
       id: 'radar',
       name: 'Radar',
-      description: 'Towers and flak towers spot targets one tile farther. Opens anti-air and air defence at sea.',
+      description: 'Towers and flak towers spot targets one tile farther. Unlocks mobile radar and extends aircraft detection by one tile.',
       turns: 11,
       cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 160},
       requires: ['electricity'],
       era: 5,
       branch: TechBranch.science,
       towerRange: 1,
+      detectionBonus: {StealthMedium.lowObservable: 1},
+      unlocksUnits: [UnitType.mobileRadar],
     ),
     Technology(
       id: 'combustion',

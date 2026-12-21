@@ -143,9 +143,9 @@ void main() {
       expect(EraRules.eraOf(world(mine: {for (final t in tree.technologies) t.id}), 'player'), 6);
     });
 
-    test('only computers can be started on entering the era: everything else needs it', () {
+    test('computers and nuclear propulsion start the era with all prior research', () {
       final s = world(mine: upToEra(5));
-      expect(ResearchRules.available(s, 'player').where((t) => t.era == 6).map((t) => t.id), ['computers']);
+      expect(ResearchRules.available(s, 'player').where((t) => t.era == 6).map((t) => t.id), ['computers', 'nuclear_propulsion']);
       final next = ResearchRules.available(world(mine: {...upToEra(5), 'computers'}), 'player').where((t) => t.era == 6).map((t) => t.id).toSet();
       expect(next, containsAll(['networks', 'automation']));
       expect(next, isNot(contains('precision_agriculture')), reason: 'it needs automation');
