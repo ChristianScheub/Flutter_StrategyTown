@@ -33,6 +33,7 @@ class CityBuilding extends Building {
     BuildingType.granary,
     BuildingType.lighthouse,
     BuildingType.dataCentre,
+    BuildingType.laserDefence,
   };
 
   factory CityBuilding.create(BuildingType type, Position position, {required String ownerID}) =>

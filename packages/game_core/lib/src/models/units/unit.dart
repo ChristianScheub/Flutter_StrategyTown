@@ -69,6 +69,11 @@ enum UnitType {
   howitzer,
   gasArtillery,
   airship,
+  reconDrone,
+  combatDrone,
+  seaDrone,
+  unmannedSubmarine,
+  droneSwarm,
 }
 
 /// Basisklasse für alle Einheiten im Spiel
