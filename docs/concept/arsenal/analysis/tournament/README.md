@@ -59,3 +59,19 @@ binary of the commit `212a9f32`, the code of PR 1.4 as merged (`87b7f123`), thre
 
 The statistic is the paired one-sided 90 % interval of section 17: per seed x = the score of the higher level's seat on the head minus on the base, L = mean(x) - 1.2816 s / sqrt(n); the gate passes when L is at least -10 points (and the order of
 the levels holds). Reproduce it with the scores of `tool/baseline_plan.dart` (above): 1 for a win, 0 for a loss, a game without a winner by the standing (1 at 0.2 or more, 0 at -0.2 or less, otherwise one half). Not one game of the 800 had an agent error.
+
+## The record after the independent review of stage 1
+
+The review of the merged stage 1 (finding 1 and note 4, `../stage-01-exit.md`, section 9: D-52 and D-53) asked for the gate again on the fixed code and for one measurement that the adjacent pairings cannot make: **a level against itself, once with and once without
+the counter AI** (`tool/tournament.dart --levels hardRules,hardRules^none`: the suffix `^none`, `^basic` or `^advanced` of `tool/player_spec.dart` sets the `ArsenalSkill` of the seat). The same options, seeds 1 to 100, `--swap`, three shards at a time, as above; the binaries were built from the commit before the
+fix (`c7134673`, with only the `^` suffix added: `pre`) and from the head of the fix (`fix`).
+
+| File | Run |
+|---|---|
+| `1-fix-ve-e.jsonl`, `1-fix-e-m.jsonl`, `1-fix-m-h.jsonl`, `1-fix-h-vh.jsonl` | the four adjacent pairings of the gate on the fixed head (base side: the stage 0 files above, the first 100 games) |
+| `1-fix-same-h.jsonl` | Hard (`advanced`) against Hard at `none`, the fixed head: the counter AI against itself |
+| `1-pre-same-h.jsonl` | the same, on the code before the fix |
+| `1-fix-same-m.jsonl`, `1-pre-same-m.jsonl` | Medium (`basic`) against Medium at `none`, fixed head and before the fix |
+| `1-abl-noweights-same-h.jsonl`, `1-abl-nocost-same-h.jsonl`, `1-abl-noorder-same-h.jsonl` | scratch variants of the fixed head, **not committed code**, Hard (`advanced`) against Hard at `none`: the strength comparisons at the weight of `none` (`ThreatModel` and `_allocate` read 0); the land picker without the cost divisor (`costOf: (_) => 1`); the picker orders nothing (`CounterPicker.rank` returns the input order, the candidate lists stay as they are at `advanced`) |
+
+The numbers (`stage-01-exit.md` has the table and the reading): the gate passes on the fixed head on all four pairings (L = -2.7, -1.4, -2.2, -3.6 points); the counter AI at Hard is **behind** the same level at `none` (share 0.425, behind at the end in 85 of 100 games), the same before the fix.
