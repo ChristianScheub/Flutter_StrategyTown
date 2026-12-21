@@ -62,7 +62,7 @@ the levels holds). Reproduce it with the scores of `tool/baseline_plan.dart` (ab
 
 ## The record after the independent review of stage 1
 
-The review of the merged stage 1 (finding 1 and note 4, `../stage-01-exit.md`, section 9: D-52 and D-53) asked for the gate again on the fixed code and for one measurement that the adjacent pairings cannot make: **a level against itself, once with and once without
+The review of the merged stage 1 (finding 1 and note 4, `../stage-01-exit.md`, section 9: D-71 and D-72) asked for the gate again on the fixed code and for one measurement that the adjacent pairings cannot make: **a level against itself, once with and once without
 the counter AI** (`tool/tournament.dart --levels hardRules,hardRules^none`: the suffix `^none`, `^basic` or `^advanced` of `tool/player_spec.dart` sets the `ArsenalSkill` of the seat). The same options, seeds 1 to 100, `--swap`, three shards at a time, as above; the binaries were built from the commit before the
 fix (`c7134673`, with only the `^` suffix added: `pre`) and from the head of the fix (`fix`).
 

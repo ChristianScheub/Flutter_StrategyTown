@@ -141,7 +141,7 @@ final class CounterPicker {
   /// stronger one side is in the table's terms, and a land unit without a row against aircraft is a plain 1.0 against them, as it is at
   /// `ArsenalSkill.none`. With the zero, an enemy air force alone made "my strength" shrink to the towers and the city (weight 1) or
   /// to half (weight 0.5): the threat level rose and `fightersClose` turned on whenever an aircraft was in sight, and Medium pinned twice
-  /// as many defenders against a bomber (review of stage 1, finding 1; D-52). What counters aircraft keeps its factor (the flak x2.5).
+  /// as many defenders against a bomber (review of stage 1, finding 1; D-71). What counters aircraft keeps its factor (the flak x2.5).
   static double matchupPower(AiView view, List<Unit> mine, List<Unit> theirs, {required double weight}) {
     final power = matchupPowerOf(view, theirs, weight: weight);
     var sum = 0.0;
