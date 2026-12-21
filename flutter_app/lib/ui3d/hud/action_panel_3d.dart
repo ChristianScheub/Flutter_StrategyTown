@@ -317,6 +317,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cannotHarvest => 'Cannot harvest this',
         ActionError.occupied => 'Tile is taken',
         ActionError.embarked => 'On board',
+        ActionError.noRunway => 'Needs an own airfield runway',
         ActionError.maxLevel => 'Highest level',
         ActionError.storeFull => 'Store is full',
         ActionError.cannotDemolish => 'The city centre stays',

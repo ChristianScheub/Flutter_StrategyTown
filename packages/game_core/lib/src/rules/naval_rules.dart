@@ -23,17 +23,26 @@ class NavalRules {
   static bool _occupied(GameState state, Position p) =>
       state.units.any((u) => u.position == p && !state.isEmbarked(u.id));
 
+  static bool _ownAirfieldAt(GameState state, String playerId, Position p) =>
+      state.buildings.any((b) =>
+          b.ownerID == playerId &&
+          b.type == BuildingType.airfield &&
+          b.position == p);
+
   /// A free water tile for a boat built at [harbour] by [playerId]: next to it first, then farther out (up to four tiles).
   /// Never the harbour's own land tile, never water of a player whose land is closed to [playerId]. Null if the sea around the
   /// harbour is full, or ([seaIsClosed]) closed.
-  static Position? spawnTile(GameState state, Position harbour, String playerId) {
+  static Position? spawnTile(
+      GameState state, Position harbour, String playerId) {
     final closed = TerritoryRules.closedLand(state, playerId);
     for (var radius = 1; radius <= 4; radius++) {
       for (var dx = -radius; dx <= radius; dx++) {
         final dy = radius - dx.abs();
         for (final sy in dy == 0 ? [0] : [dy, -dy]) {
           final p = Position(x: harbour.x + dx, y: harbour.y + sy);
-          if (_isWater(state, p) && !_occupied(state, p) && !closed.closedAt(p.x, p.y)) return p;
+          if (_isWater(state, p) &&
+              !_occupied(state, p) &&
+              !closed.closedAt(p.x, p.y)) return p;
         }
       }
     }
@@ -59,7 +68,8 @@ class NavalRules {
   /// Whether a passenger of [playerId] could step onto [target] (free land, and not land that is closed to the player).
   static bool canLandOn(GameState state, String playerId, Position target) {
     if (TerritoryRules.isClosedAt(state, playerId, target)) return false;
-    if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) return false;
+    if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target))
+      return false;
     final x = target.x, y = target.y;
     final units = state.units;
     for (var i = 0; i < units.length; i++) {
@@ -69,7 +79,8 @@ class NavalRules {
     final buildings = state.buildings;
     for (var i = 0; i < buildings.length; i++) {
       final p = buildings[i].position;
-      if (p.x == x && p.y == y && buildings[i].ownerID != playerId) return false;
+      if (p.x == x && p.y == y && buildings[i].ownerID != playerId)
+        return false;
     }
     return true;
   }
@@ -92,7 +103,8 @@ class NavalRules {
     return (target) {
       if (closed.closedAt(target.x, target.y)) return false;
       final k = key(target);
-      if (!state.map.getTile(target).isWalkable && !dams.contains(k)) return false;
+      if (!state.map.getTile(target).isWalkable && !dams.contains(k))
+        return false;
       return !standing.contains(k) && !foreign.contains(k);
     };
   }
@@ -115,17 +127,27 @@ class NavalRules {
   }
 
   /// A land unit next to a boat of its owner steps on board and uses up its turn.
-  static ActionResult embark(GameState state, String playerId, String unitId, String boatId) {
+  static ActionResult embark(
+      GameState state, String playerId, String unitId, String boatId) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     final (boat, boatErr) = RuleLookup.ownedUnit(state, playerId, boatId);
     if (boat == null) return ActionResult.fail(state, boatErr!);
     // A stealth unit is never carried (no cargo, 6.2.2 rule 12): a partisan would otherwise cross a closed sea in a galley without the covert flag.
-    if (unit.isNaval || unit.isAir || unit.spec.stealth != null || capacity(boat.type) == 0) {
+    if (unit.isNaval ||
+        unit.isAir ||
+        unit.spec.stealth != null ||
+        capacity(boat.type) == 0) {
       return ActionResult.fail(state, ActionError.wrongUnitType);
     }
-    if (state.isEmbarked(unit.id)) return ActionResult.fail(state, ActionError.embarked);
+    if (state.isEmbarked(unit.id))
+      return ActionResult.fail(state, ActionError.embarked);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (boat.spec.runway &&
+        unit.spec.dropRange <= 1 &&
+        !_ownAirfieldAt(state, playerId, boat.position)) {
+      return ActionResult.fail(state, ActionError.noRunway);
+    }
     // Next to the transport, or on its tile (units trained at an airfield stand there).
     if (unit.position.manhattanDistance(boat.position) > 1) {
       return ActionResult.fail(state, ActionError.notAdjacent);
@@ -135,11 +157,16 @@ class NavalRules {
       return ActionResult.fail(state, ActionError.boatFull);
     }
     final units = state.units
-        .map((u) => u.id == unit.id ? u.copyWith(position: boat.position, actionsLeft: 0) : u)
+        .map((u) => u.id == unit.id
+            ? u.copyWith(position: boat.position, actionsLeft: 0)
+            : u)
         .toList();
     return ActionResult.ok(state.copyWith(
       units: units,
-      cargo: {...state.cargo, boat.id: [...onBoard, unit.id]},
+      cargo: {
+        ...state.cargo,
+        boat.id: [...onBoard, unit.id]
+      },
     ));
   }
 
@@ -152,7 +179,8 @@ class NavalRules {
         .where((e) => e.value.contains(unit.id))
         .map((e) => e.key)
         .firstOrNull;
-    if (boatId == null) return ActionResult.fail(state, ActionError.notEmbarked);
+    if (boatId == null)
+      return ActionResult.fail(state, ActionError.notEmbarked);
     final boat = state.units.where((u) => u.id == boatId).firstOrNull;
     if (boat == null) return ActionResult.fail(state, ActionError.notEmbarked);
     final reach = boat.position.manhattanDistance(target);
@@ -162,14 +190,26 @@ class NavalRules {
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
-    if (TerritoryRules.isClosedAt(state, playerId, target)) return ActionResult.fail(state, ActionError.borderClosed);
-    if (!canLandOn(state, playerId, target)) return ActionResult.fail(state, ActionError.occupied);
-    final remaining = unit.spec.amphibious && unit.actionsLeft > 0 ? unit.actionsLeft - 1 : 0;
-    final rest = (state.cargo[boatId] ?? const <String>[]).where((id) => id != unit.id).toList();
+    if (TerritoryRules.isClosedAt(state, playerId, target))
+      return ActionResult.fail(state, ActionError.borderClosed);
+    if (!canLandOn(state, playerId, target))
+      return ActionResult.fail(state, ActionError.occupied);
+    if (boat.spec.runway &&
+        unit.spec.dropRange <= 1 &&
+        !_ownAirfieldAt(state, playerId, target)) {
+      return ActionResult.fail(state, ActionError.noRunway);
+    }
+    final remaining =
+        unit.spec.amphibious && unit.actionsLeft > 0 ? unit.actionsLeft - 1 : 0;
+    final rest = (state.cargo[boatId] ?? const <String>[])
+        .where((id) => id != unit.id)
+        .toList();
     final cargo = {...state.cargo};
     rest.isEmpty ? cargo.remove(boatId) : cargo[boatId] = rest;
     final units = state.units
-        .map((u) => u.id == unit.id ? u.copyWith(position: target, actionsLeft: remaining) : u)
+        .map((u) => u.id == unit.id
+            ? u.copyWith(position: target, actionsLeft: remaining)
+            : u)
         .toList();
     return ActionResult.ok(state.copyWith(units: units, cargo: cargo));
   }

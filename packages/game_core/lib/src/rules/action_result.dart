@@ -75,6 +75,10 @@ enum ActionError {
   notEmbarked,
   boatFull,
   notAdjacent,
+
+  /// A runway-bound transport plane can load or unload ordinary troops only
+  /// on an own airfield. Paratroopers are exempt because they jump.
+  noRunway,
   notWater,
   alreadyMined,
   occupied,

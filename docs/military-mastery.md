@@ -19,7 +19,7 @@ migrated. This change is game logic only; the screens follow later. All numbers 
 | Fortification | towers (damage), towers and walls (health) | 150 / 200 / 60 | Fortification |
 | Armour | tank, tank destroyer, heavy tank, light tank, mechanised infantry | 300 / 250 / 300 | Armoured warfare |
 | Navy | armed ships (warship, cruiser, galleon, flak cruiser, submarine, destroyer, aircraft carrier) | 260 / 200 / 240 | Steel hulls |
-| Air | fighter, bomber, patrol bomber, paratrooper, attack helicopter | 280 / 240 / 200 | Flight |
+| Air | fighter, bomber, patrol bomber, paratrooper, attack helicopter, jet fighter, jet bomber, heavy bomber, strike fighter, ASW helicopter | 280 / 240 / 200 | Flight |
 
 The table unit type -> line is `MasteryRules.lineOf`. Two choices: the **musketeer is ranged** (it shoots with
 range 2; the technology Drill counts it as infantry and Sharpshooters as ranged, a unit can only have one
