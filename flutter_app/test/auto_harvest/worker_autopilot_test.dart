@@ -2,6 +2,7 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_service.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_travel_service.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/worker_autopilot.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -48,6 +49,52 @@ GameState withCity(GameState s, {int x = 12, int y = 12}) =>
     s.copyWith(buildings: [...s.buildings, CityCenter.create(Position(x: x, y: y), ownerID: 'player')]);
 
 void main() {
+  test('a four-turn manual route also works for automatic construction beside a closed border', () {
+    final worker = unitAt(UnitType.lumberjack, 3, 10, id: 'l');
+    const goal = Position(x: 19, y: 10);
+    final rig = Rig(withCity(world(testMap(tiles: [forest(19, 10, 300), forest(10, 16, 300)]), [worker],
+        buildings: [CityCenter.create(const Position(x: 10, y: 17), ownerID: 'ai_player')]), x: 1, y: 10));
+    expect(TerritoryRules.isClosedAt(rig.state, 'player', const Position(x: 10, y: 16)), isTrue);
+    expect(AutoTravelService.check(rig.state, worker, goal), isNull);
+    expect(AutoTravelService.estimate(rig.state, worker, goal).turns, 4);
+    rig.runner.seen = (p) => p != goal;
+    expect(rig.runner.setUnitMode('l', WorkerMode.build), isFalse);
+    rig.runner.seen = (_) => true;
+    expect(rig.runner.setUnitMode('l', WorkerMode.build), isTrue);
+    expect(rig.runner.orderOf('l')?.destination, goal);
+    // setUnitMode already dispatched the first turn.
+    for (var turn = 1; turn <= 4; turn++) {
+      if (turn > 1) rig.round();
+      expect(rig.state.units.firstWhere((u) => u.id == 'l').position, Position(x: 3 + 4 * turn, y: 10));
+    }
+    rig.round();
+    expect(rig.state.getBuildingAt(goal)?.type, BuildingType.lumberCamp);
+  });
+
+  test('miners can choose the deposit underfoot or one beyond twenty steps', () {
+    for (final x in [2, 25]) {
+      final worker = unitAt(UnitType.miner, 2, 4, id: 'm');
+      final rig = Rig(withCity(world(testMap(size: 28, tiles: [stone(x, 4, 500)]), [worker])));
+      rig.runner.setAutopilot(const WorkerAutopilot().withMode(UnitType.miner, WorkerMode.build));
+      rig.round();
+      final goal = Position(x: x, y: 4);
+      if (x == 2) {
+        expect(rig.state.getBuildingAt(goal)?.type, BuildingType.mine);
+      } else {
+        expect(rig.runner.orderOf('m')?.destination, goal);
+      }
+    }
+  });
+
+  test('automatic harvesting walks towards the only forest beyond forty steps', () {
+    final worker = unitAt(UnitType.lumberjack, 1, 1, id: 'l');
+    final rig = Rig(world(testMap(tiles: [forest(22, 22, 500)]), [worker]));
+    rig.runner.setAutopilot(const WorkerAutopilot().withMode(UnitType.lumberjack, WorkerMode.harvest));
+    rig.round();
+    expect(rig.runner.harvestTargets['l'], const Position(x: 22, y: 22));
+    expect(rig.state.units.firstWhere((u) => u.id == 'l').position, isNot(worker.position));
+  });
+
   group('the units agree on their fields', () {
     final spots = [(15, 12), (12, 16), (8, 12), (12, 8), (17, 14), (9, 16), (16, 9), (7, 8), (18, 18), (6, 14)];
 

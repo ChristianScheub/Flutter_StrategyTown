@@ -121,7 +121,7 @@ class AutoHarvestRunner extends ChangeNotifier {
           if (e.key != unitId && e.value.build != null && e.value.destination != null) e.value.destination!,
       };
       final site = AutoWorkerService.site(state, unit.ownerID, unit, type, claimed, seen: seen);
-      if (site == null || AutoTravelService.check(state, unit, site) != null) return false;
+      if (site == null || (site != unit.position && AutoTravelService.check(state, unit, site) != null)) return false;
       _replace(unitId, AutoOrder.travel(site, build: type));
       _routes.forget(unitId);
       _harvest.forget(unitId);
@@ -148,7 +148,9 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (unit == null || unit.ownerID != state.currentPlayerId) return false;
     final existing = _orders[unitId];
     if (existing != null && !existing.auto) return false;
-    if (AutoTravelService.check(state, unit, site) != null) return false;
+    final refusal = AutoTravelService.check(state, unit, site);
+    if (refusal != null && !(build != null && refusal == TravelRefusal.alreadyThere)) return false;
+    if (build != null && BuildRules.zoneError(state, unit.ownerID, build, site) != null) return false;
     _replace(unitId, AutoOrder.travel(site, build: build, auto: true));
     _routes.forget(unitId);
     _harvest.forget(unitId);
@@ -837,7 +839,7 @@ class AutoHarvestRunner extends ChangeNotifier {
         final type = WorkerAutopilot.buildingFor(unit.type)!;
         if (!ResearchRules.canBuild(state, playerId, type)) continue;
         final site = AutoWorkerService.site(state, playerId, unit, type, claimed, seen: seen);
-        if (site == null || AutoTravelService.check(state, unit, site) != null) continue;
+        if (site == null || (site != unit.position && AutoTravelService.check(state, unit, site) != null)) continue;
         claimed.add(site);
         _replace(id, AutoOrder.travel(site, build: type, auto: true));
         _routes.forget(id);

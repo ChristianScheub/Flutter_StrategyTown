@@ -125,7 +125,7 @@ class AutoHarvestService {
   /// When nothing free lies within [searchRadius] the unit looks farther, ring
   /// by ring, up to the last of these (steps): a long walk is better than
   /// waiting. Only tiles the player has seen count.
-  static const List<int> searchRadii = [12, 24, 40];
+  static const List<int> searchRadii = [searchRadius, 24, 40, 64];
 
   /// An enemy fighter this close (in tiles) pauses the order.
   static const int dangerRadius = 3;
@@ -375,7 +375,7 @@ class AutoHarvestService {
   /// The farthest tile on the way to [target] that [unit] can move to this
   /// turn (as the move rule checks it), or null if there is no way.
   static Position? _stepToward(GameState s, Unit unit, Position target) {
-    final route = PathFinder.path(s, unit, target, maxNodes: 2000);
+    final route = PathFinder.path(s, unit, target, maxNodes: 2 * searchRadii.last * (searchRadii.last + 1) + 1);
     if (route == null || route.isEmpty) return null;
     final reach = PathFinder.reachable(s, unit, unit.actionsLeft);
     for (var i = route.length - 1; i >= 0; i--) {

@@ -179,6 +179,59 @@ void main() {
     expect(ArchitectSites.allowed(s, me, BuildingType.library, const Position(x: 10, y: 10)), isFalse); // the centre
   });
 
+  test('an architect can extend the city by one linked tile, never by two', () {
+    final s = cityWorld();
+    final city = s.buildings.first;
+    final site = ArchitectSites.pick(s, me, city.id, BuildingType.defensiveTower)!;
+    expect(city.position.manhattanDistance(site), CityArea.claimRadiusFor(city.level) + 1);
+    expect(BuildRules.buildAtError(s, me, BuildingType.defensiveTower, site), ActionError.notOwnTerritory);
+    expect(BuildRules.zoneError(s, me, BuildingType.defensiveTower, site), isNull);
+    expect(ArchitectSites.allowed(s, me, BuildingType.defensiveTower, const Position(x: 17, y: 10)), isFalse);
+    final rig = Rig(s.copyWith(units: [...s.units, unitAt(UnitType.architect, site.x, site.y, id: 'ready')]));
+    rig.runner.add(city.id, BuildingType.defensiveTower);
+    rig.runner.update(const ArchitectSettings(enabled: true));
+    expect(rig.given.whereType<MoveUnit>(), isEmpty);
+    expect(rig.given.whereType<BuildWithUnit>(), hasLength(1));
+    expect(Territory.of(rig.state).ownerAt(site), me);
+  });
+
+  test('a foreign claim blocks a pinned order without training or redirecting a builder', () {
+    final rig = Rig(cityWorld());
+    final id = cityId(rig.state);
+    const site = Position(x: 16, y: 10);
+    final job = rig.runner.add(id, BuildingType.defensiveTower, site: site);
+    expect(rig.runner.stateOf(rig.state, id, job), JobState.noArchitect);
+    rig.state = rig.state.copyWith(buildings: [...rig.state.buildings,
+      Building.create(BuildingType.farm, const Position(x: 17, y: 10), ownerID: 'ai_player')]);
+    rig.runner.update(const ArchitectSettings(enabled: true));
+    expect(rig.runner.stateOf(rig.state, id, job), JobState.blocked);
+    expect(rig.runner.jobsOf(id).single.site, site);
+    expect(rig.given, isEmpty);
+  });
+
+  test('a newly occupied frontier causes an automatic plan to select a fresh site', () {
+    final rig = Rig(cityWorld());
+    final id = cityId(rig.state);
+    final site = rig.runner.add(id, BuildingType.defensiveTower).site!;
+    rig.state = rig.state.copyWith(buildings: [...rig.state.buildings,
+      Building.create(BuildingType.farm, site, ownerID: 'ai_player')]);
+    rig.runner.assignSites();
+    final next = rig.runner.jobsOf(id).single.site!;
+    expect(next, isNot(site));
+    expect(ArchitectSites.allowed(rig.state, me, BuildingType.defensiveTower, next), isTrue);
+  });
+
+  test('a cut-off architect is not sent or duplicated', () {
+    final s = cityWorld(units: [unitAt(UnitType.architect, 23, 10, id: 'blocked')]);
+    final rig = Rig(s.copyWith(map: testMap(size: 30, tiles: [
+      for (var y = 0; y < 30; y++) Tile(position: Position(x: 20, y: y), type: TileType.water),
+    ])));
+    rig.runner.add(cityId(s), BuildingType.defensiveTower, site: const Position(x: 16, y: 10));
+    rig.runner.update(const ArchitectSettings(enabled: true));
+    expect(rig.harvest.hasOrder('blocked'), isFalse);
+    expect(rig.given, isEmpty);
+  });
+
   test('the same state gives the same plan', () {
     String run() {
       final rig = Rig(cityWorld(units: [unitAt(UnitType.architect, 10, 12, id: 'arch')]));

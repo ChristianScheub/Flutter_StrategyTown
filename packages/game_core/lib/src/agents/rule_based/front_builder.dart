@@ -9,6 +9,7 @@ import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../rules/build_rules.dart';
+import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/territory_rules.dart';
 import '../agent_session.dart';
@@ -98,7 +99,8 @@ class FrontBuilder {
 
       if (v.buildingCount(BuildingType.defensiveTower) < _wantTowers(v) &&
           plan.canSpend(v, towerCost)) {
-        final site = _site(unit, front, _enemyPoint(v, front), (t) => MapScan(s.state).canPlace(s.playerId, BuildingType.defensiveTower, t.position, spareCityRoom: true), 2, 4, v);
+        final site = _site(unit, front, _enemyPoint(v, front), (t) => MapScan(s.state).canPlace(s.playerId, BuildingType.defensiveTower, t.position, spareCityRoom: true),
+            2, CityArea.claimRadiusFor(front.level) + 1, v, tower: true);
         if (site != null && !_unsafe(v, site)) {
           BuildHelper.goAndBuild(s, unit, BuildingType.defensiveTower, site);
           continue;
@@ -259,18 +261,34 @@ class FrontBuilder {
   }
 
   /// The best buildable tile around [city]: closest to [toward] (the enemy side)
-  /// if given, otherwise closest to the city; only tiles the builder can reach.
+  /// if given. In peace towers extend neutral borders and barracks stay close.
   Position? _site(Unit unit, Building city, Position? toward, bool Function(Tile) test,
-      int minR, int maxR, AiView v) {
+      int minR, int maxR, AiView v, {bool tower = false}) {
     final scan = MapScan(s.state);
     final candidates = <(int, Position)>[];
+    final gains = <Position, int>{};
     for (var d = minR; d <= maxR; d++) {
       for (final p in scan.ring(city.position, d)) {
         if (!test(scan.tile(p)) || scan.hostileUnitAt(p, s.playerId)) continue;
+        if (tower) {
+          if (_unsafe(v, p)) continue;
+          gains[p] = TerritoryRules.neutralGain(s.state, BuildingType.defensiveTower, p);
+        }
         candidates.add((toward == null ? d : p.manhattanDistance(toward), p));
       }
     }
-    candidates.sort((a, b) => a.$1.compareTo(b.$1));
+    candidates.sort((a, b) {
+      final distance = a.$1.compareTo(b.$1);
+      if (!tower) return distance;
+      // Guard the threatened approach first. Otherwise prefer extending the
+      // border over putting another tower deep inside an existing claim.
+      if (toward != null && distance != 0) return distance;
+      final gain = gains[b.$2]!.compareTo(gains[a.$2]!);
+      if (gain != 0) return gain;
+      if (distance != 0) return distance;
+      final y = a.$2.y.compareTo(b.$2.y);
+      return y != 0 ? y : a.$2.x.compareTo(b.$2.x);
+    });
     for (final c in candidates.take(6)) {
       if (PathFinder.path(s.state, unit, c.$2, maxNodes: 1500) != null) return c.$2;
     }

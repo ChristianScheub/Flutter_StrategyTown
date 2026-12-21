@@ -36,6 +36,23 @@ GameState broke(GameState s) => s.updatePlayerResources('player', ResourcesColle
 List<Building> landAt(int x, int y) => [Building.create(BuildingType.fortress, Position(x: x - 1, y: y), ownerID: 'player')];
 
 void main() {
+  test('an automatic tower trip stops before walking onto newly claimed land even at war', () {
+    const goal = Position(x: 10, y: 10);
+    final unit = unitAt(UnitType.architect, 3, 10, id: 'a');
+    final initial = world(testMap(), [unit], buildings: [
+      Building.create(BuildingType.cityCenter, const Position(x: 4, y: 10), ownerID: 'player'),
+    ], war: true);
+    const order = AutoOrder.travel(goal, build: BuildingType.defensiveTower, auto: true);
+    expect(AutoTravelService.planUnit(initial, 'player', 'a', order).steps, isNotEmpty);
+    final changed = initial.copyWith(buildings: [...initial.buildings,
+      Building.create(BuildingType.farm, const Position(x: 11, y: 10), ownerID: 'ai_player')]);
+    final plan = AutoTravelService.planUnit(changed, 'player', 'a', order);
+    expect(plan.steps, isEmpty);
+    expect(plan.dropped, {'a'});
+    expect(plan.notices.single.kind, AutoNoticeKind.buildFailed);
+    expect(plan.notices.single.text, contains('another player'));
+  });
+
   group('the order', () {
     test('keeps the building in its JSON; older saves just go', () {
       const order = AutoOrder.travel(Position(x: 4, y: 5), build: BuildingType.lumberCamp);

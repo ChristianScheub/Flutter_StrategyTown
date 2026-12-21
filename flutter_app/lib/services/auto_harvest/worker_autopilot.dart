@@ -100,10 +100,6 @@ class WorkerAutopilot {
 class AutoWorkerService {
   AutoWorkerService._();
 
-  /// How far (in steps) a worker looks for a site, and how far from one of
-  /// the player's cities a site may lie.
-  static const int searchRadius = 14;
-
   /// Whether [tile] is a site for [type] that a worker may build on: the farm
   /// on open grass without a resource (a field with food is for harvesting),
   /// the lumber camp in a forest, the mine on stone (iron has no autopilot).
@@ -116,43 +112,39 @@ class AutoWorkerService {
 
   /// The nearest free site for [unit] to build [type] on, or null. [claimed]
   /// are the sites other workers are already on their way to: no two workers
-  /// get the same one. The site lies in reach of the unit, within
-  /// [searchRadius] of one of the player's cities, where the rules let the
+  /// get the same one. The site lies in reach of the unit, where the rules let the
   /// building stand, not under an enemy's guns, not where a flood comes, and
   /// on a tile the player has seen. The nearest by steps wins, ties go to
   /// (y, x): the same state always gives the same site.
   static Position? site(GameState state, String playerId, Unit unit, BuildingType type, Set<Position> claimed,
       {bool Function(Position)? seen}) {
-    final cities = [
-      for (final b in state.buildings)
-        if (b.ownerID == playerId && b.type == BuildingType.cityCenter) b.position,
-    ];
-    if (cities.isEmpty) return null;
-    final reach = PathFinder.reachableSteps(state, unit, searchRadius);
     final enemies = AutoHarvestService.enemiesOf(state, playerId);
-    final candidates = <(int, int, int)>[]; // (steps, y, x)
-    for (final entry in reach.entries) {
-      final p = entry.key;
-      if (p == unit.position || claimed.contains(p)) continue;
-      final tile = state.map.getTile(p);
-      if (!fits(type, tile)) continue;
-      if (seen != null && !seen(p)) continue;
-      if (!cities.any((c) => c.manhattanDistance(p) <= searchRadius)) continue;
-      if (PathFinder.blocked(state, unit, p)) continue;
-      if (state.getBuildingAt(p) != null) continue;
-      if (BuildRules.zoneError(state, playerId, type, p) != null) continue;
-      if (AutoHarvestService.inEnemyReach(p, enemies, state: state, viewer: unit.ownerID)) continue;
-      if (EventResponse.floodSite(state, playerId, p)) continue;
-      candidates.add((entry.value, p.y, p.x));
+    bool available(Position p) =>
+        !claimed.contains(p) &&
+        fits(type, state.map.getTile(p)) &&
+        (seen == null || seen(p)) &&
+        !PathFinder.blocked(state, unit, p) &&
+        state.getBuildingAt(p) == null &&
+        BuildRules.zoneError(state, playerId, type, p) == null &&
+        !AutoHarvestService.inEnemyReach(p, enemies, state: state, viewer: unit.ownerID) &&
+        !EventResponse.floodSite(state, playerId, p);
+
+    if (available(unit.position)) return unit.position;
+    var previous = 0;
+    for (final radius in AutoHarvestService.searchRadii) {
+      Position? best;
+      var distance = radius;
+      for (final entry in PathFinder.reachableSteps(state, unit, radius).entries) {
+        if (entry.value <= previous || entry.value > distance) continue;
+        final p = entry.key;
+        if (entry.value == distance && best != null && (p.y > best.y || p.y == best.y && p.x >= best.x)) continue;
+        if (!available(p)) continue;
+        best = p;
+        distance = entry.value;
+      }
+      if (best != null) return best;
+      previous = radius;
     }
-    if (candidates.isEmpty) return null;
-    candidates.sort((a, b) {
-      final byCost = a.$1.compareTo(b.$1);
-      if (byCost != 0) return byCost;
-      final byY = a.$2.compareTo(b.$2);
-      return byY != 0 ? byY : a.$3.compareTo(b.$3);
-    });
-    final best = candidates.first;
-    return Position(x: best.$3, y: best.$2);
+    return null;
   }
 }
