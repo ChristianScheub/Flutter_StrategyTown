@@ -64,6 +64,8 @@ class GameEventLog {
         lines.add('$who declareWar -> ${c.other}');
       case EndDeal c:
         lines.add('$who endDeal -> ${c.other}');
+      case StealTechnology c:
+        lines.add('$who stole ${c.techId}');
       case Hack c:
         lines.add('$who hack -> ${c.target}');
       default:

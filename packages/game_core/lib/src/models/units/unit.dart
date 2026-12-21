@@ -83,6 +83,7 @@ enum UnitType {
   strikeFighter, // stage 13
   aswHelicopter, // stage 13
   transportHelicopter, // stage 13
+  spy, // stage 9
 }
 
 /// Basisklasse für alle Einheiten im Spiel

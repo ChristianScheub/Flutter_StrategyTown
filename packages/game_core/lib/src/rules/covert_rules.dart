@@ -32,7 +32,7 @@ abstract final class CovertRules {
     if (land.owners.isEmpty) return (state, const [], const {});
     final closedFor = <String, ClosedLand>{};
     final found = <String>[];
-    final pairs = <(String, String)>[];
+    final pairs = <(String, String, IncidentKind)>{};
     for (final u in state.units) {
       if (u.spec.stealth == null) continue;
       final closed = closedFor[u.ownerID] ??= TerritoryRules.closedLand(state, u.ownerID);
@@ -42,14 +42,14 @@ abstract final class CovertRules {
       // Found by the land owner's side (or exposed: every side sees it): not concealed from it.
       if (StealthRules.concealedFrom(state, Vision.sideOf(state, owner)).contains(u.id)) continue;
       found.add(u.id);
-      if (!pairs.contains((u.ownerID, owner))) pairs.add((u.ownerID, owner));
+      pairs.add((u.ownerID, owner, u.type == UnitType.spy ? IncidentKind.espionage : IncidentKind.covertIntrusion));
     }
     if (found.isEmpty) return (state, const [], const {});
     final (moved, report) = TerritoryExpulsion.expel(state, found);
     final incidents = <Incident>[
       if (state.diplomacyDeep)
-        for (final (actor, victim) in pairs)
-          if (!DiplomacyRules.covertRecent(state, actor, victim)) Incident(IncidentKind.covertIntrusion, actor, victim, state.turn),
+        for (final (actor, victim, kind) in pairs)
+          if (!DiplomacyRules.covertRecent(state, actor, victim, kind: kind)) Incident(kind, actor, victim, state.turn),
     ];
     return (moved, incidents, {for (final e in report) e.unitId});
   }
@@ -72,7 +72,8 @@ abstract final class CovertRules {
       final owner = land.ownerIdAt(p.x, p.y);
       if (owner == null || !done.add(owner)) continue;
       if (StealthRules.seenOnPath(state, unit, [for (final q in path) if (land.ownerIdAt(q.x, q.y) == owner) q])) {
-        next = DiplomacyRules.recordCovertIntrusion(next, unit.ownerID, owner);
+        next = DiplomacyRules.recordCovertIntrusion(next, unit.ownerID, owner,
+            kind: unit.type == UnitType.spy ? IncidentKind.espionage : IncidentKind.covertIntrusion);
       }
     }
     return next;

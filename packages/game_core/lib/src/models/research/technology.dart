@@ -1493,6 +1493,17 @@ class TechTree {
       branch: TechBranch.air,
       unlocksUnits: [UnitType.airship],
     ),
+    Technology(
+      id: 'espionage',
+      name: 'Espionage',
+      description: 'Train spies at city centres to steal a technology from a nearby rival city.',
+      turns: 10,
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 200},
+      requires: ['cavalry_tactics', 'writing'],
+      era: 4,
+      branch: TechBranch.land,
+      unlocksUnits: [UnitType.spy],
+    ),
     // Stage 13: the jet generation and strategic bomber (6.3).
     Technology(
       id: 'jet_engines',

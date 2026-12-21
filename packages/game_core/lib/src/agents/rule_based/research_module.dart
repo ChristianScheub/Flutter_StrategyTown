@@ -51,7 +51,7 @@ class ResearchModule {
     // The sky and the sea open up as soon as the age allows.
     'flight', 'air_transport', 'paratroopers', 'electricity', 'radar', 'fighters',
     'bombers', 'anti_air', 'rotorcraft',
-    'rifled_weapons', 'machine_guns', 'motorisation', 'chemical_weapons', 'protective_equipment', 'airships', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
+    'rifled_weapons', 'machine_guns', 'espionage', 'motorisation', 'chemical_weapons', 'protective_equipment', 'airships', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
     'combustion', 'cavalry_doctrine', 'armoured_warfare', 'anti_tank_weapons', 'heavy_armour', 'rocket_artillery', 'modern_medicine',
     'navigation', 'naval_supremacy', 'naval_aviation', 'amphibious_warfare',
     // Era VI, the Digital Age (arsenal concept, K-20): the economy first, then the science that builds on it, then the army.
@@ -62,6 +62,7 @@ class ResearchModule {
     // or the level of the AI changes is decided in `_pick`.
     'cryptography', 'cyber_warfare', 'firewalls',
     'stealth_technology', 'special_forces', 'nuclear_propulsion', 'aesa_radar', 'sonar_networks', 'counter_intelligence',
+    'liquid_rockets', 'rocketry', 'missile_defence', 'hypersonics',
     'drone_warfare', 'autonomous_vessels', 'laser_defence', 'drone_swarms',
   ];
 

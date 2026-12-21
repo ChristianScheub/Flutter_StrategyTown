@@ -302,5 +302,7 @@ class UnitSpecs {
     UnitSpec(name: 'Strike Fighter', emoji: '🛩️', color: 0xFF0D47A1, foodCost: 238, upkeep: 6, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 17, defense: 5, health: 90, fuel: 11, buildingDamage: 3, strongAgainst: {UnitDomain.land: 1.2}, role: CombatRole.bomber),
     UnitSpec(name: 'ASW Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 126, upkeep: 4, builtFromSpec: true, domain: UnitDomain.air, actions: 6, attack: 10, defense: 4, health: 80, range: 2, fuel: 7, vision: 5, role: CombatRole.escort, detects: {StealthMedium.submerged: 4}),
     UnitSpec(name: 'Transport Helicopter', emoji: '🚁', color: 0xFF558B2F, foodCost: 180, upkeep: 5, domain: UnitDomain.air, capacity: 2, actions: 6, defense: 3, health: 70, fuel: 6, vision: 4),
+    // UnitType.spy
+    UnitSpec(name: 'Spy', emoji: '🕵️', color: 0xFF37474F, foodCost: 60, upkeep: 1, captures: false, actions: 3, health: 50, vision: 6, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 2)),
   ];
 }

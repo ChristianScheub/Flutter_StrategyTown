@@ -58,9 +58,9 @@ void main() {
       expect(UnitType.values.skip(31).take(6).toSet(), expected.keys.toSet());
     });
 
-    test('a unit type of today has a role other than none exactly when it is armed', () {
+    test('a unit type of today has a role other than none when it is armed or a spy', () {
       for (final t in UnitType.values) {
-        expect(UnitSpecs.of(t).role != CombatRole.none, armed(t), reason: t.name);
+        expect(UnitSpecs.of(t).role != CombatRole.none, armed(t) || t == UnitType.spy, reason: t.name);
       }
     });
 

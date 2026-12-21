@@ -140,7 +140,8 @@ enum IncidentKind {
   /// A stealth unit of [actor] crossed or stayed on land of [victim] (closed to it at peace) and the victim's side found it. Directed (one per pair
   /// of players and [covertWindow] rounds, so a squadron costs one incident), no reputation weight: a detected intruder is a matter of the two.
   covertIntrusion('Covert intrusion', -8, 20),
-  chemicalAttack('Chemical attack', -10, 60, repWeight: -10, repRounds: 100);
+  chemicalAttack('Chemical attack', -10, 60, repWeight: -10, repRounds: 100),
+  espionage('Espionage', -6, 20);
 
   final String label;
 
