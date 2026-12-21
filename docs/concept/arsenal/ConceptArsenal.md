@@ -4965,7 +4965,7 @@ The upgrade path (D-37) is one more field on the **older** unit's row, `UnitSpec
 ### C. Facts not verified while writing (to be checked at the start of the named stage)
 
 Verified on 2026-12-20 by reading the code at `ca573ce` (no analyzer and no tests were run): the units and buildings are saved by name
-(unknown names throw); `UnitType` has 31 and `BuildingType` 25 values; the backend decodes commands through `CommandCodec`; the
+(unknown names throw); `UnitType` has 31 and `BuildingType` 24 values; the backend decodes commands through `CommandCodec`; the
 round-end chain and the place of `DealRules.settle` and `TerritoryExpulsion.settle`; the building unlock map `buildingRequiresTech`;
 `canTrain` is true without an unlocker; the exhaustive `switch` in `UnitFactory.createUnit` and in `_buildFromJson`;
 `EraRules.scaledAmount` is used for technology costs only; tower fire has no per-round refill state (so ADR-006 needs none); the sizes
