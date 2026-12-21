@@ -60,3 +60,7 @@ type; the patrol bomber, the bomber with a water factor of 2 or more, is counted
 - A candidate list must hold only what the AI can train now (`ResearchRules.canTrain`): a type that cannot be trained still costs an id draw per call.
 - Do not add a type to the lists at `none`: that changes what Very easy and Easy build (the cruiser and the flak cruiser join from `basic` for that reason).
 - A new unit type needs a role (`CombatRole`) with rows in the counter table; a role-less unit is invisible to the picker and to `matchupPower`.
+
+## Modern units and carriers
+
+The land picker considers trainable modern units including light and heavy tanks, mechanized infantry, self-propelled guns, rocket launchers and marines. The [research table](../era-research.md) lists the unlocks, splash radius and landing rule. A carrier supports an existing air force. FleetModule keeps it out of ordinary ship ranking. Advanced AI requests one when it has at least four aircraft and no carrier. [Hangar allocation](../military-mastery.md#modern-formations-and-hangars) is deterministic. At every skill level a hidden legacy choice follows its unlocked successor chain.

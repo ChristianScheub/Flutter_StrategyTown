@@ -29,7 +29,7 @@ Gameplay merged in #403 and #404. Dependencies from section 12.7: 4, 6, 8, 14 (L
 - [x] **the alliance rules of 6.2.10 rule 10** (`alliance_agi_test`: `DiplomacyRules.leaveAlliance` is refused with `allianceLocked` in the first 15 rounds of an alliance and **accepted at once when an ally runs `agi_2`** or holds `agi_1` and starts `agi_2`, for a human and for an AI; from `basic` on the AI neither proposes nor accepts an alliance with a player that holds `agi_1` or runs `agi_2`; an `advanced` AI that has an ally running `agi_2` ranks it as its top threat, does not hack it while allied, leaves the alliance in the round after the start although its reputation is below the floor of `_betrayIfWinning` (a seeded test with a low reputation; the command is the existing `LeaveAlliance`) and **declares war on the former ally within one turn**)
 - [x] **`ai_agi_reserve_test`** also holds the case "a rival runs `agi_2`: the AI pays a hack and a missile below the reserve" (6.5)
 - [ ] `tool/agi_pace.dart` also prints the round of the first research victory in 20 seeded free games of 600 turns from era I (PR 15.4; the share of games that end by research is reported and not gated, only the floor of the box above gates: if fewer than 5 of the 20 end by research, the status line at the end of this section says so in plain words for the owner, and the agent changes no owner number)
-- [ ] the performance gate of N-02 holds (N-09)
+- [x] the performance gate of N-02 holds (N-09)
 
 ## Implementation slices
 
@@ -55,7 +55,7 @@ Gameplay merged in #403 and #404. Dependencies from section 12.7: 4, 6, 8, 14 (L
 - [x] Whether `GameOptionsPanel` needs more than one row for a new `SetupOption` (`_shows`, `_guard`), what the remembered set-up of `settings_service.dart` stores for the new field and that `game_setup_screen.dart` needs no change — K-22
 - [x] Which `GameRecorder` hash covers `GameState.researchVictory` (the checksum hashes `state.toJson(...)`, 11.2; `checksum == checksumOfText` for a state with the option off) and whether a recorded game with the option off replays exactly — 11.2, 17
 - [ ] The AGI spending reserve (decided in 6.5: derived `AiPlan.agiReserve`, one hook `AiPlan.canSpend`, exempt in the defend phase and for payments against a research leader): that every spending module of 6.5 reaches `canSpend` (the three that get no plan today are listed there), how much an `advanced` AI must hoard (the payments are about 0.85 M and about 1.7 M of wood per resource, an estimate after D-46, K-21) and that `AiMemory.reserveIron` (`ai_memory.dart:54`) stays as it is — 6.5, K-21
-- [ ] The reference economy of K-21 ("rounds from era VI complete to agi_2 paid", at most 150): what `tool/agi_pace.dart` plays and whether 150 is reachable; the cost estimate itself rests on the ten technologies of stage 3, whose base costs are about a twentieth of era V's (D-46: 14.6 / 12.6 / 11.5 against 275 / 235 / 212 on average), and on the assumption that the 29 later ordinary technologies of era VI keep that level; their stages decide their base costs and the balance run recomputes the sum from the table, and whether the research victory falls between round 300 and round 600 (checklist 15) — K-21
+- [x] The reference economy of K-21 ("rounds from era VI complete to agi_2 paid", at most 150): what `tool/agi_pace.dart` plays and whether 150 is reachable; the cost estimate itself rests on the ten technologies of stage 3, whose base costs are about a twentieth of era V's (D-46: 14.6 / 12.6 / 11.5 against 275 / 235 / 212 on average), and on the assumption that the 29 later ordinary technologies of era VI keep that level; their stages decide their base costs and the balance run recomputes the sum from the table, and whether the research victory falls between round 300 and round 600 (checklist 15) — K-21
 
 ## Decisions and evidence
 
@@ -82,3 +82,7 @@ alliance_agi_test checks human and AI lock exceptions, refusal and both alliance
 GameSetupScreen.normalize forces the option after policy enforcement for every non-free scenario. The screen hides the row via the same predicate. SettingsService persists GameSetup.toJson per scenario. setup_option_test and the setup screen widget tests cover stale opt-outs and the free game. The AGI cards, end-screen text and era UI have Flutter coverage. EraChip reads raceOf and GameHud3D announces AGI II starts.
 
 The era, cost, roster and cyber suites verify derived gates, chapter shares, civilian factory dispatch, hack tracking and tick skips. ResearchRules.advance rebuilds research at round boundaries. The three all-tech tools explicitly exclude victoryTech. The three core batches passed 33, 38 and 109 checks, followed by 9 alliance and victory checks including the new nearest-neighbour control. The Flutter batches passed 70 and 33 checks with overlap. No full-tournament inference is made from these tests.
+
+## Balance and performance evidence
+
+See [the integrated measurements](../analysis/acceptance.md) for the matrix, the six fixed workloads, the AGI funding check and the limits of the sample.

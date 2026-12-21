@@ -1,6 +1,6 @@
 # Arsenal gameplay integration
 
-Gameplay baseline 2b038c3c on main, updated after the D-101 acceptance checks. All 17 stages have merged and received a stage review. Formal acceptance remains open. See [section 16](ConceptArsenal.md) and the [stage records](stages/) for individual checks.
+Gameplay baseline 2b038c3c on main, updated after the D-101–103 acceptance checks. All 17 stages have merged and received a stage review. Formal acceptance remains open. See [section 16](ConceptArsenal.md) and the [stage records](stages/) for individual checks.
 
 ## Merged work
 
@@ -15,9 +15,11 @@ The final era and unit table tests pin 122 technologies, 82 unit types, 19 comba
 
 The stage 5 saved workload measured 380.7 ms median and 686.4 ms p95 over 15 rounds. Stage 10 replay checks passed 60/60 after updating the era gates. Neither measurement certifies the final tree. AGI I costs 892500 wood, 775500 stone and 717000 iron. AGI II costs twice those amounts. See [upgrade prices](analysis/upgrade-prices.csv) for the actual upgrade costs.
 
+See [the acceptance measurements](analysis/acceptance.md) for the corrected galley balance, six fixed workloads and AGI timing evidence.
+
 ## Remaining acceptance work
 
-29 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 2 (1), 5 (2), 6 (1), 7 (2), 8 (2), 10 (1), 11 (1), 12 (6), 14 (2), 15 (9), 16 (2). All other stage files have zero unchecked entries. The counts exclude the separate D-72 performance target.
+23 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 2 (1), 5 (2), 6 (1), 7 (2), 8 (2), 11 (1), 12 (4), 14 (2), 15 (7), 16 (1). All other stage files have zero unchecked entries. The counts exclude the separate D-72 performance target.
 
 1. Complete [research victory](stages/stage-15.md) pace, spending and performance measurements. D-101 added automated alliance, spending, scenario, cache and UI checks. The 20-game pace study remains outstanding. Round 300 is a proposed earliest win. D-45–47 remain subject to measured pace and trade balance.
 2. Check outstanding carrier, upgrade and other stage evidence. Revisit the stage 7 delay target and the stage 8 nuclear submarine margin (+57 against a proposed +60). Keep the partial neural freeze and hack decisions under review (D-42/43, D-48/49/70).

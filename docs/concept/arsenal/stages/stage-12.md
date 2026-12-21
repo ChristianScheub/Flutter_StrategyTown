@@ -67,7 +67,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [ ] **[12.4]** `ArsenalSkill.none` exactly as before: the golden rows of `ai_counter_picker_test` unchanged, the unit mix of Very easy and Easy within its band (`tool/ai_units.dart --mix --compare`) (4163-4164, 2005)
 - [x] **[12.4]** UI and models: the unit lines of the new types, the manifest entries that reuse an existing `.glb` (an entry may reuse a model; the capsule is the fallback) (4525, 4040)
 - [ ] **[12.4]** the tournament gate of section 17: one measurement of the stage on the head of PR 12.4 (the last content slice) (4042-4044, 4637-4648)
-- [ ] **[closing]** `tool/counter_matrix.dart` with the seven new rows: the cross-checks (a) to (d), the reach pass at stride 1 and 2 for the self-propelled gun, the rocket launcher and the light tank, the report stored under `docs/concept/arsenal/analysis/` (4289, 1823-1870)
+- [x] **[closing]** `tool/counter_matrix.dart` with the seven new rows: the cross-checks (a) to (d), the reach pass at stride 1 and 2 for the self-propelled gun, the rocket launcher and the light tank, the report stored under `docs/concept/arsenal/analysis/` (4289, 1823-1870)
 - [ ] **[closing]** the exit measurements under `docs/concept/arsenal/analysis/`, the status row at the end of section 16, `docs/era-research.md`, `docs/military-mastery.md`, `docs/ai/` (4094)
 
 ## Appendix A rows of stage 12 (concept 4781-4950)
@@ -103,7 +103,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 
 - [x] the status line and the status table at the end of section 16 name stage 12 with its pull requests and the date merged
 - [ ] the stage 12 record of the tournament gate under `docs/concept/arsenal/analysis/tournament/` and its report
-- [ ] `docs/ai/`, `docs/era-research.md`, `docs/military-mastery.md` and the other documents that describe the units, the research tree and the carrier rules are updated (the seven units, the four technologies, the hangar, the marines, the area attack)
+- [x] `docs/ai/`, `docs/era-research.md`, `docs/military-mastery.md` and the other documents that describe the units, the research tree and the carrier rules are updated (the seven units, the four technologies, the hangar, the marines, the area attack)
 
 ## Local 12.2 measurements
 
@@ -135,3 +135,7 @@ The independent review raised potential stale carrier seats after movement. Posi
 ## Acceptance evidence (D-101)
 
 ActionPanel3D renders UnitCounterLines plus splash, amphibious and hangar data. ForeignCard3D renders UnitCounterLines on expanded single-unit cards. The action panel suite passed.
+
+## Balance and performance evidence
+
+See [the integrated measurements](../analysis/acceptance.md) for the matrix, the six fixed workloads, the AGI funding check and the limits of the sample.

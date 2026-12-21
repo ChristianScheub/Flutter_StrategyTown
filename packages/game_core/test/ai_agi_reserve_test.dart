@@ -3,12 +3,30 @@ import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/trade_module.dart';
 import 'package:game_core/src/agents/rule_based/strike_module.dart';
-import 'ai_cyber_module_test.dart' show turn;
+import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:test/test.dart';
-import 'ai_cyber_module_test.dart' show world, me, planOf;
+import 'ai_cyber_module_test.dart' show world, me, planOf, turn;
 
 void main() {
   final ordinary = TechTree.standard.technologies.where((t) => t.era == 6 && t.tradable).map((t) => t.id).toSet();
+  test('a funded Hard economy researches both chapters and wins without a scripted purchase', () {
+    final all = {for (final t in TechTree.standard.technologies) if (t.tradable) t.id};
+    var state = world(mine: all, stock: 3000000, turn: 320);
+    final memory = AiMemory();
+    for (final id in ['agi_1', 'agi_2']) {
+      final session = AgentSession(state, me);
+      ResearchModule(session, memory, planOf(state, AiDifficulty.hardRules, memory)).run();
+      state = session.state;
+      expect(state.researchOf(me).active.values.map((a) => a.techId), contains(id));
+      for (var i = 0; i < 18 && !state.researchOf(me).completed.contains(id); i++) {
+        state = ResearchRules.advance(state).copyWith(turn: state.turn + 1);
+      }
+      expect(state.researchOf(me).completed, contains(id));
+    }
+    expect(state.victoryKind, VictoryKind.research);
+    expect(state.winnerIds, [me]);
+  });
+
   test('AGI reserves are derived, released on payment, and absent on Easy', () {
     final s = world(mine: ordinary, stock: 10000);
     final v = AiView(s, me);

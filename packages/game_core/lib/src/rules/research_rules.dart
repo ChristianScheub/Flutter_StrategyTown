@@ -27,7 +27,11 @@ class ResearchRules {
   static bool runningFinal(GameState state, String id) => state.researchVictory &&
       state.researchOf(id).active.values.any((a) => a.techId == victoryTech);
 
+  /// Full winner checks on cache misses, measured by the N-09 benchmark.
+  static int victorsRuns = 0;
+
   static List<String> victors(GameState state) {
+    if (GameState.measure) victorsRuns++;
     if (!state.researchVictory || state.research.isEmpty) return const [];
     return [for (final id in state.playerManager.playerIds)
       if (state.research[id]?.completed.contains(victoryTech) == true && !state.isEliminated(id)) id];

@@ -18,7 +18,7 @@ Stages 10 through 14 and the research victory were integrated before the final c
 - [x] the tooltip names the change of the walking range (rider to dragoon: walks 4 -> 3)
 - [x] `era_rules_test` and the unit counts are unchanged (122 technologies, 82 unit types)
 - [ ] `counter_matrix --prices` prints the price share of every link (about 8 to 40 % per resource, proposal) and the tournament gate of section 17 passes
-- [ ] the performance gate of N-02 holds
+- [x] the performance gate of N-02 holds
 
 ## Evidence
 
@@ -40,3 +40,7 @@ The full #406 core run found that Easy built nine airfields but no combat aircra
 ## Acceptance evidence (D-101)
 
 ai_unit_upgrade_test exercises the four-unit cap, elite priority over ID order, Medium, iron reserve, defensive phase and a legally upgradeable empty galley. action_panel_test taps the upgrade tile, checks the price, blocked states and opt-in reminder and verifies replacement in the harbour, barracks and airfield. The XP label now wraps within the available width.
+
+## Balance and performance evidence
+
+See [the integrated measurements](../analysis/acceptance.md) for the matrix, the six fixed workloads, the AGI funding check and the limits of the sample.
