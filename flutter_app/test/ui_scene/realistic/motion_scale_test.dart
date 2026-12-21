@@ -26,6 +26,20 @@ void main() {
     expect(s.factorAt(50.1, flying: false), 1);
   });
 
+  test('a stall during a movement does not end it, a stall at rest changes nothing', () {
+    final s = MotionScale(scale: 0.75, settleSeconds: 0.5);
+    s.moved(10);
+    // A frame of 0.6 s that began while the movement was going on: the input behind it has not been handled.
+    s.stalled(10.6, 0.6);
+    expect(s.factorAt(10.7, flying: false), 0.75);
+    expect(s.factorAt(11.2, flying: false), 1);
+    // A long frame after a long pause (the slow idle rate) is not a movement.
+    final r = MotionScale(scale: 0.75, settleSeconds: 0.5);
+    r.moved(10);
+    r.stalled(20.3, 0.33);
+    expect(r.factorAt(20.3, flying: false), 1);
+  });
+
   test('a scale of 1 turns it off', () {
     final s = MotionScale(scale: 1);
     s.moved(1);
