@@ -28,7 +28,7 @@ The record of the closing pull request of stage 1 of [the arsenal concept](../Co
 | 1.3 | 1494 / 1383 | 114 / 79 | identical (no set reaches era V), head twice identical | the lock regenerated (9 of 32 games) |
 | 1.4 | 1558 + 1 / 1383 | 114 / 79 | the four sets differ (default 9 of 9, classic 4 of 4, options 4 of 4, late 2 of 2), head twice identical (19 games) | fixed calls equal to the base; the lock regenerated (10 of 32 games on the review commit) |
 | 1.5 | 1558 + 1 (the head of 1.4; one label changed) / 1401 | 114 / 79 | identical on the four sets (19 games) | not involved |
-| 1.6 | 1561 + 1 (the 1558 of 1.4 and the 3 cases of the fixture) / not touched | 114 / 79 | identical on the four sets (19 games) | not involved |
+| 1.6 | 1564 + 1 on `main` after 1.6 (the 1558 of 1.4, the 3 cases of the fixture and the tests that other pull requests added in between) / not touched | 114 / 79 | identical on the four sets (19 games) | not involved |
 
 The CI jobs on the last two pull requests of the stage: `game-core` 2 m 49 s and 2 m 53 s, `flutter-app` 4 m 54 s and 6 m 57 s (the limit of both is 45 minutes, half of it 22.5); `ipa` and `apk` were ignored as ordered, `determinism` was red by design on 1.1, 1.2 and 1.4 and green on the others.
 
