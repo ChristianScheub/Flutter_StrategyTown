@@ -138,6 +138,12 @@ const List<Technology> digitalAgeTechnologies = [
       UnitType.cannon: 0.10,
       UnitType.tank: 0.10,
       UnitType.paratrooper: 0.10,
+      // The land units of stage 1 join the map in their own stage (6.3 rule 3), the missing ones come with theirs.
+      UnitType.pikeman: 0.10,
+      UnitType.machineGunTeam: 0.10,
+      UnitType.antiTankGun: 0.10,
+      UnitType.tankDestroyer: 0.10,
+      UnitType.mobileFlak: 0.10,
     },
   ),
 ];

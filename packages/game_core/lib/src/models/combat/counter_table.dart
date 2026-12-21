@@ -47,11 +47,13 @@ class CounterTable {
     (CombatRole.siege, CombatRole.machineGun, 1.3),
     (CombatRole.siege, CombatRole.armour, 0.6),
     (CombatRole.siege, CombatRole.cavalry, 0.7),
-    // machineGun: shreds infantry, useless against armour
+    // machineGun: shreds infantry, useless against armour (x1.2 against the pikeman, not the 1.3 of the first draft of 6.3: with
+    // 1.3 the machine-gun team has a matchup of 1.3 against 12 of the 22 other armed types of stage 1, one over the half that
+    // rule 7 of 6.2.1 allows, decision D-42)
     (CombatRole.machineGun, CombatRole.footman, 1.4),
     (CombatRole.machineGun, CombatRole.ranged, 1.3),
     (CombatRole.machineGun, CombatRole.cavalry, 1.4),
-    (CombatRole.machineGun, CombatRole.pikeman, 1.3),
+    (CombatRole.machineGun, CombatRole.pikeman, 1.2),
     (CombatRole.machineGun, CombatRole.antiArmour, 1.3),
     (CombatRole.machineGun, CombatRole.armour, 0.5),
     // armour

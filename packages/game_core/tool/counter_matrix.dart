@@ -12,8 +12,8 @@ export 'counter_matrix_rows.dart';
 /// The balance tool of the arsenal concept (section 17, 6.3): it fights stacks of equal cost against each other and prints
 /// the matrices and the cross-checks that the stages gate on.
 ///
-///   dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--budget N] [--types a,b,c] [--format table|json]
-///       [--out file] [--prices]
+///   dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--budget N] [--types a,b,c] [--new a,b,c]
+///       [--format table|json] [--out file] [--prices]
 ///
 /// Without a pass it prints the **unit list**: every armed unit type (the definition of 6.2.1 rule 7: the unit that
 /// `UnitFactory.createUnit` makes has an attack above 0, except the commander and the virtual tower) with its role, domain,
@@ -28,7 +28,8 @@ export 'counter_matrix_rows.dart';
 ///    actions, at the stride 1 and at the stride 2 of the land units; the same checks (check (d));
 ///  * `all`: both.
 ///
-/// The exit code is 0 when every check of every pass holds, 1 when one fails (the last line says `RESULT PASS` or
+/// `--new` names the unit types that the stage adds: check (b) gates only those (the roster of today is printed as info, since the
+/// stage changes no existing stat); without it every type is gated. The exit code is 0 when every check of every pass holds, 1 when one fails (the last line says `RESULT PASS` or
 /// `RESULT FAIL`). The stealth strike and check (c) come with PR 2.0, the building-strike table with PR 7.0 and `--prices`
 /// (the price share of every upgrade link) with PR 16.6.
 const passes = {
@@ -65,7 +66,7 @@ int run(List<String> args) {
   }
 
   if (args.contains('--help') || args.contains('-h')) {
-    print('dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--budget N] [--types a,b,c] [--format table|json] [--out file] [--prices]');
+    print('dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--budget N] [--types a,b,c] [--new a,b,c] [--format table|json] [--out file] [--prices]');
     return 0;
   }
   final pass = opt('pass');
@@ -96,6 +97,13 @@ int run(List<String> args) {
       return 64;
     }
   }
+  final added = opt('new')?.split(',').where((s) => s.isNotEmpty).toSet();
+  final unknownNew = added?.where((n) => !UnitType.values.any((t) => t.name == n));
+  if (unknownNew != null && unknownNew.isNotEmpty) {
+    stderr.writeln('unknown unit types in --new: ${unknownNew.join(', ')}');
+    return 64;
+  }
+  final addedTypes = added == null ? null : {for (final t in UnitType.values) if (added.contains(t.name)) t};
   final rows = unitRows(only: only);
   var code = 0;
   final String text;
@@ -107,7 +115,7 @@ int run(List<String> args) {
           })
         : '${renderTable(rows)}\n\n${rows.length} armed unit types; cost = the sum of the prices at the trainer (level 1).';
   } else {
-    final specs = passesOf(pass, budget), checks = checksOf(rows, specs);
+    final specs = passesOf(pass, budget), checks = checksOf(rows, specs, added: addedTypes);
     text = format == 'json'
         ? const JsonEncoder.withIndent(' ').convert(reportJson(rows, specs, checks, budget: budget))
         : renderReport(rows, specs, checks, budget: budget);

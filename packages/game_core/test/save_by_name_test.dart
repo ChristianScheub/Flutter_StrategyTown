@@ -33,13 +33,15 @@ void main() {
       expect(() => UnitFactory.fromJson({...json, 'type': 5}), throwsA(anything), reason: 'an index is not a name');
     });
 
-    test('the names of the 31 unit types, in the order of the enum, are the save names of today', () {
-      expect(UnitType.values.map((t) => t.name).toList(), [
+    test('the names of the 31 unit types of before the arsenal concept, in the order of the enum, are the save names of today, and the new types are appended', () {
+      expect(UnitType.values.take(31).map((t) => t.name).toList(), [
         'settler', 'farmer', 'lumberjack', 'miner', 'commander', 'knight', 'soldierTroop', 'archer', 'rider', 'mercenary',
         'ram', 'musketeer', 'dragoon', 'cannon', 'tank', 'scoutBoat', 'fishingBoat', 'warship', 'cruiser', 'minelayer',
         'minesweeper', 'galleon', 'flakCruiser', 'scoutPlane', 'fighter', 'bomber', 'transportPlane', 'patrolBomber',
         'paratrooper', 'architect', 'virtualTower',
       ]);
+      // Appended in the order of the stages that add them (stage 1).
+      expect(UnitType.values.skip(31).map((t) => t.name).toList(), ['pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak']);
     });
   });
 

@@ -75,12 +75,6 @@ class Sighting {
   double strengthAt(int now) => strength * pow(0.99, max(0, now - turn));
 }
 
-/// [PlayerStats.total] with the era points of the era the network knows: the score pays [StatsService.pointsPerEra] for each era above
-/// the first, and the era of the rules moves with the eras and the technologies that later stages add (a player with the whole
-/// legacy tree stands in the sixth era), while the network keeps the era of the 59 legacy technologies, [legacyEra]. The technologies
-/// themselves still count in the score: that input changes value with new content, as N-05 says.
-int _frozenTotal(PlayerStats stats, int legacyEra) => stats.total + (legacyEra - stats.era) * StatsService.pointsPerEra;
-
 double _squash(num v) => v / (1 + v.abs());
 double _log(num v) => log(1 + max(0, v)) / ln10 / 5;
 double _ratio(num a, num b) => _squash(log((a + 1) / (b + 1)) / ln2);
@@ -111,6 +105,16 @@ List<String> _rivals(GameState state, String me) => [
       for (final id in state.activePlayerIds)
         if (id != me) id,
     ];
+
+/// The score total of a player with its research part frozen like the other research inputs (N-05): the points for the
+/// technologies and the era count the 59 legacy technologies and the legacy era rule (`LegacyTechs`), whatever the live era rule
+/// and the tree hold now. For a player that knows only legacy technologies at the legacy thresholds it is `stats.total` of the
+/// game the networks were trained on, so the golden vectors stay valid.
+int _frozenTotal(PlayerStats stats, Set<String> completed) =>
+    stats.total -
+    (stats.score[ScoreCategory.research] ?? 0) +
+    LegacyTechs.doneCount(completed) * StatsService.pointsPerTechnology +
+    (LegacyTechs.eraOf(completed) - 1) * StatsService.pointsPerEra;
 
 /// The rank of [me] by score among those still in, from 0 (first) to 1 (last).
 double _scoreRank(GameState state, String me) {
@@ -164,6 +168,7 @@ class EmpireFeatures {
     final cities = v.myCities;
     // The research inputs are frozen to the 59 technologies and the era rule of the game they were trained on.
     final era = LegacyTechs.eraOf(research.completed);
+    final total = _frozenTotal(stats, research.completed);
 
     // Reich.
     var levelSum = 0, levelMax = 0;
@@ -173,7 +178,7 @@ class EmpireFeatures {
     }
     final income = stats.production.values.toList();
     final out = <double>[
-      _log(_frozenTotal(stats, era)),
+      _log(total),
       _scoreRank(state, me),
       cities.isEmpty ? 0 : _squash(levelSum / cities.length / 5),
       _squash(levelMax / 10),
@@ -220,7 +225,7 @@ class EmpireFeatures {
       past == null || now == null ? 0 : _squash((now.cities - past.cities) / 3),
       past == null || now == null ? 0 : _ratio(now.army, past.army),
       past == null || now == null ? 0 : _ratio(now.score, past.score),
-      _ratio(best, _frozenTotal(stats, era)),
+      _ratio(best, total),
     ]);
 
     // Map and events.
