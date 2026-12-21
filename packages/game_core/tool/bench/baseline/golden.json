@@ -2,10 +2,10 @@
  "schema": 1,
  "note": "Fingerprints of fixed games. Change them only when the game is MEANT to play differently (a rule or an AI change), never for a speed-up. See tool/bench/README.md.",
  "meta": {
-  "commit": "861c35ed",
+  "commit": "00571e60",
   "dirty": false,
   "dart": "3.14.3",
-  "time": "2026-12-21T09:55:10.807890Z"
+  "time": "2026-12-21T10:45:16.763200Z"
  },
  "games": {
   "ci-a-p2-s21": {
@@ -165,15 +165,15 @@
    "behaviour": {
     "winner": "none",
     "turn": 301,
-    "final": 2315460890,
-    "rounds": 1025495590,
-    "ids": 798746,
+    "final": 4078191943,
+    "rounds": 4019028805,
+    "ids": 799622,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 199069,
-    "lines": 199369,
-    "trail": "81f8111aaeb94582",
+    "commands": 196540,
+    "lines": 196840,
+    "trail": "b96ef9eee9b19cc2",
     "checkpoints": {
      "10": "3579fda77fa5cf3b",
      "20": "98ad6390be70cc68",
@@ -198,15 +198,15 @@
      "210": "749036e077aed780",
      "220": "c3f1f2d4aed0cbd0",
      "230": "3e46cea9408275bf",
-     "240": "ebc44a95c0d02118",
-     "250": "9a298a6b47618b87",
-     "260": "da0424808304de87",
-     "270": "c29ee024becc8fed",
-     "280": "0e59c89dbe50c3eb",
-     "290": "bf0d714675ee7361",
-     "300": "573eceaf4dddf166"
+     "240": "1f9aa4610f4f1f88",
+     "250": "80162ce6f6c1d3c8",
+     "260": "a0e3e9027879695d",
+     "270": "f5df1363477faf19",
+     "280": "ed28790acfab1b65",
+     "290": "acbb07ad5319786f",
+     "300": "1e63dc341bed5148"
     },
-    "stateTrail": "0702f57393eaf141"
+    "stateTrail": "c71a42ff8018ba49"
    }
   },
   "ci-b-p4-s13": {
@@ -215,15 +215,15 @@
    "behaviour": {
     "winner": "none",
     "turn": 301,
-    "final": 1750095852,
-    "rounds": 3047751725,
-    "ids": 1505747,
+    "final": 3718664796,
+    "rounds": 3803554379,
+    "ids": 1488696,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 194706,
-    "lines": 195006,
-    "trail": "3aacbe2755e32993",
+    "commands": 194588,
+    "lines": 194888,
+    "trail": "f40e3c54236e4955",
     "checkpoints": {
      "10": "d90d5509522e126a",
      "20": "774e2862e7afccf6",
@@ -248,15 +248,15 @@
      "210": "ee7f824380f1d4fa",
      "220": "f337e646d19def33",
      "230": "2962ef6b2af44d29",
-     "240": "e87e521363396f19",
-     "250": "3324e010f204101f",
-     "260": "16d796d73e3b9703",
-     "270": "b28316edd1aebad9",
-     "280": "e253f9499b99bde8",
-     "290": "b9a021f933314587",
-     "300": "79325d945ba0bd60"
+     "240": "9ef22407e49082a5",
+     "250": "3af5e3eec8cff946",
+     "260": "a11df68053eb45d1",
+     "270": "77a0d7925b265ced",
+     "280": "07d53cacd395af8f",
+     "290": "9289c8245fa187c0",
+     "300": "3b9530b19fd2f620"
     },
-    "stateTrail": "eea5774f0385acd6"
+    "stateTrail": "6d44f313b87a97d8"
    }
   },
   "classic-world": {
