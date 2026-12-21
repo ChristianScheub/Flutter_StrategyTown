@@ -47,10 +47,10 @@ String _pct(double v) => '${(v * 100).round()} %';
 /// The lines of check (a) of one pass.
 List<String> renderRelations(PassChecks c) => [
       for (final r in c.relations)
-        '- ${!r.gated ? 'tilt' : r.holds ? 'ok  ' : 'FAIL'} ${r.counter.name} x${r.factor} against ${r.target.name}: ' +
+        '- ${!r.gated ? r.kind.padRight(4) : r.holds ? 'ok  ' : 'FAIL'} ${r.counter.name} x${r.factor} against ${r.target.name}: ' +
             (r.pairs.isEmpty
                 ? 'no pair of unit types that exist'
-                : '${r.pairs.length} pairs, ${r.holding} win with at least ${_pct(forceToWin)} left, the counter side keeps ${_pct(r.meanForce)} on average' +
+                : '${r.best.length} target types, the best counter wins with at least ${_pct(forceToWin)} left against ${r.holding}, keeps ${_pct(r.meanForce)} on average' +
                     (r.worst == null || r.worst!.holds
                         ? ''
                         : ', least ${_pct(r.worst!.outcome.forceA)} (${r.worst!.counter.type.name} against ${r.worst!.target.type.name})')),
@@ -59,12 +59,13 @@ List<String> renderRelations(PassChecks c) => [
 /// The lines of check (b) of one pass: the types that beat more than a third of the others are listed, and the failures.
 List<String> renderBeats(PassChecks c) => [
       for (final b in c.beats)
-        '- ${b.holds ? 'ok  ' : 'FAIL'} ${b.unit.type.name} beats ${b.beaten.length} of ${b.others}'
+        '- ${!b.gated ? 'info' : b.holds ? 'ok  ' : 'FAIL'} ${b.unit.type.name} beats ${b.beaten.length} of ${b.others} ${b.unit.domain.name} types'
             '${b.beaten.isEmpty ? '' : ': ${b.beaten.map((u) => u.type.name).join(', ')}'}',
     ];
 
 /// The checks of every pass of [specs].
-List<PassChecks> checksOf(List<UnitRow> rows, List<PassSpec> specs) => [for (final s in specs) passChecks(s.name, rows, s.fight)];
+List<PassChecks> checksOf(List<UnitRow> rows, List<PassSpec> specs, {Set<UnitType>? added}) =>
+    [for (final s in specs) passChecks(s.name, rows, s.fight, added: added)];
 
 /// The whole report as Markdown ([checks] come from [checksOf]). The verdict lines name the pass and the check; the last line
 /// is `RESULT PASS` when every check of every pass holds.
@@ -87,11 +88,11 @@ String renderReport(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> c
       ..writeln(renderMatrix(rows, spec.fight))
       ..writeln('```')
       ..writeln()
-      ..writeln('### Check (a): the counter side (a factor of $counterFactor or more; a milder entry is a tilt, listed and not gated) keeps at least ${_pct(forceToWin)} of its force on average')
+      ..writeln('### Check (a): the best counter of a hard counter (a factor of $hardCounterFactor or more; soft counters from $counterFactor and tilts are listed, not gated) keeps at least ${_pct(forceToWin)} of its force on average over the target types')
       ..writeln()
       ..writeln(renderRelations(c).join('\n'))
       ..writeln()
-      ..writeln('### Check (b): no unit type beats more than half of the other armed types (a win is ${(beatMargin * 100).round()} points or more)')
+      ..writeln('### Check (b): no unit type of the stage beats more than ${(beatLimit * 100).round()} % of the other armed types of its domain (a win is ${(beatMargin * 100).round()} points or more; the others are printed as info)')
       ..writeln()
       ..writeln(renderBeats(c).join('\n'))
       ..writeln();

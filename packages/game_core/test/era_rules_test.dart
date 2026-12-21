@@ -115,6 +115,22 @@ void main() {
       }
     });
 
+    test('the technologies that the arsenal concept appends are at the end of the tree, in the order of the stages that add them', () {
+      expect(tree.technologies.take(59).map((t) => t.id).toSet(), {for (final e in legacyEraTable.values) ...e},
+          reason: 'the 59 of before the concept are the first 59 of the tree: what `EraPresets.techsFor` picks stays');
+      expect([for (final t in tree.technologies.skip(59)) t.id], ['pike_formations', 'machine_guns', 'anti_tank_weapons'],
+          reason: 'stage 1 (the stages that follow append theirs after these)');
+      // The sizes of eras I to V after stage 1: the era of a technology is its field, wherever it stands in the list.
+      final sizes = [for (var e = 1; e <= 5; e++) tree.technologies.where((t) => t.era == e).length];
+      expect(sizes, [for (var e = 1; e <= 5; e++) legacyEraTable[e]!.length + tree.technologies.skip(59).where((t) => t.era == e).length]);
+    });
+
+    test('the thresholds of eras II to V after stage 1 are 8, 9, 7 and 8 (era V from 7 to 8): ceil(0.6 x 12, 15, 11 and 12)', () {
+      final sizes = [for (var e = 1; e <= 4; e++) tree.technologies.where((t) => t.era == e).length];
+      expect(sizes, [12, 15, 11, 12]);
+      expect([for (final n in sizes) (n * TechTree.eraProgress).ceil()], [8, 9, 7, 8]);
+    });
+
     test('the thresholds are derived from the sizes of the eras: ceil(0.6 x size), the key technology counted', () {
       // The last era opens nothing, so its size feeds no threshold.
       final thresholds = [
@@ -261,7 +277,11 @@ void main() {
     test('the doctrine threshold is derived: the technologies of eras I to III plus 3, which was 40 with 37 of them', () {
       final early = tree.technologies.where((t) => t.era <= 3).length;
       expect(EraRules.skyAndSeaTechs, early + 3);
-      expect(EraRules.skyAndSeaTechs, 40, reason: 'stage 0 changes nothing: the value of the raw constant it replaces');
+      // The 37 technologies of eras I to III before the arsenal concept, and one more for each that its stages add there
+      // (`pike_formations`, era II, stage 1): the value is 40 plus those.
+      final added = tree.technologies.skip(59).where((t) => t.era <= 3).length;
+      expect(early, 37 + added);
+      expect(EraRules.skyAndSeaTechs, 40 + added);
       expect(EraRules.skyAndSeaEras, 3);
       expect(EraRules.skyAndSeaMargin, 3);
     });

@@ -29,7 +29,7 @@ const expected = <(CombatRole, CombatRole, double)>[
   (CombatRole.machineGun, CombatRole.footman, 1.4),
   (CombatRole.machineGun, CombatRole.ranged, 1.3),
   (CombatRole.machineGun, CombatRole.cavalry, 1.4),
-  (CombatRole.machineGun, CombatRole.pikeman, 1.3),
+  (CombatRole.machineGun, CombatRole.pikeman, 1.2),
   (CombatRole.machineGun, CombatRole.antiArmour, 1.3),
   (CombatRole.machineGun, CombatRole.armour, 0.5),
   (CombatRole.armour, CombatRole.machineGun, 1.3),
@@ -206,11 +206,6 @@ void main() {
   group('no dominator (6.2.1 rule 7), over the unit types', () {
     final types = [for (final t in UnitType.values) if (armed(t)) t];
 
-    /// Types whose counter arrives with a later pull request of stage 1 (the pikeman and the machine-gun team against the cavalry, the
-    /// anti-tank gun, the tank destroyer and the attack helicopter against the tank): this set only shrinks and is empty when
-    /// stage 1 is complete.
-    const waitingForStage1 = <UnitType>{UnitType.knight, UnitType.rider, UnitType.dragoon, UnitType.tank};
-
     test('(b) no unit type has a matchup of at least 1.3 against more than half of the other armed unit types', () {
       for (final a in types) {
         final strongAgainst = [for (final d in types) if (d != a && CounterTable.matchup(UnitSpecs.of(a), UnitSpecs.of(d)) >= 1.3) d];
@@ -225,7 +220,7 @@ void main() {
         if (exemptRoles.contains(UnitSpecs.of(d).role)) continue;
         if (!types.any((a) => a != d && CounterTable.matchup(UnitSpecs.of(a), UnitSpecs.of(d)) >= 1.3)) withoutCounter.add(d);
       }
-      expect(withoutCounter, waitingForStage1, reason: 'a type without a counter');
+      expect(withoutCounter, isEmpty, reason: 'a type without a counter');
     });
   });
 }

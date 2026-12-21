@@ -222,7 +222,7 @@ class TechTree {
       cost: {ResourceType.wood: 60, ResourceType.stone: 40, ResourceType.iron: 30},
       era: 1,
       branch: TechBranch.land,
-      attackBonus: {UnitType.soldierTroop: 0.15},
+      attackBonus: {UnitType.soldierTroop: 0.15, UnitType.pikeman: 0.15},
     ),
     Technology(
       id: 'archery',
@@ -298,7 +298,7 @@ class TechTree {
       requires: ['bronze_weapons', 'quarrying'],
       era: 2,
       branch: TechBranch.defence,
-      defenceBonus: {UnitType.soldierTroop: 0.15, UnitType.mercenary: 0.15, UnitType.knight: 0.15, UnitType.rider: 0.15},
+      defenceBonus: {UnitType.soldierTroop: 0.15, UnitType.mercenary: 0.15, UnitType.knight: 0.15, UnitType.rider: 0.15, UnitType.pikeman: 0.15},
     ),
     Technology(
       id: 'crop_rotation',
@@ -608,13 +608,13 @@ class TechTree {
     Technology(
       id: 'anti_air',
       name: 'Anti-air',
-      description: 'Unlocks the flak tower: shoots down enemy aircraft in range.',
+      description: 'Unlocks the flak tower: shoots down enemy aircraft in range, and the mobile flak.',
       turns: 11,
       cost: {ResourceType.wood: 260, ResourceType.stone: 240, ResourceType.iron: 200},
       requires: ['radar', 'flight'],
       era: 5,
       branch: TechBranch.air,
-      
+      unlocksUnits: [UnitType.mobileFlak],
     ),
     Technology(
       id: 'air_transport',
@@ -658,8 +658,8 @@ class TechTree {
       requires: ['ironworking', 'bronze_weapons'],
       era: 2,
       branch: TechBranch.land,
-      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1},
-      healthBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1},
+      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
+      healthBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
     ),
     Technology(
       id: 'steel_armour',
@@ -670,7 +670,7 @@ class TechTree {
       requires: ['ironworking'],
       era: 2,
       branch: TechBranch.land,
-      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1},
+      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1},
     ),
     Technology(
       id: 'composite_bows',
@@ -716,8 +716,8 @@ class TechTree {
       requires: ['gunpowder', 'steel_armour'],
       era: 4,
       branch: TechBranch.land,
-      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1},
-      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1},
+      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
+      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
     ),
     Technology(
       id: 'sharpshooters',
@@ -728,8 +728,8 @@ class TechTree {
       requires: ['composite_bows', 'gunpowder'],
       era: 4,
       branch: TechBranch.land,
-      attackBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1},
-      defenceBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1},
+      attackBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
+      defenceBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
     ),
     Technology(
       id: 'cavalry_doctrine',
@@ -764,9 +764,9 @@ class TechTree {
       requires: ['combustion'],
       era: 5,
       branch: TechBranch.land,
-      attackBonus: {UnitType.tank: 0.15},
-      defenceBonus: {UnitType.tank: 0.15},
-      healthBonus: {UnitType.tank: 0.10},
+      attackBonus: {UnitType.tank: 0.15, UnitType.tankDestroyer: 0.15},
+      defenceBonus: {UnitType.tank: 0.15, UnitType.tankDestroyer: 0.15},
+      healthBonus: {UnitType.tank: 0.10, UnitType.tankDestroyer: 0.10},
     ),
     Technology(
       id: 'steel_hulls',
@@ -778,6 +778,42 @@ class TechTree {
       era: 4,
       branch: TechBranch.naval,
       unlocksUnits: [UnitType.cruiser],
+    ),
+    // ---- the arsenal concept, stage 1 (docs/concept/arsenal/ConceptArsenal.md, 6.3): appended at the END of the list, because
+    // `EraPresets.techsFor` picks the technologies of a start era in tree order and must keep today's picks. The era of a technology
+    // is its `era` field, so a technology down here still belongs to its era.
+    Technology(
+      id: 'pike_formations',
+      name: 'Pike formations',
+      description: 'Unlocks the pikeman: holds off cavalry.',
+      turns: 6,
+      cost: {ResourceType.wood: 60, ResourceType.stone: 40, ResourceType.iron: 50},
+      requires: ['bronze_weapons', 'drill'],
+      era: 2,
+      branch: TechBranch.land,
+      unlocksUnits: [UnitType.pikeman],
+    ),
+    Technology(
+      id: 'machine_guns',
+      name: 'Machine guns',
+      description: 'Unlocks the machine-gun team: shreds infantry and cavalry, weak against armour.',
+      turns: 10,
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 200},
+      requires: ['rifled_weapons'],
+      era: 4,
+      branch: TechBranch.land,
+      unlocksUnits: [UnitType.machineGunTeam],
+    ),
+    Technology(
+      id: 'anti_tank_weapons',
+      name: 'Anti-tank weapons',
+      description: 'Unlocks the anti-tank gun and the tank destroyer: strong against armour.',
+      turns: 12,
+      cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 280},
+      requires: ['armoured_warfare'],
+      era: 5,
+      branch: TechBranch.land,
+      unlocksUnits: [UnitType.antiTankGun, UnitType.tankDestroyer],
     ),
   ]);
 
