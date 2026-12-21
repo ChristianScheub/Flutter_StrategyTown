@@ -65,6 +65,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.arena,
           BuildingType.granary,
           BuildingType.lighthouse,
+          BuildingType.dataCentre,
         ],
         actionCosts: {
           BuildingType.defensiveTower: 2,
@@ -84,6 +85,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.arena: 2,
           BuildingType.granary: 2,
           BuildingType.lighthouse: 2,
+          BuildingType.dataCentre: 2,
         },
       ),
     );

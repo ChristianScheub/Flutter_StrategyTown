@@ -179,6 +179,18 @@ enum ActionError {
 
   /// The boat lies on dry land (the water fell away in a drought).
   stranded,
+
+  /// A hack needs a data centre of the player and a completed technology that enables it (`cyber_warfare`).
+  hackUnavailable,
+
+  /// The target was hacked within the last `CyberRules.hackCooldown` rounds (the cooldown is per target).
+  hackCooldown,
+
+  /// The target has not researched `networks`: a player that stayed offline cannot be hacked.
+  notOnline,
+
+  /// The target of a hack is the player itself, an ally, an eliminated player or nobody.
+  hackTargetInvalid,
 }
 
 /// Outcome of applying a rule to a [GameState].

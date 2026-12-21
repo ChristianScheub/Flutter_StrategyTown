@@ -56,6 +56,10 @@ enum BuildingType {
   arena,
   granary,
   lighthouse,
+
+  /// The data centre (arsenal concept, stage 4): its owner may hack the research of other players (`Hack`). A building of the city,
+  /// unlocked by `computers`; it has no behaviour of its own (the rules read that it stands).
+  dataCentre,
 }
 
 /// Basis Baukosten für alle Gebäude
@@ -153,6 +157,13 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
   BuildingType.arena: _landmarkCost,
   BuildingType.granary: _landmarkCost,
   BuildingType.lighthouse: _landmarkCost,
+  // A building of the Digital Age (proposal): about two and a half universities, and nothing next to a hack, which costs a twentieth of
+  // an era VI technology (`CyberRules.priceOf`).
+  BuildingType.dataCentre: {
+    ResourceType.wood: 300,
+    ResourceType.stone: 250,
+    ResourceType.iron: 150,
+  },
 };
 
 /// What every landmark costs.
@@ -181,6 +192,7 @@ const Map<BuildingType, String> buildingRequiresTech = {
   BuildingType.dam: 'hydraulics',
   BuildingType.airfield: 'flight',
   BuildingType.flakTower: 'anti_air',
+  BuildingType.dataCentre: 'computers',
 };
 
 /// The highest level of the building types whose level is capped (the
@@ -208,6 +220,8 @@ const Map<BuildingType, int> maxBuildingLevels = {
   BuildingType.arena: 1,
   BuildingType.granary: 1,
   BuildingType.lighthouse: 1,
+  // It has no level effect: one data centre is enough, and it cannot be upgraded.
+  BuildingType.dataCentre: 1,
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -486,6 +500,7 @@ abstract class Building extends Equatable {
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
+      case BuildingType.dataCentre:
         return CityBuilding.create(type, position, ownerID: ownerID);
     }
   }

@@ -31,6 +31,8 @@ String? effectOf(Technology t) {
   if (t.bonusBuildingBoost.isNotEmpty) return 'bonusBuildingBoost';
   if (t.trainDiscount > 0) return 'trainDiscount';
   if (t.healAnywhere) return 'healAnywhere';
+  if (t.hackResistance > 0) return 'hackResistance';
+  if (t.enablesHack) return 'enablesHack';
   if (t.wallHealthBonus > 0 || t.wallDiscount > 0) return 'wall';
   if (buildingUnlocks.contains(t.id)) return 'building';
   if (abilityById.containsKey(t.id)) return 'ability';
