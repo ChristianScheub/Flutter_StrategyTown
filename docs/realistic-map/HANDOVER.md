@@ -33,7 +33,7 @@ first changes (details and numbers in the "Accepted" table of [PERFORMANCE.md](P
   change of the render resolution.
 - **Moving camera** (311): 75 % of the pixel ratio while the camera moves, sharp ground
   bakes only while the view is still.
-- **Ground bake** (314): 350 -> 255 ms per 1024 px chunk, normal map of a sharp texture at a quarter of the pixels (-53 MB).
+- **Ground bake** (315): 350 -> 255 ms per 1024 px chunk, normal map of a sharp texture at a quarter of the pixels (-53 MB).
 - **Idle** (305): 10 frames per second when nothing moves, 3 when also nothing animates.
 - **Measuring tools** (309, 312): see "Tools" below.
 
@@ -73,7 +73,7 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
 
 ## Open ideas
 
-- A still faster ground bake: 255 ms of main thread per 1024 px chunk (after 314) is still the biggest single cost while
+- A still faster ground bake: 255 ms of main thread per 1024 px chunk (after 315) is still the biggest single cost while
   travelling over new ground; what is left is the nine value noises per pixel (`tools/realistic-map/measure/ground_bench.dart`
   times the baker alone). Fewer noises or a repeating baked noise tile would change the picture.
 - Ground texture upload: the engine reads the pixels of an image back and builds the mip chain in Dart (about 100 ms per
