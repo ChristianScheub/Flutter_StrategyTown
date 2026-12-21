@@ -132,7 +132,10 @@ enum IncidentKind {
   peaceKept('Peace kept', 6, 30, symmetric: true),
 
   /// [actor] ended a running deal with [victim] before its time.
-  dealEnded('Deal ended early', -3, 20);
+  dealEnded('Deal ended early', -3, 20),
+
+  /// [actor] hacked the research of [victim], who had `cryptography` and so saw who did it (only then is there an incident).
+  cyberAttack('Cyber attack', -10, 30);
 
   final String label;
 

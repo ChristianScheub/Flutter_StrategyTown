@@ -100,6 +100,22 @@ The computer players rank the ten at the end of `ResearchModule.priority`: `comp
 of the military mastery is given for the eras II to V only: era VI opens no level of the main range (`MasteryRules.giftEras`, `docs/military-mastery.md`). The neural network does not see the era or its technologies
 (`agents/neural/legacy_techs.dart`: the 59 legacy technologies and the legacy era; `neural_new_techs_test`).
 
+**The cyber branch of stage 4** (`CyberRules`, arsenal concept 6.2.5; the three technologies are in the same file, all in the science branch):
+
+| Technology | Requires | Effect |
+| --- | --- | --- |
+| `cryptography` | `networks` | `hackResistance` 500: a hack on your research is half as strong, and you see who did it |
+| `cyber_warfare` | `networks` | `enablesHack`: the command `Hack`, from a data centre |
+| `firewalls` | `cryptography` | `hackResistance` 250 on top of cryptography |
+
+`computers` also opens the **data centre** (a `CityBuilding` on a tile of an own city; `buildingRequiresTech`), the building a hack is made from. A hack (`Hack(playerId, target)`) stores one value,
+`PlayerResearch.hackedUntil` of the target (ten rounds from now); while it runs the target's universities skip some of their research ticks: **300 per mille** without resistance (3 ticks of 10), **150** with
+`cryptography` (1 or 2 of 10), **75** with `cryptography` and `firewalls`. The skipped ticks are spread by an integer pattern (`CyberRules.skipsTick`), no random number is drawn, and the drag never exceeds 300.
+Only the research of technologies is slowed: a level of military mastery that a university works on ticks as before. The target must have `networks`, must not be the actor or an ally, and must not have been hacked in the
+last 8 rounds (per target, so two hackers do not stack and one victim is not hacked by everybody at once); a hack that is still running is refreshed and nothing else. One hack costs **5 % of `cyber_warfare`** in each of its
+resources (1 125 wood, 975 stone and 900 iron: base costs 15 / 13 / 12 times the factor 1500, of which a twentieth). Only a victim with `cryptography` is told who did it, and only then (and only with deep diplomacy) is the incident
+`cyberAttack` recorded (-10, 30 rounds). A data centre that is destroyed stops new hacks and does not recall a running one. The computer players rank the three at the end of `ResearchModule.priority`.
+
 ### The dam in era II
 
 `hydraulics` (architects build dams on shore water tiles: land units cross,

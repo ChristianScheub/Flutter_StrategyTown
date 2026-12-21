@@ -43,5 +43,6 @@ class BuildingSpecs {
     BuildingType.arena: BuildingSpec('Arena', '🏟️', 0xFFB71C1C),
     BuildingType.granary: BuildingSpec('Granary', '🌽', 0xFFF9A825),
     BuildingType.lighthouse: BuildingSpec('Lighthouse', '🗼', 0xFF0288D1),
+    BuildingType.dataCentre: BuildingSpec('Data Centre', '🖥️', 0xFF00838F),
   };
 }

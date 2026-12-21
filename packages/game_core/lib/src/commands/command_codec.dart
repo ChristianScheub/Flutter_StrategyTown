@@ -63,6 +63,7 @@ class CommandCodec {
           ChooseEventOption() => {'eventKey': c.eventKey, 'option': c.option},
           Respond() => {'from': c.from, 'accept': c.accept},
           LeaveAlliance() => <String, dynamic>{},
+          Hack() => {'target': c.target},
         },
       };
 
@@ -110,6 +111,7 @@ class CommandCodec {
       'respond' => Respond(player, _string(json, 'from'),
           json['accept'] is bool ? json['accept'] as bool : throw const CommandParseException('Missing or invalid "accept"')),
       'leaveAlliance' => LeaveAlliance(player),
+      'hack' => Hack(player, _string(json, 'target')),
       _ => throw CommandParseException('Unknown command type: $type'),
     };
   }
