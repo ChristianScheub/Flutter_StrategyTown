@@ -9,6 +9,7 @@ starting a measurement or an idea; most cheap ideas have already been tried.
 | [findings.md](findings.md) | what was merged and what was measured and dropped, with numbers |
 | [levels-and-styles.md](levels-and-styles.md) | the level ladder, the six styles, how they map to the menu |
 | [counter-picker.md](counter-picker.md) | what the computer players train against what they see: the counter table, `CounterPicker`, `matchupPower`, the levels |
+| [covert-module.md](covert-module.md) | what the computer players do with stealth units and detectors: the covert move at `advanced`, the destroyer wish and the research wishes from `basic` |
 | [open-questions.md](open-questions.md) | known issues and ideas not yet tried |
 | [log-combat.md](log-combat.md), [log-research.md](log-research.md) | running logs of the combat and research levers: lever, test, result, decision |
 | [../ai_levels.md](../ai_levels.md) | design of the ladder and the central dial file |

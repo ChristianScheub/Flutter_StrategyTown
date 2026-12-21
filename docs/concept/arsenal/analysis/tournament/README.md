@@ -75,3 +75,20 @@ fix (`c7134673`, with only the `^` suffix added: `pre`) and from the head of the
 | `1-abl-noweights-same-h.jsonl`, `1-abl-nocost-same-h.jsonl`, `1-abl-noorder-same-h.jsonl` | scratch variants of the fixed head, **not committed code**, Hard (`advanced`) against Hard at `none`: the strength comparisons at the weight of `none` (`ThreatModel` and `_allocate` read 0); the land picker without the cost divisor (`costOf: (_) => 1`); the picker orders nothing (`CounterPicker.rank` returns the input order, the candidate lists stay as they are at `advanced`) |
 
 The numbers (`stage-01-exit.md` has the table and the reading): the gate passes on the fixed head on all four pairings (L = -2.7, -1.4, -2.2, -3.6 points); the counter AI at Hard is **behind** the same level at `none` (share 0.425, behind at the end in 85 of 100 games), the same before the fix.
+
+## The stage 2 record
+
+The gate of stage 2 (section 17; the report is `../stage-02-exit.md`): the same four pairings, options and seeds 1 to 100 as the stage 1 record, played with the binary of the head of PR 2.4 (PR 2.5 changes no game), two shards at a time (`--games 100 --seed 1 --shard i/2`; the shard files are joined and sorted by seed). The base side is the stage 1 files `1-fix-<pairing>.jsonl`.
+
+| File | Pairing |
+|---|---|
+| `2-head-ve-e.jsonl`, `2-head-e-m.jsonl`, `2-head-m-h.jsonl`, `2-head-h-vh.jsonl` | Very easy against Easy, Easy against Medium, Medium against Hard, Hard against Very hard |
+
+| pairing | base share | head share | L (points) | verdict |
+|---|---:|---:|---:|---|
+| ve-e | 0.600 | 0.600 | +0.0 | pass |
+| e-m | 0.845 | 0.845 | -1.6 | pass |
+| m-h | 0.975 | 0.975 | -1.3 | pass |
+| h-vh | 0.705 | 0.725 | -0.4 | pass |
+
+Not one of the 400 games had an agent error.

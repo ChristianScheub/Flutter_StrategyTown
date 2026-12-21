@@ -14,7 +14,7 @@ boxes ticked only with evidence). Summary at the cut:
 |---|---|---|
 | 0 Guardrails, ArsenalSkill | done | 319-327, 329, 330, 333 |
 | 1 Counter system, land counters | done (+ fix, see 4) | 334, 336, 338, 341, 343, 345, 354, 355, 357 |
-| 2 Stealth core, submarines | **last stage of the run; check `stages/stage-02.md`** | 358, 359, 364, 369 and later ones |
+| 2 Stealth core, submarines | done, two boxes open (below, section 4) | 358, 359, 364, 369, 375, 376, 377 and the closing record |
 | 3 Era VI base | done (+ fix 352, 353) | 335, 337, 342, 346, 348, 350 |
 | 4 Cyber warfare | done (+ fix 370) | 351, 356, 360, 361, 362, 365, 366, 367 |
 | 12 Ladder IIIa | **stopped early; only the stage file is merged (368); see the draft PR** | 368 |
@@ -77,6 +77,13 @@ Open work at the cut: list the open and draft pull requests with `gh api "repos/
   `PlayerResearch.hackedBy` and shown to a victim with cryptography whether or not deep diplomacy is on.
 - Stage 1 fix (finding: AI counted unhittable aircraft as zero strength) and its same-level advanced-vs-none measurement: see
   `stages/stage-01.md` for whether it was merged or is a draft pull request.
+- **Stage 2** (D-50, D-51; record `analysis/stage-02-exit.md`): the submarine costs 420 (about a cruiser), check (b) of `counter_matrix`
+  does not count the types of a role that the unit hard-counters; one stealth scan serves every viewer of a state. **Open, with how
+  to continue** (`stages/stage-02.md`): (1) the Hard levels research the submarine line and wish for destroyers, but the fleet never
+  trains a submarine or a destroyer in 12 seeded Hard games (`ai_units.dart --mix`, roles `submarine` and `escort` 0.0), so the covert
+  move and the destroyer wish are unit-tested and never seen in a game: let `FleetModule` train one submarine for `crossesCovertly`
+  levels once `submarines` is known, then regenerate `golden.json` and measure the gate again; (2) own concealed units are not drawn
+  translucent and the submarine and destroyer have no manifest entry (the 2D painter draws ships). No stage-level review of stage 2 yet.
 - Not done as written, by design: the advisory three-run test-time medians; the attack helicopter and data centre use fallback
   models (capsule, `warehouse.glb`); counter lines only in the large foreign card.
 
