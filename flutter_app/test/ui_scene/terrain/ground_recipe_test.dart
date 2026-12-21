@@ -33,14 +33,15 @@ void main() {
   final baker = RecipeGroundBaker();
   const chunk = ChunkKey(3, -2);
 
-  // Checksums of the baked pixels (rgba, then normal), taken before the noise lattice cache was added: a speed-up of the baker
-  // must not change the picture.
+  // Checksums of the baked pixels (rgba, then normal). The colour sums were taken before the baker was sped up (noise lattice
+  // cache, local variables): a speed-up must not change the picture. The normal sums were taken when the normal map was
+  // computed straight from the relief instead of from the colour bake's coarse grid.
   test('the baked pixels do not change', () {
     const expected = {
-      '0,0': (12194303, 459845),
-      '3,-2': (6084198, 7170699),
-      '-5,4': (7801757, 13246516),
-      '10,10': (15113648, 1104644),
+      '0,0': (12194303, 6623507),
+      '3,-2': (6084198, 10124645),
+      '-5,4': (7801757, 673652),
+      '10,10': (15113648, 2657554),
     };
     final seen = <String, (int, int)>{};
     for (final key in const [ChunkKey(0, 0), ChunkKey(3, -2), ChunkKey(-5, 4), ChunkKey(10, 10)]) {
@@ -49,6 +50,13 @@ void main() {
       seen['${key.cx},${key.cz}'] = (sum(job.rgba), sum(job.normalRgba));
     }
     expect(seen, expected);
+  });
+
+  test('the normal map has a quarter of the pixels of a sharp texture and the size of a small one', () {
+    expect(RecipeGroundBaker().start(map, chunk, size: 1024).normalSize, 256);
+    expect(RecipeGroundBaker().start(map, chunk, size: 256).normalSize, 128);
+    expect(RecipeGroundBaker().start(map, chunk, size: 128).normalSize, 128);
+    expect(RecipeGroundBaker().start(map, chunk, size: 65).normalSize, 65);
   });
 
   test('the same seed and chunk give the same pixels', () {
@@ -129,7 +137,8 @@ void main() {
     job.step(10000);
     expect(job.isDone, isTrue);
     expect(job.rgba.length, 512 * 512 * 4);
-    expect(job.normalRgba.length, 512 * 512 * 4);
+    expect(job.normalSize, 128);
+    expect(job.normalRgba.length, 128 * 128 * 4);
     expect(job.rgba.every((v) => v >= 0 && v <= 255), isTrue);
   });
 
