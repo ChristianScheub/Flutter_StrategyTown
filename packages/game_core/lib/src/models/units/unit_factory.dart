@@ -122,7 +122,6 @@ class UnitFactory {
       case UnitType.heavyBomber:
       case UnitType.strikeFighter:
       case UnitType.aswHelicopter:
-      case UnitType.transportHelicopter:
       case UnitType.carrier:
       case UnitType.combatDrone:
       case UnitType.seaDrone:
