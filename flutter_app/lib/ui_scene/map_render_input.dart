@@ -43,6 +43,7 @@ class MapRenderInput {
   final Position? focusTarget;
   final Set<Position>? attackTargets;
   final void Function(Position at, UnitType type)? onTroopTap;
+  final Set<String> concealed;
   final Set<String> passengers;
   final EdgeInsets controlsInsets;
   final bool showPosition;
@@ -71,6 +72,7 @@ class MapRenderInput {
     this.focusTarget,
     this.attackTargets,
     this.onTroopTap,
+    this.concealed = const {},
     this.passengers = const {},
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,

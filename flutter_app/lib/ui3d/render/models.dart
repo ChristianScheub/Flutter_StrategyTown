@@ -1039,7 +1039,7 @@ class ModelPainter {
 
   double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
     final steam = switch (type) {
-      UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper => true,
+      UnitType.nuclearSubmarine || UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper => true,
       _ => false,
     };
     final big = switch (type) {
@@ -1133,15 +1133,15 @@ class ModelPainter {
   }
 
   static double _planeLength(UnitType type) => switch (type) {
-        UnitType.bomber || UnitType.transportPlane || UnitType.patrolBomber => 24,
-        UnitType.fighter => 16,
+        UnitType.bomber || UnitType.stealthBomber || UnitType.awacs || UnitType.transportPlane || UnitType.patrolBomber => 24,
+        UnitType.fighter || UnitType.stealthFighter => 16,
         _ => 14,
       };
 
   /// A plane seen from above, flying towards +x (down right).
   Path _planePath(Offset c, UnitType type, double s) {
     final l = _planeLength(type) * s;
-    final span = l * (type == UnitType.fighter ? 1.0 : 1.2);
+    final span = l * (type == UnitType.fighter || type == UnitType.stealthFighter ? 1.0 : 1.2);
     final dir = const Offset(1, 0.5) / 1.118; // +x on screen
     final side = const Offset(-1, 2) / 2.236; // +y on screen (normalised)
     Offset at(double a, double b) => c + dir * a + side * b;

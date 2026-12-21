@@ -114,3 +114,5 @@ Dart 3.14.0 JIT on macOS, 100 warm-up calls and 2,000 measured calls per operati
 With a fresh unit list each time, carrierSeats averaged 9.82 microseconds including the state copy (2,000 allocations). Repeating the same state took 1.00 microsecond (zero allocations).
 On the warmed state, nearestBase averaged 3.67 microseconds, fuelSlack at (2,1) 2.70 and endOfRound 18.14, with zero new allocations for each.
 This measures cache reuse between changes in one synthetic position. The live-game hit rate remains unknown.
+
+After integrating #382, 163 focused roster, technology and rules tests plus 58 world war, launcher, light tank and matrix tests passed (88 technologies, 52 units).

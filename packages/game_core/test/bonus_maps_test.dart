@@ -13,6 +13,10 @@ const follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
     models: [UnitType.soldierTroop, UnitType.mercenary],
     maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
   ),
+  UnitType.specialForces: (
+    models: [UnitType.soldierTroop, UnitType.mercenary],
+    maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
+  ),
   UnitType.machineGunTeam: (
     models: [UnitType.musketeer],
     maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad', 'robotics': 'h'},

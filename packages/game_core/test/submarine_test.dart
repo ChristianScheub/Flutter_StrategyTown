@@ -42,10 +42,11 @@ void main() {
       expect(UnitSpecs.of(UnitType.submarine).detects, isEmpty);
       expect(UnitSpecs.of(UnitType.destroyer).stealth, isNull);
       expect(UnitSpecs.of(UnitType.destroyer).detects, {StealthMedium.submerged: 6});
-      // Of the others only the two aircraft of the detection table detect, and only the submarine hides.
-      expect([for (final t in UnitType.values) if (UnitSpecs.of(t).stealth != null) t], [UnitType.submarine]);
+      // Pin the stealth roster independently of technology unlocks.
+      expect([for (final t in UnitType.values) if (UnitSpecs.of(t).stealth != null) t],
+          [UnitType.submarine, UnitType.stealthFighter, UnitType.stealthBomber, UnitType.specialForces, UnitType.nuclearSubmarine]);
       expect({for (final t in UnitType.values) if (UnitSpecs.of(t).detects.isNotEmpty) t},
-          {UnitType.destroyer, UnitType.patrolBomber, UnitType.attackHelicopter});
+          {UnitType.destroyer, UnitType.patrolBomber, UnitType.attackHelicopter, UnitType.awacs, UnitType.mobileRadar});
       expect(UnitSpecs.of(UnitType.attackHelicopter).detects, {StealthMedium.submerged: 4});
       expect(UnitSpecs.of(UnitType.patrolBomber).detects, {StealthMedium.submerged: 6});
     });
@@ -55,7 +56,7 @@ void main() {
       expect(harbour.trainableUnits.take(8), [
         UnitType.scoutBoat, UnitType.fishingBoat, UnitType.warship, UnitType.cruiser, UnitType.minelayer, UnitType.minesweeper, UnitType.galleon, UnitType.flakCruiser,
       ], reason: 'the types of today come first, in their order (the picker builds its fleet list from it)');
-      expect(harbour.trainableUnits.skip(8).take(2), [UnitType.submarine, UnitType.destroyer], reason: 'the stages that follow append their ships after these two (stage 12: the carrier)');
+      expect(harbour.trainableUnits.skip(8), [UnitType.submarine, UnitType.destroyer, UnitType.nuclearSubmarine, UnitType.carrier]);
       expect(total(harbour.getTrainingCost(UnitType.submarine)), 420);
       expect(total(harbour.getTrainingCost(UnitType.submarine)), total(harbour.getTrainingCost(UnitType.cruiser)), reason: 'about a cruiser');
       expect(total(harbour.getTrainingCost(UnitType.destroyer)), 400);
@@ -136,7 +137,7 @@ void main() {
 
     test('check (c) for the submarine: the destroyer finds it from 4 tiles at a price below its own, the helicopter from 2, the harbour and the lighthouse stand anyway', () {
       final rows = unitRows();
-      final check = stealthChecks(rows, units: unitDetectors(rows), buildings: buildingDetectors()).single;
+      final check = stealthChecks(rows, units: unitDetectors(rows), buildings: buildingDetectors()).singleWhere((c) => c.unit.type == UnitType.submarine);
       expect(check.unit.type, UnitType.submarine);
       expect(check.holds, isTrue);
       expect({for (final d in check.detectors) d.name}, {'destroyer', 'attackHelicopter', 'harbour', 'lighthouse'});
@@ -155,9 +156,9 @@ void main() {
       expect(sub.meanForce, greaterThanOrEqualTo(forceToWin));
       final escort = pass.relations.firstWhere((r) => r.counter == CombatRole.escort && r.target == CombatRole.submarine);
       expect(escort.holds, isTrue);
-      expect(escort.best.single.outcome.forceA, greaterThanOrEqualTo(forceToWin), reason: 'the destroyer beats a cost-equal stack of submarines with 60 % or more left');
+      expect(escort.best.singleWhere((p) => p.target.type == UnitType.submarine).outcome.forceA, greaterThanOrEqualTo(forceToWin), reason: 'the destroyer beats a cost-equal stack of submarines with 60 % or more left');
       final beats = pass.beats.firstWhere((b) => b.unit.type == UnitType.submarine);
-      expect(beats.beaten, isEmpty);
+      expect(beats.beaten.map((row) => row.type), [UnitType.nuclearSubmarine]);
       expect(beats.exempt.map((u) => u.type), containsAll([UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser]));
       expect(beats.holds, isTrue);
       expect(pass.holds, isTrue);

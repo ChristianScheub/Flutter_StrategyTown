@@ -16,6 +16,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'covert_module.dart';
 import 'counter_picker.dart';
 import 'fortify_module.dart';
 import 'event_response.dart';
@@ -58,6 +59,9 @@ class TrainingModule {
     final v = AiView(s.state, s.playerId);
     if (v.myCities.isEmpty) return;
     var trained = 0;
+    if (plan.profile.arsenal.wantsDetectors && CovertModule.recent(mem, v.turn) &&
+        v.unitCount(UnitType.mobileRadar) == 0 && ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileRadar) &&
+        _train(UnitType.mobileRadar)) trained++;
     for (final type in _wishlist(v)) {
       if (trained >= _perTurn) break;
       if (_train(type)) trained++;
@@ -293,7 +297,7 @@ class TrainingModule {
 
   bool _train(UnitType type) {
     final v = AiView(s.state, s.playerId);
-    final choices = _isMilitary(type) ? _choicesFor(type, v) : null;
+    final choices = type == UnitType.mobileRadar ? [type] : _isMilitary(type) ? _choicesFor(type, v) : null;
     final List<Building> buildings;
     if (choices != null) {
       // A barracks under enemy tower fire only feeds the towers: its soldiers

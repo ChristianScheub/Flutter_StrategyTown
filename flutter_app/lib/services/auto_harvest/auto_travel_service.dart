@@ -78,7 +78,8 @@ class _Route {
   /// null: no route was found.
   final List<Position>? tiles;
   final int turn;
-  const _Route(this.goal, this.tiles, this.turn);
+  final bool covert;
+  const _Route(this.goal, this.tiles, this.turn, this.covert);
 }
 
 /// What the game knows about a trip before it starts.
@@ -140,7 +141,7 @@ class AutoTravelService {
     if (unit.position == destination) return TravelRefusal.alreadyThere;
     if (unit.position.manhattanDistance(destination) > maxDistance) return TravelRefusal.tooFar;
     if (!canStandOn(state, unit, destination)) return TravelRefusal.cannotEnter;
-    if (TerritoryRules.isClosedAt(state, unit.ownerID, destination)) return TravelRefusal.closedLand;
+    if (!MovementRules.continuesCovertly(state, unit) && TerritoryRules.isClosedAt(state, unit.ownerID, destination)) return TravelRefusal.closedLand;
     return null;
   }
 
@@ -153,7 +154,7 @@ class AutoTravelService {
     final searched = <(Position, bool, bool, bool)>{};
     return {
       for (final u in units)
-        if (supports(state, u) && searched.add((u.position, u.canCapture, u.isNaval, u.isAir)))
+        if (supports(state, u) && !MovementRules.continuesCovertly(state, u) && searched.add((u.position, u.canCapture, u.isNaval, u.isAir)))
           ...BorderCrossing.ownersToCross(state, u, goal, maxNodes: routeNodes),
     };
   }
@@ -179,7 +180,7 @@ class AutoTravelService {
   /// How long the trip of [unit] to [destination] takes, by the route the
   /// path finder finds now.
   static TravelEstimate estimate(GameState state, Unit unit, Position destination) {
-    final route = PathFinder.path(state, unit, destination, maxNodes: routeNodes);
+    final route = PathFinder.path(state, unit, destination, maxNodes: routeNodes, covert: MovementRules.continuesCovertly(state, unit));
     if (route == null) return const TravelEstimate(null, null);
     return estimateFor(unit, route.length);
   }
@@ -224,7 +225,8 @@ class AutoTravelService {
   /// when there is none or [unit] is off it. Null: no route found.
   static List<Position>? _ahead(GameState state, Unit unit, Position goal, TravelRoutes? routes) {
     final known = routes?._byUnit[unit.id];
-    if (known != null && known.goal == goal) {
+    final covert = MovementRules.continuesCovertly(state, unit);
+    if (known != null && known.goal == goal && known.covert == covert) {
       final tiles = known.tiles;
       if (tiles == null) {
         if (state.turn - known.turn < retryTurns) return null;
@@ -233,8 +235,8 @@ class AutoTravelService {
         if (at >= 0) return tiles.sublist(at + 1);
       }
     }
-    final route = PathFinder.path(state, unit, goal, maxNodes: routeNodes);
-    routes?._byUnit[unit.id] = _Route(goal, route == null ? null : [unit.position, ...route], state.turn);
+    final route = PathFinder.path(state, unit, goal, maxNodes: routeNodes, covert: covert);
+    routes?._byUnit[unit.id] = _Route(goal, route == null ? null : [unit.position, ...route], state.turn, covert);
     return route;
   }
 
@@ -282,10 +284,11 @@ class AutoTravelService {
     // Far away: head for a waypoint on the long route (the AI's own step
     // logic finds its way there; a far goal is beyond its search).
     final local = waypointFor(state, unit, goal, routes) ?? goal;
-    final step = MapScan(state, danger: danger).stepToward(unit, local);
+    final covert = MovementRules.continuesCovertly(state, unit);
+    final step = MapScan(state, danger: danger).stepToward(unit, local, covert: covert);
     if ((step == null || step == unit.position) &&
         danger != null &&
-        MapScan(state).stepToward(unit, local) != null) {
+        MapScan(state).stepToward(unit, local, covert: covert) != null) {
       notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy on the way'));
       return UnitPlan(steps, notices, const {}, state);
     }
@@ -293,12 +296,12 @@ class AutoTravelService {
       notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, '$name: the way to (${goal.x}, ${goal.y}) is blocked, waiting'));
       return UnitPlan(steps, notices, const {}, state);
     }
-    final r = MovementRules.moveUnit(state, playerId, unitId, step);
+    final r = MovementRules.moveUnit(state, playerId, unitId, step, covert: covert);
     if (!r.ok) {
       notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, '$name: the way to (${goal.x}, ${goal.y}) is blocked, waiting'));
       return UnitPlan(steps, notices, const {}, state);
     }
-    steps.add(AutoStep(unitId, MoveUnit(playerId, unitId, step)));
+    steps.add(AutoStep(unitId, MoveUnit(playerId, unitId, step, covert: covert)));
     if (step == goal) {
       final moved = GameState.unitById(r.state.units, unitId) ?? unit;
       return _arrive(r.state, playerId, moved, order, steps, notices);

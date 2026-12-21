@@ -19,3 +19,5 @@ The stealth save of the arsenal concept (stage 2, N-02b) is not a game of its ow
 | file | round | made with |
 |---|---|---|
 | `stealth_r125.json.gz` | 125 | `dart run tool/bench/make_stealth_save.dart` (from `mid_r125.json.gz`: 4 submarines and 2 destroyers on the water nearest to the cities of `ai_player_1` and of `ai_player_2`, `submarines` and `sonar` for both, the two at war) |
+
+For the two stage 5 measurements use `dart tool/bench/make_stealth_air_save.dart`. The output `stealth_air_r125.json.gz` starts with the same midgame save. It gives each of two players a supported wing of one stealth fighter, one stealth bomber and one AWACS. This is a fixed workload, independent of AI recruitment.
