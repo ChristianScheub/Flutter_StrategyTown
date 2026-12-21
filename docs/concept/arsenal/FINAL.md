@@ -23,7 +23,7 @@ See [the acceptance measurements](analysis/acceptance.md) for the corrected gall
 
 1. Complete [research victory](stages/stage-15.md) pace, spending and performance measurements. D-101 added automated alliance, spending, scenario, cache and UI checks. The 20-game pace study remains outstanding. Round 300 is a proposed earliest win. D-45–47 remain subject to measured pace and trade balance.
 2. Check outstanding carrier, upgrade and other stage evidence. Revisit the stage 7 delay target and the stage 8 nuclear submarine margin (+57 against a proposed +60). Keep the partial neural freeze and hack decisions under review (D-42/43, D-48/49/70).
-3. Finish counter AI optimisation last. The original Hard pairing scored 0.425 over 100 games. The local candidate a02b8926 remains separate. Its [29 games](analysis/tournament/1-d72-partial.jsonl) yielded two wins, four losses, 23 unfinished games and zero errors. Parity is unproven.
+3. D-104 keeps the land strength order until enemies are visible. The original Hard pairing scored 0.425 over 100 games. The earlier cost-free candidate a02b8926 remains separate. Its [29 games](analysis/tournament/1-d72-partial.jsonl) yielded two wins, four losses, 23 unfinished games and zero errors. Parity is unproven.
 
 ## Merge checks
 

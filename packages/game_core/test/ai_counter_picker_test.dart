@@ -304,7 +304,7 @@ void main() {
       return AiView(s, me);
     }
 
-    // What the training module passes: the price at the barracks (the sum of the amounts).
+    // A concrete price schedule for testing the general cost-weighted picker.
     final barracks = Barracks(id: 'b', position: pos(0, 0), level: 3, ownerID: me);
     double price(UnitType t) => barracks.canTrainUnit(t)
         ? barracks.getTrainingCost(t).values.fold(0, (a, b) => a + b).toDouble()
@@ -324,6 +324,37 @@ void main() {
       }
       expect(GameRng.idCalls, before);
       expect(identical(rank(v, ArsenalSkill.none, land), land), isFalse, reason: 'a new list: the caller may change it');
+    });
+
+    test('land recruitment preserves the strength order without a target or at none', () {
+      const candidates = [UnitType.tankDestroyer, UnitType.soldierTroop];
+      for (final skill in ArsenalSkill.values) {
+        final v = viewOf(theirs: skill == ArsenalSkill.none ? foes(UnitType.rider, 3) : []);
+        final before = GameRng.idCalls;
+        final ranked = CounterPicker.rankLand(v, AiDifficulty.easy.profile.copyWith(arsenal: skill), candidates,
+            strengthOf: (_) => fail('unexpected strength lookup'), costOf: (_) => fail('unexpected price lookup'));
+        expect(ranked, candidates);
+        expect(identical(ranked, candidates), isFalse);
+        expect(GameRng.idCalls, before);
+      }
+    });
+
+    test('land slots still counter visible cavalry, armour and aircraft at equal strength', () {
+      for (final (enemy, answer) in [
+        (UnitType.rider, UnitType.pikeman),
+        (UnitType.tank, UnitType.tankDestroyer),
+        (UnitType.bomber, UnitType.mobileFlak),
+      ]) {
+        final v = viewOf(theirs: foes(enemy, 3));
+        final candidates = [UnitType.soldierTroop, answer];
+        for (final skill in [ArsenalSkill.basic, ArsenalSkill.advanced]) {
+          final before = GameRng.idCalls;
+          final ranked = CounterPicker.rankLand(v, AiDifficulty.easy.profile.copyWith(arsenal: skill), candidates,
+              strengthOf: (_) => 10, costOf: (_) => 100);
+          expect(ranked.first, answer, reason: '${skill.name} vs ${enemy.name}');
+          expect(GameRng.idCalls, before);
+        }
+      }
     });
 
     test('against cavalry the pikeman comes first, at Medium and at Hard (x1.6 against it, the cavalry x0.6 against the pikeman)', () {

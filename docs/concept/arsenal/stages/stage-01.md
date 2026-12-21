@@ -106,3 +106,7 @@ Its numbers and tables are in [`analysis/stage-01-exit.md`](../analysis/stage-01
 ## Deferred ranking experiment
 
 D-72 deferred by owner direction until the player mechanics and basic AI integration are complete. The local land ranking experiment uses strength per training slot, keeping cost and upkeep checks at purchase. The original Hard pairing ran through seeds 1–29 with 2 wins, 4 losses, 23 open, 16 behind and 0 agent errors. The partial sample is not a parity result. Raw rows in `analysis/tournament/1-d72-partial.jsonl`. The updated picker suite passed 47 tests, including no ID draws for none.
+
+## D-104 follow-up
+
+The cost-free experiment and a square-root weighting both lost the advanced partisan response on the integrated roster. Keep the existing price and matchup ordering when an enemy army is visible. When none is visible the land module retains its strength order without evaluating the picker callbacks. This preserves the none golden rows. All 85 checks in ai_counter_picker, training, ai_chemical, ai_carrier and ai_unit_upgrade passed, including explicit cavalry, armour and aircraft responses. The archived 29 games belong to the previous experiment. The new ordering has no 100-game parity result.
