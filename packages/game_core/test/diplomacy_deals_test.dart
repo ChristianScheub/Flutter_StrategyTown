@@ -298,6 +298,21 @@ void main() {
       expect(sees(fog.copyWith(units: [...fog.units, UnitFactory.createUnit(UnitType.soldierTroop, pos(59, 60), ownerID: 'b')], diplomacyDeep: false)), isFalse);
     });
 
+    test('concealed ships do not trigger tension or break a guarantee until detected', () {
+      for (final guarantee in [false, true]) {
+        final base = guarantee ? agreed(world(), const DealTerms(guarantee: true, rounds: 10)) : world();
+        final subs = [for (final x in [99, 100, 101]) UnitFactory.createUnit(UnitType.submarine, pos(x, 106), ownerID: 'a')];
+        final hidden = base.copyWith(units: [...base.units, ...subs]);
+        final quiet = advance(hidden, 1);
+        expect(quiet.diplomacy.incidents, isEmpty);
+        expect(quiet.diplomacy.deals.length, guarantee ? 1 : 0);
+        final detected = hidden.copyWith(units: [...hidden.units, UnitFactory.createUnit(UnitType.destroyer, pos(100, 104), ownerID: 'b')]);
+        final result = advance(detected, 1);
+        expect(result.diplomacy.incidents.map((i) => i.kind), contains(guarantee ? IncidentKind.borderViolation : IncidentKind.borderTension));
+        expect(result.diplomacy.deals, isEmpty);
+      }
+    });
+
     test('troops at the other side\'s border break a border guarantee, and count twice', () {
       var s = agreed(world(), const DealTerms(guarantee: true, rounds: 10));
       // Two tiles from the land of b (its city at (100,100) holds y 95 to 105): at its border.

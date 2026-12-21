@@ -5,6 +5,9 @@ import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_city_frontend/ui3d/hud/stealth_lines.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_travel_service.dart';
+import 'package:flutter_city_frontend/ui3d/troops/troop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -65,6 +68,36 @@ void main() {
       final soldier = unit(UnitType.soldierTroop, 5, 5);
       expect(StealthInfo.of(world([soldier]), soldier).any, isFalse);
     });
+  });
+
+  test('a detector outside sight cannot change the crossing prompt', () {
+    final sub = unit(UnitType.submarine, -8, 0);
+    final patrol = unit(UnitType.patrolBomber, 3, 2, rival);
+    final bare = world([sub]).copyWith(fogOfWar: true);
+    final watched = bare.copyWith(units: [sub, patrol]);
+    expect(Perception.of(watched, me).units, isNot(contains(patrol)));
+    final target = pos(8, 0);
+    final plain = BorderPrompt.covertFor(bare, [sub], target);
+    expect(plain, isNotNull);
+    expect(BorderPrompt.covertFor(watched, [sub], target), plain);
+    expect(BorderPrompt.covertFor(watched.copyWith(fogOfWar: false), [sub], target), isNot(plain));
+  });
+
+  test('an intruder exits through closed tiles by troop or travel order without war', () {
+    final sub = unit(UnitType.submarine, -2, 0);
+    final s = world([sub]);
+    final goal = pos(-7, 0);
+    expect(TerritoryRules.isClosedAt(s, me, sub.position), isTrue);
+    expect(MovementRules.isValidMove(s, sub, goal), isTrue);
+    expect(BorderPrompt.orderFor(s, [sub], goal), isNull);
+    expect(TroopMove.execute(s, [sub], goal, (command) {
+      expect((command as MoveUnit).covert, isTrue);
+      return executeCommand(s, command);
+    }), 1);
+    expect(AutoTravelService.warOwners(s, [sub], goal), isEmpty);
+    final plan = AutoTravelService.planUnit(s, me, sub.id, AutoOrder.travel(goal));
+    expect((plan.steps.single.command as MoveUnit).covert, isTrue);
+    expect(MovementRules.continuesCovertly(s, sub.copyWith(position: goal)), isFalse);
   });
 
   group('StealthLines', () {
