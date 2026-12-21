@@ -7,7 +7,6 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/research/mastery.dart';
-import '../../models/research/technology.dart';
 import '../../models/units/unit.dart';
 import '../../rules/diplomacy_opinion.dart';
 import '../../rules/diplomacy_rules.dart';
@@ -17,6 +16,7 @@ import '../../rules/mastery_rules.dart';
 import '../../rules/veteran_rules.dart';
 import '../../services/stats_service.dart';
 import '../rule_based/ai_view.dart';
+import 'legacy_techs.dart';
 
 /// The inputs of the extended network, on top of `Observation`: more about the
 /// own empire ([EmpireFeatures]) and a description of every single rival
@@ -156,7 +156,8 @@ class EmpireFeatures {
     final research = state.researchOf(me);
     final rivals = _rivals(state, me);
     final cities = v.myCities;
-    final era = EraRules.eraOf(state, me);
+    // The research inputs are frozen to the 59 technologies and the era rule of the game they were trained on.
+    final era = LegacyTechs.eraOf(research.completed);
 
     // Reich.
     var levelSum = 0, levelMax = 0;
@@ -175,8 +176,8 @@ class EmpireFeatures {
     ];
 
     // Research.
-    final ofEra = TechTree.standard.technologies.where((t) => t.era == era).toList();
-    final done = ofEra.where((t) => research.completed.contains(t.id)).length;
+    final ofEra = LegacyTechs.byEra[era - 1];
+    final done = LegacyTechs.doneInEra(research.completed, era);
     final universities = v.buildingCount(BuildingType.university);
     out.addAll([
       era / 5,
@@ -302,7 +303,7 @@ class RivalFeatures {
     final past = _past(state, rival);
     final rivals = _rivals(state, me);
     final knows = EraRules.visibleRivals(state, me).contains(rival);
-    final myEra = EraRules.eraOf(state, me);
+    final myEra = LegacyTechs.eraOf(state.researchOf(me).completed);
 
     final out = <double>[
       // Standing.
@@ -313,7 +314,7 @@ class RivalFeatures {
       _log(theirs?.production ?? 0),
       past == null || theirs == null ? 0 : _ratio(theirs.score, past.score),
       past == null || theirs == null ? 0 : _squash((theirs.cities - past.cities) / 3),
-      knows ? (EraRules.eraOf(state, rival) - myEra) / 4 : 0,
+      knows ? (LegacyTechs.eraOf(state.researchOf(rival).completed) - myEra) / 4 : 0,
     ];
 
     // Military, from what is in sight.
@@ -406,8 +407,8 @@ class RivalFeatures {
       d.traitors.contains(rival) ? 1 : 0,
       _squash(d.deals.where((x) => x.involves(me) && x.involves(rival) && x.until >= state.turn).length / 2),
       d.proposals.any((p) => p.from == rival && p.to == me) ? 1 : 0,
-      _squash(techsOfTheirs.difference(myTechs).length / 5),
-      knows ? _squash(myTechs.difference(techsOfTheirs).length / 5) : 0,
+      _squash(LegacyTechs.missingIn(techsOfTheirs, myTechs) / 5),
+      knows ? _squash(LegacyTechs.missingIn(myTechs, techsOfTheirs) / 5) : 0,
       enemies.any((e) => warBetween(rival, e)) ? 1 : 0,
       allies.any((a) => a != rival && warBetween(rival, a)) ? 1 : 0,
       ruleTarget == rival ? 1 : 0,

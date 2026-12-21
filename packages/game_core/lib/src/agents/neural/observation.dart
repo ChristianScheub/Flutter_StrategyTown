@@ -10,6 +10,7 @@ import '../../rules/upkeep_rules.dart';
 import '../rule_based/ai_memory.dart';
 import '../rule_based/ai_plan.dart';
 import '../rule_based/ai_view.dart';
+import 'legacy_techs.dart';
 
 /// What a network sees of the game: a fixed list of numbers, mostly between
 /// -1 and 1, about one player's empire, the research, the diplomacy and the
@@ -52,7 +53,7 @@ class Observation {
       _log(res.getAmount(ResourceType.iron)),
       _log(res.getAmount(ResourceType.food)),
       _squash(UpkeepRules.netFood(state, me) / 50),
-      research.completed.length / 59,
+      LegacyTechs.doneCount(research.completed) / LegacyTechs.count,
       v.buildingCount(BuildingType.library) > 0 ? 1 : 0,
       v.buildingCount(BuildingType.university) / 4,
       v.buildingCount(BuildingType.airfield) > 0 ? 1 : 0,
