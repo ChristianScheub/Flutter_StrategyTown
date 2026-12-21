@@ -18,9 +18,9 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 ## Exit criteria from section 16
 
 - [x] `combat_role_test` asserts 19 roles
-- [ ] the `gas` row is pinned (footman x1.5, ranged x1.4, pikeman x1.4, cavalry x1.3, machineGun x1.4, armour x0.3, proposal) and the no-dominator test holds with it
-- [ ] a gas attack hurts only the units of players at war with the attacker within the splash (an own unit and a unit at peace in the blast stay unharmed: test)
-- [ ] with deep diplomacy every player not allied with the actor loses 10 opinion points (test), without it nothing is booked
+- [x] the `gas` row is pinned (footman x1.5, ranged x1.4, pikeman x1.4, cavalry x1.3, machineGun x1.4, armour x0.3, proposal) and the no-dominator test holds with it
+- [x] a gas attack hurts only the units of players at war with the attacker within the splash (an own unit and a unit at peace in the blast stay unharmed: test)
+- [x] with deep diplomacy every player not allied with the actor loses 10 opinion points (test), without it nothing is booked
 - [x] `protective_equipment` gives +10 % defence to the infantry line (test)
 - [ ] the AI uses gas only at `advanced` and only at war (0 gas attacks by Very easy, Easy and Medium or against a player at peace in 100 seeded games)
 - [ ] `era_rules_test` pins 104 technologies and 67 unit types and threshold 11 for era V
@@ -28,7 +28,7 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 ## Implementation slices
 
 - [x] **11.1** The five units and four technologies.
-- [ ] **11.2** The `gas` role, its row, the splash rule for the players at war and the gas incident.
+- [x] **11.2** The `gas` role, its row, the splash rule for the players at war and the gas incident.
 - [ ] **11.3** AI (gas at `advanced`), `protective_equipment` effect.
 - [ ] **11.4** UI and models.
 
@@ -41,11 +41,13 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 - [ ] `models/buildings/fortress.dart` (`:54`) — the list of units a fortress trains: add the new barracks units that a fortress should train too (the list is **not** exhaustive; decide per unit and let the test of 11.6 rule 4 name the omissions)
 - [ ] `rules/combat_rules.dart` — `damageToBuilding(state, unit)` (`:413`; callers `_ramBuilding :393`, `_planDefensive :426`, `ai_view.dart:1303`, tests) gets an optional target building and takes the interception factor from `StrikeRules`; `_ramBuilding`, `_attackDefensive (:472)` and `captureBuilding (:548)` call `StrikeRules.withoutMissilesAt`; `blockingUnitAt (:189)` stays in step with the path finder's blocker predicate (it is documentation of `blocked`); splash and the gas incident in `attack`
 - [ ] `flutter_app/lib/ui3d/hud/building_info.dart` (`:18`), `ui3d/hud/foreign_card_3d.dart` (`:161`), `ui3d/render/models.dart` (`:220-445`), `ui3d/hud/diplomacy_details.dart` (`:175-186`) — one `case` per new `BuildingType` (the first three) and per new `IncidentKind` (the last): exhaustive switches, in the pull request that adds the value
-- [ ] `models/game/diplomacy.dart` — `IncidentKind` (`:104`): `covertIntrusion`, `cyberAttack`, `nuclearStrike`, the gas incident (`chemicalAttack`, 6.2.8 rule 4), the espionage incident (`espionage`, weight -6 (proposal), 6.2.3 rule 5); each with a weight
-- [ ] Whether the reputation part of the gas incident (6.2.8 rule 4: every player not allied with the actor) can be written as the one condition in `DiplomacyOpinion` that 6.2.8 names (`rules/diplomacy_opinion.dart:125` calls `reputationOf(state, b, memory: m, except: a)`), and the weights of `IncidentKind.chemicalAttack` in the table beside `treatyBroken` — 6.2.8
+- [x] `models/game/diplomacy.dart` — `IncidentKind` (`:104`): `covertIntrusion`, `cyberAttack`, `nuclearStrike`, the gas incident (`chemicalAttack`, 6.2.8 rule 4), the espionage incident (`espionage`, weight -6 (proposal), 6.2.3 rule 5); each with a weight
+- [x] Whether the reputation part of the gas incident (6.2.8 rule 4: every player not allied with the actor) can be written as the one condition in `DiplomacyOpinion` that 6.2.8 names (`rules/diplomacy_opinion.dart:125` calls `reputationOf(state, b, memory: m, except: a)`), and the weights of `IncidentKind.chemicalAttack` in the table beside `treatyBroken` — 6.2.8
 
 ## Decisions and evidence
 
 Pin the rebased counts plus the additions of this stage until the last merge. Check historical fit against the roster without editing scenario data.
 
 11.1 — Based on #373 to share the splash rule. Industrial unit, combat role, technology effect and bonus map tests passed (17). D-87 brings the infantry defence effect forward. Relative totals here are 92 technologies and 57 types, with era V opening at 11.
+
+11.2 — 12 counter table tests pass with all 60 pairs. Three chemical attack and eight launcher tests pass. Gas attacks cannot target buildings. Two shots per directed pair book one incident, renewed next turn. With deep diplomacy the victim and neutral lose ten each, the ally loses zero. Without it there is no incident.

@@ -5,6 +5,7 @@ import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/flak_tower.dart';
 import '../models/buildings/fortress.dart';
 import '../models/buildings/wall.dart';
+import '../models/combat/combat_role.dart';
 import '../models/combat/combat_system.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
@@ -323,6 +324,7 @@ class CombatRules {
     if (cap == null || !attacker.canAct) return false;
     if (!cap.canAttackAt(attacker.position, target)) return false;
     if (targetAt(state, attacker, target) != null) return true;
+    if (attacker.spec.role == CombatRole.gas) return false;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
     return building != null &&
         (building is Wall ||
@@ -375,9 +377,13 @@ class CombatRules {
     final defender = targetAt(state, unit, target);
     if (defender != null) {
       next = CombatSystem.performAttack(state, unit, defender, spentId: unit.id);
+      if (!identical(next, state) && unit.spec.role == CombatRole.gas) {
+        next = DiplomacyRules.recordChemicalAttack(next, playerId, defender.ownerID);
+      }
       // The attacker is spent in the same copy (unless nothing happened).
       if (!identical(next, state)) return ActionResult.ok(_exposedBy(next, unit));
     } else {
+      if (unit.spec.role == CombatRole.gas) return ActionResult.fail(state, ActionError.nothingToAttack);
       final building = hostileBuildingAt(state, playerId, target);
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
       if (fallsByDamage(building)) {
@@ -428,6 +434,7 @@ class CombatRules {
   /// (siege, ships, bombers) multiplies it and gets the siege mastery's extra
   /// against buildings, any other unit hits with its attack as it is.
   static int damageToBuilding(GameState state, Unit unit) {
+    if (unit.spec.role == CombatRole.gas) return 0;
     final siege = unit.isSiege;
     final bonus = 1 +
         ResearchRules.attackBonus(state, unit.ownerID, unit.type) +
@@ -513,7 +520,7 @@ class CombatRules {
     final cap = attacker.combatCapability;
     if (cap == null || !attacker.canAct) return null;
     if (!cap.canAttackAt(attacker.position, target)) return null;
-    if (targetAt(state, attacker, target) != null) return null;
+    if (attacker.spec.role == CombatRole.gas || targetAt(state, attacker, target) != null) return null;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
     if (building == null || !fallsByDamage(building)) return null;
     return _planDefensive(state, attacker, building);
