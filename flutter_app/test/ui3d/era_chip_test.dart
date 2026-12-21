@@ -201,6 +201,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('eraHelpButton')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('eraHelp')), findsOneWidget);
-    expect(find.textContaining('Five eras'), findsOneWidget);
+    expect(find.textContaining('${EraRules.eras.length} eras:'), findsOneWidget);
   });
 }

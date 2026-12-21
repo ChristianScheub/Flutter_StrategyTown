@@ -29,8 +29,8 @@ class Technology {
   /// Technologies that must be researched first.
   final List<String> requires;
 
-  /// The era of the technology, 1 to 5 (see `EraRules.eras`: Antiquity,
-  /// Middle Ages, Gunpowder Age, Industrialisation, Modern).
+  /// The era of the technology: a number of the table `EraRules.eras` (Antiquity, Middle Ages, Gunpowder Age,
+  /// Industrialisation, Modern, Digital Age).
   final int era;
   final TechBranch branch;
 
