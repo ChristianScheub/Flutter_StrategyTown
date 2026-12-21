@@ -60,6 +60,9 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
   (`--at`), a CPU profile of the first seconds (`--profile 1`), `--menu N` seconds of menu before Continue (1 = cold).
 - `contextloss.js`: takes the scene's WebGL context away and gives it back.
 - `analyze_profile.js`, `analyze_trace.js`, `glprobe_report.js`, `pngdiff.py` (picture difference): see PERFORMANCE.md.
+- `profile_windows.js <profile> <main.dart.js.map> [minMs]` lists the stretches where the main thread was busy without a break (long frames) and
+  what ran in them (build the app with `--source-maps` to read the names). Read the shadow pass of a probe frame by frame from the
+  `.glprobe.json` (`frames[].passes[0]`: a viewport of 1024 x 1024 is one cascade tile drawn again).
 - The save for the scene is a round 81 save; put it anywhere and pass `--save`. Use the address switches (`?fps=1`,
   `?pixelratio=N`, `?movescale=N`, `?shadowres=N`, `?fx=...`) to compare two variants; repeat each twice.
 
@@ -83,6 +86,11 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
 - **Ambient occlusion costs about 30 ms of a 60 ms frame** and nothing we can set changes it (see "What the frame costs now" in
   PERFORMANCE.md); it grows with the pixels. A GPU capture of the colour pass with AO on and off would show what in it costs; the idea
   is then to avoid that (a cheaper way to apply the occlusion, or an AO that skips the work).
+- While the camera moves the engine draws the static shadow tiles again in most frames (a travel: 71 %, 3-4 million triangles each, up to 8 with
+  the third model level of the far plants, 13 before it); `fx=noshadow` takes the travel from 28 to 37 fps and the slow frames from 14-24 to 2. The plants are
+  almost all of those triangles (`fx=noprops`: 0.6 million). Cheaper shadow casters for the near chunks too would help, but a third level at all distances
+  makes the shadows of the forests visibly denser (mean difference 1.3-1.7 of 255 at the default and the closest zoom), so it needs
+  models made for shadows (same density as the far model with fewer triangles).
 - Trees are bound by fill, not by triangles: the cost is the area of the alpha-tested leaf cards (`stats.json` of the generator has a `leaf`
   column). A third model level with a third of the leaf area made the far crowns look thin (rejected, see PERFORMANCE.md); only models that keep the
   density of the crown but have fewer overlapping cards, or a cheaper way to shade leaf fragments, would help.

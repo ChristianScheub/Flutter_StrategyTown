@@ -24,6 +24,10 @@ class PropVariant {
   /// The far models carry no textures: the layer draws them with the materials of [file].
   String? get farFile => farModels.contains(file) ? file.replaceFirst('.glb', '_far.glb') : null;
 
+  /// The third level of this model (about a fifth of the triangles of the near model), or null. It only throws shadows, for
+  /// plants far from the camera. Like the far model it carries no textures.
+  String? get far2File => farModels.contains(file) ? file.replaceFirst('.glb', '_far2.glb') : null;
+
   /// Models that have a far version (trees and bushes).
   static const Set<String> farModels = {
     'spruce_a.glb',

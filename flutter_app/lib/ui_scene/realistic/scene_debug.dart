@@ -7,6 +7,8 @@
 ///   `noobjects` (buildings and units),
 ///   `nograss` (grass, flowers, reeds), `notrees` (trees and bushes).
 ///
+/// * `?fx=nofar2` lets the plants of far chunks throw their shadow with the far model again instead of the lighter third level.
+///
 /// * `?fx=nostatic` draws every shadow caster again in every frame instead of letting the engine keep
 ///   the shadow tiles of still things (ground, plants, buildings) between frames.
 ///
