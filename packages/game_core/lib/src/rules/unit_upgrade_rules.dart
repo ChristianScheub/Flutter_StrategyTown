@@ -59,6 +59,14 @@ class UnitUpgradeRules {
     return next != null && trainer.canTrainUnit(next) && ResearchRules.canTrain(state, playerId, next);
   }
 
+  /// Keep the original preference slot even when several generations are hidden.
+  static UnitType trainingChoice(GameState state, String playerId, UnitTrainer trainer, UnitType type) {
+    while (replacedIn(state, playerId, trainer, type)) {
+      type = UnitSpecs.of(type).successor!;
+    }
+    return type;
+  }
+
   static ActionResult upgrade(GameState state, String playerId, String unitId) {
     final error = check(state, playerId, unitId);
     if (error != null) return ActionResult.fail(state, error);

@@ -51,6 +51,13 @@ AiPlan planOf(GameState s) =>
 void main() {
   setUp(() => GameRng.seed(1));
 
+  test('Easy keeps the latest fighters and bombers in the original slots', () {
+    final field = building(BuildingType.airfield, -10, 0) as UnitTrainer;
+    final s = world(done: {for (final t in TechTree.standard.technologies) if (t.id != ResearchRules.victoryTech) t.id});
+    expect(UnitUpgradeRules.trainingChoice(s, me, field, UnitType.fighter), UnitType.stealthFighter);
+    expect(UnitUpgradeRules.trainingChoice(s, me, field, UnitType.bomber), UnitType.stealthBomber);
+  });
+
   group('the AI at sea', () {
     test('a fishing boat swims to a fish tile and catches the fish as food', () {
       final boat = unit(UnitType.fishingBoat, 2, 0);

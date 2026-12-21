@@ -93,7 +93,7 @@ class FleetModule {
     if (harbours.isEmpty || harbours.first is! UnitTrainer) return today;
     final trainer = harbours.first as UnitTrainer;
     if (plan.profile.arsenal == ArsenalSkill.none) {
-      return today.where((t) => !UnitUpgradeRules.replacedIn(s.state, s.playerId, trainer, t)).toList();
+      return {for (final t in today) UnitUpgradeRules.trainingChoice(s.state, s.playerId, trainer, t)}.toList();
     }
     final rest = [
       for (final t in trainer.trainableUnits)
