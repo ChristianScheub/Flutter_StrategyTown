@@ -8,6 +8,7 @@ import '../tool/counter_matrix.dart';
 import '../tool/counter_matrix_checks.dart';
 import '../tool/counter_matrix_passes.dart';
 import '../tool/counter_matrix_report.dart';
+import '../tool/counter_matrix_stealth.dart';
 
 /// The passes of `tool/counter_matrix.dart` (arsenal concept, stage 1, PR 1.0): hand-computed cases of the engagement pass and
 /// the reach pass, the factor table that the tool reads, and the shape of the report.
@@ -112,6 +113,148 @@ void main() {
       expect(fight.unansweredB, 1);
     });
   });
+
+  group('the stealth strike and concealment (PR 2.0)', () {
+    // A stealth unit and its victim, written out by hand: no counter table, no defence.
+    const submerged = RowStealth('submerged', 2);
+    UnitRow stealthRow({int attack = 20, int health = 100, int range = 1, int actions = 2, int cost = 560}) => UnitRow(
+        UnitType.cruiser, CombatRole.submarine, UnitDomain.water, attack, 0, health, range, actions, {ResourceType.food: cost}, null,
+        stealth: submerged);
+    UnitRow plainRow({int attack = 1, int health = 46}) =>
+        UnitRow(UnitType.warship, CombatRole.warship, UnitDomain.water, attack, 0, health, 1, 2, const {ResourceType.food: 500}, null);
+
+    test('the x1.25 applies to the first strike of the stack and not to the second, hand-computed', () {
+      final sub = stealthRow(), victim = plainRow();
+      // The first strike is round(20 x 1.25) = 25 (the victim keeps 46 - 25 = 21); the strike exposes the stack for two rounds, so
+      // the second is 20 (1 left) and the third 20 again (the second strike renewed the exposure): the victim is gone in round 2.
+      expect(strikeDamage(sub, victim, flat), 20);
+      expect(strikeDamage(sub, victim, flat, stealthStrikeFactor), 25);
+      final fight = engagementFight(sub, 1, victim, 1, aFirst: true, matchup: flat);
+      // The victim strikes twice for 1 before it falls: the stack keeps 98 of 100. With the factor on both of the first two strikes
+      // (25 + 25 = 50 >= 46) the victim would have fallen a round earlier and the stack would keep 99.
+      expect((fight.forceA, fight.forceB, fight.rounds), (0.98, 0.0, 2.0));
+      // After two rounds the fight is the same as a fight of a stack with no stealth at all, but for the first strike.
+      final after1 = engagementFight(sub, 1, victim, 1, aFirst: true, matchup: flat, rounds: 1);
+      expect(after1.forceB, 21 / 46, reason: 'one round: only the 25 of the first strike');
+      final after2 = engagementFight(sub, 1, victim, 1, aFirst: true, matchup: flat, rounds: 2);
+      expect(after2.forceB, 1 / 46, reason: 'two rounds: 25 + 20, the second strike has no factor');
+    });
+
+    test('a stack is exposed for two rounds after a strike and gets the factor again in the round after that', () {
+      final stack = Stack(stealthRow(), 1);
+      expect([for (var r = 0; r < 3; r++) stack.volleyFactor(r)], everyElement(stealthStrikeFactor), reason: 'never struck: never exposed');
+      stack.struck(0);
+      expect([for (var r = 0; r < 4; r++) stack.volleyFactor(r)], [1.0, 1.0, stealthStrikeFactor, stealthStrikeFactor],
+          reason: 'struck in round 0: exposed in rounds 0 and 1, the factor again from round 2');
+      expect([for (var r = 0; r < 3; r++) stack.exposedIn(r)], [true, true, false]);
+      stack.struck(2);
+      expect(stack.exposedIn(3), isTrue, reason: 'a strike in round 2 renews the exposure');
+      // A stack with no stealth is never exposed and never has the factor.
+      final plain = Stack(plainRow(), 1)..struck(0);
+      expect((plain.exposedIn(0), plain.volleyFactor(0)), (false, 1.0));
+    });
+
+    test('a hunter finds a stealth unit from max(1, base range - signature) tiles, one without a range only next to it', () {
+      final sub = stealthRow(), blind = plainRow(), hunter = plainRow().withStealth(detects: const {'submerged': 6});
+      expect(detectionRange(6, 2), 4);
+      expect(detectionRange(4, 4), 1, reason: 'never below 1: next to it');
+      expect(detectionRange(1, 3), 1);
+      expect(hunterRange(hunter, sub), 4);
+      expect(hunterRange(blind, sub), 1);
+      expect(hunterRange(hunter, plainRow()), 0, reason: 'a unit with no stealth needs no detection');
+      expect(hunterRange(plainRow().withStealth(detects: const {'lowObservable': 8}), sub), 1, reason: 'another medium: next to it only');
+    });
+
+    test('a concealed stack out of every hunter\'s detection range takes no damage, and is struck as soon as it is found or exposed', () {
+      // The hunter shoots from 6 tiles (15 attack, 4 actions, reach 3 + 6 = 9); the stealth stack (10 attack, signature 2) has range 1
+      // and one action. They start max(9, 1) + 1 = 10 tiles apart.
+      final hunter = UnitRow(UnitType.warship, CombatRole.warship, UnitDomain.water, 15, 6, 100, 6, 4, const {ResourceType.food: 500}, null);
+      final sub = stealthRow(attack: 10, range: 1, actions: 1);
+      expect(startDistance(hunter, sub), 10);
+      // Round 0: the hunter cannot see the stack beyond 1 tile, so it walks its 4 tiles (10 -> 6) and the stack walks one (-> 5).
+      // Round 1: the hunter would be in range (5 <= 6) but is blind: it walks next to the stack (-> 1) and has not struck; the stack
+      // strikes from next to it with the stealth strike, round(7 x 1.25) = 9: the hunter keeps 91 of 100, the stack all of its 100.
+      final blind = reachFight(hunter, 1, sub, 1, aFirst: true, matchup: flat, rounds: 2);
+      expect((blind.forceA, blind.forceB), (0.91, 1.0));
+      // The same stack without stealth is struck in round 1 from 5 tiles, in range: 15 of 100.
+      final open = reachFight(hunter, 1, sub.withoutStealth(), 1, aFirst: true, matchup: flat, rounds: 2);
+      expect((open.forceA, open.forceB), (1.0, 0.85));
+      // A hunter with a detection range of 6 finds a signature 2 stack from 4 tiles: in round 1 it walks one tile (5 -> 4) and strikes.
+      final sonar = hunter.withStealth(detects: const {'submerged': 6});
+      expect(hunterRange(sonar, sub), 4);
+      final found = reachFight(sonar, 1, sub, 1, aFirst: true, matchup: flat, rounds: 2);
+      expect((found.forceA, found.forceB), (1.0, 0.85));
+      // Left to play out, the blind hunter is struck as well: the stack that struck is exposed, and the hunter answers from its range.
+      final long = reachFight(hunter, 1, sub, 1, aFirst: true, matchup: flat, rounds: 3);
+      expect(long.forceB, lessThan(1.0));
+    });
+
+    test('a stack that strikes is exposed: the hunter that was blind strikes it from its attack range in the same round', () {
+      // The stack (range 6, 3 actions: reach 8) and the hunter (reach 6) start 9 tiles apart. Round 0: the stack, moving first, cannot
+      // strike yet (3 tiles to walk, 2 free) and walks to 6 tiles; the blind hunter walks 4 tiles to 2 away. Round 1: the stack
+      // strikes from 2 tiles with the stealth strike, round(round(10 x (1 - 6 x 0.05)) x 1.25) = round(7 x 1.25) = 9, and is exposed, so
+      // the hunter answers from its range of 3 without needing to be next to it: 15 of 100.
+      final hunter = row(UnitType.warship), sub = stealthRow(attack: 10, range: 6, actions: 3);
+      expect(startDistance(hunter, sub), 9);
+      final fight = reachFight(hunter, 1, sub, 1, aFirst: false, matchup: flat, rounds: 2);
+      expect((fight.forceA, fight.forceB), (0.91, 0.85));
+      expect((fight.unansweredA, fight.unansweredB), (0, 1), reason: 'the stack\'s volley had no answer; the hunter\'s was an answer');
+    });
+
+    test('check (c): a detector that finds the unit from 2 tiles at its price or less, or a building, holds; the others are listed', () {
+      final sub = stealthRow(cost: 560); // submerged, signature 2
+      const destroyer = DetectorSource('destroyer', 'submerged', 6, cost: 540);
+      const dear = DetectorSource('dear', 'submerged', 6, cost: 900);
+      const short = DetectorSource('short', 'submerged', 3, cost: 100); // 3 - 2 = 1 tile
+      const harbour = DetectorSource('harbour', 'submerged', 4, building: true); // 4 - 2 = 2 tiles
+      const radar = DetectorSource('radar', 'lowObservable', 9, cost: 10);
+      final all = stealthChecks([sub, plainRow()], units: [destroyer, dear, short, radar], buildings: [harbour]);
+      expect(all, hasLength(1), reason: 'only a stealth unit has a check');
+      final c = all.single;
+      expect(c.holds, isTrue);
+      expect(c.detectors.map((d) => d.name), ['destroyer', 'harbour']);
+      expect(c.others.map((d) => d.name), ['dear', 'short'], reason: 'too dear and too short; the radar is another medium');
+      expect(destroyer.rangeVs(2), 4);
+      expect(harbour.rangeVs(4), 1);
+      // Without a qualifying detector the check fails.
+      expect(stealthChecks([sub], units: [dear, short]).single.holds, isFalse);
+      expect(stealthChecks([sub]).single.holds, isFalse);
+      // A signature of 4 against base 6 is 2 tiles: it holds; against a building of base 4 it is 1: it does not count.
+      final quiet = stealthRow().withStealth(stealth: const RowStealth('submerged', 4));
+      expect(stealthChecks([quiet], units: [destroyer]).single.holds, isTrue);
+      expect(stealthChecks([quiet], buildings: [harbour]).single.holds, isFalse);
+    });
+
+    test('the report prints the detectors of every stealth unit and fails when check (c) does', () {
+      final rows = [stealthRow(), plainRow().withStealth(detects: const {'submerged': 6})];
+      final specs = passesOf('engagement', 3000);
+      final checks = checksOf(rows, specs, added: const {});
+      final good = stealthChecks(rows, units: unitDetectors(rows));
+      final text = renderReport(rows, specs, checks, budget: 3000, stealth: good);
+      expect(text, contains('## Stealth'));
+      expect(text, contains('### Check (c)'));
+      expect(text, contains('cruiser (submerged, signature 2, cost 560): warship (cost 500) from 4 tiles'));
+      expect(text, contains('- stealth: (c) holds'));
+      expect(text, endsWith('RESULT PASS\n'));
+      final bad = stealthChecks(rows);
+      final failing = renderReport(rows, specs, checks, budget: 3000, stealth: bad);
+      expect(failing, contains('no detector finds it from 2 tiles at its price'));
+      expect(failing, endsWith('RESULT FAIL\n'));
+      final json = reportJson(rows, specs, checks, budget: 3000, stealth: good);
+      expect(json['holds'], isTrue);
+      expect(jsonDecode(jsonEncode(json))['c']['cruiser']['holds'], isTrue);
+      expect(reportJson(rows, specs, checks, budget: 3000, stealth: bad)['holds'], isFalse);
+    });
+
+    test('a list with no stealth unit prints no stealth section: the report of stage 1 is unchanged', () {
+      final rows = unitRows(only: {'cannon', 'fighter'});
+      final specs = passesOf('engagement', 3000);
+      final text = renderReport(rows, specs, checksOf(rows, specs), budget: 3000, stealth: stealthChecks(rows, units: unitDetectors(rows)));
+      expect(text, isNot(contains('## Stealth')));
+      expect(text, endsWith('RESULT PASS\n'));
+    });
+  });
+
 
   group('the factor table that the tool reads', () {
     test('is the matchup of the counter table: the domain factor times the role factor, at most 2.5, for every one of the 31 x 31 pairs', () {

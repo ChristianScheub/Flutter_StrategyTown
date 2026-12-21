@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 import 'counter_matrix_checks.dart';
 import 'counter_matrix_passes.dart';
 import 'counter_matrix_rows.dart';
+import 'counter_matrix_stealth.dart';
 
 /// The report of `tool/counter_matrix.dart` (PR 1.0): the matrices of the passes, the cross-checks (a), (b) and (d) of 6.3 and
 /// their verdicts, as Markdown (the file that goes to `docs/concept/arsenal/analysis/`) or as JSON.
@@ -67,9 +68,10 @@ List<String> renderBeats(PassChecks c) => [
 List<PassChecks> checksOf(List<UnitRow> rows, List<PassSpec> specs, {Set<UnitType>? added}) =>
     [for (final s in specs) passChecks(s.name, rows, s.fight, added: added)];
 
-/// The whole report as Markdown ([checks] come from [checksOf]). The verdict lines name the pass and the check; the last line
-/// is `RESULT PASS` when every check of every pass holds.
-String renderReport(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> checks, {required int budget}) {
+/// The whole report as Markdown ([checks] come from [checksOf], [stealth] from `stealthChecks`). The verdict lines name the pass and
+/// the check; the last line is `RESULT PASS` when every check of every pass holds, check (c) included.
+String renderReport(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> checks,
+    {required int budget, List<StealthCheck> stealth = const []}) {
   final out = StringBuffer()
     ..writeln('# counter_matrix report')
     ..writeln()
@@ -97,6 +99,20 @@ String renderReport(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> c
       ..writeln(renderBeats(c).join('\n'))
       ..writeln();
   }
+  if (stealth.isNotEmpty) {
+    out
+      ..writeln('## Stealth')
+      ..writeln()
+      ..writeln('The stealth strike: a stealth stack that is not exposed deals x$stealthStrikeFactor with its strike and is exposed for $exposeRounds rounds '
+          'after it (the round of the strike and the next), so a stack that strikes in every round has the factor with its first strike only; '
+          'the reach pass lets a stack strike an un-exposed stealth stack only from the distance at which its type detects it '
+          '(`max(1, base range - signature)`, a unit next to it always does).')
+      ..writeln()
+      ..writeln('### Check (c): for every stealth unit a detector finds it from at least $minDetectionTiles tiles at a price no higher than its own, or is a building that stands anyway (no technology bonus)')
+      ..writeln()
+      ..writeln(renderStealthChecks(stealth).join('\n'))
+      ..writeln();
+  }
   final onesided = oneSided(rows);
   out
     ..writeln('## One-sided pairs (no engagement)')
@@ -109,14 +125,25 @@ String renderReport(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> c
   for (final c in checks) {
     out.writeln('- ${c.name}: (a) ${c.holdsA ? 'holds' : 'FAILS'}, (b) ${c.holdsB ? 'holds' : 'FAILS'}');
   }
+  if (stealth.isNotEmpty) out.writeln('- stealth: (c) ${stealth.every((c) => c.holds) ? 'holds' : 'FAILS'}');
   out.writeln();
-  out.writeln(checks.every((c) => c.holds) ? 'RESULT PASS' : 'RESULT FAIL');
+  out.writeln(checks.every((c) => c.holds) && stealth.every((c) => c.holds) ? 'RESULT PASS' : 'RESULT FAIL');
   return out.toString();
 }
 
 /// The report as a JSON-ready map.
-Map<String, dynamic> reportJson(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> checks, {required int budget}) => {
-      'holds': checks.every((c) => c.holds),
+Map<String, dynamic> reportJson(List<UnitRow> rows, List<PassSpec> specs, List<PassChecks> checks,
+        {required int budget, List<StealthCheck> stealth = const []}) =>
+    {
+      'holds': checks.every((c) => c.holds) && stealth.every((c) => c.holds),
+      if (stealth.isNotEmpty)
+        'c': {
+          for (final c in stealth)
+            c.unit.type.name: {
+              'holds': c.holds,
+              'detectors': [for (final d in c.detectors) {'name': d.name, 'building': d.building, 'range': d.rangeVs(c.unit.stealth!.signature), 'cost': d.cost}],
+            },
+        },
       'tool': 'counter_matrix',
       'budget': budget,
       'units': [for (final r in rows) r.toJson()],
