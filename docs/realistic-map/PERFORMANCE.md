@@ -317,6 +317,11 @@ whose unused paths cost registers and so occupancy (the engine's own performance
 the GL probe cannot tell this (its timer queries of this ANGLE/Metal setup read back one cumulative value); what showed it was the pass structure, the
 resolution-independent AO price and the engine's `lean_lighting_selection_test` and performance guide (`skills/flutter_scene-performance` in the package).
 
+The same series after the change (still map, ms, two runs each; `lf` build): default 33-35, `noao` 29-31 (AO now 4 ms), `noshadow` 24 (shadows
+about 10 ms), `noprops` 20 (plants about 14 ms), `noao,nobloom,nofocus,nograde,novig` 24-25, each of bloom, depth of field, grading plus vignette
+and fog 0-2 ms (all together `nobloom,nofocus,nograde,novig,nofog` 31-32, so about 2 ms), `pixelratio=1` 19. Below about 17 ms the display lock hides
+the difference. What is left is the shadows (10), the plants' colour pass (14), AO (4) and about 5 ms of ground, buildings and the rest of the chain.
+
 ### Ground bake (2026-12-21)
 
 The bake of one 1024 px chunk was 250-340 ms of main thread, the largest single consumer while travelling over new ground. A profile of
