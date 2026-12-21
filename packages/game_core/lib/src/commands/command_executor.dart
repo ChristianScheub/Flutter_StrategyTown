@@ -54,7 +54,7 @@ ActionResult _apply(GameState state, GameCommand command) {
     return ActionResult.fail(state, ActionError.eliminated);
   }
   return switch (command) {
-    MoveUnit c => MovementRules.moveUnit(state, c.playerId, c.unitId, c.target),
+    MoveUnit c => MovementRules.moveUnit(state, c.playerId, c.unitId, c.target, covert: c.covert),
     FoundCity c => BuildRules.foundCity(state, c.playerId, c.unitId),
     BuildWithUnit c =>
       BuildRules.buildWithUnit(state, c.playerId, c.unitId, c.buildingType),

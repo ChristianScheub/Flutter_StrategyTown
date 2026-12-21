@@ -6,6 +6,7 @@ import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
 import 'combat_rules.dart';
+import 'covert_rules.dart';
 import 'diplomacy_rules.dart';
 import 'engineering_rules.dart';
 import 'fog_of_war.dart';
@@ -23,10 +24,15 @@ class MovementRules {
   /// action point; terrain, hostile walls and hostile units block the route.
   /// A fighter that ends on a hostile building (not a tower, fortress or
   /// flak tower, which have to be attacked) takes it over.
+  ///
+  /// With [covert] (the flag of the command `MoveUnit`, 6.2.3 rule 1) a unit with a stealth treats closed land as closed on the tiles with a
+  /// building of the land owners only; a covert move that crossed closed land and ended outside it is checked by `CovertRules.checkPath`
+  /// (an incident when the land owner's side would have found the unit on the way, deep diplomacy only). The flag is ignored for every other unit.
   static ActionResult moveUnit(
-      GameState state, String playerId, String unitId, Position target) {
+      GameState state, String playerId, String unitId, Position target, {bool covert = false}) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
+    final cov = covert && unit.spec.stealth != null;
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
     // A boat on the seabed of a drought cannot sail until the water is back.
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return ActionResult.fail(state, ActionError.stranded);
@@ -50,10 +56,11 @@ class MovementRules {
       // Not to be entered: only attacked (breached, then taken or demolished).
       return ActionResult.fail(state, ActionError.occupied);
     }
-    final steps = PathFinder.reachable(state, unit, unit.actionsLeft)[target];
+    final steps = PathFinder.reachable(state, unit, unit.actionsLeft, covert: cov)[target];
     if (steps == null) {
       // Close enough but no route: the border, a wall, a hostile building or terrain is in the way.
-      return ActionResult.fail(state, BorderCrossing.closesTheWay(state, unit, target) ? ActionError.borderClosed : ActionError.noPath);
+      return ActionResult.fail(
+          state, BorderCrossing.closesTheWay(state, unit, target, covert: cov) ? ActionError.borderClosed : ActionError.noPath);
     }
 
 
@@ -70,8 +77,9 @@ class MovementRules {
     final concealed = StealthRules.anyStealth(state.units)
         ? StealthRules.concealedFrom(state, Vision.sideOf(state, playerId))
         : const <String>{};
-    if (concealed.isNotEmpty || (unit.isNaval && mines.isNotEmpty)) {
-      final route = PathFinder.path(state, unit, target) ?? const <Position>[];
+    List<Position>? route;
+    if (concealed.isNotEmpty || (unit.isNaval && mines.isNotEmpty) || cov) {
+      route = PathFinder.path(state, unit, target, covert: cov) ?? const <Position>[];
       for (var i = 0; i < route.length; i++) {
         if (concealed.isNotEmpty) {
           final there = _concealedEnemiesAt(state, unit, concealed, route[i]);
@@ -109,6 +117,12 @@ class MovementRules {
         ? units
         : units.map((u) => carried.contains(u.id) ? u.copyWith(position: end) : u).toList();
     var moved = state.copyWith(units: withCargo, mines: mines);
+    // A covert move that crossed closed land and ended outside it is judged here (the round-end check would not see it): the way it went is
+    // the route up to where it stopped.
+    if (cov && route != null && route.isNotEmpty) {
+      final walked = hit ? used : (bumped.isNotEmpty ? used : route.length);
+      moved = CovertRules.checkPath(moved, unit, route.sublist(0, walked.clamp(0, route.length)));
+    }
     // A stealth unit that hit a mine, or that bumped into another or was bumped into, is exposed for two rounds (6.2.2 rule 6); one without
     // a capability (the unarmed spy and drone) cannot be.
     if (hit && unit.spec.stealth != null) moved = StealthRules.expose(moved, [unit.id]);

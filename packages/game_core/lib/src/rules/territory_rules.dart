@@ -18,10 +18,12 @@ abstract final class TerritoryRules {
     };
   }
 
-  /// The land that is closed to [player]: what the searches ask for every tile.
-  static ClosedLand closedLand(GameState state, String player) {
+  /// The land that is closed to [player]: what the searches ask for every tile. With [covert] (the move of a unit with a stealth that
+  /// was sent with the flag, 6.2.3 rule 1) only the tiles that hold a building of a land owner are closed: a covert unit may pass
+  /// beside a city but never stand on it. Never decided by detection: the answer is a function of the owner and the flag.
+  static ClosedLand closedLand(GameState state, String player, {bool covert = false}) {
     final owners = closedOwners(state, player);
-    return owners.isEmpty ? ClosedLand.none : ClosedLand._(owners, Territory.of(state));
+    return owners.isEmpty ? ClosedLand.none : ClosedLand._(owners, Territory.of(state), covert);
   }
 
   /// Whether the land of [owner] is closed to [player]: they are at peace or in a pact, and no right of passage runs between them.
@@ -67,7 +69,7 @@ abstract final class TerritoryRules {
 
 /// The land that is closed to one player in one state: the owners and the territory that says whose a tile is.
 final class ClosedLand {
-  const ClosedLand._(this.owners, this._land);
+  const ClosedLand._(this.owners, this._land, [this.covert = false]);
 
   /// No land is closed (a lone player, or everybody at war or allied).
   static const none = ClosedLand._({}, null);
@@ -75,12 +77,16 @@ final class ClosedLand {
   final Set<String> owners;
   final Territory? _land;
 
+  /// Whether this is the covert variant: only the tiles with a building of a closed owner are closed.
+  final bool covert;
+
   bool get isEmpty => owners.isEmpty;
 
-  /// Whether the tile ([x], [y]) is land of a closed owner.
+  /// Whether the tile ([x], [y]) is land of a closed owner (with the covert variant: holds a building of one).
   bool closedAt(int x, int y) {
     final land = _land;
-    return land != null && owners.contains(land.ownerIdAt(x, y));
+    if (land == null) return false;
+    return owners.contains(covert ? land.buildingOwnerIdAt(x, y) : land.ownerIdAt(x, y));
   }
 
   /// The territory the answers come from (null when nothing is closed).

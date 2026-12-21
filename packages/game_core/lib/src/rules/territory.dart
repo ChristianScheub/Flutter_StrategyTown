@@ -70,6 +70,13 @@ final class Territory {
     return c < 0 ? null : sources[c].ownerId;
   }
 
+  /// The player whose **building** stands on the tile ([x], [y]), or null when none does: the grid of building tiles that the territory keeps
+  /// (what a covert move treats as closed land, 6.2.3 rule 1).
+  String? buildingOwnerIdAt(int x, int y) {
+    final t = _tiles.get(x, y);
+    return t >= 0 ? sources[t].ownerId : null;
+  }
+
   /// Whether [p] is land of [playerId].
   bool isOwn(String playerId, Position p) => ownerAt(p) == playerId;
 
