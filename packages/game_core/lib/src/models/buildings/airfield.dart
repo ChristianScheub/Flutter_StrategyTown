@@ -51,7 +51,6 @@ class Airfield extends Building implements UnitTrainer {
   static const costs = {
     UnitType.scoutPlane: {ResourceType.food: 80, ResourceType.wood: 100, ResourceType.iron: 40},
     UnitType.fighter: {ResourceType.food: 140, ResourceType.wood: 120, ResourceType.iron: 120},
-    UnitType.airship: {ResourceType.food: 136, ResourceType.wood: 112, ResourceType.iron: 128},
     UnitType.bomber: {ResourceType.food: 170, ResourceType.wood: 140, ResourceType.iron: 160},
     UnitType.transportPlane: {ResourceType.food: 150, ResourceType.wood: 140, ResourceType.iron: 100},
     UnitType.patrolBomber: {ResourceType.food: 160, ResourceType.wood: 130, ResourceType.iron: 140},
@@ -61,6 +60,7 @@ class Airfield extends Building implements UnitTrainer {
     UnitType.stealthBomber: {ResourceType.food: 425, ResourceType.wood: 350, ResourceType.iron: 400},
     UnitType.awacs: {ResourceType.food: 160, ResourceType.wood: 130, ResourceType.iron: 140},
     UnitType.attackHelicopter: {ResourceType.food: 140, ResourceType.wood: 110, ResourceType.iron: 130},
+    UnitType.airship: {ResourceType.food: 136, ResourceType.wood: 112, ResourceType.iron: 128},
     UnitType.jetFighter: {ResourceType.food: 224, ResourceType.wood: 180, ResourceType.iron: 180},
     UnitType.jetBomber: {ResourceType.food: 255, ResourceType.wood: 210, ResourceType.iron: 210},
     UnitType.heavyBomber: {ResourceType.food: 289, ResourceType.wood: 240, ResourceType.iron: 240},

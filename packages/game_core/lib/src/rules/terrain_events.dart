@@ -467,7 +467,8 @@ class TerrainEvents {
           final now = s.map.getTileAt(c.x, c.y);
           final p = Position(x: c.x, y: c.y);
           if (want && !c.on) {
-            if (!_floodable(now) || protectedBy(dams, p)) {
+            // A ruin must stay reachable even when it appeared after the flood forecast.
+            if (!_floodable(now) || protectedBy(dams, p) || s.events.sites.any((site) => site.x == c.x && site.y == c.y)) {
               next.add(c); // a dam (built since) or something else holds it back
               continue;
             }

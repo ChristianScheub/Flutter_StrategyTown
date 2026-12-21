@@ -5,7 +5,7 @@ copy of the exit checklist of stage 12, extended by one box for every named test
 column "Stage" names stage 12. Each box has its source line in the concept. A pull request ticks the boxes it completes; stage 12 is complete when
 every box is ticked, or an unticked one is covered by a Proposed decision row (section 16, autonomous execution, rule 3).
 
-**Status: in progress, local follow-up on e34d8c17**. Merged: PR 12.0, the stage file ([368](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/368)). **Not merged, as draft pull requests:** 12.1 (the seven units, the four technologies, the area attack; every test written, `golden.json` and the determinism procedure still to run) and 12.2 (the hangar, with local app changes tested below). 12.3, 12.4 and the closing pull request are not started. The boxes below are ticked only for what the code of those two branches does and a test shows; **read [`stage-12-handover.md`](stage-12-handover.md) to continue**.
+**Gameplay merged.** #368 created the checklist, #373 added the roster and splash damage, #374 the carrier hangar, and #392 landings and fleet support. The remaining measurements are listed below.
 
 Stage 12 is a **content** stage: it adds seven unit types and four technologies of era V, and changes what a game can research, train and fight with
 once a player reaches era V (and, because every technology of era V moves the number that opens era VI, the thresholds). The pull requests, by
@@ -101,7 +101,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 
 ## Documents the stage lists (section 16, rule 6; the closing pull request)
 
-- [ ] the status line and the status table at the end of section 16 name stage 12 with its pull requests and the date merged
+- [x] the status line and the status table at the end of section 16 name stage 12 with its pull requests and the date merged
 - [ ] the stage 12 record of the tournament gate under `docs/concept/arsenal/analysis/tournament/` and its report
 - [ ] `docs/ai/`, `docs/era-research.md`, `docs/military-mastery.md` and the other documents that describe the units, the research tree and the carrier rules are updated (the seven units, the four technologies, the hangar, the marines, the area attack)
 

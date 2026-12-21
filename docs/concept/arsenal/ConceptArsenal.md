@@ -2722,6 +2722,8 @@ a decision is never edited, a new row supersedes it.**
 | D-95 | 2026-12-21 | Stage 14 sets the main battle tank to 36/13/240, with three actions and range two. Its price is 480 food and 384 iron. The SAM launcher costs 210 food, 180 wood and 210 iron. Each new technology has 14 base turns and costs 16 wood, 14 stone and 13 iron before era scaling. The space centre uses the standard landmark price. | At defence 20 the tank beats 32 of 32 peer types at equal cost. Defence 14 beats 25 of 32 and still exceeds the 75% cap. Defence 13 beats 19 of 32 and passes the engagement and both reach gates, while the modern tank still improves the heavy tank's attack, health, movement, range and strength. The prices retain the 1.2 and 1.5 multiples of the heavy tank and mobile flak. | Proposed |
 | D-96 | 2026-12-21 | Keep scenario definitions unchanged. Hide research victory on the scenario setup screen and enforce true in SetupOptions when ScenarioState is present. | The site-start pipeline attaches ScenarioState before applying options. This also overrides a remembered free-game false without modifying the parallel scenario work. | Stage 15 |
 | D-97 | 2026-12-21 | Keep the stage 10 Legionary price of 75 food and 95 iron. Use the actual trainer prices for all 16 links, recorded in analysis/upgrade-prices.csv. | The worked 72/96 example was a proposal. Changing the trained unit to match that example would disturb the balanced roster. The Musketeer upgrade costs 28 food. The small positive Howitzer food share of 5% follows the same rule. | Stage 16 |
+| D-98 | 2026-12-21 | Keep an active find site walkable during a flood. Preserve the six original airfield trainer positions and use existing scout and transport aircraft aliases for the helicopters. | The merged suite found a submerged ruin on seed 1 and two aliases pointing at a nonexistent asset. No start draw, map definition or scenario data changes. | Integration |
+| D-99 | 2026-12-21 | Full-tree sandbox games omit only the victory technology. Retain the LegacyTechs freeze on research inputs and compare army strength against a control with the actual modern combat bonuses. | Granting AGI II ended test games before their subjects could act. Modern weapons change measured combat power even though the neural research inputs stay fixed. | Integration |
 
 ## 10. Alternatives considered
 
@@ -4409,15 +4411,15 @@ through 16 have merged gameplay. Stage 16 pins the final totals. See stage check
 | 5. Stealth air and detectors | #381 checklist, #382 units and technology, #386 detection boundaries, #388 computer players, #389 HUD and models | 2026-12-21 | [Stage 5](stages/stage-05.md), gameplay complete, two seeded observations deferred under D-82 |
 | 6. Drones, autonomous vessels, swarms, laser | Stage 6 #395 | 2026-12-21 | [Stage 6](stages/stage-06.md), reviewed, missile integration in #396, seeded AI evidence open |
 | 7. Rockets and missile defence | #396 and #397 | 2026-12-21 | [Stage 7](stages/stage-07.md), focused tests green, balance target open under D-90 |
-| 8. Nuclear and strategic missiles | Strategic weapons and launch confirmation | 2026-12-21 | [Stage 8](stages/stage-08.md), fixed gameplay and widget checks, with seeded AI evidence and the nuclear submarine balance target open |
-| 9. Espionage | Single stage PR, command through UI | 2026-12-21 | [Stage 9](stages/stage-09.md), reviewed, no findings |
+| 8. Nuclear and strategic missiles | #401 Strategic weapons and launch confirmation | 2026-12-21 | [Stage 8](stages/stage-08.md), fixed gameplay and widget checks, with seeded AI evidence and the nuclear submarine balance target open |
+| 9. Espionage | #398, command through UI | 2026-12-21 | [Stage 9](stages/stage-09.md), reviewed, no findings |
 | 10. Ancient to early modern | #384 checklist, #387 units, research, partisan rules and presentation | 2026-12-21 | [Stage 10](stages/stage-10.md), reviewed |
 | 11. Industrial wars | Stage 11 #393 and historical fit | 2026-12-21 | [Stage 11](stages/stage-11.md), reviewed |
 | 12. World wars | #373 roster and area attacks, #374 carrier hangars, #392 landings and fleet | 2026-12-21 | [Stage 12](stages/stage-12.md), reviewed, remaining measurements pending |
-| 13. Aircraft | Six aircraft, jets, strategic bombing and runway rules | 2026-12-21 | [Stage 13](stages/stage-13.md), reviewed, duplicate factory case removed |
-| 14. Modernisation and space programme | Single stage branch | 2026-12-21 | [Stage 14](stages/stage-14.md), reviewed, stride overlay and core tests passed, broader validation pending |
-| 15. Research victory | Two AGI stages, public race, setup and diplomacy | 2026-12-21 | [Stage 15](stages/stage-15.md), reviewed, market reserve and trade text fixed, pace samples pending |
-| 16. Unit upgrades | All 16 links, command, UI and AI | 2026-12-21 | [Stage 16](stages/stage-16.md), review pending |
+| 13. Aircraft | #399 and #400 Six aircraft, jets, strategic bombing and runway rules | 2026-12-21 | [Stage 13](stages/stage-13.md), reviewed, duplicate factory case removed |
+| 14. Modernisation and space programme | #402 | 2026-12-21 | [Stage 14](stages/stage-14.md), reviewed, stride overlay and core tests passed, broader validation pending |
+| 15. Research victory | #403 and #404 Two AGI stages, public race, setup and diplomacy | 2026-12-21 | [Stage 15](stages/stage-15.md), reviewed, market reserve and trade text fixed, pace samples pending |
+| 16. Unit upgrades | #405 All 16 links, command, UI and AI | 2026-12-21 | [Stage 16](stages/stage-16.md), reviewed, no findings |
 
 **Slicing into pull requests.** Each slice is small and complete in itself: a unit always comes with its unlocking technology, its
 trainer and cost rows, its mastery row and its `UnitFactory` case, and a technology always with an effect or a unit

@@ -45,7 +45,7 @@ GameState world({
         playerManager: PlayerManager.withDefaultPlayersAndAI(),
         currentPlayerId: me,
         turn: turn,
-        research: {me: PlayerResearch(completed: TechTree.standard.technologies.map((t) => t.id).toSet())},
+        research: {me: PlayerResearch(completed: TechTree.standard.technologies.where((t) => t.id != ResearchRules.victoryTech).map((t) => t.id).toSet())},
       );
   var res = s.getPlayerResources(me);
   for (final t in ResourceType.values) {

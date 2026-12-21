@@ -120,6 +120,12 @@ void main() {
 
     test('a technology costs its base cost times 1500 in wood, stone and iron, and nothing else', () {
       for (final t in eraSix) {
+        if (t.chapterCostShare > 0) {
+          expect(t.id, anyOf('agi_1', 'agi_2'));
+          expect(t.baseCost, isEmpty);
+          expect(t.cost.keys.toSet(), {ResourceType.wood, ResourceType.stone, ResourceType.iron});
+          continue; // agi_cost_test checks both full chapter payments.
+        }
         expect(t.baseCost.keys.toSet(), {ResourceType.wood, ResourceType.stone, ResourceType.iron}, reason: t.id);
         for (final c in t.baseCost.entries) {
           expect(c.value, greaterThan(0), reason: '${t.id} ${c.key}');

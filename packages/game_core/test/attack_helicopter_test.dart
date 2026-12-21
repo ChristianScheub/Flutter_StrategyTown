@@ -47,7 +47,7 @@ void main() {
       expect(t.era, 5);
       expect(t.branch, TechBranch.air);
       expect(t.requires, ['flight']);
-      expect(t.unlocksUnits, [UnitType.attackHelicopter]);
+      expect(t.unlocksUnits, [UnitType.attackHelicopter, UnitType.aswHelicopter, UnitType.transportHelicopter]);
       expect(t.turns, inInclusiveRange(EraRules.info(5).minTurns, EraRules.info(5).maxTurns));
       for (final other in TechTree.standard.technologies.where((x) => x.id != 'rotorcraft')) {
         expect(other.unlocksUnits, isNot(contains(UnitType.attackHelicopter)), reason: other.id);

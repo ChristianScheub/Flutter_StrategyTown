@@ -6,7 +6,7 @@
 - [x] **6.1** Upkeep is one food per round per drone or autonomous vessel, lower than for crewed counterparts.
 - [x] **6.1** Drone role matchups and cost-equal counter checks (a) to (c) in section 6.3.
 - [x] **6.2** Laser defence can be built, inspected, saved and loaded. Radius 3 and drone factor x0.70 exercised in combat.
-- [ ] **6.2 / Stage 7** Missile interception integration at x0.80 against cruise and x0.90 against ballistic. Stage 6 pins the two values.
+- [x] **6.2 / Stage 7** Missile interception integration at x0.80 against cruise and x0.90 against ballistic. Stage 6 pins the two values.
 - [x] **6.2** A swarm attack damages the aimed unit and other hostile units within radius 1.
 - [x] **6.3** AI observes visible drones and requests a counter. The new research has priorities. Legacy choices at ArsenalSkill.none stay intact.
 - [ ] **6.3** Seeded AI response within ten rounds in at least eight of ten games.
@@ -14,3 +14,5 @@
 - [x] **Closing** Record focused validation, decisions, dependencies and deferred evidence in the exit record and stage status.
 
 [Exit record](../analysis/stage-06-exit.md) and [D-89](../ConceptArsenal.md#9-design-decisions).
+
+Stage 7 integration verified by missile_strike_test, including the two factors, range and shared battery cap.

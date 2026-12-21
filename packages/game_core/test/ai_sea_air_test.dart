@@ -294,7 +294,7 @@ void main() {
       var airfields = 0, planes = 0, ships = 0;
       for (var i = 0; i < 140 && !c.read(gameStateProvider).isGameOver; i++) {
         var st = c.read(gameStateProvider);
-        final all = TechTree.standard.technologies.map((t) => t.id).toSet();
+        final all = TechTree.standard.technologies.where((t) => t.id != ResearchRules.victoryTech).map((t) => t.id).toSet();
         notifier.updateState(st.copyWith(research: {
           for (final id in st.playerManager.playerIds)
             id: st.buildings.any((b) => b.ownerID == id && b.type == BuildingType.library)
