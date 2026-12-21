@@ -46,4 +46,32 @@ void main() {
       expect(result.state, same(s));
     }
   });
+
+  test('counter-intelligence extends range and reports a successful theft once', () {
+    final spy = unit(UnitType.spy, -3, 0, me);
+    for (final protected in [false, true]) {
+      final s = setupSpy(spy, rival: {'tools', if (protected) 'counter_intelligence'});
+      final result = executeCommand(s, StealTechnology(me, spy.id, 'tools'));
+      expect(result.ok, isTrue);
+      final incidents = result.state.diplomacy.incidents;
+      expect(incidents.length, protected ? 1 : 0);
+      if (protected) expect(incidents.single.kind, IncidentKind.espionage);
+      for (final distance in [2, 3, 4, 5]) {
+        expect(StealthRules.detectedAt(s, {owner}, pos(-distance, 0), spy.spec.stealth!), distance <= (protected ? 4 : 2));
+      }
+    }
+  });
+
+  test('a detected spy is expelled and incurs the espionage penalty instead of intrusion', () {
+    final spy = unit(UnitType.spy, -2, 0, me);
+    final s = setupSpy(spy);
+    final (after, incidents, moved) = CovertRules.settle(s, {});
+    expect(moved, contains(spy.id));
+    expect(TerritoryRules.isClosedAt(after, me, GameState.unitById(after.units, spy.id)!.position), isFalse);
+    expect(incidents.single.kind, IncidentKind.espionage);
+    expect(incidents.single.kind.weight, -6);
+    final recorded = DiplomacyRules.recordCovertIntrusion(s, me, owner, kind: IncidentKind.espionage);
+    expect(CovertRules.settle(recorded, {}).$2, isEmpty);
+    expect(CovertRules.settle(recorded.copyWith(turn: s.turn + 3), {}).$2, hasLength(1));
+  });
 }

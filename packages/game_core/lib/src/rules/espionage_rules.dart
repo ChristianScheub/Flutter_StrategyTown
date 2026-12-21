@@ -5,6 +5,7 @@ import '../models/game/game_state.dart';
 import '../models/research/technology.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
+import 'diplomacy_rules.dart';
 import 'rule_helpers.dart';
 import 'tech_trade_rules.dart';
 import 'territory.dart';
@@ -45,7 +46,10 @@ abstract final class EspionageRules {
     final target = targetOf(state, spy);
     if (target == null) return ActionResult.fail(state, ActionError.outOfRange);
     if (problem(state, actor, target, techId) != null) return ActionResult.fail(state, ActionError.techTradeInvalid);
-    final next = TechTradeRules.apply(state, actor, target, DealTerms(techGet: techId));
+    var next = TechTradeRules.apply(state, actor, target, DealTerms(techGet: techId));
+    if (state.researchOf(target).completed.contains('counter_intelligence')) {
+      next = DiplomacyRules.recordCovertIntrusion(next, actor, target, kind: IncidentKind.espionage);
+    }
     return ActionResult.ok(next.copyWith(units: next.units.where((u) => u.id != spyId).toList()));
   }
 }

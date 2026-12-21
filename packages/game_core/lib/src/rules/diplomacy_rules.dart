@@ -160,17 +160,17 @@ class DiplomacyRules {
 
   /// Whether [actor] already has a covert intrusion against [victim] on record within [IncidentKind.covertWindow] rounds (the directed pair:
   /// the existing helper of `_incidents` is symmetric, this window is not, 6.2.3 rule 3).
-  static bool covertRecent(GameState state, String actor, String victim) => state.diplomacy.incidents.any((i) =>
-      i.kind == IncidentKind.covertIntrusion &&
+  static bool covertRecent(GameState state, String actor, String victim, {IncidentKind kind = IncidentKind.covertIntrusion}) => state.diplomacy.incidents.any((i) =>
+      i.kind == kind &&
       i.actor == actor &&
       i.victim == victim &&
       state.turn - i.turn < IncidentKind.covertWindow);
 
   /// A detected stealth unit of [actor] on or across the land of [victim] (called by `CovertRules`): one incident per directed pair and window,
   /// in games with deep diplomacy only (with it off a detected intruder is only expelled).
-  static GameState recordCovertIntrusion(GameState state, String actor, String victim) {
-    if (!state.diplomacyDeep || actor == victim || covertRecent(state, actor, victim)) return state;
-    return _record(state, [Incident(IncidentKind.covertIntrusion, actor, victim, state.turn)]);
+  static GameState recordCovertIntrusion(GameState state, String actor, String victim, {IncidentKind kind = IncidentKind.covertIntrusion}) {
+    if (!state.diplomacyDeep || actor == victim || covertRecent(state, actor, victim, kind: kind)) return state;
+    return _record(state, [Incident(kind, actor, victim, state.turn)]);
   }
 
   // ---- proposals --------------------------------------------------------------
