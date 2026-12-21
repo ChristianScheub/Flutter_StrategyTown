@@ -1,3 +1,7 @@
+import '../../commands/game_command.dart';
+import '../../models/research/technology.dart';
+import '../../rules/espionage_rules.dart';
+import '../../rules/research_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/air_rules.dart';
@@ -71,7 +75,9 @@ class CovertModule {
     if (plan.profile.arsenal.wantsDetectors) _coverCity(AiView(s.state, s.playerId));
     if (!plan.profile.arsenal.crossesCovertly) return;
     final v = AiView(s.state, s.playerId);
+    if (plan.profile.arsenal.spies) _spy(v);
     for (final u in v.myUnits.toList()) {
+      if (u.type == UnitType.spy) continue;
       if (u.spec.stealth == null || !u.canAct || s.state.isEmbarked(u.id))
         continue;
       final live = GameState.unitById(s.real.units, u.id);
@@ -88,6 +94,48 @@ class CovertModule {
     }
   }
 
+  // One mission at a time. Use only visible city locations and the same checks as the human panel.
+  void _spy(AiView view) {
+    final me = s.playerId;
+    final spy = view.unitsOf(UnitType.spy).firstOrNull;
+    if (spy == null && !ResearchRules.canTrain(s.state, me, UnitType.spy)) return;
+    if (spy != null && (!spy.canAct || s.state.isEmbarked(spy.id))) return;
+    final here = spy == null ? null : EspionageRules.targetOf(s.state, spy);
+    final cities = s.state.buildings.where((b) => b.type == BuildingType.cityCenter && b.ownerID != me &&
+        s.state.diplomacy.status(me, b.ownerID) != DiplomaticStatus.alliance);
+    for (final city in [if (here != null) ...cities.where((c) => c.ownerID == here), ...cities.where((c) => c.ownerID != here)]) {
+      final owner = city.ownerID;
+      final known = s.state.researchOf(owner).completed;
+      final tech = TechTree.standard.technologies.where((t) => known.contains(t.id) &&
+          EspionageRules.problem(s.state, me, owner, t.id) == null).firstOrNull;
+      if (tech == null) continue;
+      if (spy == null) {
+        for (final home in view.myCities) {
+          if (s.train(home.id, UnitType.spy)) return;
+        }
+        return;
+      }
+      if (here != owner) {
+        final reach = PathFinder.reachable(s.state, spy, spy.actionsLeft, covert: true);
+        Position? best;
+        var distance = spy.position.manhattanDistance(city.position);
+        for (final e in reach.entries) {
+          final d = e.key.manhattanDistance(city.position);
+          if (d >= distance || d < EspionageRules.reach) continue;
+          if (d == EspionageRules.reach && e.value >= spy.actionsLeft && distance > d + 1) continue;
+          best = e.key;
+          distance = d;
+        }
+        if (best == null || !s.move(spy.id, best, covert: true)) continue;
+      }
+      final live = GameState.unitById(s.state.units, spy.id);
+      if (live != null && live.canAct && EspionageRules.targetOf(s.state, live) == owner) {
+        s.issue(StealTechnology(me, spy.id, tech.id));
+      }
+      return;
+    }
+  }
+
   /// Remembers that a stealth unit of another player was seen: one that the perception holds (it is exposed or found), or a covert intrusion
   /// that this player suffered (it has a detector at work, and the intruder was found).
   void note() {
@@ -101,7 +149,7 @@ class CovertModule {
       }
     }
     for (final i in state.diplomacy.incidents) {
-      if (i.kind == IncidentKind.covertIntrusion &&
+      if ((i.kind == IncidentKind.covertIntrusion || i.kind == IncidentKind.espionage) &&
           i.victim == s.playerId &&
           state.turn - i.turn < memoryRounds) {
         mem.stealthSeen = i.turn > mem.stealthSeen ? i.turn : mem.stealthSeen;

@@ -1,3 +1,5 @@
+import 'package:game_core/src/agents/rule_based/covert_module.dart';
+import 'ai_covert_module_test.dart' show Recording, planOf;
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
@@ -73,5 +75,14 @@ void main() {
     final recorded = DiplomacyRules.recordCovertIntrusion(s, me, owner, kind: IncidentKind.espionage);
     expect(CovertRules.settle(recorded, {}).$2, isEmpty);
     expect(CovertRules.settle(recorded.copyWith(turn: s.turn + 3), {}).$2, hasLength(1));
+  });
+
+  test('only advanced spies move and steal with a remaining action', () {
+    final spy = UnitFactory.createUnit(UnitType.spy, pos(-5, 0), ownerID: me);
+    for (final skill in ArsenalSkill.values) {
+      final session = Recording(setupSpy(spy), me);
+      CovertModule(session, planOf(session, skill), AiMemory()).run();
+      expect(session.real.researchOf(me).completed.contains('tools'), skill == ArsenalSkill.advanced);
+    }
   });
 }

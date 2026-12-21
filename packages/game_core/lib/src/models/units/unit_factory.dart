@@ -61,6 +61,7 @@ class UnitFactory {
       case UnitType.fishingBoat:
       case UnitType.minelayer:
       case UnitType.minesweeper:
+      case UnitType.reconDrone:
       case UnitType.awacs:
       case UnitType.spy:
       case UnitType.mobileRadar:
@@ -104,6 +105,10 @@ class UnitFactory {
       case UnitType.gasArtillery:
       case UnitType.airship:
       case UnitType.carrier:
+      case UnitType.combatDrone:
+      case UnitType.seaDrone:
+      case UnitType.unmannedSubmarine:
+      case UnitType.droneSwarm:
         throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);

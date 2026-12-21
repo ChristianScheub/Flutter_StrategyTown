@@ -228,13 +228,15 @@ class MasteryRules {
         UnitType.galleon ||
         UnitType.flakCruiser ||
         UnitType.submarine ||
-        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier || UnitType.galley =>
+        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier || UnitType.galley ||
+        UnitType.seaDrone || UnitType.unmannedSubmarine =>
           MasteryLine.navy,
         UnitType.fighter ||
         UnitType.bomber ||
         UnitType.patrolBomber ||
         UnitType.paratrooper ||
-        UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber || UnitType.airship =>
+        UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber || UnitType.airship ||
+        UnitType.combatDrone || UnitType.droneSwarm =>
           MasteryLine.air,
         _ => null,
       };
