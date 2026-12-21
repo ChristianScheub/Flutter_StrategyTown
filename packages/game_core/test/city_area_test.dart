@@ -155,7 +155,7 @@ void main() {
       final c = city(0, 0);
       final edge = architect(3, 0); // distance 3: next to the core, at the water
       final far = architect(3, 6);
-      final s = land(buildings: [c], units: [edge, far], water: water, done: {'shipbuilding'});
+      final s = land(buildings: [c], units: [edge, far], water: water, done: {'seafaring'});
       expect(BuildRules.buildWithUnit(s, 'player', edge.id, BuildingType.harbour).ok, isTrue);
       expect(BuildRules.buildWithUnit(s, 'player', far.id, BuildingType.harbour).error, ActionError.notInCityArea);
     });
