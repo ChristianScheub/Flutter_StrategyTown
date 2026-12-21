@@ -71,7 +71,7 @@ fix (`c7134673`, with only the `^` suffix added: `pre`) and from the head of the
 | `1-fix-ve-e.jsonl`, `1-fix-e-m.jsonl`, `1-fix-m-h.jsonl`, `1-fix-h-vh.jsonl` | the four adjacent pairings of the gate on the fixed head (base side: the stage 0 files above, the first 100 games) |
 | `1-fix-same-h.jsonl` | Hard (`advanced`) against Hard at `none`, the fixed head: the counter AI against itself |
 | `1-pre-same-h.jsonl` | the same, on the code before the fix |
-| `1-fix-same-m.jsonl`, `1-pre-same-m.jsonl` | Medium (`basic`) against Medium at `none`, fixed head and before the fix |
+| `1-fix-same-m.jsonl` | Medium (`basic`) against Medium at `none`, the fixed head (the code before the fix was not played for Medium) |
 | `1-abl-noweights-same-h.jsonl`, `1-abl-nocost-same-h.jsonl`, `1-abl-noorder-same-h.jsonl` | scratch variants of the fixed head, **not committed code**, Hard (`advanced`) against Hard at `none`: the strength comparisons at the weight of `none` (`ThreatModel` and `_allocate` read 0); the land picker without the cost divisor (`costOf: (_) => 1`); the picker orders nothing (`CounterPicker.rank` returns the input order, the candidate lists stay as they are at `advanced`) |
 
 The numbers (`stage-01-exit.md` has the table and the reading): the gate passes on the fixed head on all four pairings (L = -2.7, -1.4, -2.2, -3.6 points); the counter AI at Hard is **behind** the same level at `none` (share 0.425, behind at the end in 85 of 100 games), the same before the fix.
