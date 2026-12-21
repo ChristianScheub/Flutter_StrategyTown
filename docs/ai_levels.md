@@ -24,6 +24,11 @@ The levels differ only by seven dials a person can feel at the table:
 | 6 | `handicap` | `AiHandicap` | a head start: extra settler and start resources (Very hard also one tile more sight) |
 | 7 | `tactics` | `TacticsLevel` enum | how finely its units fight: plain, focused fire, or the full battlefield arithmetic |
 
+An eighth dial came with the arsenal concept (stage 0 added it, stage 1 reads it first): `arsenal` (`ArsenalSkill` enum, `none` for Very easy and Easy, `basic` for
+Medium, `advanced` for Hard, Very hard and the Adaptive AI). It says how well a level uses the content of that concept. In stage 1 it sets the weight of the counter
+table in the unit picker and in the strength comparisons (`ArsenalSkill.counterWeight`: 0, 0.5, 1.0; `docs/ai/counter-picker.md`); at `none` a level chooses
+exactly what it chose before. Later stages add the readings of detectors, covert crossing, missiles and so on.
+
 No dial gives the AI knowledge of the map or income it would not have, and no dial makes it do
 something stupid on purpose (walk units into tower fire, leave a city empty, waste resources).
 
@@ -209,6 +214,20 @@ turtle walls itself in is in [turtle-walls.md](turtle-walls.md).
 ### 6. `handicap` (`AiHandicap`)
 
 Unchanged class. Only used for Medium and Very hard, and for test opponents (`mediumRich`).
+
+### 8. `arsenal` (enum)
+
+```dart
+enum ArsenalSkill { none, basic, advanced }
+```
+
+| What | none | basic | advanced |
+|---|---|---|---|
+| the unit picker orders the candidates by the counter table (`CounterPicker`; `counterWeight`) | no (the lists of before, the input order) | half (0.5) | fully (1.0) |
+| the strength of an army in the threat model and in the defender allocation is weighed by the matchups (`AiView.matchupPower`) | no (the plain sums) | half | fully |
+| the fleet may train the cruiser and the flak cruiser, the air force the attack helicopter (two, once enemy armour is seen) | no | yes | yes |
+
+Very easy and Easy play `none` (the golden choices of `ai_counter_picker_test` are their record), Medium `basic`, Hard, Very hard and the Adaptive AI `advanced`.
 
 ### 7. `tactics` (enum)
 
