@@ -86,3 +86,32 @@ class FramePacer {
 
 /// [ratio] limited to [max] (0 or less: no limit).
 double capPixelRatio(double ratio, double max) => max > 0 && ratio > max ? max : ratio;
+
+/// Renders the map with fewer pixels while the camera moves and with all of them once it has been still for a moment.
+///
+/// A moving picture hides a softer image, and a frame costs about as much as the pixels it has: a 1.5 ratio instead of 2
+/// is 44 % fewer pixels. [scale] is the share of the pixel ratio used in motion (1 turns it off); the change happens
+/// [settleSeconds] after the last movement, so a short pause between two drags does not flip back and forth.
+class MotionScale {
+  MotionScale({this.scale = 1, this.settleSeconds = 0.5});
+
+  final double scale;
+  final double settleSeconds;
+  double _lastMove = -1e9;
+
+  /// The player moved or zoomed the camera at time [now] (seconds).
+  void moved(double now) => _lastMove = now;
+
+  /// A frame that took this long (seconds) counts as a stall of the main thread, not as a pause of the player.
+  static const double stallSeconds = 0.25;
+
+  /// A frame that took [seconds] ended at [now]. When a movement was going on as it began, the input of the stall time has
+  /// not been handled yet, so the movement is not over: without this a stall longer than the settle time would switch back to
+  /// the full ratio (a new set of render targets, another stall) and again to the low one when the input arrives.
+  void stalled(double now, double seconds) {
+    if (now - seconds - _lastMove < settleSeconds) _lastMove = now;
+  }
+
+  /// The factor for the pixel ratio at [now]; [flying] is true while the camera glides or flies on its own.
+  double factorAt(double now, {required bool flying}) => scale < 1 && (flying || now - _lastMove < settleSeconds) ? scale : 1;
+}

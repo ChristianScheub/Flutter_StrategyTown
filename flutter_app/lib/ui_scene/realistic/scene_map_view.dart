@@ -155,7 +155,14 @@ class _SceneMapViewState extends State<SceneMapView> {
   /// The device's pixel ratio, but at most [SceneDebug.maxPixelRatio]: a phone at 3x
   /// draws 2.25x fewer pixels at 2.25, which is hardly seen under the fog, bloom and
   /// focus blur, and the graphics card is the limit there.
-  static double? _pixelRatio(BuildContext context) => capPixelRatio(View.of(context).devicePixelRatio, SceneDebug.maxPixelRatio);
+  double? _pixelRatio(BuildContext context) {
+    final full = capPixelRatio(View.of(context).devicePixelRatio, SceneDebug.maxPixelRatio);
+    return full * _motionFactor;
+  }
+
+  final MotionScale _motionScale = MotionScale(scale: SceneDebug.moveScale);
+  Timer? _releaseTimer;
+  double _motionFactor = 1;
 
   /// Names of the layers with something moving by itself, joined by "+", or "still" (for the `?fps=1` readout).
   String _movingLayers() {
@@ -170,7 +177,24 @@ class _SceneMapViewState extends State<SceneMapView> {
     final busy = _layers.any((l) => !_ready.contains(l) || (l is BusyLayer && (l as BusyLayer).busy));
     final animating = _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating);
     final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy, animating: animating, frameSeconds: _fullFrameSeconds);
-    if (cap != _frameCap && mounted) setState(() => _frameCap = cap);
+    final factor = _motionScale.factorAt(_now, flying: _camera.moving);
+    if ((cap != _frameCap || factor != _motionFactor) && mounted) {
+      final resized = factor != _motionFactor;
+      setState(() {
+        _frameCap = cap;
+        _motionFactor = factor;
+      });
+      // The engine pools the render targets of every size (and shadow atlas shape) a frame has needed. Creating a set costs
+      // a few hundred milliseconds of waiting for the graphics card, so the pools are given back only when the view has
+      // been still for a while (the stall then falls where nobody moves), never in the middle of a drag or zoom, where it
+      // would be paid twice: for the release and again for the set the next frame needs.
+      if (resized) {
+        _releaseTimer?.cancel();
+        if (factor == 1 && SceneDebug.releaseDelayMs >= 0) {
+          _releaseTimer = Timer(Duration(milliseconds: SceneDebug.releaseDelayMs), releaseTransientRenderTargets);
+        }
+      }
+    }
   }
 
   /// How long a frame takes at full speed (smoothed), to size the fast-round rate.
@@ -195,6 +219,7 @@ class _SceneMapViewState extends State<SceneMapView> {
             '${objects == null ? '' : '\nobjects ${objects.objectCount} parts ${objects.partCount}'}'
             '${walls == null ? '' : '\nwalls ${walls.partCount}'}'
             '${terrain == null ? '' : '\nground ${terrain.chunkCount} tex ${terrain.texturedCount} detail ${terrain.detailCount} cache ${terrain.cachedCount}'}'
+            '\nratio ${(_pixelRatio(context) ?? 0).toStringAsFixed(2)}'
             '\npace ${_frameCap == null ? 'full' : _frameCap!.toStringAsFixed(1)} ${_movingLayers()}';
         // ignore: avoid_print
         print('scene-stats ${_fps.value}');
@@ -202,6 +227,9 @@ class _SceneMapViewState extends State<SceneMapView> {
         _fpsStart = _time;
       }
     }
+    // A frame that took long (the graphics card was waited for) delays the input that came in meanwhile: a movement that was
+    // going on is not over just because the clock moved on.
+    if (dt > MotionScale.stallSeconds) _motionScale.stalled(_now, dt);
     _camera.tick(dt);
     _look.updateFocus(_scene, (_camera.eye - _camera.lookAt).length);
     if (!_attached) return;
@@ -221,6 +249,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   void dispose() {
     _disposed = true;
     _noteTimer?.cancel();
+    _releaseTimer?.cancel();
     _fps.dispose();
     _handover?.release();
     for (final layer in _layers) {
@@ -270,6 +299,7 @@ class _SceneMapViewState extends State<SceneMapView> {
         return;
       }
     }
+    _motionScale.moved(_now);
     if (d.scale != _lastScale && d.scale > 0 && _lastScale > 0) {
       _camera.zoomAt(d.localFocalPoint, d.scale / _lastScale);
       _lastScale = d.scale;
@@ -295,6 +325,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     if (e is PointerScrollEvent) {
       GestureBinding.instance.pointerSignalResolver.register(e, (event) {
         final s = event as PointerScrollEvent;
+        _motionScale.moved(_now);
         _camera.zoomAt(s.localPosition, math.exp(-s.scrollDelta.dy / 400));
       });
     }

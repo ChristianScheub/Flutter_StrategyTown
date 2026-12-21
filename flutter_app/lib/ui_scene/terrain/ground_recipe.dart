@@ -47,19 +47,47 @@ Float64List _rgb(int hex) => Float64List.fromList([
       (hex & 255) / 255,
     ]);
 
-final Float64List _grassLight = _rgb(0x7fc04a);
-final Float64List _grassDark = _rgb(0x4f9a35);
-final Float64List _dirt = _rgb(0xa8764a);
-final Float64List _dirtDark = _rgb(0x7d5532);
-final Float64List _dryGrass = _rgb(0xa5b658);
-final Float64List _forestColour = _rgb(0x3b6b2e);
-final Float64List _sand = _rgb(0xd8c68f);
-final Float64List _rockLight = _rgb(0x8f877a);
-final Float64List _rockDark = _rgb(0x5f594f);
-final Float64List _snowColour = _rgb(0xf2f4f7);
-final Float64List _deepWater = _rgb(0x1c5a7e);
-final Float64List _shallowWater = _rgb(0x57b0b0);
-final Float64List _foamColour = _rgb(0xf4fbff);
+
+// The palette as plain constants: the pixel loop reads them without a lookup.
+const double _grassLightR = 127 / 255;
+const double _grassLightG = 192 / 255;
+const double _grassLightB = 74 / 255;
+const double _grassDarkR = 79 / 255;
+const double _grassDarkG = 154 / 255;
+const double _grassDarkB = 53 / 255;
+const double _dirtR = 168 / 255;
+const double _dirtG = 118 / 255;
+const double _dirtB = 74 / 255;
+const double _dirtDarkR = 125 / 255;
+const double _dirtDarkG = 85 / 255;
+const double _dirtDarkB = 50 / 255;
+const double _dryGrassR = 165 / 255;
+const double _dryGrassG = 182 / 255;
+const double _dryGrassB = 88 / 255;
+const double _forestColourR = 59 / 255;
+const double _forestColourG = 107 / 255;
+const double _forestColourB = 46 / 255;
+const double _sandR = 216 / 255;
+const double _sandG = 198 / 255;
+const double _sandB = 143 / 255;
+const double _rockLightR = 143 / 255;
+const double _rockLightG = 135 / 255;
+const double _rockLightB = 122 / 255;
+const double _rockDarkR = 95 / 255;
+const double _rockDarkG = 89 / 255;
+const double _rockDarkB = 79 / 255;
+const double _snowColourR = 242 / 255;
+const double _snowColourG = 244 / 255;
+const double _snowColourB = 247 / 255;
+const double _deepWaterR = 28 / 255;
+const double _deepWaterG = 90 / 255;
+const double _deepWaterB = 126 / 255;
+const double _shallowWaterR = 87 / 255;
+const double _shallowWaterG = 176 / 255;
+const double _shallowWaterB = 176 / 255;
+const double _foamColourR = 244 / 255;
+const double _foamColourG = 251 / 255;
+const double _foamColourB = 255 / 255;
 
 /// Crop colours of the patchwork fields, picked per tile.
 final List<Float64List> _fieldPalette = [
@@ -82,8 +110,21 @@ double _hash(int x, int z, int salt) {
 
 /// The lattice values of the cell a noise point was in last (see `_RecipeGroundJob._vnCell`).
 class _Cell {
+  _Cell(this.term);
+
+  /// The part of the lattice hash that belongs to the noise's salt (see `_RecipeGroundJob._term`).
+  final int term;
   int ix = -0x40000000, iz = 0;
   double a = 0, b = 0, c = 0, d = 0;
+}
+
+/// [_hash] with the salt term worked out beforehand: the same value.
+double _hashTerm(int x, int z, int term) {
+  var h = (x * 0x27D4EB + z * 0x165667 + term) & 0x7fffffff;
+  h = ((h ^ (h >> 15)) * 0x2C1B3C) & 0x7fffffff;
+  h = ((h ^ (h >> 13)) * 0x297A2D) & 0x7fffffff;
+  h ^= h >> 16;
+  return h / 2147483648.0;
 }
 
 class _RecipeGroundJob implements GroundBakeJob {
@@ -107,6 +148,16 @@ class _RecipeGroundJob implements GroundBakeJob {
   final Uint8List _normal;
   int _row = 0;
 
+  /// Normal map rows done (see [normalSize]).
+  int _nRow = 0;
+
+  /// Pixels per side of the normal map for a colour texture of [size]: the relief it shows is smooth (the same density as
+  /// the coarse grid of the colour bake, 16 texels per tile at 1024 px), so sharp textures get a quarter of the pixels.
+  static int normalSideFor(int size) => size <= 128 ? size : math.max(128, size ~/ 4);
+
+  @override
+  late final int normalSize = normalSideFor(size);
+
   /// Slowly changing values (height, slope, big patches, forest and field
   /// share ...) are computed every [_cs] pixels and interpolated in between.
   /// Only the fine grain is computed per pixel.
@@ -118,9 +169,6 @@ class _RecipeGroundJob implements GroundBakeJob {
   int _loIndex = -1;
   final Float64List _cv = Float64List(_cn);
 
-  /// Working colour of the current pixel.
-  double _r = 0, _g = 0, _b = 0;
-
   _RecipeGroundJob(TileMap map, ChunkKey key, this.size, GroundHeightFn height)
       : _x0 = key.cx * ChunkKey.tilesPerSide - 0.5,
         _z0 = key.cz * ChunkKey.tilesPerSide - 0.5,
@@ -128,7 +176,7 @@ class _RecipeGroundJob implements GroundBakeJob {
         _oz = key.cz * ChunkKey.tilesPerSide - _margin,
         _seedLow = (map.seed ^ (map.seed >> 16)) & 0xffff,
         _rgba = Uint8List(size * size * 4),
-        _normal = Uint8List(size * size * 4) {
+        _normal = Uint8List(normalSideFor(size) * normalSideFor(size) * 4) {
     final forestRaw = Float64List(_side * _side);
     final fieldRaw = Float64List(_side * _side);
     for (var lj = 0; lj < _side; lj++) {
@@ -166,7 +214,7 @@ class _RecipeGroundJob implements GroundBakeJob {
   }
 
   @override
-  bool get isDone => _row >= size;
+  bool get isDone => _row >= size && _nRow >= normalSize;
 
   @override
   void step(int rowBudget) {
@@ -174,9 +222,36 @@ class _RecipeGroundJob implements GroundBakeJob {
     final end = math.min(size, _row + math.max(1, rowBudget));
     for (; _row < end; _row++) {
       _prepareRows(_row ~/ _cs);
+      _blendRows(_row - _loIndex * _cs);
       for (var i = 0; i < size; i++) {
         _pixel(i, _row);
       }
+    }
+    // The normal map keeps pace with the colour rows.
+    final target = _row >= size ? normalSize : (_row * normalSize) ~/ size;
+    for (; _nRow < target; _nRow++) {
+      _normalRow(_nRow);
+    }
+  }
+
+  /// One row of the normal map: the slope of the relief over one tile around each texel.
+  void _normalRow(int j) {
+    final n = normalSize;
+    final step = 16.0 / (n - 1);
+    final wz = _z0 + j * step;
+    for (var i = 0; i < n; i++) {
+      final wx = _x0 + i * step;
+      final gx = _heightAt(wx + 0.5, wz) - _heightAt(wx - 0.5, wz);
+      final gz = _heightAt(wx, wz + 0.5) - _heightAt(wx, wz - 0.5);
+      // Tangent-space normal from the height slope (texel rows follow +z).
+      final nx = -gx * 0.25;
+      final ny = gz * 0.25;
+      final nLength = math.sqrt(nx * nx + ny * ny + 1);
+      final p = (j * n + i) * 4;
+      _normal[p] = _byte(nx / nLength * 0.5 + 0.5);
+      _normal[p + 1] = _byte(ny / nLength * 0.5 + 0.5);
+      _normal[p + 2] = _byte(1 / nLength * 0.5 + 0.5);
+      _normal[p + 3] = 255;
     }
   }
 
@@ -221,21 +296,29 @@ class _RecipeGroundJob implements GroundBakeJob {
     }
   }
 
-  /// Interpolates the coarse values at pixel column [i], row [j] (relative to
-  /// the start of the current coarse row) into [_cv].
-  void _coarseAt(int i, int j) {
+  /// The coarse rows blended for the pixel row [j] (relative to the start of the current coarse row): one blend per row
+  /// instead of one per pixel, so [_coarseAt] only has the horizontal blend left.
+  late final Float64List _rowV = Float64List(_nc * _cn);
+
+  void _blendRows(int j) {
+    final tz = j / _cs;
+    final sz = 1 - tz;
+    final n = _nc * _cn;
+    for (var k = 0; k < n; k++) {
+      _rowV[k] = _rowLo[k] * sz + _rowHi[k] * tz;
+    }
+  }
+
+  /// Interpolates the coarse values at pixel column [i] into [_cv], from the row blended by [_blendRows].
+  void _coarseAt(int i) {
     final fi = i / _cs;
     final ci = fi.floor();
     final tx = fi - ci;
-    final tz = j / _cs;
+    final sx = 1 - tx;
     final a = ci * _cn;
     final b = a + _cn;
-    final w00 = (1 - tx) * (1 - tz);
-    final w10 = tx * (1 - tz);
-    final w01 = (1 - tx) * tz;
-    final w11 = tx * tz;
     for (var k = 0; k < _cn; k++) {
-      _cv[k] = _rowLo[a + k] * w00 + _rowLo[b + k] * w10 + _rowHi[a + k] * w01 + _rowHi[b + k] * w11;
+      _cv[k] = _rowV[a + k] * sx + _rowV[b + k] * tx;
     }
   }
 
@@ -298,21 +381,35 @@ class _RecipeGroundJob implements GroundBakeJob {
     return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
   }
 
+  /// The salt term of the lattice hash for noise [salt]: `salt * 65536 + seed`, times the salt multiplier of [_hash].
+  int _term(int salt) => (salt * 65536 + _seedLow) * 0x9E3779;
+
   /// [_vn] for the pixels of a row: the four lattice values of the cell are kept in [cell] and only looked up again when
-  /// the point moves to another cell (a cell is 1 to 10 pixels wide), which saves most of the hashing. The same result.
-  double _vnCell(_Cell cell, double x, double z, int salt) {
+  /// the point moves to another cell (a cell is 1 to 10 pixels wide), which saves most of the hashing; when it moves one cell to
+  /// the right, the two values on the shared edge are reused. The same result.
+  double _vnCell(_Cell cell, double x, double z) {
     final fx = x.floorToDouble();
     final fz = z.floorToDouble();
     final ix = fx.toInt();
     final iz = fz.toInt();
     if (ix != cell.ix || iz != cell.iz) {
+      final term = cell.term;
+      if (iz == cell.iz && ix == cell.ix + 1) {
+        cell
+          ..a = cell.b
+          ..c = cell.d
+          ..b = _hashTerm(ix + 1, iz, term)
+          ..d = _hashTerm(ix + 1, iz + 1, term);
+      } else {
+        cell
+          ..a = _hashTerm(ix, iz, term)
+          ..b = _hashTerm(ix + 1, iz, term)
+          ..c = _hashTerm(ix, iz + 1, term)
+          ..d = _hashTerm(ix + 1, iz + 1, term);
+      }
       cell
         ..ix = ix
-        ..iz = iz
-        ..a = _lattice(ix, iz, salt)
-        ..b = _lattice(ix + 1, iz, salt)
-        ..c = _lattice(ix, iz + 1, salt)
-        ..d = _lattice(ix + 1, iz + 1, salt);
+        ..iz = iz;
     }
     final tx = x - fx;
     final tz = z - fz;
@@ -322,23 +419,34 @@ class _RecipeGroundJob implements GroundBakeJob {
   }
 
   /// [_fbm] with one [_Cell] per octave (the same result).
-  double _fbmCell(List<_Cell> cells, double x, double z, int salt, double scale) {
+  double _fbmCell(List<_Cell> cells, double x, double z, double scale) {
     var total = 0.0;
     var amp = 0.5;
     var freq = scale;
     for (var o = 0; o < cells.length; o++) {
-      total += amp * _vnCell(cells[o], x * freq, z * freq, salt + o * 13);
+      total += amp * _vnCell(cells[o], x * freq, z * freq);
       freq *= 2.03;
       amp *= 0.5;
     }
     return total;
   }
 
-  // Lattice caches of the per-pixel noises (see [_vnCell]).
-  final List<_Cell> _cFine = List.generate(3, (_) => _Cell());
-  final List<_Cell> _cStrata = List.generate(4, (_) => _Cell());
-  final _Cell _cMicro = _Cell(), _cBlades = _Cell(), _cBlades2 = _Cell(), _cTuft = _Cell();
-  final _Cell _cDirt = _Cell(), _cField = _Cell(), _cFoam = _Cell();
+  /// The three octaves of the fine grain noise (salts 6, 19 and 32, from 6 cells per tile), written out.
+  double _fineAt(double x, double z) {
+    final a = _vnCell(_cFine0, x * 6, z * 6);
+    final b = _vnCell(_cFine1, x * _fineFreq1, z * _fineFreq1);
+    final c = _vnCell(_cFine2, x * _fineFreq2, z * _fineFreq2);
+    return 0.5 * a + 0.25 * b + 0.125 * c;
+  }
+
+  static const double _fineFreq1 = 6 * 2.03;
+  static const double _fineFreq2 = 6 * 2.03 * 2.03;
+
+  // Lattice caches of the per-pixel noises (see [_vnCell]); the number in the name is the noise's salt.
+  late final _Cell _cFine0 = _Cell(_term(6)), _cFine1 = _Cell(_term(19)), _cFine2 = _Cell(_term(32));
+  late final List<_Cell> _cStrata = [_Cell(_term(12)), _Cell(_term(25)), _Cell(_term(38)), _Cell(_term(51))];
+  late final _Cell _cMicro = _Cell(_term(8)), _cBlades = _Cell(_term(50)), _cBlades2 = _Cell(_term(51)), _cTuft = _Cell(_term(52));
+  late final _Cell _cDirt = _Cell(_term(23)), _cField = _Cell(_term(91)), _cFoam = _Cell(_term(61));
 
   /// Fractal noise; [scale] is the cell frequency per tile of the first octave.
   double _fbm(double x, double z, int salt, double scale, int octaves) {
@@ -355,19 +463,6 @@ class _RecipeGroundJob implements GroundBakeJob {
 
   // ---- colour helpers ------------------------------------------------------
 
-  /// Blends the working colour towards [colour] * [k] by [w].
-  void _mixTo(Float64List colour, double k, double w) {
-    _r += (colour[0] * k - _r) * w;
-    _g += (colour[1] * k - _g) * w;
-    _b += (colour[2] * k - _b) * w;
-  }
-
-  void _mixRgb(double r, double g, double b, double w) {
-    _r += (r - _r) * w;
-    _g += (g - _g) * w;
-    _b += (b - _b) * w;
-  }
-
   static double _clamp01(double v) => v < 0 ? 0 : (v > 1 ? 1 : v);
 
   static int _byte(double v) => (_clamp01(v) * 255 + 0.5).floor();
@@ -378,47 +473,67 @@ class _RecipeGroundJob implements GroundBakeJob {
     final wx = _x0 + i * 16.0 / (size - 1);
     final wz = _z0 + j * 16.0 / (size - 1);
 
-    _coarseAt(i, j - _loIndex * _cs);
+    _coarseAt(i);
     final h = _cv[0];
     final gx = _cv[1];
     final gz = _cv[2];
     final slope = _clamp01(math.sqrt(gx * gx + gz * gz) / 1.4);
 
     final big = _cv[3];
-    final fine = _fbmCell(_cFine, wx, wz, 6, 6);
-    final micro = _vnCell(_cMicro, wx * 12, wz * 12, 8);
+    final fine = _fineAt(wx, wz);
+    final micro = _vnCell(_cMicro, wx * 12, wz * 12);
     // Isotropic grain at two scales: no stripes, so a lawn does not look mown.
-    final blades = 0.55 * _vnCell(_cBlades, wx * 26, wz * 26, 50) + 0.45 * _vnCell(_cBlades2, wx * 44, wz * 44, 51);
-    final tuft = _vnCell(_cTuft, wx * 9, wz * 9, 52);
+    final blades = 0.55 * _vnCell(_cBlades, wx * 26, wz * 26) + 0.45 * _vnCell(_cBlades2, wx * 44, wz * 44);
+    final tuft = _vnCell(_cTuft, wx * 9, wz * 9);
     final clump = _cv[6];
 
     // Grass: two greens, dry patches, blades and tufts.
-    _r = _grassLight[0];
-    _g = _grassLight[1];
-    _b = _grassLight[2];
-    _mixTo(_grassDark, 1, big);
+    var r = _grassLightR, g = _grassLightG, b = _grassLightB;
+    {
+final w_ = big;
+r += (_grassDarkR - r) * w_;
+g += (_grassDarkG - g) * w_;
+b += (_grassDarkB - b) * w_;
+}
     final dry = _clamp01((_cv[4] - 0.55) * 3) * 0.6;
-    _mixTo(_dryGrass, 1, dry);
+    {
+final w_ = dry;
+r += (_dryGrassR - r) * w_;
+g += (_dryGrassG - g) * w_;
+b += (_dryGrassB - b) * w_;
+}
     // Sharpened blade noise: dark gaps and bright tips give the grass a crisp grain.
     final crisp = _clamp01((blades - 0.5) * 3 + 0.5);
     final grassDetail = (0.7 + fine * 0.3) * (0.62 + crisp * 0.7) * (0.85 + tuft * 0.3) * (0.88 + clump * 0.3);
-    _r *= grassDetail;
-    _g *= grassDetail;
-    _b *= grassDetail;
+    r *= grassDetail;
+    g *= grassDetail;
+    b *= grassDetail;
 
     // Bare earth patches in the meadow, with a ragged edge, as in the reference.
     final patch = _cv[5] + (micro - 0.5) * 0.08;
     final dirtShare = _clamp01((patch - 0.5) * 7) * (1 - slope);
     if (dirtShare > 0) {
-      final k = 0.85 + 0.3 * _vnCell(_cDirt, wx * 16, wz * 16, 23);
-      _mixRgb((_dirt[0] * (1 - micro) + _dirtDark[0] * micro) * k,
-          (_dirt[1] * (1 - micro) + _dirtDark[1] * micro) * k,
-          (_dirt[2] * (1 - micro) + _dirtDark[2] * micro) * k, dirtShare);
+      final k = 0.85 + 0.3 * _vnCell(_cDirt, wx * 16, wz * 16);
+      {
+final cr_ = (_dirtR * (1 - micro) + _dirtDarkR * micro) * k;
+final cg_ = (_dirtG * (1 - micro) + _dirtDarkG * micro) * k;
+final cb_ = (_dirtB * (1 - micro) + _dirtDarkB * micro) * k;
+final w_ = dirtShare;
+r += (cr_ - r) * w_;
+g += (cg_ - g) * w_;
+b += (cb_ - b) * w_;
+}
     }
 
     // Forest floor.
     final forestShare = _clamp01(_cv[7] * 1.3);
-    _mixTo(_forestColour, (0.7 + fine * 0.6) * (0.9 + micro * 0.2), forestShare);
+    {
+final k_ = (0.7 + fine * 0.6) * (0.9 + micro * 0.2);
+final w_ = forestShare;
+r += (_forestColourR * k_ - r) * w_;
+g += (_forestColourG * k_ - g) * w_;
+b += (_forestColourB * k_ - b) * w_;
+}
 
     // Patchwork fields: each tile has its own crop and row direction.
     final fieldShare = _clamp01(_cv[8] * 1.7 - 0.1);
@@ -430,8 +545,15 @@ class _RecipeGroundJob implements GroundBakeJob {
       final rows = rowsAlongX ? wx : wz;
       final stripe = (math.sin(rows * 2 * math.pi * 6) + 1) / 2;
       final q = math.min(4, (tid * 5).floor());
-      final k = (0.72 + 0.5 * stripe) * (0.88 + fine * 0.3) * (0.9 + 0.2 * _vnCell(_cField, wx * 10, wz * 10, 91));
-      _mixTo(_fieldPalette[q], k, fieldShare);
+      final k = (0.72 + 0.5 * stripe) * (0.88 + fine * 0.3) * (0.9 + 0.2 * _vnCell(_cField, wx * 10, wz * 10));
+      {
+final pal = _fieldPalette[q];
+final k_ = k;
+final w_ = fieldShare;
+r += (pal[0] * k_ - r) * w_;
+g += (pal[1] * k_ - g) * w_;
+b += (pal[2] * k_ - b) * w_;
+}
     }
 
     // Rock on slopes and high ground, then snow above it.
@@ -440,27 +562,45 @@ class _RecipeGroundJob implements GroundBakeJob {
           _clamp01(slope - 0.35) * 1.2 * _clamp01(h * 1.2 + 0.1),
     );
     if (rockShare > 0) {
-      final strata = 0.85 + 0.3 * _fbmCell(_cStrata, wx * 0.6, wz * 3.2, 12, 1.2);
-      final rr = (_rockLight[0] * (1 - fine) + _rockDark[0] * fine) * strata;
-      final rg = (_rockLight[1] * (1 - fine) + _rockDark[1] * fine) * strata;
-      final rb = (_rockLight[2] * (1 - fine) + _rockDark[2] * fine) * strata;
-      _mixRgb(rr, rg, rb, rockShare);
+      final strata = 0.85 + 0.3 * _fbmCell(_cStrata, wx * 0.6, wz * 3.2, 1.2);
+      final rr = (_rockLightR * (1 - fine) + _rockDarkR * fine) * strata;
+      final rg = (_rockLightG * (1 - fine) + _rockDarkG * fine) * strata;
+      final rb = (_rockLightB * (1 - fine) + _rockDarkB * fine) * strata;
+      {
+final cr_ = rr;
+final cg_ = rg;
+final cb_ = rb;
+final w_ = rockShare;
+r += (cr_ - r) * w_;
+g += (cg_ - g) * w_;
+b += (cb_ - b) * w_;
+}
     }
     final snow = _clamp01((h - 3.4) / 0.7) * (1 - slope * 0.6);
-    _mixTo(_snowColour, 1, snow);
+    {
+final w_ = snow;
+r += (_snowColourR - r) * w_;
+g += (_snowColourG - g) * w_;
+b += (_snowColourB - b) * w_;
+}
 
     // Beach just above the water.
     if (h >= -0.02) {
-      _mixTo(_sand, 1, _clamp01((0.14 - h) / 0.16) * 0.9);
+      {
+final w_ = _clamp01((0.14 - h) / 0.16) * 0.9;
+r += (_sandR - r) * w_;
+g += (_sandG - g) * w_;
+b += (_sandB - b) * w_;
+}
     }
 
     // Water: shallow to deep colour, replacing the ground.
     if (h < 0) {
       final depth = _clamp01(-h / 0.5);
       final k = 0.9 + fine * 0.2;
-      _r = (_shallowWater[0] * (1 - depth) + _deepWater[0] * depth) * k;
-      _g = (_shallowWater[1] * (1 - depth) + _deepWater[1] * depth) * k;
-      _b = (_shallowWater[2] * (1 - depth) + _deepWater[2] * depth) * k;
+      r = (_shallowWaterR * (1 - depth) + _deepWaterR * depth) * k;
+      g = (_shallowWaterG * (1 - depth) + _deepWaterG * depth) * k;
+      b = (_shallowWaterB * (1 - depth) + _deepWaterB * depth) * k;
     }
 
     // Baked hillshade and valley darkening (from the height).
@@ -470,33 +610,29 @@ class _RecipeGroundJob implements GroundBakeJob {
     final neighbourMean = _cv[9];
     final ao = math.min(1.0, math.max(0.55, 1 - (neighbourMean - h) * 0.9));
     final light = shade * ao;
-    _r *= light;
-    _g *= light;
-    _b *= light;
+    r *= light;
+    g *= light;
+    b *= light;
 
     // Forest canopy darkens a little, and shore foam sits on the water line.
-    _r *= 1 - 0.12 * forestShare * fine;
-    _g *= 1 - 0.12 * forestShare * fine;
-    _b *= 1 - 0.12 * forestShare * fine;
+    r *= 1 - 0.12 * forestShare * fine;
+    g *= 1 - 0.12 * forestShare * fine;
+    b *= 1 - 0.12 * forestShare * fine;
     final shore = _clamp01(1 - h.abs() / 0.045);
     if (shore > 0) {
-      final foam = shore * (0.6 + 0.4 * _vnCell(_cFoam, wx * 12, wz * 12, 61));
-      _mixTo(_foamColour, 1, foam * 0.55);
+      final foam = shore * (0.6 + 0.4 * _vnCell(_cFoam, wx * 12, wz * 12));
+      {
+final w_ = foam * 0.55;
+r += (_foamColourR - r) * w_;
+g += (_foamColourG - g) * w_;
+b += (_foamColourB - b) * w_;
+}
     }
 
     final p = (j * size + i) * 4;
-    _rgba[p] = _byte(_r);
-    _rgba[p + 1] = _byte(_g);
-    _rgba[p + 2] = _byte(_b);
+    _rgba[p] = _byte(r);
+    _rgba[p + 1] = _byte(g);
+    _rgba[p + 2] = _byte(b);
     _rgba[p + 3] = 255;
-
-    // Tangent-space normal from the height slope (texel rows follow +z).
-    final nx = -gx * 0.25;
-    final ny = gz * 0.25;
-    final nLength = math.sqrt(nx * nx + ny * ny + 1);
-    _normal[p] = _byte(nx / nLength * 0.5 + 0.5);
-    _normal[p + 1] = _byte(ny / nLength * 0.5 + 0.5);
-    _normal[p + 2] = _byte(1 / nLength * 0.5 + 0.5);
-    _normal[p + 3] = 255;
   }
 }

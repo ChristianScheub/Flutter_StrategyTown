@@ -3,7 +3,8 @@
 ///
 /// * `?fps=1` shows the frames per second and the frame time in a corner.
 /// * `?fx=name,name` switches parts off: `noshadow`, `noao`, `nobloom`, `nofocus`
-///   (depth of field), `nofog`, `nograde`, `novig`, `noprops` (all plants),
+///   (depth of field), `nofog`, `nograde`, `novig`, `noprops` (all plants), `noterrain` (the ground),
+///   `noobjects` (buildings and units),
 ///   `nograss` (grass, flowers, reeds), `notrees` (trees and bushes).
 ///
 /// * `?fx=nostatic` draws every shadow caster again in every frame instead of letting the engine keep
@@ -14,6 +15,10 @@
 /// * `?fard=N` sets the distance from which plants use their far models (default 40).
 /// * `?staticfps=N` sets the frame rate of a map where nothing moves by itself (default 3; 0 uses
 ///   the idle rate).
+///
+/// * `?groundq=N` gives every ground chunk N quads per tile; `?aosamples=N`, `?aohalf=0|1`, `?aodetail=X`,
+///   `?aodirect=X` and `?aomethod=groundtruth` change settings of the ambient occlusion; `?releasedelay=N`,
+///   `?movescale=X`, `?pixelratio=X` change how the render targets are handled (see their own comments).
 ///
 /// Example: `https://.../?fps=1&fx=noshadow,nofocus`.
 class SceneDebug {
@@ -30,6 +35,16 @@ class SceneDebug {
   /// Whether still things (ground, plants, buildings, walls) are promised to the engine as static
   /// shadow casters, so their shadow tiles are kept between frames (see `Node.shadowStatic`).
   static final bool staticShadows = !_off.contains('nostatic');
+
+  /// Measuring only: `?groundq=N` gives every ground chunk N quads per tile (null when absent).
+  static final int? groundQuads = int.tryParse(Uri.base.queryParameters['groundq'] ?? '');
+
+  /// Measuring only: `?aosamples=N`, `?aohalf=0|1`, `?aodetail=X` override settings of the ambient occlusion.
+  static final int? aoSamples = int.tryParse(Uri.base.queryParameters['aosamples'] ?? '');
+  static final bool? aoHalf = switch (Uri.base.queryParameters['aohalf']) { '1' => true, '0' => false, _ => null };
+  static final double? aoDetail = double.tryParse(Uri.base.queryParameters['aodetail'] ?? '');
+  static final double? aoDirect = double.tryParse(Uri.base.queryParameters['aodirect'] ?? '');
+  static final String? aoMethod = Uri.base.queryParameters['aomethod'];
 
   /// Frames per second of a still map (see `FramePacer`).
   static final double idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '') ?? 10;
@@ -54,6 +69,13 @@ class SceneDebug {
   /// Largest pixel ratio the scene renders with (see `SceneMapView`); `?pixelratio=N`
   /// overrides it, 0 means the device's own ratio.
   static final double maxPixelRatio = double.tryParse(Uri.base.queryParameters['pixelratio'] ?? '') ?? 2.25;
+
+  /// Share of the pixel ratio used while the camera moves (default 0.75; `?movescale=1` always renders at the full ratio).
+  static final double moveScale = double.tryParse(Uri.base.queryParameters['movescale'] ?? '') ?? 0.75;
+
+  /// Milliseconds after the view came to rest (the render size is back to the full one) until the pooled render targets are
+  /// given back (default 2500; `?releasedelay=N`, a negative value never gives them back).
+  static final int releaseDelayMs = int.tryParse(Uri.base.queryParameters['releasedelay'] ?? '') ?? 2500;
 
   /// Frames per second while rounds run fast on their own (default 5; 0 = same as idle).
   static final double fastFps = double.tryParse(Uri.base.queryParameters['fastfps'] ?? '') ?? 5;

@@ -1,40 +1,102 @@
 # Realistic map: performance work handover
 
-The performance work moves to a machine with a real CPU and GPU (MacBook). This file is the
-entry point; the history is in [PERFORMANCE.md](PERFORMANCE.md), the feature state in [STATUS.md](STATUS.md).
+The entry point for the performance work on the realistic map. The history, the numbers and the rejected ideas are in
+[PERFORMANCE.md](PERFORMANCE.md), the feature state in [STATUS.md](STATUS.md), how models are made in
+[MODELS.md](MODELS.md). Keep this file current when a round of work ends.
 
 ## Goal
 
 Keep improving the speed of the realistic map (and the engine around it) **without a visible loss of
-resolution or detail**. Measure first, then build, then measure again. Two target groups:
-phones/laptops with a real GPU (main thread draw submission was the limit in the player's trace) and
-laptops without a real GPU (software rendering, CPU does everything).
+resolution or detail**; small losses that are hardly noticed are fine, visible ones are not. Measure first, then build,
+then measure again. The owner's targets:
 
-## State at handover
+- at least 60 % less graphics-card and main-thread load, and no stutter or hang while zooming and panning (also on phones:
+  a recording showed the map going empty after a long zoom session, the browser had taken the graphics context away);
+- the map completely rendered (buildings, units, everything) at most 2 s after the game is opened on the Mac, using caching
+  and loading in the background while the game is being set up;
+- going on with general savings after the targets are met: the less CPU and GPU the better.
 
-- All planned map features are merged. Performance PRs merged so far: see the "Accepted" table in
-  PERFORMANCE.md (idle and fast-round frame caps, cascades by zoom, plant groups, instanced batching of
-  buildings/units/walls, shadow savings, ground texture cache, parallel layer start, loading budget).
-- Never measured on a real GPU. Last real trace (player's saved game): main thread 100 % busy at ~7 fps,
-  75-85 % inside `canvaskit.wasm` (draw submission), GPU 30-75 % busy. Changes since then (batching,
-  groups, cascades, caps) are not yet verified with a new trace.
-- A software-GL A/B series (headless Chromium + swiftshader, base ~0.12 fps) was running and is not
-  finished: repeat it (see "How we measure") instead of trusting any single number.
-- Known user observation: 20 autopilot rounds take ~140 s on the realistic map vs ~20 s on the classic map.
-  Not yet explained or fixed beyond the fast-round frame cap.
+## State (2026-12-21)
 
-## First steps on the new machine
+The work is measured on a MacBook (M1, headed Chrome, release web build, round 81 save of seed 7 with 3 opponents).
+What a phone recording of the owner showed (black squares at the far edge, a blurry ground, stutter while zooming and
+in the end an empty map for seconds) led to a round about graphics memory and the start of the map. Merged since the
+first changes (details and numbers in the "Accepted" table of [PERFORMANCE.md](PERFORMANCE.md)):
 
-1. Build the web app (`flutter build web --release` in `flutter_app/`), serve `build/web`, open Chrome
-   with `?fps=1` (see switches in PERFORMANCE.md). Load a late-game save.
-2. Record a Chrome DevTools performance trace of ~30 s: idle, camera pan, zoom, fast rounds. Note fps,
-   main thread busy %, GPU busy %, time in `canvaskit.wasm`. Put the numbers into PERFORMANCE.md under a
-   new "Real GPU" heading (date, machine, scene, settings).
-3. Use real CPU profiles (they work there, unlike in software GL) to find Dart hot spots.
-4. A/B every idea with the address switches (`?fx=...`, `?cascades=N`, `?shadowres=N`, `?pixelratio=N`,
-   `?idlefps=N`, `?fastfps=N`); repeat each variant twice.
-5. Work through the "Ideas queue" in PERFORMANCE.md, plus whatever the traces show. Also check:
-   does the engine skip `shadowsOnly` proxy meshes in the colour pass; the 140 s vs 20 s round gap.
+- **Ground** (306): mesh detail by distance, textures by distance (1024 px within 20 tiles, 256 px beyond), 170 chunks.
+- **Models** (307, 308): 512 px model textures, one small texture file per distinct image (`assets/models/textures/`,
+  `tools/models/share_textures.py`), `SceneWarmUp` (started from `main()` when the realistic style is chosen) loads the
+  models in the background during the menus.
+- **Start** (308): the objects layer starts 12 models per frame, the plants layer and the ground use a startup budget, the
+  ground bakes in rounds (128 px, then 256 px, then 1024 px) and the baker keeps noise lattice values between pixels.
+- **Memory** (310, 311): shadow maps of 1024 px per cascade (-204 MB), the pooled render targets are given back after a
+  change of the render resolution.
+- **Moving camera** (311): 75 % of the pixel ratio while the camera moves, sharp ground
+  bakes only while the view is still.
+- **Render target release** (316): the pooled targets go back after 2.5 s of rest, not in the middle of a gesture; fewer stalls.
+- **Ground bake** (315): 350 -> 255 ms per 1024 px chunk, normal map of a sharp texture at a quarter of the pixels (-53 MB).
+- **Idle** (305): 10 frames per second when nothing moves, 3 when also nothing animates.
+- **Measuring tools** (309, 312): see "Tools" below.
+
+Numbers (M1, window 2560 x 1326, default zoom unless said otherwise):
+
+| What | Before | Now |
+|------|--------|-----|
+| Scene complete after Continue (7 s of menu before) | 17-25 s | about 1 s (buildings, units, plants, a ground texture everywhere; the sharp ground near the camera follows in 3-9 s) |
+| The same with 1 s of menu (nothing warmed up) | 17-25 s | about 2.5 s |
+| Texture memory | 1320 MB | 534 MB (shared textures 786, shadow maps -204, ground normal maps -53) |
+| Circle pan, ms per frame | 69 | 43 |
+| Frame time by pixel ratio 2 / 1.5 / 1.25 / 1 | | 60 / 52 / 40 / 31 ms |
+
+The frame time on the M1 follows the pixels rendered, not the triangles (far tree models from 20 tiles on cut the triangles by
+a third and changed nothing). The engine rebuilds everything after a lost WebGL context within about half a second when the
+context returns (`tools/realistic-map/measure/contextloss.js`).
+
+## Tools (`tools/realistic-map/measure`)
+
+- `measure.js`: frame times per phase (`--phases idle,pan,zoom,travel`), `--zoomin N`, `--probe 1` (draws, triangles and
+  graphics memory estimated from the GL calls), `--gc 1`, `--raf 1` (time between animation frames), `--mode trace|profile`.
+- `startup.js`: from the click on Continue until the scene stands: layer ready times, readouts, pictures at chosen times
+  (`--at`), a CPU profile of the first seconds (`--profile 1`), `--menu N` seconds of menu before Continue (1 = cold).
+- `contextloss.js`: takes the scene's WebGL context away and gives it back.
+- `analyze_profile.js`, `analyze_trace.js`, `glprobe_report.js`, `pngdiff.py` (picture difference): see PERFORMANCE.md.
+- The save for the scene is a round 81 save; put it anywhere and pass `--save`. Use the address switches (`?fps=1`,
+  `?pixelratio=N`, `?movescale=N`, `?shadowres=N`, `?fx=...`) to compare two variants; repeat each twice.
+
+## How to continue
+
+1. Read the "Ideas queue" and the "Rejected" table of PERFORMANCE.md first.
+2. One idea at a time: own branch from `origin/main`, measure before and after with the tools above (same scene, same view,
+   two runs), compare pictures with `pngdiff.py` (a mean difference under about 2 of 255 and a fraction of a percent of clearly
+   different pixels is noise), then a small PR with an accepted or rejected row in PERFORMANCE.md.
+3. Keep the machine quiet while measuring (another Chrome, indexing or a build skews every number; the start profile shows
+   the machine load before the run).
+
+## Open ideas
+
+- A still faster ground bake: 255 ms of main thread per 1024 px chunk (after 315) is still the biggest single cost while
+  travelling over new ground; what is left is the nine value noises per pixel (`tools/realistic-map/measure/ground_bench.dart`
+  times the baker alone). Fewer noises or a repeating baked noise tile would change the picture.
+- Ground texture upload: the engine reads the pixels of an image back and builds the mip chain in Dart (about 100 ms per
+  chunk on the web). Uploading a browser image source would avoid that but the engine does not refill such textures after a
+  lost context, so the ground would stay blank until it is baked again.
+- **Ambient occlusion costs about 30 ms of a 60 ms frame** and nothing we can set changes it (see "What the frame costs now" in
+  PERFORMANCE.md); it grows with the pixels. A GPU capture of the colour pass with AO on and off would show what in it costs; the idea
+  is then to avoid that (a cheaper way to apply the occlusion, or an AO that skips the work).
+- A middle level of tree and bush models (about half the triangles of the near model; the generator is
+  `tools/models/build_vegetation.py`, Blender as the `bpy` package). Helps the vertex load on phones, not the M1.
+- The first gesture after a rest still pays about 300 ms of waiting for the graphics card (the low-ratio set of render targets is made
+  then); a change of the shadow cascade count while zooming costs 100-200 ms each. Instance culling cost, further render target and shadow savings for phones, the shader link at
+  the first draw (0.2-0.4 s).
+
+## Pitfalls
+
+- Anything that changes the render size or the cascade shapes makes the engine pool another set of render targets; call
+  `releaseTransientRenderTargets()` afterwards.
+- A hidden or throttled browser tab measures nothing useful; the measuring tools start their own window.
+- Measured frame intervals of the page (`--raf 1`) come in two groups when the card is behind; use them to compare builds only.
+- `Texture2D.fromPixels` builds mip chains in Dart on the main thread; ground textures go through `fromImage` for that reason.
+- Dark squares in a zoomed-out view can be unexplored (fogged) land, not missing chunks (`?fps=1` shows `ground N tex M`).
 
 ## Working rules
 
