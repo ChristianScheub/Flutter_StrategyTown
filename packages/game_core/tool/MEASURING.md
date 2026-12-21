@@ -10,6 +10,10 @@ Tools to play many games between computer players and to sum them up.
 | `baseline.dart` | plays that plan, several games at a time, and goes on where it was stopped |
 | `early_call.dart` | when a game counts as decided before the last city falls |
 | `baseline_report.dart` | sums a run up: per opponent, against plain Hard on the same maps, by water |
+| `start_era.dart` | `--start-era N` and `--tech ids` of `tournament.dart`, `ai_duel.dart` and `determinism_check.dart`: every player starts with the technologies of era N (`EraPresets.techsFor`) and/or those technologies and what they require, seeded again every round, and research goes on |
+| `ai_units.dart --mix` | the unit mix of the AI by role (20 games of 150 turns per level) and its comparison with the stored mix `docs/concept/arsenal/analysis/ai-unit-mix-base.json` (arsenal concept 6.5) |
+| `counter_matrix.dart` | the balance tool of the arsenal concept: the list of the armed unit types with their prices now, the engagement and reach passes from stage 1 on |
+| `bench/` | the benchmark and the behaviour lock; its work counters and the fixed calls (`calls-mid`, `calls-late`) are the performance gate of the arsenal concept (`bench/README.md`) |
 
 ## Baseline measurement
 

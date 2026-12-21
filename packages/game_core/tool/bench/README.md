@@ -45,9 +45,18 @@ Leave the machine alone while it measures; one process runs at a time.
   [--only lvl-hardRules]` prints just these tables in about a minute. A
   module's time includes the commands it runs (state copies, rules, path
   searches), not only its thinking.
-* **Work counters**: path searches and ids drawn. They are exact and have no
-  noise: they only change when the code does more or less work, which makes
-  them the reliable signal on a noisy machine.
+* **Work counters**: path searches, tiles expanded by them (`pathNodes`),
+  reach searches, tiles reached (`reachNodes`, the start included), the work
+  of `GameState.isGameOver` (`gameOverRuns`) and ids drawn. They are exact and
+  have no noise on an idle machine: they only change when the code does more
+  or less work, which makes them the reliable signal on a noisy machine
+  (two benchmark processes at the same time can move `reachCalls` of a game by
+  a few counts: take base and head one after the other).
+* **The fixed calls** (`calls-mid`, `calls-late`, `fixed_calls.dart`): a fixed
+  set of reach and path queries and moves on a saved game, no computer player,
+  counted exactly. `compare` prints their ratios against the base (tiles per
+  search, the share of queries that miss the memos, game-over runs per
+  command) and exits 1 when one is over its bound (arsenal concept, N-02).
 * **Engine operations**: single operations on a fixed round-125 save (decode,
   save, `validMoves`, commands, end of round without computer players).
   `refused` means the command did not apply to this save: the row times only
