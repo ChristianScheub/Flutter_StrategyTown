@@ -510,6 +510,30 @@ const List<Technology> digitalAgeTechnologies = [
     era: 6,
     branch: TechBranch.science,
   ),
+  Technology(
+    id: 'agi_1',
+    name: 'AGI I',
+    description: 'Every research takes two rounds less (at least 2). Unlocks AGI II.',
+    turns: 14, cost: {}, chapterCostShare: 1, tradable: false,
+    requires: [
+      'computers', 'networks', 'artificial_intelligence', 'automation', 'precision_agriculture',
+      'smart_grid', 'smart_logistics', 'additive_manufacturing', 'vertical_farming', 'robotics',
+      'cryptography', 'cyber_warfare', 'firewalls', 'stealth_technology', 'special_forces',
+      'nuclear_propulsion', 'aesa_radar', 'sonar_networks', 'counter_intelligence', 'drone_warfare',
+      'autonomous_vessels', 'drone_swarms', 'laser_defence', 'rocketry', 'missile_defence',
+      'hypersonics', 'nuclear_weapons', 'intercontinental_missiles', 'submarine_launched_missiles', 'exoskeletons',
+      'hardened_structures', 'integrated_air_defence', 'composite_hulls', 'naval_guidance', 'reactive_armour',
+      'smart_munitions', 'combined_arms', 'main_battle_tank', 'space_programme',
+    ],
+    era: 6, branch: TechBranch.science, researchTurnsSaved: 2,
+  ),
+  Technology(
+    id: 'agi_2',
+    name: 'AGI II',
+    description: 'Wins the game when research victory is enabled. Allies do not share this victory.',
+    turns: 14, cost: {}, chapterCostShare: 2, tradable: false,
+    requires: ['agi_1'], era: 6, branch: TechBranch.science,
+  ),
 ];
 
 const _armedShipBonus = <UnitType, double>{

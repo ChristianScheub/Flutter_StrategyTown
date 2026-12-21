@@ -131,6 +131,7 @@ void main() {
   group('SetupOption copies one option and leaves the rest', () {
     // Every option away from its default, so that a copy that takes too much or too little shows.
     const other = GameSetup(
+      researchVictory: false,
       levels: ['hardRules', 'medium', 'hard'],
       styles: ['turtle', null, 'rusher'],
       mapSize: MapSize.large,
@@ -151,6 +152,7 @@ void main() {
           SetupOption.citySpacing => s.citySpacing,
           SetupOption.startZoom => s.mapSize,
           SetupOption.fogOfWar => s.fogOfWar,
+          SetupOption.researchVictory => s.researchVictory,
           SetupOption.worldStyle => s.worldStyle,
           SetupOption.diplomacy => s.diplomacy,
           SetupOption.events => s.events,

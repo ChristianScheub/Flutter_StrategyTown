@@ -13,3 +13,7 @@ See [ConceptArsenal.md](../ConceptArsenal.md), sections 6.2.11, 6.8 and 16, and 
 - [ ] Run the Flutter overlay widget test and exercise the space centre, SAM launcher and event presentation in the app.
 - [ ] Exercise every audited route caller with an explicit stride-1 and stride-2 fixture, including a complete AI turn and a border prompt.
 - [ ] Full determinism, golden, tournament and hosted CI runs.
+
+## Review disposition
+
+The stride overlay widget passed with cached package metadata and --no-pub. The independent review questioned even-distance rounding. In PathFinder the parent distance c is zero-based, so the neighbour is c + 1 and ceil((c + 1) / stride) is (c + stride) ~/ stride. modernisation_test checks distances 2, 3 and 4 at costs 1, 2 and 2.

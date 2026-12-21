@@ -7,8 +7,11 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile_map.dart';
 import '../../models/resource/resource.dart';
+import '../../models/research/technology.dart';
 import '../../models/units/unit.dart';
 import '../../rules/upkeep_rules.dart';
+import '../../rules/era_rules.dart';
+import '../../rules/research_rules.dart';
 import 'ai_levels.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
@@ -201,7 +204,10 @@ class AiPlan {
         .clamp(2, maxCities ? (allCities ? (hugeCities ? expandHugeCities : expandAllCities) : expandMaxCities) : moreCities ? 16 : 10);
 
     // Where the siege would happen, and how big an army it needs.
-    final targetOwnerEarly = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
+    final leader = profile.arsenal.watchesResearchRace && v.state.researchVictory
+        ? v.state.activePlayerIds.where((id) => id != v.me && ResearchRules.runningFinal(v.state, id)).firstOrNull
+        : null;
+    final targetOwnerEarly = leader ?? v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final probe = v.army.firstOrNull;
     // Only cities the army can reach by land are a campaign's goal;
     // a weak city across the water drew the whole army to the shore for good.
@@ -293,7 +299,7 @@ class AiPlan {
       Posture.defensive => 2 * profile.wariness,
     };
 
-    final targetOwner = v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
+    final targetOwner = leader ?? v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u));
     // Starting an attack needs the full siege army (more after heavy losses).
@@ -485,14 +491,50 @@ class AiPlan {
   static const counterRatio = 1.3;
 
   /// Whether [cost] can be paid without eating into the barracks reserve.
-  bool canSpend(AiView v, Map<ResourceType, int> cost) {
+  bool canSpend(AiView v, Map<ResourceType, int> cost, {String? against}) {
     if (!v.canAfford(cost)) return false;
-    if (!savingForBarracks) return true;
-    final reserve = baseBuildingCosts[BuildingType.barracks] ?? const {};
-    for (final e in reserve.entries) {
+    if (savingForBarracks) {
+      final reserve = baseBuildingCosts[BuildingType.barracks] ?? const {};
+      for (final e in reserve.entries) {
+        if (v.amount(e.key) - (cost[e.key] ?? 0) < e.value) return false;
+      }
+    }
+    if (phase == AiPhase.defend || _againstResearchLeader(v, against)) return true;
+    final agi = agiReserve(v, profile);
+    for (final e in agi.entries) {
       if (v.amount(e.key) - (cost[e.key] ?? 0) < e.value) return false;
     }
     return true;
+  }
+
+  static bool _againstResearchLeader(AiView v, String? id) {
+    if (id == null) return false;
+    final race = v.researchRace[id];
+    return race != null && (race.stage >= 1 || race.running?.techId == ResearchRules.victoryTech);
+  }
+
+  /// The next AGI payment that this player must keep available.  It is
+  /// derived from the state, so it disappears automatically when research is
+  /// started, the library is lost, or the race is complete.
+  static Map<ResourceType, int> agiReserve(AiView v, AiProfile profile) {
+    if (!profile.arsenal.watchesResearchRace || !v.state.researchVictory) return const {};
+    if (!ResearchRules.hasLibrary(v.state, v.me) ||
+        !v.myBuildings.any((b) => b.type == BuildingType.university)) return const {};
+    final r = v.state.researchOf(v.me);
+    if (r.active.values.any((a) => a.techId == 'agi_1' || a.techId == ResearchRules.victoryTech)) return const {};
+    if (!r.completed.contains('computers') && !r.completed.contains('agi_1')) return const {};
+    final ordinary = {
+      for (final t in TechTree.standard.technologies.where((t) => t.era == 6 && t.id != 'agi_1' && t.id != ResearchRules.victoryTech)) t.id,
+    };
+    String? next;
+    if (!r.completed.contains('agi_1') && ordinary.every(r.completed.contains)) {
+      next = 'agi_1';
+    } else if (r.completed.contains('agi_1') && !r.completed.contains(ResearchRules.victoryTech)) {
+      next = ResearchRules.victoryTech;
+    }
+    if (next == null) return const {};
+    final tech = TechTree.standard.technologies.firstWhere((t) => t.id == next);
+    return EraRules.costOf(tech);
   }
 
   /// The army is clearly stronger than what the AI can see of the target's

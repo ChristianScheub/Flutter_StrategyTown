@@ -53,7 +53,7 @@ void main(List<String> args) {
   final allTech = args.length > 3 && args[3] == 'alltech';
   void grantAllTech() {
     final g = c.read(gameStateProvider);
-    final ids = TechTree.standard.technologies.map((t) => t.id).toSet();
+    final ids = TechTree.standard.technologies.where((t) => t.id != ResearchRules.victoryTech).map((t) => t.id).toSet();
     const ai = 'ai_player_1';
     if (g.buildings.any((b) => b.ownerID == ai && b.type == BuildingType.library)) {
       notifier.updateState(g.copyWith(research: {

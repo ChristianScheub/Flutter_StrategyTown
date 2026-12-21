@@ -47,6 +47,9 @@ class Technology {
   final Map<YieldKind, double> yieldBonus;
 
   /// Rounds every research of the player becomes shorter (at least 2 remain).
+  /// Multiples of the ordinary era cost, after resource scaling.
+  final int chapterCostShare;
+  final bool tradable;
   final int researchTurnsSaved;
 
   /// Share of maximum health units recover per round (null: no change).
@@ -110,6 +113,8 @@ class Technology {
     this.implemented = true,
     this.yieldBonus = const {},
     this.researchTurnsSaved = 0,
+    this.chapterCostShare = 0,
+    this.tradable = true,
     this.healFraction,
     this.landStride = 1,
     this.attackBonus = const {},

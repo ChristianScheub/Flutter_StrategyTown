@@ -164,6 +164,10 @@ enum ArsenalSkill {
 
   bool get usesMissiles => atLeast(ArsenalSkill.basic);
   bool get usesStrategicStrikes => atLeast(ArsenalSkill.advanced);
+
+  /// Whether this level protects the AGI race and treats its leader as a
+  /// diplomatic and military threat (stage 15).
+  bool get watchesResearchRace => atLeast(ArsenalSkill.basic);
 }
 
 /// Where the strategy dials (`StrategyKnobs`) of a computer player come from.

@@ -2720,6 +2720,7 @@ a decision is never edited, a new row supersedes it.**
 | D-88 | 2026-12-21 | For techGet the thief proposes and the target gives. Theft also checks prerequisites. The spy is the sole unarmed infiltrator, costs 60 food, has 50 health and moves three tiles. | TechTradeRules.transferOf reverses the arguments for techGet. The trade validator does not test prerequisites. Section 6.8 requires both the correct transfer direction and prerequisites. The base price matches the miner and the stride matches special land scouts. | Proposed |
 | D-89 | 2026-12-21 | Stage 6 uses 13 base turns and 15 wood, 13 stone and 12 iron for each technology. Recon drones use eight actions. Training prices are 90 for recon drones, 105 for combat drones, 360 for sea drones, 420 for unmanned submarines and 160 for swarms. Unmanned submarines clear hostile sea mines on their route. Laser defence is a level-one city building with the fortress build price. A single x0.70 modifier applies to each drone damage calculation if any laser owned by the target's owner covers its tile, including splash. | Section 6.3 gives relative prices and the unmanned submarine's mine-hunting role. Section 6.2.6 sets the radius and factors. Separate coverage for each splash target keeps the preview aligned with combat. Fighters meet the cost-equal counter criterion for both armed drone aircraft. See the [exit record](analysis/stage-06-exit.md). | Proposed |
 | D-95 | 2026-12-21 | Stage 14 sets the main battle tank to 36/13/240, with three actions and range two. Its price is 480 food and 384 iron. The SAM launcher costs 210 food, 180 wood and 210 iron. Each new technology has 14 base turns and costs 16 wood, 14 stone and 13 iron before era scaling. The space centre uses the standard landmark price. | At defence 20 the tank beats 32 of 32 peer types at equal cost. Defence 14 beats 25 of 32 and still exceeds the 75% cap. Defence 13 beats 19 of 32 and passes the engagement and both reach gates, while the modern tank still improves the heavy tank's attack, health, movement, range and strength. The prices retain the 1.2 and 1.5 multiples of the heavy tank and mobile flak. | Proposed |
+| D-96 | 2026-12-21 | Keep scenario definitions unchanged. Hide research victory on the scenario setup screen and enforce true in SetupOptions when ScenarioState is present. | The site-start pipeline attaches ScenarioState before applying options. This also overrides a remembered free-game false without modifying the parallel scenario work. | Stage 15 |
 
 ## 10. Alternatives considered
 
@@ -4394,8 +4395,8 @@ See [stage 14 evidence](stages/stage-14.md) for the checks completed locally.
 autonomous execution on 2026-12-20/21, all seventeen stages (0 to 16). No stage needs a separate approval, none is left out, no step
 waits for the owner, the stages merge in the default numeric order of the table or in any other order that respects the column "Depends on" ("Order of the stages"), and every
 decision the stages need is already taken in section 9 (section 15 has no open question). Record: `Approved for autonomous
-implementation, 2026-12-20/21`. **Status of the stages** (the agent edits this line in the pull request that merges a stage, naming the stages merged so far, so that the stage that merges last is known): stages 0,
-1, 2, 3, 4 and 5 have merged gameplay (2026-12-21). See checklists for outstanding measurements. Stages 6, 7 and 9–12 also have merged gameplay.
+implementation, 2026-12-20/21`. **Status of the stages** (the agent edits this line in the pull request that merges a stage, naming the stages merged so far, so that the stage that merges last is known): stages 0
+through 15 have merged gameplay. See stage checklists for outstanding measurements.
 
 | Stage | Pull requests (merged into `main`) | Merged | Checklist |
 |---|---|---|---|
@@ -4413,7 +4414,8 @@ implementation, 2026-12-20/21`. **Status of the stages** (the agent edits this l
 | 11. Industrial wars | Stage 11 #393 and historical fit | 2026-12-21 | [Stage 11](stages/stage-11.md), reviewed |
 | 12. World wars | #373 roster and area attacks, #374 carrier hangars, #392 landings and fleet | 2026-12-21 | [Stage 12](stages/stage-12.md), reviewed, remaining measurements pending |
 | 13. Aircraft | Six aircraft, jets, strategic bombing and runway rules | 2026-12-21 | [Stage 13](stages/stage-13.md), reviewed, duplicate factory case removed |
-| 14. Modernisation and space programme | Single stage branch | 2026-12-21 | [Stage 14](stages/stage-14.md), focused core checks and stride benchmarks passed, Flutter and broader validation pending |
+| 14. Modernisation and space programme | Single stage branch | 2026-12-21 | [Stage 14](stages/stage-14.md), reviewed, stride overlay and core tests passed, broader validation pending |
+| 15. Research victory | Two AGI stages, public race, setup and diplomacy | 2026-12-21 | [Stage 15](stages/stage-15.md), targeted tests passed, pace samples pending |
 
 **Slicing into pull requests.** Each slice is small and complete in itself: a unit always comes with its unlocking technology, its
 trainer and cost rows, its mastery row and its `UnitFactory` case, and a technology always with an effect or a unit

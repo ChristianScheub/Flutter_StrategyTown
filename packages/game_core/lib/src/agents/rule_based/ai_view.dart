@@ -12,6 +12,7 @@ import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/type_counts.dart';
 import '../../models/game/player_manager.dart';
+import '../../models/research/player_research.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -40,6 +41,11 @@ class AiView {
   AiView(this.state, this.me, {this.planning = false});
 
   final bool planning;
+
+  /// Public AGI race information.  This is deliberately not fogged: the
+  /// research-victory race is a public answer to a public victory condition.
+  Map<String, ({int stage, ActiveResearch? running})> get researchRace =>
+      ResearchRules.raceOf(state);
 
   late final Set<String> opponents = _opponents();
 

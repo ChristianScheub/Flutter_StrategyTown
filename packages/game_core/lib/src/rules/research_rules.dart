@@ -22,6 +22,32 @@ import 'rule_helpers.dart';
 /// libraries; only when the last one is gone is everything that was
 /// researched forgotten.
 class ResearchRules {
+  static const victoryTech = 'agi_2';
+
+  static bool runningFinal(GameState state, String id) => state.researchVictory &&
+      state.researchOf(id).active.values.any((a) => a.techId == victoryTech);
+
+  static List<String> victors(GameState state) {
+    if (!state.researchVictory || state.research.isEmpty) return const [];
+    return [for (final id in state.playerManager.playerIds)
+      if (state.research[id]?.completed.contains(victoryTech) == true && !state.isEliminated(id)) id];
+  }
+
+  static Map<String, ({int stage, ActiveResearch? running})> raceOf(GameState state) {
+    if (!state.researchVictory) return const {};
+    final result = <String, ({int stage, ActiveResearch? running})>{};
+    for (final id in state.activePlayerIds) {
+      final r = state.researchOf(id);
+      ActiveResearch? running;
+      for (final a in r.active.values) {
+        if (a.techId != 'agi_1' && a.techId != victoryTech) continue;
+        if (running == null || a.turnsLeft < running.turnsLeft) running = a;
+      }
+      result[id] = (stage: r.completed.contains(victoryTech) ? 2 : r.completed.contains('agi_1') ? 1 : 0, running: running);
+    }
+    return result;
+  }
+
   ResearchRules._();
 
   static bool hasLibrary(GameState state, String playerId) => state.buildings

@@ -21,3 +21,7 @@ See [ConceptArsenal.md](../ConceptArsenal.md), sections 6.2.6, 6.4, 6.5, 16 and 
 A three-type reach run with a resource budget of 3,360 per side returned `RESULT PASS` on both strides. The destroyer leads the missile submarine by 90 percentage points of starting health share, and the nuclear submarine leads by 57. This verifies the destroyer's matchup and leaves the proposed nuclear submarine floor open.
 
 The ICBM building-strike table at a budget of 5,760 gives two missiles per volley. The table yields 2,880, 2,448, 2,080, 1,768 and 1,504 damage across zero to four batteries, with the same damage sequence for the two building types. Each building reaches its applicable damage floor in one volley in the level-one fixture.
+
+## Review disposition
+
+The independent review questioned consumption after a launch. The blast builds a new empty unit list and skips the warhead before adding survivors. The strategic strike tests verify the exact survivor list. No double removal is needed.

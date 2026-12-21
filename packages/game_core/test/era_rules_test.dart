@@ -61,8 +61,8 @@ void main() {
       }
       // The counts are those of the tree: the era sizes add up to the technologies, and the top era of the tree is in the table.
       final sizes = [for (final e in eras) tree.technologies.where((t) => t.era == e.number).length];
-      expect(tree.technologies, hasLength(120));
-      expect(sizes, [14, 16, 12, 18, 21, 39]);
+      expect(tree.technologies, hasLength(120 + 2));
+      expect(sizes, [14, 16, 12, 18, 21, 41]);
       expect(sizes.fold(0, (a, b) => a + b), tree.technologies.length);
       expect(tree.maxEra, lessThanOrEqualTo(eras.length));
       expect(tree.maxEra, eras.lastWhere((e) => tree.technologies.any((t) => t.era == e.number)).number);
@@ -203,7 +203,7 @@ void main() {
         for (final c in t.baseCost.entries) {
           expect(t.cost[c.key], c.value * factor[t.era]!, reason: '${t.id} ${c.key}');
         }
-        expect(t.cost.keys, t.baseCost.keys);
+        if (t.chapterCostShare == 0) expect(t.cost.keys, t.baseCost.keys);
       }
     });
 
@@ -282,7 +282,7 @@ void main() {
     test('the worth of a technology stays near the price of its research, in every era', () {
       final averages = <int, double>{};
       for (final e in EraRules.eras) {
-        final techs = tree.technologies.where((t) => t.era == e.number).toList();
+        final techs = tree.technologies.where((t) => t.era == e.number && t.tradable).toList();
         if (techs.isEmpty) continue;
         // The two technologies of the research victory (stage 15) cannot be traded and are not priced by their worth: they skip this check.
         for (final t in techs) {

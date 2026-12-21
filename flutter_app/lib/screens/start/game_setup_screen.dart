@@ -151,7 +151,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     final options = GameOptionsPanel(
       setup: _setup,
       onChanged: (next) => setState(() => _draft(next)),
-      hidden: widget.scenario.hiddenOptions,
+      hidden: {...widget.scenario.hiddenOptions, if (widget.scenario != Scenario.free) SetupOption.researchVictory},
       fixed: widget.scenario.setup.fixed,
       rival: _sites ? noun : 'rival',
       rivals: _sites ? nouns : 'rivals',

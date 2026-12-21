@@ -40,6 +40,13 @@ enum TechFilter {
 /// tiers, rows are branches, lines show what the selected technology needs
 /// and what it opens. Tap a technology for its details and to start it: in a
 /// side column on a wide screen, in a sheet at the bottom on a narrow one.
+bool _wholeEra(Technology tech) {
+  if (tech.requires.length < 2) return false;
+  final others = TechTree.standard.technologies.where((t) =>
+      t.era == tech.era && t.id != tech.id && t.chapterCostShare == 0);
+  return others.length == tech.requires.length && others.every((t) => tech.requires.contains(t.id));
+}
+
 class TechTree3D extends ConsumerStatefulWidget {
   /// A technology to show selected when the tree opens (null: the recommended one).
   final String? focus;
@@ -1123,7 +1130,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final color = TechTree3D.colorOf(status);
     final label = EraView.catchUpLabel(time.catchUp);
     final knownBy = time.catchUp == CatchUp.none ? const <String>[] : EraView.knownBy(state, me, t.id, visible: visible);
-    final missing = [for (final r in t.requires) tree.byId(r)].whereType<Technology>().toList();
+    final missing = [if (!_wholeEra(t)) for (final r in t.requires) tree.byId(r)].whereType<Technology>().toList();
 
     final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
@@ -1151,7 +1158,14 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       Text('${EraRules.romanOf(t.era)} · ${TechTree3D.branchNames[t.branch]}',
           style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
       const SizedBox(height: 8),
-      Text(t.description, style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
+      if (t.chapterCostShare > 0) ...[
+        Text(state.researchVictory ? 'AGI I → AGI II → victory' : 'AGI I → AGI II · victory disabled',
+            style: const TextStyle(color: HudStyle.gold)),
+        Text('${t.chapterCostShare} × chapter', style: const TextStyle(color: HudStyle.text)),
+        if (_wholeEra(t)) const Text('Requires the whole of era VI', style: TextStyle(color: HudStyle.text)),
+      ],
+      Text(t.id == ResearchRules.victoryTech && !state.researchVictory
+          ? 'Research victory is off. Completing AGI II does not end this game.' : t.description, style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
       const SizedBox(height: 10),
       _cost(t, resources),
       const SizedBox(height: 8),
@@ -1387,6 +1401,7 @@ class _Lines extends CustomPainter {
       ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke;
     for (final t in techs) {
+      if (_wholeEra(t)) continue;
       final to = rects[t.id]!;
       for (final r in t.requires) {
         if (focus == null || (t.id != focus && r != focus)) continue;

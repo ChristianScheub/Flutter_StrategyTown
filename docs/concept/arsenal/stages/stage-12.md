@@ -127,3 +127,7 @@ and the action panel explains the one-action landing cost. The hangar and splash
 12.4 — ai_carrier and ai_counter_picker passed 58 checks. The recorded fleet commands cover 3/4 aircraft, an existing carrier or none, and all skills. The carrier is outside the general picker so the ceiling holds. Research priorities arrived with 12.1. Carrier preview, model library and unit panel passed 13 Flutter checks. The seven wildcard aliases use existing assets. No tournament or mix claim.
 
 Integration after #374 — 75 tests passed across border_crossing (unchanged TerritoryExpulsion), ai_carrier, marines_landing, carrier_hangar and research_priority. ResearchModule names all four ids. The carrier, marines and rocket launcher use the standard counter lines with specific information on their own panels.
+
+## Review disposition
+
+The independent review raised potential stale carrier seats after movement. Position and ownership are final, movement replaces the list and carrier_hangar_test checks recalculation. No mutable position path was found.
