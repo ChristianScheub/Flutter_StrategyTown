@@ -186,9 +186,9 @@ class _SceneMapViewState extends State<SceneMapView> {
       });
       // The render targets of the old size stay pooled until they are dropped: give them back once the first frame at the
       // new size has taken what it needs.
-      if (resized) {
+      if (resized && SceneDebug.releaseDelayMs >= 0) {
         _releaseTimer?.cancel();
-        _releaseTimer = Timer(const Duration(milliseconds: 400), releaseTransientRenderTargets);
+        _releaseTimer = Timer(Duration(milliseconds: SceneDebug.releaseDelayMs), releaseTransientRenderTargets);
       }
     }
   }

@@ -58,6 +58,10 @@ class SceneDebug {
   /// Share of the pixel ratio used while the camera moves (default 0.75; `?movescale=1` always renders at the full ratio).
   static final double moveScale = double.tryParse(Uri.base.queryParameters['movescale'] ?? '') ?? 0.75;
 
+  /// Milliseconds after the last change of the render size until the pooled render targets are given back (`?releasedelay=N`,
+  /// a negative value never gives them back).
+  static final int releaseDelayMs = int.tryParse(Uri.base.queryParameters['releasedelay'] ?? '') ?? 400;
+
   /// Frames per second while rounds run fast on their own (default 5; 0 = same as idle).
   static final double fastFps = double.tryParse(Uri.base.queryParameters['fastfps'] ?? '') ?? 5;
 
