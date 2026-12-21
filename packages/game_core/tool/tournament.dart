@@ -15,7 +15,7 @@ import 'start_era.dart';
 /// were used, how long a round takes, and whether an agent ever failed.
 ///
 ///   dart run tool/tournament.dart [--games 6] [--seed 1] [--players 3] [--turns 250]
-///       [--distance near|medium|far] [--levels hard,hardRules@turtle,hardRules~1.0+head,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
+///       [--distance near|medium|far] [--levels hard,hardRules@turtle,hardRules~1.0+head,hardRules^none,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
 ///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
 ///       [--start-era N] [--tech id,id]  (every player starts with `EraPresets.techsFor(N)` and/or those technologies with what
 ///                        they require, and research goes on: see start_era.dart; `--alltech` gives the whole tree instead)

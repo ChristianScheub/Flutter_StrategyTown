@@ -2,7 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/episode.dart';
 
 /// Who sits in one seat of a simulated game, written as
-/// `name[@style][~noise][+head|+res]`:
+/// `name[@style][~noise][+head|+res][^arsenal]`:
 ///
 /// * `name`: a level (`AiDifficulty.name`; `hard` is the Adaptive AI,
 ///   `hardRules` is Hard) or one of the simulation opponents (`Opponent.name`),
@@ -10,12 +10,14 @@ import 'package:game_core/src/agents/neural/episode.dart';
 ///   rusher, turtle, boomer, skyAndSea, raider), as a player can pick it,
 /// * `~noise`: play erratically (see `ErraticAgent`; 1 is the usual strength),
 /// * `+head`: with the head start of Very hard,
-/// * `+res`: with only the double start resources of it (a step between Hard and Very hard).
+/// * `+res`: with only the double start resources of it (a step between Hard and Very hard),
+/// * `^arsenal`: the level with another `ArsenalSkill` (`none`, `basic` or `advanced`), to play a level against itself with and
+///   without the counter AI of the arsenal concept (stage 1): `hardRules` against `hardRules^none`.
 ///
-/// Example: `hardRules@skyAndSea~1.0+head`. An unknown name or style is an
+/// Example: `hardRules@skyAndSea~1.0+head`, `hardRules^none`. An unknown name or style is an
 /// error: a typo must not silently turn into another opponent.
 AiProfile parsePlayerSpec(String spec) {
-  final match = RegExp(r'^([A-Za-z]+)(?:@([A-Za-z]+))?(?:~([0-9]+(?:\.[0-9]+)?))?(?:\+(head|res))?$').firstMatch(spec);
+  final match = RegExp(r'^([A-Za-z]+)(?:@([A-Za-z]+))?(?:~([0-9]+(?:\.[0-9]+)?))?(?:\+(head|res))?(?:\^(none|basic|advanced))?$').firstMatch(spec);
   if (match == null) throw FormatException('not a player: "$spec"');
   final name = match.group(1)!, style = match.group(2), noise = match.group(3);
 
@@ -28,6 +30,7 @@ AiProfile parsePlayerSpec(String spec) {
   if (noise != null) profile = profile.copyWith(noise: double.parse(noise));
   if (match.group(4) == 'head') profile = profile.copyWith(handicap: AiLevels.headStartWithSight);
   if (match.group(4) == 'res') profile = profile.copyWith(handicap: const AiHandicap(resourceFactor: 2));
+  if (match.group(5) != null) profile = profile.copyWith(arsenal: ArsenalSkill.values.byName(match.group(5)!));
   return profile;
 }
 
