@@ -1482,7 +1482,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   bool _offerNuclearLaunch(Position target) {
     final unit = ref.read(resolvedSelectionProvider).selectedUnit;
     final state = ref.read(gameStateProvider);
-    if (unit == null || !unit.spec.nuclearBlast || unit.position == target ||
+    if (unit == null || !unit.spec.nuclearBlast ||
         unit.ownerID != state.currentPlayerId ||
         !CombatRules.canAttack(state, unit, target)) return false;
     _confirmNuclearLaunch(state, unit, target);

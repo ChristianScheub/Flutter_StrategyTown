@@ -5,6 +5,7 @@ import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/strike_module.dart';
+import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import 'missile_strike_test.dart' show at, battery, silo, unit, world;
@@ -101,6 +102,23 @@ void main() {
     final replay = strike(GameState.fromJson(state.toJson()));
     expect(GameRecorder.checksum(replay.state), GameRecorder.checksum(after));
     expect(GameState.fromJson(after.toJson()).units.last.currentHealth, 5);
+  });
+
+  test('implicit tile selection cannot launch a warhead', () {
+    final warhead = unit(UnitType.nuclearWarhead, 'a', 0);
+    final target = CityCenter.create(at(8), ownerID: 'b');
+    final state = world([warhead], [silo('a', 0), target]);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final notifier = container.read(gameStateProvider.notifier);
+    notifier.updateState(state);
+    notifier.selectUnit(warhead.id);
+    notifier.selectTile(target.position);
+    expect(container.read(gameStateProvider).units, [warhead]);
+    expect(container.read(gameStateProvider).buildings.last.currentHealth,
+        target.currentHealth);
+    expect(
+        notifier.dispatch(Attack('a', warhead.id, target.position)).ok, isTrue);
   });
 
   test('ICBM reaches 49 tiles from its silo and is intercepted as ballistic',

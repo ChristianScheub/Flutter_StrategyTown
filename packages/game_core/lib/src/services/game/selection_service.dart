@@ -31,7 +31,8 @@ class SelectionService extends BaseGameService {
         }
         return;
       }
-      if (CombatRules.canAttack(state, unit, position)) {
+      // A nuclear launch comes through an explicit attack order after confirmation.
+      if (!unit.spec.nuclearBlast && CombatRules.canAttack(state, unit, position)) {
         dispatch(Attack(state.currentPlayerId, unit.id, position));
         return;
       }

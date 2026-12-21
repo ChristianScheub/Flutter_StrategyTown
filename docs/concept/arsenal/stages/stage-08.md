@@ -6,7 +6,7 @@ See [ConceptArsenal.md](../ConceptArsenal.md), sections 6.2.6, 6.4, 6.5, 16 and 
 - [x] Flat blast damage hits every side in range of the target and checks the 9/10 unit health boundary and 1 health building floor. The launch replays to the same checksum after a save round-trip. No game-state keys were added.
 - [x] Deep diplomacy records one worldwide reputation cost per launch and one direct grievance per affected rival. A fixed test checks both an affected player and an observer.
 - [x] A fixed AI scenario verifies that only advanced AI launches a warhead after a prior nuclear strike by its current wartime target.
-- [x] The launch dialog widget verifies cancellation, confirmation and the worldwide reaction warning.
+- [x] The launch dialog widget verifies cancellation, confirmation and the worldwide reaction warning. A core selection test verifies that tapping alone cannot dispatch the launch.
 - [x] The missile submarine hits a city and a ship at range 12, is exposed for two rounds, and takes the cruise interception factor. A destroyer in range can attack it after launch.
 - [x] The ICBM hits at distance 49, fails at 51, needs a friendly silo, uses ballistic interception and is consumed. The renderer test counts one stroked range path at 50 tiles.
 - [x] Building-strike table includes the ICBM against the city centre and the silo with zero to four batteries.
