@@ -2,10 +2,10 @@
  "schema": 1,
  "note": "Fingerprints of fixed games. Change them only when the game is MEANT to play differently (a rule or an AI change), never for a speed-up. See tool/bench/README.md.",
  "meta": {
-  "commit": "91b42fe1",
+  "commit": "19bf6b42",
   "dirty": false,
-  "dart": "3.14.4",
-  "time": "2026-12-18T23:31:12.341546Z"
+  "dart": "3.14.3",
+  "time": "2026-12-21T05:35:42.045594Z"
  },
  "games": {
   "ci-a-p2-s21": {
@@ -13,16 +13,16 @@
    "about": "seed=21 players=2 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "ai_player_2",
-    "turn": 79,
-    "final": 53359351,
-    "rounds": 3133520288,
-    "ids": 18935,
+    "turn": 80,
+    "final": 1519047788,
+    "rounds": 2678130599,
+    "ids": 20677,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 6075,
-    "lines": 6153,
-    "trail": "1f5e7b7713f9c143",
+    "commands": 6433,
+    "lines": 6512,
+    "trail": "fd1a37f7c0771fca",
     "checkpoints": {
      "10": "e6ec521be3b898c9",
      "20": "b3da8e8d36c1c7eb",
@@ -30,26 +30,27 @@
      "40": "105d03e8d2701084",
      "50": "8b95923dfd543ff5",
      "60": "b0b1b6aa7fac42f1",
-     "70": "4240a097ada84e07"
+     "70": "63572aa12983e8d9",
+     "80": "fd1a37f7c0771fca"
     },
-    "stateTrail": "5e2655289f2fd0e6"
+    "stateTrail": "c957a1125f6f5ba0"
    }
   },
   "ci-a-p3-s21": {
    "spec": "5c0cfaeec0edb998",
    "about": "seed=21 players=3 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
-    "winner": "none",
-    "turn": 251,
-    "final": 2902716802,
-    "rounds": 1544910371,
-    "ids": 187788,
+    "winner": "ai_player_2",
+    "turn": 224,
+    "final": 2444031448,
+    "rounds": 1768305630,
+    "ids": 197345,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 118573,
-    "lines": 118823,
-    "trail": "092ae5a5a6d33686",
+    "commands": 89179,
+    "lines": 89402,
+    "trail": "48fdd4d3c558ded3",
     "checkpoints": {
      "10": "5628d7d887f8e38d",
      "20": "dcd6a002f5f1a280",
@@ -57,27 +58,24 @@
      "40": "1cbf425080ee1727",
      "50": "1c2355a1d1f6426f",
      "60": "aa776470855834e5",
-     "70": "8b12e29e936ba468",
-     "80": "83d7a870c747cef9",
-     "90": "df7d323b2fc64707",
-     "100": "78d584f6eacdc213",
-     "110": "398e331d1b011c7d",
-     "120": "7946b0a2032bc33f",
-     "130": "8c3b7cb5b8d23800",
-     "140": "5fe4e8cc39849432",
-     "150": "1dbdfd68e90ce768",
-     "160": "06f17ebecded395e",
-     "170": "2573ff3e5b7a1c59",
-     "180": "e98d6028ca366092",
-     "190": "e399bd7ce7c8993e",
-     "200": "5775b5d5726f7ba5",
-     "210": "cb42a0a46cf4c0b1",
-     "220": "83ab694fd53bcdfb",
-     "230": "e4f024e650d323af",
-     "240": "82eafcdc0fbeb96b",
-     "250": "7c45924f70e608a9"
+     "70": "0a5b6d05e86f2675",
+     "80": "8f282e12e17b93fe",
+     "90": "0a7a22df0b2a7dc9",
+     "100": "4be29e2185ea7eac",
+     "110": "f51f8eff78adc401",
+     "120": "434f53cd209b179c",
+     "130": "b9fa2e3b8237a065",
+     "140": "786048ce3ea8f391",
+     "150": "5522efd59ab69a00",
+     "160": "658c0b77c6a7836a",
+     "170": "592fb9138076dc74",
+     "180": "934e2a147468cf34",
+     "190": "1912569706281ee3",
+     "200": "856e191541ecc715",
+     "210": "9b919e450db7b168",
+     "220": "6ed8201e6a656208"
     },
-    "stateTrail": "98a800565e29a2a9"
+    "stateTrail": "ae8eefd8b132fe97"
    }
   },
   "ci-a-p4-s21": {
@@ -85,32 +83,38 @@
    "about": "seed=21 players=4 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "ai_player_2",
-    "turn": 133,
-    "final": 914140862,
-    "rounds": 1329567563,
-    "ids": 80954,
+    "turn": 190,
+    "final": 1750607907,
+    "rounds": 2022655199,
+    "ids": 198766,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 38449,
-    "lines": 38581,
-    "trail": "4c3a3525921e48bb",
+    "commands": 84540,
+    "lines": 84729,
+    "trail": "30bf0bdeda838209",
     "checkpoints": {
      "10": "5c0e41b9f64fd1d0",
      "20": "1be4a6fa70ced0e2",
      "30": "24ef2b6f68b87ecb",
      "40": "808fd6b799f283c0",
      "50": "6e8905230b36b00b",
-     "60": "d061ba07eee2a213",
-     "70": "dcc2a389721ac3a9",
-     "80": "5640b6dc527109b9",
-     "90": "7d0924a783822941",
-     "100": "a8e0c0a566e8de8c",
-     "110": "deec616702107bf5",
-     "120": "28837a2151ec5df4",
-     "130": "76bb5f285b96968d"
+     "60": "f624629056d7193b",
+     "70": "3c666353ae2d2bfe",
+     "80": "5176c476e9f16ef5",
+     "90": "80f6692cef3454cc",
+     "100": "cd9c1a551176f527",
+     "110": "9cc5e3b4ff54b765",
+     "120": "55e4be9a9441cfcc",
+     "130": "ae222b23f38ead98",
+     "140": "43742d9b29d59872",
+     "150": "26f87b3ec4b5790f",
+     "160": "4f59442e069c48e0",
+     "170": "c811b9b92612eddc",
+     "180": "ba9c6b093ea8dd02",
+     "190": "30bf0bdeda838209"
     },
-    "stateTrail": "6f2e89c722344d8d"
+    "stateTrail": "78cf907ccaf957ca"
    }
   },
   "ci-a-p4-s33": {
@@ -119,43 +123,43 @@
    "behaviour": {
     "winner": "none",
     "turn": 251,
-    "final": 3347906118,
-    "rounds": 169527699,
-    "ids": 525925,
+    "final": 1137674164,
+    "rounds": 1490787911,
+    "ids": 289966,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 104847,
-    "lines": 105097,
-    "trail": "0b8aac2ef314f4ba",
+    "commands": 101602,
+    "lines": 101852,
+    "trail": "8a4912e14e3d830b",
     "checkpoints": {
      "10": "dc42e0ad1779f531",
      "20": "55bdd2fa44538d32",
      "30": "65b96701bb6f855d",
      "40": "4f69df7cbbdb751e",
-     "50": "15dcc349951336fc",
-     "60": "fb520a791a116383",
-     "70": "ee13b2617a1440d8",
-     "80": "94d1bc136c7eb376",
-     "90": "476afcf0c39fc6b6",
-     "100": "77bd162b165584a2",
-     "110": "760109b6aede8d48",
-     "120": "027e1404a755eecc",
-     "130": "b4ae4d09c3247874",
-     "140": "deca807ebaa3fad8",
-     "150": "1de5ecd6ce6abbcb",
-     "160": "093348ad4dd04eaa",
-     "170": "aea0c0ac18c0b8be",
-     "180": "8da2069f40b64bf3",
-     "190": "9f2c7929a3ce440d",
-     "200": "22f5d27992b257c0",
-     "210": "f2ab5b7b70ab57b5",
-     "220": "cb1edb8c75e60a1b",
-     "230": "63334d24687cf415",
-     "240": "886e1ef075ad0ff4",
-     "250": "ca44e6465c496452"
+     "50": "47d457f3907a0b87",
+     "60": "3b87072bebd192eb",
+     "70": "7c03fe1002c740ac",
+     "80": "770a9a4fc7c4383b",
+     "90": "61806eb0a1da7ce8",
+     "100": "80c0e1ff22fed981",
+     "110": "b29e97659cf00469",
+     "120": "f898fe07fb468942",
+     "130": "6fd1131d48776d7b",
+     "140": "61993390810e23db",
+     "150": "b00d68906cae7cd3",
+     "160": "815f61ad2eabb1b4",
+     "170": "b8e479d3ee010b83",
+     "180": "c2f491f6c66b938b",
+     "190": "abafb710e4867723",
+     "200": "1d8ca32b482821dd",
+     "210": "9694b54605259860",
+     "220": "15a6a48320244d1a",
+     "230": "8b96b8a5beca43db",
+     "240": "213d821f8ac2d415",
+     "250": "86ee2402ad8d5f66"
     },
-    "stateTrail": "cf7a5c3a779d6146"
+    "stateTrail": "4f63d72d027d30ec"
    }
   },
   "ci-b-p3-s5": {
@@ -164,15 +168,15 @@
    "behaviour": {
     "winner": "none",
     "turn": 301,
-    "final": 2948391068,
-    "rounds": 3101934818,
-    "ids": 579308,
+    "final": 3628277130,
+    "rounds": 2266904288,
+    "ids": 463069,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 186185,
-    "lines": 186485,
-    "trail": "7dd418052516e321",
+    "commands": 190940,
+    "lines": 191240,
+    "trail": "69d5c06ea5236a38",
     "checkpoints": {
      "10": "3579fda77fa5cf3b",
      "20": "98ad6390be70cc68",
@@ -180,32 +184,32 @@
      "40": "c3abfd0bb4bef3bd",
      "50": "1750d62e89af3ce0",
      "60": "39c179501f95df28",
-     "70": "fa803a0abdb364fd",
-     "80": "2e3daa1c13caee07",
-     "90": "d903cc069256f3a6",
-     "100": "8fcbaac90b787879",
-     "110": "f47bc866a699399c",
-     "120": "5fef89a88ef366e8",
-     "130": "05109a5628c4f847",
-     "140": "bcb90d6533829945",
-     "150": "b9044a381f5c6a4b",
-     "160": "cf426ac1da4ef242",
-     "170": "863818415d8edc3b",
-     "180": "c2618bb972047272",
-     "190": "95af8aba68723e59",
-     "200": "d26a07667133a0dd",
-     "210": "3f7390586fd910f0",
-     "220": "3721b695df02c1bc",
-     "230": "c390497f95534f81",
-     "240": "46a2a52770458629",
-     "250": "8c729606f22bbd11",
-     "260": "a65824cd00e362dc",
-     "270": "05ec93eaef40bab3",
-     "280": "36014bd4fde9f5a2",
-     "290": "ee3ae6942b46adb6",
-     "300": "9443854a3043b50b"
+     "70": "46dcd49c02c2e337",
+     "80": "17dacbd25f618d76",
+     "90": "9297e0b2fa82eb42",
+     "100": "0eba030d1a7205f5",
+     "110": "d27932d3eac8c143",
+     "120": "fa9ff116f1e9e053",
+     "130": "43c19ceae3c8dfa9",
+     "140": "dbc88cec3feb16d5",
+     "150": "32599b41f46a6cd4",
+     "160": "24538e9ede57405c",
+     "170": "7b6c5d9931173e6b",
+     "180": "b1fe9db85fa01911",
+     "190": "09fb84b83b6091ba",
+     "200": "83ac00f78d9ad19a",
+     "210": "0713968be400cead",
+     "220": "3d6e6f75874f9692",
+     "230": "f0935efc8bb80290",
+     "240": "3f6747c259b613f7",
+     "250": "cd0035f1aafc05c8",
+     "260": "9edde6e6c603904b",
+     "270": "0c63c9af9faa217d",
+     "280": "a535baa24389ffa5",
+     "290": "6970ffa6bd53c4ab",
+     "300": "83b1fd3cec7c8235"
     },
-    "stateTrail": "d4a5f45cca2cdad7"
+    "stateTrail": "70d627184edd5392"
    }
   },
   "ci-b-p4-s13": {
@@ -214,15 +218,15 @@
    "behaviour": {
     "winner": "none",
     "turn": 301,
-    "final": 1872514952,
-    "rounds": 3983778464,
-    "ids": 774138,
+    "final": 1847023111,
+    "rounds": 2451921650,
+    "ids": 915690,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 199468,
-    "lines": 199768,
-    "trail": "9ca1c98da9e1281f",
+    "commands": 196897,
+    "lines": 197197,
+    "trail": "74889bc1dff0486e",
     "checkpoints": {
      "10": "d90d5509522e126a",
      "20": "774e2862e7afccf6",
@@ -230,66 +234,67 @@
      "40": "a790c10152a3ec04",
      "50": "c049b2ffc1447014",
      "60": "972b1033a55fe03b",
-     "70": "4411565e09a44aef",
-     "80": "166de349e9723c9a",
-     "90": "3faf5ad60bce9ddd",
-     "100": "ef86e748c157778c",
-     "110": "fd4b0ef9c2136572",
-     "120": "331ae43eb69c11b1",
-     "130": "8b87857b67f22671",
-     "140": "5ff8778c5e5c80be",
-     "150": "f745608ae32e3540",
-     "160": "0acb868ccbe55d8c",
-     "170": "629a1aafa2525f41",
-     "180": "dc41e3d5ae0e67fa",
-     "190": "d94c68a21f44277a",
-     "200": "f56108bdac251fd4",
-     "210": "bd3ceda00f56f12f",
-     "220": "d22c356c8bf7a3f8",
-     "230": "398b6f28758ae6d6",
-     "240": "169a7cd425dbd8a9",
-     "250": "13c0d814bcca495b",
-     "260": "8f7c47c32de83df8",
-     "270": "6e02aef9fadc3c8e",
-     "280": "65f619be7b697dad",
-     "290": "cdd11dcc1472a362",
-     "300": "ed40a7f9e30b7037"
+     "70": "68fb9da0b7c5aeec",
+     "80": "3f2578a6f5244c4b",
+     "90": "84e10b7b4de856ea",
+     "100": "16b9da6da6221214",
+     "110": "0ca23913296c1c7a",
+     "120": "2ebb027068d89e90",
+     "130": "6e1bb180b09883ad",
+     "140": "148a1fe021ba19f4",
+     "150": "d51865bbc748bb7d",
+     "160": "b018d082926b42fd",
+     "170": "d66c0166b4122604",
+     "180": "ea044a07066b7521",
+     "190": "e2291cace1a4904a",
+     "200": "db7d2f9fffc6a80f",
+     "210": "0568fe50cb97597f",
+     "220": "61892e6926b98dcb",
+     "230": "41d94548abe03f0c",
+     "240": "ebd01a0ac66fe562",
+     "250": "d4f3d459ed51435b",
+     "260": "fced7789a29a844b",
+     "270": "215af95e1d4306b7",
+     "280": "e9d2f528a69b572c",
+     "290": "855597fc8408b952",
+     "300": "d541250101b53819"
     },
-    "stateTrail": "b2ccf017b8e9e702"
+    "stateTrail": "312917b4074ebafe"
    }
   },
   "classic-world": {
    "spec": "01e7f96f540cb390",
    "about": "seed=3 players=3 distance=near levels=medium,easy,veryEasy turns=150 fog=false deep=false classic=true events=off sky=off evlog=false save=- human=false",
    "behaviour": {
-    "winner": "ai_player_1",
-    "turn": 147,
-    "final": 2178405946,
-    "rounds": 3804155610,
-    "ids": 29205,
+    "winner": "none",
+    "turn": 151,
+    "final": 996087798,
+    "rounds": 2833804427,
+    "ids": 40358,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 24656,
-    "lines": 24802,
-    "trail": "18cbdd17154fb19c",
+    "commands": 25020,
+    "lines": 25170,
+    "trail": "011899a2385190cb",
     "checkpoints": {
-     "10": "bd616fc59f90c87d",
-     "20": "7385352694b88f03",
-     "30": "7a559723c4abbd57",
-     "40": "71ee4c59c55124da",
-     "50": "7c4ec59605e282a6",
-     "60": "2a69428b679f8d19",
-     "70": "a18011ad0018dc22",
-     "80": "a4d9f675cd70c116",
-     "90": "2b18a99bbad3d786",
-     "100": "3bb95f2d8079996b",
-     "110": "d43fa708ac0bfc96",
-     "120": "bb7f69538b295a4f",
-     "130": "8806e01dab962f69",
-     "140": "40ed1831d9367f08"
+     "10": "4ea336972df8b780",
+     "20": "a02464f191f78e76",
+     "30": "fcf571b0adf15e47",
+     "40": "4c4fc06171186b4d",
+     "50": "6bd3f05867b2195c",
+     "60": "32c2639ed1b2df65",
+     "70": "c4dc20a60bd757a7",
+     "80": "4feabeef60f8d5c2",
+     "90": "026a1e5d48886f0a",
+     "100": "6fa8ae771ac69360",
+     "110": "724492c7185fdbbc",
+     "120": "5e17205b3f6bd4f2",
+     "130": "0e2ea850dc36fad9",
+     "140": "c0eaf5509794d709",
+     "150": "2926d72a83587407"
     },
-    "stateTrail": "db28a1ead049bb6b"
+    "stateTrail": "cd6f176a288c4d94"
    }
   },
   "deep-4p": {
@@ -298,38 +303,38 @@
    "behaviour": {
     "winner": "none",
     "turn": 201,
-    "final": 2519145924,
-    "rounds": 1439809119,
-    "ids": 429744,
+    "final": 939721917,
+    "rounds": 1535669037,
+    "ids": 386220,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 122270,
-    "lines": 122470,
-    "trail": "b43c7a32265950fa",
+    "commands": 98914,
+    "lines": 99114,
+    "trail": "a671caee685c2928",
     "checkpoints": {
      "10": "ad663987e2549e6d",
      "20": "3f3ce05eebb93549",
      "30": "e9e05f8c62ac61f9",
      "40": "c4827789a34476de",
      "50": "7978f49590a5081e",
-     "60": "aa5baf884f22ecac",
-     "70": "50bd28cb85ed9141",
-     "80": "63c3a2a31853f35a",
-     "90": "92c2654f5f1d25a3",
-     "100": "39e81aee1d213372",
-     "110": "790a5ee47da6f648",
-     "120": "87397ca31b6ecbeb",
-     "130": "bfff91e0ef5f8c36",
-     "140": "55627489d720779d",
-     "150": "ed533ab375cc63ca",
-     "160": "abbbc67dcae838f0",
-     "170": "fe7119d0248d9854",
-     "180": "1e3d1095a14f40d2",
-     "190": "2ffd087bbe2483ff",
-     "200": "1a39311e214a6aa3"
+     "60": "bccc79286c8d0826",
+     "70": "d2ff995df5032153",
+     "80": "e9216ba743fe03d1",
+     "90": "07adc43968071de1",
+     "100": "9389a37ce19894ba",
+     "110": "57089079ed6859e7",
+     "120": "f74375cb00ed2458",
+     "130": "db1736493d73468b",
+     "140": "5b4db97f64ba58de",
+     "150": "e950d1975021d9f4",
+     "160": "421310ab6486de26",
+     "170": "996d9d5fe319464b",
+     "180": "0d9a16b715fe36e0",
+     "190": "70ab2c4bf5f23537",
+     "200": "7b275edf49b9113a"
     },
-    "stateTrail": "e62a1c3b365ac54e"
+    "stateTrail": "567f52f4b1cc4a31"
    }
   },
   "duel-medium": {
@@ -338,30 +343,30 @@
    "behaviour": {
     "winner": "none",
     "turn": 121,
-    "final": 4236064686,
-    "rounds": 2238743978,
-    "ids": 38572,
+    "final": 4291346612,
+    "rounds": 2327970929,
+    "ids": 63236,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 17377,
-    "lines": 17497,
-    "trail": "4b8b2d980ba03b7b",
+    "commands": 18178,
+    "lines": 18298,
+    "trail": "90c499e377014830",
     "checkpoints": {
      "10": "3b24bbd029d3dd89",
      "20": "71b9f110c9c8d58b",
-     "30": "fc770dba340bb980",
-     "40": "75adaca13c0dfb10",
-     "50": "1e94d521e7d42962",
-     "60": "12f249225d18baeb",
-     "70": "e19b41b64f8501a7",
-     "80": "c8c178db96637fc1",
-     "90": "df366af6d2b87d2d",
-     "100": "7bdcd33aa2da6ff5",
-     "110": "3c15bac6ae9c38a3",
-     "120": "f96ed4749e0d2ec7"
+     "30": "fd7809e43b7b9633",
+     "40": "af43489680ab4846",
+     "50": "d6cf3d74261c3d7a",
+     "60": "4888e05febf9763d",
+     "70": "2b0e061c70a231bb",
+     "80": "f93b1f7f03027f69",
+     "90": "422c222b1e4a44c9",
+     "100": "e02e42435a2411ef",
+     "110": "68dea1d9e94fc7fe",
+     "120": "c84991424cc7ae8e"
     },
-    "stateTrail": "6d8added27bf39e0"
+    "stateTrail": "4ac1da8f2e256516"
    }
   },
   "events-wild-4p": {
@@ -370,40 +375,40 @@
    "behaviour": {
     "winner": "none",
     "turn": 201,
-    "final": 271374368,
-    "rounds": 805139655,
-    "ids": 349576,
+    "final": 667392458,
+    "rounds": 482988349,
+    "ids": 373673,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 99884,
-    "lines": 100084,
-    "trail": "e7233e21db4f1523",
+    "commands": 96214,
+    "lines": 96414,
+    "trail": "176bd0bcd206b898",
     "checkpoints": {
      "10": "4184d234df60583f",
      "20": "ad10095a5c71173d",
      "30": "2f0d164ea369380e",
      "40": "a9bc87cb5ca606a5",
-     "50": "d6b0bcee3797aa5a",
-     "60": "54af75ad0d5b06b9",
-     "70": "cd440586eb9d8d16",
-     "80": "f6c928e965b71d02",
-     "90": "e727272b5ff4b166",
-     "100": "de4f0862c74782ca",
-     "110": "caaea416e406ca31",
-     "120": "fca3220f6672f5d0",
-     "130": "de97960c28622d3d",
-     "140": "c996a422073ccb6e",
-     "150": "e45fa08633952800",
-     "160": "5a82230102d60593",
-     "170": "56e80c7214520464",
-     "180": "dae15d25829e50fa",
-     "190": "9ae5bf4eb908e29b",
-     "200": "d7c5fbc5e9ca95ae"
+     "50": "57d79bd37c03b2b2",
+     "60": "e70a0de554b8f36a",
+     "70": "6048e5afadb7867c",
+     "80": "3731fd590b734950",
+     "90": "89bb467798f646ac",
+     "100": "79659ba26332835b",
+     "110": "78e599af6655a5cb",
+     "120": "e290a774186923e5",
+     "130": "52aecf4e13d3576e",
+     "140": "7d972de7d72bbfdf",
+     "150": "9f315925228ab679",
+     "160": "48a5c8b2e116c14f",
+     "170": "53b1b850caaeb98d",
+     "180": "ecda9db7c92decd3",
+     "190": "34cd44db02bed8b9",
+     "200": "490a920f00675ea9"
     },
-    "stateTrail": "4d0f7ff5228b2395",
-    "eventLines": 117433,
-    "eventTrail": "52431776aa451bc5"
+    "stateTrail": "2ffee096a1db1cf8",
+    "eventLines": 114235,
+    "eventTrail": "2b0b708120c2af3a"
    }
   },
   "ffa3-late": {
@@ -412,43 +417,43 @@
    "behaviour": {
     "winner": "none",
     "turn": 251,
-    "final": 3676771103,
-    "rounds": 3684585239,
-    "ids": 330799,
+    "final": 1011863330,
+    "rounds": 1486240770,
+    "ids": 427781,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 109859,
-    "lines": 110109,
-    "trail": "9d5e258a3e579799",
+    "commands": 105367,
+    "lines": 105617,
+    "trail": "a8952b6a38852ec6",
     "checkpoints": {
      "10": "5812baf6967f2e20",
      "20": "380767d1a3903c37",
      "30": "9d183d7b24337be6",
      "40": "18531aee8bd6384d",
      "50": "f342f684465393e4",
-     "60": "86979276e410d74b",
-     "70": "b94f7d30b8de9dd8",
-     "80": "5ea72257acddf2fe",
-     "90": "e6fd64a93a2a61b9",
-     "100": "ef5cd80ebe3e1149",
-     "110": "422eec16d811f713",
-     "120": "b34e8a7c16f83b87",
-     "130": "510e33a770d3af6f",
-     "140": "9f520de2fabeedfd",
-     "150": "e886f3284f59942e",
-     "160": "13b5c15898b57497",
-     "170": "72cb0a23299b08eb",
-     "180": "8a5f79f5e09a563d",
-     "190": "5c6070e86b63912e",
-     "200": "76968880890dcf6f",
-     "210": "38df9ed33d409fc6",
-     "220": "2bceb39358b4419c",
-     "230": "b041b27171c6e91e",
-     "240": "4b4f112c894dad25",
-     "250": "48a40fc67c6452ac"
+     "60": "5e6a14ab26acdad7",
+     "70": "92f79400989a0608",
+     "80": "bcf876099878aca0",
+     "90": "3b4309ff44041686",
+     "100": "c1a0f53f942a61af",
+     "110": "2bd65d9b35cff11c",
+     "120": "ae504d9aa4d36f81",
+     "130": "c3cd3dc3186c95cb",
+     "140": "dcf04f316d1f193e",
+     "150": "ade9d4bf9a37b841",
+     "160": "5738f8fbbcb97b25",
+     "170": "dcbcda688fe6c058",
+     "180": "339a92c40643e32d",
+     "190": "f74b3869719bb0dc",
+     "200": "e9d914e729e5a452",
+     "210": "c1cd6ddfc7a157cb",
+     "220": "b948671a4fdbb8b7",
+     "230": "965616b5da265340",
+     "240": "77d5da7f2dc77d96",
+     "250": "2ee388883e125c55"
     },
-    "stateTrail": "047a89d5d9a30a61"
+    "stateTrail": "0d4ef7ea42c684d3"
    }
   },
   "ffa4-evlog": {
@@ -457,26 +462,26 @@
    "behaviour": {
     "winner": "none",
     "turn": 61,
-    "final": 1668709854,
-    "rounds": 54240245,
-    "ids": 12942,
+    "final": 1456729688,
+    "rounds": 2840904228,
+    "ids": 11927,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 5549,
-    "lines": 5609,
-    "trail": "4e61a5ecb62366c2",
+    "commands": 6149,
+    "lines": 6209,
+    "trail": "3ac6ca6131b5ca97",
     "checkpoints": {
      "10": "719ce19811161849",
      "20": "7542e7c084dc7941",
      "30": "c58cff705b53d8d8",
-     "40": "57f352f9dd46d1b6",
-     "50": "42bcc1fff99ca4e0",
-     "60": "1caf701e5d0cfa02"
+     "40": "905f2eb4c036e555",
+     "50": "cf10d2a45cd41bdb",
+     "60": "2fe66f10a65fb779"
     },
-    "stateTrail": "39a70a3319ccdc11",
-    "eventLines": 6006,
-    "eventTrail": "19a3d5d519e787d5"
+    "stateTrail": "603f8c0b39a947f3",
+    "eventLines": 6881,
+    "eventTrail": "5a4be86a9693faab"
    }
   },
   "ffa4-mixed": {
@@ -485,61 +490,69 @@
    "behaviour": {
     "winner": "none",
     "turn": 111,
-    "final": 1499605677,
-    "rounds": 4065572845,
-    "ids": 108671,
+    "final": 1233166193,
+    "rounds": 307157926,
+    "ids": 70591,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 28444,
-    "lines": 28554,
-    "trail": "99a1cb4affdcfbdc",
+    "commands": 24333,
+    "lines": 24443,
+    "trail": "22c93c2723b0d433",
     "checkpoints": {
      "10": "0601289b6fc39825",
      "20": "c455d18275138845",
      "30": "229b75e9e79c999c",
-     "40": "b61d6749738b907a",
-     "50": "48c80499b9cf3cbc",
-     "60": "b6dc7fa57c8a5ba6",
-     "70": "cf6f8ff72edbb4b5",
-     "80": "688d7d67b8d3c6b5",
-     "90": "33392b962a24fc30",
-     "100": "c94c548d642c0dc0",
-     "110": "24a64cd895a25bac"
+     "40": "b8b29b459bf7fcb1",
+     "50": "2cb4b9e7f3c0ecf7",
+     "60": "d5ec32d4c55d2705",
+     "70": "3389553be2ba217e",
+     "80": "300792d36eadb2fb",
+     "90": "e29e42fee3cf8c3a",
+     "100": "9b11ee1729bb83c1",
+     "110": "bf8b846503bb380b"
     },
-    "stateTrail": "75e4b93136bad346"
+    "stateTrail": "575988b418fed7ec"
    }
   },
   "fog-4p": {
    "spec": "dd58cea73c8a50fd",
    "about": "seed=32 players=4 distance=medium levels=hardRules,medium,mediumEnhanced,easy turns=200 fog=true deep=false classic=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
-    "winner": "ai_player_1+ai_player_3+ai_player_4",
-    "turn": 124,
-    "final": 2491271561,
-    "rounds": 4262921612,
-    "ids": 121468,
+    "winner": "none",
+    "turn": 201,
+    "final": 3750735809,
+    "rounds": 4101046277,
+    "ids": 399263,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 48870,
-    "lines": 48993,
-    "trail": "998fafb9dedb7c56",
+    "commands": 84491,
+    "lines": 84691,
+    "trail": "06280c7d51a40809",
     "checkpoints": {
      "10": "1b31a7679c456ee6",
      "20": "549ce0eac2612d6f",
-     "30": "eff3984f28e8d74d",
-     "40": "7b742e668459aad7",
-     "50": "c7dbd1bbe2fad7ba",
-     "60": "3c13a97b342d688e",
-     "70": "9de3c48b3911eac5",
-     "80": "c870c4cf49a19593",
-     "90": "cdb8af71de84a3b9",
-     "100": "ce02163c13bae80e",
-     "110": "1c67d391fc7cf503",
-     "120": "8474fbd7978264f0"
+     "30": "23c6a080845c8785",
+     "40": "62d851ae1db88a0e",
+     "50": "77db5f5745e04a4e",
+     "60": "8a2623407e04e005",
+     "70": "0969637824a47fa0",
+     "80": "ed24ad78c10ec8fb",
+     "90": "1551cfea39798d8c",
+     "100": "eb8f8c28eca5ca08",
+     "110": "cf02d54627ceff82",
+     "120": "1f48cb5eb63fd0aa",
+     "130": "f669aa043e2a6305",
+     "140": "523cd87a830a053d",
+     "150": "54e79bf2f53cc352",
+     "160": "e1a55e85ca9839a3",
+     "170": "85b9bcb9e7beff11",
+     "180": "f15fc639dc4bd507",
+     "190": "62cbde4335e1a7a4",
+     "200": "844738e546b973dd"
     },
-    "stateTrail": "cd3719971337c615"
+    "stateTrail": "f19da5c8f39f48a8"
    }
   },
   "fog-deep-4p": {
@@ -548,38 +561,38 @@
    "behaviour": {
     "winner": "none",
     "turn": 201,
-    "final": 4066850681,
-    "rounds": 741455777,
-    "ids": 498667,
+    "final": 4064451549,
+    "rounds": 3089456596,
+    "ids": 483533,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 123679,
-    "lines": 123879,
-    "trail": "fd7172d18c08ed88",
+    "commands": 93730,
+    "lines": 93930,
+    "trail": "194e27dd70039dee",
     "checkpoints": {
      "10": "333084278369eed4",
      "20": "26cc7602e7356b44",
-     "30": "33333ad7286e191b",
-     "40": "a1cd3a9ee11ad83b",
-     "50": "319a68968ad65a9a",
-     "60": "ec1f2360e57dddec",
-     "70": "8f99bf913b32960f",
-     "80": "a17dd6fd702d4d83",
-     "90": "39a418878f4c48b8",
-     "100": "e449536913a54d20",
-     "110": "f9bf3e6dc80669b4",
-     "120": "f5d7dcc1fa04e8f1",
-     "130": "fd98a327c437e196",
-     "140": "70056079354d7672",
-     "150": "d570ed040379f205",
-     "160": "51f116f3e5229b4d",
-     "170": "462c61940f0d0ad1",
-     "180": "1fe9983bf37a5388",
-     "190": "821f1c9c9ba0f336",
-     "200": "8fb73bb637f19085"
+     "30": "f5d08454d5f6b689",
+     "40": "d55e925184896db3",
+     "50": "83fcb02891f2008b",
+     "60": "5c11d06f5d5ba5b5",
+     "70": "d7827c01f401087f",
+     "80": "3dfde3654f3ec67a",
+     "90": "2357747ea4f9aac0",
+     "100": "18c8dd6b9284299f",
+     "110": "92919b7df1db0f20",
+     "120": "b01013330e062631",
+     "130": "5cec4c2bc147524f",
+     "140": "270386681e188703",
+     "150": "e79078389182557b",
+     "160": "ab59a3acad21caa0",
+     "170": "95c25a674f5adf08",
+     "180": "d7741519c696ee4d",
+     "190": "62c8a395d817fa14",
+     "200": "07952ed6ec8e8372"
     },
-    "stateTrail": "7f22acefe1a43b29"
+    "stateTrail": "8e0a71dfa2350600"
    }
   },
   "fog-deep-events": {
@@ -588,66 +601,69 @@
    "behaviour": {
     "winner": "none",
     "turn": 151,
-    "final": 292824421,
-    "rounds": 84274240,
-    "ids": 118457,
+    "final": 1977030574,
+    "rounds": 1835639820,
+    "ids": 31106,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 40960,
-    "lines": 41110,
-    "trail": "7f02c0b48cb2e3e3",
+    "commands": 16057,
+    "lines": 16207,
+    "trail": "4d18125ea1b558c8",
     "checkpoints": {
      "10": "f69ed3019d6d4806",
      "20": "618fd7911753b764",
-     "30": "ec6147ab498b7c11",
-     "40": "86cb9496543664ab",
-     "50": "487377d44306ca02",
-     "60": "194884189fd115e8",
-     "70": "23754ec2b3bd3d78",
-     "80": "20eaf276963c66b4",
-     "90": "d782107930fd51bd",
-     "100": "4919af16f2a778e9",
-     "110": "96524c53f962f7b8",
-     "120": "51cec1c6d23bf835",
-     "130": "89230593229ffde9",
-     "140": "885b80b813e431b9",
-     "150": "21722ff42e982c3a"
+     "30": "b72d8d980fb5aa2d",
+     "40": "1ec621695d32111f",
+     "50": "7544ce62f021c1ca",
+     "60": "5468053d622e1f72",
+     "70": "4f5ff7a1ea19e0e7",
+     "80": "d38df43ffdfd68d0",
+     "90": "963cd5907845b42d",
+     "100": "c9bcc96ff5759f90",
+     "110": "943dacd813d46368",
+     "120": "80f70145c524c9d4",
+     "130": "a0afaa0c63e0e02b",
+     "140": "9c414cb4ecb1e31b",
+     "150": "96bcb15015949b6c"
     },
-    "stateTrail": "5b909ff63bab276f"
+    "stateTrail": "5c503df4579088d8"
    }
   },
   "fog-near": {
    "spec": "d2e1be571f89bfb5",
    "about": "seed=17 players=3 distance=near levels=hardRules,medium,medium turns=200 fog=true deep=false classic=false events=off sky=off evlog=true save=- human=false",
    "behaviour": {
-    "winner": "ai_player_1+ai_player_2",
-    "turn": 117,
-    "final": 461446042,
-    "rounds": 2952487006,
-    "ids": 29007,
+    "winner": "ai_player_1+ai_player_3",
+    "turn": 149,
+    "final": 1122733088,
+    "rounds": 3842342017,
+    "ids": 66393,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 15459,
-    "lines": 15575,
-    "trail": "778667987fa4f233",
+    "commands": 38024,
+    "lines": 38172,
+    "trail": "9359c11a9356e70e",
     "checkpoints": {
      "10": "d604554c161a46bf",
      "20": "147fffa137633329",
-     "30": "2d3467ff2ae7bd8b",
-     "40": "380a038e7c83d774",
-     "50": "c9addafdea721731",
-     "60": "2bdf2f3d7b79c8ab",
-     "70": "1293bf6867de85f8",
-     "80": "aac0018bf125b60a",
-     "90": "049ef5689fddccd8",
-     "100": "f0d0cf88a056d616",
-     "110": "a9a97b5bfbb3889e"
+     "30": "6e342d8b5b2841f0",
+     "40": "87e9736ab8b028cb",
+     "50": "db28105e3f73da87",
+     "60": "43bdec3ee9db39bf",
+     "70": "e48b5c3f6c1520c9",
+     "80": "7540f78edd4f7b7c",
+     "90": "dcc3894038c45fb9",
+     "100": "6b69fc820e7f7f4e",
+     "110": "ca7310c1cf575c7e",
+     "120": "83e8cdb0d19bde40",
+     "130": "d71b073315cb31bd",
+     "140": "1ad998fb0c64077d"
     },
-    "stateTrail": "45877add2a6f3da2",
-    "eventLines": 17018,
-    "eventTrail": "44296ad582c52ce3"
+    "stateTrail": "5302c6104ffb126e",
+    "eventLines": 44658,
+    "eventTrail": "5511c7411000c111"
    }
   },
   "huge-4p": {
@@ -675,7 +691,7 @@
      "70": "c35efc7deddbf1da",
      "80": "464961003a682707"
     },
-    "stateTrail": "b92acafbba51dd3a"
+    "stateTrail": "d344929af83ed210"
    }
   },
   "huge-6p": {
@@ -684,30 +700,30 @@
    "behaviour": {
     "winner": "none",
     "turn": 121,
-    "final": 3200256190,
-    "rounds": 3308730996,
-    "ids": 125331,
+    "final": 3650304328,
+    "rounds": 26576159,
+    "ids": 123344,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 55066,
-    "lines": 55186,
-    "trail": "84040309d9953eca",
+    "commands": 55672,
+    "lines": 55792,
+    "trail": "d60020167ac42048",
     "checkpoints": {
      "10": "44da8969c5021442",
      "20": "31179e24bb9955d3",
      "30": "8af7e66a83de4e5e",
      "40": "85b780b4cf3a58bf",
-     "50": "18f0ea6ddd37e9c9",
-     "60": "2af28a047a8d49b6",
-     "70": "d0e285f821110aee",
-     "80": "2dc06714688812e3",
-     "90": "8538ad4c9a213f65",
-     "100": "c7a53ddcbdb816a1",
-     "110": "f1f5262b89082bee",
-     "120": "93840967ae228723"
+     "50": "e08ef88c697e1850",
+     "60": "b066769d00c5e092",
+     "70": "f860680b85bc7190",
+     "80": "a0ea3adacd2f996a",
+     "90": "5fead09eb7dbaa72",
+     "100": "c92c1eb80409ac29",
+     "110": "229cc485f823b5af",
+     "120": "c06671371024bf50"
     },
-    "stateTrail": "53d05732b15d9570"
+    "stateTrail": "d82dfd3dfd3864b4"
    }
   },
   "huge-fog-deep-4p": {
@@ -716,33 +732,33 @@
    "behaviour": {
     "winner": "none",
     "turn": 151,
-    "final": 4139584848,
-    "rounds": 3557634599,
-    "ids": 51447,
+    "final": 390391734,
+    "rounds": 1345835041,
+    "ids": 56591,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 35952,
-    "lines": 36102,
-    "trail": "4ba871eb140ea74a",
+    "commands": 44453,
+    "lines": 44603,
+    "trail": "6c70ad411e5785bc",
     "checkpoints": {
      "10": "0e80ee3ff98509ba",
      "20": "38d82213b66bd4b4",
      "30": "0b64ec822a999fe5",
      "40": "abd0b922c75ff3e6",
-     "50": "f162962324e04957",
-     "60": "ab0fcb99aac40c73",
-     "70": "f12c8d616b1985bb",
-     "80": "52f25acd7e993f95",
-     "90": "a78a7e0cc9275ea1",
-     "100": "e220d824f2fdeeaf",
-     "110": "77390401060bdbd4",
-     "120": "a93793222c522cb6",
-     "130": "65d6990d00fc5438",
-     "140": "78d6d4b8539bf15e",
-     "150": "b80142ef24c2488e"
+     "50": "066bce3142aa4d6d",
+     "60": "b40a6aed22e8a7dd",
+     "70": "bf46fc2269b25e7f",
+     "80": "5fbbc2cdb895a535",
+     "90": "a255ee044bc4785c",
+     "100": "263093980ec84556",
+     "110": "c63217ded50853fa",
+     "120": "04ff4757dbc07c66",
+     "130": "39e24b201921ad22",
+     "140": "c56dd67e9bea0b42",
+     "150": "63f4634d40032f25"
     },
-    "stateTrail": "53e4828f29b130bd"
+    "stateTrail": "9e7fbe03f18c8e80"
    }
   },
   "lvl-easy": {
@@ -772,7 +788,7 @@
      "90": "03bebb76bfe1434b",
      "100": "05c2fa4938432bb7"
     },
-    "stateTrail": "bcd635625dced103"
+    "stateTrail": "6b27ec48d750b06f"
    }
   },
   "lvl-hard": {
@@ -781,24 +797,24 @@
    "behaviour": {
     "winner": "none",
     "turn": 61,
-    "final": 1262345348,
-    "rounds": 2559333167,
-    "ids": 16693,
+    "final": 4098453039,
+    "rounds": 3399797928,
+    "ids": 16722,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 5458,
-    "lines": 5518,
-    "trail": "17b3286473bdf51c",
+    "commands": 5467,
+    "lines": 5527,
+    "trail": "53af05eb36adb2d8",
     "checkpoints": {
      "10": "6bbd13844ed2ad38",
      "20": "fa7fa8a702f54069",
      "30": "7be18dba7b4ff5c9",
      "40": "40691a1322ef2e7a",
      "50": "0d842c3afe3360f6",
-     "60": "407bbee08ce78e86"
+     "60": "22935119cf372345"
     },
-    "stateTrail": "628e0272c8bcf486"
+    "stateTrail": "42ce9ee705c9aaaf"
    }
   },
   "lvl-hardRules": {
@@ -807,28 +823,28 @@
    "behaviour": {
     "winner": "none",
     "turn": 101,
-    "final": 955498316,
-    "rounds": 1680898037,
-    "ids": 57985,
+    "final": 602194237,
+    "rounds": 340735607,
+    "ids": 71455,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 21076,
-    "lines": 21176,
-    "trail": "6ad4d9a926dd515a",
+    "commands": 24255,
+    "lines": 24355,
+    "trail": "78406640797598d8",
     "checkpoints": {
      "10": "a96002af9bd3c13a",
      "20": "d91a6798e6e543d6",
      "30": "022439e16a1d5e5e",
      "40": "79176186ce7daab5",
      "50": "73c48dc01163e9cc",
-     "60": "21598e6ab75b6aca",
-     "70": "b59ae07a3f6d6cc7",
-     "80": "818005babfcfcef9",
-     "90": "1acfb57b56724ac7",
-     "100": "06a030720fddf7dc"
+     "60": "d3b8f24db65d03fc",
+     "70": "cb19c4c35341d64a",
+     "80": "a57ab22694e8d14a",
+     "90": "570ce3989c286ced",
+     "100": "525f947c31b0b5ab"
     },
-    "stateTrail": "c69b3272514641a1"
+    "stateTrail": "214d838b0113aff1"
    }
   },
   "lvl-medium": {
@@ -858,7 +874,7 @@
      "90": "967189891ca4e6e8",
      "100": "cc05ae1097f01b2a"
     },
-    "stateTrail": "5168094c6346ee2c"
+    "stateTrail": "ff686ce7494638c0"
    }
   },
   "lvl-mediumEnhanced": {
@@ -888,7 +904,7 @@
      "90": "ab429571c2864b30",
      "100": "39b1f5e37ad96450"
     },
-    "stateTrail": "e572ca00328531ab"
+    "stateTrail": "1b358e6a73f91137"
    }
   },
   "lvl-veryEasy": {
@@ -918,7 +934,7 @@
      "90": "9d547c151a5388ce",
      "100": "894b9bb91e158d01"
     },
-    "stateTrail": "142e8c502c1ed0a2"
+    "stateTrail": "69cc867751c78d1f"
    }
   },
   "mix-levels": {
@@ -927,40 +943,40 @@
    "behaviour": {
     "winner": "none",
     "turn": 201,
-    "final": 2368513991,
-    "rounds": 1737904821,
-    "ids": 686145,
+    "final": 932481509,
+    "rounds": 1281730058,
+    "ids": 607396,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 143035,
-    "lines": 143235,
-    "trail": "d6dd63a41e5e7d36",
+    "commands": 120292,
+    "lines": 120492,
+    "trail": "3e2c9a2414ca2428",
     "checkpoints": {
      "10": "a530bc1674a7925c",
      "20": "cb067da509fbd787",
      "30": "9947a7217f38a075",
      "40": "989608156be7cbb6",
-     "50": "0673612816f10e29",
-     "60": "bc8dc638106be2df",
-     "70": "0742f1d9c600874d",
-     "80": "33c1d36cdd127c80",
-     "90": "857425f69086b962",
-     "100": "e70d9f55a7b9aa82",
-     "110": "3a8fe5228e092718",
-     "120": "e077b5a475711a90",
-     "130": "455dc62f862c9a09",
-     "140": "9500fd12fce1ca88",
-     "150": "0fc9940b9409a6b3",
-     "160": "9f7a01a174589c7c",
-     "170": "aac3532260bb2361",
-     "180": "b10230be7c0d5116",
-     "190": "99d0c58da93954b1",
-     "200": "f52fe52da03bc228"
+     "50": "a9f44bd11f9ceee0",
+     "60": "fad60d0852f51b63",
+     "70": "7301b5f6f9692498",
+     "80": "b2a17caff485cbea",
+     "90": "d90a75ee445961c9",
+     "100": "94b17d7207a5c933",
+     "110": "c5e15651686677fa",
+     "120": "ec595923cf42d484",
+     "130": "68ba5ece5fbfc71f",
+     "140": "a724a9cb1de92e31",
+     "150": "239d93a4cd3dfc11",
+     "160": "b030399a9dac390e",
+     "170": "79d571e8846df392",
+     "180": "ef9992f002b880f1",
+     "190": "fe549d08ae9b22c8",
+     "200": "15f89dd2b9fd794b"
     },
-    "stateTrail": "88d6c65b64ce74ee",
-    "eventLines": 172555,
-    "eventTrail": "f1cfc3758768ccd5"
+    "stateTrail": "b01da411cf7b963b",
+    "eventLines": 144759,
+    "eventTrail": "047f5385fae1e310"
    }
   },
   "save-air": {
@@ -977,16 +993,16 @@
    "verify": {
     "commands": 2391,
     "lines": 2451,
-    "trail": "d051a02564fa84b3",
+    "trail": "71b4e98e2ec949b6",
     "checkpoints": {
-     "70": "5d92d1f6afaa23ba",
-     "80": "603864e6fb216d10",
-     "90": "6e45c19d9fb79c68",
-     "100": "194948bb4b6286d5",
-     "110": "bd5a3ee4a25ff288",
-     "120": "66b2371064f321f4"
+     "70": "419e9c2da06b936f",
+     "80": "52dfe1c51cabf7cd",
+     "90": "a38ad716c820dcaf",
+     "100": "112c2297f235d360",
+     "110": "505b92c438923523",
+     "120": "50e95f9714bbacdd"
     },
-    "stateTrail": "a4efd5c5bc9c672e"
+    "stateTrail": "b39826541b44c955"
    }
   },
   "save-late": {
@@ -995,19 +1011,19 @@
    "behaviour": {
     "winner": "none",
     "turn": 310,
-    "final": 453819746,
-    "rounds": 3398102855,
-    "ids": 58667,
+    "final": 3242000497,
+    "rounds": 4048465656,
+    "ids": 68988,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 6053,
-    "lines": 6063,
-    "trail": "0e29cc194f1aae67",
+    "commands": 6055,
+    "lines": 6065,
+    "trail": "bc9b9f415b72773e",
     "checkpoints": {
-     "310": "0e29cc194f1aae67"
+     "310": "bc9b9f415b72773e"
     },
-    "stateTrail": "189e16b18ab64490"
+    "stateTrail": "7239df1587a553bf"
    }
   },
   "save-mid": {
@@ -1016,20 +1032,20 @@
    "behaviour": {
     "winner": "none",
     "turn": 140,
-    "final": 3689855144,
-    "rounds": 105535633,
-    "ids": 69660,
+    "final": 2653916322,
+    "rounds": 100255230,
+    "ids": 69246,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 19055,
-    "lines": 19070,
-    "trail": "354b17cac885e7d4",
+    "commands": 18890,
+    "lines": 18905,
+    "trail": "994f3b58b17be17c",
     "checkpoints": {
-     "130": "a07d467f6bde973c",
-     "140": "354b17cac885e7d4"
+     "130": "b82cc92148cccf45",
+     "140": "994f3b58b17be17c"
     },
-    "stateTrail": "454135c3ed9ae9c9"
+    "stateTrail": "b3f6b2748eeae4f7"
    }
   },
   "save-mid-human": {
@@ -1038,20 +1054,20 @@
    "behaviour": {
     "winner": "none",
     "turn": 145,
-    "final": 2834886163,
-    "rounds": 2353520854,
-    "ids": 51345,
+    "final": 3548289093,
+    "rounds": 2944986641,
+    "ids": 45379,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 20647,
-    "lines": 20667,
-    "trail": "8d106681a9a5f0cd",
+    "commands": 21321,
+    "lines": 21341,
+    "trail": "2a12133fac196166",
     "checkpoints": {
-     "130": "27aaefbf7a201cbd",
-     "140": "acc3802538449334"
+     "130": "d783139d4e74b2ed",
+     "140": "c71c439b810dde3f"
     },
-    "stateTrail": "e9f4fb0a94f35e82"
+    "stateTrail": "8503068a09beefc3"
    }
   },
   "save-overseas": {
@@ -1077,7 +1093,7 @@
      "50": "af7fd1aff41db1c6",
      "60": "e459390119b16dce"
     },
-    "stateTrail": "cfc6b29a47daf75f"
+    "stateTrail": "09c8020399dc2048"
    }
   }
  }

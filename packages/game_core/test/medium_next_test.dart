@@ -132,7 +132,8 @@ void main() {
       final archer = unit(UnitType.archer, 0, 0);
       final hurt = unit(UnitType.soldierTroop, 2, 0, owner: foe, health: 5);
       final fresh = unit(UnitType.soldierTroop, 2, 1, owner: foe);
-      expect(t.damage(archer, fresh), (12 * (1 - 5 * 0.05)).roundToDouble());
+      // The raw damage of the archer on a soldier troop (defence 5), rounded, times the 1.2 of the ranged role against the footman role.
+      expect(t.damage(archer, fresh), (((12 * (1 - 5 * 0.05)).round()) * 1.2).roundToDouble());
       expect(t.kills(archer, hurt), isTrue);
       expect(t.attackValue(archer, hurt), greaterThan(t.attackValue(archer, fresh)));
     });

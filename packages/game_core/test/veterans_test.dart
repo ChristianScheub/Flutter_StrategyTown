@@ -222,7 +222,8 @@ void main() {
 
     test('a Veteran hits 8 % harder, an Elite 15 % harder', () {
       Unit hp(Unit u) => u.copyWith(combatCapability: u.combatCapability!.copyWith(maxHealth: 5000, currentHealth: 5000));
-      final d = hp(make(UnitType.musketeer, 0, 0, defence: 0));
+      // A knight: the counter table has no entry of armour against cavalry, so the damage is the plain 24.
+      final d = hp(make(UnitType.knight, 0, 0, defence: 0));
       Unit att(int xp) => make(UnitType.tank, 1, 0, owner: 'ai_player', xp: xp);
       final base = hurt(world(units: [att(0), d]), att(0), d);
       final vet = hurt(world(units: [att(8), d]), att(8), d);

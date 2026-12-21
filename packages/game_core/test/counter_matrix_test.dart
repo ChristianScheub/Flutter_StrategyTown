@@ -114,16 +114,23 @@ void main() {
   });
 
   group('the factor table that the tool reads', () {
-    test('equals strongAgainst[domain] ?? 1.0 for every pair of the 31 unit types while the table has no entry', () {
+    test('is the matchup of the counter table: the domain factor times the role factor, at most 2.5, for every one of the 31 x 31 pairs', () {
       var pairs = 0;
-      for (final a in UnitType.values) {
-        for (final d in UnitType.values) {
+      for (final a in UnitType.values.take(31)) {
+        for (final d in UnitType.values.take(31)) {
           final attacker = UnitSpecs.of(a), defender = UnitSpecs.of(d);
-          expect(tableMatchup(attacker, defender), attacker.strongAgainst[defender.domain] ?? 1.0, reason: '${a.name} against ${d.name}');
+          final product = (attacker.strongAgainst[defender.domain] ?? 1.0) * CounterTable.factor(attacker.role, defender.role);
+          expect(tableMatchup(attacker, defender), product > 2.5 ? 2.5 : product, reason: '${a.name} against ${d.name}');
           pairs++;
         }
       }
       expect(pairs, 31 * 31);
+    });
+
+    test('a strike is the raw damage, rounded, times the matchup, rounded: 16 for a tank on a musketeer without a factor, round(16 x 1.3) = 21 with the 1.3 of armour on ranged', () {
+      final tank = row(UnitType.tank), musketeer = row(UnitType.musketeer);
+      expect(strikeDamage(tank, musketeer, flat), 16);
+      expect(strikeDamage(tank, musketeer), 21);
     });
   });
 

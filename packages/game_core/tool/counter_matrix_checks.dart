@@ -12,6 +12,11 @@ typedef Fight = Outcome Function(UnitRow a, UnitRow b);
 /// A unit that beats another wins with this much more force left (in share of the starting health, 6.3 (b), proposal).
 const double beatMargin = 0.25;
 
+/// The factor from which an entry of the table is a **counter** (6.2.1 rule 7: "a unit type whose matchup against it is at
+/// least 1.3"); a milder entry is a tilt that the report lists and check (a) does not gate (a factor of 1.1 or 1.2 cannot give a
+/// side 60 % of its force left whatever the units are).
+const double counterFactor = 1.3;
+
 /// Whether a pair is an engagement: each side can hit the other. A pair in which only one side can hit (a tank cannot hit a
 /// fighter, a bomber cannot be hit by a land unit without a gun in the sky) is no fight: the counter is a unit that shoots
 /// at the sky, which rule 7 (a) of 6.2.1 asks for, so check (b) counts engagements only.
@@ -46,9 +51,12 @@ class RelationCheck {
   /// The pair in which the counter side keeps the least.
   PairCheck? get worst => pairs.isEmpty ? null : pairs.reduce((a, b) => a.outcome.forceA <= b.outcome.forceA ? a : b);
 
-  /// Check (a): the counter side wins with at least [forceToWin] of its force left (the mean over the pairs; a relation with no
-  /// pair of unit types that exist holds for the moment).
-  bool get holds => pairs.isEmpty || meanForce >= forceToWin;
+  /// Whether check (a) gates the entry: it is a counter (factor [counterFactor] or more), not a tilt.
+  bool get gated => factor >= counterFactor;
+
+  /// Check (a): the counter side wins with at least [forceToWin] of its force left (the mean over the pairs; a tilt, and a relation
+  /// with no pair of unit types that exist, hold for the moment).
+  bool get holds => !gated || pairs.isEmpty || meanForce >= forceToWin;
 }
 
 /// The entries of the counter table with a factor above 1: the counter role, the role it is strong against and the factor.
@@ -57,15 +65,16 @@ List<(CombatRole, CombatRole, double)> tableRelations() => [
         for (final target in CounterTable.strongAgainstOf(counter)) (counter, target, CounterTable.factor(counter, target)),
     ];
 
-/// Check (a): every entry of the counter table ([relations], the table's own by default), over the armed unit types of
-/// [rows] that can fight each other.
+/// Check (a): every entry of the counter table ([relations], the table's own by default), over the pairs of the armed unit
+/// types of [rows] in which the counter side can hit the target (the target need not be able to hit back: a fighter against a
+/// bomber).
 List<RelationCheck> relationChecks(List<UnitRow> rows, Fight fight, {List<(CombatRole, CombatRole, double)>? relations}) {
   final out = <RelationCheck>[];
   for (final (counter, target, factor) in relations ?? tableRelations()) {
     final pairs = <PairCheck>[];
     for (final a in rows.where((r) => r.role == counter)) {
       for (final b in rows.where((r) => r.role == target)) {
-        if (isEngagement(a, b)) pairs.add(PairCheck(a, b, fight(a, b)));
+        if (canHit(a, b)) pairs.add(PairCheck(a, b, fight(a, b)));
       }
     }
     out.add(RelationCheck(counter, target, factor, pairs));
