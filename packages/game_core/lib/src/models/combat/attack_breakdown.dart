@@ -8,6 +8,7 @@ import '../../rules/research_rules.dart';
 import '../../rules/veteran_rules.dart';
 import '../resource/resource.dart';
 import 'combat_system.dart';
+import 'counter_table.dart';
 
 /// One line of the fight preview.
 class BreakdownLine {
@@ -114,7 +115,7 @@ class AttackBreakdown {
     final points = defender.defenseValue + garrison + era + rankPoints;
     final techA = ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final rankA = VeteranRules.attackFactor(attacker);
-    final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
+    final kind = CounterTable.matchup(attacker.spec, defender.spec);
     final techD = ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final sword = EventRules.attackFactor(state, attacker);
     final damage = VeteranRules.roundWithRank(raw * (1 + techA) * kind / (1 + techD) * sword,

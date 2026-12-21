@@ -10,6 +10,7 @@ import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/veteran_rules.dart';
 import 'attack_breakdown.dart';
+import 'counter_table.dart';
 import '../../services/score_service.dart';
 
 /// One unit hit by a shot at a stack: the damage it takes (at most its
@@ -45,7 +46,7 @@ class CombatSystem {
     // which kinds of target a unit is especially good (or bad) against.
     final attack = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final defence = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
-    final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
+    final kind = CounterTable.matchup(attacker.spec, defender.spec);
     // The magic sword (events): doubles the attack around its bearer.
     final sword = EventRules.attackFactor(state, attacker);
     // Veterans: the attacker's rank is a factor of its own after the
