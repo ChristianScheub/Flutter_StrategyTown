@@ -974,6 +974,7 @@ class GameState extends Equatable {
       return last.$7;
     }
     _ownersAsked = false;
+    if (measure) gameOverRuns++;
     final over = _gameOver();
     final owners = _ownersAsked ? _ownersOf(units) : null;
     _lastGameOver = (turn, playerManager, homeless, diplomacy, buildings, owners, over);
@@ -982,6 +983,11 @@ class GameState extends Equatable {
 
   static (int, PlayerManager, Map<String, int>, Diplomacy, List<Building>, (Set<String>, Set<String>)?, bool)?
       _lastGameOver;
+
+  /// A work counter of the performance gate (arsenal concept N-02), counted only while [measure] is on (a tool
+  /// switches it on): how often [isGameOver] was worked out, that is, how often its last-value cache missed.
+  static bool measure = false;
+  static int gameOverRuns = 0;
 
   /// Set when the owners of settlers and fighters are asked for.
   static bool _ownersAsked = false;

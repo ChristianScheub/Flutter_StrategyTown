@@ -85,7 +85,8 @@ int compareCommand(List<String> args) {
   final head = jsonDecode(File(args[1]).readAsStringSync()) as Map<String, dynamic>;
   print(renderRun(head, base: base));
   print(headline(head, base));
-  return 0;
+  // A ratio of the fixed-call scenarios over its bound, or an exact counter that differs, fails the gate (concept N-02 (3)).
+  return gateFails(head, base) ? 1 : 0;
 }
 
 /// The program that plays one game or one set of engine operations in a
@@ -197,7 +198,7 @@ Future<int> runCommand(List<String> args) async {
     print(renderRun(head, base: base));
     print(renderPaired(timed[targets[0].label]!, timed[targets[1].label]!, targets[0].label, targets[1].label));
     print(headline(head, base));
-    return _brokenBehaviour(head, base) ? 1 : 0;
+    return _brokenBehaviour(head, base) || gateFails(head, base) ? 1 : 0;
   }
 
   final run = results[targets.first.label]!;
