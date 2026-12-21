@@ -18,7 +18,7 @@ screens follow later. Old saves are not migrated (see "Saves").
 | II | Middle Ages | 15 | `ironworking` | 3 | 6 - 9 |
 | III | Gunpowder Age | 11 | `engineering` | 20 | 8 - 12 |
 | IV | Industrialisation | 13 | `electricity` | 200 | 10 - 14 |
-| V | Modern | 20 | `radar` | 150 | 12 - 16 |
+| V | Modern | 21 | `radar` | 150 | 12 - 16 |
 | VI | Digital Age | the Digital Age technologies (ten in stage 3, 41 at the end of the arsenal concept) | none: there is no era after it | 1500 | 14 - 18 |
 
 (The sixth era is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, tradeFactor: 75, minTurns: 14, maxTurns: 18)` of `EraRules.eras`; the constant that

@@ -23,11 +23,11 @@ class NavalRules {
   static bool _occupied(GameState state, Position p) =>
       state.units.any((u) => u.position == p && !state.isEmbarked(u.id));
 
-  static bool _ownAirfieldAt(GameState state, String playerId, Position p) =>
-      state.buildings.any((b) =>
-          b.ownerID == playerId &&
+  static bool runwayMissing(GameState state, Unit plane) =>
+      plane.spec.runway && !state.buildings.any((b) =>
+          b.ownerID == plane.ownerID &&
           b.type == BuildingType.airfield &&
-          b.position == p);
+          b.position == plane.position);
 
   /// A free water tile for a boat built at [harbour] by [playerId]: next to it first, then farther out (up to four tiles).
   /// Never the harbour's own land tile, never water of a player whose land is closed to [playerId]. Null if the sea around the
@@ -143,9 +143,7 @@ class NavalRules {
     if (state.isEmbarked(unit.id))
       return ActionResult.fail(state, ActionError.embarked);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
-    if (boat.spec.runway &&
-        unit.spec.dropRange <= 1 &&
-        !_ownAirfieldAt(state, playerId, boat.position)) {
+    if (runwayMissing(state, boat)) {
       return ActionResult.fail(state, ActionError.noRunway);
     }
     // Next to the transport, or on its tile (units trained at an airfield stand there).
@@ -194,9 +192,7 @@ class NavalRules {
       return ActionResult.fail(state, ActionError.borderClosed);
     if (!canLandOn(state, playerId, target))
       return ActionResult.fail(state, ActionError.occupied);
-    if (boat.spec.runway &&
-        unit.spec.dropRange <= 1 &&
-        !_ownAirfieldAt(state, playerId, target)) {
+    if (unit.spec.dropRange <= 1 && runwayMissing(state, boat)) {
       return ActionResult.fail(state, ActionError.noRunway);
     }
     final remaining =

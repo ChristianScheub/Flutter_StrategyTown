@@ -140,8 +140,7 @@ class TechTree {
   static const double eraProgress = 0.6;
 
   /// The highest era any technology of this tree belongs to.
-  int get maxEra => _maxEras[this] ??=
-      technologies.fold<int>(1, (m, t) => t.era > m ? t.era : m);
+  int get maxEra => _maxEras[this] ??= technologies.fold<int>(1, (m, t) => t.era > m ? t.era : m);
 
   static final Expando<int> _maxEras = Expando();
 
@@ -156,17 +155,12 @@ class TechTree {
       cost: {ResourceType.wood: 60, ResourceType.stone: 20},
       era: 1,
       branch: TechBranch.economy,
-      yieldBonus: {
-        YieldKind.food: 0.10,
-        YieldKind.wood: 0.10,
-        YieldKind.minerals: 0.10
-      },
+      yieldBonus: {YieldKind.food: 0.10, YieldKind.wood: 0.10, YieldKind.minerals: 0.10},
     ),
     Technology(
       id: 'sawmilling',
       name: 'Sawmilling',
-      description:
-          'Unlocks the sawmill: +15% wood from all lumber camps per sawmill (max 3).',
+      description: 'Unlocks the sawmill: +15% wood from all lumber camps per sawmill (max 3).',
       turns: 4,
       cost: {ResourceType.wood: 80, ResourceType.stone: 40},
       requires: ['tools'],
@@ -176,8 +170,7 @@ class TechTree {
     Technology(
       id: 'milling',
       name: 'Milling',
-      description:
-          'Unlocks the mill: +15% food from all farms per mill (max 3).',
+      description: 'Unlocks the mill: +15% food from all farms per mill (max 3).',
       turns: 4,
       cost: {ResourceType.wood: 80, ResourceType.stone: 40},
       requires: ['tools'],
@@ -187,8 +180,7 @@ class TechTree {
     Technology(
       id: 'quarrying',
       name: 'Quarrying',
-      description:
-          "Unlocks the mason's lodge: +15% stone and iron from all mines per lodge (max 3).",
+      description: "Unlocks the mason's lodge: +15% stone and iron from all mines per lodge (max 3).",
       turns: 4,
       cost: {ResourceType.wood: 80, ResourceType.stone: 40},
       requires: ['tools'],
@@ -230,14 +222,9 @@ class TechTree {
     Technology(
       id: 'medicine',
       name: 'Medicine',
-      description:
-          'Wounded units recover 30% of their health per round instead of 20%.',
+      description: 'Wounded units recover 30% of their health per round instead of 20%.',
       turns: 4,
-      cost: {
-        ResourceType.wood: 60,
-        ResourceType.stone: 40,
-        ResourceType.iron: 20
-      },
+      cost: {ResourceType.wood: 60, ResourceType.stone: 40, ResourceType.iron: 20},
       requires: ['writing'],
       era: 1,
       branch: TechBranch.science,
@@ -248,33 +235,17 @@ class TechTree {
       name: 'Bronze weapons',
       description: 'Soldiers +15% attack.',
       turns: 4,
-      cost: {
-        ResourceType.wood: 60,
-        ResourceType.stone: 40,
-        ResourceType.iron: 30
-      },
+      cost: {ResourceType.wood: 60, ResourceType.stone: 40, ResourceType.iron: 30},
       era: 1,
       branch: TechBranch.land,
-      attackBonus: {
-        UnitType.soldierTroop: 0.15,
-        UnitType.pikeman: 0.15,
-        UnitType.specialForces: 0.15,
-        UnitType.marines: 0.15,
-        UnitType.legionary: 0.15,
-        UnitType.partisan: 0.15,
-        UnitType.motorizedInfantry: 0.15
-      },
+      attackBonus: {UnitType.soldierTroop: 0.15, UnitType.pikeman: 0.15, UnitType.specialForces: 0.15, UnitType.marines: 0.15, UnitType.legionary: 0.15, UnitType.partisan: 0.15, UnitType.motorizedInfantry: 0.15},
     ),
     Technology(
       id: 'archery',
       name: 'Archery',
       description: 'Archers +15% attack.',
       turns: 4,
-      cost: {
-        ResourceType.wood: 60,
-        ResourceType.stone: 40,
-        ResourceType.iron: 20
-      },
+      cost: {ResourceType.wood: 60, ResourceType.stone: 40, ResourceType.iron: 20},
       era: 1,
       branch: TechBranch.land,
       attackBonus: {UnitType.archer: 0.15},
@@ -284,11 +255,7 @@ class TechTree {
       name: 'Horseback riding',
       description: 'Unlocks the rider: fast scout cavalry.',
       turns: 5,
-      cost: {
-        ResourceType.wood: 80,
-        ResourceType.stone: 40,
-        ResourceType.iron: 30
-      },
+      cost: {ResourceType.wood: 80, ResourceType.stone: 40, ResourceType.iron: 30},
       era: 1,
       branch: TechBranch.land,
       unlocksUnits: [UnitType.rider],
@@ -296,14 +263,9 @@ class TechTree {
     Technology(
       id: 'mercenaries',
       name: 'Mercenaries',
-      description:
-          'Unlocks the mercenary: trained in a city centre without a barracks, expensive.',
+      description: 'Unlocks the mercenary: trained in a city centre without a barracks, expensive.',
       turns: 5,
-      cost: {
-        ResourceType.wood: 80,
-        ResourceType.stone: 40,
-        ResourceType.iron: 60
-      },
+      cost: {ResourceType.wood: 80, ResourceType.stone: 40, ResourceType.iron: 60},
       requires: ['bronze_weapons'],
       era: 2,
       branch: TechBranch.land,
@@ -312,14 +274,9 @@ class TechTree {
     Technology(
       id: 'siege_engineering',
       name: 'Siege engineering',
-      description:
-          'Unlocks the battering ram: strong against walls and buildings, cannot capture.',
+      description: 'Unlocks the battering ram: strong against walls and buildings, cannot capture.',
       turns: 6,
-      cost: {
-        ResourceType.wood: 120,
-        ResourceType.stone: 80,
-        ResourceType.iron: 40
-      },
+      cost: {ResourceType.wood: 120, ResourceType.stone: 80, ResourceType.iron: 40},
       requires: ['bronze_weapons', 'mathematics'],
       era: 2,
       branch: TechBranch.land,
@@ -342,11 +299,7 @@ class TechTree {
       name: 'Watchtowers',
       description: 'Tower range +1.',
       turns: 5,
-      cost: {
-        ResourceType.wood: 60,
-        ResourceType.stone: 80,
-        ResourceType.iron: 20
-      },
+      cost: {ResourceType.wood: 60, ResourceType.stone: 80, ResourceType.iron: 20},
       requires: ['masonry'],
       era: 2,
       branch: TechBranch.defence,
@@ -357,27 +310,11 @@ class TechTree {
       name: 'Ironworking',
       description: 'Era key. All soldiers +15% defence.',
       turns: 6,
-      cost: {
-        ResourceType.wood: 80,
-        ResourceType.stone: 80,
-        ResourceType.iron: 60
-      },
+      cost: {ResourceType.wood: 80, ResourceType.stone: 80, ResourceType.iron: 60},
       requires: ['bronze_weapons', 'quarrying'],
       era: 2,
       branch: TechBranch.defence,
-      defenceBonus: {
-        UnitType.soldierTroop: 0.15,
-        UnitType.mercenary: 0.15,
-        UnitType.knight: 0.15,
-        UnitType.rider: 0.15,
-        UnitType.pikeman: 0.15,
-        UnitType.specialForces: 0.15,
-        UnitType.marines: 0.15,
-        UnitType.warElephant: 0.15,
-        UnitType.legionary: 0.15,
-        UnitType.partisan: 0.15,
-        UnitType.motorizedInfantry: 0.15
-      },
+      defenceBonus: {UnitType.soldierTroop: 0.15, UnitType.mercenary: 0.15, UnitType.knight: 0.15, UnitType.rider: 0.15, UnitType.pikeman: 0.15, UnitType.specialForces: 0.15, UnitType.marines: 0.15, UnitType.warElephant: 0.15, UnitType.legionary: 0.15, UnitType.partisan: 0.15, UnitType.motorizedInfantry: 0.15},
     ),
     Technology(
       id: 'crop_rotation',
@@ -417,11 +354,7 @@ class TechTree {
       name: 'Trade',
       description: 'Unlocks the market: exchange resources 2:1.',
       turns: 7,
-      cost: {
-        ResourceType.wood: 160,
-        ResourceType.stone: 120,
-        ResourceType.iron: 40
-      },
+      cost: {ResourceType.wood: 160, ResourceType.stone: 120, ResourceType.iron: 40},
       requires: ['mathematics'],
       era: 3,
       branch: TechBranch.economy,
@@ -431,11 +364,7 @@ class TechTree {
       name: 'Supply lines',
       description: 'Units eat 15% less food (25% less with Granaries).',
       turns: 8,
-      cost: {
-        ResourceType.wood: 160,
-        ResourceType.stone: 100,
-        ResourceType.iron: 40
-      },
+      cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 40},
       requires: ['trade', 'granaries'],
       era: 3,
       branch: TechBranch.economy,
@@ -446,11 +375,7 @@ class TechTree {
       name: 'Gunpowder',
       description: 'Unlocks the musketeer: replaces the soldier line.',
       turns: 8,
-      cost: {
-        ResourceType.wood: 150,
-        ResourceType.stone: 120,
-        ResourceType.iron: 100
-      },
+      cost: {ResourceType.wood: 150, ResourceType.stone: 120, ResourceType.iron: 100},
       requires: ['ironworking'],
       era: 3,
       branch: TechBranch.land,
@@ -461,11 +386,7 @@ class TechTree {
       name: 'Cavalry tactics',
       description: 'Unlocks the dragoon: mounted infantry that can capture.',
       turns: 8,
-      cost: {
-        ResourceType.wood: 160,
-        ResourceType.stone: 100,
-        ResourceType.iron: 100
-      },
+      cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 100},
       requires: ['horseback_riding', 'gunpowder'],
       era: 3,
       branch: TechBranch.land,
@@ -476,11 +397,7 @@ class TechTree {
       name: 'Artillery',
       description: 'Unlocks the cannon: range 4, strong against buildings.',
       turns: 9,
-      cost: {
-        ResourceType.wood: 180,
-        ResourceType.stone: 140,
-        ResourceType.iron: 120
-      },
+      cost: {ResourceType.wood: 180, ResourceType.stone: 140, ResourceType.iron: 120},
       requires: ['gunpowder', 'siege_engineering'],
       era: 3,
       branch: TechBranch.land,
@@ -491,11 +408,7 @@ class TechTree {
       name: 'Standing army',
       description: 'Units trained in barracks cost 15% less.',
       turns: 7,
-      cost: {
-        ResourceType.wood: 140,
-        ResourceType.stone: 100,
-        ResourceType.iron: 80
-      },
+      cost: {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 80},
       requires: ['ironworking'],
       era: 2,
       branch: TechBranch.land,
@@ -504,14 +417,9 @@ class TechTree {
     Technology(
       id: 'fortification',
       name: 'Fortification',
-      description:
-          'Unlocks the fortress (tower, barracks and strong walls in one); new walls +10% health.',
+      description: 'Unlocks the fortress (tower, barracks and strong walls in one); new walls +10% health.',
       turns: 8,
-      cost: {
-        ResourceType.wood: 150,
-        ResourceType.stone: 200,
-        ResourceType.iron: 60
-      },
+      cost: {ResourceType.wood: 150, ResourceType.stone: 200, ResourceType.iron: 60},
       requires: ['watchtowers', 'masonry'],
       era: 2,
       branch: TechBranch.defence,
@@ -522,11 +430,7 @@ class TechTree {
       name: 'Engineering',
       description: 'Era key. Opens the modern age. Upgrades cost 10% less.',
       turns: 8,
-      cost: {
-        ResourceType.wood: 180,
-        ResourceType.stone: 160,
-        ResourceType.iron: 100
-      },
+      cost: {ResourceType.wood: 180, ResourceType.stone: 160, ResourceType.iron: 100},
       requires: ['artillery', 'trade'],
       era: 3,
       branch: TechBranch.defence,
@@ -535,14 +439,9 @@ class TechTree {
     Technology(
       id: 'shipbuilding',
       name: 'Shipbuilding',
-      description:
-          'Unlocks the scout boat: unarmed, carries 4 land units across the water.',
+      description: 'Unlocks the scout boat: unarmed, carries 4 land units across the water.',
       turns: 7,
-      cost: {
-        ResourceType.wood: 160,
-        ResourceType.stone: 100,
-        ResourceType.iron: 40
-      },
+      cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 40},
       requires: ['forestry', 'seafaring'],
       era: 3,
       branch: TechBranch.naval,
@@ -551,8 +450,7 @@ class TechTree {
     Technology(
       id: 'fishing',
       name: 'Fishing',
-      description:
-          'Unlocks the fishing boat: catches the fish in the water as food.',
+      description: 'Unlocks the fishing boat: catches the fish in the water as food.',
       turns: 6,
       cost: {ResourceType.wood: 120, ResourceType.stone: 60},
       requires: ['shipbuilding'],
@@ -563,14 +461,9 @@ class TechTree {
     Technology(
       id: 'navigation',
       name: 'Navigation',
-      description:
-          'Unlocks the warship: armed, hits ships, units and buildings on the coast.',
+      description: 'Unlocks the warship: armed, hits ships, units and buildings on the coast.',
       turns: 8,
-      cost: {
-        ResourceType.wood: 160,
-        ResourceType.stone: 100,
-        ResourceType.iron: 60
-      },
+      cost: {ResourceType.wood: 160, ResourceType.stone: 100, ResourceType.iron: 60},
       requires: ['shipbuilding'],
       era: 3,
       branch: TechBranch.naval,
@@ -579,14 +472,9 @@ class TechTree {
     Technology(
       id: 'naval_mines',
       name: 'Naval mines',
-      description:
-          'Unlocks the minelayer: lays hidden mines on water tiles that hurt enemy boats badly (60 damage).',
+      description: 'Unlocks the minelayer: lays hidden mines on water tiles that hurt enemy boats badly (60 damage).',
       turns: 8,
-      cost: {
-        ResourceType.wood: 140,
-        ResourceType.stone: 100,
-        ResourceType.iron: 100
-      },
+      cost: {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 100},
       requires: ['navigation'],
       era: 4,
       branch: TechBranch.naval,
@@ -595,14 +483,9 @@ class TechTree {
     Technology(
       id: 'minesweeping',
       name: 'Minesweeping',
-      description:
-          'Unlocks the minesweeper: clears every mine it sails over, unharmed.',
+      description: 'Unlocks the minesweeper: clears every mine it sails over, unharmed.',
       turns: 8,
-      cost: {
-        ResourceType.wood: 140,
-        ResourceType.stone: 100,
-        ResourceType.iron: 80
-      },
+      cost: {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 80},
       requires: ['naval_mines'],
       era: 4,
       branch: TechBranch.naval,
@@ -611,14 +494,9 @@ class TechTree {
     Technology(
       id: 'harbour_defences',
       name: 'Harbour defences',
-      description:
-          'The minelayer can build sea barriers: walls on water tiles that block enemy boats.',
+      description: 'The minelayer can build sea barriers: walls on water tiles that block enemy boats.',
       turns: 7,
-      cost: {
-        ResourceType.wood: 140,
-        ResourceType.stone: 160,
-        ResourceType.iron: 40
-      },
+      cost: {ResourceType.wood: 140, ResourceType.stone: 160, ResourceType.iron: 40},
       requires: ['shipbuilding', 'masonry'],
       era: 3,
       branch: TechBranch.naval,
@@ -626,14 +504,9 @@ class TechTree {
     Technology(
       id: 'hydraulics',
       name: 'Hydraulic engineering',
-      description:
-          'Architects can build dams on water tiles next to the shore: land units can cross them, boats cannot.',
+      description: 'Architects can build dams on water tiles next to the shore: land units can cross them, boats cannot.',
       turns: 9,
-      cost: {
-        ResourceType.wood: 160,
-        ResourceType.stone: 200,
-        ResourceType.iron: 60
-      },
+      cost: {ResourceType.wood: 160, ResourceType.stone: 200, ResourceType.iron: 60},
       requires: ['masonry', 'mathematics'],
       era: 2,
       branch: TechBranch.defence,
@@ -641,14 +514,9 @@ class TechTree {
     Technology(
       id: 'naval_supremacy',
       name: 'Naval supremacy',
-      description:
-          'Unlocks the galleon: the strongest ship of the age, ranged, hits buildings on the coast.',
+      description: 'Unlocks the galleon: the strongest ship of the age, ranged, hits buildings on the coast.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 200,
-        ResourceType.stone: 160,
-        ResourceType.iron: 140
-      },
+      cost: {ResourceType.wood: 200, ResourceType.stone: 160, ResourceType.iron: 140},
       requires: ['navigation', 'gunpowder'],
       era: 4,
       branch: TechBranch.naval,
@@ -659,31 +527,18 @@ class TechTree {
       name: 'Electricity',
       description: '+20% output of all production.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 250,
-        ResourceType.stone: 200,
-        ResourceType.iron: 120
-      },
+      cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 120},
       requires: ['engineering'],
       era: 4,
       branch: TechBranch.economy,
-      yieldBonus: {
-        YieldKind.food: 0.20,
-        YieldKind.wood: 0.20,
-        YieldKind.minerals: 0.20
-      },
+      yieldBonus: {YieldKind.food: 0.20, YieldKind.wood: 0.20, YieldKind.minerals: 0.20},
     ),
     Technology(
       id: 'modern_logistics',
       name: 'Modern logistics',
-      description:
-          'Units eat another 25% less food: half of the original upkeep with the earlier logistics.',
+      description: 'Units eat another 25% less food: half of the original upkeep with the earlier logistics.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 250,
-        ResourceType.stone: 200,
-        ResourceType.iron: 120
-      },
+      cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 120},
       requires: ['electricity', 'supply_lines'],
       era: 4,
       branch: TechBranch.economy,
@@ -692,14 +547,9 @@ class TechTree {
     Technology(
       id: 'modern_medicine',
       name: 'Modern medicine',
-      description:
-          'Wounded units recover a little on land nobody owns too, not only on your own land (never on the land of another player).',
+      description: 'Wounded units recover a little on land nobody owns too, not only on your own land (never on the land of another player).',
       turns: 10,
-      cost: {
-        ResourceType.wood: 250,
-        ResourceType.stone: 200,
-        ResourceType.iron: 150
-      },
+      cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 150},
       requires: ['electricity'],
       era: 5,
       branch: TechBranch.science,
@@ -708,14 +558,9 @@ class TechTree {
     Technology(
       id: 'radar',
       name: 'Radar',
-      description:
-          'Towers and flak towers spot targets one tile farther. Unlocks mobile radar and extends aircraft detection by one tile.',
+      description: 'Towers and flak towers spot targets one tile farther. Unlocks mobile radar and extends aircraft detection by one tile.',
       turns: 11,
-      cost: {
-        ResourceType.wood: 260,
-        ResourceType.stone: 220,
-        ResourceType.iron: 160
-      },
+      cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 160},
       requires: ['electricity'],
       era: 5,
       branch: TechBranch.science,
@@ -728,11 +573,7 @@ class TechTree {
       name: 'Combustion engine',
       description: 'Unlocks the tank.',
       turns: 11,
-      cost: {
-        ResourceType.wood: 260,
-        ResourceType.stone: 220,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 200},
       requires: ['engineering'],
       era: 4,
       branch: TechBranch.land,
@@ -741,14 +582,9 @@ class TechTree {
     Technology(
       id: 'air_defence_at_sea',
       name: 'Air defence at sea',
-      description:
-          'Unlocks the flak cruiser: armed for the air; strong against aircraft once they exist.',
+      description: 'Unlocks the flak cruiser: armed for the air; strong against aircraft once they exist.',
       turns: 11,
-      cost: {
-        ResourceType.wood: 260,
-        ResourceType.stone: 220,
-        ResourceType.iron: 180
-      },
+      cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 180},
       requires: ['radar', 'naval_supremacy'],
       era: 5,
       branch: TechBranch.naval,
@@ -757,14 +593,9 @@ class TechTree {
     Technology(
       id: 'flight',
       name: 'Flight',
-      description:
-          'Unlocks the airfield (trains aircraft, refuels them) and the scout plane. Aircraft must end a round within fuel range of an airfield.',
+      description: 'Unlocks the airfield (trains aircraft, refuels them) and the scout plane. Aircraft must end a round within fuel range of an airfield.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 280,
-        ResourceType.stone: 240,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 200},
       requires: ['engineering'],
       era: 5,
       branch: TechBranch.air,
@@ -775,11 +606,7 @@ class TechTree {
       name: 'Fighters',
       description: 'Unlocks the fighter.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 280,
-        ResourceType.stone: 240,
-        ResourceType.iron: 220
-      },
+      cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 220},
       requires: ['flight'],
       era: 5,
       branch: TechBranch.air,
@@ -790,11 +617,7 @@ class TechTree {
       name: 'Bombers',
       description: 'Unlocks the bomber: destroys walls, towers and buildings.',
       turns: 13,
-      cost: {
-        ResourceType.wood: 300,
-        ResourceType.stone: 260,
-        ResourceType.iron: 240
-      },
+      cost: {ResourceType.wood: 300, ResourceType.stone: 260, ResourceType.iron: 240},
       requires: ['flight', 'artillery'],
       era: 5,
       branch: TechBranch.air,
@@ -803,14 +626,9 @@ class TechTree {
     Technology(
       id: 'anti_air',
       name: 'Anti-air',
-      description:
-          'Unlocks the flak tower: shoots down enemy aircraft in range, and the mobile flak.',
+      description: 'Unlocks the flak tower: shoots down enemy aircraft in range, and the mobile flak.',
       turns: 11,
-      cost: {
-        ResourceType.wood: 260,
-        ResourceType.stone: 240,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 260, ResourceType.stone: 240, ResourceType.iron: 200},
       requires: ['radar', 'flight'],
       era: 5,
       branch: TechBranch.air,
@@ -821,11 +639,7 @@ class TechTree {
       name: 'Air transport',
       description: 'Unlocks the transport plane: carries 4 units.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 280,
-        ResourceType.stone: 240,
-        ResourceType.iron: 220
-      },
+      cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 220},
       requires: ['flight', 'shipbuilding'],
       era: 5,
       branch: TechBranch.air,
@@ -834,14 +648,9 @@ class TechTree {
     Technology(
       id: 'paratroopers',
       name: 'Paratroopers',
-      description:
-          'Unlocks the paratrooper: trained at the airfield, jumps off a transport plane up to 4 tiles away.',
+      description: 'Unlocks the paratrooper: trained at the airfield, jumps off a transport plane up to 4 tiles away.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 280,
-        ResourceType.stone: 240,
-        ResourceType.iron: 240
-      },
+      cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 240},
       requires: ['air_transport', 'gunpowder'],
       era: 5,
       branch: TechBranch.air,
@@ -850,14 +659,9 @@ class TechTree {
     Technology(
       id: 'maritime_patrol',
       name: 'Maritime patrol',
-      description:
-          'Unlocks the maritime patrol bomber: hits ships especially hard.',
+      description: 'Unlocks the maritime patrol bomber: hits ships especially hard.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 280,
-        ResourceType.stone: 240,
-        ResourceType.iron: 220
-      },
+      cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 220},
       requires: ['flight', 'navigation'],
       era: 5,
       branch: TechBranch.air,
@@ -866,84 +670,32 @@ class TechTree {
     Technology(
       id: 'drill',
       name: 'Drill',
-      description:
-          'Infantry +10% attack and +10% health (soldier, musketeer, mercenary, knight).',
+      description: 'Infantry +10% attack and +10% health (soldier, musketeer, mercenary, knight).',
       turns: 7,
-      cost: {
-        ResourceType.wood: 140,
-        ResourceType.stone: 100,
-        ResourceType.iron: 110
-      },
+      cost: {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 110},
       requires: ['ironworking', 'bronze_weapons'],
       era: 2,
       branch: TechBranch.land,
-      attackBonus: {
-        UnitType.soldierTroop: 0.1,
-        UnitType.musketeer: 0.1,
-        UnitType.mercenary: 0.1,
-        UnitType.knight: 0.1,
-        UnitType.pikeman: 0.1,
-        UnitType.specialForces: 0.1,
-        UnitType.machineGunTeam: 0.1,
-        UnitType.antiTankGun: 0.1,
-        UnitType.mobileFlak: 0.1,
-        UnitType.marines: 0.1,
-        UnitType.legionary: 0.1,
-        UnitType.partisan: 0.1,
-        UnitType.motorizedInfantry: 0.1
-      },
-      healthBonus: {
-        UnitType.soldierTroop: 0.1,
-        UnitType.musketeer: 0.1,
-        UnitType.mercenary: 0.1,
-        UnitType.knight: 0.1,
-        UnitType.pikeman: 0.1,
-        UnitType.specialForces: 0.1,
-        UnitType.machineGunTeam: 0.1,
-        UnitType.antiTankGun: 0.1,
-        UnitType.mobileFlak: 0.1,
-        UnitType.marines: 0.1,
-        UnitType.legionary: 0.1,
-        UnitType.partisan: 0.1,
-        UnitType.motorizedInfantry: 0.1
-      },
+      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
+      healthBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
     ),
     Technology(
       id: 'steel_armour',
       name: 'Steel armour',
       description: 'Infantry +10% defence.',
       turns: 7,
-      cost: {
-        ResourceType.wood: 140,
-        ResourceType.stone: 120,
-        ResourceType.iron: 120
-      },
+      cost: {ResourceType.wood: 140, ResourceType.stone: 120, ResourceType.iron: 120},
       requires: ['ironworking'],
       era: 2,
       branch: TechBranch.land,
-      defenceBonus: {
-        UnitType.soldierTroop: 0.1,
-        UnitType.musketeer: 0.1,
-        UnitType.mercenary: 0.1,
-        UnitType.knight: 0.1,
-        UnitType.pikeman: 0.1,
-        UnitType.specialForces: 0.1,
-        UnitType.marines: 0.1,
-        UnitType.legionary: 0.1,
-        UnitType.partisan: 0.1,
-        UnitType.motorizedInfantry: 0.1
-      },
+      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
     ),
     Technology(
       id: 'composite_bows',
       name: 'Composite bows',
       description: 'Archers +10% attack and +10% health.',
       turns: 7,
-      cost: {
-        ResourceType.wood: 140,
-        ResourceType.stone: 100,
-        ResourceType.iron: 90
-      },
+      cost: {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 90},
       requires: ['archery'],
       era: 2,
       branch: TechBranch.land,
@@ -953,241 +705,96 @@ class TechTree {
     Technology(
       id: 'cavalry_charge',
       name: 'Lances and saddles',
-      description:
-          'Mounted units +10% attack and +10% health (rider, knight, dragoon).',
+      description: 'Mounted units +10% attack and +10% health (rider, knight, dragoon).',
       turns: 7,
-      cost: {
-        ResourceType.wood: 150,
-        ResourceType.stone: 100,
-        ResourceType.iron: 110
-      },
+      cost: {ResourceType.wood: 150, ResourceType.stone: 100, ResourceType.iron: 110},
       requires: ['horseback_riding'],
       era: 2,
       branch: TechBranch.land,
-      attackBonus: {
-        UnitType.rider: 0.1,
-        UnitType.knight: 0.1,
-        UnitType.warElephant: 0.1,
-        UnitType.dragoon: 0.1
-      },
-      healthBonus: {
-        UnitType.rider: 0.1,
-        UnitType.knight: 0.1,
-        UnitType.warElephant: 0.1,
-        UnitType.dragoon: 0.1
-      },
+      attackBonus: {UnitType.rider: 0.1, UnitType.knight: 0.1, UnitType.warElephant: 0.1, UnitType.dragoon: 0.1},
+      healthBonus: {UnitType.rider: 0.1, UnitType.knight: 0.1, UnitType.warElephant: 0.1, UnitType.dragoon: 0.1},
     ),
     Technology(
       id: 'siege_crews',
       name: 'Siege crews',
-      description:
-          'Unlocks catapults. Rams, catapults and cannons gain 15% attack.',
+      description: 'Unlocks catapults. Rams, catapults and cannons gain 15% attack.',
       unlocksUnits: [UnitType.catapult],
       turns: 7,
-      cost: {
-        ResourceType.wood: 150,
-        ResourceType.stone: 110,
-        ResourceType.iron: 100
-      },
+      cost: {ResourceType.wood: 150, ResourceType.stone: 110, ResourceType.iron: 100},
       requires: ['siege_engineering'],
       era: 2,
       branch: TechBranch.land,
-      attackBonus: {
-        UnitType.ram: 0.15,
-        UnitType.cannon: 0.15,
-        UnitType.rocketLauncher: 0.15,
-        UnitType.selfPropelledGun: 0.15,
-        UnitType.catapult: 0.15,
-        UnitType.howitzer: 0.15,
-        UnitType.gasArtillery: 0.15
-      },
+      attackBonus: {UnitType.ram: 0.15, UnitType.cannon: 0.15, UnitType.rocketLauncher: 0.15, UnitType.selfPropelledGun: 0.15, UnitType.catapult: 0.15, UnitType.howitzer: 0.15, UnitType.gasArtillery: 0.15},
     ),
     Technology(
       id: 'rifled_weapons',
       name: 'Rifled weapons',
       description: 'Infantry +10% attack and +10% defence.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 250,
-        ResourceType.stone: 200,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 200},
       requires: ['gunpowder', 'steel_armour'],
       era: 4,
       branch: TechBranch.land,
-      attackBonus: {
-        UnitType.soldierTroop: 0.1,
-        UnitType.musketeer: 0.1,
-        UnitType.mercenary: 0.1,
-        UnitType.knight: 0.1,
-        UnitType.pikeman: 0.1,
-        UnitType.specialForces: 0.1,
-        UnitType.machineGunTeam: 0.1,
-        UnitType.antiTankGun: 0.1,
-        UnitType.mobileFlak: 0.1,
-        UnitType.marines: 0.1,
-        UnitType.legionary: 0.1,
-        UnitType.partisan: 0.1,
-        UnitType.motorizedInfantry: 0.1
-      },
-      defenceBonus: {
-        UnitType.soldierTroop: 0.1,
-        UnitType.musketeer: 0.1,
-        UnitType.mercenary: 0.1,
-        UnitType.knight: 0.1,
-        UnitType.pikeman: 0.1,
-        UnitType.specialForces: 0.1,
-        UnitType.machineGunTeam: 0.1,
-        UnitType.antiTankGun: 0.1,
-        UnitType.mobileFlak: 0.1,
-        UnitType.marines: 0.1,
-        UnitType.legionary: 0.1,
-        UnitType.partisan: 0.1,
-        UnitType.motorizedInfantry: 0.1
-      },
+      attackBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
+      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.musketeer: 0.1, UnitType.mercenary: 0.1, UnitType.knight: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
     ),
     Technology(
       id: 'sharpshooters',
       name: 'Sharpshooters',
       description: 'Archers and musketeers +10% attack and +10% defence.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 240,
-        ResourceType.stone: 200,
-        ResourceType.iron: 190
-      },
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 190},
       requires: ['composite_bows', 'gunpowder'],
       era: 4,
       branch: TechBranch.land,
-      attackBonus: {
-        UnitType.archer: 0.1,
-        UnitType.musketeer: 0.1,
-        UnitType.machineGunTeam: 0.1,
-        UnitType.antiTankGun: 0.1,
-        UnitType.mobileFlak: 0.1
-      },
-      defenceBonus: {
-        UnitType.archer: 0.1,
-        UnitType.musketeer: 0.1,
-        UnitType.machineGunTeam: 0.1,
-        UnitType.antiTankGun: 0.1,
-        UnitType.mobileFlak: 0.1
-      },
+      attackBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
+      defenceBonus: {UnitType.archer: 0.1, UnitType.musketeer: 0.1, UnitType.machineGunTeam: 0.1, UnitType.antiTankGun: 0.1, UnitType.mobileFlak: 0.1},
     ),
     Technology(
       id: 'cavalry_doctrine',
       name: 'Cavalry doctrine',
       description: 'Mounted units +10% attack and +10% defence.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 250,
-        ResourceType.stone: 200,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 250, ResourceType.stone: 200, ResourceType.iron: 200},
       requires: ['cavalry_charge', 'cavalry_tactics'],
       era: 4,
       branch: TechBranch.land,
-      attackBonus: {
-        UnitType.rider: 0.1,
-        UnitType.knight: 0.1,
-        UnitType.warElephant: 0.1,
-        UnitType.dragoon: 0.1
-      },
-      defenceBonus: {
-        UnitType.rider: 0.1,
-        UnitType.knight: 0.1,
-        UnitType.warElephant: 0.1,
-        UnitType.dragoon: 0.1
-      },
+      attackBonus: {UnitType.rider: 0.1, UnitType.knight: 0.1, UnitType.warElephant: 0.1, UnitType.dragoon: 0.1},
+      defenceBonus: {UnitType.rider: 0.1, UnitType.knight: 0.1, UnitType.warElephant: 0.1, UnitType.dragoon: 0.1},
     ),
     Technology(
       id: 'heavy_ordnance',
       name: 'Heavy ordnance',
       unlocksUnits: [UnitType.howitzer],
-      description:
-          'Rams, cannons and the guns and rockets that follow them +15% attack and +10% health.',
+      description: 'Rams, cannons and the guns and rockets that follow them +15% attack and +10% health.',
       turns: 11,
-      cost: {
-        ResourceType.wood: 260,
-        ResourceType.stone: 220,
-        ResourceType.iron: 220
-      },
+      cost: {ResourceType.wood: 260, ResourceType.stone: 220, ResourceType.iron: 220},
       requires: ['artillery', 'siege_crews'],
       era: 4,
       branch: TechBranch.land,
-      attackBonus: {
-        UnitType.ram: 0.15,
-        UnitType.cannon: 0.15,
-        UnitType.rocketLauncher: 0.15,
-        UnitType.selfPropelledGun: 0.15,
-        UnitType.catapult: 0.15,
-        UnitType.howitzer: 0.15,
-        UnitType.gasArtillery: 0.15
-      },
-      healthBonus: {
-        UnitType.ram: 0.1,
-        UnitType.cannon: 0.1,
-        UnitType.rocketLauncher: 0.1,
-        UnitType.selfPropelledGun: 0.1,
-        UnitType.catapult: 0.1,
-        UnitType.howitzer: 0.1,
-        UnitType.gasArtillery: 0.1
-      },
+      attackBonus: {UnitType.ram: 0.15, UnitType.cannon: 0.15, UnitType.rocketLauncher: 0.15, UnitType.selfPropelledGun: 0.15, UnitType.catapult: 0.15, UnitType.howitzer: 0.15, UnitType.gasArtillery: 0.15},
+      healthBonus: {UnitType.ram: 0.1, UnitType.cannon: 0.1, UnitType.rocketLauncher: 0.1, UnitType.selfPropelledGun: 0.1, UnitType.catapult: 0.1, UnitType.howitzer: 0.1, UnitType.gasArtillery: 0.1},
     ),
     Technology(
       id: 'armoured_warfare',
       name: 'Armoured warfare',
-      description:
-          'Armoured vehicles +15% attack, +15% defence and +10% health. Unlocks the light tank, the mechanised infantry and the self-propelled gun.',
+      description: 'Armoured vehicles +15% attack, +15% defence and +10% health. Unlocks the light tank, the mechanised infantry and the self-propelled gun.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 300,
-        ResourceType.stone: 250,
-        ResourceType.iron: 300
-      },
+      cost: {ResourceType.wood: 300, ResourceType.stone: 250, ResourceType.iron: 300},
       requires: ['combustion'],
       era: 5,
       branch: TechBranch.land,
-      unlocksUnits: [
-        UnitType.lightTank,
-        UnitType.mechanizedInfantry,
-        UnitType.selfPropelledGun
-      ],
-      attackBonus: {
-        UnitType.tank: 0.15,
-        UnitType.tankDestroyer: 0.15,
-        UnitType.lightTank: 0.15,
-        UnitType.mechanizedInfantry: 0.15,
-        UnitType.armouredCar: 0.15,
-        UnitType.heavyTank: 0.15
-      },
-      defenceBonus: {
-        UnitType.tank: 0.15,
-        UnitType.tankDestroyer: 0.15,
-        UnitType.lightTank: 0.15,
-        UnitType.mechanizedInfantry: 0.15,
-        UnitType.armouredCar: 0.15,
-        UnitType.heavyTank: 0.15
-      },
-      healthBonus: {
-        UnitType.tank: 0.10,
-        UnitType.tankDestroyer: 0.10,
-        UnitType.lightTank: 0.10,
-        UnitType.mechanizedInfantry: 0.10,
-        UnitType.armouredCar: 0.10,
-        UnitType.heavyTank: 0.10
-      },
+      unlocksUnits: [UnitType.lightTank, UnitType.mechanizedInfantry, UnitType.selfPropelledGun],
+      attackBonus: {UnitType.tank: 0.15, UnitType.tankDestroyer: 0.15, UnitType.lightTank: 0.15, UnitType.mechanizedInfantry: 0.15, UnitType.armouredCar: 0.15, UnitType.heavyTank: 0.15},
+      defenceBonus: {UnitType.tank: 0.15, UnitType.tankDestroyer: 0.15, UnitType.lightTank: 0.15, UnitType.mechanizedInfantry: 0.15, UnitType.armouredCar: 0.15, UnitType.heavyTank: 0.15},
+      healthBonus: {UnitType.tank: 0.10, UnitType.tankDestroyer: 0.10, UnitType.lightTank: 0.10, UnitType.mechanizedInfantry: 0.10, UnitType.armouredCar: 0.10, UnitType.heavyTank: 0.10},
     ),
     Technology(
       id: 'steel_hulls',
       name: 'Steel hulls',
       description: 'Unlocks the cruiser: lightly armed, carries 6 land units.',
       turns: 11,
-      cost: {
-        ResourceType.wood: 260,
-        ResourceType.stone: 200,
-        ResourceType.iron: 240
-      },
+      cost: {ResourceType.wood: 260, ResourceType.stone: 200, ResourceType.iron: 240},
       requires: ['navigation', 'electricity'],
       era: 4,
       branch: TechBranch.naval,
@@ -1201,11 +808,7 @@ class TechTree {
       name: 'Pike formations',
       description: 'Unlocks the pikeman: holds off cavalry.',
       turns: 6,
-      cost: {
-        ResourceType.wood: 60,
-        ResourceType.stone: 40,
-        ResourceType.iron: 50
-      },
+      cost: {ResourceType.wood: 60, ResourceType.stone: 40, ResourceType.iron: 50},
       requires: ['bronze_weapons', 'drill'],
       era: 2,
       branch: TechBranch.land,
@@ -1214,14 +817,9 @@ class TechTree {
     Technology(
       id: 'machine_guns',
       name: 'Machine guns',
-      description:
-          'Unlocks the machine-gun team: shreds infantry and cavalry, weak against armour.',
+      description: 'Unlocks the machine-gun team: shreds infantry and cavalry, weak against armour.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 240,
-        ResourceType.stone: 200,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 200},
       requires: ['rifled_weapons'],
       era: 4,
       branch: TechBranch.land,
@@ -1230,14 +828,9 @@ class TechTree {
     Technology(
       id: 'anti_tank_weapons',
       name: 'Anti-tank weapons',
-      description:
-          'Unlocks the anti-tank gun and the tank destroyer: strong against armour.',
+      description: 'Unlocks the anti-tank gun and the tank destroyer: strong against armour.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 280,
-        ResourceType.stone: 240,
-        ResourceType.iron: 280
-      },
+      cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 280},
       requires: ['armoured_warfare'],
       era: 5,
       branch: TechBranch.land,
@@ -1246,34 +839,21 @@ class TechTree {
     Technology(
       id: 'rotorcraft',
       name: 'Rotorcraft',
-      description: 'Unlocks attack, transport and anti-submarine helicopters.',
+      description: 'Unlocks the attack helicopter: a fast armour hunter of the air.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 280,
-        ResourceType.stone: 240,
-        ResourceType.iron: 240
-      },
+      cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 240},
       requires: ['flight'],
       era: 5,
       branch: TechBranch.air,
-      unlocksUnits: [
-        UnitType.attackHelicopter,
-        UnitType.transportHelicopter,
-        UnitType.aswHelicopter
-      ],
+      unlocksUnits: [UnitType.attackHelicopter, UnitType.aswHelicopter, UnitType.transportHelicopter],
     ),
     // The arsenal concept, stage 2 (6.3): the first stealth unit and its hunter.
     Technology(
       id: 'submarines',
       name: 'Submarines',
-      description:
-          'Unlocks the submarine: hidden below the waves, it strikes big ships and can slip through closed waters. A destroyer finds it from 4 tiles.',
+      description: 'Unlocks the submarine: hidden below the waves, it strikes big ships and can slip through closed waters. A destroyer finds it from 4 tiles.',
       turns: 11,
-      cost: {
-        ResourceType.wood: 240,
-        ResourceType.stone: 200,
-        ResourceType.iron: 260
-      },
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 260},
       requires: ['naval_mines', 'steel_hulls'],
       era: 4,
       branch: TechBranch.naval,
@@ -1282,14 +862,9 @@ class TechTree {
     Technology(
       id: 'sonar',
       name: 'Sonar',
-      description:
-          'Unlocks the destroyer, the submarine hunter. Every harbour, ship and aircraft of yours that listens for submarines finds them 2 tiles farther.',
+      description: 'Unlocks the destroyer, the submarine hunter. Every harbour, ship and aircraft of yours that listens for submarines finds them 2 tiles farther.',
       turns: 11,
-      cost: {
-        ResourceType.wood: 280,
-        ResourceType.stone: 220,
-        ResourceType.iron: 260
-      },
+      cost: {ResourceType.wood: 280, ResourceType.stone: 220, ResourceType.iron: 260},
       requires: ['submarines'],
       era: 5,
       branch: TechBranch.naval,
@@ -1300,14 +875,9 @@ class TechTree {
     Technology(
       id: 'heavy_armour',
       name: 'Heavy armour',
-      description:
-          'Unlocks the heavy tank: the slow, heavily armoured breakthrough tank.',
+      description: 'Unlocks the heavy tank: the slow, heavily armoured breakthrough tank.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 300,
-        ResourceType.stone: 260,
-        ResourceType.iron: 320
-      },
+      cost: {ResourceType.wood: 300, ResourceType.stone: 260, ResourceType.iron: 320},
       requires: ['armoured_warfare'],
       era: 5,
       branch: TechBranch.land,
@@ -1316,14 +886,9 @@ class TechTree {
     Technology(
       id: 'rocket_artillery',
       name: 'Rocket artillery',
-      description:
-          'Unlocks the rocket launcher: an area bombardment from far away.',
+      description: 'Unlocks the rocket launcher: an area bombardment from far away.',
       turns: 12,
-      cost: {
-        ResourceType.wood: 290,
-        ResourceType.stone: 250,
-        ResourceType.iron: 270
-      },
+      cost: {ResourceType.wood: 290, ResourceType.stone: 250, ResourceType.iron: 270},
       requires: ['heavy_ordnance', 'combustion'],
       era: 5,
       branch: TechBranch.land,
@@ -1332,14 +897,9 @@ class TechTree {
     Technology(
       id: 'naval_aviation',
       name: 'Naval aviation',
-      description:
-          'Unlocks the aircraft carrier: a mobile airbase for your aircraft (five seats, more with the navy mastery).',
+      description: 'Unlocks the aircraft carrier: a mobile airbase for your aircraft (five seats, more with the navy mastery).',
       turns: 12,
-      cost: {
-        ResourceType.wood: 300,
-        ResourceType.stone: 240,
-        ResourceType.iron: 300
-      },
+      cost: {ResourceType.wood: 300, ResourceType.stone: 240, ResourceType.iron: 300},
       requires: ['flight', 'naval_supremacy'],
       era: 5,
       branch: TechBranch.naval,
@@ -1348,14 +908,9 @@ class TechTree {
     Technology(
       id: 'amphibious_warfare',
       name: 'Amphibious warfare',
-      description:
-          'Unlocks the marines: naval infantry that keep their actions after they land.',
+      description: 'Unlocks the marines: naval infantry that keep their actions after they land.',
       turns: 11,
-      cost: {
-        ResourceType.wood: 270,
-        ResourceType.stone: 230,
-        ResourceType.iron: 260
-      },
+      cost: {ResourceType.wood: 270, ResourceType.stone: 230, ResourceType.iron: 260},
       requires: ['naval_supremacy', 'armoured_warfare'],
       era: 5,
       branch: TechBranch.land,
@@ -1366,11 +921,7 @@ class TechTree {
       name: 'Legions',
       description: 'Unlocks legionaries at the barracks.',
       turns: 5,
-      cost: {
-        ResourceType.wood: 90,
-        ResourceType.stone: 55,
-        ResourceType.iron: 30
-      },
+      cost: {ResourceType.wood: 90, ResourceType.stone: 55, ResourceType.iron: 30},
       requires: ['bronze_weapons'],
       era: 1,
       branch: TechBranch.land,
@@ -1379,14 +930,9 @@ class TechTree {
     Technology(
       id: 'seafaring',
       name: 'Seafaring',
-      description:
-          'Unlocks coastal harbours and galleys that carry three land units.',
+      description: 'Unlocks coastal harbours and galleys that carry three land units.',
       turns: 5,
-      cost: {
-        ResourceType.wood: 90,
-        ResourceType.stone: 60,
-        ResourceType.iron: 20
-      },
+      cost: {ResourceType.wood: 90, ResourceType.stone: 60, ResourceType.iron: 20},
       requires: ['sawmilling'],
       era: 1,
       branch: TechBranch.naval,
@@ -1397,11 +943,7 @@ class TechTree {
       name: 'War elephants',
       description: 'Unlocks war elephants at the barracks.',
       turns: 7,
-      cost: {
-        ResourceType.wood: 150,
-        ResourceType.stone: 100,
-        ResourceType.iron: 100
-      },
+      cost: {ResourceType.wood: 150, ResourceType.stone: 100, ResourceType.iron: 100},
       requires: ['horseback_riding', 'bronze_weapons'],
       era: 2,
       branch: TechBranch.land,
@@ -1410,14 +952,9 @@ class TechTree {
     Technology(
       id: 'guerrilla_warfare',
       name: 'Guerrilla warfare',
-      description:
-          'Unlocks concealed partisans. They cannot capture buildings.',
+      description: 'Unlocks concealed partisans. They cannot capture buildings.',
       turns: 9,
-      cost: {
-        ResourceType.wood: 180,
-        ResourceType.stone: 140,
-        ResourceType.iron: 110
-      },
+      cost: {ResourceType.wood: 180, ResourceType.stone: 140, ResourceType.iron: 110},
       requires: ['gunpowder'],
       era: 3,
       branch: TechBranch.land,
@@ -1428,11 +965,7 @@ class TechTree {
       name: 'Motorisation',
       description: 'Unlocks motorised infantry and armoured cars.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 240,
-        ResourceType.stone: 200,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 200},
       requires: ['combustion'],
       era: 4,
       branch: TechBranch.land,
@@ -1441,14 +974,9 @@ class TechTree {
     Technology(
       id: 'chemical_weapons',
       name: 'Chemical weapons',
-      description:
-          'Unlocks gas artillery. Firing it causes a diplomatic incident.',
+      description: 'Unlocks gas artillery. Firing it causes a diplomatic incident.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 240,
-        ResourceType.stone: 200,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 200},
       requires: ['mathematics', 'rifled_weapons'],
       era: 4,
       branch: TechBranch.science,
@@ -1456,24 +984,11 @@ class TechTree {
     ),
     Technology(
       id: 'protective_equipment',
-      defenceBonus: {
-        UnitType.soldierTroop: 0.1,
-        UnitType.mercenary: 0.1,
-        UnitType.pikeman: 0.1,
-        UnitType.specialForces: 0.1,
-        UnitType.marines: 0.1,
-        UnitType.legionary: 0.1,
-        UnitType.partisan: 0.1,
-        UnitType.motorizedInfantry: 0.1
-      },
+      defenceBonus: {UnitType.soldierTroop: 0.1, UnitType.mercenary: 0.1, UnitType.pikeman: 0.1, UnitType.specialForces: 0.1, UnitType.marines: 0.1, UnitType.legionary: 0.1, UnitType.partisan: 0.1, UnitType.motorizedInfantry: 0.1},
       name: 'Protective equipment',
       description: 'Infantry gain 10% defence.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 240,
-        ResourceType.stone: 200,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 200},
       requires: ['chemical_weapons'],
       era: 4,
       branch: TechBranch.defence,
@@ -1483,11 +998,7 @@ class TechTree {
       name: 'Airships',
       description: 'Allows airfields and observation airships.',
       turns: 10,
-      cost: {
-        ResourceType.wood: 240,
-        ResourceType.stone: 200,
-        ResourceType.iron: 200
-      },
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 200},
       requires: ['combustion'],
       era: 4,
       branch: TechBranch.air,
@@ -1504,7 +1015,6 @@ class TechTree {
       branch: TechBranch.land,
       unlocksUnits: [UnitType.spy],
     ),
-    // Stage 13: the jet generation and strategic bomber (6.3).
     Technology(
       id: 'jet_engines',
       name: 'Jet engines',
@@ -1515,7 +1025,7 @@ class TechTree {
         ResourceType.stone: 260,
         ResourceType.iron: 300
       },
-      requires: ['flight', 'combustion'],
+      requires: ['fighters', 'combustion'],
       era: 5,
       branch: TechBranch.air,
       unlocksUnits: [
@@ -1535,7 +1045,7 @@ class TechTree {
         ResourceType.stone: 280,
         ResourceType.iron: 320
       },
-      requires: ['bombers', 'jet_engines'],
+      requires: ['bombers', 'heavy_ordnance'],
       era: 5,
       branch: TechBranch.air,
       unlocksUnits: [UnitType.heavyBomber],

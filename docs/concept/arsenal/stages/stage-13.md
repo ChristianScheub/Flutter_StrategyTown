@@ -13,7 +13,7 @@ models are optional and the scenario files are unchanged.
   tree; `rotorcraft` also unlocks the two helicopters.
 - [x] Fuel values follow the ladder: 12, 14, 12, 11, 7 and 6 respectively.
 - [x] `UnitSpec.runway` is true for `transportPlane`; ordinary cargo may board
-  and leave only on an own airfield, while paratroopers and the transport
+  and leave only on an own airfield, while paratroopers may jump away from a runway after boarding at one and the transport
   helicopter can use any legal landing tile.
 - [x] `ActionError.noRunway` is exposed in the action-panel text.
 - [x] New armed units have air mastery and veteran rows; the transport
@@ -33,3 +33,11 @@ the armed roster and fail the concept's no-dominator rule.
 Focused `dart test` suites for the roster, unlockers, technology effects,
 aircraft, runway, era rules, mastery, save-by-name and counter table passed on
 the rebased stage-13 branch. Full game-core and Flutter suites remain pending.
+
+116 checks passed after integration, including air roles, transport runway,
+era rules, hangars, counter table, roster, scenario fit and technology effects.
+The merged base has 105 technologies and 71 units. This stage gives 107 and
+77, with 21 era V entries and a gate of 13. The existing panel uses tap
+instructions, so it displays the runway restriction alongside the cargo list.
+
+- [ ] Dedicated closed-border helicopter test and interactive UI verification.
