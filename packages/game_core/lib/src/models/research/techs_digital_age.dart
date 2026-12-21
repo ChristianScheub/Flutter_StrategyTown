@@ -158,10 +158,10 @@ const List<Technology> digitalAgeTechnologies = [
       // Stage 12: the armoured vehicles follow the tank, the rocket launcher and the self-propelled gun the cannon, the marines the soldier troop.
       UnitType.heavyTank: 0.10,
       UnitType.lightTank: 0.10,
-      UnitType.mechanizedInfantry: 0.10,
+      UnitType.mechanizedInfantry: 0.10, UnitType.armouredCar: 0.10,
       UnitType.rocketLauncher: 0.10,
-      UnitType.selfPropelledGun: 0.10,
-      UnitType.marines: 0.10,
+      UnitType.selfPropelledGun: 0.10, UnitType.howitzer: 0.10, UnitType.gasArtillery: 0.10,
+      UnitType.marines: 0.10, UnitType.motorizedInfantry: 0.10,
     },
   ),
   // The cyber branch (stage 4, arsenal concept 6.2.5): all three need `networks`, the technology that makes a player hackable.

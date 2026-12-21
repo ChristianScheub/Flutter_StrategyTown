@@ -1684,7 +1684,7 @@ A unit with role `none` that can fight (the commander, the virtual tower) keeps 
 | `motorisation` | IV | 11 | land | `combustion` | unlocks `motorizedInfantry`, `armouredCar` |
 | `chemical_weapons` | IV | 11 | science | `mathematics`, `rifled_weapons` | unlocks `gasArtillery` (6.2.8) |
 | `protective_equipment` | IV | 11 | defence | `chemical_weapons` | `defenceBonus` +10 % for the infantry-line types (below); the counter of gas |
-| `airships` | IV | 11 | air | `combustion` | unlocks `airship` |
+| `airships` | IV | 11 | air | `combustion` | unlocks `airship` and allows airfield construction (D-87) |
 | `anti_tank_weapons` | V | 1 | land | `armoured_warfare` | unlocks `antiTankGun` and `tankDestroyer` |
 | `rotorcraft` | V | 1 | air | `flight` | unlocks `attackHelicopter` (and, in stage 13, `transportHelicopter` and `aswHelicopter`) |
 | `sonar` | V | 2 | naval | `submarines` | unlocks `destroyer`; `detectionBonus[submerged]` +2 |
@@ -2713,6 +2713,7 @@ a decision is never edited, a new row supersedes it.**
 | D-85 | 2026-12-21 | Keep the five stage 10 units exclusive to their listed trainers. Leave fortress training unchanged. | Section 6.3 specifies barracks and harbour. Adding a discounted second trainer would change early availability and costs. | Proposed |
 | D-86 | 2026-12-21 | Price the partisan at 80 food and 24 iron, keeping signature and combat stats. Use test eras II for Europe 2020 and IV for Napoleon. | At 78 resources the partisan beat 19/20 peers, at 104 it beats 11/20 under equal budgets. The ram requires siege_engineering (II) and the galleon naval_supremacy (IV) in technology.dart. Section 6.10 tests the latest required era without changing starts. | Proposed |
 | D-92 | 2026-12-21 | Bundle outstanding local slices in stage PRs and merge after targeted checks without waiting for hosted CI. Keep published PRs and per-slice commits. | The owner requested accelerated integration and removed CI waiting as a merge gate. Do not disable tests or workflows. | Owner |
+| D-87 | 2026-12-21 | Airships also unlock airfield construction, retaining flight as sufficient. Use the machine_guns price and turns for the four era IV technologies. Land protective equipment with its bonus in 11.1. | The airfield otherwise requires era V flight, stranding the era IV airship. The price follows a technology in the same era and no technology may ship without an effect (D-17). | Proposed |
 
 ## 10. Alternatives considered
 

@@ -24,7 +24,7 @@ void main() {
         'stealthFighter', 'stealthBomber', 'specialForces', 'nuclearSubmarine',
         // appended by stage 12
         'heavyTank', 'rocketLauncher', 'lightTank', 'mechanizedInfantry', 'selfPropelledGun', 'marines', 'carrier',
-        'legionary', 'warElephant', 'catapult', 'galley', 'partisan',
+        'legionary', 'warElephant', 'catapult', 'galley', 'partisan', 'motorizedInfantry', 'armouredCar', 'howitzer', 'gasArtillery', 'airship',
       ]);
       expect(rows.map((r) => r.type), isNot(contains(UnitType.commander)));
       expect(rows.map((r) => r.type), isNot(contains(UnitType.virtualTower)));
@@ -80,7 +80,7 @@ void main() {
 
     test('the table has a line per type, a header and a separator', () {
       final text = renderTable(unitRows());
-      expect(text.split('\n'), hasLength(30 + 7 + 5 + 2));
+      expect(text.split('\n'), hasLength(30 + 7 + 5 + 5 + 2));
       expect(text.split('\n').first, startsWith('| type'));
       expect(text, contains('| tank'));
     });

@@ -51,6 +51,7 @@ class Airfield extends Building implements UnitTrainer {
   static const _costs = {
     UnitType.scoutPlane: {ResourceType.food: 80, ResourceType.wood: 100, ResourceType.iron: 40},
     UnitType.fighter: {ResourceType.food: 140, ResourceType.wood: 120, ResourceType.iron: 120},
+    UnitType.airship: {ResourceType.food: 136, ResourceType.wood: 112, ResourceType.iron: 128},
     UnitType.bomber: {ResourceType.food: 170, ResourceType.wood: 140, ResourceType.iron: 160},
     UnitType.transportPlane: {ResourceType.food: 150, ResourceType.wood: 140, ResourceType.iron: 100},
     UnitType.patrolBomber: {ResourceType.food: 160, ResourceType.wood: 130, ResourceType.iron: 140},

@@ -17,19 +17,19 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 
 ## Exit criteria from section 16
 
-- [ ] `combat_role_test` asserts 19 roles
+- [x] `combat_role_test` asserts 19 roles
 - [ ] the `gas` row is pinned (footman x1.5, ranged x1.4, pikeman x1.4, cavalry x1.3, machineGun x1.4, armour x0.3, proposal) and the no-dominator test holds with it
 - [ ] a gas attack hurts only the units of players at war with the attacker within the splash (an own unit and a unit at peace in the blast stay unharmed: test)
 - [ ] with deep diplomacy every player not allied with the actor loses 10 opinion points (test), without it nothing is booked
-- [ ] `protective_equipment` gives +10 % defence to the infantry line (test)
+- [x] `protective_equipment` gives +10 % defence to the infantry line (test)
 - [ ] the AI uses gas only at `advanced` and only at war (0 gas attacks by Very easy, Easy and Medium or against a player at peace in 100 seeded games)
 - [ ] `era_rules_test` pins 104 technologies and 67 unit types and threshold 11 for era V
 
 ## Implementation slices
 
-- [ ] **11.1** The five units and four technologies. 
-- [ ] **11.2** The `gas` role, its row, the splash rule for the players at war and the gas incident. 
-- [ ] **11.3** AI (gas at `advanced`), `protective_equipment` effect. 
+- [x] **11.1** The five units and four technologies.
+- [ ] **11.2** The `gas` role, its row, the splash rule for the players at war and the gas incident.
+- [ ] **11.3** AI (gas at `advanced`), `protective_equipment` effect.
 - [ ] **11.4** UI and models.
 
 ## Appendix A and C checks
@@ -47,3 +47,5 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 ## Decisions and evidence
 
 Pin the rebased counts plus the additions of this stage until the last merge. Check historical fit against the roster without editing scenario data.
+
+11.1 — Based on #373 to share the splash rule. Industrial unit, combat role, technology effect and bonus map tests passed (17). D-87 brings the infantry defence effect forward. Relative totals here are 92 technologies and 57 types, with era V opening at 11.

@@ -64,6 +64,11 @@ enum UnitType {
   catapult,
   galley,
   partisan,
+  motorizedInfantry,
+  armouredCar,
+  howitzer,
+  gasArtillery,
+  airship,
 }
 
 /// Basisklasse für alle Einheiten im Spiel

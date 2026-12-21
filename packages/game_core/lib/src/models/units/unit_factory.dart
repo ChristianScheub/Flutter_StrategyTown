@@ -97,6 +97,11 @@ class UnitFactory {
       case UnitType.mechanizedInfantry:
       case UnitType.selfPropelledGun:
       case UnitType.marines:
+      case UnitType.motorizedInfantry:
+      case UnitType.armouredCar:
+      case UnitType.howitzer:
+      case UnitType.gasArtillery:
+      case UnitType.airship:
       case UnitType.carrier:
         throw StateError('built from the unit table');
       case UnitType.architect:
