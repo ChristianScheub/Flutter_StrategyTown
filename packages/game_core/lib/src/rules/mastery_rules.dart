@@ -203,7 +203,7 @@ class MasteryRules {
   /// that shoots in a fight ([UnitType.virtualTower]) belongs to the
   /// fortification line.
   static MasteryLine? lineOf(UnitType type) => switch (type) {
-        UnitType.soldierTroop || UnitType.mercenary || UnitType.pikeman || UnitType.specialForces => MasteryLine.infantry,
+        UnitType.soldierTroop || UnitType.mercenary || UnitType.pikeman || UnitType.specialForces || UnitType.marines => MasteryLine.infantry,
         UnitType.archer ||
         UnitType.musketeer ||
         UnitType.machineGunTeam ||
@@ -211,15 +211,24 @@ class MasteryRules {
         UnitType.mobileFlak =>
           MasteryLine.ranged,
         UnitType.rider || UnitType.knight || UnitType.dragoon => MasteryLine.cavalry,
-        UnitType.ram || UnitType.cannon => MasteryLine.siege,
+        UnitType.ram ||
+        UnitType.cannon ||
+        UnitType.rocketLauncher ||
+        UnitType.selfPropelledGun =>
+          MasteryLine.siege,
         UnitType.virtualTower => MasteryLine.fortification,
-        UnitType.tank || UnitType.tankDestroyer => MasteryLine.armour,
+        UnitType.tank ||
+        UnitType.tankDestroyer ||
+        UnitType.heavyTank ||
+        UnitType.lightTank ||
+        UnitType.mechanizedInfantry =>
+          MasteryLine.armour,
         UnitType.warship ||
         UnitType.cruiser ||
         UnitType.galleon ||
         UnitType.flakCruiser ||
         UnitType.submarine ||
-        UnitType.destroyer || UnitType.nuclearSubmarine =>
+        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier =>
           MasteryLine.navy,
         UnitType.fighter ||
         UnitType.bomber ||

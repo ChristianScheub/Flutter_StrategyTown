@@ -61,7 +61,7 @@ void main() {
       }
       // The counts are those of the tree: the era sizes add up to the technologies, and the top era of the tree is in the table.
       final sizes = [for (final e in eras) tree.technologies.where((t) => t.era == e.number).length];
-      expect(tree.technologies, hasLength(65 + 13 + 6), reason: 'stages 1–4 plus the six stealth technologies');
+      expect(tree.technologies, hasLength(65 + 13 + 6 + 4), reason: 'stages 1–4 plus the six stealth and four ladder technologies');
       expect(sizes.fold(0, (a, b) => a + b), tree.technologies.length);
       expect(tree.maxEra, lessThanOrEqualTo(eras.length));
       expect(tree.maxEra, eras.lastWhere((e) => tree.technologies.any((t) => t.era == e.number)).number);
@@ -119,8 +119,12 @@ void main() {
     test('the technologies that the arsenal concept appends are at the end of the tree, in the order of the stages that add them', () {
       expect(tree.technologies.take(59).map((t) => t.id).toSet(), {for (final e in legacyEraTable.values) ...e},
           reason: 'the 59 of before the concept are the first 59 of the tree: what `EraPresets.techsFor` picks stays');
-      expect([for (final t in tree.technologies.skip(59)) if (t.era <= 5) t.id], ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'rotorcraft', 'submarines', 'sonar'],
+      final appended = [for (final t in tree.technologies.skip(59)) if (t.era <= 5) t.id];
+      expect(appended.take(6), ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'rotorcraft', 'submarines', 'sonar'],
           reason: 'stages 1 and 2 (the stages that follow append theirs after these)');
+      const stage12 = ['heavy_armour', 'rocket_artillery', 'naval_aviation', 'amphibious_warfare'];
+      expect(appended.where(stage12.contains), stage12, reason: 'stage 12 appends its four, in this order, after the technologies of the stages it merged behind');
+      expect(appended.indexOf('heavy_armour'), greaterThan(appended.indexOf('sonar')));
       // Era VI, the Digital Age, comes after all of them: its technologies stand at the very end (stage 3 and the stages that add to it).
       final afterLegacy = tree.technologies.skip(59).toList();
       final firstOfLast = afterLegacy.indexWhere((t) => t.era == EraRules.eras.last.number);
@@ -135,9 +139,15 @@ void main() {
       final sizes = [for (var e = 1; e <= 4; e++) tree.technologies.where((t) => t.era == e).length];
       expect(sizes, [12, 15, 11, 13]);
       expect([for (final n in sizes) (n * TechTree.eraProgress).ceil()], [8, 9, 7, 8]);
-      // Era V holds 14 after `sonar` (11 of before the concept, `anti_tank_weapons`, `rotorcraft` and `sonar`): it opens era VI at 9 (8 before stage 2).
-      expect(tree.technologies.where((t) => t.era == 5), hasLength(14));
+    });
+
+    test('era V holds 18 technologies after stage 12 and opens era VI at 11 (9 after `sonar`, 8 before stage 2)', () {
+      // 11 of before the concept, `anti_tank_weapons`, `rotorcraft` and `sonar` (14), and the four of stage 12: `heavy_armour`,
+      // `rocket_artillery`, `naval_aviation` and `amphibious_warfare` (relative pin: the base plus the four).
+      expect(tree.technologies.where((t) => t.era == 5), hasLength(14 + 4));
       expect((14 * TechTree.eraProgress).ceil(), 9);
+      expect((18 * TechTree.eraProgress).ceil(), 11);
+      expect(TechTree.eraProgress * tree.technologies.where((t) => t.era == 5).length, closeTo(10.8, 1e-9));
     });
 
     test('the thresholds are derived from the sizes of the eras: ceil(0.6 x size), the key technology counted', () {

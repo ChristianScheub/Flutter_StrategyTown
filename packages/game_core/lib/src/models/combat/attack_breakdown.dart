@@ -85,6 +85,9 @@ class AttackBreakdown {
   /// The damage of the attack (what [CombatSystem.performAttack] does).
   final int damage;
 
+  /// What the area of the attack takes besides the aimed target (empty for a unit without a splash, [CombatSystem.splashHits]).
+  final List<StackHit> splash;
+
   final List<BreakdownLine> lines;
 
   const AttackBreakdown({
@@ -106,6 +109,7 @@ class AttackBreakdown {
     required this.defenderRank,
     required this.damage,
     required this.lines,
+    this.splash = const [],
   });
 
   /// All the defence points of the defender against this attacker.
@@ -129,6 +133,7 @@ class AttackBreakdown {
         .clamp(1, Resource.maxAmount);
     final aRank = VeteranRules.rankOf(attacker), dRank = VeteranRules.rankOf(defender);
     final capped = points * 0.05 > GarrisonRules.maxReduction;
+    final splash = CombatSystem.splashHits(state, attacker, defender);
     return AttackBreakdown(
       baseAttack: attacker.attackValue,
       defenceBase: defender.defenseValue,
@@ -147,6 +152,7 @@ class AttackBreakdown {
       attackerRank: aRank,
       defenderRank: dRank,
       damage: damage,
+      splash: splash,
       lines: [
         BreakdownLine('base', 'Attack', value: attacker.attackValue),
         BreakdownLine('defence', 'Defence', points: defender.defenseValue),
@@ -160,6 +166,7 @@ class AttackBreakdown {
         if (stealth != 1.0) BreakdownLine('stealth', 'Stealth strike', factor: stealth),
         if (techD != 0) BreakdownLine('defender_tech', 'Defender technology', factor: 1 / (1 + techD)),
         if (sword != 1.0) BreakdownLine('sword', 'Magic sword', factor: sword),
+        if (splash.isNotEmpty) BreakdownLine('splash', splash.length == 1 ? 'Also hits 1 unit' : 'Also hits ${splash.length} units'),
       ],
     );
   }
