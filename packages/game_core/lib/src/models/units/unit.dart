@@ -46,6 +46,13 @@ enum UnitType {
   attackHelicopter, // stage 1
   submarine, // stage 2
   destroyer, // stage 2
+  heavyTank, // stage 12
+  rocketLauncher, // stage 12
+  lightTank, // stage 12
+  mechanizedInfantry, // stage 12
+  selfPropelledGun, // stage 12
+  marines, // stage 12
+  carrier, // stage 12
 }
 
 /// Basisklasse für alle Einheiten im Spiel
