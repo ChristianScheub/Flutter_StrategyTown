@@ -94,7 +94,12 @@ class EconomyModule {
       }
       mem.buildSites[unit.id] = site;
     }
-    BuildHelper.goAndBuild(s, unit, type, site);
+    final built = BuildHelper.goAndBuild(s, unit, type, site);
+    if (!built && unit.position != site && GameState.unitById(s.state.units, unit.id)?.position == unit.position) {
+      // A new claim can isolate an otherwise valid target. Release it so
+      // next turn searches the currently reachable side of the border.
+      mem.buildSites.remove(unit.id);
+    }
     return true;
   }
 

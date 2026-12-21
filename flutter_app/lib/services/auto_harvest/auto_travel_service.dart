@@ -254,6 +254,16 @@ class AutoTravelService {
     if (unit == null || unit.ownerID != playerId) return UnitPlan(steps, notices, {unitId}, state);
     if (!state.isHumanPlayer(playerId)) return UnitPlan(steps, notices, const {}, state);
     final name = unit.spec.name;
+    // A changed border can invalidate construction even if passage remains
+    // open. Drop the automated trip so its planner can choose another site.
+    if (order.auto && order.build != null) {
+      final error = BuildRules.zoneError(state, playerId, order.build!, goal);
+      if (error == ActionError.foreignTerritory || error == ActionError.foreignCityArea || error == ActionError.notLinked) {
+        final why = SendBuild.failureText(state, goal, error);
+        notices.add(AutoNotice(unitId, AutoNoticeKind.buildFailed, '$name stopped at the border: $why'));
+        return UnitPlan(steps, notices, {unitId}, state);
+      }
+    }
     if (unit.position == goal) return _arrive(state, playerId, unit, order, steps, notices);
     if (!canStandOn(state, unit, goal)) {
       notices.add(AutoNotice(unitId, AutoNoticeKind.removed, '$name: (${goal.x}, ${goal.y}) cannot be reached any more'));

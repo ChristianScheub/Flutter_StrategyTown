@@ -114,7 +114,9 @@ Widget _modeChipBody(BuildContext context, WidgetRef ref, Unit unit) {
     onPressed: () {
       if (!runner.setUnitMode(unit.id, next)) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            const SnackBar(content: Text('No free site to build on within reach, or not researched yet.')));
+            SnackBar(content: Text(ResearchRules.canBuild(runner.read(), unit.ownerID, WorkerAutopilot.buildingFor(unit.type)!)
+                ? 'No safe, free build site reachable on explored land within ${AutoHarvestService.searchRadii.last} steps.'
+                : 'Research this building first.')));
       }
     },
   );

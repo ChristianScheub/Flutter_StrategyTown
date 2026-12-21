@@ -1,13 +1,33 @@
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/buildings/building.dart';
 import 'territory.dart';
+import 'territory_source.dart';
 
 /// Who may enter whose land (concept ConceptBorder.md, section 6.2, D-23): a unit crosses the land of a player it is at war or
 /// allied with, and land nobody holds, freely; the land of everybody else (peace, a pact) is closed to it. Pure functions of the
 /// diplomacy and the [Territory]; the path finder and the landing rules ask [closedLand], the war prompt asks
 /// `BorderCrossing.ownersToCross`.
 abstract final class TerritoryRules {
+  /// Additional neutral tiles covered by a new building at a legal site.
+  /// Never reward taking land from another player. Existing city and outpost
+  /// claims, building tiles and water follow the same grid as movement.
+  static int neutralGain(GameState state, BuildingType type, Position site) {
+    final radius = TerritorySource.claimFor(type).$2;
+    if (radius == 0) return 0;
+    final land = Territory.of(state);
+    var gain = 0;
+    for (var dx = -radius; dx <= radius; dx++) {
+      final reach = radius - dx.abs();
+      for (var dy = -reach; dy <= reach; dy++) {
+        final x = site.x + dx, y = site.y + dy;
+        if (land.ownerIdAt(x, y) == null && state.map.isValidPosition(Position(x: x, y: y))) gain++;
+      }
+    }
+    return gain;
+  }
+
   /// The players whose land is closed to [player]: everybody who owns a building and is at peace or in a pact with [player].
   /// A new set for every call (the territory keeps the owners, the diplomacy the statuses); it may be changed by the caller.
   static Set<String> closedOwners(GameState state, String player) {

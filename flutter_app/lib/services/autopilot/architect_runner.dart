@@ -192,6 +192,8 @@ class ArchitectRunner extends ChangeNotifier {
     final me = state.currentPlayerId;
     final head = _plans[cityId]?.firstOrNull;
     if (head?.id != job.id) return JobState.queued;
+    if (job.site == null) return JobState.noSite;
+    if (!ArchitectSites.allowed(state, me, job.type, job.site!)) return JobState.blocked;
     if (job.unitId != null) {
       final u = GameState.unitById(state.units, job.unitId!);
       if (u != null) {
@@ -199,8 +201,6 @@ class ArchitectRunner extends ChangeNotifier {
         return state.getPlayerResources(me).hasEnoughMultiple(cost) ? JobState.onTheWay : JobState.waitingForResources;
       }
     }
-    if (job.site == null) return JobState.noSite;
-    if (!ArchitectSites.allowed(state, me, job.type, job.site!)) return JobState.blocked;
     if (!ResearchRules.canBuild(state, me, job.type)) return JobState.blocked;
     return JobState.noArchitect;
   }
@@ -356,14 +356,14 @@ class ArchitectRunner extends ChangeNotifier {
     for (final (cityId, job0) in heads) {
       var job = job0;
       if (!ResearchRules.canBuild(state, me, job.type)) continue;
-      if (job.site == null) continue;
+      if (job.site == null || !ArchitectSites.allowed(state, me, job.type, job.site!)) continue;
       if (job.unitId != null) continue; // an architect is on its way
       final cost = ResearchRules.buildCost(state, me, job.type);
       final affordable = cost.entries.every((e) => (budget[e.key] ?? 0) >= e.value);
       if (!affordable) continue; // saves up: later lines of this plan wait
-      final architect = _freeArchitect(state, me, job.site!, busy);
+      final (architect, hasIdle) = _freeArchitect(state, me, job.site!, busy);
       if (architect == null) {
-        if (_settings.trainArchitect && !trained) {
+        if (!hasIdle && _settings.trainArchitect && !trained) {
           final centre = state.buildings.where((b) => b.id == cityId).firstOrNull;
           if (centre != null && dispatch(TrainUnit(me, centre.id, UnitType.architect)).ok) {
             trained = true;
@@ -382,19 +382,23 @@ class ArchitectRunner extends ChangeNotifier {
     }
   }
 
-  Unit? _freeArchitect(GameState state, String me, Position site, Set<String> busy) {
+  // Distinguish an unreachable job from a shortage of architects.
+  (Unit?, bool) _freeArchitect(GameState state, String me, Position site, Set<String> busy) {
     Unit? best;
+    var hasIdle = false;
     var bestD = 1 << 30;
     for (final u in state.units) {
       if (u.ownerID != me || u.type != UnitType.architect || busy.contains(u.id)) continue;
       if (hasOrder(u.id) || isHandsOff(u.id) || state.isEmbarked(u.id)) continue;
+      hasIdle = true;
       final d = u.position.manhattanDistance(site);
       if (d < bestD || (d == bestD && best != null && u.id.compareTo(best.id) < 0)) {
+        if (d > 0 && PathFinder.path(state, u, site) == null) continue;
         best = u;
         bestD = d;
       }
     }
-    return best;
+    return (best, hasIdle);
   }
 
   void _replace(String cityId, BuildJob job) {

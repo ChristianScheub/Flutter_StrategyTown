@@ -32,3 +32,9 @@ Mobile jobs were excluded from merge decisions. Later merges proceeded without w
 ## Beta backlog
 
 Individual Blender models for the experimental realistic map remain optional. The classic renderer draws independently. D-101 widget checks used automated Flutter interactions. No manual device playthrough is claimed.
+
+## Territory and worker follow-up (D-105, D-106)
+
+AI and automated architects now account for linked defensive claims and blocked jobs. Worker construction and harvesting search up to 64 reachable steps on explored land. In a controlled fixture the manual travel estimate was four turns. The lumberjack ignored a nearer forest on closed land, advanced four tiles each turn and built the camp. Miner tests cover building in place and choosing a deposit 23 steps away. Harvesting started toward a forest 42 steps away. These checks use a constructed map, not the reported save.
+
+Local checks passed for 105 core tests and 112 Flutter tests. The 24 worker tests passed again with exact per-turn positions asserted. Analysis of changed Dart files found no issues. These checks do not replace the outstanding tournament or pace evidence.

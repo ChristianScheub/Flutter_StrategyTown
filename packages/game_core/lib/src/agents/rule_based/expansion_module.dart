@@ -71,7 +71,10 @@ class ExpansionModule {
       return;
     }
     final step = scan.stepToward(unit, target);
-    if (step != null) s.move(unit.id, step);
+    if (step == null || !s.move(unit.id, step)) {
+      // A new border may cut the route to a still-neutral settlement site.
+      mem.settleTargets.remove(unit.id);
+    }
   }
 
   /// Whether the game lets this player found a city on [p] (the rule's own site check: the tile, no city tile, the gap between
