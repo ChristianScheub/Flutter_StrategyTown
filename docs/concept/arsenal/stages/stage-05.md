@@ -28,7 +28,7 @@ In progress. Depends on stages 2 and 3. Content changes apply to all scenarios. 
   bonus, the detection tables for air and infiltrators.
 - [x] **5.2** Rules: airborne and infiltrator detection by flak tower, airfield, city centre and awacs; sabotage by `buildingDamage`.
 - [x] **5.3** AI: `CovertModule` extension, wishes for detectors, research weights.
-- [ ] **5.4** UI and models.
+- [x] **5.4** UI and models.
 
 ## Appendix A and C checks
 
@@ -63,3 +63,9 @@ A recent sighting or incident accelerates detector research and requests one AWA
 Advanced aircraft check fuel before approaching covertly. Special forces attack a visible hostile tower or data centre in range.
 The missile silo joins this list when its type exists. All 22 tests in ai_stealth_air_test, ai_covert_module_test and ai_air_roles_test passed.
 The new tests inspect actual trained units and the data centre's remaining health at peace and war across all skills.
+
+### 5.4
+
+The unit panel shows signature, exposure and detection including research. The six manifest entries reuse existing draft meshes. Seventeen Flutter tests passed in stealth_ui_test and model_library_test.
+The two air workloads use a copy of the seeded midgame with supported aircraft on both sides, following the stage 2 fixed-save method to avoid a new series of long games (D-82).
+All ten fixed_calls tests passed, including a nonempty command stream with four stealth aircraft and both N-02b work limits. The game workload is registered but has not been measured yet.
