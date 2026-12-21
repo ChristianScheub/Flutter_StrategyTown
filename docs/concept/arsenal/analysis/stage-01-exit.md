@@ -16,7 +16,7 @@ The record of the closing pull request of stage 1 of [the arsenal concept](../Co
 | 1.4 | `CounterPicker`, `AiView.matchupPower` and `roleCount`, the calls in the training, fleet, air, threat and military modules; one read-only review of the pull request and its findings fixed | [345](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/345) |
 | 1.5 | the role badge and the counter lines of the unit panel, the "Counter" line of the preview, the model entries | [354](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/354) |
 | 1.6 | the replay fixture, `tool/record_fixture.dart`, `replay_fixture_test` | [355](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/355) |
-| closing | the tournament record, the accepted `counter_matrix` report, this record, the status table, the documents | the pull request that holds this file |
+| closing | the tournament record, the accepted `counter_matrix` report, this record, the status table, the documents | [357](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/357) |
 
 ## The six standard criteria, pull request by pull request
 

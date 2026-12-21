@@ -5,7 +5,7 @@ copy of the exit checklist of stage 1, extended by one box for every named test 
 column "Stage" names stage 1. Each box has its source line in the concept. A pull request ticks the boxes it completes; stage 1 is complete when
 every box is ticked, or an unticked one is covered by a Proposed decision row (section 16, autonomous execution, rule 3).
 
-**Status: complete, merged on 2026-12-21** (pull requests 334, 336, 338, 341, 343, 345, 354, 355 and the closing record; every box below is ticked). The measurements are in
+**Status: complete, merged on 2026-12-21** (pull requests 334, 336, 338, 341, 343, 345, 354, 355 and the closing record 357; every box below is ticked). The measurements are in
 [`analysis/stage-01-exit.md`](../analysis/stage-01-exit.md), the accepted balance report in [`analysis/counter-matrix-stage-1.md`](../analysis/counter-matrix-stage-1.md) and the tournament record in
 [`analysis/tournament/`](../analysis/tournament/README.md).
 
@@ -86,6 +86,6 @@ units and four technologies; the AI that picks by counter). Every pull request s
 
 ## Documents the stage lists (section 16, rule 6; the closing pull request)
 
-- [x] the status line and the status table at the end of section 16 name stage 1 with its pull requests and the date merged — section 16: stages 0, 1 and 3 merged, the row of stage 1 with PRs 334, 336, 338, 341, 343, 345, 354, 355 and the closing pull request (2026-12-21)
+- [x] the status line and the status table at the end of section 16 name stage 1 with its pull requests and the date merged — section 16: stages 0, 1 and 3 merged, the row of stage 1 with PRs 334, 336, 338, 341, 343, 345, 354, 355 and 357 (2026-12-21)
 - [x] the stage 1 record of the tournament gate under `docs/concept/arsenal/analysis/tournament/` and its report — `analysis/tournament/1-head-*.jsonl` (+ `1-head-eff86153-*.jsonl`), `tournament/README.md` (the stage 1 section) and `analysis/stage-01-exit.md`
 - [x] `docs/ai/` and the other documents that describe the AI, the units and the research tree are updated (the picker, the counter table, the new units and technologies) — `docs/ai/counter-picker.md` (new, linked from `docs/ai/README.md`), `docs/ai_levels.md` (the arsenal dial), `docs/era-research.md` (the sizes and thresholds), `docs/military-mastery.md` (the lines of the new units; the veteran groups follow the same lines, `docs/veterans.md` names only the groups)
