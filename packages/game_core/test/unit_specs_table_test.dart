@@ -5,7 +5,7 @@ void main() {
   group('UnitSpecs', () {
     test('the table has one row per unit type and includes all merged stages', () {
       expect(UnitSpecs.length, UnitType.values.length);
-      expect(UnitType.values, hasLength(31 + 6 + 2 + 6 + 7 + 5 + 5 + 5 + 3));
+      expect(UnitType.values, hasLength(31 + 6 + 2 + 6 + 7 + 5 + 5 + 5 + 3 + 6));
     });
 
     test('the names, in the order of the enum', () {
@@ -21,6 +21,7 @@ void main() {
         'Motorised Infantry', 'Armoured Car', 'Howitzer', 'Gas Artillery', 'Airship',
         'Recon Drone', 'Combat Drone', 'Sea Drone', 'Unmanned Submarine', 'Drone Swarm',
         'V2 Rocket', 'Cruise Missile', 'Ballistic Missile',
+        'Jet Fighter', 'Jet Bomber', 'Heavy Bomber', 'Strike Fighter', 'ASW Helicopter', 'Transport Helicopter',
       ]);
     });
 
@@ -28,9 +29,9 @@ void main() {
       expect(UnitSpecs.of(UnitType.settler).name, 'Settler');
       expect(UnitSpecs.of(UnitType.virtualTower).name, 'Virtual Tower');
       expect(UnitType.virtualTower.index, 30, reason: 'the 31 types of today come first, the new ones are appended');
-      // Stage 7 appends the three conventional missiles.
-      expect(UnitSpecs.of(UnitType.values.last).name, 'Ballistic Missile');
-      expect(UnitType.values.last, UnitType.ballisticMissile);
+      // Stage 13 appends the six aircraft after the merged missile rows.
+      expect(UnitSpecs.of(UnitType.values.last).name, 'Transport Helicopter');
+      expect(UnitType.values.last, UnitType.transportHelicopter);
     });
   });
 }

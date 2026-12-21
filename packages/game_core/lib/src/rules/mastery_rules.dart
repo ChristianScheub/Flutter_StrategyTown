@@ -236,7 +236,7 @@ class MasteryRules {
         UnitType.patrolBomber ||
         UnitType.paratrooper ||
         UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber || UnitType.airship ||
-        UnitType.combatDrone || UnitType.droneSwarm =>
+        UnitType.combatDrone || UnitType.droneSwarm || UnitType.jetFighter || UnitType.jetBomber || UnitType.heavyBomber || UnitType.strikeFighter || UnitType.aswHelicopter =>
           MasteryLine.air,
         _ => null,
       };

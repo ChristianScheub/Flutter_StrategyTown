@@ -77,6 +77,12 @@ enum UnitType {
   v2Rocket,
   cruiseMissile,
   ballisticMissile,
+  jetFighter, // stage 13
+  jetBomber, // stage 13
+  heavyBomber, // stage 13
+  strikeFighter, // stage 13
+  aswHelicopter, // stage 13
+  transportHelicopter, // stage 13
 }
 
 /// Basisklasse für alle Einheiten im Spiel
