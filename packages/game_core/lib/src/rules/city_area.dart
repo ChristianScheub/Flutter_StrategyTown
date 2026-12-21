@@ -77,6 +77,7 @@ class CityArea {
     BuildingType.arena,
     BuildingType.granary,
     BuildingType.lighthouse,
+    BuildingType.dataCentre,
   };
 
   /// The building types that never stand on a city tile (they belong to the

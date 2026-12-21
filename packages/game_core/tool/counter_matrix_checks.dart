@@ -108,7 +108,7 @@ List<RelationCheck> relationChecks(List<UnitRow> rows, Fight fight, {List<(Comba
 const double beatLimit = 0.75;
 
 /// Whether [a] is a hard counter of the role of [b] (factor [hardCounterFactor] or more): check (a) gates that relation, so check (b)
-/// does not count the type among those that [a] beats (D-48: a unit that the table makes the counter of a role is no dominator for
+/// does not count the type among those that [a] beats (D-49: a unit that the table makes the counter of a role is no dominator for
 /// beating it; the submarine against the four types of the warship role, which hold the galleon, the strongest ship).
 bool isHardCounterOf(UnitRow a, UnitRow b) => CounterTable.factor(a.role, b.role) >= hardCounterFactor;
 

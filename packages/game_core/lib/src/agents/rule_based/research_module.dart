@@ -55,6 +55,9 @@ class ResearchModule {
     // `computers` opens everything else of the era and shortens every later research.
     'computers', 'automation', 'precision_agriculture', 'smart_grid', 'smart_logistics', 'additive_manufacturing',
     'vertical_farming', 'networks', 'artificial_intelligence', 'robotics',
+    // The cyber branch (stage 4): the defence first, then the attack and the second wall against it. What a rival's `cyber_warfare`
+    // or the level of the AI changes is decided in `_pick`.
+    'cryptography', 'cyber_warfare', 'firewalls',
   ];
 
   /// Technologies that matter more when the AI feels threatened.

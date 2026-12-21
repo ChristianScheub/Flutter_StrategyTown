@@ -62,12 +62,14 @@ void main() {
       expect(() => GameState.buildingFromJson({...json, 'type': 3}), throwsA(anything), reason: 'an index is not a name');
     });
 
-    test('the names of the 24 building types, in the order of the enum, are the save names of today', () {
-      expect(BuildingType.values.map((t) => t.name).toList(), [
+    test('the names of the 24 building types of before the arsenal concept, in the order of the enum, are the save names of today, and the new types are appended', () {
+      expect(BuildingType.values.take(24).map((t) => t.name).toList(), [
         'cityCenter', 'farm', 'mine', 'lumberCamp', 'warehouse', 'barracks', 'defensiveTower', 'library', 'university',
         'sawmill', 'mill', 'masonsLodge', 'market', 'fortress', 'harbour', 'dam', 'wall', 'airfield', 'flakTower',
         'housing', 'greatLibrary', 'arena', 'granary', 'lighthouse',
       ]);
+      // Appended in the order of the stages that add them (stage 4: the data centre; the later stages append theirs).
+      expect(BuildingType.values.skip(24).map((t) => t.name).take(1).toList(), ['dataCentre']);
     });
   });
 

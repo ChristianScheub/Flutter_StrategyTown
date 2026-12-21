@@ -15,8 +15,13 @@ import 'technology.dart';
 /// `docs/era-research.md`).
 ///
 /// **Effects.** Every effect uses a field that exists: `researchTurnsSaved`, `yieldBonus`, `trainDiscount`, `upkeepDiscount`,
-/// `upgradeDiscount`, `bonusBuildingBoost` and `healthBonus`. `robotics` names unit types: it lists every armed land type of the unit
+/// `upgradeDiscount`, `bonusBuildingBoost` and `healthBonus`; the cyber branch of stage 4 adds `hackResistance` and `enablesHack`.
+/// `robotics` names unit types: it lists every armed land type of the unit
 /// table (a test compares the list with the table, so a land unit that is added later joins it in its own pull request).
+///
+/// **Stage 4, the cyber branch.** `cryptography` halves the drag of a hack and names the culprit, `cyber_warfare` lets a player with a
+/// data centre hack (the data centre itself is unlocked by `computers`), `firewalls` takes a quarter off the drag on top of
+/// `cryptography`. The price of a hack is a share of the cost of `cyber_warfare` (`CyberRules.priceOf`).
 const List<Technology> digitalAgeTechnologies = [
   Technology(
     id: 'computers',
@@ -145,5 +150,39 @@ const List<Technology> digitalAgeTechnologies = [
       UnitType.tankDestroyer: 0.10,
       UnitType.mobileFlak: 0.10,
     },
+  ),
+  // The cyber branch (stage 4, arsenal concept 6.2.5): all three need `networks`, the technology that makes a player hackable.
+  Technology(
+    id: 'cryptography',
+    name: 'Cryptography',
+    description: 'A hack on your research is half as strong, and you see who did it.',
+    turns: 12,
+    cost: {ResourceType.wood: 14, ResourceType.stone: 12, ResourceType.iron: 11},
+    requires: ['networks'],
+    era: 6,
+    branch: TechBranch.science,
+    hackResistance: 500,
+  ),
+  Technology(
+    id: 'cyber_warfare',
+    name: 'Cyber warfare',
+    description: 'Hack the research of another player from a data centre: its universities work slower for 10 rounds.',
+    turns: 13,
+    cost: {ResourceType.wood: 15, ResourceType.stone: 13, ResourceType.iron: 12},
+    requires: ['networks'],
+    era: 6,
+    branch: TechBranch.science,
+    enablesHack: true,
+  ),
+  Technology(
+    id: 'firewalls',
+    name: 'Firewalls',
+    description: 'A hack on your research is weaker still: a quarter off on top of cryptography.',
+    turns: 12,
+    cost: {ResourceType.wood: 14, ResourceType.stone: 12, ResourceType.iron: 11},
+    requires: ['cryptography'],
+    era: 6,
+    branch: TechBranch.science,
+    hackResistance: 250,
   ),
 ];

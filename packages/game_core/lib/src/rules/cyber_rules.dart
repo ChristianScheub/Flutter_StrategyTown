@@ -1,6 +1,10 @@
+import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/research/player_research.dart';
 import '../models/research/technology.dart';
+import '../models/resource/resource.dart';
+import 'action_result.dart';
+import 'diplomacy_rules.dart';
 
 /// Cyber warfare (arsenal concept, 6.2.5): a hack slows the research of one player for a fixed number of rounds.
 ///
@@ -24,6 +28,18 @@ class CyberRules {
 
   /// The highest resistance of a player in per mille (the drag is gone at 1000).
   static const int maxResistance = 1000;
+
+  /// Percent of the cost of `cyber_warfare` (`EraRules.costOf`, in each resource of that technology) that one hack costs (proposal): a small share of one era
+  /// VI technology, derived from the table that follows the cost factor of the era, and not a flat price that would be a thousandth of
+  /// the research a hack delays (D-40).
+  static const int priceShare = 5;
+
+  /// The technology a target must have researched to be hacked: a player that stayed offline cannot be (and gets no research bonus
+  /// from the Internet).
+  static const String onlineTech = 'networks';
+
+  /// The technology that lets a victim see who hacked it (an incident is recorded only then).
+  static const String attributionTech = 'cryptography';
 
   /// What the completed technologies of [player] take off a hack's drag, in per mille (the sum of their `hackResistance`, 0 to 1000).
   static int resistanceOf(PlayerResearch research, {TechTree tree = TechTree.standard}) {
@@ -55,4 +71,67 @@ class CyberRules {
   /// evenly, so any ten rounds in a row skip exactly three at a drag of 300 and one or two at 150.
   static bool skipsTick(int round, int dragPermille) =>
       dragPermille > 0 && (round * dragPermille) ~/ 1000 > ((round - 1) * dragPermille) ~/ 1000;
+
+  // ---- the command ---------------------------------------------------------------
+
+  /// What one hack costs: [priceShare] percent of the cost of every resource of `cyber_warfare` (empty when [tree] has no such
+  /// technology). Derived from the era table, so it follows the cost factor of era VI.
+  static Map<ResourceType, int> priceOf({TechTree tree = TechTree.standard}) {
+    final tech = _hackTech(tree);
+    if (tech == null) return const {};
+    return {for (final e in tech.cost.entries) e.key: e.value * priceShare ~/ 100};
+  }
+
+  /// The technology that carries `enablesHack` (the first one of [tree]).
+  static Technology? _hackTech(TechTree tree) {
+    for (final t in tree.technologies) {
+      if (t.enablesHack) return t;
+    }
+    return null;
+  }
+
+  /// Whether [playerId] may hack at all: a data centre of its own that still stands and a completed technology with `enablesHack`.
+  static bool canHack(GameState state, String playerId, {TechTree tree = TechTree.standard}) {
+    final done = state.researchOf(playerId).completed;
+    if (!done.any((id) => tree.byId(id)?.enablesHack ?? false)) return false;
+    return state.buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.dataCentre);
+  }
+
+  /// Rounds from now until [target] may be hacked again (0: now). Derived from `hackedUntil`: the last hack was made [hackDuration]
+  /// rounds before it ended.
+  static int cooldownLeft(GameState state, String target) {
+    final until = state.researchOf(target).hackedUntil;
+    if (until <= 0) return 0;
+    final left = until - hackDuration + hackCooldown - state.turn;
+    return left > 0 ? left : 0;
+  }
+
+  /// Why [playerId] cannot hack [target] now, or null (the order of 6.2.5 rule 1): what the actor lacks, whom it may not hack, a target
+  /// that is offline, the target's cooldown, the price.
+  static ActionError? check(GameState state, String playerId, String target, {TechTree tree = TechTree.standard}) {
+    if (!canHack(state, playerId, tree: tree)) return ActionError.hackUnavailable;
+    if (target == playerId ||
+        !state.playerManager.playerIds.contains(target) ||
+        state.isEliminated(target) ||
+        state.diplomacy.alliesOf(playerId).contains(target)) {
+      return ActionError.hackTargetInvalid;
+    }
+    if (!state.researchOf(target).completed.contains(onlineTech)) return ActionError.notOnline;
+    if (cooldownLeft(state, target) > 0) return ActionError.hackCooldown;
+    if (!state.getPlayerResources(playerId).hasEnoughMultiple(priceOf(tree: tree))) return ActionError.notEnoughResources;
+    return null;
+  }
+
+  /// [playerId] hacks the research of [target]: pays [priceOf], sets `hackedUntil` of the target to [hackDuration] rounds from now (a hack
+  /// that is still active is refreshed and nothing else: hacks do not stack) and, when the target has [attributionTech] and the game
+  /// has deep diplomacy, records the incident [IncidentKind.cyberAttack]. Writes one stored value and draws no random number.
+  static ActionResult hack(GameState state, String playerId, String target, {TechTree tree = TechTree.standard}) {
+    final error = check(state, playerId, target, tree: tree);
+    if (error != null) return ActionResult.fail(state, error);
+    final paid = state.updatePlayerResources(playerId, state.getPlayerResources(playerId).subtractMultiple(priceOf(tree: tree)));
+    final victim = paid.researchOf(target);
+    var next = paid.copyWith(research: {...paid.research, target: victim.copyWith(hackedUntil: paid.turn + hackDuration)});
+    if (victim.completed.contains(attributionTech)) next = DiplomacyRules.recordCyberAttack(next, playerId, target);
+    return ActionResult.ok(next);
+  }
 }
