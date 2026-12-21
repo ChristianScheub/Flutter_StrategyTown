@@ -184,11 +184,15 @@ class _SceneMapViewState extends State<SceneMapView> {
         _frameCap = cap;
         _motionFactor = factor;
       });
-      // The render targets of the old size stay pooled until they are dropped: give them back once the first frame at the
-      // new size has taken what it needs.
-      if (resized && SceneDebug.releaseDelayMs >= 0) {
+      // The engine pools the render targets of every size (and shadow atlas shape) a frame has needed. Creating a set costs
+      // a few hundred milliseconds of waiting for the graphics card, so the pools are given back only when the view has
+      // been still for a while (the stall then falls where nobody moves), never in the middle of a drag or zoom, where it
+      // would be paid twice: for the release and again for the set the next frame needs.
+      if (resized) {
         _releaseTimer?.cancel();
-        _releaseTimer = Timer(Duration(milliseconds: SceneDebug.releaseDelayMs), releaseTransientRenderTargets);
+        if (factor == 1 && SceneDebug.releaseDelayMs >= 0) {
+          _releaseTimer = Timer(Duration(milliseconds: SceneDebug.releaseDelayMs), releaseTransientRenderTargets);
+        }
       }
     }
   }
@@ -223,6 +227,9 @@ class _SceneMapViewState extends State<SceneMapView> {
         _fpsStart = _time;
       }
     }
+    // A frame that took long (the graphics card was waited for) delays the input that came in meanwhile: a movement that was
+    // going on is not over just because the clock moved on.
+    if (dt > MotionScale.stallSeconds) _motionScale.stalled(_now, dt);
     _camera.tick(dt);
     _look.updateFocus(_scene, (_camera.eye - _camera.lookAt).length);
     if (!_attached) return;

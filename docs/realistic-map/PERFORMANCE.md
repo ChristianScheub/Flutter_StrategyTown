@@ -269,6 +269,18 @@ HDR colour, depth, post chain); the pool otherwise settles at the high-water mar
 (`WEBGL_lose_context`): the engine rebuilds everything and the picture is back 0.5 s after the context is restored; nothing in the layers had
 to change.
 
+Creating a set of render targets is expensive on the main thread: each new framebuffer is checked with `checkFramebufferStatus`, a
+synchronous round trip that waits for the graphics card (a CPU profile of 14 s of zooming spent 950 ms there in three bursts, the
+biggest right after the start of the gesture when the low-ratio set is made). PR 311 gave the pools back 0.4 s after every change of the
+ratio: in the middle of a drag the set of the full ratio went away and the shadow atlases with it, and everything was made again when
+the view came to rest. Now the pools are given back only after 2.5 s of rest (`?releasedelay=N`, a negative value never releases):
+both sets stay while someone keeps moving the view, the stall falls on the first gesture only. A stall of the main thread
+(over 0.25 s) used to be able to look like the end of a movement (the settle time is 0.5 s): the ratio then went back to full and
+down again when the queued input arrived, each time with a new set of targets; `MotionScale.stalled` prevents that.
+What is left in a zoom: a change of the number of shadow cascades makes a new atlas shape (3 -> 2 -> 1 cascades at camera
+distances 24 and 44), about 100-200 ms of waiting each time; fixed counts (`?cascades=2` or `3`) did not show a clear gain over the
+run-to-run noise (frames over 100 ms 21-29 against 18-29).
+
 ### Ground bake (2026-12-21)
 
 The bake of one 1024 px chunk was 250-340 ms of main thread, the largest single consumer while travelling over new ground. A profile of
@@ -340,6 +352,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | 310 | **Shadow maps of 1024 px per cascade** instead of 2048 | Graphics memory 857 -> 653 MB (the two shadow atlases were 6144 x 2048 and 4096 x 2048 each); default zoom 2.0/255 mean difference and 0.05 % of the pixels clearly different, closest zoom 0.97 and 0.00 %, zoomed out 3.2 and 0.26 % (the soft edge hides the resolution); frame time unchanged on the M1 |
 | 311 | **Lower render resolution while the camera moves** (75 % of the pixel ratio, back to the full ratio 0.5 s after the last movement), **render targets given back after each change of size**, **sharp ground bakes only while the view is still** | Circle pan on the M1: 69 -> 43 ms per frame (14.5 -> 23 fps), frames over 100 ms 62 -> 13 of ~210; zoom 21.9 -> 35.8 fps; graphics memory after a forced GC 710 -> 653 MB (pan) and 804 -> 730 MB (zoom): the engine pools every render-target shape any frame has needed and never frees it, so the sizes of the zoom/pan states piled up. At rest nothing changes (full ratio) |
 | 315 | **Cheaper ground bake**: the colour of a pixel is mixed in local variables with constant palette values (before: object fields and `Float64List` palettes), the hash of every noise gets its salt term once instead of per lattice point, a noise cell moving one step to the right keeps the two lattice values on the shared edge, the coarse relief rows are blended once per pixel row instead of once per pixel, and **the normal map of a sharp ground texture has a quarter of the pixels** (256 px for a 1024 px texture; it follows the smooth relief, computed straight from the height at 16 texels per tile) | Colour bytes are bit for bit the same (the pinned checksums of four chunks did not change). 1024 px chunk (Node, six chunks): 350 -> 255 ms, 256 px chunk 24 -> 22 ms. Graphics memory after a forced GC 653 -> 600 MB (the nine near chunks drop 5.2 MB each); the upload of a chunk reads back and mips a 256 px instead of a 1024 px normal image. Pictures: default zoom 0.13 of 255 mean difference and 0.02 % of the pixels clearly different, closest zoom 0.06 and 0.00 %. In the app's start profile (busy time of the first 14 s) the ground code takes 3.4 -> 3.2 s and the sharp ground near the camera is complete about 2 s earlier |
+| 316 | **Render targets are given back only when the view has been still for 2.5 s** (before: 0.4 s after every change of the render size, so also in the middle of a drag or zoom), and a frame that took over 0.25 s does not end a movement that was going on (before: a stall longer than the 0.5 s settle time switched back to the full ratio and again to the low one) | M1, round 81, 12 s phases, one run each, frames over 100 ms of the page's animation frames: circle pan 20.9 -> 23.4 fps, 34 -> 16 slow frames of ~260; zoom 22.8 -> 26.4 fps (two more runs 28.8 and 24.3), 28 -> 17 slow frames. Time in `checkFramebufferStatus` during 14 s of zooming 950 -> 662 ms. Highest graphics memory of the pan and zoom phases 977 -> 948 MB; the memory at rest is the same as before (the release happens 2.5 s after the view came to rest). Travel over new ground does not change (17 fps, ~50 slow frames: the ground bakes dominate) |
 
 ## Rejected or not needed
 
@@ -351,6 +364,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | Far models from distance 20 instead of 40 (`?fard=20`) | -17 ms (86 -> 69), but the trees look visibly lighter (mean difference 3.4 of 255, 5 % of the pixels; the birch and oak crowns thin out). 28 gives the same picture and no saving. A denser middle model (about 2,500 triangles) would be needed; that is asset work (Blender). |
 | No small plants outside the centre chunk (`?detail=0`) | -15 ms, but grass is visibly missing around the centre chunk (mean difference 2.9 of 255). One ring (301) is the smallest ring with the same picture. |
 | Cache of the value-noise lattice in the ground bake | Same pixels bit for bit (checksum of 16 chunks), but not faster: 109 against 114 ms per 512 px chunk (Node, same V8). The hashing is about 5 % of the bake; the rest is spread over the colour mixing and the coarse interpolation. Dropped. |
+| Never giving the pooled render targets back (`?releasedelay=-1`) | Frame times like the release after calm (pan 23.5 fps, zoom 25.2), but 850 MB (pan) and 1004 MB (zoom) of graphics memory at rest against about 650: the pool keeps every size and every shadow atlas shape the view has been through. Dropped |
 | Ambient occlusion parameters (samples, detail, radius, mip, half or full resolution) | No effect on the cost: the depth pass over the plants and a fixed chain make the price (a full-resolution depth pass costs the same as a half-resolution one: the pass is limited by triangles, not pixels). |
 | `shadowfilter=vsm`, `fixedPcf` | vsm 85-99 ms against 73-86 (worse); fixedPcf 73-78 (no gain). `bilinearPcf` is the one (296). |
 | Metal system trace (`xctrace`) for the GPU timeline | Needs root; the tables stay empty without it. The pass timings come from the page-injected GL probe instead (`tools/realistic-map/measure/glprobe.js`). |

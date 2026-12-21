@@ -33,6 +33,7 @@ first changes (details and numbers in the "Accepted" table of [PERFORMANCE.md](P
   change of the render resolution.
 - **Moving camera** (311): 75 % of the pixel ratio while the camera moves, sharp ground
   bakes only while the view is still.
+- **Render target release** (316): the pooled targets go back after 2.5 s of rest, not in the middle of a gesture; fewer stalls.
 - **Ground bake** (315): 350 -> 255 ms per 1024 px chunk, normal map of a sharp texture at a quarter of the pixels (-53 MB).
 - **Idle** (305): 10 frames per second when nothing moves, 3 when also nothing animates.
 - **Measuring tools** (309, 312): see "Tools" below.
@@ -81,7 +82,8 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
   lost context, so the ground would stay blank until it is baked again.
 - A middle level of tree and bush models (about half the triangles of the near model; the generator is
   `tools/models/build_vegetation.py`, Blender as the `bpy` package). Helps the vertex load on phones, not the M1.
-- Frame spikes while zooming, instance culling cost, further render target and shadow savings for phones, the shader link at
+- The first gesture after a rest still pays about 300 ms of waiting for the graphics card (the low-ratio set of render targets is made
+  then); a change of the shadow cascade count while zooming costs 100-200 ms each. Instance culling cost, further render target and shadow savings for phones, the shader link at
   the first draw (0.2-0.4 s).
 
 ## Pitfalls
