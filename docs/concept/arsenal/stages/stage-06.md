@@ -13,4 +13,4 @@
 - [x] **6.4** HUD identifies the new units and building. Models or working fallbacks are available.
 - [x] **Closing** Record focused validation, decisions, dependencies and deferred evidence in the exit record and stage status.
 
-[Exit record](../analysis/stage-06-exit.md) and [D-89](../ConceptArsenal.md#9-decisions).
+[Exit record](../analysis/stage-06-exit.md) and [D-89](../ConceptArsenal.md#9-design-decisions).
