@@ -5,7 +5,6 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/features.dart';
 import 'package:game_core/src/agents/neural/legacy_techs.dart';
 import 'package:game_core/src/agents/neural/observation.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 
 /// The golden vectors of the frozen neural inputs (arsenal concept, stage 0, PR 0.2, N-05).
