@@ -397,6 +397,42 @@ class MilitaryModule {
     return centre;
   }
 
+  /// The ids of the [units] that defend against [threats]: the units nearest to a threat first, until their strength is 1.6 times the
+  /// threat's (the commander always defends). The arsenal concept (stage 1, 6.5): from `basic` ([weight] above 0) the threat is weighed by
+  /// how well my unit types meet it and a defender by how well it meets the threat (`AiView.matchupPower`); at `ArsenalSkill.none`
+  /// ([weight] 0) the plain strengths, as before. Public so that a test can ask for the defenders of a state.
+  static Set<String> defendersAgainst(AiView view, List<Unit> threats, List<Unit> units, {required double weight}) {
+    final defenders = <String>{};
+    if (threats.isEmpty) return defenders;
+    final need = 1.6 *
+        (weight == 0
+            ? threats.fold(0.0, (a, u) => a + AiView.powerOf(view.state, u))
+            : view.matchupPower(threats, units, weight: weight));
+    int distToThreat(Unit u) {
+      var best = 1 << 30;
+      for (var i = 0; i < threats.length; i++) {
+        final d = threats[i].position.manhattanDistance(u.position);
+        if (d < best) best = d;
+      }
+      return best;
+    }
+
+    // Each unit's distance is worked out once, not at every comparison of the
+    // sort (the sort makes the same comparisons, so the same order).
+    final keyed = [for (final u in units) (distToThreat(u), u)];
+    keyed.sort((a, b) => a.$1.compareTo(b.$1));
+    final sorted = [for (final k in keyed) k.$2];
+    // The mix of the threat is read once, not for every defender (`matchupPowerOf` is `AiView.powerOf` at weight 0).
+    final powerOf = view.matchupPowerOf(threats, weight: weight);
+    var have = 0.0;
+    for (final u in sorted) {
+      if (have >= need && u.type != UnitType.commander) continue;
+      defenders.add(u.id);
+      have += powerOf(u);
+    }
+    return defenders;
+  }
+
   void _allocate(AiView view, List<String> ids) {
     if (plan.allFronts && AiExperiment.on('concentrate')) {
       _allocateGroups(view, ids);
@@ -405,38 +441,7 @@ class MilitaryModule {
     final threats = view.threatsNear(radius: 7);
     final byId = {for (final u in view.myUnits) u.id: u};
     final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
-    final defenders = <String>{};
-    if (threats.isNotEmpty) {
-      // The arsenal concept (stage 1, 6.5): from `basic` the threat is weighed by how well my unit types meet it and a defender by how
-      // well it meets the threat; at `ArsenalSkill.none` the plain strengths, as before.
-      final weight = plan.profile.arsenal.counterWeight;
-      final need = 1.6 *
-          (weight == 0
-              ? threats.fold(0.0, (a, u) => a + AiView.powerOf(view.state, u))
-              : view.matchupPower(threats, units, weight: weight));
-      int distToThreat(Unit u) {
-        var best = 1 << 30;
-        for (var i = 0; i < threats.length; i++) {
-          final d = threats[i].position.manhattanDistance(u.position);
-          if (d < best) best = d;
-        }
-        return best;
-      }
-
-      // Each unit's distance is worked out once, not at every comparison of the
-      // sort (the sort makes the same comparisons, so the same order).
-      final keyed = [for (final u in units) (distToThreat(u), u)];
-      keyed.sort((a, b) => a.$1.compareTo(b.$1));
-      final sorted = [for (final k in keyed) k.$2];
-      // The mix of the threat is read once, not for every defender (`matchupPowerOf` is `AiView.powerOf` at weight 0).
-      final powerOf = view.matchupPowerOf(threats, weight: weight);
-      var have = 0.0;
-      for (final u in sorted) {
-        if (have >= need && u.type != UnitType.commander) continue;
-        defenders.add(u.id);
-        have += powerOf(u);
-      }
-    }
+    final defenders = defendersAgainst(view, threats, units, weight: plan.profile.arsenal.counterWeight);
     final campaign = plan.phase == AiPhase.attack || plan.attackReady;
     for (final u in units) {
       if (defenders.contains(u.id)) _defend(u.id);

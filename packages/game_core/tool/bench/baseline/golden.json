@@ -2,10 +2,10 @@
  "schema": 1,
  "note": "Fingerprints of fixed games. Change them only when the game is MEANT to play differently (a rule or an AI change), never for a speed-up. See tool/bench/README.md.",
  "meta": {
-  "commit": "394e0268",
+  "commit": "f538491d",
   "dirty": false,
   "dart": "3.14.3",
-  "time": "2026-12-21T12:01:22.969810Z"
+  "time": "2026-12-21T12:50:19.645799Z"
  },
  "games": {
   "ci-a-p2-s21": {
@@ -120,15 +120,15 @@
    "behaviour": {
     "winner": "none",
     "turn": 251,
-    "final": 640709569,
-    "rounds": 956309924,
-    "ids": 396040,
+    "final": 710047765,
+    "rounds": 1551099834,
+    "ids": 340669,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 91012,
-    "lines": 91262,
-    "trail": "7fcda019007d2ca3",
+    "commands": 83375,
+    "lines": 83625,
+    "trail": "5a08e3bba1a7b873",
     "checkpoints": {
      "10": "dc42e0ad1779f531",
      "20": "55bdd2fa44538d32",
@@ -153,10 +153,10 @@
      "210": "1d6b184387eeca2d",
      "220": "ab01016aea9cfdeb",
      "230": "64810915a9f05e08",
-     "240": "26aaddb8f386d16c",
-     "250": "f6a6b192c3cbbe37"
+     "240": "620951215dbc5a16",
+     "250": "a515c1634529c502"
     },
-    "stateTrail": "d1c972a70c64d0b7"
+    "stateTrail": "1b96ff7ffb06ea00"
    }
   },
   "ci-b-p3-s5": {
@@ -981,24 +981,24 @@
    "behaviour": {
     "winner": "none",
     "turn": 126,
-    "final": 197450767,
-    "rounds": 3165992738,
-    "ids": 17944,
+    "final": 1305779910,
+    "rounds": 298497583,
+    "ids": 18788,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 2420,
-    "lines": 2480,
-    "trail": "82d039f63e986603",
+    "commands": 2391,
+    "lines": 2451,
+    "trail": "343c1dd91a8b88a7",
     "checkpoints": {
-     "70": "48418c57955dc976",
-     "80": "d84afaa645a8a970",
-     "90": "141d611b746aea2d",
-     "100": "1b7e1b6efbde26ba",
-     "110": "50af4c728eae5f02",
-     "120": "e3790e048e12b74a"
+     "70": "419e9c2da06b936f",
+     "80": "52dfe1c51cabf7cd",
+     "90": "a38ad716c820dcaf",
+     "100": "112c2297f235d360",
+     "110": "505b92c438923523",
+     "120": "50e95f9714bbacdd"
     },
-    "stateTrail": "3b6fb82fb0cd6088"
+    "stateTrail": "e0b970608e11a7a7"
    }
   },
   "save-late": {

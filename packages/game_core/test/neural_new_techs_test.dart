@@ -11,7 +11,9 @@ import '../tool/neural_golden.dart';
 /// content only; this is the other half: the same states with every technology beyond the 59 legacy ones **present** in a player's research.
 ///
 /// What the network reads **about research** (the share of the 59 done, the era, the share of the era, the busy universities, the mastery,
-/// the era of a rival) must not move at all, and the research part of the score is frozen with them (D-43). The inputs that read the
+/// the era of a rival) must not move at all, and the research part of the **own** score total is frozen with them (D-43: `empire[0]` and
+/// the own total inside the ratio `empire[28]`; the other score reads, those of the rivals and the own trend, read the recorded history and
+/// stay live, which this test cannot see because its states hold no history). The inputs that read the
 /// **economy** move because the technologies do something in the game: a yield bonus raises the four incomes, the net food and the economy
 /// part of the score (income over 5). That is intended (N-05); the sets below are the inputs that moved with the technologies of stage 3 (the
 /// economy and science of era VI). A stage whose technologies move another input names it here with the reason, in its own pull request.
