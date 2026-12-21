@@ -85,7 +85,7 @@ void main() {
       // Every unit with a combat value is in a line (but the commander).
       for (final t in UnitType.values) {
         final spec = UnitSpecs.of(t);
-        if (spec.attack > 0 && t != UnitType.commander) expect(MasteryRules.lineOf(t), isNotNull, reason: t.name);
+        if (spec.attack > 0 && t != UnitType.commander) expect(MasteryRules.lineOf(t), spec.expendable ? isNull : isNotNull, reason: t.name);
       }
       // The machine-gun team, the anti-tank gun and the mobile flak join the ranged line (arsenal concept, 6.3: the order of UnitType),
       // the pikeman the infantry line and the tank destroyer the armour line.

@@ -85,4 +85,16 @@ void main() {
       expect(session.real.researchOf(me).completed.contains('tools'), skill == ArsenalSkill.advanced);
     }
   });
+
+  test('a stolen technology counts towards the next era immediately', () {
+    final ids = TechTree.standard.technologies.where((t) => t.era == 1).map((t) => t.id);
+    final threshold = (ids.length * TechTree.eraProgress).ceil();
+    final known = {TechTree.eraKeys[1]!, ...ids.where((id) => id != 'tools' && id != TechTree.eraKeys[1]).take(threshold - 2)};
+    final spy = unit(UnitType.spy, -3, 0, me);
+    final s = setupSpy(spy, known: known);
+    expect(EraRules.eraOf(s, me), 1);
+    final result = executeCommand(s, StealTechnology(me, spy.id, 'tools'));
+    expect(result.ok, isTrue);
+    expect(EraRules.eraOf(result.state, me), 2);
+  });
 }
