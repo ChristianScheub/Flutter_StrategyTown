@@ -67,6 +67,8 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.lighthouse,
           BuildingType.dataCentre,
           BuildingType.laserDefence,
+          BuildingType.missileSilo,
+          BuildingType.missileDefence,
         ],
         actionCosts: {
           BuildingType.defensiveTower: 2,
@@ -88,6 +90,8 @@ class Architect extends CivilianUnit implements BuilderUnit {
           BuildingType.lighthouse: 2,
           BuildingType.dataCentre: 2,
           BuildingType.laserDefence: 2,
+          BuildingType.missileSilo: 2,
+          BuildingType.missileDefence: 2,
         },
       ),
     );

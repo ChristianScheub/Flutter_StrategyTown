@@ -61,7 +61,7 @@ void main() {
       }
       // The counts are those of the tree: the era sizes add up to the technologies, and the top era of the tree is in the table.
       final sizes = [for (final e in eras) tree.technologies.where((t) => t.era == e.number).length];
-      expect(tree.technologies, hasLength(65 + 13 + 6 + 4 + 4 + 4 + 4 + 1), reason: 'includes stealth, ladder, and drone technologies');
+      expect(tree.technologies, hasLength(65 + 13 + 6 + 4 + 4 + 4 + 4 + 4 + 1), reason: 'includes stealth, ladder, drone and missile technologies');
       expect(sizes.fold(0, (a, b) => a + b), tree.technologies.length);
       expect(tree.maxEra, lessThanOrEqualTo(eras.length));
       expect(tree.maxEra, eras.lastWhere((e) => tree.technologies.any((t) => t.era == e.number)).number);
@@ -142,13 +142,14 @@ void main() {
       expect([for (final n in sizes) (n * TechTree.eraProgress).ceil()], [9, 10, 8, 11]);
     });
 
-    test('era V holds 18 technologies after stage 12 and opens era VI at 11 (9 after `sonar`, 8 before stage 2)', () {
+    test('liquid rockets raise the era V count to 19 and open era VI at 12', () {
       // 11 of before the concept, `anti_tank_weapons`, `rotorcraft` and `sonar` (14), and the four of stage 12: `heavy_armour`,
       // `rocket_artillery`, `naval_aviation` and `amphibious_warfare` (relative pin: the base plus the four).
-      expect(tree.technologies.where((t) => t.era == 5), hasLength(14 + 4));
+      expect(tree.technologies.where((t) => t.era == 5), hasLength(14 + 4 + 1));
       expect((14 * TechTree.eraProgress).ceil(), 9);
       expect((18 * TechTree.eraProgress).ceil(), 11);
-      expect(TechTree.eraProgress * tree.technologies.where((t) => t.era == 5).length, closeTo(10.8, 1e-9));
+      expect(TechTree.eraProgress * tree.technologies.where((t) => t.era == 5).length, closeTo(11.4, 1e-9));
+      expect((19 * TechTree.eraProgress).ceil(), 12);
     });
 
     test('the thresholds are derived from the sizes of the eras: ceil(0.6 x size), the key technology counted', () {

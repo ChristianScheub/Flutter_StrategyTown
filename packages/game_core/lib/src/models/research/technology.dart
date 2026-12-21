@@ -1016,6 +1016,17 @@ class TechTree {
       unlocksUnits: [UnitType.spy],
     ),
     // Era VI, the Digital Age: appended at the end, so `EraPresets.techsFor` picks the technologies of the older eras as before.
+    Technology(
+      id: 'liquid_rockets',
+      name: 'Liquid rockets',
+      description: 'Unlocks the missile silo and the V2 rocket.',
+      turns: 12,
+      cost: {ResourceType.wood: 275, ResourceType.stone: 240, ResourceType.iron: 290},
+      requires: ['bombers', 'heavy_ordnance'],
+      era: 5,
+      branch: TechBranch.air,
+      unlocksUnits: [UnitType.v2Rocket],
+    ),
     ...digitalAgeTechnologies,
   ]);
 

@@ -450,6 +450,8 @@ class ModelPainter {
         _p.color = const Color(0xFF7FE3C8);
         canvas.drawCircle(o.p(0.22, 0, 22), 3 * o.s, _p);
         top = 24;
+      case BuildingType.missileSilo:
+      case BuildingType.missileDefence:
       case BuildingType.dataCentre:
         // A low windowless hall in steel grey with two rows of lit server slots, two cooling units on the roof and a mast.
         _groundShadow(canvas, o, 0.34, 0.22, 17);

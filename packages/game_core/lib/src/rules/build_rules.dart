@@ -1,6 +1,8 @@
+import 'strike_rules.dart';
 import '../models/list_changes.dart';
 import '../models/buildings/barracks.dart';
 import '../models/buildings/building.dart';
+import '../models/buildings/missile_silo.dart';
 import '../models/buildings/city_building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/buildings/defensive_tower.dart';
@@ -239,6 +241,10 @@ class BuildRules {
     if (type == BuildingType.university) {
       final have = area.countIn(state, city.id, (b) => b.type == BuildingType.university && b.ownerID == playerId);
       if (have >= CityArea.universitiesFor(city.level)) return ActionError.cityLimit;
+    }
+    if (type == BuildingType.missileSilo) {
+      final have = area.countIn(state, city.id, (b) => b.type == BuildingType.missileSilo && b.ownerID == playerId);
+      if (have >= MissileSilo.perCity) return ActionError.cityLimit;
     }
     if (landmarkTypes.contains(type)) {
       if (state.buildings.any((b) => b.type == type && b.ownerID == playerId)) return ActionError.alreadyBuilt;
@@ -625,7 +631,7 @@ class BuildRules {
     }
     if (building == null) return ActionResult.fail(state, ActionError.buildingNotFound);
     if (building.ownerID != playerId) return ActionResult.fail(state, ActionError.notOwner);
-    final gone = state.withoutBuilding(building);
+    final gone = StrikeRules.onBuildingLost(state.withoutBuilding(building), building);
     final units = gone.units.map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u).toList();
     return ActionResult.ok(gone.copyWith(units: units));
   }

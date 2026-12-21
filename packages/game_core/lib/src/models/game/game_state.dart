@@ -19,6 +19,7 @@ import '../buildings/fortress.dart';
 import 'diplomacy.dart';
 import 'game_events.dart';
 import '../buildings/airfield.dart';
+import '../buildings/missile_silo.dart';
 import '../buildings/flak_tower.dart';
 import '../buildings/harbour.dart';
 import '../buildings/market.dart';
@@ -1194,6 +1195,9 @@ class GameState extends Equatable {
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
+      case BuildingType.missileSilo:
+        return MissileSilo.create(position, ownerID: ownerID);
+      case BuildingType.missileDefence:
       case BuildingType.dataCentre:
       case BuildingType.laserDefence:
         return CityBuilding.create(type, position, ownerID: ownerID);
@@ -1542,6 +1546,9 @@ class GameState extends Equatable {
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
+      case BuildingType.missileSilo:
+        return MissileSilo(id: id, position: position, ownerID: ownerID, level: level);
+      case BuildingType.missileDefence:
       case BuildingType.dataCentre:
       case BuildingType.laserDefence:
         return CityBuilding.create(buildingType, position, ownerID: ownerID)

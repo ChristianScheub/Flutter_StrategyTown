@@ -10,6 +10,7 @@ import '../../rules/event_rules.dart';
 import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/stealth_rules.dart';
+import '../../rules/strike_rules.dart';
 import '../../rules/veteran_rules.dart';
 import 'attack_breakdown.dart';
 import 'counter_table.dart';
@@ -106,8 +107,10 @@ class CombatSystem {
     // technology bonus (VeteranRules); its defence points are in [rawDamage].
     final rank = VeteranRules.attackFactor(attacker);
     final laser = LaserDefenceRules.factorAgainstDrone(state, attacker, defender);
-    return VeteranRules.roundWithRank(raw * attack * kind * stealth / defence * sword * laser,
-        raw * attack * rank * kind * stealth / defence * sword * laser)
+    final interception = StrikeRules.interceptionFactor(state, defender.position, attacker, defender.ownerID);
+    return VeteranRules.roundWithRank(
+        raw * attack * kind * stealth / defence * sword * interception * laser,
+        raw * attack * rank * kind * stealth / defence * sword * interception * laser)
         .clamp(1, Resource.maxAmount);
   }
 
@@ -248,7 +251,7 @@ class CombatSystem {
   /// Whether the table lets [attacker] hit [defender]: aircraft can only be
   /// hit by units that can shoot at the sky.
   static bool canHit(Unit attacker, Unit defender) =>
-      !defender.isAir || attacker.spec.hitsAir;
+      !defender.spec.expendable && (!defender.isAir || attacker.spec.hitsAir);
 
   static bool _canAttack(GameState state, Unit attacker, Unit defender) {
     if (attacker.combatCapability == null) return false;

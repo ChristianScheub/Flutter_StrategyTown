@@ -20,6 +20,7 @@ import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'covert_module.dart';
 import 'cyber_module.dart';
+import 'strike_module.dart';
 import 'event_response.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
@@ -570,6 +571,9 @@ class ResearchModule {
     final hydraulics = EventResponse.wantsHydraulics(s.state, s.playerId);
     for (final t in available) {
       var score = priority.indexOf(t.id);
+      if (plan.profile.arsenal.usesMissiles && StrikeModule.research.contains(t.id)) {
+        score = priority.indexOf('nuclear_propulsion');
+      }
       if (medicine && (t.id == 'medicine' || t.id == 'modern_medicine')) score -= 60;
       if (hydraulics && t.id == 'hydraulics') score -= 60;
       // What is not on the list comes last, the cheapest first: the universities

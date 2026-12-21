@@ -7,6 +7,7 @@ import 'counter_matrix_passes.dart';
 import 'counter_matrix_report.dart';
 import 'counter_matrix_rows.dart';
 import 'counter_matrix_stealth.dart';
+import 'counter_matrix_strikes.dart';
 
 export 'counter_matrix_rows.dart';
 
@@ -14,7 +15,7 @@ export 'counter_matrix_rows.dart';
 /// the matrices and the cross-checks that the stages gate on.
 ///
 ///   dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--budget N] [--types a,b,c] [--new a,b,c]
-///       [--format table|json] [--out file] [--prices]
+///       [--format table|json] [--out file] [--strikes] [--prices]
 ///
 /// Without a pass it prints the **unit list**: every armed unit type (the definition of 6.2.1 rule 7: the unit that
 /// `UnitFactory.createUnit` makes has an attack above 0, except the commander and the virtual tower) with its role, domain,
@@ -68,7 +69,7 @@ int run(List<String> args) {
   }
 
   if (args.contains('--help') || args.contains('-h')) {
-    print('dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--budget N] [--types a,b,c] [--new a,b,c] [--format table|json] [--out file] [--prices]');
+    print('dart run tool/counter_matrix.dart [--pass engagement|reach|all] [--budget N] [--types a,b,c] [--new a,b,c] [--format table|json] [--out file] [--strikes] [--prices]');
     return 0;
   }
   final pass = opt('pass');
@@ -109,7 +110,12 @@ int run(List<String> args) {
   final rows = unitRows(only: only);
   var code = 0;
   final String text;
-  if (pass == null) {
+  if (args.contains('--strikes')) {
+    final strikes = strikeRows(budget);
+    text = format == 'json'
+        ? const JsonEncoder.withIndent(' ').convert({'budget': budget, 'strikes': strikes})
+        : 'Building strikes at a budget of $budget per volley\n\n${renderStrikeTable(strikes)}';
+  } else if (pass == null) {
     text = format == 'json'
         ? const JsonEncoder.withIndent(' ').convert({
             'tool': 'counter_matrix',

@@ -161,6 +161,8 @@ enum ArsenalSkill {
 
   /// Whether the level asks for detectors (a destroyer) once a stealth unit has been seen (stage 2, `FleetModule`): from `basic`.
   bool get wantsDetectors => atLeast(ArsenalSkill.basic);
+
+  bool get usesMissiles => atLeast(ArsenalSkill.basic);
 }
 
 /// Where the strategy dials (`StrategyKnobs`) of a computer player come from.
