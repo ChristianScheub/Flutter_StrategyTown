@@ -1183,6 +1183,32 @@
       "ownerMaterial": "owner_cloth",
       "attachments": {},
       "status": "draft"
+    },
+    {
+      "id": "missile_silo",
+      "file": "warehouse.glb",
+      "kind": "missileSilo",
+      "era": "*",
+      "tier": 1,
+      "scale": 0.9,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "missile_defence",
+      "file": "flakTower.glb",
+      "kind": "missileDefence",
+      "era": "*",
+      "tier": 1,
+      "scale": 1,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
     }
   ],
   "textures": {

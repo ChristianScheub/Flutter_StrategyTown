@@ -3,7 +3,6 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
-import 'fog_of_war.dart';
 
 /// Conventional missile basing and interception.
 class StrikeRules {
@@ -28,7 +27,7 @@ class StrikeRules {
       GameState state, Position target, Unit attacker, String targetOwner) {
     final missileClass = attacker.spec.missileClass;
     if (missileClass == null) return 1.0;
-    final side = Vision.sideOf(state, targetOwner);
+    final side = {targetOwner, ...state.diplomacy.alliesOf(targetOwner)};
     final factors = <double>[];
     for (final building in state.buildings) {
       if (building.position.manhattanDistance(target) > defenceRadius ||

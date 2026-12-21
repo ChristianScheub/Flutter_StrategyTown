@@ -190,6 +190,7 @@ class MovementRules {
   /// (boats: sailing), onto a boat next to it, or, for a passenger, onto land
   /// beside its boat.
   static List<Position> validMoves(GameState state, Unit unit) {
+    if (unit.spec.expendable) return const [];
     if (state.isEmbarked(unit.id)) {
       final boat = state.units.where((b) => (state.cargo[b.id] ?? const []).contains(unit.id)).firstOrNull;
       if (boat == null) return [];
