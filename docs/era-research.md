@@ -110,10 +110,10 @@ Era II and III open in the same rounds before and after (the factors 1 and 3 do 
 | Where | Change |
 | --- | --- |
 | `ResearchModule` (computer players) | none needed: the priority list works with the new eras (era locks do the ordering), `_affordable` waits for the money, and the number of universities is unchanged. Measured with the single-player economy tool (below): the key technologies come at about the same rounds as in the estimate. |
-| `Doctrine` | "Sky and sea" at 40 technologies instead of 30 (`EraRules.skyAndSeaTechs`): the air opens with the last era now, about ten technologies later than with three eras. |
+| `Doctrine` | "Sky and sea" at 40 technologies instead of 30 (`EraRules.skyAndSeaTechs`): the air opens with the last era now, about ten technologies later than with three eras. The number is derived (the technologies of eras I to III plus 3), so it moves with the early eras and not with the content that later stages add to them. |
 | Score (`StatsService`) | 15 points per technology and 50 per era as before, so a player can now earn up to 200 era points instead of 100. `StatsService.maxEra` is 5. |
 | Events | "Drought" and "flood" are full from round 60 or once the player has the means: that was "era 2" of three, where trade (market) and hydraulics (dam) were researched. Trade is in era III, so `EraRules.remediesEra = 3` stays (`EventRules.remediesOpen`, the forecast text); hydraulics (the dam) was moved to era II (see "The dam in era II"), so the flood remedy can be researched before the events turn full, and the drought remedy (the market) arrives with the events. "Find" (a technology of the best era researched, gaps allowed) works on the five eras; the materials of a find are still 150 / 100 / 50 times the era. |
-| Neural network | untouched. It still sees `completed.length / 59` (there are still 59 technologies) and the same observation; it was not retrained. |
+| Neural network | untouched. It still sees the share of the 59 legacy technologies that are completed and the same observation; it was not retrained. Since the arsenal concept (stage 0) what it reads about research is frozen to those 59 technologies and the thresholds of the five eras (`agents/neural/legacy_techs.dart`), so technologies that are added later change none of its inputs. |
 | App | only the minimum: the two tech tree screens read the era names and the number of era tabs from `EraRules.eras` (no new screens or widgets). |
 
 ## Catch-up

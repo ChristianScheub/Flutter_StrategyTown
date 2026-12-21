@@ -175,7 +175,14 @@ class EraRules {
   /// A computer player turns to sea and air after this many technologies.
   /// It was 30 with three eras; the air opens with the last era now, about
   /// ten technologies later than before.
-  static const int skyAndSeaTechs = 40;
+  ///
+  /// **Derived** (arsenal concept, 6.2.4 rule 6): the number of technologies of eras I to III in [TechTree.standard]
+  /// plus [skyAndSeaMargin] (37 + 3 = 40 today). A raw 40 would move relative to the content as technologies are added to
+  /// the early eras: the AI would turn to sea and sky in late era III, before flight exists.
+  static final int skyAndSeaTechs = TechTree.standard.technologies.where((t) => t.era <= skyAndSeaEras).length + skyAndSeaMargin;
+
+  /// The eras whose technologies [skyAndSeaTechs] counts (I to III), and what it adds to their number.
+  static const int skyAndSeaEras = 3, skyAndSeaMargin = 3;
 
   // ---- catch up ------------------------------------------------------------------------
 
