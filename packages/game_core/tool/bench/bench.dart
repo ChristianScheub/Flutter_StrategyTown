@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'engine_ops.dart';
+import 'fixed_calls.dart';
 import 'golden.dart';
 import 'report.dart';
 import 'runner.dart';
@@ -98,6 +99,8 @@ int childCommand(List<String> args) {
   if (mode == 'engine') {
     final sc = scenarioByName(name)!;
     result = runEngineOps(sc.save!);
+  } else if (mode == 'calls') {
+    result = runFixedCalls(scenarioByName(name)!.save!);
   } else {
     final spec = specByName(name);
     if (spec == null) {
@@ -151,7 +154,7 @@ Future<int> runCommand(List<String> args) async {
       final order = ab && rep.isOdd ? targets.reversed.toList() : targets;
       for (final t in order) {
         final w = Stopwatch()..start();
-        final r = await runChild(t, sc.kind == Kind.engine ? 'engine' : 'timing', sc.name);
+        final r = await runChild(t, switch (sc.kind) { Kind.engine => 'engine', Kind.calls => 'calls', Kind.game => 'timing' }, sc.name);
         timed[t.label]![sc.name]!.add(r);
         stderr.writeln('  [${rep + 1}/$reps] ${sc.name.padRight(20)} ${t.label.padRight(6)} ${(w.elapsedMilliseconds / 1000).toStringAsFixed(1)} s');
       }
@@ -175,7 +178,11 @@ Future<int> runCommand(List<String> args) async {
         'kind': s.kind.name,
         'specHash': s.hash,
         'about': s.about,
-        ...s.kind == Kind.engine ? aggregateEngine(reps_) : aggregateGame(reps_, profiled[t.label]![s.name]),
+        ...switch (s.kind) {
+          Kind.engine => aggregateEngine(reps_),
+          Kind.calls => aggregateCalls(reps_),
+          Kind.game => aggregateGame(reps_, profiled[t.label]![s.name]),
+        },
       };
     }
     results[t.label] = {
