@@ -36,7 +36,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] an aircraft on a seat is not out of fuel and outside the seats the existing attrition applies (4283) — draft PR 12.2: `carrier_hangar_test` (`AirRules.endOfRound`)
 - [x] a carrier gives no healing and no training (4284) — draft PR 12.2: `carrier_hangar_test` (a hurt aircraft on a seat stays hurt; capacity 0; no trainer lists the carrier)
 - [ ] `TerritoryExpulsion` needs no change (its test passes unchanged) (4285)
-- [ ] **`marines_landing_test`**: a marine attacks a unit on the round it lands, a soldier cannot, a marine with 0 actions left stays at 0 (4286)
+- [x] **`marines_landing_test`**: a marine attacks a unit on the round it lands, a soldier cannot, a marine with 0 actions left stays at 0 (4286) — see landing evidence below.
 - [x] `light_tank_test` (15/5/90, range 2, **9 actions**, vision 3: three times the driving range of the tank; it captures like the other combat units; D-35, K-27; the 18 tiles with the stride are tested in stage 14) (4287) — PR 12.1: `test/light_tank_test.dart` (15/5/90, range 2, 9 actions, vision 3; walks 9 tiles and takes an unguarded library; cannot take a city centre, a range of 2 makes it a ranged unit; weak when caught)
 - [x] `rocketLauncher` splash test (4288) — PR 12.1: `test/rocket_launcher_test.dart` (the aimed target full, every enemy unit within one tile half; own, allied, peaceful and embarked units, buildings and aircraft it cannot hit are spared; a stealth unit that is hit is exposed; the preview `AttackBreakdown.splash` equals the attack)
 - [x] the cross-checks (a) to (d) of 6.3 hold with the new rows (the reach pass gates the self-propelled gun, the rocket launcher and the light tank at stride 1 and 2) (4289) — PR 12.1: `dart run tool/counter_matrix.dart --pass all --new heavyTank,rocketLauncher,lightTank,mechanizedInfantry,selfPropelledGun,marines,carrier` gives `RESULT PASS` (engagement, reach stride 1 and 2, stealth) after D-60 (the heavy tank 34/13/220 and the mechanised infantry at 270), and `counter_matrix_test` holds it as a slow case; the carrier's own reading is with PR 12.2
@@ -60,9 +60,9 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.2]** `carrier_air_test` (6.2.9: the carrier as a fuel anchor, no healing and no training, a sunk carrier leaves attrition, states without a carrier give the old results) (4592-4593) — carrier_air_test passed with an airfield as the positive control for both repair and training.
 - [x] **[12.2]** the cost of `AirRules.carrierSeats` against its callers and the hit rate of the one last-value record, measured (Appendix C) (5059) — Local measurement below.
 - [x] **[12.2]** `MasteryRules.effectText` for the navy line: the sentence for every even level, the tail levels 11 to 30 and whether the mastery panel in the app reads `effectText` or builds its own text (Appendix C, K-23) (5060, 3930) — mastery_panel.dart displays s.effectText, era_gift.dart calls MasteryRules.effectText. carrier_hangar_test covers even levels through 30 and odd levels through 29.
-- [ ] **[12.3]** `UnitSpec.amphibious` (the marines row `amphibious: true`) and `NavalRules.disembark` leaving an amphibious passenger `max(0, actionsLeft - 1)` instead of 0 (4524, 1183-1191, 4885, 5200-5206)
-- [ ] **[12.3]** the action cost of the marines: whether the actions of a unit on board are restored at the next round, so that `actionsLeft - 1` leaves a real action, and what the app's land-unit controls do for a unit on a boat (Appendix C) (5061)
-- [ ] **[12.3]** the unit card line "Amphibious: keeps its actions after landing" (1875)
+- [x] **[12.3]** `UnitSpec.amphibious` (the marines row `amphibious: true`) and `NavalRules.disembark` leaving an amphibious passenger `max(0, actionsLeft - 1)` instead of 0 (4524, 1183-1191, 4885, 5200-5206) — see landing evidence below.
+- [x] **[12.3]** the action cost of the marines: whether the actions of a unit on board are restored at the next round, so that `actionsLeft - 1` leaves a real action, and what the app's land-unit controls do for a unit on a boat (Appendix C) (5061) — see landing evidence below.
+- [x] **[12.3]** the unit card line "Amphibious: keeps its actions after landing" (1875) — see landing evidence below.
 - [ ] **[12.4]** the AI: the new land units enter the picker by role and counter (no code of their own), `ArsenalSkill.usesCarriers` (`advanced`) and `FleetModule` wishing for one carrier once the AI has a harbour and four aircraft; the seats never bind the AI (4525, 2029-2031, 2047-2051, 1957)
 - [ ] **[12.4]** `ArsenalSkill.none` exactly as before: the golden rows of `ai_counter_picker_test` unchanged, the unit mix of Very easy and Easy within its band (`tool/ai_units.dart --mix --compare`) (4163-4164, 2005)
 - [ ] **[12.4]** UI and models: the unit lines of the new types, the manifest entries that reuse an existing `.glb` (an entry may reuse a model; the capsule is the fallback) (4525, 4040)
@@ -73,7 +73,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 ## Appendix A rows of stage 12 (concept 4781-4950)
 
 - [x] **[12.1]** `models/units/unit.dart`: the seven `UnitType` values appended in merge order (4791) — PR 12.1
-- [ ] **[12.1, 12.2, 12.3]** `models/units/unit_spec.dart`: one row per new unit at the end of `UnitSpecs._byIndex`; the fields `splash` (12.1), `hangar` (12.2, the `carrier` row `hangar: 5`) and `amphibious` (12.3, the `marines` row `amphibious: true`) with defaults (4792)
+- [x] **[12.1, 12.2, 12.3]** `models/units/unit_spec.dart`: one row per new unit at the end of `UnitSpecs._byIndex`; the fields `splash` (12.1), `hangar` (12.2, the `carrier` row `hangar: 5`) and `amphibious` (12.3, the `marines` row `amphibious: true`) with defaults (4792) — see landing evidence below.
 - [x] **[12.1]** `models/units/unit_factory.dart`: one `case` per new type (4793) — PR 12.1
 - [x] **[12.1]** `models/buildings/barracks.dart`: a row in `_unitTypeCosts` and the type in `trainableUnits` for the six land units (4795) — PR 12.1: six rows and the six types in `trainableUnits`
 - [x] **[12.1]** `models/buildings/harbour.dart`: a row in `_costs` for the `carrier` (4796) — PR 12.1: 750 (food 270, wood 330, iron 150)
@@ -82,7 +82,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.2]** `rules/air_rules.dart`: `fuelSlack` and `inFuelRange` take the owner's carriers as an anchor within their seats, `carrierSeats`, `nearestBase`; `TerritoryExpulsion._where` and `AirRules.endOfRound` need no change; the AI's `air_module.dart` ignores carriers and seats (4816) — draft PR 12.2
 - [x] **[12.2]** `flutter_app/lib/widgets/unified_action_panel.dart`, `services/auto_harvest/auto_explore_service.dart`: the fuel line with `nearestBase`, the carrier's "Hangar" line, the explore service calling `AirRules.fuelSlack` (the runway lines of the transport plane are stage 13) (4817) — Both card paths use nearestBase. Auto-exploration uses fuelSlack for candidates and inFuelRange after movement. The focused Flutter run passed.
 - [x] **[12.2]** `rules/mastery_rules.dart`: `hangarBonus` and the navy sentence of `effectText`; `mastery_test` pins the texts and is extended (K-23) (4884) — mastery_test and carrier_hangar_test passed.
-- [ ] **[12.3]** `rules/naval_rules.dart`: `disembark` leaves an `amphibious` unit `actionsLeft - 1` (at least 0) (the runway part is stage 13); `capacity`, `boatFull` and the travel with the carrier stay (4885)
+- [x] **[12.3]** `rules/naval_rules.dart`: `disembark` leaves an `amphibious` unit `actionsLeft - 1` (at least 0) (the runway part is stage 13); `capacity`, `boatFull` and the travel with the carrier stay (4885) — see landing evidence below.
 - [x] **[12.1]** `models/research/technology.dart`: the four technologies appended at the end of `TechTree.standard`, `armoured_warfare` gaining the three unlocks (4823) — PR 12.1
 - [x] **[12.1]** `models.dart`, other export files: export lines for new files (none expected: no new file in `models/`) (4862) — PR 12.1: no new file in `models/`, no export line
 - [ ] **[12.4]** `agents/rule_based/fleet_module.dart`, `research_module.dart`, `ai_profile.dart`, `ai_levels.dart` (the carrier wish, the research priorities, the getter `usesCarriers`) (4874, 4872)
@@ -96,7 +96,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.1]** Whether the `lightTank` captures cities like other combat units (`UnitSpec.captures`) and whether a 9-action raid on an undefended city is an exploit; the raid scenario of K-27 measures it (5053) — PR 12.1: it captures **buildings** that nobody guards by ending its walk on them (9 actions, 8 tiles to a library in one round), and **never a city**: a city centre is attacked, not entered, and a unit with range above 1 is a ranged unit that cannot take it over (`light_tank_test`); the raid scenario of K-27 with the stride is `light_tank_raid_test` of stage 14
 - [x] **[12.2]** The cost of `AirRules.carrierSeats` against the callers of `fuelSlack` and `inFuelRange` and the round end, and whether one last-value record gives enough hits (5059) — Local measurement below.
 - [x] **[12.2]** `MasteryRules.effectText` for the navy line (5060) — See K-23 evidence above.
-- [ ] **[12.3]** The action cost of the marines (5061)
+- [x] **[12.3]** The action cost of the marines (5061) — see landing evidence below.
 - [ ] **[every stage]** How many of the new technologies the AI must rank explicitly in `ResearchModule.priority` (5039)
 
 ## Documents the stage lists (section 16, rule 6; the closing pull request)
@@ -116,3 +116,10 @@ On the warmed state, nearestBase averaged 3.67 microseconds, fuelSlack at (2,1) 
 This measures cache reuse between changes in one synthetic position. The live-game hit rate remains unknown.
 
 After integrating #382, 163 focused roster, technology and rules tests plus 58 world war, launcher, light tank and matrix tests passed (88 technologies, 52 units).
+
+### Landing evidence (12.3)
+
+The 30 tests in marines_landing_test and naval_test passed. Boarding spends the current actions. GameState.nextTurn resets every unit aboard,
+so a marine landing next round has two actions left and can damage a soldier. A soldier landing beside the same enemy cannot attack.
+Both remain at zero if they unload immediately. SelectionService dispatches Disembark for a selected passenger before attack or normal movement,
+and the action panel explains the one-action landing cost. The hangar and splash fields are covered by carrier_hangar_test and rocket_launcher_test.

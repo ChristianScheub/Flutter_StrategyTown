@@ -90,6 +90,9 @@ class UnitSpec {
   /// "is an airbase": no second field is needed. A carrier carries no land units (`capacity` 0), heals nothing and trains nothing.
   final int hangar;
 
+  /// Unloading costs one action and preserves the remaining budget.
+  final bool amphibious;
+
   const UnitSpec({
     required this.name,
     required this.emoji,
@@ -118,6 +121,7 @@ class UnitSpec {
     this.detects = const {},
     this.splash = 0,
     this.hangar = 0,
+    this.amphibious = false,
   });
 }
 
@@ -235,7 +239,7 @@ class UnitSpecs {
     // UnitType.selfPropelledGun (stage 12): artillery that moves and fires in the same round (D-33)
     UnitSpec(name: 'Self-propelled Gun', emoji: '💥', color: 0xFF4E342E, foodCost: 200, upkeep: 5, buildingDamage: 5, captures: false, builtFromSpec: true, actions: 3, attack: 18, defense: 6, health: 110, range: 5, role: CombatRole.siege),
     // UnitType.marines (stage 12): naval infantry, the assault from the sea (D-33)
-    UnitSpec(name: 'Marines', emoji: '🎖️', color: 0xFF0D47A1, foodCost: 130, upkeep: 3, builtFromSpec: true, actions: 3, attack: 12, defense: 7, health: 100, role: CombatRole.footman),
+    UnitSpec(name: 'Marines', amphibious: true, emoji: '🎖️', color: 0xFF0D47A1, foodCost: 130, upkeep: 3, builtFromSpec: true, actions: 3, attack: 12, defense: 7, health: 100, role: CombatRole.footman),
     // UnitType.carrier (stage 12): the aircraft carrier, a mobile airbase (6.2.9, D-30)
     UnitSpec(name: 'Aircraft Carrier', emoji: '⛴️', color: 0xFF263238, foodCost: 270, upkeep: 6, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 4, attack: 8, defense: 10, health: 240, range: 2, vision: 4, role: CombatRole.warship, hangar: 5),
   ];

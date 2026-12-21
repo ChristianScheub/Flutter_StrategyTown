@@ -1022,6 +1022,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 // The role and what the counter table says of it (arsenal concept, 6.4).
                 const SizedBox(height: 3),
                 UnitCounterLines(spec: unit.spec),
+                if (unit.spec.amphibious)
+                  const Text('Amphibious: landing costs one action. Keeps remaining actions.'),
                 if (mine && unit.spec.hangar > 0)
                   Text('Hangar ${AirRules.seatsUsed(widget.gameState, unit)}/${AirRules.seatsOf(widget.gameState, unit)}'),
                 if (mine && unit.isAir)
