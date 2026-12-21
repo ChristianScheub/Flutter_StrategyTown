@@ -245,7 +245,7 @@ class CombatSystem {
   /// Whether the table lets [attacker] hit [defender]: aircraft can only be
   /// hit by units that can shoot at the sky.
   static bool canHit(Unit attacker, Unit defender) =>
-      !defender.isAir || attacker.spec.hitsAir;
+      !defender.spec.expendable && (!defender.isAir || attacker.spec.hitsAir);
 
   static bool _canAttack(GameState state, Unit attacker, Unit defender) {
     if (attacker.combatCapability == null) return false;

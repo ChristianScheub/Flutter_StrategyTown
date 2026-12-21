@@ -376,7 +376,8 @@ class CombatRules {
     GameState next;
     final defender = targetAt(state, unit, target);
     if (defender != null) {
-      next = CombatSystem.performAttack(state, unit, defender, spentId: unit.id);
+      next = CombatSystem.performAttack(state, unit, defender, spentId: unit.spec.expendable ? null : unit.id);
+      if (unit.spec.expendable) return ActionResult.ok(_consume(next, unit));
       if (!identical(next, state) && unit.spec.role == CombatRole.gas) {
         next = DiplomacyRules.recordChemicalAttack(next, playerId, defender.ownerID);
       }
@@ -399,6 +400,7 @@ class CombatRules {
                 : captureBuilding(state, building, playerId);
       }
     }
+    if (unit.spec.expendable) return ActionResult.ok(_consume(next, unit));
     final spent = next.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(next.units, unit.id);
     for (final i in replaced) {
@@ -407,6 +409,9 @@ class CombatRules {
     ListChanges.replaced(spent, next.units, replaced);
     return ActionResult.ok(_exposedBy(next.copyWith(units: spent), unit));
   }
+
+  static GameState _consume(GameState state, Unit unit) =>
+      state.copyWith(units: state.units.where((u) => u.id != unit.id).toList());
 
   /// [state] after [attacker] struck: a stealth unit is exposed for two rounds by its strike (6.2.2 rule 6), whatever it hit.
   static GameState _exposedBy(GameState state, Unit attacker) =>

@@ -103,6 +103,9 @@ class UnitFactory {
       case UnitType.gasArtillery:
       case UnitType.airship:
       case UnitType.carrier:
+      case UnitType.v2Rocket:
+      case UnitType.cruiseMissile:
+      case UnitType.ballisticMissile:
         throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position, creationTurn: currentTurn, ownerID: ownerID);

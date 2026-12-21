@@ -6,6 +6,9 @@ import 'unit.dart';
 /// over everything.
 enum UnitDomain { land, water, air }
 
+/// The interception class used by defences when this unit strikes.
+enum MissileClass { cruise, ballistic }
+
 /// Everything that distinguishes one kind of unit, in one place. To add a unit:
 /// add a [UnitType], one entry in [UnitSpecs], its research and where it is
 /// trained. Rules and screens read this table instead of switching on the type.
@@ -92,6 +95,9 @@ class UnitSpec {
 
   /// Unloading costs one action and preserves the remaining budget.
   final bool amphibious;
+  /// A stationary unit consumed by its attack.
+  final bool expendable;
+  final MissileClass? missileClass;
 
   const UnitSpec({
     required this.name,
@@ -122,6 +128,8 @@ class UnitSpec {
     this.splash = 0,
     this.hangar = 0,
     this.amphibious = false,
+    this.expendable = false,
+    this.missileClass,
   });
 }
 
@@ -262,5 +270,17 @@ class UnitSpecs {
     UnitSpec(name: 'Gas Artillery', emoji: '☣️', color: 0xFF455A64, foodCost: 120, upkeep: 4, builtFromSpec: true, actions: 2, attack: 10, defense: 2, health: 70, range: 3, splash: 1, captures: false, role: CombatRole.gas),
     // UnitType.airship
     UnitSpec(name: 'Airship', emoji: '🎈', color: 0xFF455A64, foodCost: 136, upkeep: 4, builtFromSpec: true, actions: 3, attack: 6, defense: 1, health: 90, domain: UnitDomain.air, buildingDamage: 2, fuel: 14, vision: 6, captures: false, role: CombatRole.bomber),
+    UnitSpec(name: 'V2 Rocket', emoji: '🚀', color: 0xFF495363, foodCost: 600, upkeep: 1,
+      domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
+      attack: 45, health: 1, buildingDamage: 8, range: 14, role: CombatRole.missile,
+      expendable: true, missileClass: MissileClass.ballistic),
+    UnitSpec(name: 'Cruise Missile', emoji: '🚀', color: 0xFF495363, foodCost: 400, upkeep: 1,
+      domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
+      attack: 40, health: 1, buildingDamage: 8, range: 12, role: CombatRole.missile,
+      expendable: true, missileClass: MissileClass.cruise),
+    UnitSpec(name: 'Ballistic Missile', emoji: '🚀', color: 0xFF495363, foodCost: 800, upkeep: 1,
+      domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
+      attack: 70, health: 1, buildingDamage: 12, range: 25, role: CombatRole.missile,
+      expendable: true, missileClass: MissileClass.ballistic),
   ];
 }

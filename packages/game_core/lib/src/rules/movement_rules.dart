@@ -38,6 +38,7 @@ class MovementRules {
       GameState state, String playerId, String unitId, Position target, {bool covert = false}) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
+    if (unit.spec.expendable) return ActionResult.fail(state, ActionError.wrongUnitType);
     final cov = covert && unit.spec.stealth != null;
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
     // A boat on the seabed of a drought cannot sail until the water is back.

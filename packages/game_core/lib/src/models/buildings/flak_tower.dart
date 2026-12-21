@@ -66,6 +66,7 @@ class FlakTower extends Building {
     final targets = state.units
         .where((u) =>
             u.isAir &&
+            !u.spec.expendable &&
             (concealed.isEmpty || !concealed.contains(u.id)) &&
             DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
             u.position.manhattanDistance(position) <= range)
