@@ -1,0 +1,120 @@
+import 'package:game_core/game_core.dart';
+
+import 'counter_matrix_passes.dart';
+import 'counter_matrix_rows.dart';
+
+/// The cross-checks of 6.3 over a pass of `tool/counter_matrix.dart` (PR 1.0): the fight of one pair is a function, so the
+/// same checks run over the engagement pass, the reach pass at stride 1 and the reach pass at stride 2 (check (d)).
+
+/// The fight of one cost-equal pair, [a] against [b] (the averages of both starting orders).
+typedef Fight = Outcome Function(UnitRow a, UnitRow b);
+
+/// A unit that beats another wins with this much more force left (in share of the starting health, 6.3 (b), proposal).
+const double beatMargin = 0.25;
+
+/// Whether a pair is an engagement: each side can hit the other. A pair in which only one side can hit (a tank cannot hit a
+/// fighter, a bomber cannot be hit by a land unit without a gun in the sky) is no fight: the counter is a unit that shoots
+/// at the sky, which rule 7 (a) of 6.2.1 asks for, so check (b) counts engagements only.
+bool isEngagement(UnitRow a, UnitRow b) => canHit(a, b) && canHit(b, a);
+
+/// One pair of a counter relation: the counter side [counter] against the unit [target] it is strong against.
+class PairCheck {
+  final UnitRow counter, target;
+  final Outcome outcome;
+
+  const PairCheck(this.counter, this.target, this.outcome);
+
+  /// The counter side wins with at least [forceToWin] of its force left.
+  bool get holds => outcome.forceA >= forceToWin && outcome.margin > 0;
+}
+
+/// One entry of the counter table (the role [counter] is strong against the role [target], factor above 1) over the unit
+/// types that exist.
+class RelationCheck {
+  final CombatRole counter, target;
+  final double factor;
+  final List<PairCheck> pairs;
+
+  const RelationCheck(this.counter, this.target, this.factor, this.pairs);
+
+  /// The mean share of its force that the counter side keeps over the pairs.
+  double get meanForce => pairs.isEmpty ? 1.0 : pairs.fold(0.0, (a, p) => a + p.outcome.forceA) / pairs.length;
+
+  /// The pairs in which the counter side wins with at least [forceToWin] of its force.
+  int get holding => pairs.where((p) => p.holds).length;
+
+  /// The pair in which the counter side keeps the least.
+  PairCheck? get worst => pairs.isEmpty ? null : pairs.reduce((a, b) => a.outcome.forceA <= b.outcome.forceA ? a : b);
+
+  /// Check (a): the counter side wins with at least [forceToWin] of its force left (the mean over the pairs; a relation with no
+  /// pair of unit types that exist holds for the moment).
+  bool get holds => pairs.isEmpty || meanForce >= forceToWin;
+}
+
+/// The entries of the counter table with a factor above 1: the counter role, the role it is strong against and the factor.
+List<(CombatRole, CombatRole, double)> tableRelations() => [
+      for (final counter in CombatRole.values)
+        for (final target in CounterTable.strongAgainstOf(counter)) (counter, target, CounterTable.factor(counter, target)),
+    ];
+
+/// Check (a): every entry of the counter table ([relations], the table's own by default), over the armed unit types of
+/// [rows] that can fight each other.
+List<RelationCheck> relationChecks(List<UnitRow> rows, Fight fight, {List<(CombatRole, CombatRole, double)>? relations}) {
+  final out = <RelationCheck>[];
+  for (final (counter, target, factor) in relations ?? tableRelations()) {
+    final pairs = <PairCheck>[];
+    for (final a in rows.where((r) => r.role == counter)) {
+      for (final b in rows.where((r) => r.role == target)) {
+        if (isEngagement(a, b)) pairs.add(PairCheck(a, b, fight(a, b)));
+      }
+    }
+    out.add(RelationCheck(counter, target, factor, pairs));
+  }
+  return out;
+}
+
+/// Check (b) for one unit type: the other armed types it beats at equal cost.
+class BeatCount {
+  final UnitRow unit;
+  final List<UnitRow> beaten;
+
+  /// The number of other armed types ([rows] without itself).
+  final int others;
+
+  const BeatCount(this.unit, this.beaten, this.others);
+
+  /// No unit type beats more than half of the other armed types.
+  bool get holds => beaten.length * 2 <= others;
+}
+
+/// Check (b): for every type of [rows], the types it beats (engagements only, [beatMargin]).
+List<BeatCount> beatCounts(List<UnitRow> rows, Fight fight) => [
+      for (final a in rows)
+        BeatCount(a, [
+          for (final b in rows)
+            if (a != b && isEngagement(a, b) && fight(a, b).margin >= beatMargin) b,
+        ], rows.length - 1),
+    ];
+
+/// The pairs in which only the first can hit the second (no engagement): listed so that nobody takes them for a win.
+List<(UnitRow, UnitRow)> oneSided(List<UnitRow> rows) => [
+      for (final a in rows)
+        for (final b in rows)
+          if (a != b && canHit(a, b) && !canHit(b, a)) (a, b),
+    ];
+
+/// The result of the checks over one pass.
+class PassChecks {
+  final String name;
+  final List<RelationCheck> relations;
+  final List<BeatCount> beats;
+
+  const PassChecks(this.name, this.relations, this.beats);
+
+  bool get holdsA => relations.every((r) => r.holds);
+  bool get holdsB => beats.every((b) => b.holds);
+  bool get holds => holdsA && holdsB;
+}
+
+PassChecks passChecks(String name, List<UnitRow> rows, Fight fight) =>
+    PassChecks(name, relationChecks(rows, fight), beatCounts(rows, fight));
