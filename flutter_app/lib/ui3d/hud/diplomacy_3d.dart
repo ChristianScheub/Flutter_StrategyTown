@@ -47,7 +47,8 @@ class Diplomacy3D extends ConsumerWidget {
   /// Asks before war is declared on [name], like tearing down a building:
   /// it cannot be taken back at once. [withdrawn]: my open offers to them end.
   /// [intro] replaces the first sentence ("Peace ends now."), [confirmLabel] the words of the button; [alternative] is a button of
-  /// another way than war.
+  /// another way than war; [covert] is the other one for a stealth unit (arsenal concept 6.2.3, stage 2): go over the closed land without a war,
+  /// with a hint of what the detectors that the player can see make of it.
   static Future<bool> confirmWar(BuildContext context, String name,
       {bool withdrawn = false,
       List<(String, String, bool)> facts = const [],
@@ -56,6 +57,7 @@ class Diplomacy3D extends ConsumerWidget {
       String? intro,
       String confirmLabel = 'Declare war',
       ({String label, VoidCallback onPressed})? alternative,
+      ({String label, String hint, VoidCallback onPressed})? covert,
       Offset? anchor}) async {
     final bubble = _bubbleAt(anchor, MediaQuery.sizeOf(context));
     Widget dialog(Widget child) => bubble == null
@@ -101,6 +103,14 @@ class Diplomacy3D extends ConsumerWidget {
               ]),
             ),
           if (outlook != null && outlook.deep) _outlook(outlook, name, nameOf ?? (id) => id),
+          if (covert != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(padding: EdgeInsets.only(right: 6, top: 1), child: Icon(Icons.visibility_off_outlined, size: 15, color: HudStyle.gold)),
+                Expanded(child: Text(covert.hint, key: const ValueKey('war-covert-hint'), style: const TextStyle(color: HudStyle.muted, fontSize: 13))),
+              ]),
+            ),
         ]))),
         actions: [
           TextButton(
@@ -117,6 +127,16 @@ class Diplomacy3D extends ConsumerWidget {
                 alternative.onPressed();
               },
               child: Text(alternative.label),
+            ),
+          if (covert != null)
+            OutlinedButton.icon(
+              key: const ValueKey('war-covert'),
+              onPressed: () {
+                Navigator.of(context).pop(false);
+                covert.onPressed();
+              },
+              icon: const Icon(Icons.visibility_off_outlined, size: 18),
+              label: Text(covert.label),
             ),
           FilledButton.icon(
             key: const ValueKey('war-confirm'),

@@ -17,6 +17,7 @@ import 'building_info.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'unit_counter_lines.dart';
+import 'stealth_lines.dart';
 import 'foreign_card_3d.dart';
 import 'building_fall.dart';
 import 'hud_style.dart';
@@ -1021,6 +1022,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 // The role and what the counter table says of it (arsenal concept, 6.4).
                 const SizedBox(height: 3),
                 UnitCounterLines(spec: unit.spec),
+                // Stealth: the medium and signature, concealed or exposed, the detection (arsenal concept, 6.4, stage 2).
+                StealthLines(state: widget.gameState, unit: unit, mine: mine),
               ],
               if (unit != null && VeteranRules.canRank(unit)) ...[
                 const SizedBox(height: 4),

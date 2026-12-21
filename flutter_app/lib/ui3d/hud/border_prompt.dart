@@ -28,6 +28,25 @@ abstract final class BorderPrompt {
     return null;
   }
 
+  /// The covert way over the closed land (arsenal concept 6.2.3, stage 2): offered when every unit that goes is a stealth unit and the lead has a way
+  /// to [target] with the covert flag. The hint says what the detectors that the player can see make of the way (`StealthRules.detectionRisk` on
+  /// the perceived game); null when there is no such way.
+  static ({String label, String hint})? covertFor(GameState state, List<Unit> chosen, Position target) {
+    final units = [
+      for (final u in chosen)
+        if (u.ownerID == state.currentPlayerId && u.canAct && !state.isEmbarked(u.id) && u.position != target) u,
+    ];
+    if (units.isEmpty || units.any((u) => u.spec.stealth == null)) return null;
+    final path = PathFinder.path(state, units.first, target, covert: true);
+    if (path == null) return null;
+    final risk = StealthRules.detectionRisk(state, units.first, path);
+    final hint = risk == 0
+        ? 'Go covert: no war is declared. No detector that you can see covers the way.'
+        : 'Go covert: no war is declared. $risk detector${risk == 1 ? '' : 's'} that you can see cover${risk == 1 ? 's' : ''} the way: '
+            'if the unit is found it is put out of their land and they may take offence.';
+    return (label: 'Go covert', hint: hint);
+  }
+
   /// The words of the question for [owner] ([others]: the other owners in the way; [units]: how many units go).
   static String question(GameState state, String owner, Set<String> others, int units) {
     String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
@@ -54,7 +73,7 @@ abstract final class BorderPrompt {
   /// right of passage" (where the rules allow the offer): it calls [onOffer] and ends the question with a no. With several owners
   /// the way needs a war with each, and an offer to one of them would not open it: no button then.
   static Future<bool> ask(BuildContext context, WidgetRef ref, GameState state, Set<String> owners,
-      {int units = 1, void Function(String owner)? onOffer, Offset? anchor}) async {
+      {int units = 1, void Function(String owner)? onOffer, ({String label, String hint})? covert, VoidCallback? onCovert, Offset? anchor}) async {
     final me = state.currentPlayerId;
     String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
     for (final id in owners.toList()..sort()) {
@@ -68,7 +87,8 @@ abstract final class BorderPrompt {
           anchor: anchor,
           alternative: onOffer != null && owners.length == 1 && canOfferPassage(state, me, id)
               ? (label: 'Propose right of passage', onPressed: () => onOffer(id))
-              : null);
+              : null,
+          covert: covert != null && onCovert != null ? (label: covert.label, hint: covert.hint, onPressed: onCovert) : null);
       if (!yes) return false;
     }
     return true;

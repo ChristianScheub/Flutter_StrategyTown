@@ -185,6 +185,7 @@ class RoundReport {
     out.addAll(rankNews(before, after, me));
     out.addAll(_diplomacyNews(before, after, me));
     out.addAll(borderNews(before, after, me, visible: visible));
+    out.addAll(stealthNews(before, after, me, visible: visible));
     out.addAll(landNews(before, after, me));
     return RoundReport(after.turn, me, out);
   }
@@ -210,6 +211,40 @@ class RoundReport {
       if (gained > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.good, 'Your land grew by ${tiles(gained)}'),
       if (lost > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.gold, 'Your land shrank by ${tiles(lost)}'),
     ];
+  }
+
+  /// The news of the stealth layer (arsenal concept 6.4, stage 2): a stealth unit of mine that is exposed now and was not before (it struck, or
+  /// it was found), a stealth unit of another player that I see now and did not before (where [visible] says I see it), and a covert
+  /// intruder that was found on my land (the incident `covertIntrusion` of the round). Both states are what the player perceived, so a concealed
+  /// enemy never shows up here. Only a display.
+  static List<ReportEntry> stealthNews(GameState before, GameState after, String me, {bool Function(Position)? visible}) {
+    if (!StealthRules.anyStealth(after.units)) return const [];
+    final out = <ReportEntry>[];
+    final was = {for (final u in before.units) u.id: u};
+    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    for (final u in after.units) {
+      if (u.spec.stealth == null) continue;
+      final old = was[u.id];
+      if (u.ownerID == me) {
+        if (old == null || !StealthRules.isExposed(after, u) || StealthRules.isExposed(before, old)) continue;
+        final rounds = (u.combatCapability?.exposedRound ?? 0) - after.turn;
+        out.add(ReportEntry(ReportSection.done, Icons.visibility, HudStyle.gold,
+            'Exposed: your ${u.spec.name} is seen for $rounds more round${rounds == 1 ? '' : 's'}',
+            at: u.position));
+      } else if (old == null && (visible == null || visible(u.position))) {
+        out.add(ReportEntry(ReportSection.needsYou, Icons.visibility, HudStyle.gold,
+            'Spotted: a ${u.spec.name} of ${name(u.ownerID)}',
+            at: u.position, needs: true));
+      }
+    }
+    final known = before.diplomacy.incidents.toSet();
+    for (final i in after.diplomacy.incidents) {
+      if (i.kind != IncidentKind.covertIntrusion || i.victim != me || known.contains(i)) continue;
+      out.add(ReportEntry(ReportSection.needsYou, Icons.travel_explore, HudStyle.gold,
+          'A covert intruder of ${name(i.actor)} was found on your land',
+          needs: true));
+    }
+    return out;
   }
 
   /// Units moved out of land they had no right to be on in the round: mine (one line for each player whose land they stood on;
