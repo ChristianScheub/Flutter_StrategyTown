@@ -59,6 +59,11 @@ enum UnitType {
   selfPropelledGun, // stage 12
   marines, // stage 12
   carrier, // stage 12
+  reconDrone,
+  combatDrone,
+  seaDrone,
+  unmannedSubmarine,
+  droneSwarm,
 }
 
 /// Basisklasse für alle Einheiten im Spiel

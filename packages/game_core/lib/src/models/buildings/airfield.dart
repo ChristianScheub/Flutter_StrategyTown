@@ -60,6 +60,9 @@ class Airfield extends Building implements UnitTrainer {
     UnitType.stealthBomber: {ResourceType.food: 425, ResourceType.wood: 350, ResourceType.iron: 400},
     UnitType.awacs: {ResourceType.food: 160, ResourceType.wood: 130, ResourceType.iron: 140},
     UnitType.attackHelicopter: {ResourceType.food: 140, ResourceType.wood: 110, ResourceType.iron: 130},
+    UnitType.reconDrone: {ResourceType.food: 45, ResourceType.wood: 30, ResourceType.iron: 15},
+    UnitType.combatDrone: {ResourceType.food: 65, ResourceType.wood: 15, ResourceType.iron: 25},
+    UnitType.droneSwarm: {ResourceType.food: 100, ResourceType.wood: 20, ResourceType.iron: 40},
   };
 
   @override

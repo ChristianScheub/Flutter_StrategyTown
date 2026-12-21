@@ -44,7 +44,8 @@ void main() {
       expect(UnitSpecs.of(UnitType.destroyer).detects, {StealthMedium.submerged: 6});
       // Pin the stealth roster independently of technology unlocks.
       expect([for (final t in UnitType.values) if (UnitSpecs.of(t).stealth != null) t],
-          [UnitType.submarine, UnitType.stealthFighter, UnitType.stealthBomber, UnitType.specialForces, UnitType.nuclearSubmarine]);
+          [UnitType.submarine, UnitType.stealthFighter, UnitType.stealthBomber, UnitType.specialForces, UnitType.nuclearSubmarine,
+            UnitType.reconDrone, UnitType.combatDrone, UnitType.unmannedSubmarine]);
       expect({for (final t in UnitType.values) if (UnitSpecs.of(t).detects.isNotEmpty) t},
           {UnitType.destroyer, UnitType.patrolBomber, UnitType.attackHelicopter, UnitType.awacs, UnitType.mobileRadar});
       expect(UnitSpecs.of(UnitType.attackHelicopter).detects, {StealthMedium.submerged: 4});
@@ -56,7 +57,7 @@ void main() {
       expect(harbour.trainableUnits.take(8), [
         UnitType.scoutBoat, UnitType.fishingBoat, UnitType.warship, UnitType.cruiser, UnitType.minelayer, UnitType.minesweeper, UnitType.galleon, UnitType.flakCruiser,
       ], reason: 'the types of today come first, in their order (the picker builds its fleet list from it)');
-      expect(harbour.trainableUnits.skip(8), [UnitType.submarine, UnitType.destroyer, UnitType.nuclearSubmarine, UnitType.carrier]);
+      expect(harbour.trainableUnits.skip(8), [UnitType.submarine, UnitType.destroyer, UnitType.nuclearSubmarine, UnitType.carrier, UnitType.seaDrone, UnitType.unmannedSubmarine]);
       expect(total(harbour.getTrainingCost(UnitType.submarine)), 420);
       expect(total(harbour.getTrainingCost(UnitType.submarine)), total(harbour.getTrainingCost(UnitType.cruiser)), reason: 'about a cruiser');
       expect(total(harbour.getTrainingCost(UnitType.destroyer)), 400);
@@ -158,7 +159,7 @@ void main() {
       expect(escort.holds, isTrue);
       expect(escort.best.singleWhere((p) => p.target.type == UnitType.submarine).outcome.forceA, greaterThanOrEqualTo(forceToWin), reason: 'the destroyer beats a cost-equal stack of submarines with 60 % or more left');
       final beats = pass.beats.firstWhere((b) => b.unit.type == UnitType.submarine);
-      expect(beats.beaten.map((row) => row.type), [UnitType.nuclearSubmarine]);
+      expect(beats.beaten.map((row) => row.type), [UnitType.nuclearSubmarine, UnitType.unmannedSubmarine]);
       expect(beats.exempt.map((u) => u.type), containsAll([UnitType.warship, UnitType.cruiser, UnitType.galleon, UnitType.flakCruiser]));
       expect(beats.holds, isTrue);
       expect(pass.holds, isTrue);

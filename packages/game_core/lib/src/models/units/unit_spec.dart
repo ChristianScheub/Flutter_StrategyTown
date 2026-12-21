@@ -231,5 +231,15 @@ class UnitSpecs {
     UnitSpec(name: 'Marines', emoji: '🎖️', color: 0xFF0D47A1, foodCost: 130, upkeep: 3, builtFromSpec: true, actions: 3, attack: 12, defense: 7, health: 100, role: CombatRole.footman),
     // UnitType.carrier (stage 12): the aircraft carrier, a mobile airbase (6.2.9, D-30)
     UnitSpec(name: 'Aircraft Carrier', emoji: '⛴️', color: 0xFF263238, foodCost: 270, upkeep: 6, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 4, attack: 8, defense: 10, health: 240, range: 2, vision: 4, role: CombatRole.warship),
+    // UnitType.reconDrone
+    UnitSpec(name: 'Recon Drone', emoji: '🛰️', color: 0xFF546E7A, foodCost: 45, upkeep: 1, captures: false, domain: UnitDomain.air, actions: 8, health: 30, fuel: 20, vision: 8, stealth: Stealth(StealthMedium.lowObservable, 1)),
+    // UnitType.combatDrone
+    UnitSpec(name: 'Combat Drone', emoji: '🛩️', color: 0xFF546E7A, foodCost: 65, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 15, defense: 2, health: 40, fuel: 10, role: CombatRole.drone, stealth: Stealth(StealthMedium.lowObservable, 1)),
+    // UnitType.seaDrone
+    UnitSpec(name: 'Sea Drone', emoji: '🚤', color: 0xFF455A64, foodCost: 120, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.water, actions: 6, attack: 10, defense: 4, health: 60, range: 2, role: CombatRole.warship),
+    // UnitType.unmannedSubmarine
+    UnitSpec(name: 'Unmanned Submarine', emoji: '🤿', color: 0xFF455A64, foodCost: 160, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.water, actions: 5, attack: 12, defense: 3, health: 50, range: 2, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 3)),
+    // UnitType.droneSwarm
+    UnitSpec(name: 'Drone Swarm', emoji: '🛩️', color: 0xFF455A64, foodCost: 100, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 7, attack: 9, defense: 1, health: 40, fuel: 8, role: CombatRole.drone),
   ];
 }
