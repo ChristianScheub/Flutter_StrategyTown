@@ -62,6 +62,7 @@ class ResearchModule {
     // or the level of the AI changes is decided in `_pick`.
     'cryptography', 'cyber_warfare', 'firewalls',
     'stealth_technology', 'special_forces', 'nuclear_propulsion', 'aesa_radar', 'sonar_networks', 'counter_intelligence',
+    'liquid_rockets', 'rocketry', 'missile_defence', 'hypersonics',
     'drone_warfare', 'autonomous_vessels', 'laser_defence', 'drone_swarms',
   ];
 

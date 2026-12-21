@@ -22,3 +22,9 @@ The results do not meet the proposed two-round gap. That criterion remains open 
 ## Coordination
 
 Era V adds `liquid_rockets`, moving the era-VI threshold from 11 to 12 with the merged rosters. Era VI adds `rocketry`, `missile_defence` and `hypersonics`. The scenario files are unchanged.
+
+## Review and integration correction
+
+The comparator is the cannon alone. The fixture measures unit training prices, excluding construction, emplacement, batteries and repairs. D-90 remains open. The table does not establish a two-round delay.
+
+The cross-stage save test caught a grouped switch case that routed housing, the great library, arena, granary and lighthouse through the silo factory. Both construction paths and restoration now handle the silo separately. The training roster includes silos and verifies that expendable missiles have no mastery line. All four technologies enter research priorities. All 84 focused tests passed, including every building's save and load round trip.
