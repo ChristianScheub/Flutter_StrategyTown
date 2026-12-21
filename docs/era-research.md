@@ -63,10 +63,37 @@ technology of its own, because no era follows it.)
 
 The Digital Age is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, minTurns: 14, maxTurns: 18)` (stage 3 of the arsenal concept,
 `docs/concept/arsenal/ConceptArsenal.md`, 6.2.4). It opens like every other era, with 60 % of the technologies of era V and `radar`, and
-has no key technology of its own. Its cost factor is ten times that of era V and its band is two rounds above era V's, so every
-technology of the era costs about ten times what a technology of era V costs in each resource (the base costs are of the same size as era V's) and takes
-14 to 18 rounds before any saving. The technologies of the era arrive stage by stage (ten in stage 3, 41 at the end); nothing about the
-five older eras changes: their technologies keep their costs and times (a test pins the table).
+has no key technology of its own. Its cost factor is ten times that of era V and its band is two rounds above era V's. The technologies of the
+era are in `models/research/techs_digital_age.dart` and arrive stage by stage (ten in stage 3, 41 at the end of the concept); they are appended at the end of
+`TechTree.standard`, so `EraPresets.techsFor` picks the technologies of the older eras in the order it always did. Nothing about the five older eras
+changes: their technologies keep their costs and times (`era_rules_test` derives every count and threshold from the tables).
+
+**The ten of stage 3** (branch, requirements, effect; the effects use fields that exist, no technology is a placeholder):
+
+| Technology | Branch | Requires | Effect |
+| --- | --- | --- | --- |
+| `computers` | science | `radar` | every research one round shorter (at least 2) |
+| `networks` | science | `computers` | the Internet: one more round shorter |
+| `artificial_intelligence` | science | `networks` | +10 % output of farms, lumber camps and mines |
+| `automation` | economy | `computers` | units trained in barracks cost 10 % less |
+| `precision_agriculture` | economy | `automation`, `crop_rotation` | +10 % food |
+| `smart_grid` | economy | `automation`, `electricity` | +10 % wood and minerals |
+| `smart_logistics` | economy | `automation`, `modern_logistics` | units eat 10 % less |
+| `additive_manufacturing` | economy | `automation`, `deep_mining` | upgrades cost 10 % less |
+| `vertical_farming` | economy | `precision_agriculture` | mills give 10 % more food |
+| `robotics` | land | `automation` | every armed land unit +10 % health |
+
+Times and costs: the base times are 11 to 14 rounds, placed in the band 14 to 18 (`automation` takes 14 rounds before any saving, the shortest, `artificial_intelligence` 18, the longest), and a
+technology of a later stage keeps its base time inside 11 to 14 so that none of these moves. The base costs are 10 to 17 per resource (about half of a technology of era V):
+about 21 000 wood, 18 000 stone and 16 500 iron for a plain technology at the factor 1500. The AIs can afford them: in ten seeded three-player games started with `--start-era 5` (Hard, Medium, Easy;
+`tool/ai_duel.dart`, which prints when a player enters an era, every technology of the last era it completes and what each costs in rounds of its income) the first player opens
+era VI between rounds 76 and 110, and **17 of 20** Hard and Medium players complete three technologies of the era within 60 rounds of reaching it; a plain technology costs
+2 to 5 rounds of the income of the scarcest resource, iron (`docs/concept/arsenal/analysis/era-six-pace-stage-3.md`, decisions D-45 and D-46 of the concept). At the cost of era V it was 7 of 20.
+
+The computer players rank the ten at the end of `ResearchModule.priority`: `computers` first (it opens the era), then the economy, then `networks` and `artificial_intelligence`, then
+`robotics`; `research_priority_test` pins the order and that every technology of the tree is on the list or on a written list of those left to the default. The free level of an era
+of the military mastery is given for the eras II to V only: era VI opens no level of the main range (`MasteryRules.giftEras`, `docs/military-mastery.md`). The neural network does not see the era or its technologies
+(`agents/neural/legacy_techs.dart`: the 59 legacy technologies and the legacy era; `neural_new_techs_test`).
 
 ### The dam in era II
 

@@ -11,15 +11,16 @@ import '../tool/neural_golden.dart';
 /// content only; this is the other half: the same states with every technology beyond the 59 legacy ones **present** in a player's research.
 ///
 /// What the network reads **about research** (the share of the 59 done, the era, the share of the era, the busy universities, the mastery,
-/// the era of a rival) must not move at all. The inputs that read the **economy and the score** move because the technologies do something
-/// in the game: a yield bonus raises the four incomes and the net food, a technology counts 15 points in the score. That is intended (N-05:
-/// "the score counts them"); the sets below are the inputs that moved with the technologies of stage 3 (the economy and science of era VI).
-/// A stage whose technologies move another input names it here with the reason, in its own pull request.
+/// the era of a rival) must not move at all, and the research part of the score is frozen with them (D-43). The inputs that read the
+/// **economy** move because the technologies do something in the game: a yield bonus raises the four incomes, the net food and the economy
+/// part of the score (income over 5). That is intended (N-05); the sets below are the inputs that moved with the technologies of stage 3 (the
+/// economy and science of era VI). A stage whose technologies move another input names it here with the reason, in its own pull request.
 
 /// `Observation` index 10: the net food per round (`smart_logistics` eats less, `precision_agriculture` grows more) ...
 const observationMoved = {10};
 
-/// ... and the empire features: 0 the score (a technology counts) and 28 the best rival against it, 4 to 7 the four incomes (the yield bonuses).
+/// ... and the empire features 4 to 7, the four incomes (the yield bonuses), and 0 and 28, the score and the best rival against it (the economy
+/// part of the score is the income over 5; its research part is frozen).
 const empireMoved = {0, 4, 5, 6, 7, 28};
 
 /// `Observation` index 11 (done / 59) and the research block of the empire features (the era, its share, the busy universities and the eight lines
@@ -55,7 +56,7 @@ void main() {
       }
       expect({for (var i = 0; i < e0.length; i++) if (e0[i] != e1[i]) i}.difference(empireMoved), isEmpty,
           reason: 'an input of the empire features moved that is not named in this test');
-      expect(e1[0], greaterThan(e0[0]), reason: 'the score counts the technologies');
+      expect(e1[0], greaterThanOrEqualTo(e0[0]), reason: 'only the economy part of the score grows: the research part counts the legacy technologies and the legacy era (D-43)');
 
       for (final other in state.activePlayerIds.where((id) => id != me)) {
         // What the others make of this player, and what this player makes of them: no input moves (the rival era is the legacy era).
@@ -71,11 +72,14 @@ void main() {
       final done = {...sets[name]!, ...newIds};
       expect(LegacyTechs.eraOf(done), 5, reason: name);
     }
-    // The rules say otherwise: 7 of the 11 technologies of era V with radar open the sixth era, and the network never sees it.
+    // The rules say otherwise: a player with everything of eras I to V stands in the last era, and the network never sees it.
     final state = loadSave('mid_r125');
     final me = state.activePlayerIds.first;
-    final boundary = state.copyWith(research: {...state.research, me: state.researchOf(me).copyWith(completed: sets['v_to_vi_at']!)});
-    expect(EraRules.eraOf(boundary, me), TechTree.standard.maxEra);
-    expect(EmpireFeatures.encode(boundary, me)[9], 5 / 5, reason: 'the era input of the network stays at its top');
+    final all = state.copyWith(research: {
+      ...state.research,
+      me: state.researchOf(me).copyWith(completed: {for (final t in TechTree.standard.technologies) if (t.era < EraRules.eras.last.number) t.id}),
+    });
+    expect(EraRules.eraOf(all, me), EraRules.eras.last.number);
+    expect(EmpireFeatures.encode(all, me)[9], 5 / 5, reason: 'the era input of the network stays at its top');
   });
 }
