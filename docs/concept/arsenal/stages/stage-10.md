@@ -1,0 +1,43 @@
+# Stage 10: Ladder I: ancient to early modern
+
+In progress. Dependencies from section 12.7: 0, 1, 2 (L).
+
+`legionary`, `warElephant`, `catapult`, `galley`, `partisan`; `legions`, `seafaring`, `war_elephants`, `guerrilla_warfare`; counter rows of the five units (roles `footman`, `cavalry`, `siege`, `warship` and `infiltrator`; the existing `siege_crews` gains the catapult unlock), barracks and harbour cost rows, mastery rows, `UnitFactory` cases; the `partisan` as a stealth unit that never captures (`captures` false, 6.2.2 rule 13); the `scenario_fit_test` rows of Europe 2020, Rome, medieval Europe and Napoleon; models; the scenario session is told (K-19)
+
+## The six standard exit criteria (every pull request; concept 3996-4033)
+
+1. Tests (`dart test` in `packages/game_core`, `flutter test` in `flutter_app`; CI time at most half of `timeout-minutes`).
+2. Analyzer (`dart analyze` findings no more than the baseline: 114 for `game_core`, 79 for `flutter_app`).
+3. Determinism (`determinism_head_twice.sh` PASS; a content pull request turns `determinism_base_vs_head.sh` red only in the sets marked
+   `reachable by this PR: yes`, with the set table, the regenerated files and their table in the description; a pull request that changes no game
+   keeps it green).
+4. Performance (a pull request that adds no rule or AI behaviour keeps the counters of `save-mid`, `save-late`, `calls-mid` and `calls-late` equal to the base; for any other the per-call ratios stay within N-02).
+5. Models are optional and never a gate.
+6. Balance and performance follow section 16, subject to D-82. Leave missing evidence open.
+
+## Exit criteria from section 16
+
+- [ ] `counter_matrix` cross-checks hold with the five new units (no dominator)
+- [ ] the `scenario_fit_test` rows of Rome (with Hannibal), medieval Europe and Napoleon pass
+- [ ] the partisan detection scenario (found by a city centre within 3, by any unit adjacent, by a `counter_intelligence` holder from 5, 6.2.2) passes and a partisan crosses covertly only with the flag
+- [ ] **`partisan_capture_test`** (6.2.2 rule 13: a partisan beside an undefended library of a player it is at war with cannot take it, a `rider` can; a partisan 4 tiles from each rival library at peace, war declared, takes none in that turn; every land spec with a `stealth` field has `captures` false)
+- [ ] `era_rules_test` pins 100 technologies and 62 unit types and derives thresholds 9, 10, 8 for eras II to IV
+- [ ] if the replay fixture breaks, it is re-recorded in this pull request and the reason is stated
+
+## Implementation slices
+
+- [ ] **10.1** The five units and four technologies, appended at the end of the tree, cost, mastery and factory rows. 
+- [ ] **10.2** Counter rows and the partisan's stealth data and `captures` false (`partisan_capture_test`); `scenario_fit_test` rows. 
+- [ ] **10.3** AI picks (`CounterPicker`), partisans at `advanced`. 
+- [ ] **10.4** UI and models.
+
+## Appendix A and C checks
+
+- [ ] `models/units/unit_factory.dart` — one `case` per new type in the exhaustive `createUnit`: an armed type `throw StateError('built from the unit table')`; the unarmed `awacs`, `reconDrone`, `spy`, `mobileRadar` and `transportHelicopter` join the `CivilianBoat.create` case of `scoutPlane` and `transportPlane` (the class name is misleading, it builds from the table; Appendix C)
+- [ ] `models/buildings/barracks.dart` — the barracks units of 6.3: a row in `_unitTypeCosts` (`:11`) and the type in `trainableUnits` (`:158`); the fallback at `:133` is not reached by a listed type
+- [ ] `models/buildings/harbour.dart` — a row in `_costs` (`:51`; its keys are the trainable list) for `submarine`, `destroyer`, `nuclearSubmarine`, `seaDrone`, `unmannedSubmarine`, `galley`, `carrier`, `missileSubmarine`
+- [ ] `models/buildings/fortress.dart` (`:54`) — the list of units a fortress trains: add the new barracks units that a fortress should train too (the list is **not** exhaustive; decide per unit and let the test of 11.6 rule 4 name the omissions)
+
+## Decisions and evidence
+
+Pin the rebased counts plus the additions of this stage until the last merge. Check historical fit against the roster without editing scenario data.
