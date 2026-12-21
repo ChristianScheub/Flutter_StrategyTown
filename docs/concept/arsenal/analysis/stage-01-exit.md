@@ -80,3 +80,61 @@ changes what Medium and up train, so the measurement was made again on the fixed
 - The tournament was played at 100 games per pairing (the first look); 200 games were not needed.
 - The measurement of the gate was made twice because the review changed the code under test (above); the first run is kept.
 - One Opus review was requested for PR 1.4 (the complex one); it found one major and four minor findings, all fixed in the same pull request.
+
+## After the independent review of stage 1 (2026-12-21)
+
+A read-only Opus review of the merged stage found four things (section 18): **1 (major)** the strength comparisons of the counter AI read the picker's zero against aircraft; **2 (minor, documentation)** the neural score freeze of D-43 is partial; **3 (minor, documentation)** the replay fixture
+does not fail on a change of what a computer player does; **4 (note)** the base side of the tournament gate is the stage 0 record, so the head's stage 3 content confounds that measurement. The fixes are one pull request (the number is in `stages/stage-01.md`); it changes games on purpose at `basic` and above (an AI decision).
+
+### Finding 1: enemy aircraft and the strength comparisons (D-71)
+
+`CounterPicker.matchupPowerOf`, read by `ThreatModel.assess` (weight 1.0 at `advanced`) and by `MilitaryModule._allocate` (0.5 at `basic`), multiplied a unit by the mean of the picker's `_hit`, which is 0 when the defender is an aircraft and the attacker cannot shoot at the sky. `threatsNear` and the fighters of
+`ThreatModel` include enemy aircraft, so a land unit counted 0 (Hard) or half (Medium) of its strength against them. Verified by `test/ai_matchup_air_test.dart` on the unfixed code (7 of its 13 cases fail there), with 16 soldiers on campaign and one enemy bomber six tiles from the city:
+
+| | at `none` | before the fix | after the fix |
+|---|---|---|---|
+| Hard and Very hard: ratio of `ThreatModel` | 0.07 | 1.00 | 0.07 |
+| Hard and Very hard: posture, army target of `AiPlan` | calm, 25 | defensive, 75 | calm, 25 |
+| Medium: defenders pinned by `_allocate` | 2 | 4 | 2 |
+
+The comparison now reads `CounterTable.matchup` as it is; the zero stays in `CounterPicker.score`, where it ranks the mobile flak first against a bomber. At `none` nothing changes. The evidence of the six criteria is in the description of the pull request: the four sets of `determinism_base_vs_head.sh` identical (19 games; no game of them has an enemy
+aircraft near a city of a counter AI), `determinism_head_twice.sh` PASS, `golden.json` regenerated for 2 of 32 games (`ci-b-p3-s5` from round 291, `save-air` from round 70), the work counters of `save-mid`, `save-late`, `calls-mid` and `calls-late` equal to the base, the analyzer at 114.
+
+### The tournament gate again, on the fixed head
+
+The command and the options are those of the first record (above); the head side is the binary of the fix (base `c7134673`), 100 games per pairing, seeds 1 to 100; the base side is the stage 0 record, as before.
+
+| pairing | base share | head share | m (points) | s | L | U | decided games of the higher level (base / head, none lost) | mean rounds (base / head) | agent errors | verdict | L of the first record |
+|---|---:|---:|---:|---:|---:|---:|---|---|---:|---|---:|
+| Very easy / Easy | 0.595 | 0.600 | +0.5 | 0.251 | -2.7 | +3.7 | 0 / 0 | 401.0 / 401.0 | 0 | pass | -2.7 |
+| Easy / Medium | 0.825 | 0.845 | +2.0 | 0.265 | -1.4 | +5.4 | 8 / 12 | 391.7 / 389.9 | 0 | pass | -1.4 |
+| Medium / Hard | 0.980 | 0.975 | -0.5 | 0.133 | -2.2 | +1.2 | 46 / 59 | 321.4 / 307.9 | 0 | pass | -1.6 |
+| Hard / Very hard | 0.710 | 0.705 | -0.5 | 0.241 | -3.6 | +2.6 | 42 / 38 | 278.8 / 288.7 | 0 | pass | -4.2 |
+
+The order of the levels holds. Against the first record (`1-head-*.jsonl`, the binary of `212a9f32`) the games are identical in 100 of 100 (Very easy / Easy), 100 of 100 (Easy / Medium), 70 of 100 (Medium / Hard) and 93 of 100 (Hard / Very hard): the fix reaches only games in which an aircraft is near a city of a counter AI (and the
+binary also holds what `main` gained since the first record).
+
+### Note 4: the base side is confounded, and an adjacent pairing cannot see a flaw both levels share
+
+The base side of the gate is the stored record of stage 0 and the head includes stage 3's era VI content, so every comparison of the gate measures the stage 1 content **and** the era VI content together; and in an adjacent pairing both levels use the counter AI (Medium at `basic`, Hard at `advanced`) or neither (Very easy and Easy), so a flaw
+that Medium, Hard and Very hard share moves the higher level less than the gate can tell. The clean measurement of the counter AI is **one level against itself, once with `ArsenalSkill.advanced` and once with `none`**, the same code on both sides.
+
+### The counter AI against itself (D-72): a negative result
+
+`tool/tournament.dart --games 100 --seed 1 --players 2 --turns 400 --fog --deep --swap --levels hardRules,hardRules^none`: 100 games, seeds 1 to 100, both seats played by Hard (no head start), one of them with the counter AI switched off. The score of a game for a seat is 1 for a win, 0 for a loss and, for an open game, 1, 0.5 or 0 by the standing at the end (0.2 or more, between, -0.2 or less);
+the standing is the share of cities (60 %) and army strength (40 %) against a fair share, from -1 to 1.
+
+| run | share of the counter AI (90 % interval) | decided (won / lost / open) | end standing of the counter AI (mean, se) | ahead / behind at the end | mean rounds |
+|---|---|---|---|---|---|
+| **Hard `advanced` against Hard `none`, fixed head** | **0.425** (0.382 to 0.468) | 3 / 14 / 83 | **-0.168** (0.041) | 15 / 85 | 364.5 |
+| the same, code before the fix | 0.425 (0.382 to 0.468) | 3 / 14 / 83 | -0.168 (0.041) | 16 / 84 | 364.5 |
+| strength comparisons at the weight of `none` (scratch variant) | 0.410 (0.364 to 0.456) | 4 / 14 / 82 | -0.169 (0.042) | 17 / 83 | 361.9 |
+| land picker without the cost divisor (scratch variant) | 0.470 (0.425 to 0.515) | 7 / 11 / 82 | -0.062 (0.044) | 41 / 58 | 359.8 |
+| the picker orders nothing, the candidate lists as at `advanced` (scratch variant) | 0.475 (0.434 to 0.516) | 8 / 9 / 83 | -0.034 (0.044) | 51 / 47 | 363.9 |
+| Medium `basic` against Medium `none`, fixed head (the code before the fix was not played) | 0.455 (0.429 to 0.481) | 0 / 3 / 97 | -0.082 (0.020) | 18 / 82 | 398.4 |
+
+**Reading.** The counter AI at Hard is clearly **weaker** than the same level without it: it holds 41.6 % of cities and army at the end on average, is behind in 85 of 100 games and in both seats (first seat -0.145, second -0.191), and the whole 90 % interval of its share (0.425) is below one half. Medium has the same sign
+and a smaller size (-0.082, behind in 82 of 100 games). It does not come from the fix of finding 1: 2 of the 100 games differ between the code before and after it (seeds 43 and 67), because enemy aircraft near a city are rare in these games. It does not come from the strength comparisons either: the variant that reads the weight of `none` there is as weak
+(-0.169), although 43 of its games differ. It comes from the **ordering of the picker** (`CounterPicker.rank`): the variant in which the picker orders nothing (the candidate lists and the weights as at `advanced`) is at parity (-0.034, share 0.475, interval 0.434 to 0.516), and the variant without the cost divisor in the land list recovers about two thirds of the
+loss (-0.062). With no enemy in sight the score of a candidate is its strength over its cost (times the diversity), an order that differs from the strongest-first order that `none` keeps; which units it puts first was not measured here. The gate of section 17 passed all four pairings because it compares adjacent levels, which cannot see this. This is a finding and not a fix
+of this pull request: D-72 records it; what to do about it (the score of the picker is a proposal of 6.5) is for the next change of the picker, which has the same-level run as its acceptance test.

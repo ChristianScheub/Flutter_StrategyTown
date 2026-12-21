@@ -514,8 +514,9 @@ class ResearchRules {
       if (!hasLibrary(state, playerId)) {
         // Everything researched is forgotten, and what runs is lost; the
         // mastery levels and the free levels not yet chosen stay.
-        // A hack stays (arsenal concept 6.2.5): losing the library does not end it.
-        r = PlayerResearch(mastery: r.mastery, giftEra: r.giftEra, giftsPending: r.giftsPending, hackedUntil: r.hackedUntil);
+        // A hack stays, with its author (arsenal concept 6.2.5): losing the library does not end it.
+        r = PlayerResearch(
+            mastery: r.mastery, giftEra: r.giftEra, giftsPending: r.giftsPending, hackedUntil: r.hackedUntil, hackedBy: r.hackedBy);
       } else {
         final universities = state.buildings
             .where((b) => b.ownerID == playerId && b.type == BuildingType.university)

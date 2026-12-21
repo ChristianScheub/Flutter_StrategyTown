@@ -15,12 +15,15 @@ import 'package:riverpod/riverpod.dart';
 ///
 /// Run it from `packages/game_core`. The file is lines of JSON, as `GameRecorder.toText()` writes them, and one more at the end that
 /// the recorder does not know (a replay skips it): `{"e":"final","t":<rounds>,"h":<checksum of the state after the last round>}`.
-/// The first line holds the whole start state (the map included), so the file is large; what it weighs is printed.
+/// The first line holds the whole start state; the map is written as its seed (and style) and rebuilt from it, so the line is small (2.4 KB)
+/// and the file is large only because of its commands; what it weighs is printed.
 ///
-/// The fixture replays only while the rules and the computer players play as they did when it was recorded, which is the point of
-/// it: a pull request that changes a rule, a number, a table or what an AI does makes `replay_fixture_test` fail, records the
-/// fixture again with this tool and says why in its description (the table of the baseline files of section 16 of
-/// `docs/concept/arsenal/ConceptArsenal.md`). `rulesVersion` is not raised by the stages of that concept.
+/// The fixture replays only while the rules play as they did when it was recorded, which is the point of it: a pull request that changes a
+/// rule, a number or a table, or the world generator where the game is played (terrain, forests, resources), makes `replay_fixture_test`
+/// fail, records the fixture again with this tool and says why in its description (the table of the baseline files of section 16 of
+/// `docs/concept/arsenal/ConceptArsenal.md`). **What a computer player decides is not part of it**: `GameRecorder.replay` re-applies the
+/// recorded commands and id counters and never asks an agent, so an AI-only change leaves it green (the AI is pinned by
+/// `determinism_base_vs_head.sh` and `bench.dart golden`). `rulesVersion` is not raised by the stages of that concept.
 void main(List<String> args) {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');

@@ -5,7 +5,7 @@ Tools to play many games between computer players and to sum them up.
 | File | What it does |
 |---|---|
 | `tournament.dart` | plays games between any players, prints and records (`--jsonl`) what came out |
-| `player_spec.dart` | how a player is written: `name[@style][~noise][+head]` |
+| `player_spec.dart` | how a player is written: `name[@style][~noise][+head][^arsenal]` |
 | `baseline_plan.dart` | the games of the baseline measurement of the Adaptive AI, and the scoring |
 | `baseline.dart` | plays that plan, several games at a time, and goes on where it was stopped |
 | `early_call.dart` | when a game counts as decided before the last city falls |

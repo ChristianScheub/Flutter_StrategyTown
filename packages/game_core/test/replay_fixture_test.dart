@@ -9,10 +9,15 @@ import 'package:test/test.dart';
 /// stage 1. It must play again exactly: every round checksum matches, every recorded command is accepted again and the state after the
 /// last round has the checksum that the recording ends with.
 ///
-/// This is the record of "the game is the game": a change to a rule, a number, a table or what a computer player does makes it fail on
-/// purpose. The pull request that does it records the fixture again (`dart run tool/record_fixture.dart` in `packages/game_core`) and
-/// says why in its description. `rulesVersion` is not raised by the stages of the arsenal concept, so the first check below is only the guard that
-/// the fixture was made under the version at hand (a replay of another version throws).
+/// This is the record of "the rules are the rules": a change to a rule, a number or a table makes it fail on purpose, and so does a change of
+/// the world generator that alters the terrain, the forests or the resources where the game is played (the start line holds the map as its
+/// seed only and rebuilds it, so the recorded commands meet other ground). **A change to what a computer player decides does not make it fail**:
+/// `GameRecorder.replay` re-applies the recorded commands and the recorded id counters and never asks an agent, so an AI-only change keeps it
+/// green (the AI is pinned by `determinism_base_vs_head.sh`, `bench.dart golden` and the golden choices of `ai_counter_picker_test`).
+/// The pull request that turns it red (it can be another session's change of rules or of the generator) records the fixture again
+/// (`dart run tool/record_fixture.dart` in `packages/game_core`) and says why in its description. `rulesVersion` is not raised by the stages of
+/// the arsenal concept, so the first check below is only the guard that the fixture was made under the version at hand (a replay of another
+/// version throws).
 const fixturePath = 'test/fixtures/stage1_replay.jsonl';
 
 void main() {
