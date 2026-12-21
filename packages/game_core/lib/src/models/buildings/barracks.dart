@@ -66,7 +66,7 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.legionary: {ResourceType.food: 75, ResourceType.iron: 95},
     UnitType.warElephant: {ResourceType.food: 225, ResourceType.iron: 75},
     UnitType.catapult: {ResourceType.food: 96, ResourceType.wood: 96, ResourceType.iron: 72},
-    UnitType.partisan: {ResourceType.food: 60, ResourceType.iron: 18},
+    UnitType.partisan: {ResourceType.food: 80, ResourceType.iron: 24},
     UnitType.tankDestroyer: {
       ResourceType.food: 170,
       ResourceType.iron: 140,

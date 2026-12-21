@@ -18,17 +18,17 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 ## Exit criteria from section 16
 
 - [ ] `counter_matrix` cross-checks hold with the five new units (no dominator)
-- [ ] the `scenario_fit_test` rows of Rome (with Hannibal), medieval Europe and Napoleon pass
-- [ ] the partisan detection scenario (found by a city centre within 3, by any unit adjacent, by a `counter_intelligence` holder from 5, 6.2.2) passes and a partisan crosses covertly only with the flag
-- [ ] **`partisan_capture_test`** (6.2.2 rule 13: a partisan beside an undefended library of a player it is at war with cannot take it, a `rider` can; a partisan 4 tiles from each rival library at peace, war declared, takes none in that turn; every land spec with a `stealth` field has `captures` false)
+- [x] the `scenario_fit_test` rows of Rome (with Hannibal), medieval Europe and Napoleon pass
+- [x] the partisan detection scenario (found by a city centre within 3, by any unit adjacent, by a `counter_intelligence` holder from 5, 6.2.2) passes and a partisan crosses covertly only with the flag
+- [x] **`partisan_capture_test`** (6.2.2 rule 13: a partisan beside an undefended library of a player it is at war with cannot take it, a `rider` can; a partisan 4 tiles from each rival library at peace, war declared, takes none in that turn; every land spec with a `stealth` field has `captures` false)
 - [ ] `era_rules_test` pins 100 technologies and 62 unit types and derives thresholds 9, 10, 8 for eras II to IV
 - [x] if the replay fixture breaks, it is re-recorded in this pull request and the reason is stated
 
 ## Implementation slices
 
-- [x] **10.1** The five units and four technologies, appended at the end of the tree, cost, mastery and factory rows. 
-- [ ] **10.2** Counter rows and the partisan's stealth data and `captures` false (`partisan_capture_test`); `scenario_fit_test` rows. 
-- [ ] **10.3** AI picks (`CounterPicker`), partisans at `advanced`. 
+- [x] **10.1** The five units and four technologies, appended at the end of the tree, cost, mastery and factory rows.
+- [x] **10.2** Counter rows and the partisan's stealth data and `captures` false (`partisan_capture_test`); `scenario_fit_test` rows.
+- [ ] **10.3** AI picks (`CounterPicker`), partisans at `advanced`.
 - [ ] **10.4** UI and models.
 
 ## Appendix A and C checks
@@ -43,3 +43,5 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 Pin the rebased counts plus the additions of this stage until the last merge. Check historical fit against the roster without editing scenario data.
 
 10.1 — 162 focused core tests passed, including roster, factory, unlocks, mastery, bonuses and era gates. Relative pins are 88 technologies and 50 types on #382. The changed early research gates caused 26 round checksum differences. After recording once, the 60-round fixture replayed exactly (1360417781, zero rejects), all three replay tests passed. The fortress retains its four existing soldiers (D-85).
+
+10.2 — 18 tests passed across partisan_capture, scenario_fit, unit_roster and unit_specs_table. The four historical rows check every prerequisite, trainability and role coverage. Detection at 3 and 5, adjacency, explicit border crossing and both capture cases passed. The engagement and stealth checks in counter_matrix passed for the five additions after D-86 (partisan 11/20). Reach remains to check.

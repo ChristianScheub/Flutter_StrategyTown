@@ -251,6 +251,6 @@ class UnitSpecs {
     // UnitType.galley
     UnitSpec(name: 'Galley', emoji: '⛵', color: 0xFF795548, foodCost: 60, upkeep: 2, builtFromSpec: true, domain: UnitDomain.water, actions: 4, attack: 8, defense: 4, health: 80, capacity: 3, captures: false, role: CombatRole.warship),
     // UnitType.partisan
-    UnitSpec(name: 'Partisan', emoji: '🌲', color: 0xFF795548, foodCost: 60, upkeep: 2, builtFromSpec: true, actions: 3, attack: 8, defense: 4, health: 60, captures: false, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 1)),
+    UnitSpec(name: 'Partisan', emoji: '🌲', color: 0xFF795548, foodCost: 80, upkeep: 2, builtFromSpec: true, actions: 3, attack: 8, defense: 4, health: 60, captures: false, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 1)),
   ];
 }
