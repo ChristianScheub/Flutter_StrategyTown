@@ -47,7 +47,7 @@ Numbers (M1, window 2560 x 1326, default zoom unless said otherwise):
 |------|--------|-----|
 | Scene complete after Continue (7 s of menu before) | 17-25 s | about 1 s (buildings, units, plants, a ground texture everywhere; the sharp ground near the camera follows in 3-9 s) |
 | The same with 1 s of menu (nothing warmed up) | 17-25 s | about 2.5 s |
-| Texture memory | 1320 MB | 534 MB (shared textures 786, shadow maps -204, ground normal maps -53) |
+| Texture memory | 1320 MB | 502 MB (shared textures 786, shadow maps -204, ground normal maps -53, model normal maps -32) |
 | Circle pan, ms per frame | 69 | 28 (43 before the lit shader change) |
 | Still map, ms per frame (2560 x 1326, ratio 2) | 91-100 | 34 |
 | Zoom, ms per frame | about 70 | 21 |
@@ -85,8 +85,9 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
 - Ground texture upload: the engine reads the pixels of an image back and builds the mip chain in Dart (about 100 ms per
   chunk on the web). Uploading a browser image source would avoid that but the engine does not refill such textures after a
   lost context, so the ground would stay blank until it is baked again.
-- A middle level of tree and bush models (about half the triangles of the near model; the generator is
-  `tools/models/build_vegetation.py`, Blender as the `bpy` package). Helps the vertex load on phones, not the M1.
+- Trees are bound by fill, not by triangles: the cost is the area of the alpha-tested leaf cards (`stats.json` of the generator has a `leaf`
+  column). A third model level with a third of the leaf area made the far crowns look thin (rejected, see PERFORMANCE.md); only models that keep the
+  density of the crown but have fewer overlapping cards, or a cheaper way to shade leaf fragments, would help.
 - The first gesture after a rest still pays about 300 ms of waiting for the graphics card (the low-ratio set of render targets is made
   then); a change of the shadow cascade count while zooming costs 100-200 ms each. Instance culling cost, further render target and shadow savings for phones, the shader link at
   the first draw (0.2-0.4 s).

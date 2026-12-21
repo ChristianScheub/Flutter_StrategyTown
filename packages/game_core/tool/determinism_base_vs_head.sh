@@ -23,7 +23,7 @@ git -C "$REPO" worktree add -q --detach "$WORK/head" "$HEAD_REF" || { echo "RESU
 echo "base $BASE_REF $(git -C "$WORK/base" rev-parse --short HEAD)"
 echo "head $HEAD_REF $(git -C "$WORK/head" rev-parse --short HEAD)"
 
-# The fixed games: the default set (the realistic world), the first generator (--classic), and one
+# The fixed games (`determinism_head_twice.sh` has the same sets and must be kept in step): the default set (the realistic world), the first generator (--classic), and one
 # set with fog of war, events and the sky on (the options the start applies).
 set_default() { ( cd "$1/packages/game_core" && dart run tool/determinism_check.dart > "$2" 2>&1 ); }
 set_classic() { ( cd "$1/packages/game_core" && dart run tool/determinism_check.dart --classic --seeds 5,21 --players 2,3 --turns 120 > "$2" 2>&1 ); }

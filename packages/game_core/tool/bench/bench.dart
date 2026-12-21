@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'engine_ops.dart';
+import 'fixed_calls.dart';
 import 'golden.dart';
 import 'report.dart';
 import 'runner.dart';
@@ -85,7 +86,8 @@ int compareCommand(List<String> args) {
   final head = jsonDecode(File(args[1]).readAsStringSync()) as Map<String, dynamic>;
   print(renderRun(head, base: base));
   print(headline(head, base));
-  return 0;
+  // A ratio of the fixed-call scenarios over its bound, or an exact counter that differs, fails the gate (concept N-02 (3)).
+  return gateFails(head, base) ? 1 : 0;
 }
 
 /// The program that plays one game or one set of engine operations in a
@@ -97,6 +99,8 @@ int childCommand(List<String> args) {
   if (mode == 'engine') {
     final sc = scenarioByName(name)!;
     result = runEngineOps(sc.save!);
+  } else if (mode == 'calls') {
+    result = runFixedCalls(scenarioByName(name)!.save!);
   } else {
     final spec = specByName(name);
     if (spec == null) {
@@ -150,7 +154,7 @@ Future<int> runCommand(List<String> args) async {
       final order = ab && rep.isOdd ? targets.reversed.toList() : targets;
       for (final t in order) {
         final w = Stopwatch()..start();
-        final r = await runChild(t, sc.kind == Kind.engine ? 'engine' : 'timing', sc.name);
+        final r = await runChild(t, switch (sc.kind) { Kind.engine => 'engine', Kind.calls => 'calls', Kind.game => 'timing' }, sc.name);
         timed[t.label]![sc.name]!.add(r);
         stderr.writeln('  [${rep + 1}/$reps] ${sc.name.padRight(20)} ${t.label.padRight(6)} ${(w.elapsedMilliseconds / 1000).toStringAsFixed(1)} s');
       }
@@ -174,7 +178,11 @@ Future<int> runCommand(List<String> args) async {
         'kind': s.kind.name,
         'specHash': s.hash,
         'about': s.about,
-        ...s.kind == Kind.engine ? aggregateEngine(reps_) : aggregateGame(reps_, profiled[t.label]![s.name]),
+        ...switch (s.kind) {
+          Kind.engine => aggregateEngine(reps_),
+          Kind.calls => aggregateCalls(reps_),
+          Kind.game => aggregateGame(reps_, profiled[t.label]![s.name]),
+        },
       };
     }
     results[t.label] = {
@@ -197,7 +205,7 @@ Future<int> runCommand(List<String> args) async {
     print(renderRun(head, base: base));
     print(renderPaired(timed[targets[0].label]!, timed[targets[1].label]!, targets[0].label, targets[1].label));
     print(headline(head, base));
-    return _brokenBehaviour(head, base) ? 1 : 0;
+    return _brokenBehaviour(head, base) || gateFails(head, base) ? 1 : 0;
   }
 
   final run = results[targets.first.label]!;

@@ -8,6 +8,7 @@ import 'package:riverpod/riverpod.dart';
 
 import 'early_call.dart';
 import 'player_spec.dart';
+import 'start_era.dart';
 
 /// Lets AI players play many games against each other and prints what came out:
 /// who won and when, how far the research got, what aircraft, ships and landings
@@ -16,6 +17,8 @@ import 'player_spec.dart';
 ///   dart run tool/tournament.dart [--games 6] [--seed 1] [--players 3] [--turns 250]
 ///       [--distance near|medium|far] [--levels hard,hardRules@turtle,hardRules~1.0+head,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
 ///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
+///       [--start-era N] [--tech id,id]  (every player starts with `EraPresets.techsFor(N)` and/or those technologies with what
+///                        they require, and research goes on: see start_era.dart; `--alltech` gives the whole tree instead)
 ///       [--fog]   (fog of war: every player knows only what it sees and has seen)
 ///       [--deep]  (deep diplomacy: incidents, opinions and reputation; see GameState.diplomacyDeep)
 ///       [--classic]  (the classic world instead of the realistic one: see WorldStyle)
@@ -116,6 +119,14 @@ void main(List<String> args) {
   final jsonl = opt('jsonl', '');
   final fog = args.contains('--fog');
   final allTech = args.contains('--alltech');
+  // Fail before the first game, not in the middle of a long run.
+  final SeededResearch? seeded;
+  try {
+    seeded = SeededResearch.fromArgs(args);
+  } on FormatException catch (e) {
+    stderr.writeln(e.message);
+    exit(64);
+  }
   final tag = opt('tag', '');
   final events = EventFrequency.values.firstWhere((e) => e.name == opt('events', 'off'));
   final callStop = args.contains('--call-stop');
@@ -174,7 +185,7 @@ void main(List<String> args) {
   final startErrors = TurnOrchestrator.agentErrors;
 
   print('Tournament: $games games, $players players, up to $turns turns, distance ${distance.name}, '
-      'levels $levelsGiven${swap ? ' (swapped every second game)' : ''}${shards > 1 ? ', shard $shard/$shards' : ''}${handicaps.isEmpty ? '' : ', handicaps $spec'}${allTech ? ', all technologies' : ''}');
+      'levels $levelsGiven${swap ? ' (swapped every second game)' : ''}${shards > 1 ? ', shard $shard/$shards' : ''}${handicaps.isEmpty ? '' : ', handicaps $spec'}${allTech ? ', all technologies' : ''}${seeded == null ? '' : ', ${seeded.description}'}');
 
   for (var g = 0; g < games; g++) {
     if (g % shards != shard) continue;
@@ -220,6 +231,11 @@ void main(List<String> args) {
       var s = c.read(gameStateProvider);
       if (s.isGameOver) break;
       final before = s;
+      if (seeded != null) {
+        // Every round again: a player without a library forgets its technologies at the end of the round.
+        notifier.updateState(seeded.seed(s));
+        s = c.read(gameStateProvider);
+      }
       if (allTech) {
         final all = TechTree.standard.technologies.map((t) => t.id).toSet();
         notifier.updateState(s.copyWith(research: {
@@ -373,6 +389,7 @@ void main(List<String> args) {
         'events': events.name,
         'distance': distance.name,
         if (tag.isNotEmpty) 'tag': tag,
+        if (seeded != null) 'seeded': seeded.description,
         'water': double.parse(water.toStringAsFixed(3)),
         'styles': [for (final id in ids) notifier.aiDoctrines[id]],
         'errors': TurnOrchestrator.agentErrors - errorsBefore,

@@ -22,19 +22,19 @@ class AiLevels {
   /// Head start of Very hard: as [headStart], and one tile more sight.
   static const headStartWithSight = AiHandicap(resourceFactor: 2, extraSettlers: 1, visionBonus: 1);
 
-  //                         reaction    ambition coordination          tactics                research style               diplomacy             head start
+  //                         reaction    ambition coordination          tactics                research style               diplomacy             arsenal                 head start
   //                         def chance
-  static final veryEasy = _row(1, 3, 0.2, Coordination.loose,    TacticsLevel.basic,    false, StyleMode.fixed,    DiplomacyLevel.basic, AiHandicap.none);
-  static final easy     = _row(1, 2, 0.4, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  AiHandicap.none);
-  static final medium   = _row(0, 1, 0.6, Coordination.gathered, TacticsLevel.standard, true,  StyleMode.fixed,    DiplomacyLevel.smart, headStart);
-  static final hard     = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, AiHandicap.none);
-  static final veryHard = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, headStartWithSight);
+  static final veryEasy = _row(1, 3, 0.2, Coordination.loose,    TacticsLevel.basic,    false, StyleMode.fixed,    DiplomacyLevel.basic, ArsenalSkill.none,     AiHandicap.none);
+  static final easy     = _row(1, 2, 0.4, Coordination.waves,    TacticsLevel.basic,    true,  StyleMode.fixed,    DiplomacyLevel.full,  ArsenalSkill.none,     AiHandicap.none);
+  static final medium   = _row(0, 1, 0.6, Coordination.gathered, TacticsLevel.standard, true,  StyleMode.fixed,    DiplomacyLevel.smart, ArsenalSkill.basic,    headStart);
+  static final hard     = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, ArsenalSkill.advanced, AiHandicap.none);
+  static final veryHard = _row(0, 0, 1.0, Coordination.full,     TacticsLevel.full,     true,  StyleMode.adaptive, DiplomacyLevel.smart, ArsenalSkill.advanced, headStartWithSight);
 
-  /// The Adaptive AI: Hard, and a trained network sets the strategy dials
+  /// The Adaptive AI: Hard (its arsenal skill too), and a trained network sets the strategy dials
   /// (ambition and style among them) on top of the doctrine.
   static final adaptive = hard.copyWith(neural: true);
 
-  /// Not offered: Hard with the parts still on trial (`next`).
+  /// Not offered: Hard (its arsenal skill too) with the parts still on trial (`next`).
   static final hardNext = hard.copyWith(next: true);
 
   // ---- what ambition switches on, and from which value ----------------------------
@@ -69,7 +69,8 @@ class AiLevels {
 
   /// One row of the table: the dials of a level as a profile.
   static AiProfile _row(int reactionDefence, int reactionChance, double ambition, Coordination coordination,
-          TacticsLevel tactics, bool researches, StyleMode style, DiplomacyLevel diplomacy, AiHandicap handicap) =>
+          TacticsLevel tactics, bool researches, StyleMode style, DiplomacyLevel diplomacy, ArsenalSkill arsenal,
+          AiHandicap handicap) =>
       AiProfile(
         aggressiveness: aggressivenessFor(ambition),
         caution: caution,
@@ -81,6 +82,7 @@ class AiLevels {
         style: style,
         researches: researches,
         diplomacy: diplomacy,
+        arsenal: arsenal,
         handicap: handicap,
       );
 }

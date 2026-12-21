@@ -332,6 +332,34 @@ pixel, each a smoothstep and a bilinear mix); the app's profile shows 6-10 % les
 spends time on the model textures, the shader link and the engine. The next step would be a different recipe (fewer noises per pixel,
 or noise baked once into a small repeating tile), which changes the picture and is not taken for now.
 
+### Trees, shadows and the main thread with the lean lit shaders (2026-12-21)
+
+All numbers on a build with the unused lighting features compiled out (pull request 318), M1, round 81, window 2560 x 1326, ratio 2, still map, ms per frame, two runs each.
+
+**Where a frame goes.** Default view: 33-36; `noshadow` 24-25; `noprops` 20; `noao` 29-31; `pixelratio=1` 19. Farthest zoom-out (6 notches):
+40; `notrees` 25; `noprops` 22; `noshadow` 32; `noterrain` 33; `noobjects` 35; `nograss` 37; `noao` 37.
+
+**The trees are bound by fill, and the fill is the leaf area.** At the farthest zoom the trees cost 17 ms at pixel ratio 2, about 16 at 1.5
+and 6 at 1 (the display lock hides what is below 17 ms): the cost follows the pixels, not the triangles. The leaf cards are alpha tested, so
+every card that covers a pixel is shaded, hidden or not. The generator now writes the summed area of the leaf cards of a model into
+`stats.json` (`leaf`, in square map units): near oak 36, far oak 18, near spruce 17, far spruce 15, far pine 8, far bush 2. Replacing
+all far models by versions with about half the leaf area (8 for the oak) took 9 ms off the farthest view (41 -> 32), roughly 0.9 ms per
+square unit of far oak leaf; so a far model with half the triangles but the same leaf area gains nothing. See the rejected rows for what
+cutting the area does to the picture.
+
+**Shadows.** The atlas pass costs 0.9 ms of graphics card time: the engine keeps the tiles of the still things (static casters), the pass
+draws 181 times (201,000 triangles) per frame, all of them the objects layer (units and parts that move; with the layer off the pass draws
+twice), against 458 draws and 8.3 million triangles with `fx=nostatic`. What `noshadow` saves (9 ms) is on the receiving side, in every
+lit fragment: one cascade instead of three saves 2-4 ms and 512 instead of 1024 px per cascade 1-3 ms, both near the noise.
+
+**The main thread at rest.** A profile of 14 s of a still view: the original build 11.5 fps at 28 % busy (about 24 ms of main thread per
+frame), the build before the shader change 26 % at the same rate, the build with it 29.5 fps at 33 % busy (about 11 ms per frame, 54 % less
+per frame, the same share of time because it draws 2.6 times as many frames). Where that goes: `canvaskit.wasm` (handing the picture to the
+page) 23 %, the engine's culling and packing of instances (`lib/src/render`) 14 %, its graphics backend 6 %, hash maps 3 %, creating and
+deleting vertex arrays per draw 3 %, our own code (`lib/ui_scene`) 3 %. The main thread follows the number of frames: a map with walking
+units renders every display frame (`pace full` in the readout, as in the test city), one where only water, flags or mills move runs at
+`idlefps` (10) and one where nothing moves at `staticfps` (3).
+
 ### Where we stand (2026-12-20, `main` with 294, 296, 297, 301 against the build before them)
 
 Goal set by the owner: 60 % less graphics-card load and 70 % less main-thread load for the map, with no noticeable loss
@@ -395,6 +423,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | 315 | **Cheaper ground bake**: the colour of a pixel is mixed in local variables with constant palette values (before: object fields and `Float64List` palettes), the hash of every noise gets its salt term once instead of per lattice point, a noise cell moving one step to the right keeps the two lattice values on the shared edge, the coarse relief rows are blended once per pixel row instead of once per pixel, and **the normal map of a sharp ground texture has a quarter of the pixels** (256 px for a 1024 px texture; it follows the smooth relief, computed straight from the height at 16 texels per tile) | Colour bytes are bit for bit the same (the pinned checksums of four chunks did not change). 1024 px chunk (Node, six chunks): 350 -> 255 ms, 256 px chunk 24 -> 22 ms. Graphics memory after a forced GC 653 -> 600 MB (the nine near chunks drop 5.2 MB each); the upload of a chunk reads back and mips a 256 px instead of a 1024 px normal image. Pictures: default zoom 0.13 of 255 mean difference and 0.02 % of the pixels clearly different, closest zoom 0.06 and 0.00 %. In the app's start profile (busy time of the first 14 s) the ground code takes 3.4 -> 3.2 s and the sharp ground near the camera is complete about 2 s earlier |
 | 316 | **Render targets are given back only when the view has been still for 2.5 s** (before: 0.4 s after every change of the render size, so also in the middle of a drag or zoom), and a frame that took over 0.25 s does not end a movement that was going on (before: a stall longer than the 0.5 s settle time switched back to the full ratio and again to the low one) | M1, round 81, 12 s phases, one run each, frames over 100 ms of the page's animation frames: circle pan 20.9 -> 23.4 fps, 34 -> 16 slow frames of ~260; zoom 22.8 -> 26.4 fps (two more runs 28.8 and 24.3), 28 -> 17 slow frames. Time in `checkFramebufferStatus` during 14 s of zooming 950 -> 662 ms. Highest graphics memory of the pan and zoom phases 977 -> 948 MB; the memory at rest is the same as before (the release happens 2.5 s after the view came to rest). Travel over new ground does not change (17 fps, ~50 slow frames: the ground bakes dominate) |
 | 318 | **The unused lighting features are compiled out of the lit shaders** (`hooks: user_defines: flutter_scene: lighting_features` and `flutter_city_frontend: flutter_scene_lighting_features` in `flutter_app/pubspec.yaml`: irradiance field, area lights, environment blending, parallax reflection, point and spot shadows, the PCSS and VSM sun filters, coloured shadow transmission and advanced AO are off; the sun with bilinear shadows and AO stay). With AO on the engine cannot use its lean lit shaders and drew every lit fragment with the full-size one that carries all of those | M1, round 81, window 2560 x 1326, ratio 2: **still map 59-65 -> 34 ms per frame (16 -> 29 fps)**, the cost of AO 30 -> 4 ms; circle pan 22.5 -> 35.2 fps (44 -> 28 ms), frames over 100 ms 21 -> 1; zoom 24.8 -> 42.8 fps (68 -> 21 ms), 24 -> 1 slow frames; the frames of the first seconds of a cold start 85 -> 53 ms; travel over new ground unchanged (27.5 -> 28.1 fps, the ground bakes limit it). The pictures are the same (0.02 of 255, the noise of two runs of one build). The shader bundles of the web build shrink by about 2 MB (base 2.7 -> 1.8 MB, canvas 2.3 -> 1.8, parallax 1.2 -> 0.7, materials 0.48 -> 0.21); the phones' builds get the same smaller shaders |
+| 331 | **The 32 shared normal maps of 512 px are 256 px** (`tools/models/shrink_textures.py ... textures/normal_*.glb --max 256`; the 13 of 256 px are unchanged; the colour maps stay at 512) | M1, round 81: graphics memory after a garbage collection 600 -> 568 MB (-32 MB: 55 instead of 87 textures of 512 px with mips), embedded bytes of the normal maps 6.1 -> 2.3 MB. Pictures at the default zoom, 3 and 5 notches in: mean difference 0.27-0.33 of 255, 0.06-0.09 % of the pixels clearly different (two runs of one build: 0.00-0.02); side by side at the closest zoom nothing can be told apart. The start timeline does not change |
 
 ## Rejected or not needed
 
@@ -420,12 +449,20 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | `compressTextures: true` in the build hook (block-compressed model textures) | The web build transcodes them to ASTC in Dart on the main thread: 6 s of `transcode_astc.dart` in the first 12 s, and the start was not faster (all objects at 19 s). Smaller files (484 -> 308 MB cooked) but a worse start. |
 | Pixel readback cache of baked ground pixels | Would hold ~8 MB per fine chunk for every kept chunk; the texture-object cache (281) gives the same result without main memory. |
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
+| Render size cap 2.0 instead of 2.25 for displays with a ratio over 2.25 (`?pixelratio=2`; a window of 1280 x 700 emulated at ratio 3) | 40-43 -> 34-36 ms (-15 %), but a visible softening at 1:1 (mean difference 3.6 of 255, 1.2 % of the pixels clearly different; small plants and the stone of the buildings lose their edge). Only with the player's OK; phones are the ones that would gain. |
+| A third level of far tree and bush models (leaf area about 8 instead of 18 for an oak, 250-300 triangles: `lod=2` in the generator) | Farthest zoom 41 -> 32 ms, but the crowns turn thin and spiky and the spruces on the mountain sparse (mean difference 6.7 of 255, 10.7 % of the pixels clearly different; 2.5 and 1.3 % at 3 notches, where most chunks are still near). The cost is the leaf area, and the density of the crown is what is seen. |
+| Dropping the leaf cards deep inside the far crowns (they sit behind the outer ones) | Leaf area -20 % (far oak 18 -> 14.4, -33 % at the strongest setting), which is about 1.5 ms at the farthest zoom by the 0.9 ms per square unit above. Not built: too small for a change to the look of every tree. |
+| Units' shadows off at the default zoom (`nounitshadow` in a test build) | Main thread 3.95-4.07 s busy per 12 s against 3.76: 7 %; frame time unchanged (33-35 against 32-33 ms). Not worth the loss. |
+| One cascade or 512 px cascades as a cost lever | 2-4 and 1-3 ms (near the noise); the cost of the shadows is in the lit fragments, not in the maps. |
 
 ## Ideas queue (next first)
 
 New first entries (2026-12-21): after row 318 look at what is next in the frame with the same method (switch a part off, read the pass list, read
 the engine's own notes in the package's `skills/flutter_scene-performance`): the shadow atlas (about 12 ms before 318), the plants' colour pass (about 14 ms), and the
 fixed part below that.
+
+Further entries (2026-12-21): a fixed cascade count or a longer hold of the atlas shapes to stop the 100-200 ms hitch of a count change while zooming;
+the leaf cards of the far models cut to the shape of the leaf (fewer discarded fragments per card).
 
 Done and moved up: plant groups, objects and walls through shared instanced meshes, ground texture cache,
 parallel layer start, shadow savings (grass, overlays, terrain, units), pixel ratio, idle and fast-round frame rates.

@@ -1,0 +1,84 @@
+{
+ "what": "unit mix of the AI by role (arsenal concept 6.5)",
+ "games": 20,
+ "turns": 150,
+ "players": 2,
+ "seeds": "1..20",
+ "levels": {
+  "veryEasy": {
+   "total": 9133,
+   "trained": {
+    "archer": 3197,
+    "architect": 45,
+    "commander": 77,
+    "farmer": 1456,
+    "lumberjack": 601,
+    "miner": 996,
+    "settler": 310,
+    "soldierTroop": 2451
+   },
+   "roleShare": {
+    "footman": 26.837,
+    "pikeman": 0.0,
+    "ranged": 35.005,
+    "machineGun": 0.0,
+    "antiArmour": 0.0,
+    "cavalry": 0.0,
+    "siege": 0.0,
+    "gas": 0.0,
+    "armour": 0.0,
+    "helicopter": 0.0,
+    "fighter": 0.0,
+    "bomber": 0.0,
+    "drone": 0.0,
+    "warship": 0.0,
+    "escort": 0.0,
+    "submarine": 0.0,
+    "infiltrator": 0.0,
+    "missile": 0.0,
+    "none": 38.158
+   },
+   "outsideLegacyShipsAndAircraft": []
+  },
+  "easy": {
+   "total": 10120,
+   "trained": {
+    "archer": 2796,
+    "architect": 59,
+    "commander": 90,
+    "dragoon": 3,
+    "farmer": 1442,
+    "fishingBoat": 1,
+    "lumberjack": 621,
+    "miner": 1267,
+    "musketeer": 631,
+    "ram": 752,
+    "rider": 2,
+    "settler": 319,
+    "soldierTroop": 2137
+   },
+   "roleShare": {
+    "footman": 21.117,
+    "pikeman": 0.0,
+    "ranged": 33.864,
+    "machineGun": 0.0,
+    "antiArmour": 0.0,
+    "cavalry": 0.049,
+    "siege": 7.431,
+    "gas": 0.0,
+    "armour": 0.0,
+    "helicopter": 0.0,
+    "fighter": 0.0,
+    "bomber": 0.0,
+    "drone": 0.0,
+    "warship": 0.0,
+    "escort": 0.0,
+    "submarine": 0.0,
+    "infiltrator": 0.0,
+    "missile": 0.0,
+    "none": 37.54
+   },
+   "outsideLegacyShipsAndAircraft": []
+  }
+ }
+}

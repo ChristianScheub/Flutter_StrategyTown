@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 
+import 'fixed_calls.dart' as fixed;
 import 'sim.dart';
 
 /// The fixed scenarios. Never change one in place (its name would then stand
@@ -12,6 +13,10 @@ enum Kind {
 
   /// Single engine operations on a saved game, without computer players.
   engine,
+
+  /// The fixed calls of the performance gate on a saved game (`fixed_calls.dart`): the work of the engine in a fixed
+  /// set of path and reach queries and moves, counted exactly, with no computer player.
+  calls,
 }
 
 class Scenario {
@@ -19,7 +24,7 @@ class Scenario {
   final Kind kind;
   final GameSpec? spec;
 
-  /// For [Kind.engine]: the save the operations run on.
+  /// For [Kind.engine] and [Kind.calls]: the save the operations run on.
   final String? save;
 
   /// Part of the quick suite (the default); everything is in the full one.
@@ -30,7 +35,7 @@ class Scenario {
 
   const Scenario(this.name, this.kind, this.about, {this.spec, this.save, this.quick = false});
 
-  String get hash => spec?.hash ?? Hash64.of('engine $save ${saveHash(save!)}');
+  String get hash => spec?.hash ?? Hash64.of('${kind == Kind.calls ? '${kind.name} ${fixed.version}' : 'engine'} $save ${saveHash(save!)}');
 }
 
 /// The saves the scenarios start from: states of a 4-player game (seed 7,
@@ -63,6 +68,9 @@ const scenarios = <Scenario>[
   Scenario('engine-mid', Kind.engine, 'single engine operations on the round-125 save (no computer players)',
       quick: true, save: midSave),
   // ---- the rest of the full suite
+  // The performance gate (concept N-02 (2)): fixed calls on the two stealth-free saves, no computer player.
+  Scenario('calls-mid', Kind.calls, 'the fixed calls (reach and path of 200 units, 100 moves) on the round-125 save', save: midSave),
+  Scenario('calls-late', Kind.calls, 'the fixed calls (reach and path of 200 units, 100 moves) on the round-300 save', save: lateSave),
   Scenario('ffa3-late', Kind.game, '3 players (Medium, Hard, Easy), 250 rounds: long game, many units',
       spec: GameSpec('ffa3-late', seed: 21, players: 3, levels: ['medium', 'hardRules', 'easy'], turns: 250)),
   Scenario('ffa4-evlog', Kind.game, 'like ffa4-mixed with the event log on (as in the app), 60 rounds',

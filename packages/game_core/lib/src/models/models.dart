@@ -58,3 +58,5 @@ export 'resource/resources_collection.dart';
 export 'game_rng.dart';
 export 'combat/attack_breakdown.dart';
 export 'combat/combat_system.dart';
+export 'combat/combat_role.dart';
+export 'combat/counter_table.dart';

@@ -206,6 +206,15 @@ void main() {
       expect(ResearchRules.eraUnlocked(world(mine: eight), 'player', 3), isFalse);
     });
 
+    test('the doctrine threshold is derived: the technologies of eras I to III plus 3, which is 40 today', () {
+      final early = tree.technologies.where((t) => t.era <= 3).length;
+      expect(early, 12 + 14 + 11, reason: 'eras I to III hold 37 technologies today');
+      expect(EraRules.skyAndSeaTechs, early + 3);
+      expect(EraRules.skyAndSeaTechs, 40, reason: 'stage 0 changes nothing: the value of the raw constant it replaces');
+      expect(EraRules.skyAndSeaEras, 3);
+      expect(EraRules.skyAndSeaMargin, 3);
+    });
+
     test('the dam can be researched in era II, with its prerequisites, and not in era I', () {
       final h = tree.byId('hydraulics')!;
       // Era II is closed until 60% of era I plus bronze_weapons are researched.
