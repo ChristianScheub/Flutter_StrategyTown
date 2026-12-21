@@ -93,7 +93,7 @@ abstract final class EraHelp {
               Flexible(
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), shrinkWrap: true, children: [
                   _item('Era',
-                      '${EraRules.eras.length} eras: ${EraRules.eras.map((e) => '${e.roman} ${e.name}').join(', ')}. Your era is the highest one that is open to you. A later era costs more and takes longer to research.'),
+                      '${EraRules.eras.length} eras: ${EraRules.eras.map((e) => '${e.roman} ${e.name}').join(', ')}. Your era is the highest one that is open to you. A later era takes longer to research. One technology of the ${EraRules.eras.last.name} costs less than one of the ${EraRules.info(EraRules.eras.last.number - 1).name}, but the era holds many more of them.'),
                   _item('Gate',
                       'The next era opens when ${(TechTree.eraProgress * 100).round()} % of the technologies of your era are researched and its key technology too.'),
                   _item('Catch-up (seen: −30 %)',

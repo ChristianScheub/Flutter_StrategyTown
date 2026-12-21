@@ -241,6 +241,62 @@ void main() {
     });
   });
 
+  group('what a technology is worth in a trade', () {
+    // The summed cost of a technology (wood, stone and iron after the factor of its era) is the price of its research.
+    int priceOf(Technology t) => t.cost.values.fold(0, (a, b) => a + b);
+    double share(Technology t) => EraRules.valueOf(t) / priceOf(t);
+
+    // One band for every era (review of the merged stage 3): in eras I to V the worth is 0.35 to 0.93 of the price today. Era VI had the
+    // cost factor 1500 in `valueOf` while its base costs are about a nineteenth of era V's (D-46), which made a technology worth 8 times
+    // the price of its research and an AI offer 12 times (a human could sell each one to every computer player for a fortune).
+    const lowest = 0.3, highest = 1.0, mostOffered = 2.0;
+
+    test('eras I to V trade at their cost factor (no game below the sixth era moves), era VI at one twentieth of its own', () {
+      expect([for (final e in EraRules.eras) e.tradeFactor], [1, 3, 20, 200, 150, 75]);
+      for (final e in EraRules.eras.where((e) => e.number <= 5)) {
+        expect(e.tradeFactor, e.costFactor, reason: 'era ${e.number}');
+      }
+      expect(EraRules.info(6).costFactor, EraRules.info(6).tradeFactor * 20);
+      // The worth of a technology is its time times the trade factor of its era times 20 (the arithmetic of the trade rules).
+      for (final t in tree.technologies) {
+        expect(EraRules.valueOf(t), t.turns * EraRules.info(t.era).tradeFactor * EraRules.valuePerRoundAndFactor, reason: t.id);
+      }
+      final computers = tree.byId('computers')!;
+      expect(EraRules.valueOf(computers), computers.turns * 75 * 20);
+    });
+
+    test('the worth of a technology stays near the price of its research, in every era', () {
+      final averages = <int, double>{};
+      for (final e in EraRules.eras) {
+        final techs = tree.technologies.where((t) => t.era == e.number).toList();
+        if (techs.isEmpty) continue;
+        // The two technologies of the research victory (stage 15) cannot be traded and are not priced by their worth: they skip this check.
+        for (final t in techs) {
+          expect(share(t), inInclusiveRange(lowest, highest), reason: '${t.id} (era ${e.number}): worth ${EraRules.valueOf(t)}, price ${priceOf(t)}');
+        }
+        averages[e.number] = techs.fold(0, (a, t) => a + EraRules.valueOf(t)) / techs.fold(0, (a, t) => a + priceOf(t));
+      }
+      expect(averages.keys, containsAll([for (final e in EraRules.eras) e.number]), reason: 'every era holds technologies');
+      // The era VI average lies between the lowest and the highest average of eras I to V, near the one before it.
+      final older = [for (final e in averages.entries) if (e.key <= 5) e.value];
+      final sixth = averages[6]!;
+      expect(sixth, inInclusiveRange(older.reduce((a, b) => a < b ? a : b), older.reduce((a, b) => a > b ? a : b)));
+      expect((sixth / averages[5]!), inInclusiveRange(0.8, 1.25), reason: 'era VI against era V');
+    });
+
+    test('what a computer player offers for a technology is never more than twice the price of its research', () {
+      for (final t in tree.technologies) {
+        final offer = (EraRules.valueOf(t) * DealWeights.techBuyPrice).ceil();
+        expect(offer, lessThanOrEqualTo(mostOffered * priceOf(t)), reason: '${t.id}: offers $offer, research costs ${priceOf(t)}');
+      }
+      // The case of the review: `computers` was offered 720 000 for a research of 55 500; it is less than the price of the research now.
+      final computers = tree.byId('computers')!;
+      final offer = (EraRules.valueOf(computers) * DealWeights.techBuyPrice).ceil();
+      expect(offer, lessThan(priceOf(computers)));
+      expect(offer, lessThan(100000));
+    });
+  });
+
   group('score, events and doctrines keep their meaning', () {
     test('the research score counts every era at 50 points each', () {
       final s = world(mine: upToEra(3));
