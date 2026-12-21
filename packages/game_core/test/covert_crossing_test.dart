@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
@@ -301,20 +303,50 @@ void main() {
     });
   });
 
+  group('StealthRules.seenOnPath and detectedAt: a pure question about the real state (6.2.3 rule 4)', () {
+    test('a tile of the path on closed land within the detection range of the land owner\'s side is seen; a path that never touches closed land is not', () {
+      final sub = unit(UnitType.submarine, -8, 0, me);
+      final destroyer = unit(UnitType.destroyer, 3, 6, owner);
+      final s = world(units: [sub, destroyer]);
+      expect(StealthRules.seenOnPath(s, sub, [pos(-2, 0), pos(-1, 2), pos(3, 2), pos(6, 2)]), isTrue, reason: '(3, 2) is closed land 4 tiles from the destroyer');
+      expect(StealthRules.seenOnPath(s, sub, [pos(-2, 0), pos(-3, 0)]), isFalse, reason: 'closed land, but nobody of the owner within range of it');
+      expect(StealthRules.seenOnPath(s, sub, [pos(8, 0), pos(9, 0)]), isFalse, reason: 'open water: not closed land');
+      expect(StealthRules.seenOnPath(s, unit(UnitType.warship, -8, 0, me), [pos(2, 2)]), isFalse, reason: 'no stealth: nothing to find');
+    });
+
+    test('detectedAt: a unit of the side next to the place finds it, a destroyer from 4 tiles, the harbour from 2, never the owner\'s own units', () {
+      final stealth = UnitSpecs.of(UnitType.submarine).stealth!;
+      final s = world(units: [unit(UnitType.destroyer, 3, 6, owner), unit(UnitType.settler, 9, 9, owner)]);
+      final side = Vision.sideOf(s, owner);
+      expect(StealthRules.detectedAt(s, side, pos(3, 2), stealth), isTrue);
+      expect(StealthRules.detectedAt(s, side, pos(3, 1), stealth), isFalse);
+      expect(StealthRules.detectedAt(s, side, pos(9, 10), stealth), isTrue, reason: 'next to the settler');
+      expect(StealthRules.detectedAt(s, side, pos(1, 2), stealth), isTrue, reason: 'two tiles from the harbour at (1, 0)');
+      expect(StealthRules.detectedAt(s, side, pos(9, 10), stealth, owner: owner), isFalse, reason: 'the units of the stealth unit\'s own owner never find it');
+    });
+  });
+
   group('a recorded game with a covert crossing replays to its checksum', () {
-    test('the command goes through the codec and the recorder, and the replay reproduces the final state', () {
+    test('the command goes through the recorder and the codec: the recorded line, run again on the start, gives the same state', () {
       final sub = unit(UnitType.submarine, -8, 0, me), destroyer = unit(UnitType.destroyer, 3, 6, owner);
       final start = world(units: [sub, destroyer]);
       final recorder = GameRecorder.start(start);
-      var s = start;
+      addTearDown(() => GameRecorder.active = null);
       final cmd = MoveUnit(me, sub.id, pos(8, 0), covert: true);
-      final r = executeCommand(s, cmd);
+      final r = executeCommand(start, cmd); // an executed command reports itself to the running recording
       expect(r.ok, isTrue);
-      recorder.command(s, cmd, 0);
-      s = r.state;
-      expect(covertIncidents(s), hasLength(1));
-      expect(recorder.toText(), contains('"covert":true'));
-      expect(GameRecorder.checksum(s), GameRecorder.checksumOfText(s));
+      expect(covertIncidents(r.state), hasLength(1));
+      final line = recorder.lines.where((l) => l.contains('"e":"cmd"')).single;
+      expect(line, contains('"covert":true'));
+      // The command as the replay decodes it from the text gives the same state, bit for bit.
+      final decoded = CommandCodec.fromJson((jsonDecode(line) as Map<String, dynamic>)['c'] as Map<String, dynamic>);
+      expect((decoded as MoveUnit).covert, isTrue);
+      final again = executeCommand(start, decoded);
+      expect(GameRecorder.checksum(again.state), GameRecorder.checksum(r.state));
+      expect(GameRecorder.checksum(r.state), GameRecorder.checksumOfText(r.state));
+      // A move without the flag is another command and another state.
+      final plain = executeCommand(start, MoveUnit(me, sub.id, pos(8, 0)));
+      expect(plain.ok, isFalse);
     });
   });
 }
