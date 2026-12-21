@@ -28,9 +28,9 @@ Future<List<SceneLayer>> buildSceneLayers() async {
   final table = kit.table;
   final library = kit.library;
   return [
-    TerrainLayer(baker: RecipeGroundBaker()),
+    if (!SceneDebug.off('noterrain')) TerrainLayer(baker: RecipeGroundBaker()),
     if (!SceneDebug.off('noprops')) PropsLayer(),
-    ObjectsLayer(library: library, table: _TableLookup(table)),
+    if (!SceneDebug.off('noobjects')) ObjectsLayer(library: library, table: _TableLookup(table)),
     WallsLayer(library: library, table: _TableLookup(table)),
     TileMarksLayer(),
     ...overlayLayers(),

@@ -105,6 +105,7 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// A [rugged] chunk (mountains in it or next to it, whose relief has a wavelength of about a tile) keeps 8 within 44 tiles
   /// of the centre and never gets fewer than 4: with fewer its slopes lose their shading or turn into flat facets.
   static int subdivisionsFor(double distance, double viewRadius, {required int current, bool rugged = false}) {
+    if (SceneDebug.groundQuads != null) return SceneDebug.groundQuads!;
     final s = _subdivisionsFor(distance, viewRadius, current: current);
     if (!rugged) return s;
     final near = distance <= (current >= meshSubdivisions ? 44 * 1.15 : 44);

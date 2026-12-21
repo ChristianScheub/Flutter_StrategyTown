@@ -70,6 +70,13 @@ class LookApplier {
       depthOfFieldQuality: DepthOfFieldQuality.low,
     );
 
+    final aoSettings = scene.ambientOcclusion;
+    if (SceneDebug.aoSamples != null) aoSettings.sampleCount = SceneDebug.aoSamples!;
+    if (SceneDebug.aoHalf != null) aoSettings.halfResolution = SceneDebug.aoHalf!;
+    if (SceneDebug.aoDetail != null) aoSettings.detail = SceneDebug.aoDetail!;
+    if (SceneDebug.aoDirect != null) aoSettings.directLightAffect = SceneDebug.aoDirect!;
+    if (SceneDebug.aoMethod == 'groundtruth') aoSettings.method = AmbientOcclusionMethod.groundTruth;
+
     final toSun = s.toSun;
     final sky = GradientSkySource(
       zenithColor: _v(k.zenith),
