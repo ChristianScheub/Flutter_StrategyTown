@@ -17,7 +17,7 @@ Gameplay integrated after stage 12. Dependencies from section 12.7: 0, 1, 2 (L).
 
 ## Exit criteria from section 16
 
-- [ ] `counter_matrix` cross-checks hold with the five new units (no dominator)
+- [x] `counter_matrix` cross-checks hold with the five new units (no dominator)
 - [x] the `scenario_fit_test` rows of Rome (with Hannibal), medieval Europe and Napoleon pass
 - [x] the partisan detection scenario (found by a city centre within 3, by any unit adjacent, by a `counter_intelligence` holder from 5, 6.2.2) passes and a partisan crosses covertly only with the flag
 - [x] **`partisan_capture_test`** (6.2.2 rule 13: a partisan beside an undefended library of a player it is at war with cannot take it, a `rider` can; a partisan 4 tiles from each rival library at peace, war declared, takes none in that turn; every land spec with a `stealth` field has `captures` false)
@@ -51,3 +51,7 @@ Pin the rebased counts plus the additions of this stage until the last merge. Ch
 10.4 — The five units use the normal panel and wildcard-era model aliases. All 12 model library tests and 3 panel tests passed. The war elephant uses a mounted placeholder until bespoke artwork is available.
 
 Integration — 163 tests passed after merging #392, including the 60-round replay, historical fit, combat bonuses, both roster pins and era thresholds. No second recording required.
+
+## Balance and performance evidence
+
+See [the integrated measurements](../analysis/acceptance.md) for the matrix, the six fixed workloads, the AGI funding check and the limits of the sample.

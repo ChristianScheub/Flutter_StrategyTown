@@ -43,9 +43,11 @@ void main() {
     var s = world(units: [soldier]).copyWith(turn: 20);
     final previous = GameState.measure;
     final runs = GameState.gameOverRuns;
+    final checks = ResearchRules.victorsRuns;
     addTearDown(() {
       GameState.measure = previous;
       GameState.gameOverRuns = runs;
+      ResearchRules.victorsRuns = checks;
     });
     GameState.measure = true;
     expect(s.isGameOver, isFalse);
@@ -59,8 +61,10 @@ void main() {
       expect(s.isGameOver, isFalse);
     }
     expect(GameState.gameOverRuns, initial);
+    expect(ResearchRules.victorsRuns, checks);
     expect(s.copyWith(research: {'player': won}).isGameOver, isTrue);
     expect(GameState.gameOverRuns, initial + 1);
+    expect(ResearchRules.victorsRuns, checks + 1);
   });
 
   test('public countdown ends without victory when the library falls', () {

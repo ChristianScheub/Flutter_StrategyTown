@@ -23,6 +23,13 @@ void main() {
   };
 
   group('the gate ratios of the fixed calls', () {
+    test('a fixed save without AGI II never evaluates winners', () {
+      for (final n in [0, 1]) {
+        final head = run({'calls-mid': calls({...base, 'victorsRuns': n})});
+        expect(row(gateRows(head, base: run({'calls-mid': calls(base)})), 'victorsRuns').verdict, n == 0 ? 'ok' : 'OVER');
+      }
+    });
+
     test('a head equal to the base passes every ratio', () {
       final rows = gateRows(run({'calls-mid': calls(base)}), base: run({'calls-mid': calls(base)}));
       expect(rows.where((r) => r.blocks), isEmpty);

@@ -1,0 +1,140 @@
+{
+  "calls-mid": {
+    "counters": {
+      "pathCalls": 73,
+      "reachCalls": 169,
+      "idCalls": 0,
+      "pathNodes": 622,
+      "reachNodes": 3447,
+      "gameOverRuns": 1,
+      "victorsRuns": 0,
+      "calls": 400,
+      "commands": 100,
+      "perceptionScans": 0,
+      "concealTiles": 0,
+      "stealthUnits": 0,
+      "stealthDiamond": 5
+    },
+    "result": {
+      "units": 200,
+      "accepted": 100,
+      "gameOver": 0,
+      "final": 3731860445
+    }
+  },
+  "calls-late": {
+    "counters": {
+      "pathCalls": 66,
+      "reachCalls": 103,
+      "idCalls": 0,
+      "pathNodes": 440,
+      "reachNodes": 1888,
+      "gameOverRuns": 1,
+      "victorsRuns": 0,
+      "calls": 400,
+      "commands": 100,
+      "perceptionScans": 0,
+      "concealTiles": 0,
+      "stealthUnits": 0,
+      "stealthDiamond": 5
+    },
+    "result": {
+      "units": 200,
+      "accepted": 100,
+      "gameOver": 0,
+      "final": 4110280730
+    }
+  },
+  "calls-stride": {
+    "counters": {
+      "pathCalls": 26,
+      "reachCalls": 34,
+      "idCalls": 0,
+      "pathNodes": 0,
+      "reachNodes": 2391,
+      "gameOverRuns": 1,
+      "victorsRuns": 0,
+      "calls": 276,
+      "commands": 100,
+      "perceptionScans": 0,
+      "concealTiles": 0,
+      "stealthUnits": 0,
+      "stealthDiamond": 5
+    },
+    "result": {
+      "units": 138,
+      "accepted": 100,
+      "gameOver": 0,
+      "final": 1819593998
+    }
+  },
+  "calls-stride-off": {
+    "counters": {
+      "pathCalls": 26,
+      "reachCalls": 34,
+      "idCalls": 0,
+      "pathNodes": 0,
+      "reachNodes": 718,
+      "gameOverRuns": 1,
+      "victorsRuns": 0,
+      "calls": 276,
+      "commands": 100,
+      "perceptionScans": 0,
+      "concealTiles": 0,
+      "stealthUnits": 0,
+      "stealthDiamond": 5
+    },
+    "result": {
+      "units": 138,
+      "accepted": 100,
+      "gameOver": 0,
+      "final": 3977589540
+    }
+  },
+  "calls-stealth": {
+    "counters": {
+      "pathCalls": 123,
+      "reachCalls": 173,
+      "idCalls": 0,
+      "pathNodes": 672,
+      "reachNodes": 3559,
+      "gameOverRuns": 1,
+      "victorsRuns": 0,
+      "calls": 400,
+      "commands": 100,
+      "perceptionScans": 101,
+      "concealTiles": 68680,
+      "stealthUnits": 8,
+      "stealthDiamond": 85
+    },
+    "result": {
+      "units": 200,
+      "accepted": 100,
+      "gameOver": 0,
+      "final": 3344061162
+    }
+  },
+  "calls-stealth-air": {
+    "counters": {
+      "pathCalls": 101,
+      "reachCalls": 169,
+      "idCalls": 0,
+      "pathNodes": 650,
+      "reachNodes": 3447,
+      "gameOverRuns": 1,
+      "victorsRuns": 0,
+      "calls": 400,
+      "commands": 100,
+      "perceptionScans": 101,
+      "concealTiles": 73124,
+      "stealthUnits": 4,
+      "stealthDiamond": 181
+    },
+    "result": {
+      "units": 200,
+      "accepted": 100,
+      "gameOver": 0,
+      "final": 1919306423
+    }
+  }
+}

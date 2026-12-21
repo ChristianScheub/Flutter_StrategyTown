@@ -1430,7 +1430,7 @@ of 6.3 and are proposals):
 | `catapult` -> `cannon` | today (the catapult: stage 10) | 10/2/70 a2 r3 -> 14/2/70 a2 r4 | 24.0 -> 30.0 | 12 food, 12 wood, 9 iron |
 | `cannon` -> `howitzer` | stage 11 | -> 20/2/80 a1 r5 | 30.0 -> 40.0 | 30 food, 30 wood, 23 iron |
 | `howitzer` -> `selfPropelledGun` | stage 12 | -> 18/6/110 a3 r5 | 40.0 -> 44.0 | 10 food, 73 iron |
-| `galley` -> `warship` | today (the galley: stage 10) | 8/4/80 a4 r1 -> 15/6/100 a4 r3 | 24.0 -> 38.5 | 20 food, 30 wood, 12 iron |
+| `galley` -> `warship` | today (the galley: stage 10) | 8/4/80 a4 r1 -> 15/6/100 a4 r3 | 24.0 -> 38.5 | 20 food, 25 wood, 12 iron |
 | `warship` -> `galleon` | today | -> 22/9/170 a4 r3 | 38.5 -> 59.0 | 40 food, 35 wood, 20 iron |
 | `fighter` -> `jetFighter` | stage 13 | 14/6/80 a7 -> 20/6/90 a9 | 35.0 -> 45.0 | 42 food, 30 wood, 30 iron |
 | `jetFighter` -> `stealthFighter` | stage 5 | -> 22/8/90 a8 | 45.0 -> 50.0 | 63 food, 60 wood, 60 iron |
@@ -1549,7 +1549,7 @@ era-scaled, `EraRules.scaledAmount`). Every number is a proposal. The `fuel` of 
 | `legionary` | I / 10 | footman | land | 10/8/100 r1 a2 | barracks; `legions` | about mercenary x1.2 | infantry | disciplined heavy infantry (Rome) |
 | `warElephant` | II / 10 | cavalry | land | 15/6/170 r1 a2 | barracks; `war_elephants` | about knight x1.5, upkeep 5 | cavalry | the shock beast (Hannibal); role cavalry (decided by the owner, D-35), so the pikeman (x1.6) and the machine-gun team (x1.4) are its counters |
 | `catapult` | II / 10 | siege | land | 10/2/70 r3 bd4 a2 | barracks; existing `siege_crews` (gains the unlock) | about cannon x0.8 | siege | ancient and medieval ranged siege (onager, trebuchet) |
-| `galley` | I / 10 | warship | water | 8/4/80 r1 a4 capacity 3 | harbour; `seafaring` | about warship x0.6 | navy | the first warship and ferry (Rome, medieval Europe); needs the harbour of `seafaring` (below) |
+| `galley` | I / 10 | warship | water | 8/4/80 r1 a4 capacity 3 | harbour; `seafaring` | 60 food, 100 wood, 36 iron (D-102) | navy | the first warship and ferry (Rome, medieval Europe); needs the harbour of `seafaring` (below) |
 | `partisan` | III / 10 | infiltrator | land | 8/4/60 r1 a3, `captures` false, stealth infiltrator signature 1 | barracks; `guerrilla_warfare` | cheap (about soldierTroop x0.8, D-86) | infantry | guerrilla (Napoleon's Spain, Vietnam, resistance); covert crossing; **never captures a building** (6.2.2 rule 13: a cheap unit must not take a library on the turn war is declared); trained at any barracks level |
 | `motorizedInfantry` | IV / 11 | footman | land | 14/7/100 r1 a4 | barracks; `motorisation` | about dragoon x1.2 | infantry | the first motorised infantry (WW1), fast assault troops (WW2); attack 14 (13 in the first draft) so that the strength does not fall from the musketeer along the upgrade link (6.2.12) |
 | `armouredCar` | IV / 11 | armour | land | 10/5/80 r1 a5 vision 2 | barracks; `motorisation` | about dragoon | armour | light, fast raider and scout vehicle |
@@ -2726,6 +2726,8 @@ a decision is never edited, a new row supersedes it.**
 | D-99 | 2026-12-21 | Full-tree sandbox games omit only the victory technology. Retain the LegacyTechs freeze on research inputs and compare army strength against a control with the actual modern combat bonuses. | Granting AGI II ended test games before their subjects could act. Modern weapons change measured combat power even though the neural research inputs stay fixed. | Integration |
 | D-100 | 2026-12-21 | Keep the D-72 ranking candidate isolated and archive its 29 games. Retain the open measurement boxes listed in [FINAL.md](FINAL.md). | The partial pairing cannot demonstrate parity. The owner prioritised gameplay and targeted checks and requested fewer long simulations. | Validation |
 | D-101 | 2026-12-22 | Apply the scenario victory override after setup policy enforcement. Guard nearest-neighbour alliances against research leaders too. Keep Blender models on the beta backlog. | A remembered opt-out could survive on the setup screen. The second offer path bypassed the leader check. The owner deferred beta assets. Automated widget interactions are recorded separately from manual play. | Acceptance |
+| D-102 | 2026-12-22 | Raise galley wood from 90 to 100 and derive the upgrade wood price as 25. Preserve attack, defence, capacity, food and iron. | Equal-budget engagement and both reach passes measured 9/11 wins above the margin before and 8/11 after, clearing the 75% ceiling. | Balance |
+| D-103 | 2026-12-22 | Keep chapter costs unchanged. Report the seed-1 reference miss separately from the fixed-income projection and the funded AI test. | A fresh start with the chapter granted lacks a late economy. Three eligible saved economies project payment within 141 rounds. Neither observation establishes the free-game timing floor. | K-21 |
 
 ## 10. Alternatives considered
 
@@ -4415,13 +4417,13 @@ through 16 have merged gameplay. Stage 16 pins the final totals. See stage check
 | 7. Rockets and missile defence | #396 and #397 | 2026-12-21 | [Stage 7](stages/stage-07.md), focused tests green, balance target open under D-90, acceptance evidence D-101 |
 | 8. Nuclear and strategic missiles | #401 Strategic weapons and launch confirmation | 2026-12-21 | [Stage 8](stages/stage-08.md), fixed gameplay and widget checks, with seeded AI evidence and the nuclear submarine balance target open |
 | 9. Espionage | #398, command through UI | 2026-12-21 | [Stage 9](stages/stage-09.md), reviewed, no findings |
-| 10. Ancient to early modern | #384 checklist, #387 units, research, partisan rules and presentation | 2026-12-21 | [Stage 10](stages/stage-10.md), reviewed |
+| 10. Ancient to early modern | #384 checklist, #387 units, research, partisan rules and presentation | 2026-12-21 | [Stage 10](stages/stage-10.md), reviewed, [matrix and counters](analysis/acceptance.md) |
 | 11. Industrial wars | Stage 11 #393 and historical fit | 2026-12-21 | [Stage 11](stages/stage-11.md), reviewed, acceptance evidence D-101 |
-| 12. World wars | #373 roster and area attacks, #374 carrier hangars, #392 landings and fleet | 2026-12-21 | [Stage 12](stages/stage-12.md), reviewed, remaining measurements pending, acceptance evidence D-101 |
+| 12. World wars | #373 roster and area attacks, #374 carrier hangars, #392 landings and fleet | 2026-12-21 | [Stage 12](stages/stage-12.md), reviewed, remaining measurements pending, acceptance evidence D-101, [matrix and counters](analysis/acceptance.md) |
 | 13. Aircraft | #399 and #400 Six aircraft, jets, strategic bombing and runway rules | 2026-12-21 | [Stage 13](stages/stage-13.md), reviewed, duplicate factory case removed, acceptance evidence D-101 |
 | 14. Modernisation and space programme | #402 | 2026-12-21 | [Stage 14](stages/stage-14.md), reviewed, stride overlay and core tests passed, broader validation pending, acceptance evidence D-101 |
-| 15. Research victory | #403 and #404 Two AGI stages, public race, setup and diplomacy | 2026-12-21 | [Stage 15](stages/stage-15.md), reviewed, market reserve and trade text fixed, pace samples pending, acceptance evidence D-101 |
-| 16. Unit upgrades | #405 All 16 links, command, UI and AI | 2026-12-21 | [Stage 16](stages/stage-16.md), reviewed, no findings, acceptance evidence D-101 |
+| 15. Research victory | #403 and #404 Two AGI stages, public race, setup and diplomacy | 2026-12-21 | [Stage 15](stages/stage-15.md), reviewed, market reserve and trade text fixed, pace samples pending, acceptance evidence D-101, [matrix and counters](analysis/acceptance.md) |
+| 16. Unit upgrades | #405 All 16 links, command, UI and AI | 2026-12-21 | [Stage 16](stages/stage-16.md), reviewed, no findings, acceptance evidence D-101, [matrix and counters](analysis/acceptance.md) |
 
 **Slicing into pull requests.** Each slice is small and complete in itself: a unit always comes with its unlocking technology, its
 trainer and cost rows, its mastery row and its `UnitFactory` case, and a technology always with an effect or a unit

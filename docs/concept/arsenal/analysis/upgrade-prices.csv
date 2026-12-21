@@ -25,7 +25,7 @@ catapult,cannon,food,12,120,10.00
 catapult,cannon,wood,12,120,10.00
 catapult,cannon,iron,9,90,10.00
 galley,warship,food,20,100,20.00
-galley,warship,wood,30,150,20.00
+galley,warship,wood,25,150,16.67
 galley,warship,iron,12,60,20.00
 motorizedInfantry,mechanizedInfantry,food,0,150,0.00
 motorizedInfantry,mechanizedInfantry,iron,30,120,25.00

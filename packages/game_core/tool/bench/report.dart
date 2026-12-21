@@ -189,11 +189,12 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
         cell('pathNodes'),
         cell('reachNodes'),
         cell('gameOverRuns'),
+        cell('victorsRuns'),
         fmt((e.value['pathMs'] as num).toDouble(), 0),
       ]);
     }
     out.writeln(table(
-        ['scenario', 'path searches', 'reach searches', 'ids drawn', 'path nodes', 'reach nodes', 'game-over runs', 'path ms'],
+        ['scenario', 'path searches', 'reach searches', 'ids drawn', 'path nodes', 'reach nodes', 'game-over runs', 'victor checks', 'path ms'],
         crows,
         left: {0}));
     out.writeln();
@@ -232,15 +233,16 @@ String renderRun(Map<String, dynamic> run, {Map<String, dynamic>? base, Map<Stri
         cell('pathCalls'),
         cell('pathNodes'),
         cell('gameOverRuns'),
+        cell('victorsRuns'),
         cell('idCalls'),
         fmt((v['totalMsMedian'] as num).toDouble(), 0),
         if (v['countersStable'] == false) 'NOT STABLE' else '',
       ]);
     }
     out.writeln(table(
-        ['scenario', 'calls', 'commands', 'reach searches', 'reach nodes', 'path searches', 'path nodes', 'game-over runs', 'ids drawn', 'ms', ''],
+        ['scenario', 'calls', 'commands', 'reach searches', 'reach nodes', 'path searches', 'path nodes', 'game-over runs', 'victor checks', 'ids drawn', 'ms', ''],
         rows,
-        left: {0, 10}));
+        left: {0, 11}));
     out.writeln();
   }
 
@@ -376,6 +378,12 @@ List<GateRow> gateRows(Map<String, dynamic> run, {Map<String, dynamic>? base}) {
         _ratioOfSum(baseCounters, 'reachCalls', 'pathCalls', 'calls'), (b) => b + 0.05, 'base + 0.05');
     ratio('gameOverRuns / commands', _ratio(head, 'gameOverRuns', 'commands'), _ratio(baseCounters, 'gameOverRuns', 'commands'),
         (b) => b + 0.01, 'base + 0.01');
+
+    // The fixed saves predate any AGI II completion. An actual winner check is unnecessary.
+    final victors = _count(head, 'victorsRuns');
+    if (decides && victors != null) {
+      rows.add(GateRow(e.key, 'victorsRuns', null, victors.toDouble(), '0', victors == 0 ? 'ok' : 'OVER'));
+    }
 
     // The concealment layer (N-02b, from stage 2): a state is scanned at most once, for every viewer (D-51), so the scans are at most the number of
     // distinct unit lists that the program makes (the list of the save and one for each command): `perceptionScans / (commands + 1)` at most 1

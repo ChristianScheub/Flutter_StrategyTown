@@ -1000,7 +1000,10 @@ class GameState extends Equatable {
   /// Set when the owners of settlers and fighters are asked for.
   static bool _ownersAsked = false;
 
-  bool _gameOver() => _conquestOver() || (researchVictory && ResearchRules.victors(this).isNotEmpty);
+  bool _gameOver() => _conquestOver() ||
+      (researchVictory &&
+          research.values.any((r) => r.completed.contains(ResearchRules.victoryTech)) &&
+          ResearchRules.victors(this).isNotEmpty);
 
   VictoryKind? get victoryKind => !isGameOver ? null : _conquestOver() ? VictoryKind.conquest : VictoryKind.research;
 

@@ -222,6 +222,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
     PathFinder.pathNodes = PathFinder.reachNodes = 0;
     GameState.measure = true;
     GameState.gameOverRuns = 0;
+    ResearchRules.victorsRuns = 0;
     Perception.measure = true;
     Perception.perceptionScans = Perception.concealTiles = 0;
   }
@@ -303,6 +304,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
       'pathNodes': PathFinder.pathNodes,
       'reachNodes': PathFinder.reachNodes,
       'gameOverRuns': GameState.gameOverRuns,
+      'victorsRuns': ResearchRules.victorsRuns,
       // The concealment layer (N-02b, stage 2): the concealed sets worked out and the tiles they looked at.
       'perceptionScans': Perception.perceptionScans,
       'concealTiles': Perception.concealTiles,

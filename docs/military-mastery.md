@@ -178,3 +178,7 @@ See STATUS.md, section "Military mastery".
 A screen for any of it, veterans (separate work),
 retraining of the neural net (inputs are unchanged; it plays against computer players that have mastery and was
 not trained for that), points for mastery in the score.
+
+## Modern formations and hangars
+
+Marines use infantry mastery. Light tanks, heavy tanks and mechanized infantry use armour mastery. Rocket launchers and self-propelled guns use siege mastery. Aircraft carriers use navy mastery. Each carrier starts with five seats and gains one per two completed navy levels. Aircraft already within friendly airfield range need no seat. Aircraft with only one carrier in range are assigned first in ID order. Others use the nearest available carrier, breaking distance ties by carrier ID. Missing a seat leaves the aircraft subject to normal fuel attrition.

@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
+import 'bench/sim.dart' show loadSaveText;
 import 'start_era.dart';
 
 /// Print prices by default. Run the K-21 samples explicitly with --reference
@@ -9,6 +12,10 @@ void main(List<String> args) {
   const tree = TechTree.standard;
   for (final id in ['agi_1', ResearchRules.victoryTech]) {
     print('$id ${tree.byId(id)!.cost}');
+  }
+  if (args.contains('--economy')) {
+    fixedEconomy(tree);
+    return;
   }
   final reference = args.contains('--reference');
   if (!reference && !args.contains('--long')) return;
@@ -59,4 +66,43 @@ void main(List<String> args) {
     }
   }
   if (!reference) print('Research victories $wins/$count');
+}
+
+/// A fixed-income diagnostic, separate from the seeded game samples. Preserve
+/// the actual round-300 treasury and buildings. Spend only on the two chapters.
+void fixedEconomy(TechTree tree) {
+  final saved = GameState.fromJson(jsonDecode(loadSaveText('late_r300')) as Map<String, dynamic>);
+  final ordinary = {for (final t in tree.technologies) if (t.tradable) t.id};
+  final first = tree.byId('agi_1')!;
+  final last = tree.byId(ResearchRules.victoryTech)!;
+  final s = saved.copyWith(research: {
+    for (final id in saved.activePlayerIds) id: PlayerResearch(completed: ordinary),
+  });
+  for (final id in s.activePlayerIds) {
+    final university = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.university).firstOrNull;
+    if (university == null || !ResearchRules.hasLibrary(s, id)) {
+      print('$id missing university or library');
+      continue;
+    }
+    final stock = s.getPlayerResources(id);
+    final income = s.collectResourcesForPlayer(id, ResourcesCollection.empty());
+    int? waitFor(int chapters) {
+      var rounds = 0;
+      for (final resource in first.cost.keys) {
+        final cost = first.cost[resource]! + (chapters == 2 ? last.cost[resource]! : 0);
+        final gap = cost - stock.getAmount(resource);
+        if (gap <= 0) continue;
+        final gain = income.getAmount(resource);
+        if (gain <= 0) return null;
+        final wait = (gap + gain - 1) ~/ gain;
+        if (wait > rounds) rounds = wait;
+      }
+      return rounds;
+    }
+    final paid = waitFor(1);
+    final both = waitFor(2);
+    final turns = ResearchRules.turnsFor(s, id, first, university: university, catchUp: false);
+    final finalPaid = paid == null || both == null ? null : (both > paid + turns ? both : paid + turns);
+    print('$id fixed income agi_1 paid $paid, rounds from era VI complete to agi_2 paid ${finalPaid ?? "unreached"}');
+  }
 }

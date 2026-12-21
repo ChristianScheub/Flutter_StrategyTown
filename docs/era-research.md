@@ -1,25 +1,30 @@
 # Research eras: six eras, era costs and durations, catch-up, technology trade
 
-The technologies are spread over six eras (three in the first design, five later, six since the arsenal concept). The 59 technologies of the first five eras are
-what the measurements below were made with (stage 1 of the arsenal concept added four to them: `pike_formations` in era II, `machine_guns` in IV, `anti_tank_weapons` and `rotorcraft` in V; stage 2 added `submarines` in IV and `sonar` in V; stage 12 added `heavy_armour`, `rocket_artillery`, `naval_aviation` and `amphibious_warfare` in V; stage 13 adds `jet_engines` and `strategic_bombing` in V, so the current table is derived as 12 / 15 / 11 / 13 / 20 and the thresholds that open eras II to VI are 9, 10, 8, 11 and 12); the sixth era is described in "The sixth era" after them. What an era
-costs and how long it takes, what a player who is behind gets (catch-up, a
-bonus in defence) and how technologies change hands in deals is defined in one
-place: `packages/game_core/lib/src/rules/era_rules.dart` (`EraRules`, the
-numbers) and `rules/tech_trade_rules.dart` (`TechTradeRules`, the rules of a
-technology deal). There is no option and no classic mode: everything applies to
-all players and all computer players. This change is game logic only; the
-screens follow later. Old saves are not migrated (see "Saves").
+The current tree contains 122 technologies. The thresholds to open eras II–VI are 9, 10, 8, 11 and 13, including the preceding era's key technology. Historical measurements below describe the smaller tree used for those runs. EraRules and TechTradeRules in packages/game_core define the progression and deal rules.
+
+### Modern units and research victory
+
+In era V, `armoured_warfare` unlocks the light tank, mechanized infantry and self-propelled gun. Four more technologies expand land and naval operations.
+
+| Technology | Unit | Tactical use |
+| --- | --- | --- |
+| `heavy_armour` | Heavy tank | Armoured assault |
+| `rocket_artillery` | Rocket launcher | Half damage to eligible enemies within one tile of the target |
+| `naval_aviation` | Aircraft carrier | Five hangar seats before navy mastery |
+| `amphibious_warfare` | Marines | Landing spends one action and preserves remaining actions |
+
+The 39 ordinary era VI technologies unlock AGI I together. AGI II follows AGI I. Each chapter takes 18 rounds. They cannot be traded, stolen or found. With research victory enabled, the active finishers of AGI II win individually, including simultaneous finishers. An alliance does not share this win. Conquest takes priority if both endings apply. Free games may disable the research victory. Scenarios always enable it.
 
 ## The eras
 
 | Era | Name | Technologies | Key technology | Cost factor | Time band (rounds) |
 | --- | --- | --- | --- | --- | --- |
-| I | Antiquity | 12 | `bronze_weapons` | 1 | 3 - 6 |
-| II | Middle Ages | 15 | `ironworking` | 3 | 6 - 9 |
-| III | Gunpowder Age | 11 | `engineering` | 20 | 8 - 12 |
-| IV | Industrialisation | 13 | `electricity` | 200 | 10 - 14 |
+| I | Antiquity | 14 | `bronze_weapons` | 1 | 3 - 6 |
+| II | Middle Ages | 16 | `ironworking` | 3 | 6 - 9 |
+| III | Gunpowder Age | 12 | `engineering` | 20 | 8 - 12 |
+| IV | Industrialisation | 18 | `electricity` | 200 | 10 - 14 |
 | V | Modern | 21 | `radar` | 150 | 12 - 16 |
-| VI | Digital Age | the Digital Age technologies (ten in stage 3, 41 at the end of the arsenal concept) | none: there is no era after it | 1500 | 14 - 18 |
+| VI | Digital Age | 41 | none: there is no era after it | 1500 | 14 - 18 |
 
 (The sixth era is the row `EraInfo(6, 'VI', 'Digital Age', costFactor: 1500, tradeFactor: 75, minTurns: 14, maxTurns: 18)` of `EraRules.eras`; the constant that
 reserved its factor, `plannedCostFactorVI`, is gone. A Stone Age before era I is not built. The era of a technology is just its
@@ -27,21 +32,14 @@ reserved its factor, `plannedCostFactorVI`, is gone. A Stone Age before era I is
 technologies. Era VI opens like every other era: 60 % of the technologies of era V and its key technology, `radar`. It has no key
 technology of its own, because no era follows it.)
 
-- **Assignment.** Every technology keeps its effect and its prerequisites; only
-  `era` changed (12 / 14 / 11 / 11 / 11). No technology needs one of a later era
-  (test). The era keys moved: `TechTree.eraKeys` is `EraRules.keyTechs`.
-- **Opening.** As before: the next era opens at 60% of the technologies of the
-  current one plus its key technology (`TechTree.eraProgress`,
-  `ResearchRules.eraUnlocked`), now four times instead of twice. With 14 technologies in era II the
-  gate to era III is 9 of them (ceil of 60%) plus `ironworking`.
+- **Opening.** Research at least 60% of the current era, rounded up, including the key technology in the table. For example, era III requires 10 of the 16 era II technologies including `ironworking`.
 - **The era of a player** is the highest era that is open to it:
   `EraRules.eraOf(state, playerId)` (cached per set of researched technologies).
   The score, the era gap in defence, trade, the events and the computer players
   all use this one function.
 - **Cost.** `Technology.cost` = the base cost of the tree times the factor of
   its era (`EraRules.costOf`; the base values are `baseCost`). Amounts stop at the
-  store limit (999,999,999, `EraRules.scaledAmount`); the biggest cost of the tree
-  is 127,500 for all three resources together (era V).
+  store limit (999,999,999, `EraRules.scaledAmount`); the AGI chapters use one and two times the summed ordinary era VI costs respectively.
 - **Duration.** `Technology.turns` = the old time of the technology placed
   linearly in the time band of its era (the shortest of the era becomes the
   lower end of the band, the longest the upper one, rounded to a whole round;

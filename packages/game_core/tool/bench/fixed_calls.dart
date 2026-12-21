@@ -61,6 +61,7 @@ Map<String, dynamic> runFixedCallsOn(GameState start, {int units = unitLimit, in
   PathFinder.pathCalls = PathFinder.reachCalls = PathFinder.pathNodes = PathFinder.reachNodes = 0;
   PathFinder.pathMicros = PathFinder.reachMicros = 0;
   GameState.gameOverRuns = 0;
+  ResearchRules.victorsRuns = 0;
   final wasMemoizing = PathFinder.memoize;
   PathFinder.memoize = true;
   PathFinder.clearMemo();
@@ -105,6 +106,7 @@ Map<String, dynamic> runFixedCallsOn(GameState start, {int units = unitLimit, in
       'pathNodes': PathFinder.pathNodes,
       'reachNodes': PathFinder.reachNodes,
       'gameOverRuns': GameState.gameOverRuns,
+      'victorsRuns': ResearchRules.victorsRuns,
       'calls': calls,
       'commands': commands,
       // The concealment layer (N-02b): the concealed sets worked out and the tiles they looked at; `stealthUnits` and `stealthDiamond` (the tiles
