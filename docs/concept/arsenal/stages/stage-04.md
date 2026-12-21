@@ -33,18 +33,18 @@ pins what its base holds after the rebase plus its own additions (three technolo
 - [ ] **One measured criterion, in research ticks** (review pass 4, finding 4): over the 10-round hack window the sum of the research ticks applied to the victim's universities (the `turnsLeft` decrements of `ResearchRules.advance`, per university) is **70 % of the unhacked sum, within one tick per university** (drag 300 per mille, deterministic by `skipsTick`), and **85 % within one tick with `cryptography`** (drag 150); the test plays the window twice from one saved state with the computer players off (only the commands of the test), so the two runs cannot diverge. **The number of completed technologies is reported, not gated:** an era VI technology takes 14 to 18 rounds, so a victim completes 0 to 3 in the window, the counts are small integers that depend on the phase of each running research, and the standard error of a 25 to 35 % band would be 10 to 15 points (4196)
 - [ ] `tool/cyber_window.dart` prints both figures over 50 seeded games (4197)
 - [ ] The unit tests that carry it: `CyberRules.priceOf` equals 5 % of `EraRules.costOf` of `cyber_warfare` per resource and `Hack` charges exactly it (`notEnoughResources` below it) (4198)
-- [ ] `skipsTick` skips 30 +-1 of 100 rounds at drag 300 (4199)
-- [ ] a drag never exceeds 300 per mille (assert 300, the formula's maximum at resistance 0; the 500 is only the `hackResistance` of `cryptography`) (4200)
+- [x] `skipsTick` skips 30 +-1 of 100 rounds at drag 300 (4199) — PR 4.1: `cyber_rules_test` (30 of 100 from every start, any ten rounds in a row skip exactly three at 300 and one or two at 150)
+- [x] a drag never exceeds 300 per mille (assert 300, the formula's maximum at resistance 0; the 500 is only the `hackResistance` of `cryptography`) (4200) — PR 4.1: `CyberRules.dragFor` asserts it and `cyber_rules_test` runs every resistance from 0 to 1000 (at most 300, never rising, 300 at none)
 - [ ] `cryptography` halves the drag (4201)
-- [ ] `hackedUntil` survives `ResearchRules.advance` for a player without a library (4202)
+- [x] `hackedUntil` survives `ResearchRules.advance` for a player without a library (4202) — PR 4.1: `cyber_rules_test` (with and without a library; the other fields of the record stay)
 - [ ] a recorded replay with hacks reproduces its checksum (4203)
-- [ ] a state without a hack serialises and hashes as today (4204)
+- [x] a state without a hack serialises and hashes as today (4204) — PR 4.1: `cyber_rules_test` (no `hackedUntil` in the JSON of a state without a hack, `checksum` equals `checksumOfText` with one) and `determinism_base_vs_head.sh` identical on all four sets
 
 ## The named tests, tools and pull requests of stage 4 (concept 4467-4474, 4577-4578, 4591-4593, 4621, 4657, 4667-4668, 2799)
 
-- [ ] **[4.1]** `PlayerResearch.hackedUntil` (with JSON, `props`, `copyWith`, `isEmpty`, written only when above 0), the carry-through in `ResearchRules.advance`, the tick skip, `CyberRules.dragOf` and `skipsTick`, tests (4467-4468, 2799, 920-926)
-- [ ] **[4.1]** `Technology.hackResistance` and `Technology.enablesHack`, new fields with defaults (4810, 920-926)
-- [ ] **[4.1]** `cyber_rules_test`: the derived drag, the `skipsTick` pattern, no stacking, carried through the research-record rebuild (4577-4578)
+- [x] **[4.1]** `PlayerResearch.hackedUntil` (with JSON, `props`, `copyWith`, `isEmpty`, written only when above 0), the carry-through in `ResearchRules.advance`, the tick skip, `CyberRules.dragOf` and `skipsTick`, tests (4467-4468, 2799, 920-926) — PR 4.1
+- [x] **[4.1]** `Technology.hackResistance` and `Technology.enablesHack`, new fields with defaults (4810, 920-926) — PR 4.1
+- [x] **[4.1]** `cyber_rules_test`: the derived drag, the `skipsTick` pattern, no stacking, carried through the research-record rebuild (4577-4578) — PR 4.1: `test/cyber_rules_test.dart` (the window of ten rounds is played from one state: 70 % at drag 300, 8 or 9 of 10 at 150, 9 or 10 at 75)
 - [ ] **[4.2]** `Hack(playerId, target)` through the codec, the executor and the event log; `CyberRules.hack` and `CyberRules.priceOf`; `ActionError.hackUnavailable`, `hackCooldown`, `notOnline`, `hackTargetInvalid` (4469, 905-914, 4855, 4829)
 - [ ] **[4.2]** `hack_command_test`: codec round trip, preconditions, errors, attribution only with cryptography; `cyber_rules_test`: cooldown, the price as 5 % of the scaled cost of `cyber_warfare` per resource (4577-4578)
 - [ ] **[4.2]** `BuildingType.dataCentre` unlocked by `computers`, with its `_buildFromJson` and `createBuilding` cases (Q-17), the building tables and the three app switches (4469, 905-906, 4822-4830)
@@ -63,9 +63,9 @@ pins what its base holds after the rebase plus its own additions (three technolo
 ## Appendix A rows of stage 4 (concept 4766-4927)
 
 - [ ] **[4.2]** `models/research/techs_digital_age.dart`: the three technologies (`cryptography`, `cyber_warfare`, `firewalls`), appended to the era VI file (4811)
-- [ ] **[4.1]** `models/research/technology.dart`: `hackResistance` and `enablesHack` with defaults (4810; the stage column of the concept row does not name stage 4: a small correction in the closing record)
-- [ ] **[4.1]** `models/research/player_research.dart`: `hackedUntil` in `props`, `copyWith`, `isEmpty`; `toJson` writes it only when above 0 (4812)
-- [ ] **[4.1]** `rules/research_rules.dart`: tick skip by drag; `hackedUntil` carried through the rebuild of the research record (4814)
+- [x] **[4.1]** `models/research/technology.dart`: `hackResistance` and `enablesHack` with defaults (4810; the stage column of the concept row does not name stage 4: a small correction in the closing record) — PR 4.1
+- [x] **[4.1]** `models/research/player_research.dart`: `hackedUntil` in `props`, `copyWith`, `isEmpty`; `toJson` writes it only when above 0 (4812) — PR 4.1
+- [x] **[4.1]** `rules/research_rules.dart`: tick skip by drag; `hackedUntil` carried through the rebuild of the research record (4814) — PR 4.1 (`CyberRules.skipsTick` for a hacked player; a player that is not hacked takes the same path as before)
 - [ ] **[4.2]** `models/buildings/building.dart`: `BuildingType.dataCentre`, `baseBuildingCosts`, `buildingRequiresTech`, `maxBuildingLevels`, one `case` in `Building.create` (4822)
 - [ ] **[4.2]** `models/buildings/*.dart`: the data centre has no behaviour of its own, so it is a `CityBuilding` like the lighthouse (4823)
 - [ ] **[4.2]** `models/game/game_state.dart`: one `case` in `createBuilding` and in `_buildFromJson` (Q-17; announced to the scenario session) (4824)
@@ -84,5 +84,5 @@ pins what its base holds after the rebase plus its own additions (three technolo
 
 ## Appendix C rows of stage 4 (concept 4982-5060)
 
-- [ ] **[4.1]** Where `PlayerResearch` is rebuilt without carrying every field (a search for `PlayerResearch(` besides `research_rules.dart:502-505`) (5021)
+- [x] **[4.1]** Where `PlayerResearch` is rebuilt without carrying every field (a search for `PlayerResearch(` besides `research_rules.dart:502-505`) (5021) — PR 4.1: the only rebuild is `ResearchRules.advance` (the player without a library, now carrying `hackedUntil`); `scenario_start.dart:175` makes a fresh seeded record and the rest are tests
 - [ ] **[4.2]** Whether the API of the backend documents its commands (Q-10: it decodes through `CommandCodec`, a codec case is enough) (5035)
