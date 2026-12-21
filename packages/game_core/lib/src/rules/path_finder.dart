@@ -42,9 +42,13 @@ class PathFinder {
   static final Uint8List _step = Uint8List(_window * _window);
   static int _gen = 0;
 
-  /// Calls and time of the searches (a tool switches [measure] on).
+  /// Calls and time of the searches (a tool switches [measure] on). The counters are the work counters of the
+  /// performance gate (arsenal concept N-02): they count only the searches that were computed (a hit of a memo
+  /// counts nothing), and only while [measure] is on, so the normal path pays one boolean test.
+  /// [pathNodes]: the tiles that [path] expanded; [reachNodes]: the tiles that [reachable] reached, **the start
+  /// tile included** (a walk of `r` steps on an open field gives `2r(r + 1) + 1`).
   static bool measure = false;
-  static int pathCalls = 0, pathMicros = 0, reachCalls = 0, reachMicros = 0, pathNodes = 0;
+  static int pathCalls = 0, pathMicros = 0, reachCalls = 0, reachMicros = 0, pathNodes = 0, reachNodes = 0;
 
   /// Action-point cost to reach every tile within [budget] steps of [unit].
   /// Whether a hostile unit on [target] stops [unit] from entering it: the
@@ -73,6 +77,7 @@ class PathFinder {
       final w = Stopwatch()..start();
       final r = _reachable(state, unit, budget);
       reachCalls++;
+      reachNodes += r.length; // the start tile and the tiles reached
       reachMicros += w.elapsedMicroseconds;
       return r;
     }
@@ -429,6 +434,7 @@ class PathFinder {
           break;
         }
         explored++;
+        if (measure) pathNodes++;
         final px = (pk >> _bits) - _shift, py = (pk & _mask) - _shift;
         final ipx = px - ox, ipy = py - oy;
         final int gHere;
@@ -628,6 +634,7 @@ class PathFinder {
             break;
           }
           explored++;
+          if (measure) pathNodes++;
           final ipx = slot >> 8, ipy = slot & 255;
           final px = ox + ipx, py = oy + ipy;
           final here = cell[slot];
