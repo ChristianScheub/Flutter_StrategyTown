@@ -5,6 +5,8 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
+import 'start_era.dart';
+
 /// Plays one game between AI levels and prints a timeline to study it: every
 /// change of diplomacy, every city that changes hands, eliminations, and every
 /// [--every] rounds a line per player (phase, doctrine, cities, army, losses
@@ -13,11 +15,16 @@ import 'package:riverpod/riverpod.dart';
 ///   dart run tool/ai_duel.dart --seed 3 --players 3 --distance medium
 ///       --levels mediumNext,medium,medium [--turns 600] [--every 20] [--attacks]
 ///       [--save-at 300 --save file.json] [--load file.json] [--fog]
+///       [--start-era N] [--tech id,id]
 ///
 /// `--save-at`/`--save` write the game at that round; `--load` starts from such
 /// a file instead of a new game (the levels are given to its players in order).
 ///
 /// `--attacks` also prints every round's number of attacks per player.
+///
+/// `--start-era N` and `--tech ids` start every player with `EraPresets.techsFor(N)` and/or those technologies and what they
+/// require, and research goes on (see start_era.dart); a save made with them (`--save-at`) holds the seeded research, so
+/// the saves of the late-era scenarios of the benchmark (`tool/bench/README.md`) are made this way.
 void main(List<String> args) {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -32,6 +39,13 @@ void main(List<String> args) {
   final levels = opt('levels', 'medium').split(',');
   final off = opt('off', '');
   if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
+  final SeededResearch? seeded;
+  try {
+    seeded = SeededResearch.fromArgs(args);
+  } on FormatException catch (e) {
+    stderr.writeln(e.message);
+    exit(64);
+  }
 
   TurnOrchestrator.verbose = false;
   GameEventLog.enabled = true;
@@ -64,7 +78,7 @@ void main(List<String> args) {
   // `--fog`: fog of war, every player knows only what it sees and has seen.
   if (args.contains('--fog')) notifier.setFogOfWar(true);
   print('seed $seed, $players players, ${distance.name}${args.contains('--fog') ? ', fog of war' : ''}: '
-      '${ids.map((id) => '${short(id)}=${levelOf[id]}').join(' ')}');
+      '${ids.map((id) => '${short(id)}=${levelOf[id]}').join(' ')}${seeded == null ? '' : ', ${seeded.description}'}');
 
   final lostToUnits = {for (final id in ids) id: 0};
   final lostToTowers = {for (final id in ids) id: 0};
@@ -87,6 +101,8 @@ void main(List<String> args) {
     GameEventLog.entries.clear();
     seen = 0;
     const mark = 0;
+    // Every round again: a player without a library forgets its technologies at the end of the round.
+    if (seeded != null) notifier.updateState(seeded.seed(s));
     ctl.endTurn();
     s = c.read(gameStateProvider);
     final attacks = <String, int>{};
