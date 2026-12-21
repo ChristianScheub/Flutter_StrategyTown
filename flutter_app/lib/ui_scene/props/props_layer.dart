@@ -36,6 +36,9 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// The far versions: their geometry with the materials of the near model.
   final Map<String, List<_Part>> _farParts = {};
 
+  /// The third level, thrown as shadow by the plants of far chunks (geometry only, the materials of the near model).
+  final Map<String, List<_Part>> _far2Parts = {};
+
   /// Chunks whose large plants are drawn with the far models now.
   final Set<ChunkKey> _farChunks = {};
 
@@ -174,7 +177,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// finds them ready. Never throws.
   static Future<void> warmUp({VegetationTable table = VegetationTable.standard, Future<void> Function()? pause}) async {
     final files = <String>{
-      for (final v in table.variantsById.values) ...[v.file, if (v.farFile != null) v.farFile!],
+      for (final v in table.variantsById.values) ...[v.file, if (v.farFile != null) v.farFile!, if (v.far2File != null) v.far2File!],
     };
     for (final file in files) {
       await _modelFile(file);
@@ -195,11 +198,15 @@ class PropsLayer implements SceneLayer, BusyLayer {
       for (final v in table.variantsById.values)
         if (v.farFile != null) v.file: v.farFile!,
     };
-    _loading = files.length + farFiles.length;
-    unawaited(_loadModels(files, farFiles));
+    final far2Files = <String, String>{
+      for (final v in table.variantsById.values)
+        if (v.far2File != null) v.file: v.far2File!,
+    };
+    _loading = files.length + farFiles.length + far2Files.length;
+    unawaited(_loadModels(files, farFiles, far2Files));
   }
 
-  Future<void> _loadModels(List<String> files, Map<String, String> farFiles) async {
+  Future<void> _loadModels(List<String> files, Map<String, String> farFiles, Map<String, String> far2Files) async {
     var next = 0;
     Future<void> worker() async {
       while (next < files.length) {
@@ -215,39 +222,44 @@ class PropsLayer implements SceneLayer, BusyLayer {
 
     await Future.wait([for (var i = 0; i < loadParallel; i++) worker()]);
     // The far versions need the near model (same parts, its materials).
-    final far = farFiles.entries.toList();
-    var nextFar = 0;
-    Future<void> farWorker() async {
-      while (nextFar < far.length) {
-        final e = far[nextFar++];
-        try {
-          final near = _parts[e.key];
-          final root = near == null || _scene == null ? null : await _modelFile(e.value);
-          if (_scene == null) return;
-          if (near != null && root != null) {
-            final parts = <_Part>[];
-            for (final node in root.meshNodes) {
-              final mesh = node.mesh;
-              if (mesh == null) continue;
-              final offset = _offsetFromRoot(node);
-              for (final primitive in mesh.primitives) {
-                final i = parts.length;
-                if (i >= near.length) break;
-                parts.add(_Part(primitive.geometry, near[i].material, offset));
+    Future<void> loadLevel(Map<String, String> files, Map<String, List<_Part>> into) async {
+      final levels = files.entries.toList();
+      var nextLevel = 0;
+      Future<void> worker() async {
+        while (nextLevel < levels.length) {
+          final e = levels[nextLevel++];
+          try {
+            final near = _parts[e.key];
+            final root = near == null || _scene == null ? null : await _modelFile(e.value);
+            if (_scene == null) return;
+            if (near != null && root != null) {
+              final parts = <_Part>[];
+              for (final node in root.meshNodes) {
+                final mesh = node.mesh;
+                if (mesh == null) continue;
+                final offset = _offsetFromRoot(node);
+                for (final primitive in mesh.primitives) {
+                  final i = parts.length;
+                  if (i >= near.length) break;
+                  parts.add(_Part(primitive.geometry, near[i].material, offset));
+                }
               }
+              // Only used when it has the same parts as the near model.
+              if (parts.length == near.length) into[e.key] = parts;
             }
-            // Only used when it has the same parts as the near model.
-            if (parts.length == near.length) _farParts[e.key] = parts;
+          } catch (_) {
+            // The near model is used instead.
           }
-        } catch (_) {
-          // The near model is used instead.
+          _loading--;
+          if (_loading % 8 == 0) _markAllDirty();
         }
-        _loading--;
-        if (_loading % 8 == 0) _markAllDirty();
       }
+
+      await Future.wait([for (var i = 0; i < loadParallel; i++) worker()]);
     }
 
-    await Future.wait([for (var i = 0; i < loadParallel; i++) farWorker()]);
+    await loadLevel(farFiles, _farParts);
+    await loadLevel(far2Files, _far2Parts);
   }
 
   static List<_Part> _partsOf(Node root) {
@@ -444,7 +456,8 @@ class PropsLayer implements SceneLayer, BusyLayer {
       final (kind, far) = entry.key;
       final variant = table.variantsById[kind]!;
       final parts = (far ? _farParts[variant.file] : null) ?? _parts[variant.file] ?? const <_Part>[];
-      final proxies = id.small || far ? null : _farParts[variant.file];
+      // Plants of near chunks throw their shadow with the far model, those of far chunks with the third level.
+      final proxies = id.small ? null : (far ? (SceneDebug.off('nofar2') ? null : _far2Parts[variant.file]) : _farParts[variant.file]);
       final useProxy = proxies != null && proxies.length == parts.length;
       for (var i = 0; i < parts.length; i++) {
         final part = parts[i];

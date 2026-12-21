@@ -98,4 +98,17 @@ void main() {
       expect(File('assets/models/vegetation/$far').lengthSync(), lessThan(200 * 1024), reason: far);
     }
   });
+
+  test('the third level has the same parts as the near model and about a fifth of its triangles', () {
+    for (final v in VegetationTable.standard.variantsById.values) {
+      final far2 = v.far2File;
+      if (far2 == null) continue;
+      final near = doc(v.file);
+      final farDoc = doc(far2);
+      expect(primitives(farDoc), primitives(near), reason: far2);
+      expect(triangles(farDoc), lessThan(triangles(near) * 0.25), reason: far2);
+      expect(triangles(farDoc), lessThan(triangles(doc(v.farFile!)) * 0.5), reason: far2);
+      expect(File('assets/models/vegetation/$far2').lengthSync(), lessThan(60 * 1024), reason: far2);
+    }
+  });
 }
