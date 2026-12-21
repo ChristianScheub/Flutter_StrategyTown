@@ -5,13 +5,15 @@ import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
 import 'action_result.dart';
 import 'diplomacy_rules.dart';
+import 'era_rules.dart';
 
 /// Cyber warfare (arsenal concept, 6.2.5): a hack slows the research of one player for a fixed number of rounds.
 ///
 /// **One stored value.** The hack writes `PlayerResearch.hackedUntil` of its target and nothing else; it is *active* while
 /// `state.turn` is below it. The drag is **derived**: [baseDragPermille] times what the victim's technologies leave of it, and a research
 /// tick is skipped by an integer pattern ([skipsTick]), so a hack draws no random number (N-01), stores no accumulator, needs no
-/// round-end hook and survives a save (ADR-005, D-21). Hacks do not stack: a new one while one is active refreshes `hackedUntil`.
+/// round-end hook and survives a save (ADR-005, D-21). Hacks do not stack: a new one while one is active refreshes `hackedUntil`. The hack
+/// also writes its author next to it (`PlayerResearch.hackedBy`, D-70), which only the hacker and a victim with `cryptography` get to read.
 class CyberRules {
   CyberRules._();
 
@@ -38,7 +40,8 @@ class CyberRules {
   /// from the Internet).
   static const String onlineTech = 'networks';
 
-  /// The technology that lets a victim see who hacked it (an incident is recorded only then).
+  /// The technology that lets a victim see who hacked it (D-70). With deep diplomacy the incident [IncidentKind.cyberAttack] is recorded as
+  /// well, and only then.
   static const String attributionTech = 'cryptography';
 
   /// What the completed technologies of [player] take off a hack's drag, in per mille (the sum of their `hackResistance`, 0 to 1000).
@@ -100,6 +103,27 @@ class CyberRules {
     return state.buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.dataCentre);
   }
 
+  /// The player that hacked [viewer], as [viewer] may know it: only a victim with [attributionTech] is told, and only while the hack runs
+  /// (6.2.5 rule 3; no deep diplomacy is needed, only the incident needs it). Null for everybody else.
+  static String? culpritSeenBy(GameState state, String viewer) {
+    final research = state.researchOf(viewer);
+    if (research.hackedBy.isEmpty || !isHacked(research, state.turn) || !research.completed.contains(attributionTech)) return null;
+    return research.hackedBy;
+  }
+
+  /// The round in which the hack that runs on [research] was made (its end less [hackDuration]).
+  static int hackRound(PlayerResearch research) => research.hackedUntil - hackDuration;
+
+  /// The rivals [viewer] may list and hack from what it knows (the Cyber panel and the computer player): without fog of war every rival;
+  /// with it the rivals it sees ([EraRules.visibleRivals], the same set that tells which research of the others it knows) and the one that
+  /// hacked it while it can name it. A rival that was never seen is not listed, and whether it is online is not told.
+  static Set<String> knownRivals(GameState state, String viewer) {
+    final seen = EraRules.visibleRivals(state, viewer);
+    final culprit = culpritSeenBy(state, viewer);
+    if (culprit == null || seen.contains(culprit) || state.isEliminated(culprit)) return seen;
+    return {...seen, culprit};
+  }
+
   /// Rounds from now until [target] may be hacked again (0: now). Derived from `hackedUntil`: the last hack was made [hackDuration]
   /// rounds before it ended.
   static int cooldownLeft(GameState state, String target) {
@@ -126,14 +150,15 @@ class CyberRules {
   }
 
   /// [playerId] hacks the research of [target]: pays [priceOf], sets `hackedUntil` of the target to [hackDuration] rounds from now (a hack
-  /// that is still active is refreshed and nothing else: hacks do not stack) and, when the target has [attributionTech] and the game
-  /// has deep diplomacy, records the incident [IncidentKind.cyberAttack]. Writes one stored value and draws no random number.
+  /// that is still active is refreshed and nothing else: hacks do not stack), writes the author next to it (`hackedBy`, which only the
+  /// hacker and a victim with [attributionTech] get to read, [culpritSeenBy]) and, when the target has [attributionTech] and the game has
+  /// deep diplomacy, records the incident [IncidentKind.cyberAttack]. Draws no random number.
   static ActionResult hack(GameState state, String playerId, String target, {TechTree tree = TechTree.standard}) {
     final error = check(state, playerId, target, tree: tree);
     if (error != null) return ActionResult.fail(state, error);
     final paid = state.updatePlayerResources(playerId, state.getPlayerResources(playerId).subtractMultiple(priceOf(tree: tree)));
     final victim = paid.researchOf(target);
-    var next = paid.copyWith(research: {...paid.research, target: victim.copyWith(hackedUntil: paid.turn + hackDuration)});
+    var next = paid.copyWith(research: {...paid.research, target: victim.copyWith(hackedUntil: paid.turn + hackDuration, hackedBy: playerId)});
     if (victim.completed.contains(attributionTech)) next = DiplomacyRules.recordCyberAttack(next, playerId, target);
     return ActionResult.ok(next);
   }

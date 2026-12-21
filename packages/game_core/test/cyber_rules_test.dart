@@ -19,6 +19,7 @@ Position pos(int x, int y) => Position(x: x, y: y);
 GameState world({
   int universities = 3,
   int hackedUntil = 0,
+  String hackedBy = '',
   Set<String> known = const {},
   bool library = true,
   int turn = 1,
@@ -39,6 +40,7 @@ GameState world({
         completed: known,
         active: {for (final u in unis) u.id: ActiveResearch('long_${u.id}', turnsLeft)},
         hackedUntil: hackedUntil,
+        hackedBy: hackedBy,
       ),
     },
   );
@@ -212,8 +214,16 @@ void main() {
       expect(without.researchOf('victim').active, isEmpty);
     });
 
+    test('the author of the hack (D-70) is carried through the same way, with a library and without one', () {
+      final withLibrary = ResearchRules.advance(world(hackedUntil: 30, hackedBy: 'ai_1', turn: 5), tree: tree);
+      expect(withLibrary.researchOf('victim').hackedBy, 'ai_1');
+      final without = ResearchRules.advance(world(hackedUntil: 30, hackedBy: 'ai_1', library: false, turn: 5), tree: tree);
+      expect((without.researchOf('victim').hackedUntil, without.researchOf('victim').hackedBy), (30, 'ai_1'));
+    });
+
     test('a record that only carries a hack is not dropped as empty, and one without a hack still is', () {
       expect(const PlayerResearch(hackedUntil: 3).isEmpty, isFalse);
+      expect(const PlayerResearch(hackedBy: 'x').isEmpty, isFalse);
       expect(const PlayerResearch().isEmpty, isTrue);
       final only = ResearchRules.advance(world(hackedUntil: 30, library: false, universities: 0, turn: 5), tree: tree);
       expect(only.research.containsKey('victim'), isTrue);
@@ -239,19 +249,35 @@ void main() {
       expect(const PlayerResearch().copyWith(hackedUntil: 7).hackedUntil, 7);
     });
 
+    test('the author of a hack (hackedBy) is written only when set, and read back (D-70)', () {
+      expect(const PlayerResearch(completed: {'a'}).toJson().containsKey('hackedBy'), isFalse);
+      expect(const PlayerResearch(completed: {'a'}, hackedUntil: 42).toJson().containsKey('hackedBy'), isFalse, reason: 'a save of an older hack reads as before');
+      final json = const PlayerResearch(completed: {'a'}, hackedUntil: 42, hackedBy: 'ai_1').toJson();
+      expect(json['hackedBy'], 'ai_1');
+      expect(PlayerResearch.fromJson(json), const PlayerResearch(completed: {'a'}, hackedUntil: 42, hackedBy: 'ai_1'));
+      expect(PlayerResearch.fromJson(const PlayerResearch(completed: {'a'}).toJson()).hackedBy, '');
+      expect(const PlayerResearch(hackedBy: 'x'), isNot(const PlayerResearch()));
+      expect(const PlayerResearch().copyWith(hackedBy: 'x').hackedBy, 'x');
+      expect(const PlayerResearch(hackedBy: 'x').copyWith(hackedUntil: 3).hackedBy, 'x', reason: 'copyWith keeps what it is not asked to change');
+    });
+
     test('a state without a hack serialises with no mention of it, and a state with one round-trips', () {
       expect(jsonEncode(world().toJson()), isNot(contains('hackedUntil')));
-      final hacked = world(hackedUntil: 25, turn: 9);
+      expect(jsonEncode(world().toJson()), isNot(contains('hackedBy')));
+      final hacked = world(hackedUntil: 25, hackedBy: 'ai_1', turn: 9);
       final text = jsonEncode(hacked.toJson());
       expect(text, contains('"hackedUntil":25'));
+      expect(text, contains('"hackedBy":"ai_1"'));
       final back = GameState.fromJson(jsonDecode(text) as Map<String, dynamic>);
       expect(back.researchOf('victim').hackedUntil, 25);
+      expect(back.researchOf('victim').hackedBy, 'ai_1');
       expect(CyberRules.dragOf(back, 'victim', tree: tree), 300);
+      expect(back.researchOf('victim'), hacked.researchOf('victim'));
     });
 
     test('the checksum sees the hack, and the fast checksum equals the one of the text', () {
       final free = world(turn: 9);
-      final hacked = world(hackedUntil: 25, turn: 9);
+      final hacked = world(hackedUntil: 25, hackedBy: 'ai_1', turn: 9);
       expect(GameRecorder.checksum(hacked), GameRecorder.checksumOfText(hacked));
       expect(GameRecorder.checksum(free), GameRecorder.checksumOfText(free));
       expect(GameRecorder.checksum(hacked), isNot(GameRecorder.checksum(free)), reason: 'a state with a hack hashes differently on purpose');
