@@ -19,6 +19,7 @@ ActionResult executeCommand(GameState state, GameCommand command) {
     Attack c => c.unitId,
     LayMine c => c.unitId,
     Demolish c => c.unitId,
+    UpgradeUnit c => c.unitId,
     BuildOnWater c => c.unitId,
     _ => null,
   };
@@ -63,6 +64,7 @@ ActionResult _apply(GameState state, GameCommand command) {
     Harvest c => HarvestRules.harvest(state, c.playerId, c.unitId),
     TrainUnit c => TrainingRules.trainUnit(state, c.playerId, c.buildingId, c.unitType),
     UpgradeBuilding c => BuildRules.upgradeBuilding(state, c.playerId, c.buildingId),
+    UpgradeUnit c => UnitUpgradeRules.upgrade(state, c.playerId, c.unitId),
     RepairWall c => BuildRules.repair(state, c.playerId, c.buildingId),
     SetAutoRepair c => BuildRules.setAutoRepair(state, c.playerId, c.buildingId, c.on),
     Attack c => CombatRules.attack(state, c.playerId, c.unitId, c.target),

@@ -78,6 +78,13 @@ class UpgradeBuilding extends GameCommand {
   String get type => 'upgradeBuilding';
 }
 
+class UpgradeUnit extends GameCommand {
+  final String unitId;
+  const UpgradeUnit(super.playerId, this.unitId);
+  @override
+  String get type => 'upgradeUnit';
+}
+
 /// Repairs a building by a tenth of its health (once a round). Named after
 /// the walls, the first buildings that could be repaired (old recordings).
 class RepairWall extends GameCommand {

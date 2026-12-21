@@ -35,6 +35,7 @@ export 'economy_rules.dart';
 export 'era_rules.dart';
 export 'mastery_rules.dart';
 export 'upgrade_payback.dart';
+export 'unit_upgrade_rules.dart';
 export 'fog_of_war.dart';
 export 'stealth_rules.dart';
 export 'covert_rules.dart';

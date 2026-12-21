@@ -48,7 +48,7 @@ class Harbour extends Building implements UnitTrainer {
     );
   }
 
-  static const _costs = {
+  static const costs = {
     UnitType.scoutBoat: {ResourceType.food: 60, ResourceType.wood: 120},
     UnitType.fishingBoat: {ResourceType.food: 40, ResourceType.wood: 100},
     UnitType.warship: {ResourceType.food: 100, ResourceType.wood: 150, ResourceType.iron: 60},
@@ -70,10 +70,10 @@ class Harbour extends Building implements UnitTrainer {
   };
 
   @override
-  List<UnitType> get trainableUnits => _costs.keys.toList();
+  List<UnitType> get trainableUnits => costs.keys.toList();
 
   @override
-  bool canTrainUnit(UnitType unitType) => _costs.containsKey(unitType);
+  bool canTrainUnit(UnitType unitType) => costs.containsKey(unitType);
 
   /// What each level above 1 takes off the cost of the boats trained here.
   static const double discountPerLevel = 0.05;
@@ -84,7 +84,7 @@ class Harbour extends Building implements UnitTrainer {
 
   @override
   Map<ResourceType, int> getTrainingCost(UnitType unitType) {
-    final base = _costs[unitType] ?? const <ResourceType, int>{};
+    final base = costs[unitType] ?? const <ResourceType, int>{};
     final discount = boatDiscount;
     if (discount <= 0) return base;
     return base.map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
