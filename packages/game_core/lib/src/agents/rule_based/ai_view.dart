@@ -1019,11 +1019,14 @@ class AiView {
   List<Unit> get navy => myUnits.where((u) => u.isCombatUnit && u.isNaval).toList();
 
   /// Armed aircraft.
-  List<Unit> get airForce => myUnits.where((u) => u.isCombatUnit && u.isAir).toList();
+  List<Unit> get airForce => myUnits.where((u) => u.isCombatUnit && u.isAir && !u.spec.expendable).toList();
 
   /// Whether the AI has seen enemy aircraft or an enemy airfield.
   late final bool enemyAirSeen = visibleEnemyUnits.any((u) => u.isAir) ||
       anyVisibleEnemyBuilding((b) => b.type == BuildingType.airfield);
+
+  /// Armed aerial drones in sight.
+  late final bool enemyDronesSeen = visibleEnemyUnits.any((u) => u.spec.role == CombatRole.drone);
 
   /// Enemy ships in sight.
   late final List<Unit> visibleEnemyShips = visibleEnemyUnits.where((u) => u.isNaval).toList();

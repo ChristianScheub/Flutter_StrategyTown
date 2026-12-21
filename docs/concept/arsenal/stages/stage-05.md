@@ -73,3 +73,7 @@ All ten fixed_calls tests passed, including a nonempty command stream with four 
 ### Integration
 
 #381, #382, #386, #388 and #389. The roster now contains 84 technologies and 45 types. No change to thresholds. The 5.1 base comparison changed the late three-player seed 4 as expected for new content. The detector and UI slices did not move the comparison. Focused examples above do not establish tournament frequencies.
+
+### Review follow-up (2026-12-21)
+
+The read-only review found three AI gaps. Special forces considered only buildings already in attack range and then selected the nearest city, so a visible defensive tower, flak tower or data centre could be ignored. The covert module now ranks those visible targets first, searches the covert reachable tiles while reserving one action, moves to an attack tile and strikes in the same turn when war permits. Retreat from closed land now checks reachable open tiles and aircraft fuel before choosing a destination. Mobile radar moves toward a threatened city outside enemy tower fire. AWACS uses the scout flight planner. All 30 checks in ai_stealth_air, ai_covert_module, ai_carrier and ai_chemical passed after integration.

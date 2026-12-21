@@ -88,7 +88,9 @@ class AirModule {
     final needRadar = plan.profile.arsenal.wantsDetectors &&
         CovertModule.recent(mem, v.turn) && v.unitCount(UnitType.awacs) == 0 &&
         ResearchRules.canTrain(s.state, s.playerId, UnitType.awacs);
-    if (have >= want && !needRadar) return;
+    final needDroneCounter = plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
+        v.roleCount(CombatRole.fighter) == 0 && v.enemyDronesSeen;
+    if (have >= want && !needRadar && !needDroneCounter) return;
     // The counts are by role, not by type (the arsenal concept, 6.5): two aircraft of the role fighter are two fighters whatever their
     // type. The patrol bomber is the bomber that the water factor makes a ship hunter (`strongAgainst[water]` of 2 or more), counted
     // and wished for on its own, as before; for the types of today these are the numbers that the counts by type gave.
@@ -109,11 +111,12 @@ class AirModule {
     final seaHunter = ofRole(_isSeaHunter);
     final helicopter = ofRole((spec) => spec.role == CombatRole.helicopter);
     final options = <UnitType>[
+      if (needDroneCounter && fighter != null) fighter,
       if (needRadar) UnitType.awacs,
       if (have < want) ...[
         // Against enemy aircraft the first fighters come first; otherwise bombers
         // (the ones that break towers) keep pace with the fighters that guard them.
-        if (v.enemyAirSeen && fighters < 2 && fighter != null) fighter,
+        if (!needDroneCounter && v.enemyAirSeen && fighters < 2 && fighter != null) fighter,
         if (needsBombers && bomber != null && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) bomber,
         if (v.visibleEnemyShips.isNotEmpty && seaHunters < 2 && seaHunter != null) seaHunter,
         if (helicopter != null && wantsHelicopter(v, plan.profile)) helicopter,
@@ -292,6 +295,11 @@ class AirModule {
       if (e.isAir) score += unit.spec.hitsAir ? 6 : -4; // fighters hunt aircraft
       score += CounterTable.matchup(unit.spec, e.spec) * 2;
       if (e.type == UnitType.commander) score += 2;
+      if (unit.spec.splash > 0) {
+        for (final hit in CombatSystem.splashHits(v.state, unit, e)) {
+          score += hit.damage / 12;
+        }
+      }
       if (score > bestScore) {
         bestScore = score;
         bestStand = stand;
@@ -445,7 +453,10 @@ class AirModule {
   /// shows the AI what is there (towers, flak, armies).
   void scout() {
     final v = AiView(s.state, s.playerId);
-    for (final plane in v.unitsOf(UnitType.scoutPlane)) {
+    for (final plane in [
+      ...v.unitsOf(UnitType.scoutPlane),
+      if (plan.profile.arsenal.wantsDetectors) ...v.unitsOf(UnitType.awacs),
+    ]) {
       final p = _unit(plane.id);
       if (p == null || !p.canAct) continue;
       _stage(p, AiView(s.state, s.playerId));

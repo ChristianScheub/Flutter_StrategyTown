@@ -21,6 +21,7 @@ export 'game/diplomacy_factors.dart';
 export 'game/game_events.dart';
 export 'game/game_setup.dart';
 export 'buildings/airfield.dart';
+export 'buildings/missile_silo.dart';
 export 'buildings/flak_tower.dart';
 export 'buildings/harbour.dart';
 export 'buildings/library.dart';

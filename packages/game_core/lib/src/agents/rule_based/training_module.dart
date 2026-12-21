@@ -3,6 +3,7 @@ import '../../models/map/position.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
 import '../../models/game_rng.dart';
+import '../../models/combat/combat_role.dart';
 import '../../models/game/game_state.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
@@ -62,6 +63,11 @@ class TrainingModule {
     if (plan.profile.arsenal.wantsDetectors && CovertModule.recent(mem, v.turn) &&
         v.unitCount(UnitType.mobileRadar) == 0 && ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileRadar) &&
         _train(UnitType.mobileRadar)) trained++;
+    if (plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
+        v.roleCount(CombatRole.fighter) == 0 &&
+        v.unitCount(UnitType.mobileFlak) == 0 && v.enemyDronesSeen &&
+        ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileFlak) &&
+        _train(UnitType.mobileFlak, exact: true)) trained++;
     for (final type in _wishlist(v)) {
       if (trained >= _perTurn) break;
       if (_train(type)) trained++;
@@ -298,9 +304,9 @@ class TrainingModule {
     return [type, ...others];
   }
 
-  bool _train(UnitType type) {
+  bool _train(UnitType type, {bool exact = false}) {
     final v = AiView(s.state, s.playerId);
-    final choices = type == UnitType.mobileRadar ? [type] : _isMilitary(type) ? _choicesFor(type, v) : null;
+    final choices = exact || type == UnitType.mobileRadar ? [type] : _isMilitary(type) ? _choicesFor(type, v) : null;
     final List<Building> buildings;
     if (choices != null) {
       // A barracks under enemy tower fire only feeds the towers: its soldiers

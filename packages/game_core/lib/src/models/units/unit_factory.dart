@@ -71,6 +71,7 @@ class UnitFactory {
       case UnitType.fishingBoat:
       case UnitType.minelayer:
       case UnitType.minesweeper:
+      case UnitType.reconDrone:
       case UnitType.awacs:
       case UnitType.mobileRadar:
       case UnitType.scoutPlane:
@@ -121,6 +122,13 @@ class UnitFactory {
       case UnitType.aswHelicopter:
       case UnitType.transportHelicopter:
       case UnitType.carrier:
+      case UnitType.combatDrone:
+      case UnitType.seaDrone:
+      case UnitType.unmannedSubmarine:
+      case UnitType.droneSwarm:
+      case UnitType.v2Rocket:
+      case UnitType.cruiseMissile:
+      case UnitType.ballisticMissile:
         throw StateError('built from the unit table');
       case UnitType.architect:
         return Architect.create(position,

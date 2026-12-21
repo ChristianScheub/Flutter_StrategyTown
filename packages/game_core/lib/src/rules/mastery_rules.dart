@@ -29,8 +29,7 @@ class MasteryLineInfo {
   /// Why the line cannot be bought (null when it can).
   final String? lockedReason;
 
-  const MasteryLineInfo(this.line, this.name, this.baseCost,
-      {this.available = true, this.lockedReason});
+  const MasteryLineInfo(this.line, this.name, this.baseCost, {this.available = true, this.lockedReason});
 }
 
 /// What a level of a line gives in total (shares, 0.08 = +8%).
@@ -173,46 +172,14 @@ class MasteryRules {
   // ---- the lines -----------------------------------------------------------------
 
   static const List<MasteryLineInfo> lines = [
-    MasteryLineInfo(MasteryLine.infantry, 'Infantry', {
-      ResourceType.wood: 140,
-      ResourceType.stone: 100,
-      ResourceType.iron: 110
-    }),
-    MasteryLineInfo(MasteryLine.ranged, 'Ranged', {
-      ResourceType.wood: 140,
-      ResourceType.stone: 100,
-      ResourceType.iron: 90
-    }),
-    MasteryLineInfo(MasteryLine.cavalry, 'Cavalry', {
-      ResourceType.wood: 150,
-      ResourceType.stone: 100,
-      ResourceType.iron: 110
-    }),
-    MasteryLineInfo(MasteryLine.siege, 'Siege', {
-      ResourceType.wood: 150,
-      ResourceType.stone: 110,
-      ResourceType.iron: 100
-    }),
-    MasteryLineInfo(MasteryLine.fortification, 'Fortification', {
-      ResourceType.wood: 150,
-      ResourceType.stone: 200,
-      ResourceType.iron: 60
-    }),
-    MasteryLineInfo(MasteryLine.armour, 'Armour', {
-      ResourceType.wood: 300,
-      ResourceType.stone: 250,
-      ResourceType.iron: 300
-    }),
-    MasteryLineInfo(MasteryLine.navy, 'Navy', {
-      ResourceType.wood: 260,
-      ResourceType.stone: 200,
-      ResourceType.iron: 240
-    }),
-    MasteryLineInfo(MasteryLine.air, 'Air', {
-      ResourceType.wood: 280,
-      ResourceType.stone: 240,
-      ResourceType.iron: 200
-    }),
+    MasteryLineInfo(MasteryLine.infantry, 'Infantry', {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 110}),
+    MasteryLineInfo(MasteryLine.ranged, 'Ranged', {ResourceType.wood: 140, ResourceType.stone: 100, ResourceType.iron: 90}),
+    MasteryLineInfo(MasteryLine.cavalry, 'Cavalry', {ResourceType.wood: 150, ResourceType.stone: 100, ResourceType.iron: 110}),
+    MasteryLineInfo(MasteryLine.siege, 'Siege', {ResourceType.wood: 150, ResourceType.stone: 110, ResourceType.iron: 100}),
+    MasteryLineInfo(MasteryLine.fortification, 'Fortification', {ResourceType.wood: 150, ResourceType.stone: 200, ResourceType.iron: 60}),
+    MasteryLineInfo(MasteryLine.armour, 'Armour', {ResourceType.wood: 300, ResourceType.stone: 250, ResourceType.iron: 300}),
+    MasteryLineInfo(MasteryLine.navy, 'Navy', {ResourceType.wood: 260, ResourceType.stone: 200, ResourceType.iron: 240}),
+    MasteryLineInfo(MasteryLine.air, 'Air', {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 200}),
   ];
 
   static MasteryLineInfo info(MasteryLine line) => lines[line.index];
@@ -236,75 +203,46 @@ class MasteryRules {
   /// that shoots in a fight ([UnitType.virtualTower]) belongs to the
   /// fortification line.
   static MasteryLine? lineOf(UnitType type) => switch (type) {
-        UnitType.soldierTroop ||
-        UnitType.mercenary ||
-        UnitType.pikeman ||
-        UnitType.specialForces ||
-        UnitType.marines ||
-        UnitType.legionary ||
-        UnitType.partisan ||
-        UnitType.motorizedInfantry =>
-          MasteryLine.infantry,
+        UnitType.soldierTroop || UnitType.mercenary || UnitType.pikeman || UnitType.specialForces || UnitType.marines || UnitType.legionary || UnitType.partisan || UnitType.motorizedInfantry => MasteryLine.infantry,
         UnitType.archer ||
         UnitType.musketeer ||
         UnitType.machineGunTeam ||
         UnitType.antiTankGun ||
         UnitType.mobileFlak =>
           MasteryLine.ranged,
-        UnitType.rider ||
-        UnitType.knight ||
-        UnitType.dragoon ||
-        UnitType.warElephant =>
-          MasteryLine.cavalry,
+        UnitType.rider || UnitType.knight || UnitType.dragoon || UnitType.warElephant => MasteryLine.cavalry,
         UnitType.ram ||
         UnitType.cannon ||
         UnitType.rocketLauncher ||
-        UnitType.selfPropelledGun ||
-        UnitType.catapult ||
-        UnitType.howitzer ||
-        UnitType.gasArtillery =>
+        UnitType.selfPropelledGun || UnitType.catapult || UnitType.howitzer || UnitType.gasArtillery =>
           MasteryLine.siege,
         UnitType.virtualTower => MasteryLine.fortification,
         UnitType.tank ||
         UnitType.tankDestroyer ||
         UnitType.heavyTank ||
         UnitType.lightTank ||
-        UnitType.mechanizedInfantry ||
-        UnitType.armouredCar =>
+        UnitType.mechanizedInfantry || UnitType.armouredCar =>
           MasteryLine.armour,
         UnitType.warship ||
         UnitType.cruiser ||
         UnitType.galleon ||
         UnitType.flakCruiser ||
         UnitType.submarine ||
-        UnitType.destroyer ||
-        UnitType.nuclearSubmarine ||
-        UnitType.carrier ||
-        UnitType.galley =>
+        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier || UnitType.galley ||
+        UnitType.seaDrone || UnitType.unmannedSubmarine =>
           MasteryLine.navy,
         UnitType.fighter ||
         UnitType.bomber ||
         UnitType.patrolBomber ||
         UnitType.paratrooper ||
-        UnitType.attackHelicopter ||
-        UnitType.stealthFighter ||
-        UnitType.stealthBomber ||
-        UnitType.airship ||
-        UnitType.jetFighter ||
-        UnitType.jetBomber ||
-        UnitType.heavyBomber ||
-        UnitType.strikeFighter ||
-        UnitType.aswHelicopter =>
+        UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber || UnitType.airship ||
+        UnitType.combatDrone || UnitType.droneSwarm =>
           MasteryLine.air,
         _ => null,
       };
 
   static final Map<MasteryLine, List<UnitType>> _units = {
-    for (final l in MasteryLine.values)
-      l: [
-        for (final t in UnitType.values)
-          if (lineOf(t) == l) t
-      ],
+    for (final l in MasteryLine.values) l: [for (final t in UnitType.values) if (lineOf(t) == l) t],
   };
 
   /// The unit types of [line].
@@ -312,9 +250,7 @@ class MasteryRules {
 
   /// The buildings the fortification line makes tougher (besides the walls).
   static bool isTower(BuildingType t) =>
-      t == BuildingType.defensiveTower ||
-      t == BuildingType.fortress ||
-      t == BuildingType.flakTower;
+      t == BuildingType.defensiveTower || t == BuildingType.fortress || t == BuildingType.flakTower;
 
   // ---- costs and durations ----------------------------------------------------------
 
@@ -351,14 +287,10 @@ class MasteryRules {
     for (var level = 1; level <= maxLevel; level++) {
       final Map<ResourceType, int> c;
       if (level <= mainLevels) {
-        final f =
-            pow(tierFactor, tierOf(level) - 1) * pow(levelFactor, level - 1);
+        final f = pow(tierFactor, tierOf(level) - 1) * pow(levelFactor, level - 1);
         c = {for (final e in base.entries) e.key: _cap((e.value * f).round())};
       } else {
-        c = {
-          for (final e in out.last.entries)
-            e.key: _cap((e.value * tailFactor).round())
-        };
+        c = {for (final e in out.last.entries) e.key: _cap((e.value * tailFactor).round())};
       }
       out.add(c);
     }
@@ -368,19 +300,15 @@ class MasteryRules {
   static int _cap(int v) => v > Resource.maxAmount ? Resource.maxAmount : v;
 
   /// The rounds level [level] takes before savings.
-  static int baseTurnsOf(int level) => level <= mainLevels
-      ? mainTurns[level - 1]
-      : tailTurnsMin + (level - mainLevels - 1) % tailTurnsSpan;
+  static int baseTurnsOf(int level) =>
+      level <= mainLevels ? mainTurns[level - 1] : tailTurnsMin + (level - mainLevels - 1) % tailTurnsSpan;
 
   /// The rounds level [level] takes [playerId] (at [university]): the savings
   /// of the technologies, the great library and a university with library
   /// and housing next to it, never below 2 rounds. Catching up does not
   /// apply (nobody else has your mastery).
-  static int turnsFor(GameState state, String playerId, int level,
-      {Building? university, TechTree tree = TechTree.standard}) {
-    final turns = baseTurnsOf(level) -
-        ResearchRules.turnsSaved(state, playerId,
-            university: university, tree: tree);
+  static int turnsFor(GameState state, String playerId, int level, {Building? university, TechTree tree = TechTree.standard}) {
+    final turns = baseTurnsOf(level) - ResearchRules.turnsSaved(state, playerId, university: university, tree: tree);
     return turns < 2 ? 2 : turns;
   }
 
@@ -424,8 +352,7 @@ class MasteryRules {
     if (identical(r, _factorsOwner)) {
       factors = _factors;
     } else {
-      factors =
-          _factorsOf[r] ??= List<double?>.filled(UnitType.values.length, null);
+      factors = _factorsOf[r] ??= List<double?>.filled(UnitType.values.length, null);
       _factorsOwner = r;
       _factors = factors;
     }
@@ -477,10 +404,8 @@ class MasteryRules {
   static MasteryEffect effectAt(MasteryLine line, int level) {
     final s = shareAt(level);
     return switch (line) {
-      MasteryLine.fortification =>
-        MasteryEffect(towerDamage: s, towerHealth: s, wallHealth: s),
-      MasteryLine.siege =>
-        MasteryEffect(attack: s, health: s, buildingDamage: s),
+      MasteryLine.fortification => MasteryEffect(towerDamage: s, towerHealth: s, wallHealth: s),
+      MasteryLine.siege => MasteryEffect(attack: s, health: s, buildingDamage: s),
       _ => MasteryEffect(attack: s, health: s),
     };
   }
@@ -491,13 +416,10 @@ class MasteryRules {
     final pc = '+${(p * 100).round()}%';
     final who = info(line).name.toLowerCase();
     return switch (line) {
-      MasteryLine.fortification =>
-        '$pc tower damage, $pc tower health, $pc wall health',
-      MasteryLine.siege =>
-        '$pc attack and health of $who units, $pc damage against buildings',
+      MasteryLine.fortification => '$pc tower damage, $pc tower health, $pc wall health',
+      MasteryLine.siege => '$pc attack and health of $who units, $pc damage against buildings',
       // Every second level of the navy line also gives every carrier one more hangar seat (6.2.9, K-23).
-      MasteryLine.navy when level.isEven =>
-        '$pc attack and health of $who units, +1 hangar seat per carrier',
+      MasteryLine.navy when level.isEven => '$pc attack and health of $who units, +1 hangar seat per carrier',
       _ => '$pc attack and health of $who units',
     };
   }
@@ -506,8 +428,7 @@ class MasteryRules {
   /// level 30: 15). **Derived from the level**, never stored, so a lost library takes nothing away (mastery is kept, `ResearchRules.advance`) and no
   /// `MasteryEffect` field is needed. The carrier has `UnitSpec.hangar` seats of its own: `AirRules.carrierSeats` (arsenal concept 6.2.9, D-30,
   /// D-36 answer 3).
-  static int hangarBonus(PlayerResearch research) =>
-      research.levelOf(MasteryLine.navy) ~/ 2;
+  static int hangarBonus(PlayerResearch research) => research.levelOf(MasteryLine.navy) ~/ 2;
 
   // ---- the computer players ------------------------------------------------------------------
 
@@ -526,19 +447,15 @@ class MasteryRules {
   // ---- the state of a line ----------------------------------------------------------------
 
   /// The era of [playerId] (the cap follows from it).
-  static int _era(GameState state, String playerId, TechTree tree) =>
-      EraRules.eraOf(state, playerId, tree: tree);
+  static int _era(GameState state, String playerId, TechTree tree) => EraRules.eraOf(state, playerId, tree: tree);
 
   /// Everything the screens need about [line] for [playerId].
-  static MasteryStatus status(
-      GameState state, String playerId, MasteryLine line,
-      {TechTree tree = TechTree.standard}) {
+  static MasteryStatus status(GameState state, String playerId, MasteryLine line, {TechTree tree = TechTree.standard}) {
     final r = state.researchOf(playerId);
     final level = r.levelOf(line);
     final plan = _plan(state, playerId, line, null, tree);
     final next = level >= maxLevel ? null : level + 1;
-    final running =
-        r.masteryActive.values.where((a) => a.line == line).firstOrNull;
+    final running = r.masteryActive.values.where((a) => a.line == line).firstOrNull;
     var wait = 0;
     if (plan.error == ActionError.universityBusy) {
       for (final a in r.masteryActive.values) {
@@ -556,13 +473,9 @@ class MasteryRules {
       eraCap: eraCap(_era(state, playerId, tree)),
       nextLevel: i.available ? next : null,
       nextCost: next == null ? const {} : costOf(line, next),
-      nextTurns: plan.university == null || next == null
-          ? null
-          : turnsFor(state, playerId, next,
-              university: plan.university, tree: tree),
+      nextTurns: plan.university == null || next == null ? null : turnsFor(state, playerId, next, university: plan.university, tree: tree),
       blocker: plan.error,
-      reason:
-          plan.error == null ? null : reasonText(plan.error!, line, next, wait),
+      reason: plan.error == null ? null : reasonText(plan.error!, line, next, wait),
       running: running,
       waitRounds: wait,
       units: unitsOf(line),
@@ -573,49 +486,36 @@ class MasteryRules {
   }
 
   /// [status] of every line, in the order of [lines].
-  static List<MasteryStatus> overview(GameState state, String playerId,
-          {TechTree tree = TechTree.standard}) =>
+  static List<MasteryStatus> overview(GameState state, String playerId, {TechTree tree = TechTree.standard}) =>
       [for (final i in lines) status(state, playerId, i.line, tree: tree)];
 
   /// The words for a refusal.
-  static String reasonText(
-          ActionError e, MasteryLine line, int? next, int wait) =>
-      switch (e) {
-        ActionError.masteryLocked =>
-          info(line).lockedReason ?? 'Not available yet',
+  static String reasonText(ActionError e, MasteryLine line, int? next, int wait) => switch (e) {
+        ActionError.masteryLocked => info(line).lockedReason ?? 'Not available yet',
         ActionError.masteryMaxLevel => 'Highest level reached',
-        ActionError.masteryCapReached =>
-          'Needs era ${EraRules.romanOf(tierOf(next ?? mainLevels))} (2 levels per era)',
+        ActionError.masteryCapReached => 'Needs era ${EraRules.romanOf(tierOf(next ?? mainLevels))} (2 levels per era)',
         ActionError.masteryTailNeedsTen => 'Needs level $mainLevels first',
-        ActionError.masteryRunning =>
-          'A level of this line is being researched',
+        ActionError.masteryRunning => 'A level of this line is being researched',
         ActionError.noLibrary => 'Needs a library',
         ActionError.noUniversity => 'Needs a university',
-        ActionError.universityBusy =>
-          'No free university${wait > 0 ? ' (one is free in $wait rounds)' : ''}',
+        ActionError.universityBusy => 'No free university${wait > 0 ? ' (one is free in $wait rounds)' : ''}',
         ActionError.notEnoughResources => 'Not enough resources',
         _ => e.name,
       };
 
   /// What buying [level] (null: the next one) of [line] would do: why not, or
   /// the level and the free university.
-  static _Plan _plan(GameState state, String playerId, MasteryLine line,
-      int? asked, TechTree tree) {
+  static _Plan _plan(GameState state, String playerId, MasteryLine line, int? asked, TechTree tree) {
     final r = state.researchOf(playerId);
     final level = r.levelOf(line);
     final next = level + 1;
     if (!info(line).available) return _Plan(ActionError.masteryLocked);
     if (level >= maxLevel) return _Plan(ActionError.masteryMaxLevel);
-    if (asked != null && asked > mainLevels && level < mainLevels)
-      return _Plan(ActionError.masteryTailNeedsTen);
-    if (asked != null && asked != next)
-      return _Plan(ActionError.masteryWrongLevel);
-    if (r.masteryActive.values.any((a) => a.line == line))
-      return _Plan(ActionError.masteryRunning);
-    if (next <= mainLevels && next > eraCap(_era(state, playerId, tree)))
-      return _Plan(ActionError.masteryCapReached);
-    if (!ResearchRules.hasLibrary(state, playerId))
-      return _Plan(ActionError.noLibrary);
+    if (asked != null && asked > mainLevels && level < mainLevels) return _Plan(ActionError.masteryTailNeedsTen);
+    if (asked != null && asked != next) return _Plan(ActionError.masteryWrongLevel);
+    if (r.masteryActive.values.any((a) => a.line == line)) return _Plan(ActionError.masteryRunning);
+    if (next <= mainLevels && next > eraCap(_era(state, playerId, tree))) return _Plan(ActionError.masteryCapReached);
+    if (!ResearchRules.hasLibrary(state, playerId)) return _Plan(ActionError.noLibrary);
     Building? free;
     var any = false;
     for (final b in state.buildings) {
@@ -628,9 +528,7 @@ class MasteryRules {
     }
     if (!any) return _Plan(ActionError.noUniversity);
     if (free == null) return _Plan(ActionError.universityBusy);
-    if (!state
-        .getPlayerResources(playerId)
-        .hasEnoughMultiple(costOf(line, next))) {
+    if (!state.getPlayerResources(playerId).hasEnoughMultiple(costOf(line, next))) {
       return _Plan(ActionError.notEnoughResources, university: free);
     }
     return _Plan(null, university: free);
@@ -648,25 +546,15 @@ class MasteryRules {
     final r = state.researchOf(playerId);
     final next = r.levelOf(line) + 1;
     final university = plan.university!;
-    final paid = state.updatePlayerResources(
-        playerId,
-        state
-            .getPlayerResources(playerId)
-            .subtractMultiple(costOf(line, next)));
-    final turns =
-        turnsFor(state, playerId, next, university: university, tree: tree);
-    final updated = r.copyWith(masteryActive: {
-      ...r.masteryActive,
-      university.id: ActiveMastery(line, next, turns)
-    });
-    return ActionResult.ok(
-        paid.copyWith(research: {...paid.research, playerId: updated}));
+    final paid = state.updatePlayerResources(playerId, state.getPlayerResources(playerId).subtractMultiple(costOf(line, next)));
+    final turns = turnsFor(state, playerId, next, university: university, tree: tree);
+    final updated = r.copyWith(masteryActive: {...r.masteryActive, university.id: ActiveMastery(line, next, turns)});
+    return ActionResult.ok(paid.copyWith(research: {...paid.research, playerId: updated}));
   }
 
   /// A level finished: [line] stands at [level] now, units and buildings that
   /// exist are brought up to it.
-  static GameState _reach(
-      GameState state, String playerId, MasteryLine line, int level) {
+  static GameState _reach(GameState state, String playerId, MasteryLine line, int level) {
     final r = state.researchOf(playerId);
     final from = r.levelOf(line);
     if (level <= from) return state;
@@ -679,40 +567,28 @@ class MasteryRules {
   /// the health of its units and buildings in the line follows (the share
   /// of the new level over the share of the old one, so that mastery and
   /// technologies stay additive).
-  static GameState _upgradeExisting(
-      GameState after, String playerId, MasteryLine line, int from, int to) {
+  static GameState _upgradeExisting(GameState after, String playerId, MasteryLine line, int from, int to) {
     var next = after;
     final types = unitsOf(line);
     if (types.isNotEmpty && line != MasteryLine.fortification) {
       final techHealth = <UnitType, double>{
-        for (final t in types)
-          t: ResearchRules.techHealthBonus(after, playerId, t),
+        for (final t in types) t: ResearchRules.techHealthBonus(after, playerId, t),
       };
       final units = next.units.map((u) {
         final cap = u.combatCapability;
-        if (u.ownerID != playerId || cap == null || !types.contains(u.type))
-          return u;
+        if (u.ownerID != playerId || cap == null || !types.contains(u.type)) return u;
         final tech = techHealth[u.type]!;
-        final max = (cap.maxHealth *
-                (1 + tech + shareAt(to)) /
-                (1 + tech + shareAt(from)))
-            .round();
-        return u.copyWith(
-            combatCapability: cap.copyWith(
-                maxHealth: max,
-                currentHealth: cap.currentHealth + (max - cap.maxHealth)));
+        final max = (cap.maxHealth * (1 + tech + shareAt(to)) / (1 + tech + shareAt(from))).round();
+        return u.copyWith(combatCapability: cap.copyWith(maxHealth: max, currentHealth: cap.currentHealth + (max - cap.maxHealth)));
       }).toList();
       next = next.copyWith(units: units);
     }
     if (line == MasteryLine.fortification) {
       final k = (1 + shareAt(to)) / (1 + shareAt(from));
       final buildings = next.buildings.map((b) {
-        if (b.ownerID != playerId ||
-            (b.type != BuildingType.wall && !isTower(b.type))) return b;
+        if (b.ownerID != playerId || (b.type != BuildingType.wall && !isTower(b.type))) return b;
         final max = (b.maxHealth * k).round();
-        return b.copyWith(
-            maxHealth: max,
-            currentHealth: b.currentHealth + (max - b.maxHealth));
+        return b.copyWith(maxHealth: max, currentHealth: b.currentHealth + (max - b.maxHealth));
       }).toList();
       next = next.copyWith(buildings: buildings);
     }
@@ -721,8 +597,7 @@ class MasteryRules {
 
   /// End of a round for [playerId]'s mastery: running levels move on and the
   /// finished ones are reached. [state] holds the research of [r] already.
-  static GameState advance(
-      GameState state, String playerId, Set<String> universities) {
+  static GameState advance(GameState state, String playerId, Set<String> universities) {
     final r = state.researchOf(playerId);
     if (r.masteryActive.isEmpty) return state;
     final running = <String, ActiveMastery>{};
@@ -736,10 +611,7 @@ class MasteryRules {
         running[e.key] = ticked;
       }
     }
-    var s = state.copyWith(research: {
-      ...state.research,
-      playerId: r.copyWith(masteryActive: running)
-    });
+    var s = state.copyWith(research: {...state.research, playerId: r.copyWith(masteryActive: running)});
     for (final d in done) {
       s = _reach(s, playerId, d.line, d.level);
     }
@@ -755,21 +627,18 @@ class MasteryRules {
   /// opens levels of the main range gives one ([giftEras]: two levels per era,
   /// ten levels, so the first five eras): the Digital Age (era VI) adds no level
   /// to the main range and so no gift (arsenal concept, stage 3).
-  static GameState settleGifts(GameState state, String playerId,
-      {TechTree tree = TechTree.standard}) {
+  static GameState settleGifts(GameState state, String playerId, {TechTree tree = TechTree.standard}) {
     final r = state.researchOf(playerId);
     final reached = _era(state, playerId, tree);
     final era = reached > giftEras ? giftEras : reached;
     if (era <= r.giftEra) return state;
-    final next = r.copyWith(
-        giftEra: era, giftsPending: r.giftsPending + (era - r.giftEra));
+    final next = r.copyWith(giftEra: era, giftsPending: r.giftsPending + (era - r.giftEra));
     return state.copyWith(research: {...state.research, playerId: next});
   }
 
   /// The lines a free level can go to now: bought lines below their era cap
   /// (the gift stays inside the main range) with no level running.
-  static List<MasteryLine> giftLines(GameState state, String playerId,
-      {TechTree tree = TechTree.standard}) {
+  static List<MasteryLine> giftLines(GameState state, String playerId, {TechTree tree = TechTree.standard}) {
     final r = state.researchOf(playerId);
     final cap = eraCap(_era(state, playerId, tree));
     return [
@@ -783,25 +652,16 @@ class MasteryRules {
   }
 
   /// [playerId] uses a free level on [line]: at once, no university needed.
-  static ActionResult chooseGift(
-      GameState state, String playerId, MasteryLine line,
-      {TechTree tree = TechTree.standard}) {
+  static ActionResult chooseGift(GameState state, String playerId, MasteryLine line, {TechTree tree = TechTree.standard}) {
     final r = state.researchOf(playerId);
-    if (r.giftsPending <= 0)
-      return ActionResult.fail(state, ActionError.noEraGift);
-    if (!info(line).available)
-      return ActionResult.fail(state, ActionError.masteryLocked);
-    if (r.masteryActive.values.any((a) => a.line == line))
-      return ActionResult.fail(state, ActionError.masteryRunning);
-    if (r.levelOf(line) >= mainLevels ||
-        r.levelOf(line) >= eraCap(_era(state, playerId, tree))) {
+    if (r.giftsPending <= 0) return ActionResult.fail(state, ActionError.noEraGift);
+    if (!info(line).available) return ActionResult.fail(state, ActionError.masteryLocked);
+    if (r.masteryActive.values.any((a) => a.line == line)) return ActionResult.fail(state, ActionError.masteryRunning);
+    if (r.levelOf(line) >= mainLevels || r.levelOf(line) >= eraCap(_era(state, playerId, tree))) {
       return ActionResult.fail(state, ActionError.masteryCapReached);
     }
     final level = r.levelOf(line) + 1;
-    final spent = state.copyWith(research: {
-      ...state.research,
-      playerId: r.copyWith(giftsPending: r.giftsPending - 1)
-    });
+    final spent = state.copyWith(research: {...state.research, playerId: r.copyWith(giftsPending: r.giftsPending - 1)});
     return ActionResult.ok(_reach(spent, playerId, line, level));
   }
 }
@@ -813,6 +673,5 @@ class _Plan {
 }
 
 class _Sums {
-  final List<double?> attack =
-      List<double?>.filled(UnitType.values.length, null);
+  final List<double?> attack = List<double?>.filled(UnitType.values.length, null);
 }

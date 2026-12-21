@@ -1,3 +1,4 @@
+import 'strike_rules.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_events.dart';
@@ -99,6 +100,9 @@ class CityFall {
       autoRepair: scored.autoRepair.any(moved.contains) ? scored.autoRepair.where((i) => !moved.contains(i)).toSet() : null,
       capitals: scored.capitals[p.victim] == cityId ? ({...scored.capitals}..remove(p.victim)) : null,
     );
+    for (final building in p.gainedBuildings) {
+      next = StrikeRules.onBuildingLost(next, building);
+    }
     // The loot: the victim loses the share, the taker gets it (up to the limit).
     final victimStores = next.getPlayerResources(p.victim);
     final takerStores = next.getPlayerResources(taker);

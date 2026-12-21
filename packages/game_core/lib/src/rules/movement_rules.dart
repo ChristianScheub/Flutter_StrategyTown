@@ -38,6 +38,7 @@ class MovementRules {
       GameState state, String playerId, String unitId, Position target, {bool covert = false}) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
+    if (unit.spec.expendable) return ActionResult.fail(state, ActionError.wrongUnitType);
     final cov = covert && unit.spec.stealth != null;
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
     // A boat on the seabed of a drought cannot sail until the water is back.
@@ -101,7 +102,9 @@ class MovementRules {
         final owner = mines[key];
         if (owner == null || owner == playerId || !DiplomacyRules.atWar(state, playerId, owner)) continue;
         mines = {...mines}..remove(key);
-        if (unit.type == UnitType.minesweeper) continue; // defused safely
+        if (unit.type == UnitType.minesweeper || unit.type == UnitType.unmannedSubmarine) {
+          continue; // defused safely
+        }
         end = route[i];
         used = i + 1;
         hit = true;
@@ -189,6 +192,7 @@ class MovementRules {
   /// (boats: sailing), onto a boat next to it, or, for a passenger, onto land
   /// beside its boat.
   static List<Position> validMoves(GameState state, Unit unit) {
+    if (unit.spec.expendable) return const [];
     if (state.isEmbarked(unit.id)) {
       final boat = state.units.where((b) => (state.cargo[b.id] ?? const []).contains(unit.id)).firstOrNull;
       if (boat == null) return [];

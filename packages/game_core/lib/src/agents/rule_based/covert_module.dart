@@ -6,7 +6,6 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../rules/fog_of_war.dart';
-import '../../rules/nearest_tile.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/stealth_rules.dart';
 import '../../rules/territory_rules.dart';
@@ -37,7 +36,8 @@ class CovertModule {
   static const int memoryRounds = 60;
 
   /// How many rounds ago a stealth unit was seen counts as recent.
-  static bool recent(AiMemory mem, int turn) => mem.stealthSeen > 0 && turn - mem.stealthSeen < memoryRounds;
+  static bool recent(AiMemory mem, int turn) =>
+      mem.stealthSeen > 0 && turn - mem.stealthSeen < memoryRounds;
 
   // ---- the hooks of the fleet and of the research ------------------------------------------------
 
@@ -47,8 +47,17 @@ class CovertModule {
   /// while it remembers a stealth unit that it has seen).
   static int researchWish(ArsenalSkill skill, bool seen, String techId) {
     const line = {'submarines', 'naval_mines', 'steel_hulls'};
-    const detectors = {'sonar', 'radar', 'aesa_radar', 'sonar_networks', 'counter_intelligence'};
-    if (skill.wantsDetectors && seen && (line.contains(techId) || detectors.contains(techId))) return wishSighted;
+    const detectors = {
+      'sonar',
+      'radar',
+      'aesa_radar',
+      'sonar_networks',
+      'counter_intelligence',
+    };
+    if (skill.wantsDetectors &&
+        seen &&
+        (line.contains(techId) || detectors.contains(techId)))
+      return wishSighted;
     if (skill.crossesCovertly && line.contains(techId)) return wishPlanned;
     return wishNone;
   }
@@ -59,18 +68,23 @@ class CovertModule {
 
   void run() {
     note();
+    if (plan.profile.arsenal.wantsDetectors) _coverCity(AiView(s.state, s.playerId));
     if (!plan.profile.arsenal.crossesCovertly) return;
     final v = AiView(s.state, s.playerId);
     for (final u in v.myUnits.toList()) {
-      if (u.spec.stealth == null || !u.canAct || s.state.isEmbarked(u.id)) continue;
+      if (u.spec.stealth == null || !u.canAct || s.state.isEmbarked(u.id))
+        continue;
       final live = GameState.unitById(s.real.units, u.id);
       if (live == null || !live.canAct) continue;
       if (live.type == UnitType.specialForces && _sabotage(v, live)) continue;
       if (TerritoryRules.isClosedAt(s.real, s.playerId, live.position)) {
-        if (StealthRules.isExposed(s.real, live) || plan.phase != AiPhase.attack) _leave(live);
+        if (StealthRules.isExposed(s.real, live) ||
+            plan.phase != AiPhase.attack)
+          _leave(live);
         continue;
       }
-      if (plan.phase == AiPhase.attack && plan.targetOwner != null) _approach(live);
+      if (plan.phase == AiPhase.attack && plan.targetOwner != null)
+        _approach(live);
     }
   }
 
@@ -79,13 +93,17 @@ class CovertModule {
   void note() {
     final state = s.state;
     for (final u in state.units) {
-      if (u.spec.stealth != null && u.ownerID != s.playerId && !Vision.sideOf(state, s.playerId).contains(u.ownerID)) {
+      if (u.spec.stealth != null &&
+          u.ownerID != s.playerId &&
+          !Vision.sideOf(state, s.playerId).contains(u.ownerID)) {
         mem.stealthSeen = state.turn;
         return;
       }
     }
     for (final i in state.diplomacy.incidents) {
-      if (i.kind == IncidentKind.covertIntrusion && i.victim == s.playerId && state.turn - i.turn < memoryRounds) {
+      if (i.kind == IncidentKind.covertIntrusion &&
+          i.victim == s.playerId &&
+          state.turn - i.turn < memoryRounds) {
         mem.stealthSeen = i.turn > mem.stealthSeen ? i.turn : mem.stealthSeen;
       }
     }
@@ -94,37 +112,121 @@ class CovertModule {
   // CombatRules checks war, range and the actual target. Do not query
   // hidden buildings or declare a war solely to sabotage one.
   bool _sabotage(AiView view, Unit squad) {
-    for (final building in view.visibleEnemyBuildings) {
-      if (building.type != BuildingType.defensiveTower &&
-          building.type != BuildingType.flakTower && building.type != BuildingType.dataCentre) continue;
-      if (CombatRules.canAttack(s.state, squad, building.position) && s.attack(squad.id, building.position)) return true;
+    final targets =
+        view.visibleEnemyBuildings
+            .where(
+              (building) =>
+                  building.type == BuildingType.defensiveTower ||
+                  building.type == BuildingType.flakTower ||
+                  building.type == BuildingType.dataCentre,
+            )
+            .toList()
+          ..sort(
+            (a, b) => a.position
+                .manhattanDistance(squad.position)
+                .compareTo(b.position.manhattanDistance(squad.position)),
+          );
+    for (final building in targets) {
+      final live = GameState.unitById(s.real.units, squad.id);
+      if (live == null || !live.canAct) return false;
+      if (CombatRules.canAttack(s.real, live, building.position) &&
+          s.attack(live.id, building.position))
+        return true;
+
+      // Keep one action for the sabotage itself.  The attack tile is selected
+      // from the actual covert reach, so a closer city cannot steal this turn
+      // from a visible tower or data centre.
+      final range = live.combatCapability?.attackRange ?? 0;
+      if (range <= 0 || live.actionsLeft <= 1) continue;
+      final reach = PathFinder.reachable(
+        s.real,
+        live,
+        live.actionsLeft - 1,
+        covert: true,
+      );
+      Position? best;
+      var bestCost = 1 << 30;
+      for (final entry in reach.entries) {
+        if (entry.value >= bestCost || entry.key == live.position) continue;
+        if (entry.key.manhattanDistance(building.position) > range) continue;
+        final candidate = live.copyWith(
+          position: entry.key,
+          actionsLeft: live.actionsLeft - entry.value,
+        );
+        if (CombatRules.canAttack(s.real, candidate, building.position)) {
+          best = entry.key;
+          bestCost = entry.value;
+        }
+      }
+      if (best == null || !s.move(live.id, best, covert: true)) continue;
+      final after = GameState.unitById(s.real.units, live.id);
+      if (after != null &&
+          CombatRules.canAttack(s.real, after, building.position)) {
+        return s.attack(after.id, building.position);
+      }
+      return true;
     }
     return false;
   }
 
   /// A covert unit on closed land walks out to the nearest tile that is not closed to it (the open tiles between the buildings).
   void _leave(Unit u) {
-    final to = NearestTile.find(u.position, (x, y) => !TerritoryRules.isClosedAt(s.real, s.playerId, Position(x: x, y: y)), maxDistance: 12);
-    if (to == null) return;
-    final reach = PathFinder.reachable(s.real, u, u.actionsLeft, covert: true);
-    if (!reach.containsKey(to)) return;
-    s.move(u.id, to, covert: true);
+    final reach = PathFinder.reachable(s.state, u, u.actionsLeft, covert: true);
+    Position? best;
+    var cost = 1 << 30;
+    for (final entry in reach.entries) {
+      final tile = entry.key;
+      if (entry.value > cost || TerritoryRules.isClosedAt(s.state, s.playerId, tile)) continue;
+      if (u.isAir && (AirRules.fuelSlack(s.state, u, tile) ?? -1) < 0) continue;
+      if (entry.value < cost || best == null || _before(tile, best)) {
+        best = tile;
+        cost = entry.value;
+      }
+    }
+    if (best != null) s.move(u.id, best, covert: true);
+  }
+
+  /// Cover the city closest to a sighted enemy aircraft. Never move a detector into tower fire.
+  void _coverCity(AiView view) {
+    final aircraft = view.visibleEnemyUnits.where((u) => u.isAir).toList();
+    if (aircraft.isEmpty || view.myCities.isEmpty) return;
+    int threat(Building city) => aircraft.map((u) => city.position.manhattanDistance(u.position)).reduce((a,b) => a < b ? a : b);
+    final city = view.myCities.reduce((a,b) => threat(a) <= threat(b) ? a : b);
+    for (final radar in view.unitsOf(UnitType.mobileRadar)) {
+      if (!radar.canAct || s.state.isEmbarked(radar.id)) continue;
+      var distance = radar.position.manhattanDistance(city.position);
+      if (distance <= 1) continue;
+      Position? best;
+      for (final tile in PathFinder.reachable(s.state, radar, radar.actionsLeft).keys) {
+        final d = tile.manhattanDistance(city.position);
+        if (d >= distance || view.underTowerFire(tile)) continue;
+        distance = d;
+        best = tile;
+      }
+      if (best != null) s.move(radar.id, best);
+    }
   }
 
   /// The reachable tile (with the covert flag) nearest to a city of the target that is not a building tile of it, when the way is not covered
   /// by a detector that the AI can see, or the attack is on.
   void _approach(Unit u) {
     // The target may still be at peace (that is the point), so the cities come from a planning view: every player who is not allied counts.
-    final cities = AiView(s.state, s.playerId, planning: true).citiesOf(plan.targetOwner!);
+    final cities = AiView(
+      s.state,
+      s.playerId,
+      planning: true,
+    ).citiesOf(plan.targetOwner!);
     if (cities.isEmpty) return;
     final reach = PathFinder.reachable(s.real, u, u.actionsLeft, covert: true);
     Position? best;
     var bestDistance = 1 << 30;
     for (final city in cities) {
       for (final e in reach.entries) {
-        if (u.isAir && (AirRules.fuelSlack(s.state, u, e.key) ?? -1) < 0) continue;
+        if (u.isAir && (AirRules.fuelSlack(s.state, u, e.key) ?? -1) < 0)
+          continue;
         final d = e.key.manhattanDistance(city.position);
-        if (d < bestDistance || (d == bestDistance && best != null && _before(e.key, best))) {
+        if (d < bestDistance ||
+            (d == bestDistance && best != null && _before(e.key, best))) {
           best = e.key;
           bestDistance = d;
         }
@@ -134,9 +236,12 @@ class CovertModule {
     final route = PathFinder.path(s.real, u, best, covert: true);
     if (route == null) return;
     // In the attack phase the unit goes whatever is seen; the risk is read for the record of the decision only.
-    if (plan.phase != AiPhase.attack && StealthRules.detectionRisk(s.state, u, route) > 0) return;
+    if (plan.phase != AiPhase.attack &&
+        StealthRules.detectionRisk(s.state, u, route) > 0)
+      return;
     s.move(u.id, best, covert: true);
   }
 
-  static bool _before(Position a, Position b) => a.x != b.x ? a.x < b.x : a.y < b.y;
+  static bool _before(Position a, Position b) =>
+      a.x != b.x ? a.x < b.x : a.y < b.y;
 }

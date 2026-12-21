@@ -69,12 +69,14 @@ enum UnitType {
   howitzer,
   gasArtillery,
   airship,
-  jetFighter, // stage 13
-  jetBomber, // stage 13
-  heavyBomber, // stage 13
-  strikeFighter, // stage 13
-  aswHelicopter, // stage 13
-  transportHelicopter, // stage 13
+  reconDrone,
+  combatDrone,
+  seaDrone,
+  unmannedSubmarine,
+  droneSwarm,
+  v2Rocket,
+  cruiseMissile,
+  ballisticMissile,
 }
 
 /// Basisklasse für alle Einheiten im Spiel
@@ -85,15 +87,15 @@ abstract class Unit extends Equatable {
   final int maxActions;
   final int actionsLeft;
   final bool isSelected;
-
+  
   // Unit capabilities
   final CombatCapability? combatCapability;
   final HarvestingCapability? harvestingCapability;
   final BuildingCapability? buildingCapability;
-
+  
   // Owner information - used to identify which player or AI controls this unit
   final String ownerID;
-
+  
   // Tracking when unit was created (for AI builder logic)
   final int creationTurn;
   final bool hasBuiltSomething;
@@ -139,6 +141,7 @@ abstract class Unit extends Equatable {
     this.hasBuiltSomething = false,
   });
 
+
   /// Abstrakte copyWith-Methode, die von allen Unterklassen implementiert werden muss
   Unit copyWith({
     String? id,
@@ -152,7 +155,7 @@ abstract class Unit extends Equatable {
     int? creationTurn,
     bool? hasBuiltSomething,
   });
-
+  
   /// Hilfsmethode zum Reduzieren von dupliziertem Code in Unterklassen
   Map<String, dynamic> copyWithBaseValues({
     String? id,
@@ -183,7 +186,7 @@ abstract class Unit extends Equatable {
   Unit move(Position newPosition) {
     // Berechne die Distanz für die Bewegung (Manhattan-Distanz)
     final distance = position.manhattanDistance(newPosition);
-
+    
     // Verbrauche Aktionspunkte entsprechend der zurückgelegten Entfernung
     return copyWith(
       position: newPosition,
@@ -255,14 +258,12 @@ abstract class Unit extends Equatable {
       'ownerID': ownerID,
       // Only written for a unit that has fought (older saves have neither).
       if (xp > 0) 'xp': xp,
-      if ((combatCapability?.guardRound ?? 0) > 0)
-        'guardRound': combatCapability!.guardRound,
+      if ((combatCapability?.guardRound ?? 0) > 0) 'guardRound': combatCapability!.guardRound,
       // Only written for a stealth unit that is or was exposed (arsenal concept 6.2.2 rule 6).
-      if ((combatCapability?.exposedRound ?? 0) > 0)
-        'exposedRound': combatCapability!.exposedRound,
+      if ((combatCapability?.exposedRound ?? 0) > 0) 'exposedRound': combatCapability!.exposedRound,
     };
   }
-
+  
   // Helper for deserialization in derived classes
   static Map<String, dynamic> baseJsonValues(Map<String, dynamic> json) {
     return {
@@ -276,8 +277,7 @@ abstract class Unit extends Equatable {
       'maxHealth': json['maxHealth'],
       'currentHealth': json['currentHealth'],
       'isCombatUnit': json['isCombatUnit'],
-      'ownerID': json['ownerID'] ??
-          'human_player_1', // Default to first human player if not specified
+      'ownerID': json['ownerID'] ?? 'human_player_1', // Default to first human player if not specified
     };
   }
 }

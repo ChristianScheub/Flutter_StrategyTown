@@ -14,6 +14,7 @@ import '../../rules/economy_rules.dart';
 import '../../rules/tower_balance.dart';
 import 'building_spec.dart';
 import 'airfield.dart';
+import 'missile_silo.dart';
 import 'dam.dart';
 import 'flak_tower.dart';
 import 'fortress.dart';
@@ -60,6 +61,9 @@ enum BuildingType {
   /// The data centre (arsenal concept, stage 4): its owner may hack the research of other players (`Hack`). A building of the city,
   /// unlocked by `computers`; it has no behaviour of its own (the rules read that it stands).
   dataCentre,
+  laserDefence,
+  missileSilo,
+  missileDefence,
 }
 
 /// Basis Baukosten für alle Gebäude
@@ -125,11 +129,10 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
     ResourceType.wood: 120,
     ResourceType.stone: 60,
   },
-  BuildingType.fortress: {
-    ResourceType.wood: 150,
-    ResourceType.stone: 250,
-    ResourceType.iron: 80,
-  },
+  BuildingType.missileSilo: _fortressCost,
+  BuildingType.missileDefence: _fortressCost,
+  BuildingType.fortress: _fortressCost,
+
   BuildingType.harbour: {
     ResourceType.wood: 150,
     ResourceType.stone: 80,
@@ -159,11 +162,22 @@ const Map<BuildingType, Map<ResourceType, int>> baseBuildingCosts = {
   BuildingType.lighthouse: _landmarkCost,
   // A building of the Digital Age (proposal): about two and a half universities, and nothing next to a hack, which costs a twentieth of
   // an era VI technology (`CyberRules.priceOf`).
+  BuildingType.laserDefence: {
+    ResourceType.wood: 150,
+    ResourceType.stone: 250,
+    ResourceType.iron: 80,
+  },
   BuildingType.dataCentre: {
     ResourceType.wood: 300,
     ResourceType.stone: 250,
     ResourceType.iron: 150,
   },
+};
+
+const _fortressCost = {
+  ResourceType.wood: 150,
+  ResourceType.stone: 250,
+  ResourceType.iron: 80,
 };
 
 /// What every landmark costs.
@@ -193,6 +207,9 @@ const Map<BuildingType, String> buildingRequiresTech = {
   BuildingType.airfield: 'flight',
   BuildingType.flakTower: 'anti_air',
   BuildingType.dataCentre: 'computers',
+  BuildingType.laserDefence: 'laser_defence',
+  BuildingType.missileSilo: 'liquid_rockets',
+  BuildingType.missileDefence: 'missile_defence',
 };
 
 /// The highest level of the building types whose level is capped (the
@@ -222,6 +239,9 @@ const Map<BuildingType, int> maxBuildingLevels = {
   BuildingType.lighthouse: 1,
   // It has no level effect: one data centre is enough, and it cannot be upgraded.
   BuildingType.dataCentre: 1,
+  BuildingType.laserDefence: 1,
+  BuildingType.missileSilo: 1,
+  BuildingType.missileDefence: 1,
 };
 
 /// Basis-Upgrade-Faktoren für alle Gebäude
@@ -500,7 +520,11 @@ abstract class Building extends Equatable {
       case BuildingType.arena:
       case BuildingType.granary:
       case BuildingType.lighthouse:
+      case BuildingType.missileSilo:
+        return MissileSilo.create(position, ownerID: ownerID);
+      case BuildingType.missileDefence:
       case BuildingType.dataCentre:
+      case BuildingType.laserDefence:
         return CityBuilding.create(type, position, ownerID: ownerID);
     }
   }

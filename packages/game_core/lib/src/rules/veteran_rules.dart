@@ -15,8 +15,7 @@ enum UnitRank {
   const UnitRank(this.label);
 
   /// The next rank (null for the highest one).
-  UnitRank? get next =>
-      index + 1 < UnitRank.values.length ? UnitRank.values[index + 1] : null;
+  UnitRank? get next => index + 1 < UnitRank.values.length ? UnitRank.values[index + 1] : null;
 }
 
 /// The groups the army overview counts units in (the same lines the military
@@ -61,10 +60,7 @@ class RankCounts {
 
   @override
   bool operator ==(Object other) =>
-      other is RankCounts &&
-      other.recruits == recruits &&
-      other.veterans == veterans &&
-      other.elites == elites;
+      other is RankCounts && other.recruits == recruits && other.veterans == veterans && other.elites == elites;
 
   @override
   int get hashCode => Object.hash(recruits, veterans, elites);
@@ -156,9 +152,7 @@ class VeteranRules {
   static int roundWithRank(double withoutRank, double withRank) {
     final plain = withoutRank.round();
     final ranked = withRank.round();
-    if (ranked <= plain &&
-        withRank - withoutRank >= minRoundedGain &&
-        withoutRank >= 1) return plain + 1;
+    if (ranked <= plain && withRank - withoutRank >= minRoundedGain && withoutRank >= 1) return plain + 1;
     return ranked;
   }
 
@@ -171,9 +165,8 @@ class VeteranRules {
 
   static int xpOf(Unit unit) => unit.combatCapability?.xp ?? 0;
 
-  static UnitRank rankFor(int xp) => xp >= eliteXp
-      ? UnitRank.elite
-      : (xp >= veteranXp ? UnitRank.veteran : UnitRank.recruit);
+  static UnitRank rankFor(int xp) =>
+      xp >= eliteXp ? UnitRank.elite : (xp >= veteranXp ? UnitRank.veteran : UnitRank.recruit);
 
   static UnitRank rankOf(Unit unit) => rankFor(xpOf(unit));
 
@@ -199,8 +192,7 @@ class VeteranRules {
       };
 
   /// The extra defence points of a unit of [rank].
-  static int defencePointsOfRank(UnitRank rank) =>
-      rank == UnitRank.elite ? eliteDefencePoints : 0;
+  static int defencePointsOfRank(UnitRank rank) => rank == UnitRank.elite ? eliteDefencePoints : 0;
 
   /// The factor on [unit]'s attack from its rank (1.0 for a unit without one).
   static double attackFactor(Unit unit) {
@@ -209,20 +201,17 @@ class VeteranRules {
   }
 
   /// The defence points [unit] has from its rank.
-  static int defencePoints(Unit unit) =>
-      xpOf(unit) < eliteXp ? 0 : eliteDefencePoints;
+  static int defencePoints(Unit unit) => xpOf(unit) < eliteXp ? 0 : eliteDefencePoints;
 
   /// Whether [unit] is a unit that can fight (has an attack) and so may be
   /// worth experience when it is hit: not a civilian, not a scout or boat
   /// without an attack, not a building, not the tower's virtual unit.
   static bool isCombatCapable(Unit unit) =>
-      unit.type != UnitType.virtualTower &&
-      (unit.combatCapability?.attackValue ?? 0) > 0;
+      unit.type != UnitType.virtualTower && (unit.combatCapability?.attackValue ?? 0) > 0;
 
   /// Whether [unit] can earn experience at all (combat-capable, and not a
   /// commander).
-  static bool canRank(Unit unit) =>
-      isCombatCapable(unit) && unit.type != UnitType.commander;
+  static bool canRank(Unit unit) => isCombatCapable(unit) && unit.type != UnitType.commander;
 
   /// Whether [target] could hit [attacker] back: it must be combat-capable
   /// and its kind of attack must reach the attacker (aircraft can only be hit
@@ -232,65 +221,31 @@ class VeteranRules {
 
   /// The group of the army overview [type] belongs to (null: none).
   static ArmyGroup? groupOf(UnitType type) => switch (type) {
-        UnitType.soldierTroop ||
-        UnitType.mercenary ||
-        UnitType.paratrooper ||
-        UnitType.pikeman ||
-        UnitType.specialForces ||
-        UnitType.marines ||
-        UnitType.legionary ||
-        UnitType.partisan ||
-        UnitType.motorizedInfantry =>
-          ArmyGroup.infantry,
+        UnitType.soldierTroop || UnitType.mercenary || UnitType.paratrooper || UnitType.pikeman || UnitType.specialForces || UnitType.marines || UnitType.legionary || UnitType.partisan || UnitType.motorizedInfantry => ArmyGroup.infantry,
         UnitType.archer ||
         UnitType.musketeer ||
         UnitType.machineGunTeam ||
         UnitType.antiTankGun ||
         UnitType.mobileFlak =>
           ArmyGroup.ranged,
-        UnitType.knight ||
-        UnitType.rider ||
-        UnitType.dragoon ||
-        UnitType.warElephant =>
-          ArmyGroup.cavalry,
-        UnitType.ram ||
-        UnitType.cannon ||
-        UnitType.rocketLauncher ||
-        UnitType.selfPropelledGun ||
-        UnitType.catapult ||
-        UnitType.howitzer ||
-        UnitType.gasArtillery =>
-          ArmyGroup.siege,
+        UnitType.knight || UnitType.rider || UnitType.dragoon || UnitType.warElephant => ArmyGroup.cavalry,
+        UnitType.ram || UnitType.cannon || UnitType.rocketLauncher || UnitType.selfPropelledGun || UnitType.catapult || UnitType.howitzer || UnitType.gasArtillery => ArmyGroup.siege,
         UnitType.tank ||
         UnitType.tankDestroyer ||
         UnitType.heavyTank ||
         UnitType.lightTank ||
-        UnitType.mechanizedInfantry ||
-        UnitType.armouredCar =>
+        UnitType.mechanizedInfantry || UnitType.armouredCar =>
           ArmyGroup.armour,
         UnitType.warship ||
         UnitType.cruiser ||
         UnitType.galleon ||
         UnitType.flakCruiser ||
         UnitType.submarine ||
-        UnitType.destroyer ||
-        UnitType.nuclearSubmarine ||
-        UnitType.carrier ||
-        UnitType.galley =>
+        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier || UnitType.galley ||
+        UnitType.seaDrone || UnitType.unmannedSubmarine =>
           ArmyGroup.navy,
-        UnitType.fighter ||
-        UnitType.bomber ||
-        UnitType.patrolBomber ||
-        UnitType.attackHelicopter ||
-        UnitType.stealthFighter ||
-        UnitType.stealthBomber ||
-        UnitType.airship ||
-        UnitType.jetFighter ||
-        UnitType.jetBomber ||
-        UnitType.heavyBomber ||
-        UnitType.strikeFighter ||
-        UnitType.aswHelicopter =>
-          ArmyGroup.air,
+        UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber || UnitType.airship ||
+        UnitType.combatDrone || UnitType.droneSwarm => ArmyGroup.air,
         _ => null,
       };
 
@@ -310,10 +265,8 @@ class VeteranRules {
   }
 
   /// The promotions of round [round] (newest last).
-  static List<Promotion> promotionsOf(GameState state, int round) => [
-        for (final p in state.events.promotions)
-          if (p.round == round) p
-      ];
+  static List<Promotion> promotionsOf(GameState state, int round) =>
+      [for (final p in state.events.promotions) if (p.round == round) p];
 
   // ---- troops --------------------------------------------------------------------------
 
@@ -341,8 +294,7 @@ class VeteranRules {
   ///
   /// With [own], [after] was made by the hit just now and nobody else has seen
   /// its units: its list takes the experience in place instead of a copy.
-  static GameState afterHit(GameState after, Unit attacker, Unit defender,
-      {required bool killed, bool own = false}) {
+  static GameState afterHit(GameState after, Unit attacker, Unit defender, {required bool killed, bool own = false}) {
     final virtual = attacker.type == UnitType.virtualTower;
     var attackerGain = 0;
     if (!virtual && canRank(attacker) && retaliates(attacker, defender)) {
@@ -350,11 +302,7 @@ class VeteranRules {
     }
     var guard = false;
     final dcap = defender.combatCapability;
-    if (!killed &&
-        dcap != null &&
-        canRank(defender) &&
-        dcap.xp < guardLimit &&
-        dcap.guardRound != after.turn) {
+    if (!killed && dcap != null && canRank(defender) && dcap.xp < guardLimit && dcap.guardRound != after.turn) {
       guard = true;
     }
     if (attackerGain == 0 && !guard) return after;
@@ -379,8 +327,7 @@ class VeteranRules {
         final cap = u.combatCapability;
         if (cap == null) continue;
         final xp = cap.xp + guardXp;
-        units[i] = u.copyWith(
-            combatCapability: cap.copyWith(xp: xp, guardRound: after.turn));
+        units[i] = u.copyWith(combatCapability: cap.copyWith(xp: xp, guardRound: after.turn));
         places.add(i);
         _noteRank(promoted, after, u, cap.xp, xp);
       }
@@ -389,19 +336,14 @@ class VeteranRules {
     places.sort();
     if (own) {
       ListChanges.replacedMore(units, places);
-      return promoted.isEmpty
-          ? after
-          : after.copyWith(events: after.events.withPromotions(promoted));
+      return promoted.isEmpty ? after : after.copyWith(events: after.events.withPromotions(promoted));
     }
     ListChanges.replaced(units, after.units, places);
     final next = after.copyWith(units: units);
-    return promoted.isEmpty
-        ? next
-        : next.copyWith(events: next.events.withPromotions(promoted));
+    return promoted.isEmpty ? next : next.copyWith(events: next.events.withPromotions(promoted));
   }
 
-  static void _noteRank(
-      List<Promotion> out, GameState state, Unit u, int before, int now) {
+  static void _noteRank(List<Promotion> out, GameState state, Unit u, int before, int now) {
     final from = rankFor(before), to = rankFor(now);
     if (from == to) return;
     out.add(Promotion(

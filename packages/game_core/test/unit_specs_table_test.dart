@@ -3,95 +3,34 @@ import 'package:test/test.dart';
 
 void main() {
   group('UnitSpecs', () {
-    test('the table has one row per unit type (pinned through stage 13)', () {
+    test('the table has one row per unit type and includes all merged stages', () {
       expect(UnitSpecs.length, UnitType.values.length);
-      expect(UnitType.values, hasLength(31 + 6 + 2 + 6 + 7 + 5 + 5 + 6));
+      expect(UnitType.values, hasLength(31 + 6 + 2 + 6 + 7 + 5 + 5 + 5 + 3));
     });
 
     test('the names, in the order of the enum', () {
       expect(UnitType.values.map((t) => UnitSpecs.of(t).name).toList(), [
-        'Settler',
-        'Farmer',
-        'Lumberjack',
-        'Miner',
-        'Commander',
-        'Knight',
-        'Soldier Troop',
-        'Archer',
-        'Rider',
-        'Mercenary',
-        'Battering Ram',
-        'Musketeer',
-        'Dragoon',
-        'Cannon',
-        'Tank',
-        'Scout Boat',
-        'Fishing Boat',
-        'Warship',
-        'Cruiser',
-        'Minelayer',
-        'Minesweeper',
-        'Battleship',
-        'Flak Cruiser',
-        'Scout Plane',
-        'Propeller Fighter',
-        'Propeller Bomber',
-        'Transport Plane',
-        'Maritime Patrol Bomber',
-        'Paratrooper',
-        'Architect',
-        'Virtual Tower',
-        'Pikeman',
-        'Machine-gun Team',
-        'Anti-tank Gun',
-        'Tank Destroyer',
-        'Mobile Flak',
-        'Attack Helicopter',
-        'Submarine',
-        'Destroyer',
-        'Stealth Fighter',
-        'Stealth Bomber',
-        'Special Forces',
-        'Nuclear Submarine',
-        'AWACS',
-        'Mobile Radar',
-        'Heavy Tank',
-        'Rocket Launcher',
-        'Light Tank',
-        'Mechanised Infantry',
-        'Self-propelled Gun',
-        'Marines',
-        'Aircraft Carrier',
-        'Legionary',
-        'War Elephant',
-        'Catapult',
-        'Galley',
-        'Partisan',
-        'Motorised Infantry',
-        'Armoured Car',
-        'Howitzer',
-        'Gas Artillery',
-        'Airship',
-        'Jet Fighter',
-        'Jet Bomber',
-        'Heavy Bomber',
-        'Strike Fighter',
-        'ASW Helicopter',
-        'Transport Helicopter',
+        'Settler', 'Farmer', 'Lumberjack', 'Miner', 'Commander', 'Knight', 'Soldier Troop', 'Archer', 'Rider',
+        'Mercenary', 'Battering Ram', 'Musketeer', 'Dragoon', 'Cannon', 'Tank', 'Scout Boat', 'Fishing Boat',
+        'Warship', 'Cruiser', 'Minelayer', 'Minesweeper', 'Battleship', 'Flak Cruiser', 'Scout Plane', 'Propeller Fighter',
+        'Propeller Bomber', 'Transport Plane', 'Maritime Patrol Bomber', 'Paratrooper', 'Architect', 'Virtual Tower',
+        'Pikeman', 'Machine-gun Team', 'Anti-tank Gun', 'Tank Destroyer', 'Mobile Flak', 'Attack Helicopter', 'Submarine', 'Destroyer',
+        'Stealth Fighter', 'Stealth Bomber', 'Special Forces', 'Nuclear Submarine', 'AWACS', 'Mobile Radar',
+        'Heavy Tank', 'Rocket Launcher', 'Light Tank', 'Mechanised Infantry', 'Self-propelled Gun', 'Marines', 'Aircraft Carrier',
+        'Legionary', 'War Elephant', 'Catapult', 'Galley', 'Partisan',
+        'Motorised Infantry', 'Armoured Car', 'Howitzer', 'Gas Artillery', 'Airship',
+        'Recon Drone', 'Combat Drone', 'Sea Drone', 'Unmanned Submarine', 'Drone Swarm',
+        'V2 Rocket', 'Cruise Missile', 'Ballistic Missile',
       ]);
     });
 
-    test(
-        'the enum order of the types is the order of the table (the first row, the last of today and the last)',
-        () {
+    test('the enum order of the types is the order of the table (the first row, the last of today and the last)', () {
       expect(UnitSpecs.of(UnitType.settler).name, 'Settler');
       expect(UnitSpecs.of(UnitType.virtualTower).name, 'Virtual Tower');
-      expect(UnitType.virtualTower.index, 30,
-          reason:
-              'the 31 types of today come first, the new ones are appended');
-      // Stage 13 appends its six aircraft after the historic ladder.
-      expect(UnitSpecs.of(UnitType.values.last).name, 'Transport Helicopter');
-      expect(UnitType.values.last, UnitType.transportHelicopter);
+      expect(UnitType.virtualTower.index, 30, reason: 'the 31 types of today come first, the new ones are appended');
+      // Stage 7 appends the three conventional missiles.
+      expect(UnitSpecs.of(UnitType.values.last).name, 'Ballistic Missile');
+      expect(UnitType.values.last, UnitType.ballisticMissile);
     });
   });
 }

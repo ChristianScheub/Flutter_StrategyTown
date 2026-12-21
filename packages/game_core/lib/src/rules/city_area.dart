@@ -78,6 +78,9 @@ class CityArea {
     BuildingType.granary,
     BuildingType.lighthouse,
     BuildingType.dataCentre,
+    BuildingType.laserDefence,
+    BuildingType.missileSilo,
+    BuildingType.missileDefence,
   };
 
   /// The building types that never stand on a city tile (they belong to the
