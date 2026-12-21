@@ -36,10 +36,10 @@ units and four technologies; the AI that picks by counter). Every pull request s
 
 ## The named tests and tool runs of stage 1 (concept 4414-4427, 1619-1625, 4585)
 
-- [ ] **[1.0]** `counter_matrix_test`: three hand-computed cases (two cost-equal stacks of one role at the empty table end with equal force; a stack whose range exceeds the other's `reachOf` strikes first and takes no damage; the start distance of the stride-2 run is the one the formula gives) and the factor table equals `strongAgainst[domain] ?? 1.0` for every one of the 31 x 31 pairs (4414)
-- [ ] **[1.0]** the engagement pass (alternating first strikes, both starting orders averaged, checks (a) and (b)), the reach pass (checks (d)) and the report format over the unit types that exist (4414)
-- [ ] **[1.1]** the table values of 6.3 with the shape tests: no dominator over the unit types, the cap 2.5, the symmetry of the derived `counteredBy` (4415, 17)
-- [ ] **[1.1]** `counter_matrix` run on the table and the balance report stored under `docs/concept/arsenal/analysis/` (4415)
+- [x] **[1.0]** `counter_matrix_test`: three hand-computed cases (two cost-equal stacks of one role at the empty table end with equal force; a stack whose range exceeds the other's `reachOf` strikes first and takes no damage; the start distance of the stride-2 run is the one the formula gives) and the factor table equals `strongAgainst[domain] ?? 1.0` for every one of the 31 x 31 pairs (4414) — [PR 336](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/336), `test/counter_matrix_test.dart`; the 31 x 31 equality with the table of 6.3 since PR 1.1
+- [x] **[1.0]** the engagement pass (alternating first strikes, both starting orders averaged, checks (a) and (b)), the reach pass (checks (d)) and the report format over the unit types that exist (4414) — [PR 336](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/336): `tool/counter_matrix_passes.dart`, `counter_matrix_checks.dart`, `counter_matrix_report.dart`
+- [x] **[1.1]** the table values of 6.3 with the shape tests: no dominator over the unit types, the cap 2.5, the symmetry of the derived `counteredBy` (4415, 17) — PR 1.1: `counter_table_test` (the 52 entries, the cap, the symmetry of `counteredBy`, no dominator over the unit types with the types that wait for PRs 1.2 and 1.3 written in the test)
+- [x] **[1.1]** `counter_matrix` run on the table and the balance report stored under `docs/concept/arsenal/analysis/` (4415) — PR 1.1: `docs/concept/arsenal/analysis/counter-matrix-1.1.md` (interim: the 18 types of today with the table; the report the stage accepts is made on the head of PR 1.4)
 - [ ] **[1.2]** the four technologies and the five land units (`pikeman`, `machineGunTeam`, `antiTankGun`, `tankDestroyer`, `mobileFlak`), the barracks cost rows, `anti_air` unlocking `mobileFlak`, the mastery and group rows, the `UnitFactory` cases, appended at the end of `TechTree.standard`; the `era_rules_test` pins change (4417)
 - [ ] **[1.2]** `bonus_maps_test`: each `attackBonus`, `defenceBonus` and `healthBonus` map equals the table of 6.3 rule 3 (the new land types join the maps of the unit they extend) (4585, 1700)
 - [ ] **[1.2]** `mastery_test` pins the ranged line to `[archer, musketeer, machineGunTeam, antiTankGun, mobileFlak]` and the armour line holds the tank destroyer (1619)
@@ -61,11 +61,11 @@ units and four technologies; the AI that picks by counter). Every pull request s
 - [ ] **[1.3]** `models/buildings/airfield.dart`: a row in `_costs` for the `attackHelicopter` (4772)
 - [ ] **[1.2]** `models/buildings/fortress.dart`: decide per unit which of the new barracks units a fortress trains (the list is not exhaustive) (4773)
 - [ ] **[1.2, 1.3]** `rules/veteran_rules.dart` (`groupOf`), `rules/mastery_rules.dart` (`lineOf`): a row for every armed new unit (4778)
-- [ ] **[1.1]** `models/combat/counter_table.dart`: the values of 6.3 (the 18 roles of the first design; the `gas` row arrives in stage 11) (4785)
+- [x] **[1.1]** `models/combat/counter_table.dart`: the values of 6.3 (the 18 roles of the first design; the `gas` row arrives in stage 11) (4785) — PR 1.1
 - [ ] **[1.2, 1.3]** `models/research/technology.dart`: the four technologies appended at the end of `TechTree.standard`; `anti_air` unlocks `mobileFlak` (4798)
 - [ ] **[1.4]** `agents/rule_based/counter_picker.dart` (new), `ai_view.dart` (`matchupPower`, `roleCount`), `training_module.dart`, `fleet_module.dart`, `air_module.dart` (4847-4849)
 - [ ] **[1.2, 1.3, 1.4]** the research priorities of the four new technologies in `ResearchModule.priority` (K-20: `pike_formations` after `drill`, `machine_guns` after `rifled_weapons`, `anti_tank_weapons` after `armoured_warfare`) (6.5)
-- [ ] **[1.0]** `packages/game_core/tool/counter_matrix.dart`: the engagement and reach passes (4852)
+- [x] **[1.0]** `packages/game_core/tool/counter_matrix.dart`: the engagement and reach passes (4852) — [PR 336](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/336)
 - [ ] **[1.2]** `test/era_rules_test.dart` and the other pinned counts: the pins change (announced, not edited in `scenario/presets/era_presets.dart`) (4853)
 - [ ] **[1.5]** `flutter_app/lib/ui3d/hud/**`: the unit panel lines and the preview line (4851)
 
