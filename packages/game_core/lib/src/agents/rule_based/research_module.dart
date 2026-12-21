@@ -44,13 +44,13 @@ class ResearchModule {
     'bronze_weapons', 'archery', 'masonry', 'ironworking', 'medicine',
     'mathematics', 'watchtowers', 'horseback_riding', 'siege_engineering', 'mercenaries',
     'drill', 'pike_formations', 'steel_armour', 'composite_bows', 'trade', 'gunpowder', 'forestry',
-    'shipbuilding', 'fishing', 'crop_rotation', 'deep_mining', 'standing_army',
+    'seafaring', 'shipbuilding', 'fishing', 'legions', 'war_elephants', 'guerrilla_warfare', 'crop_rotation', 'deep_mining', 'standing_army',
     'cavalry_charge', 'artillery', 'supply_lines', 'siege_crews', 'cavalry_tactics',
     'fortification', 'engineering',
     // The sky and the sea open up as soon as the age allows.
     'flight', 'air_transport', 'paratroopers', 'electricity', 'radar', 'fighters',
     'bombers', 'anti_air', 'rotorcraft',
-    'rifled_weapons', 'machine_guns', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
+    'rifled_weapons', 'machine_guns', 'motorisation', 'chemical_weapons', 'protective_equipment', 'airships', 'sharpshooters', 'modern_logistics', 'heavy_ordnance',
     'combustion', 'cavalry_doctrine', 'armoured_warfare', 'anti_tank_weapons', 'heavy_armour', 'rocket_artillery', 'modern_medicine',
     'navigation', 'naval_supremacy', 'naval_aviation', 'amphibious_warfare',
     // Era VI, the Digital Age (arsenal concept, K-20): the economy first, then the science that builds on it, then the army.

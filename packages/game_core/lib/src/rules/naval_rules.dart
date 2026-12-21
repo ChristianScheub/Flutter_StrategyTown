@@ -164,11 +164,12 @@ class NavalRules {
     }
     if (TerritoryRules.isClosedAt(state, playerId, target)) return ActionResult.fail(state, ActionError.borderClosed);
     if (!canLandOn(state, playerId, target)) return ActionResult.fail(state, ActionError.occupied);
+    final remaining = unit.spec.amphibious && unit.actionsLeft > 0 ? unit.actionsLeft - 1 : 0;
     final rest = (state.cargo[boatId] ?? const <String>[]).where((id) => id != unit.id).toList();
     final cargo = {...state.cargo};
     rest.isEmpty ? cargo.remove(boatId) : cargo[boatId] = rest;
     final units = state.units
-        .map((u) => u.id == unit.id ? u.copyWith(position: target, actionsLeft: 0) : u)
+        .map((u) => u.id == unit.id ? u.copyWith(position: target, actionsLeft: remaining) : u)
         .toList();
     return ActionResult.ok(state.copyWith(units: units, cargo: cargo));
   }

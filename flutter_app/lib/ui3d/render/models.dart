@@ -852,6 +852,10 @@ class ModelPainter {
         _p.color = owner;
         canvas.drawCircle(o.p(-0.12, 0, 3), 1.5, _p);
         return 10;
+      case UnitType.heavyTank:
+      case UnitType.lightTank:
+      case UnitType.mechanizedInfantry:
+      case UnitType.selfPropelledGun:
       case UnitType.tank:
         _unitShadow(canvas, g, 11);
         final o = _Iso(g);
@@ -1048,11 +1052,11 @@ class ModelPainter {
   double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
     final steam = switch (type) {
       UnitType.seaDrone || UnitType.unmannedSubmarine ||
-      UnitType.nuclearSubmarine || UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper => true,
+      UnitType.nuclearSubmarine || UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper || UnitType.carrier => true,
       _ => false,
     };
     final big = switch (type) {
-      UnitType.galleon || UnitType.warship || UnitType.cruiser || UnitType.flakCruiser => true,
+      UnitType.carrier || UnitType.galleon || UnitType.warship || UnitType.cruiser || UnitType.flakCruiser => true,
       _ => false,
     };
     final len = big ? 0.32 : 0.22, wid = big ? 0.1 : 0.075;

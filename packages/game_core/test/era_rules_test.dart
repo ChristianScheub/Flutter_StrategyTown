@@ -61,7 +61,7 @@ void main() {
       }
       // The counts are those of the tree: the era sizes add up to the technologies, and the top era of the tree is in the table.
       final sizes = [for (final e in eras) tree.technologies.where((t) => t.era == e.number).length];
-      expect(tree.technologies, hasLength(65 + 13 + 6 + 4 + 4), reason: 'includes the Stage 12 ladder and Stage 6 drone technologies');
+      expect(tree.technologies, hasLength(65 + 13 + 6 + 4 + 4 + 4 + 4), reason: 'includes stealth, ladder, and drone technologies');
       expect(sizes.fold(0, (a, b) => a + b), tree.technologies.length);
       expect(tree.maxEra, lessThanOrEqualTo(eras.length));
       expect(tree.maxEra, eras.lastWhere((e) => tree.technologies.any((t) => t.era == e.number)).number);
@@ -122,6 +122,7 @@ void main() {
       final appended = [for (final t in tree.technologies.skip(59)) if (t.era <= 5) t.id];
       expect(appended.take(6), ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'rotorcraft', 'submarines', 'sonar'],
           reason: 'stages 1 and 2 (the stages that follow append theirs after these)');
+      expect(appended.skip(10).take(4), ['legions', 'seafaring', 'war_elephants', 'guerrilla_warfare']);
       const stage12 = ['heavy_armour', 'rocket_artillery', 'naval_aviation', 'amphibious_warfare'];
       expect(appended.where(stage12.contains), stage12, reason: 'stage 12 appends its four, in this order, after the technologies of the stages it merged behind');
       expect(appended.indexOf('heavy_armour'), greaterThan(appended.indexOf('sonar')));
@@ -137,8 +138,8 @@ void main() {
 
     test('the thresholds of eras II to V after stages 1 and 2 are 8, 9, 7 and 8 (era V from 7 to 8): ceil(0.6 x 12, 15, 11 and 13)', () {
       final sizes = [for (var e = 1; e <= 4; e++) tree.technologies.where((t) => t.era == e).length];
-      expect(sizes, [12, 15, 11, 13]);
-      expect([for (final n in sizes) (n * TechTree.eraProgress).ceil()], [8, 9, 7, 8]);
+      expect(sizes, [14, 16, 12, 17]);
+      expect([for (final n in sizes) (n * TechTree.eraProgress).ceil()], [9, 10, 8, 11]);
     });
 
     test('era V holds 18 technologies after stage 12 and opens era VI at 11 (9 after `sonar`, 8 before stage 2)', () {

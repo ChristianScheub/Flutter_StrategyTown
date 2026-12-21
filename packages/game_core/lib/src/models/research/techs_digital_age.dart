@@ -147,6 +147,10 @@ const List<Technology> digitalAgeTechnologies = [
       // The land units of stage 1 join the map in their own stage (6.3 rule 3), the missing ones come with theirs.
       UnitType.pikeman: 0.10,
       UnitType.specialForces: 0.10,
+      UnitType.legionary: 0.10,
+      UnitType.warElephant: 0.10,
+      UnitType.catapult: 0.10,
+      UnitType.partisan: 0.10,
       UnitType.machineGunTeam: 0.10,
       UnitType.antiTankGun: 0.10,
       UnitType.tankDestroyer: 0.10,
@@ -154,10 +158,10 @@ const List<Technology> digitalAgeTechnologies = [
       // Stage 12: the armoured vehicles follow the tank, the rocket launcher and the self-propelled gun the cannon, the marines the soldier troop.
       UnitType.heavyTank: 0.10,
       UnitType.lightTank: 0.10,
-      UnitType.mechanizedInfantry: 0.10,
+      UnitType.mechanizedInfantry: 0.10, UnitType.armouredCar: 0.10,
       UnitType.rocketLauncher: 0.10,
-      UnitType.selfPropelledGun: 0.10,
-      UnitType.marines: 0.10,
+      UnitType.selfPropelledGun: 0.10, UnitType.howitzer: 0.10, UnitType.gasArtillery: 0.10,
+      UnitType.marines: 0.10, UnitType.motorizedInfantry: 0.10,
     },
   ),
   // The cyber branch (stage 4, arsenal concept 6.2.5): all three need `networks`, the technology that makes a player hackable.

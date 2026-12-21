@@ -105,6 +105,8 @@ class CombatVerdict {
       ...odds.facts,
       if (knownSplash == 1) 'Also hits 1 unit',
       if (knownSplash > 1) 'Also hits $knownSplash units',
+      if (attacker.spec.role == CombatRole.gas && state.diplomacyDeep)
+        'Chemical attack lowers opinion by 10 among non-allies, once per opponent each round.',
       if (odds.breachBelow != null && !odds.captured && !odds.destroyed)
         if (odds.breachBefore && !odds.canTake)
           'Already in breach: only a melee unit can take it'

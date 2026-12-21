@@ -377,6 +377,7 @@ class TroopMoveCard extends StatelessWidget {
 
   /// The troop would stand next to the enemy.
   final bool exposed;
+  final List<Unit> displaced;
   final VoidCallback onMove;
   final VoidCallback? onSelectThere;
   final VoidCallback onCancel;
@@ -389,6 +390,7 @@ class TroopMoveCard extends StatelessWidget {
     required this.there,
     this.building,
     this.exposed = false,
+    this.displaced = const [],
     required this.onMove,
     required this.onSelectThere,
     required this.onCancel,
@@ -419,6 +421,9 @@ class TroopMoveCard extends StatelessWidget {
             Text('Your $names already stand there.', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
           if (building != null)
             Text('Your $building is there.', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          for (final u in displaced)
+            Text('This move takes the seat of ${u.spec.name} at (${u.position.x}, ${u.position.y}).',
+                style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
           if (exposed)
             const Text('Next to the enemy: they can be attacked there in their turn.',
                 style: TextStyle(color: HudStyle.bad, fontSize: 12.5)),

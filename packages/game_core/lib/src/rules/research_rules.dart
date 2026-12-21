@@ -273,6 +273,8 @@ class ResearchRules {
   /// Whether [playerId] may build [type] (some buildings need a technology).
   static bool canBuild(GameState state, String playerId, BuildingType type,
       {TechTree tree = TechTree.standard}) {
+    // Airships need a base an era before powered flight. Flight remains sufficient on its own.
+    if (type == BuildingType.airfield && state.researchOf(playerId).completed.contains('airships')) return true;
     final needed = buildingRequiresTech[type];
     return needed == null || state.researchOf(playerId).completed.contains(needed);
   }

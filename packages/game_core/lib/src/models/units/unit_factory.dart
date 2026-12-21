@@ -86,6 +86,11 @@ class UnitFactory {
       case UnitType.stealthBomber:
       case UnitType.specialForces:
       case UnitType.nuclearSubmarine:
+      case UnitType.legionary:
+      case UnitType.warElephant:
+      case UnitType.catapult:
+      case UnitType.galley:
+      case UnitType.partisan:
       case UnitType.destroyer:
       case UnitType.heavyTank:
       case UnitType.rocketLauncher:
@@ -93,6 +98,11 @@ class UnitFactory {
       case UnitType.mechanizedInfantry:
       case UnitType.selfPropelledGun:
       case UnitType.marines:
+      case UnitType.motorizedInfantry:
+      case UnitType.armouredCar:
+      case UnitType.howitzer:
+      case UnitType.gasArtillery:
+      case UnitType.airship:
       case UnitType.carrier:
       case UnitType.combatDrone:
       case UnitType.seaDrone:

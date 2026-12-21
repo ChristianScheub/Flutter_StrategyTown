@@ -221,30 +221,30 @@ class VeteranRules {
 
   /// The group of the army overview [type] belongs to (null: none).
   static ArmyGroup? groupOf(UnitType type) => switch (type) {
-        UnitType.soldierTroop || UnitType.mercenary || UnitType.paratrooper || UnitType.pikeman || UnitType.specialForces || UnitType.marines => ArmyGroup.infantry,
+        UnitType.soldierTroop || UnitType.mercenary || UnitType.paratrooper || UnitType.pikeman || UnitType.specialForces || UnitType.marines || UnitType.legionary || UnitType.partisan || UnitType.motorizedInfantry => ArmyGroup.infantry,
         UnitType.archer ||
         UnitType.musketeer ||
         UnitType.machineGunTeam ||
         UnitType.antiTankGun ||
         UnitType.mobileFlak =>
           ArmyGroup.ranged,
-        UnitType.knight || UnitType.rider || UnitType.dragoon => ArmyGroup.cavalry,
-        UnitType.ram || UnitType.cannon || UnitType.rocketLauncher || UnitType.selfPropelledGun => ArmyGroup.siege,
+        UnitType.knight || UnitType.rider || UnitType.dragoon || UnitType.warElephant => ArmyGroup.cavalry,
+        UnitType.ram || UnitType.cannon || UnitType.rocketLauncher || UnitType.selfPropelledGun || UnitType.catapult || UnitType.howitzer || UnitType.gasArtillery => ArmyGroup.siege,
         UnitType.tank ||
         UnitType.tankDestroyer ||
         UnitType.heavyTank ||
         UnitType.lightTank ||
-        UnitType.mechanizedInfantry =>
+        UnitType.mechanizedInfantry || UnitType.armouredCar =>
           ArmyGroup.armour,
         UnitType.warship ||
         UnitType.cruiser ||
         UnitType.galleon ||
         UnitType.flakCruiser ||
         UnitType.submarine ||
-        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier ||
+        UnitType.destroyer || UnitType.nuclearSubmarine || UnitType.carrier || UnitType.galley ||
         UnitType.seaDrone || UnitType.unmannedSubmarine =>
           ArmyGroup.navy,
-        UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber ||
+        UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.attackHelicopter || UnitType.stealthFighter || UnitType.stealthBomber || UnitType.airship ||
         UnitType.combatDrone || UnitType.droneSwarm => ArmyGroup.air,
         _ => null,
       };
