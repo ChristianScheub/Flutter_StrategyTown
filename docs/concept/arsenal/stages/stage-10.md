@@ -28,7 +28,7 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 
 - [x] **10.1** The five units and four technologies, appended at the end of the tree, cost, mastery and factory rows.
 - [x] **10.2** Counter rows and the partisan's stealth data and `captures` false (`partisan_capture_test`); `scenario_fit_test` rows.
-- [ ] **10.3** AI picks (`CounterPicker`), partisans at `advanced`.
+- [x] **10.3** AI picks (`CounterPicker`), partisans at `advanced`.
 - [ ] **10.4** UI and models.
 
 ## Appendix A and C checks
@@ -45,3 +45,5 @@ Pin the rebased counts plus the additions of this stage until the last merge. Ch
 10.1 — 162 focused core tests passed, including roster, factory, unlocks, mastery, bonuses and era gates. Relative pins are 88 technologies and 50 types on #382. The changed early research gates caused 26 round checksum differences. After recording once, the 60-round fixture replayed exactly (1360417781, zero rejects), all three replay tests passed. The fortress retains its four existing soldiers (D-85).
 
 10.2 — 18 tests passed across partisan_capture, scenario_fit, unit_roster and unit_specs_table. The four historical rows check every prerequisite, trainability and role coverage. Detection at 3 and 5, adjacency, explicit border crossing and both capture cases passed. The engagement and stealth checks in counter_matrix passed for the five additions after D-86 (partisan 11/20). Reach remains to check.
+
+10.3 — 47 ai_counter_picker tests passed. A recording session checks accepted training commands for every ArsenalSkill on the same board. Only a covert-capable profile trains the partisan. Other additions use existing land, siege and fleet ranking.
