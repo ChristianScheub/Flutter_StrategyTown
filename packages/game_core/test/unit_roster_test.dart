@@ -79,10 +79,10 @@ void main() {
       }
     });
 
-    test('the other way round: a role other than none belongs to an armed type', () {
+    test('the other way round: a spy is the sole unarmed type with a role', () {
       for (final t in UnitType.values) {
         if (UnitSpecs.of(t).role == CombatRole.none) continue;
-        expect(armed(t), isTrue, reason: '${t.name} has a role but is not armed');
+        expect(armed(t), t != UnitType.spy, reason: t.name);
       }
     });
   });

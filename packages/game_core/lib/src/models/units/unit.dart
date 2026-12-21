@@ -52,6 +52,7 @@ enum UnitType {
   nuclearSubmarine,
   awacs,
   mobileRadar,
+  spy,
 }
 
 /// Basisklasse für alle Einheiten im Spiel

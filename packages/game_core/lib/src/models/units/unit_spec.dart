@@ -209,5 +209,7 @@ class UnitSpecs {
     UnitSpec(name: 'AWACS', emoji: '📡', color: 0xFF37474F, foodCost: 160, upkeep: 4, captures: false, domain: UnitDomain.air, actions: 7, health: 70, fuel: 10, vision: 14, detects: {StealthMedium.lowObservable: 8}),
     // UnitType.mobileRadar
     UnitSpec(name: 'Mobile Radar', emoji: '📡', color: 0xFF37474F, foodCost: 80, upkeep: 2, captures: false, actions: 3, defense: 2, health: 60, vision: 9, detects: {StealthMedium.lowObservable: 5}),
+    // UnitType.spy
+    UnitSpec(name: 'Spy', emoji: '🕵️', color: 0xFF37474F, foodCost: 60, upkeep: 1, captures: false, actions: 3, health: 50, vision: 6, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 2)),
   ];
 }

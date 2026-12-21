@@ -257,3 +257,12 @@ class Hack extends GameCommand {
   @override
   String get type => 'hack';
 }
+
+/// Consume a spy on foreign land to acquire one eligible technology.
+class StealTechnology extends GameCommand {
+  final String spyId;
+  final String techId;
+  const StealTechnology(super.playerId, this.spyId, this.techId);
+  @override
+  String get type => 'stealTechnology';
+}

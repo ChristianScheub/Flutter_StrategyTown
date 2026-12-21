@@ -62,6 +62,7 @@ class UnitFactory {
       case UnitType.minelayer:
       case UnitType.minesweeper:
       case UnitType.awacs:
+      case UnitType.spy:
       case UnitType.mobileRadar:
       case UnitType.scoutPlane:
       case UnitType.transportPlane:

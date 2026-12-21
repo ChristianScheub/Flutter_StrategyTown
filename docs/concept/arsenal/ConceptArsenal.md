@@ -2330,9 +2330,9 @@ The designs (all numbers are proposals):
    trained at the city centre, unlocked by `espionage`) steals one technology with a new stateless command
    `StealTechnology(playerId, spyId, techId)`. It is valid when (a) the spy is the actor's and `canAct`, (b) it stands on land of the target
    within 3 tiles of a target city centre (reaching it at peace needs the covert crossing of 6.2.3), (c) the target is not an ally of the actor
-   and (d) `TechTradeRules.problem(state, target, actor, DealTerms(techGet: techId))` returns null (`tech_trade_rules.dart:76`: the target
-   knows the technology, the actor lacks it and meets its prerequisites, the era limit of the catch-up rule, the library and the trade window).
-   Reusing that function means that **theft can never give more than a trade could**. The effect is `TechTradeRules.apply` (`:162`), which also
+   and (d) `TechTradeRules.problem(state, actor, target, DealTerms(techGet: techId))` returns null (`tech_trade_rules.dart:76`: the target
+   knows the technology, the actor lacks it, the era limit of the catch-up rule, the library and the trade window).
+   Theft separately checks prerequisites (D-88). Reusing that function means that **theft can never give more than a trade could**. The effect is `TechTradeRules.apply` (`:162`), which also
    records a `TechTransfer`, so the trade window throttles repeated theft without any new state; the spy is used up. Counters: a city centre
    finds an infiltrator of signature 2 within 2 tiles (4 with `counter_intelligence`, 6.3), so a spy that ends its round inside that range is
    found at round end, expelled and costs an incident (`espionage`, 6.2.3 rule 5); a theft that succeeds is reported to the victim **only** if
@@ -2709,6 +2709,7 @@ a decision is never edited, a new row supersedes it.**
 | D-82 | 2026-12-21 | The owner deferred pure AI optimisation and D-72 parity until player mechanics are complete. Each stage retains basic AI support. Use focused tests and CI without repeated simulation campaigns. | The isolated branch `arsenal-stage-1-ranking` retains 29 completed games, 2 wins, 4 losses, 23 open and 0 agent errors. No parity claim. The stage 1 status row was moved out of the plan into the status table. | Decided |
 | D-83 | 2026-12-21 | Stage 2 follow-up. Advanced may request one submarine even at the surface fleet target. The normal research, training, food, upkeep and tower checks still apply. The destroyer request retains priority after a sighting. Both new ships reuse the cruiser mesh as draft models. | A fleet can reach its target before submarine research. Reusing the mesh keeps the visual work independent of the optional model track. | Proposed |
 | D-84 | 2026-12-21 | Stage 5 uses the section 6.3 detector bases 5 and 8 before signature and research modifiers. The six technologies use 13 base turns and 15 wood, 13 stone, 12 iron like cyber warfare. AWACS has seven actions like the patrol bomber, mobile radar costs 80 food, 40 wood and 40 iron. Armed units use the listed cost multiples. | The worked flak example requires subtracting signature. Mobile radar uses the noncombat unit path, so the unit defence getter falls back to the spec (previously zero for every unarmed type). Nuclear propulsion opens alongside computers with all earlier research, as its listed prerequisites are submarines and electricity. | Proposed |
+| D-88 | 2026-12-21 | For techGet the thief proposes and the target gives. Theft also checks prerequisites. The spy is the sole unarmed infiltrator, costs 60 food, has 50 health and moves three tiles. | TechTradeRules.transferOf reverses the arguments for techGet. The trade validator does not test prerequisites. Section 6.8 requires both the correct transfer direction and prerequisites. The base price matches the miner and the stride matches special land scouts. | Proposed |
 
 ## 10. Alternatives considered
 

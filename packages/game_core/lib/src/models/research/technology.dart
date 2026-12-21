@@ -868,6 +868,17 @@ class TechTree {
       unlocksUnits: [UnitType.destroyer],
       detectionBonus: {StealthMedium.submerged: 2},
     ),
+    Technology(
+      id: 'espionage',
+      name: 'Espionage',
+      description: 'Train spies at city centres to steal a technology from a nearby rival city.',
+      turns: 10,
+      cost: {ResourceType.wood: 240, ResourceType.stone: 200, ResourceType.iron: 200},
+      requires: ['cavalry_tactics', 'writing'],
+      era: 4,
+      branch: TechBranch.land,
+      unlocksUnits: [UnitType.spy],
+    ),
     // Era VI, the Digital Age: appended at the end, so `EraPresets.techsFor` picks the technologies of the older eras as before.
     ...digitalAgeTechnologies,
   ]);
