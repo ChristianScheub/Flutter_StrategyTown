@@ -1,6 +1,7 @@
 import '../../rules/era_rules.dart';
 import '../resource/resource.dart';
 import '../units/unit.dart';
+import 'techs_digital_age.dart';
 
 /// What an output bonus applies to.
 enum YieldKind { food, wood, minerals }
@@ -815,6 +816,19 @@ class TechTree {
       branch: TechBranch.land,
       unlocksUnits: [UnitType.antiTankGun, UnitType.tankDestroyer],
     ),
+    Technology(
+      id: 'rotorcraft',
+      name: 'Rotorcraft',
+      description: 'Unlocks the attack helicopter: a fast armour hunter of the air.',
+      turns: 12,
+      cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 240},
+      requires: ['flight'],
+      era: 5,
+      branch: TechBranch.air,
+      unlocksUnits: [UnitType.attackHelicopter],
+    ),
+    // Era VI, the Digital Age: appended at the end, so `EraPresets.techsFor` picks the technologies of the older eras as before.
+    ...digitalAgeTechnologies,
   ]);
 
   Technology? byId(String id) {

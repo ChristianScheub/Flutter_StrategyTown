@@ -40,10 +40,10 @@ void main() {
   });
 
   group('the units of the stages', () {
-    test('the display names of the units that stage 1 adds', () {
+    test('the display names of the six units that stage 1 adds', () {
       const names = {
         UnitType.pikeman: 'Pikeman', UnitType.machineGunTeam: 'Machine-gun Team', UnitType.antiTankGun: 'Anti-tank Gun',
-        UnitType.tankDestroyer: 'Tank Destroyer', UnitType.mobileFlak: 'Mobile Flak',
+        UnitType.tankDestroyer: 'Tank Destroyer', UnitType.mobileFlak: 'Mobile Flak', UnitType.attackHelicopter: 'Attack Helicopter',
       };
       names.forEach((type, name) => expect(UnitSpecs.of(type).name, name, reason: type.name));
       expect(UnitType.values.skip(31).toSet(), names.keys.toSet());

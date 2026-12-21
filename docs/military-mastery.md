@@ -63,9 +63,11 @@ point of defence, rounding, the 80% cap on the reduction): only the sums are big
 ## Levels, caps and the era gift
 
 - **Cap**: level 1 to 10 is the main range; the highest level reachable is **2 x the era** reached
-  (`EraRules.eraOf`): 2 / 4 / 6 / 8 / 10. Level n belongs to the era ceil(n / 2).
+  (`EraRules.eraOf`): 2 / 4 / 6 / 8 / 10. Level n belongs to the era ceil(n / 2). The sixth era (the Digital Age) opens no
+  level of the main range: the cap stays 10 there, and the tail (levels 11 to 30) is where a late player goes on.
 - **Tail**: levels 11 to 30 only for a line already at level 10, no era cap, each +2%. Levels never decay.
-- **Era gift**: on entering era II, III, IV or V for the first time a player gets **one free level** in a line of
+- **Era gift**: on entering era II, III, IV or V for the first time (the eras that carry the levels of the main range,
+  `MasteryRules.giftEras`; **not** era VI, which opens no level) a player gets **one free level** in a line of
   its choice (the line is the only choice; it must be bought, below its era cap, inside the main range and not
   running). Instant, needs no library and no university. `PlayerResearch.giftsPending` counts the free levels
   waiting (a jump over eras gives one for each; the player can choose later), `giftEra` the highest era that

@@ -4,6 +4,7 @@ import '../../models/buildings/building_abilities.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/combat/combat_system.dart';
+import '../../models/combat/combat_role.dart';
 import '../../models/combat/counter_table.dart';
 import '../../commands/game_command.dart';
 import '../../models/map/tile.dart';
@@ -92,6 +93,7 @@ class AirModule {
       if (v.enemyAirSeen && fighters < 2) UnitType.fighter,
       if (needsBombers && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) UnitType.bomber,
       if (v.visibleEnemyShips.isNotEmpty && v.unitCount(UnitType.patrolBomber) < 2) UnitType.patrolBomber,
+      if (wantsHelicopter(v, plan.profile)) UnitType.attackHelicopter,
       UnitType.fighter,
       UnitType.bomber,
     ];
@@ -117,6 +119,14 @@ class AirModule {
       if (have + trained >= want) break;
     }
   }
+
+  /// The arsenal concept (stage 1): from `basic` the AI wishes for two attack helicopters once it has seen enemy armour (x1.6 against it
+  /// by the counter table); Very easy and Easy keep the air list of today. The picker of PR 1.4 builds the whole list by role and keeps
+  /// this gate (a candidate list is cut to the legacy types at `ArsenalSkill.none`).
+  static bool wantsHelicopter(AiView v, AiProfile profile) =>
+      profile.arsenal.atLeast(ArsenalSkill.basic) &&
+      v.unitCount(UnitType.attackHelicopter) < 2 &&
+      v.visibleEnemyUnits.any((u) => u.spec.role == CombatRole.armour);
 
   int _foodAfter(AiView v, UnitType type) =>
       v.amount(ResourceType.food) - UnitFactory.getUnitFoodCost(type);

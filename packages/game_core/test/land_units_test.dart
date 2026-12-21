@@ -2,7 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// The five land units that stage 1 adds (arsenal concept, 6.3): pikeman, machine-gun team, anti-tank gun, tank destroyer and mobile
-/// flak, with the four technologies of eras II to V that unlock them (the fifth technology, `rotorcraft`, comes with the helicopter).
+/// flak, with the three technologies of eras II to V that unlock them (the helicopter and `rotorcraft` have their own test).
 /// The numbers are proposals of 6.3; the test pins them so that a change is a decision (a stage file box, a decision row).
 
 Unit make(UnitType t) => UnitFactory.createUnit(t, const Position(x: 0, y: 0), ownerID: 'a');
@@ -111,7 +111,8 @@ void main() {
 
     test('the new technologies are appended at the end of the tree and cost and take what their era says', () {
       final ids = [for (final t in TechTree.standard.technologies) t.id];
-      expect(ids.skip(59), ['pike_formations', 'machine_guns', 'anti_tank_weapons']);
+      // Those of eras I to V, in the order of the stages; the technologies of era VI (stage 3) stand after them.
+      expect([for (final t in TechTree.standard.technologies.skip(59)) if (t.era <= 5) t.id], ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'rotorcraft']);
       for (final id in ids.skip(59)) {
         final t = TechTree.standard.byId(id)!;
         expect(t.turns, inInclusiveRange(EraRules.info(t.era).minTurns, EraRules.info(t.era).maxTurns), reason: id);

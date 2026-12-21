@@ -11,23 +11,23 @@ import 'package:test/test.dart';
 const follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
   UnitType.pikeman: (
     models: [UnitType.soldierTroop, UnitType.mercenary],
-    maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad'},
+    maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
   ),
   UnitType.machineGunTeam: (
     models: [UnitType.musketeer],
-    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad'},
+    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad', 'robotics': 'h'},
   ),
   UnitType.antiTankGun: (
     models: [UnitType.musketeer],
-    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad'},
+    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad', 'robotics': 'h'},
   ),
   UnitType.mobileFlak: (
     models: [UnitType.musketeer],
-    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad'},
+    maps: {'sharpshooters': 'ad', 'drill': 'ah', 'rifled_weapons': 'ad', 'robotics': 'h'},
   ),
   UnitType.tankDestroyer: (
     models: [UnitType.tank],
-    maps: {'armoured_warfare': 'adh'},
+    maps: {'armoured_warfare': 'adh', 'robotics': 'h'},
   ),
 };
 
