@@ -209,5 +209,15 @@ class UnitSpecs {
     UnitSpec(name: 'AWACS', emoji: '📡', color: 0xFF37474F, foodCost: 160, upkeep: 4, captures: false, domain: UnitDomain.air, actions: 7, health: 70, fuel: 10, vision: 14, detects: {StealthMedium.lowObservable: 8}),
     // UnitType.mobileRadar
     UnitSpec(name: 'Mobile Radar', emoji: '📡', color: 0xFF37474F, foodCost: 80, upkeep: 2, captures: false, actions: 3, defense: 2, health: 60, vision: 9, detects: {StealthMedium.lowObservable: 5}),
+    // UnitType.legionary
+    UnitSpec(name: 'Legionary', emoji: '🛡️', color: 0xFF795548, foodCost: 75, upkeep: 3, builtFromSpec: true, actions: 2, attack: 10, defense: 8, health: 100, role: CombatRole.footman),
+    // UnitType.warElephant
+    UnitSpec(name: 'War Elephant', emoji: '🐘', color: 0xFF795548, foodCost: 225, upkeep: 5, builtFromSpec: true, actions: 2, attack: 15, defense: 6, health: 170, role: CombatRole.cavalry),
+    // UnitType.catapult
+    UnitSpec(name: 'Catapult', emoji: '🪨', color: 0xFF795548, foodCost: 96, upkeep: 3, builtFromSpec: true, actions: 2, attack: 10, defense: 2, health: 70, range: 3, buildingDamage: 4, captures: false, role: CombatRole.siege),
+    // UnitType.galley
+    UnitSpec(name: 'Galley', emoji: '⛵', color: 0xFF795548, foodCost: 60, upkeep: 2, builtFromSpec: true, domain: UnitDomain.water, actions: 4, attack: 8, defense: 4, health: 80, capacity: 3, captures: false, role: CombatRole.warship),
+    // UnitType.partisan
+    UnitSpec(name: 'Partisan', emoji: '🌲', color: 0xFF795548, foodCost: 60, upkeep: 2, builtFromSpec: true, actions: 3, attack: 8, defense: 4, health: 60, captures: false, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 1)),
   ];
 }

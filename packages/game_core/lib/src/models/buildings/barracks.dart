@@ -63,6 +63,10 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     },
     UnitType.specialForces: {ResourceType.food: 210, ResourceType.iron: 75},
     UnitType.mobileRadar: {ResourceType.food: 80, ResourceType.wood: 40, ResourceType.iron: 40},
+    UnitType.legionary: {ResourceType.food: 75, ResourceType.iron: 95},
+    UnitType.warElephant: {ResourceType.food: 225, ResourceType.iron: 75},
+    UnitType.catapult: {ResourceType.food: 96, ResourceType.wood: 96, ResourceType.iron: 72},
+    UnitType.partisan: {ResourceType.food: 60, ResourceType.iron: 18},
     UnitType.tankDestroyer: {
       ResourceType.food: 170,
       ResourceType.iron: 140,
@@ -194,6 +198,10 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.antiTankGun, // needs anti-tank weapons
     UnitType.specialForces,
     UnitType.mobileRadar,
+    UnitType.legionary,
+    UnitType.warElephant,
+    UnitType.catapult,
+    UnitType.partisan,
     UnitType.tankDestroyer, // needs anti-tank weapons
     UnitType.mobileFlak, // needs anti-air
     if (level >= 3) UnitType.knight, // Unlock knight at level 3

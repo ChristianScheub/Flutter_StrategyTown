@@ -22,22 +22,24 @@ In progress. Dependencies from section 12.7: 0, 1, 2 (L).
 - [ ] the partisan detection scenario (found by a city centre within 3, by any unit adjacent, by a `counter_intelligence` holder from 5, 6.2.2) passes and a partisan crosses covertly only with the flag
 - [ ] **`partisan_capture_test`** (6.2.2 rule 13: a partisan beside an undefended library of a player it is at war with cannot take it, a `rider` can; a partisan 4 tiles from each rival library at peace, war declared, takes none in that turn; every land spec with a `stealth` field has `captures` false)
 - [ ] `era_rules_test` pins 100 technologies and 62 unit types and derives thresholds 9, 10, 8 for eras II to IV
-- [ ] if the replay fixture breaks, it is re-recorded in this pull request and the reason is stated
+- [x] if the replay fixture breaks, it is re-recorded in this pull request and the reason is stated
 
 ## Implementation slices
 
-- [ ] **10.1** The five units and four technologies, appended at the end of the tree, cost, mastery and factory rows. 
+- [x] **10.1** The five units and four technologies, appended at the end of the tree, cost, mastery and factory rows. 
 - [ ] **10.2** Counter rows and the partisan's stealth data and `captures` false (`partisan_capture_test`); `scenario_fit_test` rows. 
 - [ ] **10.3** AI picks (`CounterPicker`), partisans at `advanced`. 
 - [ ] **10.4** UI and models.
 
 ## Appendix A and C checks
 
-- [ ] `models/units/unit_factory.dart` — one `case` per new type in the exhaustive `createUnit`: an armed type `throw StateError('built from the unit table')`; the unarmed `awacs`, `reconDrone`, `spy`, `mobileRadar` and `transportHelicopter` join the `CivilianBoat.create` case of `scoutPlane` and `transportPlane` (the class name is misleading, it builds from the table; Appendix C)
-- [ ] `models/buildings/barracks.dart` — the barracks units of 6.3: a row in `_unitTypeCosts` (`:11`) and the type in `trainableUnits` (`:158`); the fallback at `:133` is not reached by a listed type
-- [ ] `models/buildings/harbour.dart` — a row in `_costs` (`:51`; its keys are the trainable list) for `submarine`, `destroyer`, `nuclearSubmarine`, `seaDrone`, `unmannedSubmarine`, `galley`, `carrier`, `missileSubmarine`
-- [ ] `models/buildings/fortress.dart` (`:54`) — the list of units a fortress trains: add the new barracks units that a fortress should train too (the list is **not** exhaustive; decide per unit and let the test of 11.6 rule 4 name the omissions)
+- [x] `models/units/unit_factory.dart` — one `case` per new type in the exhaustive `createUnit`: an armed type `throw StateError('built from the unit table')`; the unarmed `awacs`, `reconDrone`, `spy`, `mobileRadar` and `transportHelicopter` join the `CivilianBoat.create` case of `scoutPlane` and `transportPlane` (the class name is misleading, it builds from the table; Appendix C)
+- [x] `models/buildings/barracks.dart` — the barracks units of 6.3: a row in `_unitTypeCosts` (`:11`) and the type in `trainableUnits` (`:158`); the fallback at `:133` is not reached by a listed type
+- [x] `models/buildings/harbour.dart` — a row in `_costs` (`:51`; its keys are the trainable list) for `submarine`, `destroyer`, `nuclearSubmarine`, `seaDrone`, `unmannedSubmarine`, `galley`, `carrier`, `missileSubmarine`
+- [x] `models/buildings/fortress.dart` (`:54`) — the list of units a fortress trains: add the new barracks units that a fortress should train too (the list is **not** exhaustive; decide per unit and let the test of 11.6 rule 4 name the omissions)
 
 ## Decisions and evidence
 
 Pin the rebased counts plus the additions of this stage until the last merge. Check historical fit against the roster without editing scenario data.
+
+10.1 — 162 focused core tests passed, including roster, factory, unlocks, mastery, bonuses and era gates. Relative pins are 88 technologies and 50 types on #382. The changed early research gates caused 26 round checksum differences. After recording once, the 60-round fixture replayed exactly (1360417781, zero rejects), all three replay tests passed. The fortress retains its four existing soldiers (D-85).

@@ -43,7 +43,8 @@ void main() {
       // Appended in the order of the stages that add them (stage 1, stage 2).
       expect(UnitType.values.skip(31).map((t) => t.name).toList(),
           ['pikeman', 'machineGunTeam', 'antiTankGun', 'tankDestroyer', 'mobileFlak', 'attackHelicopter', 'submarine', 'destroyer',
-        'stealthFighter', 'stealthBomber', 'specialForces', 'nuclearSubmarine', 'awacs', 'mobileRadar']);
+        'stealthFighter', 'stealthBomber', 'specialForces', 'nuclearSubmarine', 'awacs', 'mobileRadar',
+        'legionary', 'warElephant', 'catapult', 'galley', 'partisan']);
     });
   });
 

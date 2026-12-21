@@ -61,6 +61,7 @@ class Harbour extends Building implements UnitTrainer {
     UnitType.submarine: {ResourceType.food: 160, ResourceType.wood: 100, ResourceType.iron: 160},
     UnitType.destroyer: {ResourceType.food: 130, ResourceType.wood: 150, ResourceType.iron: 120},
     UnitType.nuclearSubmarine: {ResourceType.food: 480, ResourceType.wood: 300, ResourceType.iron: 480},
+    UnitType.galley: {ResourceType.food: 60, ResourceType.wood: 90, ResourceType.iron: 36},
   };
 
   @override
