@@ -295,15 +295,21 @@ class AirRules {
   /// The own aircraft that holds a seat now and would hold none if [unit] moved to [to] (null: none, or the owner has no carrier): the move
   /// preview names it ("takes the seat of ..."), the displaced aircraft would take half of its health at the end of the round. One allocation of
   /// the hypothetical state, worked out without touching the records of [carrierSeats].
-  static Unit? displacedBy(GameState state, Unit unit, Position to) {
-    if (!unit.isAir || unit.spec.fuel == 0 || !anyCarrier(state.units)) return null;
-    final before = carrierSeats(state, unit.ownerID);
-    if (before.isEmpty) return null;
-    final moved = state.copyWith(units: [for (final u in state.units) u.id == unit.id ? u.copyWith(position: to) : u]);
-    final after = _allocate(moved, unit.ownerID, carriersOf(moved, unit.ownerID));
-    final lost = [for (final id in before.keys) if (id != unit.id && !after.containsKey(id)) id]..sort();
-    if (lost.isEmpty) return null;
-    return GameState.unitById(state.units, lost.first);
+  static Unit? displacedBy(GameState state, Unit unit, Position to) =>
+      displacedByTroop(state, [unit], to).firstOrNull;
+
+  /// Allocate once for the whole troop. Two arrivals can fill the last free
+  /// seat and displace a plane even when either arrival alone would fit.
+  static List<Unit> displacedByTroop(GameState state, List<Unit> movers, Position to) {
+    if (movers.isEmpty || !movers.first.isAir || movers.first.spec.fuel == 0 || !anyCarrier(state.units)) return const [];
+    final owner = movers.first.ownerID;
+    final before = carrierSeats(state, owner);
+    if (before.isEmpty) return const [];
+    final ids = movers.map((u) => u.id).toSet();
+    final moved = state.copyWith(units: [for (final u in state.units) ids.contains(u.id) ? u.copyWith(position: to) : u]);
+    final after = _allocate(moved, owner, carriersOf(moved, owner));
+    return [for (final u in state.units) if (before.containsKey(u.id) && !ids.contains(u.id) && !after.containsKey(u.id)) u]
+      ..sort((a, b) => a.id.compareTo(b.id));
   }
 }
 

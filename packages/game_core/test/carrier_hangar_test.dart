@@ -179,6 +179,16 @@ void main() {
   });
 
   group('the move preview', () {
+    test('two arrivals together displace a plane when either alone would fit', () {
+      final pair = [for (var i = 0; i < 2; i++) unit(UnitType.fighter, 'f$i', 0, 40)];
+      final s = world(units: [unit(UnitType.carrier, 'c1', 0, 0), ...pair,
+        for (var i = 2; i <= 5; i++) unit(UnitType.fighter, 'f$i', 3, 0)]);
+      for (final u in pair) {
+        expect(AirRules.displacedBy(s, u, pos(2, 0)), isNull);
+      }
+      expect(AirRules.displacedByTroop(s, pair, pos(2, 0)).single.id, 'f5');
+    });
+
     test('a move that unseats another aircraft names it: the aircraft with the lower id takes a seat and the last of the five loses its own', () {
       final five = [unit(UnitType.carrier, 'c1', 0, 0), for (var i = 2; i <= 6; i++) unit(UnitType.fighter, 'f$i', 3, 0)];
       final mover = unit(UnitType.fighter, 'f1', 0, 40); // out of range now

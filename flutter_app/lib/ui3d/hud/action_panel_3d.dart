@@ -1022,6 +1022,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 // The role and what the counter table says of it (arsenal concept, 6.4).
                 const SizedBox(height: 3),
                 UnitCounterLines(spec: unit.spec),
+                if (mine && unit.spec.hangar > 0)
+                  Text('Hangar ${AirRules.seatsUsed(widget.gameState, unit)}/${AirRules.seatsOf(widget.gameState, unit)}'),
+                if (mine && unit.isAir)
+                  if (AirRules.nearestBase(widget.gameState, unit) case final base?)
+                    Text('Airbase: ${base.text}'),
                 // Stealth: the medium and signature, concealed or exposed, the detection (arsenal concept, 6.4, stage 2).
                 StealthLines(state: widget.gameState, unit: unit, mine: mine),
               ],
