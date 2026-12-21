@@ -29,6 +29,33 @@ const follows = <UnitType, ({List<UnitType> models, Map<String, String> maps})>{
     models: [UnitType.tank],
     maps: {'armoured_warfare': 'adh', 'robotics': 'h'},
   ),
+  // Stage 12 (6.3 rule 3): the heavy tank, the light tank and the mechanised infantry follow the tank, each joining every map in which the
+  // tank appears (the three maps of `armoured_warfare` and `robotics`); the rocket launcher and the self-propelled gun follow the cannon
+  // (`siege_crews`, `heavy_ordnance`, `robotics`); the marines follow the soldier troop and the mercenary like the pikeman.
+  UnitType.heavyTank: (
+    models: [UnitType.tank],
+    maps: {'armoured_warfare': 'adh', 'robotics': 'h'},
+  ),
+  UnitType.lightTank: (
+    models: [UnitType.tank],
+    maps: {'armoured_warfare': 'adh', 'robotics': 'h'},
+  ),
+  UnitType.mechanizedInfantry: (
+    models: [UnitType.tank],
+    maps: {'armoured_warfare': 'adh', 'robotics': 'h'},
+  ),
+  UnitType.rocketLauncher: (
+    models: [UnitType.cannon],
+    maps: {'siege_crews': 'a', 'heavy_ordnance': 'ah', 'robotics': 'h'},
+  ),
+  UnitType.selfPropelledGun: (
+    models: [UnitType.cannon],
+    maps: {'siege_crews': 'a', 'heavy_ordnance': 'ah', 'robotics': 'h'},
+  ),
+  UnitType.marines: (
+    models: [UnitType.soldierTroop, UnitType.mercenary],
+    maps: {'bronze_weapons': 'a', 'ironworking': 'd', 'drill': 'ah', 'steel_armour': 'd', 'rifled_weapons': 'ad', 'robotics': 'h'},
+  ),
 };
 
 Map<UnitType, double> mapOf(Technology t, String which) => switch (which) {

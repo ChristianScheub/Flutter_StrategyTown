@@ -55,7 +55,7 @@ void main() {
       expect(harbour.trainableUnits.take(8), [
         UnitType.scoutBoat, UnitType.fishingBoat, UnitType.warship, UnitType.cruiser, UnitType.minelayer, UnitType.minesweeper, UnitType.galleon, UnitType.flakCruiser,
       ], reason: 'the types of today come first, in their order (the picker builds its fleet list from it)');
-      expect(harbour.trainableUnits.skip(8), [UnitType.submarine, UnitType.destroyer]);
+      expect(harbour.trainableUnits.skip(8).take(2), [UnitType.submarine, UnitType.destroyer], reason: 'the stages that follow append their ships after these two (stage 12: the carrier)');
       expect(total(harbour.getTrainingCost(UnitType.submarine)), 420);
       expect(total(harbour.getTrainingCost(UnitType.submarine)), total(harbour.getTrainingCost(UnitType.cruiser)), reason: 'about a cruiser');
       expect(total(harbour.getTrainingCost(UnitType.destroyer)), 400);

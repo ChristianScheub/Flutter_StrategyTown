@@ -221,7 +221,7 @@ class VeteranRules {
 
   /// The group of the army overview [type] belongs to (null: none).
   static ArmyGroup? groupOf(UnitType type) => switch (type) {
-        UnitType.soldierTroop || UnitType.mercenary || UnitType.paratrooper || UnitType.pikeman => ArmyGroup.infantry,
+        UnitType.soldierTroop || UnitType.mercenary || UnitType.paratrooper || UnitType.pikeman || UnitType.marines => ArmyGroup.infantry,
         UnitType.archer ||
         UnitType.musketeer ||
         UnitType.machineGunTeam ||
@@ -229,14 +229,20 @@ class VeteranRules {
         UnitType.mobileFlak =>
           ArmyGroup.ranged,
         UnitType.knight || UnitType.rider || UnitType.dragoon => ArmyGroup.cavalry,
-        UnitType.ram || UnitType.cannon => ArmyGroup.siege,
-        UnitType.tank || UnitType.tankDestroyer => ArmyGroup.armour,
+        UnitType.ram || UnitType.cannon || UnitType.rocketLauncher || UnitType.selfPropelledGun => ArmyGroup.siege,
+        UnitType.tank ||
+        UnitType.tankDestroyer ||
+        UnitType.heavyTank ||
+        UnitType.lightTank ||
+        UnitType.mechanizedInfantry =>
+          ArmyGroup.armour,
         UnitType.warship ||
         UnitType.cruiser ||
         UnitType.galleon ||
         UnitType.flakCruiser ||
         UnitType.submarine ||
-        UnitType.destroyer =>
+        UnitType.destroyer ||
+        UnitType.carrier =>
           ArmyGroup.navy,
         UnitType.fighter || UnitType.bomber || UnitType.patrolBomber || UnitType.attackHelicopter => ArmyGroup.air,
         _ => null,

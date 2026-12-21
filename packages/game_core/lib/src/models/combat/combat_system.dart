@@ -36,7 +36,55 @@ class CombatSystem {
     final isTower = attacker.type == UnitType.virtualTower;
     final damage = attackDamage(state, attacker, defender);
     final after = damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
-    return VeteranRules.afterHit(after, attacker, defender, killed: damage >= defender.currentHealth, own: true);
+    final hit = VeteranRules.afterHit(after, attacker, defender, killed: damage >= defender.currentHealth, own: true);
+    return attacker.spec.splash > 0 ? _splash(hit, attacker, splashHits(state, attacker, defender)) : hit;
+  }
+
+  // ---- area attacks (arsenal concept 6.2.1 rule 10) -----------------------------------------------
+
+  /// The share of its damage that a unit in the area of a [UnitSpec.splash] attack takes (proposal): the aimed target takes all of it.
+  static const double splashShare = 0.5;
+
+  /// The units that an area attack of [attacker] on [target] hits besides [target] itself, in the order of the unit list: every other
+  /// unit within [UnitSpec.splash] tiles (Manhattan) of the target's tile that belongs to a player the attacker's owner is at war with.
+  /// Own units, allied units, units of players at peace and units aboard a boat (the boat is hit, not they) are never in it, and neither
+  /// is a unit that the attacker could not hit at all (an aircraft, for a unit that cannot shoot at the sky). Empty for a unit without
+  /// a splash. Buildings are never hurt by an area attack.
+  static List<Unit> splashTargets(GameState state, Unit attacker, Unit target) {
+    final radius = attacker.spec.splash;
+    if (radius <= 0) return const [];
+    final at = target.position;
+    final out = <Unit>[];
+    for (final u in state.units) {
+      if (u.id == target.id || u.position.manhattanDistance(at) > radius) continue;
+      if (!DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) || !canHit(attacker, u) || state.isEmbarked(u.id)) continue;
+      out.add(u);
+    }
+    return out;
+  }
+
+  /// What the area of one attack takes besides the aimed target: [splashTargets], each with [splashShare] of what
+  /// [attackDamage] gives against that unit (the matchup, the technologies and the rank are those of the attacker against *that* unit),
+  /// at least 1 and at most its health. The attack and the preview ([AttackBreakdown.splash]) call this one function.
+  static List<StackHit> splashHits(GameState state, Unit attacker, Unit target) {
+    final hits = <StackHit>[];
+    for (final u in splashTargets(state, attacker, target)) {
+      var dealt = (attackDamage(state, attacker, u) * splashShare).round();
+      if (dealt < 1) dealt = 1;
+      if (dealt > u.currentHealth) dealt = u.currentHealth;
+      hits.add(StackHit(u, dealt, dealt >= u.currentHealth));
+    }
+    return hits;
+  }
+
+  /// [state] after the area of an attack took [hits]; a stealth unit that survives is exposed (an area effect is not targeted, 6.2.2 rule 8).
+  static GameState _splash(GameState state, Unit attacker, List<StackHit> hits) {
+    if (hits.isEmpty) return state;
+    var s = state;
+    for (final h in hits) {
+      s = damageUnit(s, h.unit, h.damage, attacker.ownerID, isTower: false);
+    }
+    return StealthRules.expose(s, [for (final h in hits) if (!h.killed && h.unit.spec.stealth != null) h.unit.id]);
   }
 
   /// What one attack of [attacker] does to [defender]: at least 1, with no

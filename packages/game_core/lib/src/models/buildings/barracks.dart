@@ -70,6 +70,34 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
       ResourceType.wood: 120,
       ResourceType.iron: 140,
     },
+    // The arsenal concept (stage 12, 6.3): about two tanks, a cannon x1.2, a tank x0.7 (the light tank; the mechanised infantry costs about a tank x0.75, D-60),
+    // a howitzer x1.3 (a cannon x1.5 is the class of the howitzer) and a mercenary x1.4.
+    UnitType.heavyTank: {
+      ResourceType.food: 400,
+      ResourceType.iron: 320,
+    },
+    UnitType.rocketLauncher: {
+      ResourceType.food: 145,
+      ResourceType.wood: 145,
+      ResourceType.iron: 105,
+    },
+    UnitType.lightTank: {
+      ResourceType.food: 140,
+      ResourceType.iron: 110,
+    },
+    UnitType.mechanizedInfantry: {
+      ResourceType.food: 150,
+      ResourceType.iron: 120,
+    },
+    UnitType.selfPropelledGun: {
+      ResourceType.food: 200,
+      ResourceType.wood: 160,
+      ResourceType.iron: 280,
+    },
+    UnitType.marines: {
+      ResourceType.food: 130,
+      ResourceType.iron: 70,
+    },
   };
   
   Barracks({
@@ -192,6 +220,12 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.antiTankGun, // needs anti-tank weapons
     UnitType.tankDestroyer, // needs anti-tank weapons
     UnitType.mobileFlak, // needs anti-air
+    UnitType.heavyTank, // needs heavy armour
+    UnitType.rocketLauncher, // needs rocket artillery
+    UnitType.lightTank, // needs armoured warfare
+    UnitType.mechanizedInfantry, // needs armoured warfare
+    UnitType.selfPropelledGun, // needs armoured warfare
+    UnitType.marines, // needs amphibious warfare
     if (level >= 3) UnitType.knight, // Unlock knight at level 3
   ];
 
