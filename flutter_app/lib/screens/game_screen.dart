@@ -1639,11 +1639,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final building = state.buildings.where((b) => b.position == position && b.ownerID == me).firstOrNull;
     // A large troop next to the enemy: a slip of the finger would cost much.
     final exposed = movers.length >= 10 && _nextToEnemy(_known(state), position);
-    if (movers.length < chosen.length || others.isNotEmpty || building != null || exposed) {
+    final displaced = AirRules.displacedByTroop(state, movers, position);
+    if (movers.length < chosen.length || others.isNotEmpty || building != null || exposed || displaced.isNotEmpty) {
       setState(() {
         _troopAttack = null;
         _troopMove = _PendingMove(position, movers.length, chosen.length, others,
-            building: building?.displayName, exposed: exposed);
+            building: building?.displayName, exposed: exposed, displaced: displaced);
       });
       return true;
     }
@@ -1822,6 +1823,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         there: [for (final t in move.there) (t.type, t.size)],
         building: move.building,
         exposed: move.exposed,
+        displaced: move.displaced,
         onMove: () => _moveTroop(move.to),
         onSelectThere: move.there.isEmpty ? null : () => _selectTroop(move.to, move.there.first.type),
         onCancel: () => setState(() => _troopMove = null),
@@ -2371,5 +2373,7 @@ class _PendingMove {
   /// A large troop would stand next to the enemy.
   final bool exposed;
 
-  const _PendingMove(this.to, this.movers, this.chosen, this.there, {this.building, this.exposed = false});
+  final List<Unit> displaced;
+
+  const _PendingMove(this.to, this.movers, this.chosen, this.there, {this.building, this.exposed = false, required this.displaced});
 }

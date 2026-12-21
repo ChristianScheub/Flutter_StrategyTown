@@ -695,6 +695,8 @@ void main() {
       expect(all[MasteryLine.siege.index].effectText, contains('against buildings'));
       expect(MasteryRules.effectText(MasteryLine.infantry, 11), startsWith('+2%'));
       expect(all[MasteryLine.air.index].canBuy, isTrue);
+      expect(MasteryRules.effectText(MasteryLine.navy, 1), '+8% attack and health of navy units');
+      expect(MasteryRules.effectText(MasteryLine.navy, 2), '+8% attack and health of navy units, +1 hangar seat per carrier');
       expect(all[MasteryLine.air.index].effectText, '+8% attack and health of air units');
       expect(all[MasteryLine.air.index].units, contains(UnitType.fighter));
     });
