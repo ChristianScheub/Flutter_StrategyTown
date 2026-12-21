@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../models/combat/combat_system.dart';
+import '../../models/combat/counter_table.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
@@ -223,7 +224,7 @@ class Tactics {
     final raw = CombatSystem.rawDamage(state, attacker, defender);
     final a = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final d = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
-    final kind = attacker.spec.strongAgainst[defender.spec.domain] ?? 1.0;
+    final kind = CounterTable.matchup(attacker.spec, defender.spec);
     final rank = VeteranRules.attackFactor(attacker);
     final value = VeteranRules.roundWithRank(raw * a * kind / d, raw * a * rank * kind / d).clamp(1, Resource.maxAmount).toDouble();
     if (!garrisoned) _damage.put(ranked, value);

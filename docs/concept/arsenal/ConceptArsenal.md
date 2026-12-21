@@ -2734,7 +2734,7 @@ rule for new files (11.6).
 
 | Component | Layer | New / changed | Owns / does | Data it owns |
 |---|---|---|---|---|
-| `CombatRole` (`models/units/combat_role.dart`) | models | new (stage 0) | the 19 roles (`gas` is the 19th; a role that no unit has yet is an enum value and a table row) | constant |
+| `CombatRole` (`models/combat/combat_role.dart`) | models | new (stage 0) | the 19 roles (`gas` is the 19th; a role that no unit has yet is an enum value and a table row) | constant |
 | `CounterTable` (`models/combat/counter_table.dart`) | models | new (stage 0, filled in stage 1, row `gas` in stage 11) | `matchup(attackerSpec, defenderSpec)`, `factor`, `strongAgainstOf(role)`, `counteredBy(role)` | a flat list by `attacker.index * roles + defender.index`, built once |
 | `Stealth`, `StealthMedium` (`models/units/stealth.dart`) | models | new | value objects | constants |
 | `Detectors` (`models/units/detectors.dart`) | models | new | base detection ranges of buildings | `const` table |

@@ -4,6 +4,7 @@ import '../../models/buildings/building_abilities.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/combat/combat_system.dart';
+import '../../models/combat/counter_table.dart';
 import '../../commands/game_command.dart';
 import '../../models/map/tile.dart';
 import '../../models/units/unit.dart';
@@ -226,7 +227,7 @@ class AirModule {
       if (stand == null) continue;
       var score = 8.0 - (e.combatCapability?.currentHealth ?? 30) / 12;
       if (e.isAir) score += unit.spec.hitsAir ? 6 : -4; // fighters hunt aircraft
-      score += (unit.spec.strongAgainst[e.spec.domain] ?? 1.0) * 2;
+      score += CounterTable.matchup(unit.spec, e.spec) * 2;
       if (e.type == UnitType.commander) score += 2;
       if (score > bestScore) {
         bestScore = score;
