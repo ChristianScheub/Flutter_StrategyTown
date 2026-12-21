@@ -13,3 +13,9 @@ Then `gzip -9n`. They are inputs, not results: do not regenerate them when
 the AI changes (a regenerated file is a different benchmark, give it a new
 name and a new scenario). `tool/saves/air_demo.json` and `tool/overseas_demo.json`
 are used by the behaviour lock for the air and sea code.
+
+The stealth save of the arsenal concept (stage 2, N-02b) is not a game of its own: it is `mid_r125` with eight submarines and four destroyers of two players (the only ones that have water near their cities; the games of the benchmark never build a harbour), made by `dart run tool/bench/make_stealth_save.dart` (deterministic):
+
+| file | round | made with |
+|---|---|---|
+| `stealth_r125.json.gz` | 125 | `dart run tool/bench/make_stealth_save.dart` (from `mid_r125.json.gz`: 4 submarines and 2 destroyers on the water nearest to the cities of `ai_player_1` and of `ai_player_2`, `submarines` and `sonar` for both, the two at war) |

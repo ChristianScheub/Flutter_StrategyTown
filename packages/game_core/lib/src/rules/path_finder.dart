@@ -13,6 +13,8 @@ import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
+import 'fog_of_war.dart';
+import 'stealth_rules.dart';
 import 'territory_rules.dart';
 import 'territory_source.dart';
 import 'tile_area.dart';
@@ -915,7 +917,16 @@ class _Context {
       identical(a.units, b.units) &&
       identical(a.buildings, b.buildings) &&
       identical(a.diplomacy, b.diplomacy) &&
-      identical(a.map, b.map);
+      identical(a.map, b.map) &&
+      _sameStealth(a, b);
+
+  /// While a stealth unit stands on the map, which units block depends on the detection too, and that changes with the round (an
+  /// exposure ends), with the research of the sides (a detection bonus) and with the sides themselves (6.2.2 rule 10): the contexts are
+  /// then also keyed on the round, the identity of the research map and the deep flag. Without a stealth unit (the lists are the same
+  /// in both states, so is the answer) nothing more is compared, exactly as before.
+  static bool _sameStealth(GameState a, GameState b) =>
+      !StealthRules.anyStealth(a.units) ||
+      (a.turn == b.turn && identical(a.research, b.research) && a.diplomacyDeep == b.diplomacyDeep);
 
   /// How close [was] is to [now] as the state it was made from.
   static int _kinship(GameState was, GameState now) =>
@@ -999,11 +1010,28 @@ class _Context {
     }
     // Every passenger once, instead of a look through all cargo per unit.
     Set<String>? aboard;
+    // A stealth unit of a player at war with the mover and of its layer that no detector of the mover's side found does not block (6.2.2
+    // rule 10): the searches route through its tile as through a free one, `blocked` answers free for it, and `MovementRules.moveUnit` stops
+    // the mover before it (the bump) instead of refusing the move, so no refusal reveals the unit. The set is worked out only when such a unit
+    // stands on the map; a game without stealth units builds the contexts it builds today.
+    var concealed = const <String>{};
+    if (StealthRules.anyStealth(state.units)) {
+      final air = unit.isAir;
+      for (var i = 0; i < state.units.length; i++) {
+        final u = state.units[i];
+        if (u.spec.stealth != null && u.isAir == air && atWar(u.ownerID)) {
+          concealed = StealthRules.concealedFrom(state, Vision.sideOf(state, unit.ownerID));
+          break;
+        }
+      }
+    }
+    final hides = concealed.isNotEmpty;
     // Aircraft only block aircraft, everything else blocks its own layer.
     bool blocks(Unit u) =>
         atWar(u.ownerID) &&
         !(aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id) &&
-        u.isAir == unit.isAir;
+        u.isAir == unit.isAir &&
+        !(hides && concealed.contains(u.id));
     final kept = _sameBlockers(previous, blocks);
     if (kept != null) {
       hostileUnits = kept;
@@ -1016,6 +1044,7 @@ class _Context {
       for (var i = 0; i < units.length; i++) {
         final u = units[i];
         if (!atWar(u.ownerID) || u.isAir != air) continue;
+        if (hides && concealed.contains(u.id)) continue;
         if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
         final p = u.position;
         final k = PathFinder._key(p.x, p.y);
@@ -1084,6 +1113,9 @@ class _Context {
   /// replaced unit blocks neither before nor after, or blocks the same tile,
   /// the set is the same. Null when that does not settle it.
   Set<int>? _sameBlockers(_Context? previous, bool Function(Unit) blocks) {
+    // With a stealth unit on the map (now or before) the blockers also depend on detection, which a changed unit does not tell: they are
+    // worked out again (6.2.2 rule 10).
+    if (previous != null && (StealthRules.anyStealth(state.units) || StealthRules.anyStealth(previous.state.units))) return null;
     if (previous == null ||
         previous.unit.ownerID != unit.ownerID ||
         previous.unit.isAir != unit.isAir ||

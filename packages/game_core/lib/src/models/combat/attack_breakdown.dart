@@ -5,6 +5,7 @@ import '../../rules/era_rules.dart';
 import '../../rules/event_rules.dart';
 import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/stealth_rules.dart';
 import '../../rules/veteran_rules.dart';
 import '../resource/resource.dart';
 import 'combat_system.dart';
@@ -13,7 +14,7 @@ import 'counter_table.dart';
 /// One line of the fight preview.
 class BreakdownLine {
   /// What it is: 'base', 'defence', 'garrison', 'era', 'rank', 'tech',
-  /// 'kind', 'sword', 'defender_rank', 'defender_tech'.
+  /// 'kind', 'stealth', 'sword', 'defender_rank', 'defender_tech'.
   final String key;
   final String label;
 
@@ -46,8 +47,8 @@ class BreakdownLine {
 ///  3. times 1 + the technology bonus of the attacker (research and mastery,
 ///     together at most +150 %);
 ///  4. times the factor of the attacker's rank ([rankAttack]);
-///  5. times the kind factor, divided by 1 + the defender's technology
-///     defence;
+///  5. times the kind factor, times the stealth strike of an attacker that is not exposed ([stealth]), divided by 1 + the defender's
+///     technology defence;
 ///  6. times the magic sword; rounded, at least 1.
 ///
 /// [damage] is what the fight does (a test holds it equal to the real fight).
@@ -72,6 +73,9 @@ class AttackBreakdown {
   final double techAttack;
   final double rankAttack;
   final double kind;
+
+  /// The stealth strike (6.2.2 rule 9): 1.25 for a stealth attacker that is not exposed, else 1.
+  final double stealth;
   final double techDefence;
   final double sword;
 
@@ -95,6 +99,7 @@ class AttackBreakdown {
     required this.techAttack,
     required this.rankAttack,
     required this.kind,
+    this.stealth = 1.0,
     required this.techDefence,
     required this.sword,
     required this.attackerRank,
@@ -116,10 +121,11 @@ class AttackBreakdown {
     final techA = ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final rankA = VeteranRules.attackFactor(attacker);
     final kind = CounterTable.matchup(attacker.spec, defender.spec);
+    final stealth = StealthRules.strikeFactor(state, attacker);
     final techD = ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final sword = EventRules.attackFactor(state, attacker);
-    final damage = VeteranRules.roundWithRank(raw * (1 + techA) * kind / (1 + techD) * sword,
-            raw * (1 + techA) * rankA * kind / (1 + techD) * sword)
+    final damage = VeteranRules.roundWithRank(raw * (1 + techA) * kind * stealth / (1 + techD) * sword,
+            raw * (1 + techA) * rankA * kind * stealth / (1 + techD) * sword)
         .clamp(1, Resource.maxAmount);
     final aRank = VeteranRules.rankOf(attacker), dRank = VeteranRules.rankOf(defender);
     final capped = points * 0.05 > GarrisonRules.maxReduction;
@@ -135,6 +141,7 @@ class AttackBreakdown {
       techAttack: techA,
       rankAttack: rankA,
       kind: kind,
+      stealth: stealth,
       techDefence: techD,
       sword: sword,
       attackerRank: aRank,
@@ -150,6 +157,7 @@ class AttackBreakdown {
         if (techA != 0) BreakdownLine('tech', 'Technology', factor: 1 + techA),
         if (rankA != 1.0) BreakdownLine('rank', '${aRank.label} attacker', factor: rankA),
         if (kind != 1.0) BreakdownLine('kind', 'Counter', factor: kind),
+        if (stealth != 1.0) BreakdownLine('stealth', 'Stealth strike', factor: stealth),
         if (techD != 0) BreakdownLine('defender_tech', 'Defender technology', factor: 1 / (1 + techD)),
         if (sword != 1.0) BreakdownLine('sword', 'Magic sword', factor: sword),
       ],

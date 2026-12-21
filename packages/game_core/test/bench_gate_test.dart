@@ -96,4 +96,34 @@ void main() {
       expect(renderGate(run({'calls-mid': calls({...base, 'idCalls': 1})}), base: run({'calls-mid': calls(base)})), contains('GATE FAILED'));
     });
   });
+
+  group('the concealment rows of the stealth scenarios (N-02b, D-51)', () {
+    Map<String, dynamic> withStealth(num scans, num tiles, {num units = 8, num diamond = 85, num commands = 100}) =>
+        run({'calls-stealth': calls({...base, 'commands': commands, 'perceptionScans': scans, 'concealTiles': tiles, 'stealthUnits': units, 'stealthDiamond': diamond})});
+
+    test('a stealth save: at most one scan for every distinct unit list (the save and each command), and at most S x the diamond of tiles for a scan', () {
+      final ok = gateRows(withStealth(101, 101 * 680));
+      expect(row(ok, 'perceptionScans / (commands + 1)', 'calls-stealth').verdict, 'ok');
+      expect(row(ok, 'perceptionScans / (commands + 1)', 'calls-stealth').head, 1);
+      expect(row(ok, 'concealTiles / perceptionScans', 'calls-stealth').verdict, 'ok');
+      expect(row(ok, 'concealTiles / perceptionScans', 'calls-stealth').head, 680);
+      final over = gateRows(withStealth(102, 102 * 681));
+      expect(row(over, 'perceptionScans / (commands + 1)', 'calls-stealth').verdict, 'OVER');
+      expect(row(over, 'concealTiles / perceptionScans', 'calls-stealth').verdict, 'OVER');
+      expect(over.where((r) => r.blocks), isNotEmpty);
+    });
+
+    test('a save without a stealth unit must show no scan at all', () {
+      final none = gateRows(run({'calls-mid': calls({...base, 'perceptionScans': 0, 'concealTiles': 0, 'stealthUnits': 0, 'stealthDiamond': 1})}));
+      expect(row(none, 'perceptionScans / (commands + 1)').verdict, 'ok');
+      expect(none.any((r) => r.ratio == 'concealTiles / perceptionScans'), isFalse, reason: 'nothing to bound: no scan');
+      final scanned = gateRows(run({'calls-mid': calls({...base, 'perceptionScans': 1, 'concealTiles': 0, 'stealthUnits': 0, 'stealthDiamond': 1})}));
+      expect(row(scanned, 'perceptionScans / (commands + 1)').verdict, 'OVER', reason: 'the fast path must answer: exactly 0 on a stealth-free save');
+    });
+
+    test('a base without the counters (every earlier pull request) does not change the other rows', () {
+      final rows = gateRows(withStealth(0, 0, units: 0), base: run({'calls-stealth': calls(base)}));
+      expect(row(rows, 'idCalls', 'calls-stealth').verdict, 'equal');
+    });
+  });
 }

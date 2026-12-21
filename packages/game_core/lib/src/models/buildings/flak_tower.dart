@@ -1,7 +1,9 @@
 import '../combat/combat_system.dart';
 import '../game/game_state.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/fog_of_war.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/stealth_rules.dart';
 import '../game_rng.dart';
 import '../map/position.dart';
 import 'building.dart';
@@ -57,9 +59,14 @@ class FlakTower extends Building {
   /// Shoots the nearest enemy aircraft within range.
   GameState performAutoAttack(GameState state, {int rangeBonus = 0}) {
     final range = baseRange + rangeBonus;
+    // The flak tower sees what its owner's side sees: a stealth aircraft that no detector of the side found is not a target (6.2.2 rule 8).
+    final concealed = StealthRules.anyStealth(state.units)
+        ? StealthRules.concealedFrom(state, Vision.sideOf(state, ownerID))
+        : const <String>{};
     final targets = state.units
         .where((u) =>
             u.isAir &&
+            (concealed.isEmpty || !concealed.contains(u.id)) &&
             DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
             u.position.manhattanDistance(position) <= range)
         .toList()

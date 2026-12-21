@@ -15,8 +15,10 @@ import 'city_fall.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
 import 'mastery_rules.dart';
+import 'fog_of_war.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
+import 'stealth_rules.dart';
 import 'tower_balance.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
@@ -46,6 +48,11 @@ class CombatRules {
     if (at == null || at.isEmpty) return null;
     final n = _ascending(at);
     final here = _order;
+    // A player cannot target what its side does not see (6.2.2 rule 8): the stealth units that no detector of the attacker's side found
+    // are left out, whoever asks (the rules choose on the real state). Empty, and no look at all, when no stealth unit is on the map.
+    final concealed = StealthRules.anyStealth(units)
+        ? StealthRules.concealedFrom(state, Vision.sideOf(state, attacker.ownerID))
+        : const <String>{};
     // Units of one owner stand together on a tile: the war check is made
     // once per run of owners.
     String? lastOwner;
@@ -62,6 +69,7 @@ class CombatRules {
       }
       if (lastWar &&
           !state.isEmbarked(u.id) &&
+          (concealed.isEmpty || !concealed.contains(u.id)) &&
           CombatSystem.canHit(attacker, u)) {
         first ??= u;
         if (u.isAir) firstAir ??= u;
@@ -188,7 +196,12 @@ class CombatRules {
   /// the same layer (air or surface) block.
   static Unit? blockingUnitAt(GameState state, Unit mover, Position pos) {
     final x = pos.x, y = pos.y;
+    // The path finder's blockers leave out the units that are concealed from the mover's side (6.2.2 rule 10): so does this.
+    final concealed = StealthRules.anyStealth(state.units)
+        ? StealthRules.concealedFrom(state, Vision.sideOf(state, mover.ownerID))
+        : const <String>{};
     for (final u in state.units) {
+      if (concealed.isNotEmpty && concealed.contains(u.id)) continue;
       final p = u.position;
       if (p.x == x &&
           p.y == y &&
@@ -363,7 +376,7 @@ class CombatRules {
     if (defender != null) {
       next = CombatSystem.performAttack(state, unit, defender, spentId: unit.id);
       // The attacker is spent in the same copy (unless nothing happened).
-      if (!identical(next, state)) return ActionResult.ok(next);
+      if (!identical(next, state)) return ActionResult.ok(_exposedBy(next, unit));
     } else {
       final building = hostileBuildingAt(state, playerId, target);
       if (building == null) return ActionResult.fail(state, ActionError.nothingToAttack);
@@ -386,8 +399,12 @@ class CombatRules {
       spent[i] = spent[i].copyWith(actionsLeft: 0);
     }
     ListChanges.replaced(spent, next.units, replaced);
-    return ActionResult.ok(next.copyWith(units: spent));
+    return ActionResult.ok(_exposedBy(next.copyWith(units: spent), unit));
   }
+
+  /// [state] after [attacker] struck: a stealth unit is exposed for two rounds by its strike (6.2.2 rule 6), whatever it hit.
+  static GameState _exposedBy(GameState state, Unit attacker) =>
+      attacker.spec.stealth == null ? state : StealthRules.expose(state, [attacker.id]);
 
   /// A battering ram wrecks buildings (city centres fall by damage and never get here).
   static GameState _ramBuilding(GameState state, Unit ram, Building building) {

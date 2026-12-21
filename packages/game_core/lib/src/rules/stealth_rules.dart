@@ -121,24 +121,49 @@ class StealthRules {
 
   // ---- the concealed set -----------------------------------------------------------
 
-  /// The ids of the stealth units that are concealed from [side] (`Vision.sideOf`): empty (the same constant) when there is none. The
-  /// answer is kept per side until the units, the buildings, the research, the diplomacy or the round change.
+  /// The ids of the stealth units that are concealed from [side] (`Vision.sideOf`): empty (the same constant) when there is none. One scan
+  /// of a state works out **which players** found each stealth unit (every detector credits its owner), so the answer for any side is
+  /// derived from it and kept per side: a state is scanned **at most once, for every viewer** (a second viewer, or the mover's side in the
+  /// path finder, costs nothing), and a viewer that asks again gets the same set. The scan is kept for the last few states (the real one and
+  /// the ones the agents see are asked in turns) until the units, the buildings, the research, the diplomacy or the round change.
   static Set<String> concealedFrom(GameState state, Set<String> side) {
-    final units = state.units;
-    if (!anyStealth(units)) return const {};
+    if (!anyStealth(state.units)) return const {};
+    final scan = _scanOf(state);
     final key = _keyOf(side);
-    final slot = _slots[key];
-    if (slot != null && slot.matches(state)) return slot.result;
-    final result = _compute(state, side);
-    _slots[key] = _Slot(state, result);
-    return result;
+    final kept = scan.bySide[key];
+    if (kept != null) return kept;
+    final concealed = scan.concealedFrom(side);
+    return scan.bySide[key] = concealed;
   }
 
   /// Whether [unit] is concealed from [side].
   static bool isConcealed(GameState state, Unit unit, Set<String> side) =>
       unit.spec.stealth != null && concealedFrom(state, side).contains(unit.id);
 
-  static final Map<String, _Slot> _slots = {};
+  /// The last states scanned, the one asked last first.
+  static final List<_Scan> _scans = [];
+  static const int _scanSlots = 4;
+
+  static _Scan _scanOf(GameState state) {
+    for (var i = 0; i < _scans.length; i++) {
+      final kept = _scans[i];
+      if (!kept.matches(state)) continue;
+      if (i > 0) {
+        _scans.removeAt(i);
+        _scans.insert(0, kept);
+      }
+      // Tests (`PerceptionTracker.check`): the kept scan is compared with one worked out from scratch, the oracle of the cache.
+      if (PerceptionTracker.check) {
+        final fresh = _scan(state);
+        if (!fresh.sameAs(kept)) throw StateError('StealthRules: the kept detection of a state is stale');
+      }
+      return kept;
+    }
+    final scan = _scan(state);
+    _scans.insert(0, scan);
+    if (_scans.length > _scanSlots) _scans.removeLast();
+    return scan;
+  }
 
   static String _keyOf(Set<String> side) {
     if (side.length == 1) return side.first;
@@ -146,29 +171,32 @@ class StealthRules {
     return ids.join('\u0000');
   }
 
-  static Set<String> _compute(GameState state, Set<String> side) {
+  /// One scan of [state]: for each stealth unit that is not exposed, the players that have a detector that finds it.
+  static _Scan _scan(GameState state) {
     final units = state.units;
     if (Perception.measure) Perception.perceptionScans++;
-    Set<String>? concealed;
-    // The largest bonus of the side per medium, worked out once.
+    final candidates = <Unit>[];
+    final foundBy = <String, Set<String>>{};
+    // The largest bonus of any player per medium, worked out once: it sets how far from a stealth unit a detector may stand.
     final bonus = List<int?>.filled(StealthMedium.values.length, null);
-    int sideBonus(StealthMedium m) => bonus[m.index] ??= side.fold<int>(0, (a, p) => math.max(a, bonusOf(state, p, m)));
+    int mostBonus(StealthMedium m) => bonus[m.index] ??= state.research.keys.fold<int>(0, (a, p) => math.max(a, bonusOf(state, p, m)));
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
       final stealth = u.spec.stealth;
-      if (stealth == null || side.contains(u.ownerID) || isExposed(state, u)) continue;
-      final reach = rangeOf(maxBase(stealth.medium), sideBonus(stealth.medium), stealth.signature);
-      if (_found(state, side, u, stealth, reach)) continue;
-      (concealed ??= <String>{}).add(u.id);
+      if (stealth == null || isExposed(state, u)) continue;
+      candidates.add(u);
+      final reach = rangeOf(maxBase(stealth.medium), mostBonus(stealth.medium), stealth.signature);
+      foundBy[u.id] = _detectors(state, u, stealth, reach);
     }
-    return concealed ?? const {};
+    return _Scan(state, candidates, foundBy);
   }
 
-  /// Whether a detector of [side] finds [target]: the tiles within [reach] of it (the largest range of any detector) are looked at.
-  static bool _found(GameState state, Set<String> side, Unit target, Stealth stealth, int reach) {
+  /// The players with a detector that finds [target]: the tiles within [reach] of it (the largest range of any detector) are looked at.
+  static Set<String> _detectors(GameState state, Unit target, Stealth stealth, int reach) {
     final units = state.units;
     final at = target.position;
     final medium = stealth.medium, signature = stealth.signature;
+    final found = <String>{};
     for (var dx = -reach; dx <= reach; dx++) {
       final rest = reach - dx.abs();
       for (var dy = -rest; dy <= rest; dy++) {
@@ -179,32 +207,39 @@ class StealthRules {
         if (places != null) {
           for (final i in places) {
             final d = units[i];
-            if (!side.contains(d.ownerID)) continue;
+            if (d.ownerID == target.ownerID || found.contains(d.ownerID)) continue;
             // A unit next to it always finds it; farther away only a detector of the medium does.
-            if (distance <= 1) return true;
+            if (distance <= 1) {
+              found.add(d.ownerID);
+              continue;
+            }
             final base = d.spec.detects[medium];
-            if (base != null && distance <= rangeOf(base, bonusOf(state, d.ownerID, medium), signature)) return true;
+            if (base != null && distance <= rangeOf(base, bonusOf(state, d.ownerID, medium), signature)) found.add(d.ownerID);
           }
         }
         final b = CombatRules.buildingAt(state, Position(x: x, y: y));
-        if (b != null && side.contains(b.ownerID)) {
+        if (b != null && b.ownerID != target.ownerID && !found.contains(b.ownerID)) {
           final base = Detectors.baseRange(b.type, medium);
-          if (base > 0 && distance <= rangeOf(base, bonusOf(state, b.ownerID, medium), signature)) return true;
+          if (base > 0 && distance <= rangeOf(base, bonusOf(state, b.ownerID, medium), signature)) found.add(b.ownerID);
         }
       }
     }
-    return false;
+    return found;
   }
 }
 
-/// One answer of [StealthRules.concealedFrom] and what it was worked out from.
-class _Slot {
+/// One scan of a state and what it was worked out from: the stealth units that are not exposed and the players that found each.
+class _Scan {
   final Object units, buildings, research, diplomacy;
   final int turn;
   final bool deep;
-  final Set<String> result;
+  final List<Unit> candidates;
+  final Map<String, Set<String>> foundBy;
 
-  _Slot(GameState state, this.result)
+  /// The concealed set per side, derived from [foundBy] (the same set for the same side, so the lists made from it keep their identity).
+  final Map<String, Set<String>> bySide = {};
+
+  _Scan(GameState state, this.candidates, this.foundBy)
       : units = state.units,
         buildings = state.buildings,
         research = state.research,
@@ -219,4 +254,31 @@ class _Slot {
       identical(diplomacy, state.diplomacy) &&
       turn == state.turn &&
       deep == state.diplomacyDeep;
+
+  /// The stealth units of players not on [side] that no player of [side] found.
+  Set<String> concealedFrom(Set<String> side) {
+    Set<String>? concealed;
+    for (final u in candidates) {
+      if (side.contains(u.ownerID)) continue;
+      final by = foundBy[u.id]!;
+      var seen = false;
+      for (final p in side) {
+        if (by.contains(p)) {
+          seen = true;
+          break;
+        }
+      }
+      if (!seen) (concealed ??= <String>{}).add(u.id);
+    }
+    return concealed ?? const {};
+  }
+
+  bool sameAs(_Scan other) {
+    if (foundBy.length != other.foundBy.length) return false;
+    for (final e in foundBy.entries) {
+      final o = other.foundBy[e.key];
+      if (o == null || o.length != e.value.length || !o.containsAll(e.value)) return false;
+    }
+    return true;
+  }
 }

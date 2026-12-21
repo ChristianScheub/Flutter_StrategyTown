@@ -8,6 +8,7 @@ import '../../rules/era_rules.dart';
 import '../../rules/event_rules.dart';
 import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/stealth_rules.dart';
 import '../../rules/veteran_rules.dart';
 import 'attack_breakdown.dart';
 import 'counter_table.dart';
@@ -47,12 +48,15 @@ class CombatSystem {
     final attack = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final defence = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final kind = CounterTable.matchup(attacker.spec, defender.spec);
+    // A stealth unit that is not exposed strikes harder (x1.25, 6.2.2 rule 9): flat, whether or not the target's side sees it, so the
+    // preview leaks no detector. 1.0 for every other attacker (the product is then what it was).
+    final stealth = StealthRules.strikeFactor(state, attacker);
     // The magic sword (events): doubles the attack around its bearer.
     final sword = EventRules.attackFactor(state, attacker);
     // Veterans: the attacker's rank is a factor of its own after the
     // technology bonus (VeteranRules); its defence points are in [rawDamage].
     final rank = VeteranRules.attackFactor(attacker);
-    return VeteranRules.roundWithRank(raw * attack * kind / defence * sword, raw * attack * rank * kind / defence * sword)
+    return VeteranRules.roundWithRank(raw * attack * kind * stealth / defence * sword, raw * attack * rank * kind * stealth / defence * sword)
         .clamp(1, Resource.maxAmount);
   }
 
