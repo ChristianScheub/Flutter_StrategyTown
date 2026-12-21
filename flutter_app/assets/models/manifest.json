@@ -780,6 +780,71 @@
       "ownerMaterial": "owner_cloth",
       "attachments": {},
       "status": "draft"
+    },
+    {
+      "id": "pikeman",
+      "file": "soldier_troop.glb",
+      "kind": "pikeman",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "machine_gun_team",
+      "file": "musketeer.glb",
+      "kind": "machineGunTeam",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "anti_tank_gun",
+      "file": "cannon.glb",
+      "kind": "antiTankGun",
+      "era": "*",
+      "tier": 1,
+      "scale": 0.9,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "tank_destroyer",
+      "file": "tank.glb",
+      "kind": "tankDestroyer",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mobile_flak",
+      "file": "tank.glb",
+      "kind": "mobileFlak",
+      "era": "*",
+      "tier": 1,
+      "scale": 0.85,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
     }
   ],
   "textures": {

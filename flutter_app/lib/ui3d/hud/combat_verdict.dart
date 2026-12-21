@@ -6,6 +6,7 @@ import '../../utils/amounts.dart';
 import 'combat_3d.dart';
 import 'hud_style.dart';
 import 'rank_widgets.dart';
+import 'unit_counter_lines.dart';
 
 /// The four verdicts of an attack, from the numbers of the game's own attack
 /// rule: [sure] (the target falls with room to spare), [probable] (it falls
@@ -85,6 +86,8 @@ class CombatVerdict {
             inf.add(VerdictInfluence('Research and mastery ${pc(l.factor)}', true));
           case 'rank':
             inf.add(VerdictInfluence('Rank ${pc(l.factor)}', true));
+          case 'kind':
+            inf.add(VerdictInfluence('Counter x${UnitCounterLines.factorText(l.factor)}', l.factor >= 1));
           case 'garrison':
           case 'era':
           case 'defender_rank':
@@ -442,7 +445,8 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             'garrison' || 'era' || 'defender_rank' => row(l.label, '+${l.points} defence', color: HudStyle.bad),
             'cap' => row(l.label, '', color: HudStyle.muted),
             'tech' => row('Research and mastery', pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
-            'rank' || 'kind' || 'sword' => row(l.label, pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'kind' => row('Counter', 'x${UnitCounterLines.factorText(l.factor)}', color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'rank' || 'sword' => row(l.label, pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
             'defender_tech' => row(l.label, pc(l.factor), color: HudStyle.bad),
             _ => row(l.label, ''),
           },

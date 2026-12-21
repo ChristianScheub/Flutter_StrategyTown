@@ -149,7 +149,7 @@ class AttackBreakdown {
         if (capped) const BreakdownLine('cap', 'Defence capped at 80%'),
         if (techA != 0) BreakdownLine('tech', 'Technology', factor: 1 + techA),
         if (rankA != 1.0) BreakdownLine('rank', '${aRank.label} attacker', factor: rankA),
-        if (kind != 1.0) BreakdownLine('kind', 'Against this kind', factor: kind),
+        if (kind != 1.0) BreakdownLine('kind', 'Counter', factor: kind),
         if (techD != 0) BreakdownLine('defender_tech', 'Defender technology', factor: 1 / (1 + techD)),
         if (sword != 1.0) BreakdownLine('sword', 'Magic sword', factor: sword),
       ],

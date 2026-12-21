@@ -24,11 +24,11 @@ units and four technologies; the AI that picks by counter). Every pull request s
 ## Checklist 1: Counter system and land counters (concept 4147-4158)
 
 - [ ] `counter_matrix_test` passes (PR 1.0) and the `counter_matrix` report is accepted: the cross-checks (a) to (d) of 6.3 hold, the reach pass included (no dominator; the counter side wins a cost-equal engagement with at least 60 % of its force left, proposal) (4149)
-- [ ] `ai_counter_picker_test`: `ArsenalSkill.none` returns the input order unchanged and `AirModule` and the land list choose what they choose today at `none` (golden choices) (4150)
-- [ ] the golden rows of `ai_counter_picker_test` stay as PR 0.3d recorded them, and the unit-mix tool run for Very easy and Easy is attached with every legacy role within 10 points of the stage 0 record (6.5, proposal) (4151)
-- [ ] `ai_air_roles_test` (`AirModule` counts and wishes by role: two aircraft of the role fighter are two fighters whatever their type) (4152)
+- [x] `ai_counter_picker_test`: `ArsenalSkill.none` returns the input order unchanged and `AirModule` and the land list choose what they choose today at `none` (golden choices) (4150) — PR 1.4: `ai_counter_picker_test` (the picker cases; the 30 golden rows pass unchanged)
+- [x] the golden rows of `ai_counter_picker_test` stay as PR 0.3d recorded them, and the unit-mix tool run for Very easy and Easy is attached with every legacy role within 10 points of the stage 0 record (6.5, proposal) (4151) — PR 1.4: the rows are unedited and pass; `tool/ai_units.dart --mix --compare`: `unit mix: within the band of 10.0 points` (attached to PRs 1.2, 1.3 and 1.4)
+- [x] `ai_air_roles_test` (`AirModule` counts and wishes by role: two aircraft of the role fighter are two fighters whatever their type) (4152) — PR 1.4: `test/ai_air_roles_test.dart`
 - [ ] the tournament gate of section 17 passes (one measurement on the head of PR 1.4, the last content slice; proposal, Q-16) (4153)
-- [ ] `tool/ai_units.dart` shows pikemen trained against cavalry-heavy opponents (4154)
+- [x] `tool/ai_units.dart` shows pikemen trained against cavalry-heavy opponents (4154) — PR 1.4: `ai_units.dart --versus cavalry` (Medium: machineGunTeam 16, pikeman 8; Hard: machineGunTeam 25, pikeman 12), `ai_units_mix_test`
 - [x] `era_rules_test` pins 63 technologies and derives the thresholds from the tables instead of typing them; 37 unit types are pinned (relative pins) (4155) — PR 1.2 and 1.3: the tail of the tree (`pike_formations`, `machine_guns`, `anti_tank_weapons`, `rotorcraft`) is pinned, the sizes 12 / 15 / 11 / 12 / 13 and the thresholds 8, 9, 7 and 8 are derived from `TechTree.standard`; `unit_specs_table_test` pins 31 + 6 = 37 unit types
 - [x] `mastery_test` and `unit_roster_test` cover the six new units (4156) — `mastery_test` pins the lines (ranged, infantry, armour, air), `unit_roster_test` and `unit_unlocker_test` run over every `UnitType` (role, trainer, price, unlocker, line, group)
 - [x] `tank_destroyer_test` (24/8/150, range 2, 4 actions: it beats a cost-equal tank engagement and loses to infantry by the counter table) (4157) — PR 1.2: `test/tank_destroyer_test.dart`
@@ -45,11 +45,11 @@ units and four technologies; the AI that picks by counter). Every pull request s
 - [x] **[1.2]** `mastery_test` pins the ranged line to `[archer, musketeer, machineGunTeam, antiTankGun, mobileFlak]` and the armour line holds the tank destroyer (1619) — PR 1.2: `mastery_test` (the ranged line holds the machine-gun team, the anti-tank gun and the mobile flak; the infantry line the pikeman; the armour line the tank destroyer)
 - [x] **[1.2]** the note for the scenario session (the ids that arrive and the thresholds that move) in the description of the first pull request that adds a technology (K-19) — PR 1.0 (before any technology merges) and PR 1.2 (with the measured start sets)
 - [x] **[1.3]** `attackHelicopter` with `rotorcraft`, the airfield cost row, the air module wish, the `air` mastery line and group row (4420) — PR 1.3: `attack_helicopter_test`; the air module wish is gated at `basic` (`AirModule.wantsHelicopter`) until the picker of PR 1.4 builds the air list by role
-- [ ] **[1.4]** `CounterPicker`, `AiView.matchupPower`, `AiView.roleCount`, the calls in `TrainingModule`, `FleetModule` and `AirModule` with the lists of today first (4421)
-- [ ] **[1.4]** the picker cases of `ai_counter_picker_test` (`none` returns the input order; the golden rows stay as recorded) and `ai_air_roles_test` (4421)
-- [ ] **[1.4]** the unit-mix tool run (`tool/ai_units.dart --mix --compare`) attached to the pull request (4421)
-- [ ] **[1.5]** UI: role badge, "Strong against" / "Weak against" lists, "Counter: x1.6" line of the attack preview, widget tests (4423, 6.4)
-- [ ] **[1.5]** (optional, criterion 5) manifest entries for the six units that reuse an existing `.glb`; the capsule is the fallback (4423)
+- [x] **[1.4]** `CounterPicker`, `AiView.matchupPower`, `AiView.roleCount`, the calls in `TrainingModule`, `FleetModule` and `AirModule` with the lists of today first (4421) — PR 1.4 (`ThreatModel.assess` and `MilitaryModule._allocate` call `matchupPower`)
+- [x] **[1.4]** the picker cases of `ai_counter_picker_test` (`none` returns the input order; the golden rows stay as recorded) and `ai_air_roles_test` (4421) — PR 1.4
+- [x] **[1.4]** the unit-mix tool run (`tool/ai_units.dart --mix --compare`) attached to the pull request (4421) — PR 1.4 (and 1.2, 1.3)
+- [x] **[1.5]** UI: role badge, "Strong against" / "Weak against" lists, "Counter: x1.6" line of the attack preview, widget tests (4423, 6.4) — PR 1.5: `UnitCounterInfo` (game_core), `UnitCounterLines` (the unit panel header and the large foreign card), the "Counter" line of the preview and of "Why?", `unit_counter_lines_test`
+- [x] **[1.5]** (optional, criterion 5) manifest entries for the six units that reuse an existing `.glb`; the capsule is the fallback (4423) — PR 1.5: pikeman, machine-gun team, anti-tank gun, tank destroyer and mobile flak reuse `soldier_troop.glb`, `musketeer.glb`, `cannon.glb` and `tank.glb`; the attack helicopter has no suitable model and is drawn as the capsule (`model_report.dart`: MISSING, exit 0)
 - [x] **[1.6]** the replay fixture of a seeded three-player AI game of 60 rounds under `packages/game_core/test/fixtures/`, `replay_fixture_test` and `tool/record_fixture.dart` (4424) — PR 1.6
 
 ## Appendix A rows of stage 1 (concept 4756-4921)
@@ -63,11 +63,11 @@ units and four technologies; the AI that picks by counter). Every pull request s
 - [x] **[1.2, 1.3]** `rules/veteran_rules.dart` (`groupOf`), `rules/mastery_rules.dart` (`lineOf`): a row for every armed new unit (4778) — PR 1.2 and PR 1.3
 - [x] **[1.1]** `models/combat/counter_table.dart`: the values of 6.3 (the 18 roles of the first design; the `gas` row arrives in stage 11) (4785) — PR 1.1
 - [x] **[1.2, 1.3]** `models/research/technology.dart`: the four technologies appended at the end of `TechTree.standard`; `anti_air` unlocks `mobileFlak` (4798) — PR 1.2 (`pike_formations`, `machine_guns`, `anti_tank_weapons`, the `anti_air` unlock, the bonus maps) and PR 1.3 (`rotorcraft`)
-- [ ] **[1.4]** `agents/rule_based/counter_picker.dart` (new), `ai_view.dart` (`matchupPower`, `roleCount`), `training_module.dart`, `fleet_module.dart`, `air_module.dart` (4847-4849)
+- [x] **[1.4]** `agents/rule_based/counter_picker.dart` (new), `ai_view.dart` (`matchupPower`, `roleCount`), `training_module.dart`, `fleet_module.dart`, `air_module.dart` (4847-4849) — PR 1.4
 - [x] **[1.2, 1.3, 1.4]** the research priorities of the four new technologies in `ResearchModule.priority` (K-20: `pike_formations` after `drill`, `machine_guns` after `rifled_weapons`, `anti_tank_weapons` after `armoured_warfare`) (6.5) — PR 1.2 and PR 1.3: `pike_formations` after `drill`, `machine_guns` after `rifled_weapons`, `anti_tank_weapons` after `armoured_warfare`, `rotorcraft` after `anti_air`
 - [x] **[1.0]** `packages/game_core/tool/counter_matrix.dart`: the engagement and reach passes (4852) — [PR 336](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/336)
 - [x] **[1.2]** `test/era_rules_test.dart` and the other pinned counts: the pins change (announced, not edited in `scenario/presets/era_presets.dart`) (4853) — PR 1.2: `era_rules_test`, `unit_specs_table_test`, `unit_names_test`, `save_by_name_test`, `combat_role_test`, `mastery_test`, `counter_matrix_list_test`; `era_presets.dart` is not edited
-- [ ] **[1.5]** `flutter_app/lib/ui3d/hud/**`: the unit panel lines and the preview line (4851)
+- [x] **[1.5]** `flutter_app/lib/ui3d/hud/**`: the unit panel lines and the preview line (4851) — PR 1.5
 
 ## Appendix C rows of stage 1 (concept 4965-5042)
 
@@ -77,8 +77,8 @@ units and four technologies; the AI that picks by counter). Every pull request s
 - [x] **[1.2]** Which existing technology bonuses name unit types (`defenceBonus`, `attackBonus` maps) and whether the new units are added to them (5012) — PR 1.2: `bonus_maps_test` (the maps of `bronze_weapons`, `ironworking`, `drill`, `steel_armour`, `rifled_weapons`, `sharpshooters` and `armoured_warfare`)
 - [x] **[1.2]** Existing tests that pin counts besides `era_rules_test.dart` (a search for `59`, `31`, `5`, `60 %` and the per-era numbers) (5013) — PR 1.2: found by running the suite and by a search for `59`, `31`; the list is in the description of PR 1.2
 - [ ] **[every stage]** How many of the 63 new technologies the AI must rank explicitly in `ResearchModule.priority` (5014)
-- [ ] **[1.5]** The model library's behaviour for a missing 3D model (the coloured capsule of `docs/realistic-map/MODELS.md`) (5020)
-- [ ] **[1.5]** The widget conventions of the Flutter app (state management, text, localisation) (5022)
+- [x] **[1.5]** The model library's behaviour for a missing 3D model (the coloured capsule of `docs/realistic-map/MODELS.md`) (5020) — PR 1.5: a unit without an entry is drawn as the coloured capsule of the owner (`ui_scene/models/objects_layer.dart:376`), and `model_report.dart` prints MISSING and exits 0
+- [x] **[1.5]** The widget conventions of the Flutter app (state management, text, localisation) (5022) — PR 1.5: stateless HUD widgets styled with `HudStyle`, text as English literals (no localisation package in `pubspec.yaml`), state through `flutter_riverpod` in the services and screens, derived data from small pure helpers in `game_core` (`UnitCounterInfo`)
 
 ## Documents the stage lists (section 16, rule 6; the closing pull request)
 
