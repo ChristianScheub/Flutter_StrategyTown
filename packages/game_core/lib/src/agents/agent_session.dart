@@ -39,7 +39,10 @@ class AgentSession {
   final Map<String, int> rejected = {};
 
   /// Applies [command]; the state only changes if the rules accept it.
-  ActionResult issue(GameCommand command) {
+  ActionResult issue(GameCommand command, {String? against}) {
+    if (allowsPurchase?.call(command, against) == false) {
+      return ActionResult.fail(real, ActionError.notEnoughResources);
+    }
     final result = executeCommand(real, command);
     if (result.ok) {
       real = result.state;
@@ -51,14 +54,18 @@ class AgentSession {
     return result;
   }
 
+  /// The rule-based player may protect a research payment during its turn.
+  /// Check before execution so a refused purchase consumes no ids.
+  bool Function(GameCommand, String?)? allowsPurchase;
+
   // Convenience wrappers so agents do not repeat the player id.
   bool move(String unitId, Position target, {bool covert = false}) => issue(MoveUnit(playerId, unitId, target, covert: covert)).ok;
   bool foundCity(String unitId) => issue(FoundCity(playerId, unitId)).ok;
   bool build(String unitId, BuildingType type) =>
       issue(BuildWithUnit(playerId, unitId, type)).ok;
   bool harvest(String unitId) => issue(Harvest(playerId, unitId)).ok;
-  bool train(String buildingId, UnitType type) =>
-      issue(TrainUnit(playerId, buildingId, type)).ok;
+  bool train(String buildingId, UnitType type, {String? against}) =>
+      issue(TrainUnit(playerId, buildingId, type), against: against).ok;
   bool attack(String unitId, Position target) =>
       issue(Attack(playerId, unitId, target)).ok;
   bool startResearch(String universityId, String techId) =>

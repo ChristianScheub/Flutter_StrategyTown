@@ -65,6 +65,16 @@ class GameOptionsPanel extends StatelessWidget {
         ),
         optionHelp('You see a ${_zoomArea[setup.mapSize]} area at first.'),
       ],
+      if (_shows(SetupOption.researchVictory)) ...[
+        const OptionLabel('Research victory'),
+        OptionSeg<bool>(
+          keyPrefix: 'researchVictory',
+          values: const [false, true],
+          label: (on) => on ? 'On' : 'Off',
+          value: setup.researchVictory,
+          onChanged: _guard(SetupOption.researchVictory, (on) => onChanged(setup.copyWith(researchVictory: on))),
+        ),
+      ],
       if (_shows(SetupOption.fogOfWar)) ...[
         const OptionLabel('Fog of war'),
         OptionSeg<bool>(

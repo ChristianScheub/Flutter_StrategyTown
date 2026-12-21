@@ -237,7 +237,7 @@ void main(List<String> args) {
         s = c.read(gameStateProvider);
       }
       if (allTech) {
-        final all = TechTree.standard.technologies.map((t) => t.id).toSet();
+        final all = TechTree.standard.technologies.where((t) => t.id != ResearchRules.victoryTech).map((t) => t.id).toSet();
         notifier.updateState(s.copyWith(research: {
           ...s.research,
           for (final id in ids)

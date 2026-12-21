@@ -1198,7 +1198,7 @@ class EventRules {
     for (var e = era; e >= 1; e--) {
       final candidates = [
         for (final t in tree.technologies)
-          if (t.implemented && t.era == e && !r.completed.contains(t.id) && !running.contains(t.id)) t,
+          if (t.implemented && t.tradable && t.era == e && !r.completed.contains(t.id) && !running.contains(t.id)) t,
       ];
       if (candidates.isEmpty) continue;
       final rng = Random(hash(state, [401, _strHash(siteId), e]));

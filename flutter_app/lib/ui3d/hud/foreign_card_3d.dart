@@ -81,7 +81,8 @@ class ForeignCard3D extends StatelessWidget {
   static (String, Color, IconData, String) relation(GameState state, String other) {
     final me = state.currentPlayerId;
     final status = DiplomacyRules.statusOf(state, me, other);
-    final left = DiplomacyRules.roundsLeft(state, me, other);
+    final left = state.diplomacy.alliesOf(me).contains(other) && DiplomacyRules.canLeaveEarly(state, me)
+        ? 0 : DiplomacyRules.roundsLeft(state, me, other);
     return switch (status) {
       DiplomaticStatus.war => (
           'At war',

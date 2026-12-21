@@ -86,9 +86,13 @@ class CyberModule {
     if (plan.posture == Posture.defensive) return;
     final price = CyberRules.priceOf();
     final v = AiView(s.state, me);
-    if (!price.entries.every((e) => v.amount(e.key) - e.value >= (_reserve[e.key] ?? 0)) || !plan.canSpend(v, price)) return;
     final target = _target(v);
-    if (target != null) s.hack(target);
+    if (target == null) return;
+    final leader = v.researchRace[target]?.stage == 1 ||
+        v.researchRace[target]?.running?.techId == ResearchRules.victoryTech;
+    if ((!leader && !price.entries.every((e) => v.amount(e.key) - e.value >= (_reserve[e.key] ?? 0))) ||
+        !plan.canSpend(v, price, against: target)) return;
+    s.hack(target);
   }
 
   /// Writes down who hacked this player and was seen doing so: the hack runs and the victim has `cryptography`, which names the author with
@@ -119,6 +123,7 @@ class CyberModule {
       if (CyberRules.check(v.state, me, id) != null) continue;
       final research = v.state.researchOf(id);
       if (research.active.isEmpty) continue;
+      if (ResearchRules.runningFinal(v.state, id)) return id;
       final n = research.completed.length;
       if (n > most || (n == most && id.compareTo(best!) < 0)) {
         best = id;

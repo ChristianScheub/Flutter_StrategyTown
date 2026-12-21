@@ -23,7 +23,7 @@ void main(List<String> args) {
   final allTech = args.length > 5 && args[5] == 'alltech';
   void grantAllTech() {
     var s = c.read(gameStateProvider);
-    final ids = TechTree.standard.technologies.map((t) => t.id).toSet();
+    final ids = TechTree.standard.technologies.where((t) => t.id != ResearchRules.victoryTech).map((t) => t.id).toSet();
     final research = {...s.research};
     for (final id in s.playerManager.playerIds) {
       if (s.buildings.any((b) => b.ownerID == id && b.type == BuildingType.library)) {

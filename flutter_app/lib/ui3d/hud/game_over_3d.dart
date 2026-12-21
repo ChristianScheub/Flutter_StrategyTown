@@ -19,6 +19,10 @@ class GameOverText {
     final winners = state.winnerIds;
     final humanWon = winners.any(state.playerManager.isHumanPlayer);
     final names = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
+    if (state.victoryKind == VictoryKind.research) {
+      return GameOverText(humanWon, humanWon ? 'Research victory' : 'Defeat',
+          'Research victory for $names. AGI II was completed in round ${state.turn}. Allies do not share the victory.');
+    }
     final title = humanWon ? 'Victory!' : (winners.isEmpty ? 'Game over' : 'Defeat');
     final text = humanWon
         ? (winners.length > 1

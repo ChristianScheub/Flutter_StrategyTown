@@ -607,7 +607,8 @@ class Diplomacy3D extends ConsumerWidget {
       String Function(String) name, OwnerColors colors) {
     final d = state.diplomacy;
     final r = d.relation(me, other);
-    final left = DiplomacyRules.roundsLeft(state, me, other);
+    final left = state.diplomacy.alliesOf(me).contains(other) && DiplomacyRules.canLeaveEarly(state, me)
+        ? 0 : DiplomacyRules.roundsLeft(state, me, other);
     final sent = d.proposals.where((p) => p.from == me && p.to == other).map((p) => p.kind).toSet();
     final lock = r.status == DiplomaticStatus.peace && state.turn < r.lockUntil ? r.lockUntil - state.turn : 0;
     final color = colors.of(other, own: false);

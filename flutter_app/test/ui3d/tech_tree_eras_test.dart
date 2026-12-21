@@ -240,6 +240,17 @@ void main() {
     /// 'h' has everything of the eras before the last one: the last era is open and its first technology is the star.
     GameState lastOpen() => eraWorld(research: {'h': upToEra(last.number - 1)});
 
+    testWidgets('AGI cards collapse chapter prerequisites and respect the victory option', (tester) async {
+      await open(tester, lastOpen(), focus: 'agi_1', size: desktop);
+      await tester.pumpAndSettle();
+      expect(find.text('Requires the whole of era VI'), findsOneWidget);
+      expect(find.text('1 × chapter'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(tester, lastOpen().copyWith(researchVictory: false), focus: 'agi_2', size: desktop);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('does not end this game'), findsOneWidget);
+    });
+
     testWidgets('it opens in the last era with its technologies as cards, and the gate meter is gone', (tester) async {
       final s = lastOpen();
       expect(EraRules.eraOf(s, 'h'), last.number);
