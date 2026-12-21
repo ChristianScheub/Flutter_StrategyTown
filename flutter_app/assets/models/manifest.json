@@ -678,6 +678,32 @@
       "status": "draft"
     },
     {
+      "id": "submarine",
+      "file": "cruiser.glb",
+      "kind": "submarine",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "destroyer",
+      "file": "cruiser.glb",
+      "kind": "destroyer",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
       "id": "flak_cruiser",
       "file": "flak_cruiser.glb",
       "kind": "flakCruiser",

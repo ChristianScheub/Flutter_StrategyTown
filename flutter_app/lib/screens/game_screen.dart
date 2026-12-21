@@ -356,6 +356,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             ? const {}
             : CombatPreview.targets(gameState, selection.selectedUnit!),
         onTroopTap: _selectTroop,
+        concealed: {for (final u in map.units) if (u.spec.stealth != null && !StealthRules.isExposed(gameState, u)) u.id},
         passengers: {for (final list in gameState.cargo.values) ...list},
         controlsInsets: GameHud3D.mapInsetsFor(context),
         showPosition: false,
