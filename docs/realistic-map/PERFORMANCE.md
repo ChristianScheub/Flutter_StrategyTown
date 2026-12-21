@@ -308,10 +308,14 @@ The pass list of the GL probe (`measure.js --probe 1`, `glprobe_report.js`) show
 (181 draws), a **half-resolution depth prepass** (225 draws, 2.3 million triangles), three half-resolution occlusion passes, the colour pass
 (264 draws, 3.7 million triangles), the post chain and the final passes; with `noao` 23 passes, the depth prepass at **full** resolution (depth of field
 needs it) and no occlusion passes, and the colour pass takes less than half of the time. The occlusion passes themselves are cheap (about 2 ms each
-even at full resolution); the extra time sits in the colour pass, which reads the occlusion in every lit fragment (the engine applies it to the
-ambient light inside the main pass). The per-pass GPU times of the probe cannot tell more (the timer queries of this ANGLE/Metal setup read
-back one cumulative value). A GPU capture (Metal System Trace) of the colour pass with AO on and off is the next step to see what in it costs.
-Taking AO away is no option (the look loses its contact shading: mean difference 6-10 of 255).
+even at full resolution); the extra time sat in the colour pass.
+
+**Found (row 318):** the engine has a lean lit shader that it uses only while none of irradiance field, area lights, environment blending, point
+shadows and ambient occlusion is in use, and a full-size one with all of them. With AO on every lit fragment of the colour pass ran the full-size shader,
+whose unused paths cost registers and so occupancy (the engine's own performance notes say so). Compiling the features we never use out of the shaders
+(a build setting, see the accepted row) took the AO cost from 30 to 4 ms and the still frame from 60-65 to 34 ms with the same picture. The per-pass GPU times of
+the GL probe cannot tell this (its timer queries of this ANGLE/Metal setup read back one cumulative value); what showed it was the pass structure, the
+resolution-independent AO price and the engine's `lean_lighting_selection_test` and performance guide (`skills/flutter_scene-performance` in the package).
 
 ### Ground bake (2026-12-21)
 
@@ -385,6 +389,7 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | 311 | **Lower render resolution while the camera moves** (75 % of the pixel ratio, back to the full ratio 0.5 s after the last movement), **render targets given back after each change of size**, **sharp ground bakes only while the view is still** | Circle pan on the M1: 69 -> 43 ms per frame (14.5 -> 23 fps), frames over 100 ms 62 -> 13 of ~210; zoom 21.9 -> 35.8 fps; graphics memory after a forced GC 710 -> 653 MB (pan) and 804 -> 730 MB (zoom): the engine pools every render-target shape any frame has needed and never frees it, so the sizes of the zoom/pan states piled up. At rest nothing changes (full ratio) |
 | 315 | **Cheaper ground bake**: the colour of a pixel is mixed in local variables with constant palette values (before: object fields and `Float64List` palettes), the hash of every noise gets its salt term once instead of per lattice point, a noise cell moving one step to the right keeps the two lattice values on the shared edge, the coarse relief rows are blended once per pixel row instead of once per pixel, and **the normal map of a sharp ground texture has a quarter of the pixels** (256 px for a 1024 px texture; it follows the smooth relief, computed straight from the height at 16 texels per tile) | Colour bytes are bit for bit the same (the pinned checksums of four chunks did not change). 1024 px chunk (Node, six chunks): 350 -> 255 ms, 256 px chunk 24 -> 22 ms. Graphics memory after a forced GC 653 -> 600 MB (the nine near chunks drop 5.2 MB each); the upload of a chunk reads back and mips a 256 px instead of a 1024 px normal image. Pictures: default zoom 0.13 of 255 mean difference and 0.02 % of the pixels clearly different, closest zoom 0.06 and 0.00 %. In the app's start profile (busy time of the first 14 s) the ground code takes 3.4 -> 3.2 s and the sharp ground near the camera is complete about 2 s earlier |
 | 316 | **Render targets are given back only when the view has been still for 2.5 s** (before: 0.4 s after every change of the render size, so also in the middle of a drag or zoom), and a frame that took over 0.25 s does not end a movement that was going on (before: a stall longer than the 0.5 s settle time switched back to the full ratio and again to the low one) | M1, round 81, 12 s phases, one run each, frames over 100 ms of the page's animation frames: circle pan 20.9 -> 23.4 fps, 34 -> 16 slow frames of ~260; zoom 22.8 -> 26.4 fps (two more runs 28.8 and 24.3), 28 -> 17 slow frames. Time in `checkFramebufferStatus` during 14 s of zooming 950 -> 662 ms. Highest graphics memory of the pan and zoom phases 977 -> 948 MB; the memory at rest is the same as before (the release happens 2.5 s after the view came to rest). Travel over new ground does not change (17 fps, ~50 slow frames: the ground bakes dominate) |
+| 318 | **The unused lighting features are compiled out of the lit shaders** (`hooks: user_defines: flutter_scene: lighting_features` and `flutter_city_frontend: flutter_scene_lighting_features` in `flutter_app/pubspec.yaml`: irradiance field, area lights, environment blending, parallax reflection, point and spot shadows, the PCSS and VSM sun filters, coloured shadow transmission and advanced AO are off; the sun with bilinear shadows and AO stay). With AO on the engine cannot use its lean lit shaders and drew every lit fragment with the full-size one that carries all of those | M1, round 81, window 2560 x 1326, ratio 2: **still map 59-65 -> 34 ms per frame (16 -> 29 fps)**, the cost of AO 30 -> 4 ms; circle pan 22.5 -> 35.2 fps (44 -> 28 ms), frames over 100 ms 21 -> 1; zoom 24.8 -> 42.8 fps (68 -> 21 ms), 24 -> 1 slow frames; the frames of the first seconds of a cold start 85 -> 53 ms; travel over new ground unchanged (27.5 -> 28.1 fps, the ground bakes limit it). The pictures are the same (0.02 of 255, the noise of two runs of one build). The shader bundles of the web build shrink by about 2 MB (base 2.7 -> 1.8 MB, canvas 2.3 -> 1.8, parallax 1.2 -> 0.7, materials 0.48 -> 0.21); the phones' builds get the same smaller shaders |
 
 ## Rejected or not needed
 
@@ -412,6 +417,10 @@ keeping the plants out of the ambient-occlusion depth pass (needs a material tha
 | Measuring single effects (fog, ao, bloom, grade, vignette, focus) for savings | Each under 10 % in software GL; not worth quality loss. |
 
 ## Ideas queue (next first)
+
+New first entries (2026-12-21): after row 318 look at what is next in the frame with the same method (switch a part off, read the pass list, read
+the engine's own notes in the package's `skills/flutter_scene-performance`): the shadow atlas (about 12 ms before 318), the plants' colour pass (about 14 ms), and the
+fixed part below that.
 
 Done and moved up: plant groups, objects and walls through shared instanced meshes, ground texture cache,
 parallel layer start, shadow savings (grass, overlays, terrain, units), pixel ratio, idle and fast-round frame rates.

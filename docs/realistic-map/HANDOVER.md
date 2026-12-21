@@ -33,6 +33,9 @@ first changes (details and numbers in the "Accepted" table of [PERFORMANCE.md](P
   change of the render resolution.
 - **Moving camera** (311): 75 % of the pixel ratio while the camera moves, sharp ground
   bakes only while the view is still.
+- **Lit shaders without the features we never use** (318): the still frame 60 -> 34 ms, pan and zoom about 40 % faster, the same picture. The build
+  setting lives in `flutter_app/pubspec.yaml` (`hooks: user_defines`); the engine's package carries a performance guide in
+  `skills/flutter_scene-performance` that is worth reading before the next idea.
 - **Render target release** (316): the pooled targets go back after 2.5 s of rest, not in the middle of a gesture; fewer stalls.
 - **Ground bake** (315): 350 -> 255 ms per 1024 px chunk, normal map of a sharp texture at a quarter of the pixels (-53 MB).
 - **Idle** (305): 10 frames per second when nothing moves, 3 when also nothing animates.
@@ -45,8 +48,10 @@ Numbers (M1, window 2560 x 1326, default zoom unless said otherwise):
 | Scene complete after Continue (7 s of menu before) | 17-25 s | about 1 s (buildings, units, plants, a ground texture everywhere; the sharp ground near the camera follows in 3-9 s) |
 | The same with 1 s of menu (nothing warmed up) | 17-25 s | about 2.5 s |
 | Texture memory | 1320 MB | 534 MB (shared textures 786, shadow maps -204, ground normal maps -53) |
-| Circle pan, ms per frame | 69 | 43 |
-| Frame time by pixel ratio 2 / 1.5 / 1.25 / 1 | | 60 / 52 / 40 / 31 ms |
+| Circle pan, ms per frame | 69 | 28 (43 before the lit shader change) |
+| Still map, ms per frame (2560 x 1326, ratio 2) | 91-100 | 34 |
+| Zoom, ms per frame | about 70 | 21 |
+| Frame time by pixel ratio 2 / 1.5 / 1.25 / 1 | | 60 / 52 / 40 / 31 ms before the lit shader change (the table was measured then; the AO part, 31 / 19.5 / 10 ms, is now 4 ms at ratio 2) |
 
 The frame time on the M1 follows the pixels rendered, not the triangles (far tree models from 20 tiles on cut the triangles by
 a third and changed nothing). The engine rebuilds everything after a lost WebGL context within about half a second when the
@@ -80,9 +85,6 @@ context returns (`tools/realistic-map/measure/contextloss.js`).
 - Ground texture upload: the engine reads the pixels of an image back and builds the mip chain in Dart (about 100 ms per
   chunk on the web). Uploading a browser image source would avoid that but the engine does not refill such textures after a
   lost context, so the ground would stay blank until it is baked again.
-- **Ambient occlusion costs about 30 ms of a 60 ms frame** and nothing we can set changes it (see "What the frame costs now" in
-  PERFORMANCE.md); it grows with the pixels. A GPU capture of the colour pass with AO on and off would show what in it costs; the idea
-  is then to avoid that (a cheaper way to apply the occlusion, or an AO that skips the work).
 - A middle level of tree and bush models (about half the triangles of the near model; the generator is
   `tools/models/build_vegetation.py`, Blender as the `bpy` package). Helps the vertex load on phones, not the M1.
 - The first gesture after a rest still pays about 300 ms of waiting for the graphics card (the low-ratio set of render targets is made
