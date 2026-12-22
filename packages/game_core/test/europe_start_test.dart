@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/scenario/start/city_builder.dart';
 import 'package:game_core/src/scenario/start/city_founder.dart';
+import 'package:game_core/src/scenario/start/land_filler.dart';
 import 'package:game_core/src/scenario/start/start_iron.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
@@ -455,6 +456,36 @@ void main() {
           }
         }
         expect(outposts, greaterThan(3000), reason: 'the land is filled');
+      });
+
+      test('the outposts stand where the game lets them and where the cities do not hold the land (checked against the land before the fill)', () {
+        // The start without the land: the state the filler works on. The filler then runs on it, and what it adds is checked against it
+        // (in the finished game every building tile is its owner's, so the rule can only be checked against the land before).
+        GameRng.seed(5);
+        final c0 = ProviderContainer();
+        addTearDown(c0.dispose);
+        final noLand = Scenario(
+            id: 'europe_2020_no_land', title: 'no land', start: europe2020.start, profile: StartProfile(citiesByStrength: europe2020.profile.citiesByStrength));
+        expect(c0.read(gameStarterProvider).startNow(noLand, const GameSetup(levels: ['easy']), faction: 'DEU'), isA<GameStarted>());
+        final s0 = c0.read(gameStateProvider);
+        final owners = [for (final f in factions) _idOf(s0, f.name)];
+        final filled = LandFiller.fill(s0, territory, owners, (_) => const LandPreset());
+        final held = Territory.of(s0);
+        var outposts = 0;
+        for (final b in filled.buildings.sublist(s0.buildings.length)) {
+          if (b.type == BuildingType.wall) continue;
+          outposts++;
+          expect(BuildRules.zoneError(s0, b.ownerID, b.type, b.position), isNull,
+              reason: 'the ${b.type.name} at ${b.position.x},${b.position.y} may not stand there');
+          var fresh = 0;
+          for (var dy = -2; dy <= 2; dy++) {
+            for (var dx = -(2 - dy.abs()); dx <= 2 - dy.abs(); dx++) {
+              if (held.ownerIdAt(b.position.x + dx, b.position.y + dy) == null) fresh++;
+            }
+          }
+          expect(fresh, greaterThanOrEqualTo(5), reason: 'the cities hold the land of the ${b.type.name} at ${b.position.x},${b.position.y} already');
+        }
+        expect(outposts, greaterThan(3000));
       });
 
       test('a country that has no land preset is as it was: Europe, Middle Ages builds no outposts of level 5', () {

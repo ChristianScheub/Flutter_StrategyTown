@@ -8,7 +8,9 @@ final class LandPreset {
 
   /// Whether a wall runs along the border: a wall on every free tile of the faction that touches land of another faction (not on
   /// water, bare mountain, iron or the core of a city). A wall holds its own tile, so the line marks the border and closes it to
-  /// the units of the others at peace.
+  /// the units of the others at peace. A wall may stand inside a claim of a neighbour that reaches over the border (about one in
+  /// nine): a one-tile enclave of its own country, which the territory allows (a building's own tile is always its owner's) and
+  /// which closes the line; the rule of the game for a build order (no building on the land of another player) is not asked here.
   final bool borderWall;
 
   /// The level of the outposts (farms on grass, lumber camps in forest, mines on stone and iron) that fill the inside of the
