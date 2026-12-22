@@ -95,7 +95,7 @@ class CyberModule {
     s.hack(target);
   }
 
-  /// Writes down who hacked this player and was seen doing so: the hack runs and the victim has `cryptography`, which names the author with
+  /// Writes down who hacked this player and was seen doing so: the hack runs and the victim has `cryptography`, which names the author
   /// (`CyberRules.culpritSeenBy`, D-70; the incident is the diplomatic side of the same fact). The
   /// author stays an enemy for [grudgeRounds] from the round of the hack.
   void _noteAttribution(GameState state) {

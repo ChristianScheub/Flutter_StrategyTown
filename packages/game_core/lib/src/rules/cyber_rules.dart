@@ -151,7 +151,7 @@ class CyberRules {
 
   /// [playerId] hacks the research of [target]: pays [priceOf], sets `hackedUntil` of the target to [hackDuration] rounds from now (a hack
   /// that is still active is refreshed and nothing else: hacks do not stack), writes the author next to it (`hackedBy`, which only the
-  /// hacker and a victim with [attributionTech] get to read, [culpritSeenBy]) and, when the target has [attributionTech] and the game has
+  /// hacker and a victim with [attributionTech] get to read, [culpritSeenBy]) and, when the target has [attributionTech],
   /// records the incident [IncidentKind.cyberAttack]. Draws no random number.
   static ActionResult hack(GameState state, String playerId, String target, {TechTree tree = TechTree.standard}) {
     final error = check(state, playerId, target, tree: tree);

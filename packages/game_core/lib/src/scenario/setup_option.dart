@@ -25,8 +25,6 @@ enum SetupOption {
   /// The kind of generated world (a free game).
   worldStyle(_worldStyle),
 
-  /// How the computer players remember what the others did.
-
   /// How often random events happen.
   events(_events),
 

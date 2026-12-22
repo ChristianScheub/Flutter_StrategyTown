@@ -63,6 +63,8 @@ void main() {
           }
           for (final rival in ((was['rivals'] ?? const {}) as Map).entries) {
             expect(rival.value[opinion], 0);
+            // Now what the rival really thinks: the situation alone in these states, never more than a small value.
+            expect((current['rivals'][rival.key][opinion] as num).abs(), lessThanOrEqualTo(0.3));
             current['rivals'][rival.key][opinion] = rival.value[opinion];
           }
         }

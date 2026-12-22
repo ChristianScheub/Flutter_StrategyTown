@@ -29,8 +29,8 @@ deleted, not just fixed to `true`.
 
 - Deep diplomacy is the game that is wanted; most of the diplomacy work (deals, borders, covert and cyber
   incidents, strategic strikes) only took effect there, and players did not get it by default.
-- One code path less to build, test and measure. The measuring tools and 75 % of the training games already ran
-  with deep diplomacy.
+- One code path less to build, test and measure. Most of the measuring tools and 75 % of the training games already
+  ran with deep diplomacy.
 
 ## Alternatives
 
@@ -48,9 +48,12 @@ deleted, not just fixed to `true`.
   conquests and betrayal and takes only simple payments.
 - **Backend:** it starts games with the default options, so it now plays with the full diplomacy too.
 - **Neural network:** the size of its inputs is unchanged; the input "deep diplomacy on" is now always 1.
-- **Determinism and benchmarks:** fixed AI games that ran without `--deep` give other results than before, so the
-  base-against-head determinism check differs for this change (intended). The committed fingerprints in
-  `packages/game_core/tool/bench/baseline/` describe the old game until they are taken again.
+- **Determinism and benchmarks:** fixed AI games that ran in classic mode play differently now, so the
+  base-against-head determinism check differs for this change (intended). Games that were already deep should play
+  the same but have other checksums, because the flag is no longer part of the saved state.
+  The behaviour lock and baseline in `packages/game_core/tool/bench/baseline/` cannot be used until they are taken
+  again (`golden --suite full --update`, `baseline`): the description of every game lost its `deep=` part, so the
+  lock reports a changed scenario and `tool/bench/selftest.dart` fails.
 
 ## Open
 

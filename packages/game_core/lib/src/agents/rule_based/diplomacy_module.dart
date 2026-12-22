@@ -240,7 +240,7 @@ class DiplomacyModule {
       }
       final yes = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
       final why = yes == base ? (yes ? yesWhy : noWhy) : (yes ? 'they think well of you' : 'they think badly of you');
-      // A no that a payment would turn into a yes says how much (deep, and only for AIs that take payments).
+      // A no that a payment would turn into a yes says how much (only for AIs that take payments).
       final shortfall = -factors.fold(0.0, (a, f) => a + f.value);
       final units = !yes && _remembers && profile.dealPolicy.acceptsPayments
           ? DealWeights.paymentFor(shortfall, scale: _paymentScale)

@@ -174,9 +174,9 @@ class Diplomacy3D extends ConsumerWidget {
 
   /// What a war on [other] would cost [me]: the numbers the computer players use.
   static WarOutlook warOutlook(WidgetRef ref, GameState state, String me, String other) => WarOutlook.of(state, me, other,
-          memoryOf: (id) => state.playerManager.isHumanPlayer(id)
-              ? DiplomacyMemory.all
-              : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory);
+      memoryOf: (id) => state.playerManager.isHumanPlayer(id)
+          ? DiplomacyMemory.all
+          : ref.read(gameStateProvider.notifier).aiProfileOf(id).diplomacyMemory);
 
   /// The consequences of a war (a4): reputation, what a missing
   /// reason costs, and what the others will think. Numbers from [WarOutlook],

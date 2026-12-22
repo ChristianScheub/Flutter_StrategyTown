@@ -136,7 +136,7 @@ class AiMemory {
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 
-  /// Cyber warfare (stage 4): the players that hacked this one and were seen doing it (the victim has `cryptography` and the game has
+  /// Cyber warfare (stage 4): the players that hacked this one and were seen doing it (the victim has `cryptography`,
   /// so the hack left the incident `cyberAttack`), with the round of the last hack. For `CyberModule.grudgeRounds` the
   /// author counts as an enemy, whether the two are at war or not.
   final Map<String, int> hackedBy = {};

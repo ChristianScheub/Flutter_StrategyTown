@@ -47,8 +47,8 @@ abstract final class CovertRules {
     if (found.isEmpty) return (state, const [], const {});
     final (moved, report) = TerritoryExpulsion.expel(state, found);
     final incidents = <Incident>[
-        for (final (actor, victim, kind) in pairs)
-          if (!DiplomacyRules.covertRecent(state, actor, victim, kind: kind)) Incident(kind, actor, victim, state.turn),
+      for (final (actor, victim, kind) in pairs)
+        if (!DiplomacyRules.covertRecent(state, actor, victim, kind: kind)) Incident(kind, actor, victim, state.turn),
     ];
     return (moved, incidents, {for (final e in report) e.unitId});
   }

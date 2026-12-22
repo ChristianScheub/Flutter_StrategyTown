@@ -596,7 +596,7 @@ commands (units/buildings by the short names from "show"):
           print(result(notifier.dispatch(DeclareWar(me, idOf(w[1])))));
         case 'propose':
           final kind = ProposalKind.values.firstWhere((k) => k.name == w[2]);
-          // Deep diplomacy: the terms follow as JSON (see `help`).
+          // The terms follow as JSON (see `help`).
           final at = line.indexOf('{');
           final terms = at < 0 ? null : DealTerms.fromJson(jsonDecode(line.substring(at)) as Map<String, dynamic>);
           print(result(notifier.dispatch(Propose(me, idOf(w[1]), kind, terms))));

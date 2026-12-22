@@ -260,7 +260,6 @@ void main() {
       expect(p.yes, isFalse);
       expect(p.why, 'they think badly of you');
       expect(p.factors.map((f) => f.label), contains('Opinion of you'));
-      // Very easy keeps no grudge (and makes no pacts anyway).
     });
 
     test('a veto stays a veto at the best opinion', () {
