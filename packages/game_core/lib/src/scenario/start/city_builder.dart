@@ -1,21 +1,26 @@
 import '../../models/buildings/building.dart';
 import '../../models/buildings/farm.dart';
+import '../../models/buildings/harbour.dart';
 import '../../models/buildings/lumber_camp.dart';
 import '../../models/buildings/mine.dart';
+import '../../models/buildings/wall.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
+import '../../models/map/tile_map.dart';
 import '../../models/resource/resource.dart';
+import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../faction.dart';
 import '../presets/city_preset.dart';
 
 /// Builds up the start cities of a scenario with sites (moved from the Europe start, unchanged for [CityPreset.modern]).
 abstract final class CityBuilder {
-  /// Builds up every city as its owner's [CityPreset] says: its level, its housing and what stands beside it on the core and
-  /// farms, lumber camps and mines in its countryside, all of them directly (the start is not paid for: no resources are
-  /// spent and nothing needs to be researched), on tiles that fit and are free, outside the cores for the farms (the rule of
-  /// the game), in the country of the city. The cities and the tiles are worked out once.
+  /// Builds up every city as its owner's [CityPreset] says: its level, its housing and what stands beside it on the core, its
+  /// harbours and the ring of walls round the core, and farms, lumber camps and mines in its countryside, all of them directly
+  /// (the start is not paid for: no resources are spent and nothing needs to be researched), on tiles that fit and are free,
+  /// outside the cores for the farms (the rule of the game), in the country of the city. The cities and the tiles are worked
+  /// out once.
   static GameState buildUp(GameState state, FactionTerritory territory, CityPreset Function(String owner) presetOf) {
     // The levels first: they decide the size of the cores.
     final firstOf = <String, String>{}; // player -> its first city, the capital
@@ -59,6 +64,15 @@ abstract final class CityBuilder {
     for (final b in state.buildings) {
       if (b.type == BuildingType.cityCenter) rank[b.id] = seen[b.ownerID] = (seen[b.ownerID] ?? -1) + 1;
     }
+    // The tiles of every wall ring are kept free: no farm of a neighbouring city takes one before its ring is built.
+    final ringTiles = <String, List<Position>>{};
+    final reserved = <Position>{};
+    for (final city in area.cities) {
+      if (!presetOf(city.ownerID).wallRing) continue;
+      final ring = _ringOf(city, area, territory, map);
+      ringTiles[city.id] = ring;
+      reserved.addAll(ring);
+    }
     for (final city in area.cities) {
       final home = territory.factionIndexAt(city.position.x, city.position.y);
       final isCapital = firstOf[city.ownerID] == city.id;
@@ -80,6 +94,30 @@ abstract final class CityBuilder {
         if (used.contains(p) || !t.canBuildOn || territory.factionIndexAt(p.x, p.y) != home) continue;
         place(state.createBuilding(onCore[next++], p, ownerID: city.ownerID), t);
       }
+      // The harbours: on the core or right next to it, on a tile that touches open water and where the game lets a harbour stand.
+      if (preset.harbours > 0) {
+        final candidates = <Position>{
+          for (final p in core) ...[p, for (final d in _around) Position(x: p.x + d.$1, y: p.y + d.$2)],
+        }.toList()
+          ..sort((a, b) {
+            final d = a.manhattanDistance(city.position).compareTo(b.manhattanDistance(city.position));
+            return d != 0 ? d : (a.y * 4096 + a.x).compareTo(b.y * 4096 + b.x);
+          });
+        final harbours = <Position>[];
+        for (final p in candidates) {
+          if (harbours.length >= preset.harbours) break;
+          if (used.contains(p) || territory.factionIndexAt(p.x, p.y) != home) continue;
+          final t = map.getTile(p);
+          if (!t.canBuildOn || !BuildRules.touchesWater(state, p) || harbours.any((q) => q.manhattanDistance(p) < 3)) continue;
+          if (BuildRules.zoneError(state, city.ownerID, BuildingType.harbour, p) != null) continue;
+          harbours.add(p);
+          place(Harbour.create(p, ownerID: city.ownerID), t);
+        }
+      }
+      // The ring of walls just outside the core: on every tile of the ring that is still free (a harbour may stand in it).
+      for (final p in ringTiles[city.id] ?? const <Position>[]) {
+        if (!used.contains(p)) place(Wall.create(p, ownerID: city.ownerID), map.getTile(p));
+      }
       // The countryside: the tiles round the core, in the country of the city, free, outside every core.
       final reach = CityArea.claimRadiusFor(city.level);
       final near = <(int, Position, Tile)>[];
@@ -87,7 +125,7 @@ abstract final class CityBuilder {
         for (var dx = -reach; dx <= reach; dx++) {
           if (dx.abs() + dy.abs() > reach) continue;
           final p = Position(x: city.position.x + dx, y: city.position.y + dy);
-          if (used.contains(p) || territory.factionIndexAt(p.x, p.y) != home || area.cityAt(p) != null) continue;
+          if (used.contains(p) || reserved.contains(p) || territory.factionIndexAt(p.x, p.y) != home || area.cityAt(p) != null) continue;
           near.add((dx.abs() + dy.abs(), p, map.getTile(p)));
         }
       }
@@ -114,6 +152,36 @@ abstract final class CityBuilder {
     if (added.isEmpty) return state;
     return state.copyWith(buildings: [...state.buildings, ...added], map: map.withTiles(changed));
   }
+
+  /// The tiles of the ring of walls round [city]: the tiles one step beyond the farthest tile of its core (along the grid), in the
+  /// country of the city, outside the core of every city, on land a unit can walk on that holds no building and that is not
+  /// a place for a mine. Water and bare mountain leave a gap.
+  static List<Position> _ringOf(Building city, CityArea area, FactionTerritory territory, TileMap map) {
+    var reach = 0;
+    for (final p in area.coreOf(city.id)) {
+      final d = p.manhattanDistance(city.position);
+      if (d > reach) reach = d;
+    }
+    final home = territory.factionIndexAt(city.position.x, city.position.y);
+    final ring = reach + 1;
+    return [
+      for (var dy = -ring; dy <= ring; dy++)
+        for (final sx in (ring - dy.abs()) == 0 ? const [0] : [-(ring - dy.abs()), ring - dy.abs()])
+          if (_ringTile(Position(x: city.position.x + sx, y: city.position.y + dy), home, area, territory, map))
+            Position(x: city.position.x + sx, y: city.position.y + dy),
+    ];
+  }
+
+  /// A tile where a mine can stand is left to the mines (the iron that [StartIron] lays there, the stone): a mine in the ring is
+  /// a gate, as a harbour is.
+  static bool _ringTile(Position p, int home, CityArea area, FactionTerritory territory, TileMap map) {
+    if (territory.factionIndexAt(p.x, p.y) != home || area.cityAt(p) != null) return false;
+    final t = map.getTile(p);
+    return t.canBuildDefenceOn && !t.canBuildMine();
+  }
+
+  /// The four tiles right next to a tile.
+  static const List<(int, int)> _around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
   static Building _leveled(Building b, int level) {
     var x = b;

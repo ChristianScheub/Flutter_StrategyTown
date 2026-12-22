@@ -58,11 +58,52 @@ void main() {
       expect(const StartProfile().over(base).era, 2);
     });
 
-    test('the standard is today\'s start of Europe 2020', () {
+    test('the kit\'s standard is the first preset of Europe 2020 (Europe 2020 itself builds up by the strength of its countries)', () {
       const s = StartProfile();
       expect(s.eraOrFirst, 1);
-      expect(s.cityPreset, same(CityPreset.modern));
+      expect(s.cityPresetFor(0), same(CityPreset.modern));
       expect(s.perExtraCity, 0.5);
+    });
+  });
+
+  group('CityPresets: the build-up by the strength of a faction', () {
+    const small = CityPreset(cityLevel: 3, capitalLevel: 5, housing: 2, capitalHousing: 3, farms: 1, lumberCamps: 1, mines: 0);
+    const large = CityPreset(cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 4, farms: 6, lumberCamps: 4, mines: 2, wallRing: true, harbours: 1);
+    const table = CityPresets.byStrength([(1000, large)], otherwise: small);
+
+    test('the strongest tier the strength reaches, else the other preset', () {
+      expect(table.of(5000), same(large));
+      expect(table.of(1000), same(large), reason: 'a tier is reached at its threshold');
+      expect(table.of(999), same(small));
+      expect(table.of(0), same(small));
+    });
+
+    test('the presets of the kit have no walls and no harbours: they are as they were', () {
+      for (final p in [CityPreset.modern, CityPreset.medieval, CityPreset.village]) {
+        expect(p.wallRing, isFalse);
+        expect(p.harbours, 0);
+      }
+    });
+
+    test('a profile with a table builds up by the strength; a preset of its own comes first', () {
+      const byTable = StartProfile(citiesByStrength: table);
+      expect(byTable.cityPresetFor(2000), same(large));
+      expect(byTable.cityPresetFor(10), same(small));
+      expect(StartProfile(cities: CityPreset.village, citiesByStrength: table).cityPresetFor(2000), same(CityPreset.village));
+      expect(const StartProfile().cityPresetFor(2000), same(CityPreset.modern), reason: 'neither: the standard');
+    });
+
+    test('over: the nearest profile that says how the cities are built decides', () {
+      const byTable = StartProfile(citiesByStrength: table);
+      const own = StartProfile(cities: CityPreset.village);
+      // A table over the standard stays a table (the standard\'s single preset is not taken).
+      expect(byTable.over(StartProfile.standard).cityPresetFor(2000), same(large));
+      // A faction with a preset of its own over a scenario with a table.
+      expect(own.over(byTable).cityPresetFor(2000), same(CityPreset.village));
+      // A faction with nothing over a scenario with a table.
+      expect(const StartProfile().over(byTable).cityPresetFor(2000), same(large));
+      // A faction with a table over a scenario with a single preset.
+      expect(byTable.over(own).cityPresetFor(2000), same(large));
     });
   });
 
