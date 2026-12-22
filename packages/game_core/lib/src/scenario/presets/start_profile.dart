@@ -34,7 +34,6 @@ final class StartProfile {
       );
 
   int get eraOrFirst => era ?? standard.era!;
-  CityPreset get cityPreset => cities ?? standard.cities!;
 
   /// How the start cities of a faction of [strength] are built up: [cities] if it is set, else the table by strength, else
   /// the standard.

@@ -18,6 +18,9 @@ import 'package:test/test.dart';
   return (c, c.read(gameStateProvider));
 }
 
+/// Whether a mine can stand on [t] (stone or iron, nothing built on it).
+bool _isMinePlace(Tile t) => t.resourceType == ResourceType.stone || t.resourceType == ResourceType.iron;
+
 String _idOf(GameState s, String name) => s.playerManager.allPlayers.firstWhere((p) => p.name == name).id;
 
 void main() {
@@ -175,8 +178,8 @@ void main() {
     });
 
     group('the build-up with walls, harbours and the tiers of the countries', () {
-      // The ring of a city as the builder works it out: one step beyond the farthest tile of its core, in its country, outside
-      // every core, on land a unit can walk on (a tile that holds a building of its own may be a gate: a harbour or the like).
+      // The ring of a city, restated from its definition (the builder works it out the same way): one step beyond the farthest
+      // tile of its core, in its country, outside every core, on land a unit can walk on that is not a place for a mine.
       List<Position> ringOf(CityArea area, CityCenter city) {
         var reach = 0;
         for (final p in area.coreOf(city.id)) {
@@ -190,12 +193,13 @@ void main() {
             for (final sx in (ring - dy.abs()) == 0 ? const [0] : [-(ring - dy.abs()), ring - dy.abs()])
               if (state.map.nationIndexAt(city.position.x + sx, city.position.y + dy) == home &&
                   area.cityAt(Position(x: city.position.x + sx, y: city.position.y + dy)) == null &&
-                  state.map.getTile(Position(x: city.position.x + sx, y: city.position.y + dy)).isWalkable)
+                  state.map.getTile(Position(x: city.position.x + sx, y: city.position.y + dy)).isWalkable &&
+                  !_isMinePlace(state.map.getTile(Position(x: city.position.x + sx, y: city.position.y + dy))))
                 Position(x: city.position.x + sx, y: city.position.y + dy),
         ];
       }
 
-      test('walls: every walkable tile of the ring of every city holds a building of its owner, nearly all of them walls', () {
+      test('walls: every tile of the ring of every city is a wall or a gate (a harbour), never a field, a camp or a mine of the countryside', () {
         final area = CityArea.of(state);
         final at = {for (final b in state.buildings) b.position: b};
         var tiles = 0, walls = 0;
@@ -204,15 +208,27 @@ void main() {
             tiles++;
             final b = at[p];
             expect(b, isNotNull, reason: 'a free tile of the ring of city ${city.id} at ${p.x},${p.y}');
-            if (b!.type == BuildingType.wall) {
-              walls++;
-              // A wall of the ring belongs to the owner of the city (or of the neighbour whose ring it is as well).
-              expect(b.ownerID, isNotEmpty);
-            }
+            // The ring tiles of all cities are kept free of farms and camps: only a wall, or a harbour that stands in the ring.
+            expect(b!.type, anyOf(BuildingType.wall, BuildingType.harbour), reason: '${b.type.name} at ${p.x},${p.y}');
+            if (b.type == BuildingType.wall) walls++;
           }
         }
         expect(tiles, greaterThan(area.cities.length * 8), reason: 'a ring is some tens of tiles');
-        expect(walls, greaterThan(tiles * 0.8), reason: 'the rest are gates: harbours, and the like');
+        expect(walls, greaterThan(tiles * 0.9), reason: 'a harbour is a gate, not the rule');
+      });
+
+      test('walls: none stands where a mine can stand, so the iron of the start is still there to mine', () {
+        // Every deposit of the iron the start lays near a capital has no wall on it, and a country that could mine iron before still can.
+        final walls = {for (final b in state.buildings) if (b.type == BuildingType.wall) b.position};
+        for (final p in walls) {
+          expect(_isMinePlace(state.map.getTile(p)), isFalse, reason: 'a wall on stone or iron at ${p.x},${p.y}');
+        }
+        final ironOwners = <String>{
+          for (final b in state.buildings)
+            if (b.type == BuildingType.mine && state.map.getTile(b.position).resourceType == ResourceType.iron) b.ownerID,
+        };
+        // On main, with seed 5, 6 of the 36 countries had no iron mine at the start; the build-up must not make it worse.
+        expect(europeNations.length - ironOwners.length, lessThanOrEqualTo(6));
       });
 
       test('walls: they stand in the country of their city, outside every core, on land a unit can walk on, and are the first level', () {

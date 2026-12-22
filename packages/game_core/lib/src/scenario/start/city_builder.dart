@@ -154,8 +154,8 @@ abstract final class CityBuilder {
   }
 
   /// The tiles of the ring of walls round [city]: the tiles one step beyond the farthest tile of its core (along the grid), in the
-  /// country of the city, outside the core of every city, on land a unit can walk on that holds no building. Water and bare
-  /// mountain leave a gap.
+  /// country of the city, outside the core of every city, on land a unit can walk on that holds no building and that is not
+  /// a place for a mine. Water and bare mountain leave a gap.
   static List<Position> _ringOf(Building city, CityArea area, FactionTerritory territory, TileMap map) {
     var reach = 0;
     for (final p in area.coreOf(city.id)) {
@@ -172,8 +172,13 @@ abstract final class CityBuilder {
     ];
   }
 
-  static bool _ringTile(Position p, int home, CityArea area, FactionTerritory territory, TileMap map) =>
-      territory.factionIndexAt(p.x, p.y) == home && area.cityAt(p) == null && map.getTile(p).canBuildDefenceOn;
+  /// A tile where a mine can stand is left to the mines (the iron that [StartIron] lays there, the stone): a mine in the ring is
+  /// a gate, as a harbour is.
+  static bool _ringTile(Position p, int home, CityArea area, FactionTerritory territory, TileMap map) {
+    if (territory.factionIndexAt(p.x, p.y) != home || area.cityAt(p) != null) return false;
+    final t = map.getTile(p);
+    return t.canBuildDefenceOn && !t.canBuildMine();
+  }
 
   /// The four tiles right next to a tile.
   static const List<(int, int)> _around = [(1, 0), (-1, 0), (0, 1), (0, -1)];

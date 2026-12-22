@@ -387,7 +387,7 @@ No review yet.
 | Date | Change |
 |---|---|
 | 2026-12-20 | Created as a handover note from the borders concept (its D-17): numbers, considerations, alternatives and open questions. |
-| 2026-12-22 | Europe 2020 now starts built up (scenario engine concept D-86): about 6,900 buildings instead of about 1,900 (3,368 walls, 124 harbours, more farms, lumber camps, mines and housing), by the strength of the country. The numbers of 6.3 ("about 2,100 buildings", the economy estimate) are from before. The claimed land hardly changed (22,364 to 22,838 tiles of about 100,000), so what this note is about, the start borders, is still open. |
+| 2026-12-22 | Europe 2020 now starts built up (scenario engine concept D-86): about 6,700 buildings instead of about 1,900 (3,108 walls, 124 harbours, more farms, lumber camps, mines and housing), by the strength of the country. The numbers of 6.3 ("about 2,100 buildings", the economy estimate) are from before. The claimed land hardly changed (22,364 to 22,838 tiles of about 100,000), so what this note is about, the start borders, is still open. |
 
 ## 20. References
 

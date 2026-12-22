@@ -61,7 +61,7 @@ void main() {
     test('the kit\'s standard is the first preset of Europe 2020 (Europe 2020 itself builds up by the strength of its countries)', () {
       const s = StartProfile();
       expect(s.eraOrFirst, 1);
-      expect(s.cityPreset, same(CityPreset.modern));
+      expect(s.cityPresetFor(0), same(CityPreset.modern));
       expect(s.perExtraCity, 0.5);
     });
   });
