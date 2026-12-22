@@ -1,0 +1,11 @@
+seed=1 advanced missileSubmarine first strike range=6 accepted=1
+seed=2 advanced missileSubmarine first strike range=5 accepted=1
+seed=3 advanced missileSubmarine first strike range=3 accepted=1
+seed=4 advanced missileSubmarine first strike range=4 accepted=1
+seed=5 advanced missileSubmarine first strike range=10 accepted=1
+seed=6 advanced missileSubmarine first strike range=9 accepted=1
+seed=7 advanced missileSubmarine first strike range=2 accepted=1
+seed=8 advanced missileSubmarine first strike range=6 accepted=1
+seed=9 advanced missileSubmarine first strike range=3 accepted=1
+seed=10 advanced missileSubmarine first strike range=7 accepted=1
+gas=16 retaliation=13 conventional=33

@@ -1,0 +1,6 @@
+seed 1 end 151 training reserve blocked 101/150 rounds
+ai_player_1 agi_1 shortfall {wood: 691714, stone: 667866, iron: 707630}, library true, university true
+ai_player_2 agi_1 shortfall {wood: 820965, stone: 740050, iron: 711964}, library true, university true
+ai_player_3 agi_1 shortfall {wood: 758981, stone: 714208, iron: 715957}, library true, university false
+seed 1 agi_1 paid null, rounds from era VI complete to agi_2 paid unreached
+Training reserve blocked 101/150 rounds

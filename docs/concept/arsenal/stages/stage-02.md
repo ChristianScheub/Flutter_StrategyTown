@@ -133,3 +133,7 @@ Verdict before fixes was changes required. The reviewer found three major defect
 3. `movement_rules.dart:196` and the move senders lost the covert flag on exit. Selection, troop and travel orders now use the same starting-tile predicate for reachability, planning and dispatch. The travel cache distinguishes covert routes. No flag is added to ordinary entry.
 
 Focused runs passed 55 core tests (diplomacy deals and covert crossing) and 19 Flutter tests (stealth UI and travel borders). PR 380 also verified that the seeded fleet commands create the requested ships. No new long tournament was run under D-82.
+
+## Combined acceptance (D-107–111)
+
+Ten controlled Hard starts produced a destroyer in response to a visible submarine. The earlier free-play stall result remains unresolved. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.

@@ -63,8 +63,10 @@ String _opt(List<String> args, String name, String fallback) {
 // ---------------------------------------------------------------- the unit mix
 
 /// One level: how many units of each type the AI trained over [games] games.
-Map<String, int> _trainedBy(AiDifficulty level, {required int games, required int turns, required int players}) {
+Map<String, dynamic> _trainedBy(AiDifficulty level, {required int games, required int turns, required int players}) {
   final trained = <String, int>{};
+  final intrusionSeeds = <int>{};
+  var covertMoves = 0;
   for (var seed = 1; seed <= games; seed++) {
     GameRng.seed(seed);
     final c = ProviderContainer();
@@ -75,9 +77,13 @@ Map<String, int> _trainedBy(AiDifficulty level, {required int games, required in
     rec.lines.clear(); // the start line holds the whole state: not needed
     for (var i = 0; i < turns && !c.read(gameStateProvider).isGameOver; i++) {
       ctl.endTurn();
+      if (c.read(gameStateProvider).diplomacy.incidents.any((i) => i.kind == IncidentKind.covertIntrusion)) {
+        intrusionSeeds.add(seed);
+      }
       for (final line in rec.lines) {
         if (!line.startsWith('{"e":"cmd"')) continue;
         final cmd = (jsonDecode(line) as Map<String, dynamic>)['c'] as Map<String, dynamic>;
+        if (cmd['covert'] == true) covertMoves++;
         if (cmd['type'] == 'trainUnit') {
           final type = cmd['unitType'] as String;
           trained[type] = (trained[type] ?? 0) + 1;
@@ -88,7 +94,7 @@ Map<String, int> _trainedBy(AiDifficulty level, {required int games, required in
     rec.stop();
     c.dispose();
   }
-  return trained;
+  return {..._mixOf(trained), 'covertMoves': covertMoves, 'intrusionSeeds': intrusionSeeds.toList()};
 }
 
 UnitType _typeNamed(String name) => UnitType.values.firstWhere((t) => t.name == name);
@@ -136,7 +142,7 @@ int mix(List<String> args) {
       return 64;
     }
     stderr.writeln('level $name: $games games of $turns turns ...');
-    (result['levels'] as Map<String, dynamic>)[name] = _mixOf(_trainedBy(level, games: games, turns: turns, players: players));
+    (result['levels'] as Map<String, dynamic>)[name] = _trainedBy(level, games: games, turns: turns, players: players);
   }
   final json = const JsonEncoder.withIndent(' ').convert(result);
   final out = _opt(args, 'out', '');

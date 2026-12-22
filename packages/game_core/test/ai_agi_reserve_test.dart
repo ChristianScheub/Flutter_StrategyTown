@@ -39,8 +39,28 @@ void main() {
     final plan = planOf(second, AiDifficulty.hard);
     expect(AiPlan.agiReserve(view, plan.profile), TechTree.standard.byId('agi_2')!.cost);
     expect(plan.canSpend(view, const {ResourceType.wood: 20}), isFalse);
+    expect(plan.canSpend(view, const {ResourceType.food: 20}), isTrue);
     expect(plan.canSpend(view, const {ResourceType.wood: 20}, against: 'foe'), isTrue);
     expect(AiPlan.agiReserve(AiView(second.copyWith(researchVictory: false), me), plan.profile), isEmpty);
+  });
+
+  test('hunt and siege favour a known final chapter rival only at war', () {
+    final base = world();
+    final id = base.researchOf('other').active.keys.first;
+    final s = base.copyWith(research: {
+      ...base.research,
+      'other': PlayerResearch(completed: const {'agi_1'}, active: {id: const ActiveResearch('agi_2', 4)}),
+    });
+    final sites = AiPlan.researchSites(AiView(s, me), 'other', const Position(x: 100, y: 2));
+    expect(sites.first.type, BuildingType.library);
+    expect(sites.where((b) => b.type == BuildingType.university), hasLength(2));
+    final goals = s.buildings.where((b) => b.type == BuildingType.cityCenter && b.ownerID != me).toList();
+    expect(goals, hasLength(2));
+    final plan = planOf(s, AiDifficulty.medium);
+    expect(plan.raceTargets(AiView(s, me), goals).single.ownerID, 'other');
+    expect(planOf(s, AiDifficulty.easy).raceTargets(AiView(s, me), goals), goals);
+    expect(plan.raceTargets(AiView(s.copyWith(diplomacy: Diplomacy().copyWith(defaultStatus: DiplomaticStatus.peace)), me), goals), goals);
+    expect(plan.raceTargets(AiView(s, me), [goals.first]), [goals.first]);
   });
 
   test('Hard pays for a hack and missile below its reserve against an AGI II rival', () {
@@ -59,6 +79,17 @@ void main() {
     expect(session.state.researchOf('foe').hackedUntil, greaterThan(s.turn));
     StrikeModule(session, plan).run();
     expect(session.state.units.where((u) => u.ownerID == me && u.spec.expendable), hasLength(1));
+  });
+
+  test('surplus food covers a chapter deficit even above ordinary market targets', () {
+    final s = world(mine: ordinary, stock: 10000);
+    final market = Building.create(BuildingType.market, const Position(x: 0, y: 1), ownerID: me);
+    final session = AgentSession(s.copyWith(buildings: [...s.buildings, market]), me);
+    TradeModule(session, reserve: TechTree.standard.byId('agi_1')!.cost).run();
+    expect(session.state.getPlayerResources(me).getAmount(ResourceType.wood), greaterThan(10000));
+    for (final t in [ResourceType.iron, ResourceType.stone]) {
+      expect(session.state.getPlayerResources(me).getAmount(t), greaterThanOrEqualTo(10000));
+    }
   });
 
   test('the market sells surplus without selling the next AGI payment', () {

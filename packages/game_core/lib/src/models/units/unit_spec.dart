@@ -318,7 +318,7 @@ class UnitSpecs {
       expendable: true, missileClass: MissileClass.ballistic),
     UnitSpec(name: 'Missile Submarine', emoji: '🤿', color: 0xFF37474F, foodCost: 640, upkeep: 9,
       domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 3,
-      attack: 26, defense: 8, health: 180, buildingDamage: 6, range: 12, role: CombatRole.submarine,
+      attack: 26, defense: 8, health: 135, buildingDamage: 6, range: 12, role: CombatRole.submarine,
       stealth: Stealth(StealthMedium.submerged, 4), missileClass: MissileClass.cruise),
     UnitSpec(name: 'Main Battle Tank', emoji: '🛡️', color: 0xFF33691E, foodCost: 480,
         upkeep: 8, builtFromSpec: true, actions: 3, attack: 36, defense: 13, health: 240,

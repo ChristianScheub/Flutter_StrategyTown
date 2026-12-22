@@ -453,7 +453,8 @@ class CombatRules {
         ResearchRules.attackBonus(state, unit.ownerID, unit.type) +
         (siege ? MasteryRules.buildingDamageBonus(state.researchOf(unit.ownerID)) : 0);
     final multiplier = siege ? unit.spec.buildingDamage : 1;
-    final interception = target == null ? 1.0 : StrikeRules.interceptionFactor(state, target.position, unit, target.ownerID);
+    final interception = target == null ? 1.0 : StrikeRules.interceptionFactor(state, target.position, unit, target.ownerID,
+        cityCentre: target.type == BuildingType.cityCenter);
     return (unit.combatCapability!.attackValue * multiplier * bonus * EventRules.attackFactor(state, unit) * interception).round();
   }
 

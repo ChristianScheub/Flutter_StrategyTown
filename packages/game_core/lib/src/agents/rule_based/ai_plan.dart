@@ -219,9 +219,15 @@ class AiPlan {
     // find more. With none of those either the land is shut.
     final cityCount = byLandCheck ? v.citiesOf(targetOwnerEarly).length : 0;
     final noCityByLand = byLandCheck && unreachable.length == cityCount;
+    // A public research lead does not disclose where the labs stand.
+    final labs = leader != null && walker != null && v.opponents.contains(leader)
+        ? researchSites(v, leader, walker.position) : const <Building>[];
+    final access = labs.isEmpty ? const <int, bool>{} : landReachable(v, walker!.position,
+        [for (final b in labs) b.position]);
+    final lab = labs.where((b) => access[tileKey(b.position)] == true).firstOrNull;
     final byLand = noCityByLand ? _reachableBuilding(v, mem, targetOwnerEarly, walker.position) : null;
-    final landShut = noCityByLand && cityCount > 0 && byLand == null;
-    final campaign = byLand ??
+    final landShut = noCityByLand && cityCount > 0 && byLand == null && lab == null;
+    final campaign = lab?.position ?? byLand ??
         (profile.coordination.atLeast(Coordination.gathered) && AiExperiment.on('campaign') && targetOwnerEarly != null
             ? campaignTargetOf(v, targetOwnerEarly,
                 keep: AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null, skip: unreachable)
@@ -502,9 +508,40 @@ class AiPlan {
     if (phase == AiPhase.defend || _againstResearchLeader(v, against)) return true;
     final agi = agiReserve(v, profile);
     for (final e in agi.entries) {
-      if (v.amount(e.key) - (cost[e.key] ?? 0) < e.value) return false;
+      // A food-only recruit cannot reduce any chapter resource.
+      final debit = cost[e.key] ?? 0;
+      if (debit > 0 && v.amount(e.key) - debit < e.value) return false;
     }
     return true;
+  }
+
+  /// Use the nearest known research site. Which university started the
+  /// chapter is private, even when the countdown is public.
+  static List<Building> researchSites(AiView v, String owner, Position from) {
+    final sites = v.enemyBuildings.where((b) => b.ownerID == owner &&
+        (b.type == BuildingType.library || b.type == BuildingType.university)).toList();
+    sites.sort((a, b) {
+      final cost = a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));
+      return cost == 0 ? a.id.compareTo(b.id) : cost;
+    });
+    return sites;
+  }
+
+  /// Restrict priorities to known targets at war. The race is public but
+  /// does not reveal the locations of unseen buildings.
+  List<Building> raceTargets(AiView v, List<Building> candidates) {
+    if (!profile.arsenal.watchesResearchRace || !v.state.researchVictory || candidates.length < 2) {
+      return candidates;
+    }
+    final race = v.researchRace;
+    final urgent = candidates.where((b) =>
+        race[b.ownerID]?.running?.techId == ResearchRules.victoryTech &&
+        v.opponents.contains(b.ownerID)).toList();
+    if (urgent.isEmpty) return candidates;
+    final goal = campaignTarget;
+    if (goal == null || !urgent.any((b) => b.ownerID == targetOwner)) return urgent;
+    final near = urgent.where((b) => b.ownerID == targetOwner && b.position.manhattanDistance(goal) <= 6).toList();
+    return near.isEmpty ? urgent : near;
   }
 
   static bool _againstResearchLeader(AiView v, String? id) {
@@ -512,6 +549,11 @@ class AiPlan {
     final race = v.researchRace[id];
     return race != null && (race.stage >= 1 || race.running?.techId == ResearchRules.victoryTech);
   }
+
+  static final _ordinaryFinalEra = {
+    for (final t in TechTree.standard.technologies)
+      if (t.era == 6 && t.id != 'agi_1' && t.id != ResearchRules.victoryTech) t.id,
+  };
 
   /// The next AGI payment that this player must keep available.  It is
   /// derived from the state, so it disappears automatically when research is
@@ -523,9 +565,7 @@ class AiPlan {
     final r = v.state.researchOf(v.me);
     if (r.active.values.any((a) => a.techId == 'agi_1' || a.techId == ResearchRules.victoryTech)) return const {};
     if (!r.completed.contains('computers') && !r.completed.contains('agi_1')) return const {};
-    final ordinary = {
-      for (final t in TechTree.standard.technologies.where((t) => t.era == 6 && t.id != 'agi_1' && t.id != ResearchRules.victoryTech)) t.id,
-    };
+    final ordinary = _ordinaryFinalEra;
     String? next;
     if (!r.completed.contains('agi_1') && ordinary.every(r.completed.contains)) {
       next = 'agi_1';

@@ -64,7 +64,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.3]** the action cost of the marines: whether the actions of a unit on board are restored at the next round, so that `actionsLeft - 1` leaves a real action, and what the app's land-unit controls do for a unit on a boat (Appendix C) (5061) — see landing evidence below.
 - [x] **[12.3]** the unit card line "Amphibious: keeps its actions after landing" (1875) — see landing evidence below.
 - [x] **[12.4]** the AI: the new land units enter the picker by role and counter (no code of their own), `ArsenalSkill.usesCarriers` (`advanced`) and `FleetModule` wishing for one carrier once the AI has a harbour and four aircraft; the seats never bind the AI (4525, 2029-2031, 2047-2051, 1957)
-- [ ] **[12.4]** `ArsenalSkill.none` exactly as before: the golden rows of `ai_counter_picker_test` unchanged, the unit mix of Very easy and Easy within its band (`tool/ai_units.dart --mix --compare`) (4163-4164, 2005)
+- [x] **[12.4]** `ArsenalSkill.none` exactly as before: the golden rows of `ai_counter_picker_test` unchanged, the unit mix of Very easy and Easy within its band (`tool/ai_units.dart --mix --compare`) (4163-4164, 2005)
 - [x] **[12.4]** UI and models: the unit lines of the new types, the manifest entries that reuse an existing `.glb` (an entry may reuse a model; the capsule is the fallback) (4525, 4040)
 - [ ] **[12.4]** the tournament gate of section 17: one measurement of the stage on the head of PR 12.4 (the last content slice) (4042-4044, 4637-4648)
 - [x] **[closing]** `tool/counter_matrix.dart` with the seven new rows: the cross-checks (a) to (d), the reach pass at stride 1 and 2 for the self-propelled gun, the rocket launcher and the light tank, the report stored under `docs/concept/arsenal/analysis/` (4289, 1823-1870)
@@ -139,3 +139,7 @@ ActionPanel3D renders UnitCounterLines plus splash, amphibious and hangar data. 
 ## Balance and performance evidence
 
 See [the integrated measurements](../analysis/acceptance.md) for the matrix, the six fixed workloads, the AGI funding check and the limits of the sample.
+
+## Combined acceptance (D-107–111)
+
+The original picker goldens passed. Maximum legacy share shifts were 0.672 and 0.507 points for Very easy and Easy. Neither trained new ship or aircraft types. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.

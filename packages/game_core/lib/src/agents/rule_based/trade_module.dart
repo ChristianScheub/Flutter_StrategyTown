@@ -43,7 +43,9 @@ class TradeModule {
           surplus = over;
           seller = t;
         }
-        final under = want - have(t);
+        // Surplus can close a chapter shortfall even when ordinary stocks
+        // are comfortable. Never offer the reserved amount for sale.
+        final under = want + (reserve[t] ?? 0) - have(t);
         if (under > deficit) {
           deficit = under;
           buyer = t;

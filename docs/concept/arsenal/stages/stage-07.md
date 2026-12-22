@@ -10,9 +10,13 @@ See [ConceptArsenal.md](../ConceptArsenal.md), sections 6.2.6 and 16, and the [l
 - [x] 7.4 Fixed Basic AI scenario verifies a defensive battery and war-only launches.
 - [x] Launch after save-state round trip reproduces the checksum.
 - [x] Verify the player's range outline and interception warning by running Flutter.
-- [ ] Observe missile use in seeded games.
-- [ ] Four batteries make equal-cost missile volleys take at least two rounds longer than ground siege (D-90).
+- [x] Observe missile use in seeded games.
+- [x] Four batteries make equal-cost missile volleys take at least two rounds longer than ground siege (D-90).
 
 ## Acceptance evidence (D-101)
 
 Flutter missile_range_test records the actual outline path. combat_test computes interception against a defended target and renders the warning and launch range.
+
+## Combined acceptance (D-107–111)
+
+Thirty-three V2 launches in 100 seeded opportunities. At 2,160 resources the four-battery city requires 3, 6 and 3 rounds versus 1 for ground siege. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.
