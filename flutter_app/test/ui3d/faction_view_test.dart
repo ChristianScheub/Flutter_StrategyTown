@@ -124,6 +124,31 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
 
+    test('lays the land of the game over its picture: all of it without fog of war, what has been explored with it', () {
+      final s = europe(fog: true);
+      final me = s.currentPlayerId;
+      final turkey = s.scenario!.factionOf.entries.firstWhere((e) => e.value == 'TUR').key;
+      final far = s.buildings.firstWhere((b) => b.ownerID == turkey && b.type == BuildingType.cityCenter).position;
+      final own = s.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter).position;
+
+      final seen = ExploredArea()..see(s, me);
+      // (the game itself as the known one: only the mask of what has been explored keeps the land of the others off the picture)
+      final fogged = WorldOverviewData.of(s, s, seen, factions: viewOf(s));
+      expect(fogged.land, isNotNull);
+      expect(fogged.land!.view.ownerAt(own.x, own.y), me, reason: 'the own land is known');
+      expect(fogged.land!.view.ownerAt(far.x, far.y), isNull, reason: 'the land of a country the player has not seen is not on the picture');
+
+      // Without fog of war the whole world is shown.
+      final open = europe();
+      final all = ExploredArea()
+        ..see(open, me)
+        ..showWorld(open);
+      final shown = WorldOverviewData.of(open, open, all, factions: viewOf(open));
+      final turkeyOpen = open.scenario!.factionOf.entries.firstWhere((e) => e.value == 'TUR').key;
+      final farOpen = open.buildings.firstWhere((b) => b.ownerID == turkeyOpen && b.type == BuildingType.cityCenter).position;
+      expect(shown.land!.view.ownerAt(farOpen.x, farOpen.y), turkeyOpen, reason: 'the whole world is shown');
+    });
+
     int named() => find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('world-faction-')).evaluate().length;
 
     Future<void> zoomTo(WidgetTester tester, double scale) async {

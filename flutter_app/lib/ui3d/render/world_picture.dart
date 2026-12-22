@@ -21,7 +21,10 @@ class WorldLand {
   /// The land of [view] in the colours of the factions of the scenario [factions] (null: none), else in those of [colors].
   factory WorldLand.of(TerritoryView view, {FactionView? factions, required OwnerColors colors}) {
     if (factions == null) {
-      return WorldLand(view, (owner) => colors.of(owner, own: owner == view.me), Object.hashAll([for (final o in view.others.toList()..sort()) o]));
+      // (the colours of the opponents follow the ones the map knows of, also those without land in the view: the key holds the colours
+      // themselves, so that a picture is made again when an opponent seen later moves the palette)
+      return WorldLand(view, (owner) => colors.of(owner, own: owner == view.me),
+          Object.hashAll([for (final o in view.others.toList()..sort()) Object.hash(o, colors.of(o, own: false))]));
     }
     final byPlayer = {for (var i = 0; i < factions.length; i++) if (factions.players[i] != null) factions.players[i]!: i};
     return WorldLand(view, (owner) {

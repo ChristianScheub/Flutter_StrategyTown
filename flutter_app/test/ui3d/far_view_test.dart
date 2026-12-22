@@ -1,10 +1,16 @@
 // ignore: deprecated_member_use
+import 'dart:ui' as ui;
+
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/hud/faction_view.dart';
 import 'package:flutter_city_frontend/ui3d/render/far_world_painter.dart';
 import 'package:flutter_city_frontend/ui3d/render/land_signs.dart';
+import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show OwnerColors;
 import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
+import 'package:flutter_city_frontend/ui3d/render/world_picture.dart' show WorldLand, WorldPicture;
+import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show ScenePainter;
 import 'package:flutter_city_frontend/ui3d/render/terrain_layer_painter.dart' show TerrainLayerPainter;
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
@@ -232,6 +238,19 @@ void main() {
     final signs = LandSigns.of(s, me, land);
     expect(signs, isNotEmpty);
     final controller = GameMapController();
+    final mine = s.buildings.where((b) => b.ownerID == me).toList();
+    final rivals = s.buildings.where((b) => b.ownerID != me).toList();
+    Widget hostWith(List<LandSign> signs) => host(
+      controller: controller,
+      factions: factions,
+      territory: land,
+      landSigns: signs,
+      tiles: s.map,
+      explored: explored,
+      mine: mine,
+      rivals: rivals,
+      at: s.cameraPosition,
+    );
     await tester.pumpWidget(host(
       controller: controller,
       factions: factions,
@@ -247,13 +266,43 @@ void main() {
     await frames(tester);
     final p = far(tester);
     expect(p.labels, hasLength(signs.length), reason: 'a name for each piece of land of the map, not for each country of a table');
+    // The names follow the signs: other signs (the layer of the names switched off) are other names, with the same buildings and map.
+    await tester.pumpWidget(hostWith(const []));
+    await frames(tester);
+    expect(far(tester).labels, isEmpty);
+    await tester.pumpWidget(hostWith(signs));
+    await frames(tester);
+    expect(far(tester).labels, hasLength(signs.length));
     expect(p.labels.where((l) => l.own).map((l) => l.text).toSet(), {'Germany'});
     expect(p.labels.every((l) => l.size >= TerritoryView.minPiece), isTrue);
     expect(p.cities.where((x) => x.own), hasLength(s.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).length));
     expect(p.cities, hasLength(s.buildings.where((b) => b.type == BuildingType.cityCenter).length));
+    expect(p.cities.where((x) => !x.own).any((x) => x.level > 1), isTrue, reason: 'the marks of the others know the level of the city: the larger ones stay further out');
+    expect(p.cities.where((x) => x.own).any((x) => x.level > 1), isTrue);
     expect(p.image, isNotNull, reason: 'the picture of Europe is made');
     final frame = s.map.frame!;
     expect(p.imageTiles.width, frame.width);
+    // The picture is laid over with the land of the map: a tile of another country has the tint of its faction, the own land is gold.
+    final bytes = (await tester.runAsync(() => p.image!.toByteData(format: ui.ImageByteFormat.rawRgba)))!.buffer.asUint8List();
+    int pixelAt(Position t) {
+      final i = ((t.y - p.imageTiles.top.toInt()) * p.image!.width + (t.x - p.imageTiles.left.toInt())) * 4;
+      return (bytes[i + 3] << 24) | (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+    }
+
+    Position? other;
+    for (var y = frame.minY + 2; y < frame.maxY - 2 && other == null; y++) {
+      for (var x = frame.minX + 2; x < frame.maxX - 2; x++) {
+        final o = land.ownerAt(x, y);
+        if (o != null && o != me && [land.ownerAt(x + 1, y), land.ownerAt(x - 1, y), land.ownerAt(x, y + 1), land.ownerAt(x, y - 1)].every((n) => n == o)) {
+          other = Position(x: x, y: y);
+          break;
+        }
+      }
+    }
+    final wl = WorldLand.of(land, factions: factions, colors: OwnerColors.of(const []));
+    expect(pixelAt(other!), FactionView.tint(WorldPicture.colors[s.map.getTile(other).type]!, wl.colorOf(land.ownerAt(other.x, other.y)!)).toARGB32(),
+        reason: 'the land of another country is laid over the picture of the far view');
+    expect(tester.widget<MiniMap3D>(find.byType(MiniMap3D)).land, isNotNull, reason: 'the mini map is given the land too');
     // The whole of Europe is on the screen.
     final cam = stateOf(tester).camera;
     final tl = cam.worldToScreen(frame.originX.toDouble(), frame.originY.toDouble());
@@ -261,6 +310,38 @@ void main() {
     expect(tl.dx, greaterThanOrEqualTo(0));
     expect(br.dx, lessThanOrEqualTo(view.width));
     expect(br.dy, lessThanOrEqualTo(view.height));
+  });
+
+  testWidgets('is built for any scenario: a second scenario with other names and colours needs no code (the names are those of its players)', (tester) async {
+    GameRng.seed(5);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(gameStarterProvider).startNow(europeMedieval, const GameSetup(levels: ['easy']), faction: 'FRA');
+    final s = c.read(gameStateProvider);
+    final factions = FactionView.of(s, FactionTables.of(europeMedieval, s.regionLayer!))!;
+    final me = s.currentPlayerId;
+    final explored = ExploredArea()
+      ..see(s, me)
+      ..showWorld(s);
+    final land = TerritoryView.of(s, me)!;
+    final controller = GameMapController();
+    await tester.pumpWidget(host(
+      controller: controller,
+      factions: factions,
+      territory: land,
+      landSigns: LandSigns.of(s, me, land),
+      tiles: s.map,
+      explored: explored,
+      mine: s.buildings.where((b) => b.ownerID == me).toList(),
+      rivals: s.buildings.where((b) => b.ownerID != me).toList(),
+      at: s.cameraPosition,
+    ));
+    controller.setZoom!(0.0001);
+    await frames(tester);
+    final names = far(tester).labels.map((l) => l.text).toSet();
+    expect(names, containsAll(['Kingdom of France', 'The Ottomans', 'Holy Roman Empire']), reason: 'the names of the realms of the scenario, not of the countries of another');
+    expect(far(tester).labels.where((l) => l.own).map((l) => l.text).toSet(), {'Kingdom of France'});
+    expect(names, isNot(contains('Germany')), reason: 'nothing of Europe 2020 is left in the display');
   });
 
   group('the detail of the far view fades smoothly with the zoom, each piece by its own size', () {
@@ -298,6 +379,62 @@ void main() {
       }
       expect(at(1.2, 400), lessThan(at(1.2, 20000)), reason: 'the name of a large land stays further out');
       expect(at(1.2, 20000), 1.0, reason: 'a large country is named with all of Europe on the screen');
+    });
+
+    /// The colours (ARGB) a [FarWorldPainter] with these cities and names draws on a canvas of 200 x 200 pixels, the camera on tile (0, 0).
+    Future<Set<int>> drawn(WidgetTester tester, double zoom,
+        {List<FarCity> cities = const [], List<FarLabel> labels = const []}) async {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final cam = IsoCamera.atTile(0, 0, zoom: zoom, viewport: const Size(200, 200));
+      FarWorldPainter(camera: cam, image: null, imageTiles: Rect.zero, amount: 1, cities: cities, labels: labels).paint(canvas, const Size(200, 200));
+      final picture = recorder.endRecording();
+      final image = await tester.runAsync(() => picture.toImage(200, 200));
+      final bytes = (await tester.runAsync(() => image!.toByteData(format: ui.ImageByteFormat.rawRgba)))!.buffer.asUint8List();
+      final seen = <int>{};
+      for (var i = 0; i < bytes.length; i += 4) {
+        seen.add((bytes[i + 3] << 24) | (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2]);
+      }
+      return seen;
+    }
+
+    testWidgets('a mark of a city of the others is drawn when the camera is near and not when it is far out; the own city is always there', (tester) async {
+      const city = Position(x: 0, y: 0);
+      // (a tile is 32 x the zoom pixels wide: 0.02 is 0.64, 0.2 is 6.4)
+      final far = await drawn(tester, 0.02, cities: const [FarCity(city, false)]);
+      final near = await drawn(tester, 0.2, cities: const [FarCity(city, false)]);
+      final own = await drawn(tester, 0.02, cities: const [FarCity(city, true)]);
+      expect(far, hasLength(1), reason: 'nothing but the background');
+      expect(near.length, greaterThan(1), reason: 'the mark of the city');
+      expect(own.length, greaterThan(1), reason: 'the own city stays');
+      // A large city is still there where a small one is gone (about 1.5 pixels a tile).
+      final small = await drawn(tester, 0.047, cities: const [FarCity(city, false, level: 1)]);
+      final large = await drawn(tester, 0.047, cities: const [FarCity(city, false, level: 10)]);
+      expect(small, hasLength(1));
+      expect(large.length, greaterThan(1));
+    });
+
+    testWidgets('a name is written when the land has room on the screen and not when it is small; the own land counts three times as large', (tester) async {
+      const at = Position(x: 0, y: 0);
+      // (zoom 0.06 is a tile of about 1.9 pixels, the world is upright)
+      final large = await drawn(tester, 0.06, labels: const [FarLabel('Germany', at, 20000)]);
+      final small = await drawn(tester, 0.06, labels: const [FarLabel('Luxembourg', at, 40)]);
+      expect(small, hasLength(1), reason: 'a small land is not named with all of Europe on the screen');
+      expect(large.length, greaterThan(1));
+      final others = await drawn(tester, 0.06, labels: const [FarLabel('Island', at, 150)]);
+      final own = await drawn(tester, 0.06, labels: const [FarLabel('Island', at, 150, own: true)]);
+      expect(others, hasLength(1));
+      expect(own.length, greaterThan(1), reason: 'the own land is named earlier');
+    });
+
+    testWidgets('a name that lies over a larger one fades out, it does not go at one zoom', (tester) async {
+      // Two names on the same tile: the second one is covered by the first (same size on the screen).
+      const at = Position(x: 0, y: 0);
+      final alone = await drawn(tester, 0.06, labels: const [FarLabel('Germany', at, 20000)]);
+      final both = await drawn(tester, 0.06, labels: const [FarLabel('Germany', at, 20000), FarLabel('Germany', at, 19000)]);
+      // The same text twice in one place is drawn once as bright and once nearly gone: the picture is the one of the first name or a
+      // little brighter, never the picture of a second full name over the first.
+      expect(both.length, lessThanOrEqualTo(alone.length + 6));
     });
 
     testWidgets('the same far view in every game: a game without a scenario lays its land over the picture too', (tester) async {

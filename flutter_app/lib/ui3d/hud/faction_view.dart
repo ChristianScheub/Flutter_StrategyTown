@@ -135,9 +135,6 @@ class FactionView {
   int tilesOf(int i) => tables.tiles[i];
   Color colorOf(int i) => tables.colorOf(i);
 
-  /// The index of the faction that owns the tile, or -1.
-  int indexAt(int x, int y) => tables.indexAt(x, y);
-
   /// What is written under the name of faction [i] on the overview.
   String labelFor(int i) {
     final name = nameOf(i);

@@ -122,34 +122,44 @@ class FarWorldPainter extends CustomPainter {
     final upright = alpha * cam.flatten;
     if (labels.isNotEmpty && upright > 0.02) {
       final order = [...labels]..sort((a, b) => a.own != b.own ? (a.own ? -1 : 1) : b.size.compareTo(a.size));
-      final taken = <Rect>[];
+      // The names that are there, with the room they take and how much of them shows.
+      final taken = <(Rect, double)>[];
+      TextPainter paintOf(FarLabel l, double a) => TextPainter(
+            text: TextSpan(
+              text: l.text,
+              style: TextStyle(
+                color: (l.own ? _gold : const Color(0xFFFFFFFF)).withValues(alpha: a),
+                fontSize: l.own ? 12 : 10,
+                fontWeight: l.own ? FontWeight.w700 : FontWeight.w500,
+                shadows: [Shadow(color: Color.fromRGBO(0, 0, 0, a), blurRadius: 3)],
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
       for (final l in order) {
         final p = cam.worldToScreen(l.at.x + 0.5, l.at.y + 0.5);
         if (!grown.contains(p)) continue;
         // (the own land counts as three times as large: its name is the one the player looks for, but a small island of it is not named
         // twice with all of Europe on the screen)
-        final textAlpha = upright * labelVisibility(perTile, l.own ? l.size * 3 : l.size);
+        var textAlpha = upright * labelVisibility(perTile, l.own ? l.size * 3 : l.size);
         if (textAlpha <= 0.02) continue;
-        final tp = TextPainter(
-          text: TextSpan(
-            text: l.text,
-            style: TextStyle(
-              color: (l.own ? _gold : const Color(0xFFFFFFFF)).withValues(alpha: textAlpha),
-              fontSize: l.own ? 12 : 10,
-              fontWeight: l.own ? FontWeight.w700 : FontWeight.w500,
-              shadows: [Shadow(color: Color.fromRGBO(0, 0, 0, textAlpha), blurRadius: 3)],
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final rect = Rect.fromCenter(center: p, width: tp.width, height: tp.height);
-        if (taken.any((t) => t.overlaps(rect.inflate(2)))) {
-          tp.dispose();
-          continue;
+        final size = paintOf(l, 1);
+        final room = Rect.fromCenter(center: p, width: size.width, height: size.height);
+        size.dispose();
+        // A name that would lie over a name that is there fades out by how much of it is covered, so that none appears or goes at one
+        // zoom (the overlap and the alpha both change smoothly); a name that is hardly there covers little.
+        final inflated = room.inflate(2);
+        var covered = 0.0;
+        for (final (t, a) in taken) {
+          final cut = t.intersect(inflated);
+          if (cut.width <= 0 || cut.height <= 0) continue;
+          covered = math.max(covered, a * (cut.width * cut.height) / (inflated.width * inflated.height));
         }
-        // (a name that is hardly there yet takes no room from the others)
-        if (textAlpha > 0.3) taken.add(rect);
-        tp.paint(canvas, rect.topLeft);
+        textAlpha *= 1 - math.min(1.0, covered * 2.5);
+        if (textAlpha <= 0.02) continue;
+        taken.add((room, textAlpha));
+        final tp = paintOf(l, textAlpha);
+        tp.paint(canvas, room.topLeft);
         tp.dispose();
       }
     }
