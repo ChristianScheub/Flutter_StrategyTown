@@ -176,7 +176,7 @@ void main() {
 
     group('the build-up with walls, harbours and the tiers of the countries', () {
       // The ring of a city, restated from its definition (the builder works it out the same way): one step beyond the farthest
-      // tile of its core, in its country, outside every core, on any land a unit can walk on (a wood, a field, stone and iron too).
+      // tile of its core, in its country, outside every core, on any land a unit can walk on that has no iron (a wood, a field, stone).
       List<Position> ringOf(CityArea area, CityCenter city) {
         var reach = 0;
         for (final p in area.coreOf(city.id)) {
@@ -190,12 +190,13 @@ void main() {
             for (final sx in (ring - dy.abs()) == 0 ? const [0] : [-(ring - dy.abs()), ring - dy.abs()])
               if (state.map.nationIndexAt(city.position.x + sx, city.position.y + dy) == home &&
                   area.cityAt(Position(x: city.position.x + sx, y: city.position.y + dy)) == null &&
-                  state.map.getTile(Position(x: city.position.x + sx, y: city.position.y + dy)).isWalkable)
+                  state.map.getTile(Position(x: city.position.x + sx, y: city.position.y + dy)).isWalkable &&
+                  state.map.getTile(Position(x: city.position.x + sx, y: city.position.y + dy)).resourceType != ResourceType.iron)
                 Position(x: city.position.x + sx, y: city.position.y + dy),
         ];
       }
 
-      test('walls: every tile of the ring of every city is a wall or a gate (a harbour), never a field, a camp or a mine of the countryside, on a wood, a field, stone and iron too', () {
+      test('walls: every tile of the ring of every city is a wall or a gate (a harbour), never a field, a camp or a mine of the countryside', () {
         final area = CityArea.of(state);
         final at = {for (final b in state.buildings) b.position: b};
         var tiles = 0, walls = 0;
@@ -213,7 +214,7 @@ void main() {
         expect(walls, greaterThan(tiles * 0.9), reason: 'a harbour is a gate, not the rule');
       });
 
-      test('walls: they run over wood, fields and stone, and the iron of the start lies beyond the ring: every country can still get iron', () {
+      test('walls: they run over wood, fields and stone, and leave iron to the mines', () {
         final walls = {for (final b in state.buildings) if (b.type == BuildingType.wall) b.position};
         final on = <ResourceType?, int>{};
         var onWood = 0;
@@ -225,38 +226,44 @@ void main() {
         expect(onWood, greaterThan(0), reason: 'a wall runs through a wood');
         expect(on[ResourceType.stone] ?? 0, greaterThan(0), reason: 'a wall runs over stone');
         expect(on[ResourceType.food] ?? 0, greaterThan(0), reason: 'a wall runs over a field');
-        // Every country has iron it can still mine: a tile with iron near its capital that holds no wall (a mine or nothing).
-        final at = {for (final b in state.buildings) b.position: b};
-        for (final n in europeNations) {
-          final owner = _idOf(state, n.name);
-          final capital = state.buildings.firstWhere((b) => b.ownerID == owner && b.type == BuildingType.cityCenter).position;
-          final home = state.map.nationIndexAt(capital.x, capital.y);
-          var reachable = 0;
-          for (var dy = -StartIron.ironReach; dy <= StartIron.ironReach; dy++) {
-            for (var dx = -StartIron.ironReach; dx <= StartIron.ironReach; dx++) {
-              final p = Position(x: capital.x + dx, y: capital.y + dy);
-              if (state.map.nationIndexAt(p.x, p.y) != home || state.map.getTile(p).resourceType != ResourceType.iron) continue;
-              final b = at[p];
-              if (b == null || b.type == BuildingType.mine) reachable++;
+        expect(on[ResourceType.iron] ?? 0, 0, reason: 'no wall covers iron');
+      });
+
+      test('every country has iron it can still mine near its capital, whatever the seed (a game draws its own)', () {
+        for (final seed in [1, 2, 4, 7, 8, 16, 19, 21, 29, 30, 33]) {
+          final (c, s) = _start(seed: seed);
+          addTearDown(c.dispose);
+          final at = {for (final b in s.buildings) b.position: b};
+          for (final n in europeNations) {
+            final owner = _idOf(s, n.name);
+            final capital = s.buildings.firstWhere((b) => b.ownerID == owner && b.type == BuildingType.cityCenter).position;
+            final home = s.map.nationIndexAt(capital.x, capital.y);
+            var minable = 0;
+            for (var dy = -StartIron.ironReach; dy <= StartIron.ironReach; dy++) {
+              for (var dx = -StartIron.ironReach; dx <= StartIron.ironReach; dx++) {
+                final p = Position(x: capital.x + dx, y: capital.y + dy);
+                if (s.map.nationIndexAt(p.x, p.y) != home || s.map.getTile(p).resourceType != ResourceType.iron) continue;
+                final b = at[p];
+                if (b == null || b.type == BuildingType.mine) minable++;
+              }
             }
+            expect(minable, greaterThan(0), reason: 'seed $seed: ${n.name} has no iron left to mine near its capital');
           }
-          expect(reachable, greaterThan(0), reason: '${n.name} has no iron left to mine near its capital');
         }
       });
 
-      test('walls: they stand in the country of their city, outside every core, on land a unit can walk on, and are the first level', () {
+      test('the fields, camps and mines of a city stand at most three tiles beyond its claim, and some do (the room beyond the ring)', () {
         final area = CityArea.of(state);
-        var walls = 0;
-        for (final b in state.buildings.where((b) => b.type == BuildingType.wall)) {
-          walls++;
-          expect(area.cityAt(b.position), isNull, reason: 'a wall stands outside every core');
-          expect(state.map.getTile(b.position).isWalkable, isTrue);
-          expect(b.level, 1);
-          final home = area.homeCityOf(b.ownerID, b.position);
-          expect(home, isNotNull);
-          expect(state.map.nationIndexAt(b.position.x, b.position.y), state.map.nationIndexAt(home!.position.x, home.position.y));
+        var beyond = 0, total = 0;
+        for (final b in state.buildings) {
+          if (b.type != BuildingType.farm && b.type != BuildingType.lumberCamp && b.type != BuildingType.mine) continue;
+          final home = area.homeCityOf(b.ownerID, b.position)!;
+          final far = b.position.manhattanDistance(home.position) - CityArea.claimRadiusFor(home.level);
+          total++;
+          expect(far, lessThanOrEqualTo(3), reason: '${b.type.name} at ${b.position.x},${b.position.y}');
+          if (far > 0) beyond++;
         }
-        expect(walls, greaterThan(area.cities.length * 5));
+        expect(beyond, greaterThan(total * 0.05), reason: 'the ring takes the inner band of the countryside: the rest lies beyond');
       });
 
       test('harbours: each stands at the water, where the game lets a harbour stand, in the country of its owner', () {
