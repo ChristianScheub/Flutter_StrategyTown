@@ -1,2 +1,3 @@
 {"seed":1,"levels":["medium","hardRules"],"winners":[1],"rounds":362,"fog":true,"deep":true,"events":"off","distance":"medium","tag":"12-head-m-h","water":0.114,"styles":["boomer","rusher"],"errors":0,"seconds":11,"standing":[-1.0,1.0]}
 {"seed":2,"levels":["hardRules","medium"],"winners":[0],"rounds":152,"fog":true,"deep":true,"events":"off","distance":"medium","tag":"12-head-m-h","water":0.082,"styles":["rusher","boomer"],"errors":0,"seconds":1,"standing":[1.0,-1.0]}
+{"seed":3,"levels":["medium","hardRules"],"winners":[],"rounds":401,"fog":true,"deep":true,"events":"off","distance":"medium","tag":"12-head-m-h","water":0.254,"styles":["boomer","rusher"],"errors":0,"seconds":29,"standing":[-0.462,0.462]}
