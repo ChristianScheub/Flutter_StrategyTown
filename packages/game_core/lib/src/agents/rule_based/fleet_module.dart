@@ -34,16 +34,18 @@ class FleetModule {
 
   static const _foodFloor = 120;
 
-  void run() {
+  void run({bool combatOnly = false}) {
     if (!plan.wantsResearch) return;
     final v = AiView(s.state, s.playerId);
     // Without a city there is nothing to feed ships from.
     if (v.myCities.isEmpty || v.buildingCount(BuildingType.harbour) == 0) return;
-    _train(v);
-    for (final boat in AiView(s.state, s.playerId).unitsOf(UnitType.fishingBoat)) {
-      fish(boat.id);
+    if (!combatOnly) {
+      _train(v);
+      for (final boat in AiView(s.state, s.playerId).unitsOf(UnitType.fishingBoat)) {
+        fish(boat.id);
+      }
     }
-    seaLift();
+    seaLift(combatOnly: combatOnly);
   }
 
   // ---- training ---------------------------------------------------------------
@@ -244,7 +246,7 @@ class FleetModule {
 
   /// Soldiers board a boat at the harbour, sail to a coast by the target and
   /// step ashore there.
-  void seaLift() {
+  void seaLift({bool combatOnly = false}) {
     // The hunt over the water (HuntModule) has the boats while it runs.
     if (mem.huntGoal != null) return;
     final v = AiView(s.state, s.playerId);
@@ -256,6 +258,7 @@ class FleetModule {
     final harbours = v.myBuildings.where((b) => b.type == BuildingType.harbour).toList();
     if (harbours.isEmpty) return;
     if (boats.isEmpty) {
+      if (combatOnly) return;
       for (final t in const [UnitType.cruiser, UnitType.scoutBoat]) {
         if (_trainOne(v, harbours, t)) break;
       }

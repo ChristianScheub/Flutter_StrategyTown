@@ -12,6 +12,7 @@ import '../../services/autopilot/mode_provider.dart';
 import '../../services/autopilot/repair_provider.dart';
 import '../../services/autopilot/research_provider.dart';
 import '../../services/autopilot/rotation_provider.dart';
+import '../../services/autopilot/combat_provider.dart';
 import '../../services/autopilot/training_provider.dart';
 import '../../services/first_steps/first_steps.dart';
 import 'autopilot_hub.dart';
@@ -28,6 +29,7 @@ int areasOn(WidgetRef ref) =>
       ref.watch(trainingAutopilotProvider).enabled,
       ref.watch(repairAutopilotProvider).settings.enabled,
       ref.watch(rotationAutopilotProvider).settings.enabled,
+      ref.watch(combatAutopilotProvider).enabledFor(ref.watch(gameStateProvider.select((s) => s.currentPlayerId))),
     ].where((on) => on).length;
 
 /// The small pill in the HUD that shows how much the player has handed over

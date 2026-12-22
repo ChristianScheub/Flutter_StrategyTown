@@ -70,12 +70,12 @@ class CovertModule {
 
   // ---- the turn -----------------------------------------------------------------------------------
 
-  void run() {
+  void run({bool combatOnly = false}) {
     note();
     if (plan.profile.arsenal.wantsDetectors) _coverCity(AiView(s.state, s.playerId));
     if (!plan.profile.arsenal.crossesCovertly) return;
     final v = AiView(s.state, s.playerId);
-    if (plan.profile.arsenal.spies) _spy(v);
+    if (!combatOnly && plan.profile.arsenal.spies) _spy(v);
     for (final u in v.myUnits.toList()) {
       if (u.type == UnitType.spy) continue;
       if (u.spec.stealth == null || !u.canAct || s.state.isEmbarked(u.id))

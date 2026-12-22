@@ -77,7 +77,8 @@ enum AutopilotArea {
   training('Training'),
   upgrades('Upgrades'),
   repair('Repairs'),
-  rotation('Rotation');
+  rotation('Rotation'),
+  combat('Combat AI');
 
   final String label;
   const AutopilotArea(this.label);
@@ -115,7 +116,7 @@ class HubSettings {
 
   /// Areas that cost nothing and so take no part in the order of the money
   /// (healing in the city is free); they always run first.
-  static const Set<AutopilotArea> free = {AutopilotArea.rotation};
+  static const Set<AutopilotArea> free = {AutopilotArea.rotation, AutopilotArea.combat};
 
   static const HubSettings standard = HubSettings();
 
