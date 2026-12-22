@@ -94,3 +94,7 @@ The spending and target audit covers the shared purchase guard, separate trade a
 ## Validation follow-up (D-112)
 
 The [spending audit](../analysis/integration-checks.md) maps modules to the shared session guard. ai_agi_reserve_test now probes the guard installed during a real turn for land, air, naval and missile training, upgrades and three construction commands. With 10,000 of each resource the guard preserves the chapter funds. Defence and leader exceptions have separate coverage. See the exact chapter prices above. AiMemory.reserveIron is unchanged. The event and reserve group passed 19 tests.
+
+## Measurement update (D-113)
+
+The [partial free sample](../analysis/agi-free-partial.txt) used agi_pace.dart --long --games 20 with three Hard players from era I and a 600-turn cap. Seeds 1–3 ended without a research victory. Seeds 4 and 5 ended by research in rounds 488 and 548. Training reservations were observed in 191 of 1,683 rounds. This build predates the final #413 recruitment, targeting and reserve adjustments. The run stopped during seed 6 after about 40 minutes to avoid continuing a superseded build. Only five completed games count. The 20-game requirement and the fresh-start timing targets remain open.

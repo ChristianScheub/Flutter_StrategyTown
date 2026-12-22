@@ -1,0 +1,10 @@
+seed 1 end 147 training reserve blocked 0/146 rounds
+seed 1 first research victory none
+seed 2 end 366 training reserve blocked 0/365 rounds
+seed 2 first research victory none
+seed 3 end 139 training reserve blocked 0/138 rounds
+seed 3 first research victory none
+seed 4 end 488 training reserve blocked 70/487 rounds
+seed 4 first research victory 488
+seed 5 end 548 training reserve blocked 121/547 rounds
+seed 5 first research victory 548

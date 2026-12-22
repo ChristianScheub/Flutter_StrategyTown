@@ -42,3 +42,7 @@ Local checks passed for 105 core tests and 112 Flutter tests. The 24 worker test
 ## Targeted follow-up after #413
 
 See [submarine activity](stages/stage-02.md), [concealed attacks](stages/stage-05.md), [movement](stages/stage-14.md) and [reserve coverage](stages/stage-15.md). Diagnostic openings measure responses with the units present. The hosted core, Flutter, backend, scenario, world, determinism, web and mobile checks passed for #413.
+
+## Measurement update (D-113)
+
+#414 merged the targeted validation and shared movement limits. #415 expanded player auto-upgrade choices to 100 per round, retaining the default of three. All 19 auto-upgrade tests passed. [Hard mirror results](stages/stage-01.md) reached 49.5 points in 100 games, short of the target of 50. The [partial research sample](stages/stage-15.md) recorded victories in rounds 488 and 548. Both studies used intermediate builds. The 11 outstanding checks and D-72 remain open. No manual deployment was performed.
