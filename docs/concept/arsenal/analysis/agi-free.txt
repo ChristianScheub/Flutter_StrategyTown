@@ -1,0 +1,40 @@
+seed 1 end 471 training reserve blocked 18/470 rounds
+seed 1 first research victory 471
+seed 2 end 437 training reserve blocked 0/436 rounds
+seed 2 first research victory 437
+seed 3 end 234 training reserve blocked 0/233 rounds
+seed 3 first research victory none
+seed 4 end 466 training reserve blocked 10/465 rounds
+seed 4 first research victory 466
+seed 5 end 450 training reserve blocked 12/449 rounds
+seed 5 first research victory 450
+seed 6 end 456 training reserve blocked 22/455 rounds
+seed 6 first research victory 456
+seed 7 end 374 training reserve blocked 0/373 rounds
+seed 7 first research victory none
+seed 8 end 439 training reserve blocked 0/438 rounds
+seed 8 first research victory 439
+seed 9 end 441 training reserve blocked 17/440 rounds
+seed 9 first research victory 441
+seed 10 end 465 training reserve blocked 13/464 rounds
+seed 10 first research victory 465
+seed 11 end 118 training reserve blocked 0/117 rounds
+seed 11 first research victory none
+seed 12 end 508 training reserve blocked 27/507 rounds
+seed 12 first research victory 508
+seed 13 end 412 training reserve blocked 10/411 rounds
+seed 13 first research victory 412
+seed 14 end 131 training reserve blocked 0/130 rounds
+seed 14 first research victory none
+seed 15 end 157 training reserve blocked 0/156 rounds
+seed 15 first research victory none
+seed 16 end 411 training reserve blocked 30/410 rounds
+seed 16 first research victory 411
+seed 17 end 146 training reserve blocked 0/145 rounds
+seed 17 first research victory none
+seed 18 end 547 training reserve blocked 129/546 rounds
+seed 18 first research victory 547
+seed 19 end 447 training reserve blocked 14/446 rounds
+seed 19 first research victory 447
+seed 20 end 453 training reserve blocked 0/452 rounds
+seed 20 first research victory 453
