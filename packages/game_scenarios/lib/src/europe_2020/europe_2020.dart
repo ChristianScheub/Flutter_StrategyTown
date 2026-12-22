@@ -30,5 +30,10 @@ final europe2020 = Scenario(
   ),
   // The same tiers as the cities: from 1,000,000 million US dollars the biggest build-up, from 250,000 the large one, from 50,000
   // the medium one, else the small one.
-  profile: StartProfile(citiesByStrength: CityPresets.byStrength([(1000000, _great), (250000, _large), (50000, _medium)], otherwise: _small)),
+  // The land is built up as the cities are: a wall along the border of every country and outposts (level 5) that fill its inside, so
+  // that every country holds its land from the first round through what its buildings claim (concept D-90).
+  profile: StartProfile(
+    citiesByStrength: CityPresets.byStrength([(1000000, _great), (250000, _large), (50000, _medium)], otherwise: _small),
+    land: LandPreset(),
+  ),
 );
