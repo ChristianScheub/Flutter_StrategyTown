@@ -55,21 +55,32 @@ class TurnService extends BaseGameService {
     setSelection(Selection.none);
   }
 
-  /// How long the screen gets to draw between two steps of a round.
+  /// How long the screen gets to draw in one pause of a round.
   static Duration breath = const Duration(milliseconds: 16);
 
+  /// How much work a round in steps does before it pauses for the screen again
+  /// (checked after each computer player, so a pause comes after the player that
+  /// fills the slice).
+  static Duration slice = const Duration(milliseconds: 30);
+
   /// The same round as [nextTurn], but each computer player moves in a step of
-  /// its own with a pause before it and after it: the screen answers the tap
-  /// at once and keeps drawing, instead of standing still for the whole round.
-  /// The result is the same state as [nextTurn] gives.
+  /// its own, with pauses for the screen: one before the first step, so that the
+  /// screen answers the tap at once, then one whenever the work since the last
+  /// pause adds up to [slice] or more, so that it keeps drawing instead of
+  /// standing still for the whole round. The result is the same state as
+  /// [nextTurn] gives.
   Future<void> nextTurnAsync() async {
     final start = state;
     if (start.isGameOver) return;
     await Future<void>.delayed(breath);
+    final worked = Stopwatch()..start();
     var current = start;
     for (final step in _orchestrator.runAiPlayersSteps(start)) {
       current = step;
-      await Future<void>.delayed(breath);
+      if (worked.elapsed >= slice) {
+        await Future<void>.delayed(breath);
+        worked.reset();
+      }
     }
     updateState(finishRound(current, recordRound: true));
     setSelection(Selection.none);
