@@ -18,7 +18,7 @@ Gameplay merged. Two seeded observations remain open under D-82. Depends on stag
 - [x] The detection scenarios of 6.3 per medium pass (mobile radar and AWACS bases 5 and 8 before signature and research (D-84)), the fuel of the stealth fighter is 14 and of the stealth bomber 18 (the top of the aircraft ladder: test), including a flak tower against a stealth fighter without radar, with `radar` and with `aesa_radar`
 - [x] a sabotage test (a `specialForces` attack on an enemy building at war works, at peace it is refused)
 - [ ] in 10 seeded games at `advanced` the tournament log shows at least one first strike of a covert unit (proposal)
-- [ ] Very easy, Easy and Medium create no incident by themselves (0 in 20 seeded games each)
+- [x] Very easy, Easy and Medium create no incident by themselves (0 in 20 seeded games each)
 - [x] N-02b on the new bench scenarios `save-stealth-air` and `calls-stealth-air` (stealth aircraft on both sides, made by `ai_duel.dart --start-era 5 --tech stealth_technology --save-at`)
 - [x] the fast-path test of stage 2 still passes (`stealth_rules_test`)
 
@@ -77,3 +77,7 @@ All ten fixed_calls tests passed, including a nonempty command stream with four 
 ### Review follow-up (2026-12-21)
 
 The read-only review found three AI gaps. Special forces considered only buildings already in attack range and then selected the nearest city, so a visible defensive tower, flak tower or data centre could be ignored. The covert module now ranks those visible targets first, searches the covert reachable tiles while reserving one action, moves to an attack tile and strikes in the same turn when war permits. Retreat from closed land now checks reachable open tiles and aircraft fuel before choosing a destination. Mobile radar moves toward a threatened city outside enemy tower fire. AWACS uses the scout flight planner. All 30 checks in ai_stealth_air, ai_covert_module, ai_carrier and ai_chemical passed after integration.
+
+## Combined acceptance (D-107–111)
+
+The unit-mix runs covered 20 starts per lower level with zero covert orders and zero covert intrusion seeds. The ten recorded stealth first strikes use missile boats, so the stage-specific tournament observation stays open. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.

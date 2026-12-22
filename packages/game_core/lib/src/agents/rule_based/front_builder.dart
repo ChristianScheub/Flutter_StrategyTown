@@ -99,8 +99,14 @@ class FrontBuilder {
 
       if (v.buildingCount(BuildingType.defensiveTower) < _wantTowers(v) &&
           plan.canSpend(v, towerCost)) {
-        final site = _site(unit, front, _enemyPoint(v, front), (t) => MapScan(s.state).canPlace(s.playerId, BuildingType.defensiveTower, t.position, spareCityRoom: true),
-            2, CityArea.claimRadiusFor(front.level) + 1, v, tower: true);
+        // A known front needs overlapping fire near the city. Only spend
+        // travel time on extending the claim when there is no such front.
+        final toward = _enemyPoint(v, front);
+        final expand = toward == null && plan.posture == Posture.calm;
+        final scan = MapScan(s.state);
+        final site = _site(unit, front, toward,
+            (t) => scan.canPlace(s.playerId, BuildingType.defensiveTower, t.position, spareCityRoom: true),
+            2, expand ? CityArea.claimRadiusFor(front.level) + 1 : 4, v, expand: expand);
         if (site != null && !_unsafe(v, site)) {
           BuildHelper.goAndBuild(s, unit, BuildingType.defensiveTower, site);
           continue;
@@ -263,14 +269,14 @@ class FrontBuilder {
   /// The best buildable tile around [city]: closest to [toward] (the enemy side)
   /// if given. In peace towers extend neutral borders and barracks stay close.
   Position? _site(Unit unit, Building city, Position? toward, bool Function(Tile) test,
-      int minR, int maxR, AiView v, {bool tower = false}) {
+      int minR, int maxR, AiView v, {bool expand = false}) {
     final scan = MapScan(s.state);
     final candidates = <(int, Position)>[];
     final gains = <Position, int>{};
     for (var d = minR; d <= maxR; d++) {
       for (final p in scan.ring(city.position, d)) {
         if (!test(scan.tile(p)) || scan.hostileUnitAt(p, s.playerId)) continue;
-        if (tower) {
+        if (expand) {
           if (_unsafe(v, p)) continue;
           gains[p] = TerritoryRules.neutralGain(s.state, BuildingType.defensiveTower, p);
         }
@@ -279,10 +285,7 @@ class FrontBuilder {
     }
     candidates.sort((a, b) {
       final distance = a.$1.compareTo(b.$1);
-      if (!tower) return distance;
-      // Guard the threatened approach first. Otherwise prefer extending the
-      // border over putting another tower deep inside an existing claim.
-      if (toward != null && distance != 0) return distance;
+      if (!expand) return distance;
       final gain = gains[b.$2]!.compareTo(gains[a.$2]!);
       if (gain != 0) return gain;
       if (distance != 0) return distance;

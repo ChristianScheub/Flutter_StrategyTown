@@ -33,7 +33,7 @@ The score of a candidate `c` is
 
 | Module | What the picker orders | At `none` |
 |---|---|---|
-| `TrainingModule._fighters` | land candidates, strongest first until an enemy army is visible, then ranked by matchup and price | the same order |
+| `TrainingModule._fighters` | land candidates, strongest first until an enemy army is visible, then ranked by matchup and price until the preferred role covers visible threats | original land roster in strength order, subject to replacement rules |
 | `FleetModule._shipOptions` | the armed ships of the harbour | exactly `[galleon, warship]` |
 | `AirModule._candidates` | the armed aircraft of the airfield; the wishes (fighters against aircraft, bombers against towers and cities, patrol bombers against ships, two attack helicopters against armour) name a **role** and take the best candidate of that role; the fall-back leaves out the helicopter and the sea hunter, which have a wish and a limit of their own | fighter, bomber, patrol bomber, in the order of the old wishes |
 | `ThreatModel.assess` | not a ranking: the strength of the enemy and of mine weighed by `AiView.matchupPower` | plain sums |

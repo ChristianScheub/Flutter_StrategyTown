@@ -125,29 +125,35 @@ void main() {
 
     DiplomaticStatus status(ProviderContainer c) => DiplomacyRules.statusOf(c.read(gameStateProvider), me, rival);
 
-    testWidgets('"Send to…" onto the land of a player at peace asks; no: nothing happens, the unit still waits; yes: war, and it goes',
-        (tester) async {
-      final soldier = unitAt(UnitType.soldierTroop, 4, 6, id: 'sol');
-      final (c, map) = await open(tester, field(units: [soldier]));
-      c.read(travelPickProvider.notifier).state = 'sol';
-      map.onTileTap(const Position(x: 12, y: 8));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const ValueKey('war-dialog')), findsOneWidget, reason: 'the question, not a refusal');
-      await tester.tap(find.byKey(const ValueKey('war-cancel')));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(status(c), DiplomaticStatus.peace);
-      expect(c.read(autoHarvestProvider).hasOrder('sol'), isFalse);
-      expect(c.read(travelPickProvider), 'sol', reason: 'it still waits for a destination');
-      expect(find.textContaining('No war declared'), findsOneWidget, reason: 'the player is told what the no means');
+    for (final stride in [1, 2]) {
+      testWidgets('Stride $stride "Send to…" onto the land of a player at peace asks; no: nothing happens, the unit still waits; yes: war, and it goes',
+          (tester) async {
+        final soldier = unitAt(UnitType.soldierTroop, 4, 6, id: 'sol');
+        final start = field(units: [soldier]).copyWith(research: {
+          if (stride == 2) me: const PlayerResearch(completed: {'exoskeletons'}),
+        });
+        expect(MovementRules.strideOf(start, soldier), stride);
+        final (c, map) = await open(tester, start);
+        c.read(travelPickProvider.notifier).state = 'sol';
+        map.onTileTap(const Position(x: 12, y: 8));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byKey(const ValueKey('war-dialog')), findsOneWidget, reason: 'the question, not a refusal');
+        await tester.tap(find.byKey(const ValueKey('war-cancel')));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(status(c), DiplomaticStatus.peace);
+        expect(c.read(autoHarvestProvider).hasOrder('sol'), isFalse);
+        expect(c.read(travelPickProvider), 'sol', reason: 'it still waits for a destination');
+        expect(find.textContaining('No war declared'), findsOneWidget, reason: 'the player is told what the no means');
 
-      map.onTileTap(const Position(x: 12, y: 8));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.byKey(const ValueKey('war-confirm')));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(status(c), DiplomaticStatus.war);
-      expect(c.read(autoHarvestProvider).orderOf('sol')?.destination, const Position(x: 12, y: 8), reason: 'the trip starts at once');
-      expect(c.read(travelPickProvider), isNull);
-    });
+        map.onTileTap(const Position(x: 12, y: 8));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.byKey(const ValueKey('war-confirm')));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(status(c), DiplomaticStatus.war);
+        expect(c.read(autoHarvestProvider).orderOf('sol')?.destination, const Position(x: 12, y: 8), reason: 'the trip starts at once');
+        expect(c.read(travelPickProvider), isNull);
+      });
+    }
 
     testWidgets('a march over the land of a player at peace: the card says so, the march asks; no keeps the card, yes: war and the march',
         (tester) async {

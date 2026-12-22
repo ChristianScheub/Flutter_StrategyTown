@@ -24,8 +24,14 @@ void main(List<String> args) {
   ]) : null;
   final count = args.contains('--games') ? int.parse(args[args.indexOf('--games') + 1]) : 20;
   TurnOrchestrator.verbose = false;
-  var wins = 0;
-  for (var seed = 1; seed <= count; seed++) {
+  var wins = 0, totalRounds = 0, totalBlocked = 0;
+  int? earliest;
+  final limit = reference && args.contains('--deadline') ? 150 : 600;
+  final firstSeed = args.contains('--seed') ? int.parse(args[args.indexOf('--seed') + 1]) : 1;
+  for (var seed = firstSeed; seed < firstSeed + count; seed++) {
+    final blocked = <int>{};
+    var rounds = 0;
+    RuleBasedAgent.onTrainingReserved = (turn, _) => blocked.add(turn);
     final c = ProviderContainer();
     try {
       GameRng.seed(seed);
@@ -40,12 +46,14 @@ void main(List<String> args) {
         }
       }
       final initial = c.read(gameStateProvider).turn;
+      if (!c.read(gameStateProvider).researchVictory) throw StateError('Research victory is disabled');
       int? firstPaid, finalPaid;
-      for (var i = 0; i < 600; i++) {
+      for (var i = 0; i < limit; i++) {
         final start = c.read(gameStateProvider);
         if (start.isGameOver) break;
         if (seeded != null) notifier.updateState(seeded.seed(start));
         controller.endTurn();
+        rounds++;
         final state = c.read(gameStateProvider);
         for (final r in ResearchRules.raceOf(state).values) {
           if (r.stage >= 1 || r.running?.techId == 'agi_1') firstPaid ??= state.turn - initial;
@@ -54,18 +62,37 @@ void main(List<String> args) {
         if (reference && finalPaid != null) break;
       }
       final end = c.read(gameStateProvider);
+      print('seed $seed end ${end.turn} training reserve blocked ${blocked.length}/$rounds rounds');
       final won = end.victoryKind == VictoryKind.research;
-      if (won) wins++;
+      totalRounds += rounds;
+      totalBlocked += blocked.length;
+      if (won) {
+        wins++;
+        if (earliest == null || end.turn < earliest) earliest = end.turn;
+      }
       if (reference) {
+        for (final id in end.activePlayerIds) {
+          final stock = end.getPlayerResources(id);
+          final next = end.researchOf(id).completed.contains('agi_1') ? ResearchRules.victoryTech : 'agi_1';
+          final gap = {for (final e in tree.byId(next)!.cost.entries)
+            if (e.value > stock.getAmount(e.key)) e.key.name: e.value - stock.getAmount(e.key)};
+          print('$id $next shortfall $gap, library ${ResearchRules.hasLibrary(end, id)}, '
+              'university ${end.buildings.any((b) => b.ownerID == id && b.type == BuildingType.university)}');
+        }
         print('seed $seed agi_1 paid $firstPaid, rounds from era VI complete to agi_2 paid ${finalPaid ?? "unreached"}');
       } else {
         print('seed $seed first research victory ${won ? end.turn : "none"}');
       }
     } finally {
+      RuleBasedAgent.onTrainingReserved = null;
       c.dispose();
     }
   }
-  if (!reference) print('Research victories $wins/$count');
+  print('Training reserve blocked $totalBlocked/$totalRounds rounds');
+  if (!reference) {
+    print('Research victories $wins/$count, earliest ${earliest ?? "none"}');
+    if (earliest != null && earliest < 300) throw StateError('Early research victory in round $earliest');
+  }
 }
 
 /// A fixed-income diagnostic, separate from the seeded game samples. Preserve

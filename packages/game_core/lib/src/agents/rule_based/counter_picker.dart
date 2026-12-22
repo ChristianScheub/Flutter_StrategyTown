@@ -46,7 +46,24 @@ final class CounterPicker {
     if (profile.arsenal == ArsenalSkill.none || candidates.length < 2 || view.enemyArmy.isEmpty) {
       return List.of(candidates);
     }
-    return rank(view, profile, candidates, strengthOf: strengthOf, costOf: costOf);
+    final ranked = rank(view, profile, candidates, strengthOf: strengthOf, costOf: costOf);
+    // A cheap specialist should not fill every subsequent training slot.
+    // Once its role covers the threats it counters, restore strength order.
+    final pick = UnitSpecs.of(ranked.first);
+    if (ranked.first != candidates.first) {
+      final coverage = view.roleCount(pick.role);
+      if (coverage > 0) {
+        var threats = 0;
+        for (final enemy in view.enemyArmy) {
+          if (enemy.type == UnitType.commander || enemy.spec.role == CombatRole.none) continue;
+          if (_hit(pick, enemy.spec) > 1 || (enemy.isAir && pick.hitsAir)) {
+            if (++threats > coverage) return ranked;
+          }
+        }
+        return List.of(candidates);
+      }
+    }
+    return ranked;
   }
 
   /// [candidates] ordered best first for [profile] (equal scores keep the input order), as a new list. With

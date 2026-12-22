@@ -198,6 +198,9 @@ class TrainingModule {
     Position? at; // the first city, looked up once when first needed
     for (final trainer in trainers) {
       for (final t in trainer.trainableUnits) {
+        // The pre-Arsenal roster ends at virtualTower. Sorting the expanded
+        // list by strength alone made elephants displace Easy's infantry.
+        if (plan.profile.arsenal == ArsenalSkill.none && t.index > UnitType.virtualTower.index) continue;
         if (UnitUpgradeRules.replacedIn(s.state, s.playerId, trainer, t)) continue;
         if (!_isMilitary(t) || !ResearchRules.canTrain(s.state, s.playerId, t)) continue;
         // A partisan cannot capture. Only an army that plans covert moves recruits one.

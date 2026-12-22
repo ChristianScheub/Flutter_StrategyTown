@@ -9,10 +9,14 @@
 - [x] **6.2 / Stage 7** Missile interception integration at x0.80 against cruise and x0.90 against ballistic. Stage 6 pins the two values.
 - [x] **6.2** A swarm attack damages the aimed unit and other hostile units within radius 1.
 - [x] **6.3** AI observes visible drones and requests a counter. The new research has priorities. Legacy choices at ArsenalSkill.none stay intact.
-- [ ] **6.3** Seeded AI response within ten rounds in at least eight of ten games.
+- [x] **6.3** Seeded AI response within ten rounds in at least eight of ten games.
 - [x] **6.4** HUD identifies the new units and building. Models or working fallbacks are available.
 - [x] **Closing** Record focused validation, decisions, dependencies and deferred evidence in the exit record and stage status.
 
 [Exit record](../analysis/stage-06-exit.md) and [D-89](../ConceptArsenal.md#9-design-decisions).
 
 Stage 7 integration verified by missile_strike_test, including the two factors, range and shared battery cap.
+
+## Combined acceptance (D-107–111)
+
+All ten Hard island starts produced mobile flak in the first AI turn after a visible drone swarm. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.

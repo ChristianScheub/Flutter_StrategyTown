@@ -79,7 +79,7 @@ class SiegeModule {
       }
       if (inReach >= need) out.add(t);
     }
-    return out;
+    return plan.raceTargets(v, out);
   }
 
   /// Where the siege goes: the sheltered enemy towers, else the fighter of
@@ -91,7 +91,7 @@ class SiegeModule {
           .map((t) => t.position)
           .reduce((a, b) => a.manhattanDistance(from) <= b.manhattanDistance(from) ? a : b);
     }
-    final towers = v.knownEnemyTowers;
+    final towers = plan.raceTargets(v, v.knownEnemyTowers);
     Position? best;
     var bestD = 1 << 30;
     for (final u in v.army) {

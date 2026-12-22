@@ -27,10 +27,12 @@ class StrikeRules {
   /// Returns the damage multiplier from the strongest batteries on the
   /// target's side. The target battery can help defend its own tile.
   static double interceptionFactor(
-      GameState state, Position target, Unit attacker, String targetOwner) {
+      GameState state, Position target, Unit attacker, String targetOwner,
+      {bool cityCentre = false}) {
     final missileClass = attacker.spec.missileClass;
     if (missileClass == null) return 1.0;
     final side = {targetOwner, ...state.diplomacy.alliesOf(targetOwner)};
+    var batteries = 0;
     final factors = <double>[];
     for (final building in state.buildings) {
       if (!side.contains(building.ownerID)) continue;
@@ -44,6 +46,7 @@ class StrikeRules {
       }
       if (distance > defenceRadius) continue;
       if (building.type == BuildingType.missileDefence) {
+        batteries++;
         factors.add(missileClass == MissileClass.cruise
             ? cruiseFactor
             : ballisticFactor);
@@ -53,9 +56,17 @@ class StrikeRules {
       }
     }
     factors.sort();
+    // D-107: overlapping dedicated batteries shield the city centre.
+    // Flak and laser sites intercept normally but cannot supply this bonus.
+    var protection = 1.0;
+    if (cityCentre) {
+      for (var i = 2; i < batteries && i < maxBatteries; i++) {
+        protection *= 0.45;
+      }
+    }
     return factors
         .take(maxBatteries)
-        .fold(1.0, (total, factor) => total * factor);
+        .fold(protection, (total, factor) => total * factor);
   }
 
   /// Applies the flat area effect of a validated launch to every side.

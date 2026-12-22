@@ -44,3 +44,7 @@ ai_unit_upgrade_test exercises the four-unit cap, elite priority over ID order, 
 ## Balance and performance evidence
 
 See [the integrated measurements](../analysis/acceptance.md) for the matrix, the six fixed workloads, the AGI funding check and the limits of the sample.
+
+## Combined acceptance (D-107–111)
+
+The price table is recorded. Same-level parity cannot certify the adjacent-level tournament gate. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.

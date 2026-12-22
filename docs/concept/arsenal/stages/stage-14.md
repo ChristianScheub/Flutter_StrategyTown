@@ -21,3 +21,7 @@ The stride overlay widget passed with cached package metadata and --no-pub. The 
 ## Acceptance evidence (D-101)
 
 Flutter stride_overlay_test exercised the stride-2 overlay. action_panel_test selected the space centre and SAM launcher. events_ui_test rendered an actual forced Rogue AI effect with a three-round duration and two rounds of lost research savings.
+
+## Combined acceptance (D-107–111)
+
+Both strides passed a complete Hard builder turn and the Flutter border prompt. The source audit and six fixed workloads passed. Exhaustive route and tournament checks remain open. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.

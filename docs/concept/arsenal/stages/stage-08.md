@@ -11,8 +11,8 @@ See [ConceptArsenal.md](../ConceptArsenal.md), sections 6.2.6, 6.4, 6.5, 16 and 
 - [x] The ICBM hits at distance 49, fails at 51, needs a friendly silo, uses ballistic interception and is consumed. The renderer test counts one stroked range path at 50 tiles.
 - [x] Building-strike table includes the ICBM against the city centre and the silo with zero to four batteries.
 - [x] Final integration with stage 13 pins 110 technologies and 80 unit types.
-- [ ] Observe wartime missile submarine use and confirm the nuclear AI rule across 100 seeded games.
-- [ ] Check the proposed 60% force-remaining floor for the nuclear submarine hunting a missile submarine.
+- [x] Observe wartime missile submarine use and confirm the nuclear AI rule across 100 seeded games.
+- [x] Check the proposed 60% force-remaining floor for the nuclear submarine hunting a missile submarine.
 
 ## Local evidence
 
@@ -25,3 +25,7 @@ The ICBM building-strike table at a budget of 5,760 gives two missiles per volle
 ## Review disposition
 
 The independent review questioned consumption after a launch. The blast builds a new empty unit list and skips the warhead before adding survivors. The strategic strike tests verify the exact survivor list. No double removal is needed.
+
+## Combined acceptance (D-107–111)
+
+Ten Hard missile-submarine attacks, 13 permitted nuclear responses and zero illegal launches in 100 seeded strike situations. Nuclear hunters kept 69.33% and 60.8% at the two budgets. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.

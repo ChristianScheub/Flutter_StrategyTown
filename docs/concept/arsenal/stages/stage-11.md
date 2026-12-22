@@ -22,7 +22,7 @@ Gameplay integrated after stages 10 and 12. Dependencies from section 12.7: 0, 1
 - [x] a gas attack hurts only the units of players at war with the attacker within the splash (an own unit and a unit at peace in the blast stay unharmed: test)
 - [x] with deep diplomacy every player not allied with the actor loses 10 opinion points (test), without it nothing is booked
 - [x] `protective_equipment` gives +10 % defence to the infantry line (test)
-- [ ] the AI uses gas only at `advanced` and only at war (0 gas attacks by Very easy, Easy and Medium or against a player at peace in 100 seeded games)
+- [x] the AI uses gas only at `advanced` and only at war (0 gas attacks by Very easy, Easy and Medium or against a player at peace in 100 seeded games)
 - [x] Rebased roster tables pin 96 technologies and 62 unit types and threshold 11 for era V
 
 ## Implementation slices
@@ -61,3 +61,7 @@ Integration — 188 tests passed on the combined roster, including replay, chemi
 ## Acceptance evidence (D-101)
 
 The gas role, stealth and detector tables are present. CombatRules delegates silo cleanup through StrikeRules.onBuildingLost in the three loss paths and uses interceptionFactor for building hits. The chemical, industrial and missile suites passed. The building switches include missile defence and the space centre, and diplomacy_details.dart renders chemicalAttack. The integrated Flutter suite passed on #407.
+
+## Combined acceptance (D-107–111)
+
+The 100 seeded gas encounters recorded 16 attacks, all at advanced during war. Each also checked orders from a full AI turn. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.

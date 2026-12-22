@@ -1,0 +1,16 @@
+destroyer budget=3360 pass=0: 0.9386363636363637 vs 0.0
+destroyer budget=3360 pass=1: 0.9113636363636364 vs 0.0
+destroyer budget=3360 pass=2: 0.9113636363636364 vs 0.0
+destroyer budget=6000 pass=0: 0.95 vs 0.0
+destroyer budget=6000 pass=1: 0.9199999999999999 vs 0.0
+destroyer budget=6000 pass=2: 0.9199999999999999 vs 0.0
+nuclearSubmarine budget=3360 pass=0: 0.6933333333333334 vs 0.0
+nuclearSubmarine budget=3360 pass=1: 0.6933333333333334 vs 0.0
+nuclearSubmarine budget=3360 pass=2: 0.6933333333333334 vs 0.0
+nuclearSubmarine budget=6000 pass=0: 0.608 vs 0.0
+nuclearSubmarine budget=6000 pass=1: 0.608 vs 0.0
+nuclearSubmarine budget=6000 pass=2: 0.608 vs 0.0
+{target: cityCenter, batteries: 4, unit: cannon, targetHealth: 199, damagePerUnit: 70, volley: 420, rounds: 1}
+{target: cityCenter, batteries: 4, unit: v2Rocket, targetHealth: 199, damagePerUnit: 38, volley: 76, rounds: 3}
+{target: cityCenter, batteries: 4, unit: cruiseMissile, targetHealth: 199, damagePerUnit: 12, volley: 36, rounds: 6}
+{target: cityCenter, batteries: 4, unit: ballisticMissile, targetHealth: 199, damagePerUnit: 89, volley: 89, rounds: 3}

@@ -44,6 +44,10 @@ import 'training_module.dart';
 /// modules in a fixed order: training first (new units can act right away),
 /// then settlers, workers and the military.
 class RuleBasedAgent implements PlayerAgent {
+  /// Optional benchmark observer. Called once per player turn when the
+  /// reserve alone blocks an otherwise affordable training request.
+  static void Function(int turn, String player)? onTrainingReserved;
+
   final AiMemory _memory = AiMemory();
 
   /// What the AI remembers (read by a network that looks at the game).
@@ -152,6 +156,7 @@ class RuleBasedAgent implements PlayerAgent {
     // All training, construction and building upgrades pass through the session,
     // including the modules which normally decide using only a food floor.
     if (AiPlan.agiReserve(AiView(session.state, session.playerId), effective).isNotEmpty) {
+      var reported = false;
       session.allowsPurchase = (command, against) {
         final state = session.state;
         final me = session.playerId;
@@ -173,7 +178,14 @@ class RuleBasedAgent implements PlayerAgent {
         } else {
           return true;
         }
-        return plan.canSpend(AiView(state, me), cost, against: against);
+        final view = AiView(state, me);
+        final allowed = plan.canSpend(view, cost, against: against);
+        if (!allowed && command is TrainUnit && !reported && onTrainingReserved != null &&
+            !plan.savingForBarracks && view.canAfford(cost)) {
+          reported = true;
+          onTrainingReserved!(state.turn, me);
+        }
+        return allowed;
       };
     }
     lastPlan = plan;

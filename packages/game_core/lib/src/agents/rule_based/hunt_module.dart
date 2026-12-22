@@ -120,10 +120,14 @@ class HuntModule {
     if (state.fogOfWar) _markSeen(v);
     _refreshLand(v);
     final land = mem.huntLand;
-    final cities = [
+    final owner = plan.targetOwner;
+    final labs = owner != null && rivals.contains(owner) && plan.profile.arsenal.watchesResearchRace &&
+        v.researchRace[owner]?.running?.techId == ResearchRules.victoryTech
+        ? AiPlan.researchSites(v, owner, v.myCities.first.position) : const <Building>[];
+    final cities = labs.isNotEmpty ? labs : plan.raceTargets(v, [
       for (final c in v.enemyCities)
         if (rivals.contains(c.ownerID)) c
-    ];
+    ]);
     if (cities.any((c) => _touches(land, c.position))) {
       // A rival city is in walking reach: the army goes there as usual.
       mem.huntQuiet = state.turn;
@@ -139,7 +143,7 @@ class HuntModule {
     var attack = false, settle = false;
     if (cities.isNotEmpty && ready) {
       final home = v.myCities.first.position;
-      cities.sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+      if (labs.isEmpty) cities.sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
       goal = cities.first.position;
       attack = true;
       mem.huntQuiet = state.turn;

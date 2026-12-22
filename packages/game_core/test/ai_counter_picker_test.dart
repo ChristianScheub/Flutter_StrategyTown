@@ -245,6 +245,21 @@ Map<String, List<String>> choices(GameState state, AiDifficulty level) {
 }
 
 void main() {
+  test('none preserves the land roster after researching legions and elephants', () {
+    final s = world(
+      units: [unit(UnitType.archer, -6, 0)],
+      buildings: [building(BuildingType.barracks, -8, 3)],
+      done: {...base, 'legions', 'war_elephants'},
+    );
+    final session = Recording(s, me);
+    final mem = AiMemory();
+    final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.easy.profile);
+    TrainingModule(session, plan, mem).run();
+    expect(session.trained, isNotEmpty);
+    expect(session.trained, isNot(contains('warElephant@barracks')));
+    expect(session.trained, isNot(contains('legionary@barracks')));
+  });
+
   test('only advanced armies recruit partisans for covert moves', () {
     final s = world(
       units: [unit(UnitType.archer, -6, 0), unit(UnitType.rider, -7, 0, 'player')],
@@ -337,6 +352,16 @@ void main() {
         expect(identical(ranked, candidates), isFalse);
         expect(GameRng.idCalls, before);
       }
+    });
+
+    test('a covered cavalry threat no longer fills every slot with cheap pikemen', () {
+      final own = [unit(UnitType.pikeman, -10, 0)];
+      List<UnitType> picks(int riders) => CounterPicker.rankLand(
+        viewOf(mine: own, theirs: foes(UnitType.rider, riders)), AiDifficulty.hardRules.profile,
+        [UnitType.tank, UnitType.pikeman], strengthOf: (t) => t == UnitType.tank ? 50 : 10,
+        costOf: (t) => t == UnitType.tank ? 500 : 20);
+      expect(picks(1).first, UnitType.tank);
+      expect(picks(2).first, UnitType.pikeman);
     });
 
     test('land slots still counter visible cavalry, armour and aircraft at equal strength', () {
