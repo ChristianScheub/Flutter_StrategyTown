@@ -1,5 +1,24 @@
 import 'package:game_core/game_core.dart';
 
+/// How the cities of a realm are built up, by its strength (the sum over its lands): the stronger the realm, the more stands round
+/// each city. All of them are towns round a larger capital, with the libraries of the Middle Ages (the capital a library and a
+/// university, the next two cities a library each: three libraries, the most a player may have), a ring of walls round the core
+/// and harbours where the city lies at the coast. The numbers are those of Europe 2020 (first values, not tuned; concept D-89), except
+/// the housing of a capital: 3 in every tier, because the housing is placed before the library and the university and a cramped
+/// capital would lose them (a capital of level 5 needs 18 people, and 3 housing give 19).
+const _great = CityPreset(
+    cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 3, farms: 8, lumberCamps: 5, mines: 3, wallRing: true, harbours: 2,
+    capitalCore: [BuildingType.library, BuildingType.university], cityCore: [BuildingType.library], cityCoreCities: 2);
+const _large = CityPreset(
+    cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 3, farms: 6, lumberCamps: 4, mines: 2, wallRing: true, harbours: 2,
+    capitalCore: [BuildingType.library, BuildingType.university], cityCore: [BuildingType.library], cityCoreCities: 2);
+const _medium = CityPreset(
+    cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 3, farms: 5, lumberCamps: 3, mines: 2, wallRing: true, harbours: 1,
+    capitalCore: [BuildingType.library, BuildingType.university], cityCore: [BuildingType.library], cityCoreCities: 2);
+const _small = CityPreset(
+    cityLevel: 3, capitalLevel: 5, housing: 2, capitalHousing: 3, farms: 4, lumberCamps: 3, mines: 1, wallRing: true, harbours: 1,
+    capitalCore: [BuildingType.library, BuildingType.university], cityCore: [BuildingType.library], cityCoreCities: 2);
+
 /// Europe around 1300: the realms of the Middle Ages on the map of Europe. The proof that a second scenario is a file and
 /// nothing else (concept 6.2): the lands of today are grouped into realms (one faction owns several regions of the layer), a
 /// start in the Middle Ages (research of era II, libraries and a university in the cities), the Ottomans an era ahead, an alliance
@@ -36,7 +55,9 @@ final europeMedieval = Scenario(
       Faction(id: 'RUS', name: "Rus'", regions: ['UKR', 'BLR', 'MDA', 'LVA', 'EST'], colour: 0xFFCF9E4E),
     ],
   ),
-  profile: StartProfile(era: 2, cities: CityPreset.medieval),
+  // The same tiers as the cities: from 3,000,000 the biggest build-up, from 1,000,000 the large one, from 400,000 the medium one,
+  // else the small one.
+  profile: StartProfile(era: 2, citiesByStrength: CityPresets.byStrength([(3000000, _great), (1000000, _large), (400000, _medium)], otherwise: _small)),
   alliances: [
     Alliance(['FRA', 'ESP', 'PRT']),
   ],
