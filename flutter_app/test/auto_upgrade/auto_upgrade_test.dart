@@ -13,7 +13,7 @@ import '../auto_harvest/test_world.dart';
 
 /// A farm, mine or lumber camp of [owner] at [level] with a fixed id.
 Building producer(BuildingType type, int level, String id, {String owner = 'player', int slot = 0}) {
-  final at = Position(x: 2 + slot, y: 2);
+  final at = Position(x: 2 + slot % 11, y: 2 + slot ~/ 11);
   Building b = switch (type) {
     BuildingType.farm => Farm.create(at, ownerID: owner),
     BuildingType.lumberCamp => LumberCamp.create(at, ownerID: owner),
@@ -81,6 +81,19 @@ void main() {
     final g = FakeGame(rich([producer(BuildingType.mine, 1, 'm1')]));
     g.endTurn();
     expect(g.given, isEmpty);
+  });
+
+  test('saved late-game cap upgrades exactly 100 distinct buildings per round', () {
+    expect(AutoUpgradeSettings.perRoundChoices.last, 100);
+    final settings = AutoUpgradeSettings.fromJson(all(perRound: 100).toJson());
+    expect(settings.perRound, 100);
+    final g = FakeGame(rich([
+      for (var i = 0; i < 101; i++) producer(BuildingType.mine, 1, 'mine$i', slot: i),
+    ]));
+    g.runner.update(settings);
+    expect(g.upgraded, hasLength(100));
+    expect(g.upgraded.toSet(), hasLength(100));
+    expect(g.state.buildings.where((b) => b.level == 1), hasLength(1));
   });
 
   test('picks the quickest payback first and stops at the cap', () {
