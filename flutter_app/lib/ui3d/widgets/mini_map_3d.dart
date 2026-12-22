@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/mini_map.dart' show ExploredArea;
-import '../hud/faction_view.dart';
 import '../camera/iso_camera.dart';
 import '../render/profile.dart';
 import '../render/world_picture.dart';
@@ -28,8 +27,8 @@ class MiniMap3D extends StatefulWidget {
   final Size size;
   final void Function(Position p) onJump;
 
-  /// The factions of the scenario, whose land is tinted in their colours (null: none).
-  final FactionView? factions;
+  /// The land of the game as the player knows it, tinted in the colours of its owners (null: none).
+  final WorldLand? land;
 
   const MiniMap3D({
     super.key,
@@ -41,7 +40,7 @@ class MiniMap3D extends StatefulWidget {
     required this.camera,
     required this.onJump,
     this.size = const Size(184, 112),
-    this.factions,
+    this.land,
   });
 
   @override
@@ -89,15 +88,28 @@ class _MiniMap3DState extends State<MiniMap3D> {
   final _MiniMapDots _dots = _MiniMapDots();
 
   @override
+  void initState() {
+    super.initState();
+    // (the land changes with the game, and the picture is made again in the background: it tells when the new one is there)
+    _picture.addListener(_pictureMade);
+  }
+
+  void _pictureMade() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _picture.removeListener(_pictureMade);
     _picture.dispose();
     _dots.dispose();
     super.dispose();
   }
 
   void _ensureImage() {
-    // The picture of what is shown, in the colours of the factions (no borders, no gold: at this size they only blur it).
-    _picture.ensure(widget.map, widget.explored, factions: widget.factions, borders: false, markOwn: false);
+    // The picture of what is shown, in the colours of the owners of the land (no borders, no gold: at this size they only blur it). The
+    // first picture is made at once, the next ones (the land changes with every round) in the background.
+    _picture.ensure(widget.map, widget.explored, land: widget.land, borders: false, markOwn: false, background: _picture.image != null);
   }
 
   MiniMapFit _fit() {

@@ -49,6 +49,24 @@ void main() {
     expect(v.band.map((b) => b.$2).toSet(), {'player', 'ai_player'});
   });
 
+  test('says whose land a tile is, as the player knows it: one question for the picture of the world, no list', () {
+    final s = world();
+    final v = TerritoryView.of(s, 'player')!;
+    expect(v.ownerAt(0, 0), 'player');
+    expect(v.ownerAt(3, 0), 'player');
+    expect(v.ownerAt(12, 0), 'ai_player');
+    expect(v.ownerAt(0, 9), isNull, reason: 'free land');
+    expect(v.ownerAt(100, 100), isNull, reason: 'outside the map');
+    // Only what the player has explored: a tile the mask hides has no owner.
+    final masked = TerritoryView.of(s, 'player', seen: (x, y) => x < 6, seenStamp: 'half')!;
+    expect(masked.ownerAt(0, 0), 'player');
+    expect(masked.ownerAt(12, 0), isNull, reason: 'not explored: not known');
+    // The question is the answer of the territory: the same as the lists of the view say.
+    for (final (p, owner) in v.land.take(200)) {
+      expect(v.ownerAt(p.x, p.y), owner);
+    }
+  });
+
   test('no line along a coast: land next to water is not bordered, land next to land is', () {
     final sea = {for (var x = -8; x <= -6; x++) for (var y = -12; y <= 12; y++) pos(x, y)};
     final v = TerritoryView.of(world(water: sea), 'player')!;

@@ -200,8 +200,8 @@ a farm yields about 38, so about 1,200 per round. Border outposts are therefore 
 
 ### 6.4 User interface and interaction
 
-Not part of this note. The overview, minimap and far view show the static faction tables (`FactionView`) today; the borders concept
-shows the live territory instead (see its section 6.4).
+Not part of this note. The overview, minimap and far view showed the static faction tables (`FactionView`); since scenario engine
+D-92 they show the live territory (what the buildings claim), the same land as the map close up; the factions give the colours there.
 
 ### 6.5 Computer players and AI behaviour
 
@@ -389,6 +389,7 @@ No review yet.
 | 2026-12-20 | Created as a handover note from the borders concept (its D-17): numbers, considerations, alternatives and open questions. |
 | 2026-12-22 | Europe 2020 now starts built up (scenario engine concept D-86): about 6,700 buildings instead of about 1,900 (3,108 walls, 124 harbours, more farms, lumber camps, mines and housing), by the strength of the country. The numbers of 6.3 ("about 2,100 buildings", the economy estimate) are from before. The claimed land hardly changed (22,364 to 22,838 tiles of about 100,000), so what this note is about, the start borders, is still open. |
 | 2026-12-22 | **The start borders are decided and built for Europe 2020** (scenario engine concept D-90): no base land (the owner: it would be inconsistent with the free game), the land is built up with buildings: a wall along every border and level-5 outposts on a grid inside the countries (the countries hold 89 % of their land through their buildings, 18 % before). The 'border fill' of this note is a start step `LandFiller`; the open questions Q-E1 (the yield: normal, a very strong economy is fine), Q-E2 (level 5, radius 2), Q-E4 (gaps where nothing fits: accepted), Q-E6 (inside the border) are answered. The coast ring and Europe, Middle Ages are still open. |
+| 2026-12-22 | **The far map shows the live land** (scenario engine D-92): the picture of the world, the mini map and the overview are tinted by the territory the buildings hold (`TerritoryView.ownerAt`), not by the static tables of the factions; the names are the signs of the map close up. |
 
 ## 20. References
 

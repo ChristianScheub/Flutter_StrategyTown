@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../widgets/mini_map.dart' show ExploredArea;
+import '../render/scene_painter.dart' show OwnerColors;
+import '../render/territory_view.dart';
 import '../render/world_picture.dart';
 import 'hud_style.dart';
 import 'faction_view.dart';
@@ -78,8 +80,11 @@ class WorldOverviewData {
   /// The smallest distance between two cities (0: no rule).
   final int cityGap;
 
-  /// The factions of the scenario (colours, names, city counts); null in a game without one.
+  /// The factions of the scenario (names, city counts, and the colours of their land); null in a game without one.
   final FactionView? factions;
+
+  /// The land of the game as the player knows it, laid over the picture of the world (null: no land is known).
+  final WorldLand? land;
 
   const WorldOverviewData({
     required this.state,
@@ -89,6 +94,7 @@ class WorldOverviewData {
     required this.links,
     required this.cityGap,
     this.factions,
+    this.land,
   });
 
   /// [real] is the game, [known] the game as the current player knows it
@@ -133,6 +139,10 @@ class WorldOverviewData {
       }
       links.sort((a, b) => a.distance.compareTo(b.distance));
     }
+    // The land: the same the map shows close up (its borders layer, made once per territory), in the colours of the map.
+    final territory = TerritoryView.of(known, me, seen: explored.mask, seenStamp: explored.maskStamp);
+    final enemies = {for (final b in known.buildings) b.ownerID, for (final u in known.units) u.ownerID}..remove(me);
+    final land = territory == null ? null : WorldLand.of(territory, factions: factions, colors: OwnerColors.of(enemies));
     return WorldOverviewData(
         state: real,
         explored: explored,
@@ -140,7 +150,8 @@ class WorldOverviewData {
         rivals: rivals,
         links: links,
         cityGap: real.cityGap,
-        factions: factions);
+        factions: factions,
+        land: land);
   }
 
   /// With very many rival cities (a game without fog of war shows all of them, and a
@@ -389,7 +400,7 @@ class _MapViewState extends State<_MapView> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
-    _world.ensure(data.state.map, data.explored, factions: data.factions, background: true);
+    _world.ensure(data.state.map, data.explored, land: data.land, background: true);
     return LayoutBuilder(builder: (context, box) {
       final size = box.biggest;
       final world = data.bounds;

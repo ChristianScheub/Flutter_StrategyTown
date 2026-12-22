@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/hud/faction_view.dart';
 import 'package:flutter_city_frontend/ui3d/render/far_world_painter.dart';
+import 'package:flutter_city_frontend/ui3d/render/land_signs.dart';
+import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show ScenePainter;
 import 'package:flutter_city_frontend/ui3d/render/terrain_layer_painter.dart' show TerrainLayerPainter;
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
@@ -35,6 +37,8 @@ void main() {
     Position at = const Position(x: 0, y: 0),
     void Function(Position)? onTile,
     FactionView? factions,
+    TerritoryView? territory,
+    List<LandSign> landSigns = const [],
   }) =>
       MaterialApp(
         home: Scaffold(
@@ -53,6 +57,8 @@ void main() {
               onUnitTap: (_) {},
               onBuildingTap: (_) {},
               factions: factions,
+              territory: territory,
+              landSigns: landSigns,
             ),
           ),
         ),
@@ -211,7 +217,7 @@ void main() {
     expect(taps, hasLength(1));
   });
 
-  testWidgets('names the factions of the scenario on the far view, the own one first', (tester) async {
+  testWidgets('names the lands the map shows (the same signs), the own one first, and marks the cities with their level', (tester) async {
     GameRng.seed(5);
     final c = ProviderContainer();
     addTearDown(c.dispose);
@@ -222,10 +228,15 @@ void main() {
     final explored = ExploredArea()
       ..see(s, me)
       ..showWorld(s);
+    final land = TerritoryView.of(s, me)!;
+    final signs = LandSigns.of(s, me, land);
+    expect(signs, isNotEmpty);
     final controller = GameMapController();
     await tester.pumpWidget(host(
       controller: controller,
       factions: factions,
+      territory: land,
+      landSigns: signs,
       tiles: s.map,
       explored: explored,
       mine: s.buildings.where((b) => b.ownerID == me).toList(),
@@ -235,8 +246,9 @@ void main() {
     controller.setZoom!(0.0001);
     await frames(tester);
     final p = far(tester);
-    expect(p.labels, hasLength(factions.length));
-    expect(p.labels.where((l) => l.own).map((l) => l.text), ['Germany']);
+    expect(p.labels, hasLength(signs.length), reason: 'a name for each piece of land of the map, not for each country of a table');
+    expect(p.labels.where((l) => l.own).map((l) => l.text).toSet(), {'Germany'});
+    expect(p.labels.every((l) => l.size >= TerritoryView.minPiece), isTrue);
     expect(p.cities.where((x) => x.own), hasLength(s.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).length));
     expect(p.cities, hasLength(s.buildings.where((b) => b.type == BuildingType.cityCenter).length));
     expect(p.image, isNotNull, reason: 'the picture of Europe is made');
@@ -249,5 +261,77 @@ void main() {
     expect(tl.dx, greaterThanOrEqualTo(0));
     expect(br.dx, lessThanOrEqualTo(view.width));
     expect(br.dy, lessThanOrEqualTo(view.height));
+  });
+
+  group('the detail of the far view fades smoothly with the zoom, each piece by its own size', () {
+    test('the marks of the cities of the others fade out step by step, the sooner the smaller the city', () {
+      double at(double perTile, int level) => FarWorldPainter.cityVisibility(perTile, level);
+      for (final level in [1, 3, 10]) {
+        var last = 0.0;
+        for (var t = 0.0; t <= 4.0; t += 0.01) {
+          final v = at(t, level);
+          expect(v, inInclusiveRange(0.0, 1.0));
+          expect(v, greaterThanOrEqualTo(last), reason: 'never less when zoomed in: $level at $t');
+          expect(v - last, lessThan(0.07), reason: 'no jump: level $level at $t');
+          last = v;
+        }
+        expect(at(0.1, level), 0.0, reason: 'nothing far out');
+        expect(at(4.0, level), 1.0, reason: 'all of it near by');
+      }
+      expect(at(1.2, 1), lessThan(at(1.2, 5)), reason: 'a larger city stays visible further out');
+      expect(at(1.2, 5), lessThan(at(1.2, 10)));
+      expect(at(1.45, 3), lessThan(0.3), reason: 'with all of Europe on the screen the small cities are hardly there (a tile is about 1.45 pixels)');
+    });
+
+    test('the names of the lands fade out step by step, the sooner the smaller the land', () {
+      double at(double perTile, int tiles) => FarWorldPainter.labelVisibility(perTile, tiles);
+      for (final tiles in [14, 400, 20000]) {
+        var last = 0.0;
+        for (var t = 0.0; t <= 20.0; t += 0.01) {
+          final v = at(t, tiles);
+          expect(v, inInclusiveRange(0.0, 1.0));
+          expect(v, greaterThanOrEqualTo(last));
+          expect(v - last, lessThan(0.1), reason: '$tiles tiles at $t');
+          last = v;
+        }
+        expect(at(0.01, tiles), 0.0);
+      }
+      expect(at(1.2, 400), lessThan(at(1.2, 20000)), reason: 'the name of a large land stays further out');
+      expect(at(1.2, 20000), 1.0, reason: 'a large country is named with all of Europe on the screen');
+    });
+
+    testWidgets('the same far view in every game: a game without a scenario lays its land over the picture too', (tester) async {
+      GameRng.seed(3);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(gameStarterProvider).startNow(Scenario.free, const GameSetup(levels: ['easy']));
+      // (the free game starts with a settler: a city gives the land)
+      final start = c.read(gameStateProvider);
+      final me = start.currentPlayerId;
+      final s = start.copyWith(buildings: [
+        ...start.buildings,
+        Building.create(BuildingType.cityCenter, start.units.firstWhere((u) => u.ownerID == me).position, ownerID: me),
+      ]);
+      final explored = ExploredArea()
+        ..see(s, me)
+        ..showWorld(s);
+      final land = TerritoryView.of(s, me)!;
+      final controller = GameMapController();
+      await tester.pumpWidget(host(
+        controller: controller,
+        territory: land,
+        landSigns: LandSigns.of(s, me, land),
+        tiles: s.map,
+        explored: explored,
+        mine: s.buildings.where((b) => b.ownerID == me).toList(),
+        rivals: s.buildings.where((b) => b.ownerID != me).toList(),
+        at: s.cameraPosition,
+      ));
+      controller.setZoom!(0.0001);
+      await frames(tester);
+      final p = far(tester);
+      expect(p.image, isNotNull);
+      expect(p.labels.where((l) => l.own), isNotEmpty, reason: 'the own land is named, without any table of countries');
+    });
   });
 }

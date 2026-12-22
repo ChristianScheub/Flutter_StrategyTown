@@ -26,7 +26,16 @@ final class LandPiece {
 /// tint on its outermost tiles, no line along a coast. Pure data made from the [Territory] of a state; both map renderers draw it.
 /// It only shows, no rule reads it.
 final class TerritoryView {
-  const TerritoryView._(this.me, this.edges, this.band, this.others, this.land, this.pieces);
+  const TerritoryView._(this.me, this.edges, this.band, this.others, this.land, this.pieces, this._territory, this._seen);
+
+  final Territory _territory;
+
+  /// Which tiles the player knows (null: all of them).
+  final bool Function(int x, int y)? _seen;
+
+  /// The player whose land the tile ([x], [y]) is as the player knows it, or null (free land, the sea, a tile not known). One question,
+  /// no list: what the picture of the whole world asks for every pixel.
+  String? ownerAt(int x, int y) => _seen == null || _seen(x, y) ? _territory.ownerIdAt(x, y) : null;
 
   /// The player the view is for (its land is drawn in its own colour).
   final String me;
@@ -82,7 +91,7 @@ final class TerritoryView {
         ? previous
         : edges.isEmpty
             ? null
-            : TerritoryView._(me, List.unmodifiable(edges), List.unmodifiable(band), _othersOf(me, edges), tiles, pieces);
+            : TerritoryView._(me, List.unmodifiable(edges), List.unmodifiable(band), _othersOf(me, edges), tiles, pieces, land, seen);
     made
       ..masked = view
       ..maskStamp = seenStamp;
@@ -174,7 +183,7 @@ final class _Made {
       : unmasked = all.edges.isEmpty
             ? null
             : TerritoryView._(me, List.unmodifiable(all.edges), List.unmodifiable(all.band), TerritoryView._othersOf(me, all.edges),
-                List.unmodifiable(all.land), List.unmodifiable(all.pieces));
+                List.unmodifiable(all.land), List.unmodifiable(all.pieces), land, null);
 
   final Territory land;
   final TileMap map;
