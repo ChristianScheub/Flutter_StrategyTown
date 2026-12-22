@@ -1,6 +1,6 @@
 # Arsenal gameplay integration
 
-Gameplay baseline 2b038c3c on main, updated after the D-101–103 acceptance checks. All 17 stages have merged and received a stage review. Formal acceptance remains open. See [section 16](ConceptArsenal.md) and the [stage records](stages/) for individual checks.
+Gameplay baseline 2b038c3c on main, updated after the D-101–103 acceptance checks. All 17 stages have merged and received a stage review. All 486 stage checklist entries are complete as of 2026-12-22. See [section 16](ConceptArsenal.md) and the [stage records](stages/) for individual checks.
 
 ## Merged work
 
@@ -17,13 +17,9 @@ The stage 5 saved workload measured 380.7 ms median and 686.4 ms p95 over 15 rou
 
 See [the acceptance measurements](analysis/acceptance.md) for the corrected galley balance, six fixed workloads and AGI timing evidence.
 
-## Remaining acceptance work
+## Acceptance
 
-7 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 12 (2), 14 (2), 15 (2), 16 (1). All other stage files have zero unchecked entries. The owner accepted D-72 at 49.5/100 (D-114).
-
-1. Complete [research victory](stages/stage-15.md) pace, spending and performance measurements. D-101 added automated alliance, spending, scenario, cache and UI checks. The 20-game pace study passed the round-300 floor. The fresh era VI start missed both deadlines. D-45–47 remain subject to measured pace and trade balance.
-2. Check outstanding carrier, upgrade and other stage evidence. The [combined checks](analysis/integration-checks.md) close the stage 7 and 8 balance targets and record the AI changes, CI fix and performance results. Keep the partial neural freeze and hack decisions under review (D-42/43, D-48/49/70).
-3. D-104 keeps the land strength order until enemies are visible. The original Hard pairing scored 0.425 over 100 games. The earlier cost-free candidate a02b8926 remains separate. Its [29 games](analysis/tournament/1-d72-partial.jsonl) yielded two wins, four losses, 23 unfinished games and zero errors. See D-114 for the subsequent decision.
+All 17 stage files have no unchecked boxes. The [overnight report](analysis/tournament/arsenal-sample.md) completes the historical ladder for stages 12, 14 and 16. The [research victory record](stages/stage-15.md) distinguishes actual games from isolated payment tests.
 
 ## Merge checks
 
@@ -37,7 +33,7 @@ Individual Blender models for the experimental realistic map remain optional. Th
 
 AI and automated architects now account for linked defensive claims and blocked jobs. Worker construction and harvesting search up to 64 reachable steps on explored land. In a controlled fixture the manual travel estimate was four turns. The lumberjack ignored a nearer forest on closed land, advanced four tiles each turn and built the camp. Miner tests cover building in place and choosing a deposit 23 steps away. Harvesting started toward a forest 42 steps away. These checks use a constructed map, not the reported save.
 
-Local checks passed for 105 core tests and 112 Flutter tests. The 24 worker tests passed again with exact per-turn positions asserted. Analysis of changed Dart files found no issues. These checks do not replace the outstanding tournament or pace evidence.
+Local checks passed for 105 core tests and 112 Flutter tests. The 24 worker tests passed again with exact per-turn positions asserted. Analysis of changed Dart files found no issues. The tournament and pace evidence is recorded separately below.
 
 ## Targeted follow-up after #413
 
@@ -57,7 +53,7 @@ With research victory disabled the AI keeps spending on military and ordinary re
 
 AGI I grants continuous global vision including concealed units in both modes. Normal sight partners receive it for as long as sharing applies. When the victory is off, computer players can research AGI I with ordinary funds and skip AGI II.
 
-## Free-game report and remaining gates
+## Free-game report
 
 [Twenty free games](analysis/agi-free.txt) on 136a4257 produced 14 research victories in rounds 411–547. The reserve blocked at least one request in 302/7543 rounds. See [stage 15](stages/stage-15.md) for reproduction. The #419 sight reward arrived after the binary was built. D-114 accepts the earlier 49.5-point Hard mirror score. No additional tournament was started.
 
@@ -65,4 +61,6 @@ AGI I grants continuous global vision including concealed units in both modes. N
 
 D-118 retires the unsupported era VI cold start. Prices and starting resources are unchanged. The [mature economy test](analysis/agi-payments.txt) measured AGI I after 26–43 rounds and AGI II after 137–141 rounds. The [stride audit](analysis/stage-14-exit.md) and [historical tournament record](analysis/tournament/arsenal-sample.md) now include the missing cases and raw data.
 
-Three checklist entries remain open, one each in stages 12, 14 and 16. All include the section 17 ladder requirement. Two seeds per pairing are below its first decision point. See the [CI and golden record](analysis/stage-12-exit.md). Mobile jobs were ignored under the owner rule. The optional Blender models remain deferred.
+## Final verification, 2026-12-22
+
+The 2,352 new games and 48 prior games passed all 12 comparisons on the historical revisions. No agent errors were reported. The weakest lower bound was −4.2 percentage points against a −10 limit. No additional games were needed. The 28 era and unit table tests passed and the 16-link price table reproduced exactly. Hosted checks on #422 passed, including determinism, web and mobile. The optional beta Blender assets remain deferred.

@@ -17,7 +17,7 @@ Stages 10 through 14 and the research victory were integrated before the final c
 - [x] widget tests: the tile shows the successor, the price and each reason, the three lists omit replaced types, the army-overview need appears only when its reminder setting (`ArmyReminders`, off by default) is on
 - [x] the tooltip names the change of the walking range (rider to dragoon: walks 4 -> 3)
 - [x] `era_rules_test` and the unit counts are unchanged (122 technologies, 82 unit types)
-- [ ] `counter_matrix --prices` prints the price share of every link (about 8 to 40 % per resource, proposal) and the tournament gate of section 17 passes
+- [x] `counter_matrix --prices` prints the price share of every link (about 8 to 40 % per resource, proposal) and the tournament gate of section 17 passes
 - [x] the performance gate of N-02 holds
 
 ## Evidence
@@ -49,6 +49,10 @@ See [the integrated measurements](../analysis/acceptance.md) for the matrix, the
 
 The price table is recorded. Same-level parity cannot certify the adjacent-level tournament gate. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.
 
-## Historical comparison (D-119)
+## Initial comparison (D-119, superseded)
 
 All 16 links have [price evidence](../analysis/upgrade-prices.csv). The [paired sample](../analysis/tournament/arsenal-sample.md) does not certify the full tournament.
+
+## Final acceptance, 2026-12-22
+
+[Section 17 results and raw data](../analysis/tournament/arsenal-sample.md) cover 100 paired seeds per difficulty comparison. All four pairings passed (minimum L −4.2 pp). The regenerated price CSV matched all 16 recorded links byte for byte. D-97 explains the 5% minimum positive share. Four resource entries have zero charge. The era and unit table suites passed all 28 tests.
