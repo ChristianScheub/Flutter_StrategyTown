@@ -49,6 +49,23 @@ void main() {
       GameEventLog.entries.clear();
     });
 
+    test('stealth marker uses exposure before an accepted attack', () {
+      GameRng.seed(5);
+      final ship = UnitFactory.createUnit(UnitType.missileSubmarine, const Position(x: 0, y: 0), ownerID: 'player');
+      final target = UnitFactory.createUnit(UnitType.cruiser, const Position(x: 9, y: 0), ownerID: 'ai_player');
+      final start = GameState.empty().withEveryoneAtWar().copyWith(
+          turn: 8, playerManager: PlayerManager.withDefaultPlayersAndAI(), currentPlayerId: 'player', units: [ship, target]);
+      GameEventLog.enabled = true;
+      GameEventLog.echo = false;
+      for (final exposed in [false, true]) {
+        GameEventLog.entries.clear();
+        final state = exposed ? StealthRules.expose(start, [ship.id]) : start;
+        final hit = executeCommand(state, Attack('player', ship.id, target.position));
+        expect(hit.ok, isTrue);
+        expect(GameEventLog.entries.any((e) => e.contains('[stealth strike]')), !exposed);
+      }
+    });
+
     test('a unit that deserts for want of food is STARVED, not KILLED; the state does not change', () {
       final start = starving();
       GameEventLog.enabled = false;

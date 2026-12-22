@@ -301,8 +301,8 @@ class FortifyModule {
     final next = free.first;
     final route = PathFinder.path(s.state, now, next);
     if (route == null || route.isEmpty) return;
-    final steps = route.length < MovementRules.reachBudget(s.state, now) ? route.length : MovementRules.reachBudget(s.state, now);
-    if (s.move(now.id, route[steps - 1])) {
+    final leg = MovementRules.legEnd(s.state, now, route);
+    if (leg != null && s.move(now.id, leg)) {
       _fort.site[now.id] = next;
       taken.add(next);
     }

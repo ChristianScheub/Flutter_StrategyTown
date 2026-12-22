@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import '../../rules/movement_rules.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
@@ -60,7 +58,8 @@ abstract final class PassageExit {
       final target = clear ?? outside;
       final route = target == null ? null : PathFinder.path(s.state, unit, target);
       if (route == null || route.isEmpty) continue;
-      s.move(unit.id, route[min(route.length, MovementRules.reachBudget(s.state, unit)) - 1]);
+      final leg = MovementRules.legEnd(s.state, unit, route);
+      if (leg != null) s.move(unit.id, leg);
     }
   }
 

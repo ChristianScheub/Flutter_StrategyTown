@@ -19,7 +19,7 @@ See [the acceptance measurements](analysis/acceptance.md) for the corrected gall
 
 ## Remaining acceptance work
 
-14 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 2 (1), 5 (1), 12 (3), 14 (2), 15 (6), 16 (1). All other stage files have zero unchecked entries. The counts exclude the separate D-72 performance target.
+11 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 12 (3), 14 (2), 15 (5), 16 (1). All other stage files have zero unchecked entries. The counts exclude the separate D-72 performance target.
 
 1. Complete [research victory](stages/stage-15.md) pace, spending and performance measurements. D-101 added automated alliance, spending, scenario, cache and UI checks. The 20-game pace study remains outstanding. Round 300 is a proposed earliest win. D-45–47 remain subject to measured pace and trade balance.
 2. Check outstanding carrier, upgrade and other stage evidence. The [combined checks](analysis/integration-checks.md) close the stage 7 and 8 balance targets and record the AI changes, CI fix and performance results. Keep the partial neural freeze and hack decisions under review (D-42/43, D-48/49/70).
@@ -38,3 +38,7 @@ Individual Blender models for the experimental realistic map remain optional. Th
 AI and automated architects now account for linked defensive claims and blocked jobs. Worker construction and harvesting search up to 64 reachable steps on explored land. In a controlled fixture the manual travel estimate was four turns. The lumberjack ignored a nearer forest on closed land, advanced four tiles each turn and built the camp. Miner tests cover building in place and choosing a deposit 23 steps away. Harvesting started toward a forest 42 steps away. These checks use a constructed map, not the reported save.
 
 Local checks passed for 105 core tests and 112 Flutter tests. The 24 worker tests passed again with exact per-turn positions asserted. Analysis of changed Dart files found no issues. These checks do not replace the outstanding tournament or pace evidence.
+
+## Targeted follow-up after #413
+
+See [submarine activity](stages/stage-02.md), [concealed attacks](stages/stage-05.md), [movement](stages/stage-14.md) and [reserve coverage](stages/stage-15.md). Diagnostic openings measure responses with the units present. The hosted core, Flutter, backend, scenario, world, determinism, web and mobile checks passed for #413.

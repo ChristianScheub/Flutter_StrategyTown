@@ -16,6 +16,7 @@ import 'start_era.dart';
 ///
 ///   dart run tool/tournament.dart [--games 6] [--seed 1] [--players 3] [--turns 250]
 ///       [--distance near|medium|far] [--levels hard,hardRules@turtle,hardRules~1.0+head,hardRules^none,...] [--handicap "1:res=2,vision=6,settlers=1;2:..."]
+///       [--covert-opening] (one special forces unit per seat, after normal setup, for stage 5 only)
 ///       [--alltech] [--quiet] [--census 50]   (every N rounds a list of what each player has)
 ///       [--start-era N] [--tech id,id]  (every player starts with `EraPresets.techsFor(N)` and/or those technologies with what
 ///                        they require, and research goes on: see start_era.dart; `--alltech` gives the whole tree instead)
@@ -214,6 +215,16 @@ void main(List<String> args) {
     if (fog) notifier.setFogOfWar(true);
     if (args.contains('--deep')) notifier.setDiplomacyDeep(true);
     notifier.setEventFrequency(events);
+    if (args.contains('--covert-opening')) {
+      final start = c.read(gameStateProvider);
+      notifier.updateState(start.copyWith(units: [
+        ...start.units,
+        for (final id in ids)
+          UnitFactory.createUnit(UnitType.specialForces,
+              start.units.firstWhere((u) => u.ownerID == id && u.type == UnitType.settler).position,
+              ownerID: id),
+      ]));
+    }
     final water = waterShare(c.read(gameStateProvider));
     final errorsBefore = TurnOrchestrator.agentErrors;
     final gameClock = Stopwatch()..start();
@@ -393,6 +404,10 @@ void main(List<String> args) {
         'water': double.parse(water.toStringAsFixed(3)),
         'styles': [for (final id in ids) notifier.aiDoctrines[id]],
         'errors': TurnOrchestrator.agentErrors - errorsBefore,
+        if (args.contains('--covert-opening')) ...{
+          'opening': 'specialForces',
+          'firstStrikes': GameEventLog.entries.where((e) => e.contains('[stealth strike]')).toList(),
+        },
         'seconds': gameClock.elapsed.inSeconds,
         'standing': [for (final id in ids) double.parse(standing(end, id, ids).toStringAsFixed(3))],
       });

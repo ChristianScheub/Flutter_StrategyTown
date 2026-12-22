@@ -25,3 +25,7 @@ Flutter stride_overlay_test exercised the stride-2 overlay. action_panel_test se
 ## Combined acceptance (D-107–111)
 
 Both strides passed a complete Hard builder turn and the Flutter border prompt. The source audit and six fixed workloads passed. Exhaustive route and tournament checks remain open. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.
+
+## Validation follow-up (D-112)
+
+MovementRules.legEnd now handles stopping short of the target as well as reserving work actions. arsenal_stride_test, border_passage_test and Flutter auto_harvest/march_test exercise both strides for builders, raids, event responses, ruins, border exits and harvesting. The focused core group passed 62 checks and the Flutter group passed 11. Individual route coverage remains under audit.

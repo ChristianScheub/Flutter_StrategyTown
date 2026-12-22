@@ -1,6 +1,7 @@
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_service.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/march_service.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_travel_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -10,6 +11,26 @@ import 'travel_test.dart' show Game;
 void main() {
   List<Unit> squad(UnitType type, int n, int x, int y, String prefix, {String owner = 'player'}) =>
       [for (var i = 0; i < n; i++) unitAt(type, x, y, owner: owner, id: '$prefix$i')];
+
+  for (final stride in [1, 2]) {
+    test('mixed march, travel estimate and harvest path at stride $stride', () {
+      const goal = Position(x: 2, y: 16);
+      final worker = unitAt(UnitType.lumberjack, 2, 2, id: 'worker');
+      final units = [...squad(UnitType.rider, 2, 2, 2, 'r'), ...squad(UnitType.musketeer, 2, 2, 2, 'm')];
+      final start = world(testMap(tiles: [forest(2, 16, 200)]), [...units, worker]).copyWith(research: {
+        if (stride == 2) 'player': const PlayerResearch(completed: {'exoskeletons'}),
+      });
+      final work = AutoHarvestService.planTurn(start, 'player', {'worker': const AutoOrder(ResourceType.wood)});
+      expect((work.commands.single as MoveUnit).target, Position(x: 2, y: 2 + worker.actionsLeft * stride));
+      final speed = units.last.maxActions * stride;
+      expect(AutoTravelService.estimate(start, units.last, goal).turns, (14 / speed).ceil());
+      final game = Game(start);
+      expect(game.runner.setMarch([for (final u in units) u.id], goal).units, 4);
+      for (final u in units) {
+        expect(game.unit(u.id).position, Position(x: 2, y: 2 + speed));
+      }
+    });
+  }
 
   test('riders and musketeers march together at the pace of the musketeers and arrive together', () {
     final units = [...squad(UnitType.rider, 3, 2, 2, 'r'), ...squad(UnitType.musketeer, 2, 2, 2, 'm')];

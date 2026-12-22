@@ -489,8 +489,8 @@ class HuntModule {
       mem.huntWalker = null;
       return false;
     }
-    final steps = min(MovementRules.reachBudget(s.state, walker), route.length);
-    if (steps > 0) s.move(walker.id, route[steps - 1]);
+    final leg = MovementRules.legEnd(s.state, walker, route);
+    if (leg != null) s.move(walker.id, leg);
     return true;
   }
 
@@ -565,8 +565,8 @@ class HuntModule {
         mem.huntBuilder = null;
         return true;
       }
-      final steps = min(MovementRules.reachBudget(s.state, builder), route.length);
-      if (steps > 0) s.move(builder.id, route[steps - 1]);
+      final leg = MovementRules.legEnd(s.state, builder, route);
+      if (leg != null) s.move(builder.id, leg);
       builder = GameState.unitById(s.state.units, builder.id);
       if (builder == null || builder.position != stand || !builder.canAct) return true;
     }
@@ -763,8 +763,8 @@ class HuntModule {
         return;
       }
       // Up to the tile before the site (building from beside it is allowed).
-      final steps = min(MovementRules.reachBudget(s.state, builder), route.length - 1);
-      if (steps > 0) s.move(builder.id, route[steps - 1]);
+      final leg = MovementRules.legEnd(s.state, builder, route, stopBeforeGoal: true);
+      if (leg != null) s.move(builder.id, leg);
       if (!enough) return;
       builder = GameState.unitById(s.state.units, builder.id);
       if (builder == null || !builder.canAct) return;
@@ -877,8 +877,8 @@ class HuntModule {
       mem.huntPortSite = null;
       return;
     }
-    final steps = min(MovementRules.reachBudget(s.state, settler), route.length);
-    if (steps > 0 && s.move(settler.id, route[steps - 1]) && route[steps - 1] == site) {
+    final leg = MovementRules.legEnd(s.state, settler, route);
+    if (leg != null && s.move(settler.id, leg) && leg == site) {
       final arrived = GameState.unitById(s.state.units, settler.id);
       if (arrived != null && arrived.canAct && s.foundCity(settler.id)) mem.huntSettler = null;
     }

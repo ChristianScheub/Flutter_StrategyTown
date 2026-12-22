@@ -212,6 +212,13 @@ void main() {
         return session.state;
       }
 
+      for (final stride in [1, 2]) {
+        final inside = soldier(-10, 0, owner: rival).copyWith(actionsLeft: 1);
+        final s = passageEnding(2, inside).copyWith(research: {
+          if (stride == 2) rival: const PlayerResearch(completed: {'exoskeletons'}),
+        });
+        expect(exit(s).units.single.position.manhattanDistance(inside.position), stride);
+      }
       final leaving = exit(passageEnding(2, u));
       expect(Territory.of(leaving).ownerAt(leaving.units.single.position), isNot(me), reason: 'two rounds left: out of the land');
       final staying = exit(passageEnding(6, u));
