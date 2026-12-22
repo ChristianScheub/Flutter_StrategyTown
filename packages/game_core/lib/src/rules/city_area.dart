@@ -451,6 +451,27 @@ class CityArea {
     return n;
   }
 
+  /// [countIn] for the buildings of [type] that [playerId] holds. The last count is kept: a site search asks the same of
+  /// one city for every one of its tiles ([BuildRules.zoneError]).
+  int countOf(GameState state, String cityId, BuildingType type, String playerId) =>
+      _countKept(state, cityId, (type, playerId), (b) => b.type == type && b.ownerID == playerId);
+
+  /// [countIn] for the landmarks (of any owner), kept like [countOf].
+  int landmarksIn(GameState state, String cityId) =>
+      _countKept(state, cityId, landmarkTypes, (b) => landmarkTypes.contains(b.type));
+
+  /// The list of buildings, city, question and answer of the last [_countKept] (a list of a state never changes).
+  (List<Building>, String, Object, int)? _counted;
+
+  /// [countIn] with [what] naming [test]: the answer of the last call when the list, the city and [what] are the same.
+  int _countKept(GameState state, String cityId, Object what, bool Function(Building) test) {
+    final last = _counted;
+    if (last != null && identical(last.$1, state.buildings) && last.$2 == cityId && last.$3 == what) return last.$4;
+    final n = countIn(state, cityId, test);
+    _counted = (state.buildings, cityId, what, n);
+    return n;
+  }
+
   /// The people of [cityId]: two per city level, three per level of each
   /// housing on its core, and one more for each housing next to another.
   int peopleOf(GameState state, String cityId) {

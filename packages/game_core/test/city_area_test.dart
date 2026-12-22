@@ -195,6 +195,36 @@ void main() {
     });
   });
 
+  group('the kept counts of a city', () {
+    test('countOf and landmarksIn follow countIn when the city, the question or the buildings change', () {
+      final a = city(0, 0, level: 5), b = city(12, 0, level: 5);
+      final s = land(buildings: [
+        a,
+        b,
+        bld(BuildingType.university, 1, 0),
+        bld(BuildingType.university, 0, 1),
+        bld(BuildingType.university, 11, 0, owner: 'ai'),
+        bld(BuildingType.granary, 13, 0),
+      ]);
+      final fewer = s.copyWith(buildings: [for (final x in s.buildings) if (x.position != pos(0, 1)) x]);
+      final area = CityArea.of(s);
+      for (final state in [s, s, fewer, s]) {
+        for (final c in [a, b, a]) {
+          for (final owner in ['player', 'ai']) {
+            for (final type in [BuildingType.university, BuildingType.missileSilo]) {
+              expect(area.countOf(state, c.id, type, owner),
+                  area.countIn(state, c.id, (x) => x.type == type && x.ownerID == owner));
+            }
+          }
+          expect(area.landmarksIn(state, c.id), area.countIn(state, c.id, (x) => landmarkTypes.contains(x.type)));
+        }
+      }
+      expect(area.countOf(s, a.id, BuildingType.university, 'player'), 2);
+      expect(area.countOf(fewer, a.id, BuildingType.university, 'player'), 1);
+      expect(area.landmarksIn(s, b.id), 1);
+    });
+  });
+
   group('city growth', () {
     test('people come from the level and from housing, one more next to other housing', () {
       final c = city(0, 0, level: 2);

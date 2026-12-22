@@ -21,6 +21,7 @@ import '../models/buildings/mine.dart';
 import '../models/buildings/university.dart';
 import '../models/buildings/wall.dart';
 import '../models/game/game_state.dart';
+import '../models/game/type_counts.dart';
 import 'event_rules.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
@@ -239,18 +240,19 @@ class BuildRules {
     if (!CityArea.cityOnly.contains(type)) return null;
     if (city == null) return ActionError.notInCityArea;
     if (type == BuildingType.university) {
-      final have = area.countIn(state, city.id, (b) => b.type == BuildingType.university && b.ownerID == playerId);
+      final have = area.countOf(state, city.id, BuildingType.university, playerId);
       if (have >= CityArea.universitiesFor(city.level)) return ActionError.cityLimit;
     }
     if (type == BuildingType.missileSilo) {
-      final have = area.countIn(state, city.id, (b) => b.type == BuildingType.missileSilo && b.ownerID == playerId);
+      final have = area.countOf(state, city.id, BuildingType.missileSilo, playerId);
       if (have >= MissileSilo.perCity) return ActionError.cityLimit;
     }
     if (landmarkTypes.contains(type)) {
-      if (state.buildings.any((b) => b.type == type && b.ownerID == playerId)) return ActionError.alreadyBuilt;
+      // Counted once per list of buildings: a search asks the same for many tiles.
+      if (TypeCounts.buildings(state.buildings, playerId, type) > 0) return ActionError.alreadyBuilt;
       final slots = CityArea.landmarkSlotsFor(city.level);
       if (slots == 0) return ActionError.cityTooSmall;
-      final have = area.countIn(state, city.id, (b) => landmarkTypes.contains(b.type));
+      final have = area.landmarksIn(state, city.id);
       if (have >= slots) return ActionError.cityLimit;
       if (type == BuildingType.lighthouse && !touchesWater(state, position)) return ActionError.needsCoast;
     }
