@@ -13,7 +13,7 @@ In era V, `armoured_warfare` unlocks the light tank, mechanized infantry and sel
 | `naval_aviation` | Aircraft carrier | Five hangar seats before navy mastery |
 | `amphibious_warfare` | Marines | Landing spends one action and preserves remaining actions |
 
-The 39 ordinary era VI technologies unlock AGI I together. AGI II follows AGI I. Each chapter takes 18 rounds. They cannot be traded, stolen or found. With research victory enabled, the active finishers of AGI II win individually, including simultaneous finishers. An alliance does not share this win. Conquest takes priority if both endings apply. Free games may disable the research victory. Scenarios always enable it.
+The 39 ordinary era VI technologies unlock AGI I together. AGI I gives continuous sight of all terrain, buildings and units, including concealed units, even with research victory disabled. Sight is shared through alliances and active sight treaties and ends when the technology or sharing is lost. AGI II follows AGI I. Each chapter takes 18 rounds before research savings. They cannot be traded, stolen or found. With research victory enabled, the active finishers of AGI II win individually, including simultaneous finishers. An alliance does not share this win. Conquest takes priority if both endings apply. Free games may disable the research victory. Scenarios always enable it.
 
 ## The eras
 

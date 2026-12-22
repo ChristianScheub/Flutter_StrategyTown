@@ -61,6 +61,28 @@ void main() {
     expect(defence.canSpend(AiView(state, me), const {ResourceType.wood: 20}), isTrue);
   });
 
+  test('without research victory, keep normal research and military spending even with chapter funds', () {
+    final ordinary = {for (final t in TechTree.standard.technologies) if (t.tradable) t.id};
+    for (final techs in [ordinary, {...ordinary, 'agi_1'}, {...ordinary}..remove('main_battle_tank')]) {
+      final state = world(mine: techs, stock: 3000000, turn: 320).copyWith(researchVictory: false);
+      final memory = AiMemory();
+      final session = AgentSession(state, me);
+      final plan = planOf(state, AiDifficulty.hardRules, memory);
+      final view = AiView(state, me);
+      expect(AiPlan.agiReserve(view, plan.profile), isEmpty);
+      expect(plan.canSpend(view, const {ResourceType.iron: 2500000}), isTrue);
+      if (techs.contains('main_battle_tank')) {
+        final chapter = techs.contains('agi_1') ? 'agi_2' : 'agi_1';
+        expect(ResearchRules.available(state, me).map((t) => t.id), contains(chapter));
+      }
+      ResearchModule(session, memory, plan).run();
+      final started = session.real.researchOf(me).active.values.map((r) => r.techId);
+      if (identical(techs, ordinary)) expect(started, contains('agi_1'));
+      expect(started, isNot(contains('agi_2')));
+      if (!techs.contains('main_battle_tank')) expect(started, contains('main_battle_tank'));
+    }
+  });
+
   test('a funded Hard economy researches both chapters and wins without a scripted purchase', () {
     final all = {for (final t in TechTree.standard.technologies) if (t.tradable) t.id};
     var state = world(mine: all, stock: 3000000, turn: 320);
@@ -108,6 +130,8 @@ void main() {
     expect(sites.where((b) => b.type == BuildingType.university), hasLength(2));
     final goals = s.buildings.where((b) => b.type == BuildingType.cityCenter && b.ownerID != me).toList();
     expect(goals, hasLength(2));
+    final off = s.copyWith(researchVictory: false);
+    expect(planOf(off, AiDifficulty.hardRules).raceTargets(AiView(off, me), goals), goals);
     final plan = planOf(s, AiDifficulty.medium);
     expect(plan.raceTargets(AiView(s, me), goals).single.ownerID, 'other');
     expect(planOf(s, AiDifficulty.easy).raceTargets(AiView(s, me), goals), goals);
@@ -164,6 +188,10 @@ void main() {
       'foe': const PlayerResearch(completed: {'agi_1'}, active: {'u': ActiveResearch('agi_2', 4)})});
     expect(DiplomacyRules.leaveAlliance(racing, me).ok, isTrue);
     expect(DiplomacyRules.leaveAlliance(racing.copyWith(researchVictory: false), me).error, ActionError.allianceLocked);
+    final off = AgentSession(racing.copyWith(researchVictory: false), me);
+    DiplomacyModule(off, AiMemory(), AiDifficulty.hardRules.profile).run();
+    expect(DiplomacyRules.atWar(off.state, me, 'foe'), isFalse);
+    expect(off.state.diplomacy.relation(me, 'foe').status, DiplomaticStatus.alliance);
     final session = AgentSession(racing, me);
     DiplomacyModule(session, AiMemory(), AiDifficulty.hard.profile).run();
     expect(DiplomacyRules.atWar(session.state, me, 'foe'), isTrue);

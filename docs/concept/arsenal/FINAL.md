@@ -50,3 +50,9 @@ See [submarine activity](stages/stage-02.md), [concealed attacks](stages/stage-0
 ## Integrated checks on 136a4257
 
 D-114 closes D-72 by owner acceptance. See the [exit report](analysis/stage-12-exit.md) and [chapter payments](analysis/agi-payments.txt). The separate fresh-start time limit was missed.
+
+## Victory option off (D-116)
+
+With research victory disabled the AI keeps spending on military and ordinary research objectives. The [income diagnostic](analysis/agi-income.txt) reports the original and technology-adjusted late_r300 production separately. Future free-game logs include winner production and remaining stock.
+
+AGI I grants continuous global vision including concealed units in both modes. Normal sight partners receive it for as long as sharing applies. When the victory is off, computer players can research AGI I with ordinary funds and skip AGI II.

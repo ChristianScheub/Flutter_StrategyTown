@@ -1,0 +1,12 @@
+agi_1 {ResourceType.wood: 892500, ResourceType.stone: 775500, ResourceType.iron: 717000}
+agi_2 {ResourceType.wood: 1785000, ResourceType.stone: 1551000, ResourceType.iron: 1434000}
+ai_player_1 original gross per round (wood/stone/iron) [26502, 36440, 13231]
+ai_player_1 cities 11, wood/stone/iron stock [82780, 693399, 86890], with all tradable technologies gross per round [29442, 40450, 14692]
+ai_player_1 fixed income agi_1 paid 43, rounds from era VI complete to agi_2 paid 141
+ai_player_2 missing university or library
+ai_player_3 original gross per round (wood/stone/iron) [16914, 16445, 6031]
+ai_player_3 cities 21, wood/stone/iron stock [611778, 93830, 1213816], with all tradable technologies gross per round [18783, 18199, 6653]
+ai_player_3 fixed income agi_1 paid 38, rounds from era VI complete to agi_2 paid 141
+ai_player_4 original gross per round (wood/stone/iron) [34762, 32524, 11842]
+ai_player_4 cities 16, wood/stone/iron stock [837889, 247783, 386847], with all tradable technologies gross per round [37833, 35498, 12922]
+ai_player_4 fixed income agi_1 paid 26, rounds from era VI complete to agi_2 paid 137

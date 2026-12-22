@@ -102,3 +102,9 @@ The [partial free sample](../analysis/agi-free-partial.txt) used agi_pace.dart -
 ## Integrated exit checks (D-114 and D-115)
 
 [Fixed economy](../analysis/agi-payments.txt) uses real StartResearch commands through the Hard research module on each eligible late_r300 budget separately. All three passed within 150 rounds. The [fresh era VI start](../analysis/agi-fresh.txt) failed both deadlines. Those two checklist items describe the same fresh-start experiment under section 17 and remain open. No starting resources were granted.
+
+## Victory option off (D-116)
+
+The victory-off branch keeps ordinary research, military budgets, alliance protection and target order. It can buy AGI I for live global sight with ordinary funds and skips AGI II even when funded. The research, alliance, victory and reference groups passed 19 tests. Both chapters remain available to human players. The [income diagnostic](../analysis/agi-income.txt) separates the unmodified saved economy from production with all ordinary technologies. It is not a trace of seed 16.
+
+AGI I sight tests cover all four fog and victory combinations, ordinary and concealed positions, movement, reload, technology loss and alliance termination. The core groups passed 34 and 87 checks. The final perception group passed 32 overlapping checks. Flutter passed 13 world display and 36 statistics and tree tests.

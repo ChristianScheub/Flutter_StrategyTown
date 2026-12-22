@@ -119,7 +119,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
   /// With fog of war, while the game runs, the others' armies are not known
   /// (their points and economy are); after the game everything is shown.
-  bool get _armiesHidden => _state.fogOfWar && !_state.isGameOver;
+  bool get _armiesHidden => _state.fogOfWar && !_state.isGameOver && !Vision.agiSight(_state, _me);
   bool _armyKnown(String id) => !_armiesHidden || Vision.sideOf(_state, _me).contains(id);
 
   String _level(String id) {
@@ -610,7 +610,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   /// of war only what is seen of the others; "Eliminated"; or the rounds left
   /// without a city and a settler.
   Widget _standing(String id) {
-    final hidden = _state.fogOfWar && !Vision.sideOf(_state, _me).contains(id);
+    final hidden = _state.fogOfWar && !Vision.agiSight(_state, _me) && !Vision.sideOf(_state, _me).contains(id);
     final seen = hidden ? (_sees ??= Vision.of(_state, _me, reveal: true).sees) : null;
     // The units of another player that the player cannot see are not counted (6.2.2 rule 7): the counts read what the player's side has found.
     final concealed = StealthRules.concealedFrom(_state, Vision.sideOf(_state, _me));

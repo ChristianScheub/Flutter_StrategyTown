@@ -33,3 +33,7 @@ MovementRules.legEnd now handles stopping short of the target as well as reservi
 ## Integrated exit checks (D-114 and D-115)
 
 The 12 tests in arsenal_stride_test passed including wounded troops returning home during plague and approaching occupied targets with one action at both strides. See the [integration evidence](../analysis/stage-12-exit.md) for golden and CI results. This does not certify every call site.
+
+## Victory option off (D-116)
+
+Six additional explicit stride cases cover an unfunded research builder and a one-action guard approaching a threatened city or library with the victory option off. All 18 arsenal_stride_test cases passed.

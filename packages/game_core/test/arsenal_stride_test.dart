@@ -1,3 +1,6 @@
+import 'package:game_core/src/agents/rule_based/military_module.dart';
+import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'ai_cyber_module_test.dart' as home;
 import 'dart:math';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/erratic_agent.dart';
@@ -61,6 +64,68 @@ void main() {
           end.units.single.position
               .manhattanDistance(start.units.single.position),
           lessThanOrEqualTo(start.units.single.maxActions * stride));
+    });
+
+    for (final library in [false, true]) {
+      test(
+          'defend ${library ? "library" : "city"} without research victory at stride $stride',
+          () {
+        final x = library ? -2 : 0;
+        final y = library ? -2 : 0;
+        final guard = unit(UnitType.soldierTroop, x - stride * 2, y)
+            .copyWith(actionsLeft: 1);
+        final foe = UnitFactory.createUnit(UnitType.soldierTroop, pos(x + 2, y),
+            ownerID: 'foe');
+        final base = home.world(units: [guard, foe]);
+        final state = applyStride(
+            base.copyWith(
+              researchVictory: false,
+              buildings: base.buildings
+                  .where((b) => library || b.type != BuildingType.library)
+                  .toList(),
+              map: base.map.withTiles([
+                for (var i = x - 5; i <= x + 2; i++)
+                  Tile(position: pos(i, y), type: TileType.grass),
+              ]),
+            ),
+            me);
+        final session = AgentSession(state, me);
+        final memory = AiMemory();
+        MilitaryModule(session, memory,
+                home.planOf(state, AiDifficulty.hardRules, memory))
+            .run();
+        expect(GameState.unitById(session.real.units, guard.id)!.position,
+            pos(x - stride, y));
+      });
+    }
+
+    test('unfunded architect approaches a library site at stride $stride', () {
+      final worker = unit(UnitType.architect, -12, 0).copyWith(actionsLeft: 1);
+      final base = home.world(units: [worker], stock: 0, peace: true);
+      final state = applyStride(
+          base.copyWith(
+            researchVictory: false,
+            buildings: base.buildings
+                .where((b) =>
+                    b.type != BuildingType.library &&
+                    b.type != BuildingType.university)
+                .toList(),
+            map: base.map.withTiles([
+              for (var x = -12; x <= 5; x++)
+                for (var y = -5; y <= 5; y++)
+                  Tile(position: pos(x, y), type: TileType.grass),
+            ]),
+          ),
+          me);
+      final session = AgentSession(state, me);
+      final memory = AiMemory();
+      ResearchModule(session, memory,
+              home.planOf(state, AiDifficulty.hardRules, memory))
+          .run();
+      expect(memory.homeProject[worker.id], BuildingType.library);
+      expect(
+          session.real.units.single.position.manhattanDistance(worker.position),
+          stride);
     });
 
     test('plague retreat and approach to an occupied target at stride $stride',
