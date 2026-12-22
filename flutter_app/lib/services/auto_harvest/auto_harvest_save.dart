@@ -56,7 +56,7 @@ class AutoHarvestSave {
   /// area is at its default, nothing is stored) and what a loaded game brought.
   static final Map<String, Object? Function()> areaToSave = {};
   static Map<String, Object?>? pendingAreas;
-  static const List<String> areaNames = ['research', 'architects', 'training', 'repair', 'rotation'];
+  static const List<String> areaNames = ['research', 'architects', 'training', 'repair', 'rotation', 'combat'];
 
   static String areaKeyFor(String name, String saveKey) => 'auto_${name}_$saveKey';
 

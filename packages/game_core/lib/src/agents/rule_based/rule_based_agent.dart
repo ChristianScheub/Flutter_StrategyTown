@@ -1,3 +1,4 @@
+import '../combat_session.dart';
 import '../../commands/game_command.dart';
 import '../../rules/event_rules.dart';
 import '../../models/buildings/building.dart';
@@ -101,8 +102,9 @@ class RuleBasedAgent implements PlayerAgent {
   }
 
   void _playTurn(AgentSession session) {
+    final combat = session is CombatSession ? session : null;
     _memory.forgetMissing(session.state.units);
-    AiView.visionBonus[session.playerId] = profile.handicap.visionBonus;
+    AiView.visionBonus[session.playerId] = combat == null ? profile.handicap.visionBonus : 0;
     // The dials of the moment, and the profile they bend.
     if (profile.doctrines) {
       // A doctrine: the one picked for this player, or one for the situation,
@@ -137,7 +139,7 @@ class RuleBasedAgent implements PlayerAgent {
     );
 
     // A coming drought (events): trade for food if a market stands, else sit it out.
-    if (session.real.eventFrequency.isOn) {
+    if (combat == null && session.real.eventFrequency.isOn) {
       final due = EventRules.pendingDecision(session.real, session.playerId);
       if (due != null) {
         final market = session.real.buildings.any((b) => b.ownerID == session.playerId && b.type == BuildingType.market);
@@ -149,13 +151,13 @@ class RuleBasedAgent implements PlayerAgent {
     _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
 
     // Who is a friend and who an enemy is settled before the rest is planned.
-    timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());
+    if (combat == null) timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());
     // A right of passage that ends soon: the units leave the land of the partner (again at the end of the turn).
     PassageExit.leave(session);
     final plan = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
     // All training, construction and building upgrades pass through the session,
     // including the modules which normally decide using only a food floor.
-    if (AiPlan.agiReserve(AiView(session.state, session.playerId), effective).isNotEmpty) {
+    if (combat == null && AiPlan.agiReserve(AiView(session.state, session.playerId), effective).isNotEmpty) {
       var reported = false;
       session.allowsPurchase = (command, against) {
         final state = session.state;
@@ -193,52 +195,56 @@ class RuleBasedAgent implements PlayerAgent {
 
     _memory.homeBusy.clear();
     _memory.drafted.clear();
+    if (combat != null) _memory.drafted.addAll(combat.reserved);
     // Research and its buildings come before training: soldiers would eat the
     // iron the library, universities and airfields need.
     final air = AirModule(session, plan, _memory);
     final fleet = FleetModule(session, plan, _memory);
     // Idle stock is turned into what is short (at the market research brings).
-    if (profile.researches && AiExperiment.on('trade')) timed('trade', () => TradeModule(session,
+    if (combat == null && profile.researches && AiExperiment.on('trade')) timed('trade', () => TradeModule(session,
         reserve: plan.phase == AiPhase.defend ? const {} : AiPlan.agiReserve(AiView(session.state, session.playerId), effective)).run());
     // Every level: the hunt for a rival that only the water leads to (before
     // the research side, which would take its architect). What needs research
     // (harbours, dams) only a level that researches gets.
-    if (AiExperiment.on(HuntModule.name)) {
+    // An overseas hunt can reserve a fleet while waiting for a port or
+    // bridge. Selective combat cannot build either, so use normal sea lift.
+    if (combat == null && AiExperiment.on(HuntModule.name)) {
       timed('hunt', () => HuntModule(session, plan, _memory).run());
     }
-    timed('research', () => ResearchModule(session, _memory, plan).run());
+    if (combat == null) timed('research', () => ResearchModule(session, _memory, plan).run());
     // The hack of the levels that have it (stage 4): after the research, which comes first for the stores.
-    timed('cyber', () => CyberModule(session, plan, _memory).run());
-    timed('strike', () => StrikeModule(session, plan).run());
+    if (combat == null) timed('cyber', () => CyberModule(session, plan, _memory).run());
+    timed('strike', () => StrikeModule(session, plan).run(combatOnly: combat != null));
     // The covert moves of the level that has them (stage 2), and what it remembers of stealth units seen (every level from `basic` reads it).
-    timed('covert', () => CovertModule(session, plan, _memory).run());
-    if (plan.strategicArmy) timed('defence', () => DefenceModule(session, _memory, plan).run());
+    timed('covert', () => CovertModule(session, plan, _memory).run(combatOnly: combat != null));
+    if (combat == null && plan.strategicArmy) timed('defence', () => DefenceModule(session, _memory, plan).run());
     // A player whose doctrine is turtle (fixed or adaptive) walls itself in.
-    if (profile.doctrines && _memory.doctrine == Doctrine.turtle) {
+    if (combat == null && profile.doctrines && _memory.doctrine == Doctrine.turtle) {
       timed('fortify', () => FortifyModule(session, _memory, plan).run());
     }
-    timed('air.train', air.train);
-    timed('fleet', fleet.run);
-    timed('training', () => TrainingModule(session, plan, _memory).run());
-    timed('expansion', () => ExpansionModule(session, _memory).run());
-    timed('economy', () => EconomyModule(session, _memory, plan).run());
+    if (combat == null) timed('air.train', air.train);
+    timed('fleet', () => fleet.run(combatOnly: combat != null));
+    if (combat == null) timed('training', () => TrainingModule(session, plan, _memory).run());
+    if (combat == null) timed('expansion', () => ExpansionModule(session, _memory).run());
+    if (combat == null) timed('economy', () => EconomyModule(session, _memory, plan).run());
     final siege = plan.gathers && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
     siege?.claim();
     // With fog of war and no enemy city known: someone goes to look (before
     // the army, which then leaves the scout alone).
-    timed('explore', () => ExploreModule(session, _memory).run());
+    if (combat == null) timed('explore', () => ExploreModule(session, _memory).run());
     // Random events: units out of the rings of meteorites and the reach of a flood.
     if (session.real.eventFrequency.isOn) timed('hazard', () => HazardModule(session).run());
     // Random events: the wounded go home in a plague, a fighter to a ruin seen, dams.
     if (session.real.eventFrequency.isOn) timed('events', () => EventResponseModule(session, _memory).run());
     // Random events (on trial): one light fighter goes for the ruin.
-    if (session.real.eventFrequency.isOn && AiExperiment.trial(session.playerId, 'ruins')) {
+    if (combat == null && session.real.eventFrequency.isOn && AiExperiment.trial(session.playerId, 'ruins')) {
       timed('ruin', () => RuinModule(session, _memory).run());
     }
     timed('military', () => MilitaryModule(session, _memory, plan).run());
     if (siege != null) timed('siege', siege.run);
     timed('air.fly', air.fly);
     PassageExit.leave(session);
+    if (combat != null) return;
     // A strategic player upgrades by payback, far beyond level 3; the others
     // upgrade with their surplus up to level 3.
     timed('upgrade', () => plan.strategicArmy ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));

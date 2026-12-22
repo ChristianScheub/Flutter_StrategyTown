@@ -55,18 +55,18 @@ class StrikeModule {
     };
   }
 
-  void run() {
+  void run({bool combatOnly = false}) {
     if (!plan.profile.arsenal.usesMissiles) return;
     final me = session.playerId;
     final view = AiView(session.state, me);
     final silos = view.myBuildings.whereType<MissileSilo>().toList();
-    if (silos.isEmpty &&
+    if (!combatOnly && silos.isEmpty &&
         ResearchRules.canBuild(view.state, me, BuildingType.missileSilo)) {
       for (final city in view.myCities) {
         if (_build(city, BuildingType.missileSilo)) break;
       }
     }
-    if (ResearchRules.canBuild(view.state, me, BuildingType.missileDefence)) {
+    if (!combatOnly && ResearchRules.canBuild(view.state, me, BuildingType.missileDefence)) {
       final threats =
           view.visibleEnemyUnits.where((u) => u.spec.expendable).toList();
       final area = CityArea.of(session.state);
@@ -97,6 +97,7 @@ class StrikeModule {
         if (session.attack(missile.id, target)) break;
       }
     }
+    if (combatOnly) return;
     for (final silo in session.state.buildings
         .whereType<MissileSilo>()
         .where((s) => s.ownerID == me)) {

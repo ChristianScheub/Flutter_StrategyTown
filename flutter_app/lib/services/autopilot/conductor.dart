@@ -27,7 +27,11 @@ class AutopilotConductor {
   /// The areas in the order they ran last (for tests and the report).
   List<AutopilotArea> lastRun = const [];
 
-  void clear() => _done.clear();
+  int _generation = 0;
+  void clear() {
+    _generation++;
+    _done.clear();
+  }
 
   /// To be called on every change of the game state.
   void observe(GameState? before, GameState next) {
@@ -35,7 +39,12 @@ class AutopilotConductor {
     final player = next.currentPlayerId;
     final newTurn = next.turn != before.turn || player != before.currentPlayerId;
     if (!newTurn || !next.isHumanPlayer(player) || next.isGameOver) return;
-    if (_done.add((next.turn, player))) _schedule(() => run(player));
+    final generation = _generation;
+    if (_done.add((next.turn, player))) {
+      _schedule(() {
+        if (_generation == generation) run(player);
+      });
+    }
   }
 
   /// Runs the areas now, in order.

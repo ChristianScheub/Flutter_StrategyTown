@@ -16,8 +16,10 @@ import '../../widgets/architect_autopilot_sheet.dart';
 import '../../services/autopilot/training_provider.dart';
 import '../../services/autopilot/repair_provider.dart';
 import '../../services/autopilot/rotation_provider.dart';
+import '../../services/autopilot/combat_provider.dart';
 import '../../widgets/repair_autopilot_sheet.dart';
 import '../../widgets/rotation_autopilot_sheet.dart';
+import '../../widgets/combat_autopilot_sheet.dart';
 import '../../widgets/research_autopilot_sheet.dart';
 import '../../widgets/training_autopilot_sheet.dart';
 import '../../widgets/worker_autopilot_sheet.dart';
@@ -50,6 +52,7 @@ class AutopilotHub extends ConsumerStatefulWidget {
     AutopilotArea.upgrades: Icons.keyboard_double_arrow_up_rounded,
     AutopilotArea.repair: Icons.build_circle_outlined,
     AutopilotArea.rotation: Icons.healing_outlined,
+    AutopilotArea.combat: Icons.shield_outlined,
   };
 
   /// Whether the area can be opened (all of them now).
@@ -80,6 +83,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
     final architects = ref.watch(architectAutopilotProvider).settings;
     final training = ref.watch(trainingAutopilotProvider);
     final repair = ref.watch(repairAutopilotProvider).settings;
+    final combat = ref.watch(combatAutopilotProvider);
+    final combatOn = combat.enabledFor(ref.watch(gameStateProvider.select((s) => s.currentPlayerId)));
     final rotation = ref.watch(rotationAutopilotProvider).settings;
     final s = hub.settings;
     bool isOn(AutopilotArea a) => switch (a) {
@@ -90,6 +95,7 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           AutopilotArea.training => training.enabled,
           AutopilotArea.repair => repair.enabled,
           AutopilotArea.rotation => rotation.enabled,
+          AutopilotArea.combat => combatOn,
         };
     String status(AutopilotArea a) {
       if (!AutopilotHub.available(a)) return 'Coming soon';
@@ -113,6 +119,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
         case AutopilotArea.training:
           final n = training.lineCount;
           return n == 0 ? 'Queue units per city' : '$n training ${n == 1 ? 'line' : 'lines'}';
+        case AutopilotArea.combat:
+          return combatOn ? combat.report ?? 'Hard tactics at turn start' : 'Move and fight with Hard tactics';
         case AutopilotArea.rotation:
           return rotation.enabled ? 'Retreat below ${rotation.retreatBelow} %' : 'Wounded fighters heal in the city';
         case AutopilotArea.repair:
@@ -138,6 +146,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           RepairAutopilotSheet.show(context);
         case AutopilotArea.rotation:
           RotationAutopilotSheet.show(context);
+        case AutopilotArea.combat:
+          CombatAutopilotSheet.show(context);
       }
     }
 

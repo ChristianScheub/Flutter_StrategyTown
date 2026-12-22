@@ -9,6 +9,7 @@ import 'repair_settings.dart';
 import 'mode_provider.dart';
 import 'research_provider.dart';
 import 'rotation_provider.dart';
+import 'combat_provider.dart';
 import 'rotation_runner.dart';
 import 'training_provider.dart';
 import 'research_settings.dart';
@@ -24,6 +25,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final training = ref.read(trainingAutopilotProvider);
   final repair = ref.read(repairAutopilotProvider);
   final rotation = ref.read(rotationAutopilotProvider);
+  final combat = ref.read(combatAutopilotProvider);
   final conductor = ref.read(autopilotConductorProvider);
   final mode = ref.read(modeRunnerProvider);
   if (loaded != null) {
@@ -35,6 +37,8 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     repair.restoreOff(loaded['repair']);
     final (rotationSettings, sent, released) = RotationRunner.fromJson(loaded['rotation']);
     rotation.restore(rotationSettings, sent, released);
+    combat.restore(loaded['combat']);
+    conductor.clear();
     return;
   }
   if (before == null ||
@@ -46,6 +50,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     training.clearAll();
     repair.clearAll();
     rotation.clearAll();
+    combat.restore(null);
     conductor.clear();
     mode.clearAll();
     return;
