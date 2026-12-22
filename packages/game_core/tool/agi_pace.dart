@@ -79,6 +79,16 @@ void main(List<String> args) {
         wins++;
         if (earliest == null || end.turn < earliest) earliest = end.turn;
       }
+      if (!reference && won) {
+        for (final id in end.winnerIds) {
+          final gross = end.collectResourcesForPlayer(id, ResourcesCollection.empty());
+          final stock = end.getPlayerResources(id);
+          final cities = end.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+          final resources = [ResourceType.wood, ResourceType.stone, ResourceType.iron];
+          print('winner $id cities $cities, wood/stone/iron remaining ${resources.map(stock.getAmount).toList()}, '
+              'gross per round ${resources.map(gross.getAmount).toList()}');
+        }
+      }
       if (reference) {
         for (final id in end.activePlayerIds) {
           final stock = end.getPlayerResources(id);
@@ -122,6 +132,12 @@ void fixedEconomy(TechTree tree) {
     }
     final stock = s.getPlayerResources(id);
     final income = s.collectResourcesForPlayer(id, ResourcesCollection.empty());
+    final resources = [ResourceType.wood, ResourceType.stone, ResourceType.iron];
+    final cities = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+    final original = saved.collectResourcesForPlayer(id, ResourcesCollection.empty());
+    print('$id original gross per round (wood/stone/iron) ${resources.map(original.getAmount).toList()}');
+    print('$id cities $cities, wood/stone/iron stock ${resources.map(stock.getAmount).toList()}, '
+        'with all tradable technologies gross per round ${resources.map(income.getAmount).toList()}');
     int? waitFor(int chapters) {
       var rounds = 0;
       for (final resource in first.cost.keys) {

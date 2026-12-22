@@ -30,6 +30,18 @@ void main() {
   /// A player who has seen around the first city only.
   ExploredArea exploredAround(GameState s) => ExploredArea()..see(s.copyWith(buildings: [mineA]), 'player');
 
+  test('AGI I shows remote terrain without changing the saved fog option', () {
+    final s = game(fog: true).copyWith(researchVictory: false, research: {
+      'player': const PlayerResearch(completed: {'agi_1'}),
+    });
+    final e = exploredAround(s)..showWorld(s);
+    expect(e.showAll, isTrue);
+    expect(e.shows(rival.position), isTrue);
+    e.showWorld(s.copyWith(research: {}));
+    expect(e.showAll, isFalse);
+    expect(e.shows(rival.position), isFalse);
+  });
+
   group('the explored area', () {
     test('with fog of war shows what was explored and nothing else', () {
       final s = game(fog: true);

@@ -74,6 +74,18 @@ class Vision {
   static int _sideTurn = 0;
   static bool _sideDeep = false;
 
+  /// AGI I grants continuous live sight through the usual sight-sharing side.
+  /// Derived from current research so losing the technology revokes it.
+  static bool agiSight(GameState state, String player) =>
+      sideHasAgi(state, sideOf(state, player));
+
+  static bool sideHasAgi(GameState state, Set<String> side) {
+    for (final id in side) {
+      if (state.research[id]?.completed.contains('agi_1') == true) return true;
+    }
+    return false;
+  }
+
   /// The space centre's reveal is personal and does not change ordinary sight.
   static bool spaceReveal(GameState state, String player) =>
       state.fogOfWar && state.turn % 20 == 0 &&
@@ -82,7 +94,7 @@ class Vision {
   factory Vision.of(GameState state, String player, {bool reveal = false}) {
     final side = sideOf(state, player);
     final range = sightOf(state);
-    final vision = Vision._(_EyeCells(), {}, [], range, reveal && spaceReveal(state, player));
+    final vision = Vision._(_EyeCells(), {}, [], range, sideHasAgi(state, side) || (reveal && spaceReveal(state, player)));
     for (final b in state.buildings) {
       if (side.contains(b.ownerID)) vision._add(b.position);
     }
@@ -194,6 +206,7 @@ class Perception {
   static int perceptionScans = 0, concealTiles = 0;
 
   static GameState of(GameState state, String player) {
+    if (Vision.agiSight(state, player)) return state;
     if (!state.fogOfWar) return conceal(state, player, state);
     return conceal(state, player, _of(state, player, Vision.of(state, player, reveal: true), Vision.sideOf(state, player)));
   }
@@ -331,6 +344,7 @@ class Perception {
 
   /// When [player] last saw building [id] (null: it sees it now or never did).
   static int? lastSeen(GameState state, String player, String id) {
+    if (Vision.agiSight(state, player)) return null;
     for (final r in remembered(state, player)) {
       if (r.building.id == id) return r.round;
     }
@@ -404,7 +418,7 @@ class PerceptionTracker {
   Set<String>? _knownIds;
 
   GameState of(GameState real) {
-    if (seesAll.contains(player)) return real;
+    if (seesAll.contains(player) || Vision.agiSight(real, player)) return real;
     // Without fog of war there is nothing to follow: the game itself, less the units concealed from the side (6.2.2 rule 7).
     if (!real.fogOfWar) {
       final out = Perception.conceal(real, player, real);

@@ -513,7 +513,7 @@ const List<Technology> digitalAgeTechnologies = [
   Technology(
     id: 'agi_1',
     name: 'AGI I',
-    description: 'Every research takes two rounds less (at least 2). Unlocks AGI II.',
+    description: 'Reveals the entire map and all units, including concealed units, while known. Research takes two rounds less (minimum 2). Unlocks AGI II.',
     turns: 14, cost: {}, chapterCostShare: 1, tradable: false,
     requires: [
       'computers', 'networks', 'artificial_intelligence', 'automation', 'precision_agriculture',

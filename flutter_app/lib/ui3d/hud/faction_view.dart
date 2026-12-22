@@ -110,7 +110,7 @@ class FactionView {
       players,
       [for (final p in players) p == null ? 0 : cityCount[p] ?? 0],
       [for (final p in players) p != null && state.isEliminated(p)],
-      !state.fogOfWar,
+      !state.fogOfWar || Vision.agiSight(state, state.currentPlayerId),
     );
   }
 

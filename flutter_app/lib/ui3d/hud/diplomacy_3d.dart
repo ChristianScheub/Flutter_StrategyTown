@@ -272,7 +272,7 @@ class Diplomacy3D extends ConsumerWidget {
       else
         ('Their allies', 'none', false),
       if (pacts.isNotEmpty) ('Their pacts', '${pacts.map(name).join(', ')} – a pact does not join a war', false),
-      ('Fighters', '${state.fogOfWar && !Vision.sideOf(state, me).contains(other) ? 'theirs in sight' : 'theirs'} $theirs · yours $mineFighters',
+      ('Fighters', '${state.fogOfWar && !Vision.agiSight(state, me) && !Vision.sideOf(state, me).contains(other) ? 'theirs in sight' : 'theirs'} $theirs · yours $mineFighters',
           theirs > mineFighters),
       ('Your cities', near == 0 ? 'none within $nearCity tiles of their army' : '$near of ${cities.length} within $nearCity tiles of their army', near > 0),
     ];

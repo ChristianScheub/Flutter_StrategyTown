@@ -128,6 +128,7 @@ class StealthRules {
   /// count, its [owner] is left out). Used for the tiles of a path (`seenOnPath`); the concealed set answers the same question for where
   /// the units stand.
   static bool detectedAt(GameState state, Set<String> side, Position at, Stealth stealth, {String? owner}) {
+    if (Vision.sideHasAgi(state, side)) return true;
     final units = state.units;
     final medium = stealth.medium, signature = stealth.signature;
     var bonus = 0;
@@ -217,7 +218,7 @@ class StealthRules {
   /// path finder, costs nothing), and a viewer that asks again gets the same set. The scan is kept for the last few states (the real one and
   /// the ones the agents see are asked in turns) until the units, the buildings, the research, the diplomacy or the round change.
   static Set<String> concealedFrom(GameState state, Set<String> side) {
-    if (!anyStealth(state.units)) return const {};
+    if (!anyStealth(state.units) || Vision.sideHasAgi(state, side)) return const {};
     final scan = _scanOf(state);
     final key = _keyOf(side);
     final kept = scan.bySide[key];

@@ -8,6 +8,7 @@ import '../../models/buildings/defensive_tower.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/combat_rules.dart';
+import '../../rules/fog_of_war.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/type_counts.dart';
@@ -490,13 +491,16 @@ class AiView {
   /// A third of the sight (at least 2 tiles).
   int get _fineCell => _sight ~/ 3 < 2 ? 2 : _sight ~/ 3;
 
+  late final bool _globalSight = Vision.agiSight(state, me);
+
   bool visible(Position p) =>
+      _globalSight ||
       _eyeGrid.anyWithin(p, _sight) ||
       _farEyes.any((e) => e.$1.manhattanDistance(p) <= _sight + e.$2);
 
   /// Enemy units the AI knows about: everything within its vision, plus every
   /// commander wherever it is (so it is never completely unprepared).
-  late final List<Unit> visibleEnemyUnits = _visibleAfterMoves() ?? _visibleEnemyUnits();
+  late final List<Unit> visibleEnemyUnits = _globalSight ? enemyUnits : (_visibleAfterMoves() ?? _visibleEnemyUnits());
 
   List<Unit> _visibleEnemyUnits() {
     _sightRef[me] = this;

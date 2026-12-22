@@ -579,6 +579,8 @@ class ResearchModule {
     // Events: a flood threatens and a river runs near: dams.
     final hydraulics = EventResponse.wantsHydraulics(s.state, s.playerId);
     for (final t in available) {
+      // AGI I grants global sight even in conquest games. AGI II only wins.
+      if (!v.state.researchVictory && t.id == ResearchRules.victoryTech) continue;
       var score = priority.indexOf(t.id);
       if ((plan.profile.arsenal.usesMissiles && StrikeModule.research.contains(t.id)) ||
           (plan.profile.arsenal.usesStrategicStrikes && StrikeModule.advancedResearch.contains(t.id))) {
@@ -608,7 +610,7 @@ class ResearchModule {
       if (t.branch == TechBranch.naval || t.branch == TechBranch.air) score -= (25 * k.navalAirResearch).round();
       // The AGI payment is the reserve itself: it is allowed to consume the
       // hoarded amount, while every ordinary technology must leave it intact.
-      final canPayAgi = (t.id == 'agi_1' || t.id == ResearchRules.victoryTech) &&
+      final canPayAgi = v.state.researchVictory && (t.id == 'agi_1' || t.id == ResearchRules.victoryTech) &&
           t.cost.entries.every((e) => v.amount(e.key) >= e.value);
       if (score >= bestScore || !(canPayAgi || _affordable(v, t.cost))) continue;
       bestScore = score;

@@ -35,7 +35,8 @@ class ExploredArea {
   /// whole map; in a free game, whose map has no end, it is the box round every
   /// building of every player and everything explored.
   void showWorld(GameState state) {
-    if (state.fogOfWar && !Vision.spaceReveal(state, state.currentPlayerId)) {
+    final global = Vision.agiSight(state, state.currentPlayerId);
+    if (state.fogOfWar && !global && !Vision.spaceReveal(state, state.currentPlayerId)) {
       showAll = false;
       box = null;
       return;
@@ -56,6 +57,11 @@ class ExploredArea {
 
     for (final b in state.buildings) {
       add(b.position.x, b.position.y);
+    }
+    if (global) {
+      for (final u in state.units) {
+        add(u.position.x, u.position.y);
+      }
     }
     if (_count > 0) {
       add(minX, minY);
