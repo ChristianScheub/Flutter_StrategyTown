@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/scenario/start/city_builder.dart';
 import 'package:game_core/src/scenario/start/city_founder.dart';
 import 'package:game_core/src/scenario/start/land_filler.dart';
 import 'package:game_core/src/scenario/start/start_iron.dart';
@@ -488,8 +487,10 @@ void main() {
         expect(outposts, greaterThan(3000));
       });
 
-      test('a country that has no land preset is as it was: Europe, Middle Ages builds no outposts of level 5', () {
-        expect(europeMedieval.profile.land, isNull);
+      test('Europe, Middle Ages switches the same land preset on (concept D-91); a scenario that says nothing has none', () {
+        expect(europeMedieval.profile.land, isNotNull);
+        expect(europeMedieval.profile.land!.fillLevel, europe2020.profile.land!.fillLevel);
+        expect(Scenario.free.profile.land, isNull);
       });
     });
 
