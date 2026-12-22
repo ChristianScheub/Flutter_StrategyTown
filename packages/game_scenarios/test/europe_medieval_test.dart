@@ -83,6 +83,12 @@ void main() {
     expect(layer.regions[layer.regionIndexAt(mine.first.position.x, mine.first.position.y)].id, 'DEU', reason: 'the capital is at the first site of the first region');
   });
 
+  test('is built up as it was: no walls and no harbours (the build-up of Europe 2020 with them is that scenario\'s own table)', () {
+    final s = startOf('FRA');
+    expect(s.buildings.where((b) => b.type == BuildingType.wall || b.type == BuildingType.harbour), isEmpty);
+    expect(europeMedieval.profile.citiesByStrength, isNull);
+  });
+
   test('has the alliance of the west and the two wars from the first round', () {
     final s = startOf('FRA');
     final d = s.diplomacy;

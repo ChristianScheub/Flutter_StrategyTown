@@ -174,6 +174,96 @@ void main() {
       }
     });
 
+    group('the build-up with walls, harbours and the tiers of the countries', () {
+      // The ring of a city as the builder works it out: one step beyond the farthest tile of its core, in its country, outside
+      // every core, on land a unit can walk on (a tile that holds a building of its own may be a gate: a harbour or the like).
+      List<Position> ringOf(CityArea area, CityCenter city) {
+        var reach = 0;
+        for (final p in area.coreOf(city.id)) {
+          final d = p.manhattanDistance(city.position);
+          if (d > reach) reach = d;
+        }
+        final home = state.map.nationIndexAt(city.position.x, city.position.y);
+        final ring = reach + 1;
+        return [
+          for (var dy = -ring; dy <= ring; dy++)
+            for (final sx in (ring - dy.abs()) == 0 ? const [0] : [-(ring - dy.abs()), ring - dy.abs()])
+              if (state.map.nationIndexAt(city.position.x + sx, city.position.y + dy) == home &&
+                  area.cityAt(Position(x: city.position.x + sx, y: city.position.y + dy)) == null &&
+                  state.map.getTile(Position(x: city.position.x + sx, y: city.position.y + dy)).isWalkable)
+                Position(x: city.position.x + sx, y: city.position.y + dy),
+        ];
+      }
+
+      test('walls: every walkable tile of the ring of every city holds a building of its owner, nearly all of them walls', () {
+        final area = CityArea.of(state);
+        final at = {for (final b in state.buildings) b.position: b};
+        var tiles = 0, walls = 0;
+        for (final city in area.cities) {
+          for (final p in ringOf(area, city)) {
+            tiles++;
+            final b = at[p];
+            expect(b, isNotNull, reason: 'a free tile of the ring of city ${city.id} at ${p.x},${p.y}');
+            if (b!.type == BuildingType.wall) {
+              walls++;
+              // A wall of the ring belongs to the owner of the city (or of the neighbour whose ring it is as well).
+              expect(b.ownerID, isNotEmpty);
+            }
+          }
+        }
+        expect(tiles, greaterThan(area.cities.length * 8), reason: 'a ring is some tens of tiles');
+        expect(walls, greaterThan(tiles * 0.8), reason: 'the rest are gates: harbours, and the like');
+      });
+
+      test('walls: they stand in the country of their city, outside every core, on land a unit can walk on, and are the first level', () {
+        final area = CityArea.of(state);
+        var walls = 0;
+        for (final b in state.buildings.where((b) => b.type == BuildingType.wall)) {
+          walls++;
+          expect(area.cityAt(b.position), isNull, reason: 'a wall stands outside every core');
+          expect(state.map.getTile(b.position).isWalkable, isTrue);
+          expect(b.level, 1);
+          final home = area.homeCityOf(b.ownerID, b.position);
+          expect(home, isNotNull);
+          expect(state.map.nationIndexAt(b.position.x, b.position.y), state.map.nationIndexAt(home!.position.x, home.position.y));
+        }
+        expect(walls, greaterThan(area.cities.length * 5));
+      });
+
+      test('harbours: each stands at the water, where the game lets a harbour stand, in the country of its owner', () {
+        final harbours = state.buildings.where((b) => b.type == BuildingType.harbour).toList();
+        expect(harbours.length, greaterThan(40), reason: 'Europe has a long coast');
+        for (final h in harbours) {
+          expect(BuildRules.touchesWater(state, h.position), isTrue, reason: 'harbour at ${h.position.x},${h.position.y}');
+          expect(BuildRules.zoneError(state, h.ownerID, BuildingType.harbour, h.position), isNull);
+        }
+        // At most as many as the preset of the strongest tier gives a city, whatever the lakes and seas.
+        for (final n in europeNations) {
+          final owner = _idOf(state, n.name);
+          final cities = state.buildings.where((b) => b.ownerID == owner && b.type == BuildingType.cityCenter).length;
+          expect(harbours.where((h) => h.ownerID == owner).length, lessThanOrEqualTo(cities * 2), reason: n.name);
+        }
+      });
+
+      test('the stronger the country, the more stands round each of its cities', () {
+        double perCity(String name, BuildingType type) {
+          final owner = _idOf(state, name);
+          final mine = state.buildings.where((b) => b.ownerID == owner).toList();
+          return mine.where((b) => b.type == type).length / mine.where((b) => b.type == BuildingType.cityCenter).length;
+        }
+
+        // Germany is in the strongest tier, Estonia in the smallest.
+        expect(perCity('Germany', BuildingType.farm), greaterThan(perCity('Estonia', BuildingType.farm) + 2));
+        expect(perCity('Germany', BuildingType.housing), greaterThan(perCity('Estonia', BuildingType.housing)));
+        expect(perCity('Germany', BuildingType.farm), greaterThan(6), reason: 'a lot of farms round a city of the strongest tier');
+      });
+
+      test('keeps the cities towns: the build-up does not make a city a village for lack of room', () {
+        final cities = CityArea.of(state).cities;
+        expect(cities.where((c) => c.level < 3).length, lessThan(cities.length * 0.02));
+      });
+    });
+
     test('lets every country earn food, wood and stone from the first round on', () {
       for (final n in europeNations) {
         final owner = _idOf(state, n.name);

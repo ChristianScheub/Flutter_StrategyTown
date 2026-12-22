@@ -80,6 +80,8 @@ abstract final class ScenarioStart {
     // How each faction starts: its own profile over the scenario's over the standard (today's Europe 2020).
     final scenarioProfile = plan.scenario.profile.over(StartProfile.standard);
     StartProfile profileOf(Faction f) => f.profile.over(scenarioProfile);
+    // How its cities are built up: the preset its profile names, else the table by its strength, else the standard.
+    CityPreset cityPresetOf(Faction f) => profileOf(f).cityPresetFor(SiteStart.strengthOf(f, layer));
 
     // The world and the players: the human first, then the others in the order of the factions.
     var state = GameState.empty();
@@ -134,9 +136,9 @@ abstract final class ScenarioStart {
       state = state.updatePlayerResources(owner, _startResources(state.getPlayerResources(owner), cities, profileOf(faction).perExtraCity));
     }
     for (var i = 0; i < factions.length; i++) {
-      state = StartIron.ensure(state, i, capitals[factions[i].id]!, territory, preset: profileOf(factions[i]).cityPreset);
+      state = StartIron.ensure(state, i, capitals[factions[i].id]!, territory, preset: cityPresetOf(factions[i]));
     }
-    final presetOf = <String, CityPreset>{for (final f in factions) playerOf[f.id]!: profileOf(f).cityPreset};
+    final presetOf = <String, CityPreset>{for (final f in factions) playerOf[f.id]!: cityPresetOf(f)};
     state = CityBuilder.buildUp(state, territory, (owner) => presetOf[owner]!);
 
     // A faction that starts in a later era knows what that era's start knows (its libraries keep it, see `CityPreset`), and the

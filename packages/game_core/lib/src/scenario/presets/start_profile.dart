@@ -4,13 +4,17 @@ import 'city_preset.dart';
 /// its cities. One type for the scenario's default and for a faction's own: a faction's [over] the scenario's, field by
 /// field (an unset field takes the base's value). Everything unset is today's start of Europe 2020.
 final class StartProfile {
-  const StartProfile({this.era, this.cities, this.resourcesPerExtraCity});
+  const StartProfile({this.era, this.cities, this.citiesByStrength, this.resourcesPerExtraCity});
 
   /// The era the faction starts in (1 to 5; 1: the free game's start, no research seed).
   final int? era;
 
   /// How its start cities are built up (see [CityPreset]).
   final CityPreset? cities;
+
+  /// How its start cities are built up by the strength of the faction (see [CityPresets]), where [cities] says nothing: a
+  /// large country is built up more than a small one.
+  final CityPresets? citiesByStrength;
 
   /// The start resources of a faction are the ordinary start times `1 + resourcesPerExtraCity x (cities - 1)`. A first value,
   /// not tuned.
@@ -22,11 +26,18 @@ final class StartProfile {
   /// This profile where it says something, [base] where it does not.
   StartProfile over(StartProfile base) => StartProfile(
         era: era ?? base.era,
-        cities: cities ?? base.cities,
+        // A profile that names a table by strength does not take the single preset of the base: the nearest profile that says how
+        // the cities are built decides.
+        cities: cities ?? (citiesByStrength != null ? null : base.cities),
+        citiesByStrength: citiesByStrength ?? base.citiesByStrength,
         resourcesPerExtraCity: resourcesPerExtraCity ?? base.resourcesPerExtraCity,
       );
 
   int get eraOrFirst => era ?? standard.era!;
   CityPreset get cityPreset => cities ?? standard.cities!;
+
+  /// How the start cities of a faction of [strength] are built up: [cities] if it is set, else the table by strength, else
+  /// the standard.
+  CityPreset cityPresetFor(int strength) => cities ?? citiesByStrength?.of(strength) ?? standard.cities!;
   double get perExtraCity => resourcesPerExtraCity ?? standard.resourcesPerExtraCity!;
 }

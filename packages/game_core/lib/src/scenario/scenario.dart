@@ -50,10 +50,11 @@ final class SiteStart extends StartKind {
   List<Faction> factionsOn(RegionLayer layer) => factions ?? Factions.perRegion(layer);
 
   /// How many cities [faction] starts with beside its capital (from the strength of its regions on [layer]).
-  int citiesBesideCapital(Faction faction, RegionLayer layer) {
-    final strength = faction.regions.fold<int>(0, (sum, id) => sum + (layer.indexOf(id) >= 0 ? layer.regions[layer.indexOf(id)].strength : 0));
-    return cities.of(strength);
-  }
+  int citiesBesideCapital(Faction faction, RegionLayer layer) => cities.of(strengthOf(faction, layer));
+
+  /// The strength of [faction]: the sum of the strength of its regions on [layer].
+  static int strengthOf(Faction faction, RegionLayer layer) =>
+      faction.regions.fold<int>(0, (sum, id) => sum + (layer.indexOf(id) >= 0 ? layer.regions[layer.indexOf(id)].strength : 0));
 }
 
 /// One scenario: an immutable value in its own file. The rest of the game (rules, AI, victory, scoring) is the free
