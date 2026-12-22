@@ -25,7 +25,7 @@ void main() {
 
   testWidgets('shows a row for every option, the sky only with events on', (tester) async {
     await open(tester, const GameSetup());
-    for (final k in ['spacing-Close', 'zoom-Close', 'fog-Off', 'world-Realistic', 'diplomacy-Classic', 'events-Off']) {
+    for (final k in ['spacing-Close', 'zoom-Close', 'fog-Off', 'world-Realistic', 'events-Off']) {
       expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
     }
     expect(find.byKey(const ValueKey('sky-help')), findsNothing, reason: 'no sky events without events');
@@ -64,10 +64,10 @@ void main() {
     final told = await open(tester, const GameSetup(), fixed: {SetupOption.fogOfWar});
     expect(find.byKey(const ValueKey('fog-help')), findsOneWidget);
     expect(tester.widget<InkWell>(row('fog', 'On')).onTap, isNull, reason: 'a fixed row has nothing to tap');
-    expect(tester.widget<InkWell>(row('diplomacy', 'Deep')).onTap, isNotNull);
+    expect(tester.widget<InkWell>(row('spacing', CitySpacing.wide.label)).onTap, isNotNull);
     await tester.tap(row('fog', 'On'));
     expect(told, isEmpty);
-    await tester.tap(row('diplomacy', DiplomacyMode.deep.label));
-    expect(told.single.diplomacy, DiplomacyMode.deep, reason: 'the others still work');
+    await tester.tap(row('spacing', CitySpacing.wide.label));
+    expect(told.single.citySpacing, CitySpacing.wide, reason: 'the others still work');
   });
 }

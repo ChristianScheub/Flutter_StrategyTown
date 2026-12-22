@@ -19,7 +19,6 @@ Unit unit(UnitType t, int x, int y, String who, {int actions = 24}) {
 GameState world({
   List<Unit> units = const [],
   List<Building> extra = const [],
-  bool deep = true,
   bool war = false,
   int turn = 5,
   Map<String, Set<String>> done = const {},
@@ -34,7 +33,6 @@ GameState world({
   final s = GameState.empty().copyWith(
     map: map,
     turn: turn,
-    diplomacyDeep: deep,
     playerManager: PlayerManager.withDefaultPlayersAndAI(),
     units: units,
     buildings: [
@@ -192,14 +190,6 @@ void main() {
       expect((i.actor, i.victim, i.turn), (me, owner, 5));
       expect(after.events.expulsions, hasLength(1));
       expect(after.events.expulsions.single.unitId, sub.id);
-    });
-
-    test('without deep diplomacy a detected intruder is only expelled', () {
-      final sub = unit(UnitType.submarine, -8, 0, me), destroyer = unit(UnitType.destroyer, 3, 6, owner);
-      final s = MovementRules.moveUnit(world(units: [sub, destroyer], deep: false), me, sub.id, pos(3, 2), covert: true).state;
-      final after = DiplomacyRules.endOfRound(s);
-      expect(intruder(after).position, isNot(pos(3, 2)));
-      expect(covertIncidents(after), isEmpty);
     });
 
     test('a squadron costs one incident per directed pair and window of 3 rounds; the next window costs another', () {

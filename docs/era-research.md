@@ -207,7 +207,7 @@ is ahead, nothing outside the own city area.
 
 ## Technology trade
 
-A deal (deep diplomacy only; the classic mode has no deals) may carry one
+A deal may carry one
 technology: `DealTerms.techGive` (the proposer gives it) or `techGet` (the
 other gives it). It changes hands at once when the offer is accepted, like a
 payment, and the receiver can use it as if it had been researched (health

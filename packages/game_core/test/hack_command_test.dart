@@ -15,7 +15,6 @@ const hackerKnows = {'computers', 'networks', 'cyber_warfare'};
 /// research, `networks`), c and d (far away, with `networks`), all at war (a hack does not need one), in round [turn]. Every player holds
 /// [stock] of each resource.
 GameState world({
-  bool deep = true,
   Set<String> aKnows = hackerKnows,
   Set<String> bKnows = const {'networks'},
   bool dataCentre = true,
@@ -26,7 +25,6 @@ GameState world({
   const ids = ['a', 'b', 'c', 'd'];
   final unis = [for (var i = 0; i < universities; i++) Building.create(BuildingType.university, pos(101 + i, 100), ownerID: 'b')];
   var s = GameState.empty().withEveryoneAtWar().copyWith(
-        diplomacyDeep: deep,
         playerManager: PlayerManager(players: {
           for (final id in ids) id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
         }),
@@ -287,7 +285,7 @@ void main() {
   group('who is told: the attribution', () {
     List<Incident> cyberIncidents(GameState s) => [for (final i in s.diplomacy.incidents) if (i.kind == IncidentKind.cyberAttack) i];
 
-    test('with deep diplomacy a victim with cryptography sees the culprit and one incident of weight -10 for 30 rounds is recorded', () {
+    test('a victim with cryptography sees the culprit and one incident of weight -10 for 30 rounds is recorded', () {
       final s = hacked(world(bKnows: {'networks', 'cryptography'}, turn: 30));
       final incidents = cyberIncidents(s);
       expect(incidents, hasLength(1));
@@ -305,14 +303,6 @@ void main() {
       expect(s.diplomacy.incidents, world().diplomacy.incidents);
       expect(CyberRules.culpritSeenBy(s, 'b'), isNull, reason: 'the author is stored, but a victim without cryptography is not told');
       expect(s.researchOf('b').hackedBy, 'a');
-    });
-
-    test('in a default game (no deep diplomacy) cryptography still names the culprit; only the incident needs deep diplomacy (D-70)', () {
-      final s = hacked(world(deep: false, bKnows: {'networks', 'cryptography'}));
-      expect(cyberIncidents(s), isEmpty, reason: 'no incident without deep diplomacy');
-      expect(s.diplomacyDeep, isFalse);
-      expect(CyberRules.culpritSeenBy(s, 'b'), 'a');
-      expect(CyberRules.culpritSeenBy(hacked(world(deep: false, bKnows: {'networks'})), 'b'), isNull);
     });
 
     test('nobody else is told: not the hacker, not a third player, not a victim that was never hacked', () {

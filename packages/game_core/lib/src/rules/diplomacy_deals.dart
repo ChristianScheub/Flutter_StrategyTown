@@ -7,7 +7,7 @@ import 'tech_trade_rules.dart';
 import 'upkeep_rules.dart';
 import 'action_result.dart';
 
-/// Deals between players (deep diplomacy only): payments once, trade every
+/// Deals between players: payments once, trade every
 /// round, shared sight, a border guarantee and a right of passage for some rounds. Pure and
 /// deterministic: the rounds settle them in `DiplomacyRules.endOfRound`.
 ///
@@ -103,7 +103,7 @@ class DealRules {
   /// they may. Checks the numbers, the stores of both sides and the deals
   /// that run already.
   static ActionError? check(GameState state, String from, String to, ProposalKind kind, DealTerms terms) {
-    if (!state.diplomacyDeep || terms.isEmpty) return ActionError.diplomacyInvalid;
+    if (terms.isEmpty) return ActionError.diplomacyInvalid;
     if (kind == ProposalKind.pact || kind == ProposalKind.alliance) return ActionError.diplomacyInvalid;
     if (kind == ProposalKind.peace && terms.lasts) return ActionError.diplomacyInvalid;
     if (kind != ProposalKind.deal && terms.hasTech) return ActionError.diplomacyInvalid;
@@ -211,7 +211,6 @@ class DealRules {
   /// [player] ends every running deal with [other] early. It is allowed, and
   /// costs a small incident ([IncidentKind.dealEnded]) in the eyes of the other.
   static ActionResult end(GameState state, String player, String other) {
-    if (!state.diplomacyDeep) return ActionResult.fail(state, ActionError.diplomacyInvalid);
     final d = state.diplomacy;
     final ending = d.deals.where((x) => x.involves(player) && x.involves(other)).toList();
     if (player == other || ending.isEmpty) return ActionResult.fail(state, ActionError.diplomacyInvalid);

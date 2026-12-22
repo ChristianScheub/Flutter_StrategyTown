@@ -23,7 +23,6 @@ GameState world({int turn = 100, Map<String, Set<String>> research = const {}}) 
       .add(ResourceType.iron, 500000)
       .add(ResourceType.food, 500000);
   return GameState.empty().copyWith(
-    diplomacyDeep: true,
     playerManager: PlayerManager(players: {
       'h': Player.human(id: 'h', name: 'h', resources: rich),
       for (final id in ids.skip(1)) id: Player.ai(id: id, name: id, resources: rich),
@@ -356,9 +355,7 @@ void main() {
       expect(after.diplomacy.proposals.where((p) => p.from == 'a' && p.terms?.hasTech == true), hasLength(1));
     });
 
-    test('it makes no offers in a classic game, and none before its time', () {
-      final classic = world(research: {'a': upToEra(2), 'b': {...upToEra(2), gunpowder}}).copyWith(diplomacyDeep: false);
-      expect(play(classic).diplomacy.proposals.where((p) => p.terms?.hasTech == true), isEmpty);
+    test('it makes no offers before its time', () {
       final early = world(turn: 12, research: {'a': upToEra(2), 'b': {...upToEra(2), gunpowder}});
       expect(play(early).diplomacy.proposals.where((p) => p.terms?.hasTech == true), isEmpty);
     });

@@ -89,9 +89,9 @@ void main() {
     expect(find.text('No open offers between you.'), findsOneWidget);
   });
 
-  group('deep diplomacy', () {
+  group('opinion and reputation', () {
     GameState deep({bool treaty = false}) {
-      var s = start(turn: 30, warSince: 10).copyWith(diplomacyDeep: true);
+      var s = start(turn: 30, warSince: 10);
       s = s.copyWith(diplomacy: s.diplomacy.withRelation(
           'player',
           'ai_player',
@@ -120,12 +120,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('You took a city of'), findsOneWidget);
       expect(find.textContaining('You left the alliance with'), findsOneWidget);
-    });
-
-    testWidgets('a classic game shows none of it', (tester) async {
-      await open(tester, start(), AiDifficulty.medium);
-      expect(find.byKey(const ValueKey('reputation')), findsNothing);
-      expect(find.byKey(const ValueKey('opinion-bar-ai_player')), findsNothing);
     });
 
     testWidgets('Very easy keeps no opinions', (tester) async {

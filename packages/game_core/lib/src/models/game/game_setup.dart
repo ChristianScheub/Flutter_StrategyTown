@@ -55,21 +55,6 @@ enum CitySpacing {
   const CitySpacing(this.label, this.gap);
 }
 
-/// How deep the diplomacy goes.
-enum DiplomacyMode {
-  /// War, peace, pacts and alliances as ever: the computer players answer by
-  /// the strength of the armies, and only a left alliance is remembered.
-  classic('Classic'),
-
-  /// Incidents (conquests, declarations of war, broken treaties, troops on
-  /// foreign land) are remembered, fade over time and shape the opinion every
-  /// player has of every other, and each player's reputation.
-  deep('Deep');
-
-  final String label;
-  const DiplomacyMode(this.label);
-}
-
 /// What the player chooses before a game: the opponents (each with a
 /// difficulty), how much is shown, and how far away they start.
 class GameSetup extends Equatable {
@@ -95,9 +80,6 @@ class GameSetup extends Equatable {
   /// How far apart cities must stand (see [CitySpacing]).
   final CitySpacing citySpacing;
 
-  /// How deep the diplomacy goes (see [DiplomacyMode]).
-  final DiplomacyMode diplomacy;
-
   /// How the world is generated (see [WorldStyle]).
   final WorldStyle worldStyle;
   /// How often random events happen (see [EventFrequency]); off by default.
@@ -115,7 +97,6 @@ class GameSetup extends Equatable {
     this.fogOfWar = false,
     this.researchVictory = true,
     this.citySpacing = CitySpacing.close,
-    this.diplomacy = DiplomacyMode.classic,
     this.worldStyle = WorldStyle.realistic,
     this.events = EventFrequency.off,
     this.sky = EventFrequency.off,
@@ -127,7 +108,7 @@ class GameSetup extends Equatable {
   String? styleOf(int i) => i < styles.length ? styles[i] : null;
 
   GameSetup copyWith(
-      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, bool? researchVictory, CitySpacing? citySpacing, DiplomacyMode? diplomacy, WorldStyle? worldStyle, EventFrequency? events, EventFrequency? sky}) {
+      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, bool? researchVictory, CitySpacing? citySpacing, WorldStyle? worldStyle, EventFrequency? events, EventFrequency? sky}) {
     final nextLevels = _fit(levels ?? this.levels);
     return GameSetup(
       levels: nextLevels,
@@ -137,7 +118,6 @@ class GameSetup extends Equatable {
       fogOfWar: fogOfWar ?? this.fogOfWar,
       researchVictory: researchVictory ?? this.researchVictory,
       citySpacing: citySpacing ?? this.citySpacing,
-      diplomacy: diplomacy ?? this.diplomacy,
       worldStyle: worldStyle ?? this.worldStyle,
       events: events ?? this.events,
       sky: sky ?? this.sky,
@@ -169,7 +149,6 @@ class GameSetup extends Equatable {
         if (fogOfWar) 'fogOfWar': true,
         if (!researchVictory) 'researchVictory': false,
         if (citySpacing != CitySpacing.close) 'citySpacing': citySpacing.name,
-        if (diplomacy != DiplomacyMode.classic) 'diplomacy': diplomacy.name,
         if (worldStyle != WorldStyle.realistic) 'worldStyle': worldStyle.name,
         if (events != EventFrequency.off) 'events': events.name,
         if (sky != EventFrequency.off) 'sky': sky.name,
@@ -183,12 +162,11 @@ class GameSetup extends Equatable {
         fogOfWar: json['fogOfWar'] == true,
         researchVictory: json['researchVictory'] != false,
         citySpacing: CitySpacing.values.firstWhere((c) => c.name == json['citySpacing'], orElse: () => CitySpacing.close),
-        diplomacy: DiplomacyMode.values.firstWhere((m) => m.name == json['diplomacy'], orElse: () => DiplomacyMode.classic),
         events: EventFrequency.values.firstWhere((e) => e.name == json['events'], orElse: () => EventFrequency.off),
         sky: EventFrequency.values.firstWhere((e) => e.name == json['sky'], orElse: () => EventFrequency.off),
         worldStyle: WorldStyle.values.firstWhere((w) => w.name == json['worldStyle'], orElse: () => WorldStyle.realistic),
       );
 
   @override
-  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, researchVictory, citySpacing, diplomacy, events, sky, worldStyle];
+  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, researchVictory, citySpacing, events, sky, worldStyle];
 }

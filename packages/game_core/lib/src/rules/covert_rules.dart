@@ -15,7 +15,7 @@ import 'territory_rules.dart';
 ///
 ///  * [settle], called by `DiplomacyRules.endOfRound` between the deals and the expulsion of ordinary units: each stealth unit that stands
 ///    on land closed to its owner (an *intruder*) that the land owner's side found (or that is exposed) is moved out through
-///    [TerritoryExpulsion.expel], and is an incident of its owner against the land owner (deep diplomacy). An intruder that nobody found
+///    [TerritoryExpulsion.expel], and is an incident of its owner against the land owner. An intruder that nobody found
 ///    stays, with no incident and no expulsion: a covert unit may stay as long as nobody finds it. The overstay of a right of passage is
 ///    not this function's business (the unit came in by right and `TerritoryExpulsion.settle` moves it out like any ship).
 ///  * [checkPath], called by `MovementRules.moveUnit` after a covert move that crossed closed land and ended outside it (the round-end check
@@ -24,7 +24,7 @@ import 'territory_rules.dart';
 /// One incident per directed pair of players (actor, victim) in [IncidentKind.covertWindow] rounds, so a squadron costs one incident.
 abstract final class CovertRules {
   /// The stealth units of [state] on land closed to their owner that the land owner's side found are moved out; returns the new state, the
-  /// incidents (empty without deep diplomacy) and the ids of the units that were moved. [passageEnded] are the pairs (`Diplomacy.key`) whose
+  /// incidents and the ids of the units that were moved. [passageEnded] are the pairs (`Diplomacy.key`) whose
   /// right of passage ran out in this round: their stealth units are left to `TerritoryExpulsion.settle`.
   static (GameState, List<Incident>, Set<String>) settle(GameState state, Set<String> passageEnded) {
     if (!StealthRules.anyStealth(state.units)) return (state, const [], const {});
@@ -47,7 +47,6 @@ abstract final class CovertRules {
     if (found.isEmpty) return (state, const [], const {});
     final (moved, report) = TerritoryExpulsion.expel(state, found);
     final incidents = <Incident>[
-      if (state.diplomacyDeep)
         for (final (actor, victim, kind) in pairs)
           if (!DiplomacyRules.covertRecent(state, actor, victim, kind: kind)) Incident(kind, actor, victim, state.turn),
     ];
@@ -56,9 +55,9 @@ abstract final class CovertRules {
 
   /// [state] with the incident of a covert move that crossed closed land, when the move ended outside it and the land owner's side would have
   /// found [unit] on a tile of [path] (`StealthRules.seenOnPath`); the same state otherwise. A unit that **ended** its move on closed land is not
-  /// recorded here: [settle] judges it once, at the end of the round. Nothing is recorded without deep diplomacy.
+  /// recorded here: [settle] judges it once, at the end of the round.
   static GameState checkPath(GameState state, Unit unit, List<Position> path) {
-    if (!state.diplomacyDeep || unit.spec.stealth == null || path.isEmpty) return state;
+    if (unit.spec.stealth == null || path.isEmpty) return state;
     final closed = TerritoryRules.closedLand(state, unit.ownerID);
     if (closed.isEmpty) return state;
     final end = path.last;

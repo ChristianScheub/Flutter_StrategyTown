@@ -24,7 +24,6 @@ GameState world({List<Unit> units = const [], List<Building> mine = const [], Se
   var s = GameState.empty().copyWith(
     map: map,
     turn: 40,
-    diplomacyDeep: true,
     playerManager: PlayerManager.withDefaultPlayersAndAI(),
     currentPlayerId: me,
     units: units,

@@ -1,4 +1,4 @@
-// Plays games of computer players with deep diplomacy and counts what the border rules did: the incidents by kind (the border
+// Plays games of computer players and counts what the border rules did: the incidents by kind (the border
 // tension and the breach of a guarantee are the two incidents of docs/concept/borders/ConceptBorder.md, Q-25; a breach adds two
 // `borderViolation` and a `treatyBroken`, an overstay of a passage one `borderViolation`), the units moved out of foreign land (a
 // lower bound: the record of expulsions the tool reads keeps the newest 100, so a round that moves out more is counted as 100),
@@ -27,7 +27,6 @@ void main(List<String> args) {
     final c = ProviderContainer();
     c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: StartDistance.near, cityGap: 12);
     final notifier = c.read(gameStateProvider.notifier);
-    notifier.setDiplomacyDeep(true);
     for (final id in c.read(gameStateProvider).playerManager.playerIds.toList()) {
       notifier.setAiPlayerProfile(id, level.profile);
     }

@@ -20,7 +20,7 @@ void main() {
       'a free game on the classic world': () => startFree(setup: const GameSetup(levels: ['easy'], worldStyle: WorldStyle.classic), seed: 8),
       'a computer-only game': () => startAiOnly(players: 3, seed: 6),
       'the Europe scenario': () => startScenario(nation: 'FRA', levels: ['mediumEnhanced'], seed: 5),
-      'the Europe scenario with fog and deep diplomacy': () => startScenario(fog: true, diplomacy: DiplomacyMode.deep, seed: 7),
+      'the Europe scenario with fog': () => startScenario(fog: true, seed: 7),
     };
     for (final e in starts.entries) {
       test(e.key, () {

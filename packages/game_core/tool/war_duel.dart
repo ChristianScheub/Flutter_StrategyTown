@@ -38,7 +38,7 @@ Future<void> main(List<String> args) async {
       if (part.existsSync()) part.deleteSync();
       final r = await Process.run(binary, [
         '--games', '1', '--seed', '${300000 + m}', '--players', '2', '--turns', turns,
-        '--distance', const ['near', 'medium', 'far'][m % 3], '--levels', '$level,$level', '--fog', '--deep',
+        '--distance', const ['near', 'medium', 'far'][m % 3], '--levels', '$level,$level', '--fog',
         '--call-stop', '--quiet', '--jsonl', part.path, '--old-war', '$oldSeat',
         if (off.isNotEmpty) ...['--off', off],
         if (levy.isNotEmpty) ...['--levy', levy],

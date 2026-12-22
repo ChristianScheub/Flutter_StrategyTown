@@ -77,8 +77,6 @@ void main(List<String> args) {
   }
   // `--fog`: fog of war (the computer players then know only what they see).
   if (args.contains('--fog')) notifier.setFogOfWar(true);
-  // `--deep`: deep diplomacy (opinions, reputation, deals; see `opinion` and `propose`).
-  if (args.contains('--deep')) notifier.setDiplomacyDeep(true);
   // `--trial`: the computer players play the improvements still on trial (AiExperiment.fogTrial).
   AiExperiment.fogTrial
     ..clear()
@@ -481,14 +479,14 @@ commands (units/buildings by the short names from "show"):
   buy LINE                 buy the next level of a line (infantry, ranged, cavalry, siege, fortification)
   gift LINE                use a free level of a new era on a line
   war P | propose P KIND | respond P yes/no   diplomacy (P = ai1, ai2 ..., p1, p2 ...; KIND peace/pact/alliance)
-  propose P KIND {JSON}    with --deep: terms besides (or, with KIND deal, instead of) a treaty, e.g.
+  propose P KIND {JSON}    terms besides (or, with KIND deal, instead of) a treaty, e.g.
                            {"give":{"wood":100},"get":{"stone":50}} pays once (up to 300 a resource);
                            {"trade":{"give":"wood","giveAmount":20,"get":"food","getAmount":20},"rounds":20},
                            {"sight":true,"rounds":20} or {"guarantee":true,"rounds":20} run for some rounds;
                            {"passage":true,"rounds":10} lets both cross the other's land for exactly 10 rounds (alone in its deal);
                            {"tech":{"get":"gunpowder"},"give":{"wood":3000}} buys a technology (or "give": you sell
                            one), at once; only one the other has and you lack, of your era or an earlier one
-  opinion                  with --deep: what each player thinks of you and why, and your running deals
+  opinion                  what each player thinks of you and why, and your running deals
   enddeal P                end your running deals with P early
   brief                    short summary
   order attack X Y | order defend | order hold   standing order for the army (with --assist)

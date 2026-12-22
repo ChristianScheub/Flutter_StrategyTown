@@ -1,4 +1,4 @@
-// Pictures of the border display (design A) on the real map (a played game with deep diplomacy, the classic map): run with
+// Pictures of the border display (design A) on the real map (a played game, the classic map): run with
 // --dart-define=SCREENSHOTS=true [--dart-define=SCREENSHOT_DIR=...]; plain `flutter test` skips it.
 @Tags(['screenshots'])
 library;

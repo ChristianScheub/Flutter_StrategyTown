@@ -44,7 +44,7 @@ Future<void> main(List<String> args) async {
       final levels = (g['levels'] as List).cast<String>();
       final r = await Process.run(binary, [
         '--games', '1', '--seed', '${g['seed']}', '--players', '${levels.length}', '--turns', '$turns',
-        '--distance', g['distance'] as String, '--levels', levels.join(','), '--fog', '--deep',
+        '--distance', g['distance'] as String, '--levels', levels.join(','), '--fog',
         '--events', g['events'] as String, '--call-stop', '--quiet', '--tag', g['tag'] as String,
         '--jsonl', part.path,
         if (off.isNotEmpty) ...['--off', off],

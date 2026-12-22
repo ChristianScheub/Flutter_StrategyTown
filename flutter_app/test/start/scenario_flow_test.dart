@@ -224,13 +224,12 @@ void main() {
         expect(find.byKey(ValueKey('level-${l.level.name}')), findsOneWidget);
       }
       await tapKey(tester, 'fog-On');
-      await tapKey(tester, 'diplomacy-Deep');
+      expect(find.byKey(const ValueKey('diplomacy-help')), findsNothing, reason: 'there is no diplomacy switch');
       expect(find.byKey(const ValueKey('sky-Off')), findsNothing, reason: 'sky events only with events on');
       await tapKey(tester, 'events-${EventFrequency.rare.label}');
       expect(find.byKey(const ValueKey('sky-Off')), findsOneWidget);
       await tapKey(tester, 'start-game');
       expect(result!.setup.fogOfWar, isTrue);
-      expect(result!.setup.diplomacy, DiplomacyMode.deep);
       expect(result!.setup.events, EventFrequency.rare);
       expect(result!.faction, 'FRA');
     });

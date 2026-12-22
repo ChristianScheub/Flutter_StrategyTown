@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../resource/resource.dart';
 
 /// What a proposal offers besides (or instead of) peace, a pact or an
-/// alliance. Only in games with deep diplomacy. Read from the side of the one
+/// alliance. Read from the side of the one
 /// who proposes: [give] goes from the proposer to the other, [get] the other
 /// way. Payments are made once, when the offer is accepted; trade, shared
 /// sight, the border guarantee and the right of passage run for [rounds] rounds as a [Deal]. A

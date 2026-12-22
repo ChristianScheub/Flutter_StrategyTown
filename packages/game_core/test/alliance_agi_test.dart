@@ -46,7 +46,7 @@ void main() {
 
   test('a final chapter overrides the betrayal floor without hacking an ally', () {
     final base = cyber.world(peace: true, turn: 41);
-    final s = base.copyWith(diplomacyDeep: true, diplomacy: base.diplomacy.withRelation(
+    final s = base.copyWith(diplomacy: base.diplomacy.withRelation(
         cyber.me, 'foe', const Relation(DiplomaticStatus.alliance, since: 40)).copyWith(incidents: const [
       Incident(IncidentKind.allianceLeft, cyber.me, 'other', 38),
       Incident(IncidentKind.allianceLeft, cyber.me, 'foe', 39),

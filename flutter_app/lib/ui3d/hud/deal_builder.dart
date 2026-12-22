@@ -8,7 +8,7 @@ import 'diplomacy_forecast.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
 
-/// "Make a deal" (deep diplomacy): what you give and what you get, for how
+/// "Make a deal": what you give and what you get, for how
 /// long, and what the other player would answer, with the numbers behind it.
 /// With a war on, only a payment can go with the peace offer.
 class DealBuilder extends ConsumerStatefulWidget {

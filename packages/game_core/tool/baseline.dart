@@ -51,7 +51,6 @@ Future<void> main(List<String> args) async {
         '--distance', job.distance,
         '--levels', job.seats.join(','),
         '--fog',
-        '--deep',
         // Every tenth game is played to the end to check the early call.
         job.index % 10 == 0 ? '--call' : '--call-stop',
         '--quiet',

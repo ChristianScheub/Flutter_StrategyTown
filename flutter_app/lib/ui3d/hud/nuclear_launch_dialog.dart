@@ -5,23 +5,14 @@ class NuclearLaunchDialog extends StatelessWidget {
   const NuclearLaunchDialog({
     super.key,
     required this.target,
-    required this.deepDiplomacy,
   });
 
   final Position target;
-  final bool deepDiplomacy;
 
-  static Future<bool> show(
-    BuildContext context,
-    Position target, {
-    required bool deepDiplomacy,
-  }) async =>
+  static Future<bool> show(BuildContext context, Position target) async =>
       await showDialog<bool>(
         context: context,
-        builder: (_) => NuclearLaunchDialog(
-          target: target,
-          deepDiplomacy: deepDiplomacy,
-        ),
+        builder: (_) => NuclearLaunchDialog(target: target),
       ) ??
       false;
 
@@ -31,8 +22,7 @@ class NuclearLaunchDialog extends StatelessWidget {
         content: Text(
           'Target (${target.x}, ${target.y}). The blast hits every side within '
           'two tiles, including your own. Units keep 10% of their health and '
-          'buildings keep 20%.'
-          '${deepDiplomacy ? '\n\nEvery rival will condemn the launch. Players caught in the blast will hold an additional grievance.' : ''}',
+          'buildings keep 20%.\n\nEvery rival will condemn the launch. Players caught in the blast will hold an additional grievance.',
         ),
         actions: [
           TextButton(

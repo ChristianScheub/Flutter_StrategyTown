@@ -223,9 +223,8 @@ void main() {
     });
 
     test('applies the options of the set-up', () {
-      final (c2, s2) = _start(nation: 'DEU', setup: const GameSetup(levels: ['easy'], fogOfWar: true, diplomacy: DiplomacyMode.deep, citySpacing: CitySpacing.normal));
+      final (c2, s2) = _start(nation: 'DEU', setup: const GameSetup(levels: ['easy'], fogOfWar: true, citySpacing: CitySpacing.normal));
       expect(s2.fogOfWar, isTrue);
-      expect(s2.diplomacyDeep, isTrue);
       expect(s2.cityGap, CitySpacing.normal.gap);
       expect(state.fogOfWar, isFalse);
       expect(state.cityGap, 0);

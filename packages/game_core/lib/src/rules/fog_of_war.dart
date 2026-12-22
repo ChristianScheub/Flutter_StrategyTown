@@ -42,7 +42,7 @@ class Vision {
   Vision._(this._cells, this._eyes, this._far, this._range, this._reveal);
 
   /// The players who share what they see with [player]: itself and its
-  /// allies, and (deep diplomacy) those it has a deal to share sight with.
+  /// allies, and those it has a deal to share sight with.
   static Set<String> sideOf(GameState state, String player) {
     // Asked after every command about the same player of the same alliances
     // (the diplomacy of a state never changes): the last answer is kept, and
@@ -52,19 +52,17 @@ class Vision {
     if (kept != null &&
         identical(diplomacy, _sideDiplomacy) &&
         identical(player, _sidePlayer) &&
-        state.turn == _sideTurn &&
-        state.diplomacyDeep == _sideDeep) {
+        state.turn == _sideTurn) {
       return kept;
     }
     final side = {
       player,
       ...diplomacy.alliesOf(player),
-      if (state.diplomacyDeep && diplomacy.deals.isNotEmpty) ...diplomacy.sightPartnersOf(player, state.turn),
+      if (diplomacy.deals.isNotEmpty) ...diplomacy.sightPartnersOf(player, state.turn),
     };
     _sideDiplomacy = diplomacy;
     _sidePlayer = player;
     _sideTurn = state.turn;
-    _sideDeep = state.diplomacyDeep;
     return _sideKept = side;
   }
 
@@ -72,7 +70,6 @@ class Vision {
   static Object? _sideDiplomacy;
   static String? _sidePlayer;
   static int _sideTurn = 0;
-  static bool _sideDeep = false;
 
   /// The space centre's reveal is personal and does not change ordinary sight.
   static bool spaceReveal(GameState state, String player) =>

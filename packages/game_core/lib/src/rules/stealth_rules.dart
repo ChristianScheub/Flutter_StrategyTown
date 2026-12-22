@@ -322,7 +322,6 @@ class StealthRules {
 class _Scan {
   final Object units, buildings, research, diplomacy;
   final int turn;
-  final bool deep;
   final List<Unit> candidates;
   final Map<String, Set<String>> foundBy;
 
@@ -334,16 +333,14 @@ class _Scan {
         buildings = state.buildings,
         research = state.research,
         diplomacy = state.diplomacy,
-        turn = state.turn,
-        deep = state.diplomacyDeep;
+        turn = state.turn;
 
   bool matches(GameState state) =>
       identical(units, state.units) &&
       identical(buildings, state.buildings) &&
       identical(research, state.research) &&
       identical(diplomacy, state.diplomacy) &&
-      turn == state.turn &&
-      deep == state.diplomacyDeep;
+      turn == state.turn;
 
   /// The stealth units of players not on [side] that no player of [side] found.
   Set<String> concealedFrom(Set<String> side) {

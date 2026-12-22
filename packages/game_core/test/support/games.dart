@@ -91,7 +91,6 @@ Game startScenario({
   List<String> levels = const ['easy'],
   bool fog = false,
   CitySpacing spacing = CitySpacing.close,
-  DiplomacyMode diplomacy = DiplomacyMode.classic,
   EventFrequency events = EventFrequency.off,
   EventFrequency sky = EventFrequency.off,
   int seed = 5,
@@ -101,7 +100,6 @@ Game startScenario({
     levels: levels,
     fogOfWar: fog,
     citySpacing: spacing,
-    diplomacy: diplomacy,
     events: events,
     sky: sky,
   );

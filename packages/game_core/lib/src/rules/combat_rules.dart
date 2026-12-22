@@ -603,7 +603,7 @@ class CombatRules {
           ? ({...scored.autoRepair}..remove(building.id))
           : null,
     );
-    // Deep diplomacy: a conquered city is remembered.
+    // A conquered city is remembered.
     return building.type == BuildingType.cityCenter
         ? DiplomacyRules.recordCityTaken(handed, newOwner, building.ownerID)
         : handed;

@@ -68,7 +68,6 @@ void main() {
       [warhead, atNine, atTen, outside, civilian, missile],
       [silo('a', 0), city, battery(1), battery(-1), silo('b', 8)],
     ).copyWith(
-      diplomacyDeep: true,
       diplomacy: Diplomacy().copyWith(defaultStatus: DiplomaticStatus.peace),
     );
 
@@ -93,9 +92,6 @@ void main() {
                 memory: DiplomacyMemory.none)
             .value,
         -30);
-    expect(
-        strike(state.copyWith(diplomacyDeep: false)).state.diplomacy.incidents,
-        isEmpty);
     final replay = strike(GameState.fromJson(state.toJson()));
     expect(GameRecorder.checksum(replay.state), GameRecorder.checksum(after));
     expect(GameState.fromJson(after.toJson()).units.last.currentHealth, 5);
@@ -185,7 +181,7 @@ void main() {
     final warhead = unit(UnitType.nuclearWarhead, 'a', 0);
     final city = CityCenter.create(at(10), ownerID: 'b');
     final firstStrike =
-        world([warhead], [silo('a', 0), city]).copyWith(diplomacyDeep: true);
+        world([warhead], [silo('a', 0), city]);
     final retaliate = firstStrike.copyWith(
         diplomacy: firstStrike.diplomacy.copyWith(incidents: [
       Incident(IncidentKind.nuclearStrike, 'b', 'a', 1),

@@ -33,7 +33,6 @@ void main() {
       'the world style': base.copyWith(worldStyle: WorldStyle.classic),
       'fog of war': base.copyWith(fogOfWar: true),
       'the city spacing': base.copyWith(citySpacing: CitySpacing.wide),
-      'deep diplomacy': base.copyWith(diplomacy: DiplomacyMode.deep),
       'the event frequency': base.copyWith(events: EventFrequency.normal),
     };
     for (final e in variations.entries) {

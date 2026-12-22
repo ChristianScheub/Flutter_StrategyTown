@@ -137,9 +137,6 @@ class GameStateNotifier extends StateNotifier<GameState> {
     state = state.copyWith(map: TileMap.generated(seed: state.map.seed, style: style));
   }
 
-  /// Switches deep diplomacy on or off (when a game is set up; see GameState.diplomacyDeep).
-  void setDiplomacyDeep(bool on) => state = SetupOptions.diplomacyDeep(state, on);
-
   /// Sets how often random events happen (when a game is set up; see
   /// GameState.eventFrequency).
   void setEventFrequency(EventFrequency frequency) => state = SetupOptions.eventFrequency(state, frequency);

@@ -83,7 +83,6 @@ void main() {
     test('return the same state when nothing changes', () {
       expect(identical(SetupOptions.fogOfWar(base, false), base), isTrue);
       expect(identical(SetupOptions.cityGap(base, 0), base), isTrue);
-      expect(identical(SetupOptions.diplomacyDeep(base, false), base), isTrue);
       expect(identical(SetupOptions.eventFrequency(base, EventFrequency.off), base), isTrue);
       expect(identical(SetupOptions.skyFrequency(base, EventFrequency.off), base), isTrue);
       expect(identical(SetupOptions.apply(base, const GameSetup()), base), isTrue);
@@ -92,16 +91,15 @@ void main() {
     test('change one thing each, and fog off forgets what was remembered', () {
       expect(SetupOptions.fogOfWar(base, true).fogOfWar, isTrue);
       expect(SetupOptions.cityGap(base, 9).cityGap, 9);
-      expect(SetupOptions.diplomacyDeep(base, true).diplomacyDeep, isTrue);
       expect(SetupOptions.eventFrequency(base, EventFrequency.wild).eventFrequency, EventFrequency.wild);
       expect(SetupOptions.skyFrequency(base, EventFrequency.rare).skyFrequency, EventFrequency.rare);
       expect(SetupOptions.fogOfWar(SetupOptions.fogOfWar(base, true), false).fogMemory, isEmpty);
     });
 
     test('apply is the composition of the options, and the sky only strikes when events are on', () {
-      const setup = GameSetup(fogOfWar: true, citySpacing: CitySpacing.wide, diplomacy: DiplomacyMode.deep, events: EventFrequency.normal, sky: EventFrequency.rare);
+      const setup = GameSetup(fogOfWar: true, citySpacing: CitySpacing.wide, events: EventFrequency.normal, sky: EventFrequency.rare);
       final s = SetupOptions.apply(base, setup);
-      expect((s.fogOfWar, s.cityGap, s.diplomacyDeep, s.eventFrequency, s.skyFrequency), (true, 12, true, EventFrequency.normal, EventFrequency.rare));
+      expect((s.fogOfWar, s.cityGap, s.eventFrequency, s.skyFrequency), (true, 12, EventFrequency.normal, EventFrequency.rare));
       final noEvents = SetupOptions.apply(base, setup.copyWith(events: EventFrequency.off));
       expect(noEvents.skyFrequency, EventFrequency.off);
     });
@@ -113,12 +111,10 @@ void main() {
       n.updateState(base);
       n.setFogOfWar(true);
       n.setCityGap(9);
-      n.setDiplomacyDeep(true);
       n.setEventFrequency(EventFrequency.wild);
       n.setSkyFrequency(EventFrequency.rare);
       var s = SetupOptions.fogOfWar(base, true);
       s = SetupOptions.cityGap(s, 9);
-      s = SetupOptions.diplomacyDeep(s, true);
       s = SetupOptions.eventFrequency(s, EventFrequency.wild);
       s = SetupOptions.skyFrequency(s, EventFrequency.rare);
       expect(c.read(gameStateProvider), s);

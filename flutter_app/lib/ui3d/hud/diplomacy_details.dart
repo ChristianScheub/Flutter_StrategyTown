@@ -248,23 +248,21 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
       return const Text('People answer for themselves.', style: TextStyle(color: HudStyle.muted, fontSize: 12.5));
     }
     final children = <Widget>[];
-    if (state.diplomacyDeep) {
-      final memory = ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory;
-      final o = DiplomacyOpinion.of(state, other, me, memory: memory);
-      children.add(Padding(
-        key: ValueKey('opinion-$other'),
-        padding: const EdgeInsets.only(bottom: 10),
-        child: memory.isNone
-            ? const Text('This computer player keeps no grudges and no favours.',
-                style: TextStyle(color: HudStyle.muted, fontSize: 12.5))
-            : FactorTable(
-                title: 'Why ${widget.name(other)} thinks so',
-                factors: o.factors,
-                result: '${signed(o.value)} \u2192 ${o.word}',
-                resultColor: o.value <= -20 ? HudStyle.bad : (o.value >= 20 ? HudStyle.good : HudStyle.text),
-              ),
-      ));
-    }
+    final memory = ref.read(gameStateProvider.notifier).aiProfileOf(other).diplomacyMemory;
+    final o = DiplomacyOpinion.of(state, other, me, memory: memory);
+    children.add(Padding(
+      key: ValueKey('opinion-$other'),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: memory.isNone
+          ? const Text('This computer player keeps no grudges and no favours.',
+              style: TextStyle(color: HudStyle.muted, fontSize: 12.5))
+          : FactorTable(
+              title: 'Why ${widget.name(other)} thinks so',
+              factors: o.factors,
+              result: '${signed(o.value)} \u2192 ${o.word}',
+              resultColor: o.value <= -20 ? HudStyle.bad : (o.value >= 20 ? HudStyle.good : HudStyle.text),
+            ),
+    ));
     for (final kind in kinds) {
       final f = OfferForecast.of(ref, state, me, other, kind);
       if (f == null) continue;
@@ -354,21 +352,19 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
       if (t.status == DiplomaticStatus.peace) continue;
       lines.add('${widget.name(other)} and ${widget.name(third)}: ${t.status.label.toLowerCase()} since round ${t.since}.');
     }
-    if (state.diplomacyDeep) {
-      // Newest first: what happened between the two of you and what the other did to the rest.
-      final mine = [
-        for (final i in d.incidents)
-          if ((i.actor == me && i.victim == other) || (i.actor == other && i.victim == me)) i,
-      ].reversed;
-      for (final i in mine) {
-        final left = i.kind.rounds - (state.turn - i.turn);
-        lines.add('Round ${i.turn}: ${incidentText(i, me, widget.name)}'
-            '${left > 0 ? ' (fades in $left ${left == 1 ? 'round' : 'rounds'})' : ''}.');
-      }
-      for (final i in d.incidents.reversed) {
-        if (i.actor == other && i.victim != me && i.kind.repRounds > 0) {
-          lines.add('Round ${i.turn}: ${incidentText(i, me, widget.name)} (others remember).');
-        }
+    // Newest first: what happened between the two of you and what the other did to the rest.
+    final mine = [
+      for (final i in d.incidents)
+        if ((i.actor == me && i.victim == other) || (i.actor == other && i.victim == me)) i,
+    ].reversed;
+    for (final i in mine) {
+      final left = i.kind.rounds - (state.turn - i.turn);
+      lines.add('Round ${i.turn}: ${incidentText(i, me, widget.name)}'
+          '${left > 0 ? ' (fades in $left ${left == 1 ? 'round' : 'rounds'})' : ''}.');
+    }
+    for (final i in d.incidents.reversed) {
+      if (i.actor == other && i.victim != me && i.kind.repRounds > 0) {
+        lines.add('Round ${i.turn}: ${incidentText(i, me, widget.name)} (others remember).');
       }
     }
     if (d.traitors.contains(other)) lines.add('${widget.name(other)} left an alliance and is remembered for it.');

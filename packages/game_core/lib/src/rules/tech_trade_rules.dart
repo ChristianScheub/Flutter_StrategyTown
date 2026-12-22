@@ -43,7 +43,7 @@ enum TechTradeRule {
   resale,
 }
 
-/// Technology as a term of a deal (deep diplomacy). A technology changes
+/// Technology as a term of a deal. A technology changes
 /// hands at once when the offer is accepted; the one who gets it may use it as
 /// if it had been researched. The rules, in one place with their numbers in
 /// [EraRules]:

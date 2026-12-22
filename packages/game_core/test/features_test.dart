@@ -15,7 +15,6 @@ GameState played(int rounds, {bool fog = true}) {
     notifier.setAiPlayerProfile(id, AiDifficulty.hardRules.profile);
   }
   notifier.setFogOfWar(fog);
-  notifier.setDiplomacyDeep(true);
   notifier.setEventFrequency(EventFrequency.normal);
   final controller = c.read(gameControllerProvider);
   for (var i = 0; i < rounds; i++) {

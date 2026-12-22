@@ -95,7 +95,6 @@ void main() {
       expect(ResearchRules.turnsFor(near, 'player', gun), lessThan(gun.turns));
       // A deal to share sight shows their research.
       final shared = fog.copyWith(
-          diplomacyDeep: true,
           diplomacy: fog.diplomacy.copyWith(deals: [const Deal('player', 'ai_player', DealTerms(sight: true, rounds: 10), 0, 10)]));
       expect(EraRules.visibleRivals(shared, 'player'), {'ai_player'});
       // Without fog everybody is seen.

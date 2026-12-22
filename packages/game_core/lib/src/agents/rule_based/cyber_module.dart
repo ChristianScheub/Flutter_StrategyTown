@@ -96,7 +96,7 @@ class CyberModule {
   }
 
   /// Writes down who hacked this player and was seen doing so: the hack runs and the victim has `cryptography`, which names the author with
-  /// or without deep diplomacy (`CyberRules.culpritSeenBy`, D-70; the incident of a deep game is the diplomatic side of the same fact). The
+  /// (`CyberRules.culpritSeenBy`, D-70; the incident is the diplomatic side of the same fact). The
   /// author stays an enemy for [grudgeRounds] from the round of the hack.
   void _noteAttribution(GameState state) {
     final culprit = CyberRules.culpritSeenBy(state, s.playerId);

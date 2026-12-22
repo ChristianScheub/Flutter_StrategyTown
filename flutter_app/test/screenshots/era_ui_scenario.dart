@@ -2,7 +2,7 @@ import 'package:game_core/game_core.dart';
 
 import 'scenario.dart';
 
-/// The game of the era screens: the deep-diplomacy game of the screenshots
+/// The game of the era screens: the game of the screenshots
 /// (seed 5, the player's seat "You" and three computer players, 100 rounds),
 /// with the research of every seat set by hand so that every screen has
 /// something to show: the player stands in the Gunpowder Age (III) without

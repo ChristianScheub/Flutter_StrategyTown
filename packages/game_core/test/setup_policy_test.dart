@@ -9,7 +9,6 @@ void main() {
     styles: ['turtle', null],
     fogOfWar: true,
     citySpacing: CitySpacing.wide,
-    diplomacy: DiplomacyMode.deep,
     events: EventFrequency.wild,
     sky: EventFrequency.wild,
   );
@@ -29,15 +28,15 @@ void main() {
 
     test('enforce takes every fixed option from the preset and nothing else', () {
       const policy = SetupPolicy(
-        preset: GameSetup(fogOfWar: false, diplomacy: DiplomacyMode.classic, citySpacing: CitySpacing.normal),
-        fixed: {SetupOption.fogOfWar, SetupOption.diplomacy},
+        preset: GameSetup(fogOfWar: false, events: EventFrequency.off, citySpacing: CitySpacing.normal),
+        fixed: {SetupOption.fogOfWar, SetupOption.events},
       );
       final enforced = policy.enforce(wild);
       expect(enforced.fogOfWar, isFalse);
-      expect(enforced.diplomacy, DiplomacyMode.classic);
+      expect(enforced.events, EventFrequency.off);
       // The rest stays what the player chose (the spacing is in the preset but not fixed).
       expect(enforced.citySpacing, CitySpacing.wide);
-      expect(enforced.events, EventFrequency.wild);
+      expect(enforced.sky, EventFrequency.wild);
       expect(enforced.levels, wild.levels);
     });
 
@@ -52,7 +51,7 @@ void main() {
       final scenario = withPolicy(const SetupPolicy(preset: GameSetup(fogOfWar: false), fixed: {SetupOption.fogOfWar}));
       final plan = scenario.resolve(wild, faction: 'FRA') as SitePlan;
       expect(plan.setup.fogOfWar, isFalse);
-      expect(plan.setup.diplomacy, DiplomacyMode.deep, reason: 'the others are the player\'s');
+      expect(plan.setup.citySpacing, CitySpacing.wide, reason: 'the others are the player\'s');
       expect(plan.factionId, 'FRA');
     });
 

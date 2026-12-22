@@ -102,9 +102,8 @@ class DiplomacyModule {
           if (other != id && !s.state.isEliminated(other) && DiplomacyRules.atWar(s.state, id, other)) other,
       };
 
-  /// Deep diplomacy: whether this AI holds opinions at all (the game has it
-  /// on and the level remembers something).
-  bool get _deep => s.state.diplomacyDeep && !profile.diplomacyMemory.isNone;
+  /// Whether this AI holds opinions at all (the level remembers something).
+  bool get _remembers => !profile.diplomacyMemory.isNone;
 
   /// What this AI thinks of [id] now. Worked out once per state and player.
   DiplomacyOpinion _opinion(String id) {
@@ -121,12 +120,12 @@ class DiplomacyModule {
   /// How much the opinion of the one who asks counts in an answer (opinion points x this).
   static const double opinionWeight = 0.5;
 
-  /// Deep diplomacy: how much lower than the usual 1.2 its army may stand
+  /// How much lower than the usual 1.2 its army may stand
   /// against that of a player it hates completely (opinion -100); less for
   /// less hate, nothing at [DiplomacyOpinion.hostile] (see [_revengeTarget]).
   static const double revengeEdge = 0.2;
 
-  /// Deep diplomacy: the AI does not leave an alliance when its reputation
+  /// The AI does not leave an alliance when its reputation
   /// would fall to this or below by it.
   static const double betrayalReputationFloor = -25;
 
@@ -162,7 +161,7 @@ class DiplomacyModule {
   // ---- the turn ---------------------------------------------------------------------
 
   void run() {
-    if (_deep) _learnFromAnswers();
+    if (_remembers) _learnFromAnswers();
     _answer();
     if (profile.arsenal == ArsenalSkill.advanced && s.state.researchVictory) {
       final leaders = s.state.activePlayerIds.where((id) => id != me && _runningFinal(id)).toList();
@@ -220,20 +219,20 @@ class DiplomacyModule {
         DiplomacyAnswer(yes: false, why: why, factors: factors, vetoes: [DiplomacyVeto(why, hint)]);
 
     DiplomacyAnswer conclude(String yesWhy, String noWhy) {
-      // Deep diplomacy: what the offer carries (payment, trade, sight, guarantee) in points.
+      // What the offer carries (payment, trade, sight, guarantee) in points.
       if (terms != null) {
         factors.addAll(
-            _deep ? DealWeights.factors(terms, stock: _stock()) : DealWeights.factors(terms, scale: _paymentScale));
+            _remembers ? DealWeights.factors(terms, stock: _stock()) : DealWeights.factors(terms, scale: _paymentScale));
       }
       // Improved logic: a demand from a clearly stronger player is weighed against
       // a war with it, as a person would (paying can be cheaper than fighting).
-      if (terms != null && _deep && terms.getTotal > terms.giveTotal && theirs > DealWeights.fearFrom * mine) {
+      if (terms != null && _remembers && terms.getTotal > terms.giveTotal && theirs > DealWeights.fearFrom * mine) {
         final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
         factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
       }
       final base = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
-      if (_deep) {
-        // Deep diplomacy: what the AI thinks of the one who asks is one more
+      if (_remembers) {
+        // What the AI thinks of the one who asks is one more
         // summand (the hard reasons above stay what they are).
         final opinion = _opinion(other);
         factors.add(DiplomacyFactor('Opinion of you', opinion.value * opinionWeight,
@@ -243,7 +242,7 @@ class DiplomacyModule {
       final why = yes == base ? (yes ? yesWhy : noWhy) : (yes ? 'they think well of you' : 'they think badly of you');
       // A no that a payment would turn into a yes says how much (deep, and only for AIs that take payments).
       final shortfall = -factors.fold(0.0, (a, f) => a + f.value);
-      final units = !yes && _deep && profile.dealPolicy.acceptsPayments
+      final units = !yes && _remembers && profile.dealPolicy.acceptsPayments
           ? DealWeights.paymentFor(shortfall, scale: _paymentScale)
           : null;
       return DiplomacyAnswer(yes: yes, why: why, factors: factors, paymentUnits: units);
@@ -339,7 +338,7 @@ class DiplomacyModule {
         if (terms != null && terms.guarantee) return veto('they cannot yet keep their troops off your border');
         // Improved logic: no technology for a rival that is stronger already or
         // runs away with the game; an edge is not for sale to them.
-        if (terms != null && terms.techGet != null && _deep && (theirs > techGuardRatio * mine || _runaway(other))) {
+        if (terms != null && terms.techGet != null && _remembers && (theirs > techGuardRatio * mine || _runaway(other))) {
           return veto('they will not arm a stronger rival');
         }
         return conclude(
@@ -441,12 +440,12 @@ class DiplomacyModule {
     }
   }
 
-  // ---- deals (deep diplomacy) -------------------------------------------------------
+  // ---- deals --------------------------------------------------------------------------
 
-  /// Deep diplomacy: a small payment that goes with an offer of peace from a
+  /// A small payment that goes with an offer of peace from a
   /// losing AI (a tribute), or null. Only for levels that offer deals.
   DealTerms? _tribute() {
-    if (!_deep || !profile.dealPolicy.offers) return null;
+    if (!_remembers || !profile.dealPolicy.offers) return null;
     final stock = _stock();
     final type = DealWeights.richest(stock);
     final amount =
@@ -456,9 +455,9 @@ class DiplomacyModule {
   }
 
   /// What payments are worth to this AI (see [DealWeights.paymentScale]): by
-  /// its stores in deep diplomacy, else every unit alike.
+  /// its stores if it holds opinions, else every unit alike.
   double get _paymentScale {
-    if (!_deep) return 1;
+    if (!_remembers) return 1;
     return DealWeights.paymentScale(_stock().values.fold(0, (a, b) => a + b));
   }
 
@@ -468,16 +467,16 @@ class DiplomacyModule {
     return {for (final t in ResourceType.values) t: max(0, r.getAmount(t) - (reserve[t] ?? 0))};
   }
 
-  /// Deep diplomacy: offers of its own (levels that offer deals): a
+  /// Offers of its own (levels that offer deals): a
   /// technology it lacks first, else what a trader would offer
   /// ([_offerDealsLikeATrader]). Everything it weighs is in [DealWeights].
   void _offerDeals() {
-    if (!_deep || !profile.dealPolicy.offers || s.state.turn < 10) return;
+    if (!_remembers || !profile.dealPolicy.offers || s.state.turn < 10) return;
     if (_offerTechnology()) return;
     _offerDealsLikeATrader();
   }
 
-  /// Deep diplomacy, improved logic: offers that a player who looks after its own
+  /// Improved logic: offers that a player who looks after its own
   /// interests would make, at most one a round and one to each player every
   /// [DealWeights.offerEvery] rounds, the most useful first:
   /// - shared sight with whoever fights the same enemy (or is an ally): both
@@ -539,7 +538,7 @@ class DiplomacyModule {
 
   // ---- technologies ------------------------------------------------------------------------
 
-  /// Deep diplomacy: it buys a technology it sees a player it thinks well of
+  /// It buys a technology it sees a player it thinks well of
   /// has and it lacks, for resources (see [TechTradeRules] for what may
   /// change hands, and [DealWeights] for the price). One offer at most, to
   /// the best liked first; a no is not asked again for [DealWeights.techOfferEvery]
@@ -627,8 +626,8 @@ class DiplomacyModule {
     final distances = <String, int>{};
     int distance(String id) => distances[id] ??= v.cityDistanceTo(id) ?? 1000;
     others.sort((a, b) => distance(a).compareTo(distance(b)));
-    // Deep diplomacy: those it thinks best of first, then the nearest.
-    if (_deep) {
+    // Those it thinks best of first, then the nearest.
+    if (_remembers) {
       others.sort((a, b) {
         final byOpinion = _opinion(b).value.round().compareTo(_opinion(a).value.round());
         if (byOpinion != 0) return byOpinion;
@@ -682,9 +681,9 @@ class DiplomacyModule {
     final outsideStrength = outsiders.map(_strengthOf).fold(0.0, (a, b) => a > b ? a : b);
     final strongestAlly = allies.map(_strengthOf).fold(0.0, (a, b) => a > b ? a : b);
     if (outsideStrength > 0.4 * _mine || _mine < 1.6 * strongestAlly) return;
-    // Deep diplomacy: a betrayal costs reputation with everybody; with a
+    // A betrayal costs reputation with everybody; with a
     // reputation that would sink this low the AI keeps its word.
-    if (_deep &&
+    if (_remembers &&
         DiplomacyOpinion.reputationOf(state, me, memory: profile.diplomacyMemory) +
                 IncidentKind.allianceLeft.repWeight <=
             betrayalReputationFloor) {
@@ -737,14 +736,14 @@ class DiplomacyModule {
     // Improved logic: an ally's war comes before opening a new front.
     final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? targetWhenTheChanceComes();
     if (target == null || atWar.contains(target)) return;
-    // Deep diplomacy: no war on a friend, unless it is the last one left.
-    if (_deep && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {
+    // No war on a friend, unless it is the last one left.
+    if (_remembers && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {
       return;
     }
     if (_smart && s.state.diplomacy.alliesOf(me).contains(target)) return;
     if (_inTruce(target)) return;
-    if (_deep && _breaksFreshTreaty(target)) return;
-    if (_deep && !_dealsEnded(target)) return;
+    if (_remembers && _breaksFreshTreaty(target)) return;
+    if (_remembers && !_dealsEnded(target)) return;
     s.issue(DeclareWar(me, target));
   }
 
@@ -760,7 +759,7 @@ class DiplomacyModule {
   /// Improved logic: no new deals with whom it means to attack, nor
   /// soon after it ended the deals with them.
   bool _preparingWar(String id) {
-    if (!_deep) return false;
+    if (!_remembers) return false;
     final ended = mem.dealsEndedFor[id];
     return _wantsWarWith(id) || ended != null && s.state.turn - ended < 3 * endFirstRounds;
   }
@@ -782,12 +781,12 @@ class DiplomacyModule {
     return ended == null || s.state.turn - ended >= endFirstRounds;
   }
 
-  /// Deep diplomacy: the player it thinks worst of (at or below
+  /// The player it thinks worst of (at or below
   /// [DiplomacyOpinion.hostile]) whom it can take on at a smaller edge than
   /// the usual 1.2: the more it dislikes them, the smaller, down to an even
   /// match. Null when nobody is that hated.
   String? _revengeTarget() {
-    if (!_deep) return null;
+    if (!_remembers) return null;
     String? best;
     var bestValue = DiplomacyOpinion.hostile;
     for (final id in _outsiders()) {
@@ -964,7 +963,7 @@ class DiplomacyModule {
     final status = s.state.diplomacy.status(me, id);
     // A losing side keeps offering peace as the war goes on: that is no
     // pestering, and a war it cannot win is the last thing to give up on.
-    if (_deep && kind != ProposalKind.peace) {
+    if (_remembers && kind != ProposalKind.peace) {
       final refused = mem.refused[key];
       if (refused != null && refused.$2 != status) mem.refused.remove(key);
       final streak = mem.refused[key]?.$1 ?? 0;
@@ -973,7 +972,7 @@ class DiplomacyModule {
     if (last != null && s.state.turn - last < cooldown) return false;
     final r = s.issue(Propose(me, id, kind, terms));
     if (r.ok || r.error != null) mem.proposedAt[key] = s.state.turn;
-    if (r.ok && _deep) mem.offersOpen[key] = (s.state.turn, status);
+    if (r.ok && _remembers) mem.offersOpen[key] = (s.state.turn, status);
     return r.ok;
   }
 

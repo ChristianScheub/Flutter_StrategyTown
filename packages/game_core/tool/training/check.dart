@@ -89,7 +89,7 @@ class Row {
   const Row(this.opponent, this.trained, this.builtIn);
 }
 
-/// The games against [opponent]: two players, fog and deep diplomacy, the
+/// The games against [opponent]: two players, fog, the
 /// start distances and both seats in turn.
 List<GameSpec> checkGames(String opponent, int games) => [
       for (var i = 0; i < games; i++)

@@ -244,7 +244,7 @@ class AiProfile {
   /// `AirModule`), later stages add readers.
   final ArsenalSkill arsenal;
 
-  /// What it does with deals in a game with deep diplomacy, by level (one
+  /// What it does with deals, by level (one
   /// table): Very easy nothing, Easy takes simple payments and tribute, every
   /// other level takes and offers everything (see [DealPolicy]).
   DealPolicy get dealPolicy => switch (diplomacy) {
@@ -253,7 +253,7 @@ class AiProfile {
         DiplomacyLevel.smart => DealPolicy.all,
       };
 
-  /// What it remembers of the others' deeds in a game with deep diplomacy, by
+  /// What it remembers of the others' deeds, by
   /// level: Very easy nothing (its diplomacy is war and peace only); Easy
   /// conquests and betrayal; every other level everything, with the situation
   /// and the others' reputation.

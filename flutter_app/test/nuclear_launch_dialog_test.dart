@@ -15,7 +15,6 @@ void main() {
               choice = await NuclearLaunchDialog.show(
                 context,
                 const Position(x: 8, y: 1),
-                deepDiplomacy: true,
               );
             },
             child: const Text('Choose target'),
