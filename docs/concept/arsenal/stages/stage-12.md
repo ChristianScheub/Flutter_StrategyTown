@@ -68,7 +68,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.4]** UI and models: the unit lines of the new types, the manifest entries that reuse an existing `.glb` (an entry may reuse a model; the capsule is the fallback) (4525, 4040)
 - [ ] **[12.4]** the tournament gate of section 17: one measurement of the stage on the head of PR 12.4 (the last content slice) (4042-4044, 4637-4648)
 - [x] **[closing]** `tool/counter_matrix.dart` with the seven new rows: the cross-checks (a) to (d), the reach pass at stride 1 and 2 for the self-propelled gun, the rocket launcher and the light tank, the report stored under `docs/concept/arsenal/analysis/` (4289, 1823-1870)
-- [ ] **[closing]** the exit measurements under `docs/concept/arsenal/analysis/`, the status row at the end of section 16, `docs/era-research.md`, `docs/military-mastery.md`, `docs/ai/` (4094)
+- [x] **[closing]** the exit measurements under `docs/concept/arsenal/analysis/`, the status row at the end of section 16, `docs/era-research.md`, `docs/military-mastery.md`, `docs/ai/` (4094)
 
 ## Appendix A rows of stage 12 (concept 4781-4950)
 
@@ -143,3 +143,7 @@ See [the integrated measurements](../analysis/acceptance.md) for the matrix, the
 ## Combined acceptance (D-107–111)
 
 The original picker goldens passed. Maximum legacy share shifts were 0.672 and 0.507 points for Very easy and Easy. Neither trained new ship or aircraft types. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.
+
+## Integrated exit checks (D-114 and D-115)
+
+See the [exit record](../analysis/stage-12-exit.md) for carrier tests, balance, performance, documentation, CI and the missing historical tournament. The tournament requirements remain separate.

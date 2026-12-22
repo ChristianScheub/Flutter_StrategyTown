@@ -98,3 +98,7 @@ The [spending audit](../analysis/integration-checks.md) maps modules to the shar
 ## Measurement update (D-113)
 
 The [partial free sample](../analysis/agi-free-partial.txt) used agi_pace.dart --long --games 20 with three Hard players from era I and a 600-turn cap. Seeds 1–3 ended without a research victory. Seeds 4 and 5 ended by research in rounds 488 and 548. Training reservations were observed in 191 of 1,683 rounds. This build predates the final #413 recruitment, targeting and reserve adjustments. The run stopped during seed 6 after about 40 minutes to avoid continuing a superseded build. Only five completed games count. The 20-game requirement and the fresh-start timing targets remain open.
+
+## Integrated exit checks (D-114 and D-115)
+
+[Fixed economy](../analysis/agi-payments.txt) uses real StartResearch commands through the Hard research module on each eligible late_r300 budget separately. All three passed within 150 rounds. The [fresh era VI start](../analysis/agi-fresh.txt) failed both deadlines. Those two checklist items describe the same fresh-start experiment under section 17 and remain open. No starting resources were granted.

@@ -1,0 +1,7 @@
+agi_1 {ResourceType.wood: 892500, ResourceType.stone: 775500, ResourceType.iron: 717000}
+agi_2 {ResourceType.wood: 1785000, ResourceType.stone: 1551000, ResourceType.iron: 1434000}
+seed 1 end 151 training reserve blocked 75/150 rounds
+ai_player_1 agi_1 shortfall {wood: 649508, stone: 696651, iron: 716149}, library true, university false
+ai_player_2 agi_1 shortfall {wood: 372226, stone: 707867, iron: 715431}, library true, university true
+seed 1 agi_1 paid null, rounds from era VI complete to agi_2 paid unreached
+Training reserve blocked 75/150 rounds

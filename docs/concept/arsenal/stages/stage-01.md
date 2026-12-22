@@ -116,3 +116,7 @@ The cost-free experiment and a square-root weighting both lost the advanced part
 The [coverage ranking sample](../analysis/tournament/1-d72-coverage.jsonl) used tournament.dart --players 2 --games 100 --turns 400 --levels hardRules,hardRules^none --swap --deep --fog with shards 0/2 and 1/2. Verified unique seeds 1–100, 50 starts per seat, fog, deep diplomacy and zero agent errors. The #413 working build included the legacy roster and coverage ranking before the later tower, laboratory and food spending edits. Do not pool with previous builds.
 
 Advanced won 4, lost 8 and left 88 open. Using baseline_plan.score including the ±0.2 standing thresholds gives 15 full, 69 half and 16 zero points. The mean is 0.495 against 0.425 historically. Advanced trailed in 46 games with mean standing −0.02466. The approximate 90% interval for the score is 0.449–0.541. The point estimate misses parity by half a point across 100 games. This is a Hard mirror comparison and says nothing directly about Hard versus Easy.
+
+## Integrated exit checks (D-114 and D-115)
+
+The owner accepted 49.5/100. D-72 is closed by that decision. The measured result remains unchanged.

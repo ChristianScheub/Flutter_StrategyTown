@@ -63,6 +63,30 @@ void main() {
           lessThanOrEqualTo(start.units.single.maxActions * stride));
     });
 
+    test('plague retreat and approach to an occupied target at stride $stride',
+        () {
+      GameRng.seed(9);
+      final weak = events
+          .hurt(events.unit(UnitType.soldierTroop, -7, 9), 20)
+          .copyWith(actionsLeft: 1);
+      final start = events.world(units: [weak]);
+      final clear = start.map.withTiles([
+        for (var x = -12; x <= -7; x++)
+          Tile(position: pos(x, 9), type: TileType.grass),
+      ]);
+      final state = applyStride(
+          EventRules.forceStart(start.copyWith(map: clear), EventKind.plague),
+          'c');
+      final session = AgentSession(state, 'c');
+      EventResponseModule(session, AiMemory()).run();
+      expect(session.real.units.single.position, pos(-7 - stride, 9));
+
+      final target = events.unit(UnitType.soldierTroop, -11, 9, owner: 'h');
+      final occupied = state.copyWith(units: [weak, target]);
+      expect(MapScan(occupied).stepToAttack(weak, target.position, 1),
+          pos(-7 - stride, 9));
+    });
+
     test('event and ruin seekers follow a known route at stride $stride', () {
       final seeker = events.unit(UnitType.soldierTroop, -10, 9);
       final start = events.world(units: [seeker]);
