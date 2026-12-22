@@ -12,7 +12,7 @@ class AutoUpgradeSettings {
   static const int defaultPayback = EconomyRules.defaultMaxPayback;
 
   /// The caps of upgrades per round to choose from and the default.
-  static const List<int> perRoundChoices = [1, 3, 5, 8];
+  static const List<int> perRoundChoices = [1, 3, 5, 8, 10, 25, 50, 100];
   static const int defaultPerRound = 3;
 
   /// The share of each resource that stays in the store (it is for building
