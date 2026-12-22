@@ -11,10 +11,9 @@ import 'package:test/test.dart';
 Position pos(int x, int y) => Position(x: x, y: y);
 
 /// Players a (the AI), b, c, d, each with a city and some soldiers.
-GameState world({bool deep = true, Map<String, int> soldiers = const {}, int turn = 30}) {
+GameState world({Map<String, int> soldiers = const {}, int turn = 30}) {
   final ids = ['a', 'b', 'c', 'd'];
   return GameState.empty().copyWith(
-    diplomacyDeep: deep,
     playerManager: PlayerManager(players: {
       for (final id in ids) id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
     }),
@@ -53,18 +52,6 @@ void main() {
   setUp(() => GameRng.seed(1));
 
   group('recording', () {
-    test('a classic game records nothing', () {
-      var s = world(deep: false);
-      s = DiplomacyRules.declareWar(s, 'a', 'b').state;
-      s = CombatRules.captureBuilding(s, s.buildings.firstWhere((b) => b.ownerID == 'b'), 'a');
-      s = DiplomacyRules.endOfRound(s.copyWith(units: [
-        for (var n = 0; n < 4; n++) UnitFactory.createUnit(UnitType.soldierTroop, pos(100 + n, 107), ownerID: 'c'),
-      ]));
-      expect(s.diplomacy.incidents, isEmpty);
-      expect(s.diplomacy.toJson().containsKey('incidents'), isFalse);
-      expect(s.toJson().containsKey('diplomacyDeep'), isFalse);
-    });
-
     test('taking a city, a declaration of war and a refused peace are written down', () {
       var s = world();
       s = DiplomacyRules.declareWar(s, 'a', 'b').state;
@@ -154,13 +141,6 @@ void main() {
       final enclave = Building.create(BuildingType.wall, pos(100, 120), ownerID: 'b');
       final next = DiplomacyRules.endOfRound(walk(s, 3, y: 122).copyWith(buildings: [...s.buildings, enclave]));
       expect(next.diplomacy.incidents.map((i) => i.kind), [IncidentKind.borderTension], reason: 'the tile of a wall is land of its owner');
-    });
-
-    test('a classic game moves units out of foreign land, and records nothing', () {
-      // Not deep, nothing ever said between the players: units inside foreign land are still moved out.
-      final classic = DiplomacyRules.endOfRound(walk(world(deep: false), 3, y: 102));
-      expect(classic.events.expulsions, hasLength(3));
-      expect(classic.diplomacy.incidents, isEmpty);
     });
 
     test('units moved out by a command during the round just played are no tension either', () {
@@ -280,8 +260,6 @@ void main() {
       expect(p.yes, isFalse);
       expect(p.why, 'they think badly of you');
       expect(p.factors.map((f) => f.label), contains('Opinion of you'));
-      // Very easy keeps no grudge (and makes no pacts anyway); a classic game has no incidents to hold.
-      expect(DiplomacyModule.prognosis(grudge.copyWith(diplomacyDeep: false), 'a', 'b', ProposalKind.pact, profile: medium).yes, isTrue);
     });
 
     test('a veto stays a veto at the best opinion', () {
@@ -321,7 +299,6 @@ void main() {
         Incident(IncidentKind.borderViolation, 'c', 'a', 39),
       ]);
       expect(DiplomacyOpinion.of(grudge, 'a', 'c', memory: medium.diplomacyMemory).value, lessThan(DiplomacyOpinion.hostile));
-      expect(play(grudge.copyWith(diplomacyDeep: false), medium).diplomacy.status('a', 'c'), DiplomaticStatus.peace);
       expect(play(grudge, medium).diplomacy.status('a', 'c'), DiplomaticStatus.war);
       // Nobody it dislikes: no war.
       expect(play(base, medium).diplomacy.status('a', 'c'), DiplomaticStatus.peace);
@@ -349,32 +326,19 @@ void main() {
       final mark = [Incident(IncidentKind.treatyBroken, 'a', 'c', 38)];
       expect(play(allied(mark), medium).diplomacy.status('a', 'b'), DiplomaticStatus.alliance);
     });
-
-    test('classic answers do not look at incidents at all', () {
-      final grudge = withIncidents(world(deep: false), hated);
-      final calm = world(deep: false);
-      for (final kind in ProposalKind.values) {
-        final a = DiplomacyModule.prognosis(grudge, 'a', 'b', kind, profile: medium);
-        final b = DiplomacyModule.prognosis(calm, 'a', 'b', kind, profile: medium);
-        expect((a.yes, a.why, a.sum), (b.yes, b.why, b.sum));
-      }
-    });
   });
 
   group('saves', () {
-    test('incidents and the option make the round trip, and old saves load', () {
+    test('incidents make the round trip, and a save of the former classic mode loads', () {
       var s = world();
       s = DiplomacyRules.declareWar(s, 'a', 'b').state;
       final back = GameState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
-      expect(back.diplomacyDeep, isTrue);
       expect(back.diplomacy.incidents, s.diplomacy.incidents);
-      final plain = world(deep: false);
-      final json = jsonDecode(jsonEncode(plain.toJson())) as Map<String, dynamic>;
-      expect((json['diplomacy'] as Map).containsKey('incidents'), isFalse);
-      expect(json.containsKey('diplomacyDeep'), isFalse);
-      final old = GameState.fromJson(json);
-      expect(old.diplomacyDeep, isFalse);
-      expect(old.diplomacy.incidents, isEmpty);
+      // A save from before the switch was removed has no flag (classic) or 'diplomacyDeep': true; both load and play alike.
+      final old = jsonDecode(jsonEncode(world().toJson())) as Map<String, dynamic>;
+      expect((old['diplomacy'] as Map).containsKey('incidents'), isFalse);
+      expect(GameState.fromJson(old).diplomacy.incidents, isEmpty);
+      expect(jsonEncode(GameState.fromJson({...old, 'diplomacyDeep': true}).toJson()), jsonEncode(GameState.fromJson(old).toJson()));
     });
 
     test('an unknown kind of incident is skipped', () {
@@ -386,19 +350,11 @@ void main() {
       });
       expect(d.incidents, hasLength(1));
     });
-
-    test('the setup carries the option', () {
-      expect(const GameSetup().diplomacy, DiplomacyMode.classic);
-      expect(const GameSetup().toJson().containsKey('diplomacy'), isFalse);
-      final deep = const GameSetup().copyWith(diplomacy: DiplomacyMode.deep);
-      expect(GameSetup.fromJson(deep.toJson()).diplomacy, DiplomacyMode.deep);
-      expect(GameSetup.fromJson(const {'levels': ['easy']}).diplomacy, DiplomacyMode.classic);
-    });
   });
 
   group('games', () {
     /// Plays [turns] rounds of an all-AI game; returns the final state and the checksum of every round.
-    (GameState, List<int>) run(int seed, int players, List<String> levels, int turns, {bool deep = true}) {
+    (GameState, List<int>) run(int seed, int players, List<String> levels, int turns) {
       TurnOrchestrator.verbose = false;
       GameRng.seed(seed);
       final c = ProviderContainer();
@@ -406,7 +362,6 @@ void main() {
       c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: StartDistance.near);
       final notifier = c.read(gameStateProvider.notifier);
       final ctl = c.read(gameControllerProvider);
-      notifier.setDiplomacyDeep(deep);
       final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
       for (var i = 0; i < ids.length; i++) {
         final level = AiDifficulty.byName(levels[i % levels.length])!;
@@ -424,27 +379,20 @@ void main() {
       return (c.read(gameStateProvider), sums);
     }
 
-    test('a deep game is the same game twice', () {
+    test('a game with incidents is the same game twice', () {
       final a = run(11, 3, ['medium', 'hardRules', 'easy'], 120);
       final b = run(11, 3, ['medium', 'hardRules', 'easy'], 120);
       expect(a.$2, b.$2);
       expect(a.$1.diplomacy.incidents, b.$1.diplomacy.incidents);
     });
 
-    test('smoke: three Medium players in a deep game, 150 rounds, and things are remembered', () {
+    test('smoke: three Medium players 150 rounds, and things are remembered', () {
       final (end, sums) = run(52, 3, ['medium'], 150);
       expect(sums, isNotEmpty);
       final seen = {for (final i in end.diplomacy.incidents) i.kind};
       // ignore: avoid_print
       print('rounds ${sums.length}, incidents kept ${end.diplomacy.incidents.length}, kinds $seen');
       expect(end.diplomacy.incidents, isNotEmpty);
-      expect(end.diplomacyDeep, isTrue);
-    });
-
-    test('a classic game records nothing', () {
-      final (end, _) = run(52, 3, ['medium'], 150, deep: false);
-      expect(end.diplomacy.incidents, isEmpty);
-      expect(end.diplomacyDeep, isFalse);
     });
   });
 }

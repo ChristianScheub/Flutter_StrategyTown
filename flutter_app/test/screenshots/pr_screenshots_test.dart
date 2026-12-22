@@ -299,7 +299,7 @@ void main() {
     }
   });
 
-  group('deep diplomacy', () {
+  group('diplomacy', () {
     // Seed 5, three Medium computer players and the player's seat, 100 rounds:
     // wars, a conquered city, refused peace, alliances and running deals.
     late GameState dip;
@@ -387,7 +387,7 @@ void main() {
     }
 
     for (final (name, size) in [('desktop', const Size(1280, 1150)), ('phone', phone)]) {
-      shotTest('new game with deep diplomacy, wide spacing and huge distance ($name)', (tester) async {
+      shotTest('new game with wide spacing and huge distance ($name)', (tester) async {
         SharedPreferences.setMockInitialValues({});
         useSize(tester, size);
         await tester.pumpWidget(shootable(MaterialApp(
@@ -396,18 +396,18 @@ void main() {
           debugShowCheckedModeBanner: false,
         )));
         await tester.pumpAndSettle();
-        for (final key in ['distance-Huge', 'spacing-Wide', 'diplomacy-Deep']) {
+        for (final key in ['distance-Huge', 'spacing-Wide']) {
           await tester.ensureVisible(find.byKey(ValueKey(key)));
           await tester.tap(find.byKey(ValueKey(key)));
           await tester.pumpAndSettle();
         }
-        await tester.ensureVisible(find.byKey(const ValueKey('diplomacy-help')));
+        await tester.ensureVisible(find.byKey(const ValueKey('spacing-Wide')));
         await tester.pumpAndSettle();
         if (size.height > 900) {
           await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
           await tester.pumpAndSettle();
         }
-        await shoot(tester, '06-new-game-deep-diplomacy-wide-huge-$name');
+        await shoot(tester, '06-new-game-wide-huge-$name');
       });
     }
 

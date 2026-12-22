@@ -57,7 +57,6 @@ Result play(List<String> levels, int seed, int rounds, int every, StartDistance 
     notifier.setAiPlayerProfile(ids[i], parsePlayerSpec(levels[i]));
   }
   notifier.setFogOfWar(true);
-  notifier.setDiplomacyDeep(true);
   final controller = c.read(gameControllerProvider);
   final turtles = [for (var i = 0; i < ids.length; i++) if (levels[i].endsWith('@turtle')) ids[i]];
   final result = Result();

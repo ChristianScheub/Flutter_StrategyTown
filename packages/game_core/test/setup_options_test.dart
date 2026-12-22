@@ -27,7 +27,6 @@ void main() {
       'map size': [for (final v in MapSize.values) const GameSetup().copyWith(mapSize: v)],
       'start distance': [for (final v in StartDistance.values) const GameSetup().copyWith(distance: v)],
       'city spacing': [for (final v in CitySpacing.values) const GameSetup().copyWith(citySpacing: v)],
-      'diplomacy': [for (final v in DiplomacyMode.values) const GameSetup().copyWith(diplomacy: v)],
       'world style': [for (final v in WorldStyle.values) const GameSetup().copyWith(worldStyle: v)],
       'events': [for (final v in EventFrequency.values) const GameSetup().copyWith(events: v)],
       'sky': [for (final v in EventFrequency.values) const GameSetup().copyWith(sky: v)],
@@ -49,7 +48,6 @@ void main() {
         distance: StartDistance.huge,
         fogOfWar: true,
         citySpacing: CitySpacing.vast,
-        diplomacy: DiplomacyMode.deep,
         worldStyle: WorldStyle.classic,
         events: EventFrequency.wild,
         sky: EventFrequency.rare,
@@ -67,13 +65,12 @@ void main() {
       Game start({
         bool fog = false,
         CitySpacing spacing = CitySpacing.close,
-        DiplomacyMode diplomacy = DiplomacyMode.classic,
         EventFrequency events = EventFrequency.off,
         EventFrequency sky = EventFrequency.off,
       }) =>
           scenario
-              ? startScenario(fog: fog, spacing: spacing, diplomacy: diplomacy, events: events, sky: sky)
-              : startFree(setup: GameSetup(fogOfWar: fog, citySpacing: spacing, diplomacy: diplomacy, events: events, sky: sky));
+              ? startScenario(fog: fog, spacing: spacing, events: events, sky: sky)
+              : startFree(setup: GameSetup(fogOfWar: fog, citySpacing: spacing, events: events, sky: sky));
 
       test('fog of war: $kind', () {
         expect(start().live.fogOfWar, isFalse);
@@ -83,12 +80,6 @@ void main() {
       test('city spacing: $kind', () {
         for (final v in CitySpacing.values) {
           expect(start(spacing: v).live.cityGap, v.gap, reason: v.name);
-        }
-      });
-
-      test('diplomacy: $kind', () {
-        for (final v in DiplomacyMode.values) {
-          expect(start(diplomacy: v).live.diplomacyDeep, v == DiplomacyMode.deep, reason: v.name);
         }
       });
 
@@ -138,7 +129,6 @@ void main() {
       distance: StartDistance.far,
       fogOfWar: true,
       citySpacing: CitySpacing.wide,
-      diplomacy: DiplomacyMode.deep,
       worldStyle: WorldStyle.classic,
       events: EventFrequency.wild,
       sky: EventFrequency.rare,
@@ -154,7 +144,6 @@ void main() {
           SetupOption.fogOfWar => s.fogOfWar,
           SetupOption.researchVictory => s.researchVictory,
           SetupOption.worldStyle => s.worldStyle,
-          SetupOption.diplomacy => s.diplomacy,
           SetupOption.events => s.events,
           SetupOption.sky => s.sky,
         };

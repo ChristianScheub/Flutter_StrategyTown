@@ -25,9 +25,6 @@ enum SetupOption {
   /// The kind of generated world (a free game).
   worldStyle(_worldStyle),
 
-  /// How the computer players remember what the others did.
-  diplomacy(_diplomacy),
-
   /// How often random events happen.
   events(_events),
 
@@ -48,6 +45,5 @@ GameSetup _startZoom(GameSetup from, GameSetup to) => to.copyWith(mapSize: from.
 GameSetup _researchVictory(GameSetup from, GameSetup to) => to.copyWith(researchVictory: from.researchVictory);
 GameSetup _fogOfWar(GameSetup from, GameSetup to) => to.copyWith(fogOfWar: from.fogOfWar);
 GameSetup _worldStyle(GameSetup from, GameSetup to) => to.copyWith(worldStyle: from.worldStyle);
-GameSetup _diplomacy(GameSetup from, GameSetup to) => to.copyWith(diplomacy: from.diplomacy);
 GameSetup _events(GameSetup from, GameSetup to) => to.copyWith(events: from.events);
 GameSetup _sky(GameSetup from, GameSetup to) => to.copyWith(sky: from.sky);

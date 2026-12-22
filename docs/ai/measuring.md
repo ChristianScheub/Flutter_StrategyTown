@@ -20,7 +20,7 @@ than `dart run` and several copies can run side by side.
 `--games --seed --players --turns --radius --distance --modes off,on --levels a,b,c --shard i/n --out file`
 `--trial slots --only names --off names` (improvements on trial), `--events off|rare|normal|wild`,
 `--sky ...` (meteors), `--layout ring|damring --island --inner --water` (water between players),
-`--boost slots`, `--rich slots`, `--seesall slots`, `--deep` (deep diplomacy), `--trace N`.
+`--boost slots`, `--rich slots`, `--seesall slots`, `--trace N`.
 
 A level may name a style after a colon: `mediumEnhanced:turtle`. `hard` is the network.
 `--levels` names the level per slot (the last repeats). `--modes on` is fog of war.

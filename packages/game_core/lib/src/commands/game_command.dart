@@ -215,7 +215,7 @@ class Propose extends GameCommand {
   final String other;
   final ProposalKind kind;
 
-  /// Deep diplomacy: payments, trade, shared sight, a border guarantee.
+  /// Payments, trade, shared sight, a border guarantee.
   final DealTerms? terms;
   const Propose(super.playerId, this.other, this.kind, [this.terms]);
   @override
@@ -248,7 +248,7 @@ class ChooseEventOption extends GameCommand {
   String get type => 'chooseEventOption';
 }
 
-/// [playerId] ends every running deal with [other] early (deep diplomacy).
+/// [playerId] ends every running deal with [other] early.
 class EndDeal extends GameCommand {
   final String other;
   const EndDeal(super.playerId, this.other);

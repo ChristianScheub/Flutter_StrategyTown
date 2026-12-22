@@ -33,7 +33,7 @@ void main() {
         'third': Player.ai(id: 'third', name: 'Third', resources: ResourcesCollection.initial()),
       }),
       currentPlayerId: 'player',
-    ).copyWith(diplomacyDeep: true);
+    );
     return s.copyWith(
         diplomacy: s.diplomacy
             .withRelation('player', 'ai_player', Relation(status, since: 10))
@@ -220,10 +220,5 @@ void main() {
     expect(state.diplomacy.deals, isEmpty);
     expect(state.diplomacy.incidents.single.kind, IncidentKind.dealEnded);
     expect(find.byKey(const ValueKey('running-deals-ai_player')), findsNothing);
-  });
-
-  testWidgets('a classic game has no deal buttons', (tester) async {
-    await open(tester, start().copyWith(diplomacyDeep: false));
-    expect(find.byKey(const ValueKey('make-deal-ai_player')), findsNothing);
   });
 }

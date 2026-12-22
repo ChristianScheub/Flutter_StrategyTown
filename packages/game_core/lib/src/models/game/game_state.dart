@@ -107,10 +107,6 @@ class GameState extends Equatable {
   /// The least distance between two city centres (|dx| + |dy|), chosen when
   /// the game starts. 0: only the land of a city is closed to a new city.
   final int cityGap;
-  /// Deep diplomacy (chosen when the game starts): incidents are recorded,
-  /// the computer players hold opinions and a reputation, and answer by them
-  /// (see `DiplomacyOpinion`). Off (classic): nothing of it happens.
-  final bool diplomacyDeep;
   final bool researchVictory;
 
   /// How often random events happen (chosen when the game starts; see
@@ -164,7 +160,6 @@ class GameState extends Equatable {
     this.history = const [],
     this.fogOfWar = false,
     this.cityGap = 0,
-    this.diplomacyDeep = false,
     this.researchVictory = true,
     this.eventFrequency = EventFrequency.off,
     this.skyFrequency = EventFrequency.off,
@@ -235,7 +230,6 @@ class GameState extends Equatable {
     List<RoundStats>? history,
     bool? fogOfWar,
     int? cityGap,
-    bool? diplomacyDeep,
     bool? researchVictory,
     EventFrequency? eventFrequency,
     EventFrequency? skyFrequency,
@@ -267,7 +261,6 @@ class GameState extends Equatable {
       history: history ?? this.history,
       fogOfWar: fogOfWar ?? this.fogOfWar,
       cityGap: cityGap ?? this.cityGap,
-      diplomacyDeep: diplomacyDeep ?? this.diplomacyDeep,
       researchVictory: researchVictory ?? this.researchVictory,
       eventFrequency: eventFrequency ?? this.eventFrequency,
       skyFrequency: skyFrequency ?? this.skyFrequency,
@@ -507,7 +500,7 @@ class GameState extends Equatable {
       copyWith(diplomacy: diplomacy.copyWith(defaultStatus: DiplomaticStatus.war));
 
   /// The diplomacy of the round's end: pacts run out and old proposals lapse; units that stand on land they have no right to be
-  /// on are moved out of it (see `TerritoryExpulsion`, in every diplomacy mode); deep diplomacy settles its deals and counts its
+  /// on are moved out of it (see `TerritoryExpulsion`); diplomacy settles its deals and counts its
   /// incidents (see [DiplomacyRules.endOfRound]).
   GameState withDiplomacyAged() => DiplomacyRules.endOfRound(this);
 
@@ -1374,7 +1367,6 @@ class GameState extends Equatable {
       // Only in games with fog of war, so other games stay as they were.
       if (fogOfWar) 'fogOfWar': true,
       if (cityGap > 0) 'cityGap': cityGap,
-      if (diplomacyDeep) 'diplomacyDeep': true,
       if (!researchVictory) 'researchVictory': false,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
@@ -1446,7 +1438,6 @@ class GameState extends Equatable {
       ],
       fogOfWar: json['fogOfWar'] == true,
       cityGap: json['cityGap'] as int? ?? 0,
-      diplomacyDeep: json['diplomacyDeep'] == true,
       researchVictory: json['researchVictory'] != false,
       eventFrequency: EventFrequency.values.firstWhere((e) => e.name == json['eventFrequency'], orElse: () => EventFrequency.off),
       skyFrequency: EventFrequency.values.firstWhere((e) => e.name == json['skyFrequency'], orElse: () => EventFrequency.off),
@@ -1599,7 +1590,6 @@ class GameState extends Equatable {
     history,
     fogOfWar,
     cityGap,
-    diplomacyDeep,
     researchVictory,
     eventFrequency,
     skyFrequency,

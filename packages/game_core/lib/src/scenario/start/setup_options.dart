@@ -21,9 +21,6 @@ abstract final class SetupOptions {
     return s.researchVictory == enabled ? s : s.copyWith(researchVictory: enabled);
   }
 
-  /// Deep diplomacy on or off.
-  static GameState diplomacyDeep(GameState s, bool on) => s.diplomacyDeep == on ? s : s.copyWith(diplomacyDeep: on);
-
   /// How often random events happen.
   static GameState eventFrequency(GameState s, EventFrequency f) => s.eventFrequency == f ? s : s.copyWith(eventFrequency: f);
 
@@ -31,7 +28,7 @@ abstract final class SetupOptions {
   static GameState skyFrequency(GameState s, EventFrequency f) => s.skyFrequency == f ? s : s.copyWith(skyFrequency: f);
 
   /// All the options of [setup] applied to [s], in the order the starts have always applied them: fog of war, city
-  /// spacing, deep diplomacy, events, and the sky (which only strikes when events are on).
+  /// spacing, events, and the sky (which only strikes when events are on).
   static GameState apply(GameState s, GameSetup setup) => applyTo(s, StartOptions.of(setup));
 
   /// The same for options that are already resolved (see [StartOptions]).
@@ -39,7 +36,6 @@ abstract final class SetupOptions {
     var next = fogOfWar(s, options.fogOfWar);
     next = researchVictory(next, options.researchVictory);
     next = cityGap(next, options.cityGap);
-    next = diplomacyDeep(next, options.diplomacyDeep);
     next = eventFrequency(next, options.events);
     return skyFrequency(next, options.sky);
   }

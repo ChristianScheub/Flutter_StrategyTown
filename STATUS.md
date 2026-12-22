@@ -680,6 +680,9 @@ Still missing:
 
 ## Deep diplomacy
 
+> **2026-12-22:** the Classic / Deep switch is gone; every game plays with the deep diplomacy (see
+> `docs/decisions/2026-12-22-only-deep-diplomacy.md`). The notes below describe the time with the switch.
+
 Branch `diplomacy-deep`. Two steps; the default stays **classic** and nothing of the second step runs there.
 
 ### Step A: factors, no change in behaviour

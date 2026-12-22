@@ -7,7 +7,7 @@ import 'diplomacy_3d.dart';
 /// The question before a unit crosses the land of a player it is at peace with (concept ConceptBorder.md, D-23): their land is
 /// closed to it, and the way over leads through a declaration of war. `MoveUnit` never declares a war by itself; the player says
 /// yes here, then the app sends `DeclareWar` for each owner and the move. The question is the one of the diplomacy window (their
-/// allies, the armies, what a war costs in a deep game) with the border as its reason.
+/// allies, the armies, what a war costs) with the border as its reason.
 abstract final class BorderPrompt {
   /// What a tap on [target] means for the units [chosen] (the unit or the troop that is selected): the unit that leads and the
   /// owners it needs a war with, or null when the tap is no such order: not the human player's turn, a unit that can walk or
@@ -66,7 +66,7 @@ abstract final class BorderPrompt {
   /// The terms of the offer "let me cross your land": a right of passage (ten rounds, alone in its deal).
   static const passageTerms = DealTerms(passage: true, rounds: DealRules.passageRounds);
 
-  /// Whether [me] may offer [other] a right of passage now: the very question the proposal command asks (deep diplomacy, the deal
+  /// Whether [me] may offer [other] a right of passage now: the very question the proposal command asks (the deal
   /// rules, no offer of a deal to them that still waits for an answer).
   static bool canOfferPassage(GameState state, String me, String other) =>
       DiplomacyRules.propose(state, me, other, ProposalKind.deal, terms: passageTerms).ok;

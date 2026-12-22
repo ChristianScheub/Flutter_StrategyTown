@@ -36,7 +36,7 @@ For the double-click way on a Mac see `training/ANLEITUNG.md` (German).
 
 Half of the play-style and erratic opponents get the head start of Very
 hard. 2 to 8 players (large games are rare; with 4 players a game gets two thirds of the rounds, with
-5 and more a third), fog of war and deep diplomacy in 75 % of the games,
+5 and more a third), fog of war in 75 % of the games,
 random events in 30 %, current maps only, at most 600 rounds and every eighth
 generation 1000 (long games cost many times as much); a decided game
 ends early (`../early_call.dart`).

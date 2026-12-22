@@ -40,7 +40,7 @@ class CyberRules {
   /// from the Internet).
   static const String onlineTech = 'networks';
 
-  /// The technology that lets a victim see who hacked it (D-70). With deep diplomacy the incident [IncidentKind.cyberAttack] is recorded as
+  /// The technology that lets a victim see who hacked it (D-70). The incident [IncidentKind.cyberAttack] is recorded as
   /// well, and only then.
   static const String attributionTech = 'cryptography';
 
@@ -104,7 +104,7 @@ class CyberRules {
   }
 
   /// The player that hacked [viewer], as [viewer] may know it: only a victim with [attributionTech] is told, and only while the hack runs
-  /// (6.2.5 rule 3; no deep diplomacy is needed, only the incident needs it). Null for everybody else.
+  /// (6.2.5 rule 3). Null for everybody else.
   static String? culpritSeenBy(GameState state, String viewer) {
     final research = state.researchOf(viewer);
     if (research.hackedBy.isEmpty || !isHacked(research, state.turn) || !research.completed.contains(attributionTech)) return null;
@@ -151,8 +151,8 @@ class CyberRules {
 
   /// [playerId] hacks the research of [target]: pays [priceOf], sets `hackedUntil` of the target to [hackDuration] rounds from now (a hack
   /// that is still active is refreshed and nothing else: hacks do not stack), writes the author next to it (`hackedBy`, which only the
-  /// hacker and a victim with [attributionTech] get to read, [culpritSeenBy]) and, when the target has [attributionTech] and the game has
-  /// deep diplomacy, records the incident [IncidentKind.cyberAttack]. Draws no random number.
+  /// hacker and a victim with [attributionTech] get to read, [culpritSeenBy]) and, when the target has [attributionTech],
+  /// records the incident [IncidentKind.cyberAttack]. Draws no random number.
   static ActionResult hack(GameState state, String playerId, String target, {TechTree tree = TechTree.standard}) {
     final error = check(state, playerId, target, tree: tree);
     if (error != null) return ActionResult.fail(state, error);

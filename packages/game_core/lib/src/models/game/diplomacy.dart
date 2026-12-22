@@ -27,7 +27,7 @@ enum ProposalKind {
   pact('Non-aggression pact'),
   alliance('Alliance'),
 
-  /// Deep diplomacy: an agreement of its own (payments, trade, shared sight,
+  /// An agreement of its own (payments, trade, shared sight,
   /// a border guarantee), see [DealTerms]. Peace may carry a payment too.
   deal('Deal');
 
@@ -69,7 +69,7 @@ class Proposal extends Equatable {
   /// The round it was made.
   final int turn;
 
-  /// What it offers besides (deep diplomacy only), or null.
+  /// What it offers besides, or null.
   final DealTerms? terms;
 
   const Proposal(this.from, this.to, this.kind, this.turn, [this.terms]);
@@ -94,8 +94,7 @@ class Proposal extends Equatable {
   List<Object?> get props => [from, to, kind, turn, terms];
 }
 
-/// What happened between two players that others remember (only in games
-/// with deep diplomacy, see `GameState.diplomacyDeep`).
+/// What happened between two players that others remember.
 ///
 /// Each kind has a weight and a time over which it fades out linearly: an
 /// incident counts its full [weight] in the round it happens and nothing from
@@ -258,11 +257,10 @@ class Diplomacy extends Equatable {
   /// Players who left an alliance: everybody remembers.
   final Set<String> traitors;
 
-  /// What happened between players, oldest first (deep diplomacy only; empty
-  /// in a classic game).
+  /// What happened between players, oldest first.
   final List<Incident> incidents;
 
-  /// Running deals (trade, shared sight, border guarantee; deep diplomacy only).
+  /// Running deals (trade, shared sight, border guarantee).
   final List<Deal> deals;
 
   /// Technologies that changed hands lately, oldest first (see [TechTransfer]).

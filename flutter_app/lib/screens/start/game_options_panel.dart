@@ -105,22 +105,6 @@ class GameOptionsPanel extends StatelessWidget {
                 : 'Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.',
             key: const ValueKey('world-help')),
       ],
-      if (_shows(SetupOption.diplomacy)) ...[
-        const OptionLabel('Diplomacy'),
-        OptionSeg<DiplomacyMode>(
-          keyPrefix: 'diplomacy',
-          values: DiplomacyMode.values,
-          label: (m) => m.label,
-          value: setup.diplomacy,
-          onChanged: _guard(SetupOption.diplomacy, (m) => onChanged(setup.copyWith(diplomacy: m))),
-        ),
-        optionHelp(
-            setup.diplomacy == DiplomacyMode.deep
-                ? 'Conquests, declared wars, broken treaties and troops on foreign land are remembered and fade over time. '
-                    'Every computer player holds an opinion of every other player, and a reputation follows those who break their word.'
-                : 'Classic: the computer players answer by the strength of the armies; only a left alliance is remembered.',
-            key: const ValueKey('diplomacy-help')),
-      ],
       if (_shows(SetupOption.events)) ...[
         const OptionLabel('Random events'),
         OptionSeg<EventFrequency>(

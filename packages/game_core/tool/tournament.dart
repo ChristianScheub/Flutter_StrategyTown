@@ -21,7 +21,6 @@ import 'start_era.dart';
 ///       [--start-era N] [--tech id,id]  (every player starts with `EraPresets.techsFor(N)` and/or those technologies with what
 ///                        they require, and research goes on: see start_era.dart; `--alltech` gives the whole tree instead)
 ///       [--fog]   (fog of war: every player knows only what it sees and has seen)
-///       [--deep]  (deep diplomacy: incidents, opinions and reputation; see GameState.diplomacyDeep)
 ///       [--classic]  (the classic world instead of the realistic one: see WorldStyle)
 ///       [--ranks 100,150,300]  (at these rounds: the share of Veteran and Elite among the units of each slot)
 ///       [--swap]  (every second game the levels are given in reverse order, so each level plays both seats)
@@ -213,7 +212,6 @@ void main(List<String> args) {
       }
     }
     if (fog) notifier.setFogOfWar(true);
-    if (args.contains('--deep')) notifier.setDiplomacyDeep(true);
     notifier.setEventFrequency(events);
     if (args.contains('--covert-opening')) {
       final start = c.read(gameStateProvider);
@@ -287,7 +285,7 @@ void main(List<String> args) {
         );
         if (called != null) calledRound = s.turn;
       }
-      // Technologies that changed hands in deals (deep diplomacy).
+      // Technologies that changed hands in deals.
       for (final t in s.diplomacy.techTransfers) {
         if (seenTransfers.add(t)) {
           techDeals++;
@@ -396,7 +394,6 @@ void main(List<String> args) {
         'rounds': end.turn,
         if (called != null) 'called': {'seats': called, 'round': calledRound, 'stopped': callStop && !end.isGameOver},
         'fog': fog,
-        'deep': args.contains('--deep'),
         'events': events.name,
         'distance': distance.name,
         if (tag.isNotEmpty) 'tag': tag,

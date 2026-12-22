@@ -1,8 +1,8 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_memory.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:game_core/src/agents/rule_based/ai_profile.dart';
+import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
 import 'package:game_core/src/agents/rule_based/strategy_knobs.dart';
 import 'package:riverpod/riverpod.dart';
@@ -169,7 +169,7 @@ void sample(
 void main() {
   setUp(() => GameRng.seed(1));
 
-  group('the factors give the answer the AI always gave', () {
+  group('the factors give the answer of the written rules, plus the opinion', () {
     final knobSets = [
       StrategyKnobs.neutral,
       const StrategyKnobs(pacts: -0.8, alliances: -0.8),
@@ -181,7 +181,7 @@ void main() {
     var kindsSeen = <String>{};
 
     for (final seed in [3, 11, 52]) {
-      test('seed $seed: every AI answers every offer from everybody as before', () {
+      test('seed $seed: every answer of every AI is what its factors say', () {
         // Wars and alliances are set up by hand now and then, so that every
         // branch is reached (a short game is mostly at peace).
         sample(
@@ -209,7 +209,6 @@ void main() {
                   final profile = AiDifficulty.byName(levelNames[(seed + ids.indexOf(me) * 2) % 6])!.profile;
                   for (final other in ids.where((o) => o != me)) {
                     for (final kind in const [ProposalKind.peace, ProposalKind.pact, ProposalKind.alliance]) {
-                      final old = LegacyDecision(s, me, mem, profile).decide(other, kind);
                       final now = DiplomacyModule.prognosis(s, me, other, kind, profile: profile, memory: mem);
                       // prognosis dials the profile by the knobs: compare with the same dials.
                       final effective = profile.copyWith(
@@ -217,9 +216,10 @@ void main() {
                         caution: (profile.caution + 0.4 * mem.knobs.caution).clamp(0.05, 1.0),
                       );
                       final ref = LegacyDecision(s, me, mem, effective).decide(other, kind);
-                      final where = 'round ${s.turn} $me<-$other ${kind.name} (old said ${old.yes})';
-                      expect(now.yes, ref.yes, reason: where);
-                      expect(now.why, ref.why, reason: where);
+                      final where = 'round ${s.turn} $me<-$other ${kind.name} (${now.why})';
+                      // The reference knows no opinions: without that one factor the answer is the old one.
+                      final opinion = now.factors.where((f) => f.label == 'Opinion of you').fold(0.0, (a, f) => a + f.value);
+                      expect(!now.vetoed && now.sum - opinion > DiplomacyAnswer.threshold, ref.yes, reason: where);
                       // The numbers say the same as the yes: a veto is a no, else the sum decides.
                       expect(now.yes, !now.vetoed && now.sum > DiplomacyAnswer.threshold, reason: where);
                       compared++;

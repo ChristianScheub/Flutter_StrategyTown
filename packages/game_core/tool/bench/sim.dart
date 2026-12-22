@@ -48,7 +48,6 @@ class GameSpec {
   final List<String> levels;
   final int turns;
   final bool fog;
-  final bool deepDiplomacy;
   final bool classic;
   final EventFrequency events;
   final EventFrequency sky;
@@ -74,7 +73,6 @@ class GameSpec {
     required this.turns,
     this.distance = StartDistance.medium,
     this.fog = false,
-    this.deepDiplomacy = false,
     this.classic = false,
     this.events = EventFrequency.off,
     this.sky = EventFrequency.off,
@@ -86,7 +84,7 @@ class GameSpec {
 
   /// Everything that decides the game, as text (what [hash] covers).
   String get description => 'seed=$seed players=$players distance=${distance.name} levels=${levels.join(',')} '
-      'turns=$turns fog=$fog deep=$deepDiplomacy classic=$classic events=${events.name} sky=${sky.name} '
+      'turns=$turns fog=$fog classic=$classic events=${events.name} sky=${sky.name} '
       'evlog=$eventLog save=${save ?? '-'} human=$humanSeat'
       '${stripTech == null ? '' : ' stripTech=$stripTech'}';
 
@@ -166,7 +164,6 @@ SimGame setup(GameSpec spec) {
   notifier.setEventFrequency(spec.events);
   notifier.setSkyFrequency(spec.sky);
   if (spec.fog) notifier.setFogOfWar(true);
-  if (spec.deepDiplomacy) notifier.setDiplomacyDeep(true);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
   for (var i = 0; i < ids.length; i++) {
     if (c.read(gameStateProvider).playerManager.isHumanPlayer(ids[i])) continue;

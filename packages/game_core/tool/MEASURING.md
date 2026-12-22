@@ -32,7 +32,7 @@ opponents, so the difference is what the network adds.
 | E | Medium | 100 |
 | F | three and four players, opponents with play styles | 200 |
 
-Fog of war and deep diplomacy are on, random events off, maps of the current
+Fog of war is on, random events off, maps of the current
 generator (`WorldStyle.realistic`), start distance near, medium and far in turn,
 at most 2000 rounds (many games run long); an open game counts by the standing at the end.
 

@@ -27,12 +27,10 @@ GameState world({
   int turn = 30,
   int foeHackedUntil = 0,
   String foeHackedBy = me,
-  bool deep = false,
   bool fog = false,
 }) {
   final unis = [for (var i = 0; i < 2; i++) Building.create(BuildingType.university, pos(101 + i, 100), ownerID: 'foe')];
   var s = GameState.empty().withEveryoneAtWar().copyWith(
-        diplomacyDeep: deep,
         fogOfWar: fog,
         playerManager: PlayerManager(players: {
           me: Player.human(id: me, name: 'You', resources: ResourcesCollection.initial()),
@@ -81,8 +79,8 @@ GameState hackedPlayerIn(GameState base, {bool crypto = false, int until = 36, S
   });
 }
 
-GameState hackedPlayer({bool crypto = false, int until = 36, String by = 'foe', bool deep = false}) =>
-    hackedPlayerIn(world(deep: deep), crypto: crypto, until: until, by: by);
+GameState hackedPlayer({bool crypto = false, int until = 36, String by = 'foe'}) =>
+    hackedPlayerIn(world(), crypto: crypto, until: until, by: by);
 
 Future<ProviderContainer> open(WidgetTester tester, GameState state) async {
   tester.view.physicalSize = const Size(900, 2600);
@@ -188,26 +186,23 @@ void main() {
       }
     });
 
-    test('a hack on the player: the line with the strength and the rounds, and the culprit only with cryptography (no deep diplomacy needed)', () {
+    test('a hack on the player: the line with the strength and the rounds, and the culprit only with cryptography', () {
       expect(CyberView.slowedLine(world(), me), isNull);
       final plain = hackedPlayer();
       expect(CyberView.slowedLine(plain, me), 'Research slowed 30 % for 6 more rounds', reason: 'no cryptography: nobody is named');
       final v = CyberView.of(plain, me);
       expect((v.drag, v.roundsLeft, v.hackedBy, v.resistant), (300, 6, null, false));
-      // With cryptography the culprit is named in a default game (no incident at all) and in a deep one, with the same words.
-      for (final deep in [false, true]) {
-        final known = hackedPlayer(crypto: true, until: 31, deep: deep);
-        expect(known.diplomacyDeep, deep);
-        expect(CyberView.slowedLine(known, me), 'Research slowed 15 % for 1 more round, by Borealis', reason: 'deep: $deep');
-        expect(CyberView.of(known, me).hackedBy, 'Borealis');
-      }
+      // With cryptography the culprit is named.
+      final known = hackedPlayer(crypto: true, until: 31);
+      expect(CyberView.slowedLine(known, me), 'Research slowed 15 % for 1 more round, by Borealis');
+      expect(CyberView.of(known, me).hackedBy, 'Borealis');
       // The hack is over: no line, no name.
       expect(CyberView.slowedLine(hackedPlayer(crypto: true, until: 30), me), isNull);
       expect(CyberView.of(hackedPlayer(crypto: true, until: 30), me).hackedBy, isNull);
     });
 
-    test('the incident of a deep game is not the source: a record that names nobody leaves the culprit unknown, with cryptography too', () {
-      var s = hackedPlayer(crypto: true, by: '', deep: true);
+    test('the incident is not the source: a record that names nobody leaves the culprit unknown, with cryptography too', () {
+      var s = hackedPlayer(crypto: true, by: '');
       s = s.copyWith(diplomacy: s.diplomacy.copyWith(incidents: [const Incident(IncidentKind.cyberAttack, 'foe', me, 26)]));
       expect(CyberView.slowedLine(s, me), 'Research slowed 15 % for 6 more rounds');
       expect(CyberView.of(s, me).hackedBy, isNull);
@@ -359,7 +354,7 @@ void main() {
       // The same hack a round later is no news; one that was renewed is.
       expect(RoundReport.between(after, hackedWorld(until: 14), 'h').entries.where((e) => e.text.startsWith('Research slowed')), isEmpty);
       expect(RoundReport.between(after, hackedWorld(until: 22), 'h').entries.where((e) => e.text.startsWith('Research slowed')), hasLength(1));
-      // With cryptography the report names the culprit (no deep diplomacy needed), without the hint about Cryptography.
+      // With cryptography the report names the culprit, without the hint about Cryptography.
       final known = after.copyWith(research: {
         ...after.research,
         'h': after.researchOf('h').copyWith(completed: {...after.researchOf('h').completed, 'cryptography'}, hackedBy: 'a'),

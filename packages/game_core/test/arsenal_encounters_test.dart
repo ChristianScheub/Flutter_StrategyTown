@@ -158,7 +158,7 @@ void main() {
           if (prior) Incident(IncidentKind.nuclearStrike, 'b', 'a', 1),
         ]);
         final launch = AgentSession(
-            state.copyWith(diplomacyDeep: true, diplomacy: diplomacy), 'a');
+            state.copyWith(diplomacy: diplomacy), 'a');
         StrikeModule(
                 launch,
                 AiPlan.decide(
@@ -174,7 +174,6 @@ void main() {
             reason: 'nuclear=$nuclear seed $seed');
         final full = sea.Recording(
             state.copyWith(
-                diplomacyDeep: true,
                 diplomacy: diplomacy,
                 buildings: [
                   ...state.buildings,

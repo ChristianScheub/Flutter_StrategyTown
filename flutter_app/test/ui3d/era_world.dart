@@ -18,7 +18,6 @@ GameState eraWorld({
   int turn = 7,
   Map<String, Set<String>> research = const {},
   bool fog = false,
-  bool deep = true,
   List<TechTransfer> transfers = const [],
 }) {
   final ids = ['h', 'a', 'b', 'c'];
@@ -28,7 +27,6 @@ GameState eraWorld({
       .add(ResourceType.iron, 5000000)
       .add(ResourceType.food, 5000000);
   var s = GameState.empty().copyWith(
-    diplomacyDeep: deep,
     fogOfWar: fog,
     playerManager: PlayerManager(players: {
       'h': Player.human(id: 'h', name: 'You', resources: rich),

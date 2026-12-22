@@ -188,10 +188,9 @@ void main() {
     });
 
     test('a player that hacked it and was seen doing so stays an enemy for 30 rounds, at peace too', () {
-      // The hack of round 38 runs until 48; the victim has cryptography, which names the author (a default game: no deep diplomacy).
+      // The hack of round 38 runs until 48; the victim has cryptography, which names the author.
       var s = world(peace: true, theirs: const {'foe': {'networks'}}, mine: {...known, 'cryptography'});
       s = s.copyWith(research: {...s.research, me: s.researchOf(me).copyWith(hackedUntil: 48, hackedBy: 'foe')});
-      expect(s.diplomacyDeep, isFalse);
       final mem = AiMemory();
       var session = turn(s, AiDifficulty.hardRules, mem: mem);
       expect(mem.hackedBy, {'foe': 38});
@@ -208,10 +207,9 @@ void main() {
     });
 
     /// 'foe' hacks the AI in round [at] (the real rule, the real price): a data centre and `cyber_warfare` for foe, the AI with [mine].
-    GameState hackedByFoe(Set<String> mine, {int at = 40, bool deep = false}) {
+    GameState hackedByFoe(Set<String> mine, {int at = 40}) {
       var s = world(peace: true, theirs: const {'foe': {'networks', 'computers', 'cyber_warfare'}}, mine: mine, turn: at);
       s = s.copyWith(
-        diplomacyDeep: deep,
         buildings: [...s.buildings, Building.create(BuildingType.dataCentre, pos(62, 3), ownerID: 'foe')],
       );
       final r = CyberRules.hack(s, 'foe', me);
@@ -219,9 +217,9 @@ void main() {
       return r.state;
     }
 
-    test('in a default game a hack that it sees with cryptography is written down and answered; the incident is not needed', () {
+    test('a hack that it sees with cryptography is written down, leaves the incident and is answered', () {
       final s = hackedByFoe({...known, 'cryptography'});
-      expect(s.diplomacy.incidents, isEmpty, reason: 'no deep diplomacy: no incident is recorded');
+      expect(s.diplomacy.incidents.where((i) => i.kind == IncidentKind.cyberAttack), hasLength(1));
       final mem = AiMemory();
       final session = turn(s, AiDifficulty.hardRules, mem: mem);
       expect(mem.hackedBy, {'foe': 40});
@@ -235,14 +233,6 @@ void main() {
       final session = turn(s, AiDifficulty.hardRules, mem: mem);
       expect(mem.hackedBy, isEmpty);
       expect(hacks(session), 0);
-    });
-
-    test('the same hack in a deep game leaves the incident as well, and the answer is the same', () {
-      final s = hackedByFoe({...known, 'cryptography'}, deep: true);
-      expect(s.diplomacy.incidents.where((i) => i.kind == IncidentKind.cyberAttack), hasLength(1));
-      final mem = AiMemory();
-      expect(until(turn(s, AiDifficulty.hardRules, mem: mem), 'foe'), 50);
-      expect(mem.hackedBy, {'foe': 40});
     });
 
     test('the author of a hack that is over is not written down: the AI is told while the hack runs', () {

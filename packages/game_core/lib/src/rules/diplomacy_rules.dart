@@ -65,15 +65,12 @@ class DiplomacyRules {
     final war = state.copyWith(
         diplomacy: state.diplomacy.withRelation(
             player, other, Relation(DiplomaticStatus.war, since: state.turn)));
-    // Deep diplomacy: the declaration is remembered (what it breaks, and whether it had a reason).
-    var recorded = state.diplomacyDeep
-        ? _record(war, warIncidents(state, player, other, justified: hasCause(state, player, other)))
-        : war;
-    if (state.diplomacyDeep) recorded = _breakDeals(state, recorded, player, other);
+    // The declaration is remembered (what it breaks, and whether it had a reason).
+    final recorded = _breakDeals(state, _record(war, warIncidents(state, player, other, justified: hasCause(state, player, other))), player, other);
     return ActionResult.ok(_withoutProposals(recorded, player, other));
   }
 
-  // ---- incidents (deep diplomacy) -----------------------------------------------------
+  // ---- incidents -----------------------------------------------------------------------
 
   /// A peace treaty that is younger than this (rounds) is broken by a war.
   static const int treatyRounds = 20;
@@ -150,12 +147,11 @@ class DiplomacyRules {
 
   /// [taker] took the city [victim] had (called where a building changes owner).
   static GameState recordCityTaken(GameState state, String taker, String victim) {
-    if (!state.diplomacyDeep || taker == victim) return state;
+    if (taker == victim) return state;
     return _record(state, [Incident(IncidentKind.cityTaken, taker, victim, state.turn)]);
   }
 
   static GameState recordNuclearStrike(GameState state, String actor, Set<String> victims) {
-    if (!state.diplomacyDeep) return state;
     return _record(state, [
       Incident(IncidentKind.nuclearStrike, actor, actor, state.turn),
       for (final victim in victims)
@@ -165,16 +161,16 @@ class DiplomacyRules {
 
   /// Count a barrage once for each directed pair in a round.
   static GameState recordChemicalAttack(GameState state, String actor, String victim) {
-    if (!state.diplomacyDeep || actor == victim) return state;
+    if (actor == victim) return state;
     final incident = Incident(IncidentKind.chemicalAttack, actor, victim, state.turn);
     if (state.diplomacy.incidents.contains(incident)) return state;
     return _record(state, [incident]);
   }
 
-  /// [actor] hacked the research of [victim], and the victim saw who did it (it has `cryptography`, `CyberRules.hack`): one incident,
-  /// in games with deep diplomacy only (6.2.3 rule 3).
+  /// [actor] hacked the research of [victim], and the victim saw who did it (it has `cryptography`, `CyberRules.hack`): one incident
+  /// (6.2.3 rule 3).
   static GameState recordCyberAttack(GameState state, String actor, String victim) {
-    if (!state.diplomacyDeep || actor == victim) return state;
+    if (actor == victim) return state;
     return _record(state, [Incident(IncidentKind.cyberAttack, actor, victim, state.turn)]);
   }
 
@@ -186,10 +182,9 @@ class DiplomacyRules {
       i.victim == victim &&
       state.turn - i.turn < IncidentKind.covertWindow);
 
-  /// A detected stealth unit of [actor] on or across the land of [victim] (called by `CovertRules`): one incident per directed pair and window,
-  /// in games with deep diplomacy only (with it off a detected intruder is only expelled).
+  /// A detected stealth unit of [actor] on or across the land of [victim] (called by `CovertRules`): one incident per directed pair and window.
   static GameState recordCovertIntrusion(GameState state, String actor, String victim, {IncidentKind kind = IncidentKind.covertIntrusion}) {
-    if (!state.diplomacyDeep || actor == victim || covertRecent(state, actor, victim, kind: kind)) return state;
+    if (actor == victim || covertRecent(state, actor, victim, kind: kind)) return state;
     return _record(state, [Incident(kind, actor, victim, state.turn)]);
   }
 
@@ -223,7 +218,7 @@ class DiplomacyRules {
       ProposalKind.deal => status != DiplomaticStatus.war,
     };
     if (!valid) return ActionResult.fail(state, ActionError.diplomacyInvalid);
-    // Terms (and the deal kind) are for deep games only, and must be sound.
+    // Terms (and the deal kind) must be sound.
     if (terms != null || kind == ProposalKind.deal) {
       if (terms == null) return ActionResult.fail(state, ActionError.diplomacyInvalid);
       final err = DealRules.check(state, from, to, kind, terms);
@@ -275,8 +270,8 @@ class DiplomacyRules {
           diplomacy: d.copyWith(
               proposals: rest,
               consent: {...d.consent}..removeWhere((c) => c.startsWith('$from|'))));
-      // Deep diplomacy: a refused peace is remembered.
-      return ActionResult.ok(state.diplomacyDeep && proposal.kind == ProposalKind.peace
+      // A refused peace is remembered.
+      return ActionResult.ok(proposal.kind == ProposalKind.peace
           ? _record(refused, [Incident(IncidentKind.peaceRefused, player, from, state.turn)])
           : refused);
     }
@@ -375,22 +370,20 @@ class DiplomacyRules {
       next = next.withRelation(player, a, Relation(DiplomaticStatus.peace, since: state.turn));
     }
     final left = state.copyWith(diplomacy: next.copyWith(traitors: {...next.traitors, player}));
-    // Deep diplomacy: the betrayal is an incident against each former ally.
-    return ActionResult.ok(state.diplomacyDeep
-        ? _record(left, [for (final a in allies.toList()..sort()) Incident(IncidentKind.allianceLeft, player, a, state.turn)])
-        : left);
+    // The betrayal is an incident against each former ally.
+    return ActionResult.ok(_record(left, [for (final a in allies.toList()..sort()) Incident(IncidentKind.allianceLeft, player, a, state.turn)]));
   }
 
   // ---- the passing of the rounds ------------------------------------------------
 
   /// At the end of a round: pacts run out (into peace), old proposals lapse, and what concerns players who are out of the game
-  /// goes away. Deep diplomacy settles its deals; then units that stand on land they have no right to be on (a pact that ended
-  /// into peace) are moved out ([TerritoryExpulsion]), and then deep diplomacy counts what the troops did (the border tension, a
+  /// goes away. The deals are settled; then units that stand on land they have no right to be on (a pact that ended
+  /// into peace) are moved out ([TerritoryExpulsion]), and then it is counted what the troops did (the border tension, a
   /// common war, a long peace): in this order, so that units that were just moved out do not count.
   static GameState endOfRound(GameState state) {
     final aged = _aged(state);
     // Deals first: trade moves, what ran out goes.
-    final dealt = state.diplomacyDeep ? DealRules.settle(aged, (id) => _known(aged, id)) : aged;
+    final dealt = DealRules.settle(aged, (id) => _known(aged, id));
     // A right of passage that ran out in this round: troops that stayed after the warning are an offence, and the pair is left
     // alone by the border tension for this round (one that was cut short by `EndDeal` or a war has no offence and no quiet round:
     // its troops were moved out at once, or war made the land free). Ending a passage in its last rounds therefore costs the small
@@ -401,10 +394,9 @@ class DiplomacyRules {
     ];
     final passageEnded = {for (final d in ended) Diplomacy.key(d.a, d.b)};
     // The stealth units that stand on land closed to them (6.2.3 rule 3): the ones that the land owner's side found are moved out and are
-    // an incident (deep diplomacy); the others stay. Then the ordinary units, and the stealth units whose passage ran out this round.
+    // an incident; the others stay. Then the ordinary units, and the stealth units whose passage ran out this round.
     final (covertState, covertIncidents, covertMoved) = CovertRules.settle(dealt, passageEnded);
     final (settled, expelled) = TerritoryExpulsion.settle(covertState, passageEnded: passageEnded);
-    if (!state.diplomacyDeep) return settled;
     final overstays = [
       for (final d in ended)
         if (_known(settled, d.a) && _known(settled, d.b)) ..._overstayOf(d, expelled, aged.turn),
@@ -445,7 +437,7 @@ class DiplomacyRules {
     return state.copyWith(diplomacy: next.copyWith(proposals: kept, consent: consent));
   }
 
-  /// The incidents of the round's end (deep diplomacy): troops at the border of another player, a common war, a long peace; and
+  /// The incidents of the round's end: troops at the border of another player, a common war, a long peace; and
   /// the faded ones go. [expelled]: the units that were moved out of foreign land at the end of this round (they stand at the
   /// border because they were put there: they do not count). [overstays]: offences of the end of a passage, already found;
   /// [quiet]: the pairs (`Diplomacy.key`) that get no border tension in this round.

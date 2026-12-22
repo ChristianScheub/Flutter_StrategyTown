@@ -59,10 +59,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('factors-ai_player-peace')), findsOneWidget);
     expect(find.text('War age'), findsOneWidget);
-    expect(find.text('Sum'), findsOneWidget);
-    final result = tester.widget<Text>(find.byKey(const ValueKey('factor-result'))).data!;
+    // The table of the answer (the opinion has a table of its own above it).
+    Finder inAnswer(Finder f) => find.descendant(of: find.byKey(const ValueKey('factors-ai_player-peace')), matching: f);
+    expect(inAnswer(find.text('Sum')), findsOneWidget);
+    final result = tester.widget<Text>(inAnswer(find.byKey(const ValueKey('factor-result')))).data!;
     expect(result, contains('→'));
-    expect(find.textContaining('Chance: '), findsOneWidget);
+    expect(inAnswer(find.textContaining('Chance: ')), findsOneWidget);
   });
 
   testWidgets('a hard reason is shown as one, and waiting is offered when it passes', (tester) async {
@@ -89,9 +91,9 @@ void main() {
     expect(find.text('No open offers between you.'), findsOneWidget);
   });
 
-  group('deep diplomacy', () {
+  group('opinion and reputation', () {
     GameState deep({bool treaty = false}) {
-      var s = start(turn: 30, warSince: 10).copyWith(diplomacyDeep: true);
+      var s = start(turn: 30, warSince: 10);
       s = s.copyWith(diplomacy: s.diplomacy.withRelation(
           'player',
           'ai_player',
@@ -120,12 +122,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('You took a city of'), findsOneWidget);
       expect(find.textContaining('You left the alliance with'), findsOneWidget);
-    });
-
-    testWidgets('a classic game shows none of it', (tester) async {
-      await open(tester, start(), AiDifficulty.medium);
-      expect(find.byKey(const ValueKey('reputation')), findsNothing);
-      expect(find.byKey(const ValueKey('opinion-bar-ai_player')), findsNothing);
     });
 
     testWidgets('Very easy keeps no opinions', (tester) async {

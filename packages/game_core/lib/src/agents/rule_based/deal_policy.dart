@@ -4,7 +4,7 @@ import '../../models/research/technology.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/era_rules.dart';
 
-/// What a computer player does with deals (deep diplomacy). One table by
+/// What a computer player does with deals. One table by
 /// level (`AiProfile.dealPolicy`) and one block of numbers ([DealWeights]):
 /// everything the AI weighs about a deal is here and nowhere else, so it can
 /// be tuned or swapped in one place.

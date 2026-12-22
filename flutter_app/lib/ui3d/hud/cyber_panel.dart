@@ -65,7 +65,7 @@ class CyberView {
   /// How strong a hack on the viewer would be with the technologies it has, in per mille.
   final int dragIfHacked;
 
-  /// The player that hacked the viewer, named only to a viewer with `cryptography` while the hack runs, with or without deep diplomacy
+  /// The player that hacked the viewer, named only to a viewer with `cryptography` while the hack runs
   /// (6.2.5 rule 3, D-70), or null.
   final String? hackedBy;
 
@@ -101,7 +101,7 @@ class CyberView {
     String nameOf(String id) => state.playerManager.getPlayer(id)?.name ?? id;
     final resistant = research.completed.contains(CyberRules.attributionTech);
 
-    // The author is stored with the hack; `cryptography` lets the victim read it (no deep diplomacy needed, only the incident needs it).
+    // The author is stored with the hack; `cryptography` lets the victim read it.
     final culprit = CyberRules.culpritSeenBy(state, me);
     final hackedBy = culprit == null ? null : nameOf(culprit);
 

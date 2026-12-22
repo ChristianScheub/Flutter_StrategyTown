@@ -10,14 +10,14 @@ import 'tech_tree_3d.dart' show TechStatus, TechTree3D;
 /// Under a rival's card in the diplomacy window: how the two of you stand in
 /// eras, and the technologies the rival knows that you lack with the time
 /// that catching up saves. A chip leads on: into the deal builder with the
-/// technology preselected (deep diplomacy, not at war) or into the research
+/// technology preselected (not at war) or into the research
 /// tree. Shows only what the game lets the player know (a rival that is not
 /// seen says so and shows nothing).
 class RivalEraBlock extends StatelessWidget {
   final GameState state;
   final String me, other, otherName;
 
-  /// A deal can be made (deep diplomacy and not at war).
+  /// A deal can be made (not at war).
   final bool canDeal;
 
   /// A chip was tapped (the technology id): opens a deal with it taken.

@@ -173,7 +173,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   return;
                 }
                 final confirmed = await NuclearLaunchDialog.show(
-                    hudContext, p, deepDiplomacy: gameState.diplomacyDeep);
+                    hudContext, p);
                 if (!mounted || !confirmed) return;
                 final now = ref.read(gameStateProvider);
                 if (now.currentPlayerId == unit.ownerID && now.turn == gameState.turn) {

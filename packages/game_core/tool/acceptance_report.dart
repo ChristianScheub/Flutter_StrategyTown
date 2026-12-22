@@ -25,7 +25,7 @@ void main(List<String> args) {
       final g = jsonDecode(line) as Map<String, dynamic>;
       all.add(g);
       final key = '${g['fog'] == true ? 'fog' : 'no fog'} ${g['distance']} ${g['players']}p ${(g['levels'] as List).toSet().join('/')}'
-          '${(g['gap'] as int? ?? 0) > 0 ? ' gap ${g['gap']}' : ''}${g['deep'] == true ? ' deep' : ''}'
+          '${(g['gap'] as int? ?? 0) > 0 ? ' gap ${g['gap']}' : ''}'
           '${(g['events'] ?? 'off') != 'off' ? ' events ${g['events']}' : ''}${(g['sky'] ?? 'off') != 'off' ? ' sky ${g['sky']}' : ''}'
           '${(g['seesAll'] as List? ?? const []).isEmpty ? '' : ' sees all: ${(g['seesAll'] as List).map((i) => '#${i + 1}').join(',')}'}'
           '${(g['old'] as List? ?? const []).isEmpty ? '' : ' old: ${(g['old'] as List).map((i) => '#${i + 1}').join(',')}'}'
@@ -133,7 +133,7 @@ void _mirrored(List<Map<String, dynamic>> games) {
   for (final g in games) {
     final trial = (g['trial'] as List? ?? const []);
     if (trial.isEmpty) continue;
-    final setup = {...g}..removeWhere((k, _) => !const {'seed', 'fog', 'players', 'distance', 'gap', 'deep', 'events', 'sky', 'levels'}.contains(k));
+    final setup = {...g}..removeWhere((k, _) => !const {'seed', 'fog', 'players', 'distance', 'gap', 'events', 'sky', 'levels'}.contains(k));
     bySeed.putIfAbsent(jsonEncode(setup), () => []).add(g);
   }
   final diffs = <double>[];

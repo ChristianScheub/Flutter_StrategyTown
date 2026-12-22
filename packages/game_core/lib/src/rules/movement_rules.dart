@@ -68,7 +68,7 @@ class MovementRules {
   ///
   /// With [covert] (the flag of the command `MoveUnit`, 6.2.3 rule 1) a unit with a stealth treats closed land as closed on the tiles with a
   /// building of the land owners only; a covert move that crossed closed land and ended outside it is checked by `CovertRules.checkPath`
-  /// (an incident when the land owner's side would have found the unit on the way, deep diplomacy only). The flag is ignored for every other unit.
+  /// (an incident when the land owner's side would have found the unit on the way). The flag is ignored for every other unit.
   static ActionResult moveUnit(
       GameState state, String playerId, String unitId, Position target, {bool covert = false}) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);

@@ -93,17 +93,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(result, isNull);
   });
-
-  testWidgets('diplomacy is classic until Deep is picked', (tester) async {
-    GameSetup? result;
-    await open(tester, onResult: (r) => result = r?.setup);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('diplomacy-help'))).data, startsWith('Classic'));
-    await tester.ensureVisible(find.byKey(const ValueKey('diplomacy-Deep')));
-    await tester.tap(find.byKey(const ValueKey('diplomacy-Deep')));
-    await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const ValueKey('diplomacy-help'))).data, contains('remembered'));
-    await tester.tap(find.byKey(const ValueKey('start-game')));
-    await tester.pumpAndSettle();
-    expect(result!.diplomacy, DiplomacyMode.deep);
-  });
 }

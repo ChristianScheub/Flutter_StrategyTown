@@ -32,7 +32,6 @@ void main() {
     expect(share((g) => g.distance == StartDistance.near), closeTo(0.60, 0.04));
     expect(share((g) => g.distance == StartDistance.far), closeTo(0.10, 0.03));
     expect(share((g) => g.fog), closeTo(0.75, 0.04));
-    expect(share((g) => g.deep), closeTo(0.75, 0.04));
     expect(share((g) => g.events != EventFrequency.off), closeTo(0.30, 0.04));
     final opponents = [
       for (final g in games)

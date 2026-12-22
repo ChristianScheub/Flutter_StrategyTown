@@ -17,8 +17,8 @@ const me = 'player';
 const rival = 'ai_player';
 const passage = DealTerms(passage: true, rounds: DealRules.passageRounds);
 
-/// Grass, my city at (-10,0), the rival's at (10,0) (its land reaches x 5 to 15), deep diplomacy, peace.
-GameState world({List<Unit> units = const [], DiplomaticStatus status = DiplomaticStatus.peace, bool deep = true, int turn = 20}) {
+/// Grass, my city at (-10,0), the rival's at (10,0) (its land reaches x 5 to 15), peace.
+GameState world({List<Unit> units = const [], DiplomaticStatus status = DiplomaticStatus.peace, int turn = 20}) {
   var map = TileMap(seed: 1).withTiles([
     for (var x = -20; x <= 20; x++)
       for (var y = -10; y <= 10; y++) Tile(position: pos(x, y), type: TileType.grass),
@@ -33,7 +33,6 @@ GameState world({List<Unit> units = const [], DiplomaticStatus status = Diplomat
     playerManager: PlayerManager.withDefaultPlayersAndAI(),
     currentPlayerId: me,
     turn: turn,
-    diplomacyDeep: deep,
   );
   return s.copyWith(diplomacy: s.diplomacy.withRelation(me, rival, Relation(status, since: 1)));
 }
@@ -72,10 +71,9 @@ void main() {
   });
 
   group('who may offer it', () {
-    test('in a deep game, for exactly ten rounds, alone in its deal', () {
+    test('for exactly ten rounds, alone in its deal', () {
       final s = world();
       expect(refused(s, passage), isNull);
-      expect(refused(world(deep: false), passage), ActionError.diplomacyInvalid, reason: 'no deals without deep diplomacy');
       expect(refused(s, const DealTerms(passage: true, rounds: 9)), ActionError.diplomacyInvalid);
       expect(refused(s, const DealTerms(passage: true, rounds: 11)), ActionError.diplomacyInvalid);
       expect(refused(s, const DealTerms(passage: true, sight: true, rounds: 10)), ActionError.diplomacyInvalid);

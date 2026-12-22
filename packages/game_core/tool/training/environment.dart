@@ -131,7 +131,6 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
       }
     }
     if (spec.fog) notifier.setFogOfWar(true);
-    if (spec.deep) notifier.setDiplomacyDeep(true);
     notifier.setEventFrequency(spec.events);
 
     final controller = c.read(gameControllerProvider);

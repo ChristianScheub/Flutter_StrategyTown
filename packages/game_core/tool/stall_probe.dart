@@ -41,7 +41,6 @@ void main(List<String> args) {
     }
   }
   notifier.setFogOfWar(true);
-  notifier.setDiplomacyDeep(true);
   if (args.contains('--submarine-opening')) {
     final start = c.read(gameStateProvider);
     final units = [...start.units];

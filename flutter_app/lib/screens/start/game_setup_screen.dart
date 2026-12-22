@@ -341,7 +341,6 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
             if (_setup.citySpacing != CitySpacing.close)
               TextSpan(text: ' · ${_setup.citySpacing.label.toLowerCase()} city spacing', style: const TextStyle(color: HudStyle.gold)),
             if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
-            if (_setup.diplomacy == DiplomacyMode.deep) const TextSpan(text: ' · deep diplomacy', style: TextStyle(color: HudStyle.gold)),
             if (_setup.events.isOn) TextSpan(text: ' · ${_setup.events.label.toLowerCase()} events', style: const TextStyle(color: HudStyle.gold)),
             if (_setup.events.isOn && _setup.sky.isOn)
               TextSpan(text: ' · ${_setup.sky.label.toLowerCase()} sky events', style: const TextStyle(color: HudStyle.gold)),
@@ -396,8 +395,6 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
             if (_setup.citySpacing != CitySpacing.close)
               TextSpan(text: ' · ${_setup.citySpacing.label.toLowerCase()} city spacing', style: const TextStyle(color: HudStyle.gold)),
             if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
-            if (_setup.diplomacy == DiplomacyMode.deep)
-              const TextSpan(text: ' · deep diplomacy', style: TextStyle(color: HudStyle.gold)),
             if (_setup.worldStyle == WorldStyle.classic)
               const TextSpan(text: ' · classic world', style: TextStyle(color: HudStyle.gold)),
             if (_setup.events.isOn)

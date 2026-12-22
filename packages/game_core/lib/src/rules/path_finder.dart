@@ -940,11 +940,11 @@ class _Context {
 
   /// While a stealth unit stands on the map, which units block depends on the detection too, and that changes with the round (an
   /// exposure ends), with the research of the sides (a detection bonus) and with the sides themselves (6.2.2 rule 10): the contexts are
-  /// then also keyed on the round, the identity of the research map and the deep flag. Without a stealth unit (the lists are the same
+  /// then also keyed on the round, and the identity of the research map. Without a stealth unit (the lists are the same
   /// in both states, so is the answer) nothing more is compared, exactly as before.
   static bool _sameStealth(GameState a, GameState b) =>
       !StealthRules.anyStealth(a.units) ||
-      (a.turn == b.turn && identical(a.research, b.research) && a.diplomacyDeep == b.diplomacyDeep);
+      (a.turn == b.turn && identical(a.research, b.research));
 
   /// How close [was] is to [now] as the state it was made from.
   static int _kinship(GameState was, GameState now) =>

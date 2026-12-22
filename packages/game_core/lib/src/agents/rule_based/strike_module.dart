@@ -39,7 +39,6 @@ class StrikeModule {
   bool mayLaunchNuclear(GameState state, String enemy) {
     final me = session.playerId;
     return plan.profile.arsenal.usesStrategicStrikes &&
-        state.diplomacyDeep &&
         DiplomacyRules.atWar(state, me, enemy) &&
         state.diplomacy.incidents.any((i) =>
             i.kind == IncidentKind.nuclearStrike && i.actor == enemy &&
@@ -47,7 +46,7 @@ class StrikeModule {
   }
 
   Set<Position> _retaliationTargets(AiView view) {
-    if (!plan.profile.arsenal.usesStrategicStrikes || !view.state.diplomacyDeep) return {};
+    if (!plan.profile.arsenal.usesStrategicStrikes) return {};
     return {
       for (final building in view.visibleEnemyBuildings)
         if (mayLaunchNuclear(view.state, building.ownerID)) building.position,

@@ -43,7 +43,7 @@ class DiplomacyAnswer extends Equatable {
   final List<DiplomacyFactor> factors;
   final List<DiplomacyVeto> vetoes;
 
-  /// With a no that a payment could turn into a yes (deep diplomacy): how many
+  /// With a no that a payment could turn into a yes: how many
   /// units of payment make the sum come out above the threshold. Null when no
   /// payment helps (a veto, a yes already, or an AI that takes none).
   final int? paymentUnits;

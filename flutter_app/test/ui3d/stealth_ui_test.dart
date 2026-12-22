@@ -31,7 +31,6 @@ GameState world(List<Unit> units, {int turn = 30, Set<String> done = const {}}) 
   return GameState.empty().copyWith(
     map: map,
     turn: turn,
-    diplomacyDeep: true,
     playerManager: PlayerManager.withDefaultPlayersAndAI(),
     currentPlayerId: me,
     units: units,

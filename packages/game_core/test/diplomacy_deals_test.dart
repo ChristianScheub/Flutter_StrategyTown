@@ -14,7 +14,7 @@ import 'package:test/test.dart';
 Position pos(int x, int y) => Position(x: x, y: y);
 
 /// Players a (the AI), b, c, d with a city and five soldiers each, and 500 of each resource.
-GameState world({bool deep = true, int turn = 30, Map<String, int> soldiers = const {}}) {
+GameState world({int turn = 30, Map<String, int> soldiers = const {}}) {
   final ids = ['a', 'b', 'c', 'd'];
   // 500 of each resource.
   final rich = ResourcesCollection.initial()
@@ -22,7 +22,6 @@ GameState world({bool deep = true, int turn = 30, Map<String, int> soldiers = co
       .add(ResourceType.iron, 400)
       .add(ResourceType.food, 300);
   return GameState.empty().copyWith(
-    diplomacyDeep: deep,
     playerManager: PlayerManager(players: {
       for (final id in ids) id: Player.ai(id: id, name: id, resources: rich),
     }),
@@ -86,16 +85,6 @@ void main() {
   final easy = AiDifficulty.easy.profile;
 
   group('the rules', () {
-    test('a classic game takes no terms and no deals', () {
-      final s = world(deep: false);
-      expect(fails(s, Propose('b', 'a', ProposalKind.deal, tradeIronForFood)), ActionError.diplomacyInvalid);
-      expect(fails(atWar(s, 'b', 'a'), Propose('b', 'a', ProposalKind.peace, const DealTerms(give: {ResourceType.iron: 10}))),
-          ActionError.diplomacyInvalid);
-      expect(fails(s, EndDeal('b', 'a')), ActionError.diplomacyInvalid);
-      // Without terms, everything is as before.
-      ok(atWar(s, 'b', 'a'), const Propose('b', 'a', ProposalKind.peace));
-    });
-
     test('peace for a payment: paid when accepted, and not before', () {
       final s = atWar(world(), 'b', 'a');
       var p = ok(s, const Propose('b', 'a', ProposalKind.peace, DealTerms(give: {ResourceType.iron: 100})));
@@ -278,14 +267,13 @@ void main() {
       expect(DiplomacyOpinion.of(s, 'b', 'a').factors.map((f) => f.label), contains(IncidentKind.dealEnded.label));
     });
 
-    test('shared sight counts for the deal partner only in deep games and only while it runs', () {
+    test('shared sight counts for the deal partner only while it runs', () {
       final s = agreed(world(), const DealTerms(sight: true, rounds: 5));
       expect(Vision.sideOf(s, 'a'), {'a', 'b'});
       expect(Vision.sideOf(s, 'b'), {'a', 'b'});
       expect(Vision.sideOf(s, 'c'), {'c'});
       expect(Vision.sideOf(s.copyWith(turn: 34), 'a'), {'a', 'b'});
       expect(Vision.sideOf(s.copyWith(turn: 35), 'a'), {'a'});
-      expect(Vision.sideOf(s.copyWith(diplomacyDeep: false), 'a'), {'a'});
       expect(Vision.sideOf(advance(s, 6), 'a'), {'a'});
       // With fog, a sees b's units while it runs.
       final fog = s.copyWith(fogOfWar: true, units: [
@@ -295,7 +283,6 @@ void main() {
       bool sees(GameState g) => Perception.of(g, 'a').units.any((u) => u.ownerID == 'c');
       expect(sees(fog), isFalse);
       expect(sees(fog.copyWith(units: [...fog.units, UnitFactory.createUnit(UnitType.soldierTroop, pos(59, 60), ownerID: 'b')])), isTrue);
-      expect(sees(fog.copyWith(units: [...fog.units, UnitFactory.createUnit(UnitType.soldierTroop, pos(59, 60), ownerID: 'b')], diplomacyDeep: false)), isFalse);
     });
 
     test('concealed ships do not trigger tension or break a guarantee until detected', () {
@@ -356,7 +343,7 @@ void main() {
       expect(back.diplomacy.proposals, s.diplomacy.proposals);
       expect(back.diplomacy.deals, s.diplomacy.deals);
       expect(back.diplomacy.proposals.single.terms, tradeIronForFood);
-      final json = jsonDecode(jsonEncode(world(deep: false).toJson())) as Map<String, dynamic>;
+      final json = jsonDecode(jsonEncode(world().toJson())) as Map<String, dynamic>;
       expect((json['diplomacy'] as Map).containsKey('deals'), isFalse);
       expect(GameState.fromJson(json).diplomacy.deals, isEmpty);
       expect(const Proposal('a', 'b', ProposalKind.peace, 3).toJson().containsKey('terms'), isFalse);
@@ -481,8 +468,6 @@ void main() {
       expect((offer.from, offer.to, offer.kind), ('a', 'b', ProposalKind.peace));
       expect(offer.terms!.giveTotal, inInclusiveRange(DealWeights.tributeMin, DealRules.maxPayment));
       expect(play(s, easy).diplomacy.proposals.singleWhere((p) => p.kind == ProposalKind.peace).terms, isNull);
-      // Not deep: no terms.
-      expect(play(s.copyWith(diplomacyDeep: false), medium).diplomacy.proposals.singleWhere((p) => p.kind == ProposalKind.peace).terms, isNull);
     });
 
     test('the tribute is a tenth of the largest store, past the old fixed cap too', () {
@@ -578,7 +563,7 @@ void main() {
   });
 
   group('games', () {
-    (GameState, List<int>, int) run(int seed, int turns, {bool deep = true}) {
+    (GameState, List<int>, int) run(int seed, int turns) {
       TurnOrchestrator.verbose = false;
       GameRng.seed(seed);
       final c = ProviderContainer();
@@ -586,7 +571,6 @@ void main() {
       c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, distance: StartDistance.near);
       final notifier = c.read(gameStateProvider.notifier);
       final ctl = c.read(gameControllerProvider);
-      notifier.setDiplomacyDeep(deep);
       final level = AiDifficulty.medium;
       for (final id in c.read(gameStateProvider).playerManager.playerIds.toList()) {
         notifier.setAiPlayerProfile(id, level.profile);
@@ -606,14 +590,14 @@ void main() {
       return (c.read(gameStateProvider), sums, deals);
     }
 
-    test('a deep game with deals is the same game twice', () {
+    test('a game with deals is the same game twice', () {
       final a = run(52, 150), b = run(52, 150);
       expect(a.$2, b.$2);
       expect(a.$1.diplomacy.deals, b.$1.diplomacy.deals);
       expect(a.$3, b.$3);
     });
 
-    test('smoke: three Medium players, deep, 150 rounds: deals come about and nothing breaks', () {
+    test('smoke: three Medium players, 150 rounds: deals come about and nothing breaks', () {
       var made = 0;
       for (final seed in [52, 11, 3]) {
         final (end, sums, deals) = run(seed, 150);
@@ -622,12 +606,6 @@ void main() {
         print('seed $seed: rounds ${sums.length}, deals made $deals, incidents ${end.diplomacy.incidents.length}');
       }
       expect(made, greaterThan(0));
-    });
-
-    test('a classic game makes no deals', () {
-      final (end, _, deals) = run(52, 150, deep: false);
-      expect(deals, 0);
-      expect(end.diplomacy.deals, isEmpty);
     });
   });
 }

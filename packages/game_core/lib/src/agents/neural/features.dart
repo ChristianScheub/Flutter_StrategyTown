@@ -183,7 +183,7 @@ class EmpireFeatures {
       cities.isEmpty ? 0 : _squash(levelSum / cities.length / 5),
       _squash(levelMax / 10),
       for (var i = 0; i < 4; i++) _log(i < income.length ? income[i] : 0),
-      state.diplomacyDeep ? DiplomacyOpinion.reputationOf(state, me) / 100 : 0,
+      DiplomacyOpinion.reputationOf(state, me) / 100,
     ];
 
     // Research.
@@ -263,7 +263,7 @@ class EmpireFeatures {
     out.addAll([
       state.fogOfWar ? 1 : 0,
       state.eventFrequency.isOn ? 1 : 0,
-      state.diplomacyDeep ? 1 : 0,
+      1, // was: deep diplomacy on (now always); the input keeps its place for the trained weights
     ]);
     assert(out.length == size, 'empire features: ${out.length} numbers, not $size');
     return out;
@@ -401,7 +401,6 @@ class RivalFeatures {
 
     // Relation.
     final relation = d.relation(me, rival);
-    final deep = state.diplomacyDeep;
     final techsOfTheirs = knows ? state.researchOf(rival).completed : const <String>{};
     final myTechs = state.researchOf(me).completed;
     bool warBetween(String a, String b) => DiplomacyRules.atWar(state, a, b);
@@ -413,8 +412,8 @@ class RivalFeatures {
       relation.status == DiplomaticStatus.pact ? 1 : 0,
       relation.status == DiplomaticStatus.alliance ? 1 : 0,
       min(1.0, (state.turn - relation.since) / 200),
-      deep ? DiplomacyOpinion.of(state, rival, me).value / 100 : 0,
-      deep ? DiplomacyOpinion.reputationOf(state, rival) / 100 : 0,
+      DiplomacyOpinion.of(state, rival, me).value / 100,
+      DiplomacyOpinion.reputationOf(state, rival) / 100,
       d.traitors.contains(rival) ? 1 : 0,
       _squash(d.deals.where((x) => x.involves(me) && x.involves(rival) && x.until >= state.turn).length / 2),
       d.proposals.any((p) => p.from == rival && p.to == me) ? 1 : 0,

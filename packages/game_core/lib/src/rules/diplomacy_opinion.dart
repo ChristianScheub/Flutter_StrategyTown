@@ -48,7 +48,7 @@ class DiplomacyOpinion {
   static const double stretchedThin = 6;
   static const double weariness = 10;
 
-  /// Land competition (deep diplomacy, in the situation): cities close
+  /// Land competition (in the situation): cities close
   /// together are a pressure. The nearest pair of cities of the two players
   /// closer than the reference gap (the game's city gap when one is set,
   /// else [landReference]; see [referenceGap]) costs up to [landCloseMax] points,
@@ -228,9 +228,6 @@ class DiplomacyOpinion {
 /// and what the others would think of the one who declares afterwards. The
 /// numbers are those the computer players use.
 class WarOutlook {
-  /// False in a classic game: nothing of this is recorded there.
-  final bool deep;
-
   /// Whether the war breaks a recent peace treaty.
   final bool breaksTreaty;
 
@@ -249,7 +246,6 @@ class WarOutlook {
   final List<OutlookOpinion> opinions;
 
   const WarOutlook({
-    required this.deep,
     required this.breaksTreaty,
     required this.hasCause,
     required this.reputationChange,
@@ -262,10 +258,6 @@ class WarOutlook {
 
   static WarOutlook of(GameState state, String declarer, String target,
       {DiplomacyMemory Function(String player)? memoryOf}) {
-    if (!state.diplomacyDeep) {
-      return const WarOutlook(
-          deep: false, breaksTreaty: false, hasCause: false, reputationChange: 0, reputationWithoutCause: 0, opinions: []);
-    }
     final cause = DiplomacyRules.hasCause(state, declarer, target);
     final breaks = DiplomacyRules.breaksTreaty(state, declarer, target);
     double rep(bool justified) =>
@@ -283,7 +275,6 @@ class WarOutlook {
           ),
     ];
     return WarOutlook(
-      deep: true,
       breaksTreaty: breaks,
       hasCause: cause,
       reputationChange: rep(cause),

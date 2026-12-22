@@ -1481,7 +1481,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   Future<void> _confirmNuclearLaunch(GameState state, Unit unit, Position target) async {
-    final confirmed = await NuclearLaunchDialog.show(_dialogContext, target, deepDiplomacy: state.diplomacyDeep);
+    final confirmed = await NuclearLaunchDialog.show(_dialogContext, target);
     if (!mounted || !confirmed) return;
     final current = ref.read(gameStateProvider);
     if (current.currentPlayerId != unit.ownerID || current.turn != state.turn) return;

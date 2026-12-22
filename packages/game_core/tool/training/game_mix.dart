@@ -27,7 +27,6 @@ class GameSpec {
 
   final StartDistance distance;
   final bool fog;
-  final bool deep;
   final EventFrequency events;
 
   const GameSpec({
@@ -36,13 +35,12 @@ class GameSpec {
     required this.learnerSeat,
     this.distance = StartDistance.medium,
     this.fog = true,
-    this.deep = true,
     this.events = EventFrequency.off,
   });
 
   @override
   String toString() => '${seats.length}p seed $seed seat $learnerSeat ${distance.name}'
-      '${fog ? ' fog' : ''}${deep ? ' deep' : ''}${events == EventFrequency.off ? '' : ' events'} ${seats.join(' ')}';
+      '${fog ? ' fog' : ''}${events == EventFrequency.off ? '' : ' events'} ${seats.join(' ')}';
 }
 
 /// The shares of everything a game is drawn from, in percent.
@@ -50,7 +48,7 @@ class GameMix {
   final Map<String, int> opponents;
   final Map<int, int> players;
   final Map<StartDistance, int> distances;
-  final int fog, deep, events;
+  final int fog, events;
 
   /// How many of the play-style and erratic opponents start with the head
   /// start of Very hard.
@@ -71,7 +69,6 @@ class GameMix {
     this.players = const {2: 28, 3: 45, 4: 18, 5: 4, 6: 2, 7: 2, 8: 1},
     this.distances = const {StartDistance.near: 60, StartDistance.medium: 30, StartDistance.far: 10},
     this.fog = 75,
-    this.deep = 75,
     this.events = 30,
     this.headStart = 50,
   });
@@ -138,7 +135,6 @@ class GameMix {
       learnerSeat: seat,
       distance: _pick(r, distances),
       fog: chance(fog),
-      deep: chance(deep),
       events: chance(events) ? EventFrequency.normal : EventFrequency.off,
     );
   }

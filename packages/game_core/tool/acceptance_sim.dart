@@ -20,14 +20,13 @@ import 'overseas_layout.dart';
 ///
 ///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--deep] [--events normal] [--sky normal] [--classic] [--only coast]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--events normal] [--sky normal] [--classic] [--only coast]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
 /// name a play style after a colon: `mediumEnhanced:rusher`; `hard` is the
 /// network. `--gap` is the least distance between two city centres (the
 /// city spacing of the game; 0, the default, keeps only the land rule).
-/// `--deep` plays the deep diplomacy (incidents, opinions, reputation, deals);
 /// `--events off|rare|normal|wild` the random events (off by default), and
 /// `--sky off|rare|normal|wild` the meteors among them.
 ///
@@ -63,7 +62,6 @@ void main(List<String> args) {
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'medium'));
   final radius = int.tryParse(opt('radius', ''));
   final gap = int.parse(opt('gap', '0'));
-  final deep = args.contains('--deep');
   final events = EventFrequency.values.firstWhere((e) => e.name == opt('events', 'off'));
   sky = EventFrequency.values.firstWhere((e) => e.name == opt('sky', 'off'));
   final levels = opt('levels', 'mediumEnhanced').split(',');
@@ -103,7 +101,6 @@ void main(List<String> args) {
         distance: distance,
         radius: radius,
         gap: gap,
-        deep: deep,
         classic: args.contains('--classic'),
         events: events,
         levels: levels,
@@ -325,7 +322,6 @@ Map<String, Object?> _play({
   required StartDistance distance,
   required int? radius,
   required int gap,
-  required bool deep,
   required bool classic,
   required EventFrequency events,
   required List<String> levels,
@@ -369,7 +365,6 @@ Map<String, Object?> _play({
     notifier.updateState(overseasLayout(c.read(gameStateProvider), _layout, islander, inner: _inner, water: _water));
   }
   if (fog) notifier.setFogOfWar(true);
-  if (deep) notifier.setDiplomacyDeep(true);
   if (events != EventFrequency.off) notifier.setEventFrequency(events);
   if (sky != EventFrequency.off) notifier.setSkyFrequency(sky);
   PerceptionTracker.seesAll
@@ -506,7 +501,6 @@ Map<String, Object?> _play({
     'players': players,
     'distance': radius == null ? distance.name : 'radius $radius',
     'gap': gap,
-    'deep': deep,
     'events': events.name,
     'sky': sky.name,
     'levels': names,

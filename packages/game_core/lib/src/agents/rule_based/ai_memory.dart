@@ -103,13 +103,13 @@ class AiMemory {
   /// so it does not ask every round.
   final Map<String, int> proposedAt = {};
 
-  /// Deep diplomacy: offers still open ('kind|player' -> round sent and
+  /// Offers still open ('kind|player' -> round sent and
   /// how the two stood then), and how often in a row each was turned down
   /// (with how the two stood at the last no).
   final Map<String, (int, DiplomaticStatus)> offersOpen = {};
   final Map<String, (int, DiplomaticStatus)> refused = {};
 
-  /// Deep diplomacy: the round it ended its deals with a
+  /// The round it ended its deals with a
   /// player it means to attack, by player.
   final Map<String, int> dealsEndedFor = {};
 
@@ -136,8 +136,8 @@ class AiMemory {
   /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
   final Set<String> drafted = {};
 
-  /// Cyber warfare (stage 4): the players that hacked this one and were seen doing it (the victim has `cryptography` and the game has
-  /// deep diplomacy, so the hack left the incident `cyberAttack`), with the round of the last hack. For `CyberModule.grudgeRounds` the
+  /// Cyber warfare (stage 4): the players that hacked this one and were seen doing it (the victim has `cryptography`,
+  /// so the hack left the incident `cyberAttack`), with the round of the last hack. For `CyberModule.grudgeRounds` the
   /// author counts as an enemy, whether the two are at war or not.
   final Map<String, int> hackedBy = {};
 
