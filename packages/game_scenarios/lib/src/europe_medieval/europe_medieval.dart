@@ -3,12 +3,14 @@ import 'package:game_core/game_core.dart';
 /// How the cities of a realm are built up, by its strength (the sum over its lands): the stronger the realm, the more stands round
 /// each city. All of them are towns round a larger capital, with the libraries of the Middle Ages (the capital a library and a
 /// university, the next two cities a library each: three libraries, the most a player may have), a ring of walls round the core
-/// and harbours where the city lies at the coast. The numbers are those of Europe 2020 (first values, not tuned; concept D-89).
+/// and harbours where the city lies at the coast. The numbers are those of Europe 2020 (first values, not tuned; concept D-89), except
+/// the housing of a capital: 3 in every tier, because the housing is placed before the library and the university and a cramped
+/// capital would lose them (a capital of level 5 needs 18 people, and 3 housing give 19).
 const _great = CityPreset(
-    cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 4, farms: 8, lumberCamps: 5, mines: 3, wallRing: true, harbours: 2,
+    cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 3, farms: 8, lumberCamps: 5, mines: 3, wallRing: true, harbours: 2,
     capitalCore: [BuildingType.library, BuildingType.university], cityCore: [BuildingType.library], cityCoreCities: 2);
 const _large = CityPreset(
-    cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 4, farms: 6, lumberCamps: 4, mines: 2, wallRing: true, harbours: 2,
+    cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 3, farms: 6, lumberCamps: 4, mines: 2, wallRing: true, harbours: 2,
     capitalCore: [BuildingType.library, BuildingType.university], cityCore: [BuildingType.library], cityCoreCities: 2);
 const _medium = CityPreset(
     cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 3, farms: 5, lumberCamps: 3, mines: 2, wallRing: true, harbours: 1,

@@ -232,12 +232,12 @@ void main() {
         var walls = 0;
         for (final b in state.buildings.where((b) => b.type == BuildingType.wall)) {
           walls++;
-          final core = area.cityAt(b.position);
-          expect(core == null || core.ownerID == b.ownerID, isTrue, reason: 'a wall on the core of another city at ${b.position.x},${b.position.y}');
-          expect(state.map.getTile(b.position).isWalkable, isTrue);
-          expect(b.level, 1);
           final home = area.homeCityOf(b.ownerID, b.position);
           expect(home, isNotNull);
+          final core = area.cityAt(b.position);
+          expect(core == null || core.id == home!.id, isTrue, reason: 'a wall on the core of another city at ${b.position.x},${b.position.y}');
+          expect(state.map.getTile(b.position).isWalkable, isTrue);
+          expect(b.level, 1);
           expect(state.map.nationIndexAt(b.position.x, b.position.y), state.map.nationIndexAt(home!.position.x, home.position.y));
         }
         expect(walls, greaterThan(area.cities.length * 5));

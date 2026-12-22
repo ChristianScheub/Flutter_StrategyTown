@@ -92,7 +92,8 @@ void main() {
     for (final w in walls) {
       // Outside every core, or on a core tile of its own city at the border (the wall along the border, D-88).
       final core = area.cityAt(w.position);
-      expect(core == null || core.ownerID == w.ownerID, isTrue, reason: 'a wall stands on no core of another city');
+      final city = area.homeCityOf(w.ownerID, w.position)!;
+      expect(core == null || core.id == city.id, isTrue, reason: 'a wall stands on no core of another city');
       expect(s.map.getTile(w.position).isWalkable, isTrue);
       final home = area.homeCityOf(w.ownerID, w.position)!;
       expect(territory.factionIndexAt(w.position.x, w.position.y), territory.factionIndexAt(home.position.x, home.position.y),
@@ -115,6 +116,39 @@ void main() {
     expect(perCity('HRE', BuildingType.housing), greaterThan(perCity('PRT', BuildingType.housing)));
     // Every city is still a town (no village for lack of room), and a realm has at most the three libraries the game allows.
     expect(area.cities.where((c) => c.level < 3).length, lessThan(area.cities.length * 0.05));
+  });
+
+  test('a wall off the ring runs along the border of the REALM, not along a border between two of its lands (grouped realms)', () {
+    final s = startOf('HRE'); // Germany, Austria, Czechia, Switzerland, the Netherlands, Belgium and Slovenia are one realm
+    final area = CityArea.of(s);
+    final territory = FactionTerritory(layer, factions);
+    bool foreignLand(int x, int y, int home) {
+      final f = territory.factionIndexAt(x, y);
+      return f >= 0 && f != home && s.map.getTileAt(x, y).type != TileType.water;
+    }
+
+    // The ring distance of every city: one step beyond the farthest tile of its core.
+    final ringOf = <String, int>{};
+    for (final city in area.cities) {
+      var reach = 0;
+      for (final p in area.coreOf(city.id)) {
+        final d = p.manhattanDistance(city.position);
+        if (d > reach) reach = d;
+      }
+      ringOf[city.id] = reach + 1;
+    }
+    var offRing = 0;
+    for (final w in s.buildings.where((b) => b.type == BuildingType.wall)) {
+      // On the ring of some city of its owner (the rings of neighbouring cities overlap)?
+      final onRing = area.cities.any((c) => c.ownerID == w.ownerID && w.position.manhattanDistance(c.position) == ringOf[c.id]);
+      if (onRing) continue;
+      offRing++;
+      final city = area.homeCityOf(w.ownerID, w.position)!;
+      final home = territory.factionIndexAt(city.position.x, city.position.y);
+      final touches = [(1, 0), (-1, 0), (0, 1), (0, -1)].any((d) => foreignLand(w.position.x + d.$1, w.position.y + d.$2, home));
+      expect(touches, isTrue, reason: 'a wall inside the rings at ${w.position.x},${w.position.y} touches no land of another realm');
+    }
+    expect(offRing, greaterThan(0), reason: 'the realm has cities at its border');
   });
 
   test('every realm has iron it can mine near its capital, whatever the seed (a game draws its own)', () {
