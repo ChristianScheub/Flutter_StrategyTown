@@ -59,10 +59,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('factors-ai_player-peace')), findsOneWidget);
     expect(find.text('War age'), findsOneWidget);
-    expect(find.text('Sum'), findsOneWidget);
-    final result = tester.widget<Text>(find.byKey(const ValueKey('factor-result'))).data!;
+    // The table of the answer (the opinion has a table of its own above it).
+    Finder inAnswer(Finder f) => find.descendant(of: find.byKey(const ValueKey('factors-ai_player-peace')), matching: f);
+    expect(inAnswer(find.text('Sum')), findsOneWidget);
+    final result = tester.widget<Text>(inAnswer(find.byKey(const ValueKey('factor-result')))).data!;
     expect(result, contains('→'));
-    expect(find.textContaining('Chance: '), findsOneWidget);
+    expect(inAnswer(find.textContaining('Chance: ')), findsOneWidget);
   });
 
   testWidgets('a hard reason is shown as one, and waiting is offered when it passes', (tester) async {

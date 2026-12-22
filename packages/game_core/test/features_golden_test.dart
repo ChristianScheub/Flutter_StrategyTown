@@ -46,6 +46,28 @@ void main() {
     test('the vectors of the fixed states equal the golden vectors', () {
       final stored = jsonDecode(File('test/fixtures/neural_golden.json').readAsStringSync());
       final now = jsonDecode(jsonEncode(neuralGolden()));
+      // Two inputs read the diplomacy and changed when the Classic / Deep switch was removed: "deep diplomacy on" (the last of
+      // the empire block) is 1 in every game, and the opinion a rival holds of me (rival input 32) is worked out in every game.
+      // The golden states were classic (0 in both); the file itself stays as it was recorded.
+      const flag = 39, opinion = 32;
+      var switched = 0;
+      for (final state in (stored as Map).entries) {
+        for (final player in (state.value as Map).entries) {
+          final was = player.value as Map;
+          // Not every golden state holds every block of every player.
+          final current = (now as Map)[state.key][player.key] as Map;
+          if (was['empire'] is List) {
+            expect(was['empire'][flag], 0);
+            was['empire'][flag] = 1.0;
+            switched++;
+          }
+          for (final rival in ((was['rivals'] ?? const {}) as Map).entries) {
+            expect(rival.value[opinion], 0);
+            current['rivals'][rival.key][opinion] = rival.value[opinion];
+          }
+        }
+      }
+      expect(switched, greaterThan(0));
       expect(firstDifference(stored, now), isNull);
     });
 

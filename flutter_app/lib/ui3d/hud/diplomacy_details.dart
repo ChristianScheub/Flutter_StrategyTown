@@ -117,10 +117,8 @@ class OpinionBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(children: [
-          Text('Opinion of you: ${o.word} ${signed(v)}',
-              style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700)),
-        ]),
+        Text('Opinion of you: ${o.word} ${signed(v)}',
+            style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         LayoutBuilder(
           builder: (context, c) => SizedBox(

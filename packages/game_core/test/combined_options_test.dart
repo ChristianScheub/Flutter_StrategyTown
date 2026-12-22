@@ -56,7 +56,7 @@ void main() {
     expect(sj['cityGap'], 12);
     expect(sj.containsKey('diplomacyDeep'), isFalse);
     expect(GameState.fromJson(sj).cityGap, 12);
-    expect(GameState.fromJson({...sj, 'diplomacyDeep': true}), GameState.fromJson(sj));
+    expect(jsonEncode(GameState.fromJson({...sj, 'diplomacyDeep': true}).toJson()), jsonEncode(GameState.fromJson(sj).toJson()));
     sj.remove('cityGap');
     expect(GameState.fromJson(sj).cityGap, 0);
   });

@@ -339,7 +339,7 @@ void main() {
       final old = jsonDecode(jsonEncode(world().toJson())) as Map<String, dynamic>;
       expect((old['diplomacy'] as Map).containsKey('incidents'), isFalse);
       expect(GameState.fromJson(old).diplomacy.incidents, isEmpty);
-      expect(GameState.fromJson({...old, 'diplomacyDeep': true}), GameState.fromJson(old));
+      expect(jsonEncode(GameState.fromJson({...old, 'diplomacyDeep': true}).toJson()), jsonEncode(GameState.fromJson(old).toJson()));
     });
 
     test('an unknown kind of incident is skipped', () {
