@@ -29,3 +29,7 @@ Both strides passed a complete Hard builder turn and the Flutter border prompt. 
 ## Validation follow-up (D-112)
 
 MovementRules.legEnd now handles stopping short of the target as well as reserving work actions. arsenal_stride_test, border_passage_test and Flutter auto_harvest/march_test exercise both strides for builders, raids, event responses, ruins, border exits and harvesting. The focused core group passed 62 checks and the Flutter group passed 11. Individual route coverage remains under audit.
+
+## Integrated exit checks (D-114 and D-115)
+
+The 12 tests in arsenal_stride_test passed including wounded troops returning home during plague and approaching occupied targets with one action at both strides. See the [integration evidence](../analysis/stage-12-exit.md) for golden and CI results. This does not certify every call site.

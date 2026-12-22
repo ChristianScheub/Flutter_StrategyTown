@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/ai_plan.dart';
+import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'bench/sim.dart' show loadSaveText;
@@ -12,6 +15,12 @@ void main(List<String> args) {
   const tree = TechTree.standard;
   for (final id in ['agi_1', ResearchRules.victoryTech]) {
     print('$id ${tree.byId(id)!.cost}');
+  }
+  if (args.contains('--payments')) {
+    for (final entry in referencePayments().entries) {
+      print('${entry.key} agi_1 paid ${entry.value.first}, rounds from era VI complete to agi_2 paid ${entry.value.second}');
+    }
+    return;
   }
   if (args.contains('--economy')) {
     fixedEconomy(tree);
@@ -132,4 +141,38 @@ void fixedEconomy(TechTree tree) {
     final finalPaid = paid == null || both == null ? null : (both > paid + turns ? both : paid + turns);
     print('$id fixed income agi_1 paid $paid, rounds from era VI complete to agi_2 paid ${finalPaid ?? "unreached"}');
   }
+}
+
+/// Replay the research budget of each eligible late_r300 treasury separately.
+/// Keep buildings fixed. Real production, orders and chapter durations apply.
+/// No military, construction or trade orders compete for these resources.
+Map<String, ({int? first, int? second})> referencePayments() {
+  final saved = GameState.fromJson(jsonDecode(loadSaveText('late_r300')) as Map<String, dynamic>);
+  final ordinary = {for (final t in TechTree.standard.technologies) if (t.tradable) t.id};
+  final results = <String, ({int? first, int? second})>{};
+  for (final id in saved.activePlayerIds) {
+    if (!ResearchRules.hasLibrary(saved, id) ||
+        !saved.buildings.any((b) => b.ownerID == id && b.type == BuildingType.university)) continue;
+    GameRng.seed(1);
+    final memory = AiMemory();
+    var state = saved.copyWith(currentPlayerId: id, researchVictory: true,
+        research: {id: PlayerResearch(completed: ordinary)});
+    int? first, second;
+    for (var elapsed = 0; elapsed <= 150; elapsed++) {
+      final session = AgentSession(state, id)..allowsPurchase = (order, _) => order is StartResearch;
+      final plan = AiPlan.decide(AiView(state, id), memory, AiDifficulty.hardRules.profile);
+      ResearchModule(session, memory, plan).run();
+      state = session.real;
+      final active = state.researchOf(id).active.values.map((r) => r.techId);
+      if (active.contains('agi_1')) first ??= elapsed;
+      if (active.contains(ResearchRules.victoryTech)) {
+        second = elapsed;
+        break;
+      }
+      final stock = state.collectResourcesForPlayer(id, state.getPlayerResources(id));
+      state = ResearchRules.advance(state.updatePlayerResources(id, stock)).copyWith(turn: state.turn + 1);
+    }
+    results[id] = (first: first, second: second);
+  }
+  return results;
 }

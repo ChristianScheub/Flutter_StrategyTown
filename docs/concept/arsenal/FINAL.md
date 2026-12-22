@@ -19,11 +19,11 @@ See [the acceptance measurements](analysis/acceptance.md) for the corrected gall
 
 ## Remaining acceptance work
 
-11 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 12 (3), 14 (2), 15 (5), 16 (1). All other stage files have zero unchecked entries. The counts exclude the separate D-72 performance target.
+10 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 12 (2), 14 (2), 15 (5), 16 (1). All other stage files have zero unchecked entries. The owner accepted D-72 at 49.5/100 (D-114).
 
 1. Complete [research victory](stages/stage-15.md) pace, spending and performance measurements. D-101 added automated alliance, spending, scenario, cache and UI checks. The 20-game pace study remains outstanding. Round 300 is a proposed earliest win. D-45–47 remain subject to measured pace and trade balance.
 2. Check outstanding carrier, upgrade and other stage evidence. The [combined checks](analysis/integration-checks.md) close the stage 7 and 8 balance targets and record the AI changes, CI fix and performance results. Keep the partial neural freeze and hack decisions under review (D-42/43, D-48/49/70).
-3. D-104 keeps the land strength order until enemies are visible. The original Hard pairing scored 0.425 over 100 games. The earlier cost-free candidate a02b8926 remains separate. Its [29 games](analysis/tournament/1-d72-partial.jsonl) yielded two wins, four losses, 23 unfinished games and zero errors. Parity is unproven.
+3. D-104 keeps the land strength order until enemies are visible. The original Hard pairing scored 0.425 over 100 games. The earlier cost-free candidate a02b8926 remains separate. Its [29 games](analysis/tournament/1-d72-partial.jsonl) yielded two wins, four losses, 23 unfinished games and zero errors. See D-114 for the subsequent decision.
 
 ## Merge checks
 
@@ -45,4 +45,8 @@ See [submarine activity](stages/stage-02.md), [concealed attacks](stages/stage-0
 
 ## Measurement update (D-113)
 
-#414 merged the targeted validation and shared movement limits. #415 expanded player auto-upgrade choices to 100 per round, retaining the default of three. All 19 auto-upgrade tests passed. [Hard mirror results](stages/stage-01.md) reached 49.5 points in 100 games, short of the target of 50. The [partial research sample](stages/stage-15.md) recorded victories in rounds 488 and 548. Both studies used intermediate builds. The 11 outstanding checks and D-72 remain open. No manual deployment was performed.
+#414 merged the targeted validation and shared movement limits. #415 expanded player auto-upgrade choices to 100 per round, retaining the default of three. All 19 auto-upgrade tests passed. [Hard mirror results](stages/stage-01.md) reached 49.5 points in 100 games, short of the target of 50. The [partial research sample](stages/stage-15.md) recorded victories in rounds 488 and 548. Both studies used intermediate builds. This was the pre-D-114 snapshot. No manual deployment was performed.
+
+## Integrated checks on 136a4257
+
+D-114 closes D-72 by owner acceptance. See the [exit report](analysis/stage-12-exit.md) and [chapter payments](analysis/agi-payments.txt). The separate fresh-start time limit was missed.
