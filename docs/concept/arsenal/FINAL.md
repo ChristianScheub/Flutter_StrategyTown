@@ -61,4 +61,8 @@ AGI I grants continuous global vision including concealed units in both modes. N
 
 [Twenty free games](analysis/agi-free.txt) on 136a4257 produced 14 research victories in rounds 411–547. The reserve blocked at least one request in 302/7543 rounds. See [stage 15](stages/stage-15.md) for reproduction. The #419 sight reward arrived after the binary was built. D-114 accepts the earlier 49.5-point Hard mirror score. No additional tournament was started.
 
-Seven formal items remain. Two stage 12 items require the historical ladder and its raw report. Stage 14 needs exhaustive caller fixtures and its combined verification including the ladder. Stage 15 has two entries for the failed fresh-start timing. Stage 16 needs the ladder alongside the existing price report. See the [CI and golden record](analysis/stage-12-exit.md). Mobile jobs were ignored under the owner rule. The optional Blender models remain deferred.
+## Acceptance follow-up
+
+D-118 retires the unsupported era VI cold start. Prices and starting resources are unchanged. The [mature economy test](analysis/agi-payments.txt) measured AGI I after 26–43 rounds and AGI II after 137–141 rounds. The [stride audit](analysis/stage-14-exit.md) and [historical tournament record](analysis/tournament/arsenal-sample.md) now include the missing cases and raw data.
+
+Three checklist entries remain open, one each in stages 12, 14 and 16. All include the section 17 ladder requirement. Two seeds per pairing are below its first decision point. See the [CI and golden record](analysis/stage-12-exit.md). Mobile jobs were ignored under the owner rule. The optional Blender models remain deferred.

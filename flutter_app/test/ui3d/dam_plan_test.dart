@@ -54,6 +54,18 @@ void main() {
     fail('the dam was never finished');
   }
 
+  for (final stride in [1, 2]) {
+    test('dam_plan approach at stride $stride', () {
+      final a = architect(-1, 1).copyWith(actionsLeft: 1);
+      final s = world(a, research: {'hydraulics', if (stride == 2) 'exoskeletons'});
+      const type = BuildingType.dam;
+      final tiles = WallPlanner.classify(s, me, [const Position(x: 3, y: 1)], type: type);
+      final plan = WallPlanner.planOf(a.id, tiles, type: type);
+      final step = WallPlanner.planTurn(s, me, plan).commands.single as MoveUnit;
+      expect(step.target, Position(x: -1 + stride, y: 1));
+    });
+  }
+
   test('a drawn dam line has no diagonal step', () {
     final draft = WallPlanDraft(unitId: 'u', state: world(architect(1, 1)), type: BuildingType.dam)
       ..setMode(PlanMode.line)

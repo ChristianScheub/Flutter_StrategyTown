@@ -9,8 +9,9 @@ import 'package:riverpod/riverpod.dart';
 import 'bench/sim.dart' show loadSaveText;
 import 'start_era.dart';
 
-/// Print prices by default. Run the K-21 samples explicitly with --reference
-/// (the whole ordinary chapter granted) or --long (20 starts in era I).
+/// Print prices by default. K-21 uses --payments (each eligible late_r300
+/// economy separately) and --long (20 starts in era I). The historical
+/// --reference cold start is diagnostic only (D-118).
 void main(List<String> args) {
   const tree = TechTree.standard;
   for (final id in ['agi_1', ResearchRules.victoryTech]) {

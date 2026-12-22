@@ -53,6 +53,18 @@ void main() {
   const city = Position(x: 5, y: 5);
   Building cityAt(Position p) => Building.create(BuildingType.cityCenter, p, ownerID: me);
 
+  for (final stride in [1, 2]) {
+    test('wall_plan approach at stride $stride', () {
+      final a = architect(1, 5).copyWith(actionsLeft: 1);
+      final s = world([a], buildings: [cityAt(city)]).copyWith(research: {
+        me: PlayerResearch(completed: {if (stride == 2) 'exoskeletons'}),
+      });
+      final tiles = WallPlanner.classify(s, me, [const Position(x: 4, y: 5)]);
+      final step = WallPlanner.planTurn(s, me, WallPlanner.planOf(a.id, tiles)).commands.single as MoveUnit;
+      expect(step.target, Position(x: 1 + stride, y: 5));
+    });
+  }
+
   group('tiles of a plan', () {
     test('a ring leaves out its corners and starts next to the architect', () {
       final ring = WallPlanner.ring(city, 2, startNear: const Position(x: 7, y: 5));
