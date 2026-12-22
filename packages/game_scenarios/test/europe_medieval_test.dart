@@ -229,6 +229,7 @@ void main() {
     final area = CityArea.of(s);
     final territory = FactionTerritory(layer, factions);
     final at = {for (final b in s.buildings) b.position: b};
+    final allies = {for (final a in europeMedieval.alliances) for (final m in a.members) m};
     final f = layer.frame;
     var border = 0, built = 0;
     for (var y = f.minY; y <= f.maxY; y++) {
@@ -238,9 +239,10 @@ void main() {
         final p = Position(x: x, y: y);
         final t = s.map.getTile(p);
         if (!t.isWalkable || t.resourceType == ResourceType.iron || area.cityAt(p) != null) continue;
+        // (not along the border of allies: no wall runs there, see the test below)
         final touches = [(1, 0), (-1, 0), (0, 1), (0, -1)].any((d) {
           final g = territory.factionIndexAt(x + d.$1, y + d.$2);
-          return g >= 0 && g != h && s.map.getTileAt(x + d.$1, y + d.$2).type != TileType.water;
+          return g >= 0 && g != h && s.map.getTileAt(x + d.$1, y + d.$2).type != TileType.water && !(allies.contains(factions[h].id) && allies.contains(factions[g].id));
         });
         if (!touches) continue;
         border++;
@@ -250,6 +252,43 @@ void main() {
     // (That no wall runs along a border inside a realm is the test 'a wall off the ring runs along the border of the REALM'.)
     expect(border, greaterThan(500), reason: 'the realms have long borders');
     expect(built, greaterThan(border * 0.95), reason: 'the border is closed');
+  });
+
+  test('no wall runs along the border of allies (their units must be able to help each other); every other border has its wall', () {
+    final s = startOf('FRA');
+    final area = CityArea.of(s);
+    final territory = FactionTerritory(layer, factions);
+    final index = {for (var i = 0; i < factions.length; i++) factions[i].id: i};
+    final allies = [for (final a in europeMedieval.alliances) for (final m in a.members) m].toSet();
+    final at = {for (final b in s.buildings) b.position: b};
+    final f = layer.frame;
+    // Per pair of neighbours: the free walkable border tiles (iron and cores left out as the filler leaves them) and how many are built.
+    final border = <(int, int), int>{}, built = <(int, int), int>{};
+    for (var y = f.minY; y <= f.maxY; y++) {
+      for (var x = f.minX; x <= f.maxX; x++) {
+        final h = territory.factionIndexAt(x, y);
+        if (h < 0) continue;
+        final p = Position(x: x, y: y);
+        final t = s.map.getTile(p);
+        if ((at[p] == null && !t.canBuildDefenceOn) || t.resourceType == ResourceType.iron || area.cityAt(p) != null) continue;
+        final others = <int>{
+          for (final d in [(1, 0), (-1, 0), (0, 1), (0, -1)])
+            if (territory.factionIndexAt(x + d.$1, y + d.$2) case final g when g >= 0 && g != h && s.map.getTileAt(x + d.$1, y + d.$2).type != TileType.water) g,
+        };
+        for (final g in others) {
+          border[(h, g)] = (border[(h, g)] ?? 0) + 1;
+          if (at[p] != null) built[(h, g)] = (built[(h, g)] ?? 0) + 1;
+        }
+      }
+    }
+    final pair = (index['ESP']!, index['PRT']!);
+    expect(border[pair] ?? 0, greaterThan(10), reason: 'Spain and Portugal have a border');
+    // (what stands there is a city ring or a farm of the countryside, never the line: nearly all of the border is open)
+    expect((built[pair] ?? 0), lessThan((border[pair] ?? 0) * 0.5), reason: 'no wall along the border of the allies Spain and Portugal');
+    expect((built[(index['PRT']!, index['ESP']!)] ?? 0), lessThan((border[(index['PRT']!, index['ESP']!)] ?? 0) * 0.5));
+    final wall = (index['FRA']!, index['HRE']!);
+    expect(allies.contains('HRE'), isFalse);
+    expect((built[wall] ?? 0), greaterThan((border[wall] ?? 0) * 0.9), reason: 'a border of realms that are not allied is walled');
   });
 
   test('the outposts stand where the game lets them and where the cities do not hold the land (checked against the land before the fill)', () {
