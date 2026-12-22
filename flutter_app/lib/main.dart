@@ -7,9 +7,13 @@ import 'theme/app_theme.dart';
 import 'ui_scene/realistic/scene_warm_up.dart';
 
 void main() {
-  // Trace every command and its consequences to the console ([EVENT] lines).
-  GameEventLog.enabled = true;
+  // `--dart-define=EVENT_LOG=true` traces every command and its consequences ([EVENT] lines) and every computer turn
+  // ([AI] lines) to the console. Off by default: the lines cost time in every round and nothing in the app reads them.
+  // The game is the same with or without them.
+  const eventLog = bool.fromEnvironment('EVENT_LOG');
+  GameEventLog.enabled = eventLog;
   GameEventLog.printTogether = true;
+  TurnOrchestrator.verbose = eventLog;
   runApp(
     ProviderScope(
       overrides: appOverrides,

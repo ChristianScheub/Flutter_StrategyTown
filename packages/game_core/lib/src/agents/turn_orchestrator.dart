@@ -17,6 +17,7 @@ import 'rule_based/rule_based_agent.dart';
 /// nobody always moves first.
 class TurnOrchestrator {
   /// Prints one line per AI player and turn (phase, commands, empire size).
+  /// The app switches it on only with `--dart-define=EVENT_LOG=true`.
   static bool verbose = true;
 
   /// How many times an agent threw while playing its turn (for the tournament tool).
@@ -180,29 +181,32 @@ class TurnOrchestrator {
     _appliedLevels.remove(playerId);
   }
 
+  /// The `[AI]` line of a computer turn: one pass over the units and one over the buildings.
   void _log(AgentSession s, PlayerAgent? agent) {
     final st = s.state;
     final id = s.playerId;
-    final units = st.units.where((u) => u.ownerID == id).toList();
-    final army = units.where((u) => u.isCombatUnit && u.type != UnitType.commander).length;
-    final cities = st.buildings
-        .where((b) => b.ownerID == id && b.type == BuildingType.cityCenter)
-        .length;
-    final barracks = st.buildings
-        .where((b) => b.ownerID == id && b.type == BuildingType.barracks)
-        .length;
-    final r = st.getPlayerResources(id);
-    final types = <String, int>{};
-    for (final u in units) {
+    var units = 0, army = 0;
+    final types = <String, int>{}; // by first appearance among the player's units
+    for (final u in st.units) {
+      if (u.ownerID != id) continue;
+      units++;
+      if (u.isCombatUnit && u.type != UnitType.commander) army++;
       types[u.type.name] = (types[u.type.name] ?? 0) + 1;
     }
+    var cities = 0, barracks = 0;
+    for (final b in st.buildings) {
+      if (b.ownerID != id) continue;
+      if (b.type == BuildingType.cityCenter) cities++;
+      if (b.type == BuildingType.barracks) barracks++;
+    }
+    final r = st.getPlayerResources(id);
     final phase = agent is RuleBasedAgent ? agent.lastPhase.name : '-';
     final plan = agent is RuleBasedAgent ? agent.lastPlan : null;
     final mood = plan == null
         ? ''
         : 'posture=${plan.posture.name} threat=${plan.threat.level.toStringAsFixed(2)} '
             'gate=${plan.economyGate} (${plan.threat.reasons}) ';
-    print('[AI] turn ${st.turn} $id phase=$phase $mood' 'units=${units.length} army=$army '
+    print('[AI] turn ${st.turn} $id phase=$phase $mood' 'units=$units army=$army '
         'cities=$cities barracks=$barracks '
         'res(w/s/i/f)=${r.getAmount(ResourceType.wood)}/${r.getAmount(ResourceType.stone)}/'
         '${r.getAmount(ResourceType.iron)}/${r.getAmount(ResourceType.food)} '

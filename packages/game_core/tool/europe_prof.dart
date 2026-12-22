@@ -18,8 +18,8 @@ import 'package:riverpod/riverpod.dart';
 ///   LEVEL      the level of every computer country (easy)
 ///   SIDE       the level that plays the human's side, empty: the human's side does nothing (hardRules)
 ///   FOG        fog of war on (false)
-///   EVENTLOG   the app's event log on (true: `GameEventLog.enabled`, as `main.dart` sets it)
-///   VERBOSE    the app's `[AI]` line per computer turn (true: the default of `TurnOrchestrator.verbose`)
+///   EVENTLOG   the event log on (true: `GameEventLog.enabled`; the app has it only with `--dart-define=EVENT_LOG=true`)
+///   VERBOSE    the `[AI]` line per computer turn (true: the default of `TurnOrchestrator.verbose`; in the app like EVENTLOG)
 ///   SECTIONS   time the parts of the agent turn (false)
 ///   FACTION    the human's country (DEU)
 ///   CHECKSUMS  print the checksum of the state after every round (false): two builds that play the same game print the same
