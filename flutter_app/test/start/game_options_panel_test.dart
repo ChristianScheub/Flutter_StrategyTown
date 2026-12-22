@@ -25,7 +25,7 @@ void main() {
 
   testWidgets('shows a row for every option, the sky only with events on', (tester) async {
     await open(tester, const GameSetup());
-    for (final k in ['spacing-Close', 'zoom-Close', 'fog-Off', 'world-Realistic', 'events-Off']) {
+    for (final k in ['spacing-Close', 'fog-Off', 'world-Realistic', 'events-Off']) {
       expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
     }
     expect(find.byKey(const ValueKey('sky-help')), findsNothing, reason: 'no sky events without events');

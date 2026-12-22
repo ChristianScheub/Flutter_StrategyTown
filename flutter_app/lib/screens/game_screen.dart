@@ -519,7 +519,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.read(firstStepsProvider).startNewGame();
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
-    _gameMapController.setZoom?.call(setup.mapSize.initialZoom);
+    _gameMapController.setZoom?.call(1.0); // the close view, as a game opened from the start screen has it
     if (mine != null) _gameMapController.jumpToPosition?.call(mine.position);
   }
   

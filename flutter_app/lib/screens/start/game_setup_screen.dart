@@ -337,7 +337,6 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
           TextSpan(children: [
             TextSpan(text: '${widget.scenario.title} · '),
             TextSpan(text: level, style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
-            TextSpan(text: ' · ${const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[_setup.mapSize]} zoom'),
             if (_setup.citySpacing != CitySpacing.close)
               TextSpan(text: ' · ${_setup.citySpacing.label.toLowerCase()} city spacing', style: const TextStyle(color: HudStyle.gold)),
             if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
@@ -391,7 +390,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
           TextSpan(children: [
             TextSpan(
                 text:
-                    '${_setup.distance.label} distance · ${const {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'}[_setup.mapSize]} zoom · random world'),
+                    '${_setup.distance.label} distance · random world'),
             if (_setup.citySpacing != CitySpacing.close)
               TextSpan(text: ' · ${_setup.citySpacing.label.toLowerCase()} city spacing', style: const TextStyle(color: HudStyle.gold)),
             if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),

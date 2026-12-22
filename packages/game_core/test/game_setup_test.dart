@@ -113,7 +113,7 @@ void main() {
     });
 
     test('the setup survives JSON, and the number of opponents stays between 1 and 8', () {
-      const setup = GameSetup(levels: ['easy', 'veryEasy'], mapSize: MapSize.large, distance: StartDistance.far);
+      const setup = GameSetup(levels: ['easy', 'veryEasy'], distance: StartDistance.far);
       expect(GameSetup.fromJson(setup.toJson()), setup);
       expect(setup.withOpponents(20).opponents, 8);
       expect(setup.withOpponents(0).opponents, 1);

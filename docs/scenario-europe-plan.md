@@ -413,8 +413,8 @@ beyond the selection at the start, cities by GDP, the country list). Real findin
   file is reported.
 - Not done on purpose: a test that pins the free game's start to a fixed checksum of the old code (it would
   break whenever someone else changes the start or the computer players; `determinism_check` is the guard).
-  Known, not changed: the "Starting zoom" option has no effect on the way from the start screen (the same
-  for the free game), the start runs in one go (on the web the screen will stand still for a moment after
+  Known, not changed (the "Starting zoom" option, which had no effect on the way from the start screen, was
+  removed later): the start runs in one go (on the web the screen will stand still for a moment after
   "Start game"), a double tap opens two menus (as in the free game).
 
 ## Open points and risks

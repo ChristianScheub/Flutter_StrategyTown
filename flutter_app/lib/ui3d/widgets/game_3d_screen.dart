@@ -100,7 +100,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
-    _mapController.setZoom?.call(setup.mapSize.initialZoom);
+    _mapController.setZoom?.call(1.0); // the close view, not the zoom of the game before
     if (mine != null) _mapController.jumpToPosition?.call(mine.position);
   }
 

@@ -29,8 +29,6 @@ class GameOptionsPanel extends StatelessWidget {
   final Set<SetupOption> fixed;
   final String rival, rivals;
 
-  static const Map<MapSize, String> _zoomLabel = {MapSize.small: 'Close', MapSize.medium: 'Medium', MapSize.large: 'Wide'};
-  static const Map<MapSize, String> _zoomArea = {MapSize.small: 'small', MapSize.medium: 'medium', MapSize.large: 'large'};
 
   bool _shows(SetupOption o) => !hidden.contains(o);
   ValueChanged<T>? _guard<T>(SetupOption o, ValueChanged<T> change) => fixed.contains(o) ? null : change;
@@ -53,17 +51,6 @@ class GameOptionsPanel extends StatelessWidget {
                 : 'Two cities need at least ${setup.citySpacing.gap} tiles between them, for you and for every $rival. '
                     'Each city gets more land of its own, and you will settle fewer.',
             key: const ValueKey('spacing-help')),
-      ],
-      if (_shows(SetupOption.startZoom)) ...[
-        const OptionLabel('Starting zoom'),
-        OptionSeg<MapSize>(
-          keyPrefix: 'zoom',
-          values: MapSize.values,
-          label: (m) => _zoomLabel[m]!,
-          value: setup.mapSize,
-          onChanged: _guard(SetupOption.startZoom, (m) => onChanged(setup.copyWith(mapSize: m))),
-        ),
-        optionHelp('You see a ${_zoomArea[setup.mapSize]} area at first.'),
       ],
       if (_shows(SetupOption.researchVictory)) ...[
         const OptionLabel('Research victory'),

@@ -3,22 +3,6 @@ import '../map/world_style.dart';
 
 import 'game_events.dart';
 
-/// How much of the map is shown when a game starts (the player can zoom
-/// further in or out at any time). The map itself is generated as you go.
-enum MapSize {
-  small('Small', 'Close view: about 14 x 8 tiles.', 1.0),
-  medium('Medium', 'About 22 x 12 tiles.', 0.65),
-  large('Large', 'Wide view: about 35 x 20 tiles.', 0.4);
-
-  final String label;
-  final String description;
-
-  /// Zoom factor at the start (1 = full size tiles).
-  final double initialZoom;
-
-  const MapSize(this.label, this.description, this.initialZoom);
-}
-
 /// How far apart the players start.
 enum StartDistance {
   near('Near', 10),
@@ -70,7 +54,6 @@ class GameSetup extends Equatable {
   /// (see `AiDifficulty.allowsPlaystyle`) use it. Kept as long as [levels]: a
   /// shorter list counts as null for the rest.
   final List<String?> styles;
-  final MapSize mapSize;
   final StartDistance distance;
 
   /// Fog of war: nobody knows where the others are until they see them.
@@ -92,7 +75,6 @@ class GameSetup extends Equatable {
   const GameSetup({
     this.levels = const ['easy'],
     this.styles = const [],
-    this.mapSize = MapSize.medium,
     this.distance = StartDistance.medium,
     this.fogOfWar = false,
     this.researchVictory = true,
@@ -108,12 +90,11 @@ class GameSetup extends Equatable {
   String? styleOf(int i) => i < styles.length ? styles[i] : null;
 
   GameSetup copyWith(
-      {List<String>? levels, List<String?>? styles, MapSize? mapSize, StartDistance? distance, bool? fogOfWar, bool? researchVictory, CitySpacing? citySpacing, WorldStyle? worldStyle, EventFrequency? events, EventFrequency? sky}) {
+      {List<String>? levels, List<String?>? styles, StartDistance? distance, bool? fogOfWar, bool? researchVictory, CitySpacing? citySpacing, WorldStyle? worldStyle, EventFrequency? events, EventFrequency? sky}) {
     final nextLevels = _fit(levels ?? this.levels);
     return GameSetup(
       levels: nextLevels,
       styles: [for (var i = 0; i < nextLevels.length; i++) (styles ?? this.styles).elementAtOrNull(i)],
-      mapSize: mapSize ?? this.mapSize,
       distance: distance ?? this.distance,
       fogOfWar: fogOfWar ?? this.fogOfWar,
       researchVictory: researchVictory ?? this.researchVictory,
@@ -144,7 +125,6 @@ class GameSetup extends Equatable {
   Map<String, dynamic> toJson() => {
         'levels': levels,
         if (styles.any((s) => s != null)) 'styles': styles,
-        'mapSize': mapSize.name,
         'distance': distance.name,
         if (fogOfWar) 'fogOfWar': true,
         if (!researchVictory) 'researchVictory': false,
@@ -157,7 +137,6 @@ class GameSetup extends Equatable {
   factory GameSetup.fromJson(Map<String, dynamic> json) => GameSetup(
         levels: _fit([...(json['levels'] as List? ?? const ['easy']).map((e) => e.toString())]),
         styles: [...(json['styles'] as List? ?? const []).map((e) => e?.toString())],
-        mapSize: MapSize.values.firstWhere((m) => m.name == json['mapSize'], orElse: () => MapSize.medium),
         distance: StartDistance.values.firstWhere((d) => d.name == json['distance'], orElse: () => StartDistance.medium),
         fogOfWar: json['fogOfWar'] == true,
         researchVictory: json['researchVictory'] != false,
@@ -168,5 +147,5 @@ class GameSetup extends Equatable {
       );
 
   @override
-  List<Object?> get props => [levels, styles, mapSize, distance, fogOfWar, researchVictory, citySpacing, events, sky, worldStyle];
+  List<Object?> get props => [levels, styles, distance, fogOfWar, researchVictory, citySpacing, events, sky, worldStyle];
 }

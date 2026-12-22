@@ -24,7 +24,6 @@ void _expectSame(GameSetup back, GameSetup original) {
 void main() {
   group('every value of every option survives JSON', () {
     final settings = <String, List<GameSetup>>{
-      'map size': [for (final v in MapSize.values) const GameSetup().copyWith(mapSize: v)],
       'start distance': [for (final v in StartDistance.values) const GameSetup().copyWith(distance: v)],
       'city spacing': [for (final v in CitySpacing.values) const GameSetup().copyWith(citySpacing: v)],
       'world style': [for (final v in WorldStyle.values) const GameSetup().copyWith(worldStyle: v)],
@@ -44,7 +43,6 @@ void main() {
       const all = GameSetup(
         levels: ['hardRules', 'medium', 'easy'],
         styles: ['rusher', null, 'turtle'],
-        mapSize: MapSize.large,
         distance: StartDistance.huge,
         fogOfWar: true,
         citySpacing: CitySpacing.vast,
@@ -113,11 +111,6 @@ void main() {
       expect(spread(StartDistance.far), greaterThan(spread(StartDistance.near)));
     });
 
-    test('the map size and the number of opponents do not change the game state beyond the players', () {
-      final small = startFree(setup: const GameSetup(mapSize: MapSize.small), seed: 3).live;
-      final large = startFree(setup: const GameSetup(mapSize: MapSize.large), seed: 3).live;
-      expect(jsonEncode(small.toJson()), jsonEncode(large.toJson()), reason: 'the map size is a view setting of the screen, not of the game');
-    });
   });
   group('SetupOption copies one option and leaves the rest', () {
     // Every option away from its default, so that a copy that takes too much or too little shows.
@@ -125,7 +118,6 @@ void main() {
       researchVictory: false,
       levels: ['hardRules', 'medium', 'hard'],
       styles: ['turtle', null, 'rusher'],
-      mapSize: MapSize.large,
       distance: StartDistance.far,
       fogOfWar: true,
       citySpacing: CitySpacing.wide,
@@ -140,7 +132,6 @@ void main() {
           SetupOption.rivals => [s.levels, [for (var i = 0; i < s.opponents; i++) s.styleOf(i)]],
           SetupOption.distance => s.distance,
           SetupOption.citySpacing => s.citySpacing,
-          SetupOption.startZoom => s.mapSize,
           SetupOption.fogOfWar => s.fogOfWar,
           SetupOption.researchVictory => s.researchVictory,
           SetupOption.worldStyle => s.worldStyle,
