@@ -19,9 +19,9 @@ See [the acceptance measurements](analysis/acceptance.md) for the corrected gall
 
 ## Remaining acceptance work
 
-10 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 12 (2), 14 (2), 15 (5), 16 (1). All other stage files have zero unchecked entries. The owner accepted D-72 at 49.5/100 (D-114).
+7 of the original 55 unchecked entries remain, including overlapping implementation and evidence requirements. Counts by stage are 12 (2), 14 (2), 15 (2), 16 (1). All other stage files have zero unchecked entries. The owner accepted D-72 at 49.5/100 (D-114).
 
-1. Complete [research victory](stages/stage-15.md) pace, spending and performance measurements. D-101 added automated alliance, spending, scenario, cache and UI checks. The 20-game pace study remains outstanding. Round 300 is a proposed earliest win. D-45–47 remain subject to measured pace and trade balance.
+1. Complete [research victory](stages/stage-15.md) pace, spending and performance measurements. D-101 added automated alliance, spending, scenario, cache and UI checks. The 20-game pace study passed the round-300 floor. The fresh era VI start missed both deadlines. D-45–47 remain subject to measured pace and trade balance.
 2. Check outstanding carrier, upgrade and other stage evidence. The [combined checks](analysis/integration-checks.md) close the stage 7 and 8 balance targets and record the AI changes, CI fix and performance results. Keep the partial neural freeze and hack decisions under review (D-42/43, D-48/49/70).
 3. D-104 keeps the land strength order until enemies are visible. The original Hard pairing scored 0.425 over 100 games. The earlier cost-free candidate a02b8926 remains separate. Its [29 games](analysis/tournament/1-d72-partial.jsonl) yielded two wins, four losses, 23 unfinished games and zero errors. See D-114 for the subsequent decision.
 
@@ -56,3 +56,9 @@ D-114 closes D-72 by owner acceptance. See the [exit report](analysis/stage-12-e
 With research victory disabled the AI keeps spending on military and ordinary research objectives. The [income diagnostic](analysis/agi-income.txt) reports the original and technology-adjusted late_r300 production separately. Future free-game logs include winner production and remaining stock.
 
 AGI I grants continuous global vision including concealed units in both modes. Normal sight partners receive it for as long as sharing applies. When the victory is off, computer players can research AGI I with ordinary funds and skip AGI II.
+
+## Free-game report and remaining gates
+
+[Twenty free games](analysis/agi-free.txt) on 136a4257 produced 14 research victories in rounds 411–547. The reserve blocked at least one request in 302/7543 rounds. See [stage 15](stages/stage-15.md) for reproduction. The #419 sight reward arrived after the binary was built. D-114 accepts the earlier 49.5-point Hard mirror score. No additional tournament was started.
+
+Seven formal items remain. Two stage 12 items require the historical ladder and its raw report. Stage 14 needs exhaustive caller fixtures and its combined verification including the ladder. Stage 15 has two entries for the failed fresh-start timing. Stage 16 needs the ladder alongside the existing price report. See the [CI and golden record](analysis/stage-12-exit.md). Mobile jobs were ignored under the owner rule. The optional Blender models remain deferred.
