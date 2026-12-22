@@ -102,7 +102,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 ## Documents the stage lists (section 16, rule 6; the closing pull request)
 
 - [x] the status line and the status table at the end of section 16 name stage 12 with its pull requests and the date merged
-- [ ] the stage 12 record of the tournament gate under `docs/concept/arsenal/analysis/tournament/` and its report
+- [x] the stage 12 record of the tournament gate under `docs/concept/arsenal/analysis/tournament/` and its report
 - [x] `docs/ai/`, `docs/era-research.md`, `docs/military-mastery.md` and the other documents that describe the units, the research tree and the carrier rules are updated (the seven units, the four technologies, the hangar, the marines, the area attack)
 
 ## Local 12.2 measurements
@@ -147,3 +147,7 @@ The original picker goldens passed. Maximum legacy share shifts were 0.672 and 0
 ## Integrated exit checks (D-114 and D-115)
 
 See the [exit record](../analysis/stage-12-exit.md) for carrier tests, balance, performance, documentation, CI and the missing historical tournament. The tournament requirements remain separate.
+
+## Historical comparison (D-119)
+
+The [raw record and report](../analysis/tournament/arsenal-sample.md) cover all four pairings on the last content head. The sample is below the section 17 decision size.

@@ -7,3 +7,7 @@ Hosted history checked on 2026-12-22. Core, Flutter, determinism and web passed 
 The full golden check on 136a4257 found 31 changed games relative to 8486ef14 (stage 2), two identical games and three new cases (stride on, stride off and stealth air). The integrated roster, movement, research, balance and AI intentionally changed gameplay. The full update used the same clean game library. All 36 game names, winners, rounds, command counts and command hashes agreed between those runs. The updated baseline contains no game logic changes.
 
 No section 17 pairings for #392 were found in the repository. The stage 2 raw data, D-72 mirror and recruitment counts cannot serve as a paired base and head for stage 12. Reconstructing the historic gate would require at least 800 full games across four pairs and two revisions before any extensions. No such claim is made here.
+
+## Historical comparison added under D-119
+
+The [reconstructed sample](tournament/arsenal-sample.md) now records two seeds per pairing with the actual #392 head. The integrated #421 baseline passed hosted core, Flutter, world, scenarios, backend, web build and determinism checks. The historical CI results above are unchanged.

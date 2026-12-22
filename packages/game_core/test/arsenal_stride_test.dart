@@ -44,6 +44,69 @@ void main() {
           isNull);
     });
 
+    test(
+        'a scout walks to the shore overlooking an unseen island at stride $stride',
+        () {
+      final walker =
+          unit(UnitType.soldierTroop, -10, 0).copyWith(actionsLeft: 1);
+      final start =
+          hunt.world(units: [walker], rivalX: 10).copyWith(research: {});
+      final hidden = applyStride(
+          start.copyWith(
+            fogOfWar: true,
+            units: [
+              ...start.units,
+              UnitFactory.createUnit(UnitType.settler, pos(10, 0),
+                  ownerID: hunt.rival)
+            ],
+          ),
+          me);
+      final memory = AiMemory()
+        ..huntSearch = pos(5, 0)
+        ..huntWalker = walker.id;
+      final end = hunt.hunt(hidden, memory);
+      expect(memory.drafted, contains(walker.id));
+      expect(GameState.unitById(end.units, walker.id)!.position,
+          pos(-10 + stride, 0));
+    });
+
+    for (final portCity in [true, false]) {
+      test(
+          'island invasion approaches a ${portCity ? "harbour" : "port city"} site at stride $stride',
+          () {
+        final worker =
+            unit(portCity ? UnitType.architect : UnitType.settler, -8, 0)
+                .copyWith(actionsLeft: 1);
+        final start = hunt.world(units: [worker], rivalX: 12);
+        // Five tiles across, beyond the bridge limit. The older city is either
+        // close enough for a harbour or too far inland to reach the coast.
+        final s = applyStride(
+            start.copyWith(
+              map: start.map.withTiles([
+                for (var x = 4; x <= 6; x++)
+                  for (var y = -2; y <= 2; y++)
+                    Tile(position: pos(x, y), type: TileType.water),
+              ]),
+              buildings: [
+                Building.create(
+                    BuildingType.cityCenter, pos(portCity ? -1 : -11, 0),
+                    ownerID: me),
+                ...start.buildings.where((b) => b.ownerID != me),
+              ],
+            ),
+            me);
+        final mem = AiMemory();
+        final end = hunt.hunt(s, mem);
+        expect(mem.huntGoal, pos(12, 0));
+        expect(portCity ? mem.huntBuilder : mem.huntSettler, worker.id);
+        expect(
+            GameState.unitById(end.units, worker.id)!
+                .position
+                .manhattanDistance(worker.position),
+            stride);
+      });
+    }
+
     test('bridge and fortification builders at stride $stride', () {
       GameRng.seed(1);
       final builder = unit(UnitType.architect, -4, 0);
@@ -149,6 +212,13 @@ void main() {
       final target = events.unit(UnitType.soldierTroop, -11, 9, owner: 'h');
       final occupied = state.copyWith(units: [weak, target]);
       expect(MapScan(occupied).stepToAttack(weak, target.position, 1),
+          pos(-7 - stride, 9));
+      final offshore = occupied.copyWith(
+          map: clear
+              .withTile(Tile(position: target.position, type: TileType.water)));
+      expect(PathFinder.path(offshore, weak, target.position), isNull,
+          reason: 'exercise the fallback to an adjacent firing position');
+      expect(MapScan(offshore).stepToAttack(weak, target.position, 1),
           pos(-7 - stride, 9));
     });
 

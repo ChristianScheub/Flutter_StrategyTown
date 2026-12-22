@@ -21,6 +21,16 @@ Both variants issued 276 queries and 100 accepted moves and drew zero IDs. The 3
 
 The rogue-AI test exercises 200 scheduled starts over four seeds. Both eligible and ineligible players have data centres, and only the player with AI research receives the effect. A separate base comparison found 3,686 identical schedule entries across 200 seeds through round 59.
 
-## Outstanding verification
+## Integrated route audit
 
-Dart parsed the touched Flutter sources and the overlay widget test. Automatic approval rejected the Flutter offline dependency-resolution command because it could modify dependencies and generated project files. There is no local Flutter test, platform build or rendered verification. The tactical source audit covers direct route cuts and distance comparisons. Full per-caller fixtures, the whole-turn AI and border prompt examples, golden and replay determinism runs, tournaments and hosted CI remain open.
+All of these fixtures exercise both strides. Production movement is unchanged.
+
+| Area | Evidence |
+| --- | --- |
+| Route budget, reserved work, direct approach and fallback | `arsenal_stride_test.dart` checks the prefix with a work action held back, an occupied target and a water target with a proven null direct route. |
+| AI construction and pursuit | The same suite exercises a complete Hard builder turn, fortification, bridge, library, harbour, coastal settlement and scouting. The scout lacks AGI I so the island can actually be hidden. |
+| Combat, emergencies and exploration | City and library guards, erratic raids, plague retreat, event and ordinary ruin seekers in the stride suite. The flood warning in `ai_event_response_test.dart` starts the architect four tiles from the water. Passage exits use `border_passage_test.dart`. |
+| Worker paths, groups and borders | Flutter `march_test.dart` covers harvesting, travel estimates and group speed. `travel_border_test.dart` exercises both rejecting and accepting the war prompt. |
+| Plans and map | Flutter `wall_plan_test.dart` and `dam_plan_test.dart` verify the actual first move. `round_report_test.dart` checks guard choice, ETA and route prefix. The guard test checks the budget used by dispatch outside the screen. `stride_overlay_test.dart` compares 180 and 684 destinations with one painter. |
+
+At the #421 integration baseline plus these fixtures, 36 stride and event tests, 28 price, reference, audit, passage and replay tests, and 56 Flutter tests passed. The two approach cases passed again after adding the blocked target assertion. See the [CI and golden history](stage-12-exit.md) and [paired comparison](tournament/arsenal-sample.md). The historical #402 core and Flutter failures are retained in the record. The full tournament remains unverified.

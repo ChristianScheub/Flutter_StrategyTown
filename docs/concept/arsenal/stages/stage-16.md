@@ -48,3 +48,7 @@ See [the integrated measurements](../analysis/acceptance.md) for the matrix, the
 ## Combined acceptance (D-107–111)
 
 The price table is recorded. Same-level parity cannot certify the adjacent-level tournament gate. See [integration checks](../analysis/integration-checks.md) for the sample and limitations.
+
+## Historical comparison (D-119)
+
+All 16 links have [price evidence](../analysis/upgrade-prices.csv). The [paired sample](../analysis/tournament/arsenal-sample.md) does not certify the full tournament.

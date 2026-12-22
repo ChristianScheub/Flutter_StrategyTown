@@ -126,6 +126,22 @@ void main() {
       expect(w.rings.single.range, greaterThanOrEqualTo(5));
     });
 
+    for (final stride in [1, 2]) {
+      test('round_report approach at stride $stride', () {
+        final guard = unitAt(UnitType.archer, 5, 9, id: 'a').copyWith(actionsLeft: 1);
+        final s = world(testMap(), [
+          unitAt(UnitType.knight, 7, 5, owner: 'ai_player', id: 'k'), guard,
+        ], buildings: [bld(BuildingType.cityCenter, 5, 5)], war: true).copyWith(research: {
+          'player': PlayerResearch(completed: {if (stride == 2) 'exoskeletons'}),
+        });
+        final need = ArmyOverview.of(s).needs.first;
+        expect(need.guardId, guard.id);
+        expect(need.guardRounds, ((4 - stride) / (stride * guard.maxActions)).ceil());
+        final path = PathFinder.path(s, guard, need.focus)!;
+        expect(path[MovementRules.reachBudget(s, guard) - 1], Position(x: 5, y: 9 - stride));
+      });
+    }
+
     test('an empty city an enemy can reach is the first need, with the nearest free fighter', () {
       final city = bld(BuildingType.cityCenter, 5, 5);
       final s = world(testMap(), [

@@ -11,7 +11,7 @@ See [ConceptArsenal.md](../ConceptArsenal.md), sections 6.2.11, 6.8 and 16, and 
 - [x] The fixed-call stride ratio is 3.33×, below 4.5×. The open-field reach is 685 tiles including the start. The mid and late saves produce the same counters and results as the base.
 - [x] AI research and training use the new content. The route and threat callers use the stride, with a source audit for direct distance comparisons and route cuts.
 - [x] Run the Flutter overlay widget test and exercise the space centre, SAM launcher and event presentation in the app.
-- [ ] Exercise every audited route caller with an explicit stride-1 and stride-2 fixture, including a complete AI turn and a border prompt.
+- [x] Exercise every audited route caller with an explicit stride-1 and stride-2 fixture, including a complete AI turn and a border prompt.
 - [ ] Full determinism, golden, tournament and hosted CI runs.
 
 ## Review disposition
@@ -37,3 +37,7 @@ The 12 tests in arsenal_stride_test passed including wounded troops returning ho
 ## Victory option off (D-116)
 
 Six additional explicit stride cases cover an unfunded research builder and a one-action guard approaching a threatened city or library with the victory option off. All 18 arsenal_stride_test cases passed.
+
+## Historical comparison (D-119)
+
+The [caller matrix](../analysis/stage-14-exit.md) records both strides, the complete turn and the border prompt. The [paired sample](../analysis/tournament/arsenal-sample.md) does not certify the full tournament.

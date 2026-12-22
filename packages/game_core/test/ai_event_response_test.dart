@@ -259,6 +259,20 @@ void main() {
       expect(kept, greaterThanOrEqualTo(EventResponse.damWorth));
       expect(EventResponseModule.wantsArchitect(s, 'c'), isTrue);
 
+      // Before reaching the shore the architect must actually walk. Pick
+      // an approach with a clear three-tile straight path to the water.
+      for (final stride in [1, 2]) {
+        final direction = const [(1, 0), (-1, 0), (0, 1), (0, -1)].firstWhere((d) =>
+            [1, 2, 3, 4].every((r) => s.map.getTile(pos(site.x + r * d.$1, site.y + r * d.$2)).isWalkable));
+        Position away(int n) => pos(site.x + n * direction.$1, site.y + n * direction.$2);
+        final builder = unit(UnitType.architect, away(4).x, away(4).y).copyWith(actionsLeft: 1);
+        final approach = AgentSession(s.copyWith(units: [builder], research: {
+          'c': PlayerResearch(completed: {'hydraulics', if (stride == 2) 'exoskeletons'}),
+        }), 'c');
+        EventResponseModule(approach, AiMemory()).run();
+        expect(approach.real.units.single.position, away(4 - stride));
+      }
+
       // An architect on the shore beside it builds the dam.
       Position? shore;
       for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
