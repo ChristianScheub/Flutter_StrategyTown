@@ -8,10 +8,43 @@ import 'package:game_core/game_core.dart';
 
 import '../../widgets/mini_map.dart' show ExploredArea;
 import '../hud/faction_view.dart';
+import 'scene_painter.dart' show OwnerColors;
+import 'territory_view.dart';
+
+/// The land laid over the terrain of the [WorldPicture]: whose land each tile is as the player knows it (the live territory, see
+/// [TerritoryView]: what the buildings claim, the same land the map shows close up, in every game) and the colour of each owner.
+/// In a scenario the colour is the colour of the owner's faction (35 countries need more colours than a game of a few players),
+/// else the colour the map gives the player's opponents.
+class WorldLand {
+  const WorldLand(this.view, this.colorOf, this.colorsKey);
+
+  /// The land of [view] in the colours of the factions of the scenario [factions] (null: none), else in those of [colors].
+  factory WorldLand.of(TerritoryView view, {FactionView? factions, required OwnerColors colors}) {
+    if (factions == null) {
+      // (the colours of the opponents follow the ones the map knows of, also those without land in the view: the key holds the colours
+      // themselves, so that a picture is made again when an opponent seen later moves the palette)
+      return WorldLand(view, (owner) => colors.of(owner, own: owner == view.me),
+          Object.hashAll([for (final o in view.others.toList()..sort()) Object.hash(o, colors.of(o, own: false))]));
+    }
+    final byPlayer = {for (var i = 0; i < factions.length; i++) if (factions.players[i] != null) factions.players[i]!: i};
+    return WorldLand(view, (owner) {
+      final i = byPlayer[owner];
+      return i == null ? colors.of(owner, own: owner == view.me) : factions.colorOf(i);
+    }, identityHashCode(factions.tables));
+  }
+
+  final TerritoryView view;
+
+  /// The colour of the land of a player.
+  final ui.Color Function(String owner) colorOf;
+
+  /// Equal for lands that are painted in the same colours (the picture is made again only when the land or the colours change).
+  final Object colorsKey;
+}
 
 /// The shown world (see `ExploredArea.shownTiles`) as one small picture: a pixel for each tile, in
-/// the colour of its terrain; in a scenario laid over with the colour of its faction (the player's
-/// own faction in gold) and a darker pixel on every border.
+/// the colour of its terrain; laid over with the colour of its owner (the player's own land in
+/// gold) and a darker pixel on every border between two owners ([WorldLand]).
 ///
 /// The world overview, the mini map and the far view of the map draw this one picture, scaled, instead of
 /// hundreds of thousands of tiles. It is made again only when the shown world changes, and can be
@@ -59,21 +92,22 @@ class WorldPicture extends ChangeNotifier {
   bool get busy => _job != null;
 
   /// Makes the image of what [explored] shows of [map], unless it is made (or being made)
-  /// already. With [factions] the land is laid over with the colour of its faction, with a darker pixel on every
-  /// border unless [borders] is false, and the player's own faction in gold unless [markOwn] is false (the mini map
-  /// shows neither). With [background] the work is done in slices, the old image stays until the new one is
+  /// already. With [land] the land is laid over with the colour of its owner, with a darker pixel on every
+  /// border between two owners unless [borders] is false, and the player's own land in gold unless [markOwn] is false (the mini map
+  /// shows neither). The land changes with the game (every building that is built or lost), so the picture is made again then, in
+  /// the background for a large world. With [background] the work is done in slices, the old image stays until the new one is
   /// there and the listeners are told; else it is done at once. Returns whether there is an image.
   bool ensure(TileMap map, ExploredArea explored,
-      {FactionView? factions, bool borders = true, bool markOwn = true, bool background = false}) {
-    final own = markOwn ? factions?.own : null;
-    final world = factions?.tables;
+      {WorldLand? land, bool borders = true, bool markOwn = true, bool background = false}) {
+    final own = markOwn ? land?.view.me : null;
     final e = explored;
     if (e.count == 0 && !(e.showAll && e.box != null)) return image != null;
     // The map by identity for a game with fog of war (what is shown grows with what is seen); the
-    // whole world is made of the map's seed and the box alone (a building does not change a tile).
+    // whole world is made of the map's seed and the box alone (a building does not change a tile), and of the land.
+    final landKey = land == null ? null : Object.hash(identityHashCode(land.view), land.colorsKey);
     final key = e.showAll && e.box != null
-        ? Object.hash('all', e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY, map.seed, world?.scenarioId, world?.layer.id, own, borders)
-        : Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(map), world == null ? null : identityHashCode(world), own, borders);
+        ? Object.hash('all', e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY, map.seed, landKey, own, borders)
+        : Object.hash(e.count, e.minX, e.maxX, e.minY, e.maxY, identityHashCode(map), landKey, own, borders);
     if (key == _key && image != null) {
       // (a job for another key that is still running would put its picture over this one)
       if (_job != null && _job!.key != key) _cancel();
@@ -88,7 +122,7 @@ class WorldPicture extends ChangeNotifier {
     if (n > 1 && map.mapTypeAt(e.frameMinX, e.frameMinY) == null) return image != null;
     _cancel();
     try {
-      final job = _Job(key, map, e, world, own, borders, n);
+      final job = _Job(key, map, e, land, own, borders, n);
       if (background) {
         _job = job;
         _schedule(job);
@@ -150,8 +184,8 @@ class WorldPicture extends ChangeNotifier {
 class _Job {
   final Object key;
   final TileMap map;
-  final FactionTables? world;
-  final int? own;
+  final WorldLand? land;
+  final String? own;
   final bool borders;
 
   /// The tile at the top left of the picture, how many tiles a pixel stands for on each side and the size of the picture.
@@ -170,7 +204,11 @@ class _Job {
   final Map<int, List<double>> _byColour = {};
   final Map<int, int> _colours = {};
 
-  _Job(this.key, this.map, ExploredArea e, this.world, this.own, this.borders, this.n)
+  /// The owners met so far, by number (the number is in the colour key).
+  final List<String> _owners = [];
+  final Map<String, int> _ownerNumber = {};
+
+  _Job(this.key, this.map, ExploredArea e, this.land, this.own, this.borders, this.n)
       : x0 = e.frameMinX,
         y0 = e.frameMinY,
         xMax = e.frameMaxX,
@@ -183,10 +221,11 @@ class _Job {
   int _colourOf(int k) => _colours[k] ??= () {
         final base = WorldPicture.colors[TileType.values[(k >> 1) & 3]]!;
         final i = (k >> 3) - 1;
-        final world = this.world;
-        if (world == null || i < 0) return base.toARGB32();
-        final mine = i == own;
-        final tinted = FactionView.tint(base, world.colorOf(i), own: mine);
+        final land = this.land;
+        if (land == null || i < 0) return base.toARGB32();
+        final owner = _owners[i];
+        final mine = owner == own;
+        final tinted = FactionView.tint(base, land.colorOf(owner), own: mine);
         return (k & 1 == 1 ? FactionView.border(tinted, own: mine) : tinted).toARGB32();
       }();
 
@@ -196,16 +235,24 @@ class _Job {
     // A world that fits is read tile by tile as ever (its forests and the changes of the game); a larger one from its map.
     final type = n == 1 ? map.getTile(Position(x: x, y: y)).type : map.mapTypeAt(x, y) ?? TileType.water;
     var k = type.index << 1;
-    final world = this.world;
-    if (world != null) {
-      final i = world.indexAt(x, y);
+    final land = this.land;
+    if (land != null) {
+      final view = land.view;
+      final owner = view.ownerAt(x, y);
+      var i = -1;
       var border = false;
-      if (borders && i >= 0) {
-        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-          final j = world.indexAt(x + dx * n, y + dy * n);
-          if (j >= 0 && j != i) {
-            border = true;
-            break;
+      if (owner != null) {
+        i = _ownerNumber.putIfAbsent(owner, () {
+          _owners.add(owner);
+          return _owners.length - 1;
+        });
+        if (borders) {
+          for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+            final other = view.ownerAt(x + dx * n, y + dy * n);
+            if (other != null && other != owner) {
+              border = true;
+              break;
+            }
           }
         }
       }

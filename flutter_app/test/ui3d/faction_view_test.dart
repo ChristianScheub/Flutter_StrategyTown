@@ -6,6 +6,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/hud/faction_view.dart';
 import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart';
+import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show OwnerColors;
+import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
+import 'package:flutter_city_frontend/ui3d/render/world_picture.dart' show WorldLand;
 import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -121,6 +124,31 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
 
+    test('lays the land of the game over its picture: all of it without fog of war, what has been explored with it', () {
+      final s = europe(fog: true);
+      final me = s.currentPlayerId;
+      final turkey = s.scenario!.factionOf.entries.firstWhere((e) => e.value == 'TUR').key;
+      final far = s.buildings.firstWhere((b) => b.ownerID == turkey && b.type == BuildingType.cityCenter).position;
+      final own = s.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter).position;
+
+      final seen = ExploredArea()..see(s, me);
+      // (the game itself as the known one: only the mask of what has been explored keeps the land of the others off the picture)
+      final fogged = WorldOverviewData.of(s, s, seen, factions: viewOf(s));
+      expect(fogged.land, isNotNull);
+      expect(fogged.land!.view.ownerAt(own.x, own.y), me, reason: 'the own land is known');
+      expect(fogged.land!.view.ownerAt(far.x, far.y), isNull, reason: 'the land of a country the player has not seen is not on the picture');
+
+      // Without fog of war the whole world is shown.
+      final open = europe();
+      final all = ExploredArea()
+        ..see(open, me)
+        ..showWorld(open);
+      final shown = WorldOverviewData.of(open, open, all, factions: viewOf(open));
+      final turkeyOpen = open.scenario!.factionOf.entries.firstWhere((e) => e.value == 'TUR').key;
+      final farOpen = open.buildings.firstWhere((b) => b.ownerID == turkeyOpen && b.type == BuildingType.cityCenter).position;
+      expect(shown.land!.view.ownerAt(farOpen.x, farOpen.y), turkeyOpen, reason: 'the whole world is shown');
+    });
+
     int named() => find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('world-faction-')).evaluate().length;
 
     Future<void> zoomTo(WidgetTester tester, double scale) async {
@@ -173,7 +201,7 @@ void main() {
   group('the mini map', () {
     final key = GlobalKey();
 
-    Widget host(TileMap map, ExploredArea explored, {FactionView? factions}) => MaterialApp(
+    Widget host(TileMap map, ExploredArea explored, {WorldLand? land}) => MaterialApp(
           home: Scaffold(
             body: Center(
               child: RepaintBoundary(
@@ -187,7 +215,7 @@ void main() {
                   camera: IsoCamera.atTile(0, 0, zoom: 1, viewport: const Size(400, 800)),
                   size: const Size(368, 224),
                   onJump: (_) {},
-                  factions: factions,
+                  land: land,
                 ),
               ),
             ),
@@ -215,12 +243,18 @@ void main() {
       final explored = ExploredArea()
         ..see(s, s.currentPlayerId)
         ..showWorld(s);
-      await tester.pumpWidget(host(s.map, explored, factions: viewOf(s)));
+      final land = WorldLand.of(TerritoryView.of(s, s.currentPlayerId)!, factions: viewOf(s), colors: OwnerColors.of(const []));
+      await tester.pumpWidget(host(s.map, explored, land: land));
       final tinted = await colours(tester);
 
       // The same box over a map that has no countries.
       await tester.pumpWidget(host(TileMap(seed: 5), explored));
-      final plain = await colours(tester);
+      // (the next picture is made in the background: the land changes with the game; the old one shows until it is there)
+      var plain = await colours(tester);
+      for (var i = 0; i < 600 && plain >= tinted; i++) {
+        await tester.pump(const Duration(milliseconds: 10)); // (the timers of the slices run in the zone of the test)
+        if (i % 10 == 9) plain = await colours(tester);
+      }
       expect(tinted, greaterThan(plain + 10), reason: '$tinted colours against $plain');
     });
   });

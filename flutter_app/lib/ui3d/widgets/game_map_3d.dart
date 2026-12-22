@@ -163,7 +163,7 @@ class GameMap3D extends StatefulWidget {
   /// the map moves just far enough to show them.
   final ValueListenable<List<Rect>>? covered;
 
-  /// The factions of the scenario (their colours on the far view and the mini map, their names on the far view); null: none.
+  /// The factions of the scenario (their colours on the land of the far view and the mini map); null: none.
   final FactionView? factions;
 
   const GameMap3D({
@@ -396,7 +396,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   List<FarCity> _farCities = const [];
   List<FarLabel> _farLabels = const [];
   List<Object?>? _farKey;
-  FactionView? _farFactions;
+
+  /// The colours of the opponents as of the last frame (the mini map is built from it).
+  OwnerColors _ownerColorsNow = OwnerColors.of(const []);
 
   /// Below this zoom the picture of the world is made in the background, so that it is there
   /// when the far view fades in (at [IsoCamera.farStart]).
@@ -1223,8 +1225,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       // it is complete.
       final farAmount = _camera.farAmount;
       final farView = farAmount > 0 && explored != null;
+      final enemies = [
+        for (final u in widget.enemyUnits ?? const <Unit>[]) u.ownerID,
+        for (final b in widget.enemyBuildings ?? const <Building>[]) b.ownerID,
+      ];
+      final ownerColors = _ownerColorsNow = OwnerColors.of(enemies);
       if (explored != null && _camera.zoom < _farPrefetch) {
-        _world.ensure(widget.map, explored, factions: widget.factions, background: true);
+        _world.ensure(widget.map, explored, land: _worldLand(ownerColors), background: true);
       }
       if (farView) _updateFar(explored);
       final field = TerrainField(_tileAt);
@@ -1287,10 +1294,6 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               targets.isNotEmpty ||
               water.isNotEmpty ||
               _scene.any((o) => o.kind == SceneKind.mine || o.isAir));
-      final enemies = [
-        for (final u in widget.enemyUnits ?? const <Unit>[]) u.ownerID,
-        for (final b in widget.enemyBuildings ?? const <Building>[]) b.ownerID,
-      ];
       return Listener(
         onPointerSignal: _onPointerSignal,
         onPointerDown: (e) {
@@ -1356,7 +1359,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         defense: widget.defense,
                         events: widget.eventMarks,
                       ),
-                      colors: OwnerColors.of(enemies),
+                      colors: ownerColors,
                       models: _models,
                       clock: _clock,
                       devicePixelRatio: dpr,
@@ -1458,32 +1461,30 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return Rect.fromLTRB(e.frameMinX.toDouble(), e.frameMinY.toDouble(), e.frameMaxX + 1.0, e.frameMaxY + 1.0);
   }
 
+  /// The land of the far view's picture: the land the map shows close up, in the colours of its owners (null: the borders are off, then
+  /// the picture is the terrain alone).
+  WorldLand? _worldLand(OwnerColors colors) {
+    final view = widget.territory;
+    return view == null ? null : WorldLand.of(view, factions: widget.factions, colors: colors);
+  }
+
   /// The marks and names of the far view, made again only when what they come from changes.
   void _updateFar(ExploredArea explored) {
-    final key = [widget.buildings, widget.enemyBuildings, widget.map, explored.count, explored.showAll];
+    final key = [widget.buildings, widget.enemyBuildings, widget.map, explored.count, explored.showAll, widget.landSigns];
     final old = _farKey;
-    // (a view that says the same is the same: the provider may hand out a new one)
-    if (old != null && _sameAll(old, key) && _farFactions == widget.factions) return;
+    if (old != null && _sameAll(old, key)) return;
     _farKey = key;
-    _farFactions = widget.factions;
     // Only the cities (they number in the hundreds in a scenario, the other buildings in the
     // thousands), of the others only those the display shows.
     _farCities = [
       for (final b in widget.enemyBuildings ?? const <Building>[])
-        if (b.type == BuildingType.cityCenter && explored.shows(b.position)) FarCity(b.position, false),
+        if (b.type == BuildingType.cityCenter && explored.shows(b.position)) FarCity(b.position, false, level: b.level),
       for (final b in widget.buildings)
-        if (b.type == BuildingType.cityCenter) FarCity(b.position, true),
+        if (b.type == BuildingType.cityCenter) FarCity(b.position, true, level: b.level),
     ];
-    final factions = widget.factions;
-    if (factions == null) {
-      _farLabels = const [];
-      return;
-    }
-    final own = factions.own;
+    // The names are those of the pieces of land the map shows close up (the same signs, and only while they are on).
     _farLabels = [
-      for (var i = 0; i < factions.length; i++)
-        if (i == own || explored.shows(factions.centerOf(i)))
-          FarLabel(factions.nameOf(i), factions.centerOf(i), factions.tilesOf(i), own: i == own),
+      for (final l in widget.landSigns) FarLabel(l.name, l.at, l.tiles, own: l.status == null),
     ];
   }
 
@@ -1503,7 +1504,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           camera: _camera,
           size: size,
           onJump: flyTo,
-          factions: widget.factions,
+          land: _worldLand(_ownerColorsNow),
         ),
         if (widget.onOverview != null) ...[
           const SizedBox(height: 6),

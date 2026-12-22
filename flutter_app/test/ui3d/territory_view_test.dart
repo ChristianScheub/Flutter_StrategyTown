@@ -4,6 +4,7 @@ import 'package:flutter_city_frontend/ui3d/hud/territory_layer.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show OwnerColors;
 import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
+import 'package:flutter_city_frontend/ui3d/render/world_picture.dart' show WorldLand;
 import 'package:flutter_city_frontend/ui_scene/overlays/ground_shapes.dart';
 import 'package:flutter_city_frontend/ui_scene/overlays/territory_plan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +48,37 @@ void main() {
     expect(shared.every((e) => e.owner == 'ai_player' && e.other == 'player'), isTrue);
     expect(v.others, {'ai_player'});
     expect(v.band.map((b) => b.$2).toSet(), {'player', 'ai_player'});
+  });
+
+  test('says whose land a tile is, as the player knows it: one question for the picture of the world, no list', () {
+    final s = world();
+    final v = TerritoryView.of(s, 'player')!;
+    expect(v.ownerAt(0, 0), 'player');
+    expect(v.ownerAt(3, 0), 'player');
+    expect(v.ownerAt(12, 0), 'ai_player');
+    expect(v.ownerAt(0, 9), isNull, reason: 'free land');
+    expect(v.ownerAt(100, 100), isNull, reason: 'outside the map');
+    // Only what the player has explored: a tile the mask hides has no owner.
+    final masked = TerritoryView.of(s, 'player', seen: (x, y) => x < 6, seenStamp: 'half')!;
+    expect(masked.ownerAt(0, 0), 'player');
+    expect(masked.ownerAt(12, 0), isNull, reason: 'not explored: not known');
+    // The question is the answer of the territory: the same as the lists of the view say.
+    for (final (p, owner) in v.land.take(200)) {
+      expect(v.ownerAt(p.x, p.y), owner);
+    }
+  });
+
+  test('the land of the picture of the world is painted again when the colours of the opponents change, and not when they do not', () {
+    final v = TerritoryView.of(world(), 'player')!;
+    WorldLand land(List<String> opponents) => WorldLand.of(v, colors: OwnerColors.of(opponents));
+    // The opponent 'ai_player' is the first of the opponents the map knows of: its colour is the first one.
+    expect(land(['ai_player']).colorsKey, land(['ai_player']).colorsKey);
+    // An opponent with a smaller id is seen later (fog of war): 'ai_player' is the second one now and has another colour, so the picture is
+    // another one (though the land and the opponents with land in the view are the same).
+    expect(land(['ai_player']).colorOf('ai_player'), isNot(land(['a_other', 'ai_player']).colorOf('ai_player')));
+    expect(land(['ai_player']).colorsKey, isNot(land(['a_other', 'ai_player']).colorsKey));
+    // An opponent whose land is not in the view and who does not move the colour of the others does not change the picture.
+    expect(land(['ai_player']).colorsKey, land(['ai_player', 'zz_far']).colorsKey);
   });
 
   test('no line along a coast: land next to water is not bordered, land next to land is', () {

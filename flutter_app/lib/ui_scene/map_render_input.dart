@@ -48,7 +48,7 @@ class MapRenderInput {
   final EdgeInsets controlsInsets;
   final bool showPosition;
 
-  /// The factions of the scenario (their names and colours on the far view and the mini map); null: none.
+  /// The factions of the scenario (the colours of their land on the far view and the mini map); null: none.
   final FactionView? factions;
 
   /// Called once when the renderer cannot draw and shows the classic map instead.
