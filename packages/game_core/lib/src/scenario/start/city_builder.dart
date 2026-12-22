@@ -119,7 +119,9 @@ abstract final class CityBuilder {
         if (!used.contains(p)) place(Wall.create(p, ownerID: city.ownerID), map.getTile(p));
       }
       // The countryside: the tiles round the core, in the country of the city, free, outside every core.
-      final reach = CityArea.claimRadiusFor(city.level);
+      // A city with a ring of walls has its fields, camps and mines beyond the ring, which lies on the edge of its claim: three
+      // tiles farther out (they claim a little land of their own there).
+      final reach = CityArea.claimRadiusFor(city.level) + (preset.wallRing ? 3 : 0);
       final near = <(int, Position, Tile)>[];
       for (var dy = -reach; dy <= reach; dy++) {
         for (var dx = -reach; dx <= reach; dx++) {
@@ -154,8 +156,8 @@ abstract final class CityBuilder {
   }
 
   /// The tiles of the ring of walls round [city]: the tiles one step beyond the farthest tile of its core (along the grid), in the
-  /// country of the city, outside the core of every city, on land a unit can walk on that holds no building and that is not
-  /// a place for a mine. Water and bare mountain leave a gap.
+  /// country of the city, outside the core of every city, on land a unit can walk on that holds no building. Water and bare
+  /// mountain leave a gap.
   static List<Position> _ringOf(Building city, CityArea area, FactionTerritory territory, TileMap map) {
     var reach = 0;
     for (final p in area.coreOf(city.id)) {
@@ -172,13 +174,10 @@ abstract final class CityBuilder {
     ];
   }
 
-  /// A tile where a mine can stand is left to the mines (the iron that [StartIron] lays there, the stone): a mine in the ring is
-  /// a gate, as a harbour is.
-  static bool _ringTile(Position p, int home, CityArea area, FactionTerritory territory, TileMap map) {
-    if (territory.factionIndexAt(p.x, p.y) != home || area.cityAt(p) != null) return false;
-    final t = map.getTile(p);
-    return t.canBuildDefenceOn && !t.canBuildMine();
-  }
+  /// A wall may stand on any land a unit can walk on that holds no building (a wood, a field, stone and iron too: the resource
+  /// stays under it, as when an architect builds it). The iron that [StartIron] lays lies beyond the ring, so no wall covers it.
+  static bool _ringTile(Position p, int home, CityArea area, FactionTerritory territory, TileMap map) =>
+      territory.factionIndexAt(p.x, p.y) == home && area.cityAt(p) == null && map.getTile(p).canBuildDefenceOn;
 
   /// The four tiles right next to a tile.
   static const List<(int, int)> _around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
