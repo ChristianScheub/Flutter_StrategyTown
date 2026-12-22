@@ -75,10 +75,13 @@ abstract final class CityBuilder {
       // Only the tiles outside the cores are kept: the housing has the core (a core tile at the border is walled after it, if it is still free).
       reserved.addAll(ring.where((p) => area.cityAt(p) == null));
     }
+    // Every tile that will be a wall (the ring, the wall along the border, the border tiles of a core too).
+    final walled = <Position>{for (final ring in ringTiles.values) ...ring};
     // The ring is closed everywhere it can be (iron too: no building stands in it, the mines go elsewhere), with one condition: a
-    // country keeps iron it can mine (what [StartIron] makes sure of). If no free iron lies within its reach of the capital outside
-    // the rings, the country gets a deposit on the nearest free grass tile outside every core and ring (the ring is then walled
-    // over the iron); only where there is no such tile, the ring tile with iron nearest to the capital stays open for a mine.
+    // country keeps iron it can mine where it can (what [StartIron] makes sure of). If no free iron lies within its reach of the
+    // capital that no wall covers and where the game lets a mine stand, the country gets a deposit on the nearest free grass tile
+    // outside every core and wall (the ring is then walled over the iron); only where there is no such tile, the wall tile with
+    // iron nearest to the capital stays open for a mine.
     final keptIron = <Position>{};
     final deposits = <Tile>[];
     for (final e in firstOf.entries) {
@@ -90,26 +93,27 @@ abstract final class CityBuilder {
       for (var dy = -StartIron.ironReach; dy <= StartIron.ironReach; dy++) {
         for (var dx = -StartIron.ironReach; dx <= StartIron.ironReach; dx++) {
           final p = Position(x: capital.x + dx, y: capital.y + dy);
-          if (territory.factionIndexAt(p.x, p.y) != home || area.cityAt(p) != null) continue;
+          if (territory.factionIndexAt(p.x, p.y) != home) continue;
           final t = map.getTile(p);
           if (t.resourceType != ResourceType.iron || t.hasBuilding) continue;
-          if (!reserved.contains(p)) {
+          if (BuildRules.zoneError(state, e.key, BuildingType.mine, p) != null) continue;
+          if (!walled.contains(p)) {
             spare = true;
           } else if (nearest == null || p.manhattanDistance(capital) < nearest.manhattanDistance(capital)) {
             nearest = p;
           }
         }
       }
-      if (spare || nearest == null) continue;
+      if (spare) continue;
       Tile? site;
       for (var dist = 1; dist <= StartIron.ironReach && site == null; dist++) {
         for (var dy = -dist; dy <= dist && site == null; dy++) {
           final dx = dist - dy.abs();
           for (final sx in dx == 0 ? const [0] : [-dx, dx]) {
             final p = Position(x: capital.x + sx, y: capital.y + dy);
-            if (territory.factionIndexAt(p.x, p.y) != home || area.cityAt(p) != null || reserved.contains(p)) continue;
+            if (territory.factionIndexAt(p.x, p.y) != home || area.cityAt(p) != null || walled.contains(p)) continue;
             final t = map.getTile(p);
-            if (!t.canBuildOn) continue;
+            if (!t.canBuildOn || BuildRules.zoneError(state, e.key, BuildingType.mine, p) != null) continue;
             site = t.copyWith(type: TileType.mountain, resourceType: ResourceType.iron, resourceAmount: StartIron.ironAmount);
             break;
           }
@@ -117,7 +121,7 @@ abstract final class CityBuilder {
       }
       if (site != null) {
         deposits.add(site);
-      } else {
+      } else if (nearest != null) {
         keptIron.add(nearest);
       }
     }
@@ -126,6 +130,7 @@ abstract final class CityBuilder {
       ring.removeWhere(keptIron.contains);
     }
     reserved.removeAll(keptIron);
+    walled.removeAll(keptIron);
     for (final city in area.cities) {
       final home = territory.factionIndexAt(city.position.x, city.position.y);
       final isCapital = firstOf[city.ownerID] == city.id;
@@ -154,7 +159,7 @@ abstract final class CityBuilder {
         }.toList()
           ..sort((a, b) {
             // A tile of a ring last: the harbour stands in the wall only where no other tile at the water will do.
-            final r = (reserved.contains(a) ? 1 : 0).compareTo(reserved.contains(b) ? 1 : 0);
+            final r = (walled.contains(a) ? 1 : 0).compareTo(walled.contains(b) ? 1 : 0);
             if (r != 0) return r;
             final d = a.manhattanDistance(city.position).compareTo(b.manhattanDistance(city.position));
             return d != 0 ? d : (a.y * 4096 + a.x).compareTo(b.y * 4096 + b.x);
@@ -163,6 +168,8 @@ abstract final class CityBuilder {
         for (final p in candidates) {
           if (harbours.length >= preset.harbours) break;
           if (used.contains(p) || territory.factionIndexAt(p.x, p.y) != home) continue;
+          // Only the first harbour of a city may take a tile of the ring (a gate in the wall); a second one stands inside.
+          if (harbours.isNotEmpty && walled.contains(p)) continue;
           final t = map.getTile(p);
           if (!t.canBuildOn || !BuildRules.touchesWater(state, p) || harbours.any((q) => q.manhattanDistance(p) < 3)) continue;
           if (BuildRules.zoneError(state, city.ownerID, BuildingType.harbour, p) != null) continue;

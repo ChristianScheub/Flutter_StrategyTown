@@ -214,6 +214,17 @@ void main() {
         expect(tiles, greaterThan(area.cities.length * 8), reason: 'a ring is some tens of tiles');
         expect(walls, greaterThan(tiles * 0.97), reason: 'the ring is a wall nearly everywhere');
         expect(minesInRing, lessThanOrEqualTo(europeNations.length ~/ 4), reason: 'a mine in the ring is the rare exception');
+        // A harbour takes a tile of the ring only as the first of its city, where no other tile at the water will do (26 on this seed
+        // when every harbour could).
+        final harbours = state.buildings.where((b) => b.type == BuildingType.harbour).toList();
+        var harboursInRing = 0;
+        for (final city in area.cities) {
+          for (final p in ringOf(area, city)) {
+            if (at[p]?.type == BuildingType.harbour) harboursInRing++;
+          }
+        }
+        expect(harbours.length, greaterThan(100));
+        expect(harboursInRing, lessThan(22), reason: 'a second harbour of a city stands inside the ring');
       });
 
       test('walls: along the border a wall runs on the own side where the ring would cross it, so the ring is closed there too', () {
@@ -277,7 +288,9 @@ void main() {
       });
 
       test('every country has iron it can still mine near its capital, whatever the seed (a game draws its own)', () {
-        for (final seed in [1, 2, 4, 7, 8, 16, 19, 21, 29, 30, 33]) {
+        // Seeds that failed in earlier tries (1 to 33: the iron walled or no site for a deposit), and 56: the wall along the border
+        // covered the iron in the core of Slovenia, and the only other iron lay in the land of a neighbour.
+        for (final seed in [1, 2, 4, 7, 8, 16, 19, 21, 29, 30, 33, 56]) {
           final (c, s) = _start(seed: seed);
           addTearDown(c.dispose);
           final at = {for (final b in s.buildings) b.position: b};
@@ -291,7 +304,8 @@ void main() {
                 final p = Position(x: capital.x + dx, y: capital.y + dy);
                 if (s.map.nationIndexAt(p.x, p.y) != home || s.map.getTile(p).resourceType != ResourceType.iron) continue;
                 final b = at[p];
-                if (b == null || b.type == BuildingType.mine) minable++;
+                // A free tile counts if the game lets this country build a mine there (not in the land of a neighbour).
+                if (b == null ? BuildRules.zoneError(s, owner, BuildingType.mine, p) == null : b.type == BuildingType.mine) minable++;
               }
             }
             expect(minable, greaterThan(0), reason: 'seed $seed: ${n.name} has no iron left to mine near its capital');
