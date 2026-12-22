@@ -22,6 +22,8 @@ import 'package:riverpod/riverpod.dart';
 ///   VERBOSE    the app's `[AI]` line per computer turn (true: the default of `TurnOrchestrator.verbose`)
 ///   SECTIONS   time the parts of the agent turn (false)
 ///   FACTION    the human's country (DEU)
+///   CHECKSUMS  print the checksum of the state after every round (false): two builds that play the same game print the same
+///              line, so `diff` shows the first round where a change moved the game; the last one is printed in any case
 const _seed = int.fromEnvironment('SEED', defaultValue: 1);
 const _warmup = int.fromEnvironment('WARMUP', defaultValue: 0);
 const _rounds = int.fromEnvironment('ROUNDS', defaultValue: 20);
@@ -32,6 +34,7 @@ const _eventLog = bool.fromEnvironment('EVENTLOG', defaultValue: true);
 const _verbose = bool.fromEnvironment('VERBOSE', defaultValue: true);
 const _sections = bool.fromEnvironment('SECTIONS', defaultValue: false);
 const _faction = String.fromEnvironment('FACTION', defaultValue: 'DEU');
+const _checksums = bool.fromEnvironment('CHECKSUMS', defaultValue: false);
 
 int _lines = 0, _chars = 0;
 final _root = Zone.root;
@@ -80,6 +83,7 @@ Future<void> _run() async {
 
   final totals = <String, int>{'side': 0, 'countries': 0, 'end': 0, 'flush': 0};
   final perPlayer = <String, int>{};
+  final sums = <String>[];
   final wall = Stopwatch()..start();
   var playedRounds = 0;
   for (var t = 1; t <= _warmup + _rounds; t++) {
@@ -148,6 +152,7 @@ Future<void> _run() async {
     await Future<void>.delayed(Duration.zero);
     final flush = sw.elapsedMicroseconds;
 
+    if (_checksums) sums.add('${c.read(gameStateProvider).turn}:${GameRecorder.checksum(c.read(gameStateProvider))}');
     if (!measured) {
       perPlayer.clear();
       continue;
@@ -190,6 +195,8 @@ Future<void> _run() async {
     _out('  path search: ${PathFinder.pathCalls} paths ${(PathFinder.pathMicros / 1000).round()} ms, '
         '${PathFinder.reachCalls} reaches ${(PathFinder.reachMicros / 1000).round()} ms');
   }
+  if (_checksums) _out('  checksums by round: ${sums.join(' ')}');
+  _out('  checksum of the last state: ${GameRecorder.checksum(fin)} (round ${fin.turn})');
   _out('  agent errors ${TurnOrchestrator.agentErrors}; at the end: buildings ${fin.buildings.length}, units ${fin.units.length}, round ${fin.turn}');
   _out('  waiting the app adds on top: ${TurnService.breath.inMilliseconds} ms x (${totals.isEmpty ? 0 : (fin.playerManager.allPlayers.where((p) => p.isAI).length + 2)}) = '
       '${TurnService.breath.inMilliseconds * (fin.playerManager.allPlayers.where((p) => p.isAI).length + 2)} ms a round');
