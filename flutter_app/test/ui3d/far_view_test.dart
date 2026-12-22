@@ -174,13 +174,72 @@ void main() {
     const point = Offset(600, 200);
     final (x, y) = cam.screenToGround(point);
     await tester.tapAt(topLeft + point);
-    await frames(tester, 8);
+    await frames(tester, 12); // (the flight takes 450 ms, a frame moves it by 50 ms at most)
     expect(taps, isEmpty, reason: 'nothing selected');
     final after = stateOf(tester).camera;
     expect(after.zoom, closeTo(0.35, 1e-3));
     expect(after.centerX, closeTo(x, 0.5));
     expect(after.centerY, closeTo(y, 0.5));
     expect(find.byKey(const ValueKey('far-view')), findsNothing, reason: 'back near');
+  });
+
+  testWidgets('the flight of a tap on the far view is seen frame by frame, also when one frame takes very long (the first one with the terrain)', (tester) async {
+    final controller = GameMapController();
+    await tester.pumpWidget(host(controller: controller, explored: world(150)));
+    controller.setZoom!(0.0001);
+    await frames(tester);
+    final topLeft = tester.getTopLeft(find.byType(GameMap3D));
+    await tester.tapAt(topLeft + const Offset(600, 200));
+    await tester.pump(); // the flight starts
+    final start = stateOf(tester).camera.zoom;
+    // A frame that takes two seconds: the flight (450 ms) would be over with it. It is not: it takes a step of at most 50 ms.
+    await tester.pump(const Duration(seconds: 2));
+    final stalled = stateOf(tester).camera.zoom;
+    expect(stalled, lessThan(0.35 * 0.95), reason: 'the flight is still on after a frame of two seconds');
+    expect(stalled, greaterThanOrEqualTo(start));
+    // The next frames go on from there: the zoom only rises, step by step, and the flight ends at its zoom.
+    var last = stalled;
+    var steps = 0;
+    for (; steps < 60 && stateOf(tester).camera.zoom < 0.35 - 1e-3; steps++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final z = stateOf(tester).camera.zoom;
+      expect(z, greaterThanOrEqualTo(last));
+      expect(z / last, lessThan(1.35), reason: 'no jump in a step of 16 ms');
+      last = z;
+    }
+    expect(stateOf(tester).camera.zoom, closeTo(0.35, 1e-3));
+    expect(steps, greaterThan(3), reason: 'the way from the far view to the terrain takes several frames');
+  });
+
+  testWidgets('a person who asked for no motion gets the view at once: no flight', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final controller = GameMapController();
+    await tester.pumpWidget(host(controller: controller, explored: world(150)));
+    controller.setZoom!(0.0001);
+    await frames(tester);
+    await tester.tapAt(tester.getTopLeft(find.byType(GameMap3D)) + const Offset(600, 200));
+    await tester.pump();
+    expect(stateOf(tester).camera.zoom, closeTo(0.35, 1e-3), reason: 'there at once, the flight is not seen');
+  });
+
+  testWidgets('the terrain is given the picture of the world to show where it is not made yet (while the picture is kept up to date)', (tester) async {
+    final controller = GameMapController();
+    await tester.pumpWidget(host(controller: controller, explored: world(150)));
+    controller.setZoom!(0.0001);
+    await frames(tester);
+    controller.setZoom!(0.19 / IsoCamera.fromFlatZoom);
+    await frames(tester);
+    final painter = tester.widget<CustomPaint>(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is TerrainLayerPainter)).painter!
+        as TerrainLayerPainter;
+    expect(painter.backdrop, isNotNull, reason: 'the picture of the far view shows where the terrain is not made yet');
+    expect(painter.backdrop!.tiles.width, greaterThan(0));
+    // Near, where the picture is not kept up to date any more, it is not used.
+    controller.setZoom!(1.0);
+    await frames(tester);
+    final near = tester.widget<CustomPaint>(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is TerrainLayerPainter)).painter!
+        as TerrainLayerPainter;
+    expect(near.backdrop, isNull);
   });
 
   testWidgets('a drag in the far view cannot lose the world', (tester) async {
