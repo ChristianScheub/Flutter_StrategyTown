@@ -57,7 +57,13 @@ final europeMedieval = Scenario(
   ),
   // The same tiers as the cities: from 3,000,000 the biggest build-up, from 1,000,000 the large one, from 400,000 the medium one,
   // else the small one.
-  profile: StartProfile(era: 2, citiesByStrength: CityPresets.byStrength([(3000000, _great), (1000000, _large), (400000, _medium)], otherwise: _small)),
+  // The land is built up as in Europe 2020: a wall along the border of every realm and outposts (level 5) that fill its inside, so
+  // that every realm holds its land from the first round through what its buildings claim (concept D-91).
+  profile: StartProfile(
+    era: 2,
+    citiesByStrength: CityPresets.byStrength([(3000000, _great), (1000000, _large), (400000, _medium)], otherwise: _small),
+    land: LandPreset(),
+  ),
   alliances: [
     Alliance(['FRA', 'ESP', 'PRT']),
   ],

@@ -4,6 +4,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/scenario/start/land_filler.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
@@ -174,9 +175,110 @@ void main() {
     }
   });
 
-  test('builds no land: no outposts of level 5 (the land preset of Europe 2020 is not on)', () {
+  test('the land of the realms is built up with buildings: each realm holds most of its land, the neighbours hold almost none (concept D-91)', () {
     final s = startOf('FRA');
-    expect(s.buildings.where((b) => b.level == 5 && (b.type == BuildingType.farm || b.type == BuildingType.lumberCamp || b.type == BuildingType.mine)), isEmpty);
+    final territory = FactionTerritory(layer, factions);
+    final land = Territory.of(s);
+    final f = layer.frame;
+    final tiles = List<int>.filled(factions.length, 0), own = List<int>.filled(factions.length, 0), foreign = List<int>.filled(factions.length, 0);
+    for (var y = f.minY; y <= f.maxY; y++) {
+      for (var x = f.minX; x <= f.maxX; x++) {
+        final h = territory.factionIndexAt(x, y);
+        if (h < 0 || s.map.getTileAt(x, y).type == TileType.water) continue;
+        tiles[h]++;
+        final o = land.ownerIdAt(x, y);
+        if (o == null) continue;
+        if (o == idOf(s, factions[h].id)) {
+          own[h]++;
+        } else {
+          foreign[h]++;
+        }
+      }
+    }
+    final all = tiles.fold<int>(0, (a, b) => a + b);
+    expect(own.fold<int>(0, (a, b) => a + b), greaterThan(all * 0.85), reason: 'the realms hold their land (7 % before the land was built up)');
+    expect(foreign.fold<int>(0, (a, b) => a + b), lessThan(all * 0.02), reason: 'no claim reaches far over a border');
+    for (var h = 0; h < factions.length; h++) {
+      expect(own[h], greaterThan(tiles[h] * 0.6), reason: '${factions[h].id} holds its land');
+    }
+  });
+
+  test('the outposts that fill the land: level 5, outside every core, and their claims stay inside the realm', () {
+    final s = startOf('FRA');
+    final area = CityArea.of(s);
+    final territory = FactionTerritory(layer, factions);
+    var outposts = 0;
+    for (final b in s.buildings) {
+      if (b.level != 5 || (b.type != BuildingType.farm && b.type != BuildingType.lumberCamp && b.type != BuildingType.mine)) continue;
+      outposts++;
+      expect(area.cityAt(b.position), isNull, reason: '${b.type.name} on a core at ${b.position.x},${b.position.y}');
+      final home = territory.factionIndexAt(b.position.x, b.position.y);
+      expect(idOf(s, factions[home].id), b.ownerID);
+      for (var dy = -2; dy <= 2; dy++) {
+        for (var dx = -(2 - dy.abs()); dx <= 2 - dy.abs(); dx++) {
+          expect(territory.factionIndexAt(b.position.x + dx, b.position.y + dy), home,
+              reason: 'the claim of the ${b.type.name} at ${b.position.x},${b.position.y} reaches over the border of the realm');
+        }
+      }
+    }
+    expect(outposts, greaterThan(2000), reason: 'the land is filled');
+  });
+
+  test('a wall runs along the border of every realm: the free tiles that touch land of another realm hold a building (not along a border inside a realm)', () {
+    final s = startOf('HRE');
+    final area = CityArea.of(s);
+    final territory = FactionTerritory(layer, factions);
+    final at = {for (final b in s.buildings) b.position: b};
+    final f = layer.frame;
+    var border = 0, built = 0;
+    for (var y = f.minY; y <= f.maxY; y++) {
+      for (var x = f.minX; x <= f.maxX; x++) {
+        final h = territory.factionIndexAt(x, y);
+        if (h < 0) continue;
+        final p = Position(x: x, y: y);
+        final t = s.map.getTile(p);
+        if (!t.isWalkable || t.resourceType == ResourceType.iron || area.cityAt(p) != null) continue;
+        final touches = [(1, 0), (-1, 0), (0, 1), (0, -1)].any((d) {
+          final g = territory.factionIndexAt(x + d.$1, y + d.$2);
+          return g >= 0 && g != h && s.map.getTileAt(x + d.$1, y + d.$2).type != TileType.water;
+        });
+        if (!touches) continue;
+        border++;
+        if (at[p] != null) built++;
+      }
+    }
+    // (That no wall runs along a border inside a realm is the test 'a wall off the ring runs along the border of the REALM'.)
+    expect(border, greaterThan(500), reason: 'the realms have long borders');
+    expect(built, greaterThan(border * 0.95), reason: 'the border is closed');
+  });
+
+  test('the outposts stand where the game lets them and where the cities do not hold the land (checked against the land before the fill)', () {
+    GameRng.seed(5);
+    final c0 = ProviderContainer();
+    addTearDown(c0.dispose);
+    final noLand = Scenario(
+        id: 'europe_medieval_no_land', title: 'no land', start: europeMedieval.start,
+        profile: StartProfile(era: 2, citiesByStrength: europeMedieval.profile.citiesByStrength),
+        alliances: europeMedieval.alliances, wars: europeMedieval.wars, allianceLimit: europeMedieval.allianceLimit);
+    expect(c0.read(gameStarterProvider).startNow(noLand, const GameSetup(levels: ['easy']), faction: 'FRA'), isA<GameStarted>());
+    final s0 = c0.read(gameStateProvider);
+    final owners = [for (final f in factions) idOf(s0, f.id)];
+    final filled = LandFiller.fill(s0, FactionTerritory(layer, factions), owners, (_) => const LandPreset());
+    final held = Territory.of(s0);
+    var outposts = 0;
+    for (final b in filled.buildings.sublist(s0.buildings.length)) {
+      if (b.type == BuildingType.wall) continue;
+      outposts++;
+      expect(BuildRules.zoneError(s0, b.ownerID, b.type, b.position), isNull, reason: 'the ${b.type.name} at ${b.position.x},${b.position.y} may not stand there');
+      var fresh = 0;
+      for (var dy = -2; dy <= 2; dy++) {
+        for (var dx = -(2 - dy.abs()); dx <= 2 - dy.abs(); dx++) {
+          if (held.ownerIdAt(b.position.x + dx, b.position.y + dy) == null) fresh++;
+        }
+      }
+      expect(fresh, greaterThanOrEqualTo(5), reason: 'the cities hold the land of the ${b.type.name} at ${b.position.x},${b.position.y} already');
+    }
+    expect(outposts, greaterThan(2000));
   });
 
   test('has the alliance of the west and the two wars from the first round', () {
