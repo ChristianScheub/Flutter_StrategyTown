@@ -6,6 +6,7 @@ import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/map/position.dart';
 import '../models/list_changes.dart';
+import '../rules/stealth_rules.dart';
 import 'game_command.dart';
 
 /// A readable trace of what happens in a game: every accepted command of
@@ -53,7 +54,8 @@ class GameEventLog {
         }
       case Attack c:
         final u = GameState.unitById(before.units, c.unitId);
-        lines.add('$who attack ${u?.type.name} ${u == null ? '?' : _p(u.position)} -> ${_p(c.target)}');
+        final firstStrike = u != null && StealthRules.strikeFactor(before, u) > 1;
+        lines.add('$who attack ${u?.type.name} ${u == null ? '?' : _p(u.position)} -> ${_p(c.target)}${firstStrike ? ' [stealth strike]' : ''}');
       // Diplomacy with its content, so a game's diplomacy can be read back.
       case Propose c:
         final terms = c.terms;

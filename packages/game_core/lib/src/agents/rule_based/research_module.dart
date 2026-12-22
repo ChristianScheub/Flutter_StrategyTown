@@ -444,8 +444,8 @@ class ResearchModule {
       final route = PathFinder.path(s.state, builder, site);
       if (route != null && route.length > 1) {
         // Up to the tile before the site: building there costs no step later.
-        final steps = route.length - 1 < MovementRules.reachBudget(s.state, builder) ? route.length - 1 : MovementRules.reachBudget(s.state, builder);
-        if (steps > 0) s.move(builder.id, route[steps - 1]);
+        final leg = MovementRules.legEnd(s.state, builder, route, stopBeforeGoal: true);
+        if (leg != null) s.move(builder.id, leg);
       }
       return;
     }

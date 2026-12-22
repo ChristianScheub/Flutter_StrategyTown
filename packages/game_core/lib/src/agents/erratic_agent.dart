@@ -64,8 +64,8 @@ class ErraticAgent implements PlayerAgent {
           if (unit == null || !unit.canAct) continue;
           final path = PathFinder.path(s.state, unit, target.position);
           if (path == null || path.isEmpty) continue;
-          final steps = min(path.length, MovementRules.reachBudget(s.state, unit));
-          s.move(unit.id, path[steps - 1]);
+          final leg = MovementRules.legEnd(s.state, unit, path);
+          if (leg != null) s.move(unit.id, leg);
           if (s.state.units.any((x) => x.id == unit.id)) s.attack(unit.id, target.position);
         }
       }

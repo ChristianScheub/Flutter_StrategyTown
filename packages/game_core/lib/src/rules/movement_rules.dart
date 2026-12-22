@@ -44,8 +44,11 @@ class MovementRules {
     return visible.contains(unit.ownerID) && EraRules.eraOf(state, unit.ownerID) >= 6 ? 2 : 1;
   }
 
-  static Position? legEnd(GameState state, Unit unit, List<Position> route, {int reserve = 0}) {
-    final steps = math.min(route.length, reachBudget(state, unit, reserve: reserve));
+  /// Cut a route at the action budget. A shore builder must stop on the
+  /// last land tile instead of entering the water it plans to build on.
+  static Position? legEnd(GameState state, Unit unit, List<Position> route,
+      {int reserve = 0, bool stopBeforeGoal = false}) {
+    final steps = math.min(route.length - (stopBeforeGoal ? 1 : 0), reachBudget(state, unit, reserve: reserve));
     return steps <= 0 ? null : route[steps - 1];
   }
 

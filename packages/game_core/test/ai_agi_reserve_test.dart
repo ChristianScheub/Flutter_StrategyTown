@@ -5,10 +5,62 @@ import 'package:game_core/src/agents/rule_based/trade_module.dart';
 import 'package:game_core/src/agents/rule_based/strike_module.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:test/test.dart';
+import 'ai_covert_module_test.dart' as fixture;
 import 'ai_cyber_module_test.dart' show world, me, planOf, turn;
+
+/// Exercise the purchase policy installed by the real turn pipeline, before
+/// the first module can change the treasury or the set of available trainers.
+class _PurchaseProbe extends AgentSession {
+  final List<GameCommand> requests;
+  final decisions = <bool>[];
+  _PurchaseProbe(GameState state, this.requests) : super(state, me);
+
+  @override
+  set allowsPurchase(bool Function(GameCommand, String?)? check) {
+    super.allowsPurchase = check;
+    if (check == null) return;
+    for (final request in requests) {
+      decisions.add(check(request, null));
+    }
+  }
+}
 
 void main() {
   final ordinary = TechTree.standard.technologies.where((t) => t.era == 6 && t.tradable).map((t) => t.id).toSet();
+  test('all purchase paths guard the active chapter during a complete Hard turn', () {
+    GameRng.seed(39);
+    final all = {for (final t in TechTree.standard.technologies) if (t.tradable) t.id};
+    final architect = UnitFactory.createUnit(UnitType.architect, const Position(x: 0, y: 1), ownerID: me);
+    final base = world(mine: all, stock: 10000, turn: 320, peace: true, units: [architect]);
+    final trainers = {
+      BuildingType.barracks: UnitType.tank,
+      BuildingType.airfield: UnitType.fighter,
+      BuildingType.harbour: UnitType.cruiser,
+      BuildingType.missileSilo: UnitType.v2Rocket,
+    };
+    final sites = [for (final (i, type) in trainers.keys.indexed)
+      Building.create(type, Position(x: 1, y: i), ownerID: me)];
+    final state = base.copyWith(buildings: [...base.buildings, ...sites]);
+    final requests = [
+      for (final site in sites) TrainUnit(me, site.id, trainers[site.type]!),
+      UpgradeBuilding(me, sites.first.id),
+      BuildWithUnit(me, architect.id, BuildingType.defensiveTower),
+      const BuildAt(me, BuildingType.wall, Position(x: 3, y: 1)),
+      BuildOnWater(me, architect.id, BuildingType.dam, const Position(x: 0, y: 2)),
+    ];
+    final agent = RuleBasedAgent(profile: AiDifficulty.hardRules.profile);
+    final session = _PurchaseProbe(state, requests);
+    agent.playTurn(session);
+    expect(agent.lastPhase, isNot(AiPhase.defend));
+    expect(session.decisions, List.filled(requests.length, false));
+    expect(session.allowsPurchase, isNull);
+    for (final resource in TechTree.standard.byId('agi_1')!.cost.keys) {
+      expect(session.real.getPlayerResources(me).getAmount(resource), greaterThanOrEqualTo(10000), reason: resource.name);
+    }
+    final defence = fixture.planOf(fixture.Recording(state, me), ArsenalSkill.advanced, phase: AiPhase.defend);
+    expect(defence.canSpend(AiView(state, me), const {ResourceType.wood: 20}), isTrue);
+  });
+
   test('a funded Hard economy researches both chapters and wins without a scripted purchase', () {
     final all = {for (final t in TechTree.standard.technologies) if (t.tradable) t.id};
     var state = world(mine: all, stock: 3000000, turn: 320);

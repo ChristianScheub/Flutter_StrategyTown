@@ -69,8 +69,8 @@ class RuinModule {
       if (reachable.isEmpty) mem.ruinLeg++; // that point cannot be reached: the next one
       return;
     }
-    final steps = min(route.length, MovementRules.reachBudget(s.state, seeker));
-    if (steps > 0) s.move(seeker.id, route[steps - 1]);
+    final leg = MovementRules.legEnd(s.state, seeker, route);
+    if (leg != null) s.move(seeker.id, leg);
   }
 
   /// A point of the ring halfway between the nearest and the farthest ruin.

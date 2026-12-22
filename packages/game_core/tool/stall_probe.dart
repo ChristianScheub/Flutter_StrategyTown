@@ -3,6 +3,7 @@
 ///
 ///   dart run tool/stall_probe.dart [--levels hardRules@turtle,hardRules]
 ///       [--seed 100001] [--rounds 2000] [--every 200] [--distance medium]
+///       [--submarine-opening] (one submarine on the nearest free water per player)
 ///       [--off massArmy,breakPeace] [--levy 12]
 library;
 
@@ -41,6 +42,17 @@ void main(List<String> args) {
   }
   notifier.setFogOfWar(true);
   notifier.setDiplomacyDeep(true);
+  if (args.contains('--submarine-opening')) {
+    final start = c.read(gameStateProvider);
+    final units = [...start.units];
+    for (final id in ids) {
+      final home = start.units.firstWhere((u) => u.ownerID == id && u.type == UnitType.settler).position;
+      final water = _water(start, home, units);
+      units.add(UnitFactory.createUnit(UnitType.submarine, water, ownerID: id));
+      stdout.writeln('$id submarine at $water');
+    }
+    notifier.updateState(start.copyWith(units: units));
+  }
   final controller = c.read(gameControllerProvider);
   final trained = {for (final id in ids) id: 0}, lost = {for (final id in ids) id: 0};
   var warRounds = 0;
@@ -124,4 +136,19 @@ void main(List<String> args) {
   }
   stdout.writeln(state.isGameOver ? 'winner ${state.winnerIds} in round ${state.turn}' : 'open after ${state.turn} rounds');
   exit(0);
+}
+
+
+Position _water(GameState state, Position home, List<Unit> units) {
+  for (var radius = 1; radius <= 80; radius++) {
+    for (var y = -radius; y <= radius; y++) {
+      final dx = radius - y.abs();
+      for (final x in [-dx, dx]) {
+        final p = Position(x: home.x + x, y: home.y + y);
+        if (state.map.isValidPosition(p) && state.map.getTile(p).type == TileType.water &&
+            state.getBuildingAt(p) == null && !units.any((u) => u.position == p)) return p;
+      }
+    }
+  }
+  throw StateError('No free water within 80 tiles of $home');
 }

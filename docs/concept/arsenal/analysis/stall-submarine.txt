@@ -1,0 +1,33 @@
+ai_player_1 submarine at Position(-19, -27)
+ai_player_2 submarine at Position(22, -23)
+round 50: war 10 of the last 50, cities taken 0, 1s
+  hardRules              cities 6 barracks 2 soldiers 16 top tower 0 trained 17 lost 1 (0 in tower fire) food 324
+    near an enemy city 0, siege 0, walls 0, towers 0
+  hardRules              cities 6 barracks 5 soldiers 15 top tower 0 trained 15 lost 0 (0 in tower fire) food 475
+    near an enemy city 0, siege 0, walls 0, towers 0
+round 100: war 50 of the last 50, cities taken 2, 5s
+  hardRules              cities 5 barracks 3 soldiers 101 top tower 8 trained 273 lost 188 (0 in tower fire) food 6297
+    near an enemy city 5, siege 6, walls 14, towers 5
+  hardRules              cities 10 barracks 13 soldiers 288 top tower 8 trained 374 lost 101 (55 in tower fire) food 61250
+    near an enemy city 63, siege 10, walls 0, towers 4
+round 150: war 50 of the last 50, cities taken 0, 11s
+  hardRules              cities 9 barracks 9 soldiers 204 top tower 19 trained 714 lost 611 (329 in tower fire) food 207661
+    near an enemy city 2, siege 10, walls 41, towers 16
+  hardRules              cities 10 barracks 12 soldiers 313 top tower 22 trained 565 lost 540 (362 in tower fire) food 244735
+    near an enemy city 26, siege 14, walls 0, towers 5
+round 200: war 50 of the last 50, cities taken 1, 21s
+  hardRules              cities 12 barracks 12 soldiers 289 top tower 16 trained 994 lost 909 (343 in tower fire) food 710286
+    near an enemy city 0, siege 12, walls 47, towers 18
+  hardRules              cities 11 barracks 12 soldiers 336 top tower 22 trained 708 lost 685 (241 in tower fire) food 201434
+    near an enemy city 1, siege 10, walls 0, towers 7
+round 250: war 50 of the last 50, cities taken 1, 36s
+  hardRules              cities 15 barracks 14 soldiers 347 top tower 21 trained 824 lost 766 (46 in tower fire) food 168491
+    near an enemy city 188, siege 14, walls 47, towers 23
+  hardRules              cities 14 barracks 12 soldiers 352 top tower 22 trained 757 lost 741 (75 in tower fire) food 1996345
+    near an enemy city 1, siege 17, walls 0, towers 6
+round 300: war 50 of the last 50, cities taken 3, 49s
+  hardRules              cities 17 barracks 17 soldiers 312 top tower 21 trained 1040 lost 1075 (40 in tower fire) food 2072813
+    near an enemy city 2, siege 13, walls 47, towers 22
+  hardRules              cities 18 barracks 12 soldiers 187 top tower 22 trained 654 lost 819 (55 in tower fire) food 2367037
+    near an enemy city 1, siege 15, walls 0, towers 9
+open after 301 rounds
