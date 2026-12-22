@@ -66,7 +66,7 @@ the tables. The note for the scenario session (the ids that arrive, the threshol
 - [x] **[12.4]** the AI: the new land units enter the picker by role and counter (no code of their own), `ArsenalSkill.usesCarriers` (`advanced`) and `FleetModule` wishing for one carrier once the AI has a harbour and four aircraft; the seats never bind the AI (4525, 2029-2031, 2047-2051, 1957)
 - [x] **[12.4]** `ArsenalSkill.none` exactly as before: the golden rows of `ai_counter_picker_test` unchanged, the unit mix of Very easy and Easy within its band (`tool/ai_units.dart --mix --compare`) (4163-4164, 2005)
 - [x] **[12.4]** UI and models: the unit lines of the new types, the manifest entries that reuse an existing `.glb` (an entry may reuse a model; the capsule is the fallback) (4525, 4040)
-- [ ] **[12.4]** the tournament gate of section 17: one measurement of the stage on the head of PR 12.4 (the last content slice) (4042-4044, 4637-4648)
+- [x] **[12.4]** the tournament gate of section 17: one measurement of the stage on the head of PR 12.4 (the last content slice) (4042-4044, 4637-4648)
 - [x] **[closing]** `tool/counter_matrix.dart` with the seven new rows: the cross-checks (a) to (d), the reach pass at stride 1 and 2 for the self-propelled gun, the rocket launcher and the light tank, the report stored under `docs/concept/arsenal/analysis/` (4289, 1823-1870)
 - [x] **[closing]** the exit measurements under `docs/concept/arsenal/analysis/`, the status row at the end of section 16, `docs/era-research.md`, `docs/military-mastery.md`, `docs/ai/` (4094)
 
@@ -148,6 +148,10 @@ The original picker goldens passed. Maximum legacy share shifts were 0.672 and 0
 
 See the [exit record](../analysis/stage-12-exit.md) for carrier tests, balance, performance, documentation, CI and the missing historical tournament. The tournament requirements remain separate.
 
-## Historical comparison (D-119)
+## Initial comparison (D-119, superseded)
 
 The [raw record and report](../analysis/tournament/arsenal-sample.md) cover all four pairings on the last content head. The sample is below the section 17 decision size.
+
+## Final acceptance, 2026-12-22
+
+[Section 17 results and raw data](../analysis/tournament/arsenal-sample.md) cover 100 paired seeds per difficulty comparison. The #392 head passed all four pairings. The lowest L was −3.0 percentage points.
