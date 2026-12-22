@@ -64,8 +64,8 @@ void main() {
       expect(s.height, greaterThanOrEqualTo(44), reason: key);
     }
     // The segments themselves are that high, not only the area that takes taps.
-    await tester.ensureVisible(find.byKey(const ValueKey('zoom-Close')));
-    expect(tester.getSize(find.byKey(const ValueKey('zoom-Close'))).height, greaterThanOrEqualTo(44));
+    await tester.ensureVisible(find.byKey(const ValueKey('spacing-Close')));
+    expect(tester.getSize(find.byKey(const ValueKey('spacing-Close'))).height, greaterThanOrEqualTo(44));
   });
 
   testWidgets('a screen that must be answered has no Back and does not go back', (tester) async {
