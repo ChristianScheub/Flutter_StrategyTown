@@ -23,8 +23,10 @@ abstract final class LandFiller {
   static const List<(int, int)> _around = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)];
 
   /// Builds the land of every faction as its [landOf] says (null: not at all). [ownerOf] is the player of each faction, by its index
-  /// in the faction list (null: no player, nothing is built there).
-  static GameState fill(GameState state, FactionTerritory territory, List<String?> ownerOf, LandPreset? Function(int faction) landOf) {
+  /// in the faction list (null: no player, nothing is built there). No wall runs along the border of two factions for which [allied]
+  /// says yes (the start alliances of the scenario): a wall keeps out the units of an ally too, and allies are there to help each other.
+  static GameState fill(GameState state, FactionTerritory territory, List<String?> ownerOf, LandPreset? Function(int faction) landOf,
+      {bool Function(int a, int b)? allied}) {
     final presets = [for (var i = 0; i < ownerOf.length; i++) ownerOf[i] == null ? null : landOf(i)];
     if (presets.every((p) => p == null)) return state;
     final area = CityArea.of(state);
@@ -42,7 +44,7 @@ abstract final class LandFiller {
     final frame = territory.layer.frame;
     bool foreignLand(int x, int y, int home) {
       final f = territory.factionIndexAt(x, y);
-      return f >= 0 && f != home && map.getTileAt(x, y).type != TileType.water;
+      return f >= 0 && f != home && map.getTileAt(x, y).type != TileType.water && !(allied?.call(home, f) ?? false);
     }
 
     // The wall along the border, on the own side: every free tile that touches land of another faction. Not on a core (the sites

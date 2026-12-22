@@ -142,7 +142,15 @@ abstract final class ScenarioStart {
     final presetOf = <String, CityPreset>{for (final f in factions) playerOf[f.id]!: cityPresetOf(f)};
     state = CityBuilder.buildUp(state, territory, (owner) => presetOf[owner]!);
     // The land beyond the cities: a wall along the border and outposts that fill the inside (only where the profile says so).
-    state = LandFiller.fill(state, territory, [for (final f in factions) playerOf[f.id]], (i) => profileOf(factions[i]).land);
+    // (no wall between the factions of a start alliance: it would keep their units from helping each other)
+    final alliedFactions = <(int, int)>{
+      for (final a in plan.scenario.alliances)
+        for (final m in a.members)
+          for (final n in a.members)
+            if (m != n) (factions.indexWhere((f) => f.id == m), factions.indexWhere((f) => f.id == n)),
+    };
+    state = LandFiller.fill(state, territory, [for (final f in factions) playerOf[f.id]], (i) => profileOf(factions[i]).land,
+        allied: (a, b) => alliedFactions.contains((a, b)));
 
     // A faction that starts in a later era knows what that era's start knows (its libraries keep it, see `CityPreset`), and the
     // alliances and wars of the scenario stand from the first round.
