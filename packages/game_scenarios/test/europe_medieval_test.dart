@@ -83,10 +83,61 @@ void main() {
     expect(layer.regions[layer.regionIndexAt(mine.first.position.x, mine.first.position.y)].id, 'DEU', reason: 'the capital is at the first site of the first region');
   });
 
-  test('has no walls and no harbours (the build-up of Europe 2020 with them is that scenario\'s own table)', () {
+  test('is built up with walls, harbours and more round every city, by the strength of the realm (concept D-89)', () {
     final s = startOf('FRA');
-    expect(s.buildings.where((b) => b.type == BuildingType.wall || b.type == BuildingType.harbour), isEmpty);
-    expect(europeMedieval.profile.citiesByStrength, isNull);
+    final area = CityArea.of(s);
+    final territory = FactionTerritory(layer, factions);
+    final walls = s.buildings.where((b) => b.type == BuildingType.wall).toList();
+    expect(walls.length, greaterThan(area.cities.length * 5), reason: 'a ring of walls round every city');
+    for (final w in walls) {
+      // Outside every core, or on a core tile of its own city at the border (the wall along the border, D-88).
+      final core = area.cityAt(w.position);
+      expect(core == null || core.ownerID == w.ownerID, isTrue, reason: 'a wall stands on no core of another city');
+      expect(s.map.getTile(w.position).isWalkable, isTrue);
+      final home = area.homeCityOf(w.ownerID, w.position)!;
+      expect(territory.factionIndexAt(w.position.x, w.position.y), territory.factionIndexAt(home.position.x, home.position.y),
+          reason: 'a wall stands in the realm of its city');
+    }
+    final harbours = s.buildings.where((b) => b.type == BuildingType.harbour).toList();
+    expect(harbours.length, greaterThan(10), reason: 'Europe has a long coast');
+    for (final h in harbours) {
+      expect(BuildRules.touchesWater(s, h.position), isTrue, reason: 'a harbour at the water');
+      expect(BuildRules.zoneError(s, h.ownerID, BuildingType.harbour, h.position), isNull);
+    }
+    double perCity(String faction, BuildingType type) {
+      final owner = idOf(s, faction);
+      final mine = s.buildings.where((b) => b.ownerID == owner).toList();
+      return mine.where((b) => b.type == type).length / mine.where((b) => b.type == BuildingType.cityCenter).length;
+    }
+
+    // The Holy Roman Empire is in the strongest tier, Portugal in the smallest.
+    expect(perCity('HRE', BuildingType.farm), greaterThan(perCity('PRT', BuildingType.farm) + 2));
+    expect(perCity('HRE', BuildingType.housing), greaterThan(perCity('PRT', BuildingType.housing)));
+    // Every city is still a town (no village for lack of room), and a realm has at most the three libraries the game allows.
+    expect(area.cities.where((c) => c.level < 3).length, lessThan(area.cities.length * 0.05));
+  });
+
+  test('every realm has iron it can mine near its capital, whatever the seed (a game draws its own)', () {
+    final territory = FactionTerritory(layer, factions);
+    for (final seed in [1, 2, 4, 7, 8, 16, 19, 21, 29, 30, 33, 56]) {
+      final s = startOf('FRA', seed: seed);
+      final at = {for (final b in s.buildings) b.position: b};
+      for (final f in factions) {
+        final owner = idOf(s, f.id);
+        final capital = s.buildings.firstWhere((b) => b.ownerID == owner && b.type == BuildingType.cityCenter).position;
+        final home = territory.factionIndexAt(capital.x, capital.y);
+        var minable = 0;
+        for (var dy = -12; dy <= 12; dy++) {
+          for (var dx = -12; dx <= 12; dx++) {
+            final p = Position(x: capital.x + dx, y: capital.y + dy);
+            if (territory.factionIndexAt(p.x, p.y) != home || s.map.getTile(p).resourceType != ResourceType.iron) continue;
+            final b = at[p];
+            if (b == null ? BuildRules.zoneError(s, owner, BuildingType.mine, p) == null : b.type == BuildingType.mine) minable++;
+          }
+        }
+        expect(minable, greaterThan(0), reason: 'seed $seed: ${f.id} has no iron left to mine near its capital');
+      }
+    }
   });
 
   test('has the alliance of the west and the two wars from the first round', () {
