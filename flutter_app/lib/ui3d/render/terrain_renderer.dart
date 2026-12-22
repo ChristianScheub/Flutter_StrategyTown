@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:ui' show Canvas, Paint, Rect;
 
@@ -8,6 +9,19 @@ import 'profile.dart';
 import 'terrain_chunk.dart';
 import 'terrain_field.dart';
 import 'terrain_layer_painter.dart' show TerrainStill;
+
+/// The picture of the whole world ([WorldPicture]) as the stand-in of the chunks the terrain has not made yet: coming near from the far
+/// view the terrain is made chunk by chunk, and a chunk that is not there shows the land of the picture (blurred, in the colours of its
+/// owners) instead of a plain patch, so that the far view turns into the terrain without a dark flash.
+class TerrainBackdrop {
+  const TerrainBackdrop(this.image, this.tiles, this.tilesPerPixel);
+
+  final ui.Image image;
+
+  /// The tiles the picture covers, and how many tiles a pixel of it stands for on each side.
+  final Rect tiles;
+  final int tilesPerPixel;
+}
 
 /// Numbers of the last terrain frame (for the debug overlay and tests).
 class TerrainStats {
@@ -115,6 +129,7 @@ class TerrainRenderer {
     SeenLookup? seen,
     required Object mapVersion,
     int seenVersion = 0,
+    TerrainBackdrop? backdrop,
   }) {
     _frame++;
     final watch = Stopwatch()..start();
@@ -166,7 +181,7 @@ class TerrainRenderer {
           stats.chunksBuilt++;
         } else {
           stats.chunksPending++;
-          _placeholder(canvas, cx, cy);
+          _placeholder(canvas, cx, cy, backdrop);
           continue;
         }
       }
@@ -227,9 +242,10 @@ class TerrainRenderer {
     }
   }
 
-  void _placeholder(Canvas canvas, int cx, int cy) {
+  void _placeholder(Canvas canvas, int cx, int cy, TerrainBackdrop? backdrop) {
     const s = TerrainChunk.size;
     final x0 = cx * s, y0 = cy * s;
+    if (backdrop != null && _drawBackdrop(canvas, x0, y0, backdrop)) return;
     final path = ui.Path()
       ..addPolygon([
         IsoProjection.toBase(x0.toDouble(), y0.toDouble()),
@@ -238,6 +254,34 @@ class TerrainRenderer {
         IsoProjection.toBase(x0.toDouble(), (y0 + s).toDouble()),
       ], true);
     canvas.drawPath(path, Paint()..color = Ui3dTheme.grass.withValues(alpha: 0.35));
+  }
+
+  /// Draws the part of the picture of the world that lies under the chunk (the square of [TerrainChunk.size] tiles from [x0], [y0]) in
+  /// the projection of the map. False when there is none (the chunk is outside the picture) or it cannot be drawn.
+  bool _drawBackdrop(Canvas canvas, int x0, int y0, TerrainBackdrop b) {
+    const s = TerrainChunk.size;
+    final tiles = Rect.fromLTWH(x0.toDouble(), y0.toDouble(), s.toDouble(), s.toDouble()).intersect(b.tiles);
+    if (tiles.width <= 0 || tiles.height <= 0) return false;
+    final n = b.tilesPerPixel.toDouble();
+    final src = Rect.fromLTRB((tiles.left - b.tiles.left) / n, (tiles.top - b.tiles.top) / n, (tiles.right - b.tiles.left) / n,
+        (tiles.bottom - b.tiles.top) / n);
+    canvas.save();
+    try {
+      // Tiles to base pixels: the projection of the map (x to the right and down, y to the left and down).
+      canvas.transform(Float64List.fromList([
+        IsoProjection.halfW, IsoProjection.halfH, 0, 0,
+        -IsoProjection.halfW, IsoProjection.halfH, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1,
+      ]));
+      canvas.drawImageRect(b.image, src, tiles, Paint()..filterQuality = ui.FilterQuality.low);
+      return true;
+    } catch (_) {
+      // (a picture that is gone: the plain patch)
+      return false;
+    } finally {
+      canvas.restore();
+    }
   }
 
   void _evict() {

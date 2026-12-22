@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
@@ -367,7 +368,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   double get _now => _motionWatch.elapsedMicroseconds / 1e6;
 
   /// Flight of the camera to a new place.
-  late final AnimationController _flight;
+  /// The flight of the camera (a tap on the far view, [flyTo]): its own clock, which never takes a step of more than [_flightStepMax]
+  /// between two frames. A frame that takes long (the first one with the terrain after the far view) would else use up the whole
+  /// flight, and the view would jump from the far view to the terrain instead of flying.
+  late final Ticker _flight;
+  static const Duration _flightTime = Duration(milliseconds: 450), _flightStepMax = Duration(milliseconds: 50);
+  Duration _flightAt = Duration.zero, _flightLast = Duration.zero;
   (double, double) _flightFrom = (0, 0);
   (double, double) _flightTo = (0, 0);
 
@@ -412,7 +418,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     super.initState();
     final from = widget.cameraPosition;
     _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromFlatZoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
-    _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))..addListener(_onFlight);
+    _flight = createTicker(_onFlightTick);
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((elapsed) {
       if (_mapHidden) {
@@ -645,7 +651,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flightZoomFrom = _camera.zoom;
     _flightZoomTo = zoom == null ? _camera.zoom : zoom.clamp(_camera.zoomFloor, IsoCamera.maxZoom);
     final far = (_flightTo.$1 - _flightFrom.$1).abs() + (_flightTo.$2 - _flightFrom.$2).abs() > 80;
-    if ((far && zoom == null) || !TickerMode.valuesOf(context).enabled) {
+    // (a far move, a hidden map, and a person who asked for no motion: the view is there at once)
+    if ((far && zoom == null) || !TickerMode.valuesOf(context).enabled || SemanticsBinding.instance.disableAnimations) {
+      if (_flight.isActive) _flight.stop();
       setState(() {
         _camera.centerX = _flightTo.$1;
         _camera.centerY = _flightTo.$2;
@@ -654,11 +662,23 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       });
       return;
     }
-    _flight.forward(from: 0);
+    _flightAt = Duration.zero;
+    _flightLast = Duration.zero;
+    if (_flight.isActive) _flight.stop();
+    _flight.start();
   }
 
-  void _onFlight() {
-    final t = Curves.easeInOutCubic.transform(_flight.value);
+  void _onFlightTick(Duration elapsed) {
+    final step = elapsed - _flightLast;
+    _flightLast = elapsed;
+    _flightAt += step > _flightStepMax ? _flightStepMax : step;
+    final value = (_flightAt.inMicroseconds / _flightTime.inMicroseconds).clamp(0.0, 1.0);
+    _onFlight(value);
+    if (value >= 1 && _flight.isActive) _flight.stop();
+  }
+
+  void _onFlight(double value) {
+    final t = Curves.easeInOutCubic.transform(value);
     setState(() {
       _camera.centerX = _flightFrom.$1 + (_flightTo.$1 - _flightFrom.$1) * t;
       _camera.centerY = _flightFrom.$2 + (_flightTo.$2 - _flightFrom.$2) * t;
@@ -1322,6 +1342,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       seenVersion: _seenVersion,
                       tick: _tick,
                       onError: _fail,
+                      // (only while the picture is kept up to date: it is made below this zoom, and is the one of the map shown)
+                      backdrop: _world.image == null || _camera.zoom >= _farPrefetch
+                          ? null
+                          : TerrainBackdrop(_world.image!, _world.tiles, _world.tilesPerPixel),
                     ),
                   ),
                 ),
