@@ -66,6 +66,25 @@ void main() {
     });
   });
 
+  group('LandPreset: the land built up beyond the cities', () {
+    test('the radius of the claim of an outpost follows from its level (1 up to level 4, 2 from 5, 3 from 10)', () {
+      expect(const LandPreset(fillLevel: 1).fillRadius, 1);
+      expect(const LandPreset(fillLevel: 4).fillRadius, 1);
+      expect(const LandPreset().fillRadius, 2);
+      expect(const LandPreset(fillLevel: 10).fillRadius, 3);
+    });
+
+    test('a profile says nothing about the land unless it names a preset, and over takes it from the nearest profile', () {
+      expect(StartProfile.standard.land, isNull);
+      expect(const StartProfile().over(StartProfile.standard).land, isNull);
+      const land = LandPreset(fillLevel: 2);
+      expect(const StartProfile(land: land).over(StartProfile.standard).land, same(land));
+      expect(const StartProfile().over(const StartProfile(land: land)).land, same(land));
+      const own = LandPreset(borderWall: false, fillLevel: 0);
+      expect(const StartProfile(land: own).over(const StartProfile(land: land)).land, same(own));
+    });
+  });
+
   group('CityPresets: the build-up by the strength of a faction', () {
     const small = CityPreset(cityLevel: 3, capitalLevel: 5, housing: 2, capitalHousing: 3, farms: 1, lumberCamps: 1, mines: 0);
     const large = CityPreset(cityLevel: 3, capitalLevel: 5, housing: 3, capitalHousing: 4, farms: 6, lumberCamps: 4, mines: 2, wallRing: true, harbours: 1);

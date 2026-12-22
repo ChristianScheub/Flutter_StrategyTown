@@ -174,6 +174,11 @@ void main() {
     }
   });
 
+  test('builds no land: no outposts of level 5 (the land preset of Europe 2020 is not on)', () {
+    final s = startOf('FRA');
+    expect(s.buildings.where((b) => b.level == 5 && (b.type == BuildingType.farm || b.type == BuildingType.lumberCamp || b.type == BuildingType.mine)), isEmpty);
+  });
+
   test('has the alliance of the west and the two wars from the first round', () {
     final s = startOf('FRA');
     final d = s.diplomacy;

@@ -1,10 +1,11 @@
 import 'city_preset.dart';
+import 'land_preset.dart';
 
-/// How a faction starts besides where it stands: its era, how its cities are built up and how its start resources grow with
-/// its cities. One type for the scenario's default and for a faction's own: a faction's [over] the scenario's, field by
+/// How a faction starts besides where it stands: its era, how its cities are built up, how its land is built up (a wall along its
+/// border and outposts inside) and how its start resources grow with its cities. One type for the scenario's default and for a faction's own: a faction's [over] the scenario's, field by
 /// field (an unset field takes the base's value). Everything unset is today's start of Europe 2020.
 final class StartProfile {
-  const StartProfile({this.era, this.cities, this.citiesByStrength, this.resourcesPerExtraCity});
+  const StartProfile({this.era, this.cities, this.citiesByStrength, this.land, this.resourcesPerExtraCity});
 
   /// The era the faction starts in (1 to 5; 1: the free game's start, no research seed).
   final int? era;
@@ -15,6 +16,9 @@ final class StartProfile {
   /// How its start cities are built up by the strength of the faction (see [CityPresets]), where [cities] says nothing: a
   /// large country is built up more than a small one.
   final CityPresets? citiesByStrength;
+
+  /// How its land is built up beyond the cities (see [LandPreset]); null: not at all (what every other profile is).
+  final LandPreset? land;
 
   /// The start resources of a faction are the ordinary start times `1 + resourcesPerExtraCity x (cities - 1)`. A first value,
   /// not tuned.
@@ -30,6 +34,7 @@ final class StartProfile {
         // the cities are built decides.
         cities: cities ?? (citiesByStrength != null ? null : base.cities),
         citiesByStrength: citiesByStrength ?? base.citiesByStrength,
+        land: land ?? base.land,
         resourcesPerExtraCity: resourcesPerExtraCity ?? base.resourcesPerExtraCity,
       );
 

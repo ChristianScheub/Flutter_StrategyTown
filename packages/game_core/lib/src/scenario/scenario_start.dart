@@ -22,6 +22,7 @@ import 'scenario.dart';
 import 'start/ai_seat.dart';
 import 'start/city_builder.dart';
 import 'start/city_founder.dart';
+import 'start/land_filler.dart';
 import 'start/player_ids.dart';
 import 'start/setup_options.dart';
 import 'start/start_iron.dart';
@@ -140,6 +141,8 @@ abstract final class ScenarioStart {
     }
     final presetOf = <String, CityPreset>{for (final f in factions) playerOf[f.id]!: cityPresetOf(f)};
     state = CityBuilder.buildUp(state, territory, (owner) => presetOf[owner]!);
+    // The land beyond the cities: a wall along the border and outposts that fill the inside (only where the profile says so).
+    state = LandFiller.fill(state, territory, [for (final f in factions) playerOf[f.id]], (i) => profileOf(factions[i]).land);
 
     // A faction that starts in a later era knows what that era's start knows (its libraries keep it, see `CityPreset`), and the
     // alliances and wars of the scenario stand from the first round.

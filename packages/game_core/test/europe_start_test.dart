@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/scenario/start/city_builder.dart';
 import 'package:game_core/src/scenario/start/city_founder.dart';
+import 'package:game_core/src/scenario/start/land_filler.dart';
 import 'package:game_core/src/scenario/start/start_iron.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
@@ -333,7 +334,8 @@ void main() {
         final area = CityArea.of(state);
         var beyond = 0, total = 0;
         for (final b in state.buildings) {
-          if (b.type != BuildingType.farm && b.type != BuildingType.lumberCamp && b.type != BuildingType.mine) continue;
+          // The fields, camps and mines of the cities are of level 1; the outposts that fill the land are of level 5 (see the land tests).
+          if (b.level != 1 || (b.type != BuildingType.farm && b.type != BuildingType.lumberCamp && b.type != BuildingType.mine)) continue;
           final home = area.homeCityOf(b.ownerID, b.position)!;
           final far = b.position.manhattanDistance(home.position) - CityArea.claimRadiusFor(home.level);
           total++;
@@ -374,6 +376,120 @@ void main() {
       test('keeps the cities towns: the build-up does not make a city a village for lack of room', () {
         final cities = CityArea.of(state).cities;
         expect(cities.where((c) => c.level < 3).length, lessThan(cities.length * 0.02));
+      });
+    });
+
+    group('the land of the countries: a wall along the border and outposts that fill the inside (concept D-90)', () {
+      final start = europe2020.start as SiteStart;
+      final layer = Maps.layerOf(start.regions);
+      final factions = start.factionsOn(layer);
+      final territory = FactionTerritory(layer, factions);
+
+      test('every country holds most of its land through its buildings, and the neighbours hold little of it', () {
+        final land = Territory.of(state);
+        final f = layer.frame;
+        final tiles = List<int>.filled(factions.length, 0), own = List<int>.filled(factions.length, 0), foreign = List<int>.filled(factions.length, 0);
+        for (var y = f.minY; y <= f.maxY; y++) {
+          for (var x = f.minX; x <= f.maxX; x++) {
+            final h = territory.factionIndexAt(x, y);
+            if (h < 0 || state.map.getTileAt(x, y).type == TileType.water) continue;
+            tiles[h]++;
+            final o = land.ownerIdAt(x, y);
+            if (o == null) continue;
+            if (o == _idOf(state, factions[h].name)) {
+              own[h]++;
+            } else {
+              foreign[h]++;
+            }
+          }
+        }
+        final all = tiles.fold<int>(0, (a, b) => a + b);
+        expect(own.fold<int>(0, (a, b) => a + b), greaterThan(all * 0.85), reason: 'Europe holds its land (18 % before the land was built up)');
+        expect(foreign.fold<int>(0, (a, b) => a + b), lessThan(all * 0.03), reason: 'no claim reaches far over a border');
+        for (var h = 0; h < factions.length; h++) {
+          expect(own[h], greaterThan(tiles[h] * 0.6), reason: '${factions[h].name} holds its land');
+        }
+      });
+
+      test('a wall runs along every border: the free tiles that touch land of another country hold a building', () {
+        final area = CityArea.of(state);
+        final at = {for (final b in state.buildings) b.position: b};
+        final f = layer.frame;
+        var border = 0, built = 0, walls = 0;
+        for (var y = f.minY; y <= f.maxY; y++) {
+          for (var x = f.minX; x <= f.maxX; x++) {
+            final h = territory.factionIndexAt(x, y);
+            if (h < 0) continue;
+            final p = Position(x: x, y: y);
+            final t = state.map.getTile(p);
+            if (!t.isWalkable || t.resourceType == ResourceType.iron || area.cityAt(p) != null) continue;
+            final touches = [(1, 0), (-1, 0), (0, 1), (0, -1)].any((d) {
+              final g = territory.factionIndexAt(x + d.$1, y + d.$2);
+              return g >= 0 && g != h && state.map.getTileAt(x + d.$1, y + d.$2).type != TileType.water;
+            });
+            if (!touches) continue;
+            border++;
+            final b = at[p];
+            if (b != null) built++;
+            if (b?.type == BuildingType.wall) walls++;
+          }
+        }
+        expect(border, greaterThan(2000), reason: 'Europe has a long land border');
+        expect(built, greaterThan(border * 0.97), reason: 'the border is closed (a wall, or what stood there)');
+        expect(walls, greaterThan(border * 0.8));
+      });
+
+      test('the outposts that fill the land: level 5, outside every core, legal, and their claims stay inside the country', () {
+        final area = CityArea.of(state);
+        var outposts = 0;
+        for (final b in state.buildings) {
+          if (b.level != 5 || (b.type != BuildingType.farm && b.type != BuildingType.lumberCamp && b.type != BuildingType.mine)) continue;
+          outposts++;
+          expect(area.cityAt(b.position), isNull, reason: '${b.type.name} on a core at ${b.position.x},${b.position.y}');
+          final home = territory.factionIndexAt(b.position.x, b.position.y);
+          expect(_idOf(state, factions[home].name), b.ownerID, reason: 'an outpost stands in the country of its owner');
+          for (var dy = -2; dy <= 2; dy++) {
+            for (var dx = -(2 - dy.abs()); dx <= 2 - dy.abs(); dx++) {
+              expect(territory.factionIndexAt(b.position.x + dx, b.position.y + dy), home,
+                  reason: 'the claim of the ${b.type.name} at ${b.position.x},${b.position.y} reaches over the border');
+            }
+          }
+        }
+        expect(outposts, greaterThan(3000), reason: 'the land is filled');
+      });
+
+      test('the outposts stand where the game lets them and where the cities do not hold the land (checked against the land before the fill)', () {
+        // The start without the land: the state the filler works on. The filler then runs on it, and what it adds is checked against it
+        // (in the finished game every building tile is its owner's, so the rule can only be checked against the land before).
+        GameRng.seed(5);
+        final c0 = ProviderContainer();
+        addTearDown(c0.dispose);
+        final noLand = Scenario(
+            id: 'europe_2020_no_land', title: 'no land', start: europe2020.start, profile: StartProfile(citiesByStrength: europe2020.profile.citiesByStrength));
+        expect(c0.read(gameStarterProvider).startNow(noLand, const GameSetup(levels: ['easy']), faction: 'DEU'), isA<GameStarted>());
+        final s0 = c0.read(gameStateProvider);
+        final owners = [for (final f in factions) _idOf(s0, f.name)];
+        final filled = LandFiller.fill(s0, territory, owners, (_) => const LandPreset());
+        final held = Territory.of(s0);
+        var outposts = 0;
+        for (final b in filled.buildings.sublist(s0.buildings.length)) {
+          if (b.type == BuildingType.wall) continue;
+          outposts++;
+          expect(BuildRules.zoneError(s0, b.ownerID, b.type, b.position), isNull,
+              reason: 'the ${b.type.name} at ${b.position.x},${b.position.y} may not stand there');
+          var fresh = 0;
+          for (var dy = -2; dy <= 2; dy++) {
+            for (var dx = -(2 - dy.abs()); dx <= 2 - dy.abs(); dx++) {
+              if (held.ownerIdAt(b.position.x + dx, b.position.y + dy) == null) fresh++;
+            }
+          }
+          expect(fresh, greaterThanOrEqualTo(5), reason: 'the cities hold the land of the ${b.type.name} at ${b.position.x},${b.position.y} already');
+        }
+        expect(outposts, greaterThan(3000));
+      });
+
+      test('a country that has no land preset is as it was: Europe, Middle Ages builds no outposts of level 5', () {
+        expect(europeMedieval.profile.land, isNull);
       });
     });
 
