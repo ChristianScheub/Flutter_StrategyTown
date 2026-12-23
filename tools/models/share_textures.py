@@ -151,6 +151,18 @@ def file_of(key):
     return os.path.join(MODELS, SHARED, key.replace(':', '_') + '.glb')
 
 
+def existing_by_content():
+    """'slot:hash of the image bytes' -> id of the texture file that holds them. A file keeps its id when shrink_textures.py
+    makes its image smaller, so the id alone does not say what is in it: without this look-up such an image is added twice."""
+    found = {}
+    for path in sorted(glob.glob(os.path.join(MODELS, SHARED, '*.glb'))):
+        slot, iid = os.path.basename(path)[:-4].split('_', 1)
+        doc, binary = read_glb(path)
+        data = view_bytes(doc, binary, doc['images'][0]['bufferView'])
+        found[f'{slot}:{hashlib.md5(data).hexdigest()[:10]}'] = iid
+    return found
+
+
 def main():
     check = '--check' in sys.argv
     manifest_path = os.path.join(MODELS, 'manifest.json')
@@ -168,6 +180,11 @@ def main():
             skipped.append(os.path.basename(p))
             continue
         todo.append((p, doc, binary, found))
+    known = existing_by_content()
+    for _, _, _, found in todo:
+        for slots in found.values():
+            for slot, (iid, data, mime) in slots.items():
+                slots[slot] = (known.get(f'{slot}:{iid}', iid), data, mime)
     new_images = {}
     for p, doc, binary, found in todo:
         for mat, slots in found.items():

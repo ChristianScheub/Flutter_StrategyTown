@@ -154,6 +154,7 @@ is small enough already).
 | `build_missiles.py` (kit `airkit.py`) | V2, cruise missile, ballistic missile, ICBM, nuclear warhead |
 | `build_jets.py` (kit `airkit.py`) | jet, strike and stealth fighter, jet, stealth and heavy bomber, AWACS |
 | `build_drones.py` (kit `airkit.py`) | combat drone, recon drone, drone swarm, airship |
+| `build_land.py` (kit `landkit.py`) | 24 land units: light, heavy and main battle tank, tank destroyer, self-propelled gun, mobile flak, rocket and SAM launcher, mobile radar, armoured car, mechanised and motorised infantry, howitzer, anti-tank and gas artillery, spy, pikeman, legionary, special forces, partisan, machine-gun team, marines, war elephant, catapult |
 | `build_vegetation.py` | trees, bushes, grass, reed, ferns, flowers, rocks (own folder, see "Far versions") |
 
 **Conventions every model follows**
@@ -176,6 +177,12 @@ occlusion, dirt and exhaust soot baked into the same vertex colours, and the own
 (deck markings, plating, wear), two materials per model (`navy_atlas`, `owner_cloth` for a small pennant), ambient occlusion
 and waterline grime baked into vertex colours, and smooth shading with hard edges above 35 degrees. `preview_navy.py` renders
 them on dark water from the game's camera angle. GLB sizes after sharing: 59 - 397 KB.
+**Land units of the newer kit (`landkit.py`).** Parts are modelled in metres from real dimensions, smooth shaded with hard
+edges, textured from one 512 px atlas of muted materials that all 24 models share (one texture file), with ambient occlusion
+and ground dust baked into the vertex colours. The owner colour is only a pennant, a narrow band or an armband. Each model has
+two materials (atlas and `owner_cloth`). Vehicles have 2,300 to 6,000 triangles, groups of soldiers 2,200 to 4,600: more than
+the table under "Size" allows for the older style (accepted in the art review for this look). The geometry of one model takes
+80 to 600 kB of graphics memory, about 8 MB if all 24 are on the map at once.
 
 **Look at a result:** `python3 preview.py -- model.glb sheet.png` renders four views.
 
@@ -214,9 +221,10 @@ cd flutter_app && dart run tool/model_report.dart && flutter test test/ui_scene/
 
 A script builds every model of its family; copy only the files you changed. The `bpy` package exists for
 one Python version per release, so use the Python version its wheel names (`pip install bpy` says if it does
-not fit). These commands are read from the scripts (`modelkit.py` takes the folder after `--`) and were not
-yet run end to end in the setup that wrote this section (no Blender there): fix this paragraph when the
-first new unit is built if something differs.
+not fit). Run end to end with `bpy` 5.3.1 on Python 3.13: `build_land.py`, `preview.py`, the copy,
+`merge_manifest.py`, `share_textures.py`, the model report and the tests (the other family scripts were not
+all rebuilt). With this version a rebuild is not byte identical (the triangle order, and for some older
+scripts also vertex data, differ between runs), so compare pictures, not files.
 
 ## Adding a new unit
 
