@@ -332,7 +332,7 @@ class _TechPickerState extends State<TechPicker> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(t?.name ?? context.t('dealTech:noTech'),
+                  Text(t?.nameIn(context) ?? context.t('dealTech:noTech'),
                       style: TextStyle(color: blocked ? HudStyle.muted : HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
                   if (t != null)
                     Text(blocked

@@ -20,6 +20,12 @@ abstract final class AppTexts {
 
   static ResourceStore _store = ResourceStore();
   static List<Locale> _locales = const [_english];
+  static Locale _current = _english;
+
+  /// The texts in the language the app shows now, for code without a BuildContext (see [tr]). English until the app has
+  /// found its language, and in tests that have no [delegates].
+  static I18Next get current => _currentTexts ??= forLocale(_current);
+  static I18Next? _currentTexts;
 
   /// The languages of the file, English first: Flutter takes the first for a device whose language is not there.
   static List<Locale> get locales => _locales;
@@ -35,6 +41,7 @@ abstract final class AppTexts {
       store.addLocale(Locale(code), sections as Map<String, dynamic>);
     }
     _store = store;
+    _currentTexts = null;
     _locales = [_english, for (final code in languages.keys) if (code != _english.languageCode) Locale(code)];
   }
 
@@ -53,11 +60,21 @@ class _Delegate extends LocalizationsDelegate<I18Next> {
   bool isSupported(Locale locale) => AppTexts.locales.any((l) => l.languageCode == locale.languageCode);
 
   @override
-  Future<I18Next> load(Locale locale) => SynchronousFuture(AppTexts.forLocale(locale));
+  Future<I18Next> load(Locale locale) {
+    AppTexts._current = locale;
+    AppTexts._currentTexts = null;
+    return SynchronousFuture(AppTexts.forLocale(locale));
+  }
 
   @override
   bool shouldReload(_Delegate old) => false;
 }
+
+/// The text of [key] in the language of the app, for services and helpers that have no BuildContext. A widget uses
+/// `context.t` instead: it is built again when the language changes, a text made with this is not.
+String tr(String key, {int? count, String? context, Map<String, Object> args = const {}, String? fallback}) =>
+    AppTexts.current.t(key,
+        count: count, context: context, variables: {...args}, orElse: fallback == null ? null : (_) => fallback);
 
 extension AppTextsOfContext on BuildContext {
   /// The text of [key] ("section:name") in the language of the app, in English where there is no [AppTexts.delegates]

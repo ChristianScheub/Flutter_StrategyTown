@@ -97,8 +97,8 @@ abstract final class EraHelp {
                       context.t('eraHelp:eraText', args: {
                         'count': EraRules.eras.length,
                         'list': EraRules.eras.map((e) => '${e.roman} ${e.nameIn(context)}').join(', '),
-                        'last': EraRules.eras.last.name,
-                        'prev': EraRules.info(EraRules.eras.last.number - 1).name,
+                        'last': EraRules.eras.last.nameIn(context),
+                        'prev': EraRules.info(EraRules.eras.last.number - 1).nameIn(context),
                       })),
                   _item(context.t('eraHelp:itemGate'),
                       context.t('eraHelp:gateText', args: {'percent': (TechTree.eraProgress * 100).round()})),

@@ -223,7 +223,7 @@ class TroopAttackCard extends StatelessWidget {
             const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(helpers.any((h) => h.$2) ? context.t('troopPanel:attackWithNamed', args: {'name': a.attackerNameIn(context)}) : context.t('troopPanel:attackWith', args: {'used': used, 'troop': type.nameIn(context, count: used)}),
+              child: Text(helpers.any((h) => h.$2) ? context.t('troopPanel:attackWithNamed', args: {'name': a.attackerName}) : context.t('troopPanel:attackWith', args: {'used': used, 'troop': type.nameIn(context, count: used)}),
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
             ),
           ]),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../widgets/explored_area.dart';
 import 'auto_harvest/auto_harvest_save.dart';
 import 'recording/recording_codec.dart';
@@ -32,9 +33,9 @@ class SaveGameService {
   /// What to tell the player after a save: [done] if all went well.
   static String saveMessage(bool saved, String done) => switch (lastProblem) {
         _ when saved && lastProblem == null => done,
-        SaveProblem.noRecording => '$done, but there was no room for its recording',
-        SaveProblem.full => 'Storage is full: delete an old save and try again',
-        _ => saved ? done : 'Could not save the game',
+        SaveProblem.noRecording => tr('saveGame:noRecording', args: {'done': done}),
+        SaveProblem.full => tr('saveGame:storageFull'),
+        _ => saved ? done : tr('saveGame:couldNotSave'),
       };
 
   /// What the player has seen (for the mini map): saved with the game, and
@@ -61,10 +62,10 @@ class SaveGameService {
 
   /// What kind of save [name] is, for the save list.
   static String kindOf(String name) => name == 'Quick Save'
-      ? 'Quick save'
+      ? tr('saveGame:kindQuick')
       : name.startsWith(autoSaveName)
-          ? 'Autosave'
-          : 'Saved';
+          ? tr('saveGame:kindAutosave')
+          : tr('saveGame:kindSaved');
 
   /// Saves the current game state
   /// Returns true if successful, false otherwise ([lastProblem] says why)

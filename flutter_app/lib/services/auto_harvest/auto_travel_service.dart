@@ -6,6 +6,8 @@ import 'package:game_core/src/agents/rule_based/map_scan.dart';
 import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'send_build.dart';
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Why a destination cannot be given to a unit.
 enum TravelRefusal {
@@ -253,20 +255,20 @@ class AutoTravelService {
     if (goal == null) return UnitPlan(steps, notices, const {}, state);
     if (unit == null || unit.ownerID != playerId) return UnitPlan(steps, notices, {unitId}, state);
     if (!state.isHumanPlayer(playerId)) return UnitPlan(steps, notices, const {}, state);
-    final name = unit.spec.name;
+    final name = unit.type.nameIn(null);
     // A changed border can invalidate construction even if passage remains
     // open. Drop the automated trip so its planner can choose another site.
     if (order.auto && order.build != null) {
       final error = BuildRules.zoneError(state, playerId, order.build!, goal);
       if (error == ActionError.foreignTerritory || error == ActionError.foreignCityArea || error == ActionError.notLinked) {
         final why = SendBuild.failureText(state, goal, error);
-        notices.add(AutoNotice(unitId, AutoNoticeKind.buildFailed, '$name stopped at the border: $why'));
+        notices.add(AutoNotice(unitId, AutoNoticeKind.buildFailed, tr('autoTravel:stoppedBorder', args: {'name': name, 'why': why})));
         return UnitPlan(steps, notices, {unitId}, state);
       }
     }
     if (unit.position == goal) return _arrive(state, playerId, unit, order, steps, notices);
     if (!canStandOn(state, unit, goal)) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.removed, '$name: (${goal.x}, ${goal.y}) cannot be reached any more'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.removed, tr('autoTravel:unreachable', args: {'name': name, 'x': goal.x, 'y': goal.y})));
       return UnitPlan(steps, notices, {unitId}, state);
     }
     if (!unit.canAct || state.isEmbarked(unitId) || unit.isAir) return UnitPlan(steps, notices, const {}, state);
@@ -277,11 +279,11 @@ class AutoTravelService {
       // A fighter is not walked into a fight: with an enemy in reach the
       // player decides.
       if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit) + (unit.combatCapability?.attackRange ?? 1))) {
-        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy in reach'));
+        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsInReach', args: {'name': name})));
         return UnitPlan(steps, notices, const {}, state);
       }
     } else if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= AutoHarvestService.dangerRadius)) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsEnemyNear', args: {'name': name})));
       return UnitPlan(steps, notices, const {}, state);
     }
 
@@ -299,16 +301,16 @@ class AutoTravelService {
     if ((step == null || step == unit.position) &&
         danger != null &&
         MapScan(state).stepToward(unit, local, covert: covert) != null) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy on the way'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsOnWay', args: {'name': name})));
       return UnitPlan(steps, notices, const {}, state);
     }
     if (step == null || step == unit.position) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, '$name: the way to (${goal.x}, ${goal.y}) is blocked, waiting'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, tr('autoTravel:wayBlockedAt', args: {'name': name, 'x': goal.x, 'y': goal.y})));
       return UnitPlan(steps, notices, const {}, state);
     }
     final r = MovementRules.moveUnit(state, playerId, unitId, step, covert: covert);
     if (!r.ok) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, '$name: the way to (${goal.x}, ${goal.y}) is blocked, waiting'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, tr('autoTravel:wayBlockedAt', args: {'name': name, 'x': goal.x, 'y': goal.y})));
       return UnitPlan(steps, notices, const {}, state);
     }
     steps.add(AutoStep(unitId, MoveUnit(playerId, unitId, step, covert: covert)));
@@ -340,21 +342,23 @@ class AutoTravelService {
       GameState state, String playerId, Unit unit, AutoOrder order, List<AutoStep> steps, List<AutoNotice> notices) {
     final goal = order.destination!;
     final type = order.build;
-    final name = unit.spec.name;
+    final name = unit.type.nameIn(null);
     final at = '(${goal.x}, ${goal.y})';
     if (type == null) {
-      notices.add(AutoNotice(unit.id, AutoNoticeKind.arrived, '$name arrived at $at'));
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.arrived, tr('autoTravel:arrived', args: {'name': name, 'at': at})));
       return UnitPlan(steps, notices, {unit.id}, state);
     }
     final what = SendBuild.nameOf(type);
     if (state.getBuildingAt(goal) != null) {
-      notices.add(AutoNotice(unit.id, AutoNoticeKind.buildFailed, "$name couldn't build $what at $at: the tile is taken"));
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.buildFailed,
+          tr('autoTravel:couldntBuildTaken', args: {'name': name, 'what': what, 'at': at})));
       return UnitPlan(steps, notices, {unit.id}, state);
     }
     final r = BuildRules.buildWithUnit(state, playerId, unit.id, type);
     if (r.ok) {
       steps.add(AutoStep(unit.id, BuildWithUnit(playerId, unit.id, type)));
-      notices.add(AutoNotice(unit.id, AutoNoticeKind.built, '$name built ${SendBuild.withArticle(what)} at $at'));
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.built,
+          tr('autoTravel:built', args: {'name': name, 'what': SendBuild.withArticle(what), 'at': at})));
       return UnitPlan(steps, notices, {unit.id}, r.state);
     }
     // Too few actions left is told as "cannot build here" by the rule: ask
@@ -366,11 +370,12 @@ class AutoTravelService {
     }
     if (rested.error == ActionError.notEnoughResources) {
       final needs = SendBuild.missingText(state, playerId, type);
-      notices.add(AutoNotice(unit.id, AutoNoticeKind.waitingToBuild, '$name is waiting at $at: needs $needs to build $what'));
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.waitingToBuild,
+          tr('autoTravel:waitingToBuild', args: {'name': name, 'at': at, 'needs': needs, 'what': what})));
       return UnitPlan(steps, notices, const {}, state);
     }
     final why = SendBuild.failureText(state, goal, rested.error);
-    notices.add(AutoNotice(unit.id, AutoNoticeKind.buildFailed, "$name couldn't build $what at $at: $why"));
+    notices.add(AutoNotice(unit.id, AutoNoticeKind.buildFailed, tr('autoTravel:couldntBuild', args: {'name': name, 'what': what, 'at': at, 'why': why})));
     return UnitPlan(steps, notices, {unit.id}, state);
   }
 

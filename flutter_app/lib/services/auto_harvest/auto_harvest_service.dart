@@ -1,6 +1,8 @@
 import 'package:game_core/game_core.dart';
 
 import 'auto_order.dart';
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What happened to an order, for a short message to the player.
 enum AutoNoticeKind {
@@ -72,7 +74,10 @@ class AutoNotice {
   final AutoNoticeKind kind;
   final String text;
 
-  const AutoNotice(this.unitId, this.kind, this.text);
+  /// The unit waits because every field already has its workers (the round report leaves that out).
+  final bool everyFieldTaken;
+
+  const AutoNotice(this.unitId, this.kind, this.text, {this.everyFieldTaken = false});
 
   @override
   String toString() => text;
@@ -224,10 +229,10 @@ class AutoHarvestService {
     if (!resourcesOf(start).contains(resource)) {
       return UnitPlan(steps, notices, {unitId}, state);
     }
-    final name = start.spec.name;
+    final name = start.type.nameIn(null);
     if (!start.canAct || state.isEmbarked(unitId)) return UnitPlan(steps, notices, const {}, state);
     if (_enemyWithin(state, playerId, start.position, dangerRadius)) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near. Auto-harvest stays on.'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoHarvestNotes:enemyStays', args: {'name': name})));
       return UnitPlan(steps, notices, const {}, state);
     }
 
@@ -251,24 +256,26 @@ class AutoHarvestService {
         memory?.forget(unitId);
         if (steps.isEmpty || steps.last.command is! MoveUnit) {
           notices.add(target.threatened
-              ? AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near. Auto-harvest stays on.')
+              ? AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoHarvestNotes:enemyStays', args: {'name': name}))
               : AutoNotice(
                   unitId,
                   AutoNoticeKind.waiting,
                   target.full
-                      ? '$name: every ${_place(resource)} within ${searchRadii.last} steps has its workers, waiting'
-                      : '$name: no ${resource.name} in reach, waiting'));
+                      ? tr('autoHarvestNotes:waitingEvery',
+                          args: {'name': name, 'place': _place(resource), 'steps': searchRadii.last})
+                      : tr('autoHarvestNotes:waitingNone', args: {'name': name, 'resource': resource.wordIn(null)}),
+                  everyFieldTaken: target.full));
         }
         break;
       }
       memory?.assign(unitId, target.position!);
       final dest = _stepToward(s, unit, target.position!);
       if (dest == null || dest == unit.position) {
-        notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, '$name: the way is blocked, waiting'));
+        notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, tr('autoHarvestNotes:blockedWay', args: {'name': name})));
         break;
       }
       if (_enemyWithin(s, playerId, dest, dangerRadius)) {
-        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near. Auto-harvest stays on.'));
+        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoHarvestNotes:enemyStays', args: {'name': name})));
         break;
       }
       final r = MovementRules.moveUnit(s, playerId, unitId, dest);
@@ -280,8 +287,8 @@ class AutoHarvestService {
             unitId,
             AutoNoticeKind.walking,
             emptied
-                ? '$name: ${_place(resource)} empty, walking to the next one'
-                : '$name: walking to the next ${_place(resource)}'));
+                ? tr('autoHarvestNotes:placeEmpty', args: {'name': name, 'place': _place(resource)})
+                : tr('autoHarvestNotes:walkingNext', args: {'name': name, 'place': _place(resource)})));
       }
       steps.add(AutoStep(unitId, MoveUnit(playerId, unitId, dest)));
       s = r.state;
@@ -426,10 +433,10 @@ class AutoHarvestService {
       };
 
   static String _place(ResourceType resource) => switch (resource) {
-        ResourceType.wood => 'forest',
-        ResourceType.stone => 'stone deposit',
-        ResourceType.iron => 'iron deposit',
-        ResourceType.food => 'field',
+        ResourceType.wood => tr('autoHarvestNotes:placeWood'),
+        ResourceType.stone => tr('autoHarvestNotes:placeStone'),
+        ResourceType.iron => tr('autoHarvestNotes:placeIron'),
+        ResourceType.food => tr('autoHarvestNotes:placeFood'),
       };
 }
 

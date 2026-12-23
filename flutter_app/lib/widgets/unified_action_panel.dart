@@ -1242,8 +1242,8 @@ class ActionPanel extends StatelessWidget {
   /// buildings of its kind.
   Widget _buildBonusBuildingInfo(BuildContext context, Building building) {
     final (kind, what, target) = switch (building.type) {
-      BuildingType.mill => (YieldKind.food, context.t('unifiedActionPanel:wordFood'), context.t('unifiedActionPanel:wordFarms')),
-      BuildingType.sawmill => (YieldKind.wood, context.t('unifiedActionPanel:wordWood'), context.t('unifiedActionPanel:wordLumberCamps')),
+      BuildingType.mill => (YieldKind.food, ResourceType.food.wordIn(context), context.t('unifiedActionPanel:wordFarms')),
+      BuildingType.sawmill => (YieldKind.wood, ResourceType.wood.wordIn(context), context.t('unifiedActionPanel:wordLumberCamps')),
       _ => (YieldKind.minerals, context.t('unifiedActionPanel:wordStoneIron'), context.t('unifiedActionPanel:wordMines')),
     };
     final owner = building.ownerID;

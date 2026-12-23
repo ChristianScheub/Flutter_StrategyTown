@@ -22,20 +22,24 @@ class GameOverText {
     final names = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
     switch (state.victoryKind) {
       case VictoryKind.research:
-        return GameOverText(humanWon, humanWon ? 'Research victory' : 'Defeat',
-            'Research victory for $names. AGI II was completed in round ${state.turn}. Allies do not share the victory.');
+        return GameOverText(
+            humanWon,
+            humanWon ? tr('gameOverText:researchVictory') : tr('gameOverText:defeat'),
+            tr('gameOverText:researchVictoryFor', args: {'names': names, 'turn': state.turn}));
       case VictoryKind.conquest:
       case null:
         break;
     }
-    final title = humanWon ? 'Victory!' : (winners.isEmpty ? 'Game over' : 'Defeat');
+    final title = humanWon
+        ? tr('gameOverText:victory')
+        : (winners.isEmpty ? tr('gameOverText:gameOver') : tr('gameOverText:defeat'));
     final text = humanWon
         ? (winners.length > 1
-            ? 'Your alliance is the last one standing. You won together in round\u00a0${state.turn}.'
-            : 'All opponents are eliminated. You won in round\u00a0${state.turn}.')
+            ? tr('gameOverText:allianceWon', args: {'turn': state.turn})
+            : tr('gameOverText:soloWon', args: {'turn': state.turn}))
         : (winners.isNotEmpty
-            ? '$names ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
-            : 'No human player is left in the game.');
+            ? tr('gameOverText:takenOver', count: winners.length, args: {'names': names})
+            : tr('gameOverText:noHumanLeft'));
     return GameOverText(humanWon, title, text);
   }
 }

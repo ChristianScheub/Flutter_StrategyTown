@@ -113,7 +113,7 @@ abstract final class CombatPreview {
       final left = after.units.where((u) => u.id == unit.id).firstOrNull;
       return CombatOdds(
         at: at,
-        name: unit.spec.name,
+        name: unit.type.nameIn(null),
         emoji: unit.emoji,
         unitType: unit.type,
         healthBefore: unit.currentHealth,
@@ -149,10 +149,7 @@ abstract final class CombatPreview {
     );
   }
 
-  static String buildingName(BuildingType type) {
-    final words = type.name.replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}');
-    return words[0].toUpperCase() + words.substring(1);
-  }
+  static String buildingName(BuildingType type) => type.nameIn(null);
 }
 
 /// A small card over the action panel: what the selected unit could attack
@@ -346,10 +343,10 @@ class Clash {
       final left = byId[u.id];
       if (left != null && left.currentHealth >= u.currentHealth) continue;
       return Clash(
-        attacker: was.spec.name,
+        attacker: was.type.nameIn(null),
         attackerEmoji: was.emoji,
         attackerType: was.type,
-        defender: u.spec.name,
+        defender: u.type.nameIn(null),
         defenderEmoji: u.emoji,
         defenderUnit: u.type,
         damage: u.currentHealth - (left?.currentHealth ?? 0),
@@ -365,7 +362,7 @@ class Clash {
       final captured = left != null && left.ownerID == me;
       if (left != null && !captured && left.currentHealth >= b.currentHealth) continue;
       return Clash(
-        attacker: was.spec.name,
+        attacker: was.type.nameIn(null),
         attackerEmoji: was.emoji,
         attackerType: was.type,
         defender: CombatPreview.buildingName(b.type),

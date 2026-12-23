@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'edge_fade.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
@@ -78,6 +79,10 @@ List<TileStripItem> tileStripItems(
 /// Over the panel of my first city, while I have no units at all (the
 /// settler became the city): what to do next. Gone with the first unit.
 Widget? firstCityHint(GameState state, ResolvedSelection selection) {
+  // The words that stand out are a part of the sentence, so a language can put them where it needs them.
+  final hint = tr('tileStripText:trainFarmerFood');
+  final strong = tr('tileStripText:trainFarmer');
+  final at = hint.indexOf(strong);
   final me = state.currentPlayerId;
   final b = selection.selectedBuilding;
   if (b == null || b.ownerID != me || b.type != BuildingType.cityCenter || !state.isHumanPlayer(me)) return null;
@@ -95,13 +100,18 @@ Widget? firstCityHint(GameState state, ResolvedSelection selection) {
         border: Border.all(color: HudStyle.gold),
         boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2))],
       ),
-      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.lightbulb_outline_rounded, size: 18, color: HudStyle.gold),
-        SizedBox(width: 8),
-        Text.rich(TextSpan(children: [
-          TextSpan(text: 'Train a Farmer', style: TextStyle(fontWeight: FontWeight.w700)),
-          TextSpan(text: ' for food'),
-        ]), style: TextStyle(color: HudStyle.text, fontSize: 14)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.lightbulb_outline_rounded, size: 18, color: HudStyle.gold),
+        const SizedBox(width: 8),
+        Text.rich(
+            TextSpan(children: [
+              if (at < 0) TextSpan(text: hint) else ...[
+                TextSpan(text: hint.substring(0, at)),
+                TextSpan(text: strong, style: const TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: hint.substring(at + strong.length)),
+              ],
+            ]),
+            style: const TextStyle(color: HudStyle.text, fontSize: 14)),
       ]),
     ),
   );

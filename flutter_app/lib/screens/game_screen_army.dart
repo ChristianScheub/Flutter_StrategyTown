@@ -238,7 +238,7 @@ extension _ArmyCommand on _GameScreenState {
       ];
       final goal = runner.marchGoal(e.key);
       if (units.isEmpty || goal == null) continue;
-      rows.add(MarchRow(e.key, armyName(units, context: context), goal,
+      rows.add(MarchRow(e.key, armyName(units), goal,
           turnsLeft: runner.marchRoute(state, e.key)?.turns, stopped: runner.stopOf(e.key)?.reason));
     }
     // Stopped first: they wait for the player.
@@ -628,14 +628,14 @@ extension _ArmyCommand on _GameScreenState {
     final type = kinds.entries.reduce((a, b) => b.value > a.value ? b : a).key;
     return MarchCard(
       key: ValueKey('march-${draft.target}'),
-      name: armyName(units, context: context),
+      name: armyName(units),
       type: type,
       units: units.length,
       goal: goal,
       staging: goal != draft.target,
       turns: turns,
       arrives: turns == null ? null : state.turn + turns - (lead.actionsLeft > 0 ? 1 : 0),
-      others: others.isEmpty ? null : armyName(others, context: context),
+      others: others.isEmpty ? null : armyName(others),
       together: draft.together,
       onTogether: (on) => _update(() {
         _march = draft.withTogether(on);
@@ -693,7 +693,7 @@ extension _ArmyCommand on _GameScreenState {
     final runner = ref.read(autoHarvestProvider);
     final result = runner.setMarch([for (final u in units) u.id], draft.target);
     final group = result.group;
-    final name = armyName(units, context: context);
+    final name = armyName(units);
     if (group == null) {
       _troopNotice(result.refused == null
           ? context.t('gameScreenArmy:cannotMarchThere')
@@ -763,7 +763,7 @@ extension _ArmyCommand on _GameScreenState {
     final pacer = MarchService.pacer(members, state: state);
     return MarchPanel(
       key: ValueKey('marching-$group'),
-      name: armyName(members, context: context),
+      name: armyName(members),
       type: troop.type,
       goal: goal,
       turnsLeft: runner.marchRoute(state, group)?.turns,

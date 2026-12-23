@@ -15,7 +15,7 @@ void main() {
 
   Unit unit(UnitType type) => UnitFactory.createUnit(type, const Position(x: 0, y: 0), ownerID: 'p');
 
-  test('without a context the names are English, with their real plural', () {
+  test('in an English app the names have their real plural', () {
     expect(troopName(UnitType.knight, 1), 'Knight');
     expect(troopName(UnitType.knight, 33), 'Knights');
     expect(troopName(UnitType.spy, 2), 'Spies');
@@ -38,6 +38,7 @@ void main() {
       'resource': {
         'wood': {'name': 'Holz'},
       },
+      'era': {'1': 'Erstes Zeitalter'},
       'tech': {
         tech.id: {'name': 'Ein Fortschritt'},
       },
@@ -62,8 +63,10 @@ void main() {
     expect(ResourceType.wood.nameIn(context), 'Holz');
     expect(ResourceType.wood.wordIn(context), 'Holz');
     expect(tech.nameIn(context), 'Ein Fortschritt');
-    expect(armyName([unit(UnitType.knight), unit(UnitType.knight), unit(UnitType.archer)], context: context),
-        '2 Ritter + 1 Bogenschütze');
+    // Without a context too: the sentences built outside the widgets follow the app.
+    expect(armyName([unit(UnitType.knight), unit(UnitType.knight), unit(UnitType.archer)]), '2 Ritter + 1 Bogenschütze');
+    expect(troopName(UnitType.archer, 3), 'Bogenschützen');
+    expect(eraNameIn(null, 1), 'Erstes Zeitalter');
     // What the language does not have stays English.
     expect(ResourceType.iron.nameIn(context), 'Iron');
   });

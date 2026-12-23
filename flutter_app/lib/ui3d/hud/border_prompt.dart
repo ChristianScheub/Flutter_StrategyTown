@@ -49,10 +49,9 @@ abstract final class BorderPrompt {
     if (path == null) return null;
     final risk = StealthRules.detectionRisk(known, units.first, path);
     final hint = risk == 0
-        ? 'Go covert: no war is declared. No detector that you can see covers the way.'
-        : 'Go covert: no war is declared. $risk detector${risk == 1 ? '' : 's'} that you can see cover${risk == 1 ? 's' : ''} the way: '
-            'if the unit is found it is put out of their land and they may take offence.';
-    return (label: 'Go covert', hint: hint);
+        ? tr('borderPromptText:noDetector')
+        : tr('borderPromptText:detectorsRisk', count: risk, args: {'count': risk});
+    return (label: tr('borderPromptText:goCovert'), hint: hint);
   }
 
   /// The words of the question for [owner] ([others]: the other owners in the way; [units]: how many units go).

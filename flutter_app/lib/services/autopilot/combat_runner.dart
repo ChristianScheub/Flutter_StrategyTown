@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
 /// Player choices persist with the save. Tactical memory belongs to one game
 /// and one player, just like the normal rule-based agent's memory.
 class CombatRunner extends ChangeNotifier {
@@ -101,9 +103,11 @@ class CombatRunner extends ChangeNotifier {
       _reportedPlayer = me;
       final n = session.accepted.values.fold<int>(0, (a, b) => a + b);
       final attacks = session.accepted['attack'] ?? 0;
-      _report =
-          'Round ${state.turn} · $n ${n == 1 ? "order" : "orders"} · '
-          '$attacks ${attacks == 1 ? "attack" : "attacks"}';
+      _report = tr('combatRunner:report', args: {
+        'turn': state.turn,
+        'orders': tr('combatRunner:orders', count: n),
+        'attacks': tr('combatRunner:attacks', count: attacks),
+      });
     } finally {
       _running = false;
     }

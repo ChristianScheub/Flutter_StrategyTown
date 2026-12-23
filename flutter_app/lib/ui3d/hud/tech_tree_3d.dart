@@ -102,7 +102,6 @@ class TechTree3D extends ConsumerStatefulWidget {
         TechBranch.air => Icons.flight,
       };
 
-  static final eraNames = {for (final e in EraRules.eras) e.number: e.name};
   static const branchNames = {
     TechBranch.economy: 'Economy',
     TechBranch.science: 'Science',
@@ -566,7 +565,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         const Icon(Icons.hourglass_bottom, size: 18, color: Color(0xFF64B5F6)),
         const SizedBox(width: 8),
         Flexible(
-          child: Text(context.t('techTree:runningChip', args: {'name': t?.name ?? a.techId, 'turns': a.turnsLeft}),
+          child: Text(context.t('techTree:runningChip', args: {'name': t?.nameIn(context) ?? a.techId, 'turns': a.turnsLeft}),
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14)),
         ),
       ]),
@@ -670,7 +669,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       key: selected ? _tabKey : null,
       button: true,
       selected: selected,
-      label: context.t('techTree:eraSemantic', args: {'name': '${TechTree3D.eraNames[era]}', 'done': done, 'total': total}) +
+      label: context.t('techTree:eraSemantic', args: {'name': '${eraNameIn(context, era)}', 'done': done, 'total': total}) +
           (open ? '' : context.t('techTree:eraLocked')),
       child: InkWell(
         key: ValueKey('eraTab-$roman'),
@@ -698,7 +697,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                       color: selected ? HudStyle.gold : HudStyle.text, fontSize: 15, fontWeight: FontWeight.w800)),
               if (selected && named) ...[
                 const SizedBox(width: 6),
-                Text(TechTree3D.eraNames[era]!, style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700)),
+                Text(eraNameIn(context, era), style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700)),
               ],
             ]),
             const SizedBox(height: 3),
@@ -726,7 +725,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
   Widget _gate(GameState state, String me, int era, _Mode mode) {
     final gate = EraView.gateOf(state, me, era);
     final roman = EraRules.romanOf(era);
-    final name = TechTree3D.eraNames[era];
+    final name = eraNameIn(context, era);
     final head = Text('$roman $name',
         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700));
     if (gate == null) {

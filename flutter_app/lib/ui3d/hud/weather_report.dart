@@ -35,23 +35,24 @@ abstract final class EventLook {
       };
 
   static String title(EventKind k, {bool mild = false}) => switch (k) {
-        EventKind.drought when mild => 'Mild drought',
-        EventKind.flood when mild => 'Storm surge',
-        EventKind.fog => 'Fog',
-        EventKind.rogueAi => 'Rogue AI',
+        EventKind.drought when mild => tr('weatherEvents:mildDrought'),
+        EventKind.flood when mild => tr('weatherEvents:stormSurge'),
+        EventKind.fog => tr('weatherEvents:fog'),
+        EventKind.rogueAi => tr('weatherEvents:rogueAi'),
         _ => k.label,
       };
 
   /// "Next round", "In 3 rounds".
-  static String when(int rounds) => rounds <= 1 ? 'Next round' : 'In $rounds rounds';
+  static String when(int rounds) =>
+      rounds <= 1 ? tr('weatherEvents:nextRound') : tr('weatherEvents:inRounds', args: {'rounds': rounds});
 
   /// The chance as the report words it: a high chance, not a promise.
   static String chance(EventForecast f) {
-    if (f.calledOff) return 'All clear: it will not come';
-    if (f.certain) return 'It is coming';
-    if (f.chance >= 0.6) return 'High chance';
-    if (f.chance >= 0.4) return 'Fair chance';
-    return 'Possible';
+    if (f.calledOff) return tr('weatherEvents:allClear');
+    if (f.certain) return tr('weatherEvents:itIsComing');
+    if (f.chance >= 0.6) return tr('weatherEvents:highChance');
+    if (f.chance >= 0.4) return tr('weatherEvents:fairChance');
+    return tr('weatherEvents:possible');
   }
 
   static Color chanceColor(EventForecast f) {
@@ -65,103 +66,120 @@ abstract final class EventLook {
     switch (f.kind) {
       case EventKind.drought:
         final cut = 100 - f.value;
-        final out = ['Food −$cut% for ${f.rounds} rounds on the farms near your capital'];
+        final out = [tr('weatherEventNumbers:droughtFood', args: {'cut': cut, 'rounds': f.rounds})];
         if (f.mild) {
-          out.add('Only a mild one: nothing spoils');
+          out.add(tr('weatherEventNumbers:mildNothingSpoils'));
         } else if (ResearchRules.hasLandmark(state, me, BuildingType.granary)) {
-          out.add('Your granary keeps the stock from spoiling');
+          out.add(tr('weatherEventNumbers:granaryKeeps'));
         } else {
           final spoil = EventRules.spoilEstimate(state, me);
-          out.add('${EventRules.spoilPercent}% of the food stock spoils: −${shortAmount(spoil)} food');
+          out.add(tr('weatherEventNumbers:droughtSpoil',
+              args: {'percent': EventRules.spoilPercent, 'amount': shortAmount(spoil)}));
         }
         if (!f.mild) {
-          out.add('The water along coasts and rivers falls back ${TerrainEvents.dryRounds} rounds: land bridges and fords appear, '
-              'boats on the seabed cannot sail until the water is back');
+          out.add(tr('weatherEventNumbers:waterFallsBack', args: {'rounds': TerrainEvents.dryRounds}));
         }
         return out;
       case EventKind.richHarvest:
-        return ['Food +${f.value - 100}% for ${f.rounds} rounds on the farms near your capital'];
+        return [tr('weatherEventNumbers:richHarvest', args: {'bonus': f.value - 100, 'rounds': f.rounds})];
       case EventKind.plague:
         return [
-          'Units round your biggest group lose ${f.value}% of their health once',
-          'No healing away from cities for ${f.rounds} rounds, cities do not grow',
+          tr('weatherEventNumbers:plagueHealth', args: {'percent': f.value}),
+          tr('weatherEventNumbers:plagueNoHealing', args: {'rounds': f.rounds}),
         ];
       case EventKind.flood:
         final plan = TerrainEvents.planFor(state, me, f.start);
         final impact = TerrainEvents.impactOf(state, me, plan);
         return [
-          '${f.mild ? 'The sea' : 'The rivers'} near your capital rise ${f.value} rings, one ring a round, then fall back: ${f.rounds} rounds in all',
-          '${plan.tiles.length} tiles of land go under water: boats may sail there, farms there yield nothing',
-          'Buildings in the water lose half their health, units caught are moved to dry land and lose half their health',
+          tr(f.mild ? 'weatherEventNumbers:floodSea' : 'weatherEventNumbers:floodRivers',
+              args: {'rings': f.value, 'rounds': f.rounds}),
+          tr('weatherEventNumbers:floodTiles', args: {'tiles': plan.tiles.length}),
+          tr('weatherEventNumbers:floodBuildings'),
           'Yours in the way: ${impact.farms} ${impact.farms == 1 ? 'farm' : 'farms'}, ${impact.buildings} '
               '${impact.buildings == 1 ? 'building' : 'buildings'}, ${impact.units} ${impact.units == 1 ? 'unit' : 'units'}',
-          'Afterwards fertile mud: +${((TerrainEvents.mudFactor - 1) * 100).round()}% food on drowned farmland for ${TerrainEvents.mudRounds} rounds',
+          tr('weatherEventNumbers:floodMud',
+              args: {'percent': ((TerrainEvents.mudFactor - 1) * 100).round(), 'rounds': TerrainEvents.mudRounds}),
         ];
       case EventKind.meteor:
         final strikes = [for (final e in TerrainEvents.coming(state)) if (e.start == f.start) e];
         final impact = EventRules.meteorImpact(state, me, strikes);
         return [
-          '${f.value} rings are marked on the map: the strike comes in ${f.start - state.turn} ${f.start - state.turn == 1 ? 'round' : 'rounds'}',
-          'Units in a ring lose ${TerrainEvents.strikeUnitLoss}% of their health (one stays), buildings ${TerrainEvents.strikeBuildingLoss}%',
+          tr('weatherEventNumbers:meteorMarked', count: f.start - state.turn, args: {'rings': f.value}),
+          tr('weatherEventNumbers:meteorUnits',
+              args: {'unitLoss': TerrainEvents.strikeUnitLoss, 'buildingLoss': TerrainEvents.strikeBuildingLoss}),
           'In the rings: ${impact.units} of your ${impact.units == 1 ? 'unit' : 'units'}, ${impact.buildings} of your ${impact.buildings == 1 ? 'building' : 'buildings'}',
-          'Each crater holds ${TerrainEvents.craterIron} iron that a miner can dig out',
+          tr('weatherEventNumbers:craterIron', args: {'iron': TerrainEvents.craterIron}),
         ];
       case EventKind.rogueAi:
-        return ['Unprotected data centres lose up to ${f.value} rounds of research savings for ${f.rounds} rounds'];
+        return [tr('weatherEventNumbers:rogueAi', args: {'value': f.value, 'rounds': f.rounds})];
       case EventKind.fog:
-        return ['Everybody, you and your rivals, sees only ${f.value} tiles instead of ${Vision.sight} for ${f.rounds} rounds'];
+        return [tr('weatherEventNumbers:fog', args: {'tiles': f.value, 'sight': Vision.sight, 'rounds': f.rounds})];
       case EventKind.find:
-        return ['A ruin lies ${EventRules.ruinMin} to ${EventRules.ruinMax} tiles from your capital: whoever steps on it finds a technology'];
+        return [tr('weatherEventNumbers:find', args: {'min': EventRules.ruinMin, 'max': EventRules.ruinMax})];
       case EventKind.sword:
-        return ['A ruin hides a magic sword: only a commander can take it. ×2 attack within ${EventRules.swordRadius} tiles for ${EventRules.swordRounds} rounds'];
+        return [tr('weatherEventNumbers:sword', args: {'radius': EventRules.swordRadius, 'rounds': EventRules.swordRounds})];
     }
   }
 
   /// A line of the history for the statistics.
   static String logText(GameState state, EventLogEntry e) {
-    String tech(String id) => TechTree.standard.byId(id)?.name ?? id;
+    String tech(String id) => techNameIn(null, id);
     switch (e.kind) {
       case EventKind.drought:
-        if (e.phase == 'ended') return 'The drought ended';
+        if (e.phase == 'ended') return tr('weatherEventLog:droughtEnded');
         if (e.phase == 'receded') {
-          return 'The water fell back: ${e.amount} tiles dry'
-              '${e.detail.startsWith('stranded:') && e.detail != 'stranded:0' ? ', ${e.detail.substring(9)} boats stranded' : ''}';
+          final boats = e.detail.startsWith('stranded:') && e.detail != 'stranded:0' ? e.detail.substring(9) : null;
+          return boats == null
+              ? tr('weatherEventLog:waterFellBack', args: {'tiles': e.amount})
+              : tr('weatherEventLog:waterFellBackBoats', args: {'tiles': e.amount, 'boats': boats});
         }
-        if (e.detail == 'mild') return 'A mild drought began: food −25%';
-        final bits = ['A drought began: food −40%'];
-        if (e.detail == 'granary') bits.add('the granary saved the stock');
-        if (e.amount > 0) bits.add('${shortAmount(e.amount)} food spoiled');
-        if (e.detail.startsWith('bought:')) bits.add('${e.detail.substring(7)} food bought');
+        if (e.detail == 'mild') return tr('weatherEventLog:mildDroughtBegan');
+        final bits = [tr('weatherEventLog:droughtBegan')];
+        if (e.detail == 'granary') bits.add(tr('weatherEventLog:granarySaved'));
+        if (e.amount > 0) bits.add(tr('weatherEventLog:foodSpoiled', args: {'amount': shortAmount(e.amount)}));
+        if (e.detail.startsWith('bought:')) bits.add(tr('weatherEventLog:foodBought', args: {'amount': e.detail.substring(7)}));
         return bits.join(' · ');
       case EventKind.richHarvest:
-        return e.phase == 'ended' ? 'The rich harvest ended' : 'A rich harvest began: food +30%';
+        return e.phase == 'ended'
+            ? tr('weatherEventLog:richHarvestEnded')
+            : tr('weatherEventLog:richHarvestBegan');
       case EventKind.plague:
         return e.phase == 'ended'
-            ? 'The plague ended'
-            : 'A plague broke out: ${e.amount} ${e.amount == 1 ? 'unit' : 'units'} fell ill';
+            ? tr('weatherEventLog:plagueEnded')
+            : tr('weatherEventLog:plagueBroke', count: e.amount);
       case EventKind.find:
-        if (e.phase == 'started') return 'A ruin appeared on the map';
-        return e.detail == 'resources' ? 'A ruin gave materials' : 'You found: ${tech(e.detail)} (Era ${e.amount})';
+        if (e.phase == 'started') return tr('weatherEventLog:ruinAppeared');
+        return e.detail == 'resources'
+            ? tr('weatherEventLog:ruinMaterials')
+            : tr('weatherEventLog:foundTech', args: {'name': tech(e.detail), 'era': e.amount});
       case EventKind.flood:
         return switch (e.phase) {
-          'ended' => 'The flood has fallen back',
-          'hit' => 'The water moved ${e.detail.replaceFirst('moved:', '')} ${e.detail == 'moved:1' ? 'unit' : 'units'}'
-              '${e.amount > 0 ? ' and damaged ${e.amount} ${e.amount == 1 ? 'building' : 'buildings'}' : ''}',
-          _ => '${e.detail == 'surge' ? 'A storm surge' : 'A flood'} began: ${e.amount} tiles of land go under water',
+          'ended' => tr('weatherEventLog:floodFellBack'),
+          'hit' => tr('weatherEventLog:waterMoved', count: int.tryParse(e.detail.replaceFirst('moved:', '')) ?? 0) +
+              (e.amount > 0 ? tr('weatherEventLog:waterDamaged', count: e.amount) : ''),
+          _ => e.detail == 'surge'
+              ? tr('weatherEventLog:stormSurgeBegan', args: {'tiles': e.amount})
+              : tr('weatherEventLog:floodBegan', args: {'tiles': e.amount}),
         };
       case EventKind.meteor:
-        return 'Meteorites struck: ${e.amount} ${e.amount == 1 ? 'unit' : 'units'} hurt'
-            '${e.detail.startsWith('buildings:') && e.detail != 'buildings:0' ? ', ${e.detail.substring(10)} buildings hit' : ''}';
+        final hit = e.detail.startsWith('buildings:') && e.detail != 'buildings:0' ? e.detail.substring(10) : null;
+        return hit == null
+            ? tr('weatherEventLog:meteorStruck', count: e.amount)
+            : tr('weatherEventLog:meteorStruckBuildings', count: e.amount, args: {'buildings': hit});
       case EventKind.rogueAi:
-        return e.phase == 'ended' ? 'Research savings recovered' : 'Rogue AI disrupted research savings';
+        return e.phase == 'ended'
+            ? tr('weatherEventLog:researchRecovered')
+            : tr('weatherEventLog:rogueAiDisrupted');
       case EventKind.fog:
-        return e.phase == 'ended' ? 'The fog lifted' : 'Fog: sight halved for ${TerrainEvents.fogRounds} rounds';
+        return e.phase == 'ended'
+            ? tr('weatherEventLog:fogLifted')
+            : tr('weatherEventLog:fogHalved', args: {'rounds': TerrainEvents.fogRounds});
       case EventKind.sword:
         return switch (e.phase) {
-          'started' => 'A ruin with a magic sword appeared',
-          'taken' => 'A commander took the magic sword',
-          'dropped' => 'The commander fell: the sword lies there, ${e.amount} rounds left',
-          _ => 'The magic sword lost its power',
+          'started' => tr('weatherEventLog:swordAppeared'),
+          'taken' => tr('weatherEventLog:swordTaken'),
+          'dropped' => tr('weatherEventLog:swordDropped', args: {'rounds': e.amount}),
+          _ => tr('weatherEventLog:swordLost'),
         };
     }
   }

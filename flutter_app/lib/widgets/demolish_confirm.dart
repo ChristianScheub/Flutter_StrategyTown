@@ -10,14 +10,14 @@ class DemolishConfirm {
   DemolishConfirm._();
 
   /// The label of the button for [b] ("Tear down Mill").
-  static String label(Building b) => 'Tear down ${BuildingSpecs.of(b.type).name}';
+  static String label(Building b) => tr('buildingDemolish:tearDown', args: {'name': b.type.nameIn(null)});
 
   /// Why the button cannot be used now (null: it can).
   static String? blocked(ActionError? e) => switch (e) {
         null => null,
-        ActionError.cannotDemolish => 'The city centre stays',
-        ActionError.cannotAct => 'No actions left',
-        _ => 'Not possible here',
+        ActionError.cannotDemolish => tr('buildingDemolish:cityCentreStays'),
+        ActionError.cannotAct => tr('buildingDemolish:noActionsLeft'),
+        _ => tr('buildingDemolish:notPossibleHere'),
       };
 
   /// What goes with the building besides itself, as a warning in the dialog.
@@ -26,17 +26,16 @@ class DemolishConfirm {
       final cities = state.buildings.where((x) => x.ownerID == b.ownerID && x.type == BuildingType.cityCenter).length;
       final settler = state.units.any((u) => u.ownerID == b.ownerID && u.type == UnitType.settler);
       if (cities == 1 && !settler) {
-        return 'This is your last city and you have no settler: you have ${GameState.homelessLimit} rounds '
-            'to take a city, or you lose.';
+        return tr('buildingDemolish:lastCity', args: {'rounds': GameState.homelessLimit});
       }
-      return 'The city is gone: it no longer trains units.';
+      return tr('buildingDemolish:cityGone');
     }
     if (b.type == BuildingType.library &&
         state.buildings.where((x) => x.ownerID == b.ownerID && x.type == BuildingType.library).length == 1) {
-      return 'This is your last library: all research will be forgotten.';
+      return tr('buildingDemolish:lastLibrary');
     }
     if (b.type == BuildingType.university && state.researchOf(b.ownerID).busy(b.id)) {
-      return 'The research running here is lost.';
+      return tr('buildingDemolish:researchLost');
     }
     return null;
   }

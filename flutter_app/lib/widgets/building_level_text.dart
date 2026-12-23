@@ -1,5 +1,7 @@
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
+
 /// What the level of a building does, in words, for the action panels (2D
 /// and 3D): now and after the next upgrade. Only for the types whose level
 /// has a bonus that is easy to miss (bonus buildings, barracks, harbour,
@@ -18,11 +20,16 @@ class BuildingLevelText {
     if (b.atMaxLevel) return null;
     final up = b.upgrade();
     return switch (b) {
-      Harbour h => 'Boats ${_pct(h.boatDiscount)} → ${_pct((up as Harbour).boatDiscount)} cheaper',
-      Barracks k => 'Training ${_pct(k.trainingDiscount)} → ${_pct((up as Barracks).trainingDiscount)} cheaper',
+      Harbour h => tr('buildingLevelText:harbourNext',
+          args: {'from': _pct(h.boatDiscount), 'to': _pct((up as Harbour).boatDiscount)}),
+      Barracks k => tr('buildingLevelText:barracksNext',
+          args: {'from': _pct(k.trainingDiscount), 'to': _pct((up as Barracks).trainingDiscount)}),
       _ when b.type == BuildingType.airfield => _fuelStep(b, up),
-      _ when _bonusKind(b.type) != null =>
-        '${_bonusKind(b.type)} +${_pct(_bonusShare(b))} → +${_pct(_bonusShare(up))}',
+      _ when _bonusKind(b.type) != null => tr('buildingLevelText:bonusNext', args: {
+          'kind': _bonusKind(b.type)!,
+          'from': _pct(_bonusShare(b)),
+          'to': _pct(_bonusShare(up)),
+        }),
       _ => null,
     };
   }
@@ -31,30 +38,36 @@ class BuildingLevelText {
   /// one whose level has no effect), else null.
   static String? maxLevel(Building b) {
     if (!b.atMaxLevel) return null;
-    if (b.maxLevel == 1) return 'No upgrades';
+    if (b.maxLevel == 1) return tr('buildingLevelText:noUpgrades');
     // Without a highest level of its own: its next upgrade would cost more
     // than a store holds.
-    return b.maxLevel == null || b.level < b.maxLevel! ? 'Max level' : 'Max level (${b.maxLevel})';
+    return b.maxLevel == null || b.level < b.maxLevel!
+        ? tr('buildingLevelText:maxLevel')
+        : tr('buildingLevelText:maxLevelOf', args: {'level': b.maxLevel!});
   }
 
   static String? _effect(Building b) => switch (b) {
-        Harbour h => 'Boats trained here ${_pct(h.boatDiscount)} cheaper',
-        Barracks k => 'Training ${_pct(k.trainingDiscount)} cheaper',
-        _ when b.type == BuildingType.airfield => 'Aircraft fuel range +${AirRules.fuelBonus(b)} around this airfield',
-        _ when _bonusKind(b.type) != null => '${_bonusKind(b.type)} +${_pct(_bonusShare(b))} (the best 3 count)',
+        Harbour h => tr('buildingLevelText:harbourNow', args: {'discount': _pct(h.boatDiscount)}),
+        Barracks k => tr('buildingLevelText:barracksNow', args: {'discount': _pct(k.trainingDiscount)}),
+        _ when b.type == BuildingType.airfield =>
+          tr('buildingLevelText:airfieldNow', args: {'range': AirRules.fuelBonus(b)}),
+        _ when _bonusKind(b.type) != null => tr('buildingLevelText:bonusNow', args: {
+            'kind': _bonusKind(b.type)!,
+            'share': _pct(_bonusShare(b)),
+          }),
         _ => null,
       };
 
   static String _fuelStep(Building b, Building up) {
     final now = AirRules.fuelBonus(b), then = AirRules.fuelBonus(up);
-    if (then > now) return 'Aircraft fuel range +$now → +$then';
-    return 'Aircraft fuel range +$now (+${now + 1} at level ${(now + 1) * 2})';
+    if (then > now) return tr('buildingLevelText:fuelNext', args: {'from': now, 'to': then});
+    return tr('buildingLevelText:fuelNowStep', args: {'now': now, 'next': now + 1, 'level': (now + 1) * 2});
   }
 
   static String? _bonusKind(BuildingType t) => switch (t) {
-        BuildingType.mill => 'Food',
-        BuildingType.sawmill => 'Wood',
-        BuildingType.masonsLodge => 'Stone and iron',
+        BuildingType.mill => tr('buildingLevelText:bonusFood'),
+        BuildingType.sawmill => tr('buildingLevelText:bonusWood'),
+        BuildingType.masonsLodge => tr('buildingLevelText:bonusStoneIron'),
         _ => null,
       };
 

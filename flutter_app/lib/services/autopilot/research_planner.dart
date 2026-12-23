@@ -4,6 +4,8 @@ import '../../ui3d/hud/era_view.dart';
 import '../../ui3d/hud/mastery_panel.dart' show MasteryView;
 import '../../ui3d/hud/era_gift.dart' show EraGiftDialog;
 import 'research_settings.dart';
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// One technology the autopilot would start, and why.
 class ResearchPick {
@@ -82,14 +84,15 @@ class ResearchPlanner {
         ResearchPick(
           e.$1,
           e.$2 == -2
-              ? 'recommended'
+              ? tr('researchPlanner:recommended')
               : e.$2 == -1
-                  ? 'opens the next era'
+                  ? tr('researchPlanner:opensEra')
                   : e.$3 < 0
-                      ? 'catch-up'
+                      ? tr('researchPlanner:catchUp')
                       : s.goal == ResearchGoal.tech
-                          ? 'on the way to ${tree.byId(s.techId!)?.name ?? 'the goal'}'
-                          : 'fits the goal',
+                          ? tr('researchPlanner:onTheWay',
+                              args: {'name': tree.byId(s.techId!)?.nameIn(null) ?? tr('researchPlanner:theGoal')})
+                          : tr('researchPlanner:fitsGoal'),
         ),
     ];
   }
@@ -111,7 +114,7 @@ class ResearchPlanner {
     final out = <(GameCommand, String)>[];
     if (s.pickGift && state.researchOf(me).giftsPending > 0) {
       final line = EraGiftDialog.recommended(state, me);
-      if (line != null) out.add((ChooseEraGift(me, line.name), 'free era gift: ${MasteryRules.info(line).name}'));
+      if (line != null) out.add((ChooseEraGift(me, line.name), tr('researchPlanner:eraGift', args: {'name': MasteryRules.info(line).name})));
     }
     final free = freeUniversities(state, me);
     final picks = ranked(state, me, s);
@@ -123,7 +126,7 @@ class ResearchPlanner {
       final p = picks[i];
       if (!have.hasEnoughMultiple(p.tech.cost)) break;
       have = have.subtractMultiple(p.tech.cost);
-      out.add((StartResearch(me, u.id, p.tech.id), '${p.tech.name} (${p.reason})'));
+      out.add((StartResearch(me, u.id, p.tech.id), tr('researchPlanner:pick', args: {'name': p.tech.nameIn(null), 'reason': p.reason})));
       i++;
       used++;
     }
@@ -134,7 +137,7 @@ class ResearchPlanner {
       ]..sort((a, b) => MasteryView.unitsInLine(state, me, b).compareTo(MasteryView.unitsInLine(state, me, a)));
       // The runner tries them in this order and stops at the first that works.
       for (final line in lines) {
-        out.add((BuyMastery(me, line.name), 'mastery: ${MasteryRules.info(line).name}'));
+        out.add((BuyMastery(me, line.name), tr('researchPlanner:mastery', args: {'name': MasteryRules.info(line).name})));
       }
     }
     return out;

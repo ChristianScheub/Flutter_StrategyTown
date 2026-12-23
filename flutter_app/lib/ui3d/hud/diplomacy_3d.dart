@@ -271,13 +271,26 @@ class Diplomacy3D extends ConsumerWidget {
     final near = cities.where((c) => army.any((p) => p.manhattanDistance(c) <= nearCity)).length;
     return [
       if (allies.isNotEmpty)
-        ('Their allies', '${allies.map(name).join(', ')} – allies may join the war', true)
+        (tr('diplomacyWarFacts:theirAllies'),
+            tr('diplomacyWarFacts:alliesMayJoin', args: {'names': allies.map(name).join(', ')}), true)
       else
-        ('Their allies', 'none', false),
-      if (pacts.isNotEmpty) ('Their pacts', '${pacts.map(name).join(', ')} – a pact does not join a war', false),
-      ('Fighters', '${state.fogOfWar && !Vision.agiSight(state, me) && !Vision.sideOf(state, me).contains(other) ? 'theirs in sight' : 'theirs'} $theirs · yours $mineFighters',
-          theirs > mineFighters),
-      ('Your cities', near == 0 ? 'none within $nearCity tiles of their army' : '$near of ${cities.length} within $nearCity tiles of their army', near > 0),
+        (tr('diplomacyWarFacts:theirAllies'), tr('diplomacyWarFacts:none'), false),
+      if (pacts.isNotEmpty)
+        (tr('diplomacyWarFacts:theirPacts'), tr('diplomacyWarFacts:pactNoJoin', args: {'names': pacts.map(name).join(', ')}), false),
+      (
+        tr('diplomacyWarFacts:fighters'),
+        state.fogOfWar && !Vision.agiSight(state, me) && !Vision.sideOf(state, me).contains(other)
+            ? tr('diplomacyWarFacts:fightersInSight', args: {'theirs': theirs, 'mine': mineFighters})
+            : tr('diplomacyWarFacts:fightersAll', args: {'theirs': theirs, 'mine': mineFighters}),
+        theirs > mineFighters,
+      ),
+      (
+        tr('diplomacyWarFacts:yourCities'),
+        near == 0
+            ? tr('diplomacyWarFacts:noCityNear', args: {'tiles': nearCity})
+            : tr('diplomacyWarFacts:citiesNear', args: {'near': near, 'total': cities.length, 'tiles': nearCity}),
+        near > 0,
+      ),
     ];
   }
 
@@ -598,7 +611,7 @@ class Diplomacy3D extends ConsumerWidget {
   static String _offerContext(BuildContext context, GameState state, String me, String from, String Function(String) name) {
     final wars = [
       for (final id in state.activePlayerIds)
-        if (id != from && DiplomacyRules.atWar(state, from, id)) id == me ? 'you' : name(id),
+        if (id != from && DiplomacyRules.atWar(state, from, id)) id == me ? context.t('offerWords:you') : name(id),
     ];
     return context.t('diplomacy:offerContext', args: {
       'name': name(from),

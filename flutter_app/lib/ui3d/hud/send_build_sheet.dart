@@ -49,18 +49,18 @@ class SendBuildSheet extends StatefulWidget with ScrollsItself {
 
   /// The name of a kind of tile.
   static String terrainName(TileType type) => switch (type) {
-        TileType.grass => 'Grassland',
-        TileType.forest => 'Forest',
-        TileType.mountain => 'Mountains',
-        TileType.water => 'Water',
+        TileType.grass => tr('sendBuildText:grassland'),
+        TileType.forest => tr('sendBuildText:forest'),
+        TileType.mountain => tr('sendBuildText:mountains'),
+        TileType.water => tr('sendBuildText:water'),
       };
 
   /// "about 3 turns", or a word when there is no route.
   static String turnsText(int? turns) => turns == null
-      ? 'no known route'
+      ? tr('sendBuildText:noKnownRoute')
       : turns <= 1
-          ? 'this turn'
-          : 'about $turns turns';
+          ? tr('sendBuildText:thisTurn')
+          : tr('sendBuildText:aboutTurns', args: {'count': turns});
 
   @override
   State<SendBuildSheet> createState() => _SendBuildSheetState();
@@ -238,7 +238,7 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
                       tooltip: SendBuild.blockedText(o) ??
                           (o.waits
                               ? context.t('sendBuildSheet:waitsTooltip',
-                                  args: {'missing': SendBuild.missingText(state, unit.ownerID, o.type, context: context)})
+                                  args: {'missing': SendBuild.missingText(state, unit.ownerID, o.type)})
                               : null),
                       onTap: o.enabled ? () => widget.onChoose(o.type) : null,
                     ),
@@ -329,7 +329,7 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
           context.t('sendBuildSheet:waitsInfo', args: {
             'resources': SendBuild.missing(state, unit.ownerID, o.type).keys.map((r) => r.wordIn(context)).join(context.t('common:and')),
             'name': name,
-            'missing': SendBuild.missingText(state, unit.ownerID, o.type, context: context),
+            'missing': SendBuild.missingText(state, unit.ownerID, o.type),
           }),
         ),
       _ => (Icons.construction_rounded, HudStyle.good, context.t('sendBuildSheet:builds', args: {'name': name, 'what': what ?? ''})),

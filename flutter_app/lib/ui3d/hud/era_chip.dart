@@ -78,13 +78,13 @@ class EraChip extends StatelessWidget {
     final techName = first == null ? null : techNameIn(context, first.techId);
     final extra = active.length > 1 ? ' +${active.length - 1}' : '';
     final line1 = idle ? (compact ? context.t('eraChip:research') : context.t('eraChip:chooseResearch')) : '$techName$extra';
-    final line2 = idle ? EraRules.nameOf(era) : context.t('eraChip:rLeft', args: {'count': first!.turnsLeft});
+    final line2 = idle ? eraNameIn(context, era) : context.t('eraChip:rLeft', args: {'count': first!.turnsLeft});
     final progress = idle ? null : progressOf(state, me, first!);
     final label = idle
-        ? context.t('eraChip:chipLabelIdle', args: {'roman': roman, 'name': EraRules.nameOf(era)})
+        ? context.t('eraChip:chipLabelIdle', args: {'roman': roman, 'name': eraNameIn(context, era)})
         : context.t('eraChip:chipLabel', count: first!.turnsLeft, args: {
             'roman': roman,
-            'name': EraRules.nameOf(era),
+            'name': eraNameIn(context, era),
             'tech': '$techName',
             'count': first.turnsLeft,
           });
@@ -394,7 +394,7 @@ class EraComparison extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (r.seen)
-              Text(EraRules.nameOf(r.era!), style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w700)),
+              Text(eraNameIn(context, r.era!), style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w700)),
             Text(detail, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ]),
         ),

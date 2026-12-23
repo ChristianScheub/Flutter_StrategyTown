@@ -57,7 +57,7 @@ class AutoExploreButton extends ConsumerWidget {
           child: Chip(
             key: const ValueKey('explore'),
             avatar: Icon(Icons.explore, size: 18, color: Colors.green.shade700),
-            label: Text(context.t('autoExploreButton:exploring', args: {'mode': mode.label}), overflow: TextOverflow.ellipsis),
+            label: Text(context.t('autoExploreButton:exploring', args: {'mode': context.t('exploreMode:${mode.name}.title', fallback: mode.label)}), overflow: TextOverflow.ellipsis),
           ),
         ),
         const SizedBox(width: 6),
@@ -98,8 +98,8 @@ class AutoExploreButton extends ConsumerWidget {
                   key: ValueKey('explore:${m.name}'),
                   value: m,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(m.label),
-                    Text(m.help, style: TextStyle(fontSize: 12, color: Theme.of(chipContext).hintColor)),
+                    Text(chipContext.t('exploreMode:${m.name}.title', fallback: m.label)),
+                    Text(chipContext.t('exploreMode:${m.name}.help', fallback: m.help), style: TextStyle(fontSize: 12, color: Theme.of(chipContext).hintColor)),
                   ]),
                 ),
             ],

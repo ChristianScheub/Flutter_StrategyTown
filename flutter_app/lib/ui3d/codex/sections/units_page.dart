@@ -32,7 +32,7 @@ class UnitPage extends StatelessWidget {
       if (p.fuel > 0) CodexPill(context.t('codexUnits:ability.fuelLimit', args: {'value': p.fuel})),
       for (final g in p.gathers.entries)
         CodexPill(context
-            .t('codexUnits:ability.gathers', args: {'amount': g.value, 'resource': _resource(context, g.key)})),
+            .t('codexUnits:ability.gathers', args: {'amount': g.value, 'resource': g.key.wordIn(context)})),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       CodexHero(
@@ -141,13 +141,6 @@ class UnitPage extends StatelessWidget {
     };
     return CodexPill(text, icon: icon, tone: tone);
   }
-
-  String _resource(BuildContext context, ResourceType type) => switch (type) {
-        ResourceType.food => context.t('codexUnits:resource.food'),
-        ResourceType.wood => context.t('codexUnits:resource.wood'),
-        ResourceType.stone => context.t('codexUnits:resource.stone'),
-        ResourceType.iron => context.t('codexUnits:resource.iron'),
-      };
 
   Widget? _costBlock(BuildContext context, UnitProfile p) {
     if (p.trainers.isEmpty) return null;

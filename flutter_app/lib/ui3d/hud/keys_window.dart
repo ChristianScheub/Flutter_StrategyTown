@@ -116,7 +116,11 @@ class KeysWindow extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(children: [
-              SizedBox(width: 132, child: Wrap(spacing: 4, runSpacing: 4, children: [for (final k in keys) _cap(k)])),
+              SizedBox(
+                  width: 132,
+                  child: Wrap(spacing: 4, runSpacing: 4, children: [
+                    for (final k in keys) _cap(k == 'Right click' ? context.t('keyCaps:rightClick') : k),
+                  ])),
               const SizedBox(width: 10),
               Expanded(child: Text(context.t('keysWindow:$what'), style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
             ]),

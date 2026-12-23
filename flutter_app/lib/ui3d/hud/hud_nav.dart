@@ -480,7 +480,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   // Watched in build (live: the statuses follow the game while the window is open).
   late FirstStepsController _steps;
   late GameState _state;
-  String _autopilot = 'Manual';
+  String _autopilot = tr('hudNavText:manual');
 
   /// Runs [f] after the window closes (the entry opens its own window).
   void _run(VoidCallback f) {

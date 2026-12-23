@@ -9,6 +9,7 @@ import '../ui3d/hud/hud_style.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_harvest_service.dart';
 import '../services/auto_harvest/worker_autopilot.dart';
+import '../l10n/engine_texts.dart';
 
 /// The "Auto-harvest" switch for a selected harvesting unit of the human
 /// player (lumberjack, miner, farmer, ...). A unit that can harvest more than
@@ -33,20 +34,6 @@ class AutoHarvestToggle extends ConsumerStatefulWidget {
 class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
   ResourceType? _choice;
 
-  static String _name(BuildContext context, ResourceType type) => switch (type) {
-        ResourceType.wood => context.t('autoHarvest:wood'),
-        ResourceType.stone => context.t('autoHarvest:stone'),
-        ResourceType.iron => context.t('autoHarvest:iron'),
-        ResourceType.food => context.t('autoHarvest:food'),
-      };
-
-  /// The resource as written inside a sentence (a language that keeps nouns capital says so in its texts).
-  static String _inSentence(BuildContext context, ResourceType type) => switch (type) {
-        ResourceType.wood => context.t('autoHarvest:inSentence.wood'),
-        ResourceType.stone => context.t('autoHarvest:inSentence.stone'),
-        ResourceType.iron => context.t('autoHarvest:inSentence.iron'),
-        ResourceType.food => context.t('autoHarvest:inSentence.food'),
-      };
 
   Widget _modeChip(BuildContext context, Unit unit) => _modeChipBody(context, ref, unit);
 
@@ -72,8 +59,8 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
           tooltip: HudStyle.hoverTip(
               context,
               on
-                  ? context.t('autoHarvest:tipOn', args: {'resource': _inSentence(context, chosen)})
-                  : context.t('autoHarvest:tipOff', args: {'resource': _inSentence(context, chosen)})),
+                  ? context.t('autoHarvest:tipOn', args: {'resource': chosen.wordIn(context)})
+                  : context.t('autoHarvest:tipOff', args: {'resource': chosen.wordIn(context)})),
           selected: on,
           onSelected: (value) {
             if (value) {
@@ -88,7 +75,7 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
           for (final type in types)
             ChoiceChip(
               key: ValueKey('auto-harvest:${type.name}'),
-              label: Text('${Resource.resourceIcons[type] ?? ''} ${_name(context, type)}'),
+              label: Text('${Resource.resourceIcons[type] ?? ''} ${type.nameIn(context)}'),
               selected: chosen == type,
               onSelected: (_) {
                 setState(() => _choice = type);
@@ -123,7 +110,7 @@ Widget _modeChipBody(BuildContext context, WidgetRef ref, Unit unit) {
     tooltip: HudStyle.hoverTip(
         context,
         context.t('autoHarvest:tipWorker', args: {
-          'next': next == WorkerMode.off ? context.t('autoHarvest:byHandInSentence') : next.label.toLowerCase(),
+          'next': next == WorkerMode.off ? context.t('autoHarvest:byHandInSentence') : context.t('workerMode:${next.name}.inSentence'),
         })),
     onPressed: () {
       if (!runner.setUnitMode(unit.id, next)) {

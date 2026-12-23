@@ -1,10 +1,8 @@
-// The app still builds on Flutter releases before material_ui.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import 'auto_travel_service.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 
 /// "Send to…" for a builder unit, after the destination was tapped: the
@@ -111,10 +109,11 @@ class SendBuild {
   }
 
   /// The name of [type] for the player.
-  static String nameOf(BuildingType type) => BuildingSpecs.of(type).name;
+  static String nameOf(BuildingType type) => type.nameIn(null);
 
   /// [name] with "a" or "an" in front.
-  static String withArticle(String name) => '${'AEIOU'.contains(name[0]) ? 'an' : 'a'} $name';
+  static String withArticle(String name) =>
+      tr('sendBuild:withArticle', args: {'name': name}, context: 'AEIOU'.contains(name[0]) ? 'vowel' : null);
 
   /// What [playerId] still lacks for [type] (empty: nothing).
   static Map<ResourceType, int> missing(GameState state, String playerId, BuildingType type) {
@@ -127,48 +126,51 @@ class SendBuild {
   }
 
   /// [missing] as text, e.g. "20 stone and 5 wood".
-  static String missingText(GameState state, String playerId, BuildingType type, {BuildContext? context}) {
-    final parts = [for (final e in missing(state, playerId, type).entries) '${shortCost(e.value)} ${e.key.wordIn(context)}'];
-    if (parts.isEmpty) return namedText(context, 'common:nothing', 'nothing');
+  static String missingText(GameState state, String playerId, BuildingType type) {
+    final parts = [
+      for (final e in missing(state, playerId, type).entries)
+        tr('sendBuild:missingPart', args: {'amount': shortCost(e.value), 'resource': e.key.wordIn(null)})
+    ];
+    if (parts.isEmpty) return tr('sendBuild:nothing');
     if (parts.length == 1) return parts.first;
-    return '${parts.sublist(0, parts.length - 1).join(', ')}${namedText(context, 'common:and', ' and ')}${parts.last}';
+    return tr('sendBuild:pair', args: {'first': parts.sublist(0, parts.length - 1).join(', '), 'second': parts.last});
   }
 
   /// Why a building could not be put up at [at], for a message.
   static String failureText(GameState state, Position at, ActionError? error) {
-    if (state.getBuildingAt(at) != null) return 'the tile is taken';
+    if (state.getBuildingAt(at) != null) return tr('sendBuild:failOccupied');
     return switch (error) {
-      ActionError.needsCoast => 'it needs the coast',
-      ActionError.alreadyBuilt => 'the limit is reached',
-      ActionError.notResearched => 'research is needed',
-      ActionError.cannotBuildHere => 'not on this kind of tile',
-      ActionError.notInCityArea => 'it only stands on your city tiles',
-      ActionError.reservedForCity => 'city tiles are for city buildings',
-      ActionError.foreignCityArea => "it is another player's city",
-      ActionError.foreignTerritory => 'it is land of another player',
-      ActionError.notLinked => 'a tower must touch land of your city, tower or fortress',
-      ActionError.notOwnTerritory => 'it only goes on land of yours',
-      ActionError.cityLimit => 'the city is full (upgrade it)',
-      ActionError.cityTooSmall => 'it needs a city of level 5',
-      _ => 'not possible',
+      ActionError.needsCoast => tr('sendBuild:failNeedsCoast'),
+      ActionError.alreadyBuilt => tr('sendBuild:failLimit'),
+      ActionError.notResearched => tr('sendBuild:failNotResearched'),
+      ActionError.cannotBuildHere => tr('sendBuild:failCannotBuildHere'),
+      ActionError.notInCityArea => tr('sendBuild:failNotInCityArea'),
+      ActionError.reservedForCity => tr('sendBuild:failReservedForCity'),
+      ActionError.foreignCityArea => tr('sendBuild:failForeignCityArea'),
+      ActionError.foreignTerritory => tr('sendBuild:failForeignTerritory'),
+      ActionError.notLinked => tr('sendBuild:failNotLinked'),
+      ActionError.notOwnTerritory => tr('sendBuild:failNotOwnTerritory'),
+      ActionError.cityLimit => tr('sendBuild:failCityLimit'),
+      ActionError.cityTooSmall => tr('sendBuild:failCityTooSmall'),
+      _ => tr('sendBuild:failOther'),
     };
   }
 
   /// Why an option cannot be chosen, short, for its tile.
   static String? blockedText(SendBuildOption o) => switch (o.error) {
         null || ActionError.notEnoughResources => null,
-        ActionError.needsCoast => 'Needs the coast',
-        ActionError.occupied => 'Tile is taken',
-        ActionError.cannotBuildHere => 'Not on this tile',
-        ActionError.notInCityArea => 'Only in a city',
-        ActionError.reservedForCity => 'Not on city tiles',
-        ActionError.foreignCityArea => "Another player's city",
-        ActionError.foreignTerritory => 'Land of another player',
-        ActionError.notLinked => 'Must touch your land',
-        ActionError.notOwnTerritory => 'Only on your land',
-        ActionError.cityLimit => 'City is full',
-        ActionError.cityTooSmall => 'Needs a City (level 5)',
-        _ => 'Not possible',
+        ActionError.needsCoast => tr('sendBuild:blockedNeedsCoast'),
+        ActionError.occupied => tr('sendBuild:blockedOccupied'),
+        ActionError.cannotBuildHere => tr('sendBuild:blockedCannotBuildHere'),
+        ActionError.notInCityArea => tr('sendBuild:blockedNotInCityArea'),
+        ActionError.reservedForCity => tr('sendBuild:blockedReservedForCity'),
+        ActionError.foreignCityArea => tr('sendBuild:blockedForeignCityArea'),
+        ActionError.foreignTerritory => tr('sendBuild:blockedForeignTerritory'),
+        ActionError.notLinked => tr('sendBuild:blockedNotLinked'),
+        ActionError.notOwnTerritory => tr('sendBuild:blockedNotOwnTerritory'),
+        ActionError.cityLimit => tr('sendBuild:blockedCityLimit'),
+        ActionError.cityTooSmall => tr('sendBuild:blockedCityTooSmall'),
+        _ => tr('sendBuild:blockedOther'),
       };
 
   /// How long [unit] takes to [at], in turns (null: no route found).

@@ -1,13 +1,19 @@
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
+
 /// Which buildings the repair autopilot sets to repair themselves.
 enum RepairScope {
   defence('Defence', 'City centres, walls, towers and fortresses.'),
   economy('Economy', 'Everything that is not defence: farms, mines, camps, mills, libraries and so on.'),
   all('All buildings', 'Every building you own, now and every one you build later.');
 
-  final String label, help;
-  const RepairScope(this.label, this.help);
+  final String _label, _help;
+  const RepairScope(this._label, this._help);
+
+  String get label => tr('repairScope:$name.title', fallback: _label);
+  String get help => tr('repairScope:$name.help', fallback: _help);
 
   /// Whether [type] is in this scope.
   bool covers(BuildingType type) {

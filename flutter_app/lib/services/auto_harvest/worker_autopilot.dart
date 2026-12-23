@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/event_response.dart';
 
 import 'auto_harvest_service.dart';
+import '../../l10n/app_texts.dart';
 
 /// What a worker type does by itself when it has no order.
 enum WorkerMode {
@@ -17,9 +18,11 @@ enum WorkerMode {
   /// building. If it cannot pay yet it waits at the site.
   build('Build', 'Every new worker goes to the next free site, waits there until it can pay, and builds.');
 
-  final String label;
-  final String help;
-  const WorkerMode(this.label, this.help);
+  final String _label, _help;
+  const WorkerMode(this._label, this._help);
+
+  String get label => tr('workerMode:$name.title', fallback: _label);
+  String get help => tr('workerMode:$name.help', fallback: _help);
 }
 
 /// The autopilot of the workers of the human player: for each worker type

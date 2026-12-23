@@ -10,6 +10,7 @@ import 'era_chip.dart';
 import 'era_view.dart';
 import 'feel.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What the moment of a new era says (the first time full screen, later a
 /// banner): the era and how it stands to the rivals the player may see.
@@ -23,7 +24,7 @@ class EraMoment {
   const EraMoment(this.era, this.round, this.standing);
 
   String get roman => EraRules.romanOf(era);
-  String get name => EraRules.nameOf(era);
+  String get name => eraNameIn(null, era);
 
   /// The moment of [me] standing in [era] in [state].
   static EraMoment of(GameState state, String me, int era) {
@@ -32,12 +33,12 @@ class EraMoment {
     final ahead = rows.where((r) => r.era! > era);
     final level = rows.where((r) => r.era! == era);
     final text = ahead.isNotEmpty
-        ? '${names(ahead)} ${ahead.length == 1 ? 'is' : 'are'} ahead of you'
+        ? tr('eraMomentText:aheadOfYou', count: ahead.length, args: {'names': names(ahead)})
         : level.isNotEmpty
-            ? '${names(level)} ${level.length == 1 ? 'is' : 'are'} level'
+            ? tr('eraMomentText:isLevel', count: level.length, args: {'names': names(level)})
             : rows.isEmpty
-                ? 'Nobody else is in sight'
-                : 'You are the first';
+                ? tr('eraMomentText:nobodyInSight')
+                : tr('eraMomentText:youAreFirst');
     return EraMoment(era, state.turn, text);
   }
 }

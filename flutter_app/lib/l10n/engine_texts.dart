@@ -5,18 +5,19 @@ import 'package:game_core/game_core.dart';
 
 import 'app_texts.dart';
 
-/// [key] in the language of [context], in English without one (the static helpers of the HUD are used without a
-/// context in tests); [fallback] where the file has no entry.
-String namedText(BuildContext? context, String key, String fallback, {int? count, Map<String, Object> args = const {}}) =>
-    context != null
-        ? context.t(key, count: count, args: args, fallback: fallback)
-        : AppTexts.forLocale(const Locale('en'))
-            .t(key, count: count, variables: {...args}, orElse: (_) => fallback);
+/// [key] in the language of [context], without one in the app's current language ([tr]); [fallback] where the file
+/// has no entry.
+String namedText(BuildContext? context, String key, String fallback, {int? count}) => context != null
+    ? context.t(key, count: count, fallback: fallback)
+    : tr(key, count: count, fallback: fallback);
 
 /// [name] inside a sentence or behind a number: English writes it small ("500 wood"), German does not. The file says
 /// which: "common:namesInSentence" is "lower" or anything else.
 String inSentence(BuildContext? context, String name) =>
     namedText(context, 'common:namesInSentence', 'lower') == 'lower' ? name.toLowerCase() : name;
+
+/// The name of era [number] ("Bronze Age").
+String eraNameIn(BuildContext? context, int number) => namedText(context, 'era:$number', EraRules.nameOf(number));
 
 /// The name of the technology with [id], the id itself for one the tree does not have.
 String techNameIn(BuildContext? context, String id) => TechTree.standard.byId(id)?.nameIn(context) ?? id;

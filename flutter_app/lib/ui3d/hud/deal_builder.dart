@@ -160,7 +160,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         value: value,
         dropdownColor: HudStyle.panelSolid,
         itemHeight: 48,
-        items: [for (final t in ResourceType.values) DropdownMenuItem(value: t, child: Text(t.name))],
+        items: [for (final t in ResourceType.values) DropdownMenuItem(value: t, child: Text(t.wordIn(context)))],
         onChanged: (t) => setState(() => onChanged(t ?? value)),
       );
 

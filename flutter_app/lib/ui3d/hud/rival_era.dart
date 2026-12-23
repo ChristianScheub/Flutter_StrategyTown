@@ -127,7 +127,7 @@ class RivalEraBlock extends StatelessWidget {
                 context.t('rivalEra:era'),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   EraBadge(EraRules.romanOf(mine.era!), size: 26),
-                  Text(EraRules.nameOf(mine.era!), style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  Text(eraNameIn(context, mine.era!), style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ]),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Row(mainAxisSize: MainAxisSize.min, children: [
@@ -138,7 +138,7 @@ class RivalEraBlock extends StatelessWidget {
                       Text(cmp > 0 ? context.t('rivalEra:ahead') : context.t('rivalEra:behind'), style: TextStyle(color: cmp > 0 ? HudStyle.bad : HudStyle.good, fontSize: 12)),
                     ],
                   ]),
-                  Text(EraRules.nameOf(theirs.era!), style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  Text(eraNameIn(context, theirs.era!), style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ])),
             const SizedBox(height: 4),
             line(context.t('rivalEra:technologies'), t('${mine.techs}'), up('${theirs.techs}')),

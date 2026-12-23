@@ -1304,7 +1304,11 @@ abstract final class ResourceChipFormat {
     if (mine == null) return null;
     final place = 1 + ranking.where((e) => e.value > mine.value).length;
     final tied = ranking.any((e) => e.key != me && e.value == mine.value);
-    if (tied) return short ? '#$place · tied' : '#$place of ${ranking.length} · tied';
-    return '#$place of ${ranking.length}';
+    if (tied) {
+      return short
+          ? tr('gameHudRank:tiedShort', args: {'place': place})
+          : tr('gameHudRank:tied', args: {'place': place, 'total': ranking.length});
+    }
+    return tr('gameHudRank:place', args: {'place': place, 'total': ranking.length});
   }
 }

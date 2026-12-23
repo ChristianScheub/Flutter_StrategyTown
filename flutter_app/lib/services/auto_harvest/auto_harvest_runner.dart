@@ -10,6 +10,8 @@ import 'auto_travel_service.dart';
 import 'march_service.dart';
 import 'worker_autopilot.dart';
 import '../../utils/unit_names.dart';
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Keeps the human player's auto-harvest orders and carries them out.
 ///
@@ -572,7 +574,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       for (final id in ids) {
         final was = GameState.unitById(before.units, id);
         final now = GameState.unitById(next.units, id);
-        final name = (was ?? now)?.spec.name ?? 'Unit';
+        final name = (was ?? now)?.type.nameIn(null) ?? tr('autoHarvestNotes:unitFallback');
         final group = _orders[id]?.group;
         void leave(int why) => (left[group!] ??= [0, 0, 0])[why]++;
         if (now == null) {
@@ -580,14 +582,14 @@ class AutoHarvestRunner extends ChangeNotifier {
           if (group != null) {
             leave(0);
           } else if (was != null) {
-            notices.add(AutoNotice(id, AutoNoticeKind.removed, '$name lost: auto-harvest removed'));
+            notices.add(AutoNotice(id, AutoNoticeKind.removed, tr('autoHarvestNotes:lostRemoved', args: {'name': name})));
           }
         } else if (was != null && now.ownerID != was.ownerID) {
           _orders.remove(id);
           if (group != null) {
             leave(1);
           } else {
-            notices.add(AutoNotice(id, AutoNoticeKind.removed, '$name captured: auto-harvest removed'));
+            notices.add(AutoNotice(id, AutoNoticeKind.removed, tr('autoHarvestNotes:capturedRemoved', args: {'name': name})));
           }
         } else if (!next.isHumanPlayer(now.ownerID)) {
           _orders.remove(id);
@@ -606,8 +608,8 @@ class AutoHarvestRunner extends ChangeNotifier {
                 id,
                 AutoNoticeKind.cancelled,
                 build == null
-                    ? '$name: auto-harvest off (commanded by hand)'
-                    : '$name: build order cancelled (commanded by hand)'));
+                    ? tr('autoHarvestNotes:handOffOff', args: {'name': name})
+                    : tr('autoHarvestNotes:handOffBuild', args: {'name': name})));
           }
         }
       }
@@ -616,12 +618,13 @@ class AutoHarvestRunner extends ChangeNotifier {
         if (rest == 0) _forgetMarch(e.key);
         final [lost, captured, byHand] = e.value;
         final parts = [
-          if (lost > 0) '$lost lost',
-          if (captured > 0) '$captured captured',
-          if (byHand > 0) '$byHand commanded by hand',
+          if (lost > 0) tr('autoHarvestNotes:marchLost', args: {'count': lost}),
+          if (captured > 0) tr('autoHarvestNotes:marchCaptured', args: {'count': captured}),
+          if (byHand > 0) tr('autoHarvestNotes:marchByHand', args: {'count': byHand}),
         ];
-        final what = rest == 0 ? 'march ended' : '$rest march on';
-        notices.add(AutoNotice('', AutoNoticeKind.cancelled, 'March: ${parts.join(', ')}; $what'));
+        final what = rest == 0 ? tr('autoHarvestNotes:marchEnded') : tr('autoHarvestNotes:marchOn', args: {'count': rest});
+        notices.add(AutoNotice(
+            '', AutoNoticeKind.cancelled, tr('autoHarvestNotes:marchNotice', args: {'parts': parts.join(', '), 'what': what})));
       }
       if (notices.isNotEmpty || left.isNotEmpty) {
         notifyListeners();
@@ -774,8 +777,8 @@ class AutoHarvestRunner extends ChangeNotifier {
               _orders.remove(id);
               _stuck.remove(id);
               changed = true;
-              final name = GameState.unitById(read().units, id)?.spec.name ?? 'Unit';
-              notices.add(AutoNotice(id, AutoNoticeKind.removed, '$name cannot get any closer: travel order given up'));
+              final name = GameState.unitById(read().units, id)?.type.nameIn(null) ?? tr('autoHarvestNotes:unitFallback');
+              notices.add(AutoNotice(id, AutoNoticeKind.removed, tr('autoHarvestNotes:stuckTravel', args: {'name': name})));
             }
           } else {
             _stuck.remove(id);
@@ -865,11 +868,12 @@ class AutoHarvestRunner extends ChangeNotifier {
           };
       final parts = [
         for (final t in WorkerAutopilot.types) ...[
-          if ((built[t] ?? 0) > 0) '${built[t]} ${plural(t)} on their way to build ${site(t)}',
-          if ((harvests[t] ?? 0) > 0) '${harvests[t]} ${plural(t)} harvest',
+          if ((built[t] ?? 0) > 0)
+            tr('autoHarvestNotes:builderOnWay', args: {'count': built[t]!, 'units': plural(t), 'site': site(t)}),
+          if ((harvests[t] ?? 0) > 0) tr('autoHarvestNotes:builderHarvest', args: {'count': harvests[t]!, 'units': plural(t)}),
         ],
       ];
-      notices.add(AutoNotice('', AutoNoticeKind.autopilot, 'Autopilot: ${parts.join(', ')}'));
+      notices.add(AutoNotice('', AutoNoticeKind.autopilot, tr('autoHarvestNotes:autopilotNotice', args: {'parts': parts.join(', ')})));
     }
     return adopted;
   }
@@ -923,7 +927,7 @@ class AutoHarvestRunner extends ChangeNotifier {
               if (GameState.unitById(now.units, id) case final u?) u,
           ]);
           _orders.removeWhere((_, o) => o.group == group);
-          notices.add(AutoNotice(ids.first, AutoNoticeKind.removed, '$name cannot get any closer: march given up'));
+          notices.add(AutoNotice(ids.first, AutoNoticeKind.removed, tr('autoHarvestNotes:marchStuck', args: {'name': name})));
           changed = true;
         }
       } else {
