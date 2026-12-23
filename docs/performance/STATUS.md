@@ -152,6 +152,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 67 | Offering pacts, alliances and deals (`_offerPactsAndAlliances` 8.4 %, `_offerDeals` 1.8 % of 100 `hardRules` rounds) | the largest single block found since item 51 | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | **dropped** 08:02: 5.7 of the 8.1 % are the planning pass for the war target, which writes the computer's memory (cannot be cut to the target alone); sorting and opinions are already kept per call | ~1 % removable, below the noise |
 | 68 | Strike module guard without missiles; `_opponentsOnly` kept; building by id without a linear search | 2.4 % + ~1.2 % + ~0.5 % late | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 08:26 (the analysis session prototyped the guard: identical checksums) | ~1 s + ~0.3 s + ~0.15 s of 30 s (estimate) |
 | 69 | Keeping the dam crossing of the hunt module | 261 calls for 15 (country, goal) pairs, 2.5 % of `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 08:25 | ~0.5 s (estimate) |
+| 70 | The recording's checksum at every round end | ~14 ms a round in the app (item 49), not seen by the tool | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 08:47 | at most ~0.2 s per 20 rounds (estimate) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -252,3 +253,6 @@ accepted commands were logged and replayed without any computer logic (checksums
 - **07:58** Hourly round. PRs 480-483 merged. Own alternated runs: late `hardRules` 42.1-42.4 -> 36.0-36.1 s (-15 %, more
   than the sum of what the sessions measured one by one), late `easy` unchanged within noise. `hardRules` rounds 1-20 now
   reach the goal. New: items 62-65.
+- **08:47** Hourly round. PR 486 merged (~1 %). Item 68 built, its PR follows. The returns are small now: the late
+  profile has nothing of its own above about 7 % (moving units, which is mostly the list copy), and the last five merges
+  gave 1-2 % each.
