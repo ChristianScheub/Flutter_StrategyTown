@@ -117,10 +117,12 @@ class TurnService extends BaseGameService {
   /// to its history (players who are out are left out).
   static GameState withRoundStats(GameState state, int round) {
     final players = <String, PlayerRoundStats>{};
-    for (final id in state.playerManager.playerIds) {
-      if (state.isEliminated(id)) continue;
-      final s = StatsService.of(state, id);
-      players[id] = PlayerRoundStats(
+    final ids = [
+      for (final id in state.playerManager.playerIds)
+        if (!state.isEliminated(id)) id,
+    ];
+    for (final s in StatsService.ofEach(state, ids)) {
+      players[s.playerId] = PlayerRoundStats(
           score: s.total, production: s.totalProduction, army: s.armyStrength, cities: s.cities);
     }
     return state.copyWith(history: [...state.history, RoundStats(round: round, players: players)]);
