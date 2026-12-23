@@ -114,7 +114,7 @@ void main() {
     await show(embedded: true);
     expect(find.textContaining('Build '), findsNothing);
     expect(find.textContaining('Dam'), findsNothing);
-    // The flat map has no cards: there the buttons stay.
+    // Without the cards the panel keeps its buttons.
     await show(embedded: false);
     expect(find.textContaining('Build '), findsWidgets);
     expect(find.textContaining('Dam'), findsOneWidget);

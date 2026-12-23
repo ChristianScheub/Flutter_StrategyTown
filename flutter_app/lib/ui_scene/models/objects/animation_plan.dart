@@ -53,7 +53,10 @@ class AnimationPlan {
   static const bobPitch = 2 * math.pi / 180;
 
   static const _sailModels = {'mill'};
-  static const _propellerModels = {'fighter', 'scout_plane', 'bomber', 'patrol_bomber', 'transport_plane'};
+  static const _propellerModels = {'fighter', 'scout_plane', 'bomber', 'patrol_bomber', 'transport_plane', ..._helicopterModels};
+
+  /// Their main rotor is `propeller`, the tail or second rotor `propeller_2`.
+  static const _helicopterModels = {'attack_helicopter', 'transport_helicopter', 'asw_helicopter'};
   static const _boatModels = {
     'fishing_boat',
     'scout_boat',
@@ -63,6 +66,14 @@ class AnimationPlan {
     'flak_cruiser',
     'minelayer',
     'minesweeper',
+    'carrier',
+    'destroyer',
+    'galley',
+    'submarine',
+    'nuclear_submarine',
+    'missile_submarine',
+    'unmanned_submarine',
+    'sea_drone',
   };
 
   /// The named nodes of [modelId] that turn. Empty for models without any.

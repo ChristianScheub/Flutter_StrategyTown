@@ -1243,6 +1243,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             autoplay: const AutoplayStrip(),
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
+            onCancelPick: () => _cancelPick(troop != null),
+            onCloseOverlay: _closeOverlay,
+            onPanMap: (delta) => _gameMapController.panBy?.call(delta),
+            onZoomMap: (factor) => _gameMapController.zoomBy?.call(factor),
             onFocusUnit: (unit) {
               controller.selectUnit(unit.id);
               _gameMapController.jumpToPosition?.call(unit.position);
@@ -1252,6 +1256,66 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         }),
       ),
     );
+  }
+
+  /// Esc: ends what the player is in the middle of choosing, or takes back an
+  /// order that still asks. False when there is nothing of the kind.
+  /// [hasTroop]: the card of a selected troop is on the screen.
+  bool _cancelPick(bool hasTroop) {
+    if (_walls.planning) {
+      _walls.cancel(ref.read(wallPlanProvider));
+      return true;
+    }
+    if (_waterPick != null) {
+      setState(() => _waterPick = null);
+      return true;
+    }
+    if (_marchPick != null) {
+      setState(() => _marchPick = null);
+      return true;
+    }
+    if (ref.read(planSitePickProvider) != null) {
+      ref.read(planSitePickProvider.notifier).state = null;
+      return true;
+    }
+    if (ref.read(sendBuildDraftProvider) != null || ref.read(travelPickProvider) != null) {
+      ref.read(sendBuildDraftProvider.notifier).state = null;
+      ref.read(travelPickProvider.notifier).state = null;
+      ref.read(buildSitePickProvider.notifier).state = null;
+      _draftRoutes.clear();
+      return true;
+    }
+    if (_march != null) {
+      setState(() => _march = null);
+      _draftRoutes.clear();
+      return true;
+    }
+    if (hasTroop && (_troopAttack != null || _troopMove != null)) {
+      setState(() {
+        _troopAttack = null;
+        _troopMove = null;
+      });
+      return true;
+    }
+    return false;
+  }
+
+  /// Esc: closes the round report, the map's own popover or the strip of what
+  /// needs the player. False when none of them is open.
+  bool _closeOverlay() {
+    if (_reportOpen && _reportWidget(ref.read(gameStateProvider)) != null) {
+      setState(() => _reportOpen = false);
+      return true;
+    }
+    if (_gameMapController.closeOverlay?.call() ?? false) return true;
+    if (_needIndex >= 0) {
+      setState(() {
+        _needIndex = -1;
+        _needKey = null;
+      });
+      return true;
+    }
+    return false;
   }
 
   void _toggleDefenseView() {

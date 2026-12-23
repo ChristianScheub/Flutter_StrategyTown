@@ -17,6 +17,7 @@ import 'low_rate_spinner.dart';
 import 'stats_3d.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../input/map_keys.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -69,6 +70,17 @@ class GameHud3D extends StatefulWidget {
   final VoidCallback onResearch;
   final VoidCallback onSwitchPlayer;
   final VoidCallback onClearSelection;
+
+  /// Esc, first step: ends a choice the player is in the middle of (false:
+  /// there is none).
+  final bool Function()? onCancelPick;
+
+  /// Esc, second step: closes what is shown over the map (false: nothing).
+  final bool Function()? onCloseOverlay;
+
+  /// The arrow keys and + / - (see [MapKeys]).
+  final void Function(Offset delta)? onPanMap;
+  final void Function(double factor)? onZoomMap;
 
   /// Selects and shows a unit of the current player (used to step through
   /// the units that can still act). Without it the count is only shown.
@@ -154,6 +166,10 @@ class GameHud3D extends StatefulWidget {
     required this.onResearch,
     required this.onSwitchPlayer,
     required this.onClearSelection,
+    this.onCancelPick,
+    this.onCloseOverlay,
+    this.onPanMap,
+    this.onZoomMap,
     this.onFocusUnit,
     this.onLookAt,
     this.onAttack,
@@ -311,6 +327,14 @@ class _GameHud3DState extends State<GameHud3D> {
     if (!widget.turnBusy) widget.onEndTurn();
   }
 
+  /// One step per press: a pick first, then what is open, then the selection.
+  void _escape() {
+    if (widget.onCancelPick?.call() ?? false) return;
+    if (_compareOpen) return setState(() => _compareOpen = false);
+    if (widget.onCloseOverlay?.call() ?? false) return;
+    widget.onClearSelection();
+  }
+
   void _focusNextUnit() {
     final focus = widget.onFocusUnit;
     final idle = _idleUnits;
@@ -349,11 +373,14 @@ class _GameHud3DState extends State<GameHud3D> {
     final size = MediaQuery.sizeOf(context);
     final compact = size.width < _compactWidth;
     final rail = HudBar.useRail(context);
-    return CallbackShortcuts(
+    return MapKeys(
+      onPan: widget.onPanMap,
+      onZoom: widget.onZoomMap,
+      child: CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter): _endTurn,
         const SingleActivator(LogicalKeyboardKey.numpadEnter): _endTurn,
-        const SingleActivator(LogicalKeyboardKey.escape): widget.onClearSelection,
+        const SingleActivator(LogicalKeyboardKey.escape): _escape,
         const SingleActivator(LogicalKeyboardKey.keyR): widget.onResearch,
         const SingleActivator(LogicalKeyboardKey.keyC): widget.onJumpToFirstCity,
         if (widget.onDefenseView != null) const SingleActivator(LogicalKeyboardKey.keyT): widget.onDefenseView!,
@@ -552,7 +579,7 @@ class _GameHud3DState extends State<GameHud3D> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   // Top bar ------------------------------------------------------------------

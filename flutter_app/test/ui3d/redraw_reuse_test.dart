@@ -153,16 +153,26 @@ void main() {
     expect(told(TerritoryView.of(flooded, 'player')!), plainView(flooded));
   });
 
-  testWidgets('the picture of the world is kept while nothing on it changes and patched where little does', (tester) async {
+  testWidgets('the picture of the world is kept while nothing on it changes, and made in the background it is the one painted', (tester) async {
     final start = europe();
     final explored = ExploredArea()..showWorld(start);
-    WorldLand landOf(GameState s) {
+    WorldLand landOf(GameState s, {bool masked = false}) {
       final factions = FactionView.of(s, FactionTables.of(europe2020, s.regionLayer!))!;
-      return WorldLand.of(TerritoryView.of(s, s.currentPlayerId)!, factions: factions, colors: OwnerColors.of(const []));
+      final view = TerritoryView.of(s, s.currentPlayerId, seen: masked ? (x, y) => true : null, seenStamp: masked ? 1 : null)!;
+      return WorldLand.of(view, factions: factions, colors: OwnerColors.of(const []));
     }
 
     Future<List<int>> bytes(WorldPicture w) async =>
         (await tester.runAsync(() => w.image!.toByteData(format: ui.ImageByteFormat.rawRgba)))!.buffer.asUint8List();
+
+    /// Lets a job in the background run to its end (its slices are timers, the image comes from outside the fake time).
+    Future<void> finish(WorldPicture w) async {
+      for (var i = 0; i < 500 && w.busy; i++) {
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      }
+      expect(w.busy, isFalse);
+    }
 
     final kept = WorldPicture();
     addTearDown(kept.dispose);
@@ -173,30 +183,27 @@ void main() {
     final again = start.copyWith(map: start.map.withTiles([start.map.getTileAt(0, 0)]));
     kept.ensure(again.map, explored, land: landOf(again));
     expect(kept.image, same(first));
-    expect(kept.wholePaints, 1);
+    expect(kept.made, 1);
 
-    // Outposts lost and won: the picture is patched, step by step, and is what a new one shows.
-    var state = start;
-    for (var step = 1; step <= 3; step++) {
-      final gone = state.buildings.where((b) => b.type != BuildingType.cityCenter && b.type != BuildingType.wall).take(4).toSet();
-      expect(gone, isNotEmpty);
-      state = state.copyWith(buildings: [for (final b in state.buildings) if (!gone.contains(b)) b]);
-      final land = landOf(state);
-      kept.ensure(state.map, explored, land: land);
-      final fresh = WorldPicture()..ensure(state.map, explored, land: land);
+    // Outposts lost: made in the background, the image is what painting it shows; asking about every tile (a view that
+    // hides nothing but has a mask) gives the same as going through the list of the land.
+    final gone = start.buildings.where((b) => b.type != BuildingType.cityCenter && b.type != BuildingType.wall).take(8).toSet();
+    final state = start.copyWith(buildings: [for (final b in start.buildings) if (!gone.contains(b)) b]);
+    kept.ensure(state.map, explored, land: landOf(state), background: true);
+    await finish(kept);
+    expect(kept.made, 2);
+    for (final masked in [false, true]) {
+      final fresh = WorldPicture()..ensure(state.map, explored, land: landOf(state, masked: masked));
       addTearDown(fresh.dispose);
-      expect(await bytes(kept), await bytes(fresh), reason: 'step $step');
+      expect(await bytes(kept), await bytes(fresh), reason: 'masked $masked');
     }
-    expect(kept.patchPaints, greaterThan(0));
 
-    // All the land gone: more differs than a patch takes, the picture is painted as a whole.
-    final wholes = kept.wholePaints;
-    final empty = state.copyWith(buildings: const []);
-    kept.ensure(empty.map, explored);
-    final fresh = WorldPicture()..ensure(empty.map, explored);
-    addTearDown(fresh.dispose);
-    expect(kept.wholePaints, wholes + 1);
-    expect(await bytes(kept), await bytes(fresh));
+    // No land at all: transparent nowhere, the terrain alone.
+    kept.ensure(state.map, explored, background: true);
+    await finish(kept);
+    final bare = WorldPicture()..ensure(state.map, explored);
+    addTearDown(bare.dispose);
+    expect(await bytes(kept), await bytes(bare));
   });
 
   test('items are found again where they stand, also after many are gone, and a new one is not', () {

@@ -8,6 +8,11 @@ Files: `flutter_app/assets/models/`. Draft sources: `tools/models/`.
 Each model is one `.glb` file in `flutter_app/assets/models/`. One unit is one tile;
 the model stands on the tile centre with its origin on the ground.
 
+## Map marks
+
+Sea mines, ruins and the magic sword are no buildings or units. `MarksLayer` (`lib/ui_scene/models/marks_layer.dart`)
+looks them up by the kinds `seaMine`, `ruin` and `magicSword`; a kind without a manifest entry is not drawn.
+
 ## Manifest (`assets/models/manifest.json`)
 
 ```json
@@ -148,8 +153,19 @@ is small enough already).
 | `build_people.py` | settler, farmer, lumberjack, miner, architect, commander, soldier troop, archer, mercenary, musketeer |
 | `build_heavy.py` | knight, rider, dragoon, ram, cannon, tank |
 | `build_ships.py` | fishing boat, scout boat, galleon, warship, cruiser, flak cruiser, minelayer, minesweeper |
+| `build_navy.py` | aircraft carrier, destroyer, galley, submarine, nuclear submarine, missile submarine, unmanned submarine, sea drone |
 | `build_air.py` | scout plane, fighter, bomber, transport plane, patrol bomber, paratrooper |
+| `build_rotor.py` (kit `airkit.py`) | attack (AH-64), transport (CH-47) and ASW (SH-60) helicopter |
+| `build_missiles.py` (kit `airkit.py`) | V2, cruise missile, ballistic missile, ICBM, nuclear warhead |
+| `build_jets.py` (kit `airkit.py`) | jet, strike and stealth fighter, jet, stealth and heavy bomber, AWACS |
+| `build_drones.py` (kit `airkit.py`) | combat drone, recon drone, drone swarm, airship |
+| `build_land.py` (kit `landkit.py`) | 24 land units: light, heavy and main battle tank, tank destroyer, self-propelled gun, mobile flak, rocket and SAM launcher, mobile radar, armoured car, mechanised and motorised infantry, howitzer, anti-tank and gas artillery, spy, pikeman, legionary, special forces, partisan, machine-gun team, marines, war elephant, catapult |
 | `build_vegetation.py` | trees, bushes, grass, reed, ferns, flowers, rocks (own folder, see "Far versions") |
+| `build_strategic.py` | Manhattan project, space centre, missile silo, data centre, laser defence, missile defence |
+| `build_marks.py` | ruin, magic sword, sea mine (map marks, drawn by `MarksLayer`) |
+
+The strategic buildings and map marks share `stratkit.py`: one atlas of 16 muted materials (512 px colour, 256 px normal
+map) for every surface, so a model has at most two materials (atlas and `owner_cloth`).
 
 **Conventions every model follows**
 
@@ -161,6 +177,22 @@ is small enough already).
   a roof flag). The objects layer tints exactly that material per player (`ownerMaterial` in the manifest).
 - Parts are built with tubes, ellipsoids and boxes (`tube`, `blob`, `bx`, `path` in the people script) and
   a handful of small textures (cloth weaves are 256 px); one mesh per model.
+
+**Aircraft of the newer kit (`airkit.py`).** Real proportions modelled in metres, smooth shading with hard edges at 35 degrees,
+one `airframe` material with a small shared wear atlas (512 px colour, 256 px normal) tinted per part by vertex colours, ambient
+occlusion, dirt and exhaust soot baked into the same vertex colours, and the owner colour only as a narrow band.
+`preview_air.py` renders a review sheet (game angle, three views, about 100 px).
+
+**The realistic style (the later navy, `navykit.py`).** The eight ships of `build_navy.py` share one 512 px colour atlas
+(deck markings, plating, wear), two materials per model (`navy_atlas`, `owner_cloth` for a small pennant), ambient occlusion
+and waterline grime baked into vertex colours, and smooth shading with hard edges above 35 degrees. `preview_navy.py` renders
+them on dark water from the game's camera angle. GLB sizes after sharing: 59 - 397 KB.
+**Land units of the newer kit (`landkit.py`).** Parts are modelled in metres from real dimensions, smooth shaded with hard
+edges, textured from one 512 px atlas of muted materials that all 24 models share (one texture file), with ambient occlusion
+and ground dust baked into the vertex colours. The owner colour is only a pennant, a narrow band or an armband. Each model has
+two materials (atlas and `owner_cloth`). Vehicles have 2,300 to 6,000 triangles, groups of soldiers 2,200 to 4,600: more than
+the table under "Size" allows for the older style (accepted in the art review for this look). The geometry of one model takes
+80 to 600 kB of graphics memory, about 8 MB if all 24 are on the map at once.
 
 **Look at a result:** `python3 preview.py -- model.glb sheet.png` renders four views.
 
@@ -199,9 +231,10 @@ cd flutter_app && dart run tool/model_report.dart && flutter test test/ui_scene/
 
 A script builds every model of its family; copy only the files you changed. The `bpy` package exists for
 one Python version per release, so use the Python version its wheel names (`pip install bpy` says if it does
-not fit). These commands are read from the scripts (`modelkit.py` takes the folder after `--`) and were not
-yet run end to end in the setup that wrote this section (no Blender there): fix this paragraph when the
-first new unit is built if something differs.
+not fit). Run end to end with `bpy` 5.3.1 on Python 3.13: `build_land.py`, `preview.py`, the copy,
+`merge_manifest.py`, `share_textures.py`, the model report and the tests (the other family scripts were not
+all rebuilt). With this version a rebuild is not byte identical (the triangle order, and for some older
+scripts also vertex data, differ between runs), so compare pictures, not files.
 
 ## Adding a new unit
 
@@ -226,6 +259,7 @@ A new unit gets its model the same way as the existing ones. In order:
    | people | 1,180 - 1,460 (a person is 0.28 units tall) |
    | mounted, ram, cannon, tank | 990 - 2,360 |
    | ships | 910 - 3,430 (warship) |
+   | later navy (realistic style) | 730 - 3,130; the carrier 4,564 (accepted) |
    | aircraft | 1,570 - 3,120 (bomber, 5 meshes) |
    | paratrooper | 790 |
 
