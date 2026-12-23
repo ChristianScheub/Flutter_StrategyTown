@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
 import '../map/position.dart';
@@ -296,6 +298,28 @@ abstract class Building extends Equatable {
   final int maxHealth;
   final int currentHealth;
   final String ownerID; // Owner of the building (player or AI identifier)
+
+  /// Keys of [toJson] the round checksum does not see: they say how the
+  /// building was made (a mine on iron), which follows from the game so far,
+  /// and leaving them out keeps the checksum of every game, and of every
+  /// recording made before the key existed, as it was.
+  static const saveOnlyKeys = ['ironMine'];
+
+  /// What the round checksum hashes for this building: its JSON text without
+  /// [saveOnlyKeys], as bytes; the [String] itself when it has a character
+  /// that does not fit a byte. Made when first asked for (a building never
+  /// changes). A field, because an [Expando] is a slow look-up in a browser.
+  late final Object checksumText = _bytesOf(jsonEncode(toJson()..removeWhere((k, _) => saveOnlyKeys.contains(k))));
+
+  static Object _bytesOf(String text) {
+    final bytes = Uint8List(text.length);
+    for (var i = 0; i < text.length; i++) {
+      final c = text.codeUnitAt(i);
+      if (c > 0xff) return text;
+      bytes[i] = c;
+    }
+    return bytes;
+  }
 
   Building({
     required this.id,

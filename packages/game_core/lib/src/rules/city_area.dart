@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'city_growth.dart';
+import 'combat_rules.dart';
 import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/buildings_by_owner.dart';
@@ -555,8 +556,9 @@ class CityArea {
   /// Whether a building of [type] of [playerId] stands right next to [p] (up,
   /// down, left, right).
   static bool hasNeighbour(GameState state, String playerId, Position p, BuildingType type) {
+    // The buildings around [p] from the index by tile, not every building of the game.
     final all = state.buildings;
-    for (var i = 0, n = all.length; i < n; i++) {
+    for (final i in CombatRules.buildingPlacesWithin(all, p, 1)) {
       final b = all[i];
       if (b.type == type && b.ownerID == playerId && b.position.manhattanDistance(p) == 1) return true;
     }

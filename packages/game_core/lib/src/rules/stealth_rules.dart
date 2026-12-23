@@ -267,10 +267,41 @@ class StealthRules {
       }
       return kept;
     }
-    final scan = _scan(state);
+    final scan = _followedScan(state) ?? _scan(state);
     _scans.insert(0, scan);
     if (_scans.length > _scanSlots) _scans.removeLast();
     return scan;
+  }
+
+  /// The scan of [state] taken from a kept one whose unit list [state]'s is noted as a copy of (see [ListChanges]), when
+  /// no replaced unit can change what was found: none is or was a stealth unit, and each either stands where it stood
+  /// with the same owner and type, or neither was nor is within reach of any candidate. Null otherwise.
+  static _Scan? _followedScan(GameState state) {
+    for (var k = 0; k < _scans.length; k++) {
+      final kept = _scans[k];
+      if (!kept.sameBesidesUnits(state)) continue;
+      final before = kept.units, now = state.units;
+      final changed = ListChanges.between(before, now);
+      if (changed == null || changed.length > 64) continue;
+      var same = true;
+      for (var n = 0; same && n < changed.length; n++) {
+        final a = before[changed[n]], b = now[changed[n]];
+        if (identical(a, b)) continue;
+        if (a.spec.stealth != null || b.spec.stealth != null) {
+          same = false;
+        } else if (a.ownerID != b.ownerID || a.type != b.type || a.position != b.position) {
+          same = !kept.inReach(a.position) && !kept.inReach(b.position);
+        }
+      }
+      if (!same) continue;
+      final scan = kept.onto(state);
+      // Tests (`PerceptionTracker.check`): compared with one worked out from scratch.
+      if (PerceptionTracker.check && !_scan(state).sameAs(scan)) {
+        throw StateError('StealthRules: the followed detection of a state is wrong');
+      }
+      return scan;
+    }
+    return null;
   }
 
   static String _keyOf(Set<String> side) {
@@ -284,6 +315,7 @@ class StealthRules {
     final units = state.units;
     if (Perception.measure) Perception.perceptionScans++;
     final candidates = <Unit>[];
+    final reaches = <int>[];
     final foundBy = <String, Set<String>>{};
     // The largest bonus of any player per medium, worked out once: it sets how far from a stealth unit a detector may stand.
     final bonus = List<int?>.filled(StealthMedium.values.length, null);
@@ -295,8 +327,10 @@ class StealthRules {
       candidates.add(u);
       final reach = rangeOf(maxBase(stealth.medium), mostBonus(stealth.medium), stealth.signature);
       foundBy[u.id] = _detectors(state, u, stealth, reach);
+      // A unit right next to it finds it whatever the reach.
+      reaches.add(math.max(1, reach));
     }
-    return _Scan(state, candidates, foundBy);
+    return _Scan(state, candidates, reaches, foundBy, {});
   }
 
   /// The players with a detector that finds [target]: the tiles within [reach] of it (the largest range of any detector) are looked at.
@@ -338,20 +372,40 @@ class StealthRules {
 
 /// One scan of a state and what it was worked out from: the stealth units that are not exposed and the players that found each.
 class _Scan {
-  final Object units, buildings, research, diplomacy;
+  final List<Unit> units;
+  final Object buildings, research, diplomacy;
   final int turn;
   final List<Unit> candidates;
+
+  /// For each of [candidates] how far from it a unit may matter to who finds it.
+  final List<int> reaches;
   final Map<String, Set<String>> foundBy;
 
   /// The concealed set per side, derived from [foundBy] (the same set for the same side, so the lists made from it keep their identity).
-  final Map<String, Set<String>> bySide = {};
+  final Map<String, Set<String>> bySide;
 
-  _Scan(GameState state, this.candidates, this.foundBy)
+  _Scan(GameState state, this.candidates, this.reaches, this.foundBy, this.bySide)
       : units = state.units,
         buildings = state.buildings,
         research = state.research,
         diplomacy = state.diplomacy,
         turn = state.turn;
+
+  /// This scan for [state], whose other units cannot change it (see [StealthRules._followedScan]).
+  _Scan onto(GameState state) => _Scan(state, candidates, reaches, foundBy, bySide);
+
+  bool inReach(Position p) {
+    for (var i = 0; i < candidates.length; i++) {
+      if (candidates[i].position.manhattanDistance(p) <= reaches[i]) return true;
+    }
+    return false;
+  }
+
+  bool sameBesidesUnits(GameState state) =>
+      identical(buildings, state.buildings) &&
+      identical(research, state.research) &&
+      identical(diplomacy, state.diplomacy) &&
+      turn == state.turn;
 
   bool matches(GameState state) =>
       identical(units, state.units) &&

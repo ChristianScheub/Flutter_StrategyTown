@@ -64,7 +64,7 @@ class TrainingRules {
         trainedAt: building.position);
     final next = state
         .updatePlayerResources(playerId, paid)
-        .copyWith(units: [...state.units, unit]);
+        .copyWith(units: withAdded<Unit>(state.units, unit));
     return ActionResult.ok(ScoreService.addUnitTrainingPoints(next, playerId));
   }
 }
