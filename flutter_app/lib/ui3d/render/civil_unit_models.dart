@@ -57,33 +57,33 @@ extension _CivilUnitModels on ModelPainter {
         }
         return 22;
       case UnitType.lumberjack:
-        final hand = _soldier(canvas, g, _moss, owner);
-        _brim(canvas, head, const Color(0xFF3F3428), wide: false);
-        // a felling axe over the shoulder
-        final blade = hand.translate(-7.4, -9.6);
-        _stroke(canvas, hand.translate(1.2, 1.2), blade, _wood, 1.1);
+        // a felling axe over the shoulder: drawn first, so it runs behind him
+        final blade = g.translate(-6.6, -17.4);
+        _stroke(canvas, g.translate(2.6, -9), blade, _wood, 1.1);
         _fill(canvas, [
-          blade.translate(-0.4, -0.6),
-          blade.translate(2.6, -2.8),
-          blade.translate(3.6, 0.4),
-          blade.translate(1.2, 1.2),
+          blade.translate(0.2, 0.2),
+          blade.translate(-0.4, -3.4),
+          blade.translate(-3.4, -1.6),
+          blade.translate(-1.2, 1.4),
         ], _steelLight);
-        return 21;
+        _soldier(canvas, g, _moss, owner);
+        _brim(canvas, head, const Color(0xFF3F3428), wide: false);
+        return 22;
       case UnitType.miner:
-        final hand = _soldier(canvas, g, const Color(0xFF585552), owner, helmet: const Color(0xFF6E5B38));
-        _dot(canvas, head.translate(1.8, -1), 0.8, const Color(0xFFE8D27A));
-        // a pickaxe, the point down behind him
-        final top = hand.translate(-6.4, -8.4);
-        _stroke(canvas, hand.translate(1, 1), top, _wood, 1.1);
+        // a pickaxe over the shoulder, behind him like the axe
+        final top = g.translate(-6, -17.6);
+        _stroke(canvas, g.translate(2.6, -9), top, _wood, 1.1);
         _line
           ..color = _ironDark
           ..strokeWidth = 1.4;
         canvas.drawPath(
             Path()
-              ..moveTo(top.dx - 3.2, top.dy + 2.8)
-              ..quadraticBezierTo(top.dx - 0.4, top.dy - 2, top.dx + 4.4, top.dy - 1.4),
+              ..moveTo(top.dx - 3.4, top.dy + 2.6)
+              ..quadraticBezierTo(top.dx - 0.2, top.dy - 1.8, top.dx + 3.6, top.dy - 2.2),
             _line);
-        return 21;
+        _soldier(canvas, g, const Color(0xFF585552), owner, helmet: const Color(0xFF6E5B38));
+        _dot(canvas, head.translate(1.8, -1), 0.8, const Color(0xFFE8D27A));
+        return 22;
       case UnitType.commander:
         return _commander(canvas, g, owner, t);
       case UnitType.archer:
@@ -196,7 +196,9 @@ extension _CivilUnitModels on ModelPainter {
     final hand = _soldier(canvas, g, _navyCloth, owner, helmet: _steelLight);
     _shaded(canvas, [g.translate(-1.9, -13.2), g.translate(2.3, -13.2), g.translate(1.9, -8.6), g.translate(-1.5, -8.6)],
         _steelLight);
-    _stroke(canvas, g.translate(0.2, -17.6), g.translate(-1.2, -19.4), _rust, 1.6);
+    // a short plume on the crown of the helmet
+    _stroke(canvas, g.translate(0.2, -17.7), g.translate(-0.5, -18.6), _LandUnitModels._iron, 1.6);
+    _dot(canvas, g.translate(-0.7, -18.9), 0.9, _rust);
     _stroke(canvas, hand, hand.translate(4.4, -4.6), _steelLight, 1.1);
     return 31;
   }
@@ -240,7 +242,7 @@ extension _CivilUnitModels on ModelPainter {
     _dot(canvas, o.p(0.275, 0, 10.1), 1.1, const Color(0xFF1E1C18));
     _stroke(canvas, o.p(0.0, 0, 3.6), o.p(0.06, 0, 8.4), _wood, 2.6);
     _cartWheel(canvas, o.p(0.02, 0.12, 4), 4.4);
-    for (final (x, y) in const [(0.17, 0.13), (0.22, 0.09), (0.21, 0.16)]) {
+    for (final (x, y) in const [(0.18, 0.03), (0.23, 0.0), (0.21, 0.07)]) {
       _dot(canvas, o.p(x, y, 1), 1.4, const Color(0xFF34373A));
     }
     _pennon(canvas, o.p(-0.25, 0.03, 1), 13, owner);
