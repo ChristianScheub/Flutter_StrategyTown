@@ -106,4 +106,29 @@ void main() {
       expect(tester.takeException(), isNull, reason: type.name);
     }
   });
+
+  testWidgets('without a running game every page works and says nothing about the player', (tester) async {
+    final refs = [
+      for (final type in BuildingType.values) CodexRef.building(type),
+      for (final tech in TechTree.standard.technologies) CodexRef.tech(tech.id),
+      for (final scenario in ScenarioCatalog.all) CodexRef.scenario(scenario.id),
+    ];
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    for (final size in [_phone, _desk]) {
+      tester.view.physicalSize = size;
+      for (final ref in refs) {
+        await tester.pumpWidget(
+            MaterialApp(theme: HudStyle.theme(ThemeData()), home: CodexWindow(key: ValueKey('$size $ref'), initial: ref)));
+        await tester.pumpAndSettle();
+        expect(page(ref), findsOneWidget, reason: '$ref at $size');
+        expect(tester.takeException(), isNull, reason: '$ref at $size');
+        for (final words in ['You can', 'unlocked', 'for you', 'Researched', 'Needs research:', 'first', 'open yet']) {
+          expect(find.descendant(of: page(ref), matching: find.textContaining(RegExp('^$words|$words\$'))), findsNothing,
+              reason: '$ref: "$words"');
+        }
+        expect(find.byIcon(Icons.lock_outline), findsNothing, reason: '$ref');
+      }
+    }
+  });
 }
