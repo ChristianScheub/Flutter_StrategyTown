@@ -50,13 +50,29 @@ class StealthRules {
   /// only. Kept per list (a state's lists are never changed), and every list
   /// is gone through once at most: whether there is such a unit, who is
   /// concealed and what a search routes through all ask here. A list noted as
-  /// a copy of the one asked last (see [ListChanges]) is answered from the
-  /// replaced entries.
+  /// a copy of one asked lately (see [ListChanges]) is answered from the
+  /// replaced entries: the game itself and the game as a player sees it are
+  /// asked in turns, each a copy of its own list.
   static List<Unit> stealthUnits(List<Unit> units) {
-    if (identical(units, _listed)) return _listedUnits;
-    final found = _stealthKept[units] ??= _followed(units) ?? _collect(units);
-    _listed = units;
-    return _listedUnits = found;
+    if (identical(units, _listed[0])) return _listedUnits[0];
+    var found = _stealthKept[units];
+    if (found == null) {
+      for (var k = 0; found == null && k < _listedKept; k++) {
+        found = _followed(units, k);
+      }
+      found = _stealthKept[units] = found ?? _collect(units);
+    }
+    // To the front; the others move back one place, the oldest drops out.
+    var k = 1;
+    while (k < _listedKept - 1 && !identical(_listed[k], units)) {
+      k++;
+    }
+    for (; k > 0; k--) {
+      _listed[k] = _listed[k - 1];
+      _listedUnits[k] = _listedUnits[k - 1];
+    }
+    _listed[0] = units;
+    return _listedUnits[0] = found;
   }
 
   static const List<Unit> _noStealth = [];
@@ -70,12 +86,12 @@ class StealthRules {
     return found ?? _noStealth;
   }
 
-  /// [stealthUnits] of [units] from that of the list asked last, when [units] is
-  /// noted as a copy of it: the same list while no replaced entry has a stealth,
-  /// else with those entries in their new form. Null when the list is not noted
-  /// so, or an entry gained or lost a stealth.
-  static List<Unit>? _followed(List<Unit> units) {
-    final before = _listed;
+  /// [stealthUnits] of [units] from that of the list asked lately in place [k],
+  /// when [units] is noted as a copy of it: the same list while no replaced
+  /// entry has a stealth, else with those entries in their new form. Null when
+  /// the list is not noted so, or an entry gained or lost a stealth.
+  static List<Unit>? _followed(List<Unit> units, int k) {
+    final before = _listed[k];
     if (before == null) return null;
     final changed = ListChanges.between(before, units);
     if (changed == null) return null;
@@ -85,7 +101,7 @@ class StealthRules {
       final had = isStealthType(was.type);
       if (had != isStealthType(now.type)) return null;
       if (!had || identical(was, now)) continue;
-      final list = out ??= _listedUnits.sublist(0);
+      final list = out ??= _listedUnits[k].sublist(0);
       var at = 0;
       while (at < list.length && !identical(list[at], was)) {
         at++;
@@ -93,12 +109,13 @@ class StealthRules {
       if (at == list.length) return null;
       list[at] = now;
     }
-    return out ?? _listedUnits;
+    return out ?? _listedUnits[k];
   }
 
   static final Expando<List<Unit>> _stealthKept = Expando();
-  static List<Unit>? _listed;
-  static List<Unit> _listedUnits = _noStealth;
+  static const _listedKept = 4;
+  static final List<List<Unit>?> _listed = List.filled(_listedKept, null);
+  static final List<List<Unit>> _listedUnits = List.filled(_listedKept, _noStealth);
 
   /// Whether a unit of [type] has a stealth, as a table by type: whole lists
   /// of units are gone through for it, and the table costs a fraction of the

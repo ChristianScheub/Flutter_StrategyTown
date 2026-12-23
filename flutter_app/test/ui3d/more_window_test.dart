@@ -149,7 +149,7 @@ void main() {
     final groups = {
       'players': ['player_management', 'switch_player'],
       'settings': ['ai_difficulty', 'recording', 'map_style'],
-      'help': ['first_steps', 'how_to_play'],
+      'help': ['first_steps', 'how_to_play', 'encyclopedia'],
     };
     final expected = <String>[];
     for (final g in groups.entries) {
@@ -236,7 +236,7 @@ void main() {
       'saveload': ['save', 'load', 'autosave', 'load_autosave', 'new_game', 'main_menu'],
       'players': ['player_management', 'switch_player'],
       'settings': ['ai_difficulty', 'recording', 'map_style', 'map_quality'],
-      'help': ['first_steps', 'how_to_play'],
+      'help': ['first_steps', 'how_to_play', 'encyclopedia'],
     };
     for (final p in pages.entries) {
       await openMore(tester);

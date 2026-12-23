@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What happened to the player when a round ended (not what the computer logic
 /// did): research finished, units promoted, an era reached. Pure.
@@ -18,7 +19,7 @@ class RoundNews {
   /// What the end of the round brought to [me]: the game just before the round
   /// ended ([before]) and just after ([after]).
   static RoundNews between(GameState before, GameState after, String me) {
-    String tech(String id) => TechTree.standard.byId(id)?.name ?? id;
+    String tech(String id) => techNameIn(null, id);
     final done = after.researchOf(me).completed.difference(before.researchOf(me).completed);
     final promos = [for (final p in VeteranRules.promotionsOf(after, before.turn)) if (p.owner == me) p];
     final eraBefore = EraRules.eraOf(before, me), eraAfter = EraRules.eraOf(after, me);
@@ -173,7 +174,7 @@ class RoundDigest {
 
   /// What changed for [me] between [before] and [after].
   static RoundDigest between(GameState before, GameState after, String me) {
-    String unitName(UnitType t) => UnitFactory.createUnit(t, const Position(x: 0, y: 0), ownerID: '').spec.name;
+    String unitName(UnitType t) => t.nameIn(null);
     // Only my units and buildings can be trained or built: their ids are looked up in the state before, so that no
     // map or set of everything on the map is made each round.
     final myUnitIds = {for (final u in after.units) if (u.ownerID == me) u.id};
@@ -201,12 +202,12 @@ class RoundDigest {
     final built = <String, int>{};
     for (final b in after.buildings) {
       if (b.ownerID == me && newIds.contains(b.id)) {
-        final name = BuildingSpecs.of(b.type).name;
+        final name = b.type.nameIn(null);
         built[name] = (built[name] ?? 0) + 1;
       }
     }
 
-    String tech(String id) => TechTree.standard.byId(id)?.name ?? id;
+    String tech(String id) => techNameIn(null, id);
     final r0 = before.researchOf(me), r1 = after.researchOf(me);
     final startedIds = {for (final a in r1.active.values) a.techId}..removeAll({for (final a in r0.active.values) a.techId});
     final doneIds = r1.completed.difference(r0.completed);

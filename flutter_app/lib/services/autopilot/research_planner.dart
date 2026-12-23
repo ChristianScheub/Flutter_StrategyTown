@@ -5,6 +5,7 @@ import '../../ui3d/hud/mastery_panel.dart' show MasteryView;
 import '../../ui3d/hud/era_gift.dart' show EraGiftDialog;
 import 'research_settings.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_labels.dart';
 
 /// One technology the autopilot would start, and why.
@@ -91,7 +92,7 @@ class ResearchPlanner {
                       ? tr('researchPlanner:catchUp')
                       : s.goal == ResearchGoal.tech
                           ? tr('researchPlanner:onTheWay',
-                              args: {'name': tree.byId(s.techId!)?.name ?? tr('researchPlanner:theGoal')})
+                              args: {'name': tree.byId(s.techId!)?.nameIn(null) ?? tr('researchPlanner:theGoal')})
                           : tr('researchPlanner:fitsGoal'),
         ),
     ];
@@ -126,7 +127,7 @@ class ResearchPlanner {
       final p = picks[i];
       if (!have.hasEnoughMultiple(p.tech.cost)) break;
       have = have.subtractMultiple(p.tech.cost);
-      out.add((StartResearch(me, u.id, p.tech.id), tr('researchPlanner:pick', args: {'name': p.tech.name, 'reason': p.reason})));
+      out.add((StartResearch(me, u.id, p.tech.id), tr('researchPlanner:pick', args: {'name': p.tech.nameIn(null), 'reason': p.reason})));
       i++;
       used++;
     }

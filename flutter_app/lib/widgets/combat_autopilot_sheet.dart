@@ -8,6 +8,7 @@ import '../services/autopilot/combat_provider.dart';
 import '../services/autopilot/hub_provider.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/hud_window.dart';
+import '../l10n/engine_texts.dart';
 
 class CombatAutopilotSheet extends ConsumerStatefulWidget {
   const CombatAutopilotSheet({super.key});
@@ -35,7 +36,7 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
     String location(Unit u) => '${u.position.x}, ${u.position.y}';
     final shown = units
         .where(
-          (u) => '${u.spec.name} ${location(u)} ${u.id}'.toLowerCase().contains(
+          (u) => '${u.type.nameIn(context)} ${location(u)} ${u.id}'.toLowerCase().contains(
             query,
           ),
         )
@@ -116,7 +117,7 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
             key: ValueKey('combatExclude-${u.id}'),
             contentPadding: EdgeInsets.zero,
             title: Text(
-              '${u.spec.name} · ${location(u)}',
+              '${u.type.nameIn(context)} · ${location(u)}',
               style: const TextStyle(color: HudStyle.text),
             ),
             subtitle: Text(

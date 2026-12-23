@@ -410,4 +410,10 @@ accepted commands were logged and replayed without any computer logic (checksums
   run): rounds 1-20 2.9 s, 1-40 10.9 s, 81-100 31.1 s, 101-120 45.2 s, 121-130 29.3 s: early goals met, late rounds 4 to
   8 times the goal. The former idle army session is finished and archived. In work: conceal and the path context (path
   session, pushed, checks running), unusually slow rounds over seeds 5-10 (AI speed session).
+- **23:46** Owner's rule from now on: work and merge on its own, without waiting; a speedup that changes how the computer
+  players act may be merged only when it is shown that they play as well or better (old against new over several seeds)
+  and that time is saved; otherwise results stay identical. PR 595 merged (stealth units are followed on from the last
+  four unit lists; same games; that function 4.0 -> 1.3 s of about 135 s on seed 4, the whole run within noise). The AI
+  speed session is finished and archived (no second unusually slow case over seeds 5-10). A fresh analysis session
+  (app side included) was started and has not reported yet.
 
