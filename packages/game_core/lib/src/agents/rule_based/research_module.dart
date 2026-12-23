@@ -9,7 +9,6 @@ import '../../models/buildings/city_center.dart';
 import '../../rules/action_result.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
-import '../../rules/combat_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/era_rules.dart';
 import '../../rules/mastery_rules.dart';
@@ -301,15 +300,11 @@ class ResearchModule {
       ];
       if (big.isEmpty) return null;
       for (final c in big) {
-        if (_freeSites(area, c.id).any((p) => BuildRules.zoneError(s.state, s.playerId, t, p) == null)) return t;
+        if (area.freeSitesOf(s.state, c.id).any((p) => BuildRules.zoneError(s.state, s.playerId, t, p) == null)) return t;
       }
     }
     return null;
   }
-
-  /// [CityArea.freeSitesOf], looked up in the index of the buildings by tile (no set of all buildings for each new list).
-  Iterable<Position> _freeSites(CityArea area, String cityId) => area.coreOf(cityId).where((p) =>
-      CombatRules.buildingAt(s.state, p) == null && s.state.map.getTile(p).canBuildOn);
 
   /// A free tile of one of my cities for the city building [type], the
   /// cities nearest [builder] first; among the tiles of a city those with
@@ -322,7 +317,7 @@ class ResearchModule {
     for (final city in cities) {
       if (growing != null && city.id != growing) continue;
       final sites = [
-        for (final p in _freeSites(area, city.id))
+        for (final p in area.freeSitesOf(s.state, city.id))
           if (BuildRules.zoneError(s.state, s.playerId, type, p) == null && !v.underTowerFire(p)) p,
       ];
       if (sites.isEmpty) continue;

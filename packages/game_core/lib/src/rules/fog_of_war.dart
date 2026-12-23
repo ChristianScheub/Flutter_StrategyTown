@@ -485,8 +485,20 @@ class PerceptionTracker {
   /// replaces buildings by ones of the same id).
   Set<String>? _knownIds;
 
+  /// The last game asked about and the answer: the same game (states never
+  /// change) has the same answer, and a turn reads it again and again.
+  GameState? _lastReal, _lastOut;
+
   GameState of(GameState real) {
-    if (seesAll.contains(player) || Vision.agiSight(real, player)) return real;
+    if (seesAll.contains(player)) return real;
+    if (identical(real, _lastReal)) return _lastOut!;
+    final out = _answer(real);
+    _lastReal = real;
+    return _lastOut = out;
+  }
+
+  GameState _answer(GameState real) {
+    if (Vision.agiSight(real, player)) return real;
     // Without fog of war there is nothing to follow: the game itself, less the units concealed from the side (6.2.2 rule 7).
     if (!real.fogOfWar) {
       final out = Perception.conceal(real, player, real);

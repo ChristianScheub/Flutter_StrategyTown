@@ -5,7 +5,6 @@ import '../../rules/movement_rules.dart';
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
-import '../../models/list_changes.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/map/tile_map.dart';
@@ -15,6 +14,7 @@ import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
 import '../../rules/city_area.dart';
 import '../../rules/build_rules.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/fog_of_war.dart';
 import '../../rules/naval_rules.dart';
@@ -259,7 +259,8 @@ class HuntModule {
       return;
     }
     final land = landAround(map, dams, home);
-    if (_kept.length >= 16) _kept.clear();
+    // Room for every country (a Europe game has 36): with fewer, the fills were thrown out before they were asked again.
+    if (_kept.length >= 64) _kept.clear();
     _kept[homeKey] = (land: land, map: map, dams: dams);
     mem.huntLand = land;
   }
@@ -534,7 +535,7 @@ class HuntModule {
       mem.urgentTechs.addAll(const ['hydraulics', 'masonry', 'mathematics']);
       return false;
     }
-    Building? at(Position p) => state.buildings.where((b) => b.position == p).firstOrNull;
+    Building? at(Position p) => state.getBuildingAt(p);
     // The next tile without a dam of mine; one with another building blocks the way.
     var stand = crossing.first.$2;
     Position? next;
@@ -614,40 +615,6 @@ class HuntModule {
   static final List<(TileMap, int, int, List<int>, List<int>)?> _lands = List.filled(32, null);
   static int _landsNext = 0;
 
-  /// The tiles with a building ([Position.hashKey]), read only. Kept for the
-  /// list asked last and taken over by the next one where its buildings stand
-  /// on the same tiles, or has one more at the end (every command that builds
-  /// or upgrades makes a new list).
-  static Set<int> _builtOn(List<Building> buildings) {
-    final last = _builtList;
-    if (identical(buildings, last)) return _built;
-    _builtList = buildings;
-    if (last != null && (buildings.length == last.length || buildings.length == last.length + 1)) {
-      var same = true;
-      final changed = ListChanges.between(last, buildings);
-      for (var k = 0, n = changed?.length ?? last.length; k < n; k++) {
-        final i = changed == null ? k : changed[k];
-        final a = last[i], b = buildings[i];
-        if (identical(a, b)) continue;
-        if (a.position.x != b.position.x || a.position.y != b.position.y) {
-          same = false;
-          break;
-        }
-      }
-      if (same) {
-        if (buildings.length > last.length) {
-          final p = buildings.last.position;
-          _built.add(Position.hashKey(p.x, p.y));
-        }
-        return _built;
-      }
-    }
-    return _built = {for (final b in buildings) Position.hashKey(b.position.x, b.position.y)};
-  }
-
-  static List<Building>? _builtList;
-  static Set<int> _built = {};
-
   /// The water tiles beside the land of ([xs], [ys]), each once, in the order a
   /// walk along the land finds them (east, west, south, north of each tile).
   /// Kept for that land for as long as the water of the map stays where it is.
@@ -680,13 +647,15 @@ class HuntModule {
     final land = mem.huntLand;
     // The rival's land round the goal.
     final (xs, ys) = _landAt(map, goal);
-    final built = _builtOn(state.buildings);
+    // The few tiles asked about are looked up in the index of the buildings by tile (a set of all of them was made for
+    // every new list).
+    bool built(int x, int y) => CombatRules.buildingAt(state, Position(x: x, y: y)) != null;
     // Over the water from their shore, nearest the goal first, until my shore.
     final shore = <Position>[];
     final parent = <int, Position?>{};
     for (final p in _waterBeside(map, xs, ys)) {
       final k = Position.hashKey(p.x, p.y);
-      if (built.contains(k)) continue;
+      if (built(p.x, p.y)) continue;
       parent[k] = null;
       shore.add(p);
     }
@@ -698,7 +667,7 @@ class HuntModule {
         for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
           final x = w.x + d.$1, y = w.y + d.$2;
           final k = Position.hashKey(x, y);
-          if (land.contains(_key(x, y)) && map.isWalkableAt(x, y) && !built.contains(k)) {
+          if (land.contains(_key(x, y)) && map.isWalkableAt(x, y) && !built(x, y)) {
             // Found: from my shore tile over to theirs.
             final out = <(Position, Position)>[];
             var stand = Position(x: x, y: y);
@@ -712,7 +681,7 @@ class HuntModule {
             if (out.every((e) => BuildRules.zoneError(state, me, BuildingType.dam, e.$1) == null)) return out;
             continue;
           }
-          if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water || built.contains(k)) continue;
+          if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water || built(x, y)) continue;
           parent[k] = w;
           next.add(Position(x: x, y: y));
         }

@@ -485,6 +485,7 @@ class GameState extends Equatable {
   /// city nor a settler (0: its time is up), or null when it is not in that
   /// position.
   int? roundsToTakeCity(String playerId) {
+    if (homeless.isEmpty) return null; // nearly always: no need to hash the id
     final since = homeless[playerId];
     if (since == null || _hasCityOrSettler(playerId)) return null;
     final left = homelessLimit - (turn - since);
