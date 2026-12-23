@@ -51,7 +51,7 @@ import '../units/unit_spec.dart';
 
 /// The articles of the rules tab, in the order of its list.
 enum RuleArticle {
-  rounds,
+  turns,
   cities,
   borders,
   combat,
@@ -59,8 +59,8 @@ enum RuleArticle {
   eras,
   diplomacy,
   events,
-  sight,
-  seaAir,
+  fog,
+  seaair,
   missiles,
   victory,
 }
@@ -274,7 +274,7 @@ abstract final class RuleCodex {
   // ---- links ----------------------------------------------------------------
 
   static RuleLinks links(RuleArticle article) => switch (article) {
-        RuleArticle.rounds => const RuleLinks(
+        RuleArticle.turns => const RuleLinks(
             units: [UnitType.farmer, UnitType.lumberjack, UnitType.miner],
             buildings: [BuildingType.farm, BuildingType.lumberCamp, BuildingType.mine],
             techs: ['exoskeletons'],
@@ -297,12 +297,12 @@ abstract final class RuleCodex {
               BuildingType.fortress,
               BuildingType.harbour,
             ],
-            related: [RuleArticle.diplomacy, RuleArticle.sight, RuleArticle.cities],
+            related: [RuleArticle.diplomacy, RuleArticle.fog, RuleArticle.cities],
           ),
         RuleArticle.combat => const RuleLinks(
             units: [UnitType.pikeman, UnitType.knight, UnitType.antiTankGun, UnitType.destroyer],
             buildings: [BuildingType.wall, BuildingType.defensiveTower, BuildingType.flakTower],
-            related: [RuleArticle.veterans, RuleArticle.cities, RuleArticle.seaAir],
+            related: [RuleArticle.veterans, RuleArticle.cities, RuleArticle.seaair],
           ),
         RuleArticle.veterans => const RuleLinks(
             buildings: [BuildingType.barracks],
@@ -323,9 +323,9 @@ abstract final class RuleCodex {
             units: [UnitType.commander],
             buildings: [BuildingType.granary, BuildingType.dam, BuildingType.housing, BuildingType.market],
             techs: ['medicine', 'hydraulics', 'firewalls'],
-            related: [RuleArticle.cities, RuleArticle.sight],
+            related: [RuleArticle.cities, RuleArticle.fog],
           ),
-        RuleArticle.sight => const RuleLinks(
+        RuleArticle.fog => const RuleLinks(
             units: [UnitType.spy, UnitType.submarine, UnitType.destroyer, UnitType.mobileRadar],
             buildings: [
               BuildingType.cityCenter,
@@ -338,11 +338,11 @@ abstract final class RuleCodex {
             techs: ['agi_1'],
             related: [RuleArticle.borders, RuleArticle.combat],
           ),
-        RuleArticle.seaAir => const RuleLinks(
+        RuleArticle.seaair => const RuleLinks(
             units: [UnitType.galley, UnitType.carrier, UnitType.fighter, UnitType.bomber, UnitType.transportPlane],
             buildings: [BuildingType.harbour, BuildingType.airfield, BuildingType.flakTower],
             techs: ['seafaring', 'flight'],
-            related: [RuleArticle.combat, RuleArticle.sight],
+            related: [RuleArticle.combat, RuleArticle.fog],
           ),
         RuleArticle.missiles => RuleLinks(
             units: [for (final m in missiles) m.unit, UnitType.missileSubmarine],
@@ -366,7 +366,7 @@ abstract final class RuleCodex {
 
   /// The values the sentences of [article] put in their {{placeholders}}.
   static Map<String, Object> numbers(RuleArticle article) => switch (article) {
-        RuleArticle.rounds => {
+        RuleArticle.turns => {
             'starve': _percent(UpkeepRules.starvationShare),
             'starveMin': UpkeepRules.starvationMinimum,
             'heal': _percent(HealingRules.healFraction),
@@ -483,13 +483,13 @@ abstract final class RuleCodex {
             'normal': EventRules.spacing(EventFrequency.normal),
             'wild': EventRules.spacing(EventFrequency.wild),
           },
-        RuleArticle.sight => {
+        RuleArticle.fog => {
             'sight': Vision.sight,
             'fogSight': TerrainEvents.fogSight,
             'strike': _percent(StealthRules.stealthStrikeFactor - 1),
             'exposed': StealthRules.exposeRounds,
           },
-        RuleArticle.seaAir => {
+        RuleArticle.seaair => {
             'fuelLoss': _percent(AirRules.outOfFuelDamage),
             'hangar': UnitSpecs.of(UnitType.carrier).hangar,
             'mine': EngineeringRules.mineDamage,

@@ -14,7 +14,7 @@ import 'rules_widgets.dart';
 
 /// The icon of an article, in the list and in links to it.
 IconData ruleIcon(RuleArticle a) => switch (a) {
-      RuleArticle.rounds => Icons.hourglass_bottom,
+      RuleArticle.turns => Icons.hourglass_bottom,
       RuleArticle.cities => Icons.location_city,
       RuleArticle.borders => Icons.grid_on,
       RuleArticle.combat => Icons.shield_outlined,
@@ -22,8 +22,8 @@ IconData ruleIcon(RuleArticle a) => switch (a) {
       RuleArticle.eras => Icons.science_outlined,
       RuleArticle.diplomacy => Icons.handshake_outlined,
       RuleArticle.events => Icons.thunderstorm_outlined,
-      RuleArticle.sight => Icons.visibility_off_outlined,
-      RuleArticle.seaAir => Icons.sailing_outlined,
+      RuleArticle.fog => Icons.visibility_off_outlined,
+      RuleArticle.seaair => Icons.sailing_outlined,
       RuleArticle.missiles => Icons.rocket_launch_outlined,
       RuleArticle.victory => Icons.emoji_events_outlined,
     };
@@ -46,7 +46,7 @@ class RuleDoc {
 
   RuleDoc(this.codex, this.article) : _numbers = RuleCodex.numbers(article) {
     final (title, subtitle, intro) = switch (article) {
-      RuleArticle.rounds => ('codexRules:rounds.title', 'codexRules:rounds.subtitle', 'codexRules:rounds.intro'),
+      RuleArticle.turns => ('codexRules:turns.title', 'codexRules:turns.subtitle', 'codexRules:turns.intro'),
       RuleArticle.cities => ('codexRules:cities.title', 'codexRules:cities.subtitle', 'codexRules:cities.intro'),
       RuleArticle.borders => ('codexRules:borders.title', 'codexRules:borders.subtitle', 'codexRules:borders.intro'),
       RuleArticle.combat => ('codexRules:combat.title', 'codexRules:combat.subtitle', 'codexRules:combat.intro'),
@@ -56,8 +56,8 @@ class RuleDoc {
       RuleArticle.diplomacy =>
         ('codexRules:diplomacy.title', 'codexRules:diplomacy.subtitle', 'codexRules:diplomacy.intro'),
       RuleArticle.events => ('codexRules:events.title', 'codexRules:events.subtitle', 'codexRules:events.intro'),
-      RuleArticle.sight => ('codexRules:sight.title', 'codexRules:sight.subtitle', 'codexRules:sight.intro'),
-      RuleArticle.seaAir => ('codexRules:seaAir.title', 'codexRules:seaAir.subtitle', 'codexRules:seaAir.intro'),
+      RuleArticle.fog => ('codexRules:fog.title', 'codexRules:fog.subtitle', 'codexRules:fog.intro'),
+      RuleArticle.seaair => ('codexRules:seaair.title', 'codexRules:seaair.subtitle', 'codexRules:seaair.intro'),
       RuleArticle.missiles =>
         ('codexRules:missiles.title', 'codexRules:missiles.subtitle', 'codexRules:missiles.intro'),
       RuleArticle.victory => ('codexRules:victory.title', 'codexRules:victory.subtitle', 'codexRules:victory.intro'),
@@ -66,8 +66,8 @@ class RuleDoc {
     this.subtitle = _t(subtitle);
     this.intro = _t(intro);
     switch (article) {
-      case RuleArticle.rounds:
-        _rounds();
+      case RuleArticle.turns:
+        _turns();
       case RuleArticle.cities:
         _cities();
       case RuleArticle.borders:
@@ -82,10 +82,10 @@ class RuleDoc {
         _diplomacy();
       case RuleArticle.events:
         _events();
-      case RuleArticle.sight:
-        _sight();
-      case RuleArticle.seaAir:
-        _seaAir();
+      case RuleArticle.fog:
+        _fog();
+      case RuleArticle.seaair:
+        _seaair();
       case RuleArticle.missiles:
         _missiles();
       case RuleArticle.victory:
@@ -144,37 +144,37 @@ class RuleDoc {
 
   // ---- the articles ---------------------------------------------------------
 
-  void _rounds() {
+  void _turns() {
     _block(
-        _t('codexRules:rounds.flowTitle'),
+        _t('codexRules:turns.flowTitle'),
         RuleFlow([
-          (Icons.smart_toy_outlined, _t('codexRules:rounds.flow1'), _t('codexRules:rounds.flow1Text')),
-          (Icons.gps_fixed, _t('codexRules:rounds.flow2'), _t('codexRules:rounds.flow2Text')),
-          (Icons.savings_outlined, _t('codexRules:rounds.flow3'), _t('codexRules:rounds.flow3Text')),
-          (Icons.science_outlined, _t('codexRules:rounds.flow4'), _t('codexRules:rounds.flow4Text')),
-          (Icons.healing, _t('codexRules:rounds.flow5'), _t('codexRules:rounds.flow5Text')),
-          (Icons.flag_outlined, _t('codexRules:rounds.flow6'), _t('codexRules:rounds.flow6Text')),
+          (Icons.smart_toy_outlined, _t('codexRules:turns.flow1'), _t('codexRules:turns.flow1Text')),
+          (Icons.gps_fixed, _t('codexRules:turns.flow2'), _t('codexRules:turns.flow2Text')),
+          (Icons.savings_outlined, _t('codexRules:turns.flow3'), _t('codexRules:turns.flow3Text')),
+          (Icons.science_outlined, _t('codexRules:turns.flow4'), _t('codexRules:turns.flow4Text')),
+          (Icons.healing, _t('codexRules:turns.flow5'), _t('codexRules:turns.flow5Text')),
+          (Icons.flag_outlined, _t('codexRules:turns.flow6'), _t('codexRules:turns.flow6Text')),
         ]));
     _block(
-        _t('codexRules:rounds.actionsTitle'),
+        _t('codexRules:turns.actionsTitle'),
         RuleBullets([
-          _t('codexRules:rounds.actions1'),
-          _t('codexRules:rounds.actions2'),
-          _t('codexRules:rounds.actions3'),
+          _t('codexRules:turns.actions1'),
+          _t('codexRules:turns.actions2'),
+          _t('codexRules:turns.actions3'),
         ]));
     _block(
-        _t('codexRules:rounds.resourcesTitle'),
+        _t('codexRules:turns.resourcesTitle'),
         RuleBullets([
-          _t('codexRules:rounds.resources1'),
-          _t('codexRules:rounds.resources2'),
-          _t('codexRules:rounds.resources3'),
+          _t('codexRules:turns.resources1'),
+          _t('codexRules:turns.resources2'),
+          _t('codexRules:turns.resources3'),
         ]));
     _block(
-        _t('codexRules:rounds.foodTitle'),
+        _t('codexRules:turns.foodTitle'),
         RuleBullets([
-          _t('codexRules:rounds.food1'),
-          _t('codexRules:rounds.food2'),
-          _t('codexRules:rounds.food3'),
+          _t('codexRules:turns.food1'),
+          _t('codexRules:turns.food2'),
+          _t('codexRules:turns.food3'),
         ]));
   }
 
@@ -450,66 +450,66 @@ class RuleDoc {
         ]));
   }
 
-  void _sight() {
+  void _fog() {
     _block(
-        _t('codexRules:sight.sightTitle'),
+        _t('codexRules:fog.sightTitle'),
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CodexStatGrid(columns: 2, stats: [
-            (Icons.visibility_outlined, '${_numbers['sight']}', _t('codexRules:sight.tiles')),
-            (Icons.cloud_outlined, '${_numbers['fogSight']}', _t('codexRules:sight.tilesFog')),
+            (Icons.visibility_outlined, '${_numbers['sight']}', _t('codexRules:fog.tiles')),
+            (Icons.cloud_outlined, '${_numbers['fogSight']}', _t('codexRules:fog.tilesFog')),
           ]),
           const SizedBox(height: 10),
           RuleBullets([
-            _t('codexRules:sight.see1'),
-            _t('codexRules:sight.see2'),
-            _t('codexRules:sight.see3'),
+            _t('codexRules:fog.see1'),
+            _t('codexRules:fog.see2'),
+            _t('codexRules:fog.see3'),
           ]),
         ]));
-    _block(_t('codexRules:sight.stealthTitle'),
-        RuleBullets([_t('codexRules:sight.stealth1'), _t('codexRules:sight.stealth2')]));
+    _block(_t('codexRules:fog.stealthTitle'),
+        RuleBullets([_t('codexRules:fog.stealth1'), _t('codexRules:fog.stealth2')]));
     _block(
-        _t('codexRules:sight.detectTitle'),
+        _t('codexRules:fog.detectTitle'),
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           RuleTable([
             for (final d in RuleCodex.detectors)
               _buildingRow(
                 d.building,
-                text: _t('codexRules:sight.detect', {
+                text: _t('codexRules:fog.detect', {
                   'medium': _t(switch (d.medium) {
-                    StealthMedium.submerged => 'codexRules:sight.submerged',
-                    StealthMedium.lowObservable => 'codexRules:sight.lowObservable',
-                    StealthMedium.infiltrator => 'codexRules:sight.infiltrator',
+                    StealthMedium.submerged => 'codexRules:fog.submerged',
+                    StealthMedium.lowObservable => 'codexRules:fog.lowObservable',
+                    StealthMedium.infiltrator => 'codexRules:fog.infiltrator',
                   }),
                   'range': d.range,
                 }),
               ),
           ]),
           const SizedBox(height: 8),
-          RuleBullets([_t('codexRules:sight.detectNote')]),
+          RuleBullets([_t('codexRules:fog.detectNote')]),
         ]));
   }
 
-  void _seaAir() {
+  void _seaair() {
     _block(
-        _t('codexRules:seaAir.seaTitle'),
+        _t('codexRules:seaair.seaTitle'),
         RuleBullets([
-          _t('codexRules:seaAir.sea1'),
-          _t('codexRules:seaAir.sea2'),
-          _t('codexRules:seaAir.sea3'),
+          _t('codexRules:seaair.sea1'),
+          _t('codexRules:seaair.sea2'),
+          _t('codexRules:seaair.sea3'),
         ]));
     _block(
-        _t('codexRules:seaAir.carriersTitle'),
+        _t('codexRules:seaair.carriersTitle'),
         RuleTable([
           for (final t in RuleCodex.transports)
-            _unitRow(t.unit, value: _t('codexRules:seaAir.places', const {}, t.places)),
+            _unitRow(t.unit, value: _t('codexRules:seaair.places', const {}, t.places)),
         ]));
     _block(
-        _t('codexRules:seaAir.airTitle'),
+        _t('codexRules:seaair.airTitle'),
         RuleBullets([
-          _t('codexRules:seaAir.air1'),
-          _t('codexRules:seaAir.air2'),
-          _t('codexRules:seaAir.air3'),
-          _t('codexRules:seaAir.air4'),
+          _t('codexRules:seaair.air1'),
+          _t('codexRules:seaair.air2'),
+          _t('codexRules:seaair.air3'),
+          _t('codexRules:seaair.air4'),
         ]));
   }
 
@@ -587,7 +587,7 @@ class RuleDoc {
   }
 
   static String _titleKey(RuleArticle a) => switch (a) {
-        RuleArticle.rounds => 'codexRules:rounds.title',
+        RuleArticle.turns => 'codexRules:turns.title',
         RuleArticle.cities => 'codexRules:cities.title',
         RuleArticle.borders => 'codexRules:borders.title',
         RuleArticle.combat => 'codexRules:combat.title',
@@ -595,8 +595,8 @@ class RuleDoc {
         RuleArticle.eras => 'codexRules:eras.title',
         RuleArticle.diplomacy => 'codexRules:diplomacy.title',
         RuleArticle.events => 'codexRules:events.title',
-        RuleArticle.sight => 'codexRules:sight.title',
-        RuleArticle.seaAir => 'codexRules:seaAir.title',
+        RuleArticle.fog => 'codexRules:fog.title',
+        RuleArticle.seaair => 'codexRules:seaair.title',
         RuleArticle.missiles => 'codexRules:missiles.title',
         RuleArticle.victory => 'codexRules:victory.title',
       };

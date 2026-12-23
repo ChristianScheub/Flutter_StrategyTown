@@ -33,7 +33,11 @@ void main() {
   testWidgets('every article is there, with every key and every placeholder filled', (tester) async {
     final context = await codex(tester);
     final entries = const RulesSection().entries(context);
-    expect([for (final e in entries) e.ref.id], [for (final a in RuleArticle.values) a.name]);
+    // Other pages link to these ids.
+    expect([for (final e in entries) e.ref.id], [
+      'turns', 'cities', 'borders', 'combat', 'veterans', 'eras', //
+      'diplomacy', 'events', 'fog', 'seaair', 'missiles', 'victory',
+    ]);
     for (final article in RuleArticle.values) {
       final doc = RuleDoc(context, article);
       expect(doc.words, isNot(contains('codexRules')), reason: '${article.name}: a missing key');

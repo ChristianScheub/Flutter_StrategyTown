@@ -989,7 +989,7 @@
       "seeAlso": "See also",
       "related": "Related",
       "tileRange": "range {{range}}",
-      "rounds": {
+      "turns": {
         "title": "Rounds and actions",
         "subtitle": "Turn order, action points, food, healing",
         "intro": "A round is your turn, then the computer players' turns, then the world moves on.",
@@ -1198,7 +1198,7 @@
         "meteorText": "A separate option (Sky events). Rings are marked {{meteorWarning}} rounds ahead: units in them lose {{meteorUnit}} % health, buildings {{meteorBuilding}} %. Each crater holds {{iron}} iron. From round {{fullFrom}} or era {{era}}.",
         "fromRound": "from round {{round}}"
       },
-      "sight": {
+      "fog": {
         "title": "Fog of war and sight",
         "subtitle": "What you see, and what hides",
         "intro": "With fog of war you only see what is near your units and buildings. It is a game option, and the computer players play by it too.",
@@ -1218,7 +1218,7 @@
         "detect": "{{medium}} · up to {{range}} tiles",
         "detectNote": "The harder a unit is to see, the shorter this gets. Some units detect too."
       },
-      "seaAir": {
+      "seaair": {
         "title": "Sea and air",
         "subtitle": "Ships, transports, fuel, airfields",
         "intro": "Ships stay on water. Aircraft fly over everything but need a base.",
