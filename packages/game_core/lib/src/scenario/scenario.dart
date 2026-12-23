@@ -115,7 +115,9 @@ final class Scenario {
   /// city spacing (a remembered set-up may still name one).
   GameSetup enforce(GameSetup setup) {
     final enforced = this.setup.enforce(setup);
-    return start is SiteStart ? enforced.copyWith(citySpacing: CitySpacing.close) : enforced;
+    // Copied only when there is something to take out: `copyWith` also fills an empty list of levels with one.
+    if (start is! SiteStart || enforced.citySpacing == CitySpacing.close) return enforced;
+    return enforced.copyWith(citySpacing: CitySpacing.close);
   }
 
   /// The faction played when the set-up names none (or one that is not there); null for a start without factions.
