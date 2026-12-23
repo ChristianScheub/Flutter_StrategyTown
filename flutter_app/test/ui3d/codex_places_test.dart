@@ -48,6 +48,12 @@ void main() {
     expect(page(CodexRef.unit(UnitType.knight)), findsOneWidget);
   });
 
+  testWidgets('a building no unit can build does not say the player can build it', (tester) async {
+    expect(CodexBuildings.builderOf(BuildingType.warehouse), isNull);
+    await pumpAt(tester, _phone, CodexRef.building(BuildingType.warehouse));
+    expect(find.text('You can build it'), findsNothing);
+  });
+
   testWidgets('a building page links its research and its builder', (tester) async {
     await pumpAt(tester, _desk, CodexRef.building(BuildingType.sawmill));
     await tapKey(tester, 'codex-needs-tech');

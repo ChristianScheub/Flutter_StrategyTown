@@ -27,7 +27,7 @@ void main() {
   Future<CodexContext> codex(WidgetTester tester) async {
     await pumpAt(tester, _phone, const Scaffold());
     final strings = CodexStrings(tester.element(find.byType(Scaffold)));
-    return CodexContext(state: null, strings: strings, wide: false, open: (_) {});
+    return CodexContext(state: null, strings: strings, wide: false, open: (_) {}, find: (_) => null);
   }
 
   testWidgets('every article is there, with every key and every placeholder filled', (tester) async {

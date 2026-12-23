@@ -23,7 +23,10 @@ class BuildingsSection extends CodexSection {
       for (final type in BuildingType.values)
         () {
           final need = buildingRequiresTech[type];
-          final unlocked = c.state == null ? null : need == null || researched.contains(need);
+          // No status for a building no unit can build: there is nothing to unlock.
+          final unlocked = c.state == null || CodexBuildings.builderOf(type) == null
+              ? null
+              : need == null || researched.contains(need);
           final tech = TechTree.standard.technologies.where((t) => t.id == need).firstOrNull;
           return CodexEntry(
             ref: CodexRef.building(type),
