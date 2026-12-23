@@ -364,11 +364,28 @@ class ResearchRules {
     final kept = _workshopsOf[state.buildings] ??= {};
     // One slot per type: asked for every producing building, so no key is put together.
     final ofPlayer = kept[playerId] ??= List.filled(BuildingType.values.length, null);
-    final (count, extra) = ofPlayer[type.index] ??= _workshopExtras(state, playerId, type);
+    final (count, extra) = ofPlayer[type.index] ??= _workshopsKept(state, playerId, type);
     return count * perBuilding + extra;
   }
 
   static final Expando<Map<String, List<(int, double)?>>> _workshopsOf = Expando();
+
+  /// [_workshopExtras], kept for as long as the player's own buildings (their
+  /// group in [BuildingsByOwner]) and the land of the cities are the same: it
+  /// depends on nothing else, while almost every list of buildings differs from
+  /// the one before only in another player's.
+  static (int, double) _workshopsKept(GameState state, String playerId, BuildingType type) {
+    final own = BuildingsByOwner.of(state.buildings, playerId);
+    final land = CityArea.of(state).land;
+    final kept = _workshopsOfOwn[own] ??= List.filled(BuildingType.values.length, null);
+    final last = kept[type.index];
+    if (last != null && identical(last.$1, land)) return last.$2;
+    final extras = _workshopExtras(state, playerId, type);
+    kept[type.index] = (land, extras);
+    return extras;
+  }
+
+  static final Expando<List<(Object, (int, double))?>> _workshopsOfOwn = Expando();
 
   /// What a workshop adds when it stands at the edge of its city with a farm,
   /// camp or mine of its kind within two tiles.
