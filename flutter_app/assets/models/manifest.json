@@ -1393,6 +1393,71 @@
       "status": "draft"
     },
     {
+      "id": "v2_rocket",
+      "file": "v2_rocket.glb",
+      "kind": "v2Rocket",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "cruise_missile",
+      "file": "cruise_missile.glb",
+      "kind": "cruiseMissile",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "ballistic_missile",
+      "file": "ballistic_missile.glb",
+      "kind": "ballisticMissile",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "icbm",
+      "file": "icbm.glb",
+      "kind": "icbm",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "nuclear_warhead",
+      "file": "nuclear_warhead.glb",
+      "kind": "nuclearWarhead",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
       "id": "missile_submarine",
       "file": "missile_submarine.glb",
       "kind": "missileSubmarine",
@@ -1472,6 +1537,12 @@
         "normal": "1c0a0c9fe8"
       }
     },
+    "ballistic_missile.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "barracks.glb": {
       "stone_dark": {
         "base": "18a0fe16ae",
@@ -1544,6 +1615,12 @@
       "cloth_uniform": {
         "base": "189c5b61c4",
         "normal": "68caf24ce2"
+      }
+    },
+    "cruise_missile.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "cruiser.glb": {
@@ -1858,6 +1935,12 @@
         "normal": "42afcb4746"
       }
     },
+    "icbm.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "knight.glb": {
       "leather": {
         "base": "fc4de0e15b",
@@ -2092,6 +2175,12 @@
         "base": "ac091e79a3"
       }
     },
+    "nuclear_warhead.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "patrol_bomber.glb": {
       "metal_white": {
         "base": "41fe430aaf",
@@ -2253,6 +2342,12 @@
     "unmanned_submarine.glb": {
       "navy_atlas": {
         "base": "ac091e79a3"
+      }
+    },
+    "v2_rocket.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "wall_arm.glb": {

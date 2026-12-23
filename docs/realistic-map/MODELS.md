@@ -151,6 +151,7 @@ is small enough already).
 | `build_navy.py` | aircraft carrier, destroyer, galley, submarine, nuclear submarine, missile submarine, unmanned submarine, sea drone |
 | `build_air.py` | scout plane, fighter, bomber, transport plane, patrol bomber, paratrooper |
 | `build_rotor.py` (kit `airkit.py`) | attack (AH-64), transport (CH-47) and ASW (SH-60) helicopter |
+| `build_missiles.py` (kit `airkit.py`) | V2, cruise missile, ballistic missile, ICBM, nuclear warhead |
 | `build_vegetation.py` | trees, bushes, grass, reed, ferns, flowers, rocks (own folder, see "Far versions") |
 
 **Conventions every model follows**
