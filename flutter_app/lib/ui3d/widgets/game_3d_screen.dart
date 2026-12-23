@@ -1,5 +1,6 @@
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
+import '../render/building_eras.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
@@ -151,6 +152,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
             gameState: gameState,
             selection: selection,
             map: GameMap3D(
+              eras: BuildingEras.current = BuildingEras.of(gameState),
               controller: _mapController,
               map: gameState.map,
               units: gameState.units.where((u) => u.ownerID == me).toList(),
