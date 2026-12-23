@@ -1,17 +1,26 @@
 part of 'models.dart';
 
-/// Land units with a drawing of their own: what tells them apart at a small
-/// size is the outline (long pike, big dish, raised barrel, elephant), and
-/// every one carries the owner's colour. All face +x (down right), stand
-/// still (so they can be drawn from sprites) and stay within about 28 x 26
-/// base pixels, the box of the HUD's icons.
+/// Land units with a drawing of their own, in a sober style: real outlines
+/// (long flat hulls, long guns, men of seven heads), muted paint that gets
+/// darker towards the ground, and the owner's colour only on a small pennant,
+/// band or patch. All face +x (down right), stand still (so they can be drawn
+/// from sprites) and stay within about 28 x 28 base pixels, the box of the
+/// HUD's icons.
 extension _LandUnitModels on ModelPainter {
-  static const Color _track = Color(0xFF2E2E28);
-  static const Color _olive = Color(0xFF6B7348);
-  static const Color _darkOlive = Color(0xFF4F5A34);
-  static const Color _sand = Color(0xFFB29A68);
-  static const Color _gun = Color(0xFF33352F);
-  static const Color _brass = Color(0xFFD9B45A);
+  static const Color _olive = Color(0xFF626645);
+  static const Color _oliveDrab = Color(0xFF555A41);
+  static const Color _khaki = Color(0xFF857A58);
+  static const Color _desert = Color(0xFF9C8B68);
+  static const Color _field = Color(0xFF5F6B6C);
+  static const Color _gunMetal = Color(0xFF2F3230);
+  static const Color _rubber = Color(0xFF23231F);
+  static const Color _iron = Color(0xFF6E736F);
+  static const Color _timber = Color(0xFF75573A);
+  static const Color _leather = Color(0xFF584029);
+  static const Color _bronze = Color(0xFF9A7B45);
+  static const Color _plate = Color(0xFF9AA0A3);
+  static const Color _flesh = Color(0xFFC89B78);
+  static const Color _glass = Color(0xFF8FA7B0);
 
   double _ownLandUnit(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
     _unitShadow(canvas, g, switch (type) {
@@ -50,6 +59,9 @@ extension _LandUnitModels on ModelPainter {
 
   // Parts ----------------------------------------------------------------------
 
+  /// The owner's colour as worn cloth or paint: a little greyed.
+  static Color _cloth(Color owner) => Color.lerp(owner, const Color(0xFF3A3A34), 0.18)!;
+
   void _dot(Canvas canvas, Offset c, double r, Color color) {
     _p
       ..style = PaintingStyle.fill
@@ -57,505 +69,674 @@ extension _LandUnitModels on ModelPainter {
     canvas.drawCircle(c, r, _p);
   }
 
-  /// A tracked running gear with road wheels on the near side.
-  void _tracks(Canvas canvas, _Iso o, double ax, double ay, {int wheels = 4}) {
-    _box(canvas, o, ax, ay, 3.5, _track);
+  /// A face filled darker towards its foot (the ground gives no light).
+  void _shaded(Canvas canvas, List<Offset> pts, Color c) {
+    final path = Path()..addPolygon(pts, true);
+    final b = path.getBounds();
+    final paint = Paint()
+      ..isAntiAlias = true
+      ..shader = ui.Gradient.linear(b.topCenter, b.bottomCenter,
+          [ModelPainter._shade(c, 1.07), ModelPainter._shade(c, 0.78)]);
+    canvas.drawPath(path, paint);
+  }
+
+  /// A solid with the side outline [side] (x, z), from [y0] to [y1] across.
+  /// The outline runs clockwise: up the back, over the top, down the front.
+  void _prism(Canvas canvas, _Iso o, List<(double, double)> side, double y0, double y1, Color c) {
+    for (var i = 0; i < side.length; i++) {
+      final a = side[i], b = side[(i + 1) % side.length];
+      final dx = b.$1 - a.$1, dz = b.$2 - a.$2;
+      // Seen from the front right and above (1, 1, 32)?
+      if (32 * dx - dz <= 0) continue;
+      // A flat top is the brightest, an upright front the darkest.
+      final slope = (dx * 32).abs() / ((dx * 32).abs() + dz.abs() + 0.001);
+      _fill(canvas, [o.p(a.$1, y0, a.$2), o.p(a.$1, y1, a.$2), o.p(b.$1, y1, b.$2), o.p(b.$1, y0, b.$2)],
+          ModelPainter._shade(c, 0.66 + 0.52 * slope));
+      _stroke(canvas, o.p(a.$1, y1, a.$2), o.p(b.$1, y1, b.$2), ModelPainter._shade(c, 1.22), 0.35);
+    }
+    _shaded(canvas, [for (final (x, z) in side) o.p(x, y1, z)], c);
+  }
+
+  /// A gun tube: round, with the light on top.
+  void _tube(Canvas canvas, Offset a, Offset b, double w, [Color c = _gunMetal]) {
+    _stroke(canvas, a, b, ModelPainter._shade(c, 0.8), w);
+    _stroke(canvas, a.translate(0, -w * 0.22), b.translate(0, -w * 0.22), ModelPainter._shade(c, 1.55), w * 0.28);
+  }
+
+  /// Caterpillar tracks: the far one as a shadow, the near one with its links,
+  /// road wheels and the raised drive wheels at both ends.
+  void _tracks(Canvas canvas, _Iso o, double ax, double ay, {int wheels = 5}) {
+    final side = [(-ax * 0.86, 0.0), (-ax, 2.2), (-ax * 0.93, 4.0), (ax * 0.93, 4.0), (ax, 2.4), (ax * 0.84, 0.0)];
+    _prism(canvas, o, side, -ay, -ay + 0.04, _rubber);
+    _prism(canvas, o, side, ay - 0.05, ay, _rubber);
     for (var i = 0; i < wheels; i++) {
-      final x = -ax * 0.82 + 1.64 * ax * i / (wheels - 1);
-      _dot(canvas, o.p(x, ay, 1.6), 1.25, const Color(0xFF77776A));
+      final x = -ax * 0.68 + 1.36 * ax * i / (wheels - 1);
+      _dot(canvas, o.p(x, ay, 1.5), 1.15, const Color(0xFF585A50));
+      _dot(canvas, o.p(x, ay, 1.5), 0.4, _rubber);
+    }
+    for (final x in [-ax * 0.88, ax * 0.88]) {
+      _dot(canvas, o.p(x, ay, 2.5), 0.9, const Color(0xFF585A50));
+    }
+    for (var x = -ax * 0.82; x < ax * 0.82; x += 0.045) {
+      _stroke(canvas, o.p(x, ay, 0.1), o.p(x, ay, 0.7), _iron, 0.45);
     }
   }
 
-  /// Big tyres on the near side of a wheeled vehicle.
-  void _tyres(Canvas canvas, _Iso o, double ay, List<double> xs, [double r = 2.4]) {
+  /// Rubber tyres with hubs on the near side of a wheeled vehicle.
+  void _tyres(Canvas canvas, _Iso o, double ay, List<double> xs, [double r = 2.3]) {
     for (final x in xs) {
-      final c = o.p(x, ay, r * 0.8);
-      _dot(canvas, c, r, const Color(0xFF1E1E1C));
-      _dot(canvas, c, r * 0.4, const Color(0xFF9A9A8E));
+      final c = o.p(x, ay, r * 0.85);
+      _dot(canvas, c, r, _rubber);
+      _dot(canvas, c, r * 0.52, const Color(0xFF565A4C));
+      _dot(canvas, c, r * 0.18, _rubber);
     }
   }
 
-  /// The owner's mark: a square patch on the near side.
-  void _patch(Canvas canvas, _Iso o, double ay, double x, double z, Color owner) =>
-      _door(canvas, o, ay, x - 0.035, x + 0.035, z, z + 3, owner);
+  /// A thin aerial with the owner's pennant.
+  void _pennon(Canvas canvas, Offset foot, double height, Color owner) {
+    final top = foot.translate(0, -height * 0.78);
+    _stroke(canvas, foot, top, _gunMetal, 0.45);
+    _fill(canvas, [top, top.translate(4.4, 0.9), top.translate(0, 2.4)], _cloth(owner));
+  }
 
-  void _barrel(Canvas canvas, Offset from, Offset to, double w) => _stroke(canvas, from, to, _gun, w);
+  /// A band of the owner's colour along the near side.
+  void _band(Canvas canvas, _Iso o, double ay, double x0, double x1, double z, Color owner) =>
+      _door(canvas, o, ay, x0, x1, z, z + 1.7, _cloth(owner));
 
-  // Tanks ----------------------------------------------------------------------
+  /// A man standing on [g], about 19 pixels high: long legs, small head, a
+  /// band in the owner's colour on the arm. Returns where his hands are.
+  Offset _soldier(Canvas canvas, Offset g, Color uniform, Color owner,
+      {Color? helmet, double lean = 0, bool kneel = false}) {
+    final dark = ModelPainter._shade(uniform, 0.68);
+    final hip = g.translate(lean * 0.4, kneel ? -4.6 : -7.6);
+    final chest = hip.translate(lean, -5.6);
+    if (kneel) {
+      _stroke(canvas, hip, g.translate(2.6, -3.4), dark, 2);
+      _stroke(canvas, g.translate(2.6, -3.4), g.translate(2.4, 0), dark, 1.7);
+      _stroke(canvas, hip, g.translate(-2.8, -0.6), dark, 1.9);
+    } else {
+      _stroke(canvas, hip, g.translate(-1.9, 0), dark, 1.9);
+      _stroke(canvas, hip, g.translate(2.1, 0), ModelPainter._shade(uniform, 0.82), 1.9);
+      _stroke(canvas, g.translate(-2.3, 0), g.translate(-0.9, 0), _rubber, 1.3);
+      _stroke(canvas, g.translate(1.7, 0), g.translate(3.2, 0), _rubber, 1.3);
+    }
+    _shaded(canvas, [
+      hip.translate(-1.9, 0.4),
+      chest.translate(-2.7, -0.4),
+      chest.translate(2.5, -0.4),
+      hip.translate(1.8, 0.4),
+    ], uniform);
+    _stroke(canvas, hip.translate(-1.8, -0.4), hip.translate(1.8, -0.4), _leather, 0.8);
+    final head = chest.translate(0.3, -2.5);
+    _dot(canvas, head, 1.65, _flesh);
+    if (helmet != null) {
+      _p.color = helmet;
+      canvas.drawArc(Rect.fromCircle(center: head.translate(0, -0.2), radius: 2.1), math.pi, math.pi, true, _p);
+      _stroke(canvas, head.translate(-2.3, -0.2), head.translate(2.3, -0.2), ModelPainter._shade(helmet, 0.75), 0.7);
+    }
+    final hands = chest.translate(3.4, 3.2);
+    _stroke(canvas, chest.translate(-1.6, 0.4), hands, dark, 1.4);
+    _stroke(canvas, chest.translate(1.8, 0.4), hands.translate(0.6, -0.6), uniform, 1.4);
+    _stroke(canvas, chest.translate(-2.2, 1.4), chest.translate(-1.2, 1.9), _cloth(owner), 1.9);
+    _dot(canvas, hands, 0.8, _flesh);
+    return hands;
+  }
 
-  /// Small and nimble: short hull, little turret, thin gun, a tall aerial.
+  /// A rifle held across the body at [hands].
+  void _rifle(Canvas canvas, Offset hands, {double length = 9}) {
+    _stroke(canvas, hands.translate(-3.4, 1.4), hands, _timber, 1.5);
+    _stroke(canvas, hands, hands.translate(length * 0.82, -length * 0.36), _gunMetal, 0.9);
+  }
+
+  // Armour ---------------------------------------------------------------------
+
+  /// Small and low: a short hull, a little turret, a thin gun, a long aerial.
   double _lightTank(Canvas canvas, _Iso o, Color owner) {
-    const hull = Color(0xFF8A9A52);
-    _tracks(canvas, o, 0.12, 0.08, wheels: 3);
-    _box(canvas, o, 0.11, 0.065, 3, hull, z0: 3.5);
-    final turret = _Iso(o.p(-0.025, 0, 6.5));
-    _box(canvas, turret, 0.045, 0.04, 3, ModelPainter._tint(hull, owner, 0.55));
-    _barrel(canvas, o.p(0.02, 0, 8), o.p(0.19, 0, 8), 1.1);
-    _stroke(canvas, o.p(-0.1, 0, 6), o.p(-0.14, 0, 22), ModelPainter._dark, 0.7);
-    _fill(canvas, [o.p(-0.14, 0, 22), o.p(-0.08, 0, 20), o.p(-0.138, 0, 18.5)], owner);
-    return 22;
+    const paint = Color(0xFF6E7150);
+    _tracks(canvas, o, 0.14, 0.09, wheels: 4);
+    _prism(canvas, o, [(-0.14, 4), (-0.13, 6.5), (0.07, 6.5), (0.16, 4)], -0.08, 0.08, paint);
+    _prism(canvas, o, [(-0.07, 6.5), (-0.055, 9.5), (0.02, 9.5), (0.055, 6.5)], -0.045, 0.045, paint);
+    _tube(canvas, o.p(0.035, 0, 8.2), o.p(0.24, 0, 8.2), 0.9);
+    _band(canvas, o, 0.08, -0.12, -0.05, 4.4, owner);
+    _pennon(canvas, o.p(-0.11, -0.03, 6.5), 14, owner);
+    return 21;
   }
 
-  /// The plain tank: one turret, one gun of middle length.
+  /// The plain tank of the middle age of armour: a rounded turret, a gun of
+  /// middle length.
   double _mediumTank(Canvas canvas, _Iso o, Color owner) {
-    _tracks(canvas, o, 0.16, 0.11);
-    _box(canvas, o, 0.14, 0.09, 4, _olive, z0: 3);
-    _box(canvas, _Iso(o.p(-0.02, 0, 7)), 0.07, 0.06, 3.5, ModelPainter._tint(_olive, owner, 0.45));
-    _barrel(canvas, o.p(0.03, 0, 9), o.p(0.25, 0, 9), 1.7);
-    return 13;
+    _tracks(canvas, o, 0.18, 0.11);
+    _prism(canvas, o, [(-0.18, 4), (-0.17, 7), (0.09, 7), (0.19, 4)], -0.095, 0.095, _olive);
+    _prism(canvas, o, [(-0.09, 7), (-0.085, 9.6), (-0.05, 11.2), (0.02, 11.2), (0.065, 9.4), (0.07, 7)], -0.06, 0.06,
+        _olive);
+    _dot(canvas, o.p(-0.04, -0.01, 11.8), 1.1, _oliveDrab);
+    _tube(canvas, o.p(0.06, 0, 9), o.p(0.29, 0, 9), 1.3);
+    _band(canvas, o, 0.095, -0.15, -0.07, 4.6, owner);
+    _pennon(canvas, o.p(-0.15, -0.05, 7), 11, owner);
+    return 18;
   }
 
-  /// Tall and broad: side skirts, a big square turret, a thick short gun with
-  /// a muzzle brake.
+  /// Long, wide and high: side skirts, a big slab turret, a long thick gun
+  /// with a muzzle brake.
   double _heavyTank(Canvas canvas, _Iso o, Color owner) {
-    _tracks(canvas, o, 0.2, 0.14, wheels: 5);
-    _box(canvas, o, 0.2, 0.145, 4, _darkOlive, z0: 2.5);
-    _box(canvas, o, 0.17, 0.11, 2, _darkOlive, z0: 6.5);
-    final turret = _Iso(o.p(-0.04, 0, 8.5));
-    _box(canvas, turret, 0.1, 0.09, 7, ModelPainter._tint(_darkOlive, owner, 0.4));
-    _patch(canvas, turret, 0.09, 0, 2, owner);
-    _box(canvas, _Iso(o.p(-0.08, 0, 15.5)), 0.035, 0.035, 2.5, ModelPainter._tint(_darkOlive, owner, 0.6));
-    _barrel(canvas, o.p(0.06, 0, 12), o.p(0.24, 0, 12), 3.4);
-    _barrel(canvas, o.p(0.23, 0, 12), o.p(0.28, 0, 12), 5);
-    return 20;
+    _tracks(canvas, o, 0.21, 0.14, wheels: 6);
+    _prism(canvas, o, [(-0.21, 3.8), (-0.21, 8), (0.13, 8), (0.21, 5), (0.21, 3.8)], -0.13, 0.13, _oliveDrab);
+    for (var x = -0.19; x < 0.17; x += 0.075) {
+      _door(canvas, o, 0.14, x, x + 0.068, 2.6, 5, ModelPainter._shade(_oliveDrab, 0.86));
+    }
+    _prism(canvas, o, [(-0.14, 8), (-0.14, 13.5), (0.05, 13.5), (0.09, 8)], -0.09, 0.09, _oliveDrab);
+    _prism(canvas, o, [(-0.11, 13.5), (-0.105, 15.4), (-0.055, 15.4), (-0.05, 13.5)], -0.03, 0.03, _oliveDrab);
+    _tube(canvas, o.p(0.07, 0, 11), o.p(0.31, 0, 11), 2.2);
+    _tube(canvas, o.p(0.29, 0, 11), o.p(0.34, 0, 11), 3.2);
+    _band(canvas, o, 0.09, -0.12, -0.02, 10, owner);
+    _pennon(canvas, o.p(-0.17, -0.07, 8), 13, owner);
+    return 21;
   }
 
-  /// Flat and modern, in desert camouflage: a wedge turret and a very long gun.
+  /// Very flat and long, desert paint: a wedge turret and a long smoothbore.
   double _battleTank(Canvas canvas, _Iso o, Color owner) {
-    _tracks(canvas, o, 0.19, 0.12, wheels: 5);
-    _box(canvas, o, 0.19, 0.11, 3, _sand, z0: 3.5);
-    // wedge turret: high at the back, a point to the front
-    final back = o.p(-0.12, -0.08, 11), left = o.p(-0.12, 0.08, 11), nose = o.p(0.13, 0.01, 9);
-    _fill(canvas, [o.p(-0.12, 0.08, 6.5), o.p(0.13, 0.01, 6.5), nose, left], _sand);
-    _fill(canvas, [o.p(-0.12, -0.08, 6.5), o.p(-0.12, 0.08, 6.5), left, back], ModelPainter._shade(_sand, 0.7));
-    _fill(canvas, [back, left, nose], ModelPainter._shade(_sand, 1.15));
-    _stroke(canvas, o.p(-0.09, -0.01, 11), o.p(0.0, 0.035, 10), const Color(0xFF6E5A34), 2);
-    _door(canvas, o, 0.11, -0.12, -0.05, 3.5, 6, const Color(0xFF6E5A34));
-    _patch(canvas, o, 0.11, 0.08, 3.5, owner);
-    _barrel(canvas, o.p(0.1, 0, 8.6), o.p(0.36, 0, 9.4), 1.5);
-    _barrel(canvas, o.p(0.22, 0, 9), o.p(0.27, 0, 9.1), 2.6);
-    _stroke(canvas, o.p(-0.1, -0.05, 11), o.p(-0.14, -0.06, 19), ModelPainter._dark, 0.6);
-    _dot(canvas, o.p(-0.06, -0.02, 12.5), 1.8, owner);
+    _tracks(canvas, o, 0.21, 0.125, wheels: 6);
+    _prism(canvas, o, [(-0.21, 3.6), (-0.2, 6.6), (0.08, 6.6), (0.22, 4.4), (0.2, 3.6)], -0.115, 0.115, _desert);
+    _door(canvas, o, 0.125, -0.19, 0.17, 3, 4.6, ModelPainter._shade(_desert, 0.82));
+    _prism(canvas, o, [(-0.14, 6.6), (-0.13, 10), (0.0, 10), (0.12, 7.8), (0.11, 6.6)], -0.085, 0.085, _desert);
+    _prism(canvas, o, [(-0.07, 10), (-0.065, 11.4), (-0.02, 11.4), (-0.01, 10)], -0.03, 0.03, _desert);
+    _door(canvas, o, 0.085, -0.135, -0.075, 7.4, 9.4, ModelPainter._shade(_desert, 0.7));
+    _tube(canvas, o.p(0.1, 0, 8.3), o.p(0.4, 0, 8.6), 1.2);
+    _tube(canvas, o.p(0.22, 0, 8.4), o.p(0.27, 0, 8.45), 2.1);
+    for (final x in [0.035, 0.06]) {
+      _dot(canvas, o.p(x, 0.075, 9), 0.6, _gunMetal);
+    }
+    _band(canvas, o, 0.085, -0.06, 0.02, 7.3, owner);
+    _pennon(canvas, o.p(-0.12, -0.06, 10), 9, owner);
     return 19;
   }
 
-  /// No turret: a low sloped box with a long gun straight out of its front.
+  /// No turret: a low casemate with sloped plates and a very long gun.
   double _tankDestroyer(Canvas canvas, _Iso o, Color owner) {
-    const hull = Color(0xFF5E6B3A);
-    _tracks(canvas, o, 0.18, 0.11);
-    // casemate: a ramp from the tall back down to the nose
-    final a = o.p(-0.17, -0.1, 13), b = o.p(-0.17, 0.1, 13), c = o.p(-0.02, 0.1, 13), d = o.p(-0.02, -0.1, 13);
-    final e = o.p(0.18, 0.1, 5), f = o.p(0.18, -0.1, 5);
-    _fill(canvas, [o.p(-0.17, 0.1, 3.5), o.p(0.18, 0.1, 3.5), e, c, b], hull);
-    _fill(canvas, [o.p(0.18, -0.1, 3.5), o.p(0.18, 0.1, 3.5), e, f], ModelPainter._shade(hull, 0.72));
-    _fill(canvas, [c, e, f, d], ModelPainter._shade(hull, 1.3));
-    _fill(canvas, [a, b, c, d], ModelPainter._shade(hull, 1.12));
-    _door(canvas, o, 0.1, -0.15, -0.04, 6, 10, owner);
-    _barrel(canvas, o.p(0.07, 0, 9.5), o.p(0.35, 0, 9.5), 1.9);
-    _dot(canvas, o.p(0.07, 0, 9.5), 2.2, _track);
-    return 15;
+    const paint = Color(0xFF70684A);
+    _tracks(canvas, o, 0.2, 0.11);
+    _prism(canvas, o, [(-0.2, 3.8), (-0.19, 10.5), (-0.03, 11.5), (0.21, 4.6), (0.2, 3.8)], -0.11, 0.11, paint);
+    _prism(canvas, o, [(-0.13, 11), (-0.125, 12.4), (-0.08, 12.4), (-0.075, 11.2)], -0.03, 0.03, paint);
+    _dot(canvas, o.p(0.07, 0, 8.6), 2, ModelPainter._shade(paint, 0.8));
+    _tube(canvas, o.p(0.08, 0, 8.6), o.p(0.4, 0, 8.6), 1.5);
+    _tube(canvas, o.p(0.37, 0, 8.6), o.p(0.41, 0, 8.6), 2.4);
+    _band(canvas, o, 0.11, -0.16, -0.07, 6.4, owner);
+    _pennon(canvas, o.p(-0.18, -0.07, 10), 9, owner);
+    return 18;
   }
 
-  /// A tall gun house at the back and a long barrel raised high.
+  /// A high gun house at the back of the hull and a long barrel raised high.
   double _selfPropelledGun(Canvas canvas, _Iso o, Color owner) {
-    const hull = Color(0xFF75603F);
-    _tracks(canvas, o, 0.18, 0.11);
-    _box(canvas, o, 0.17, 0.1, 3, hull, z0: 3.5);
-    final house = _Iso(o.p(-0.07, 0, 6.5));
-    _box(canvas, house, 0.085, 0.085, 8, hull);
-    _patch(canvas, house, 0.085, 0, 2.5, owner);
-    _barrel(canvas, o.p(0.0, 0, 11), o.p(0.24, 0, 23), 2.4);
-    _barrel(canvas, o.p(0.22, 0, 22), o.p(0.27, 0, 24.5), 3.8);
-    return 25;
+    _tracks(canvas, o, 0.2, 0.11, wheels: 6);
+    _prism(canvas, o, [(-0.2, 3.8), (-0.2, 6.5), (0.12, 6.5), (0.21, 4)], -0.1, 0.1, _khaki);
+    _prism(canvas, o, [(-0.19, 6.5), (-0.19, 13.5), (-0.14, 15), (-0.03, 14), (0.02, 6.5)], -0.095, 0.095, _khaki);
+    _door(canvas, o, 0.095, -0.15, -0.1, 7.5, 12, ModelPainter._shade(_khaki, 0.78));
+    _tube(canvas, o.p(-0.02, 0, 11.5), o.p(0.26, 0, 24), 1.5);
+    _tube(canvas, o.p(0.0, 0, 12.4), o.p(0.09, 0, 16.4), 2.6, _khaki);
+    _tube(canvas, o.p(0.245, 0, 23.3), o.p(0.285, 0, 25.1), 2.6);
+    _band(canvas, o, 0.095, -0.08, -0.03, 10, owner);
+    _pennon(canvas, o.p(-0.18, -0.08, 13.5), 9, owner);
+    return 26;
   }
 
   // Carriers and launchers -----------------------------------------------------
 
-  /// A tall troop box on tracks, a small gun turret, a soldier looking out.
+  /// A tall troop hull with a sloped bow, a small cannon turret, a rear door.
   double _mechanized(Canvas canvas, _Iso o, Color owner) {
-    const hull = Color(0xFF7C8A55);
-    _tracks(canvas, o, 0.18, 0.11);
-    _box(canvas, o, 0.17, 0.1, 7.5, hull, z0: 3.5);
-    for (final x in [-0.11, -0.05, 0.01]) {
-      _door(canvas, o, 0.1, x - 0.012, x + 0.012, 7, 9);
+    _tracks(canvas, o, 0.2, 0.11);
+    _prism(canvas, o, [(-0.2, 3.8), (-0.2, 11), (0.06, 11), (0.21, 6), (0.19, 3.8)], -0.105, 0.105, _olive);
+    for (final x in [-0.15, -0.1, -0.05]) {
+      _dot(canvas, o.p(x, 0.105, 8.6), 0.6, _gunMetal);
     }
-    _patch(canvas, o, 0.1, 0.11, 5.5, owner);
-    final turret = _Iso(o.p(0.06, 0, 11));
-    _box(canvas, turret, 0.05, 0.05, 3, ModelPainter._tint(hull, owner, 0.5));
-    _barrel(canvas, o.p(0.1, 0, 12.5), o.p(0.27, 0, 12.5), 1);
-    // the soldier in the rear hatch
-    _dot(canvas, o.p(-0.11, 0, 13), 2.6, owner);
-    _dot(canvas, o.p(-0.11, 0, 16.5), 1.9, ModelPainter._skin);
-    _dot(canvas, o.p(-0.11, 0, 17.8), 1.8, _darkOlive);
-    return 20;
-  }
-
-  /// A lorry: cab in front, open bed with soldiers standing in it.
-  double _motorized(Canvas canvas, _Iso o, Color owner) {
-    const paint = Color(0xFF68744A);
-    _box(canvas, o, 0.19, 0.09, 2, _track, z0: 2);
-    _box(canvas, _Iso(o.p(-0.07, 0, 0)), 0.12, 0.095, 4, ModelPainter._wood, z0: 4);
-    for (final (x, y) in [(-0.13, -0.03), (-0.04, -0.03), (-0.09, 0.04)]) {
-      final at = o.p(x, y, 8);
-      _stroke(canvas, at, at.translate(0, -4), ModelPainter._shade(owner, 0.85), 3.6);
-      _dot(canvas, at.translate(0, -7), 1.9, ModelPainter._skin);
-      _dot(canvas, at.translate(0, -8.4), 2, _darkOlive);
-    }
-    _door(canvas, o, 0.095, -0.19, 0.05, 4, 8, ModelPainter._shade(ModelPainter._wood, 1.15));
-    final cab = _Iso(o.p(0.11, 0, 0));
-    _box(canvas, cab, 0.055, 0.09, 8, paint, z0: 4);
-    _door(canvas, cab, 0.09, -0.03, 0.03, 8, 11, const Color(0xFFBFD8E6));
-    _doorRight(canvas, cab, 0.055, -0.07, 0.07, 8, 11, const Color(0xFF8FB0C4));
-    _box(canvas, _Iso(o.p(0.19, 0, 0)), 0.03, 0.07, 3, paint, z0: 4);
-    _tyres(canvas, o, 0.095, [-0.12, 0.13], 2.7);
+    _stroke(canvas, o.p(-0.17, 0.105, 5), o.p(-0.17, 0.105, 10), ModelPainter._shade(_olive, 0.6), 0.6);
+    _prism(canvas, o, [(-0.04, 11), (-0.025, 13.8), (0.05, 13.8), (0.08, 11)], -0.05, 0.05, _olive);
+    _tube(canvas, o.p(0.06, 0, 12.6), o.p(0.28, 0, 12.6), 0.8);
+    _band(canvas, o, 0.105, -0.01, 0.08, 6.4, owner);
+    _pennon(canvas, o.p(-0.17, -0.06, 11), 10, owner);
     return 21;
   }
 
-  /// Wheels, sloped plates, a round turret: no tracks.
-  double _armouredCar(Canvas canvas, _Iso o, Color owner) {
-    const paint = Color(0xFF7D8890);
-    _box(canvas, o, 0.17, 0.09, 4, paint, z0: 3);
-    _box(canvas, _Iso(o.p(-0.02, 0, 7)), 0.09, 0.075, 3, paint);
-    _fill(canvas, [o.p(0.07, -0.075, 10), o.p(0.07, 0.075, 10), o.p(0.17, 0.09, 7), o.p(0.17, -0.09, 7)],
-        ModelPainter._shade(paint, 1.3));
-    _box(canvas, _Iso(o.p(-0.03, 0, 10)), 0.055, 0.05, 3.5, ModelPainter._tint(paint, owner, 0.7));
-    _barrel(canvas, o.p(0.02, 0, 12), o.p(0.2, 0, 12), 1.1);
-    _tyres(canvas, o, 0.1, [-0.12, 0.0, 0.12], 2.7);
-    return 17;
-  }
-
-  /// A lorry with two big white missiles pointing up and forward.
-  double _samLauncher(Canvas canvas, _Iso o, Color owner) {
-    const paint = Color(0xFF626B52);
-    _box(canvas, o, 0.18, 0.09, 3, paint, z0: 3);
-    _box(canvas, _Iso(o.p(0.12, 0, 6)), 0.05, 0.085, 5, ModelPainter._tint(paint, owner, 0.35));
-    _barrel(canvas, o.p(-0.04, 0, 6), o.p(-0.04, 0, 12), 2.5);
-    for (final y in [-0.07, 0.05]) {
-      final tail = o.p(-0.15, y, 9), nose = o.p(0.1, y, 22);
-      final tip = Offset.lerp(tail, nose, 0.78)!;
-      _stroke(canvas, tail, tip, const Color(0xFFF2F2EE), 2.8);
-      _stroke(canvas, tip, nose, const Color(0xFFD7263D), 2);
-      _stroke(canvas, tail, tail.translate(-2.5, -1.5), owner, 1.6);
-      _stroke(canvas, tail, tail.translate(1, 2.5), owner, 1.6);
+  /// An army lorry: long bonnet, cab, a canvas tilt over the troop bed.
+  double _motorized(Canvas canvas, _Iso o, Color owner) {
+    const tilt = Color(0xFF837B5C);
+    _prism(canvas, o, [(-0.2, 2.8), (-0.2, 4.4), (0.2, 4.4), (0.2, 2.8)], -0.07, 0.07, _rubber);
+    _prism(canvas, o, [(-0.21, 4.4), (-0.21, 6.5), (0.03, 6.5), (0.03, 4.4)], -0.095, 0.095, _olive);
+    _prism(canvas, o, [(-0.21, 6.5), (-0.2, 11.5), (-0.15, 13.5), (-0.02, 13.5), (0.02, 11.5), (0.03, 6.5)], -0.09,
+        0.09, tilt);
+    for (final x in [-0.15, -0.09, -0.03]) {
+      _stroke(canvas, o.p(x, 0.09, 6.8), o.p(x, 0.09, 12.8), ModelPainter._shade(tilt, 0.72), 0.5);
     }
-    _tyres(canvas, o, 0.095, [-0.12, 0.0, 0.13]);
-    return 24;
+    _prism(canvas, o, [(0.05, 4.4), (0.05, 11.5), (0.11, 11.5), (0.13, 8), (0.13, 4.4)], -0.085, 0.085, _olive);
+    _door(canvas, o, 0.085, 0.065, 0.112, 8, 10.5, _glass);
+    _prism(canvas, o, [(0.13, 4.4), (0.13, 7.8), (0.21, 7.2), (0.22, 4.4)], -0.06, 0.06, _olive);
+    _tyres(canvas, o, 0.095, [-0.15, -0.07, 0.16]);
+    _band(canvas, o, 0.095, -0.12, -0.03, 4.6, owner);
+    _pennon(canvas, o.p(0.07, -0.06, 11.5), 8, owner);
+    return 22;
   }
 
-  /// A lorry with a tilted crate of many tubes.
-  double _rocketLauncher(Canvas canvas, _Iso o, Color owner) {
-    const paint = Color(0xFF6B5A3C);
-    _box(canvas, o, 0.18, 0.09, 3, paint, z0: 3);
-    _box(canvas, _Iso(o.p(0.12, 0, 6)), 0.05, 0.085, 5, ModelPainter._tint(paint, owner, 0.35));
-    const y = 0.08;
-    final side = [o.p(-0.17, y, 7), o.p(0.06, y, 14), o.p(0.02, y, 22), o.p(-0.21, y, 15)];
-    _fill(canvas, side, _darkOlive);
-    _fill(canvas, [side[3], side[2], o.p(0.02, -y, 22), o.p(-0.21, -y, 15)], ModelPainter._shade(_darkOlive, 1.3));
-    final face = [o.p(0.06, y, 14), o.p(0.06, -y, 14), o.p(0.02, -y, 22), o.p(0.02, y, 22)];
-    _fill(canvas, face, const Color(0xFF9AA374));
-    for (final u in [0.25, 0.75]) {
-      for (final v in [0.2, 0.5, 0.8]) {
-        final left = Offset.lerp(face[0], face[1], v)!, up = Offset.lerp(face[3], face[2], v)!;
-        _dot(canvas, Offset.lerp(left, up, u)!, 1.3, const Color(0xFFE0592A));
+  /// A low angular hull on big wheels, a small turret with a machine gun.
+  double _armouredCar(Canvas canvas, _Iso o, Color owner) {
+    _tyres(canvas, o, -0.09, [-0.12, 0.13], 2.6);
+    _prism(canvas, o, [(-0.18, 3.5), (-0.17, 8), (0.02, 9), (0.19, 6), (0.17, 3.5)], -0.085, 0.085, _field);
+    _door(canvas, o, 0.085, 0.01, 0.07, 6.8, 7.8, _rubber);
+    _prism(canvas, o, [(-0.09, 8.5), (-0.07, 12), (0.01, 12), (0.04, 8.8)], -0.05, 0.05, _field);
+    _tube(canvas, o.p(0.025, 0, 10.6), o.p(0.21, 0, 10.6), 0.8);
+    _tyres(canvas, o, 0.1, [-0.12, 0.13], 2.9);
+    _band(canvas, o, 0.085, -0.06, 0.04, 5, owner);
+    _pennon(canvas, o.p(-0.15, -0.05, 8), 11, owner);
+    return 19;
+  }
+
+  /// A launcher lorry with two slim finned missiles raised on their rails.
+  double _samLauncher(Canvas canvas, _Iso o, Color owner) {
+    const missile = Color(0xFFB9BCB4);
+    _prism(canvas, o, [(-0.2, 3), (-0.2, 6), (0.2, 6), (0.2, 3)], -0.085, 0.085, _oliveDrab);
+    _prism(canvas, o, [(0.08, 6), (0.08, 11.5), (0.16, 11.5), (0.21, 8), (0.21, 6)], -0.085, 0.085, _oliveDrab);
+    _door(canvas, o, 0.085, 0.095, 0.155, 8.4, 10.5, _glass);
+    _tube(canvas, o.p(-0.07, 0, 6), o.p(-0.06, 0, 12), 2.6, _oliveDrab);
+    for (final y in [-0.07, 0.04]) {
+      final tail = o.p(-0.2, y, 9.5), nose = o.p(0.12, y, 21.5);
+      _stroke(canvas, tail.translate(1, 1.6), nose.translate(-3, 2.2), _gunMetal, 1);
+      _tube(canvas, tail, Offset.lerp(tail, nose, 0.86)!, 1.9, missile);
+      _stroke(canvas, Offset.lerp(tail, nose, 0.86)!, nose, _iron, 1.1);
+      for (final k in [0.05, 0.55]) {
+        final at = Offset.lerp(tail, nose, k)!;
+        _fill(canvas, [at, at.translate(-2.4, -1), at.translate(1.8, -0.7)], ModelPainter._shade(missile, 0.75));
+        _fill(canvas, [at, at.translate(-0.2, 3), at.translate(1.8, -0.7)], ModelPainter._shade(missile, 0.62));
       }
     }
-    _stroke(canvas, side[0], side[1], owner, 1.6);
-    _tyres(canvas, o, 0.095, [-0.12, 0.0, 0.13]);
-    return 24;
+    _tyres(canvas, o, 0.095, [-0.14, -0.06, 0.15]);
+    _band(canvas, o, 0.085, -0.02, 0.07, 3.8, owner);
+    _pennon(canvas, o.p(0.1, -0.06, 11.5), 8, owner);
+    return 22;
   }
 
-  /// Twin guns pointing at the sky over a small turret.
-  double _mobileFlak(Canvas canvas, _Iso o, Color owner) {
-    const paint = Color(0xFF66737A);
-    _tracks(canvas, o, 0.16, 0.11);
-    _box(canvas, o, 0.15, 0.1, 3.5, paint, z0: 3.5);
-    for (final y in [-0.07, 0.07]) {
-      _barrel(canvas, o.p(0.0, y, 11), o.p(0.11, y, 25), 1.6);
-      _dot(canvas, o.p(0.11, y, 25), 1.4, const Color(0xFFFFC107));
+  /// A lorry with a rack of long launch tubes tilted over its back.
+  double _rocketLauncher(Canvas canvas, _Iso o, Color owner) {
+    _prism(canvas, o, [(-0.2, 3), (-0.2, 6), (0.2, 6), (0.2, 3)], -0.085, 0.085, _khaki);
+    _prism(canvas, o, [(0.08, 6), (0.08, 11.5), (0.16, 11.5), (0.21, 8), (0.21, 6)], -0.085, 0.085, _khaki);
+    _door(canvas, o, 0.085, 0.095, 0.155, 8.4, 10.5, _glass);
+    _tube(canvas, o.p(-0.08, 0, 6), o.p(-0.08, 0, 11), 2.4, _khaki);
+    for (var row = 0; row < 3; row++) {
+      for (var col = 0; col < 4; col++) {
+        final y = -0.075 + 0.05 * col, z = 9.5 + 2.1 * row;
+        final a = o.p(-0.21, y, z), b = o.p(0.06, y, z + 8);
+        _tube(canvas, a, b, 1.7, _oliveDrab);
+        _dot(canvas, b, 0.65, _rubber);
+      }
     }
-    final turret = _Iso(o.p(-0.04, 0, 7));
-    _box(canvas, turret, 0.07, 0.06, 5.5, ModelPainter._tint(paint, owner, 0.55));
-    return 26;
+    _tyres(canvas, o, 0.095, [-0.14, -0.06, 0.15]);
+    _band(canvas, o, 0.085, -0.02, 0.07, 3.8, owner);
+    _pennon(canvas, o.p(0.14, -0.06, 11.5), 9, owner);
+    return 25;
   }
 
-  /// A lorry carrying a big dish.
+  /// A tracked mount with twin guns raised at the sky and a small radar.
+  double _mobileFlak(Canvas canvas, _Iso o, Color owner) {
+    _tracks(canvas, o, 0.18, 0.11);
+    _prism(canvas, o, [(-0.18, 3.8), (-0.17, 7), (0.1, 7), (0.19, 4)], -0.1, 0.1, _field);
+    _tube(canvas, o.p(0.02, -0.075, 11), o.p(0.17, -0.075, 24), 1);
+    _prism(canvas, o, [(-0.1, 7), (-0.095, 13), (0.02, 13), (0.07, 7)], -0.06, 0.06, _field);
+    _tube(canvas, o.p(0.02, 0.075, 11), o.p(0.17, 0.075, 24), 1);
+    for (final y in [-0.075, 0.075]) {
+      _tube(canvas, o.p(-0.02, y, 9.4), o.p(0.07, y, 16), 2.4);
+    }
+    final dish = o.p(-0.09, 0, 15.5);
+    _stroke(canvas, o.p(-0.09, 0, 13), dish, _gunMetal, 0.8);
+    _p.color = _plate;
+    canvas.drawOval(Rect.fromCenter(center: dish, width: 6, height: 3.6), _p);
+    _band(canvas, o, 0.1, -0.15, -0.06, 4.6, owner);
+    _pennon(canvas, o.p(-0.17, -0.08, 7), 12, owner);
+    return 25;
+  }
+
+  /// A lorry carrying a big mesh reflector on a mast.
   double _mobileRadar(Canvas canvas, _Iso o, Color owner) {
-    const paint = Color(0xFF6B7348);
-    _box(canvas, o, 0.18, 0.09, 3, paint, z0: 3);
-    _box(canvas, _Iso(o.p(0.12, 0, 6)), 0.05, 0.085, 5, ModelPainter._tint(paint, owner, 0.5));
-    _barrel(canvas, o.p(-0.06, 0, 6), o.p(-0.06, 0, 13), 2);
-    final c = o.p(-0.06, 0, 17);
-    _p
-      ..style = PaintingStyle.fill
-      ..color = const Color(0xFFE8ECEF);
+    _prism(canvas, o, [(-0.2, 3), (-0.2, 6), (0.2, 6), (0.2, 3)], -0.085, 0.085, _olive);
+    _prism(canvas, o, [(-0.19, 6), (-0.19, 9.5), (-0.02, 9.5), (-0.02, 6)], -0.08, 0.08, _olive);
+    _prism(canvas, o, [(0.08, 6), (0.08, 11.5), (0.16, 11.5), (0.21, 8), (0.21, 6)], -0.085, 0.085, _olive);
+    _door(canvas, o, 0.085, 0.095, 0.155, 8.4, 10.5, _glass);
+    _tube(canvas, o.p(-0.1, 0, 9.5), o.p(-0.1, 0, 16), 1.6, _iron);
+    final c = o.p(-0.1, 0, 19.5);
     canvas.save();
     canvas.translate(c.dx, c.dy);
-    canvas.rotate(-0.45);
-    canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 17, height: 11), _p);
-    _p.color = const Color(0xFFAAB4BC);
-    canvas.drawOval(Rect.fromCenter(center: const Offset(0.8, -0.6), width: 13, height: 7.5), _p);
+    canvas.rotate(-0.3);
+    _p
+      ..style = PaintingStyle.fill
+      ..color = const Color(0xFF787F7E);
+    canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 17, height: 9.5), _p);
+    for (var i = -3; i <= 3; i++) {
+      final x = i * 2.2, h = 4.6 * math.sqrt(math.max(0, 1 - x * x / 72));
+      _stroke(canvas, Offset(x, -h), Offset(x, h), const Color(0xFFAEB3AE), 0.45);
+    }
+    _stroke(canvas, const Offset(-8.2, 0), const Offset(8.2, 0), const Color(0xFFAEB3AE), 0.45);
     canvas.restore();
-    _stroke(canvas, c, c.translate(-3, -7), ModelPainter._dark, 0.9);
-    _dot(canvas, c.translate(-3, -7), 1.7, owner);
-    _tyres(canvas, o, 0.095, [-0.12, 0.0, 0.13]);
+    _stroke(canvas, c.translate(-3, 2), c.translate(2, -5), _gunMetal, 0.7);
+    _dot(canvas, c.translate(2, -5), 0.9, _gunMetal);
+    _tyres(canvas, o, 0.095, [-0.14, -0.06, 0.15]);
+    _band(canvas, o, 0.085, -0.02, 0.07, 3.8, owner);
+    _pennon(canvas, o.p(0.14, -0.06, 11.5), 8, owner);
     return 26;
   }
 
   // Guns -----------------------------------------------------------------------
 
-  /// A towed gun: two trails on the ground, a shield, a long barrel up high.
+  /// A towed field gun: split trails, shield, a long barrel raised high.
   double _howitzer(Canvas canvas, _Iso o, Color owner) {
-    _stroke(canvas, o.p(-0.02, 0, 5), o.p(-0.26, 0.1, 0.5), _darkOlive, 2);
-    _stroke(canvas, o.p(-0.02, 0, 5), o.p(-0.22, -0.1, 0.5), _darkOlive, 2);
-    _tyres(canvas, o, -0.09, [0.02], 3.6);
-    _barrel(canvas, o.p(-0.06, 0, 6), o.p(0.25, 0, 20), 2.6);
-    _barrel(canvas, o.p(0.23, 0, 19), o.p(0.28, 0, 21.3), 4);
-    _barrel(canvas, o.p(-0.04, 0, 7), o.p(0.07, 0, 12), 4.4);
-    _fill(canvas, [o.p(0.02, -0.08, 4), o.p(0.02, 0.08, 4), o.p(0.02, 0.08, 13), o.p(0.02, -0.08, 13)], _olive);
-    _patch(canvas, o, 0.08, 0.02, 7, owner);
-    _barrel(canvas, o.p(0.02, 0, 9.5), o.p(0.12, 0, 14), 2.6);
-    _tyres(canvas, o, 0.1, [0.02], 3.6);
-    return 22;
+    _tube(canvas, o.p(-0.03, 0, 5), o.p(-0.28, 0.1, 0.6), 1.5, _oliveDrab);
+    _tube(canvas, o.p(-0.03, 0, 5), o.p(-0.24, -0.11, 0.6), 1.5, _oliveDrab);
+    _tyres(canvas, o, -0.085, [0.01], 3.4);
+    _tube(canvas, o.p(-0.09, 0, 5.6), o.p(0.27, 0, 21), 1.7, _oliveDrab);
+    _tube(canvas, o.p(-0.08, 0, 6), o.p(0.07, 0, 12.4), 3.2, _oliveDrab);
+    _tube(canvas, o.p(0.255, 0, 20.4), o.p(0.295, 0, 22.1), 2.8);
+    _prism(canvas, o, [(0.02, 4), (0.0, 11.5), (0.025, 12), (0.045, 4)], -0.08, 0.08, _olive);
+    _tyres(canvas, o, 0.1, [0.01], 3.6);
+    _band(canvas, o, 0.08, 0.008, 0.04, 8.2, owner);
+    _pennon(canvas, o.p(-0.25, 0.08, 1), 12, owner);
+    return 23;
   }
 
-  /// A wide shield with a flat long barrel, and the gunner kneeling behind.
+  /// A low shield, a long flat barrel, a gunner kneeling behind it.
   double _antiTankGun(Canvas canvas, Offset g, _Iso o, Color owner) {
-    _stroke(canvas, o.p(-0.02, 0, 4), o.p(-0.22, 0.02, 0.5), _darkOlive, 2);
-    final head = g.translate(-8, -11);
-    _stroke(canvas, g.translate(-8, -2), head.translate(0, 2), owner, 4.5);
-    _dot(canvas, head, 2.3, ModelPainter._skin);
-    _dot(canvas, head.translate(0, -1.2), 2.4, _darkOlive);
-    _tyres(canvas, o, -0.11, [0.0], 2.6);
-    final shield = [o.p(0.01, -0.14, 3), o.p(0.01, 0.14, 3), o.p(-0.02, 0.14, 11), o.p(-0.02, -0.14, 11)];
-    _fill(canvas, shield, _olive);
-    _stroke(canvas, shield[3], shield[2], ModelPainter._shade(_olive, 1.4), 1);
-    _dot(canvas, o.p(0.0, 0.07, 6.5), 2, owner);
-    _barrel(canvas, o.p(0.0, 0, 7), o.p(0.34, 0, 7), 1.4);
-    _barrel(canvas, o.p(0.31, 0, 7), o.p(0.35, 0, 7), 2.6);
-    _tyres(canvas, o, 0.12, [0.0], 2.6);
-    return 14;
+    _tube(canvas, o.p(-0.02, 0, 3.6), o.p(-0.24, -0.08, 0.5), 1.4, _oliveDrab);
+    _tube(canvas, o.p(-0.02, 0, 3.6), o.p(-0.22, 0.09, 0.5), 1.4, _oliveDrab);
+    _soldier(canvas, g.translate(-9, -1), _khaki, owner, helmet: _oliveDrab, lean: 1.6, kneel: true);
+    _tyres(canvas, o, -0.1, [0.0], 2.4);
+    _prism(canvas, o, [(0.0, 2.6), (-0.035, 10), (-0.01, 10.4), (0.035, 2.6)], -0.12, 0.12, _olive);
+    _tube(canvas, o.p(-0.04, 0, 6.6), o.p(0.36, 0, 6.6), 1.1);
+    _tube(canvas, o.p(0.32, 0, 6.6), o.p(0.37, 0, 6.6), 2);
+    _tyres(canvas, o, 0.12, [0.0], 2.7);
+    _band(canvas, o, 0.12, -0.02, 0.012, 6, owner);
+    _pennon(canvas, o.p(-0.2, 0.08, 1), 12, owner);
+    return 17;
   }
 
-  /// A mortar beside yellow-banded gas shells, with a green cloud.
+  /// A heavy mortar on its bipod, shells laid out, a thin yellowish drift.
   double _gasArtillery(Canvas canvas, _Iso o, Color owner) {
-    _box(canvas, _Iso(o.p(0.02, 0, 0)), 0.09, 0.08, 2.5, ModelPainter._wood);
-    _patch(canvas, o, 0.08, 0.02, 0, owner);
-    _barrel(canvas, o.p(0.0, 0, 4), o.p(0.12, 0, 14), 5.5);
-    _stroke(canvas, o.p(0.12, 0, 14), o.p(0.135, 0, 15.2), const Color(0xFF16160F), 4);
-    for (final (x, y) in [(-0.17, -0.02), (-0.12, 0.08)]) {
-      final foot = o.p(x, y, 1);
-      _stroke(canvas, foot, foot.translate(0, -7), const Color(0xFF5C6B2E), 4);
-      _stroke(canvas, foot.translate(-1.8, -4), foot.translate(1.8, -4), const Color(0xFFF4D03F), 1.6);
+    _prism(canvas, o, [(-0.08, 0), (-0.06, 2), (0.04, 2), (0.06, 0)], -0.07, 0.07, _oliveDrab);
+    _stroke(canvas, o.p(0.07, 0, 9), o.p(0.15, -0.07, 0.5), _gunMetal, 0.9);
+    _tube(canvas, o.p(-0.02, 0, 2), o.p(0.13, 0, 16), 3.6, const Color(0xFF4B4F45));
+    _tube(canvas, o.p(0.105, 0, 13.7), o.p(0.135, 0, 16.5), 4.3);
+    _dot(canvas, o.p(0.137, 0, 16.7), 1.1, _rubber);
+    _stroke(canvas, o.p(0.07, 0, 9), o.p(0.15, 0.07, 0.5), _gunMetal, 0.9);
+    for (var i = 0; i < 3; i++) {
+      final foot = o.p(-0.2 + 0.045 * i, 0.03 + 0.04 * i, 0.5);
+      _tube(canvas, foot, foot.translate(0, -5), 2.2, _khaki);
+      _stroke(canvas, foot.translate(0, -5), foot.translate(0, -6.8), _iron, 1.2);
+      _stroke(canvas, foot.translate(-1.1, -3), foot.translate(1.1, -3), const Color(0xFFAF9F4C), 0.9);
     }
-    final mouth = o.p(0.16, 0, 18);
-    for (final (dx, dy, r) in [(0.0, 0.0, 3.0), (3.0, -3.0, 3.8), (-1.5, -5.0, 3.0)]) {
-      _dot(canvas, mouth.translate(dx, dy), r, const Color(0xCC9CCC3C));
+    final mouth = o.p(0.17, 0, 20);
+    for (final (dx, dy, r) in [(0.0, 0.0, 2.0), (2.6, -2.4, 2.8), (0.2, -4.6, 2.4), (5.0, -4.0, 2.0)]) {
+      _dot(canvas, mouth.translate(dx, dy), r, const Color(0x668E9150));
     }
+    _pennon(canvas, o.p(-0.22, -0.12, 0), 13, owner);
     return 27;
   }
 
-  /// A wooden frame on wheels, a throwing arm with a boulder high behind.
+  /// A timber frame on solid wheels, the throwing arm with its sling drawn
+  /// back, the crossbar it strikes.
   double _catapult(Canvas canvas, _Iso o, Color owner) {
-    _tyresWood(canvas, o, -0.1, [-0.11, 0.11]);
-    _box(canvas, o, 0.17, 0.085, 3, ModelPainter._wood, z0: 3);
-    for (final y in [-0.07, 0.07]) {
-      _stroke(canvas, o.p(0.07, y, 6), o.p(0.04, 0, 15), const Color(0xFF6B4528), 2);
+    void wheel(Offset c) {
+      _dot(canvas, c, 2.9, _leather);
+      _dot(canvas, c, 2.1, _timber);
+      _stroke(canvas, c.translate(-2.1, 0), c.translate(2.1, 0), _leather, 0.5);
+      _dot(canvas, c, 0.8, _gunMetal);
     }
-    _stroke(canvas, o.p(0.04, -0.07, 14), o.p(0.04, 0.07, 14), const Color(0xFF6B4528), 2.2);
-    _stroke(canvas, o.p(0.1, 0, 6), o.p(-0.17, 0, 21), const Color(0xFFC08A52), 2.4);
-    _dot(canvas, o.p(-0.18, 0, 23.5), 3.4, const Color(0xFF8E8A80));
-    _dot(canvas, o.p(-0.19, 0, 24.5), 1.6, const Color(0xFFC4C0B4));
-    _fill(canvas, [o.p(0.14, 0, 6), o.p(0.14, 0, 13), o.p(0.24, 0, 11)], owner);
-    _tyresWood(canvas, o, 0.1, [-0.11, 0.11]);
-    return 27;
+
+    for (final x in [-0.13, 0.13]) {
+      wheel(o.p(x, -0.095, 2.4));
+    }
+    _prism(canvas, o, [(-0.19, 3), (-0.19, 5.6), (0.18, 5.6), (0.18, 3)], -0.085, -0.055, _timber);
+    _tube(canvas, o.p(0.02, -0.07, 5), o.p(0.04, -0.07, 16), 1.7, _timber);
+    _tube(canvas, o.p(0.13, -0.07, 5), o.p(0.045, -0.07, 14), 1.2, _timber);
+    _tube(canvas, o.p(0.06, 0, 6), o.p(-0.17, 0, 17), 2, _timber);
+    _stroke(canvas, o.p(-0.17, 0, 17), o.p(-0.24, 0, 17), _leather, 1);
+    _dot(canvas, o.p(-0.235, 0, 18.6), 2.6, const Color(0xFF77736A));
+    _dot(canvas, o.p(-0.245, 0, 19.3), 1.1, const Color(0xFF9A968B));
+    _tube(canvas, o.p(0.04, -0.075, 15.4), o.p(0.04, 0.075, 15.4), 2, _timber);
+    _prism(canvas, o, [(-0.19, 3), (-0.19, 5.6), (0.18, 5.6), (0.18, 3)], 0.055, 0.085, _timber);
+    _tube(canvas, o.p(0.02, 0.07, 5), o.p(0.04, 0.07, 16), 1.7, _timber);
+    _tube(canvas, o.p(0.13, 0.07, 5), o.p(0.045, 0.07, 14), 1.2, _timber);
+    for (final x in [-0.13, 0.13]) {
+      wheel(o.p(x, 0.11, 2.4));
+    }
+    _pennon(canvas, o.p(0.17, 0.0, 5.6), 11, owner);
+    return 24;
   }
 
-  void _tyresWood(Canvas canvas, _Iso o, double ay, List<double> xs) {
-    for (final x in xs) {
-      _wheel(canvas, o.p(x, ay, 0), 2.8);
-    }
-  }
-
-  /// A big grey elephant with tusks and a tower in the owner's colour.
+  /// A war elephant: domed back, broad ear, curled trunk, a wooden tower with
+  /// a spearman and a driver on the neck.
   double _warElephant(Canvas canvas, Offset g, Color owner, double t) {
-    const hide = Color(0xFF8C8C94);
-    for (final (dx, c) in [(-7.0, 0.7), (4.0, 0.7), (-4.0, 0.9), (7.0, 0.9)]) {
-      _stroke(canvas, g.translate(dx, -1.5), g.translate(dx, -8), ModelPainter._shade(hide, c), 3);
+    const hide = Color(0xFF77726C);
+    void leg(double x, double f) {
+      _stroke(canvas, g.translate(x, -9), g.translate(x + 0.4, -1.4), ModelPainter._shade(hide, f), 3);
+      _stroke(canvas, g.translate(x - 0.9, -0.8), g.translate(x + 1.9, -0.8), ModelPainter._shade(hide, f * 0.85), 1.6);
     }
-    _p
-      ..style = PaintingStyle.fill
-      ..color = hide;
-    canvas.drawOval(Rect.fromLTRB(g.dx - 10.5, g.dy - 17, g.dx + 7, g.dy - 5), _p);
-    _stroke(canvas, g.translate(-10, -12), g.translate(-12.5, -6), ModelPainter._shade(hide, 0.7), 1);
-    // head, ear, trunk, tusk
-    _dot(canvas, g.translate(8, -13), 4.8, hide);
-    _dot(canvas, g.translate(5.6, -12.4), 3.6, ModelPainter._shade(hide, 0.78));
+
+    leg(-6, 0.66);
+    leg(4.5, 0.66);
+    final body = Path()
+      ..moveTo(g.dx - 10, g.dy - 9)
+      ..cubicTo(g.dx - 11, g.dy - 17, g.dx - 3, g.dy - 18.5, g.dx + 1, g.dy - 16.5)
+      ..cubicTo(g.dx + 5, g.dy - 18.5, g.dx + 8, g.dy - 16, g.dx + 7, g.dy - 10)
+      ..cubicTo(g.dx + 3, g.dy - 5.5, g.dx - 7, g.dy - 5.5, g.dx - 10, g.dy - 9)
+      ..close();
+    canvas.drawPath(
+        body,
+        Paint()
+          ..isAntiAlias = true
+          ..shader = ui.Gradient.linear(g.translate(0, -18), g.translate(0, -5),
+              [ModelPainter._shade(hide, 1.12), ModelPainter._shade(hide, 0.74)]));
+    _stroke(canvas, g.translate(-10, -12), g.translate(-11.6, -5), ModelPainter._shade(hide, 0.7), 0.8);
+    leg(-8, 0.94);
+    leg(2.5, 0.94);
+    // head, trunk, tusk, ear
+    _dot(canvas, g.translate(8.4, -13.6), 4, hide);
     _line
       ..color = hide
-      ..strokeWidth = 2.6;
+      ..strokeWidth = 2.4;
     canvas.drawPath(
         Path()
-          ..moveTo(g.dx + 11, g.dy - 12)
-          ..quadraticBezierTo(g.dx + 14.5, g.dy - 6, g.dx + 12, g.dy - 3),
+          ..moveTo(g.dx + 10.8, g.dy - 12.6)
+          ..cubicTo(g.dx + 13, g.dy - 8, g.dx + 10.6, g.dy - 4, g.dx + 13.4, g.dy - 3.4),
         _line);
-    _stroke(canvas, g.translate(9.5, -9.5), g.translate(13.5, -8), const Color(0xFFF6F0DC), 1.4);
-    _dot(canvas, g.translate(9.6, -14.2), 0.8, ModelPainter._dark);
-    // saddle cloth and tower
-    _p
-      ..style = PaintingStyle.fill
-      ..color = owner;
-    canvas.drawRect(Rect.fromLTRB(g.dx - 7, g.dy - 17, g.dx + 2, g.dy - 9), _p);
-    _stroke(canvas, g.translate(-7, -9), g.translate(2, -9), _brass, 1.2);
-    canvas.drawRect(Rect.fromLTRB(g.dx - 7.5, g.dy - 23, g.dx + 2.5, g.dy - 16.5), _p..color = ModelPainter._wood);
-    canvas.drawRect(Rect.fromLTRB(g.dx - 7.5, g.dy - 23, g.dx + 2.5, g.dy - 21.5), _p..color = ModelPainter._shade(ModelPainter._wood, 1.3));
-    _stroke(canvas, g.translate(-2.5, -20), g.translate(-2.5, -18.5), owner, 3);
-    _dot(canvas, g.translate(-2.5, -25), 2, ModelPainter._skin);
-    _stroke(canvas, g.translate(0, -22), g.translate(4.5, -27), ModelPainter._wood, 0.9);
-    _dot(canvas, g.translate(4.5, -27), 1.2, ModelPainter._steel);
+    _line
+      ..color = const Color(0xFFD9D0B6)
+      ..strokeWidth = 1;
+    canvas.drawPath(
+        Path()
+          ..moveTo(g.dx + 9.4, g.dy - 10.4)
+          ..quadraticBezierTo(g.dx + 11.6, g.dy - 7, g.dx + 14.2, g.dy - 9),
+        _line);
+    _shaded(canvas, [
+      g.translate(4.2, -16.6),
+      g.translate(8, -15.6),
+      g.translate(7.6, -10.4),
+      g.translate(5.4, -8.6),
+      g.translate(3.6, -12.4),
+    ], ModelPainter._shade(hide, 0.88));
+    _dot(canvas, g.translate(9.8, -14.6), 0.55, _rubber);
+    // saddle cloth and girth
+    _shaded(canvas, [
+      g.translate(-6.4, -16.6),
+      g.translate(1.6, -16.6),
+      g.translate(1.2, -10.4),
+      g.translate(-6, -10.4),
+    ], _cloth(owner));
+    _stroke(canvas, g.translate(-6, -10.6), g.translate(1.2, -10.6), _bronze, 0.8);
+    _stroke(canvas, g.translate(-2.4, -10.4), g.translate(-2.4, -6.6), _leather, 0.9);
+    // the tower
+    _shaded(canvas, [
+      g.translate(-7, -22.5),
+      g.translate(2, -22.5),
+      g.translate(1.4, -16.4),
+      g.translate(-6.4, -16.4),
+    ], _timber);
+    for (final x in [-4.8, -2.4, 0.0]) {
+      _stroke(canvas, g.translate(x, -22.2), g.translate(x, -16.8), _leather, 0.5);
+    }
+    _stroke(canvas, g.translate(-7.2, -22.6), g.translate(2.2, -22.6), _leather, 1.1);
+    for (final (dx, dy) in [(-3.0, -22.8), (6.4, -16.8)]) {
+      final at = g.translate(dx, dy);
+      _stroke(canvas, at, at.translate(0, -2.6), _leather, 2.4);
+      _dot(canvas, at.translate(0, -3.8), 1.3, _flesh);
+      _dot(canvas, at.translate(0, -4.7), 1, _bronze);
+    }
+    _stroke(canvas, g.translate(-1, -23), g.translate(3.6, -28), _timber, 0.6);
     return 28;
   }
 
   // Foot troops ----------------------------------------------------------------
 
-  /// Two crouching soldiers and a gun on a tripod.
+  /// A gunner and a loader kneeling behind a machine gun on its tripod.
   double _machineGunTeam(Canvas canvas, Offset g, Color owner) {
-    void crouched(Offset at) {
-      _stroke(canvas, at, at.translate(2.5, -3), ModelPainter._dark, 2);
-      _stroke(canvas, at.translate(0, -3), at.translate(1.5, -8), owner, 5);
-      _dot(canvas, at.translate(2.2, -11), 2.3, ModelPainter._skin);
-      _dot(canvas, at.translate(2.2, -12.4), 2.6, _darkOlive);
+    _soldier(canvas, g.translate(-9, -3), _khaki, owner, helmet: _oliveDrab, lean: 2, kneel: true);
+    _soldier(canvas, g.translate(-3, 1), _olive, owner, helmet: _oliveDrab, lean: 2.2, kneel: true);
+    final mount = g.translate(6.5, -6.4);
+    for (final foot in [const Offset(3.5, 1.5), const Offset(11.5, 0.5), const Offset(8, -3)]) {
+      _stroke(canvas, mount, g + foot, _gunMetal, 0.8);
     }
-
-    crouched(g.translate(-11, -2));
-    crouched(g.translate(-4, 1));
-    final mount = g.translate(6, -7);
-    for (final foot in [const Offset(2, 2), const Offset(11, 1), const Offset(7, -3)]) {
-      _stroke(canvas, mount, g + foot, _gun, 1.1);
-    }
-    _stroke(canvas, mount.translate(-5, 0), mount.translate(3, -1), _gun, 3.4);
-    _stroke(canvas, mount.translate(3, -1), mount.translate(9, -2), _gun, 1.6);
-    _stroke(canvas, mount.translate(-2, 1), mount.translate(-1, 6), _brass, 2);
+    _tube(canvas, mount.translate(-4.5, 0.4), mount.translate(1.8, -0.4), 2.4);
+    _tube(canvas, mount.translate(1.8, -0.4), mount.translate(8, -1.6), 1.3);
+    _shaded(canvas, [g.translate(2, -1), g.translate(5.6, -1), g.translate(5.6, 1.8), g.translate(2, 1.8)], _oliveDrab);
+    _stroke(canvas, mount.translate(-1, 0.8), g.translate(4, -1), _bronze, 0.8);
     return 17;
   }
 
-  /// A helmet, a breastplate and a pike far taller than the man.
+  /// A burgonet, a steel breastplate and a pike nearly twice his height.
   double _pikeman(Canvas canvas, Offset g, Color owner) {
-    _figure(canvas, g.translate(-2, 0), owner, 0.95, hat: _Hat.helmet);
-    _stroke(canvas, g.translate(-2, -12.5), g.translate(-2, -9.5), ModelPainter._steel, 4);
-    _stroke(canvas, g.translate(-6, -19.4), g.translate(2, -19.4), ModelPainter._steel, 1);
-    final butt = g.translate(-6, -1), head = g.translate(10, -24);
-    _stroke(canvas, butt, head, ModelPainter._wood, 1.2);
-    _fill(canvas, [head.translate(-1.8, -0.4), head.translate(0.8, 1.6), head.translate(2.6, -4.4)],
-        const Color(0xFFDDE3E8));
-    _fill(canvas, [head.translate(-1, 2), head.translate(-6, 3), head.translate(-3, 6)], owner);
-    _dot(canvas, g.translate(1.4, -12.4), 1.3, ModelPainter._skin);
-    return 28;
-  }
-
-  /// A tall square shield with a gold boss, a red crest and a javelin.
-  double _legionary(Canvas canvas, Offset g, Color owner) {
-    _stroke(canvas, g.translate(-5, -1), g.translate(-6.5, -25), ModelPainter._wood, 1);
-    _stroke(canvas, g.translate(-6.5, -25), g.translate(-6.8, -28), ModelPainter._steel, 1.6);
-    _figure(canvas, g.translate(-1, 0), owner, 1, hat: _Hat.helmet);
-    _stroke(canvas, g.translate(-4.5, -21.6), g.translate(2.5, -21.6), const Color(0xFFD7263D), 2.4);
-    final shield = RRect.fromRectAndRadius(Rect.fromLTRB(g.dx - 0.5, g.dy - 15, g.dx + 8.5, g.dy - 1),
-        const Radius.circular(2.2));
-    _p
-      ..style = PaintingStyle.fill
-      ..color = _brass;
-    canvas.drawRRect(shield, _p);
-    canvas.drawRRect(shield.deflate(1.1), _p..color = ModelPainter._shade(owner, 0.85));
-    _stroke(canvas, g.translate(4, -13), g.translate(4, -3), _brass, 0.9);
-    _stroke(canvas, g.translate(1.5, -8), g.translate(6.5, -8), _brass, 0.9);
-    _dot(canvas, g.translate(4, -8), 1.7, const Color(0xFFF4E3A1));
+    final hands = _soldier(canvas, g.translate(-2, 0), const Color(0xFF6B5C43), owner, helmet: _plate);
+    _shaded(canvas, [g.translate(-4, -13.2), g.translate(0, -13.2), g.translate(-0.4, -8.4), g.translate(-3.6, -8.4)],
+        _plate);
+    _stroke(canvas, g.translate(-2.4, -17.6), g.translate(-1.2, -18.8), _plate, 1);
+    final dir = const Offset(0.46, -0.89);
+    final butt = hands - dir * 8, head = hands + dir * 20;
+    _stroke(canvas, butt, head, _timber, 0.9);
+    _fill(canvas, [head + const Offset(-1, -0.4), head + const Offset(0.8, 0.5), head + dir * 3.6], _plate);
+    _fill(canvas, [head, head + const Offset(-5.5, 1.6), head - dir * 3.4], _cloth(owner));
+    _dot(canvas, hands, 0.9, _flesh);
     return 29;
   }
 
-  /// A slouch cap, a rifle, and a bush to hide behind.
+  /// A curved rectangular shield with its boss, a crested helmet, a heavy
+  /// javelin.
+  double _legionary(Canvas canvas, Offset g, Color owner) {
+    _stroke(canvas, g.translate(-6, -1), g.translate(-3.6, -24), _timber, 0.8);
+    _stroke(canvas, g.translate(-3.6, -24), g.translate(-3.1, -28), _iron, 0.8);
+    _soldier(canvas, g.translate(-2, 0), const Color(0xFF7A4A3C), owner, helmet: _bronze);
+    _shaded(canvas, [g.translate(-4.4, -13.2), g.translate(0.2, -13.2), g.translate(-0.2, -8.6), g.translate(-4, -8.6)],
+        _plate);
+    for (final y in [-11.8, -10.2]) {
+      _stroke(canvas, g.translate(-4.2, y), g.translate(0, y), _iron, 0.4);
+    }
+    _stroke(canvas, g.translate(-3.6, -18.4), g.translate(0.4, -18.4), const Color(0xFF80302A), 1.4);
+    final shield = Path()
+      ..moveTo(g.dx + 0.4, g.dy - 12.6)
+      ..quadraticBezierTo(g.dx + 3.8, g.dy - 14, g.dx + 7.2, g.dy - 12.6)
+      ..lineTo(g.dx + 7.2, g.dy - 2.4)
+      ..quadraticBezierTo(g.dx + 3.8, g.dy - 1, g.dx + 0.4, g.dy - 2.4)
+      ..close();
+    canvas.drawPath(
+        shield,
+        Paint()
+          ..isAntiAlias = true
+          ..shader = ui.Gradient.linear(g.translate(0.4, -8), g.translate(7.2, -8),
+              [ModelPainter._shade(_cloth(owner), 1.05), ModelPainter._shade(_cloth(owner), 0.62)]));
+    _line
+      ..color = _bronze
+      ..strokeWidth = 0.7;
+    canvas.drawPath(shield, _line);
+    _stroke(canvas, g.translate(3.8, -13), g.translate(3.8, -2), _bronze, 0.5);
+    _dot(canvas, g.translate(3.8, -7.5), 1.3, _plate);
+    return 28;
+  }
+
+  /// A civilian in a long coat and cap with a rifle, beside a thicket.
   double _partisan(Canvas canvas, Offset g, Color owner) {
-    _figure(canvas, g.translate(-2, 0), const Color(0xFF6E5B3E), 1);
-    final head = g.translate(-2, -17.6);
-    _stroke(canvas, head.translate(-2.6, -2), head.translate(2.6, -2), const Color(0xFF3F4A2A), 2.4);
-    _stroke(canvas, head.translate(1, -1.6), head.translate(4.6, -1.2), const Color(0xFF3F4A2A), 1.2);
-    // neckerchief and armband in the owner's colour
-    _stroke(canvas, g.translate(-4.4, -14.4), g.translate(0.4, -14.4), owner, 2.2);
-    _stroke(canvas, g.translate(-5.6, -12), g.translate(-4.4, -12), owner, 3);
-    _stroke(canvas, g.translate(-3, -8), g.translate(8, -17), const Color(0xFF3A2A18), 1.6);
-    _stroke(canvas, g.translate(5, -14.6), g.translate(10, -18.6), _gun, 0.9);
+    final hands = _soldier(canvas, g.translate(-3, 0), const Color(0xFF5C4C38), owner, lean: 0.8);
+    final head = g.translate(-1.9, -15.7);
+    _stroke(canvas, head.translate(-1.8, -1.2), head.translate(1.6, -1.2), const Color(0xFF3C3F30), 1.7);
+    _stroke(canvas, head.translate(1, -0.8), head.translate(3, -0.6), const Color(0xFF3C3F30), 0.8);
+    _stroke(canvas, g.translate(-4.4, -13.2), g.translate(-0.6, -12.6), _cloth(owner), 1.6);
+    _rifle(canvas, hands, length: 10);
     for (final (dx, dy, r, c) in [
-      (3.0, -3.0, 4.0, 0xFF3F6B2E),
-      (8.0, -2.0, 3.4, 0xFF35592A),
-      (5.0, -6.0, 3.0, 0xFF548A38),
+      (4.0, -2.6, 3.4, 0xFF34472A),
+      (8.6, -2.0, 3.0, 0xFF2C3D24),
+      (6.0, -5.2, 2.6, 0xFF45592F),
+      (3.0, -4.4, 2.0, 0xFF516534),
+      (8.0, -4.6, 1.8, 0xFF5C7039),
     ]) {
       _dot(canvas, g.translate(dx, dy), r, Color(c));
     }
-    return 22;
-  }
-
-  /// Black gear, a mask with green night-vision lenses, a silenced rifle.
-  double _specialForces(Canvas canvas, Offset g, Color owner) {
-    const black = Color(0xFF23272B);
-    _stroke(canvas, g.translate(-4, 0), g.translate(-1.5, -6), black, 2.4);
-    _stroke(canvas, g.translate(4, 0), g.translate(1.5, -6), black, 2.4);
-    _stroke(canvas, g.translate(0, -7), g.translate(0.6, -13), black, 6.4);
-    _stroke(canvas, g.translate(-3, -12), g.translate(-3, -9), owner, 2);
-    _dot(canvas, g.translate(1, -17), 3.2, black);
-    _stroke(canvas, g.translate(0.5, -17.4), g.translate(4.4, -17.4), _track, 2.4);
-    _dot(canvas, g.translate(2.2, -17.4), 0.9, const Color(0xFF6CFF6C));
-    _dot(canvas, g.translate(4.4, -17.4), 0.9, const Color(0xFF6CFF6C));
-    _stroke(canvas, g.translate(-2, -10), g.translate(7, -12), _gun, 2.4);
-    _stroke(canvas, g.translate(7, -12), g.translate(13, -13.4), const Color(0xFF5A6066), 2.6);
-    _stroke(canvas, g.translate(2, -10.6), g.translate(2.6, -7), _gun, 1.4);
-    return 21;
-  }
-
-  /// Two men landing in a black rubber boat on a splash of water.
-  double _marines(Canvas canvas, Offset g, Color owner) {
-    _p
-      ..style = PaintingStyle.fill
-      ..color = const Color(0xAA5AB4E8);
-    canvas.drawOval(Rect.fromCenter(center: g.translate(0, -1), width: 28, height: 9), _p);
-    for (final dx in [-6.0, 2.5]) {
-      final at = g.translate(dx, -5);
-      _stroke(canvas, at, at.translate(0, -6), owner, 5.4);
-      _dot(canvas, at.translate(0, -9.6), 2.5, ModelPainter._skin);
-      _dot(canvas, at.translate(0, -11.2), 2.6, const Color(0xFFF4F4F0));
-      _stroke(canvas, at.translate(0, -5), at.translate(7, -9), _gun, 1.3);
-    }
-    final boat = Path()
-      ..moveTo(g.dx - 12, g.dy - 7)
-      ..lineTo(g.dx + 7, g.dy - 7)
-      ..quadraticBezierTo(g.dx + 16, g.dy - 6, g.dx + 9, g.dy - 1)
-      ..lineTo(g.dx - 10, g.dy - 1)
-      ..quadraticBezierTo(g.dx - 14, g.dy - 4, g.dx - 12, g.dy - 7)
-      ..close();
-    canvas.drawPath(boat, _p..color = const Color(0xFF2F3438));
-    _stroke(canvas, g.translate(-11, -6), g.translate(10, -6), const Color(0xFF6A737A), 1.4);
-    _stroke(canvas, g.translate(-13, 0), g.translate(12, 1), const Color(0xCCFFFFFF), 1);
     return 19;
   }
 
-  /// A long trench coat, a wide hat and a magnifying glass; the owner's
-  /// colour only as a hat band and a scarf.
+  /// Dark kit, night-vision goggles, a short weapon with a long silencer.
+  double _specialForces(Canvas canvas, Offset g, Color owner) {
+    const kit = Color(0xFF34393A);
+    final hands = _soldier(canvas, g.translate(-2, 0), kit, owner, helmet: const Color(0xFF2A2E2D), lean: 1.8);
+    final head = g.translate(0.1, -15.7);
+    _stroke(canvas, head.translate(0.4, -0.1), head.translate(3, -0.1), _rubber, 1.6);
+    _dot(canvas, head.translate(3, -0.1), 0.55, const Color(0xFF86B58A));
+    _shaded(canvas, [g.translate(-5.6, -13), g.translate(-2.8, -13.4), g.translate(-2.6, -8), g.translate(-5, -7.8)],
+        const Color(0xFF454A41));
+    _stroke(canvas, g.translate(-2, -10.6), g.translate(1, -10.4), const Color(0xFF52574B), 2.2);
+    _tube(canvas, hands.translate(-3, 0.6), hands.translate(4, -0.8), 1.8);
+    _tube(canvas, hands.translate(4, -0.8), hands.translate(10, -2), 1.4, const Color(0xFF55595A));
+    _stroke(canvas, hands.translate(0.6, 0), hands.translate(1.2, 3), _gunMetal, 1);
+    return 19;
+  }
+
+  /// Two marines in a rubber landing craft in its bow wave.
+  double _marines(Canvas canvas, Offset g, Color owner) {
+    _p
+      ..style = PaintingStyle.fill
+      ..color = const Color(0x885E8FA6);
+    canvas.drawOval(Rect.fromCenter(center: g.translate(0, -1), width: 28, height: 8), _p);
+    for (final dx in [-6.0, 2.0]) {
+      final hands = _soldier(canvas, g.translate(dx, -0.6), const Color(0xFF4F5B48), owner,
+          helmet: const Color(0xFF454F3E), lean: 1, kneel: true);
+      _rifle(canvas, hands, length: 8);
+    }
+    final hull = [
+      g.translate(-12, -5.6),
+      g.translate(7, -5.6),
+      g.translate(13.5, -4.6),
+      g.translate(10, -1),
+      g.translate(-10.5, -1),
+      g.translate(-13, -3.4),
+    ];
+    _shaded(canvas, hull, const Color(0xFF3B403F));
+    _tube(canvas, g.translate(-12, -5.6), g.translate(12.6, -4.9), 1.8, const Color(0xFF4A504F));
+    _stroke(canvas, g.translate(-13.4, 0.2), g.translate(12, 0.8), const Color(0x99E8F0F2), 0.9);
+    _stroke(canvas, g.translate(9, -0.2), g.translate(14, -3), const Color(0x99E8F0F2), 0.8);
+    _pennon(canvas, g.translate(-11.6, -5.6), 11, owner);
+    return 18;
+  }
+
+  /// A man in a belted trench coat and a brimmed hat, a case in his hand.
   double _spy(Canvas canvas, Offset g) {
-    const coat = Color(0xFFB08D57);
-    _stroke(canvas, g.translate(-1.5, 0), g.translate(-1.5, -4), ModelPainter._dark, 1.8);
-    _stroke(canvas, g.translate(1.5, 0), g.translate(1.5, -4), ModelPainter._dark, 1.8);
-    _fill(canvas, [g.translate(-6, -3), g.translate(5, -3), g.translate(3, -15), g.translate(-4, -15)], coat);
-    _fill(canvas, [g.translate(0, -3), g.translate(5, -3), g.translate(3, -15), g.translate(0, -15)],
-        ModelPainter._shade(coat, 0.78));
-    _stroke(canvas, g.translate(-4.4, -9), g.translate(3.6, -9), const Color(0xFF5B4328), 1.4);
-    final head = g.translate(-0.5, -17.4);
-    _dot(canvas, head, 2.6, ModelPainter._skin);
-    _stroke(canvas, head.translate(-0.4, -0.2), head.translate(3, -0.2), ModelPainter._dark, 1.6);
-    _stroke(canvas, head.translate(-5.2, -2), head.translate(5.2, -2), const Color(0xFF3A3330), 1.6);
-    _fill(canvas,
-        [head.translate(-3, -2), head.translate(3, -2), head.translate(2.2, -6), head.translate(-2.2, -6)],
-        const Color(0xFF3A3330));
-    final glass = g.translate(8.5, -12);
-    _stroke(canvas, g.translate(3, -11), glass, ModelPainter._dark, 1.4);
-    _dot(canvas, glass.translate(1, -2), 3.6, ModelPainter._dark);
-    _dot(canvas, glass.translate(1, -2), 2.5, const Color(0xFFBFE3F5));
-    return 25;
+    const coat = Color(0xFF7D6E54);
+    const felt = Color(0xFF38332D);
+    _stroke(canvas, g.translate(-1.2, -5), g.translate(-1.6, 0), felt, 1.7);
+    _stroke(canvas, g.translate(1.1, -5), g.translate(1.7, 0), felt, 1.7);
+    _stroke(canvas, g.translate(-2, 0), g.translate(-0.6, 0), _rubber, 1.2);
+    _stroke(canvas, g.translate(1.3, 0), g.translate(2.8, 0), _rubber, 1.2);
+    _shaded(canvas,
+        [g.translate(-3.6, -4), g.translate(-2.6, -14), g.translate(2.4, -14), g.translate(3.4, -4)], coat);
+    _stroke(canvas, g.translate(0.3, -13.6), g.translate(0.7, -4.2), ModelPainter._shade(coat, 0.65), 0.5);
+    _stroke(canvas, g.translate(-2.9, -9), g.translate(2.7, -9), _leather, 1);
+    _stroke(canvas, g.translate(-1.6, -14), g.translate(0.2, -11.6), ModelPainter._shade(coat, 1.25), 1);
+    _stroke(canvas, g.translate(-2.4, -13), g.translate(-3.6, -8), ModelPainter._shade(coat, 0.75), 1.4);
+    _stroke(canvas, g.translate(2.2, -13), g.translate(3.8, -8), ModelPainter._shade(coat, 0.9), 1.4);
+    _shaded(canvas, [g.translate(2.6, -7.6), g.translate(7, -7.6), g.translate(7, -4), g.translate(2.6, -4)], _leather);
+    final head = g.translate(0, -16.2);
+    _dot(canvas, head, 1.65, _flesh);
+    _stroke(canvas, head.translate(-3.2, -0.9), head.translate(3.2, -0.9), felt, 0.9);
+    _shaded(canvas,
+        [head.translate(-1.8, -1.2), head.translate(1.8, -1.2), head.translate(1.4, -3.6), head.translate(-1.4, -3.6)],
+        felt);
+    return 21;
   }
 }

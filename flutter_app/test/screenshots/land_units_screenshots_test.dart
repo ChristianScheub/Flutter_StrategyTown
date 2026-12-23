@@ -22,7 +22,7 @@ const _types = [
 const _enabled = bool.fromEnvironment('SCREENSHOTS');
 
 void main() {
-  for (final (name, size, big, small) in [('desktop', desktop, 100.0, 36.0), ('phone', phone, 64.0, 30.0)]) {
+  for (final (name, size, big, small) in [('desktop', desktop, 104.0, 30.0), ('phone', phone, 64.0, 30.0), ('large', Size(1280, 1160), 190.0, 30.0)]) {
     testWidgets('land units $name', (tester) async {
       await loadFonts();
       useSize(tester, size);
@@ -34,13 +34,15 @@ void main() {
             child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 4, children: [
               for (final t in _types)
                 SizedBox(
-                  width: name == 'desktop' ? big + 60 : big + 6,
+                  width: switch (name) { 'desktop' => big + 60, 'large' => big + 18, _ => big + 6 },
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     ModelIcon.unit(t, size: big),
+                    if (name != 'large')
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       ModelIcon.unit(t, size: small),
                       if (name == 'desktop') ModelIcon.unit(t, size: 26, owner: const Color(0xFFE5484D)),
                     ]),
+                    const SizedBox(height: 7),
                     Text(t.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
