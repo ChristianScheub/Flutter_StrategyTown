@@ -12,6 +12,7 @@ import '../plan/wall_plan_draft.dart';
 import '../theme/ui3d_theme.dart';
 import '../hud/rank_widgets.dart' show RankPainter;
 import 'ambient_clock.dart';
+import 'by_identity.dart';
 import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
 import 'claim_preview.dart';
@@ -160,6 +161,9 @@ class SceneOverlay {
     this.events,
   });
 }
+
+/// The outlines of the borders on the screen, by owner: the tint band, the lines and the second colour between two players.
+typedef _BorderPaths = ({Map<String, Path> tint, Map<String, Path> byOwner, Map<String, Path> inner});
 
 /// The tint of the whole land of one view, chunk by chunk, and what the view before had (its paths are taken over where the
 /// tiles of a chunk and their owners are the same).
@@ -500,26 +504,12 @@ class ScenePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     Color colorOf(String id) => colors.of(id, own: id == v.me);
-    // Every tile of the border is asked about; the screen is worked out once, not for each of them.
-    final shows = camera.tilesMayShow();
-    final tint = <String, Path>{};
     // The whole land, lightly: the band below it then reads as the stronger edge of the same tint.
     if (overlay.landTint) _wholeLand(canvas, v, fill, colorOf);
-    for (final (p, owner) in v.band) {
-      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
-    }
+    final (tint: tint, byOwner: byOwner, inner: inner) = _borderPaths(v);
     for (final e in tint.entries) {
       fill.color = colorOf(e.key).withValues(alpha: overlay.landTint ? 0.12 : 0.13);
       canvas.drawPath(e.value, fill);
-    }
-    final byOwner = <String, Path>{};
-    final inner = <String, Path>{};
-    for (final e in v.edges) {
-      if (!shows(e.x, e.y)) continue;
-      final path = _edge(Position(x: e.x, y: e.y), e.dx, e.dy);
-      (byOwner[e.owner] ??= Path()).addPath(path, Offset.zero);
-      final other = e.other;
-      if (other != null) (inner[other] ??= Path()).addPath(path, Offset.zero);
     }
     line
       ..color = const Color(0x66000000)
@@ -539,6 +529,36 @@ class ScenePainter extends CustomPainter {
         ..strokeWidth = 1.1;
       canvas.drawPath(e.value, line);
     }
+  }
+
+  static (Object, _BorderPaths)? _borders;
+
+  /// The outlines of the tint band and of the border lines of [v] as far as the screen shows them. Kept while the land, the
+  /// ground and the view of the camera stay: most frames of an animation move none of them, and the paths are some thousand
+  /// outlines on the hills.
+  _BorderPaths _borderPaths(TerritoryView v) {
+    final shown = camera.visibleBase;
+    final key = terrain == null ? null : (ByIdentity(v), terrain, shown);
+    final kept = _borders;
+    if (key != null && kept != null && kept.$1 == key) return kept.$2;
+    // Every tile of the border is asked about; the screen is worked out once, not for each of them.
+    final shows = camera.tilesMayShow();
+    final tint = <String, Path>{};
+    for (final (p, owner) in v.band) {
+      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+    }
+    final byOwner = <String, Path>{};
+    final inner = <String, Path>{};
+    for (final e in v.edges) {
+      if (!shows(e.x, e.y)) continue;
+      final path = _edge(Position(x: e.x, y: e.y), e.dx, e.dy);
+      (byOwner[e.owner] ??= Path()).addPath(path, Offset.zero);
+      final other = e.other;
+      if (other != null) (inner[other] ??= Path()).addPath(path, Offset.zero);
+    }
+    final paths = (tint: tint, byOwner: byOwner, inner: inner);
+    if (key != null) _borders = (key, paths);
+    return paths;
   }
 
   /// The chunks of tiles (of this many on a side) the tint of the whole land is kept in.
