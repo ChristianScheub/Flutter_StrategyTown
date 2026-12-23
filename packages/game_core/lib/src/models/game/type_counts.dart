@@ -19,6 +19,9 @@ class TypeCounts {
   static int units(List<Unit> units, String owner, UnitType type) =>
       _unitCounts(units).of(owner, type.index);
 
+  /// The number of [owner]'s units of every type in [units], by the index of the type (read only), or null when it has none.
+  static Int32List? unitsOf(List<Unit> units, String owner) => _unitCounts(units).byOwner[owner];
+
   static final Expando<_Counts> _byBuildings = Expando();
   static final Expando<_Counts> _byUnits = Expando();
   static _Counts? _lastBuildings, _lastUnits;
