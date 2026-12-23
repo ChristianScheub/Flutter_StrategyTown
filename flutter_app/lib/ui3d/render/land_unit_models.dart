@@ -7,6 +7,7 @@ part of 'models.dart';
 /// from sprites) and stay within about 28 x 28 base pixels, the box of the
 /// HUD's icons.
 extension _LandUnitModels on ModelPainter {
+  static const Color _boots = Color(0x99191916);
   static const Color _olive = Color(0xFF626645);
   static const Color _oliveDrab = Color(0xFF555A41);
   static const Color _khaki = Color(0xFF857A58);
@@ -82,18 +83,12 @@ extension _LandUnitModels on ModelPainter {
     canvas.drawCircle(c, r, _p);
   }
 
-  /// A face filled darker towards its foot (the ground gives no light).
+  /// A face that looks to the viewer. A flat fill, no gradient: cheap to draw
+  /// by the hundred.
   void _shaded(Canvas canvas, List<Offset> pts, Color c) {
-    final path = Path()..addPolygon(pts, true);
-    final b = path.getBounds();
-    final paint = Paint()
-      ..isAntiAlias = true
-      ..shader = ui.Gradient.linear(b.topCenter, b.bottomCenter, [
-        ModelPainter._shade(c, 1.07),
-        ModelPainter._shade(c, 0.78),
-      ]);
-    canvas.drawPath(path, paint);
+    _fill(canvas, pts, c);
   }
+
 
   /// A solid with the side outline [side] (x, z), from [y0] to [y1] across.
   /// The outline runs clockwise: up the back, over the top, down the front.
@@ -111,7 +106,6 @@ extension _LandUnitModels on ModelPainter {
         o.p(b.$1, y1, b.$2),
         o.p(b.$1, y0, b.$2),
       ], ModelPainter._shade(c, 0.66 + 0.52 * slope));
-      _stroke(canvas, o.p(a.$1, y1, a.$2), o.p(b.$1, y1, b.$2), ModelPainter._shade(c, 1.22), 0.35);
     }
     _shaded(canvas, [for (final (x, z) in side) o.p(x, y1, z)], c);
   }
@@ -202,8 +196,7 @@ extension _LandUnitModels on ModelPainter {
     } else {
       _stroke(canvas, hip, g.translate(-1.9, 0), dark, 1.9);
       _stroke(canvas, hip, g.translate(2.1, 0), ModelPainter._shade(uniform, 0.82), 1.9);
-      _stroke(canvas, g.translate(-2.3, 0), g.translate(-0.9, 0), _rubber, 1.3);
-      _stroke(canvas, g.translate(1.7, 0), g.translate(3.2, 0), _rubber, 1.3);
+      _stroke(canvas, g.translate(-2.3, 0), g.translate(3.2, 0), _boots, 1.1);
     }
     _shaded(canvas, [
       hip.translate(-1.9, 0.4),
@@ -211,13 +204,11 @@ extension _LandUnitModels on ModelPainter {
       chest.translate(2.5, -0.4),
       hip.translate(1.8, 0.4),
     ], uniform);
-    _stroke(canvas, hip.translate(-1.8, -0.4), hip.translate(1.8, -0.4), _leather, 0.8);
     final head = chest.translate(0.3, -2.5);
     _dot(canvas, head, 1.65, _flesh);
     if (helmet != null) {
       _p.color = helmet;
       canvas.drawArc(Rect.fromCircle(center: head.translate(0, -0.2), radius: 2.1), math.pi, math.pi, true, _p);
-      _stroke(canvas, head.translate(-2.3, -0.2), head.translate(2.3, -0.2), ModelPainter._shade(helmet, 0.75), 0.7);
     }
     final hands = chest.translate(3.4, 3.2);
     _stroke(canvas, chest.translate(-1.6, 0.4), hands, dark, 1.4);
