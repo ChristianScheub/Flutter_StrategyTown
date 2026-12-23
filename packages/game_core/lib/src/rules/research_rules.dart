@@ -38,8 +38,21 @@ class ResearchRules {
       if (state.research[id]?.completed.contains(victoryTech) == true && !state.isEliminated(id)) id];
   }
 
+  /// The stage and the running research of every player still in (to be read only).
   static Map<String, ({int stage, ActiveResearch? running})> raceOf(GameState state) {
     if (!state.researchVictory) return const {};
+    // Asked again and again: kept while the research and what decides who is still in stay.
+    final last = _raceState;
+    if (last != null &&
+        last.turn == state.turn &&
+        identical(last.research, state.research) &&
+        identical(last.playerManager, state.playerManager) &&
+        identical(last.units, state.units) &&
+        identical(last.buildings, state.buildings) &&
+        identical(last.playersIn, state.playersIn) &&
+        identical(last.homeless, state.homeless)) {
+      return _race;
+    }
     final result = <String, ({int stage, ActiveResearch? running})>{};
     for (final id in state.activePlayerIds) {
       final r = state.researchOf(id);
@@ -50,8 +63,12 @@ class ResearchRules {
       }
       result[id] = (stage: r.completed.contains(victoryTech) ? 2 : r.completed.contains('agi_1') ? 1 : 0, running: running);
     }
-    return result;
+    _raceState = state;
+    return _race = result;
   }
+
+  static GameState? _raceState;
+  static Map<String, ({int stage, ActiveResearch? running})> _race = const {};
 
   ResearchRules._();
 
