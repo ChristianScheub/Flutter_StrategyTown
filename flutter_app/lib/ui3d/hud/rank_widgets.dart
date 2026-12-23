@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 
 /// The colour of a rank: grey for a recruit, bronze for a veteran, gold for
@@ -11,6 +12,13 @@ Color rankColor(UnitRank r) => switch (r) {
       UnitRank.recruit => const Color(0xFF9AA3AF),
       UnitRank.veteran => const Color(0xFFD08A4E),
       UnitRank.elite => HudStyle.gold,
+    };
+
+/// The name of a rank in the language of the player.
+String rankLabel(BuildContext context, UnitRank r) => switch (r) {
+      UnitRank.recruit => context.t('rank:recruit'),
+      UnitRank.veteran => context.t('rank:veteran'),
+      UnitRank.elite => context.t('rank:elite'),
     };
 
 /// The sign of a rank: one chevron for a veteran, two in a ring for an elite.
@@ -25,7 +33,7 @@ class RankMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: rank.label,
+        label: rankLabel(context, rank),
         child: SizedBox.square(dimension: size, child: CustomPaint(painter: RankPainter(rank, showRecruit))),
       );
 }
@@ -93,17 +101,17 @@ class XpBar extends StatelessWidget {
     final rank = VeteranRules.rankFor(xp);
     const full = VeteranRules.eliteXp;
     final next = switch (rank) {
-      UnitRank.recruit => 'Veteran at ${VeteranRules.veteranXp}',
-      UnitRank.veteran => 'Elite at ${VeteranRules.eliteXp}',
-      UnitRank.elite => 'Highest rank',
+      UnitRank.recruit => context.t('rank:veteranAt', args: {'xp': VeteranRules.veteranXp}),
+      UnitRank.veteran => context.t('rank:eliteAt', args: {'xp': VeteranRules.eliteXp}),
+      UnitRank.elite => context.t('rank:highest'),
     };
     return Column(key: const ValueKey('xpBar'), crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
         RankMark(rank, size: 20, showRecruit: true),
         const SizedBox(width: 6),
-        Text(rank.label, style: TextStyle(color: rankColor(rank), fontSize: 13, fontWeight: FontWeight.w800)),
+        Text(rankLabel(context, rank), style: TextStyle(color: rankColor(rank), fontSize: 13, fontWeight: FontWeight.w800)),
         const SizedBox(width: 4),
-        Expanded(child: Text('XP $xp · $next', textAlign: TextAlign.end,
+        Expanded(child: Text(context.t('rank:xp', args: {'xp': xp, 'next': next}), textAlign: TextAlign.end,
             style: const TextStyle(color: HudStyle.muted, fontSize: 12))),
       ]),
       const SizedBox(height: 4),
@@ -134,8 +142,8 @@ class XpBar extends StatelessWidget {
 /// parts and a legend with the words (and the average attack bonus).
 class RankSummary extends StatelessWidget {
   final RankCounts counts;
-  final String title;
-  const RankSummary({super.key, required this.counts, this.title = 'Ranks'});
+  final String? title;
+  const RankSummary({super.key, required this.counts, this.title});
 
   /// The average attack bonus from ranks, in percent (rounded).
   double get averageAttack =>
@@ -163,10 +171,10 @@ class RankSummary extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text(title, style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+          Text(title ?? context.t('rank:ranks'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
           const Spacer(),
           if (avg > 0)
-            Text('ø +${avg.toStringAsFixed(1)} % attack',
+            Text(context.t('rank:averageAttack', args: {'value': avg.toStringAsFixed(1)}),
                 style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 6),
@@ -182,13 +190,13 @@ class RankSummary extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Wrap(spacing: 12, runSpacing: 4, children: [
-          legend(UnitRank.recruit, counts.recruits == 1 ? 'Recruit' : 'Recruits'),
-          legend(UnitRank.veteran, counts.veterans == 1 ? 'Veteran' : 'Veterans'),
-          legend(UnitRank.elite, 'Elite'),
+          legend(UnitRank.recruit, context.t('rank:recruit', count: counts.recruits)),
+          legend(UnitRank.veteran, context.t('rank:veteran', count: counts.veterans)),
+          legend(UnitRank.elite, context.t('rank:elite')),
         ]),
         const SizedBox(height: 2),
-        const Text('Recruits have no sign on the map, only Veterans and Elites.',
-            style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+        Text(context.t('rank:noSign'),
+            style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
       ]),
     );
   }

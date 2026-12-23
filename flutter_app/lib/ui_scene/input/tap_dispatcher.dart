@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/model_icon.dart';
 import '../../ui3d/input/tap_resolver.dart';
@@ -118,27 +119,27 @@ class TapDispatcher {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('What do you want to select?'),
+        title: Text(context.t('tapDispatcher:title')),
         content: SizedBox(
           width: 340,
           child: ListView(
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.displayName, 'Building', () => m.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.displayName, context.t('tapDispatcher:building'), () => m.onBuildingTap(b.id)),
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)
                   for (final u in list)
-                    row(context, ModelIcon.unit(u.type), u.spec.name, 'Unit', () => m.onUnitTap(u.id))
+                    row(context, ModelIcon.unit(u.type), u.spec.name, context.t('tapDispatcher:unit'), () => m.onUnitTap(u.id))
                 else if (list.length == 1)
-                  row(context, ModelIcon.unit(type), list.single.spec.name, 'Unit', () => m.onUnitTap(list.single.id))
+                  row(context, ModelIcon.unit(type), list.single.spec.name, context.t('tapDispatcher:unit'), () => m.onUnitTap(list.single.id))
                 else
-                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}', 'Troop',
+                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}', context.t('tapDispatcher:troop'),
                       () => onTroop(position, type),
-                      note: '${list.where((u) => u.canAct).length} of ${list.length} ready'),
+                      note: context.t('tapDispatcher:ready', args: {'ready': list.where((u) => u.canAct).length, 'total': list.length})),
               for (final u in aboard)
-                row(context, ModelIcon.unit(u.type), u.spec.name, 'On board', () => m.onUnitTap(u.id)),
+                row(context, ModelIcon.unit(u.type), u.spec.name, context.t('tapDispatcher:onBoard'), () => m.onUnitTap(u.id)),
             ],
           ),
         ),
@@ -151,12 +152,12 @@ class TapDispatcher {
               onTile?.call(position);
               m.onTileTap(position);
             },
-            child: const Text('Just the tile'),
+            child: Text(context.t('tapDispatcher:justTile')),
           ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(minimumSize: const Size(96, HudStyle.touch)),
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(context.t('common:cancel')),
           ),
         ],
       ),

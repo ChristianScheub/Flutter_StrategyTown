@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../services/autopilot/architect_provider.dart';
 import '../services/autopilot/architect_settings.dart';
 import '../ui3d/hud/hud_style.dart';
@@ -44,7 +45,7 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
         );
 
     return HudWindow(
-      title: 'Architects',
+      title: context.t('architectAutopilot:title'),
       icon: Icons.architecture,
       child: ListView(
         key: const ValueKey('architectAutopilotSheet'),
@@ -54,21 +55,24 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
             accent: s.enabled ? HudStyle.good : HudStyle.muted,
             child: toggle(
                 const ValueKey('architectsOn'),
-                'Architect autopilot',
-                '${runner.jobCount} planned ${runner.jobCount == 1 ? 'job' : 'jobs'} · $architects '
-                    '${architects == 1 ? 'architect' : 'architects'}. Free architects build the plans of your cities.',
+                context.t('architectAutopilot:autopilot'),
+                context.t('architectAutopilot:summary', args: {
+                  'jobs': context.t('architectAutopilot:plannedJobs', count: runner.jobCount),
+                  'architects': context.t('architectAutopilot:architectCount', count: architects),
+                }),
                 s.enabled,
                 (v) => set(s.copyWith(enabled: v))),
           ),
           if (!s.enabled)
-            const Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Text('Switched off – your settings are kept.', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(context.t('architectAutopilot:switchedOff'),
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ),
           Opacity(
             opacity: s.enabled ? 1 : 0.5,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          heading('Keep in reserve'),
+          heading(context.t('architectAutopilot:keepInReserve')),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final n in ArchitectSettings.reserveChoices)
               HudPill(
@@ -79,15 +83,16 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
               ),
           ]),
           const SizedBox(height: 8),
-          toggle(const ValueKey('architectDefence'), 'At war: defence first',
-              'Towers and walls go first while someone is at war with you.', s.defenceFirst,
+          toggle(const ValueKey('architectDefence'), context.t('architectAutopilot:defence'),
+              context.t('architectAutopilot:defenceHelp'), s.defenceFirst,
               (v) => set(s.copyWith(defenceFirst: v))),
-          toggle(const ValueKey('architectTrain'), 'Train architects when none is free',
-              'One new architect for the next job.', s.trainArchitect, (v) => set(s.copyWith(trainArchitect: v))),
+          toggle(const ValueKey('architectTrain'), context.t('architectAutopilot:train'),
+              context.t('architectAutopilot:trainHelp'), s.trainArchitect, (v) => set(s.copyWith(trainArchitect: v))),
             ]),
           ),
-          heading('Cities'),
-          if (cities.isEmpty) const Text('You have no city yet.', style: TextStyle(color: HudStyle.muted)),
+          heading(context.t('architectAutopilot:cities')),
+          if (cities.isEmpty)
+            Text(context.t('architectAutopilot:noCity'), style: const TextStyle(color: HudStyle.muted)),
           for (final c in cities)
             InkWell(
               key: ValueKey('architectCity-${c.id}'),
@@ -99,7 +104,7 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(area.nameOf(c.id),
                           style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
-                      Text('${runner.jobsOf(c.id).length} planned',
+                      Text(context.t('architectAutopilot:cityPlanned', args: {'count': runner.jobsOf(c.id).length}),
                           style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                     ]),
                   ),
@@ -113,14 +118,7 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
                 ]),
               ),
             ),
-HudHelp(text:
-'• Each city builds one thing at a time: the first line of its plan. A free architect walks to its place, '
-            'waits there if you cannot pay yet, and builds as soon as you can.\n'
-            '• You choose where a building goes on the map, or let the architect pick. Planned buildings show '
-            'see-through on the map.\n'
-            '• Only new jobs are built: nothing is added unless you queue it (or the Research autopilot asks for '
-            'libraries and universities).\n'
-            '• Open a city\'s plan from its panel ("Build plan") or from the list above.'),
+HudHelp(text: context.t('architectAutopilot:help')),
         ],
       ),
     );

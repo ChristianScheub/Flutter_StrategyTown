@@ -49,27 +49,27 @@ Float64List _rgb(int hex) => Float64List.fromList([
 
 
 // The palette as plain constants: the pixel loop reads them without a lookup.
-const double _grassLightR = 127 / 255;
-const double _grassLightG = 192 / 255;
-const double _grassLightB = 74 / 255;
-const double _grassDarkR = 79 / 255;
-const double _grassDarkG = 154 / 255;
-const double _grassDarkB = 53 / 255;
-const double _dirtR = 168 / 255;
-const double _dirtG = 118 / 255;
-const double _dirtB = 74 / 255;
-const double _dirtDarkR = 125 / 255;
-const double _dirtDarkG = 85 / 255;
-const double _dirtDarkB = 50 / 255;
-const double _dryGrassR = 165 / 255;
-const double _dryGrassG = 182 / 255;
-const double _dryGrassB = 88 / 255;
-const double _forestColourR = 59 / 255;
-const double _forestColourG = 107 / 255;
-const double _forestColourB = 46 / 255;
-const double _sandR = 216 / 255;
-const double _sandG = 198 / 255;
-const double _sandB = 143 / 255;
+const double _grassLightR = 122 / 255;
+const double _grassLightG = 149 / 255;
+const double _grassLightB = 72 / 255;
+const double _grassDarkR = 94 / 255;
+const double _grassDarkG = 124 / 255;
+const double _grassDarkB = 56 / 255;
+const double _dirtR = 143 / 255;
+const double _dirtG = 123 / 255;
+const double _dirtB = 90 / 255;
+const double _dirtDarkR = 119 / 255;
+const double _dirtDarkG = 101 / 255;
+const double _dirtDarkB = 73 / 255;
+const double _dryGrassR = 150 / 255;
+const double _dryGrassG = 150 / 255;
+const double _dryGrassB = 86 / 255;
+const double _forestColourR = 62 / 255;
+const double _forestColourG = 93 / 255;
+const double _forestColourB = 44 / 255;
+const double _sandR = 198 / 255;
+const double _sandG = 184 / 255;
+const double _sandB = 142 / 255;
 const double _rockLightR = 143 / 255;
 const double _rockLightG = 135 / 255;
 const double _rockLightB = 122 / 255;
@@ -91,11 +91,11 @@ const double _foamColourB = 255 / 255;
 
 /// Crop colours of the patchwork fields, picked per tile.
 final List<Float64List> _fieldPalette = [
-  _rgb(0x9bbf4a),
-  _rgb(0xd9bf55),
-  _rgb(0x7a5a38),
-  _rgb(0x6fa34a),
-  _rgb(0xc7a24a),
+  _rgb(0x8d9e5c),
+  _rgb(0xb7a66a),
+  _rgb(0x7a6248),
+  _rgb(0x728c56),
+  _rgb(0xa8945f),
 ];
 
 /// Hash of an integer lattice point to [0, 1). Only 31-bit values and products
@@ -504,16 +504,16 @@ b += (_dryGrassB - b) * w_;
 }
     // Sharpened blade noise: dark gaps and bright tips give the grass a crisp grain.
     final crisp = _clamp01((blades - 0.5) * 3 + 0.5);
-    final grassDetail = (0.7 + fine * 0.3) * (0.62 + crisp * 0.7) * (0.85 + tuft * 0.3) * (0.88 + clump * 0.3);
+    final grassDetail = (0.81 + fine * 0.23) * (0.74 + crisp * 0.36) * (0.95 + tuft * 0.1) * (0.94 + clump * 0.12);
     r *= grassDetail;
     g *= grassDetail;
     b *= grassDetail;
 
     // Bare earth patches in the meadow, with a ragged edge, as in the reference.
     final patch = _cv[5] + (micro - 0.5) * 0.08;
-    final dirtShare = _clamp01((patch - 0.5) * 7) * (1 - slope);
+    final dirtShare = _clamp01((patch - 0.5) * 3.5) * 0.7 * (1 - slope);
     if (dirtShare > 0) {
-      final k = 0.85 + 0.3 * _vnCell(_cDirt, wx * 16, wz * 16);
+      final k = 0.93 + 0.14 * _vnCell(_cDirt, wx * 16, wz * 16);
       {
 final cr_ = (_dirtR * (1 - micro) + _dirtDarkR * micro) * k;
 final cg_ = (_dirtG * (1 - micro) + _dirtDarkG * micro) * k;
@@ -545,7 +545,7 @@ b += (_forestColourB * k_ - b) * w_;
       final rows = rowsAlongX ? wx : wz;
       final stripe = (math.sin(rows * 2 * math.pi * 6) + 1) / 2;
       final q = math.min(4, (tid * 5).floor());
-      final k = (0.72 + 0.5 * stripe) * (0.88 + fine * 0.3) * (0.9 + 0.2 * _vnCell(_cField, wx * 10, wz * 10));
+      final k = (0.86 + 0.22 * stripe) * (0.92 + fine * 0.18) * (0.95 + 0.1 * _vnCell(_cField, wx * 10, wz * 10));
       {
 final pal = _fieldPalette[q];
 final k_ = k;

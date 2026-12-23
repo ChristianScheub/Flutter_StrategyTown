@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
+import '../../l10n/app_texts.dart';
 import '../../ui3d/hud/hud_style.dart' show HudButton;
 import '../../ui3d/hud/territory_layer.dart' show TerritoryLayerButton;
 import '../../ui3d/hud/world_overview.dart' show WorldOverviewButton;
@@ -58,7 +59,7 @@ class SceneMapControls extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
-                      'Position: (${centre.x}, ${centre.y})',
+                      context.t('sceneMapControls:position', args: {'x': centre.x, 'y': centre.y}),
                       style: const TextStyle(color: Colors.white),
                     ),
                   ),
@@ -76,14 +77,14 @@ class SceneMapControls extends StatelessWidget {
                       HudButton(
                         key: const ValueKey('zoomIn'),
                         icon: Icons.add,
-                        tooltip: 'Zoom in',
+                        tooltip: context.t('sceneMapControls:zoomIn'),
                         onPressed: () => camera.zoomBy(zoomInFactor),
                       ),
                       const SizedBox(height: 8),
                       HudButton(
                         key: const ValueKey('zoomOut'),
                         icon: Icons.remove,
-                        tooltip: 'Zoom out',
+                        tooltip: context.t('sceneMapControls:zoomOut'),
                         onPressed: () => camera.zoomBy(zoomOutFactor),
                       ),
                     ],

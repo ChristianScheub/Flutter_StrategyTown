@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../services/autopilot/training_provider.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/hud_window.dart';
@@ -27,7 +28,7 @@ class TrainingAutopilotSheet extends ConsumerWidget {
     ];
     final next = train.plan(state, me).length;
     return HudWindow(
-      title: 'Training',
+      title: context.t('trainingAutopilotSheet:title'),
       icon: Icons.military_tech_outlined,
       child: ListView(
         key: const ValueKey('trainingAutopilotSheet'),
@@ -38,20 +39,22 @@ class TrainingAutopilotSheet extends ConsumerWidget {
             child: SwitchListTile(
               key: const ValueKey('trainingOn'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Training autopilot', style: TextStyle(color: HudStyle.text)),
+              title: Text(context.t('trainingAutopilotSheet:autopilot'), style: const TextStyle(color: HudStyle.text)),
               subtitle: Text(
-                  '${train.lineCount} ${train.lineCount == 1 ? 'line' : 'lines'} · next round $next '
-                  '${next == 1 ? 'unit' : 'units'}. Each city trains its lines on your turn.',
+                  context.t('trainingAutopilotSheet:summary', args: {
+                    'lines': context.t('trainingAutopilotSheet:lineCount', count: train.lineCount),
+                    'units': context.t('trainingAutopilotSheet:nextUnits', count: next),
+                  }),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               value: train.enabled,
               onChanged: train.setEnabled,
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 8, bottom: 6),
-            child: Text('Cities', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+            child: Text(context.t('trainingAutopilotSheet:cities'), style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
           ),
-          if (cities.isEmpty) const Text('You have no city yet.', style: TextStyle(color: HudStyle.muted)),
+          if (cities.isEmpty) Text(context.t('trainingAutopilotSheet:noCity'), style: const TextStyle(color: HudStyle.muted)),
           for (final c in cities)
             InkWell(
               key: ValueKey('trainingCity-${c.id}'),
@@ -62,7 +65,7 @@ class TrainingAutopilotSheet extends ConsumerWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(area.nameOf(c.id),
                           style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
-                      Text('${train.linesOf(c.id).length} training lines',
+                      Text(context.t('trainingAutopilotSheet:cityLines', args: {'n': train.linesOf(c.id).length}),
                           style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                     ]),
                   ),
@@ -70,13 +73,7 @@ class TrainingAutopilotSheet extends ConsumerWidget {
                 ]),
               ),
             ),
-          const HudHelp(
-            text: '• A line says how many units to train: "3 ×" once, or "Every round". There are no stock targets.\n'
-                '• Lines are worked in the order of the list. A line that cannot be paid yet makes the next ones of that '
-                'city wait: the store saves up for it.\n'
-                '• Each city can train always or only at war, and leaves a share of the store alone.\n'
-                '• Only units you have researched can be queued. Open a city\'s plan from its panel ("Plan") or from here.',
-          ),
+          HudHelp(text: context.t('trainingAutopilotSheet:help')),
         ],
       ),
     );

@@ -2,11 +2,18 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'diplomacy_details.dart';
 import 'era_chip.dart' show EraBadge;
 import 'hud_style.dart';
 import 'tech_tree_3d.dart' show TechTree3D;
+
+/// The text for [key]: from the context when there is one, else English from the
+/// translation file (the static helpers are also used without a widget, e.g. in tests).
+String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
+    ? context.t(key, count: count, args: args)
+    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
 
 /// The words for what the rules of a technology deal say ([TechTradeRules]),
 /// for the screens (the rule texts of the game are written for the computer
@@ -15,7 +22,8 @@ abstract final class TechTradeText {
   /// Why [id] cannot be [giver] -> [receiver] now (null: it can). [name] says
   /// a player ("You", "Rival 2") for the sentences; [from]/[to] are the
   /// proposer and the other player as the rules read them.
-  static String? reason(GameState state, String from, String to, DealTerms terms, String Function(String) name) {
+  static String? reason(GameState state, String from, String to, DealTerms terms, String Function(String) name,
+      {BuildContext? context}) {
     final p = TechTradeRules.problem(state, from, to, terms);
     if (p == null) return null;
     final transfer = TechTradeRules.transferOf(from, to, terms);
@@ -23,36 +31,45 @@ abstract final class TechTradeText {
     final tech = transfer == null ? null : TechTree.standard.byId(transfer.$3);
     switch (p.rule) {
       case TechTradeRule.notTradable:
-        return 'AGI cannot be traded';
+        return _tr(context, 'dealTech:notTradable');
       case TechTradeRule.window:
         final n = TechTradeRules.windowLeft(state, giver!, receiver!);
-        return 'Time window: next trade in $n ${n == 1 ? 'round' : 'rounds'}';
+        return _tr(context, 'dealTech:reasonWindow', count: n, args: {'count': n});
       case TechTradeRule.resale:
         final n = TechTradeRules.resaleLeft(state, giver!, transfer!.$3);
-        return 'Bought lately: not for sale for $n more ${n == 1 ? 'round' : 'rounds'}';
+        return _tr(context, 'dealTech:reasonResale', count: n, args: {'count': n});
       case TechTradeRule.eraTooHigh:
         final e = EraRules.eraOf(state, receiver!);
-        final who = receiver == state.currentPlayerId ? 'your' : "${name(receiver)}'s";
-        return 'Era ${EraRules.romanOf(tech!.era)}: higher than $who era ${EraRules.romanOf(e)}';
+        final who = receiver == state.currentPlayerId
+            ? _tr(context, 'dealTech:yourWord')
+            : _tr(context, 'dealTech:theirWord', args: {'name': name(receiver)});
+        return _tr(context, 'dealTech:reasonEra', args: {
+          'tech': EraRules.romanOf(tech!.era),
+          'who': who,
+          'era': EraRules.romanOf(e),
+        });
       case TechTradeRule.alreadyKnown:
-        return '${name(receiver!)} already ${receiver == state.currentPlayerId ? 'know' : 'knows'} it';
+        return _tr(context, receiver == state.currentPlayerId ? 'dealTech:alreadyKnowKnow' : 'dealTech:alreadyKnowKnows',
+            args: {'name': name(receiver!)});
       case TechTradeRule.noLibrary:
-        return '${name(receiver!)} ${receiver == state.currentPlayerId ? 'have' : 'has'} no library to keep it in';
+        return _tr(context, receiver == state.currentPlayerId ? 'dealTech:noLibraryHave' : 'dealTech:noLibraryHas',
+            args: {'name': name(receiver!)});
       case TechTradeRule.notKnownToGiver:
-        return '${name(giver!)} ${giver == state.currentPlayerId ? 'do' : 'does'} not know it';
+        return _tr(context, giver == state.currentPlayerId ? 'dealTech:notKnownDo' : 'dealTech:notKnownDoes',
+            args: {'name': name(giver!)});
       case TechTradeRule.oneOnly:
-        return 'A deal carries one technology only';
+        return _tr(context, 'dealTech:oneOnly');
       case TechTradeRule.unknown:
-        return 'There is no such technology';
+        return _tr(context, 'dealTech:noSuchTech');
     }
   }
 
   /// The rule of the window in one sentence for the pair [me] and [other].
-  static String windowRule(GameState state, String me, String other) {
+  static String windowRule(GameState state, String me, String other, {BuildContext? context}) {
     final both = TechTradeRules.isComputer(state, me) && TechTradeRules.isComputer(state, other);
     return both
-        ? 'Between two computer players: one technology in ${EraRules.aiWindow} rounds each.'
-        : 'Person and computer player: one technology in ${EraRules.humanWindow} rounds per pair.';
+        ? _tr(context, 'dealTech:windowAi', args: {'rounds': EraRules.aiWindow})
+        : _tr(context, 'dealTech:windowHuman', args: {'rounds': EraRules.humanWindow});
   }
 
   /// "Wait n rounds" for a time window, null for the other reasons.
@@ -83,7 +100,7 @@ class DealTechRow extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: '$label: ${tech?.name ?? 'no technology'}',
+      label: '$label: ${tech?.name ?? context.t('dealTech:noTechSemantic')}',
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: enabled ? onTap : null,
@@ -103,17 +120,17 @@ class DealTechRow extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(tech?.name ?? 'No technology',
+                Text(tech?.name ?? context.t('dealTech:noTech'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: tone, fontSize: 15, fontWeight: FontWeight.w700)),
-                Text(tech == null ? hint : '${TechTree3D.branchNames[tech.branch]} · Era ${EraRules.romanOf(tech.era)}',
+                Text(tech == null ? hint : context.t('dealTech:eraLine', args: {'branch': TechTree3D.branchName(context, tech.branch), 'era': EraRules.romanOf(tech.era)}),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
               ]),
             ),
-            Text('change', style: TextStyle(color: enabled ? HudStyle.gold : HudStyle.muted, fontSize: 14, fontWeight: FontWeight.w700)),
+            Text(context.t('dealTech:change'), style: TextStyle(color: enabled ? HudStyle.gold : HudStyle.muted, fontSize: 14, fontWeight: FontWeight.w700)),
             Icon(Icons.chevron_right, size: 20, color: enabled ? HudStyle.gold : HudStyle.muted),
           ]),
         ),
@@ -174,7 +191,8 @@ class TechPicker extends StatefulWidget {
   /// The technologies that could be offered: what [give]ing player knows and
   /// the other lacks, tradable ones first (the dearest first), then the
   /// forbidden ones with their reason.
-  static List<(Technology, String?)> candidates(GameState state, String me, String other, bool give, String Function(String) name) {
+  static List<(Technology, String?)> candidates(GameState state, String me, String other, bool give, String Function(String) name,
+      {BuildContext? context}) {
     final giver = give ? me : other, receiver = give ? other : me;
     final have = state.researchOf(giver).completed;
     final lack = state.researchOf(receiver).completed;
@@ -182,7 +200,7 @@ class TechPicker extends StatefulWidget {
     for (final t in TechTree.standard.technologies) {
       if (!t.implemented || !have.contains(t.id) || lack.contains(t.id)) continue;
       final terms = give ? DealTerms(techGive: t.id) : DealTerms(techGet: t.id);
-      out.add((t, TechTradeText.reason(state, me, other, terms, name)));
+      out.add((t, TechTradeText.reason(state, me, other, terms, name, context: context)));
     }
     out.sort((a, b) {
       final ba = a.$2 != null, bb = b.$2 != null;
@@ -207,19 +225,19 @@ class _TechPickerState extends State<TechPicker> {
 
   @override
   Widget build(BuildContext context) {
-    String name(String id) => id == widget.me ? 'You' : widget.otherName;
-    final list = TechPicker.candidates(widget.state, widget.me, widget.other, widget.give, name);
+    String name(String id) => id == widget.me ? context.t('dealTech:you') : widget.otherName;
+    final list = TechPicker.candidates(widget.state, widget.me, widget.other, widget.give, name, context: context);
     final wait = TechTradeRules.windowLeft(widget.state, widget.me, widget.other);
     return Column(key: const ValueKey('tech-picker'), mainAxisSize: MainAxisSize.min, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 6, 0),
         child: Row(children: [
           Expanded(
-              child: Text(widget.give ? 'Technology to give' : 'Technology to take',
+              child: Text(widget.give ? context.t('dealTech:giveTitle') : context.t('dealTech:takeTitle'),
                   style: const TextStyle(color: HudStyle.text, fontSize: 20, fontWeight: FontWeight.w800))),
           IconButton(
             key: const ValueKey('tech-picker-close'),
-            tooltip: 'Close',
+            tooltip: context.t('common:close'),
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.of(context).pop(),
           ),
@@ -230,7 +248,7 @@ class _TechPickerState extends State<TechPicker> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Text('Time window: next trade with ${widget.otherName} in $wait ${wait == 1 ? 'round' : 'rounds'}',
+            child: Text(context.t('dealTech:windowNext', count: wait, args: {'name': widget.otherName, 'count': wait}),
                 style: const TextStyle(color: HudStyle.bad, fontSize: 13, fontWeight: FontWeight.w600)),
           ),
         ),
@@ -244,7 +262,7 @@ class _TechPickerState extends State<TechPicker> {
             if (list.any((e) => e.$2 != null))
               Padding(
                 padding: const EdgeInsets.only(top: 12, left: 4),
-                child: Text('NOT POSSIBLE NOW (${list.where((e) => e.$2 != null).length})',
+                child: Text(context.t('dealTech:notPossibleNow', args: {'count': list.where((e) => e.$2 != null).length}),
                     key: const ValueKey('picker-blocked-heading'),
                     style: const TextStyle(color: HudStyle.muted, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
               ),
@@ -254,8 +272,8 @@ class _TechPickerState extends State<TechPicker> {
                 padding: const EdgeInsets.all(12),
                 child: Text(
                     widget.give
-                        ? 'You know nothing that ${widget.otherName} lacks.'
-                        : '${widget.otherName} knows nothing that you lack.',
+                        ? context.t('dealTech:giveEmpty', args: {'name': widget.otherName})
+                        : context.t('dealTech:takeEmpty', args: {'name': widget.otherName}),
                     key: const ValueKey('tech-picker-empty'),
                     style: const TextStyle(color: HudStyle.muted, fontSize: 14)),
               ),
@@ -274,7 +292,7 @@ class _TechPickerState extends State<TechPicker> {
                 minimumSize: const Size.fromHeight(HudStyle.touch),
                 shape: const StadiumBorder()),
             onPressed: () => Navigator.of(context).pop(TechPick(_picked)),
-            child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(context.t('dealTech:apply'), style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),
       ),
@@ -290,7 +308,9 @@ class _TechPickerState extends State<TechPicker> {
         button: true,
         enabled: !blocked,
         selected: selected,
-        label: t == null ? 'No technology' : '${t.name}${blocked ? ', not possible: $why' : ''}',
+        label: t == null
+            ? context.t('dealTech:noTech')
+            : '${t.name}${blocked ? context.t('dealTech:notPossibleSuffix', args: {'why': why}) : ''}',
         child: InkWell(
           key: ValueKey('tech-pick-${t?.id ?? 'none'}'),
           borderRadius: BorderRadius.circular(12),
@@ -311,10 +331,15 @@ class _TechPickerState extends State<TechPicker> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(t?.name ?? 'No technology',
+                  Text(t?.name ?? context.t('dealTech:noTech'),
                       style: TextStyle(color: blocked ? HudStyle.muted : HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
                   if (t != null)
-                    Text(blocked ? why : '${TechTree3D.branchNames[t.branch]} · worth about ${shortAmount(EraRules.valueOf(t))}',
+                    Text(blocked
+                        ? why
+                        : context.t('dealTech:worthAbout', args: {
+                            'branch': TechTree3D.branchName(context, t.branch),
+                            'amount': shortAmount(EraRules.valueOf(t)),
+                          }),
                         style: TextStyle(color: blocked ? HudStyle.bad : HudStyle.muted, fontSize: 12.5)),
                 ]),
               ),
@@ -349,11 +374,15 @@ class VerdictBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final level = levelOf(answer);
-    final word = resultWord(answer);
+    final word = resultWord(answer, context: context);
     final (String, Color, IconData) head = switch (level) {
-      2 => ('$name will likely accept', HudStyle.good, Icons.check_circle),
-      1 => ('Close call: $name ${answer.yes ? 'may accept' : 'may refuse'}', const Color(0xFFE8C45B), Icons.help),
-      _ => ('$name will likely refuse', HudStyle.bad, Icons.cancel),
+      2 => (context.t('dealTech:willAccept', args: {'name': name}), HudStyle.good, Icons.check_circle),
+      1 => (
+          context.t(answer.yes ? 'dealTech:closeAccept' : 'dealTech:closeRefuse', args: {'name': name}),
+          const Color(0xFFE8C45B),
+          Icons.help
+        ),
+      _ => (context.t('dealTech:willRefuse', args: {'name': name}), HudStyle.bad, Icons.cancel),
     };
     Widget seg(int i, String text, Color color) => Expanded(
           child: Column(children: [
@@ -384,9 +413,9 @@ class VerdictBar extends StatelessWidget {
       ),
       const SizedBox(height: 8),
       Row(children: [
-        seg(0, 'Refuses', const Color(0xFFC0504D)),
-        seg(1, 'Close call', const Color(0xFFE8C45B)),
-        seg(2, 'Accepts', HudStyle.good),
+        seg(0, context.t('dealTech:refuses'), const Color(0xFFC0504D)),
+        seg(1, context.t('dealTech:closeCall'), const Color(0xFFE8C45B)),
+        seg(2, context.t('dealTech:accepts'), HudStyle.good),
       ]),
     ]);
   }

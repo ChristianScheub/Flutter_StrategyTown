@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 
 /// What a building that shoots by itself at the end of every round does:
@@ -126,11 +127,11 @@ class FireStats extends StatelessWidget {
     return Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (attack != null)
         item(Icons.flash_on_rounded, shortAmount(attack!),
-            of > 1 ? 'Attack of all $of together' : 'Attack (damage per shot)', 'attack'),
+            of > 1 ? context.t('fireStats:attackAll', args: {'count': of}) : context.t('fireStats:attack'), 'attack'),
       if (defence != null)
-        item(Icons.shield_outlined, shortAmount(defence!), of > 1 ? 'Defence of all $of together' : 'Defence', 'defence'),
-      if (range != null) item(Icons.gps_fixed_rounded, '$range', 'Range: tiles it can hit', 'range'),
-      if (shots != null) item(Icons.repeat_rounded, '$shots/round', shotsTip ?? 'Shots per round', 'shots'),
+        item(Icons.shield_outlined, shortAmount(defence!), of > 1 ? context.t('fireStats:defenceAll', args: {'count': of}) : context.t('fireStats:defence'), 'defence'),
+      if (range != null) item(Icons.gps_fixed_rounded, '$range', context.t('fireStats:range'), 'range'),
+      if (shots != null) item(Icons.repeat_rounded, '$shots/round', shotsTip ?? context.t('fireStats:shotsPerRound'), 'shots'),
       if (trailing != null) Text(trailing!, style: style),
     ]);
   }

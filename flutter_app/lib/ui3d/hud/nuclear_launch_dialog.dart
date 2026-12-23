@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
 class NuclearLaunchDialog extends StatelessWidget {
   const NuclearLaunchDialog({
     super.key,
@@ -18,20 +20,18 @@ class NuclearLaunchDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Launch nuclear warhead?'),
+        title: Text(context.t('nuclearLaunchDialog:title')),
         content: Text(
-          'Target (${target.x}, ${target.y}). The blast hits every side within '
-          'two tiles, including your own. Units keep 10% of their health and '
-          'buildings keep 20%.\n\nEvery rival will condemn the launch. Players caught in the blast will hold an additional grievance.',
+          context.t('nuclearLaunchDialog:body', args: {'x': target.x, 'y': target.y}),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.t('common:cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Launch warhead'),
+            child: Text(context.t('nuclearLaunchDialog:launch')),
           ),
         ],
       );

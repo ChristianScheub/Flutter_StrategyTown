@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
+
 /// Tearing down a building with an architect: the panels show the button,
 /// this asks first whether the building should really go.
 class DemolishConfirm {
@@ -46,13 +48,12 @@ class DemolishConfirm {
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('demolish-dialog'),
-        title: Text('Tear down the ${spec.name}?'),
+        title: Text(context.t('demolishConfirm:title', args: {'name': spec.name})),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${spec.emoji} ${spec.name} (level ${b.level}) is removed for good. '
-                'Nothing is paid back and the architect\'s turn ends.'),
+            Text(context.t('demolishConfirm:removed', args: {'emoji': spec.emoji, 'name': spec.name, 'level': b.level})),
             if (warn != null) ...[
               const SizedBox(height: 8),
               Text(warn,
@@ -65,14 +66,14 @@ class DemolishConfirm {
           TextButton(
             key: const ValueKey('demolish-cancel'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.t('common:cancel')),
           ),
           FilledButton.icon(
             key: const ValueKey('demolish-confirm'),
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.delete_forever),
-            label: const Text('Tear down'),
+            label: Text(context.t('demolishConfirm:tearDown')),
           ),
         ],
       ),

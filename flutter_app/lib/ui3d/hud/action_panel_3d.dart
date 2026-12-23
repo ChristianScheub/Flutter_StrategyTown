@@ -26,6 +26,13 @@ import 'rank_widgets.dart';
 import '../theme/ui3d_theme.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/app_texts.dart';
+
+/// The text for [key]: from the context when there is one, else English from the
+/// translation file (the static helpers are also used without a widget, e.g. in tests).
+String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
+    ? context.t(key, count: count, args: args)
+    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
 
 /// One thing the selection can do, worked out by asking the game's own rule
 /// on the current state (the rules return a new state and change nothing),
@@ -42,6 +49,9 @@ class PanelAction {
 
   /// Why it cannot be done now (null: it can).
   final String? blocked;
+
+  /// Set when all it lacks is actions: how many it needs, 0 for all of them.
+  final int? actionsNeeded;
   final VoidCallback onPressed;
 
   /// A drawn picture for the button (a model of what is built or trained);
@@ -68,6 +78,7 @@ class PanelAction {
     this.cost = const {},
     this.paid = false,
     this.blocked,
+    this.actionsNeeded,
   });
 
   bool get enabled => blocked == null;
@@ -192,12 +203,6 @@ class ActionPanel3D extends StatefulWidget {
 
   static final _harvesters = <(ResourceType, TileType), List<UnitType>>{};
 
-  static const tileNames = {
-    TileType.grass: 'Grassland',
-    TileType.water: 'Water',
-    TileType.mountain: 'Mountains',
-    TileType.forest: 'Forest',
-  };
   static const tileEmoji = {TileType.grass: '🌿', TileType.water: '🌊', TileType.mountain: '⛰️', TileType.forest: '🌲'};
 
   static bool touch(BuildContext context) => HudStyle.isTouch(context);
@@ -206,29 +211,33 @@ class ActionPanel3D extends StatefulWidget {
   /// them is grey for the tile the unit stands on ("Not on this tile"): a
   /// worker then learns which tile it needs and how to get there. Null
   /// otherwise (something can be built, or nothing is built at all).
-  static String? buildHint(List<PanelAction> actions) {
+  static String? buildHint(List<PanelAction> actions, [BuildContext? context]) {
     final builds = [for (final a in actions) if (a.builds != null) a];
     if (builds.isEmpty) return null;
     // Too few actions left: it can build next round.
-    bool short(PanelAction a) => a.blocked != null && a.blocked!.startsWith('Needs ') && a.blocked!.endsWith(' actions');
-    if (builds.every((a) => short(a) || a.blocked == _why(ActionError.cannotBuildHere)) && builds.any(short)) {
+    bool short(PanelAction a) => a.actionsNeeded != null;
+    final notHere = _why(ActionError.cannotBuildHere, context);
+    if (builds.every((a) => short(a) || a.blocked == notHere) && builds.any(short)) {
       final a = builds.firstWhere(short);
-      return '${_theyNeed(a.builds!)} ${a.blocked!.substring('Needs '.length)}. It can build next round.';
+      final name = _pluralName(a.builds!);
+      return a.actionsNeeded == 0
+          ? _tr(context, 'actionCards:buildSoonAll', args: {'name': name})
+          : _tr(context, 'actionCards:buildSoon', args: {'name': name, 'needed': a.actionsNeeded!});
     }
-    if (builds.any((a) => a.blocked != _why(ActionError.cannotBuildHere))) return null;
+    if (builds.any((a) => a.blocked != notHere)) return null;
     final types = {for (final a in builds) a.builds!};
     final need = types.length == 1
         ? switch (types.single) {
-            BuildingType.farm => 'Farms need free grassland.',
-            BuildingType.lumberCamp => 'Lumber camps need a forest.',
-            BuildingType.mine => 'Mines need stone or iron.',
-            BuildingType.harbour => 'Harbours need free land by open water (a sea or a lake).',
-            BuildingType.cityCenter => 'Cities need free grassland without resources.',
-            BuildingType.barracks => 'Barracks need free land (no water, no mountain).',
-            final t => '${_theyNeed(t)} free grassland.',
+            BuildingType.farm => _tr(context, 'actionCards:farmsNeed'),
+            BuildingType.lumberCamp => _tr(context, 'actionCards:lumberCampsNeed'),
+            BuildingType.mine => _tr(context, 'actionCards:minesNeed'),
+            BuildingType.harbour => _tr(context, 'actionCards:harboursNeed'),
+            BuildingType.cityCenter => _tr(context, 'actionCards:citiesNeed'),
+            BuildingType.barracks => _tr(context, 'actionCards:barracksNeed'),
+            final t => _tr(context, 'actionCards:otherNeedGrass', args: {'name': _pluralName(t)}),
           }
-        : 'Buildings need free grassland.';
-    return '$need Use Send to… to walk there and build.';
+        : _tr(context, 'actionCards:buildingsNeed');
+    return _tr(context, 'actionCards:buildHint', args: {'need': need});
   }
 
   /// How many actions [unit] needs to build [type] where it stands, when
@@ -255,108 +264,110 @@ class ActionPanel3D extends StatefulWidget {
 
   /// To which city tile [p] belongs, or whose countryside it is (null:
   /// free land).
-  static String? zoneLine(GameState state, Position p) {
+  static String? zoneLine(GameState state, Position p, [BuildContext? context]) {
     final me = state.currentPlayerId;
     final area = CityArea.of(state);
     final city = area.cityAt(p);
     if (city != null) {
       return city.ownerID == me
-          ? 'City tile of ${area.nameOf(city.id)}: for city buildings'
-          : "City tile of ${area.nameOf(city.id)}, another player's city: nobody else builds here";
+          ? _tr(context, 'actionCards:cityTileOwn', args: {'city': area.nameOf(city.id)})
+          : _tr(context, 'actionCards:cityTileForeign', args: {'city': area.nameOf(city.id)});
     }
     final home = area.countrysideCityOf(me, p);
     if (home == null) return null;
     final bonus = (CityArea.countrysideBonusFor(home.level) * 100).round();
     return bonus > 0
-        ? 'Countryside of ${area.nameOf(home.id)}: farms, camps and mines +$bonus %'
-        : 'Countryside of ${area.nameOf(home.id)}: farms, camps and mines get a bonus as it grows';
+        ? _tr(context, 'actionCards:countrysideBonus', args: {'city': area.nameOf(home.id), 'bonus': bonus})
+        : _tr(context, 'actionCards:countrysideGrows', args: {'city': area.nameOf(home.id)});
   }
 
   /// Whose land [p] is and what applies to the player there (null: land nobody holds): the tile card of the borders. Only a
   /// display: the rules are in `TerritoryRules` and `BuildRules`.
-  static String? landLine(GameState state, Position p) {
+  static String? landLine(GameState state, Position p, [BuildContext? context]) {
     final me = state.currentPlayerId;
     final owner = Territory.of(state).ownerAt(p);
     if (owner == null) return null;
-    if (owner == me) return 'Your land';
+    if (owner == me) return _tr(context, 'actionCards:landYours');
     final name = state.playerManager.getPlayer(owner)?.name ?? owner;
     // What lets the troops in (or not); the rules of the border are TerritoryRules', the words only follow them.
-    final entry = TerritoryRules.isClosed(state, me, owner)
-        ? 'closed to your troops (war or a right of passage opens it)'
+    final key = TerritoryRules.isClosed(state, me, owner)
+        ? 'actionCards:landClosed'
         : switch (state.diplomacy.status(me, owner)) {
-            DiplomaticStatus.war => 'at war: open to your troops',
-            DiplomaticStatus.alliance => 'allied: open to your troops',
-            _ => 'right of passage: open to your troops',
+            DiplomaticStatus.war => 'actionCards:landWar',
+            DiplomaticStatus.alliance => 'actionCards:landAllied',
+            _ => 'actionCards:landPassage',
           };
-    return 'Land of $name, $entry; nobody builds or founds here';
+    return _tr(context, key, args: {'name': name});
   }
 
-  /// "Barracks need", "Defensive Towers need": the building in the plural.
-  static String _theyNeed(BuildingType type) {
+  /// The engine's name of [type] in the plural ("Defensive Towers"): the English plural, as the sentences need it.
+  static String _pluralName(BuildingType type) {
     final name = BuildingSpecs.of(type).name;
-    return name.endsWith('s') ? '$name need' : '${name}s need';
+    return name.endsWith('s') ? name : '${name}s';
   }
 
   /// The actions for [selection], in the order they are shown.
-  static List<PanelAction> actionsFor(GameState state, ResolvedSelection selection, ActionPanel3D cb) {
+  static List<PanelAction> actionsFor(GameState state, ResolvedSelection selection, ActionPanel3D cb,
+      [BuildContext? context]) {
     final me = state.currentPlayerId;
     final unit = selection.selectedUnit;
-    if (unit != null) return unit.ownerID == me ? _unitActions(state, unit, cb) : const [];
+    if (unit != null) return unit.ownerID == me ? _unitActions(state, unit, cb, context) : const [];
     final building = selection.selectedBuilding;
-    if (building != null && building.ownerID == me) return _buildingActions(state, building, cb);
+    if (building != null && building.ownerID == me) return _buildingActions(state, building, cb, context);
     return const [];
   }
 
-  static String? _why(ActionError? e) => switch (e) {
+  /// The text of [e].
+  static String? _why(ActionError? e, [BuildContext? context]) => switch (e) {
         null => null,
-        ActionError.notEnoughResources => 'Not enough resources',
-        ActionError.cannotAct => 'No actions left',
-        ActionError.cannotBuildHere => 'Not on this tile',
-        ActionError.needsCoast => 'Needs open water',
-        ActionError.alreadyBuilt => 'Limit reached',
-        ActionError.notResearched => 'Research needed',
-        ActionError.noSpawnTile => 'No free tile',
-        ActionError.nothingToRepair => 'Undamaged',
-        ActionError.repairedThisRound => 'Repaired this round',
-        ActionError.nothingToHarvest => 'Nothing here',
-        ActionError.cannotHarvest => 'Cannot harvest this',
-        ActionError.occupied => 'Tile is taken',
-        ActionError.embarked => 'On board',
-        ActionError.actionsSpent => 'Needs all its actions',
-        ActionError.cargoAboard => 'Unload first',
-        ActionError.noRunway => 'Needs an own airfield runway',
-        ActionError.maxLevel => 'Highest level',
-        ActionError.storeFull => 'Store is full',
-        ActionError.cannotDemolish => 'The city centre stays',
-        ActionError.notInCityArea => 'Only in a city',
-        ActionError.reservedForCity => 'Not on city tiles',
-        ActionError.foreignCityArea => "Another player's city",
-        ActionError.foreignTerritory => 'Land of another player',
-        ActionError.notLinked => 'Must touch your land',
-        ActionError.notOwnTerritory => 'Only on your land',
-        ActionError.tooCloseToCity => "On a city's tiles",
-        ActionError.cityGap => 'Too close to another city',
-        ActionError.siloLimit => 'Missile stock is full',
-        ActionError.wonderMissing => 'Needs the Manhattan Project',
-        ActionError.cityLimit => 'City is full: upgrade it',
-        ActionError.needsPeople => 'Needs more people',
-        ActionError.cityTooSmall => 'Needs a City (level 5)',
-        ActionError.capitalTaken => 'Only the capital',
-        ActionError.isCapital => 'Your capital',
-        ActionError.plague => 'Cities do not grow during a plague',
-        _ => 'Not possible',
+        ActionError.notEnoughResources => _tr(context, 'actionCards:notEnough'),
+        ActionError.cannotAct => _tr(context, 'actionCards:noActionsLeft'),
+        ActionError.cannotBuildHere => _tr(context, 'actionCards:notOnTile'),
+        ActionError.needsCoast => _tr(context, 'actionCards:needsOpenWater'),
+        ActionError.alreadyBuilt => _tr(context, 'actionCards:limitReached'),
+        ActionError.notResearched => _tr(context, 'actionCards:researchNeeded'),
+        ActionError.noSpawnTile => _tr(context, 'actionCards:noFreeTile'),
+        ActionError.nothingToRepair => _tr(context, 'actionCards:undamaged'),
+        ActionError.repairedThisRound => _tr(context, 'actionCards:repairedThisRound'),
+        ActionError.nothingToHarvest => _tr(context, 'actionCards:nothingHere'),
+        ActionError.cannotHarvest => _tr(context, 'actionCards:cannotHarvestThis'),
+        ActionError.occupied => _tr(context, 'actionCards:tileTaken'),
+        ActionError.embarked => _tr(context, 'actionCards:onBoard'),
+        ActionError.actionsSpent => _tr(context, 'actionCards:needsAllActions'),
+        ActionError.cargoAboard => _tr(context, 'actionCards:unloadFirst'),
+        ActionError.noRunway => _tr(context, 'actionCards:needsRunway'),
+        ActionError.maxLevel => _tr(context, 'actionCards:highestLevel'),
+        ActionError.storeFull => _tr(context, 'actionCards:storeFull'),
+        ActionError.cannotDemolish => _tr(context, 'actionCards:cityCentreStays'),
+        ActionError.notInCityArea => _tr(context, 'actionCards:onlyInCity'),
+        ActionError.reservedForCity => _tr(context, 'actionCards:notOnCityTiles'),
+        ActionError.foreignCityArea => _tr(context, 'actionCards:anotherPlayersCity'),
+        ActionError.foreignTerritory => _tr(context, 'actionCards:landOfAnother'),
+        ActionError.notLinked => _tr(context, 'actionCards:mustTouchLand'),
+        ActionError.notOwnTerritory => _tr(context, 'actionCards:onlyOnYourLand'),
+        ActionError.tooCloseToCity => _tr(context, 'actionCards:onCityTiles'),
+        ActionError.cityGap => _tr(context, 'actionCards:tooCloseToCity'),
+        ActionError.siloLimit => _tr(context, 'actionCards:missileStockFull'),
+        ActionError.wonderMissing => _tr(context, 'actionCards:needsManhattan'),
+        ActionError.cityLimit => _tr(context, 'actionCards:cityFullUpgrade'),
+        ActionError.needsPeople => _tr(context, 'actionCards:needsMorePeople'),
+        ActionError.cityTooSmall => _tr(context, 'actionCards:needsCityLevel5'),
+        ActionError.capitalTaken => _tr(context, 'actionCards:onlyTheCapital'),
+        ActionError.isCapital => _tr(context, 'actionCards:yourCapital'),
+        ActionError.plague => _tr(context, 'actionCards:noGrowthPlague'),
+        _ => _tr(context, 'actionCards:notPossible'),
       };
 
   /// Why [city] cannot grow, in words with the numbers ("Needs 10 people
   /// (4): build housing").
-  static String cityUpgradeText(GameState state, Building city, ActionError error) {
-    if (error != ActionError.needsPeople) return _why(error)!;
+  static String cityUpgradeText(GameState state, Building city, ActionError error, [BuildContext? context]) {
+    if (error != ActionError.needsPeople) return _why(error, context)!;
     final need = CityArea.peopleNeededFor(city.level + 1);
     final have = CityArea.of(state).peopleOf(state, city.id);
-    return 'Needs $need people ($have)';
+    return _tr(context, 'actionCards:needsPeopleCount', args: {'need': need, 'have': have});
   }
 
-  static List<PanelAction> _unitActions(GameState real, Unit unit, ActionPanel3D cb) {
+  static List<PanelAction> _unitActions(GameState real, Unit unit, ActionPanel3D cb, [BuildContext? context]) {
     final me = real.currentPlayerId;
     final out = <PanelAction>[];
     // The rules stop at "no actions left" before they say what the unit
@@ -369,7 +380,7 @@ class ActionPanel3D extends StatefulWidget {
               if (u.id == unit.id) u.copyWith(actionsLeft: u.maxActions) else u
           ])
         : real;
-    String? why(ActionError? e) => e == null && tired ? _why(ActionError.cannotAct) : _why(e);
+    String? why(ActionError? e) => e == null && tired ? _why(ActionError.cannotAct, context) : _why(e, context);
     String? foundWhy(ActionError? e) =>
         (e == ActionError.cityGap ? FoundingView.blockedText(real, cb.known ?? real, unit.position) : null) ?? why(e);
     final next = unit.spec.successor;
@@ -377,23 +388,28 @@ class ActionPanel3D extends StatefulWidget {
     if (next != null && upgrade != null && ResearchRules.canTrain(real, me, next)) {
       final spec = UnitSpecs.of(next);
       final error = UnitUpgradeRules.check(real, me, unit.id);
-      final base = switch (spec.domain) {
-        UnitDomain.land => 'a barracks',
-        UnitDomain.water => 'a harbour',
-        UnitDomain.air => 'an airfield',
+      final baseKey = switch (spec.domain) {
+        UnitDomain.land => 'actionCards:needsBarracksBase',
+        UnitDomain.water => 'actionCards:needsHarbourBase',
+        UnitDomain.air => 'actionCards:needsAirfieldBase',
       };
       final delta = spec.upkeep - unit.spec.upkeep;
       out.add(PanelAction(
         id: 'upgradeUnit',
         emoji: '⬆',
         art: ModelIcon.unit(next, size: 34),
-        label: 'Upgrade · ${spec.name}',
+        label: _tr(context, 'actionCards:upgradeUnit', args: {'name': spec.name}),
         cost: UnitUpgradeRules.price(unit.type, next),
         paid: true,
-        help: 'No discounts. Keeps rank and share of health. Rests this round. '
-            'Food upkeep ${delta >= 0 ? "+" : ""}$delta · walks ${unit.spec.actions} → ${spec.actions}',
-        blocked: error == ActionError.noUpgradeBase ? 'Needs $base within 2 tiles'
-            : error == ActionError.actionsSpent && tired ? 'No actions left' : _why(error),
+        help: _tr(context, 'actionCards:upgradeHelp', args: {
+          'upkeep': '${delta >= 0 ? '+' : ''}$delta',
+          'from': unit.spec.actions,
+          'to': spec.actions,
+        }),
+        blocked: error == ActionError.noUpgradeBase ? _tr(context, baseKey)
+            : error == ActionError.actionsSpent && tired
+                ? _tr(context, 'actionCards:noActionsLeft')
+                : _why(error, context),
         onPressed: () => upgrade(unit.id),
       ));
     }
@@ -404,7 +420,8 @@ class ActionPanel3D extends StatefulWidget {
           emoji: '🏛️',
           art: const ModelIcon.building(BuildingType.cityCenter, size: 34),
           builds: BuildingType.cityCenter,
-          label: 'Found city',
+          actionsNeeded: r.error == ActionError.actionsSpent ? 0 : null,
+          label: _tr(context, 'actionCards:foundCity'),
           blocked: foundWhy(r.error),
           onPressed: cb.onFoundCity));
     }
@@ -420,7 +437,7 @@ class ActionPanel3D extends StatefulWidget {
           id: 'harvest',
           emoji: Resource.resourceIcons[type] ?? '🧰',
           art: ResourceIcon(type, size: 30),
-          label: r.ok ? 'Harvest +$gain' : 'Harvest',
+          label: r.ok ? _tr(context, 'actionCards:harvestGain', args: {'gain': gain}) : _tr(context, 'actionCards:harvest'),
           blocked: why(r.error),
           onPressed: cb.onHarvest,
         ));
@@ -428,7 +445,7 @@ class ActionPanel3D extends StatefulWidget {
     }
     // Dams and sea barriers go on the water beside the unit: first in the row
     // when they can be built, else at its end with the reason.
-    final water = _waterBuild(real, unit, cb);
+    final water = _waterBuild(real, unit, cb, context);
     if (water != null && water.enabled) out.add(water);
     // Landmarks only once a city is big enough for one.
     final bigCity = real.buildings.any((b) => b is CityCenter && b.ownerID == me && CityArea.landmarkSlotsFor(b.level) > 0);
@@ -450,9 +467,13 @@ class ActionPanel3D extends StatefulWidget {
       // The rule tells too few actions as "cannot build here": asked again
       // with the unit rested, the real reason is the actions it lacks.
       var blocked = why(r.error);
+      int? actionsNeeded = r.error == ActionError.actionsSpent ? 0 : null;
       if (r.error == ActionError.cannotBuildHere && !tired) {
         final need = _actionsNeeded(real, me, unit, type);
-        if (need != null) blocked = 'Needs $need actions';
+        if (need != null) {
+          blocked = _tr(context, 'actionCards:needsActions', args: {'actions': need});
+          actionsNeeded = need;
+        }
       }
       out.add(PanelAction(
         id: 'build:${type.name}',
@@ -463,11 +484,14 @@ class ActionPanel3D extends StatefulWidget {
         cost: ResearchRules.buildCost(state, me, type),
         paid: true,
         blocked: away
-            ? 'Only in a city · pick a spot'
+            ? _tr(context, 'actionCards:onlyInCityPickSpot')
             : r.error == ActionError.alreadyBuilt
-                ? (ResearchRules.servedBy(type) != null ? 'Max $limit: only $limit count' : 'Max $limit')
+                ? (ResearchRules.servedBy(type) != null
+                    ? _tr(context, 'actionCards:maxServed', args: {'limit': limit!})
+                    : _tr(context, 'actionCards:maxLimit', args: {'limit': limit!}))
                 : blocked,
         fix: away ? () => pick(type) : null,
+        actionsNeeded: away ? null : actionsNeeded,
         onPressed: () => cb.onBuild(type),
       ));
     }
@@ -481,7 +505,7 @@ class ActionPanel3D extends StatefulWidget {
         // The building's model, as on the build buttons, with a small
         // hammer badge: what goes is the picture, the word says what happens.
         art: _DemolishArt(target.type),
-        label: 'Tear down',
+        label: _tr(context, 'actionCards:tearDown'),
         blocked: why(BuildRules.demolish(state, me, unit.id).error),
         onPressed: demolish,
       ));
@@ -489,7 +513,7 @@ class ActionPanel3D extends StatefulWidget {
     final mine = EngineeringRules.layMine(state, me, unit.id);
     if (mine.ok || (mine.error != ActionError.wrongUnitType && mine.error != ActionError.unitNotFound)) {
       out.add(PanelAction(
-          id: 'mine', emoji: '💥', label: 'Lay sea mine', blocked: why(mine.error), onPressed: cb.onLayMine));
+          id: 'mine', emoji: '💥', label: _tr(context, 'actionCards:laySeaMine'), blocked: why(mine.error), onPressed: cb.onLayMine));
     }
     return out;
   }
@@ -516,24 +540,26 @@ class ActionPanel3D extends StatefulWidget {
       ];
 
   /// The "Dam" or "Sea barrier" button: it asks for a tile on the map.
-  static PanelAction? _waterBuild(GameState state, Unit unit, ActionPanel3D cb) {
+  static PanelAction? _waterBuild(GameState state, Unit unit, ActionPanel3D cb, [BuildContext? context]) {
     final pick = cb.onPickWater;
     final type = waterBuildOf(state, unit);
     if (pick == null || type == null) return null;
     final me = state.currentPlayerId;
-    String? blocked = 'No free water beside you';
+    String? blocked = _tr(context, 'actionCards:noFreeWater');
     // Grey only when none of the tiles takes it (a flood closes single ones).
     for (final target in waterTargets(state, unit)) {
       final error = EngineeringRules.buildOnWater(state, me, unit.id, type, target).error;
       final actions = EngineeringRules.waterActionCost(type);
-      blocked = error == ActionError.cannotAct && actions > 1 ? 'Needs $actions actions' : _why(error);
+      blocked = error == ActionError.cannotAct && actions > 1
+          ? _tr(context, 'actionCards:needsActions', args: {'actions': actions})
+          : _why(error, context);
       if (blocked == null) break;
     }
     return PanelAction(
       id: 'water:${type.name}',
       emoji: BuildingSpecs.of(type).emoji,
       art: ModelIcon.building(type, size: 34),
-      label: type == BuildingType.dam ? 'Dam' : 'Sea barrier',
+      label: _tr(context, type == BuildingType.dam ? 'actionCards:dam' : 'actionCards:seaBarrier'),
       cost: ResearchRules.buildCost(state, me, type),
       paid: true,
       blocked: blocked,
@@ -542,12 +568,14 @@ class ActionPanel3D extends StatefulWidget {
   }
 
   /// "Needs Mercenaries": the technology that unlocks [type].
-  static String _needsTechFor(UnitType type) {
+  static String _needsTechFor(UnitType type, [BuildContext? context]) {
     final tech = TechTree.standard.technologies.where((t) => t.unlocksUnits.contains(type)).firstOrNull;
-    return tech == null ? _why(ActionError.notResearched)! : 'Needs ${tech.name}';
+    return tech == null
+        ? _why(ActionError.notResearched, context)!
+        : _tr(context, 'actionCards:needsTech', args: {'tech': tech.name});
   }
 
-  static List<PanelAction> _buildingActions(GameState state, Building b, ActionPanel3D cb) {
+  static List<PanelAction> _buildingActions(GameState state, Building b, ActionPanel3D cb, [BuildContext? context]) {
     final me = state.currentPlayerId;
     final out = <PanelAction>[];
     if (b is UnitTrainer) {
@@ -564,7 +592,7 @@ class ActionPanel3D extends StatefulWidget {
           label: spec.name,
           cost: ResearchRules.trainingCost(state, me, trainer, type),
           paid: true,
-          blocked: r.error == ActionError.notResearched ? _needsTechFor(type) : _why(r.error),
+          blocked: r.error == ActionError.notResearched ? _needsTechFor(type, context) : _why(r.error, context),
           onPressed: () => cb.onTrain(type),
         ));
       }
@@ -575,8 +603,8 @@ class ActionPanel3D extends StatefulWidget {
         id: 'upgrade',
         emoji: '✅',
         art: const Icon(Icons.verified_rounded, color: HudStyle.gold, size: 28),
-        label: BuildingLevelText.maxLevel(b) ?? 'Max level',
-        blocked: BuildingLevelText.now(b) ?? 'Highest level',
+        label: BuildingLevelText.maxLevel(b) ?? _tr(context, 'actionCards:maxLevel'),
+        blocked: BuildingLevelText.now(b) ?? _tr(context, 'actionCards:highestLevel'),
         onPressed: cb.onUpgrade,
       ));
     }
@@ -594,15 +622,15 @@ class ActionPanel3D extends StatefulWidget {
         art: const Icon(Icons.keyboard_double_arrow_up_rounded, color: HudStyle.gold, size: 30),
         // Short enough for the tile: the arrows already say "upgrade".
         label: effect != null
-            ? 'Lv ${b.level + 1}: $effect'
+            ? _tr(context, 'actionCards:upgradeEffect', args: {'level': b.level + 1, 'effect': effect})
             : back != null
-                ? 'Lv ${b.level + 1} · $back'
-                : 'Upgrade · Lv ${b.level + 1}',
+                ? _tr(context, 'actionCards:upgradePayback', args: {'level': b.level + 1, 'back': back})
+                : _tr(context, 'actionCards:upgradeLevel', args: {'level': b.level + 1}),
         cost: ResearchRules.upgradeCost(state, me, b),
         paid: true,
         blocked: up.error == null || up.error == ActionError.notEnoughResources
-            ? _why(up.error)
-            : cityUpgradeText(state, b, up.error!),
+            ? _why(up.error, context)
+            : cityUpgradeText(state, b, up.error!, context),
         onPressed: cb.onUpgrade,
       ));
     }
@@ -613,7 +641,7 @@ class ActionPanel3D extends StatefulWidget {
         id: 'plan',
         emoji: '🏗️',
         art: const Icon(Icons.architecture, color: HudStyle.gold, size: 28),
-        label: 'Plan',
+        label: _tr(context, 'actionCards:plan'),
         cost: const {},
         paid: false,
         blocked: null,
@@ -627,7 +655,7 @@ class ActionPanel3D extends StatefulWidget {
         id: 'cyber',
         emoji: '🖥️',
         art: const Icon(Icons.security, color: HudStyle.gold, size: 28),
-        label: 'Cyber',
+        label: _tr(context, 'actionCards:cyber'),
         cost: const {},
         paid: false,
         blocked: null,
@@ -643,12 +671,12 @@ class ActionPanel3D extends StatefulWidget {
         id: 'capital',
         emoji: '👑',
         art: const Icon(Icons.workspace_premium_rounded, color: HudStyle.gold, size: 28),
-        label: e == ActionError.isCapital ? 'Capital' : 'Make capital',
+        label: _tr(context, e == ActionError.isCapital ? 'actionCards:capital' : 'actionCards:makeCapital'),
         cost: e == ActionError.isCapital ? const {} : CityArea.moveCapitalCost,
         paid: e != ActionError.isCapital,
         blocked: e == ActionError.capitalPause && since != null
-            ? 'Again in ${CityArea.moveCapitalPause - (state.turn - since)} rounds'
-            : _why(e),
+            ? _tr(context, 'actionCards:capitalAgain', args: {'rounds': CityArea.moveCapitalPause - (state.turn - since)})
+            : _why(e, context),
         onPressed: moveCapital,
       ));
     }
@@ -663,10 +691,10 @@ class ActionPanel3D extends StatefulWidget {
           id: 'upgradeAll',
           emoji: '⏫',
           art: const _UpgradeAllArt(),
-          label: 'Upgrade all · $n ${n == 1 ? 'wall' : 'walls'}',
+          label: _tr(context, 'actionCards:upgradeAll', count: n),
           cost: chain.cost,
           paid: true,
-          blocked: _why(chain.error),
+          blocked: _why(chain.error, context),
           onPressed: upgradeAll,
         ));
       }
@@ -681,10 +709,12 @@ class ActionPanel3D extends StatefulWidget {
             id: 'repair',
             emoji: '🔧',
             art: const Icon(Icons.construction_rounded, color: HudStyle.gold, size: 28),
-            label: amount > 0 ? 'Repair +${shortAmount(amount)} hp' : 'Repair',
+            label: amount > 0
+                ? _tr(context, 'actionCards:repairAmount', args: {'amount': shortAmount(amount)})
+                : _tr(context, 'actionCards:repair'),
             cost: cost,
             paid: amount > 0,
-            blocked: _why(e),
+            blocked: _why(e, context),
             onPressed: cb.onRepairWall));
       }
       final auto = cb.onAutoRepair;
@@ -695,7 +725,7 @@ class ActionPanel3D extends StatefulWidget {
             emoji: '♻️',
             // Drawn as a switch: the tile shows the state, a tap flips it.
             art: _MiniSwitch(on: on),
-            label: 'Self-repair',
+            label: _tr(context, 'actionCards:selfRepair'),
             onPressed: () => auto(!on)));
       }
     }
@@ -721,6 +751,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         old.selection.selectedBuildingId != widget.selection.selectedBuildingId) {
       _actions = null;
     }
+  }
+
+  /// The buttons' words come from the language: build them again when it changes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _actions = null;
   }
 
   ResolvedSelection get _sel => widget.selection;
@@ -755,8 +792,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       return _classic();
     }
     final big = ActionPanel3D.touch(context);
-    final actions = _actions ??= ActionPanel3D.actionsFor(widget.gameState, _sel, widget);
-    final hint = unit == null ? null : ActionPanel3D.buildHint(actions);
+    final actions = _actions ??= ActionPanel3D.actionsFor(widget.gameState, _sel, widget, context);
+    final hint = unit == null ? null : ActionPanel3D.buildHint(actions, context);
     return Container(
       decoration: HudStyle.box(color: HudStyle.panelSolid),
       padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
@@ -778,7 +815,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 const Icon(Icons.castle_rounded, size: 16, color: Ui3dTheme.towerFire),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('In reach of an enemy tower: up to −$hit hp at the end of the round (striped tiles)',
+                  child: Text(context.t('actionPanel:towerReach', args: {'hit': hit}),
                       style: const TextStyle(color: Ui3dTheme.towerFire, fontSize: 12.5)),
                 ),
               ]),
@@ -797,7 +834,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   width: 72,
                   height: HudStyle.touch - 8,
                   child: Icon(_folded ? Icons.expand_more_rounded : Icons.expand_less_rounded,
-                      color: HudStyle.muted, semanticLabel: _folded ? 'Show actions' : 'Hide actions'),
+                      color: HudStyle.muted,
+                      semanticLabel: _folded ? context.t('actionPanel:showActions') : context.t('actionPanel:hideActions')),
                 ),
               ),
             ),
@@ -894,21 +932,22 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final portrait = big ? 52.0 : 46.0;
     final hint = type != null && amount > 0
         ? who.isEmpty
-            ? 'Nobody can harvest this yet.'
-            : 'Bring a ${who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')} to harvest it.'
+            ? context.t('actionPanel:nobodyHarvests')
+            : context.t('actionPanel:bringToHarvest', args: {
+                'units': who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')})
         : (type == ResourceType.stone || type == ResourceType.iron) && tile.canBuildMine()
-            ? 'All the ${ResourceLook.name(type!)} is taken. A Miner can still build a mine here.'
+            ? context.t('actionPanel:allTaken', args: {'resource': ResourceLook.name(type!)})
             : type == ResourceType.food && tile.type != TileType.water && tile.canBuildFarm()
-                ? 'The field is harvested. A Farmer can build a farm here.'
+                ? context.t('actionPanel:fieldHarvested')
                 : tile.type == TileType.forest
                     ? tile.canBuildOn
-                        ? 'No wood to harvest here, but you can build.'
-                        : 'No wood to harvest here.'
+                        ? context.t('actionPanel:noWoodBuild')
+                        : context.t('actionPanel:noWood')
                     : tile.canBuildOn
-                        ? 'Free land to build on.'
+                        ? context.t('actionPanel:freeLand')
                         : tile.type == TileType.water
-                            ? 'Boats sail here.'
-                            : 'Nothing to harvest here.';
+                            ? context.t('actionPanel:boatsSail')
+                            : context.t('actionPanel:nothingToHarvest');
     return Container(
       key: const ValueKey('tileCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -932,10 +971,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(
               type != null && amount > 0
-                  ? '${ActionPanel3D.tileNames[tile.type]} · ${ResourceLook.name(type)}'
+                  ? '${_tileName(context, tile.type)} · ${ResourceLook.name(type)}'
                   : tile.type == TileType.forest
-                      ? 'Forest without wood'
-                      : ActionPanel3D.tileNames[tile.type]!,
+                      ? context.t('actionPanel:forestWithoutWood')
+                      : _tileName(context, tile.type),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 17 : 15.5),
@@ -956,23 +995,24 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text('$amount left', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                Text(context.t('actionPanel:amountLeft', args: {'amount': amount}),
+                    style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               ]),
             ],
             const SizedBox(height: 4),
             Text(hint, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-            if (ActionPanel3D.zoneLine(widget.gameState, tile.position) case final zone?) ...[
+            if (ActionPanel3D.zoneLine(widget.gameState, tile.position, context) case final zone?) ...[
               const SizedBox(height: 2),
               Text(zone, key: const ValueKey('zoneLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
             ],
-            if (ActionPanel3D.landLine(widget.known ?? widget.gameState, tile.position) case final land?) ...[
+            if (ActionPanel3D.landLine(widget.known ?? widget.gameState, tile.position, context) case final land?) ...[
               const SizedBox(height: 2),
               Text(land, key: const ValueKey('landLine'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ],
           ]),
         ),
         IconButton(
-          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
+          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
           icon: const Icon(Icons.close, color: HudStyle.text),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
           onPressed: widget.onClose,
@@ -1040,7 +1080,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 ),
                 if (!mine) ...[
                   const SizedBox(width: 6),
-                  const Text('Enemy', style: TextStyle(color: HudStyle.bad, fontSize: 12)),
+                  Text(context.t('actionPanel:enemy'), style: const TextStyle(color: HudStyle.bad, fontSize: 12)),
                 ],
               ]),
               const SizedBox(height: 4),
@@ -1051,15 +1091,15 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 if (unit != null && mine) ...[
                   _ActionPips(left: unit.actionsLeft, max: unit.maxActions),
                   if (MovementRules.strideOf(widget.gameState, unit) > 1)
-                    Text('Walks ${MovementRules.reachBudget(widget.gameState, unit)} tiles'),
+                    Text(context.t('actionPanel:walks', args: {'tiles': MovementRules.reachBudget(widget.gameState, unit)})),
                 ],
               ]),
               if (mine && unit != null && unit.spec.runway)
                 Text(NavalRules.runwayMissing(widget.gameState, unit)
-                    ? 'Needs an airfield. Only paratroopers can jump here.'
-                    : 'Runway ready for boarding and unloading.'),
+                    ? context.t('actionPanel:needsAirfield')
+                    : context.t('actionPanel:runwayReady')),
               if (mine && unit?.type == UnitType.transportHelicopter)
-                const Text('Can load and unload without a runway.'),
+                Text(context.t('actionPanel:helicopterLoads')),
               if (mine && unit != null && unit.type == UnitType.spy) SpyAction(state: widget.gameState, spy: unit),
               if (unit != null && unit.isCombatUnit) ...[
                 const SizedBox(height: 3),
@@ -1068,14 +1108,16 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 const SizedBox(height: 3),
                 UnitCounterLines(spec: unit.spec),
                 if (unit.spec.splash > 0)
-                  Text('Area attack: half damage to eligible enemies within ${unit.spec.splash} of the target.'),
+                  Text(context.t('actionPanel:areaAttack', args: {'range': unit.spec.splash})),
                 if (unit.spec.amphibious)
-                  const Text('Amphibious: landing costs one action. Keeps remaining actions.'),
+                  Text(context.t('actionPanel:amphibious')),
                 if (mine && unit.spec.hangar > 0)
-                  Text('Hangar ${AirRules.seatsUsed(widget.gameState, unit)}/${AirRules.seatsOf(widget.gameState, unit)}'),
+                  Text(context.t('actionPanel:hangar', args: {
+                    'used': AirRules.seatsUsed(widget.gameState, unit),
+                    'total': AirRules.seatsOf(widget.gameState, unit)})),
                 if (mine && unit.isAir)
                   if (AirRules.nearestBase(widget.gameState, unit) case final base?)
-                    Text('Airbase: ${base.text}'),
+                    Text(context.t('actionPanel:airbase', args: {'base': base.text})),
                 // Stealth: the medium and signature, concealed or exposed, the detection (arsenal concept, 6.4, stage 2).
                 StealthLines(state: widget.gameState, unit: unit, mine: mine),
               ],
@@ -1108,19 +1150,19 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           TextButton(
             onPressed: () => setState(() => _details = !_details),
             style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch)),
-            child: Text(_details ? 'Less' : 'Details'),
+            child: Text(_details ? context.t('actionPanel:less') : context.t('actionPanel:details')),
           )
         else if (mine)
           // On a phone the word would squeeze the name: an icon instead.
           IconButton(
             key: const ValueKey('details'),
-            tooltip: _details ? 'Less' : 'Details',
+            tooltip: _details ? context.t('actionPanel:less') : context.t('actionPanel:details'),
             onPressed: () => setState(() => _details = !_details),
             icon: Icon(_details ? Icons.expand_less_rounded : Icons.tune_rounded, color: HudStyle.gold),
             style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
           ),
         IconButton(
-          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
+          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
           onPressed: widget.onClose,
           icon: const Icon(Icons.close),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
@@ -1138,7 +1180,7 @@ class _ActionPips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: '$left of $max actions left',
+        message: context.t('actionPanel:actionsLeft', args: {'left': left, 'max': max}),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < max.clamp(0, 8); i++)
             Container(
@@ -1268,7 +1310,7 @@ class _ActionTileState extends State<_ActionTile> {
                         style: TextStyle(
                             color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1),
                       ),
-                      if (a.blocked != null && a.blocked != 'Not enough resources')
+                      if (a.blocked != null && a.blocked != context.t('actionCards:notEnough'))
                         // The whole reason, smaller if need be (not cut off).
                         FittedBox(
                           fit: BoxFit.scaleDown,
@@ -1302,7 +1344,8 @@ class _BuildHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final i = text.indexOf('Send to…');
+    final sendTo = context.t('travelButton:sendTo');
+    final i = text.indexOf(sendTo);
     return Container(
       key: const ValueKey('buildHint'),
       width: 200,
@@ -1312,8 +1355,8 @@ class _BuildHint extends StatelessWidget {
         TextSpan(children: [
           TextSpan(text: i < 0 ? text : text.substring(0, i)),
           if (i >= 0) ...[
-            const TextSpan(text: 'Send to…', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
-            TextSpan(text: text.substring(i + 'Send to…'.length)),
+            TextSpan(text: sendTo, style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+            TextSpan(text: text.substring(i + sendTo.length)),
           ],
         ]),
         style: const TextStyle(color: HudStyle.muted, fontSize: 12.5, height: 1.35),
@@ -1365,7 +1408,8 @@ class _LevelBadge extends StatelessWidget {
           border: Border.all(color: HudStyle.gold.withValues(alpha: 0.6)),
         ),
         child:
-            Text('Lv $level', style: const TextStyle(color: HudStyle.gold, fontSize: 11, fontWeight: FontWeight.w700)),
+            Text(context.t('actionPanel:level', args: {'level': level}),
+                style: const TextStyle(color: HudStyle.gold, fontSize: 11, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -1381,7 +1425,7 @@ class _Cost extends StatelessWidget {
       for (final e in cost.entries)
         if (e.value > 0) e
     ];
-    if (parts.isEmpty) return const Text('free', style: TextStyle(color: HudStyle.good, fontSize: 12));
+    if (parts.isEmpty) return Text(context.t('actionPanel:free'), style: const TextStyle(color: HudStyle.good, fontSize: 12));
     final style = TextStyle(color: short ? const Color(0xFFF08A80) : const Color(0xFFC9D0DC), fontSize: 12);
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -1396,6 +1440,13 @@ class _Cost extends StatelessWidget {
     );
   }
 }
+
+String _tileName(BuildContext context, TileType type) => switch (type) {
+      TileType.grass => context.t('actionPanel:tile.grass'),
+      TileType.water => context.t('actionPanel:tile.water'),
+      TileType.mountain => context.t('actionPanel:tile.mountain'),
+      TileType.forest => context.t('actionPanel:tile.forest'),
+    };
 
 IconData _terrainIcon(TileType type) {
   switch (type) {
@@ -1460,17 +1511,17 @@ class _MiniSwitch extends StatelessWidget {
         ),
         child: Row(mainAxisAlignment: on ? MainAxisAlignment.end : MainAxisAlignment.start, children: [
           if (on)
-            const Padding(
+            Padding(
                 padding: EdgeInsets.only(right: 4),
-                child: Text('ON', style: TextStyle(color: Color(0xFF0E1A10), fontSize: 9, fontWeight: FontWeight.w800))),
+                child: Text(context.t('actionPanel:switchOn'), style: TextStyle(color: Color(0xFF0E1A10), fontSize: 9, fontWeight: FontWeight.w800))),
           Container(
               width: 16,
               height: 16,
               decoration: BoxDecoration(color: on ? Colors.white : HudStyle.muted, shape: BoxShape.circle)),
           if (!on)
-            const Padding(
+            Padding(
                 padding: EdgeInsets.only(left: 4),
-                child: Text('OFF', style: TextStyle(color: HudStyle.muted, fontSize: 9, fontWeight: FontWeight.w800))),
+                child: Text(context.t('actionPanel:switchOff'), style: TextStyle(color: HudStyle.muted, fontSize: 9, fontWeight: FontWeight.w800))),
         ]),
       );
 }

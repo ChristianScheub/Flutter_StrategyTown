@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../services/autopilot/hub_provider.dart';
 import '../../services/first_steps/first_steps.dart';
+import '../../l10n/app_texts.dart';
 import '../../ui_scene/map_style.dart';
 import 'mode_chip.dart' show areasOn;
 import '../../services/autopilot/hub_settings.dart' show ControlMode;
@@ -181,20 +182,20 @@ class HudBar extends StatelessWidget {
       for (final p in state.playerManager.activePlayers)
         if (p.id != me && !state.isEliminated(p.id) && DiplomacyRules.atWar(state, me, p.id)) p.name,
     ];
-    final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
+    final war = enemies.isEmpty ? '' : context.t('hudNav:atWarWith', args: {'names': enemies.join(', ')});
     final noResearch = state.researchOf(me).active.isEmpty;
     // Where I stand, in the tooltip of the Empire door (the list itself is in the Empire).
     final ranking = _rankingOf(state);
     final place = 1 + ranking.where((e) => e.key != me && e.value > (ranking.where((x) => x.key == me).firstOrNull?.value ?? 0)).length;
-    final rank = ranking.length > 1 ? ' · #$place of ${ranking.length}' : '';
+    final rank = ranking.length > 1 ? context.t('hudNav:rank', args: {'place': place, 'total': ranking.length}) : '';
     final rail = useRail(context);
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final empire = _Door(
       key: const ValueKey('barEmpire'),
       icon: Icons.account_balance_outlined,
-      label: 'Empire',
-      tooltip: HudStyle.withKey(context, 'Empire: statistics$rank', 'S'),
+      label: context.t('hudNav:empire'),
+      tooltip: HudStyle.withKey(context, context.t('hudNav:empireTip', args: {'rank': rank}), 'S'),
       onTap: onEmpire,
       lit: active == HudDoor.empire,
       rail: rail,
@@ -202,8 +203,8 @@ class HudBar extends StatelessWidget {
     final research = _Door(
       key: const ValueKey('researchColumnButton'),
       icon: Icons.science_outlined,
-      label: 'Research',
-      tooltip: HudStyle.withKey(context, 'Research', 'R'),
+      label: context.t('hudNav:research'),
+      tooltip: HudStyle.withKey(context, context.t('hudNav:research'), 'R'),
       onTap: onResearch,
       highlight: noResearch,
       dot: noResearch,
@@ -213,10 +214,10 @@ class HudBar extends StatelessWidget {
     final diplomacy = _Door(
       key: const ValueKey('diplomacyButton'),
       icon: Icons.handshake_outlined,
-      label: 'Diplomacy',
+      label: context.t('hudNav:diplomacy'),
       tooltip: offers > 0
-          ? '${HudStyle.withKey(context, 'Diplomacy', 'D')} · $offers new offers$war'
-          : '${HudStyle.withKey(context, 'Diplomacy', 'D')}$war',
+          ? '${HudStyle.withKey(context, context.t('hudNav:diplomacy'), 'D')}${context.t('hudNav:offers', args: {'offers': offers, 'war': war})}'
+          : '${HudStyle.withKey(context, context.t('hudNav:diplomacy'), 'D')}$war',
       onTap: onDiplomacy,
       highlight: offers > 0,
       count: offers > 0 ? offers : null,
@@ -228,8 +229,8 @@ class HudBar extends StatelessWidget {
     final more = _Door(
       key: const ValueKey('barMore'),
       icon: Icons.apps,
-      label: 'More',
-      tooltip: 'More: menu, autopilot, save, settings, help',
+      label: context.t('common:more'),
+      tooltip: context.t('hudNav:moreTip'),
       onTap: onMore,
       count: (moreBadge ?? 0) > 0 ? moreBadge : null,
       lit: active == HudDoor.more,
@@ -504,7 +505,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
                 key: const ValueKey('morePageBack'),
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.chevron_left),
-                label: const Text('More'),
+                label: Text(context.t('common:more')),
               ),
             ),
             for (final r in rows)
@@ -527,59 +528,59 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   }
 
   List<_Entry> get _saveRows => [
-        _Entry(const ValueKey('more-save'), Icons.save_outlined, 'Save game', '', () => d.onAction('save')),
-        _Entry(const ValueKey('more-load'), Icons.folder_open_outlined, 'Load game', '', () => d.onAction('load')),
-        _Entry(const ValueKey('more-autosave'), Icons.bolt, 'Quick save', '', () => d.onAction('autosave')),
-        _Entry(const ValueKey('more-load_autosave'), Icons.restore, 'Load last autosave', '', () => d.onAction('load_autosave')),
-        _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, 'New game…', 'asks first', () => d.onAction('new_game'), danger: true),
+        _Entry(const ValueKey('more-save'), Icons.save_outlined, context.t('hudNav:saveGame'), '', () => d.onAction('save')),
+        _Entry(const ValueKey('more-load'), Icons.folder_open_outlined, context.t('hudNav:loadGame'), '', () => d.onAction('load')),
+        _Entry(const ValueKey('more-autosave'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
+        _Entry(const ValueKey('more-load_autosave'), Icons.restore, context.t('hudNav:loadLastAutosave'), '', () => d.onAction('load_autosave')),
+        _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, context.t('hudNav:newGame'), context.t('hudNav:asksFirst'), () => d.onAction('new_game'), danger: true),
         if (d.canLeaveToMenu)
-          _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, 'Main menu…', 'asks first', () => d.onAction('main_menu'), danger: true),
+          _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), context.t('hudNav:asksFirst'), () => d.onAction('main_menu'), danger: true),
       ];
 
   List<_Entry> get _playerRows => [
-        _Entry(const ValueKey('more-player_management'), Icons.manage_accounts_outlined, 'Manage players', '', () => d.onAction('player_management')),
-        _Entry(const ValueKey('more-switch_player'), Icons.switch_account_outlined, 'Switch player', '', () => d.onAction('switch_player')),
+        _Entry(const ValueKey('more-player_management'), Icons.manage_accounts_outlined, context.t('hudNav:managePlayers'), '', () => d.onAction('player_management')),
+        _Entry(const ValueKey('more-switch_player'), Icons.switch_account_outlined, context.t('hudNav:switchPlayer'), '', () => d.onAction('switch_player')),
       ];
 
   List<_Entry> get _settingsRows => [
-        _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, 'AI difficulty', '', () => d.onAction('ai_difficulty')),
-        _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, 'Recording', '', () => d.onAction('recording')),
-        _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, 'Map', ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
+        _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, context.t('hudNav:aiDifficulty'), '', () => d.onAction('ai_difficulty')),
+        _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () => d.onAction('recording')),
+        _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, context.t('hudNav:map'), ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
       ];
 
   List<_Entry> get _helpRows => [
-        _Entry(const ValueKey('more-first_steps'), Icons.flag_outlined, 'First steps',
-            '${_steps.done(_state, _state.currentPlayerId).length} of ${FirstStep.values.length}', () => d.onAction('first_steps')),
-        _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, 'How to play', '', () => d.onAction('how_to_play')),
+        _Entry(const ValueKey('more-first_steps'), Icons.flag_outlined, context.t('hudNav:firstSteps'),
+            context.t('hudNav:stepsOf', args: {'done': _steps.done(_state, _state.currentPlayerId).length, 'total': FirstStep.values.length}), () => d.onAction('first_steps')),
+        _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, context.t('hudNav:howToPlay'), '', () => d.onAction('how_to_play')),
       ];
 
   List<_Entry> _tiles() {
     final steps = _steps.done(_state, _state.currentPlayerId).length;
     return [
-      _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, 'Autopilot', _autopilot, () => d.onAction('autopilot')),
+      _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, context.t('hudNav:autopilot'), _autopilot, () => d.onAction('autopilot')),
       if (d.onDefenseView != null)
-        _Entry(const ValueKey('more-defence'), Icons.shield_outlined, 'Defence view', d.defenseView ? 'On' : 'Off', d.onDefenseView!),
-      _Entry(const ValueKey('more-army'), Icons.military_tech_outlined, 'Army', d.needs > 0 ? '${d.needs} need you' : 'overview', d.onNeeds ?? () {}, badge: d.needs > 0 ? '${d.needs}' : null),
-      _Entry(const ValueKey('more-eras'), Icons.account_balance_outlined, 'Eras & mastery', 'compare eras', widget.onEras),
-      _Entry(const ValueKey('more-world'), Icons.public, 'World map', 'overview of all cities', d.onWorldMap),
+        _Entry(const ValueKey('more-defence'), Icons.shield_outlined, context.t('hudNav:defenceView'), d.defenseView ? context.t('common:on') : context.t('common:off'), d.onDefenseView!),
+      _Entry(const ValueKey('more-army'), Icons.military_tech_outlined, context.t('hudNav:army'), d.needs > 0 ? context.t('hudNav:needYou', args: {'count': d.needs}) : context.t('hudNav:overview'), d.onNeeds ?? () {}, badge: d.needs > 0 ? '${d.needs}' : null),
+      _Entry(const ValueKey('more-eras'), Icons.account_balance_outlined, context.t('hudNav:erasMastery'), context.t('hudNav:compareEras'), widget.onEras),
+      _Entry(const ValueKey('more-world'), Icons.public, context.t('hudNav:worldMap'), context.t('hudNav:overviewCities'), d.onWorldMap),
       if (d.onReport != null)
-        _Entry(const ValueKey('more-report'), Icons.receipt_long_outlined, 'Round report',
-            (d.reportCount ?? 0) > 0 ? '${d.reportCount} entries' : 'quiet', d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
-      _Entry(const ValueKey('more-saveload'), Icons.save_outlined, 'Save & load', 'save, load, new game', () => _page('Save & load', Icons.save_outlined, _saveRows)),
-      _Entry(const ValueKey('more-players'), Icons.group_outlined, 'Players', 'multiplayer · switch', () => _page('Players', Icons.group_outlined, _playerRows)),
-      _Entry(const ValueKey('more-settings'), Icons.settings_outlined, 'Settings', 'AI · recording · map', () => _page('Settings', Icons.settings_outlined, _settingsRows)),
-      _Entry(const ValueKey('more-help'), Icons.explore_outlined, 'Help', 'First steps $steps of ${FirstStep.values.length}', () => _page('Help', Icons.explore_outlined, _helpRows),
+        _Entry(const ValueKey('more-report'), Icons.receipt_long_outlined, context.t('hudNav:roundReport'),
+            (d.reportCount ?? 0) > 0 ? context.t('hudNav:entries', args: {'count': d.reportCount!}) : context.t('hudNav:quiet'), d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
+      _Entry(const ValueKey('more-saveload'), Icons.save_outlined, context.t('hudNav:saveLoad'), context.t('hudNav:saveLoadStatus'), () => _page(context.t('hudNav:saveLoad'), Icons.save_outlined, _saveRows)),
+      _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () => _page(context.t('hudNav:players'), Icons.group_outlined, _playerRows)),
+      _Entry(const ValueKey('more-settings'), Icons.settings_outlined, context.t('hudNav:settings'), context.t('hudNav:settingsStatus'), () => _page(context.t('hudNav:settings'), Icons.settings_outlined, _settingsRows)),
+      _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus', args: {'done': steps, 'total': FirstStep.values.length}), () => _page(context.t('hudNav:help'), Icons.explore_outlined, _helpRows),
           badge: _steps.enabledThisGame && steps < FirstStep.values.length ? '${FirstStep.values.length - steps}' : null),
     ];
   }
 
   /// The quick actions under the search.
   List<_Entry> _quick() => [
-        _Entry(const ValueKey('quick-save'), Icons.bolt, 'Quick save', '', () => d.onAction('autosave')),
-        if (d.hasCity) _Entry(const ValueKey('quick-city'), Icons.my_location, 'Go to city', '', d.onJumpToFirstCity),
-        _Entry(const ValueKey('quick-settler'), Icons.explore, 'Find settler', '', d.onJumpToSettler),
-        if (d.onJumpToEnemyHQ != null) _Entry(const ValueKey('quick-rival'), Icons.flag, 'Go to rival capital', '', d.onJumpToEnemyHQ!),
-        _Entry(const ValueKey('quick-autosave'), Icons.restore, 'Last autosave', '', () => d.onAction('load_autosave')),
+        _Entry(const ValueKey('quick-save'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
+        if (d.hasCity) _Entry(const ValueKey('quick-city'), Icons.my_location, context.t('hudNav:goToCity'), '', d.onJumpToFirstCity),
+        _Entry(const ValueKey('quick-settler'), Icons.explore, context.t('hudNav:findSettler'), '', d.onJumpToSettler),
+        if (d.onJumpToEnemyHQ != null) _Entry(const ValueKey('quick-rival'), Icons.flag, context.t('hudNav:goToRival'), '', d.onJumpToEnemyHQ!),
+        _Entry(const ValueKey('quick-autosave'), Icons.restore, context.t('hudNav:lastAutosave'), '', () => d.onAction('load_autosave')),
       ];
 
   bool _match(String s) => _query.isEmpty || s.toLowerCase().contains(_query.toLowerCase());
@@ -593,14 +594,14 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
     _autopilot = on == 0 ? hub.mode.label : '${hub.mode.label} · $on on';
     if (d.limited) {
       return HudWindow(
-        title: 'More',
+        title: context.t('common:more'),
         icon: Icons.apps,
         maxWidth: 440,
         child: ListView(padding: const EdgeInsets.all(12), children: [
           ListTile(
             key: const ValueKey('more-new_game'),
             leading: const Icon(Icons.add_circle_outline, color: HudStyle.bad),
-            title: const Text('New game…', style: TextStyle(color: HudStyle.bad)),
+            title: Text(context.t('hudNav:newGame'), style: const TextStyle(color: HudStyle.bad)),
             onTap: () => _run(() => d.onAction('new_game')),
           ),
         ]),
@@ -647,7 +648,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
           ),
         );
     return HudWindow(
-      title: 'More',
+      title: context.t('common:more'),
       icon: Icons.apps,
       maxWidth: 520,
       child: ListView(
@@ -659,7 +660,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
             style: const TextStyle(color: HudStyle.text),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search, color: HudStyle.muted),
-              hintText: 'Search a function…',
+              hintText: context.t('hudNav:searchHint'),
               hintStyle: const TextStyle(color: HudStyle.muted),
               filled: true,
               fillColor: const Color(0xFF1D2736),
@@ -697,7 +698,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
               ),
           ],
           if (tiles.isEmpty && deep.isEmpty && quick.isEmpty)
-            const Padding(padding: EdgeInsets.all(20), child: Text('Nothing found.', style: TextStyle(color: HudStyle.muted))),
+            Padding(padding: const EdgeInsets.all(20), child: Text(context.t('hudNav:nothingFound'), style: const TextStyle(color: HudStyle.muted))),
         ],
       ),
     );

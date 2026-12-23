@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../ui3d/hud/hud_style.dart';
@@ -40,13 +41,13 @@ class FoundingGoButton extends ConsumerWidget {
     return ActionChip(
       key: const ValueKey('founding-go'),
       avatar: const Icon(Icons.near_me_rounded, size: 18),
-      label: const Text('Go to nearest site'),
-      tooltip: HudStyle.hoverTip(context, 'Walks to the nearest free tile where a city may be founded'),
+      label: Text(context.t('foundingGoButton:label')),
+      tooltip: HudStyle.hoverTip(context, context.t('foundingGoButton:tip')),
       onPressed: () {
         final site = nearestSite(gameState, known, unit);
         final messenger = ScaffoldMessenger.maybeOf(context)?..hideCurrentSnackBar();
         if (site == null) {
-          messenger?.showSnackBar(const SnackBar(content: Text('No free site for a city nearby')));
+          messenger?.showSnackBar(SnackBar(content: Text(context.t('foundingGoButton:noSite'))));
           return;
         }
         final text = TravelButton.sendTo(ref.read(autoHarvestProvider), ref.read(gameStateProvider), unit.id, site);
