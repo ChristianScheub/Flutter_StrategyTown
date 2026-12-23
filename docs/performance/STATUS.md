@@ -46,6 +46,9 @@ every game, the tool does not) and the drawing of the map.
 | 12-23 01:49 | rounds 1-20, easy | main `e58cd4bc` (through PR 448) | idle | 5.0 s | ~0.6 s | **~5.7 s: reached** | 7 s |
 | 12-23 01:49 | rounds 1-40, easy | main `e58cd4bc` | idle | 13.1 s | ~1.3 s | **~14.4 s: 0.4 s over** | 14 s |
 | 12-23 01:49 | rounds 81-100, easy | main `e58cd4bc` | idle | 21.4 s | ~0.6 s | **~22 s: ~3x over** | 7 s |
+| 12-23 02:10 | rounds 1-20, easy | main `3f0bc426` (through PR 451) | idle | 4.6 s | ~0.6 s | **~5.2 s: reached** | 7 s |
+| 12-23 02:10 | rounds 1-40, easy | main `3f0bc426` | idle | 11.7 s | ~1.3 s | **~13.0 s: reached** | 14 s |
+| 12-23 02:10 | rounds 81-100, easy | main `3f0bc426` | idle | 19.0 s | ~0.6 s | **~19.7 s: ~2.8x over** | 7 s |
 | 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
 | 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
 
@@ -65,11 +68,11 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 7 | The human's side on `hard` (the network player) | 63 ms a round early, 423 ms around round 100 | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | PR 445 | **merged 01:44** | side: -13 % early, -8 % late (measured by the session) |
 | 8 | Memory: `TileMap` kept every earlier map; then the `TileTable` copy | 3 GB at round 101 | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | PR 443, PR 451 | **merged** (01:45, 01:52) | peak memory 2 794 -> 1 051 MB at rounds 101-105 (measured by the session) |
 | 9 | Late-game profile, rounds 80-100: hot spots, how far behaviour-neutral work can get | the goal holds there, about 8x less compute is needed | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report only | started 00:51 | - |
-| 10 | Follow-ups from item 4: tower fire without list copy, stealth check, enemy cities/towers per AI view; then `collectResourcesForPlayer` and `DealRules.roundYield` (13 % with `hardRules` opponents) | what is left of the attack commands and trade | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 450, next PR | 450 **merged 01:52**; roundYield ordered 01:50 | unmeasured |
+| 10 | Follow-ups from item 4; then one shared buildings-by-owner index (collectResources, workshop extras, food income) and a `roundYield` cache; `getBuildingAt` index | -13 % with `hardRules` opponents in the late-game prototype | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 450, next PR | 450 merged; index from the late-game prototype being built (02:09) | late, hardRules: ~-13 %; easy ~-5 % (prototype) |
 | 11 | Redraw of the map after each state change: name-sign pieces, far picture, layout of all buildings | classic map ~200 ms a frame after a change (debug widget test) | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR 448 | **merged 01:46** (diff reviewed: same pixels) | territory view 62 -> 16 ms, far picture 85 -> 30 ms, layout 25 -> 10 ms (widget test/AOT) |
 | 12 | Small items: auto-upgrade look-up, cached territory sources, autosave packing in an isolate, one autosave at a time, landmark count | each found in the profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PRs 442, 444, 447, 449 | **all merged** (01:45-01:51) | ~260 ms less on the main isolate per save; the rest small |
 | 13 | `getBuildingAt` index (autopilot workers 133 ms at round 102) | full scan per call | cloud `session_01R2eVWXYaePEET1n43qtZvr` | `claude/perf-military-2` | added to item 10 (01:11) | selective autopilot only |
-| 14 | `ThreatModel._reachable`: path probes to closed land at peace fail at once | ~1.7 s of ~23 s native in rounds 81-100 (measured by the late-game session) | cloud `session_01R2eVWXYaePEET1n43qtZvr` | `claude/perf-reachable` | ordered 01:21 (prototype kept the checksum) | ~2.9 s of 22.5 s (single runs) |
+| 14 | `ThreatModel._reachable`: path probes to closed land at peace fail at once | ~1.7 s of ~23 s in rounds 81-100 | - | - | **dropped** (02:09): gains nothing since PR 446 | - |
 | 15 | `Territory.of` still 10-12 % of JS time; fog/perception work per command (~10 % with fog) | next largest item near path search | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | `claude/perf-territory2` | ordered 01:48 | unmeasured |
 | 16 | More redraw work per state change and frame (motion, land hash, tint index, visible objects, HUD) | left over after PR 448 | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | `claude/perf-redraw2` | ordered 01:48 | unmeasured |
 | 17 | Diplomacy pact/alliance pass and opinions | 19 % of the hard side, more in countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | `claude/perf-diplomacy` | ordered 01:48 | unmeasured |
