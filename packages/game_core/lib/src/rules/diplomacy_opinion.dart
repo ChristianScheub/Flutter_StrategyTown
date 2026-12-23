@@ -138,7 +138,7 @@ class DiplomacyOpinion {
         }
       }
       factors.addAll(_landFactors(state, a, b));
-      final warsA = _wars(state, a);
+      final warsA = _warsOfHolder(state, a);
       final warsB = _wars(state, b);
       if (warsA.intersection(warsB).isNotEmpty) {
         factors.add(const DiplomacyFactor('Common enemy', commonEnemy, 'they fight the same player'));
@@ -217,8 +217,20 @@ class DiplomacyOpinion {
 
   static Set<String> _wars(GameState state, String id) => {
         for (final other in state.playerManager.playerIds)
-          if (other != id && !state.isEliminated(other) && DiplomacyRules.atWar(state, id, other)) other,
+          if (other != id && DiplomacyRules.atWar(state, id, other) && !state.isEliminated(other)) other,
       };
+
+  /// [_wars] of the one whose opinions are asked for, kept for the last state: the same for its view of every other.
+  static Set<String> _warsOfHolder(GameState state, String id) {
+    if (identical(state, _warsState) && id == _warsId) return _warsKept;
+    _warsState = state;
+    _warsId = id;
+    return _warsKept = _wars(state, id);
+  }
+
+  static GameState? _warsState;
+  static String? _warsId;
+  static Set<String> _warsKept = const {};
 
   /// The strength of [id]'s army (the same measure the AI uses), worked out
   /// once per list of units.
