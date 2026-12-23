@@ -69,6 +69,8 @@ every game, the tool does not) and the drawing of the map.
 | 12-23 05:00 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` (1-40: 2 runs; 81-100: 1 run) | main `93120394`; before: `16f2f076` | own runs only | 7.5-7.9 / 24.0-25.4 / 45.8 s (before: 7.9-8.2 / 26.9-27.0 / 62.0) | 0.6 / 1.3 / 0.6 s | **~8.1-8.5 / ~25-27 / ~46 s: ~1.2x / ~1.9x / ~6.6x over** | 7 / 14 / 7 s |
 | 12-23 05:52 | rounds 1-20 / 1-40 / 81-100, opponents `easy` (1 run each, back to back) | main + PR 475 (with 474); before: `93120394` | own runs only, VM just restarted | 3.2 / 7.8 / 14.2 s (before: 3.4 / 8.7 / 15.9) | 0.6 / 1.3 / 0.6 s | **~3.8 / ~9.1 / ~14.8 s: reached / reached / ~2.1x over** | 7 / 14 / 7 s |
 | 12-23 05:52 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` (1 run each) | main + PR 475; before: `93120394` | own runs only | 6.3 / 20.6 / 41.8 s (before: 7.3 / 23.5 / 42.6) | 0.6 / 1.3 / 0.6 s | **~6.9 / ~22 / ~42 s: reached (barely, one run) / ~1.6x / ~6x over** | 7 / 14 / 7 s |
+| 12-23 06:55 | rounds 1-20 / 1-40 / 81-100, opponents `easy` (1 run each, alternated with the older build) | main through PR 479; before: main + PR 475 | own runs only; VM 15-20 % slower than at 05:52 | 3.7 / 8.5 / 16.5 s (before, same hour: 4.1 / 9.6 / 18.1) | 0.6 / 1.3 / 0.6 s | **~4.3 / ~9.8 / ~17 s: reached / reached / ~2.4x over** | 7 / 14 / 7 s |
+| 12-23 06:55 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` | main through PR 479; before: main + PR 475 | same | 7.3 / 24.5 / 48.8 s (before, same hour: 7.4 / 24.5 / 50.2) | 0.6 / 1.3 / 0.6 s | **~7.9 / ~26 / ~49 s: ~1.1x / ~1.8x / ~7x over** | 7 / 14 / 7 s |
 | 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
 | 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
 
@@ -128,12 +130,14 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 47 | What one command costs: caches rebuilt from scratch after a move or attack follow the previous list | the lever behind item 46 | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 476 | **merged 05:53** (diff reviewed, CI green): tile index follows a removal, war memo 64 | `easy` -4 % (median of 14 AOT pairs, session); `hardRules` none. Per 20 late `hardRules` rounds: 11 654 upgrades 4.8 s, 57 448 moves 3.0 s |
 | 48 | Fastest way to copy the unit and building lists | `sublist` is 4.5 % under moves and 3.3 % under upgrades | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | **dropped 05:56**: nothing beats `sublist(0)` (AOT microbenchmark, 8k-20k) | none |
 | 49 | What the app adds per command apart from drawing (recording, checksum, listeners) | the tool measures the game core only, the owner waits in the app | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report | **done 06:16**: about 25 ms a round, inside the noise (flutter test, JIT, rounds 81-100, 3 alternating runs; per round: recording checksum ~14 ms, digest 2-3 ms, listeners 1 ms). No autosave per round | none to gain |
-| 50 | Upgrade, training and planning modules | 6.0 + 1.8 + 1.9 s of 38 s late `hardRules` | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 479 | **held back 06:35**: the border-check skip needs a proof (a unit stranded outside a command would no longer be moved by a later upgrade); rank memo and AGI exit are fine | ~5 % late `hardRules` (8 AOT pairs, 6 faster, session), border skip included |
+| 50 | Upgrade, training and planning modules | 6.0 + 1.8 + 1.9 s of 38 s late `hardRules` | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 479 | **merged 06:46** without the border skip (it could change a game; a test showed it): AGI exit and tower rank memo | ~1 % (profile, not measured alone) |
 | 51 | Inside the diplomacy module | 6.5 of 38 s late `hardRules`, 3.5 of 12.6 s easy | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 05:58 | unknown |
 | 52 | Tile index of buildings with flat arrays | 27 % of all list allocations (item 44) | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | **dropped 06:03**: the regroup costs ~0.25 % of a late `hardRules` round (3.4 of 1 400 ms) | none |
 | 53 | Overall equality check: current main against `f44a67b8` (before the speed-ups), long games | many merged PRs since the last full check | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done 06:19: identical in every round** (`4117d64`; side `hardRules`: `easy` 120, `hardRules` 110, fog 60, seed 2 100 rounds; side `hard`/`easy` 100). Tool games only, no save/load or UI paths | - |
 | 54 | The computer's hunt module | 2.5 of 38 s late `hardRules`, nobody looked inside | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 06:28 | unknown |
-| 55 | Per-country AI view construction | `AiView._owners` 1.3 % and filters of a new country's view (item 47) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 06:20 | unknown |
+| 55 | Per-country AI view construction | `AiView._owners` 1.3 % and filters of a new country's view (item 47) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | branch `claude/perf-aiview-owners`, no PR | **dropped** 06:41: 16 AOT pairs, mean -0.7 % | none |
+| 56 | Time of applying commands against deciding them (replay), and whether any behaviour-neutral way gives 2x | the small items no longer get there | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 06:47 | (tells where to look) |
+| 57 | VM garbage-collector settings | GC + runtime 24-30 % | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | report | ordered 06:47 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -160,6 +164,8 @@ dart2wasm.
   `action_panel_3d.dart:183` and `:898`, `model_icon.dart:73`), some of them while building the screen. The two part at the end of
   round 1; with `UnitSpecs.of(type).name` in the round digest the checksums are identical (session). Changing it changes which
   game a seed gives in today's app, so **the owner is asked**.
+- Pre-existing quirk (session, PR 479 work): whether a unit stranded outside a command (event, elimination) is moved by a
+  later command depends on which territories are cached, so it can differ after a load or with fog of war. Not changed.
 
 ## Hourly log
 
@@ -203,3 +209,5 @@ dart2wasm.
 - **06:19** Overall check: all merged speed-ups together play the same game as before them.
 - **06:24** Item 45: compiler flags give 2-6 % for a larger app; not adopted.
 - **06:28** PR 473 merged (items 34, 41).
+- **06:55** Hourly round. PRs 473 and 479 merged since 05:55. Alternated runs against the 05:52 build: late `easy` -9 %,
+  late `hardRules` -3 % (one run each). The VM is slower this hour. New: items 56, 57.
