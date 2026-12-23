@@ -411,12 +411,22 @@ class CityArea {
     return false;
   }
 
+  /// [cities] by their owner, each in the order of [cities]. Every farm, camp and mine of a game asks for its own city, and a
+  /// big game has hundreds of them. Made for this area when first asked, and never handed to another (an area taken over from
+  /// an earlier one holds other city objects).
+  late final Map<String, List<CityCenter>> _citiesByOwner = () {
+    final out = <String, List<CityCenter>>{};
+    for (final c in cities) {
+      (out[c.ownerID] ??= []).add(c);
+    }
+    return out;
+  }();
+
   /// The own city of [playerId] whose countryside (or core) holds [p] with
   /// the highest level, or null.
   CityCenter? countrysideCityOf(String playerId, Position p) {
     CityCenter? best;
-    for (final c in cities) {
-      if (c.ownerID != playerId) continue;
+    for (final c in _citiesByOwner[playerId] ?? const <CityCenter>[]) {
       if (p.manhattanDistance(c.position) > claimRadiusFor(c.level)) continue;
       if (best == null || c.level > best.level) best = c;
     }

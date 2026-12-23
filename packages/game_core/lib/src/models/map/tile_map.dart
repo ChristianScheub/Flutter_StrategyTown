@@ -26,7 +26,8 @@ class TileMap extends Equatable {
   final _Overrides _changes;
   Map<String, Tile> get _overrides => _changes.all;
 
-  /// Memoised generated terrain. It only caches the pure generator, so
+  /// Memoised generated terrain outside the area of [_grid] (inside it the
+  /// grid alone holds the tiles). It only caches the pure generator, so
   /// sharing it between copies with the same seed is safe.
   final Map<String, Tile> _generated;
 
@@ -83,7 +84,7 @@ class TileMap extends Equatable {
   }
 
   /// How many tiles this map has made so far (what asking every tile of a large world would cost in memory).
-  int get madeTileCount => _generated.length;
+  int get madeTileCount => _grid.count + _generated.length;
 
   /// The extent of the world of a fixed map (null: a generated world, which has no end the display could frame).
   WorldFrame? get frame => _world?.frame;
@@ -161,8 +162,7 @@ class TileMap extends Equatable {
       final tiles = grid._tiles[chunk];
       final known = tiles == null ? null : tiles[slot];
       if (known != null) return known;
-      final p = position ?? Position(x: x, y: y);
-      final tile = _generated[_tileKey(p)] ??= _withFish(_generateTile(p));
+      final tile = _withFish(_generateTile(position ?? Position(x: x, y: y)));
       grid.put(chunk, slot, at, tile);
       return tile;
     }
@@ -356,12 +356,14 @@ class TileMap extends Equatable {
 
   /// The generated tile at ([x], [y]), whatever has been changed since.
   Tile _generatedAt(int x, int y) {
-    if (_TileGrid.covers(x, y)) {
-      final known = _grid._tiles[_TileGrid.chunkOf(x, y)]?[_TileGrid.slotOf(x, y)];
-      if (known != null) return known;
-    }
     final position = Position(x: x, y: y);
-    return _generated[_tileKey(position)] ??= _withFish(_generateTile(position));
+    if (!_TileGrid.covers(x, y)) return _generated[_tileKey(position)] ??= _withFish(_generateTile(position));
+    final chunk = _TileGrid.chunkOf(x, y), slot = _TileGrid.slotOf(x, y);
+    final known = _grid._tiles[chunk]?[slot];
+    if (known != null) return known;
+    final tile = _withFish(_generateTile(position));
+    _grid.put(chunk, slot, _TileGrid.flagAt(x, y), tile);
+    return tile;
   }
 
   /// Tiles that differ from the generated terrain.
@@ -872,7 +874,11 @@ class _TileGrid {
   /// The place of a tile in [_flags].
   static int flagAt(int x, int y) => ((x + _half) << 11) + (y + _half);
 
+  /// How many tiles have been put into the grid.
+  int count = 0;
+
   void put(int chunk, int slot, int flagAt, Tile tile) {
+    count++;
     (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
     _flags[flagAt] = (_flags[flagAt] & overridden) | (tile.isWalkable ? 1 : 2);
   }

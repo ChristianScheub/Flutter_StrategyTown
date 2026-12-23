@@ -43,20 +43,29 @@ class GarrisonRules {
     // units and the list of buildings only, all of which are never changed.
     final slot = identityHashCode(unit) & 511;
     final units = state.units, buildings = state.buildings;
-    if (identical(_keptUnit[slot], unit) && identical(_keptUnits[slot], units) && identical(_keptBuildings[slot], buildings)) {
+    if (identical(_keptUnit[slot], unit) &&
+        identical(_keptUnits[slot]?.target, units) &&
+        identical(_keptBuildings[slot]?.target, buildings)) {
       return _keptAnswer[slot];
     }
     final answer = _buildingOf(state, unit);
     _keptUnit[slot] = unit;
-    _keptUnits[slot] = units;
-    _keptBuildings[slot] = buildings;
+    var unitsRef = _unitsRef, buildingsRef = _buildingsRef;
+    if (!identical(unitsRef?.target, units)) unitsRef = _unitsRef = WeakReference(units);
+    if (!identical(buildingsRef?.target, buildings)) buildingsRef = _buildingsRef = WeakReference(buildings);
+    _keptUnits[slot] = unitsRef;
+    _keptBuildings[slot] = buildingsRef;
     _keptAnswer[slot] = answer;
     return answer;
   }
 
   static final List<Unit?> _keptUnit = List.filled(512, null);
-  static final List<List<Unit>?> _keptUnits = List.filled(512, null);
-  static final List<List<Building>?> _keptBuildings = List.filled(512, null);
+  // The lists are held weakly: strongly, the 512 slots kept hundreds of earlier lists (and their units) alive. A list
+  // that was collected can never be asked about again, so the answers are the same.
+  static final List<WeakReference<List<Unit>>?> _keptUnits = List.filled(512, null);
+  static final List<WeakReference<List<Building>>?> _keptBuildings = List.filled(512, null);
+  static WeakReference<List<Unit>>? _unitsRef;
+  static WeakReference<List<Building>>? _buildingsRef;
   static final List<Building?> _keptAnswer = List.filled(512, null);
 
   static Building? _buildingOf(GameState state, Unit unit) {

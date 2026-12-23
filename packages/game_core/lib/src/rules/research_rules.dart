@@ -365,12 +365,13 @@ class ResearchRules {
     // What each counts beyond [perBuilding] (its level and its place), the
     // best ones summed; kept per list of buildings and map.
     final kept = _workshopsOf[state.buildings] ??= {};
-    final key = '$playerId/${type.index}';
-    final (count, extra) = kept[key] ??= _workshopExtras(state, playerId, type);
+    // One slot per type: asked for every producing building, so no key is put together.
+    final ofPlayer = kept[playerId] ??= List.filled(BuildingType.values.length, null);
+    final (count, extra) = ofPlayer[type.index] ??= _workshopExtras(state, playerId, type);
     return count * perBuilding + extra;
   }
 
-  static final Expando<Map<String, (int, double)>> _workshopsOf = Expando();
+  static final Expando<Map<String, List<(int, double)?>>> _workshopsOf = Expando();
 
   /// What a workshop adds when it stands at the edge of its city with a farm,
   /// camp or mine of its kind within two tiles.
