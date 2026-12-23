@@ -124,7 +124,11 @@ class CombatRules {
     var at = -1, best = 5;
     for (var s = 0; s < slots.length; s++) {
       final before = slots[s].list;
-      if (before == null) continue;
+      // Following a list that holds several units more or less moves most
+      // places one by one, far more than an index of its own costs: the
+      // game's list and the one a computer player sees with stealth units
+      // about differ like that, and took the index from each other in turns.
+      if (before == null || (before.length - n).abs() > 2) continue;
       final m = before.length < n ? before.length : n;
       if (m < 2) continue;
       // The places as they are, and with one unit gone or come in front.
