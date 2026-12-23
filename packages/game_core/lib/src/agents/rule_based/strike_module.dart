@@ -1,5 +1,6 @@
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
+import '../../models/buildings/buildings_by_owner.dart';
 import '../../models/buildings/missile_silo.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
@@ -81,6 +82,11 @@ class StrikeModule {
     }
 
     final state = session.state;
+    // Everything below fires a missile or trains one in a silo: without either there is nothing to look for.
+    if (!state.units.any((u) => u.ownerID == me && u.spec.expendable) &&
+        !BuildingsByOwner.of(state.buildings, me).any((b) => b is MissileSilo)) {
+      return;
+    }
     final targets = {
       for (final b in state.buildings)
         if (DiplomacyRules.atWar(state, me, b.ownerID)) b.position,

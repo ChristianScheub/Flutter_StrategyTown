@@ -582,8 +582,12 @@ class HuntModule {
   /// only. It depends on the goal and on where the map can be walked on, so the last few answers are kept for as long as
   /// that stays so (see [TileMap.sameLand]).
   static (List<int>, List<int>) _landAt(TileMap map, Position goal) {
-    for (final m in _lands) {
-      if (m != null && m.$2 == goal.x && m.$3 == goal.y && TileMap.sameLand(m.$1, map)) return (m.$4, m.$5);
+    var slot = -1; // that of an older fill for this goal, to be replaced
+    for (var i = 0; i < _lands.length; i++) {
+      final m = _lands[i];
+      if (m == null || m.$2 != goal.x || m.$3 != goal.y) continue;
+      if (TileMap.sameLand(m.$1, map)) return (m.$4, m.$5);
+      slot = i;
     }
     final found = <int>{Position.hashKey(goal.x, goal.y)};
     final xs = <int>[goal.x], ys = <int>[goal.y];
@@ -597,12 +601,17 @@ class HuntModule {
         ys.add(y);
       }
     }
-    _lands[_landsNext] = (map, goal.x, goal.y, xs, ys);
-    _landsNext = (_landsNext + 1) % _lands.length;
+    if (slot < 0) {
+      slot = _landsNext;
+      _landsNext = (_landsNext + 1) % _lands.length;
+    }
+    _lands[slot] = (map, goal.x, goal.y, xs, ys);
     return (xs, ys);
   }
 
-  static final List<(TileMap, int, int, List<int>, List<int>)?> _lands = List.filled(8, null);
+  /// Room for the goals that take turns: a late Europe game asks for some fifteen (countries take turns, each with its
+  /// goal), and with too few slots every fill was thrown out before it was asked again.
+  static final List<(TileMap, int, int, List<int>, List<int>)?> _lands = List.filled(32, null);
   static int _landsNext = 0;
 
   /// The tiles with a building ([Position.hashKey]), read only. Kept for the
