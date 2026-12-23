@@ -492,9 +492,11 @@ final class _ClaimGrid {
   Int32List _chunkAt(int x, int y) {
     final cx = Position.floorShift(x, _shift) - _x0, cy = Position.floorShift(y, _shift) - _y0;
     assert(cx >= 0 && cx < _w && cy >= 0 && cy < _h, 'the tile $x,$y lies outside the grid of the territory');
-    return _chunks[cy * _w + cx] ??= Int32List(_cells)..fillRange(0, _cells, -1);
+    // Copying the empty chunk costs a fraction of filling a new one.
+    return _chunks[cy * _w + cx] ??= Int32List(_cells)..setRange(0, _cells, _emptyChunk);
   }
 
+  static final Int32List _emptyChunk = Int32List(_cells)..fillRange(0, _cells, -1);
 
   /// Calls [visit] with the tile and the value of every tile that has one.
   void forEachCell(void Function(int x, int y, int value) visit) {
