@@ -22,13 +22,39 @@ class RuleLookup {
   static int placeOfBuilding(List<Building> buildings, String id) {
     final last = _lastPlace;
     if (last < buildings.length && buildings[last].id == id) return last;
+    // Where the id stood when the places were last noted: an upgrade or a new building leaves the others where they were,
+    // a building taken out moves the later ones forward.
+    final noted = _places[id];
+    if (noted != null) {
+      final from = noted < buildings.length ? noted : buildings.length - 1;
+      for (var i = from; i >= 0 && i > from - _near; i--) {
+        if (buildings[i].id == id) return _lastPlace = i;
+      }
+    }
     for (var i = 0; i < buildings.length; i++) {
-      if (buildings[i].id == id) return _lastPlace = i;
+      if (buildings[i].id == id) {
+        // Noting all places costs as much as a few dozen of these walks.
+        if (++_walks >= _walksPerNote) _note(buildings);
+        return _lastPlace = i;
+      }
     }
     return -1;
   }
 
   static int _lastPlace = 0;
+
+  /// Ids to places as noted last: only a hint, every answer is checked against the list asked.
+  static final Map<String, int> _places = {};
+  static const _near = 16, _walksPerNote = 32;
+  static int _walks = 0;
+
+  static void _note(List<Building> buildings) {
+    _walks = 0;
+    _places.clear();
+    for (var i = 0; i < buildings.length; i++) {
+      _places[buildings[i].id] = i;
+    }
+  }
 
   static (Building?, ActionError?) ownedBuilding(
       GameState state, String playerId, String buildingId) {
