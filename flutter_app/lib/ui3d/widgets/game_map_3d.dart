@@ -40,6 +40,7 @@ import '../render/defense_view.dart';
 import '../render/event_marks.dart';
 import '../render/terrain_coarse.dart';
 import '../render/world_picture.dart';
+import 'frozen_map.dart';
 import 'map_still.dart';
 import '../render/scene_painter.dart';
 import '../render/terrain_chunk.dart' show SeenLookup;
@@ -319,6 +320,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   late IsoCamera _camera;
   final TerrainRenderer _terrain = TerrainRenderer();
   final RepaintTick _tick = RepaintTick();
+  final FrozenMap _frozen = FrozenMap();
   final ModelPainter _models = ModelPainter();
 
   /// Drives everything that moves (water, selection, aircraft).
@@ -589,6 +591,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _clock.dispose();
     _models.dispose();
     _terrain.dispose();
+    _frozen.dispose();
     _tick.dispose();
     super.dispose();
   }
@@ -1387,6 +1390,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               targets.isNotEmpty ||
               water.isNotEmpty ||
               _scene.any((o) => o.kind == SceneKind.mine || o.isAir));
+      // While the map stands still it is kept as one image (see [FrozenMap]).
+      _frozen.update(
+          still: still,
+          camera: (_camera.centerX, _camera.centerY, _camera.zoom),
+          size: constraints.biggest,
+          pixelRatio: dpr,
+          changes: [_tick, _motionFrame, _clock, plannedGhosts, widget.ghost, widget.wallPlan]);
       return Listener(
         onPointerSignal: _onPointerSignal,
         onPointerDown: (e) {
@@ -1401,100 +1411,108 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           onTapUp: _onTapUp,
           child: Stack(
             children: [
-              if (coarseAmount > 0)
-                Positioned.fill(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      key: const ValueKey('coarse-land'),
-                      painter: TerrainCoarsePainter(
-                        coarse: _coarse,
-                        camera: _camera.copy(),
-                        typeAt: widget.map.terrainAt,
-                        seen: seen,
-                        mapStamp: farStamp,
-                        seenStamp: _seenVersion,
-                        land: coarseLand,
-                        tick: _tick,
-                        onError: _fail,
+              Positioned.fill(
+                child: SnapshotWidget(
+                  controller: _frozen.controller,
+                  child: Stack(children: [
+                    if (coarseAmount > 0)
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            key: const ValueKey('coarse-land'),
+                            painter: TerrainCoarsePainter(
+                              coarse: _coarse,
+                              camera: _camera.copy(),
+                              typeAt: widget.map.terrainAt,
+                              seen: seen,
+                              mapStamp: farStamp,
+                              seenStamp: _seenVersion,
+                              land: coarseLand,
+                              tick: _tick,
+                              onError: _fail,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-              if (coarseAmount < 1)
-                Positioned.fill(
-                  child: _fadeOut(
-                    coarseAmount,
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        painter: TerrainLayerPainter(
-                          renderer: _terrain,
-                          camera: _camera.copy(),
-                          devicePixelRatio: dpr,
-                          tileAt: _lookAt,
-                          seen: seen,
-                          mapVersion: ByIdentity(widget.map),
-                          seenVersion: _seenVersion,
-                          tick: _tick,
-                          onError: _fail,
-                          standIn: (canvas, cx, cy, make) => _coarse.drawTiles(canvas, cx, cy,
-                              typeAt: widget.map.terrainAt, seen: seen, mapStamp: farStamp, seenStamp: _seenVersion, make: make),
+                    if (coarseAmount < 1)
+                      Positioned.fill(
+                        child: _fadeOut(
+                          coarseAmount,
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: TerrainLayerPainter(
+                                held: () => _frozen.controller.allowSnapshotting,
+                                renderer: _terrain,
+                                camera: _camera.copy(),
+                                devicePixelRatio: dpr,
+                                tileAt: _lookAt,
+                                seen: seen,
+                                mapVersion: ByIdentity(widget.map),
+                                seenVersion: _seenVersion,
+                                tick: _tick,
+                                onError: _fail,
+                                standIn: (canvas, cx, cy, make) => _coarse.drawTiles(canvas, cx, cy,
+                                    typeAt: widget.map.terrainAt, seen: seen, mapStamp: farStamp, seenStamp: _seenVersion, make: make),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: ScenePainter(
+                            camera: _camera.copy(),
+                            scene: _scene,
+                            field: field,
+                            terrain: (_sceneCache, farStamp),
+                            overlay: SceneOverlay(
+                              selectedTile: widget.selectedTilePosition,
+                              moves: widget.validMovePositions,
+                              selectedUnitId: widget.selectedUnitId,
+                              selectedBuildingId: widget.selectedBuildingId,
+                              targets: targets,
+                              missileRange: missileRange,
+                              focusTarget: widget.focusTarget,
+                              route: _routeTiles(),
+                              routeStops: [
+                                for (final r in widget.travelRoutes)
+                                  for (final i in r.turnEnds) r.tiles[i],
+                              ],
+                              goals: widget.travelDestinations,
+                              exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
+                              founding: widget.founding,
+                              zones: widget.cityZones,
+                              // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
+                              territory: coarseAmount < 1 ? widget.territory : null,
+                              territoryFade: 1 - coarseAmount,
+                              landTint: widget.landTint,
+                              landSigns: widget.landSigns,
+                              defense: widget.defense,
+                              events: widget.eventMarks,
+                            ),
+                            colors: ownerColors,
+                            models: _models,
+                            clock: _clock,
+                            devicePixelRatio: dpr,
+                            water: water,
+                            concealed: widget.concealed,
+                            unseen: widget.inSight != null
+                                ? (p) => !widget.inSight!(p)
+                                : explored == null || explored.showAll
+                                    ? null
+                                    : (p) => !explored.contains(p),
+                            onError: _fail,
+                            motion: AmbientClock.frozen ? null : _motion,
+                            motionTime: () => _now,
+                            repaint: _motionFrame,
+                            ghost: widget.ghost,
+                            wallPlan: widget.wallPlan,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: ScenePainter(
-                      camera: _camera.copy(),
-                      scene: _scene,
-                      field: field,
-                      terrain: (_sceneCache, farStamp),
-                      overlay: SceneOverlay(
-                        selectedTile: widget.selectedTilePosition,
-                        moves: widget.validMovePositions,
-                        selectedUnitId: widget.selectedUnitId,
-                        selectedBuildingId: widget.selectedBuildingId,
-                        targets: targets,
-                        missileRange: missileRange,
-                        focusTarget: widget.focusTarget,
-                        route: _routeTiles(),
-                        routeStops: [
-                          for (final r in widget.travelRoutes)
-                            for (final i in r.turnEnds) r.tiles[i],
-                        ],
-                        goals: widget.travelDestinations,
-                        exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
-                        founding: widget.founding,
-                        zones: widget.cityZones,
-                        // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
-                        territory: coarseAmount < 1 ? widget.territory : null,
-                        territoryFade: 1 - coarseAmount,
-                        landTint: widget.landTint,
-                        landSigns: widget.landSigns,
-                        defense: widget.defense,
-                        events: widget.eventMarks,
-                      ),
-                      colors: ownerColors,
-                      models: _models,
-                      clock: _clock,
-                      devicePixelRatio: dpr,
-                      water: water,
-                      concealed: widget.concealed,
-                      unseen: widget.inSight != null
-                          ? (p) => !widget.inSight!(p)
-                          : explored == null || explored.showAll
-                              ? null
-                              : (p) => !explored.contains(p),
-                      onError: _fail,
-                      motion: AmbientClock.frozen ? null : _motion,
-                      motionTime: () => _now,
-                      repaint: _motionFrame,
-                      ghost: widget.ghost,
-                      wallPlan: widget.wallPlan,
-                    ),
-                  ),
+                  ]),
                 ),
               ),
               if (widget.showPosition)
