@@ -1556,28 +1556,6 @@ class AiView {
     // work otherwise), and each tile's cost is worked out once; the search,
     // its order and its sums are the same as with positions.
     int key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
-    final walls = <int, Building>{
-      for (final b in _part(state.buildings, 'anyWall', (Building b) => b is Wall))
-        if (_isOpponent(b.ownerID)) key(b.position.x, b.position.y): b,
-    };
-    final blockedUnits = {
-      for (final u in state.units)
-        if (opponents.contains(u.ownerID)) key(u.position.x, u.position.y),
-    };
-    final towers = knownEnemyTowers;
-    double costAt(int x, int y, int k) {
-      var c = 1.0;
-      for (final t in towers) {
-        if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
-          c += 0.5 + towerKills(t) / 4;
-        }
-      }
-      final w = walls[k];
-      if (w != null) c += w.currentHealth / 150.0;
-      if (blockedUnits.contains(k)) c += 3;
-      return c;
-    }
-
     final tx = target.x, ty = target.y;
     final sx = probe.position.x, sy = probe.position.y;
     // Each tile's cost (worked out once), its distance and the step that
@@ -1588,6 +1566,8 @@ class AiView {
       _breachDistStamp.fillRange(0, _breachDistStamp.length, 0);
       _breachFromStamp.fillRange(0, _breachFromStamp.length, 0);
       _breachBlockedStamp.fillRange(0, _breachBlockedStamp.length, 0);
+      _breachWallStamp.fillRange(0, _breachWallStamp.length, 0);
+      _breachUnitStamp.fillRange(0, _breachUnitStamp.length, 0);
       _breachGen = 1;
     }
     final gen = _breachGen;
@@ -1599,9 +1579,8 @@ class AiView {
     }
 
     // The tiles with a building that blocks (an opponent's, not a wall, not the
-    // target) are stamped in an array around the start, and kept in a set beyond it.
+    // target) are stamped in an array around the start.
     final blockedStamp = _breachBlockedStamp;
-    final farBlocked = <int>{};
     final buildings = state.buildings;
     for (var i = 0; i < buildings.length; i++) {
       final b = buildings[i];
@@ -1609,16 +1588,62 @@ class AiView {
       final p = b.position;
       if (p == target) continue;
       final slotAt = slot(p.x, p.y);
-      if (slotAt < 0) {
-        farBlocked.add(key(p.x, p.y));
+      if (slotAt >= 0) blockedStamp[slotAt] = gen;
+    }
+    // Few searches get beyond the arrays (a big map has most of its buildings
+    // and units out there): those sets are made when one does.
+    Set<int>? farBlockedKept, farUnitsKept;
+    Set<int> farBlocked() => farBlockedKept ??= {
+          for (final b in buildings)
+            if (b is! Wall && _isOpponent(b.ownerID) && b.position != target && slot(b.position.x, b.position.y) < 0)
+              key(b.position.x, b.position.y),
+        };
+    Set<int> farUnits() => farUnitsKept ??= {
+          for (final u in state.units)
+            if (_isOpponent(u.ownerID) && slot(u.position.x, u.position.y) < 0) key(u.position.x, u.position.y),
+        };
+    // The opponents' walls and the tiles their units stand on, stamped the same
+    // way (of two walls on one tile the later one of the list counts).
+    final wallStamp = _breachWallStamp, unitStamp = _breachUnitStamp;
+    final farWalls = <int, Wall>{};
+    for (final b in _part(state.buildings, 'anyWall', (Building b) => b is Wall)) {
+      if (b is! Wall || !_isOpponent(b.ownerID)) continue;
+      final p = b.position;
+      final at = slot(p.x, p.y);
+      if (at < 0) {
+        farWalls[key(p.x, p.y)] = b;
       } else {
-        blockedStamp[slotAt] = gen;
+        wallStamp[at] = gen;
+        _breachWalls[at] = b;
       }
     }
+    final units = state.units;
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (!_isOpponent(u.ownerID)) continue;
+      final p = u.position;
+      final at = slot(p.x, p.y);
+      if (at >= 0) unitStamp[at] = gen;
+    }
+    final towers = knownEnemyTowers;
+    double costAt(int x, int y, int k) {
+      var c = 1.0;
+      for (final t in towers) {
+        if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
+          c += 0.5 + towerKills(t) / 4;
+        }
+      }
+      final at = slot(x, y);
+      final Wall? w = at < 0 ? farWalls[k] : (wallStamp[at] == gen ? _breachWalls[at] : null);
+      if (w != null) c += w.currentHealth / 150.0;
+      if (at < 0 ? farUnits().contains(k) : unitStamp[at] == gen) c += 3;
+      return c;
+    }
+
     bool enterable(int x, int y) {
       if (!state.map.isWalkableAt(x, y)) return false;
       final at = slot(x, y);
-      return at < 0 ? !farBlocked.contains(key(x, y)) : blockedStamp[at] != gen;
+      return at < 0 ? !farBlocked().contains(key(x, y)) : blockedStamp[at] != gen;
     }
 
     // A route ends at the target and only steps on enterable tiles. If the
@@ -1678,7 +1703,7 @@ class AiView {
             }
           } else {
             final nk = key(nx, ny);
-            if (!farBlocked.contains(nk)) {
+            if (!farBlocked().contains(nk)) {
               final nd = d + (farCost[nk] ??= costAt(nx, ny, nk));
               if (nd < (farDist[nk] ?? double.infinity)) {
                 farDist[nk] = nd;
@@ -1715,7 +1740,7 @@ class AiView {
             }
           } else {
             final nk = key(nx, ny);
-            if (!farBlocked.contains(nk)) {
+            if (!farBlocked().contains(nk)) {
               final nd = d + (farCost[nk] ??= costAt(nx, ny, nk));
               if (nd < (farDist[nk] ?? double.infinity)) {
                 farDist[nk] = nd;
@@ -1752,7 +1777,7 @@ class AiView {
             }
           } else {
             final nk = key(nx, ny);
-            if (!farBlocked.contains(nk)) {
+            if (!farBlocked().contains(nk)) {
               final nd = d + (farCost[nk] ??= costAt(nx, ny, nk));
               if (nd < (farDist[nk] ?? double.infinity)) {
                 farDist[nk] = nd;
@@ -1789,7 +1814,7 @@ class AiView {
             }
           } else {
             final nk = key(nx, ny);
-            if (!farBlocked.contains(nk)) {
+            if (!farBlocked().contains(nk)) {
               final nd = d + (farCost[nk] ??= costAt(nx, ny, nk));
               if (nd < (farDist[nk] ?? double.infinity)) {
                 farDist[nk] = nd;
@@ -1809,9 +1834,9 @@ class AiView {
     var cx = tx, cy = ty;
     while (cx != sx || cy != sy) {
       final ck = key(cx, cy);
-      final w = walls[ck];
-      if (w != null) breach = w;
       final at = slot(cx, cy);
+      final Wall? w = at < 0 ? farWalls[ck] : (wallStamp[at] == gen ? _breachWalls[at] : null);
+      if (w != null) breach = w;
       if (at < 0) {
         final prev = farFrom[ck]!;
         cx = prev ~/ 32768 - 16384;
@@ -1840,6 +1865,9 @@ class AiView {
   static final Int32List _breachDistStamp = Int32List(_breachSize * _breachSize);
   static final Int32List _breachFromStamp = Int32List(_breachSize * _breachSize);
   static final Int32List _breachBlockedStamp = Int32List(_breachSize * _breachSize);
+  static final Int32List _breachWallStamp = Int32List(_breachSize * _breachSize);
+  static final Int32List _breachUnitStamp = Int32List(_breachSize * _breachSize);
+  static final List<Wall?> _breachWalls = List.filled(_breachSize * _breachSize, null);
   static int _breachGen = 0;
 
   /// Fighters a siege needs when the army works at [near] (the wall to break,
