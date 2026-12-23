@@ -725,7 +725,7 @@ extension _LandUnitModels on ModelPainter {
     leg([(3, -8.6), (3.4, -4.6), (2.8, -0.6)], 0.9);
     if (knight) {
       _shaded(canvas, [g.translate(-8, -11.2), g.translate(3.4, -12), g.translate(4, -5.6), g.translate(-8.4, -5.6)],
-          Color.lerp(owner, const Color(0xFF2E2823), 0.4)!);
+          Color.lerp(owner, const Color(0xFF2E2823), 0.58)!);
       _stroke(canvas, g.translate(-8.3, -5.8), g.translate(4, -5.8), _bronze, 0.8);
     } else {
       // the saddle cloth with its edge in the owner's colour
@@ -741,6 +741,11 @@ extension _LandUnitModels on ModelPainter {
             : const Color(0xFF6B5A40);
     final hip = g.translate(-1.6, -12.4);
     final chest = hip.translate(0.5, -5.2);
+    if (dragoon) {
+      // the carbine slung on his back: drawn first, the muzzle past his head
+      _stroke(canvas, chest.translate(-4.4, 4), chest.translate(-3.4, 0), _timber, 1.4);
+      _stroke(canvas, chest.translate(-3.4, 0), chest.translate(-2.8, -6), _gunMetal, 0.9);
+    }
     _shaded(canvas, [
       hip.translate(-1.9, 0.3),
       chest.translate(-2.4, -0.3),
@@ -760,7 +765,11 @@ extension _LandUnitModels on ModelPainter {
     } else {
       _p.color = knight ? _plate : _iron;
       canvas.drawArc(Rect.fromCircle(center: head.translate(0, -0.1), radius: 2.1), math.pi, math.pi, true, _p);
-      if (knight) _stroke(canvas, head.translate(0, -2), head.translate(-2.2, -4), _cloth(owner), 1.2);
+      if (knight) {
+        // a short plume on the crown, its tip in the owner's colour
+        _stroke(canvas, head.translate(-0.1, -2), head.translate(-0.8, -2.9), _iron, 1.6);
+        _dot(canvas, head.translate(-1, -3.1), 0.8, _cloth(owner));
+      }
     }
     final hand = chest.translate(3.4, 2.6);
     _stroke(canvas, chest.translate(0.6, 0.6), hand, ModelPainter._shade(coat, 0.8), 1.4);
@@ -769,10 +778,7 @@ extension _LandUnitModels on ModelPainter {
       final tip = hand.translate(5, -14);
       _stroke(canvas, hand.translate(-2.2, 6), tip, _timber, 0.9);
       _fill(canvas, [tip.translate(-0.8, 0.2), tip.translate(0.8, 0.5), tip.translate(0.9, -2.8)], _plate);
-    } else if (dragoon) {
-      _stroke(canvas, chest.translate(-3.6, 4), chest.translate(-1.6, 0), _timber, 1.4);
-      _stroke(canvas, chest.translate(-1.6, 0), chest.translate(0.6, -5.6), _gunMetal, 0.9);
-    } else {
+    } else if (!dragoon) {
       _stroke(canvas, hand, hand.translate(2.6, -7.4), _plate, 0.9);
     }
     _dot(canvas, hand, 0.8, _flesh);
