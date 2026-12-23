@@ -8,6 +8,8 @@ This file is the memory of the speed-up work: the goal, who works on what and wh
 - **Goal:** with the autopilot playing the human's side on level `hard`,
   **20 rounds take at most 7 s** and **40 rounds at most 14 s** on the development VM, all computer turns and the app's own pauses
   included. After the goal is reached the work goes on until the owner says stop.
+- **The goal holds in the late game too** (owner, 00:51): for example rounds 80-100, with many more units, buildings, wars and trade,
+  not only the first rounds. The late game is the harder and primary mark.
 - **Which game:** the Europe 2020 game as the owner plays it - very many buildings, many units (mostly from rounds 2-3 on), many
   opponents (36 countries). Small games (one against one) do not count.
 - **The run of the game must not change.** Same seed, same game: checksums per round, the determinism gate and the tests.
@@ -54,6 +56,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 6 | Analysis: garbage, redraw of map and HUD, save/autosave, selective autopilot, `_nextLandmark`, more | find the next items | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report only | profiling (00:47): reports a 2.7 GB old-generation heap by round 100 (unverified, interim report asked) | - |
 | 7 | The human's side on `hard` (the network player) | 63 ms a round early, 423 ms around round 100 (8.5 of 69 s) | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | `claude/perf-hardside` | started 00:49 | unmeasured |
 | 8 | Memory: `TileMap` keeps every earlier map (`_madeFrom` chain, unbounded; readers walk at most 400 steps) | the session reports 397 MB at round 1 and 2.7-3.0 GB at round 101 (AOT): on a phone an out-of-memory kill, and garbage collector pressure | cloud `session_01R2eVWToPmGExZVHnPG8LWW` (interim finding of item 6) | `claude/perf-tilemap` | chain confirmed in the code; fix ordered 00:53. PR 437 (map session) edits the same file in another place | memory: gigabytes (reported, not yet verified by a second run); speed unmeasured |
+| 9 | Late-game profile, rounds 80-100: hot spots, how far behaviour-neutral work can get | the goal holds there, about 8x less compute is needed | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report only | started 00:51 | - |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
