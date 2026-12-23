@@ -113,7 +113,10 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 36 | What the app adds while "Run N rounds" plays | the phone | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | **measured** (widget-test proxy); no redundant redraws; more needs a visible change, **owner asked** | A: redraw once a round, ~1/6-1/4 of total in the proxy |
 | 37 | Front building and the cost of attack commands | where the military time is (military session) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | looked at 04:25: nothing clearly over 1 %; the tile index follow of a middle removal (~1 % easy) ordered | up to ~1 % |
 | 38 | Inlining hints for small hot functions | late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 04:39 | unmeasured |
-| 39 | New late-game profile on the newest main | direct the next items | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 04:39 | - |
+| 39 | New late-game profile on the newest main | direct the next items | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 04:41** (through PR 470): 81-100 37.9 s `hardRules`, 12.6 s easy (one run each, its machine) | items 40-43, ~10 % `hardRules`, ~8 % easy (estimates) |
+| 40 | `hasLibrary` from the carried type counts | 2.4 % late `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | with item 31 | ordered 04:43 | ~2 % (estimate) |
+| 41 | `closedOwners` cache, cheaper `settle`, `CityArea._reuse` by changed entries, shared built-tile set in the hunt module | 4.3 + 3.5 + 1.7 + 3.9 % | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 04:43 | ~6 % (estimate) |
+| 42 | What-if path of `FrontBuilder._wallSite` builds a whole territory | 3.3 % late `hardRules` | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 04:43 | ~2 % (estimate) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -161,3 +164,4 @@ dart2wasm.
 - **04:32** PR 470 merged (item 32).
 - **04:39** `AiView.myBuildings` on the new index: no gain (session, 11 alternating pairs). Likely cause, sent to the military
   session: `BuildingsByOwner` regroups all buildings when one is added or removed.
+- **04:43** New profile (item 39) handed out as items 40-42. Its linear-lookup item was not passed on: PR 469 measured no gain.
