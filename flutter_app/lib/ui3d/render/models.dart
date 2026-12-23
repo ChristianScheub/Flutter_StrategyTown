@@ -13,6 +13,7 @@ import 'sprite_cache.dart';
 part 'land_unit_models.dart';
 part 'special_models.dart';
 part 'air_sea_models.dart';
+part 'civil_unit_models.dart';
 
 /// Points around one spot of the map: x and y in tiles (x down-right,
 /// y down-left), z in base pixels upwards. Models are written in these units.
@@ -59,7 +60,6 @@ class ModelPainter {
   static const Color _roofRed = Color(0xFFB0472E);
   static const Color _roofSlate = Color(0xFF55606E);
   static const Color _roofThatch = Color(0xFFC9A24B);
-  static const Color _skin = Color(0xFFF0C49A);
   static const Color _dark = Color(0xFF2B2420);
   static const Color _steel = Color(0xFF7F8A93);
 
@@ -849,23 +849,6 @@ class ModelPainter {
       case UnitType.dragoon:
       case UnitType.knight:
         return _mounted(canvas, type, g, owner);
-      case UnitType.ram:
-        _unitShadow(canvas, g, 10);
-        final o = _Iso(g);
-        _wheel(canvas, o.p(-0.08, 0.1), 2.2);
-        _wheel(canvas, o.p(0.12, 0.1), 2.2);
-        _box(canvas, o, 0.15, 0.08, 4, _wood, z0: 2);
-        _gable(canvas, o, 0.15, 0.08, 6, 5, _tint(_wood, owner, 0.35), _wood, over: 0.02);
-        _stroke(canvas, o.p(0.15, 0, 4), o.p(0.27, 0, 4), const Color(0xFF5B3A1E), 2.4);
-        return 13;
-      case UnitType.cannon:
-        _unitShadow(canvas, g, 9);
-        final o = _Iso(g);
-        _stroke(canvas, o.p(-0.05, 0, 4), o.p(0.2, -0.04, 7), const Color(0xFF3A3A3A), 3);
-        _wheel(canvas, o.p(-0.02, 0.07), 3);
-        _p.color = owner;
-        canvas.drawCircle(o.p(-0.12, 0, 3), 1.5, _p);
-        return 10;
       case UnitType.heavyTank:
       case UnitType.mainBattleTank:
       case UnitType.samLauncher:
@@ -892,158 +875,8 @@ class ModelPainter {
       case UnitType.marines:
       case UnitType.spy:
         return _ownLandUnit(canvas, type, g, owner, t);
-      case UnitType.soldierTroop:
-        _unitShadow(canvas, g, 11);
-        for (final d in [const Offset(-5, -2), const Offset(5, -2), const Offset(0, 2)]) {
-          _figure(canvas, g + d, owner, 0.8, weapon: _Weapon.spear, t: t);
-        }
-        return 18;
       default:
-        _unitShadow(canvas, g, 6);
-        _figure(canvas, g, owner, 1, weapon: _weaponOf(type), hat: _hatOf(type), t: t);
-        if (type == UnitType.settler) {
-          // a bundle on the back and a small cart of belongings
-          _p.color = const Color(0xFF9B7B52);
-          canvas.drawCircle(g.translate(-4.2, -12), 2.8, _p);
-        }
-        if (type == UnitType.paratrooper) {
-          final c = g.translate(-5, -24);
-          _p.color = const Color(0xFFE8E4D8);
-          canvas.drawArc(Rect.fromCenter(center: c, width: 12, height: 8), math.pi, math.pi, true, _p);
-          _stroke(canvas, c.translate(-6, 0), g.translate(-3, -14), const Color(0x88000000), 0.4);
-          _stroke(canvas, c.translate(6, 0), g.translate(-1, -14), const Color(0x88000000), 0.4);
-          return 26;
-        }
-        return 21;
-    }
-  }
-
-  void _wheel(Canvas canvas, Offset c, double r) {
-    _p.color = const Color(0xFF4A3520);
-    canvas.drawCircle(c.translate(0, -r), r, _p);
-    _p.color = const Color(0xFF8E6A44);
-    canvas.drawCircle(c.translate(0, -r), r * 0.4, _p);
-  }
-
-  static _Weapon _weaponOf(UnitType t) => switch (t) {
-        UnitType.farmer => _Weapon.pitchfork,
-        UnitType.lumberjack => _Weapon.axe,
-        UnitType.miner => _Weapon.pick,
-        UnitType.commander => _Weapon.banner,
-        UnitType.archer => _Weapon.bow,
-        UnitType.mercenary => _Weapon.sword,
-        UnitType.musketeer || UnitType.paratrooper => _Weapon.musket,
-        UnitType.architect => _Weapon.plan,
-        _ => _Weapon.none,
-      };
-
-  static _Hat _hatOf(UnitType t) => switch (t) {
-        UnitType.farmer => _Hat.straw,
-        UnitType.miner => _Hat.helmet,
-        UnitType.commander => _Hat.plume,
-        UnitType.musketeer => _Hat.tricorn,
-        UnitType.paratrooper || UnitType.mercenary => _Hat.helmet,
-        _ => _Hat.none,
-      };
-
-  /// A little person, [s] = scale, standing on [g].
-  void _figure(Canvas canvas, Offset g, Color owner, double s,
-      {_Weapon weapon = _Weapon.none, _Hat hat = _Hat.none, double t = 0}) {
-    // legs
-    _stroke(canvas, g.translate(-1.5 * s, 0), g.translate(-1.1 * s, -7 * s), _dark, 1.6 * s);
-    _stroke(canvas, g.translate(1.5 * s, 0), g.translate(1.1 * s, -7 * s), _dark, 1.6 * s);
-    // body: lit left half, shaded right half
-    final body = RRect.fromRectAndRadius(
-        Rect.fromLTRB(g.dx - 3.4 * s, g.dy - 15 * s, g.dx + 3.4 * s, g.dy - 6.5 * s), Radius.circular(2 * s));
-    _p.color = _shade(owner, 0.75);
-    canvas.drawRRect(body, _p);
-    _p.color = owner;
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(
-            Rect.fromLTRB(g.dx - 3.4 * s, g.dy - 15 * s, g.dx, g.dy - 6.5 * s), Radius.circular(2 * s)),
-        _p);
-    // belt
-    _stroke(canvas, g.translate(-3.2 * s, -8.5 * s), g.translate(3.2 * s, -8.5 * s), const Color(0xFF3B2A1A), 0.9 * s);
-    // head
-    final head = g.translate(0, -17.6 * s);
-    _p.color = _skin;
-    canvas.drawCircle(head, 2.6 * s, _p);
-    switch (hat) {
-      case _Hat.none:
-        _p.color = const Color(0xFF5A3D25);
-        canvas.drawArc(Rect.fromCircle(center: head, radius: 2.7 * s), math.pi, math.pi, true, _p);
-      case _Hat.straw:
-        _p.color = _roofThatch;
-        canvas.drawOval(Rect.fromCenter(center: head.translate(0, -1.6 * s), width: 9 * s, height: 2.6 * s), _p);
-        canvas.drawArc(Rect.fromCircle(center: head.translate(0, -1 * s), radius: 2.4 * s), math.pi, math.pi, true, _p);
-      case _Hat.helmet:
-        _p.color = _steel;
-        canvas.drawArc(Rect.fromCircle(center: head.translate(0, -0.3 * s), radius: 3 * s), math.pi, math.pi, true, _p);
-      case _Hat.plume:
-        _p.color = _steel;
-        canvas.drawArc(Rect.fromCircle(center: head.translate(0, -0.3 * s), radius: 3 * s), math.pi, math.pi, true, _p);
-        _stroke(canvas, head.translate(0, -3 * s), head.translate(2.5 * s, -6.5 * s), const Color(0xFFD7263D), 1.6 * s);
-      case _Hat.tricorn:
-        _p.color = const Color(0xFF26221E);
-        canvas.drawPath(
-            Path()
-              ..moveTo(head.dx - 4 * s, head.dy - 1.4 * s)
-              ..lineTo(head.dx + 4 * s, head.dy - 1.4 * s)
-              ..lineTo(head.dx, head.dy - 4.6 * s)
-              ..close(),
-            _p);
-    }
-    final hand = g.translate(3.8 * s, -10 * s);
-    switch (weapon) {
-      case _Weapon.none:
-        break;
-      case _Weapon.spear:
-        _stroke(canvas, hand.translate(0, 6 * s), hand.translate(0.6 * s, -12 * s), _wood, 0.8 * s);
-        _fill(
-            canvas,
-            [hand.translate(-0.6 * s, -12 * s), hand.translate(1.8 * s, -12 * s), hand.translate(0.6 * s, -15 * s)],
-            _steel);
-      case _Weapon.pitchfork:
-        _stroke(canvas, hand.translate(0, 5 * s), hand.translate(0, -10 * s), _wood, 0.8 * s);
-        for (final dx in [-1.2, 0.0, 1.2]) {
-          _stroke(canvas, hand.translate(dx * s, -10 * s), hand.translate(dx * s, -13 * s), _steel, 0.5 * s);
-        }
-      case _Weapon.axe:
-        _stroke(canvas, hand.translate(0, 3 * s), hand.translate(1 * s, -8 * s), _wood, 0.9 * s);
-        _fill(
-            canvas,
-            [
-              hand.translate(1 * s, -8 * s),
-              hand.translate(4 * s, -9 * s),
-              hand.translate(4 * s, -5 * s),
-              hand.translate(1 * s, -6 * s)
-            ],
-            _steel);
-      case _Weapon.pick:
-        _stroke(canvas, hand.translate(0, 3 * s), hand.translate(0.5 * s, -8 * s), _wood, 0.9 * s);
-        _stroke(canvas, hand.translate(-3 * s, -6.5 * s), hand.translate(4 * s, -8.5 * s), _steel, 1 * s);
-      case _Weapon.banner:
-        _stroke(canvas, hand.translate(0, 5 * s), hand.translate(0, -14 * s), _wood, 0.8 * s);
-        _banner(canvas, hand, s, owner, t);
-      case _Weapon.bow:
-        _line
-          ..color = const Color(0xFF6B4A2A)
-          ..strokeWidth = 0.9 * s;
-        canvas.drawArc(Rect.fromCenter(center: hand.translate(0.5 * s, -2 * s), width: 5 * s, height: 13 * s),
-            -math.pi / 2, math.pi, false, _line);
-        _stroke(
-            canvas, hand.translate(0.5 * s, -8.5 * s), hand.translate(0.5 * s, 4.5 * s), const Color(0xAAFFFFFF), 0.3);
-      case _Weapon.sword:
-        _stroke(canvas, hand, hand.translate(2 * s, -9 * s), const Color(0xFFD9DEE2), 1 * s);
-        _stroke(canvas, hand.translate(-1.4 * s, -1 * s), hand.translate(1.6 * s, 0.4 * s), const Color(0xFF8A6A2A),
-            0.9 * s);
-      case _Weapon.musket:
-        _stroke(
-            canvas, hand.translate(-1 * s, 3 * s), hand.translate(1.5 * s, -12 * s), const Color(0xFF4A3520), 1 * s);
-        _stroke(canvas, hand.translate(0.8 * s, -8 * s), hand.translate(1.5 * s, -12 * s), _steel, 0.8 * s);
-      case _Weapon.plan:
-        _p.color = const Color(0xFFDCE8F2);
-        canvas.drawRect(Rect.fromCenter(center: hand.translate(0, -1 * s), width: 2 * s, height: 6 * s), _p);
+        return _civilUnit(canvas, type, g, owner, t);
     }
   }
 
@@ -1108,14 +941,6 @@ class ModelPainter {
     canvas.drawCircle(p.translate(-1.3, -1.3), 1.4, _p);
     _p.color = Color.fromARGB((120 + 120 * math.sin(t * 3)).round().clamp(0, 255), 255, 60, 40);
     canvas.drawCircle(p.translate(0, -4), 0.9, _p);
-  }
-
-  /// The cloth of a commander's banner, waving.
-  void _banner(Canvas canvas, Offset hand, double s, Color owner, double t) {
-    if (_recording(canvas, t, (c, t) => _banner(c, hand, s, owner, t))) return;
-    final wave = math.sin(t * 4) * 1;
-    _fill(canvas, [hand.translate(0, -14 * s), hand.translate(7 * s, (-12 + wave) * s), hand.translate(0, -9 * s)],
-        Color.lerp(owner, const Color(0xFFFFFFFF), 0.2)!);
   }
 
   // Recorded models ------------------------------------------------------------
@@ -1473,10 +1298,6 @@ class ModelPainter {
     _dropSprites((_) => true);
   }
 }
-
-enum _Weapon { none, spear, pitchfork, axe, pick, banner, bow, sword, musket, plan }
-
-enum _Hat { none, straw, helmet, plume, tricorn }
 
 /// What [ModelPainter.cachedObject] remembers on a scene object: the pictures
 /// of its model, and the sprite it was last drawn from.
