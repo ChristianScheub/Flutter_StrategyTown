@@ -1,3 +1,4 @@
+import '../../rules/army_strengths.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
 import '../../rules/era_rules.dart';
@@ -47,9 +48,12 @@ class DoctrineChooser {
     final turn = v.turn;
     final enemies = v.opponentsAndNeutrals;
     if (enemies.isEmpty || v.myCities.isEmpty) return previous ?? Doctrine.balanced;
+    // [AiView.strengthOfPlayer] of every player from one pass over the units, not one per rival.
+    final strengths = ArmyStrengths.of(v.state);
+    double strengthOf(String o) => strengths[o] ?? 0.0;
     // Improved logic: a boomer at war with a stronger army stops booming.
     if (improved && AiExperiment.on('warFooting') && previous == Doctrine.boomer &&
-        v.opponents.any((o) => v.strengthOfPlayer(o) > warFooting * v.armyPower)) {
+        v.opponents.any((o) => strengthOf(o) > warFooting * v.armyPower)) {
       return Doctrine.balanced;
     }
 
@@ -60,7 +64,7 @@ class DoctrineChooser {
       if (d != null && d < gap) gap = d;
     }
     final mine = v.armyPower;
-    final strongest = enemies.map(v.strengthOfPlayer).fold(0.0, (a, b) => a > b ? a : b);
+    final strongest = enemies.map(strengthOf).fold(0.0, (a, b) => a > b ? a : b);
 
     // Under pressure: dig in.
     if (turn >= 40 && strongest > 1.6 * (mine + 10) && (previous == Doctrine.turtle || strongest > 2.2 * (mine + 10))) {
