@@ -28,6 +28,13 @@ void main() {
     }
   });
 
+  test('every unit a player can have has its description', () {
+    for (final type in UnitCatalog.units) {
+      final key = UnitSpecs.of(type).textKey;
+      expect(text('unit', key, 'description'), isNotEmpty, reason: add('unit', key, 'description'));
+    }
+  });
+
   test('every building has its name and description', () {
     final keys = <String>{};
     for (final type in BuildingType.values) {
