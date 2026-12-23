@@ -43,6 +43,12 @@ void main(List<String> args) {
         if (max((p.x - city.x).abs(), (p.y - city.y).abs()) < min || !t.canBuildOn || taken.contains(p)) return false;
         // Not next to another one of these, so each can be seen on its own.
         if (taken.any((q) => (q.x - p.x).abs() + (q.y - p.y).abs() < 2)) return false;
+        // Not behind trees: no forest around it.
+        for (var dx = -1; dx <= 1; dx++) {
+          for (var dy = -1; dy <= 2; dy++) {
+            if (s.map.getTile(Position(x: p.x + dx, y: p.y + dy)).type == TileType.forest) return false;
+          }
+        }
         taken.add(p);
         return true;
       });
