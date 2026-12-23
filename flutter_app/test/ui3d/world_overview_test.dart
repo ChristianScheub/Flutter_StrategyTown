@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
-import 'package:flutter_city_frontend/widgets/mini_map.dart';
+import 'package:flutter_city_frontend/widgets/map_description.dart';
+import 'package:flutter_city_frontend/widgets/explored_area.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -178,7 +178,7 @@ void main() {
   });
 
   group('opened from the map', () {
-    GameMap map2d(GameState s, {VoidCallback? onOverview}) => GameMap(
+    MapDescription map2d(GameState s, {VoidCallback? onOverview}) => MapDescription(
           map: s.map,
           units: const [],
           buildings: const [],
@@ -190,17 +190,7 @@ void main() {
           onOverview: onOverview,
         );
 
-    testWidgets('the 2D map has a button under the mini map', (tester) async {
-      final s = game();
-      var opened = 0;
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map2d(s))));
-      expect(find.byKey(const ValueKey('world-overview-open')), findsNothing);
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map2d(s, onOverview: () => opened++))));
-      await tester.tap(find.byKey(const ValueKey('world-overview-open')));
-      expect(opened, 1);
-    });
-
-    testWidgets('the 3D map has it too', (tester) async {
+    testWidgets('the 3D map has a button for it', (tester) async {
       final s = game();
       var opened = 0;
       await tester.pumpWidget(MaterialApp(
@@ -208,7 +198,7 @@ void main() {
           body: SizedBox(
             width: 800,
             height: 600,
-            child: GameMap3D.fromGameMap(map2d(s, onOverview: () => opened++)),
+            child: GameMap3D.fromDescription(map2d(s, onOverview: () => opened++)),
           ),
         ),
       ));

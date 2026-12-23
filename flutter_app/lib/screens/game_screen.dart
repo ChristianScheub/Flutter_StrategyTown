@@ -5,9 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ui3d/widgets/map_still.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../providers/scenario_providers.dart';
-import '../widgets/mini_map.dart';
+import '../widgets/explored_area.dart';
 import '../widgets/unified_action_panel.dart';
-import '../widgets/game_map.dart';
+import '../widgets/map_controller.dart';
+import '../widgets/map_description.dart';
 import '../ui3d/hud/action_panel_3d.dart';
 import '../ui3d/hud/border_prompt.dart';
 import '../ui3d/plan/wall_plan_runner.dart';
@@ -367,9 +368,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   /// The map in the style the player chose (More > Settings): the classic 3D map
-  /// or the realistic one. Both are made from the flat map's description, and
+  /// or the realistic one. Both are made from the same description, and
   /// the realistic one shows the classic map if it cannot start.
-  Widget _mapOf(GameMap map, GameState gameState, ResolvedSelection selection) {
+  Widget _mapOf(MapDescription map, GameState gameState, ResolvedSelection selection) {
     final input = MapRenderInput(
         map: map,
         ghost: _ghost,
@@ -405,11 +406,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         factions: ref.read(factionViewProvider),
         onFallback: (_) {
           if (!mounted) return;
-          final style = ref.read(mapStyleProvider);
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(style == MapStyle.realistic
-                  ? 'The realistic map cannot run here. Showing the classic map.'
-                  : 'The 3D map could not be drawn. Showing the flat map.')));
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('The realistic map cannot run here. Showing the classic map.')));
         });
     // One key per style, so switching builds the other renderer from scratch
     // (and frees the first).
@@ -1423,27 +1421,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
   }
 
-  /// The flat map description the 3D map is built from (and falls back to).
-  GameMap _gameMap(GameState gameState, ResolvedSelection selection) {
+  /// What the map shows and where its taps go.
+  MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
     final water = _waterPickTargets(gameState, selection);
     final moves = water ??
         (selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : <Position>[]);
-    return GameMap(
-      controller: _gameMapController, // Pass the controller to access GameMap methods
+    return MapDescription(
+      controller: _gameMapController,
       map: gameState.map,
       units: gameState.units.where((u) => u.ownerID == gameState.currentPlayerId).toList(),
       buildings: gameState.buildings.where((b) => b.ownerID == gameState.currentPlayerId).toList(),
       cameraPosition: gameState.cameraPosition,
       explored: _explored,
-      autoHarvestUnitIds: {
-        for (final e in ref.read(autoHarvestProvider).orders.entries)
-          if (e.value.isHarvest) e.key,
-      },
-      travellingUnitIds: {
-        for (final e in ref.read(autoHarvestProvider).orders.entries)
-          if (e.value.isTravel) e.key,
-      },
       travelDestinations: [
         for (final e in ref.read(autoHarvestProvider).orders.entries)
           if (e.value.isTravel && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))

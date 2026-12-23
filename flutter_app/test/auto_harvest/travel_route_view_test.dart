@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_travel_service.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
-import 'package:flutter_city_frontend/widgets/travel_route_layer.dart';
+import 'package:flutter_city_frontend/widgets/map_description.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -90,7 +89,7 @@ void main() {
         const [Position(x: 3, y: 2), Position(x: 4, y: 2), Position(x: 5, y: 2), Position(x: 5, y: 3), Position(x: 6, y: 4)],
         AutoTravelService.turnEnds(unit, 5));
 
-    GameMap map({List<TravelRoute> routes = const []}) => GameMap(
+    MapDescription map({List<TravelRoute> routes = const []}) => MapDescription(
           map: testMap(),
           units: [unit],
           buildings: const [],
@@ -98,61 +97,29 @@ void main() {
           onTileTap: (_) {},
           onUnitTap: (_) {},
           onBuildingTap: (_) {},
-          travellingUnitIds: const {'k'},
           travelDestinations: const [Position(x: 6, y: 4)],
           travelRoutes: routes,
         );
 
-    testWidgets('the 2D map draws the way and a numbered stop per turn', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map())));
-      expect(find.byKey(const ValueKey('travel-route-k')), findsNothing);
-      expect(find.byKey(const ValueKey('travel-turn-1')), findsNothing);
-
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map(routes: [route]))));
-      expect(find.byKey(const ValueKey('travel-route-k')), findsOneWidget);
-      for (var t = 1; t <= route.turns; t++) {
-        expect(find.byKey(ValueKey('travel-turn-$t')), findsOneWidget);
-        expect(find.descendant(of: find.byKey(ValueKey('travel-turn-$t')), matching: find.text('$t')), findsOneWidget);
-      }
-      expect(find.byKey(const ValueKey('travel-flag-6-4')), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a route of a unit not on the map is not drawn', (tester) async {
-      final other = TravelRoute('gone', route.goal, route.tiles, route.turnEnds);
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map(routes: [other]))));
-      expect(find.byKey(const ValueKey('travel-route-gone')), findsNothing);
-    });
-
     testWidgets('the 3D map draws the route without an error', (tester) async {
-      final errors = <Object>[];
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
           body: SizedBox(
             width: 800,
             height: 600,
-            child: GameMap3D.fromGameMap(map(routes: [route]), onFallback: errors.add),
+            child: GameMap3D.fromDescription(map(routes: [route])),
           ),
         ),
       ));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(errors, isEmpty);
       expect(tester.takeException(), isNull);
       expect(find.byType(GameMap3D), findsOneWidget);
     });
 
-    test('zoomed far out only every n-th turn is numbered', () {
-      final long = TravelRoute('k', const Position(x: 0, y: 0), List.filled(100, const Position(x: 0, y: 0)),
-          [for (var e = 1; e < 100; e += 2) e]..add(99));
-      expect(TravelRouteLayer.markerEvery(long, 60, 25), 1);
-      expect(TravelRouteLayer.markerEvery(long, 6, 14), 2);
-      expect(TravelRouteLayer.markerEvery(long, 1, 14), 10);
-    });
-
-    test('the 3D map takes the route and the flags over from the 2D map', () {
-      final m3 = GameMap3D.fromGameMap(map(routes: [route]));
+    test('the 3D map takes the route and the flags over from the description', () {
+      final m3 = GameMap3D.fromDescription(map(routes: [route]));
       expect(m3.travelRoutes, [route]);
       expect(m3.travelDestinations, const [Position(x: 6, y: 4)]);
     });

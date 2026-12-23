@@ -10,8 +10,8 @@ import 'realistic/realistic_map_renderer.dart';
 /// [MapRenderInput] into a widget and reports taps through the callbacks of
 /// `input.map`.
 ///
-/// A renderer that cannot start (no GPU support, an error) shows the classic map
-/// and calls `input.onFallback` once.
+/// A renderer other than the classic one that cannot start (no GPU support, an
+/// error) shows the classic map and calls `input.onFallback` once.
 abstract interface class MapRenderer {
   Widget build(MapRenderInput input, {Key? key});
 }
@@ -21,7 +21,7 @@ class ClassicMapRenderer implements MapRenderer {
   const ClassicMapRenderer();
 
   @override
-  Widget build(MapRenderInput input, {Key? key}) => GameMap3D.fromGameMap(input.map,
+  Widget build(MapRenderInput input, {Key? key}) => GameMap3D.fromDescription(input.map,
       key: key,
       ghost: input.ghost,
       wallPlan: input.wallPlan,
@@ -43,8 +43,7 @@ class ClassicMapRenderer implements MapRenderer {
       passengers: input.passengers,
       controlsInsets: input.controlsInsets,
       showPosition: input.showPosition,
-      factions: input.factions,
-      onFallback: input.onFallback);
+      factions: input.factions);
 }
 
 /// The renderer for a style.

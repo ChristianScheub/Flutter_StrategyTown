@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:game_core/game_core.dart';
 
-import '../widgets/mini_map.dart';
+import '../widgets/explored_area.dart';
 import 'auto_harvest/auto_harvest_save.dart';
 import 'recording/recording_codec.dart';
 import 'recording/recording_save.dart';

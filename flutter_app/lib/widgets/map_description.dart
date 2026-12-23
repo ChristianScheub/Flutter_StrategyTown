@@ -1,0 +1,89 @@
+import 'package:flutter/foundation.dart' show VoidCallback;
+import 'package:game_core/game_core.dart';
+
+import '../services/auto_harvest/auto_travel_service.dart';
+import '../ui3d/render/event_marks.dart';
+import 'explore_marks.dart';
+import 'explored_area.dart';
+import 'founding_view.dart';
+import 'map_controller.dart';
+
+/// What a map shows and where its taps go: the game screen builds it, the map
+/// renderer draws it.
+class MapDescription {
+  final TileMap map;
+  final List<Unit> units;
+  final List<Building> buildings;
+  final Position cameraPosition;
+  final String? selectedUnitId;
+  final String? selectedBuildingId;
+  final Position? selectedTilePosition;
+  final List<Position> validMovePositions;
+
+  /// Sea mines the player can see (own ones, and enemy ones next to a boat).
+  final List<Position> mines;
+  final Function(Position) onTileTap;
+  final Function(String) onUnitTap;
+  final Function(String) onBuildingTap;
+  final GameMapController? controller;
+  final List<Unit>? enemyUnits;
+  final List<Building>? enemyBuildings;
+
+  /// What the player has seen so far (for the mini map); none: no mini map.
+  final ExploredArea? explored;
+
+  /// With fog of war: whether the player sees a tile now (others' things
+  /// elsewhere are drawn as remembered, faded). Null: no fog of war.
+  final bool Function(Position p)? inSight;
+
+  /// Where own travelling units are going (a flag on each tile).
+  final List<Position> travelDestinations;
+
+  /// Planned ways of own travelling units (a line with the turn stops).
+  final List<TravelRoute> travelRoutes;
+
+  /// Where own exploring units are heading (a flag and a dashed line each).
+  final List<ExploreMark> exploreMarks;
+
+  /// While a settler is selected in a game with a city gap: the zones round
+  /// the cities and the free sites (null: none).
+  final FoundingView? founding;
+
+  /// Opens the world overview (a button under the mini map; null: none).
+  final VoidCallback? onOverview;
+
+  /// Whether the borders of the land are shown, and the switch for it (null: no switch).
+  final bool territoryOn;
+  final VoidCallback? onTerritory;
+
+  /// Ruins, the sword's reach and a plague (random events; null: none).
+  final EventMarks? eventMarks;
+
+  const MapDescription({
+    this.controller,
+    required this.map,
+    required this.units,
+    required this.buildings,
+    required this.cameraPosition,
+    this.selectedUnitId,
+    this.selectedBuildingId,
+    this.selectedTilePosition,
+    this.validMovePositions = const [],
+    this.mines = const [],
+    required this.onTileTap,
+    required this.onUnitTap,
+    required this.onBuildingTap,
+    this.enemyUnits,
+    this.enemyBuildings,
+    this.explored,
+    this.inSight,
+    this.travelDestinations = const [],
+    this.travelRoutes = const [],
+    this.exploreMarks = const [],
+    this.founding,
+    this.onOverview,
+    this.territoryOn = true,
+    this.onTerritory,
+    this.eventMarks,
+  });
+}

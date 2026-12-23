@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
 import 'package:flutter_city_frontend/widgets/auto_explore_button.dart';
-import 'package:flutter_city_frontend/widgets/mini_map.dart';
+import 'package:flutter_city_frontend/widgets/explored_area.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
