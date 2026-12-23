@@ -71,6 +71,8 @@ every game, the tool does not) and the drawing of the map.
 | 12-23 05:52 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` (1 run each) | main + PR 475; before: `93120394` | own runs only | 6.3 / 20.6 / 41.8 s (before: 7.3 / 23.5 / 42.6) | 0.6 / 1.3 / 0.6 s | **~6.9 / ~22 / ~42 s: reached (barely, one run) / ~1.6x / ~6x over** | 7 / 14 / 7 s |
 | 12-23 06:55 | rounds 1-20 / 1-40 / 81-100, opponents `easy` (1 run each, alternated with the older build) | main through PR 479; before: main + PR 475 | own runs only; VM 15-20 % slower than at 05:52 | 3.7 / 8.5 / 16.5 s (before, same hour: 4.1 / 9.6 / 18.1) | 0.6 / 1.3 / 0.6 s | **~4.3 / ~9.8 / ~17 s: reached / reached / ~2.4x over** | 7 / 14 / 7 s |
 | 12-23 06:55 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` | main through PR 479; before: main + PR 475 | same | 7.3 / 24.5 / 48.8 s (before, same hour: 7.4 / 24.5 / 50.2) | 0.6 / 1.3 / 0.6 s | **~7.9 / ~26 / ~49 s: ~1.1x / ~1.8x / ~7x over** | 7 / 14 / 7 s |
+| 12-23 07:58 | rounds 1-20 / 1-40 / 81-100, opponents `easy` (1 run each, alternated with the older build) | main `4021523e` (through PR 483); before: through PR 479 | own runs only | 3.3 / 7.9 / 13.5 s (before, same hour: 3.4 / 8.0 / 13.7) | 0.6 / 1.3 / 0.6 s | **~3.9 / ~9.2 / ~14 s: reached / reached / ~2x over** | 7 / 14 / 7 s |
+| 12-23 07:58 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` (2 alternating runs each) | main `4021523e`; before: through PR 479 | own runs only | 5.3 / 16.8-17.2 / 36.0-36.1 s (before: 5.5-6.3 / 17.9-19.9 / 42.1-42.4) | 0.6 / 1.3 / 0.6 s | **~5.9 / ~18 / ~37 s: reached / ~1.3x / ~5x over** | 7 / 14 / 7 s |
 | 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
 | 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
 
@@ -142,6 +144,10 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 59 | The planning pass (`findBreach`, land flood, threat model) | largest block on the deciding side | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 482 | **merged**: breach search window 256 -> 512 (static arrays 3 -> 13 MB of memory; 384 would be about half) | ~3 % `easy` late (14 AOT pairs, faster in 9; findBreach 7.2 -> 4.3 % by profile); `hardRules` no difference (session) |
 | 60 | Applying Attack, and the round end | 1.2 + 1.2 s | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 483 | **merged 07:47**: tower fire asks only the tiles in range; applying Attack: nothing worth cutting | round ends 1.31 -> 0.57 s over rounds 81-100 (4/4 pairs, session); whole run within noise |
 | 61 | Old against current main again, with save and load | "without behaviour change" has to hold for everything merged | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done** 07:45: `f44a67b8` against main through PR 481 identical in every round (side `hardRules`; computers `easy` and `hardRules`, fog off and on, two seeds, 100 rounds each; save and load after round 50 with fog) | not covered: the app's `SaveCodec` storage, recordings, UI |
+| 62 | Threat model, weakest neighbour, food balance | 3.6 + 1.9 + 1.2 % of an `easy` late run | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 07:59 | unknown |
+| 63 | Fresh late-game profile: what is still repeated work | the old list is used up | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 07:59 | (finds items) |
+| 64 | Applying the diplomacy commands | propose ~0.5 s of the late rounds | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 07:59 | unknown |
+| 65 | Keeping the research race | follow-up of item 51 | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 484 | **closed without merge** 07:55: no measured gain | none |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -231,3 +237,6 @@ accepted commands were logged and replayed without any computer logic (checksums
 - **06:55** Hourly round. PRs 473 and 479 merged since 05:55. Alternated runs against the 05:52 build: late `easy` -9 %,
   late `hardRules` -3 % (one run each). The VM is slower this hour. New: items 56, 57.
 - **06:55** Item 56: deciding against applying measured; no behaviour-neutral factor of 2 found.
+- **07:58** Hourly round. PRs 480-483 merged. Own alternated runs: late `hardRules` 42.1-42.4 -> 36.0-36.1 s (-15 %, more
+  than the sum of what the sessions measured one by one), late `easy` unchanged within noise. `hardRules` rounds 1-20 now
+  reach the goal. New: items 62-65.
