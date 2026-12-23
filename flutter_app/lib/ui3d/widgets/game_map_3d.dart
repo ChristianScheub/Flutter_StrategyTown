@@ -564,11 +564,37 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (c == null) return;
     c.jumpToPosition = flyTo;
     c.screenOf = _screenOfTile;
+    c.panBy = _panByKeys;
+    c.zoomBy = _zoomByKeys;
+    c.closeOverlay = _closeBorders;
     c.setZoom =
         (z) => setState(() {
               _camera.zoom = (z * IsoCamera.fromFlatZoom).clamp(_camera.zoomFloor, IsoCamera.maxZoom);
               _keepInView();
             });
+  }
+
+  void _panByKeys(Offset delta) {
+    if (!mounted) return;
+    _flight.stop();
+    _stopGlide();
+    setState(() {
+      _camera.panBy(delta);
+      _keepInView();
+    });
+  }
+
+  void _zoomByKeys(double factor) {
+    if (!mounted) return;
+    _flight.stop();
+    _stopGlide();
+    _zoomBy(factor);
+  }
+
+  bool _closeBorders() {
+    if (!mounted || !_bordersOpen) return false;
+    setState(() => _bordersOpen = false);
+    return true;
   }
 
   @override
@@ -856,16 +882,26 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _glideVelocity = Offset.zero;
   }
 
+  /// The mouse wheel zooms; on a touchpad two fingers move the map and a
+  /// pinch zooms (in a browser these arrive as signals, not as gestures).
   void _onPointerSignal(PointerSignalEvent e) {
-    if (e is PointerScrollEvent) {
-      GestureBinding.instance.pointerSignalResolver.register(e, (event) {
-        final s = event as PointerScrollEvent;
-        setState(() {
-          _camera.zoomAt(s.localPosition, math.exp(-s.scrollDelta.dy / 400));
-          _keepInView();
-        });
+    if (e is! PointerScrollEvent && e is! PointerScaleEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+      _flight.stop();
+      _stopGlide();
+      setState(() {
+        if (event is PointerScaleEvent) {
+          _camera.zoomAt(event.localPosition, event.scale);
+        } else if (event is PointerScrollEvent) {
+          if (event.kind == PointerDeviceKind.trackpad) {
+            _camera.panBy(-event.scrollDelta);
+          } else {
+            _camera.zoomAt(event.localPosition, math.exp(-event.scrollDelta.dy / 400));
+          }
+        }
+        _keepInView();
       });
-    }
+    });
   }
 
   List<SceneObject> _scene = const [];
