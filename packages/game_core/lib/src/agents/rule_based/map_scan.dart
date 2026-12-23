@@ -185,9 +185,10 @@ class MapScan {
   /// Works when [target] itself cannot be entered (e.g. a city with defenders
   /// standing in it): it heads for the nearest reachable tile within [range].
   ///
-  /// [noRoute], when given, is asked for the step when no route was found
-  /// (instead of the plain step toward the target).
-  Position? stepToAttack(Unit unit, Position target, int range, {Position? Function()? noRoute}) {
+  /// [noRoute], when given, is asked for the step when no route was found,
+  /// and told the plain step toward the target, which is taken when it
+  /// answers null.
+  Position? stepToAttack(Unit unit, Position target, int range, {Position? Function(Position? plain)? noRoute}) {
     if (unit.position.manhattanDistance(target) <= range) return null;
     final direct = stepToward(unit, target);
     if (direct != null && PathFinder.path(state, unit, target) != null) return direct;
@@ -207,7 +208,7 @@ class MapScan {
       final route = PathFinder.path(state, unit, c, maxNodes: 3000);
       if (route != null && (best == null || route.length < best.length)) best = route;
     }
-    if (best == null && noRoute != null) return noRoute() ?? direct;
+    if (best == null && noRoute != null) return noRoute(direct) ?? direct;
     if (best == null || best.isEmpty) return direct;
     if (danger != null) return _safeStep(best, MovementRules.reachBudget(state, unit));
     return MovementRules.legEnd(state, unit, best);
