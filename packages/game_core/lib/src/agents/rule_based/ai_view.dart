@@ -1001,8 +1001,14 @@ class AiView {
 
   List<Building> get myCities =>
       _part(myBuildings, 'cities', _isCity).toList();
-  List<Building> get enemyCities =>
-      _part(enemyBuildings, 'cities', _isCity).toList();
+  List<Building> get enemyCities => _enemyCityList.toList();
+
+  /// The city centres and the towers among [enemyBuildings], in its order: picked from those of the whole state (which
+  /// follow the list from building to building) instead of from every enemy building for each new list.
+  late final List<Building> _enemyCityList = _opponentsOnly(_part(state.buildings, 'anyCity', _isCity));
+  late final List<Building> _enemyTowerList = _opponentsOnly(_part(state.buildings, 'anyTower', _isTower));
+
+  List<Building> _opponentsOnly(List<Building> all) => _filtered(all, (b) => _isOpponent(b.ownerID));
 
   static bool _isCity(Building b) => b.type == BuildingType.cityCenter;
 
@@ -1355,8 +1361,8 @@ class AiView {
   late final List<Building> knownEnemyTowers = _knownEnemyTowers();
 
   List<Building> _knownEnemyTowers() {
-    final cities = _part(enemyBuildings, 'cities', _isCity);
-    final towers = _part(enemyBuildings, 'towers', _isTower), out = <Building>[];
+    final cities = _enemyCityList;
+    final towers = _enemyTowerList, out = <Building>[];
     for (var i = 0; i < towers.length; i++) {
       final t = towers[i];
       // Near a city, or in sight (the same as being in [visibleEnemyTowers],
