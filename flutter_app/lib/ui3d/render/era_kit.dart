@@ -30,7 +30,7 @@ const Color _concreteDark = Color(0xFF98968F);
 const Color _band = Color(0xFF34414A);
 // VI
 const Color _glassBlue = Color(0xFF6D8796);
-const Color _composite = Color(0xFFE4E6E3);
+const Color _composite = Color(0xFFD2D6D4);
 const Color _solarCell = Color(0xFF2C3C55);
 const Color _lamp = Color(0xFFBFE3D2);
 

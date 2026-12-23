@@ -486,7 +486,7 @@ extension _SpecialModels on ModelPainter {
   double _missileDefence(Canvas canvas, _Iso o, Color owner, double t) {
     _pad(canvas, o, 0.38);
     final foot = _Iso(o.p(-0.14, -0.14), o.s);
-    _drum(canvas, foot, 0.11, 0.07, 3, 17, const Color(0xFFE4E6E3));
+    _drum(canvas, foot, 0.11, 0.07, 3, 17, const Color(0xFFD2D6D4));
     _lines(canvas, Path()..addPolygon([foot.p(-0.064, 0.064, 11), foot.p(0.064, 0.064, 11), foot.p(0.064, -0.064, 11)], false), const Color(0xFFBFE3D2), 1.3);
     // The dish looks up and to the left.
     final c = foot.p(0, 0, 25);
