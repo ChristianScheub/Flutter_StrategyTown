@@ -63,7 +63,10 @@ class AiPlan {
   /// can survive, so military spending is allowed beyond a real emergency.
   final bool economyGate;
 
-  final int farmsTarget;
+  /// Worked out when first asked (see [decide]).
+  late final int farmsTarget = _farms ?? _farmsWhenAsked!();
+  final int? _farms;
+  final int Function()? _farmsWhenAsked;
   final int lumberTarget;
   final int minesTarget;
   final int citiesTarget;
@@ -144,12 +147,14 @@ class AiPlan {
   /// shore, and the sky or the sea is the way.
   final bool landShut;
 
-  const AiPlan({
+  /// Give [farmsTarget], or [farmsWhenAsked] to work it out only if it is read.
+  AiPlan({
     required this.phase,
     required this.posture,
     required this.threat,
     required this.economyGate,
-    required this.farmsTarget,
+    int? farmsTarget,
+    int Function()? farmsWhenAsked,
     required this.lumberTarget,
     required this.minesTarget,
     required this.citiesTarget,
@@ -167,7 +172,8 @@ class AiPlan {
     this.attackReady = false,
     this.campaignTarget,
     this.landShut = false,
-  });
+  })  : _farms = farmsTarget,
+        _farmsWhenAsked = farmsWhenAsked;
 
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
     final cities = v.myCities.length;
@@ -180,11 +186,15 @@ class AiPlan {
     final threat = ThreatModel.assess(v, mem, profile, economyGate: gate);
     final posture = threat.posture;
 
-    // More farms when the units eat more than the farms bring in.
-    final foodNet = UpkeepRules.netFood(v.state, v.me);
-    final hungry = foodNet < 0 && v.amount(ResourceType.food) < -foodNet * 25;
-    final extraFarms = hungry ? ((-foodNet) / 12).ceil().clamp(1, 6) : 0;
-    final farmsTarget = ((2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2)) + extraFarms;
+    // More farms when the units eat more than the farms bring in. The pass that
+    // only looks for a war target never asks, and the food balance is not free.
+    int farmsTarget() {
+      final foodNet = UpkeepRules.netFood(v.state, v.me);
+      final hungry = foodNet < 0 && v.amount(ResourceType.food) < -foodNet * 25;
+      final extraFarms = hungry ? ((-foodNet) / 12).ceil().clamp(1, 6) : 0;
+      return ((2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2)) + extraFarms;
+    }
+
     final lumberTarget = (1 + cities + turn ~/ 30).clamp(1, 2 * cities + 1);
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
     final k = mem.knobs;
@@ -422,7 +432,7 @@ class AiPlan {
       posture: posture,
       threat: threat,
       economyGate: gate,
-      farmsTarget: farmsTarget,
+      farmsWhenAsked: farmsTarget,
       lumberTarget: lumberTarget,
       minesTarget: minesTarget,
       citiesTarget: citiesTarget,
