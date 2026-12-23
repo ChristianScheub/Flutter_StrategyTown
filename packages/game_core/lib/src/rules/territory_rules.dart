@@ -32,11 +32,24 @@ abstract final class TerritoryRules {
   /// A new set for every call (the territory keeps the owners, the diplomacy the statuses); it may be changed by the caller.
   static Set<String> closedOwners(GameState state, String player) {
     final land = Territory.of(state);
+    // Whether one player's land is closed to another asks only the diplomacy
+    // and the round: the answers are kept while those are the same (a command
+    // that moves a border asks them for every pair of players).
+    if (!identical(state.diplomacy, _askedDiplomacy) || state.turn != _askedTurn) {
+      _answers.clear();
+      _askedDiplomacy = state.diplomacy;
+      _askedTurn = state.turn;
+    }
+    final answers = _answers[player] ??= {};
     return {
       for (final owner in land.owners)
-        if (isClosed(state, player, owner)) owner,
+        if (answers[owner] ??= isClosed(state, player, owner)) owner,
     };
   }
+
+  static Diplomacy? _askedDiplomacy;
+  static int _askedTurn = 0;
+  static final Map<String, Map<String, bool>> _answers = {};
 
   /// The land that is closed to [player]: what the searches ask for every tile. With [covert] (the move of a unit with a stealth that
   /// was sent with the flag, 6.2.3 rule 1) only the tiles that hold a building of a land owner are closed: a covert unit may pass
