@@ -1,0 +1,67 @@
+[
+  {
+    "id": "v2_rocket",
+    "file": "v2_rocket.glb",
+    "kind": "v2Rocket",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": -0.1,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "cruise_missile",
+    "file": "cruise_missile.glb",
+    "kind": "cruiseMissile",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": -0.1,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "ballistic_missile",
+    "file": "ballistic_missile.glb",
+    "kind": "ballisticMissile",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": -0.1,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "icbm",
+    "file": "icbm.glb",
+    "kind": "icbm",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": -0.1,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "nuclear_warhead",
+    "file": "nuclear_warhead.glb",
+    "kind": "nuclearWarhead",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": -0.1,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  }
+]

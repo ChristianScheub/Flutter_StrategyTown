@@ -30,7 +30,8 @@ PAINT = {
     'olive': srgb(114, 116, 96), 'olive_dark': srgb(82, 86, 72), 'grey': srgb(132, 138, 142), 'grey_dark': srgb(84, 90, 96),
     'navy_grey': srgb(96, 108, 118), 'white': srgb(196, 196, 190), 'black': srgb(34, 35, 36), 'metal': srgb(112, 110, 106),
     'steel_dark': srgb(62, 62, 62), 'rubber': srgb(26, 26, 26), 'glass': srgb(34, 46, 54), 'sensor': srgb(20, 34, 40),
-    'brass': srgb(122, 102, 66), 'tan': srgb(150, 138, 112), 'rust': srgb(110, 78, 58),
+    'brass': srgb(122, 102, 66), 'concrete': srgb(150, 146, 136), 'concrete_dark': srgb(104, 100, 92), 'hazard': srgb(168, 138, 40), 'hazard_dark': srgb(126, 104, 40),
+    'silver': srgb(168, 170, 170), 'red_dull': srgb(128, 56, 44), 'tan': srgb(150, 138, 112), 'rust': srgb(110, 78, 58),
 }
 
 
@@ -277,7 +278,7 @@ def _bake(parts, soot, ao_dist):
                 l[p.col] = (c[0] * k, c[1] * k, c[2] * k, 1)
 
 
-def build(name, parts, scale, soot=(), ao_dist=1.2, rotations=None):
+def build(name, parts, scale, soot=(), ao_dist=1.2, rotations=None, lift=H):
     """bakes and exports the parts as <OUT>/<name>.glb; parts in metres, scaled by `scale` to tile units"""
     for p in parts:
         bmesh.ops.recalc_face_normals(p.bm, faces=p.bm.faces)
@@ -300,7 +301,7 @@ def build(name, parts, scale, soot=(), ao_dist=1.2, rotations=None):
             d.color = v
         me.color_attributes.active_color = small
         ob = bpy.data.objects.new(p.name, me); bpy.context.scene.collection.objects.link(ob)
-        ob.location = p.origin * scale + Vector((0, 0, H))
+        ob.location = p.origin * scale + Vector((0, 0, lift))
         if rotations and p.name in rotations:
             ob.rotation_euler = rotations[p.name][0]
         objs.append(ob)
