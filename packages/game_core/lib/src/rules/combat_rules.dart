@@ -234,6 +234,21 @@ class CombatRules {
     return false;
   }
 
+  /// The places in [buildings] of the buildings within [range] tiles (Manhattan) of [center], in the order of the list:
+  /// what a walk over all of them finds, asked tile by tile.
+  static List<int> buildingPlacesWithin(List<Building> buildings, Position center, int range) {
+    final index = _buildingsAt(buildings);
+    final out = <int>[];
+    for (var dx = -range; dx <= range; dx++) {
+      final rest = range - dx.abs();
+      for (var dy = -rest; dy <= rest; dy++) {
+        final at = index.at(center.x + dx, center.y + dy);
+        if (at != null) out.addAll(at);
+      }
+    }
+    return out..sort();
+  }
+
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
     final buildings = state.buildings;
     final at = _buildingsAt(buildings).at(pos.x, pos.y);
