@@ -52,9 +52,19 @@ class UpgradeModule {
     return sum;
   }
 
-  /// The first building of the state with [id], or null (a plain loop).
+  /// Where my buildings stood in the list at the first look-up by id: an upgrade replaces a building in its place, so
+  /// the place holds for the whole turn (a building found elsewhere is looked for one by one).
+  Map<String, int>? _places;
+
+  /// The building of the state with [id] (ids are unique within a list), or null.
   Building? _buildingById(String id) {
     final buildings = s.state.buildings;
+    final places = _places ??= {
+      for (var i = 0; i < buildings.length; i++)
+        if (buildings[i].ownerID == s.playerId) buildings[i].id: i,
+    };
+    final at = places[id];
+    if (at != null && at < buildings.length && buildings[at].id == id) return buildings[at];
     for (var i = 0; i < buildings.length; i++) {
       if (buildings[i].id == id) return buildings[i];
     }
@@ -190,7 +200,7 @@ class UpgradeModule {
       if (raised >= catchUpPerTurn) break;
       raised++;
       for (var guard = 0; guard < 300; guard++) {
-        final current = s.state.buildings.where((x) => x.id == t.id).firstOrNull;
+        final current = _buildingById(t.id);
         if (current == null || current.level >= wanted) break;
         final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
         if (!cost.entries.every((e) => e.value <= catchUpShare * v.amount(e.key))) break;

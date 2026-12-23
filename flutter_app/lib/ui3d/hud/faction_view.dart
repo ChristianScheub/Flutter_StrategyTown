@@ -2,19 +2,21 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import 'faction_colors.dart';
+
 /// What the display knows about the factions of a scenario that does not change while the game is played: who owns
 /// which tile, the colour of each faction and where its name is written. Made once for a scenario (see
 /// `factionTablesProvider`); the counts that change with every round are in [FactionView].
 class FactionTables {
-  FactionTables._(this.scenarioId, this.layer, this.factions, this.territory, this.centers, this.tiles);
+  FactionTables._(this.scenarioId, this.layer, this.factions, this.territory, this.centers, this.tiles, this.colors);
 
   /// The tables of the scenario [scenario] on its region layer [layer].
   factory FactionTables.of(Scenario scenario, RegionLayer layer) {
     final start = scenario.start;
     final factions = start is SiteStart ? start.factionsOn(layer) : const <Faction>[];
     final territory = FactionTerritory(layer, factions);
-    final (centers, tiles) = _places(layer, territory, factions);
-    return FactionTables._(scenario.id, layer, factions, territory, centers, tiles);
+    final (centers, tiles, neighbours) = _places(layer, territory, factions);
+    return FactionTables._(scenario.id, layer, factions, territory, centers, tiles, FactionColors.assign(neighbours));
   }
 
   final String scenarioId;
@@ -32,22 +34,20 @@ class FactionTables {
   /// The index of the faction with this id, or -1.
   int indexOf(String factionId) => factions.indexWhere((f) => f.id == factionId);
 
-  /// The colour of faction [i]: the faction's own when it has one, else hues a golden angle apart, so that neighbours in
-  /// the list differ, none of them blue (the sea is blue, and a blue country looks like water).
-  Color colorOf(int i) {
-    final own = factions[i].colour;
-    return own != null ? Color(own) : _palette[i % _palette.length];
-  }
+  /// The colour of each faction on the map and in the menus (see [FactionColors]; the colour a scenario names is not used, so
+  /// that neighbours can always be told apart).
+  final List<Color> colors;
 
-  static final List<Color> _palette = [
-    // 285 degrees of hue, from 255 round to 180: purple, red, orange, yellow, green, teal.
-    for (var i = 0; i < 64; i++) HSLColor.fromAHSL(1, (255 + (i * 137.508) % 285) % 360, 0.55, 0.52).toColor(),
-  ];
+  Color colorOf(int i) => colors[i];
 
-  static (List<Position>, List<int>) _places(RegionLayer layer, FactionTerritory territory, List<Faction> factions) {
+  /// How far across water two countries still count as neighbours, in tiles.
+  static const List<int> _reach = [1, 8, 16];
+
+  static (List<Position>, List<int>, List<Set<int>>) _places(RegionLayer layer, FactionTerritory territory, List<Faction> factions) {
     final n = factions.length;
     final f = layer.frame;
     final sx = List.filled(n, 0), sy = List.filled(n, 0), count = List.filled(n, 0);
+    final neighbours = List.generate(n, (_) => <int>{});
     for (var y = f.minY; y <= f.maxY; y++) {
       for (var x = f.minX; x <= f.maxX; x++) {
         final i = territory.factionIndexAt(x, y);
@@ -55,6 +55,17 @@ class FactionTables {
         sx[i] += x;
         sy[i] += y;
         count[i]++;
+        // Beside each other: across a border, or across a strait.
+        for (final d in _reach) {
+          for (final (nx, ny) in [(x + d, y), (x, y + d)]) {
+            if (nx > f.maxX || ny > f.maxY) continue;
+            final j = territory.factionIndexAt(nx, ny);
+            if (j >= 0 && j != i) {
+              neighbours[i].add(j);
+              neighbours[j].add(i);
+            }
+          }
+        }
       }
     }
     final best = List<Position?>.filled(n, null), bestD = List.filled(n, 1 << 30);
@@ -81,13 +92,13 @@ class FactionTables {
       return Position(x: f.minX + f.width ~/ 2, y: f.minY + f.height ~/ 2);
     }
 
-    return ([for (var i = 0; i < n; i++) best[i] ?? fallback(i)], count);
+    return ([for (var i = 0; i < n; i++) best[i] ?? fallback(i)], count, neighbours);
   }
 }
 
 /// The factions of the running scenario as the display shows them: a colour and a name for each, and what the display
 /// says about each now (how many cities it holds, whether it is out). Null for every game without a scenario.
-/// The display modules (the overview, the mini map, the far view) are given one and know no scenario.
+/// The display modules (the overview, the mini map) are given one and know no scenario.
 class FactionView {
   const FactionView._(this.tables, this.own, this.players, this.cities, this.out, this.showCounts);
 
@@ -127,6 +138,12 @@ class FactionView {
   /// Without fog of war the display says how many cities each faction holds; with it only for the player's own faction
   /// (the others are not known).
   final bool showCounts;
+
+  /// The colour of each player that plays a faction, for everything that colours things by their owner.
+  Map<String, Color> get playerColours => {
+        for (var i = 0; i < players.length; i++)
+          if (players[i] != null) players[i]!: tables.colorOf(i),
+      };
 
   int get length => tables.factions.length;
   String idOf(int i) => tables.factions[i].id;

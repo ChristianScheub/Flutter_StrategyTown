@@ -307,6 +307,7 @@ class ResearchModule {
     final area = CityArea.of(s.state);
     final growing = type == BuildingType.housing ? mem.growCity : null;
     final cities = v.economyCities(builder.position);
+    Map<int, int>? liked;
     for (final city in cities) {
       if (growing != null && city.id != growing) continue;
       final sites = [
@@ -314,15 +315,12 @@ class ResearchModule {
           if (BuildRules.zoneError(s.state, s.playerId, type, p) == null && !v.underTowerFire(p)) p,
       ];
       if (sites.isEmpty) continue;
-      int score(Position p) {
-        var n = 0;
-        for (final b in s.state.buildings) {
-          if (b.ownerID != s.playerId || b.position.manhattanDistance(p) != 1) continue;
-          if (_likes(type, b.type)) n += 10;
-        }
-        return n - p.manhattanDistance(builder.position);
-      }
-      sites.sort((a, b) => score(b).compareTo(score(a)));
+      // Ten for each liked neighbour of mine, less the walk. Worked out once per site, as the sort asks again and again.
+      final near = liked ??= _likedTiles(type);
+      final score = {
+        for (final p in sites) p: 10 * _likedAround(near, p) - p.manhattanDistance(builder.position),
+      };
+      sites.sort((a, b) => score[b]!.compareTo(score[a]!));
       for (final p in sites.take(5)) {
         if (p == builder.position || PathFinder.path(s.state, builder, p, maxNodes: 1500) != null) return p;
       }
@@ -330,6 +328,24 @@ class ResearchModule {
     if (type != BuildingType.housing && !landmarkTypes.contains(type)) _wantGrowth(v);
     return null;
   }
+
+  /// How many of my buildings that [type] likes to stand next to ([_likes]) are on each tile, by [Position.hashKey].
+  Map<int, int> _likedTiles(BuildingType type) {
+    final tiles = <int, int>{};
+    for (final b in s.state.buildings) {
+      if (b.ownerID != s.playerId || !_likes(type, b.type)) continue;
+      final k = Position.hashKey(b.position.x, b.position.y);
+      tiles[k] = (tiles[k] ?? 0) + 1;
+    }
+    return tiles;
+  }
+
+  /// The number in [tiles] ([_likedTiles]) on the four tiles right next to [p].
+  static int _likedAround(Map<int, int> tiles, Position p) =>
+      (tiles[Position.hashKey(p.x + 1, p.y)] ?? 0) +
+      (tiles[Position.hashKey(p.x - 1, p.y)] ?? 0) +
+      (tiles[Position.hashKey(p.x, p.y + 1)] ?? 0) +
+      (tiles[Position.hashKey(p.x, p.y - 1)] ?? 0);
 
   /// Whether [type] gains from standing next to [neighbour] (see the
   /// neighbourhood bonuses of the rules).

@@ -46,7 +46,7 @@ class WorldLand {
 /// the colour of its terrain; laid over with the colour of its owner (the player's own land in
 /// gold) and a darker pixel on every border between two owners ([WorldLand]).
 ///
-/// The world overview, the mini map and the far view of the map draw this one picture, scaled, instead of
+/// The world overview and the mini map draw this one picture, scaled, instead of
 /// hundreds of thousands of tiles. It is made again only when the shown world changes, and can be
 /// made in the background (a few milliseconds a frame, see [ensure]): on the web one thread does
 /// everything, and a map of Europe is 300,000 tiles. A picture that cannot be made (a backend

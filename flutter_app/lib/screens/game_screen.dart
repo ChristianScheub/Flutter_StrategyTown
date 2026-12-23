@@ -2168,8 +2168,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
-    // The factions of the scenario for the far view and the mini map (read where the map is built; watched here).
-    ref.watch(factionViewProvider);
+    // The factions of the scenario for the mini map and the overview (read where the map is built; watched here), and their
+    // colours for everything that is coloured by its owner.
+    OwnerColors.assigned = ref.watch(factionViewProvider)?.playerColours ?? const {};
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);

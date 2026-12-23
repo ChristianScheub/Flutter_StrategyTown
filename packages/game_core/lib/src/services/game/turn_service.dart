@@ -55,21 +55,38 @@ class TurnService extends BaseGameService {
     setSelection(Selection.none);
   }
 
-  /// How long the screen gets to draw between two steps of a round.
-  static Duration breath = const Duration(milliseconds: 16);
+  /// How long the screen gets before the first step of a round in steps: one
+  /// frame, so that the answer to the tap is drawn before the work begins.
+  static Duration firstBreath = const Duration(milliseconds: 16);
+
+  /// How long each later pause of a round in steps is. Zero hands the event loop
+  /// what waits (input, a frame that is due) and goes on at once, so the pauses
+  /// cost no time of their own (a browser may round a zero timer up to 4 ms).
+  static Duration breath = Duration.zero;
+
+  /// How much work a round in steps does before it pauses again (checked after
+  /// each computer player, so a pause comes after the player that fills the
+  /// slice): input waits no longer than about this, or one player's turn.
+  static Duration slice = const Duration(milliseconds: 50);
 
   /// The same round as [nextTurn], but each computer player moves in a step of
-  /// its own with a pause before it and after it: the screen answers the tap
-  /// at once and keeps drawing, instead of standing still for the whole round.
-  /// The result is the same state as [nextTurn] gives.
+  /// its own, with pauses for the screen: one before the first step, so that the
+  /// screen answers the tap at once, then one whenever the work since the last
+  /// pause adds up to [slice] or more, so that it keeps drawing instead of
+  /// standing still for the whole round. The result is the same state as
+  /// [nextTurn] gives.
   Future<void> nextTurnAsync() async {
     final start = state;
     if (start.isGameOver) return;
-    await Future<void>.delayed(breath);
+    await Future<void>.delayed(firstBreath);
+    final worked = Stopwatch()..start();
     var current = start;
     for (final step in _orchestrator.runAiPlayersSteps(start)) {
       current = step;
-      await Future<void>.delayed(breath);
+      if (worked.elapsed >= slice) {
+        await Future<void>.delayed(breath);
+        worked.reset();
+      }
     }
     updateState(finishRound(current, recordRound: true));
     setSelection(Selection.none);

@@ -4,7 +4,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
+import 'package:flutter_city_frontend/ui3d/hud/faction_colors.dart';
 import 'package:flutter_city_frontend/ui3d/hud/faction_view.dart';
+import 'package:flutter_city_frontend/ui3d/theme/ui3d_theme.dart';
 import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show OwnerColors;
 import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
@@ -89,6 +91,46 @@ void main() {
         final hue = HSLColor.fromColor(tables.colorOf(i)).hue;
         expect(hue < 180 || hue > 255, isTrue, reason: '${nations[i].name}: hue $hue');
       }
+    });
+
+    test('tell neighbours apart, in every scenario', () {
+      for (final scenario in [europe2020, europeMedieval]) {
+        final made = FactionTables.of(scenario, Maps.layerOf((scenario.start as SiteStart).regions));
+        final layer = made.layer;
+        final f = layer.frame;
+        var closest = 9.0;
+        var pair = '';
+        for (var y = f.minY; y <= f.maxY; y++) {
+          for (var x = f.minX; x < f.maxX; x++) {
+            final i = made.indexAt(x, y);
+            // (beside each other across a border to the east or to the south)
+            for (final j in [made.indexAt(x + 1, y), made.indexAt(x, y + 1)]) {
+              if (i < 0 || j < 0 || i == j) continue;
+              final d = FactionColors.distance(made.colorOf(i), made.colorOf(j));
+              if (d < closest) {
+                closest = d;
+                pair = '${made.factions[i].name} / ${made.factions[j].name}';
+              }
+            }
+          }
+        }
+        // ignore: avoid_print
+        print('${scenario.id}: the most alike neighbours $pair ${closest.toStringAsFixed(2)}');
+        expect(closest, greaterThan(0.18), reason: '${scenario.id}: $pair');
+        expect({for (var i = 0; i < made.factions.length; i++) made.colorOf(i)}, hasLength(made.factions.length), reason: 'no colour twice');
+      }
+    });
+
+    test('the players of the countries get them, the own one stays blue', () {
+      final view = viewOf(europe(nation: 'FRA'))!;
+      final germany = view.players[index('DEU')]!;
+      final colours = view.playerColours;
+      expect(colours[germany], tables.colorOf(index('DEU')));
+      OwnerColors.assigned = colours;
+      addTearDown(() => OwnerColors.assigned = const {});
+      final owners = OwnerColors.of(colours.keys);
+      expect(owners.of(germany, own: false), tables.colorOf(index('DEU')));
+      expect(owners.of(germany, own: true), Ui3dTheme.ownColor);
     });
 
     test('lay a country over the terrain, gold for the own country, darker on a border', () {

@@ -11,8 +11,9 @@ import 'game_command.dart';
 
 /// A readable trace of what happens in a game: every accepted command of
 /// every player plus its consequences (buildings captured or destroyed, units
-/// lost). Off by default; the app switches it on and prints one `[EVENT]` line
-/// per entry, so a lost game can be replayed from the console afterwards.
+/// lost). Off by default; started with `flutter run --dart-define=EVENT_LOG=true`
+/// the app switches it on and prints one `[EVENT]` line per entry, so a lost
+/// game can be replayed from the console afterwards.
 class GameEventLog {
   GameEventLog._();
 

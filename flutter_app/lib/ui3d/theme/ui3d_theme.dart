@@ -63,7 +63,7 @@ class Ui3dTheme {
     Color(0xFFE3C21C),
     Color(0xFF1AA39A),
     Color(0xFFC2417F),
-    Color(0xFF6E7B1E),
+    Color(0xFFF2EDE3),
     Color(0xFF6D4C41),
   ];
 

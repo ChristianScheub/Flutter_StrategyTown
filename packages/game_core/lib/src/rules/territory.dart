@@ -22,7 +22,9 @@ import 'territory_source.dart';
 /// The claims are diamonds that ignore terrain (water is claimed as far as land); only the cores depend on the map.
 ///
 /// Kept per list of buildings: asking again for the same list, or for a list in which no source changed (a wall hit, a building
-/// trained in), returns the very same instance, so that others can compare territories by identity.
+/// trained in), returns the very same instance, so that others can compare territories by identity. A list that is close to a
+/// kept one (a building added, gone, taken over or grown) gets a new territory made from the kept one (see [_patched]) instead
+/// of one worked out from scratch: the two are equal in every answer.
 final class Territory {
   Territory._(this.sources, this._tiles, this._claims, this.claimedTiles, this._area, this._basis);
 
@@ -116,7 +118,7 @@ final class Territory {
         slot = s;
       }
     }
-    final territory = found ?? _build(buildings, area);
+    final territory = found ?? _fromKept(buildings, area) ?? _build(buildings, area);
     _ringLast = found != null ? slot : (_ringLast + 1) % _ringSize;
     _ring[_ringLast] = territory;
     _kept[buildings] = territory;
@@ -136,6 +138,161 @@ final class Territory {
 
   /// The territory of [state], worked out afresh (what [of] must always equal).
   static Territory uncached(GameState state) => _build(state.buildings, CityArea.of(state));
+
+  /// How many territories [of] made from a kept one (for tests: they show that this way was taken).
+  static int patched = 0;
+
+  /// The territory of [buildings] made from a kept one (the latest first), or null when none of them is close enough.
+  static Territory? _fromKept(List<Building> buildings, CityArea area) {
+    for (var n = 0; n < _ringSize; n++) {
+      final last = _ring[(_ringLast - n + _ringSize) % _ringSize];
+      if (last == null) break;
+      if (!CityArea.sameLand(last._area, area)) continue;
+      final next = last._patched(buildings, area);
+      if (next != null) {
+        patched++;
+        return next;
+      }
+    }
+    return null;
+  }
+
+  /// The most sources [_patched] takes out (each of them means a pass over all tiles), and the most it enters.
+  static const _maxRemoved = 8, _maxEntered = 64;
+
+  /// This territory brought up to [buildings], when they differ from [_basis] only in ways that are cheap to apply: some added
+  /// at the end, at most [_maxRemoved] gone and others at their place that claim the same or more (a building taken over, a
+  /// grown outpost or tower), none of them a city; [area] holds the same land as [_area]. Null otherwise. Equal to what
+  /// [_build] makes of [buildings] in every answer.
+  Territory? _patched(List<Building> buildings, CityArea area) {
+    final was = sources, basis = _basis;
+    if (buildings.length - was.length > _maxEntered || was.length - buildings.length > _maxRemoved) return null;
+    // Where the two part: the places in [was] of the sources that are gone, the places in [buildings] of those that changed.
+    final removed = <int>[], changed = <int>[];
+    final changedInto = <TerritorySource>[];
+    var i = 0, j = 0;
+    while (i < was.length && j < buildings.length) {
+      final b = buildings[j];
+      if (identical(b, basis[i]) || was[i].describes(b)) {
+        i++;
+        j++;
+      } else if (was[i].id == b.id) {
+        final s = TerritorySource.of(b);
+        if (!_onlyGrows(was[i], s) || changed.length == _maxEntered) return null;
+        changed.add(j++);
+        changedInto.add(s);
+        i++;
+      } else {
+        if (was[i].tier == SourceTier.city || removed.length == _maxRemoved) return null;
+        removed.add(i++);
+      }
+    }
+    for (; i < was.length; i++) {
+      if (was[i].tier == SourceTier.city || removed.length == _maxRemoved) return null;
+      removed.add(i);
+    }
+    // The first [kept] entries of the new list are those of [was] that stayed; the rest is new.
+    final kept = j;
+    if (changed.length + buildings.length - kept > _maxEntered) return null;
+    final added = [for (var k = kept; k < buildings.length; k++) TerritorySource.of(buildings[k])];
+    if (added.any((s) => s.tier == SourceTier.city)) return null;
+
+    final next = [...was];
+    for (var r = removed.length - 1; r >= 0; r--) {
+      next.removeAt(removed[r]);
+    }
+    for (var c = 0; c < changed.length; c++) {
+      next[changed[c]] = changedInto[c];
+    }
+    next.addAll(added);
+
+    final reaching = [...changedInto, ...added];
+    final claims = _claims.copy(reaching, removed);
+    final tiles = _tiles.copy(reaching, removed);
+    var claimed = claimedTiles;
+    if (removed.isNotEmpty) claimed -= _release(removed, next, kept, claims, tiles);
+    for (final k in changed) {
+      claimed += _enter(next, k, claims, tiles);
+    }
+    for (var k = kept; k < next.length; k++) {
+      claimed += _enter(next, k, claims, tiles);
+    }
+    return Territory._(List.unmodifiable(next), tiles, claims, claimed, area, buildings);
+  }
+
+  /// Whether [now] in the place of [was] only adds claims: no city (its land comes from the [CityArea]), the same tile and
+  /// tier and a radius that is no smaller.
+  static bool _onlyGrows(TerritorySource was, TerritorySource now) =>
+      was.tier != SourceTier.city && now.tier == was.tier && now.x == was.x && now.y == was.y && now.radius >= was.radius;
+
+  /// Gives the tiles that the sources at the places [removed] of [sources] held to those of [next] that stayed (its first
+  /// [kept] entries; the new ones are entered after) and returns how many of these tiles nobody holds now. [claims] and
+  /// [tiles] are the copies without the removed sources.
+  int _release(List<int> removed, List<TerritorySource> next, int kept, _ClaimGrid claims, _ClaimGrid tiles) {
+    final freed = <int, (int, int)>{};
+    for (final r in removed) {
+      final gone = sources[r];
+      if (_tiles.get(gone.x, gone.y) == r) freed[Position.hashKey(gone.x, gone.y)] = (gone.x, gone.y);
+      _diamond(gone, (x, y, _) {
+        if (_claims.get(x, y) == r) freed[Position.hashKey(x, y)] = (x, y);
+      });
+    }
+    // Only a source whose diamond meets that of a removed one can stand on or claim a freed tile.
+    final near = <int>[];
+    for (var k = 0; k < kept; k++) {
+      final s = next[k];
+      for (final r in removed) {
+        final gone = sources[r];
+        if ((s.x - gone.x).abs() + (s.y - gone.y).abs() <= s.radius + gone.radius) {
+          near.add(k);
+          break;
+        }
+      }
+    }
+    var lost = 0;
+    for (final (x, y) in freed.values) {
+      // No city reaches a freed tile that was claimed (it would have held it): fortifications, then outposts, oldest first.
+      var building = -1, claim = -1;
+      for (final k in near) {
+        final s = next[k];
+        if (building < 0 && s.x == x && s.y == y) building = k;
+        if ((s.tier == SourceTier.fortification || s.tier == SourceTier.outpost) &&
+            (s.x - x).abs() + (s.y - y).abs() <= s.radius &&
+            (claim < 0 || s.tier.index < next[claim].tier.index)) {
+          claim = k;
+        }
+      }
+      if (tiles.get(x, y) < 0 && building >= 0) tiles.set(x, y, building);
+      if (claims.get(x, y) < 0 && claim >= 0) claims.set(x, y, claim);
+      if (tiles.get(x, y) < 0 && claims.get(x, y) < 0) lost++;
+    }
+    return lost;
+  }
+
+  /// Enters the claim and the tile of the source at [k] of [next], which is not a city, into grids that hold the others, and
+  /// returns how many tiles it takes that nobody held. Who wins is as in [_build]: a city holds what it reaches, then the
+  /// higher tier wins, in a tier the older source.
+  static int _enter(List<TerritorySource> next, int k, _ClaimGrid claims, _ClaimGrid tiles) {
+    final s = next[k];
+    var more = 0;
+    if (s.tier == SourceTier.fortification || s.tier == SourceTier.outpost) {
+      _diamond(s, (x, y, _) {
+        final v = claims.get(x, y);
+        if (v < 0) {
+          claims.set(x, y, k);
+          if (tiles.get(x, y) < 0) more++;
+        } else if (v != k) {
+          final other = next[v].tier.index;
+          if (other > s.tier.index || other == s.tier.index && v > k) claims.set(x, y, k);
+        }
+      });
+    }
+    if (tiles.get(s.x, s.y) < 0) {
+      tiles.set(s.x, s.y, k);
+      if (claims.get(s.x, s.y) < 0) more++;
+    }
+    return more;
+  }
 
   /// Works the territory of [buildings] out, with the cores of [area].
   static Territory _build(List<Building> buildings, CityArea area) {
@@ -192,8 +349,11 @@ final class Territory {
         if (!sources[i].describes(buildings[i])) return false;
       }
     } else {
+      final basis = _basis;
       for (var i = 0; i < sources.length; i++) {
-        if (!sources[i].describes(buildings[i])) return false;
+        final b = buildings[i];
+        // The very object of [_basis] is described by its source.
+        if (!identical(b, basis[i]) && !sources[i].describes(b)) return false;
       }
     }
     _basis = buildings;
@@ -233,10 +393,72 @@ final class _ClaimGrid {
   final int _x0, _y0, _w, _h;
   final List<Int32List?> _chunks;
 
+  /// Of a copy: 1 for the chunks it made itself, 0 for those it shares with the grid it was copied from (which [set] copies
+  /// before it writes). Null for a grid that shares nothing.
+  Uint8List? _own;
+
   int _count = 0;
 
-  /// How many tiles hold a value.
+  /// How many tiles [putIfAbsent] and [offerCountryside] gave a value (what [Territory._build] counts with).
   int get count => _count;
+
+  /// A copy that also reaches every tile of the diamonds of [more], without the sources at the places [removed] (ascending):
+  /// their tiles are empty and the values above each of them move down. Chunks that stay as they are are shared.
+  _ClaimGrid copy(List<TerritorySource> more, List<int> removed) {
+    var x0 = _x0, y0 = _y0, x1 = _x0 + _w - 1, y1 = _y0 + _h - 1;
+    for (final s in more) {
+      final left = Position.floorShift(s.x - s.radius, _shift), right = Position.floorShift(s.x + s.radius, _shift);
+      final top = Position.floorShift(s.y - s.radius, _shift), bottom = Position.floorShift(s.y + s.radius, _shift);
+      if (left < x0) x0 = left;
+      if (right > x1) x1 = right;
+      if (top < y0) y0 = top;
+      if (bottom > y1) y1 = bottom;
+    }
+    final out = _ClaimGrid._(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    final own = out._own = Uint8List(out._w * out._h);
+    for (var cy = 0; cy < _h; cy++) {
+      for (var cx = 0; cx < _w; cx++) {
+        final chunk = _chunks[cy * _w + cx];
+        if (chunk == null) continue;
+        final at = (cy + _y0 - y0) * out._w + cx + _x0 - x0;
+        final renumbered = removed.isEmpty ? null : _renumbered(chunk, removed);
+        out._chunks[at] = renumbered ?? chunk;
+        if (renumbered != null) own[at] = 1;
+      }
+    }
+    return out;
+  }
+
+  /// [chunk] without the places [removed] (ascending), or null when that is [chunk] itself (it holds nothing from the first
+  /// of them on).
+  static Int32List? _renumbered(Int32List chunk, List<int> removed) {
+    final first = removed.first;
+    Int32List? out;
+    for (var i = 0; i < _cells; i++) {
+      final v = chunk[i];
+      if (v < first) continue;
+      var below = 0;
+      while (below < removed.length && removed[below] < v) {
+        below++;
+      }
+      (out ??= Int32List.fromList(chunk))[i] = below < removed.length && removed[below] == v ? -1 : v - below;
+    }
+    return out;
+  }
+
+  /// Gives the tile ([x], [y]), which lies inside the area of the grid, the value [value].
+  void set(int x, int y, int value) {
+    var chunk = _chunkAt(x, y);
+    final own = _own;
+    if (own != null) {
+      final at = (Position.floorShift(y, _shift) - _y0) * _w + Position.floorShift(x, _shift) - _x0;
+      if (own[at] == 0) {
+        chunk = _chunks[at] = Int32List.fromList(chunk);
+        own[at] = 1;
+      }
+    }
+    chunk[((x & _mask) << _shift) | (y & _mask)] = value;
+  }
 
   /// The value of the tile ([x], [y]): an index, or -1.
   int get(int x, int y) {
