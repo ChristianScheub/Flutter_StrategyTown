@@ -511,7 +511,10 @@ class CityArea {
 
   /// [countIn] for the landmarks (of any owner), kept like [countOf].
   int landmarksIn(GameState state, String cityId) =>
-      _countKept(state, cityId, landmarkTypes, (b) => landmarkTypes.contains(b.type));
+      _countKept(state, cityId, landmarkTypes, (b) => _isLandmark[b.type.index]);
+
+  /// [landmarkTypes] by the index of the type: asked for every building.
+  static final List<bool> _isLandmark = [for (final t in BuildingType.values) landmarkTypes.contains(t)];
 
   /// The list of buildings, city, question and answer of the last [_countKept] (a list of a state never changes).
   (List<Building>, String, Object, int)? _counted;
