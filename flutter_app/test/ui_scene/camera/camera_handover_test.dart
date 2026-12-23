@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart' show EdgeInsets;
 import 'package:flutter_city_frontend/ui_scene/camera/camera_handover.dart';
 import 'package:flutter_city_frontend/ui_scene/camera/map_camera.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart' show GameMapController;
+import 'package:flutter_city_frontend/widgets/map_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -54,7 +54,7 @@ void main() {
     expect(controller.jumpToPosition, isNotNull);
   });
 
-  test('the zoom scale of the controller is clamped to the flat map range', () {
+  test('the zoom scale of the controller is clamped to its range', () {
     expect(CameraHandover.toControllerZoom(3.6), 2.5);
     expect(CameraHandover.toControllerZoom(0.45), 0.45);
     expect(CameraHandover.fromControllerZoom(1), 1);

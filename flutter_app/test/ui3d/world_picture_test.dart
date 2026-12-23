@@ -5,7 +5,7 @@ import 'package:flutter_city_frontend/ui3d/hud/faction_view.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show OwnerColors;
 import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
 import 'package:flutter_city_frontend/ui3d/render/world_picture.dart';
-import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
+import 'package:flutter_city_frontend/widgets/explored_area.dart' show ExploredArea;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';

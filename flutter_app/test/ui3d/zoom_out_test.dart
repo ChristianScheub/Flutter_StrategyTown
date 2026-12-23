@@ -14,8 +14,8 @@ import 'package:flutter_city_frontend/ui3d/render/terrain_layer_painter.dart' sh
 import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
-import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
+import 'package:flutter_city_frontend/widgets/map_controller.dart';
+import 'package:flutter_city_frontend/widgets/explored_area.dart' show ExploredArea;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -122,18 +122,18 @@ void main() {
   testWidgets('the far level takes over from the near terrain smoothly, the near one fading over it', (tester) async {
     final controller = GameMapController();
     await tester.pumpWidget(host(controller: controller, explored: world(150)));
-    controller.setZoom!(0.5 / IsoCamera.fromFlatZoom);
+    controller.setZoom!(0.5 / IsoCamera.fromControllerZoomFactor);
     await frames(tester);
     expect(layers(tester).whereType<TerrainCoarsePainter>(), isEmpty, reason: 'near: the terrain alone');
     expect(find.byType(Opacity), findsNothing);
-    controller.setZoom!(0.225 / IsoCamera.fromFlatZoom);
+    controller.setZoom!(0.225 / IsoCamera.fromControllerZoomFactor);
     await frames(tester);
     final amount = stateOf(tester).camera.coarseAmount;
     expect(amount, inInclusiveRange(0.1, 0.9));
     expect(layers(tester).map((p) => p.runtimeType), [TerrainCoarsePainter, TerrainLayerPainter, ScenePainter]);
     expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, closeTo(1 - amount, 1e-9));
     expect(only<ScenePainter>(tester).overlay.territoryFade, closeTo(1 - amount, 1e-9), reason: 'the borders fade with the near land');
-    controller.setZoom!(0.18 / IsoCamera.fromFlatZoom);
+    controller.setZoom!(0.18 / IsoCamera.fromControllerZoomFactor);
     await frames(tester);
     expect(layers(tester).map((p) => p.runtimeType), [TerrainCoarsePainter, ScenePainter]);
     expect(find.byType(Opacity), findsNothing);
@@ -145,7 +145,7 @@ void main() {
     await tester.pumpWidget(host(controller: controller, explored: world(150), mine: mine));
     List<SceneObject> shown() => only<ScenePainter>(tester).scene;
     Future<void> zoomTo(double zoom) async {
-      controller.setZoom!(zoom / IsoCamera.fromFlatZoom);
+      controller.setZoom!(zoom / IsoCamera.fromControllerZoomFactor);
       await frames(tester);
     }
 

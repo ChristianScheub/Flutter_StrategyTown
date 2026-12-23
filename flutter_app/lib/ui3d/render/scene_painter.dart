@@ -82,7 +82,7 @@ class PlacementGhost {
 }
 
 /// The buildings the architects have planned, drawn see-through on the 3D and
-/// 2D maps (set by the architect runner whenever the plans change).
+/// maps (set by the architect runner whenever the plans change).
 final ValueNotifier<List<PlacementGhost>> plannedGhosts = ValueNotifier(const []);
 
 /// How much of a planned building shows (0.5: half see-through).
@@ -895,7 +895,7 @@ class ScenePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     for (final p in v.sites) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
-      fill.color = FoundingLayer.freeColor.withValues(alpha: 0.24);
+      fill.color = FoundingView.freeColor.withValues(alpha: 0.24);
       canvas.drawPath(_outline(p, inset: 0.14), fill);
     }
     for (final city in v.cities) {
@@ -903,7 +903,7 @@ class ScenePainter extends CustomPainter {
       final corners = [for (final o in FoundingView.diamond(city.position, v.gap)) IsoProjection.toBase(o.dx + 0.5, o.dy + 0.5, h)];
       final path = Path()..addPolygon(corners, true);
       if (!path.getBounds().overlaps(camera.visibleBase)) continue;
-      fill.color = FoundingLayer.blockColor.withValues(alpha: 0.16);
+      fill.color = FoundingView.blockColor.withValues(alpha: 0.16);
       canvas.drawPath(path, fill);
       final dashes = _dashed(path, 9, 6);
       line
@@ -911,7 +911,7 @@ class ScenePainter extends CustomPainter {
         ..strokeWidth = 4;
       canvas.drawPath(dashes, line);
       line
-        ..color = FoundingLayer.blockColor
+        ..color = FoundingView.blockColor
         ..strokeWidth = 2.2;
       canvas.drawPath(dashes, line);
     }
@@ -979,7 +979,7 @@ class ScenePainter extends CustomPainter {
       }
     }
     // Markers keep a readable size on the screen; zoomed far out only every
-    // n-th turn is numbered (and the last), as on the 2D map.
+    // n-th turn is numbered (and the last), so the stops can be counted.
     final stops = overlay.routeStops;
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
     final k = math.max(1.0, 1 / zoom);

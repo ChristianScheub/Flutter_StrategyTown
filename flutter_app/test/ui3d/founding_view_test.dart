@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/founding_go_button.dart';
 import 'package:flutter_city_frontend/widgets/founding_view.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
+import 'package:flutter_city_frontend/widgets/map_description.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -73,7 +73,7 @@ void main() {
   });
 
   group('on the map', () {
-    GameMap map2d(GameState s, {FoundingView? founding}) => GameMap(
+    MapDescription map2d(GameState s, {FoundingView? founding}) => MapDescription(
           map: s.map,
           units: s.units.where((u) => u.ownerID == 'player').toList(),
           buildings: const [],
@@ -84,35 +84,7 @@ void main() {
           founding: founding,
         );
 
-    testWidgets('the 2D map shows the ring, and why a tapped tile is too close', (tester) async {
-      final s = game();
-      final v = FoundingView.of(s, s, GameState.unitById(s.units, 's'))!;
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map2d(s, founding: v))));
-      expect(find.byKey(const ValueKey('founding-ring')), findsOneWidget);
-      expect(find.byKey(const ValueKey('founding-note')), findsNothing);
-
-      // Two tiles right of the city (the middle of the screen is its tile).
-      final mid = tester.getCenter(find.byType(GameMap));
-      await tester.tapAt(mid + const Offset(120, -60));
-      await tester.pump();
-      expect(find.text('Too close to ${cityName(s)}: distance 3, needed 12'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 4));
-      expect(find.byKey(const ValueKey('founding-note')), findsNothing);
-    });
-
-    testWidgets('without a gap the 2D map shows nothing of it', (tester) async {
-      final s = game(gap: 0);
-      final v = FoundingView.of(s, s, GameState.unitById(s.units, 's'));
-      expect(v, isNull);
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map2d(s, founding: v))));
-      expect(find.byKey(const ValueKey('founding-ring')), findsNothing);
-      await tester.tapAt(tester.getCenter(find.byType(GameMap)) + const Offset(120, 0));
-      await tester.pump();
-      expect(find.byKey(const ValueKey('founding-note')), findsNothing);
-    });
-
     testWidgets('the 3D map draws the ring and says why a tile is too close', (tester) async {
-      final errors = <Object>[];
       final s = game();
       final v = FoundingView(gap: 30, cities: const [FoundingCity(Position(x: 10, y: 10), 'Testburg')], sites: {
         const Position(x: 40, y: 10),
@@ -122,21 +94,20 @@ void main() {
           body: SizedBox(
             width: 800,
             height: 600,
-            child: GameMap3D.fromGameMap(map2d(s, founding: v), onFallback: errors.add),
+            child: GameMap3D.fromDescription(map2d(s, founding: v)),
           ),
         ),
       ));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(GameMap3D.fromGameMap(map2d(s, founding: v)).founding, same(v));
+      expect(GameMap3D.fromDescription(map2d(s, founding: v)).founding, same(v));
       await tester.tapAt(tester.getCenter(find.byType(GameMap3D)) + const Offset(40, 30));
       await tester.pump();
       expect(find.textContaining('Too close to Testburg: distance'), findsOneWidget);
       expect(find.textContaining(', needed 30'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
       expect(find.byKey(const ValueKey('founding-note')), findsNothing);
-      expect(errors, isEmpty);
       expect(tester.takeException(), isNull);
     });
   });

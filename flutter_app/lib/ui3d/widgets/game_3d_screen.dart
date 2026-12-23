@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../providers/scenario_providers.dart';
-import '../../widgets/game_map.dart' show GameMapController;
-import '../../widgets/mini_map.dart';
+import '../../widgets/map_controller.dart';
+import '../../widgets/explored_area.dart';
 import '../../screens/start/game_setup_screen.dart';
 import '../../widgets/unified_action_panel.dart';
 import '../hud/action_panel_3d.dart';

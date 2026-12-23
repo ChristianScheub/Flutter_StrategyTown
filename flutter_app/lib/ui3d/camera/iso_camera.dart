@@ -90,10 +90,10 @@ class IsoCamera {
   /// How far the far levels of the map have taken over at [zoom]: 0 (the near terrain alone) to 1 (the far levels alone).
   static double coarseAmountAt(double zoom) => _smooth((detailStart - zoom) / (detailStart - detailEnd));
 
-  /// The old 2D map's zoom 1 shows tiles of 60 x 60 pixels. A tile diamond
+  /// The controller's zoom 1 stands for tiles of 60 x 60 pixels. A tile diamond
   /// of this map at zoom z covers 64 x 32 * z^2 / 2; this factor gives about
   /// the same number of tiles on the screen.
-  static const double fromFlatZoom = 1.8;
+  static const double fromControllerZoomFactor = 1.8;
 
   /// World point in the middle of the screen.
   double centerX, centerY;

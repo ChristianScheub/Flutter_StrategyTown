@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/render/profile.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
+import 'package:flutter_city_frontend/widgets/map_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
