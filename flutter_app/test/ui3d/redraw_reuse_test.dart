@@ -1,9 +1,15 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/hud/faction_view.dart';
+import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart' show ResourceChipFormat;
+import 'package:flutter_city_frontend/ui3d/render/ambient_clock.dart';
+import 'package:flutter_city_frontend/ui3d/render/list_match.dart';
+import 'package:flutter_city_frontend/ui3d/render/models.dart';
+import 'package:flutter_city_frontend/ui3d/render/motion.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene.dart';
-import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show OwnerColors;
+import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show OwnerColors, SceneOverlay, ScenePainter;
 import 'package:flutter_city_frontend/ui3d/render/terrain_field.dart';
 import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
 import 'package:flutter_city_frontend/ui3d/render/world_picture.dart';
@@ -193,6 +199,82 @@ void main() {
     expect(await bytes(kept), await bytes(fresh));
   });
 
+  test('items are found again where they stand, also after many are gone, and a new one is not', () {
+    final before = [for (var i = 0; i < 100; i++) Object()];
+    final now = [...before.sublist(0, 10), Object(), ...before.sublist(40), before[20], for (var i = 0; i < 20; i++) Object(), before[11]];
+    final match = ListMatch(before);
+    for (final item in now) {
+      final at = match.find(item);
+      if (at >= 0) expect(before[at], same(item));
+    }
+    final again = ListMatch(before);
+    final found = [for (final item in now) if (again.find(item) >= 0) item];
+    // (the first of a run that moved may be missed, never more than the run that makes the table)
+    expect(found.length, greaterThanOrEqualTo(70 - ListMatch.near));
+  });
+
+  test('a building that appears grows, one that is hit shakes, and neither one that is kept', () {
+    final kept = Building.create(BuildingType.farm, pos(2, 2), ownerID: 'player');
+    final other = Building.create(BuildingType.wall, pos(3, 3), ownerID: 'player');
+    final motion = SceneMotion()..update(units: const [], buildings: [kept, other], now: 0);
+    expect(motion.busy(0), isFalse);
+    final late_ = Building.create(BuildingType.farm, pos(4, 4), ownerID: 'player');
+    motion.update(units: const [], buildings: [kept, other, late_], now: 1);
+    expect(motion.grow(late_.id, 1.1), isNot(1));
+    expect(motion.grow(kept.id, 1.1), 1);
+    // The wall is hit (a new object for the same building): it does not grow again.
+    motion.update(units: const [], buildings: [kept, other.copyWith(currentHealth: other.currentHealth - 5), late_], now: 5);
+    expect(motion.busy(5.1), isTrue);
+    expect(motion.grow(other.id, 5.1), 1);
+    // Gone and back again: it appears anew.
+    motion.update(units: const [], buildings: [kept, late_], now: 9);
+    motion.update(units: const [], buildings: [kept, late_, other], now: 10);
+    expect(motion.grow(other.id, 10.1), isNot(1));
+  });
+
+  testWidgets('the tint of the land taken over from the view before is the tint made anew', (tester) async {
+    final s = randomWorld(6);
+    final models = ModelPainter();
+    final clock = AmbientClock();
+    addTearDown(clock.dispose);
+    Future<List<int>> paint(GameState state, Object? terrain) async {
+      final camera = IsoCamera(centerX: 30, centerY: 30, zoom: 0.4)..viewport = const ui.Size(800, 600);
+      final recorder = ui.PictureRecorder();
+      ScenePainter(
+        camera: camera,
+        scene: const [],
+        field: TerrainField(state.map.getTileAt),
+        terrain: terrain,
+        overlay: SceneOverlay(territory: TerritoryView.of(state, 'player'), landTint: true),
+        colors: OwnerColors.of(const ['ai_player']),
+        models: models,
+        clock: clock,
+        onError: (e, _) => fail('$e'),
+      ).paint(ui.Canvas(recorder), const ui.Size(800, 600));
+      final image = recorder.endRecording().toImageSync(800, 600);
+      return (await tester.runAsync(() => image.toByteData()))!.buffer.asUint8List();
+    }
+
+    final changed = s.copyWith(buildings: s.buildings.sublist(6));
+    final first = await paint(s, 'ground');
+    final taken = await paint(changed, 'ground');
+    expect(taken, isNot(first));
+    await paint(randomWorld(7), null);
+    expect(await paint(changed, null), taken);
+  });
+
+  test('what the bar shows is what the rules count, also when it is asked again', () {
+    final s = europe();
+    final me = s.currentPlayerId;
+    expect(ResourceChipFormat.perRound(s, me), IncomeRules.netPerRound(s, me));
+    expect(ResourceChipFormat.perRound(s, me), same(ResourceChipFormat.perRound(s, me)));
+    // Counting all countries in one pass first gives the ranking of counting them one by one.
+    StatsService.ofEach(s, [for (final p in s.playerManager.allPlayers) p.id]);
+    final together = ScoreService.getPlayerRanking(s);
+    final alone = ScoreService.getPlayerRanking(s.copyWith());
+    expect([for (final e in together) '${e.key} ${e.value}'], [for (final e in alone) '${e.key} ${e.value}']);
+  });
+
   test('the scene laid out with a cache is the scene laid out anew', () {
     final random = math.Random(9);
     var s = randomWorld(4).copyWith(units: [unitAt(UnitType.settler, 3, 3), unitAt(UnitType.settler, 3, 3)]);
@@ -202,7 +284,7 @@ void main() {
     List<SceneObject> last = const [];
     for (var step = 0; step < 60; step++) {
       final buildings = [...s.buildings];
-      switch (random.nextInt(5)) {
+      switch (random.nextInt(8)) {
         case 0:
           buildings.removeAt(random.nextInt(buildings.length));
         case 1:
@@ -216,6 +298,19 @@ void main() {
           final at = buildings[random.nextInt(buildings.length)].position;
           s = s.copyWith(map: s.map.withTile(Tile(position: pos(at.x + 1, at.y), type: TileType.mountain)));
           terrain++;
+        case 4:
+          // Many gone in a row, others come back at the end and in another order.
+          final gone = buildings.sublist(5, 20);
+          buildings.removeRange(5, 20);
+          buildings.addAll(gone.reversed);
+        case 5:
+          for (var k = 0; k < 12; k++) {
+            buildings.insert(k, Building.create(BuildingType.farm, pos(random.nextInt(60), random.nextInt(60)), ownerID: 'player'));
+          }
+          buildings.removeRange(30, 42);
+        case 6:
+          final i = random.nextInt(buildings.length);
+          buildings[i] = buildings[i].copyWith(currentHealth: 1 + random.nextInt(40));
         default:
           break;
       }

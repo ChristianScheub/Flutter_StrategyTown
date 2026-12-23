@@ -72,18 +72,34 @@ abstract final class HudStyle {
   /// The theme for everything shown on top of the 3D map (panels, menus,
   /// dialogs opened from there). With [screen] the notices appear at the top
   /// (see [notices]).
+  ///
+  /// The one made last is kept: the game screen asks with every change of the game, and a theme that is made anew, though it
+  /// says the same, has everything below it built again.
   static ThemeData theme(ThemeData base, {Size? screen}) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: gold,
-      brightness: Brightness.dark,
-    ).copyWith(
-      primary: gold,
-      onPrimary: const Color(0xFF241A08),
-      secondary: own,
-      surface: panel,
-      onSurface: text,
-      surfaceContainerHighest: const Color(0xFF263040),
-    );
+    final last = _last;
+    if (last != null && identical(last.base, base) && last.screen == screen) return last.theme;
+    final theme = _theme(base, screen);
+    _last = (base: base, screen: screen, theme: theme);
+    return theme;
+  }
+
+  static ({ThemeData base, Size? screen, ThemeData theme})? _last;
+
+  /// (worked out from the seed colour once: it is the same for every screen)
+  static final ColorScheme _scheme = ColorScheme.fromSeed(
+    seedColor: gold,
+    brightness: Brightness.dark,
+  ).copyWith(
+    primary: gold,
+    onPrimary: const Color(0xFF241A08),
+    secondary: own,
+    surface: panel,
+    onSurface: text,
+    surfaceContainerHighest: const Color(0xFF263040),
+  );
+
+  static ThemeData _theme(ThemeData base, Size? screen) {
+    final scheme = _scheme;
     return ThemeData(
       colorScheme: scheme,
       brightness: Brightness.dark,
