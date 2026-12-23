@@ -732,12 +732,7 @@ class MilitaryModule {
             : v.attackTargetOf(owner, unit.position);
     // With a wall in the way the whole army works on one breach instead of
     // chipping at random walls.
-    final breach = plan.breachId == null
-        ? null
-        : v.enemyBuildings.where((b) => b.id == plan.breachId).firstOrNull;
-    final buildings = breach == null
-        ? v.enemyBuildings
-        : [...v.enemyBuildings.where((b) => b is! Wall), breach];
+    final (breach, buildings) = _breachTargets(v);
     if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
     // No city of the rival can be reached by land; walking toward
     // one only leads to the shore, back and forth, for hundreds of rounds.
@@ -789,6 +784,25 @@ class MilitaryModule {
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
   }
+
+  /// The wall the army breaks through (null: none in sight) and the buildings an attack looks at then: the enemy's without
+  /// the other walls. Every unit asks, so both are kept per list of enemy buildings and breach.
+  (Building?, List<Building>) _breachTargets(AiView v) {
+    final id = plan.breachId;
+    if (id == null) return (null, v.enemyBuildings);
+    final all = v.enemyBuildings;
+    if (!identical(all, _targetsFrom) || id != _targetsBreach) {
+      final breach = all.where((b) => b.id == id).firstOrNull;
+      _targets = (breach, breach == null ? all : [...all.where((b) => b is! Wall), breach]);
+      _targetsFrom = all;
+      _targetsBreach = id;
+    }
+    return _targets;
+  }
+
+  List<Building>? _targetsFrom;
+  String? _targetsBreach;
+  (Building?, List<Building>) _targets = (null, const []);
 
   /// The hunt over the water (on trial, see HuntModule): [id], put ashore by
   /// the rival's city, fights what is in reach or makes for [goal].
@@ -878,17 +892,23 @@ class MilitaryModule {
     final melee = CombatRules.isMeleeCapturer(unit);
     Building? best;
     var bestD = 1 << 30;
-    for (final t in [if (_breachFirst) ...v.knownEnemyTowers, ...v.enemyCities]) {
-      final d = t.position.manhattanDistance(unit.position);
-      if (d > towerGoalRadius || d >= bestD) continue;
-      if (CombatRules.inBreach(t)) {
-        if (!melee) continue;
-      } else if (melee || !_canBreak(t)) {
-        continue;
+    void look(List<Building> list) {
+      for (var i = 0; i < list.length; i++) {
+        final t = list[i];
+        final d = t.position.manhattanDistance(unit.position);
+        if (d > towerGoalRadius || d >= bestD) continue;
+        if (CombatRules.inBreach(t)) {
+          if (!melee) continue;
+        } else if (melee || !_canBreak(t)) {
+          continue;
+        }
+        best = t;
+        bestD = d;
       }
-      best = t;
-      bestD = d;
     }
+
+    if (_breachFirst) look(v.knownEnemyTowers);
+    look(v.enemyCities);
     return best;
   }
 
