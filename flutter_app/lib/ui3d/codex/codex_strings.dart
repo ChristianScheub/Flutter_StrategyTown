@@ -1,57 +1,52 @@
+// The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
-import '../hud/building_info.dart';
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import 'codex_section.dart';
 
-/// Every text the encyclopedia shows, in this one file, so that the translation
-/// of the game changes the bodies here and nothing else of the encyclopedia.
-/// Read it with [of], never as a constant: the language is that of a context.
+/// The words of the encyclopedia's window and of its lists, from the
+/// translations file. A page asks `context.t` for its own words, in the
+/// section of its tab (`codexUnits`, `codexBuildings`, …).
 class CodexStrings {
-  const CodexStrings();
+  final BuildContext context;
+  const CodexStrings(this.context);
 
-  static CodexStrings of(BuildContext context) => const CodexStrings();
+  static CodexStrings of(BuildContext context) => CodexStrings(context);
 
   // The window.
-  String get title => 'Encyclopedia';
-  String get searchHint => 'Search everything…';
-  String get all => 'All';
-  String get nothingFound => 'Nothing found.';
-  String get available => 'Available to you';
-  String get locked => 'Not researched yet';
-  String needsResearch(String tech) => 'Needs research: $tech';
-  String roleWithRange(String role, int tiles) => '$role · range $tiles';
+  String get title => context.t('encyclopedia:title');
+  String get searchHint => context.t('encyclopedia:searchHint');
+  String get all => context.t('encyclopedia:all');
+  String get nothingFound => context.t('encyclopedia:nothingFound');
+  String get available => context.t('encyclopedia:available');
+  String get locked => context.t('encyclopedia:locked');
+  String needsResearch(String tech) => context.t('encyclopedia:needsResearch', args: {'tech': tech});
+  String roleWithRange(String role, int tiles) =>
+      context.t('encyclopedia:roleWithRange', args: {'role': role, 'range': tiles});
 
-  String tab(CodexTab tab) => switch (tab) {
-        CodexTab.units => 'Units',
-        CodexTab.buildings => 'Buildings',
-        CodexTab.research => 'Research',
-        CodexTab.scenarios => 'Scenarios',
-        CodexTab.rules => 'Rules',
-      };
+  String tab(CodexTab tab) => context.t(switch (tab) {
+        CodexTab.units => 'codexUnits:tab',
+        CodexTab.buildings => 'codexBuildings:tab',
+        CodexTab.research => 'codexResearch:tab',
+        CodexTab.scenarios => 'codexScenarios:tab',
+        CodexTab.rules => 'codexRules:tab',
+      });
 
-  String unitGroup(UnitGroup group) => switch (group) {
-        UnitGroup.civilian => 'Civilian',
-        UnitGroup.infantry => 'Infantry',
-        UnitGroup.ranged => 'Ranged',
-        UnitGroup.cavalry => 'Cavalry',
-        UnitGroup.siege => 'Siege',
-        UnitGroup.armour => 'Armour',
-        UnitGroup.navy => 'Navy',
-        UnitGroup.air => 'Air',
-        UnitGroup.missiles => 'Missiles',
-        UnitGroup.covert => 'Covert',
-      };
+  String unitGroup(UnitGroup group) => context.t('codexUnits:group.${group.name}');
 
-  // Names and texts that the game's data already has.
-  String era(int era) => '${EraRules.romanOf(era)} ${EraRules.nameOf(era)}';
-  String unitName(UnitType type) => UnitSpecs.of(type).name;
-  String roleName(CombatRole role) => role.label;
-  String buildingName(BuildingType type) => BuildingSpecs.of(type).name;
-  String buildingText(BuildingType type) => BuildingInfo.role(type);
-  String techName(Technology tech) => tech.name;
-  String techText(Technology tech) => tech.description;
-  String scenarioName(Scenario scenario) => scenario.title;
-  String scenarioText(Scenario scenario) => scenario.blurb;
+  // What the engine and the scenarios name.
+  String era(int era) => context.t('encyclopedia:era',
+      args: {'roman': EraRules.romanOf(era), 'name': EraRules.info(era).nameIn(context)});
+  String unitName(UnitType type) => type.nameIn(context);
+  String unitText(UnitType type) => type.descriptionIn(context);
+  String roleName(CombatRole role) => role.nameIn(context);
+  String buildingName(BuildingType type) => type.nameIn(context);
+  String buildingText(BuildingType type) => type.descriptionIn(context);
+  String techName(Technology tech) => tech.nameIn(context);
+  String techText(Technology tech) => tech.descriptionIn(context);
+  String scenarioName(Scenario scenario) => scenario.titleIn(context);
+  String scenarioText(Scenario scenario) => scenario.blurbIn(context);
 }

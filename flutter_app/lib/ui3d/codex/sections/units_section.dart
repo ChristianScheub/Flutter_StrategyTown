@@ -40,6 +40,7 @@ class UnitsSection extends CodexSection {
         era: UnitCatalog.eraOf(type),
         unlocked: unlocked,
         needs: unlocked == false && unlocker != null ? c.strings.techName(unlocker) : null,
+        text: c.strings.unitText(type),
         art: (size) => CodexArt.unit(type, size: size),
       );
     }

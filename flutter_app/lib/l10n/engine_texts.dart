@@ -38,3 +38,40 @@ extension ScenarioTexts on Scenario {
   String factionNounIn(BuildContext context, int count) =>
       context.t('noun:$factionNoun', count: count, fallback: count == 1 ? factionNoun : factionNounPlural);
 }
+
+/// The names of units, buildings and technologies: the key is in the spec
+/// (`textKey`), for a technology it is the id. The test
+/// `test/l10n/game_names_test.dart` fails for one without its entry.
+extension UnitTypeTexts on UnitType {
+  String nameIn(BuildContext context) {
+    final spec = UnitSpecs.of(this);
+    return context.t('unit:${spec.textKey}.name', fallback: spec.name);
+  }
+
+  /// A sentence about the unit ('' while the file has none).
+  String descriptionIn(BuildContext context) => context.t('unit:${UnitSpecs.of(this).textKey}.description', fallback: '');
+}
+
+extension BuildingTypeTexts on BuildingType {
+  String nameIn(BuildContext context) {
+    final spec = BuildingSpecs.of(this);
+    return context.t('building:${spec.textKey}.name', fallback: spec.name);
+  }
+
+  /// What the building does, in a few words.
+  String descriptionIn(BuildContext context) =>
+      context.t('building:${BuildingSpecs.of(this).textKey}.description', fallback: '');
+}
+
+extension TechnologyTexts on Technology {
+  String nameIn(BuildContext context) => context.t('tech:$id.name', fallback: name);
+  String descriptionIn(BuildContext context) => context.t('tech:$id.description', fallback: description);
+}
+
+extension CombatRoleTexts on CombatRole {
+  String nameIn(BuildContext context) => context.t('role:$name', fallback: label);
+}
+
+extension EraTexts on EraInfo {
+  String nameIn(BuildContext context) => context.t('era:$number', fallback: name);
+}

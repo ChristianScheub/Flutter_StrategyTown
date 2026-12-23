@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_section.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_strings.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_widgets.dart';
@@ -37,6 +41,13 @@ void main() {
         ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+  }
+
+  /// What the tabs list, asked outside the window.
+  Future<CodexContext> codex(WidgetTester tester) async {
+    await pumpAt(tester, _phone, const Scaffold());
+    final strings = CodexStrings(tester.element(find.byType(Scaffold)));
+    return CodexContext(state: state, strings: strings, wide: false, open: (_) {});
   }
 
   Future<void> tapKey(WidgetTester tester, String key) async {
@@ -119,11 +130,12 @@ void main() {
   });
 
   testWidgets('a tab without an entry is not shown', (tester) async {
+    final context = await codex(tester);
+    final filled = {for (final s in codexSections) if (s.entries(context).isNotEmpty) s.tab};
     await open(tester, _phone);
-    final context = CodexContext(state: state, strings: const CodexStrings(), wide: false, open: (_) {});
     for (final section in codexSections) {
       expect(find.byKey(ValueKey('codex-tab-${section.tab.name}')),
-          section.entries(context).isEmpty ? findsNothing : findsOneWidget,
+          filled.contains(section.tab) ? findsOneWidget : findsNothing,
           reason: section.tab.name);
     }
   });
@@ -135,7 +147,7 @@ void main() {
   });
 
   testWidgets('every entry is listed once and its page fits a phone and a desktop', (tester) async {
-    final context = CodexContext(state: state, strings: const CodexStrings(), wide: false, open: (_) {});
+    final context = await codex(tester);
     final refs = [for (final s in codexSections) for (final e in s.entries(context)) e.ref];
     expect(refs.toSet(), hasLength(refs.length));
     expect(refs.where((r) => r.tab == CodexTab.units), hasLength(UnitCatalog.units.length));
@@ -149,6 +161,34 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$ref at $size');
       }
     }
+  });
+
+  testWidgets('the window speaks the language of the device', (tester) async {
+    final source = File(AppTexts.asset).readAsStringSync();
+    addTearDown(() => AppTexts.use(source));
+    AppTexts.use(jsonEncode({
+      ...jsonDecode(source) as Map<String, dynamic>,
+      'de': {
+        'codexUnits': {'tab': 'Einheiten'},
+        'unit': {
+          'settler': {'name': 'Siedler'}
+        },
+      }
+    }));
+    tester.platformDispatcher.localesTestValue = [const Locale('de', 'DE')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    tester.view.physicalSize = _phone;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+        theme: HudStyle.theme(ThemeData()),
+        localizationsDelegates: AppTexts.delegates,
+        supportedLocales: AppTexts.locales,
+        home: CodexWindow(state: state)));
+    await tester.pumpAndSettle();
+    expect(find.text('Einheiten'), findsOneWidget);
+    expect(find.text('Siedler'), findsOneWidget);
+    expect(find.text('Buildings'), findsOneWidget, reason: 'English where German has nothing');
   });
 
   testWidgets('the page blocks fit a phone', (tester) async {

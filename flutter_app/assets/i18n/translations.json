@@ -60,6 +60,933 @@
       "firstSteps": "First steps",
       "autosave": "The game saves itself every 15 minutes."
     },
+    "unit": {
+      "settler": {
+        "name": "Settler"
+      },
+      "farmer": {
+        "name": "Farmer"
+      },
+      "lumberjack": {
+        "name": "Lumberjack"
+      },
+      "miner": {
+        "name": "Miner"
+      },
+      "commander": {
+        "name": "Commander"
+      },
+      "knight": {
+        "name": "Knight"
+      },
+      "soldierTroop": {
+        "name": "Soldier Troop"
+      },
+      "archer": {
+        "name": "Archer"
+      },
+      "rider": {
+        "name": "Rider"
+      },
+      "mercenary": {
+        "name": "Mercenary"
+      },
+      "ram": {
+        "name": "Battering Ram"
+      },
+      "musketeer": {
+        "name": "Musketeer"
+      },
+      "dragoon": {
+        "name": "Dragoon"
+      },
+      "cannon": {
+        "name": "Cannon"
+      },
+      "tank": {
+        "name": "Tank"
+      },
+      "scoutBoat": {
+        "name": "Scout Boat"
+      },
+      "fishingBoat": {
+        "name": "Fishing Boat"
+      },
+      "warship": {
+        "name": "Warship"
+      },
+      "cruiser": {
+        "name": "Cruiser"
+      },
+      "minelayer": {
+        "name": "Minelayer"
+      },
+      "minesweeper": {
+        "name": "Minesweeper"
+      },
+      "galleon": {
+        "name": "Battleship"
+      },
+      "flakCruiser": {
+        "name": "Flak Cruiser"
+      },
+      "scoutPlane": {
+        "name": "Scout Plane"
+      },
+      "fighter": {
+        "name": "Propeller Fighter"
+      },
+      "bomber": {
+        "name": "Propeller Bomber"
+      },
+      "transportPlane": {
+        "name": "Transport Plane"
+      },
+      "patrolBomber": {
+        "name": "Maritime Patrol Bomber"
+      },
+      "paratrooper": {
+        "name": "Paratrooper"
+      },
+      "architect": {
+        "name": "Architect"
+      },
+      "virtualTower": {
+        "name": "Virtual Tower"
+      },
+      "pikeman": {
+        "name": "Pikeman"
+      },
+      "machineGunTeam": {
+        "name": "Machine-gun Team"
+      },
+      "antiTankGun": {
+        "name": "Anti-tank Gun"
+      },
+      "tankDestroyer": {
+        "name": "Tank Destroyer"
+      },
+      "mobileFlak": {
+        "name": "Mobile Flak"
+      },
+      "attackHelicopter": {
+        "name": "Attack Helicopter"
+      },
+      "submarine": {
+        "name": "Submarine"
+      },
+      "destroyer": {
+        "name": "Destroyer"
+      },
+      "stealthFighter": {
+        "name": "Stealth Fighter"
+      },
+      "stealthBomber": {
+        "name": "Stealth Bomber"
+      },
+      "specialForces": {
+        "name": "Special Forces"
+      },
+      "nuclearSubmarine": {
+        "name": "Nuclear Submarine"
+      },
+      "awacs": {
+        "name": "AWACS"
+      },
+      "mobileRadar": {
+        "name": "Mobile Radar"
+      },
+      "heavyTank": {
+        "name": "Heavy Tank"
+      },
+      "rocketLauncher": {
+        "name": "Rocket Launcher"
+      },
+      "lightTank": {
+        "name": "Light Tank"
+      },
+      "mechanizedInfantry": {
+        "name": "Mechanised Infantry"
+      },
+      "selfPropelledGun": {
+        "name": "Self-propelled Gun"
+      },
+      "marines": {
+        "name": "Marines"
+      },
+      "carrier": {
+        "name": "Aircraft Carrier"
+      },
+      "legionary": {
+        "name": "Legionary"
+      },
+      "warElephant": {
+        "name": "War Elephant"
+      },
+      "catapult": {
+        "name": "Catapult"
+      },
+      "galley": {
+        "name": "Galley"
+      },
+      "partisan": {
+        "name": "Partisan"
+      },
+      "motorizedInfantry": {
+        "name": "Motorised Infantry"
+      },
+      "armouredCar": {
+        "name": "Armoured Car"
+      },
+      "howitzer": {
+        "name": "Howitzer"
+      },
+      "gasArtillery": {
+        "name": "Gas Artillery"
+      },
+      "airship": {
+        "name": "Airship"
+      },
+      "reconDrone": {
+        "name": "Recon Drone"
+      },
+      "combatDrone": {
+        "name": "Combat Drone"
+      },
+      "seaDrone": {
+        "name": "Sea Drone"
+      },
+      "unmannedSubmarine": {
+        "name": "Unmanned Submarine"
+      },
+      "droneSwarm": {
+        "name": "Drone Swarm"
+      },
+      "v2Rocket": {
+        "name": "V2 Rocket"
+      },
+      "cruiseMissile": {
+        "name": "Cruise Missile"
+      },
+      "ballisticMissile": {
+        "name": "Ballistic Missile"
+      },
+      "jetFighter": {
+        "name": "Jet Fighter"
+      },
+      "jetBomber": {
+        "name": "Jet Bomber"
+      },
+      "heavyBomber": {
+        "name": "Heavy Bomber"
+      },
+      "strikeFighter": {
+        "name": "Strike Fighter"
+      },
+      "aswHelicopter": {
+        "name": "ASW Helicopter"
+      },
+      "transportHelicopter": {
+        "name": "Transport Helicopter"
+      },
+      "spy": {
+        "name": "Spy"
+      },
+      "nuclearWarhead": {
+        "name": "Nuclear Warhead"
+      },
+      "icbm": {
+        "name": "ICBM"
+      },
+      "missileSubmarine": {
+        "name": "Missile Submarine"
+      },
+      "mainBattleTank": {
+        "name": "Main Battle Tank"
+      },
+      "samLauncher": {
+        "name": "SAM Launcher"
+      }
+    },
+    "building": {
+      "cityCenter": {
+        "name": "City Center",
+        "description": "The heart of your city: trains units"
+      },
+      "farm": {
+        "name": "Farm",
+        "description": "Brings food every round"
+      },
+      "mine": {
+        "name": "Mine",
+        "description": "Brings stone and iron every round"
+      },
+      "lumberCamp": {
+        "name": "Lumber Camp",
+        "description": "Brings wood every round"
+      },
+      "warehouse": {
+        "name": "Warehouse",
+        "description": "Stores goods"
+      },
+      "barracks": {
+        "name": "Barracks",
+        "description": "Trains soldiers, cheaper with each level"
+      },
+      "defensiveTower": {
+        "name": "Defensive Tower",
+        "description": "Shoots at enemies in range each round"
+      },
+      "library": {
+        "name": "Library",
+        "description": "Keeps your research. Up to 3: it is lost only when the last one is gone"
+      },
+      "university": {
+        "name": "University",
+        "description": "Researches one technology at a time"
+      },
+      "sawmill": {
+        "name": "Sawmill",
+        "description": "Raises the wood your lumber camps bring"
+      },
+      "mill": {
+        "name": "Mill",
+        "description": "Raises the food your farms bring"
+      },
+      "masonsLodge": {
+        "name": "Mason's Lodge",
+        "description": "Raises the stone and iron your mines bring"
+      },
+      "market": {
+        "name": "Market",
+        "description": "Trades one resource for another"
+      },
+      "fortress": {
+        "name": "Fortress",
+        "description": "Strong defence; trains troops"
+      },
+      "harbour": {
+        "name": "Harbour",
+        "description": "Builds boats"
+      },
+      "dam": {
+        "name": "Dam",
+        "description": "Lets land units cross the water"
+      },
+      "wall": {
+        "name": "Wall",
+        "description": "Blocks the way for enemies"
+      },
+      "airfield": {
+        "name": "Airfield",
+        "description": "Builds and refuels aircraft"
+      },
+      "flakTower": {
+        "name": "Flak Tower",
+        "description": "Shoots down aircraft in range"
+      },
+      "housing": {
+        "name": "Housing",
+        "description": "Homes: 3 people per level, 1 more next to other housing"
+      },
+      "greatLibrary": {
+        "name": "Great Library",
+        "description": "Landmark: every research takes a round less"
+      },
+      "arena": {
+        "name": "Arena",
+        "description": "Landmark: units trained in this city get 10 % more health"
+      },
+      "granary": {
+        "name": "Granary",
+        "description": "Landmark: your units eat 10 % less"
+      },
+      "lighthouse": {
+        "name": "Lighthouse",
+        "description": "Landmark: boats cost 20 % less"
+      },
+      "dataCentre": {
+        "name": "Data Centre",
+        "description": "Hacks the research of another player (needs Cyber warfare)"
+      },
+      "laserDefence": {
+        "name": "Laser Defence",
+        "description": "Reduces drone and missile damage to your targets within 3 tiles"
+      },
+      "missileSilo": {
+        "name": "Missile Silo",
+        "description": "Trains and launches missiles"
+      },
+      "missileDefence": {
+        "name": "Missile Defence",
+        "description": "Reduces missile damage within six tiles"
+      },
+      "manhattanProject": {
+        "name": "Manhattan Project",
+        "description": "Required to train nuclear warheads at a missile silo"
+      },
+      "spaceCentre": {
+        "name": "Space Centre",
+        "description": "Reveals the map to its owner every 20 rounds"
+      }
+    },
+    "tech": {
+      "tools": {
+        "name": "Tools",
+        "description": "+10% output of all farms, lumber camps and mines."
+      },
+      "sawmilling": {
+        "name": "Sawmilling",
+        "description": "Unlocks the sawmill: +15% wood from all lumber camps per sawmill (max 3)."
+      },
+      "milling": {
+        "name": "Milling",
+        "description": "Unlocks the mill: +15% food from all farms per mill (max 3)."
+      },
+      "quarrying": {
+        "name": "Quarrying",
+        "description": "Unlocks the mason's lodge: +15% stone and iron from all mines per lodge (max 3)."
+      },
+      "granaries": {
+        "name": "Granaries",
+        "description": "Units eat 10% less food."
+      },
+      "writing": {
+        "name": "Writing",
+        "description": "Every research takes one round less (at least 2)."
+      },
+      "mathematics": {
+        "name": "Mathematics",
+        "description": "Buildings cost 10% less to upgrade."
+      },
+      "medicine": {
+        "name": "Medicine",
+        "description": "Wounded units recover 30% of their health per round instead of 20%."
+      },
+      "bronze_weapons": {
+        "name": "Bronze weapons",
+        "description": "Soldiers +15% attack."
+      },
+      "archery": {
+        "name": "Archery",
+        "description": "Archers +15% attack."
+      },
+      "horseback_riding": {
+        "name": "Horseback riding",
+        "description": "Unlocks the rider: fast scout cavalry."
+      },
+      "mercenaries": {
+        "name": "Mercenaries",
+        "description": "Unlocks the mercenary: trained in a city centre without a barracks, expensive."
+      },
+      "siege_engineering": {
+        "name": "Siege engineering",
+        "description": "Unlocks the battering ram: strong against walls and buildings, cannot capture."
+      },
+      "masonry": {
+        "name": "Masonry",
+        "description": "Walls +30% health and 20% cheaper."
+      },
+      "watchtowers": {
+        "name": "Watchtowers",
+        "description": "Tower range +1."
+      },
+      "ironworking": {
+        "name": "Ironworking",
+        "description": "Era key. All soldiers +15% defence."
+      },
+      "crop_rotation": {
+        "name": "Crop rotation",
+        "description": "Mills give +25% food instead of 15%."
+      },
+      "deep_mining": {
+        "name": "Deep mining",
+        "description": "Mason's lodges give +25% instead of 15%."
+      },
+      "forestry": {
+        "name": "Forestry",
+        "description": "Sawmills give +25% wood instead of 15%."
+      },
+      "trade": {
+        "name": "Trade",
+        "description": "Unlocks the market: exchange resources 2:1."
+      },
+      "supply_lines": {
+        "name": "Supply lines",
+        "description": "Units eat 15% less food (25% less with Granaries)."
+      },
+      "gunpowder": {
+        "name": "Gunpowder",
+        "description": "Unlocks the musketeer: replaces the soldier line."
+      },
+      "cavalry_tactics": {
+        "name": "Cavalry tactics",
+        "description": "Unlocks the dragoon: mounted infantry that can capture."
+      },
+      "artillery": {
+        "name": "Artillery",
+        "description": "Unlocks the cannon: range 4, strong against buildings."
+      },
+      "standing_army": {
+        "name": "Standing army",
+        "description": "Units trained in barracks cost 15% less."
+      },
+      "fortification": {
+        "name": "Fortification",
+        "description": "Unlocks the fortress (tower, barracks and strong walls in one); new walls +10% health."
+      },
+      "engineering": {
+        "name": "Engineering",
+        "description": "Era key. Opens the modern age. Upgrades cost 10% less."
+      },
+      "shipbuilding": {
+        "name": "Shipbuilding",
+        "description": "Unlocks the scout boat: unarmed, carries 4 land units across the water."
+      },
+      "fishing": {
+        "name": "Fishing",
+        "description": "Unlocks the fishing boat: catches the fish in the water as food."
+      },
+      "navigation": {
+        "name": "Navigation",
+        "description": "Unlocks the warship: armed, hits ships, units and buildings on the coast."
+      },
+      "naval_mines": {
+        "name": "Naval mines",
+        "description": "Unlocks the minelayer: lays hidden mines on water tiles that hurt enemy boats badly (60 damage)."
+      },
+      "minesweeping": {
+        "name": "Minesweeping",
+        "description": "Unlocks the minesweeper: clears every mine it sails over, unharmed."
+      },
+      "harbour_defences": {
+        "name": "Harbour defences",
+        "description": "The minelayer can build sea barriers: walls on water tiles that block enemy boats."
+      },
+      "hydraulics": {
+        "name": "Hydraulic engineering",
+        "description": "Architects can build dams on water tiles next to the shore: land units can cross them, boats cannot."
+      },
+      "naval_supremacy": {
+        "name": "Naval supremacy",
+        "description": "Unlocks the galleon: the strongest ship of the age, ranged, hits buildings on the coast."
+      },
+      "electricity": {
+        "name": "Electricity",
+        "description": "+20% output of all production."
+      },
+      "modern_logistics": {
+        "name": "Modern logistics",
+        "description": "Units eat another 25% less food: half of the original upkeep with the earlier logistics."
+      },
+      "modern_medicine": {
+        "name": "Modern medicine",
+        "description": "Wounded units recover a little on land nobody owns too, not only on your own land (never on the land of another player)."
+      },
+      "radar": {
+        "name": "Radar",
+        "description": "Towers and flak towers spot targets one tile farther. Unlocks mobile radar and extends aircraft detection by one tile."
+      },
+      "combustion": {
+        "name": "Combustion engine",
+        "description": "Unlocks the tank."
+      },
+      "air_defence_at_sea": {
+        "name": "Air defence at sea",
+        "description": "Unlocks the flak cruiser: armed for the air; strong against aircraft once they exist."
+      },
+      "flight": {
+        "name": "Flight",
+        "description": "Unlocks the airfield (trains aircraft, refuels them) and the scout plane. Aircraft must end a round within fuel range of an airfield."
+      },
+      "fighters": {
+        "name": "Fighters",
+        "description": "Unlocks the fighter."
+      },
+      "bombers": {
+        "name": "Bombers",
+        "description": "Unlocks the bomber: destroys walls, towers and buildings."
+      },
+      "anti_air": {
+        "name": "Anti-air",
+        "description": "Unlocks the flak tower: shoots down enemy aircraft in range, and the mobile flak."
+      },
+      "air_transport": {
+        "name": "Air transport",
+        "description": "Unlocks the transport plane: carries 4 units."
+      },
+      "paratroopers": {
+        "name": "Paratroopers",
+        "description": "Unlocks the paratrooper: trained at the airfield, jumps off a transport plane up to 4 tiles away."
+      },
+      "maritime_patrol": {
+        "name": "Maritime patrol",
+        "description": "Unlocks the maritime patrol bomber: hits ships especially hard."
+      },
+      "drill": {
+        "name": "Drill",
+        "description": "Infantry +10% attack and +10% health (soldier, musketeer, mercenary, knight)."
+      },
+      "steel_armour": {
+        "name": "Steel armour",
+        "description": "Infantry +10% defence."
+      },
+      "composite_bows": {
+        "name": "Composite bows",
+        "description": "Archers +10% attack and +10% health."
+      },
+      "cavalry_charge": {
+        "name": "Lances and saddles",
+        "description": "Mounted units +10% attack and +10% health (rider, knight, dragoon)."
+      },
+      "siege_crews": {
+        "name": "Siege crews",
+        "description": "Unlocks catapults. Rams, catapults and cannons gain 15% attack."
+      },
+      "rifled_weapons": {
+        "name": "Rifled weapons",
+        "description": "Infantry +10% attack and +10% defence."
+      },
+      "sharpshooters": {
+        "name": "Sharpshooters",
+        "description": "Archers and musketeers +10% attack and +10% defence."
+      },
+      "cavalry_doctrine": {
+        "name": "Cavalry doctrine",
+        "description": "Mounted units +10% attack and +10% defence."
+      },
+      "heavy_ordnance": {
+        "name": "Heavy ordnance",
+        "description": "Rams, cannons and the guns and rockets that follow them +15% attack and +10% health."
+      },
+      "armoured_warfare": {
+        "name": "Armoured warfare",
+        "description": "Armoured vehicles +15% attack, +15% defence and +10% health. Unlocks the light tank, the mechanised infantry and the self-propelled gun."
+      },
+      "steel_hulls": {
+        "name": "Steel hulls",
+        "description": "Unlocks the cruiser: lightly armed, carries 6 land units."
+      },
+      "pike_formations": {
+        "name": "Pike formations",
+        "description": "Unlocks the pikeman: holds off cavalry."
+      },
+      "machine_guns": {
+        "name": "Machine guns",
+        "description": "Unlocks the machine-gun team: shreds infantry and cavalry, weak against armour."
+      },
+      "anti_tank_weapons": {
+        "name": "Anti-tank weapons",
+        "description": "Unlocks the anti-tank gun and the tank destroyer: strong against armour."
+      },
+      "rotorcraft": {
+        "name": "Rotorcraft",
+        "description": "Unlocks the attack helicopter: a fast armour hunter of the air."
+      },
+      "submarines": {
+        "name": "Submarines",
+        "description": "Unlocks the submarine: hidden below the waves, it strikes big ships and can slip through closed waters. A destroyer finds it from 4 tiles."
+      },
+      "sonar": {
+        "name": "Sonar",
+        "description": "Unlocks the destroyer, the submarine hunter. Every harbour, ship and aircraft of yours that listens for submarines finds them 2 tiles farther."
+      },
+      "heavy_armour": {
+        "name": "Heavy armour",
+        "description": "Unlocks the heavy tank: the slow, heavily armoured breakthrough tank."
+      },
+      "rocket_artillery": {
+        "name": "Rocket artillery",
+        "description": "Unlocks the rocket launcher: an area bombardment from far away."
+      },
+      "naval_aviation": {
+        "name": "Naval aviation",
+        "description": "Unlocks the aircraft carrier: a mobile airbase for your aircraft (five seats, more with the navy mastery)."
+      },
+      "amphibious_warfare": {
+        "name": "Amphibious warfare",
+        "description": "Unlocks the marines: naval infantry that keep their actions after they land."
+      },
+      "legions": {
+        "name": "Legions",
+        "description": "Unlocks legionaries at the barracks."
+      },
+      "seafaring": {
+        "name": "Seafaring",
+        "description": "Unlocks coastal harbours and galleys that carry three land units."
+      },
+      "war_elephants": {
+        "name": "War elephants",
+        "description": "Unlocks war elephants at the barracks."
+      },
+      "guerrilla_warfare": {
+        "name": "Guerrilla warfare",
+        "description": "Unlocks concealed partisans. They cannot capture buildings."
+      },
+      "motorisation": {
+        "name": "Motorisation",
+        "description": "Unlocks motorised infantry and armoured cars."
+      },
+      "chemical_weapons": {
+        "name": "Chemical weapons",
+        "description": "Unlocks gas artillery. Firing it causes a diplomatic incident."
+      },
+      "protective_equipment": {
+        "name": "Protective equipment",
+        "description": "Infantry gain 10% defence."
+      },
+      "airships": {
+        "name": "Airships",
+        "description": "Allows airfields and observation airships."
+      },
+      "espionage": {
+        "name": "Espionage",
+        "description": "Train spies at city centres to steal a technology from a nearby rival city."
+      },
+      "jet_engines": {
+        "name": "Jet engines",
+        "description": "Unlocks the jet fighter, jet bomber and strike fighter."
+      },
+      "strategic_bombing": {
+        "name": "Strategic bombing",
+        "description": "Unlocks the heavy bomber, built to break fortifications and infantry lines."
+      },
+      "liquid_rockets": {
+        "name": "Liquid rockets",
+        "description": "Unlocks the missile silo and the V2 rocket."
+      },
+      "computers": {
+        "name": "Computers",
+        "description": "Every research takes one round less (at least 2)."
+      },
+      "networks": {
+        "name": "Networks",
+        "description": "The Internet: every research takes one more round less (at least 2)."
+      },
+      "artificial_intelligence": {
+        "name": "Artificial intelligence",
+        "description": "+10% output of all farms, lumber camps and mines."
+      },
+      "automation": {
+        "name": "Automation",
+        "description": "Units trained in barracks cost 10% less."
+      },
+      "precision_agriculture": {
+        "name": "Precision agriculture",
+        "description": "+10% output of all farms."
+      },
+      "smart_grid": {
+        "name": "Smart grid",
+        "description": "+10% output of all lumber camps and mines."
+      },
+      "smart_logistics": {
+        "name": "Smart logistics",
+        "description": "Units eat 10% less food."
+      },
+      "additive_manufacturing": {
+        "name": "Additive manufacturing",
+        "description": "Buildings cost 10% less to upgrade."
+      },
+      "vertical_farming": {
+        "name": "Vertical farming",
+        "description": "Mills give 10% more food each."
+      },
+      "robotics": {
+        "name": "Robotics",
+        "description": "All armed land units +10% health."
+      },
+      "cryptography": {
+        "name": "Cryptography",
+        "description": "A hack on your research is half as strong, and you see who did it."
+      },
+      "cyber_warfare": {
+        "name": "Cyber warfare",
+        "description": "Hack the research of another player from a data centre: its universities work slower for 10 rounds."
+      },
+      "firewalls": {
+        "name": "Firewalls",
+        "description": "A hack on your research is weaker still: a quarter off on top of cryptography."
+      },
+      "stealth_technology": {
+        "name": "Stealth technology",
+        "description": "Unlocks stealth fighters and stealth bombers."
+      },
+      "special_forces": {
+        "name": "Special forces",
+        "description": "Unlocks covert infantry that can sabotage enemy buildings at war."
+      },
+      "nuclear_propulsion": {
+        "name": "Nuclear propulsion",
+        "description": "Unlocks nuclear submarines with a quieter signature."
+      },
+      "aesa_radar": {
+        "name": "AESA radar",
+        "description": "Unlocks AWACS and extends stealth aircraft detection by three tiles."
+      },
+      "sonar_networks": {
+        "name": "Sonar networks",
+        "description": "Extends submarine detection by two tiles."
+      },
+      "counter_intelligence": {
+        "name": "Counter intelligence",
+        "description": "Extends infiltrator detection by two tiles."
+      },
+      "drone_warfare": {
+        "name": "Drone warfare",
+        "description": "Unlocks reconnaissance and combat drones."
+      },
+      "autonomous_vessels": {
+        "name": "Autonomous vessels",
+        "description": "Unlocks sea drones and unmanned submarines that can clear sea mines."
+      },
+      "drone_swarms": {
+        "name": "Drone swarms",
+        "description": "Unlocks drone swarms that damage multiple enemy units with a single attack."
+      },
+      "laser_defence": {
+        "name": "Laser defence",
+        "description": "Unlocks a building that reduces drone and missile damage to nearby friendly targets."
+      },
+      "rocketry": {
+        "name": "Rocketry",
+        "description": "Unlocks the cruise missile."
+      },
+      "missile_defence": {
+        "name": "Missile defence",
+        "description": "Unlocks the missile defence battery."
+      },
+      "hypersonics": {
+        "name": "Hypersonics",
+        "description": "Unlocks the ballistic missile."
+      },
+      "nuclear_weapons": {
+        "name": "Nuclear weapons",
+        "description": "Unlocks the Manhattan Project and the nuclear warhead."
+      },
+      "intercontinental_missiles": {
+        "name": "Intercontinental missiles",
+        "description": "Unlocks the conventional ICBM."
+      },
+      "submarine_launched_missiles": {
+        "name": "Submarine-launched missiles",
+        "description": "Unlocks the long-range missile submarine."
+      },
+      "exoskeletons": {
+        "name": "Exoskeletons",
+        "description": "Units heal faster and land units walk twice as far."
+      },
+      "hardened_structures": {
+        "name": "Hardened structures",
+        "description": "Walls have 20% more health and cost 15% less."
+      },
+      "integrated_air_defence": {
+        "name": "Integrated air defence",
+        "description": "Adds one tile to tower range and unlocks the SAM launcher."
+      },
+      "composite_hulls": {
+        "name": "Composite hulls",
+        "description": "Armed ships have 10% more health."
+      },
+      "naval_guidance": {
+        "name": "Naval guidance",
+        "description": "Armed ships deal 10% more damage."
+      },
+      "reactive_armour": {
+        "name": "Reactive armour",
+        "description": "Armoured units gain 15% defence."
+      },
+      "smart_munitions": {
+        "name": "Smart munitions",
+        "description": "Weapon teams and artillery gain 10% attack."
+      },
+      "combined_arms": {
+        "name": "Combined arms",
+        "description": "Tanks, mobile infantry and attack helicopters gain 10% attack."
+      },
+      "main_battle_tank": {
+        "name": "Main battle tank",
+        "description": "Unlocks the main battle tank."
+      },
+      "space_programme": {
+        "name": "Space programme",
+        "description": "Unlocks a wonder that reveals the map to its owner every 20 rounds."
+      },
+      "agi_1": {
+        "name": "AGI I",
+        "description": "Reveals the entire map and all units, including concealed units, while known. Research takes two rounds less (minimum 2). Unlocks AGI II."
+      },
+      "agi_2": {
+        "name": "AGI II",
+        "description": "Wins the game when research victory is enabled. Allies do not share this victory."
+      }
+    },
+    "era": {
+      "1": "Antiquity",
+      "2": "Middle Ages",
+      "3": "Gunpowder Age",
+      "4": "Industrialisation",
+      "5": "Modern",
+      "6": "Digital Age"
+    },
+    "role": {
+      "footman": "Footman",
+      "pikeman": "Pikeman",
+      "ranged": "Ranged",
+      "machineGun": "Machine gun",
+      "antiArmour": "Anti-armour",
+      "cavalry": "Cavalry",
+      "siege": "Siege",
+      "gas": "Gas",
+      "armour": "Armour",
+      "helicopter": "Helicopter",
+      "fighter": "Fighter",
+      "bomber": "Bomber",
+      "drone": "Drone",
+      "warship": "Warship",
+      "escort": "Escort",
+      "submarine": "Submarine",
+      "infiltrator": "Infiltrator",
+      "missile": "Missile",
+      "none": "No role"
+    },
+    "encyclopedia": {
+      "title": "Encyclopedia",
+      "searchHint": "Search everything…",
+      "all": "All",
+      "nothingFound": "Nothing found.",
+      "available": "Available to you",
+      "locked": "Not researched yet",
+      "needsResearch": "Needs research: {{tech}}",
+      "roleWithRange": "{{role}} · range {{range}}",
+      "era": "{{roman}} {{name}}"
+    },
+    "codexUnits": {
+      "tab": "Units",
+      "group": {
+        "civilian": "Civilian",
+        "infantry": "Infantry",
+        "ranged": "Ranged",
+        "cavalry": "Cavalry",
+        "siege": "Siege",
+        "armour": "Armour",
+        "navy": "Navy",
+        "air": "Air",
+        "missiles": "Missiles",
+        "covert": "Covert"
+      }
+    },
+    "codexBuildings": {
+      "tab": "Buildings"
+    },
+    "codexResearch": {
+      "tab": "Research"
+    },
+    "codexScenarios": {
+      "tab": "Scenarios"
+    },
+    "codexRules": {
+      "tab": "Rules"
+    },
     "setup": {
       "newGame": "New game",
       "computerPlayers": "Computer players",
