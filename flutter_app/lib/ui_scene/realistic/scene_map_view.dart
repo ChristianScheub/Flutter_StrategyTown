@@ -306,7 +306,8 @@ class _SceneMapViewState extends State<SceneMapView> {
       _fullFrameSeconds = _fullFrameSeconds == 0 ? dt : _fullFrameSeconds * 0.9 + dt * 0.1;
     }
     final loading = _layers.isEmpty || _layers.any((l) => !_ready.contains(l));
-    _watch?.tick(now, loading: loading);
+    final busy = _layers.any((l) => l is BusyLayer && (l as BusyLayer).busy);
+    _watch?.tick(now, loading: loading || busy);
     // Only "Auto" moves down on its own; frames of a map in a hidden tab do not count.
     final shown = WidgetsBinding.instance.lifecycleState;
     if (steady &&
@@ -315,7 +316,6 @@ class _SceneMapViewState extends State<SceneMapView> {
         (shown == null || shown == AppLifecycleState.resumed) &&
         _quality.setting == MapQuality.auto &&
         _profile.tier != QualityTier.low) {
-      final busy = _layers.any((l) => l is BusyLayer && (l as BusyLayer).busy);
       if (_governor.add(dt, busy: busy)) {
         _quality.stepDown().then((changed) {
           if (changed) _lighten();

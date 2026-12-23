@@ -9,10 +9,11 @@ import 'map_quality.dart';
 /// Watches one showing of the realistic map for what a weak device does to it.
 ///
 /// * A page or app out of memory just dies. A mark is stored while the map starts; if it is still there at the next start,
-///   the level goes down (see [MapQualityControl]). It is taken away once the map has run [stableSeconds] with everything
-///   loaded, when the map is left and when the app goes to the background.
-/// * A lost graphics context leaves the map empty. A browser usually gives it back within a moment; then one level
-///   lighter. If it does not come back within [lostSeconds], or is taken [maxLosses] times, [onGiveUp] is called.
+///   the level goes down (see [MapQualityControl]). It is taken away once the map has run [stableSeconds] with nothing
+///   loading (at the latest after [latestSeconds]), when the map is left and when the app goes to the background.
+/// * A lost graphics context leaves the map empty. A browser usually gives it back within a moment. Once can happen to
+///   any device (a laptop that slept); from the second time on the level goes down. If it does not come back within
+///   [lostSeconds], or is taken [maxLosses] times, [onGiveUp] is called.
 class MapSessionWatch {
   MapSessionWatch(this.quality, {required this.onGiveUp, required this.onLighter}) {
     _newest = this;
@@ -32,6 +33,9 @@ class MapSessionWatch {
   static MapSessionWatch? _newest;
 
   static const double stableSeconds = 20;
+
+  /// A device that is never done loading has survived this long.
+  static const double latestSeconds = 120;
   static const int lostSeconds = 8;
   static const int maxLosses = 3;
 
@@ -45,16 +49,15 @@ class MapSessionWatch {
   Timer? _lostTimer;
   int _losses = 0;
   double _calmSince = -1;
+  double _firstTick = -1;
   bool _stable = false;
 
-  /// Called every frame: [loading] while layers still load.
+  /// Called every frame: [loading] while anything still loads (memory is still growing).
   void tick(double now, {required bool loading}) {
     if (_stable) return;
-    if (loading || _calmSince < 0) {
-      _calmSince = now;
-      return;
-    }
-    if (now - _calmSince < stableSeconds) return;
+    if (_firstTick < 0) _firstTick = now;
+    if (loading || _calmSince < 0) _calmSince = now;
+    if (now - _calmSince < stableSeconds && now - _firstTick < latestSeconds) return;
     _stable = true;
     quality.markStable();
   }
@@ -63,7 +66,7 @@ class MapSessionWatch {
     _lostTimer?.cancel();
     if (!graphicsContextLost.value) return;
     _losses++;
-    _lighten();
+    if (_losses > 1) _lighten();
     if (_losses >= maxLosses) {
       onGiveUp(const ContextLost());
       return;
