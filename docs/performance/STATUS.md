@@ -78,6 +78,11 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 17 | Diplomacy pact/alliance pass and opinions | 19 % of the hard side, more in countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | `claude/perf-diplomacy` | ordered 01:48 | unmeasured |
 | 18 | Allocations and garbage collection | GC + runtime ~30 % of the late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | `claude/perf-alloc` | ordered 01:48 (after PR 449) | unmeasured |
 | 19 | Remaining memory (0.7-1 GB at round 101) | phones; garbage collector work | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | `claude/perf-memory2` | ordered 01:53 | unmeasured |
+| 20 | `PerceptionTracker.of` answers the last state again (AgentSession.state is read constantly) | proven by prototype: ~-8 % in rounds 81-100 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | `claude/perf-territory2` | ordered 02:22 | ~-8 % late |
+| 21 | Per-owner index for AI view buildings and units; yields cached on the player's own group; military per-target lists from a grid | late-game profile | hard/diplomacy and military sessions | after items 10, 17 | ordered 02:22 | -5..10 % each (estimates) |
+| 22 | Chunked copy-on-write unit/building lists | every command copies 9-70 KB, GC | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | prototype first | ordered 02:22 | -5..10 % (estimate) |
+| 23 | Mutable core / incrementally kept aggregates for the AI's inner loop | the only route the profiler sees to 3x+ late | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | prototype only | ordered 02:22 | unmeasured, large effort |
+| 24 | Simulation in a worker isolate, so the map redraws while the next round is computed | redraws do not add to the 20 rounds on a phone | cloud session (new 02:22) | `claude/perf-isolate` | started | unmeasured; phone |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
