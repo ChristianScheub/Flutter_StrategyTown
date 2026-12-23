@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../services/autopilot/research_planner.dart';
 import '../services/autopilot/research_provider.dart';
 import '../services/autopilot/research_settings.dart';
@@ -48,7 +49,7 @@ class ResearchAutopilotSheet extends ConsumerWidget {
         );
 
     return HudWindow(
-      title: 'Research',
+      title: context.t('researchAutopilot:title'),
       icon: Icons.school_outlined,
       child: ListView(
         key: const ValueKey('researchAutopilotSheet'),
@@ -56,19 +57,20 @@ class ResearchAutopilotSheet extends ConsumerWidget {
         children: [
           HudCard(
             accent: s.enabled ? HudStyle.good : HudStyle.muted,
-            child: toggle(const ValueKey('researchOn'), 'Research autopilot',
-                'Every free university starts the next technology by itself, on your turn.', s.enabled,
+            child: toggle(const ValueKey('researchOn'), context.t('researchAutopilot:autopilot'),
+                context.t('researchAutopilot:autopilotHelp'), s.enabled,
                 (v) => set(s.copyWith(enabled: v))),
           ),
           if (!s.enabled)
-            const Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Text('Switched off – your settings are kept.', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(context.t('researchAutopilot:switchedOff'),
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ),
           Opacity(
             opacity: s.enabled ? 1 : 0.5,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          heading('What to research'),
+          heading(context.t('researchAutopilot:whatToResearch')),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final g in ResearchGoal.values)
               HudPill(
@@ -86,7 +88,7 @@ class ResearchAutopilotSheet extends ConsumerWidget {
               for (var e = 2; e <= TechTree.standard.maxEra; e++)
                 HudPill(
                   key: ValueKey('researchEra-$e'),
-                  label: 'Era ${EraRules.romanOf(e)}',
+                  label: context.t('researchAutopilot:era', args: {'era': EraRules.romanOf(e)}),
                   selected: s.era == e,
                   onTap: () => set(s.copyWith(era: e)),
                 ),
@@ -97,15 +99,19 @@ class ResearchAutopilotSheet extends ConsumerWidget {
             DropdownButton<String>(
               key: const ValueKey('researchTech'),
               isExpanded: true,
-              hint: const Text('Choose a technology'),
+              hint: Text(context.t('researchAutopilot:chooseTech')),
               value: techs.any((t) => t.id == s.techId) ? s.techId : null,
               items: [
-                for (final t in techs) DropdownMenuItem(value: t.id, child: Text('${t.name} · era ${EraRules.romanOf(t.era)}')),
+                for (final t in techs)
+                  DropdownMenuItem(
+                      value: t.id,
+                      child: Text(context.t('researchAutopilot:techEra',
+                          args: {'name': t.name, 'era': EraRules.romanOf(t.era)}))),
               ],
               onChanged: (id) => set(s.copyWith(techId: id)),
             ),
           ],
-          heading('When several fit, prefer'),
+          heading(context.t('researchAutopilot:whenSeveral')),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final p in ResearchPreference.values)
               HudPill(
@@ -116,30 +122,34 @@ class ResearchAutopilotSheet extends ConsumerWidget {
               ),
           ]),
           const SizedBox(height: 8),
-          toggle(const ValueKey('researchRival'), 'Prefer what rivals or allies know',
-              'These are cheaper to research (catch-up).', s.preferRival, (v) => set(s.copyWith(preferRival: v))),
-          toggle(const ValueKey('researchGift'), 'Pick the free era gift for me',
-              'Off: you are asked. On: the line with the most units.', s.pickGift, (v) => set(s.copyWith(pickGift: v))),
-          toggle(const ValueKey('researchMastery'), 'Buy mastery levels',
-              'Only with a university that would be idle. It competes with technologies, so it is off by default.',
-              s.mastery, (v) => set(s.copyWith(mastery: v))),
-          toggle(const ValueKey('researchBuildMore'), 'Build more libraries and universities',
-              'Done by the architects (needs the Architects autopilot).', s.buildMore, (v) => set(s.copyWith(buildMore: v))),
+          toggle(const ValueKey('researchRival'), context.t('researchAutopilot:preferRival'),
+              context.t('researchAutopilot:preferRivalHelp'), s.preferRival, (v) => set(s.copyWith(preferRival: v))),
+          toggle(const ValueKey('researchGift'), context.t('researchAutopilot:pickGift'),
+              context.t('researchAutopilot:pickGiftHelp'), s.pickGift, (v) => set(s.copyWith(pickGift: v))),
+          toggle(const ValueKey('researchMastery'), context.t('researchAutopilot:mastery'),
+              context.t('researchAutopilot:masteryHelp'), s.mastery, (v) => set(s.copyWith(mastery: v))),
+          toggle(const ValueKey('researchBuildMore'), context.t('researchAutopilot:buildMore'),
+              context.t('researchAutopilot:buildMoreHelp'), s.buildMore, (v) => set(s.copyWith(buildMore: v))),
             ]),
           ),
-          heading('Now'),
+          heading(context.t('researchAutopilot:now')),
           HudCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(running.isEmpty ? 'Nothing is being researched.' : 'Researching: ${running.join(', ')}',
+              Text(
+                  running.isEmpty
+                      ? context.t('researchAutopilot:nothingResearched')
+                      : context.t('researchAutopilot:researching', args: {'list': running.join(', ')}),
                   key: const ValueKey('researchNow'), style: const TextStyle(color: HudStyle.text)),
               const SizedBox(height: 6),
               if (!ResearchRules.hasLibrary(state, me))
-                const Text('You need a library before anything can be researched.',
-                    style: TextStyle(color: HudStyle.bad, fontSize: 12.5))
+                Text(context.t('researchAutopilot:needLibrary'),
+                    style: const TextStyle(color: HudStyle.bad, fontSize: 12.5))
               else if (next.isEmpty)
-                const Text('Nothing left for this goal.', style: TextStyle(color: HudStyle.muted, fontSize: 12.5))
+                Text(context.t('researchAutopilot:nothingLeft'),
+                    style: const TextStyle(color: HudStyle.muted, fontSize: 12.5))
               else ...[
-                const Text('Next up (preview, can change):', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                Text(context.t('researchAutopilot:nextUp'),
+                    style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 for (final p in next)
                   Text('• ${p.tech.name} – ${p.reason}', style: const TextStyle(color: HudStyle.text, fontSize: 13)),
               ],

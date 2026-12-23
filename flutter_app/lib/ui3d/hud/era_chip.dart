@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import 'era_help.dart';
 import 'era_view.dart';
@@ -75,19 +76,24 @@ class EraChip extends StatelessWidget {
     final first = idle ? null : active.first;
     final techName = first == null ? null : (TechTree.standard.byId(first.techId)?.name ?? first.techId);
     final extra = active.length > 1 ? ' +${active.length - 1}' : '';
-    final line1 = idle ? (compact ? 'Research' : 'Choose research') : '$techName$extra';
-    final line2 = idle ? EraRules.nameOf(era) : '${first!.turnsLeft} R left';
+    final line1 = idle ? (compact ? context.t('eraChip:research') : context.t('eraChip:chooseResearch')) : '$techName$extra';
+    final line2 = idle ? EraRules.nameOf(era) : context.t('eraChip:rLeft', args: {'count': first!.turnsLeft});
     final progress = idle ? null : progressOf(state, me, first!);
     final label = idle
-        ? 'Era $roman ${EraRules.nameOf(era)}. Nothing is researched. Opens the research tree.'
-        : 'Era $roman ${EraRules.nameOf(era)}. Researching $techName, ${first!.turnsLeft} rounds left. Opens the research tree.';
+        ? context.t('eraChip:chipLabelIdle', args: {'roman': roman, 'name': EraRules.nameOf(era)})
+        : context.t('eraChip:chipLabel', count: first!.turnsLeft, args: {
+            'roman': roman,
+            'name': EraRules.nameOf(era),
+            'tech': '$techName',
+            'count': first.turnsLeft,
+          });
 
     final main = Semantics(
       button: true,
       label: label,
       excludeSemantics: true,
       child: Tooltip(
-        message: HudStyle.withKey(context, 'Research (R = rounds)', 'R'),
+        message: HudStyle.withKey(context, context.t('eraChip:researchTip'), 'R'),
         child: InkWell(
           key: const ValueKey('researchButton'),
           borderRadius: BorderRadius.circular(24),
@@ -169,7 +175,7 @@ class EraChip extends StatelessWidget {
           ...[
             Container(width: 1, height: 26, color: HudStyle.rim),
             Tooltip(
-              message: 'Compare eras with the rivals',
+              message: context.t('eraChip:compareTip'),
               child: InkWell(
                 key: const ValueKey('eraCompare'),
                 customBorder: const CircleBorder(),
@@ -247,19 +253,19 @@ class EraComparison extends StatelessWidget {
         Row(children: [
           const Icon(Icons.account_balance, color: HudStyle.gold, size: 22),
           const SizedBox(width: 10),
-          const Expanded(
-              child: Text('Eras compared',
+          Expanded(
+              child: Text(context.t('eraChip:erasCompared'),
                   style: TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w700))),
           IconButton(
             key: const ValueKey('eraHelpButton'),
-            tooltip: 'What the words mean',
+            tooltip: context.t('eraChip:helpTip'),
             icon: const Icon(Icons.help_outline),
             onPressed: onHelp ?? () => EraHelp.show(context),
           ),
           if (!embedded)
             IconButton(
               key: const ValueKey('eraCompareClose'),
-              tooltip: 'Close',
+              tooltip: context.t('common:close'),
               icon: const Icon(Icons.close),
               onPressed: onClose,
             ),
@@ -267,14 +273,14 @@ class EraComparison extends StatelessWidget {
         Flexible(
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (state.researchOf(me).giftsPending > 0 && onGift != null) _giftRow(state.researchOf(me).giftsPending),
-              if (onMastery != null) _masteryRow(state.researchOf(me)),
+              if (state.researchOf(me).giftsPending > 0 && onGift != null) _giftRow(context, state.researchOf(me).giftsPending),
+              if (onMastery != null) _masteryRow(context, state.researchOf(me)),
               for (final r in rows)
-                _row(r, mine, colors.of(r.id, own: r.id == me), isMe: r.id == me),
+                _row(context, r, mine, colors.of(r.id, own: r.id == me), isMe: r.id == me),
               if (hidden)
-                const Padding(
-                  padding: EdgeInsets.only(top: 6, right: 6),
-                  child: Text('You only see the research of rivals you can see or share research with.',
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, right: 6),
+                  child: Text(context.t('eraChip:hiddenHint'),
                       style: TextStyle(color: HudStyle.muted, fontSize: 12)),
                 ),
             ]),
@@ -285,7 +291,7 @@ class EraComparison extends StatelessWidget {
   }
 
   /// Military mastery: a row of its own at the top, with how many levels can be had free.
-  Widget _masteryRow(PlayerResearch r) => Padding(
+  Widget _masteryRow(BuildContext context, PlayerResearch r) => Padding(
         padding: const EdgeInsets.only(top: 6, right: 6),
         child: OutlinedButton(
           key: const ValueKey('eraOpenMastery'),
@@ -301,19 +307,19 @@ class EraComparison extends StatelessWidget {
           child: Row(children: [
             const Icon(Icons.shield, size: 22, color: HudStyle.gold),
             const SizedBox(width: 10),
-            const Expanded(child: Text('Military mastery', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(context.t('eraChip:militaryMastery'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
             if (r.giftsPending > 0)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(color: HudStyle.gold, borderRadius: BorderRadius.circular(12)),
-                child: Text('${r.giftsPending} free', style: const TextStyle(color: Color(0xFF241A08), fontSize: 13, fontWeight: FontWeight.w800)),
+                child: Text(context.t('eraChip:freeCount', args: {'count': r.giftsPending}), style: const TextStyle(color: Color(0xFF241A08), fontSize: 13, fontWeight: FontWeight.w800)),
               ),
             const Icon(Icons.chevron_right),
           ]),
         ),
       );
 
-  Widget _giftRow(int n) => Container(
+  Widget _giftRow(BuildContext context, int n) => Container(
         key: const ValueKey('eraGiftRow'),
         margin: const EdgeInsets.only(top: 6, right: 6),
         padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
@@ -326,7 +332,7 @@ class EraComparison extends StatelessWidget {
           const Icon(Icons.card_giftcard, color: HudStyle.gold, size: 22),
           const SizedBox(width: 10),
           Expanded(
-              child: Text('Era gift open: $n\nOne mastery level free',
+              child: Text(context.t('eraChip:giftOpen', args: {'count': n}),
                   style: const TextStyle(color: HudStyle.gold, fontSize: 14, fontWeight: FontWeight.w800))),
           FilledButton(
             key: const ValueKey('eraGiftChoose'),
@@ -336,28 +342,32 @@ class EraComparison extends StatelessWidget {
                 minimumSize: const Size(0, HudStyle.touch),
                 shape: const StadiumBorder()),
             onPressed: onGift,
-            child: const Text('Choose', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(context.t('eraChip:choose'), style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),
       );
 
-  Widget _row(EraStanding r, EraStanding mine, Color dot, {required bool isMe}) {
+  Widget _row(BuildContext context, EraStanding r, EraStanding mine, Color dot, {required bool isMe}) {
     final cmp = EraView.against(mine, r);
-    final name = isMe ? 'You' : r.name;
+    final name = isMe ? context.t('eraChip:you') : r.name;
     final next = r.next == null ? null : EraRules.romanOf(r.next!);
     final diff = r.techs == null || mine.techs == null ? 0 : r.techs! - mine.techs!;
     final String detail;
     if (!r.seen) {
-      detail = 'Not seen: no information';
+      detail = context.t('eraChip:notSeen');
     } else {
-      final techs = '${r.techs} technologies${!isMe && diff != 0 ? ' (${diff > 0 ? '+' : '−'}${diff.abs()})' : ''}';
-      detail = next == null ? '$techs · last era' : '$techs · ${r.percent} % of 60 % to $next';
+      final techCount = r.techs ?? 0;
+      final diffText = !isMe && diff != 0 ? ' (${diff > 0 ? '+' : '−'}${diff.abs()})' : '';
+      final techs = context.t('eraChip:techs', count: techCount, args: {'count': techCount}) + diffText;
+      detail = next == null
+          ? context.t('eraChip:techsLastEra', args: {'techs': techs})
+          : context.t('eraChip:techsToNext', args: {'techs': techs, 'percent': '${r.percent}', 'next': next});
     }
     final (IconData, Color, String)? trend = switch (cmp) {
       null => null,
-      0 => (Icons.drag_handle, HudStyle.muted, 'Level with you'),
-      > 0 => (Icons.arrow_upward, HudStyle.bad, 'Ahead of you'),
-      _ => (Icons.arrow_downward, HudStyle.good, 'Behind you'),
+      0 => (Icons.drag_handle, HudStyle.muted, context.t('eraChip:levelWithYou')),
+      > 0 => (Icons.arrow_upward, HudStyle.bad, context.t('eraChip:aheadOfYou')),
+      _ => (Icons.arrow_downward, HudStyle.good, context.t('eraChip:behindYou')),
     };
     return Container(
       key: ValueKey('eraRow-${r.id}'),
@@ -405,8 +415,9 @@ class ResearchRaceBadge extends StatelessWidget {
       final a = e.value.running;
       if (e.value.stage == 0 && a?.techId != ResearchRules.victoryTech) continue;
       final name = state.playerManager.getPlayer(e.key)?.name ?? e.key;
-      final progress = a == null ? (e.value.stage == 2 ? 'AGI II' : 'AGI I') :
-          'AGI II · ${a.turnsLeft} rounds to victory';
+      final progress = a == null
+          ? (e.value.stage == 2 ? 'AGI II' : 'AGI I')
+          : context.t('eraChip:raceToVictory', count: a.turnsLeft, args: {'count': a.turnsLeft});
       lines.add('$name · $progress');
     }
     if (lines.isEmpty) return const SizedBox.shrink();
@@ -415,7 +426,7 @@ class ResearchRaceBadge extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .53),
       decoration: BoxDecoration(color: const Color(0xEB101D2A), borderRadius: BorderRadius.circular(10)),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      child: Text('Research race\n$details', maxLines: 4, overflow: TextOverflow.ellipsis,
+      child: Text('${context.t('eraChip:researchRace')}\n$details', maxLines: 4, overflow: TextOverflow.ellipsis,
           style: const TextStyle(color: HudStyle.text, fontSize: 12)),
     ));
   }

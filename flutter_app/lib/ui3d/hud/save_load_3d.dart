@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../services/save_game_service.dart';
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 
 /// One saved game as the save list describes it.
@@ -121,7 +122,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     if (ok && old != null) await SaveGameService.deleteSave(old.key);
     if (!mounted) return;
     setState(() => _busy = false);
-    _tell(SaveGameService.saveMessage(ok, 'Game saved'));
+    _tell(SaveGameService.saveMessage(ok, context.t('saveLoad:gameSaved')));
     if (ok) Navigator.of(context).pop();
   }
 
@@ -132,12 +133,12 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (state == null) {
-      _tell('Could not load "${save.name}"');
+      _tell(context.t('saveLoad:couldNotLoad', args: {'name': save.name}));
       return;
     }
     ref.read(gameStateProvider.notifier).loadGameState(state);
     ref.read(firstStepsProvider).loadedGame();
-    _tell('Loaded "${save.name}"');
+    _tell(context.t('saveLoad:loaded', args: {'name': save.name}));
     Navigator.of(context).pop();
   }
 
@@ -145,18 +146,18 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Delete this save?'),
-        content: Text('"${save.name}" is removed for good.'),
+        title: Text(context.t('saveLoad:deleteTitle')),
+        content: Text(context.t('saveLoad:deleteBody', args: {'name': save.name})),
         actions: [
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(88, HudStyle.touch)),
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Keep'),
+            child: Text(context.t('saveLoad:keep')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(88, HudStyle.touch), backgroundColor: HudStyle.bad),
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Delete'),
+            child: Text(context.t('saveLoad:delete')),
           ),
         ],
       ),
@@ -181,7 +182,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
   Widget build(BuildContext context) {
     final saves = _saves;
     final now = DateTime.now();
-    final title = widget.saving ? 'Save game' : 'Load game';
+    final title = widget.saving ? context.t('saveLoad:saveGame') : context.t('saveLoad:loadGame');
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
       child: Focus(
@@ -207,7 +208,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
                                   color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
                         ),
                         IconButton(
-                          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
+                          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
                           icon: const Icon(Icons.close),
                           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
                           onPressed: () => Navigator.of(context).pop(),
@@ -220,18 +221,18 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
                       child: saves == null
                           ? const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())
                           : saves.isEmpty
-                              ? const Padding(
+                              ? Padding(
                                   padding: EdgeInsets.all(32),
-                                  child: Text('No saved games yet.', style: TextStyle(color: HudStyle.muted)),
+                                  child: Text(context.t('saveLoad:noSaves'), style: TextStyle(color: HudStyle.muted)),
                                 )
                               : ListView(
                                   shrinkWrap: true,
                                   padding: EdgeInsets.fromLTRB(12, widget.saving ? 4 : 12, 12, 12),
                                   children: [
                                     if (widget.saving)
-                                      const Padding(
+                                      Padding(
                                         padding: EdgeInsets.fromLTRB(4, 8, 4, 6),
-                                        child: Text('TAP A SAVE TO REPLACE IT',
+                                        child: Text(context.t('saveLoad:tapToReplace'),
                                             style: TextStyle(
                                                 color: HudStyle.muted,
                                                 fontSize: 11.5,
@@ -285,7 +286,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
             style: FilledButton.styleFrom(minimumSize: const Size(110, 50)),
             onPressed: _busy ? null : _save,
             icon: Icon(_replace == null ? Icons.save : Icons.sync),
-            label: Text(_replace == null ? 'Save' : 'Replace'),
+            label: Text(_replace == null ? context.t('saveLoad:save') : context.t('saveLoad:replace')),
           ),
         ]),
       );
@@ -325,7 +326,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
               ),
               if (!widget.saving) const Icon(Icons.play_arrow, color: HudStyle.gold),
               IconButton(
-                tooltip: 'Delete',
+                tooltip: context.t('saveLoad:delete'),
                 icon: const Icon(Icons.delete_outline),
                 color: HudStyle.muted,
                 style: IconButton.styleFrom(minimumSize: const Size(52, 52)),

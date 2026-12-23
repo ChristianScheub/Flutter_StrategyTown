@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_texts.dart';
 import '../render/status_look.dart';
 import 'hud_style.dart';
 
@@ -31,7 +32,9 @@ class TerritoryLayerButton extends StatelessWidget {
       shape: const CircleBorder(),
       child: IconButton(
         key: const ValueKey('territory-layer'),
-        tooltip: opensWindow ? 'Borders and legend' : (on ? 'Hide borders' : 'Show borders'),
+        tooltip: opensWindow
+            ? context.t('territoryLayer:bordersAndLegend')
+            : (on ? context.t('territoryLayer:hide') : context.t('territoryLayer:show')),
         icon: Icon(Icons.flag_outlined, color: on ? Colors.white : Colors.white38),
         onPressed: onPressed,
       ),
@@ -105,10 +108,10 @@ class BordersPopover extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 6, 8, 12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Expanded(child: Text('Borders', style: TextStyle(color: HudStyle.gold, fontSize: 15, fontWeight: FontWeight.w700))),
+              Expanded(child: Text(context.t('territoryLayer:borders'), style: TextStyle(color: HudStyle.gold, fontSize: 15, fontWeight: FontWeight.w700))),
               IconButton(
                 key: const ValueKey('borders-close'),
-                tooltip: 'Close',
+                tooltip: context.t('common:close'),
                 icon: const Icon(Icons.close, size: 18, color: HudStyle.muted),
                 onPressed: onClose,
               ),
@@ -118,18 +121,18 @@ class BordersPopover extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    toggle('Show borders', borders, onBorders, const ValueKey('borders-switch')),
-                    toggle('Tint the land', tint, onTint, const ValueKey('borders-tint')),
-                    toggle('Show names', names, onNames, const ValueKey('borders-names')),
+                    toggle(context.t('territoryLayer:showBorders'), borders, onBorders, const ValueKey('borders-switch')),
+                    toggle(context.t('territoryLayer:tint'), tint, onTint, const ValueKey('borders-tint')),
+                    toggle(context.t('territoryLayer:showNames'), names, onNames, const ValueKey('borders-names')),
                     const Divider(height: 14),
-                    const Text('THE SIGN ON A NAME', style: TextStyle(color: HudStyle.muted, fontSize: 11.5, letterSpacing: 0.6)),
+                    Text(context.t('territoryLayer:signHeading'), style: TextStyle(color: HudStyle.muted, fontSize: 11.5, letterSpacing: 0.6)),
                     const SizedBox(height: 2),
-                    row(StatusLook.own, 'Land open'),
-                    row(StatusLook.peace, 'Land closed to your troops'),
-                    row(StatusLook.pact, 'Land closed to your troops'),
-                    row(StatusLook.alliance, 'Land open'),
-                    row(StatusLook.war, 'Land open, you may attack'),
-                    row(StatusLook.passage, 'Open until the deal ends'),
+                    row(StatusLook.own, context.t('territoryLayer:open')),
+                    row(StatusLook.peace, context.t('territoryLayer:closed')),
+                    row(StatusLook.pact, context.t('territoryLayer:closed')),
+                    row(StatusLook.alliance, context.t('territoryLayer:open')),
+                    row(StatusLook.war, context.t('territoryLayer:openAttack')),
+                    row(StatusLook.passage, context.t('territoryLayer:openUntil')),
                   ]),
                 ),
               ),

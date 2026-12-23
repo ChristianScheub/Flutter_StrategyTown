@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../widgets/explored_area.dart' show ExploredArea;
 import '../render/scene_painter.dart' show OwnerColors;
 import '../render/territory_view.dart';
@@ -243,7 +244,7 @@ class WorldOverview extends StatelessWidget {
                   left: 8,
                   right: 8,
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(child: _title(compact: true)),
+                    Expanded(child: _title(context, compact: true)),
                     const SizedBox(width: 8),
                     _close(context, compact: true),
                   ]),
@@ -254,14 +255,14 @@ class WorldOverview extends StatelessWidget {
                   bottom: 8,
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     _march(context, compact: true),
-                    if (data.cityGap > 0) ...[const SizedBox(height: 6), _gapCard(compact: true)],
+                    if (data.cityGap > 0) ...[const SizedBox(height: 6), _gapCard(context, compact: true)],
                   ]),
                 ),
               ] else ...[
-                Positioned(top: 8, left: 8, child: _title()),
+                Positioned(top: 8, left: 8, child: _title(context)),
                 Positioned(top: 8, right: 8, child: _close(context)),
                 Positioned(top: 64, right: 8, child: _march(context)),
-                if (data.cityGap > 0) Positioned(left: 8, bottom: 8, child: _gapCard()),
+                if (data.cityGap > 0) Positioned(left: 8, bottom: 8, child: _gapCard(context)),
               ],
             ]),
           ),
@@ -270,15 +271,17 @@ class WorldOverview extends StatelessWidget {
     );
   }
 
-  Widget _title({bool compact = false}) => Container(
+  Widget _title(BuildContext context, {bool compact = false}) => Container(
         padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12, vertical: compact ? 6 : 8),
         decoration: HudStyle.box(color: HudStyle.panelSolid),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text('World overview',
+          Text(context.t('worldOverview:title'),
               style: TextStyle(color: HudStyle.text, fontSize: compact ? 15 : 18, fontWeight: FontWeight.w700)),
           Text(
-              '${data.mine.length} ${data.mine.length == 1 ? 'city' : 'cities'} of yours · '
-              '${data.rivals.length} rival ${data.rivals.length == 1 ? 'city' : 'cities'} known',
+              context.t('worldOverview:summary', args: {
+                'mine': context.t('worldOverview:cityCount', count: data.mine.length),
+                'rivals': context.t('worldOverview:rivalCities', count: data.rivals.length),
+              }),
               style: TextStyle(color: HudStyle.muted, fontSize: compact ? 11 : 12)),
         ]),
       );
@@ -288,7 +291,7 @@ class WorldOverview extends StatelessWidget {
         child: compact
             ? IconButton(
                 key: const ValueKey('world-overview-close'),
-                tooltip: 'Close',
+                tooltip: context.t('common:close'),
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close, size: 20),
               )
@@ -296,7 +299,7 @@ class WorldOverview extends StatelessWidget {
                 key: const ValueKey('world-overview-close'),
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close, size: 18),
-                label: Text(HudStyle.withKey(context, 'Close', 'Esc')),
+                label: Text(HudStyle.withKey(context, context.t('common:close'), 'Esc')),
               ),
       );
 
@@ -320,24 +323,34 @@ class WorldOverview extends StatelessWidget {
   Widget _march(BuildContext context, {bool compact = false}) {
     final nearest = data.links.isEmpty ? null : data.links.first;
     final style = compact ? _bodySmall : _body;
-    return _card('March', key: const ValueKey('world-march'), compact: compact, [
+    return _card(context.t('worldOverview:march'), key: const ValueKey('world-march'), compact: compact, [
       if (nearest == null)
-        Text('No rival city known yet. Send out scouts.', style: style)
+        Text(context.t('worldOverview:noRival'), style: style)
       else ...[
-        Text('Nearest: ${nearest.to.name} (${nearest.to.ownerName}), ${_tiles(nearest.distance)}', style: style),
+        Text(
+            context.t('worldOverview:nearest', args: {
+              'name': nearest.to.name,
+              'owner': nearest.to.ownerName,
+              'tiles': _tiles(context, nearest.distance),
+            }),
+            style: style),
         SizedBox(height: compact ? 2 : 4),
         for (final t in WorldOverviewData.marchers)
-          Text('${UnitSpecs.of(t).name}: about ${_rounds(nearest.turnsFor(t))}', style: style),
+          Text(
+              context.t('worldOverview:aboutRounds',
+                  args: {'unit': UnitSpecs.of(t).name, 'rounds': _rounds(context, nearest.turnsFor(t))}),
+              style: style),
       ],
     ]);
   }
 
-  Widget _gapCard({bool compact = false}) => _card('City spacing', key: const ValueKey('world-gap'), compact: compact, [
-        Text('Cities need at least ${data.cityGap} tiles between them', style: compact ? _bodySmall : _body),
+  Widget _gapCard(BuildContext context, {bool compact = false}) =>
+      _card(context.t('worldOverview:spacing'), key: const ValueKey('world-gap'), compact: compact, [
+        Text(context.t('worldOverview:spacingBody', args: {'n': data.cityGap}), style: compact ? _bodySmall : _body),
       ]);
 
-  static String _tiles(int n) => '$n ${n == 1 ? 'tile' : 'tiles'}';
-  static String _rounds(int n) => '$n ${n == 1 ? 'round' : 'rounds'}';
+  static String _tiles(BuildContext context, int n) => context.t('worldOverview:tiles', count: n);
+  static String _rounds(BuildContext context, int n) => context.t('worldOverview:rounds', count: n);
 }
 
 /// The zoomed-out land with the cities and the lines between them, in a viewer to pan and zoom.
@@ -518,8 +531,8 @@ class _MapViewState extends State<_MapView> {
       final p = Offset.lerp(mid(l.from.position), mid(l.to.position), 0.5)!;
       put(
           ValueKey('world-link-${l.to.id}'),
-          '${l.to.ownerName}: ${WorldOverview._tiles(l.distance)}\n'
-          '${[for (final t in WorldOverviewData.marchers) '${UnitSpecs.of(t).name} ${l.turnsFor(t)} r'].join(' · ')}',
+          '${context.t('worldOverview:linkLabel', args: {'owner': l.to.ownerName, 'tiles': WorldOverview._tiles(context, l.distance)})}\n'
+          '${[for (final t in WorldOverviewData.marchers) context.t('worldOverview:marchShort', args: {'unit': UnitSpecs.of(t).name, 'n': l.turnsFor(t)})].join(' · ')}',
           p,
           11,
           WorldOverview._line,
@@ -530,14 +543,14 @@ class _MapViewState extends State<_MapView> {
     for (final l in data.links) {
       final c = l.to;
       if (!named.contains(c.id)) continue;
-      final recent = c.lastSeen == null ? '' : '\nlast seen round ${c.lastSeen}';
+      final recent = c.lastSeen == null ? '' : '\n${context.t('worldOverview:lastSeen', args: {'round': c.lastSeen!})}';
       put(ValueKey('world-city-${c.id}'), '${c.name}$recent', mid(c.position), 11, const Color(0xFFFFB4AB),
           dy: 8, fromTop: true);
     }
     // A rival city without a link (no own city left) is named when it is not crowded.
     if (data.links.isEmpty && !data.isCrowded) {
       for (final c in data.rivals) {
-        final recent = c.lastSeen == null ? '' : '\nlast seen round ${c.lastSeen}';
+        final recent = c.lastSeen == null ? '' : '\n${context.t('worldOverview:lastSeen', args: {'round': c.lastSeen!})}';
         put(ValueKey('world-city-${c.id}'), '${c.name}$recent', mid(c.position), 11, const Color(0xFFFFB4AB),
             dy: 8, fromTop: true);
       }
@@ -685,7 +698,7 @@ class WorldOverviewButton extends StatelessWidget {
       shape: const CircleBorder(),
       child: IconButton(
         key: const ValueKey('world-overview-open'),
-        tooltip: 'World overview',
+        tooltip: context.t('worldOverview:title'),
         icon: const Icon(Icons.public, color: Colors.white),
         onPressed: onPressed,
       ),
