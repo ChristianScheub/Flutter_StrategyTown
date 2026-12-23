@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 
 import '../camera/iso_camera.dart';
 import '../input/tap_resolver.dart';
+import 'list_match.dart';
 import 'scene_detail.dart';
 import 'terrain_field.dart';
 
@@ -102,15 +103,50 @@ class SceneCache {
   Object? _terrain;
   final Map<int, double> _heights = {};
 
-  /// The object of a building, by the building itself (a building that changes is a new one).
-  Expando<SceneObject> _buildings = Expando();
+  /// The buildings of the last layout (own, then enemy) and their objects, place by place.
+  final List<List<Building>> _lists = [const [], const []];
+  final List<List<SceneObject>> _objects = [const [], const []];
+
+  /// The walls and towers of the last layout by their tile: what a wall next to them joins.
+  Map<int, Building> _defences = const {};
 
   /// Empties the cache unless it was filled on the terrain [terrain], which must change with the kind of any tile.
   void _use(Object terrain) {
     if (terrain == _terrain) return;
     _terrain = terrain;
     _heights.clear();
-    _buildings = Expando();
+    _lists.fillRange(0, 2, const []);
+    _objects.fillRange(0, 2, const []);
+    _defences = const {};
+  }
+
+  /// The tiles next to which the walls join something else than the last time: a wall or tower came, went or changed hands.
+  Set<int> _changedAround(Map<int, Building> now) {
+    final changed = <int>{};
+    void around(Building b) {
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          changed.add(Position.hashKey(b.position.x + dx, b.position.y + dy));
+        }
+      }
+    }
+
+    var found = 0;
+    for (final entry in now.entries) {
+      final b = entry.value, was = _defences[entry.key];
+      if (was != null) found++;
+      // (the same owner and width of join: a wall that was hit joins as it did)
+      if (was == null || (!identical(was, b) && (was.ownerID != b.ownerID || (was.type == BuildingType.wall) != (b.type == BuildingType.wall)))) {
+        around(b);
+      }
+    }
+    if (found != _defences.length) {
+      for (final entry in _defences.entries) {
+        if (!now.containsKey(entry.key)) around(entry.value);
+      }
+    }
+    _defences = now;
+    return changed;
   }
 }
 
@@ -210,6 +246,7 @@ class SceneLayout {
         for (final b in list)
           if (_joins(b.type)) Position.hashKey(b.position.x, b.position.y): b,
     };
+    final changed = cache?._changedAround(defences);
     List<WallLink> linksOf(Building b) {
       final out = <WallLink>[];
       Building? at(int dx, int dy) => defences[Position.hashKey(b.position.x + dx, b.position.y + dy)];
@@ -229,15 +266,20 @@ class SceneLayout {
       return out;
     }
 
-    for (final (list, own) in [(buildings, true), (enemyBuildings, false)]) {
+    for (final (side, list, own) in [(0, buildings, true), (1, enemyBuildings, false)]) {
+      final match = cache == null ? null : ListMatch(cache._lists[side]);
+      final made = <SceneObject>[];
       for (final b in list) {
-        final links = b.type == BuildingType.wall ? linksOf(b) : const <WallLink>[];
-        final kept = cache?._buildings[b];
+        final at = match?.find(b) ?? -1;
+        final kept = at < 0 ? null : cache!._objects[side][at];
+        final wall = b.type == BuildingType.wall;
         // (a wall joins its neighbours, which may have changed though the wall has not)
-        if (kept != null && kept.own == own && _sameLinks(kept.links, links)) {
+        if (kept != null && (!wall || !changed!.contains(Position.hashKey(b.position.x, b.position.y)))) {
           out.add(kept);
+          made.add(kept);
           continue;
         }
+        final links = wall ? linksOf(b) : const <WallLink>[];
         final g = IsoProjection.toBase(b.position.x + 0.5, b.position.y + 0.5, h(b.position));
         final object = SceneObject(
           kind: SceneKind.building,
@@ -250,9 +292,12 @@ class SceneLayout {
           order: (b.position.x + b.position.y) * 10.0,
           links: links,
         );
-        cache?._buildings[b] = object;
         out.add(object);
+        made.add(object);
       }
+      // (a copy of the list: a caller may fill the same list anew)
+      cache?._lists[side] = List.of(list);
+      cache?._objects[side] = made;
     }
     for (final p in mines) {
       final g = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, 0);
@@ -358,14 +403,6 @@ class SceneLayout {
       t == BuildingType.flakTower ||
       t == BuildingType.fortress ||
       t == BuildingType.cityCenter;
-
-  static bool _sameLinks(List<WallLink> a, List<WallLink> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i].dx != b[i].dx || a[i].dy != b[i].dy || a[i].reach != b[i].reach || a[i].rise != b[i].rise) return false;
-    }
-    return true;
-  }
 
   static const _around = [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)];
 

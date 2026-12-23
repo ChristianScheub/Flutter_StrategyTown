@@ -93,6 +93,22 @@ class WorldPicture extends ChangeNotifier {
   /// A picture is patched while at most one pixel in this many differs from the last whole one.
   static const _patchShare = 16;
 
+  /// The kind of the tile of each pixel (the index of the [TileType] plus 1; 0: not asked yet), kept from picture to picture
+  /// while the frame and the kinds of the map stay: the land changes with the game, the ground does not.
+  Uint8List _types = Uint8List(0);
+  TileMap? _typesMap;
+  (int, int, int, int, int)? _typesFrame;
+
+  Uint8List _typesFor(TileMap map, (int, int, int, int, int) frame, int length) {
+    final before = _typesMap;
+    if (frame != _typesFrame || before == null || !TileType.values.every((kind) => TileMap.sameBy(before, map, (t) => t.type == kind))) {
+      _types = Uint8List(length);
+      _typesFrame = frame;
+    }
+    _typesMap = map;
+    return _types;
+  }
+
   Object? _key;
   _Job? _job;
   bool _disposed = false;
@@ -137,6 +153,7 @@ class WorldPicture extends ChangeNotifier {
     _cancel();
     try {
       final job = _Job(key, map, e, land, own, borders, n);
+      job.types = _typesFor(map, (job.x0, job.y0, job.w, job.h, n), job.w * job.h);
       if (background) {
         _job = job;
         _schedule(job);
@@ -293,7 +310,12 @@ class _Job {
 
   /// The colour of each pixel, row by row (0: nothing drawn there).
   late final Uint32List pixels = Uint32List(w * h);
-  final Map<int, int> _colours = {};
+  final List<int> _colours = [];
+
+  /// See [WorldPicture._types].
+  late final Uint8List types;
+  String? _lastOwner;
+  int _lastNumber = -1;
 
   /// The owners met so far, by number (the number is in the colour key).
   final List<String> _owners = [];
@@ -309,7 +331,16 @@ class _Job {
         _list = e.showAll && e.box != null ? null : e.tiles.toList(),
         _total = e.showAll && e.box != null ? ((e.frameMaxX - e.frameMinX + n) ~/ n) * ((e.frameMaxY - e.frameMinY + n) ~/ n) : e.count;
 
-  int _colourOf(int k) => _colours[k] ??= () {
+  int _colourOf(int k) {
+    while (k >= _colours.length) {
+      _colours.add(0);
+    }
+    var colour = _colours[k];
+    if (colour == 0) colour = _colours[k] = _colourFor(k);
+    return colour;
+  }
+
+  int _colourFor(int k) {
         final base = WorldPicture.colors[TileType.values[(k >> 1) & 3]]!;
         final i = (k >> 3) - 1;
         final land = this.land;
@@ -318,15 +349,17 @@ class _Job {
         final mine = owner == own;
         final tinted = FactionView.tint(base, land.colorOf(owner), own: mine);
         return (k & 1 == 1 ? FactionView.border(tinted, own: mine) : tinted).toARGB32();
-      }();
+  }
 
   /// The pixel ([px], [py]) stands for the tile in the middle of its block of [n] x [n] tiles.
   void _addPixel(int px, int py) {
     if (px < 0 || py < 0 || px >= w || py >= h) return;
     final x = math.min(x0 + px * n + n ~/ 2, xMax), y = math.min(y0 + py * n + n ~/ 2, yMax);
     // A world that fits is read tile by tile as ever (its forests and the changes of the game); a larger one from its map.
-    final type = n == 1 ? map.getTileAt(x, y).type : map.mapTypeAt(x, y) ?? TileType.water;
-    var k = type.index << 1;
+    final at = py * w + px;
+    var type = types[at];
+    if (type == 0) type = types[at] = 1 + (n == 1 ? map.getTileAt(x, y).type : map.mapTypeAt(x, y) ?? TileType.water).index;
+    var k = (type - 1) << 1;
     final land = this.land;
     if (land != null) {
       final view = land.view;
@@ -334,10 +367,12 @@ class _Job {
       var i = -1;
       var border = false;
       if (owner != null) {
-        i = _ownerNumber.putIfAbsent(owner, () {
-          _owners.add(owner);
-          return _owners.length - 1;
-        });
+        // (a tile's neighbour in the row has mostly the same owner)
+        if (!identical(owner, _lastOwner)) {
+          _lastOwner = owner;
+          _lastNumber = _ownerNumber[owner] ??= (_owners..add(owner)).length - 1;
+        }
+        i = _lastNumber;
         if (borders) {
           for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
             final other = view.ownerAt(x + dx * n, y + dy * n);
@@ -350,7 +385,7 @@ class _Job {
       }
       k = ((i + 1) << 3) | k | (border ? 1 : 0);
     }
-    pixels[py * w + px] = _colourOf(k);
+    pixels[at] = _colourOf(k);
   }
 
   /// Does tiles for [budget] (all of them when null). Returns whether it is done.
