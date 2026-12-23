@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'scene_debug.dart';
 import 'scene_warm_up.dart';
+import '../models/marks_layer.dart';
 import '../models/model_manifest.dart';
 import '../models/model_table.dart';
 import '../models/objects/badge_plan.dart';
@@ -36,6 +37,7 @@ Future<List<SceneLayer>> buildSceneLayers({ValueNotifier<List<PlacedBadge>>? bad
     if (!SceneDebug.off('noobjects')) ObjectsLayer(library: library, table: _TableLookup(table), badges: badges),
     WallsLayer(library: library, table: _TableLookup(table)),
     TileMarksLayer(),
+    MarksLayer(library: library, table: _TableLookup(table)),
     ...overlayLayers(),
   ];
 }
