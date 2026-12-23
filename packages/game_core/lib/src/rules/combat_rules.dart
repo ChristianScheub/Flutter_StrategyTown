@@ -223,6 +223,17 @@ class CombatRules {
     return at == null || at.isEmpty ? null : buildings[at.first];
   }
 
+  /// [GameState.hasDamAt], from the index by tile.
+  static bool damAt(GameState state, Position pos) {
+    final buildings = state.buildings;
+    final at = _buildingsAt(buildings).at(pos.x, pos.y);
+    if (at == null) return false;
+    for (final i in at) {
+      if (buildings[i].type == BuildingType.dam) return true;
+    }
+    return false;
+  }
+
   static Building? hostileBuildingAt(GameState state, String playerId, Position pos) {
     final buildings = state.buildings;
     final at = _buildingsAt(buildings).at(pos.x, pos.y);
