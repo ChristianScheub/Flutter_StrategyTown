@@ -2023,11 +2023,18 @@ class AiView {
       army.isEmpty ? 25.0 : army.fold(0.0, (s, u) => s + powerOf(state, u)) / army.length;
 
   /// Rough defensive value of an enemy's army plus its towers.
-  double defenceOf(String owner, {bool towers = true}) =>
-      armyStrengthOf(owner) +
-      (!towers ? const <Building>[] : knownEnemyTowers)
-          .where((b) => b.ownerID == owner)
-          .fold(0.0, (sum, t) => sum + (1 + 2 * towerKills(t)) * _armyUnitPower); // what it fells in a round
+  double defenceOf(String owner, {bool towers = true}) {
+    final army = armyStrengthOf(owner);
+    var fell = 0.0;
+    if (towers) {
+      final known = knownEnemyTowers;
+      for (var i = 0; i < known.length; i++) {
+        final t = known[i];
+        if (t.ownerID == owner) fell = fell + (1 + 2 * towerKills(t)) * _armyUnitPower; // what it fells in a round
+      }
+    }
+    return army + fell;
+  }
 
   /// The enemy that is easiest and closest to attack, or null.
   ///
