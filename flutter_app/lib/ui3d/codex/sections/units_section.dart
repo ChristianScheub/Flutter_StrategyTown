@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../codex_art.dart';
 import '../codex_section.dart';
+import 'units_page.dart';
 
 /// The units tab.
 class UnitsSection extends CodexSection {
@@ -50,4 +51,8 @@ class UnitsSection extends CodexSection {
         for (final type in UnitCatalog.inGroup(group)) entry(type, group),
     ];
   }
+
+  @override
+  Widget page(CodexContext c, CodexEntry entry) =>
+      UnitPage(codex: c, entry: entry, type: UnitType.values.byName(entry.ref.id));
 }

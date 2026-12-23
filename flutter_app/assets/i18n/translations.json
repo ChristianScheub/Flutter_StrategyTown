@@ -41,250 +41,331 @@
     },
     "unit": {
       "settler": {
-        "name": "Settler"
+        "name": "Settler",
+        "description": "Founds a new city. It cannot fight."
       },
       "farmer": {
-        "name": "Farmer"
+        "name": "Farmer",
+        "description": "Builds farms and gathers food from the land."
       },
       "lumberjack": {
-        "name": "Lumberjack"
+        "name": "Lumberjack",
+        "description": "Builds lumber camps and gathers wood."
       },
       "miner": {
-        "name": "Miner"
+        "name": "Miner",
+        "description": "Builds mines and gathers stone and iron."
       },
       "commander": {
-        "name": "Commander"
+        "name": "Commander",
+        "description": "An early leader who can fight a little and raise barracks."
       },
       "knight": {
-        "name": "Knight"
+        "name": "Knight",
+        "description": "Heavy mounted fighter that rides down siege engines and archers. Trained in a level 3 barracks or a fortress."
       },
       "soldierTroop": {
-        "name": "Soldier Troop"
+        "name": "Soldier Troop",
+        "description": "Basic infantry for the front line, good against siege engines."
       },
       "archer": {
-        "name": "Archer"
+        "name": "Archer",
+        "description": "Shoots from three tiles away, so it cannot take over buildings."
       },
       "rider": {
-        "name": "Rider"
+        "name": "Rider",
+        "description": "Fast, light cavalry for early raids on archers and siege engines."
       },
       "mercenary": {
-        "name": "Mercenary"
+        "name": "Mercenary",
+        "description": "Tough infantry hired at the city centre and paid for in iron as well as food."
       },
       "ram": {
-        "name": "Battering Ram"
+        "name": "Battering Ram",
+        "description": "A slow siege engine that batters walls and buildings."
       },
       "musketeer": {
-        "name": "Musketeer"
+        "name": "Musketeer",
+        "description": "Gunpowder infantry that fires two tiles."
       },
       "dragoon": {
-        "name": "Dragoon"
+        "name": "Dragoon",
+        "description": "A stronger mounted unit, the successor of the rider."
       },
       "cannon": {
-        "name": "Cannon"
+        "name": "Cannon",
+        "description": "Long-range siege gun. It cracks towers and walls but is fragile when caught."
       },
       "tank": {
-        "name": "Tank"
+        "name": "Tank",
+        "description": "Armoured vehicle that rolls over infantry and guns. Keep it away from anti-armour weapons."
       },
       "scoutBoat": {
-        "name": "Scout Boat"
+        "name": "Scout Boat",
+        "description": "An unarmed boat that carries land units across the water."
       },
       "fishingBoat": {
-        "name": "Fishing Boat"
+        "name": "Fishing Boat",
+        "description": "Catches fish at sea, which become food."
       },
       "warship": {
-        "name": "Warship"
+        "name": "Warship",
+        "description": "A gunship that shells targets three tiles away, ashore or at sea."
       },
       "cruiser": {
-        "name": "Cruiser"
+        "name": "Cruiser",
+        "description": "A sturdy warship that also carries land units."
       },
       "minelayer": {
-        "name": "Minelayer"
+        "name": "Minelayer",
+        "description": "Lays sea mines and builds sea barriers."
       },
       "minesweeper": {
-        "name": "Minesweeper"
+        "name": "Minesweeper",
+        "description": "Finds its way through enemy mines and clears them safely."
       },
       "galleon": {
-        "name": "Battleship"
+        "name": "Battleship",
+        "description": "A heavy warship with long, powerful guns."
       },
       "flakCruiser": {
-        "name": "Flak Cruiser"
+        "name": "Flak Cruiser",
+        "description": "An escort ship that shoots down aircraft."
       },
       "scoutPlane": {
-        "name": "Scout Plane"
+        "name": "Scout Plane",
+        "description": "An unarmed plane that sees far. It has to stay within reach of a base."
       },
       "fighter": {
-        "name": "Propeller Fighter"
+        "name": "Propeller Fighter",
+        "description": "Hunts enemy aircraft and protects your bombers."
       },
       "bomber": {
-        "name": "Propeller Bomber"
+        "name": "Propeller Bomber",
+        "description": "Bombs ships, troops and buildings. Fighters are its greatest danger."
       },
       "transportPlane": {
-        "name": "Transport Plane"
+        "name": "Transport Plane",
+        "description": "Flies land units from airfield to airfield."
       },
       "patrolBomber": {
-        "name": "Maritime Patrol Bomber"
+        "name": "Maritime Patrol Bomber",
+        "description": "Hunts ships from the air and finds submarines."
       },
       "paratrooper": {
-        "name": "Paratrooper"
+        "name": "Paratrooper",
+        "description": "Infantry that can jump several tiles from its transport."
       },
       "architect": {
-        "name": "Architect"
+        "name": "Architect",
+        "description": "Builds towers, walls, city buildings and wonders."
       },
       "virtualTower": {
         "name": "Virtual Tower"
       },
       "pikeman": {
-        "name": "Pikeman"
+        "name": "Pikeman",
+        "description": "Spear infantry that holds off cavalry."
       },
       "machineGunTeam": {
-        "name": "Machine-gun Team"
+        "name": "Machine-gun Team",
+        "description": "Cuts down infantry and cavalry, but can do little against armour."
       },
       "antiTankGun": {
-        "name": "Anti-tank Gun"
+        "name": "Anti-tank Gun",
+        "description": "Deadly against armour, but slow and fragile."
       },
       "tankDestroyer": {
-        "name": "Tank Destroyer"
+        "name": "Tank Destroyer",
+        "description": "A mobile gun built to hunt tanks."
       },
       "mobileFlak": {
-        "name": "Mobile Flak"
+        "name": "Mobile Flak",
+        "description": "Moves with your army and shoots down aircraft."
       },
       "attackHelicopter": {
-        "name": "Attack Helicopter"
+        "name": "Attack Helicopter",
+        "description": "Hunts armour from the air and can spot submarines."
       },
       "submarine": {
-        "name": "Submarine"
+        "name": "Submarine",
+        "description": "Stays hidden under water and sinks big warships."
       },
       "destroyer": {
-        "name": "Destroyer"
+        "name": "Destroyer",
+        "description": "Detects submarines and hunts them down."
       },
       "stealthFighter": {
-        "name": "Stealth Fighter"
+        "name": "Stealth Fighter",
+        "description": "A fighter that stays hidden until a detector finds it."
       },
       "stealthBomber": {
-        "name": "Stealth Bomber"
+        "name": "Stealth Bomber",
+        "description": "A hidden bomber that hits buildings hard."
       },
       "specialForces": {
-        "name": "Special Forces"
+        "name": "Special Forces",
+        "description": "Slips unseen across closed borders and sabotages buildings."
       },
       "nuclearSubmarine": {
-        "name": "Nuclear Submarine"
+        "name": "Nuclear Submarine",
+        "description": "A tough, hard-to-find submarine."
       },
       "awacs": {
-        "name": "AWACS"
+        "name": "AWACS",
+        "description": "A flying radar that spots stealth aircraft from far away."
       },
       "mobileRadar": {
-        "name": "Mobile Radar"
+        "name": "Mobile Radar",
+        "description": "A ground radar that finds stealth aircraft."
       },
       "heavyTank": {
-        "name": "Heavy Tank"
+        "name": "Heavy Tank",
+        "description": "Very tough and very slow, it breaks through the front."
       },
       "rocketLauncher": {
-        "name": "Rocket Launcher"
+        "name": "Rocket Launcher",
+        "description": "Bombards an area from five tiles away. It is easy prey up close."
       },
       "lightTank": {
-        "name": "Light Tank"
+        "name": "Light Tank",
+        "description": "A very fast raiding tank that is weak when caught."
       },
       "mechanizedInfantry": {
-        "name": "Mechanised Infantry"
+        "name": "Mechanised Infantry",
+        "description": "All-round troops that escort your tanks."
       },
       "selfPropelledGun": {
-        "name": "Self-propelled Gun"
+        "name": "Self-propelled Gun",
+        "description": "Artillery on tracks that can move and fire in the same round."
       },
       "marines": {
-        "name": "Marines"
+        "name": "Marines",
+        "description": "Naval infantry that lands from the sea and is still ready to act."
       },
       "carrier": {
-        "name": "Aircraft Carrier"
+        "name": "Aircraft Carrier",
+        "description": "A floating airbase that keeps aircraft supplied far from home."
       },
       "legionary": {
-        "name": "Legionary"
+        "name": "Legionary",
+        "description": "Disciplined early infantry that needs plenty of iron."
       },
       "warElephant": {
-        "name": "War Elephant"
+        "name": "War Elephant",
+        "description": "A huge, tough mount that is slow to move."
       },
       "catapult": {
-        "name": "Catapult"
+        "name": "Catapult",
+        "description": "An early siege engine that lobs stones at buildings."
       },
       "galley": {
-        "name": "Galley"
+        "name": "Galley",
+        "description": "The first warship, which also ferries a few land units."
       },
       "partisan": {
-        "name": "Partisan"
+        "name": "Partisan",
+        "description": "Cheap irregulars who cross closed borders unseen."
       },
       "motorizedInfantry": {
-        "name": "Motorised Infantry"
+        "name": "Motorised Infantry",
+        "description": "Infantry on trucks, quick to reach the front."
       },
       "armouredCar": {
-        "name": "Armoured Car"
+        "name": "Armoured Car",
+        "description": "A fast armoured scout for raids and patrols."
       },
       "howitzer": {
-        "name": "Howitzer"
+        "name": "Howitzer",
+        "description": "Heavy artillery that wrecks fortifications. In a round it either moves or fires."
       },
       "gasArtillery": {
-        "name": "Gas Artillery"
+        "name": "Gas Artillery",
+        "description": "Gas shells hit every enemy near the target but leave buildings standing. Other players remember its use."
       },
       "airship": {
-        "name": "Airship"
+        "name": "Airship",
+        "description": "An early, slow bomber that can raid far behind the lines."
       },
       "reconDrone": {
-        "name": "Recon Drone"
+        "name": "Recon Drone",
+        "description": "A small, hidden scout with a very long reach."
       },
       "combatDrone": {
-        "name": "Combat Drone"
+        "name": "Combat Drone",
+        "description": "A cheap, hidden attack drone."
       },
       "seaDrone": {
-        "name": "Sea Drone"
+        "name": "Sea Drone",
+        "description": "A cheap unmanned gunboat."
       },
       "unmannedSubmarine": {
-        "name": "Unmanned Submarine"
+        "name": "Unmanned Submarine",
+        "description": "A hidden drone submarine that also clears mines."
       },
       "droneSwarm": {
-        "name": "Drone Swarm"
+        "name": "Drone Swarm",
+        "description": "A cloud of drones that strikes every enemy near the target."
       },
       "v2Rocket": {
-        "name": "V2 Rocket"
+        "name": "V2 Rocket",
+        "description": "A single-use rocket fired from a missile silo at distant targets."
       },
       "cruiseMissile": {
-        "name": "Cruise Missile"
+        "name": "Cruise Missile",
+        "description": "A single-use, low-flying missile for precise strikes on distant targets."
       },
       "ballisticMissile": {
-        "name": "Ballistic Missile"
+        "name": "Ballistic Missile",
+        "description": "A single-use missile with a very long range and a heavy warhead."
       },
       "jetFighter": {
-        "name": "Jet Fighter"
+        "name": "Jet Fighter",
+        "description": "A faster and stronger fighter for command of the sky."
       },
       "jetBomber": {
-        "name": "Jet Bomber"
+        "name": "Jet Bomber",
+        "description": "A fast jet that bombs buildings and ships."
       },
       "heavyBomber": {
-        "name": "Heavy Bomber"
+        "name": "Heavy Bomber",
+        "description": "A slow giant that flattens buildings."
       },
       "strikeFighter": {
-        "name": "Strike Fighter"
+        "name": "Strike Fighter",
+        "description": "A quick jet for attacks on ground targets."
       },
       "aswHelicopter": {
-        "name": "ASW Helicopter"
+        "name": "ASW Helicopter",
+        "description": "A helicopter that searches for submarines and attacks them."
       },
       "transportHelicopter": {
-        "name": "Transport Helicopter"
+        "name": "Transport Helicopter",
+        "description": "Lifts a small number of land units where planes cannot."
       },
       "spy": {
-        "name": "Spy"
+        "name": "Spy",
+        "description": "Sneaks into foreign land and steals a technology. The spy is lost in doing so."
       },
       "nuclearWarhead": {
-        "name": "Nuclear Warhead"
+        "name": "Nuclear Warhead",
+        "description": "Devastates everything within two tiles of its target, friend or foe."
       },
       "icbm": {
-        "name": "ICBM"
+        "name": "ICBM",
+        "description": "The longest-ranged missile, with an enormous conventional warhead."
       },
       "missileSubmarine": {
-        "name": "Missile Submarine"
+        "name": "Missile Submarine",
+        "description": "Stays hidden and strikes targets far inland with cruise missiles."
       },
       "mainBattleTank": {
-        "name": "Main Battle Tank"
+        "name": "Main Battle Tank",
+        "description": "The strongest tank: fast enough, very tough and very expensive."
       },
       "samLauncher": {
-        "name": "SAM Launcher"
+        "name": "SAM Launcher",
+        "description": "Long-range air defence that is of little use against ground troops."
       }
     },
     "building": {
@@ -1108,7 +1189,77 @@
         "air": "Air",
         "missiles": "Missiles",
         "covert": "Covert"
-      }
+      },
+      "baseValues": "Base values",
+      "stat": {
+        "attack": "Attack",
+        "defence": "Defence",
+        "health": "Health",
+        "range": "Range",
+        "actions": "Actions",
+        "upkeep": "Food / round",
+        "sight": "Sight",
+        "fuel": "Fuel range"
+      },
+      "ability": {
+        "foundsCity": "Founds cities",
+        "laysMines": "Lays mines and sea barriers",
+        "clearsMines": "Clears mines",
+        "stealsTechnology": "Steals a technology within {{value}} tiles of a foreign city",
+        "buildsDams": "Builds dams",
+        "wrecksBuildings": "×{{value}} against buildings",
+        "cannotHarmBuildings": "Cannot damage buildings",
+        "capturesBuildings": "Takes over buildings",
+        "cannotCapture": "Cannot take over buildings",
+        "hitsAir": "Can hit aircraft",
+        "areaAttack": "Area attack: {{share}}% damage within {{value}} of the target",
+        "nuclearBlast": "Blast radius {{value}}",
+        "needsManhattanProject": "Needs the Manhattan Project",
+        "usedUp": "Single use · {{value}} per missile silo",
+        "cruiseMissile": "Cruise missile",
+        "ballisticMissile": "Ballistic missile",
+        "hidden": "Hidden until detected",
+        "crossesBorders": "Can cross closed borders unseen",
+        "detectsSubmarines": "Detects submarines (range {{value}})",
+        "detectsStealthAircraft": "Detects stealth aircraft (range {{value}})",
+        "detectsInfiltrators": "Detects infiltrators (range {{value}})",
+        "carries": "Carries {{value}} land units",
+        "dropsFar": "Can jump {{value}} tiles from its transport",
+        "landsReady": "Landing costs only one action",
+        "needsRunway": "Loads and unloads on own airfields only",
+        "airbase": "Airbase for {{value}} aircraft",
+        "fuelLimit": "Must end rounds within {{value}} tiles of an airfield or carrier",
+        "gathers": "Gathers {{amount}} {{resource}} per action"
+      },
+      "resource": {
+        "food": "food",
+        "wood": "wood",
+        "stone": "stone",
+        "iron": "iron"
+      },
+      "domain": {
+        "land": "Land units",
+        "water": "Ships",
+        "air": "Aircraft"
+      },
+      "cost": "Cost",
+      "costNote": "Before discounts",
+      "level": "{{building}} level {{level}}",
+      "matchups": "Matchups",
+      "strongAgainst": "Strong against",
+      "weakAgainst": "Weak against",
+      "counteredBy": "Hit harder by",
+      "factor": "×{{factor}}",
+      "counter": "{{role}} ×{{factor}}",
+      "nothing": "Nothing",
+      "upgradePath": "Upgrade path",
+      "upgradeTo": "Upgrade to {{unit}}",
+      "upgradeWhere": "Within {{reach}} tiles of a building that trains it",
+      "connected": "Connected",
+      "unlockedBy": "Unlocked by research",
+      "trainedIn": "Trained in",
+      "requires": "Requires",
+      "builds": "Builds"
     },
     "codexBuildings": {
       "tab": "Buildings"
