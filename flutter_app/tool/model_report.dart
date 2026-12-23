@@ -70,7 +70,11 @@ void main(List<String> args) {
   }
 
   final usedIds = rows.map((r) => r[2]).toSet();
-  final unused = [for (final e in manifest.entries) if (!usedIds.contains(e.id)) e.id];
+  final unused = [for (final e in manifest.entries) if (e.era == null && !usedIds.contains(e.id)) e.id];
+  final eraModels = <String, List<int>>{};
+  for (final e in manifest.entries) {
+    if (e.era != null) eraModels.putIfAbsent('${e.kind} tier ${e.tier}', () => []).add(e.era!);
+  }
 
   stdout
     ..writeln()
@@ -78,4 +82,7 @@ void main(List<String> args) {
     ..writeln('missing: ${missing.length}${missing.isEmpty ? '' : ' -> ${missing.join(', ')}'}')
     ..writeln('manifest entries not used by any building or unit: '
         '${unused.isEmpty ? 'none' : unused.join(', ')}');
+  for (final MapEntry(key: kind, value: eras) in eraModels.entries) {
+    stdout.writeln('models of single eras: $kind -> ${(eras..sort()).join(', ')}');
+  }
 }
