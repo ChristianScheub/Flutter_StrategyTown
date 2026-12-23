@@ -22,6 +22,8 @@
 ///   `?aodirect=X` and `?aomethod=groundtruth` change settings of the ambient occlusion; `?releasedelay=N`,
 ///   `?movescale=X`, `?pixelratio=X` change how the render targets are handled (see their own comments).
 ///
+/// * `?quality=high|medium|low` draws with that quality level (see `quality/quality_profile.dart`), whatever is set.
+///
 /// Example: `https://.../?fps=1&fx=noshadow,nofocus`.
 class SceneDebug {
   SceneDebug._();
@@ -48,11 +50,11 @@ class SceneDebug {
   static final double? aoDirect = double.tryParse(Uri.base.queryParameters['aodirect'] ?? '');
   static final String? aoMethod = Uri.base.queryParameters['aomethod'];
 
-  /// Frames per second of a still map (see `FramePacer`).
-  static final double idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '') ?? 10;
+  /// Frames per second of a still map (see `FramePacer`); null: the quality level's.
+  static final double? idleFps = double.tryParse(Uri.base.queryParameters['idlefps'] ?? '');
 
   /// Frames per second of a map that is still and where nothing moves by itself.
-  static final double staticFps = double.tryParse(Uri.base.queryParameters['staticfps'] ?? '') ?? 3;
+  static final double? staticFps = double.tryParse(Uri.base.queryParameters['staticfps'] ?? '');
 
   /// Measuring only: `?fard=N` replaces the distance from which plants use their far models
   /// (`PropsLayer.farDistance`; null when absent).
@@ -68,12 +70,13 @@ class SceneDebug {
   static final int? shadowRes = int.tryParse(Uri.base.queryParameters['shadowres'] ?? '');
   static final String? shadowFilter = Uri.base.queryParameters['shadowfilter'];
 
-  /// Largest pixel ratio the scene renders with (see `SceneMapView`); `?pixelratio=N`
-  /// overrides it, 0 means the device's own ratio.
-  static final double maxPixelRatio = double.tryParse(Uri.base.queryParameters['pixelratio'] ?? '') ?? 2.25;
+  /// `?pixelratio=N` replaces the largest pixel ratio of the quality level (see `SceneMapView`), 0 means the device's
+  /// own ratio; null when absent.
+  static final double? maxPixelRatio = double.tryParse(Uri.base.queryParameters['pixelratio'] ?? '');
 
-  /// Share of the pixel ratio used while the camera moves (default 0.75; `?movescale=1` always renders at the full ratio).
-  static final double moveScale = double.tryParse(Uri.base.queryParameters['movescale'] ?? '') ?? 0.75;
+  /// Share of the pixel ratio used while the camera moves (`?movescale=1` always renders at the full ratio); null: the
+  /// quality level's.
+  static final double? moveScale = double.tryParse(Uri.base.queryParameters['movescale'] ?? '');
 
   /// Milliseconds after the view came to rest (the render size is back to the full one) until the pooled render targets are
   /// given back (default 2500; `?releasedelay=N`, a negative value never gives them back).
@@ -81,6 +84,9 @@ class SceneDebug {
 
   /// Frames per second while rounds run fast on their own (default 5; 0 = same as idle).
   static final double fastFps = double.tryParse(Uri.base.queryParameters['fastfps'] ?? '') ?? 5;
+
+  /// The quality level forced by the address (null when absent).
+  static final String? quality = Uri.base.queryParameters['quality'];
 
   /// Whether the frame rate readout is shown.
   static final bool showFps = Uri.base.queryParameters['fps'] == '1';

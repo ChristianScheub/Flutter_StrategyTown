@@ -2,6 +2,7 @@ import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
+import '../../models/map/tile_map.dart';
 import '../../models/units/unit.dart';
 import 'doctrine.dart';
 import 'fort_memory.dart';
@@ -100,6 +101,9 @@ class AiMemory {
   /// The last reach of the army over land, and since when it has had no enemy in reach (see [IdleArmy]).
   LandReach? landReachOfArmy;
   int? idleSince;
+
+  /// Per enemy, whether its city can be walked to over the terrain, with what that answer was made of (see [IdleArmy]).
+  final Map<String, (TileMap, Position, Position, String, bool)> terrainReach = {};
 
   /// The war target of the diplomacy's planning pass, and the round it was
   /// worked out in (see `DiplomacyModule._planTarget`).

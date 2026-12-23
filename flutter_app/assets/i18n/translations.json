@@ -2121,6 +2121,8 @@
       "aiDifficulty": "AI difficulty",
       "recording": "Recording",
       "map": "Map",
+      "mapDetail": "Map detail",
+      "autoDetail": "Auto ({{level}})",
       "firstSteps": "First steps",
       "stepsOf": "{{done}} of {{total}}",
       "howToPlay": "How to play",
@@ -4799,6 +4801,12 @@
       "nextTile": "next tile",
       "tilesAway": "{{count}} tiles away",
       "troopAway": "{{count}} {{name}} · {{away}}"
+    },
+    "mapQuality": {
+      "auto": "Auto",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
     },
     "mapStyle": {
       "classic": "Classic",

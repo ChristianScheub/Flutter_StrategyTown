@@ -1,5 +1,6 @@
 """The first three draft buildings: tower, library, city centre. Run: python3 build_core.py -- <out dir>"""
 from modelkit import *
+from townkit import *
 import modelkit
 
 make_textures()
@@ -43,7 +44,6 @@ def build_library():
     prism_roof(M, 0, -.30, .09 + .44 + .075, .6, .1, .12, .03, m['roof_slate'], m['stone'], ridge_x=True, uvscale=1.5)
     door(M, 0, -.211, .09, '-y', .1, .2, m['wood'], m['stone'])
     box(M, (0, -.265, .09 + .0), (.3, .1, .02), m['stone_d'], bevel=.004)  # threshold steps
-    flag(M, .3, .2, .09 + .48 + .08, m['pole'], m['cloth'], h=.42, w=.22, ht=.12)
     ob = M.finish(); export(ob, 'library')
 
 def build_city():

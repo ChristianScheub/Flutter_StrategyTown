@@ -1,10 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui_scene/camera/map_camera.dart';
 import 'package:flutter_city_frontend/ui_scene/controls/scene_map_controls.dart';
-import 'package:flutter_city_frontend/ui_scene/controls/scene_mini_map.dart';
 import 'package:flutter_city_frontend/ui_scene/map_render_input.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/map_description.dart';
 import 'package:flutter_city_frontend/widgets/explored_area.dart' show ExploredArea;
 import 'package:flutter_test/flutter_test.dart';
@@ -57,16 +59,20 @@ class FakeMapCamera implements MapCamera {
   @override
   Position? tileAt(Offset screenPoint) => null;
 
+  @override
+  List<Offset> get groundCorners => [
+        Offset(_centre.x - 5, _centre.y - 5),
+        Offset(_centre.x + 6, _centre.y - 5),
+        Offset(_centre.x + 6, _centre.y + 6),
+        Offset(_centre.x - 5, _centre.y + 6),
+      ];
+
   void dispose() => _notifier.dispose();
 }
 
-/// The key ExploredArea uses for a tile (its own formula, to mark tiles as
-/// explored through [ExploredArea.restore]).
-int _anchorKey(int x, int y) => (x + 5000) * 10001 + (y + 5000);
-
 ExploredArea _explored({bool any = true}) {
   final explored = ExploredArea();
-  if (any) explored.restore([_anchorKey(0, 0)]);
+  if (any) explored.restore([ExploredArea.keyOf(0, 0)]);
   return explored;
 }
 
@@ -187,7 +193,7 @@ void main() {
   desktopTest('no mini map and no overview button before anything is explored', (tester) async {
     await tester.pumpWidget(host(_input(explored: _explored(any: false), onOverview: () {})));
 
-    expect(find.byType(SceneMiniMap), findsNothing);
+    expect(find.byType(MiniMap3D), findsNothing);
     expect(find.byKey(const ValueKey('world-overview-open')), findsNothing);
   });
 
@@ -195,12 +201,18 @@ void main() {
     final explored = _explored();
     await tester.pumpWidget(host(_input(explored: explored)));
 
-    final size = tester.getSize(find.byType(SceneMiniMap));
-    final fit = SceneMiniMap.fitFor(explored, SceneMiniMap.viewOf(camera), size);
+    final size = tester.getSize(find.byType(MiniMap3D));
+    // The mini map frames the explored tiles and 12 tiles round the centre of the view.
+    final fit = MiniMapFit.of(
+        math.min(3.5 - 12, explored.minX.toDouble()) - 2,
+        math.min(4.5 - 12, explored.minY.toDouble()) - 2,
+        math.max(3.5 + 12, explored.maxX + 1.0) + 2,
+        math.max(4.5 + 12, explored.maxY + 1.0) + 2,
+        size);
     const target = Position(x: 5, y: -3);
     final local = fit.toBox(target.x + 0.5, target.y + 0.5);
 
-    await tester.tapAt(tester.getTopLeft(find.byType(SceneMiniMap)) + local);
+    await tester.tapAt(tester.getTopLeft(find.byType(MiniMap3D)) + local);
     await tester.pump();
 
     expect(camera.flights, [target]);
@@ -240,5 +252,15 @@ void main() {
     expect(tester.getTopLeft(find.text('Position: (3, 4)')).dx, origin.dx + 100 + 10 + 8);
     expect(tester.getBottomLeft(find.text('Position: (3, 4)')).dy, bottomLeft.dy - 50 - 10 - 8);
     expect(tester.getTopLeft(find.byKey(const ValueKey('zoomIn'))).dx, origin.dx + 100 + 10);
+  });
+
+  test('the view outline on the mini map is cut to the shown world', () {
+    const world = Rect.fromLTRB(0, 0, 10, 10);
+    const inside = [Offset(2, 2), Offset(8, 2), Offset(8, 8), Offset(2, 8)];
+    expect(MiniMapView.cut(inside, world), inside);
+    final beyond = MiniMapView.cut(const [Offset(-20, -5), Offset(30, -5), Offset(14, 6), Offset(-4, 6)], world);
+    expect(beyond, isNotEmpty);
+    expect(beyond.every((p) => p.dx >= -1e-9 && p.dx <= 10 + 1e-9 && p.dy >= -1e-9 && p.dy <= 10 + 1e-9), isTrue);
+    expect(MiniMapView.cut(const [Offset(20, 20), Offset(30, 20), Offset(30, 30)], world), isEmpty);
   });
 }

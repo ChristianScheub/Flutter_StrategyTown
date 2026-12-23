@@ -22,6 +22,10 @@ import '../look/look_preset.dart';
 import '../map_render_input.dart';
 import '../models/objects/badge_plan.dart';
 import '../models/objects_layer.dart';
+import '../quality/frame_governor.dart';
+import '../quality/map_quality.dart';
+import '../quality/quality_profile.dart';
+import '../quality/session_watch.dart';
 import '../props/props_layer.dart';
 import '../walls/walls_layer.dart';
 import '../../ui3d/widgets/map_still.dart';
@@ -29,6 +33,7 @@ import '../scene_layer.dart';
 import '../terrain/terrain_layer.dart';
 import '../terrain/terrain_height.dart';
 import 'frame_pacer.dart';
+import 'scene_gate.dart';
 import 'scene_debug.dart';
 import 'scene_layers.dart';
 import 'unit_badges_painter.dart';
@@ -55,7 +60,14 @@ class _SceneMapViewState extends State<SceneMapView> {
   bool _attached = false;
   double _time = 0;
   final SceneViewController _viewController = SceneViewController();
-  final LookApplier _look = LookApplier(LookPreset.day);
+  /// The quality level of this showing. A level that goes down while the map runs changes the picture's size and effects
+  /// at once; what the layers were built with (textures, plants) follows at the next showing.
+  final MapQualityControl _quality = MapQualityControl.instance;
+  late QualityProfile _profile = _quality.profile;
+  late final LookApplier _look = LookApplier(LookPreset.day, quality: _profile);
+  final FrameGovernor _governor = FrameGovernor();
+  double _gameChangedAt = -1e9;
+  MapSessionWatch? _watch;
 
   // Gesture state.
   Offset _lastFocal = Offset.zero;
@@ -90,6 +102,26 @@ class _SceneMapViewState extends State<SceneMapView> {
       debugPrint('Realistic map layers failed: $e');
     });
     _look.apply(_scene);
+    _watch = MapSessionWatch(_quality,
+        onLighter: _lighten,
+        onGiveUp: (reason) {
+          if (mounted) SceneGate.fail(context, reason);
+        });
+  }
+
+  /// The level went down while the map runs.
+  void _lighten() {
+    if (!mounted) return;
+    setState(() {
+      _profile = _quality.profile;
+      _look.quality = _profile;
+      _look.apply(_scene);
+      _motionScale = _newMotionScale();
+      _motionFactor = 1;
+      _pacer = _newPacer();
+    });
+    _governor.reset();
+    releaseTransientRenderTargets();
   }
 
   static PhysicallyBasedMaterial _ground() => PhysicallyBasedMaterial()
@@ -98,7 +130,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     ..setBaseColor(const Rgba(0.38, 0.54, 0.26));
 
   Future<void> _attachLayers() async {
-    final layers = await buildSceneLayers(badges: _badges);
+    final layers = await buildSceneLayers(badges: _badges, quality: _profile);
     if (_disposed) {
       for (final layer in layers) {
         layer.dispose();
@@ -134,6 +166,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     if (was != now) _camera.flyTo(now);
     if (!identical(old.input.map, widget.input.map)) {
       _pacer.noteChange(_now);
+      _gameChangedAt = _now;
       // A change shows at once, also on a map that stood still; not during fast rounds, which are
       // paced on purpose. The build that follows reads the new limit.
       if (!_pacer.fastRounds(_now)) {
@@ -150,7 +183,11 @@ class _SceneMapViewState extends State<SceneMapView> {
   double _fpsStart = 0;
 
   /// Lowers the frame rate while nothing happens (see [FramePacer]).
-  final FramePacer _pacer = FramePacer(idleFps: SceneDebug.idleFps, staticFps: SceneDebug.staticFps, fastFps: SceneDebug.fastFps);
+  late FramePacer _pacer = _newPacer();
+  FramePacer _newPacer() => FramePacer(
+      idleFps: SceneDebug.idleFps ?? _profile.idleFps,
+      staticFps: SceneDebug.staticFps ?? _profile.staticFps,
+      fastFps: SceneDebug.fastFps);
   final Stopwatch _wall = Stopwatch()..start();
   double? _frameCap;
 
@@ -209,11 +246,15 @@ class _SceneMapViewState extends State<SceneMapView> {
   /// draws 2.25x fewer pixels at 2.25, which is hardly seen under the fog, bloom and
   /// focus blur, and the graphics card is the limit there.
   double? _pixelRatio(BuildContext context) {
-    final full = capPixelRatio(View.of(context).devicePixelRatio, SceneDebug.maxPixelRatio);
+    final full = _profile.pixelRatio(View.of(context).devicePixelRatio, _viewSize.width, _viewSize.height,
+        cap: SceneDebug.maxPixelRatio);
     return full * _motionFactor;
   }
 
-  final MotionScale _motionScale = MotionScale(scale: SceneDebug.moveScale);
+  Size _viewSize = Size.zero;
+
+  late MotionScale _motionScale = _newMotionScale();
+  MotionScale _newMotionScale() => MotionScale(scale: SceneDebug.moveScale ?? _profile.moveScale);
   Timer? _releaseTimer;
   double _motionFactor = 1;
 
@@ -266,6 +307,25 @@ class _SceneMapViewState extends State<SceneMapView> {
     if (steady && dt > 0 && dt < 2) {
       _fullFrameSeconds = _fullFrameSeconds == 0 ? dt : _fullFrameSeconds * 0.9 + dt * 0.1;
     }
+    final loading = _layers.isEmpty || _layers.any((l) => !_ready.contains(l));
+    final busy = _layers.any((l) => l is BusyLayer && (l as BusyLayer).busy);
+    _watch?.tick(now, loading: loading || busy);
+    // Only "Auto" moves down on its own; frames of a map in a hidden tab do not count.
+    final shown = WidgetsBinding.instance.lifecycleState;
+    if (steady &&
+        !loading &&
+        !_still &&
+        now - _gameChangedAt > FrameGovernor.changeSeconds &&
+        !_pacer.fastRounds(now) &&
+        (shown == null || shown == AppLifecycleState.resumed) &&
+        _quality.setting == MapQuality.auto &&
+        _profile.tier != QualityTier.low) {
+      if (_governor.add(dt, busy: busy)) {
+        _quality.stepDown().then((changed) {
+          if (changed) _lighten();
+        });
+      }
+    }
     if (SceneDebug.showFps) {
       _fpsFrames++;
       if (_time - _fpsStart >= 1) {
@@ -310,6 +370,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   @override
   void dispose() {
     _disposed = true;
+    _watch?.dispose();
     _noteTimer?.cancel();
     _releaseTimer?.cancel();
     _paceTimer?.cancel();
@@ -445,6 +506,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         _camera.setView(box.biggest, widget.input.controlsInsets);
+        _viewSize = box.biggest;
         return Listener(
           onPointerSignal: _onPointerSignal,
           onPointerDown: (_) {
