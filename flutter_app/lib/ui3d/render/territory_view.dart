@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:game_core/game_core.dart';
@@ -105,12 +106,15 @@ final class TerritoryView {
 
   static _Made? _last;
 
-  static Set<String> _othersOf(String me, List<TerritoryEdge> edges) => {
-        for (final e in edges) ...[
-          if (e.owner != me) e.owner,
-          if (e.other != null && e.other != me) e.other!,
-        ],
-      };
+  static Set<String> _othersOf(String me, List<TerritoryEdge> edges) {
+    final others = <String>{};
+    for (final e in edges) {
+      if (e.owner != me) others.add(e.owner);
+      final other = e.other;
+      if (other != null && other != me) others.add(other);
+    }
+    return others;
+  }
 
   /// Every border of the territory (no mask). The tiles are kept in typed arrays over the box round the claims (with a ring of one
   /// tile, so that every neighbour has a cell): a big map has some hundred thousand claimed tiles, too many for hashed maps.
@@ -235,8 +239,8 @@ final class _Made {
   _Made(this.land, this.map, this.me, this.all)
       : unmasked = all.edges.isEmpty
             ? null
-            : TerritoryView._(me, List.unmodifiable(all.edges), List.unmodifiable(all.band), TerritoryView._othersOf(me, all.edges),
-                List.unmodifiable(all.land), List.unmodifiable(all.pieces), land, null);
+            : TerritoryView._(me, UnmodifiableListView(all.edges), UnmodifiableListView(all.band), TerritoryView._othersOf(me, all.edges),
+                UnmodifiableListView(all.land), UnmodifiableListView(all.pieces), land, null);
 
   final Territory land;
 

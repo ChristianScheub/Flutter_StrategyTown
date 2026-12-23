@@ -42,7 +42,8 @@ class StealthRules {
 
   // ---- the fast path -----------------------------------------------------------
 
-  /// Whether a unit of [units] has a stealth: one scan of the list, kept per list (a state's lists are never changed).
+  /// Whether a unit of [units] has a stealth: one scan of the list, kept per list (a state's lists are never changed). A list noted as a
+  /// copy of the one asked last (see [ListChanges]) is answered from the replaced entries.
   static bool anyStealth(List<Unit> units) {
     if (identical(units, _scanned)) return _scannedAnswer;
     final known = _hasStealth[units];
@@ -50,18 +51,34 @@ class StealthRules {
     if (known != null) {
       answer = known;
     } else {
-      var found = false;
-      for (var i = 0; i < units.length; i++) {
-        if (units[i].spec.stealth != null) {
-          found = true;
-          break;
-        }
-      }
-      answer = _hasStealth[units] = found;
+      answer = _hasStealth[units] = _followed(units) ?? _anyIn(units);
     }
     _scanned = units;
     _scannedAnswer = answer;
     return answer;
+  }
+
+  static bool _anyIn(List<Unit> units) {
+    for (var i = 0; i < units.length; i++) {
+      if (units[i].spec.stealth != null) return true;
+    }
+    return false;
+  }
+
+  /// The answer for [units] from that of the list asked last, when [units] is noted as a copy of it: true when a replaced entry has a
+  /// stealth; else the answer of before, unless it was true and a replaced entry had one (the last of them may be gone). Null when that
+  /// does not settle it.
+  static bool? _followed(List<Unit> units) {
+    final before = _scanned;
+    if (before == null) return null;
+    final changed = ListChanges.between(before, units);
+    if (changed == null) return null;
+    var lost = false;
+    for (final i in changed) {
+      if (units[i].spec.stealth != null) return true;
+      if (before[i].spec.stealth != null) lost = true;
+    }
+    return _scannedAnswer && lost ? null : _scannedAnswer;
   }
 
   static final Expando<bool> _hasStealth = Expando();

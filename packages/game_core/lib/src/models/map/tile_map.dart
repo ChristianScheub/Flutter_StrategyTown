@@ -724,19 +724,44 @@ final class _IntTiles {
 /// the tile's coordinates (plain arithmetic, exact on the web too), and
 /// slots are tried one after another from there. At most half the slots are
 /// used. A look-up in a hash map was a good part of asking for a changed tile.
+///
+/// The slots are kept in chunks, which a copy shares until it writes to one:
+/// copying two lists of all slots for every few changes was the largest source
+/// of garbage in a long game. A key (at most 2^30) fits an [Int32List].
 final class _TileTable {
-  List<int> _keys;
-  List<Tile?> _tiles;
+  static const _chunkBits = 8, _chunkSize = 1 << _chunkBits, _chunkMask = _chunkSize - 1;
+
+  /// The number of slots, a power of two; a table of less than a chunk has one
+  /// shorter chunk.
+  int _cap;
+  List<Int32List> _keys;
+  List<List<Tile?>> _tiles;
+
+  /// 1 for each chunk this table made and may write to.
+  Uint8List _owned;
   int _count;
 
-  _TileTable._(this._keys, this._tiles, this._count);
+  _TileTable._(this._cap, this._keys, this._tiles, this._owned, this._count);
+
+  /// An empty table of [cap] slots.
+  factory _TileTable._empty(int cap) {
+    final size = cap < _chunkSize ? cap : _chunkSize;
+    final chunks = cap ~/ size;
+    return _TileTable._(
+      cap,
+      List.generate(chunks, (_) => Int32List(size)..fillRange(0, size, -1), growable: false),
+      List.generate(chunks, (_) => List<Tile?>.filled(size, null), growable: false),
+      Uint8List(chunks)..fillRange(0, chunks, 1),
+      0,
+    );
+  }
 
   factory _TileTable.of(Map<int, Tile> byKey) {
     var cap = 16;
     while (cap < 2 * byKey.length + 2) {
       cap *= 2;
     }
-    final table = _TileTable._(List<int>.filled(cap, -1), List<Tile?>.filled(cap, null), 0);
+    final table = _TileTable._empty(cap);
     for (final e in byKey.entries) {
       table.putKey(e.key, e.value);
     }
@@ -747,11 +772,11 @@ final class _TileTable {
       ((x + TileMap._keyLimit) * 92821 + (y + TileMap._keyLimit)) % cap;
 
   Tile? at(int k, int x, int y) {
-    final keys = _keys, cap = keys.length;
+    final keys = _keys, cap = _cap;
     var i = _slot(x, y, cap);
     while (true) {
-      final kk = keys[i];
-      if (kk == k) return _tiles[i];
+      final kk = keys[i >> _chunkBits][i & _chunkMask];
+      if (kk == k) return _tiles[i >> _chunkBits][i & _chunkMask];
       if (kk == -1) return null;
       i = i + 1 == cap ? 0 : i + 1;
     }
@@ -760,34 +785,50 @@ final class _TileTable {
   /// Puts [tile] at [k] (of ([x], [y])), in place: only for a table made
   /// for that (see [copy]).
   void put(int k, int x, int y, Tile tile) {
-    if (2 * (_count + 1) > _keys.length) _grow();
-    final keys = _keys, cap = keys.length;
+    if (2 * (_count + 1) > _cap) _grow();
+    final cap = _cap;
     var i = _slot(x, y, cap);
     while (true) {
-      final kk = keys[i];
-      if (kk == k) {
-        _tiles[i] = tile;
-        return;
-      }
-      if (kk == -1) {
-        keys[i] = k;
-        _tiles[i] = tile;
-        _count++;
+      final chunk = i >> _chunkBits, slot = i & _chunkMask;
+      final kk = _keys[chunk][slot];
+      if (kk == k || kk == -1) {
+        if (_owned[chunk] == 0) _own(chunk);
+        _keys[chunk][slot] = k;
+        _tiles[chunk][slot] = tile;
+        if (kk == -1) _count++;
         return;
       }
       i = i + 1 == cap ? 0 : i + 1;
     }
   }
 
-  void _grow() {
-    final oldKeys = _keys, oldTiles = _tiles;
-    final cap = oldKeys.length * 2;
-    _keys = List<int>.filled(cap, -1);
-    _tiles = List<Tile?>.filled(cap, null);
-    _count = 0;
-    for (var i = 0; i < oldKeys.length; i++) {
-      if (oldKeys[i] != -1) putKey(oldKeys[i], oldTiles[i]!);
+  /// Takes a copy of a chunk shared with the table this one was copied from.
+  void _own(int chunk) {
+    _keys[chunk] = Int32List.fromList(_keys[chunk]);
+    _tiles[chunk] = List<Tile?>.of(_tiles[chunk], growable: false);
+    _owned[chunk] = 1;
+  }
+
+  void _grow() => _become(_rebuilt(_cap * 2));
+
+  /// A new table of [cap] slots with the same tiles.
+  _TileTable _rebuilt(int cap) {
+    final out = _TileTable._empty(cap);
+    for (var c = 0; c < _keys.length; c++) {
+      final keys = _keys[c];
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i] != -1) out.putKey(keys[i], _tiles[c][i]!);
+      }
     }
+    return out;
+  }
+
+  void _become(_TileTable other) {
+    _cap = other._cap;
+    _keys = other._keys;
+    _tiles = other._tiles;
+    _owned = other._owned;
+    _count = other._count;
   }
 
   /// [put] with the coordinates worked out from the key.
@@ -796,14 +837,9 @@ final class _TileTable {
 
   /// A copy with room for [more] tiles.
   _TileTable copy(int more) {
-    if (2 * (_count + more) > _keys.length) {
-      final out = _TileTable._(List<int>.filled(_keys.length, -1), List<Tile?>.filled(_keys.length, null), 0);
-      for (var i = 0; i < _keys.length; i++) {
-        if (_keys[i] != -1) out.putKey(_keys[i], _tiles[i]!);
-      }
-      return out;
-    }
-    return _TileTable._(List<int>.of(_keys, growable: false), List<Tile?>.of(_tiles, growable: false), _count);
+    if (2 * (_count + more) > _cap) return _rebuilt(_cap);
+    return _TileTable._(_cap, List<Int32List>.of(_keys, growable: false), List<List<Tile?>>.of(_tiles, growable: false),
+        Uint8List(_keys.length), _count);
   }
 }
 

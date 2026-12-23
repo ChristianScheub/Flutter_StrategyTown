@@ -946,12 +946,37 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   TileMap? _farMap;
   int _farVersion = 0;
 
+  (Object?, Object?, Object)? _enemyColorsOf;
+
+  /// The colours of the opponents in view. Kept while the lists are the same: a frame that moves the camera need not look at
+  /// thousands of buildings again.
+  OwnerColors _enemyColors() {
+    final of = (widget.enemyUnits, widget.enemyBuildings, OwnerColors.assigned as Object);
+    if (of == _enemyColorsOf) return _ownerColorsNow;
+    _enemyColorsOf = of;
+    final ids = <String>{};
+    for (final u in widget.enemyUnits ?? const <Unit>[]) {
+      ids.add(u.ownerID);
+    }
+    for (final b in widget.enemyBuildings ?? const <Building>[]) {
+      ids.add(b.ownerID);
+    }
+    return OwnerColors.of(ids);
+  }
+
   /// A number that is the same while the land of the owners is: the view of it is made again with every change of the game.
   int _landStamp(TerritoryView view) {
     if (!identical(view, _landView)) {
       _landView = view;
       // Every tile of every owner: land that ends at the sea has no border lines, but is coloured all the same.
-      _landHash = Object.hash(view.me, Object.hashAll([for (final (p, owner) in view.land) Object.hash(p.x, p.y, owner)]));
+      var h = 0;
+      for (final (p, owner) in view.land) {
+        // (mixed by hand: there are some hundred thousand tiles, and no list of their hashes is needed)
+        h = 0x1fffffff & (h * 31 + p.x);
+        h = 0x1fffffff & (h * 31 + p.y);
+        h = 0x1fffffff & (h * 31 + owner.hashCode);
+      }
+      _landHash = Object.hash(view.me, h);
     }
     return _landHash;
   }
@@ -1270,11 +1295,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       }
       // Zoomed out far, the same land is drawn at its far levels (with fewer points), which take over from the near terrain.
       final coarseAmount = _camera.coarseAmount;
-      final enemies = [
-        for (final u in widget.enemyUnits ?? const <Unit>[]) u.ownerID,
-        for (final b in widget.enemyBuildings ?? const <Building>[]) b.ownerID,
-      ];
-      final ownerColors = _ownerColorsNow = OwnerColors.of(enemies);
+      final ownerColors = _ownerColorsNow = _enemyColors();
       final coarseLand = _coarseLand(ownerColors);
       final field = TerrainField(_tileAt);
       final farStamp = _farStamp();
@@ -1403,6 +1424,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       camera: _camera.copy(),
                       scene: _scene,
                       field: field,
+                      terrain: (_sceneCache, farStamp),
                       overlay: SceneOverlay(
                         selectedTile: widget.selectedTilePosition,
                         moves: widget.validMovePositions,

@@ -280,9 +280,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
     final health = target.currentHealth - ResearchRules.towerDamage(state, ownerID, attackValue);
     if (health <= 0) return StrikeRules.onBuildingLost(state.withoutBuilding(target), target);
     return state.copyWith(
-      buildings: state.buildings
-          .map((b) => b.id == target.id ? b.copyWith(currentHealth: health) : b)
-          .toList(),
+      buildings: CombatRules.buildingsReplaced(state.buildings, target.id, (b) => b.copyWith(currentHealth: health)),
     );
   }
 
