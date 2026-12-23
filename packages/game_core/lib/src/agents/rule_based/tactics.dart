@@ -54,10 +54,17 @@ class Tactics {
     final wars = List<bool>.filled(64, false);
     var known = 0;
     final units = state.units;
+    // The units of one owner mostly stand together: the owner asked last first.
+    String? last;
+    var lastWar = false;
     for (var i = 0, n = units.length; i < n; i++) {
       final u = units[i];
       if (!u.isCombatUnit || u.type == UnitType.virtualTower) continue;
       final owner = u.ownerID;
+      if (identical(owner, last)) {
+        if (lastWar && !state.isEmbarked(u.id)) out.add(u);
+        continue;
+      }
       var war = false;
       var found = false;
       for (var k = 0; k < known; k++) {
@@ -75,6 +82,8 @@ class Tactics {
           known++;
         }
       }
+      last = owner;
+      lastWar = war;
       if (war && !state.isEmbarked(u.id)) out.add(u);
     }
     return out;
@@ -205,7 +214,9 @@ class Tactics {
     // defence per attacking owner.
     if (!identical(defender, _defUnit)) {
       _defUnit = defender;
-      _defGarrison = GarrisonRules.bonus(state, defender);
+      // Kept for every defender: [state] stays, and asking again after other lists had been looked at built their
+      // indexes anew.
+      _defGarrison = _garrisons[defender] ??= GarrisonRules.bonus(state, defender);
       _defOwner = _ownerIndex(defender.ownerID);
       _defRank = VeteranRules.rankOf(defender).index;
       _defGapKnown = 0;
@@ -240,6 +251,8 @@ class Tactics {
     if (!garrisoned) _damage.put(ranked, value);
     return value;
   }
+
+  final Map<Unit, int> _garrisons = Map.identity();
 
   // The defender asked about last and what is worked out for it alone.
   Unit? _defUnit;

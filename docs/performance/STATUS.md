@@ -187,7 +187,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 90 | Fighters listed once per state, garrison and campaign look-ups, sea-landing tiles, free city sites | small repeated questions | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 496 | **merged 10:41** (diff reviewed, CI green) | -3.6 % instructions late `hardRules` (session, counted) |
 | 91 | GC settings alone (bigger new generation and others), and what a release build can set on Android and iOS | garbage collection is a large share of the run | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report | **closed 11:56**: a release build can set only the old heap size (Android manifest), which changes no speed here; iOS nothing | 0 (settings alone: a few % at most, cannot be shipped) |
 | 92 | Allocations in `ai_view.dart` | item 88 | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 507 | **merged 11:55** (diff reviewed, CI green) | -7.8 % instructions late `easy` (counted); timed within noise |
-| 93 | Path search buffers, double allocation in training, army strengths, diplomacy keys | item 88 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | building since 11:55 (ETA about 2-3 h) | 0.3-1 % (estimate) |
+| 93 | Path search buffers, double allocation in training, army strengths, diplomacy keys | item 88 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | **merged 13:48** (PR 517, -2.6 % instr late hard); path session now on `new _Context` | 0.3-1 % (estimate) |
 | 94 | `ResearchRules.yieldMultiplier`/`canTrain`, `trainableUnits` list | item 88 | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | built, counting since 12:05 (ETA about 45 min) | 0.3-0.4 % each (estimates) |
 | 95 | Do not copy the whole unit/building list on every change | the owner asked | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 11:28**: a copy costs ~10 us per 8 600 entries, one per command; a chunked class changes in 0.25 us but random reads go 0.63 -> 2.46 ns | at most ~4 % of a late round (own test with one extra copy: median ~5 %, noisy) |
 | 96 | Full scans of the unit and building lists per command | follow-up of item 95 | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | resumed 12:43 (report only) | - |
@@ -198,18 +198,22 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 101 | Why rounds 101-120 on `hard` take about three times as long as 81-100 | the owner plays past round 100 against `hard` | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | - | **done 12:35**: found by items 102/104 too (stealth units: `Perception.conceal` after every command); session moved to the ranking items (108) | unknown |
 | 102 | Memory in rounds 101-130: share of garbage collection, allocation sites that grow | same window | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | first numbers 12:32: garbage collection only 4.9 % of the late window, allocation 626 -> 1641 MB a round; now the remaining allocation sites | - |
 | 103 | Old against current game over 140 rounds `hardRules`, seeds 1/2, fog off/on | earlier checks ended at round 100 | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done 13:03** for main `428a8d1`: all 4 setups identical over 140 rounds; repeating with PRs 512/513 | - |
-| 104 | War code of the AI (military, strike, siege, air, fleet, covert, hunt, defence, tactics) in rounds 101-130 | late games are full of war | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 513 | **step 1 merged 12:57** (PR 513, CI green after one re-run of the apk job); now keeping the stealth scan | **-41 % of rounds 101-120** (timed, 2 pairs: 83.1 -> 49.4 s, 76.6 -> 45.0 s) |
+| 104 | War code of the AI (military, strike, siege, air, fleet, covert, hunt, defence, tactics) in rounds 101-130 | late games are full of war | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 513 | **done 13:49** (PRs 513, 520) | **-41 % of rounds 101-120** (timed, 2 pairs: 83.1 -> 49.4 s, 76.6 -> 45.0 s) |
 | 105 | `front_builder._wallSite` (6 % inclusive) and the flood in `ai_plan.landReachable` (2.6 %) | item 98 | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | moved to the session of item 102 (after its report) | unknown |
 | 106 | `Tactics._enemiesAtWar`, `MilitaryModule._withinReach`, `UpgradeModule._buildingById`, `garrison_rules` | item 98 | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 12:35 | ~1-2 % each (ranking) |
 | 107 | Path search contexts rebuilt per move (`new _Context`), `_BuildingIndex._follow`, `_sameBlockers`, `Diplomacy.hasPassage` | items 98 and 104: ~13 % of rounds 101-120 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 12:35 (with item 93) | up to ~13 % (estimate) |
 | 108 | Building tile index, upkeep sums, `game_state` name/id look-ups, `city_area` | item 98 | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | - | ordered 12:35 | ~1-3 % each (ranking) |
 | 109 | Drawing during an autopilot run on the web: raster, scene painter, border and mini map repaints | owner's Chrome profile: ~27 % of the run | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | ordered 13:10 | unknown |
-| 110 | The recording's checksum at round end on the web, same values | owner's Chrome profile: ~80 ms a round, 5 % | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 13:10 | up to ~4 % of a web run (estimate) |
+| 110 | The recording's checksum at round end on the web, same values | owner's Chrome profile: ~80 ms a round, 5 % | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | **merged 13:48** (PR 518, same values; browser checksum ~10-30 % faster) | up to ~4 % of a web run (estimate) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
 
 ## Findings so far
+
+- **Main `bc6a68b4` (13:50, PRs 513-520), own VM, countries and side `hardRules`, one run each:** rounds 81-100 41.7 s,
+  101-120 73.7 s, 121-130 53.5 s (12:30 build: 42.1 / 127.4 / 107.8 s), same last checksum 759188221. Rounds 1-20
+  4.6-5.7 s, rounds 1-40 16.1-19.1 s (three runs).
 
 - **Owner's Chrome profile (13:00, web build `809a80d9`, autopilot Full/Hard, late Europe game, ~75 rounds in ~117 s of samples):**
   computer turns 52 % (~860 ms a round), GPU raster 14 %, map painting 8 %, other UI 5 %, GC 5 %, recording checksum 5 %
@@ -347,3 +351,7 @@ accepted commands were logged and replayed without any computer logic (checksums
 - **13:10** Owner sent a Chrome profile and a screenshot of idle armies. Items 109 (drawing) and 110 (checksum) ordered. A separate
   session (`session_01R2eVWTWtLP4pu3o83KN9jC`, not part of the performance work, changes behaviour on purpose) improves what the AI
   does with idle armies in peacetime; its pull request is not merged without the owner.
+- **13:56** PRs 514 and 516-520 merged since the last entry. The owner: too many sessions, hard to follow. From now on at most
+  three working sessions: drawing (item 109), path search (`new _Context`), and the owner's AI request (idle armies, not merged
+  without the owner). The stealth-scan and the old review session are archived; the others wrap up within 30 minutes and are then
+  archived. An equality run on the merged main is still out.

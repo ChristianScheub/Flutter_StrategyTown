@@ -340,7 +340,10 @@ class CombatRules {
 
   static bool _samePlaces(List<Building> a, List<Building> b) {
     if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
+    // A list noted as a copy (an upgrade, a hit) differs at the noted places only.
+    final hint = ListChanges.between(a, b);
+    for (var k = 0, count = hint?.length ?? a.length; k < count; k++) {
+      final i = hint == null ? k : hint[k];
       final x = a[i], y = b[i];
       if (identical(x, y)) continue;
       final p = x.position, q = y.position;

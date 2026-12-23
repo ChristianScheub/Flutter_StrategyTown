@@ -10,6 +10,7 @@ import '../models/game_rng.dart';
 import '../services/game/turn_service.dart';
 import 'command_codec.dart';
 import 'command_executor.dart';
+import 'fnv_step.dart' if (dart.library.js_interop) 'fnv_step_web.dart';
 import 'game_command.dart';
 
 /// The version of the game rules. It goes up whenever a rule changes (costs,
@@ -111,13 +112,8 @@ class GameRecorder {
     return _hashText(0x811c9dc5, jsonEncode(json));
   }
 
-  /// Keys the save of a building has and the checksum does not see: they say how the building was made (a mine
-  /// on iron), which follows from the game so far, and leaving them out keeps the checksum of every game, and of
-  /// every recording made before the key existed, as it was.
-  static const _saveOnlyKeys = ['ironMine'];
-
   static void _withoutBuildingKeys(Object? building) {
-    if (building is Map<String, dynamic>) building.removeWhere((k, _) => _saveOnlyKeys.contains(k));
+    if (building is Map<String, dynamic>) building.removeWhere((k, _) => Building.saveOnlyKeys.contains(k));
   }
 
   /// Takes the save-only keys out of the buildings in [json] (a state's JSON, with its buildings and the
@@ -136,26 +132,9 @@ class GameRecorder {
     }
   }
 
-  /// The JSON text of each building asked for (a building never changes), as
-  /// the bytes to hash; the [String] itself when it has a character that does
-  /// not fit a byte.
-  static final Expando<Object> _buildingText = Expando();
-
-  static Object _textOf(Building b) => _buildingText[b] ??= _bytesOf(jsonEncode(b.toJson()..removeWhere((k, _) => _saveOnlyKeys.contains(k))));
-
-  static Object _bytesOf(String text) {
-    final bytes = Uint8List(text.length);
-    for (var i = 0; i < text.length; i++) {
-      final c = text.codeUnitAt(i);
-      if (c > 0xff) return text;
-      bytes[i] = c;
-    }
-    return bytes;
-  }
-
   static int _hashText(int h, String text) {
     for (var i = 0; i < text.length; i++) {
-      h = _fnv(h, text.codeUnitAt(i));
+      h = fnvStep(h, text.codeUnitAt(i));
     }
     return h;
   }
@@ -248,23 +227,13 @@ class ReplayResult {
 /// Whether numbers are those of a browser.
 const bool _web = identical(0, 0.0);
 
-/// One step of the FNV-1a hash: `((h ^ c) * 0x01000193) mod 2^32`. The plain
-/// product does not fit the numbers of a browser (they are exact up to 2^53),
-/// so there it is split: 0x01000193 is 2^24 + 0x193. Web and native agree.
-@pragma('vm:prefer-inline')
-int _fnv(int h, int c) {
-  if (!_web) return ((h ^ c) * 0x01000193) & 0xffffffff;
-  final x = (h ^ c) & 0xffffffff;
-  return (x * 0x193 + (x & 0xff) * 0x1000000) & 0xffffffff;
-}
-
 /// The hash of [GameRecorder.checksum] over the text jsonEncode would write
 /// for a value, without writing it: maps, lists, strings, numbers, booleans
 /// and null as jsonEncode writes them.
 class _JsonHash {
   int h = 0x811c9dc5;
 
-  void _unit(int c) => h = _fnv(h, c);
+  void _unit(int c) => h = fnvStep(h, c);
 
   void _text(String t) => h = GameRecorder._hashText(h, t);
 
@@ -339,7 +308,7 @@ class _JsonHash {
       _buildingKey = Uint8List.fromList(',"building":'.codeUnits);
 
   void _building(Building b) {
-    final text = GameRecorder._textOf(b);
+    final text = b.checksumText;
     if (text is Uint8List) {
       _raw(text);
     } else {
@@ -375,7 +344,7 @@ class _JsonHash {
       x &= 0xffffffff;
     }
     for (; i < bytes.length; i++) {
-      x = _fnv(x, bytes[i]);
+      x = fnvStep(x, bytes[i]);
     }
     h = x;
   }
@@ -476,7 +445,7 @@ class _JsonHash {
   /// goes back to where the string began and takes the encoded text instead.
   void _string(String t) {
     final start = h;
-    var x = _fnv(start, 0x22);
+    var x = fnvStep(start, 0x22);
     for (var i = 0; i < t.length; i++) {
       final c = t.codeUnitAt(i);
       if (c < 0x20 || c > 0x7e || c == 0x22 || c == 0x5c) {
@@ -484,9 +453,9 @@ class _JsonHash {
         _text(jsonEncode(t));
         return;
       }
-      x = _fnv(x, c);
+      x = fnvStep(x, c);
     }
-    h = _fnv(x, 0x22);
+    h = fnvStep(x, 0x22);
   }
 
   /// The digits of [v] as [int.toString] writes them, without the text.
@@ -506,7 +475,7 @@ class _JsonHash {
     }
     var x = h;
     while (div > 0) {
-      x = _fnv(x, (0x30 + (v ~/ div) % 10));
+      x = fnvStep(x, (0x30 + (v ~/ div) % 10));
       div ~/= 10;
     }
     h = x;
