@@ -79,10 +79,10 @@ class MovementRules {
     // A boat on the seabed of a drought cannot sail until the water is back.
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return ActionResult.fail(state, ActionError.stranded);
     final targetTile = state.map.getTile(target);
-    final landOk = targetTile.isWalkable || state.hasDamAt(target);
+    final landOk = targetTile.isWalkable || CombatRules.damAt(state, target);
     if (unit.isAir) {
       // Aircraft fly anywhere.
-    } else if (unit.isNaval ? targetTile.type != TileType.water || state.hasDamAt(target) : !landOk) {
+    } else if (unit.isNaval ? targetTile.type != TileType.water || CombatRules.damAt(state, target) : !landOk) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
     if (unit.position.manhattanDistance(target) > reachBudget(state, unit)) {
