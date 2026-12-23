@@ -137,7 +137,7 @@ void main() {
       final flat = ModelPainter();
       final sprites = _spritePainter();
       Future<List<int>> shapesAt(double t) => _sheet(zoom, w: size.$1, h: size.$2, (canvas) {
-            flat.beginFrame();
+            flat.beginFrame(sprites: grid);
             for (final (o, owner) in objects) {
               if (o.building case final b?) {
                 flat.building(canvas, b, o.ground, owner, t, links: o.links);
@@ -181,7 +181,7 @@ void main() {
       final grid = SpriteGrid(zoom, _dpr, tx, ty);
       for (final t in [0.7, 3.1]) {
         final shapes = await _sheet(zoom, tx: tx, ty: ty, w: size.$1, h: size.$2, (canvas) {
-          flat.beginFrame();
+          flat.beginFrame(sprites: grid);
           for (final (o, owner) in objects) {
             if (o.building case final b?) {
               flat.building(canvas, b, o.ground, owner, t, links: o.links);
@@ -221,7 +221,7 @@ void main() {
       final models = _spritePainter();
       Future<List<int>> frame(Color owner, {required bool shapes}) => _sheet(zoom, (canvas) {
             if (shapes) {
-              flat.beginFrame();
+              flat.beginFrame(sprites: grid);
               flat.building(canvas, b, o.ground, owner, 0);
             } else {
               models.beginFrame(sprites: grid);
@@ -252,7 +252,7 @@ void main() {
       final grid = SpriteGrid(zoom, _dpr, 0, 0);
       const t = 0.7;
       final shapes = await _sheet(zoom, (canvas) {
-        flat.beginFrame();
+        flat.beginFrame(sprites: grid);
         for (final (o, owner) in objects) {
           if (o.building case final b?) {
             flat.building(canvas, b, o.ground, owner, t, links: o.links);

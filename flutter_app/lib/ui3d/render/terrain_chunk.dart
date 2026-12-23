@@ -270,7 +270,8 @@ class _ChunkData {
     }
     var c = 0xFF000000 | ((r ~/ 4) << 16) | ((g ~/ 4) << 8) | (b ~/ 4);
     // A shore corner is beach; a corner with a mountain is stony.
-    if (water > 0) c = ColorMath.mix(c, ColorMath.argb(Ui3dTheme.sand), 0.75);
+    // (uneven, so a shore is not a drawn frame)
+    if (water > 0) c = ColorMath.mix(c, ColorMath.argb(Ui3dTheme.sand), 0.35 + 0.35 * PlaceNoise.unit(cx, cy, 9));
     if (rock > 0 && rock < 4) c = ColorMath.mix(c, ColorMath.argb(Ui3dTheme.rock), 0.25);
     return c;
   }
@@ -300,7 +301,7 @@ class _ChunkData {
       }
     }
     final avg = 0xFF000000 | ((r ~/ count) << 16) | ((g ~/ count) << 8) | (b ~/ count);
-    return land ? ColorMath.mix(avg, 0xFF9AD6DF, 0.55) : avg;
+    return land ? ColorMath.mix(avg, 0xFF84A0A0, 0.45) : avg;
   }
 }
 
@@ -499,6 +500,24 @@ class _ChunkPainter {
 
   Offset _at(int x, int y, double u, double v) => IsoProjection.toBase(x + u, y + v, _surface(x, y, u, v));
 
+  /// Where two sides of a water tile that meet are land, the ground reaches
+  /// round the corner: no hard diamonds, and coasts without sharp steps.
+  void _banks(int x, int y) {
+    for (var i = 0; i < 4; i++) {
+      final cu = i == 1 || i == 2 ? 1 : 0, cv = i >= 2 ? 1 : 0;
+      final du = cu == 0 ? 1 : -1, dv = cv == 0 ? 1 : -1;
+      if (d.isWater(x - du, y) || d.isWater(x, y - dv)) continue;
+      final r = PlaceNoise.unit(x + cu, y + cv, 61);
+      Offset at(double a, double b) => _at(x, y, cu + du * a, cv + dv * b);
+      final color = _c(d.landCorner(x + cu, y + cv), d.cornerSeen(x + cu, y + cv));
+      final corner = at(0, 0);
+      final one = at(0.5 + 0.2 * r, 0), two = at(0, 0.66 - 0.2 * r);
+      final bend = at(0.12 + 0.12 * r, 0.24 - 0.12 * r);
+      things.tri(corner, one, bend, color);
+      things.tri(corner, bend, two, color);
+    }
+  }
+
   /// [argb] as the player sees it ([seen] 0: unexplored).
   int _c(int argb, double seen) => d.fog ? ColorMath.fog(argb, seen) : argb;
 
@@ -527,7 +546,7 @@ class _ChunkPainter {
       case TileType.mountain:
         _mountain(x, y, seen, bare: t.resourceType == null);
       case TileType.water:
-        break;
+        _banks(x, y);
     }
     if (stage == 0) {
       // Used up, but the tile keeps its kind and what can be built there:
@@ -598,7 +617,7 @@ class _ChunkPainter {
     // wood. Wild forest gets a darker, colder floor than wood to harvest.
     if (count >= 4) {
       things.ellipse(_at(x, y, 0.5, 0.5), IsoProjection.halfW * 0.7, IsoProjection.halfH * 0.7,
-          ColorMath.withAlpha(_c(wild ? 0xFF0F2A1E : 0xFF2E5A1C, seen), wild ? 0x70 : 0x40),
+          ColorMath.withAlpha(_c(wild ? 0xFF14261C : 0xFF2C4420, seen), wild ? 0x70 : 0x40),
           segments: 12);
     }
     items.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
@@ -622,14 +641,15 @@ class _ChunkPainter {
   void _stump(Offset p, double s, double seen) {
     final bark = _c(ColorMath.argb(Ui3dTheme.trunk), seen);
     things.ellipse(p + Offset(1.5 * s, 0.4), 2.6 * s, 1.1 * s, 0x33000000, segments: 8);
-    things.rect(p.dx - 1.6 * s, p.dy - 2.4 * s, 3.2 * s, 2.4 * s, bark);
-    things.ellipse(p + Offset(0, -2.4 * s), 1.6 * s, 0.8 * s, _c(0xFFD9B27A, seen), segments: 8);
+    things.quad(p + Offset(-2.2 * s, 0.3 * s), p + Offset(-1.3 * s, -2.4 * s), p + Offset(1.3 * s, -2.4 * s),
+        p + Offset(2.2 * s, 0.3 * s), bark);
+    things.ellipse(p + Offset(0, -2.4 * s), 1.4 * s, 0.7 * s, _c(0xFFA8865C, seen), segments: 8);
   }
 
   /// A small stack of cut logs: wood is being taken here.
   void _logs(Offset p, double seen) {
-    final bark = _c(0xFF6B4423, seen), barkDark = _c(0xFF4A2E17, seen);
-    final cut = _c(0xFFD9AE6E, seen), ring = _c(0xFFA87A45, seen);
+    final bark = _c(0xFF584029, seen), barkDark = _c(0xFF3C2B1B, seen);
+    final cut = _c(0xFFA98B62, seen), ring = _c(0xFF7C613F, seen);
     things.ellipse(p + const Offset(2, 1.5), 10, 3.4, 0x33000000, segments: 8);
     for (final (dx, dy) in const [(-4.0, 0.0), (4.0, 0.0), (0.0, -4.2)]) {
       final c = p + Offset(dx, dy - 2.2);
@@ -643,38 +663,49 @@ class _ChunkPainter {
   }
 
   void _treeShadow(Offset p, double s) {
-    things.ellipse(p + Offset(4 * s, 0.5), 5.5 * s, 2.25 * s, 0x40000000, segments: 8);
+    things.ellipse(p + Offset(4 * s, 0.5), 5.5 * s, 2.25 * s, 0x40000000, segments: 6);
   }
 
   /// [dark]: a deep, cold green for wild forest that has no wood to take.
   void _pine(Offset p, double s, double seen, {bool dark = false}) {
     _treeShadow(p, s);
-    things.rect(p.dx - 0.9 * s, p.dy - 4 * s, 1.8 * s, 4 * s, _c(ColorMath.argb(Ui3dTheme.trunk), seen));
-    final shadeSide = dark ? 0xFF143A2A : ColorMath.argb(Ui3dTheme.pine);
-    final litSide = dark ? 0xFF22573D : ColorMath.argb(Ui3dTheme.pineLight);
+    things.rect(p.dx - 0.8 * s, p.dy - 4 * s, 1.6 * s, 4 * s, _c(ColorMath.argb(Ui3dTheme.trunk), seen));
+    final shadeSide = dark ? 0xFF17291F : ColorMath.argb(Ui3dTheme.pine);
+    final litSide = dark ? 0xFF29422F : ColorMath.argb(Ui3dTheme.pineLight);
     final dark0 = _c(shadeSide, seen), light = _c(litSide, seen);
-    for (var k = 0; k < 2; k++) {
-      final base = p.dy - (3 + k * 5) * s;
-      final top = base - (11 - k * 2) * s;
-      final half = (5.5 - k * 1.4) * s;
-      things.tri(Offset(p.dx, top), Offset(p.dx - half, base), Offset(p.dx, base + 0.8 * s), light);
-      things.tri(Offset(p.dx, top), Offset(p.dx, base + 0.8 * s), Offset(p.dx + half, base), dark0);
+    // Three tiers of drooping boughs, the shaded side hanging a little higher.
+    for (var k = 0; k < 3; k++) {
+      final base = p.dy - (3 + k * 3.9) * s;
+      final top = Offset(p.dx, base - (8.2 - k * 0.7) * s);
+      final half = (6 - k * 1.45) * s;
+      final foot = Offset(p.dx, base - 0.4 * s);
+      things.tri(top, Offset(p.dx - half, base + 1.1 * s), foot, light);
+      things.tri(top, foot, Offset(p.dx + half, base + 0.3 * s), dark0);
     }
   }
 
   void _broadleaf(Offset p, double s, double seen) {
     _treeShadow(p, s);
-    things.rect(p.dx - 1 * s, p.dy - 6 * s, 2 * s, 6 * s, _c(ColorMath.argb(Ui3dTheme.trunk), seen));
-    final c = p + Offset(0, -10 * s);
-    things.ellipse(c, 6 * s, 6 * s, _c(ColorMath.argb(Ui3dTheme.leaf), seen), segments: 12);
-    things.ellipse(c + Offset(-1.8 * s, -1.8 * s), 3.6 * s, 3.6 * s, _c(ColorMath.argb(Ui3dTheme.leafLight), seen),
-        segments: 10);
+    final bark = _c(ColorMath.argb(Ui3dTheme.trunk), seen);
+    things.quad(p + Offset(-1.2 * s, 0), p + Offset(-0.6 * s, -7 * s), p + Offset(0.6 * s, -7 * s),
+        p + Offset(1.2 * s, 0), bark);
+    final c = p + Offset(0, -10.5 * s);
+    final leaf = ColorMath.argb(Ui3dTheme.leaf), lit = ColorMath.argb(Ui3dTheme.leafLight);
+    // A crown of several clumps of leaves, darker below and to the right,
+    // lit from the upper left; no two trees quite alike.
+    final turn = (p.dx * 0.37 + p.dy * 0.73) % 1.0;
+    void clump(double dx, double dy, double radius, int color) =>
+        things.ellipse(c + Offset(dx * s, dy * s), radius * s, radius * s * 0.86, _c(color, seen), segments: 6);
+    clump(2.2, 1.4 + turn, 4.6, ColorMath.shade(leaf, 0.74));
+    clump(-2.6, 0.6, 4.3, ColorMath.shade(leaf, 0.92));
+    clump(0.4 + turn, -1.8, 5.0, leaf);
+    clump(-1.8, -3.0 + turn, 3.1, lit);
   }
 
   void _grass(int x, int y, double seen) {
     final r = PlaceNoise.randomFor(x, y, 31);
     final tufts = r.nextInt(3);
-    final green = _c(0xFF4F8A2E, seen);
+    final green = _c(0xFF55682F, seen);
     for (var i = 0; i < tufts; i++) {
       final p = _at(x, y, 0.2 + r.nextDouble() * 0.6, 0.2 + r.nextDouble() * 0.6);
       things.line(p, p + const Offset(-1.2, -2.6), 0.8, green);
@@ -683,7 +714,7 @@ class _ChunkPainter {
     }
     if (r.nextDouble() < 0.12) {
       final p = _at(x, y, 0.3 + r.nextDouble() * 0.4, 0.3 + r.nextDouble() * 0.4);
-      things.ellipse(p + const Offset(0, -1), 1.1, 1.1, _c(r.nextBool() ? 0xFFF4E04D : 0xFFF2F2F2, seen), segments: 6);
+      things.ellipse(p + const Offset(0, -1), 1.1, 1.1, _c(r.nextBool() ? 0xFFC7B66A : 0xFFD2D0C4, seen), segments: 6);
     }
   }
 
@@ -699,7 +730,7 @@ class _ChunkPainter {
     final h = d.tileHeight(x, y);
     final snow = h > 1.0;
     // A skirt of scree joins the foot of the peaks into one ridge.
-    things.ellipse(_at(x, y, 0.48, 0.5) + const Offset(0, 2), 19, 8, _c(0x598A7F72, seen), segments: 12);
+    things.ellipse(_at(x, y, 0.48, 0.5) + const Offset(0, 2), 19, 8, _c(0x4A7F7769, seen), segments: 9);
     // Heights vary from tile to tile, so a range does not read as a row of
     // identical cones.
     final tall = 0.75 + r.nextDouble() * 0.55;
@@ -744,7 +775,7 @@ class _ChunkPainter {
       final stake = _at(x, y, 0.7, 0.32);
       things.line(stake, stake + const Offset(0, -9), 1.1, _c(0xFF6B4F2C, seen));
       things.tri(stake + const Offset(0, -9), stake + const Offset(4.5, -7.6), stake + const Offset(0, -6.2),
-          _c(ore ? 0xFFE08A4E : 0xFFD9D2C4, seen));
+          _c(ore ? 0xFFB0704A : 0xFFC4BEB0, seen));
     }
     blocks.sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
     for (final (u, v, size) in blocks) {
@@ -752,22 +783,44 @@ class _ChunkPainter {
     }
   }
 
-  /// A rocky peak seen from the front: a lit left face, a shaded right face
-  /// and, when [snow], their tops white.
+  /// A mountain seen from the front, in one of three shapes: a sharp peak,
+  /// a ridge of two summits or a blunt crag. Slopes that rise from the left
+  /// are lit, falling ones shaded; with [snow] the high summits are white.
   void _peak(Offset c, double w, double height, bool snow, double seen, math.Random r) {
-    final apex = c + Offset((r.nextDouble() - 0.5) * w * 0.5, -height);
-    final left = c + Offset(-w, 0), right = c + Offset(w, 0), front = c + Offset(0, w * 0.45);
-    things.ellipse(c + Offset(w * 0.4, w * 0.25), w * 1.25, w * 0.45, 0x38000000, segments: 10);
-    final lit = _c(0xFF9A9085, seen), shade = _c(0xFF5F5851, seen);
-    things.tri(left, apex, front, lit);
-    things.tri(apex, right, front, shade);
-    // A crease down the front edge.
-    things.line(apex, front, 0.7, _c(0x66352F2A, seen));
-    if (snow) {
-      Offset down(Offset to, double f) => apex + (to - apex) * f;
-      const f = 0.38;
-      things.tri(down(left, f), apex, down(front, f), _c(0xFFF4F6F8, seen));
-      things.tri(apex, down(right, f), down(front, f), _c(0xFFC5CFDA, seen));
+    Offset at(double dx, double dy) =>
+        c + Offset((dx + (r.nextDouble() - 0.5) * 0.14) * w, -(dy + (r.nextDouble() - 0.5) * 0.08) * height);
+    final shape = r.nextInt(3);
+    // the skyline from the left foot to the right one
+    final sky = [
+      c + Offset(-w, 0),
+      ...switch (shape) {
+        0 => [at(-0.55, 0.42), at(-0.05, 1.0), at(0.45, 0.48)],
+        1 => [at(-0.45, 0.9), at(-0.1, 0.56), at(0.3, 0.74), at(0.62, 0.34)],
+        _ => [at(-0.6, 0.55), at(-0.3, 0.78), at(0.22, 0.7), at(0.55, 0.45)],
+      },
+      c + Offset(w, 0),
+    ];
+    final front = c + Offset(w * 0.08, w * 0.45);
+    final inner = c + Offset((r.nextDouble() - 0.5) * w * 0.3, -height * 0.3);
+    things.ellipse(c + Offset(w * 0.4, w * 0.25), w * 1.25, w * 0.45, 0x38000000, segments: 8);
+    final lit = _c(0xFF948B7E, seen), mid = _c(0xFF7F776C, seen);
+    final shade = _c(0xFF5D574F, seen), deep = _c(0xFF4C4741, seen);
+    for (var i = 0; i + 1 < sky.length; i++) {
+      final rising = sky[i + 1].dy < sky[i].dy;
+      things.tri(sky[i], sky[i + 1], inner, rising ? (i.isEven ? lit : mid) : (i.isEven ? shade : deep));
+    }
+    things.tri(sky.first, inner, front, lit);
+    things.tri(inner, sky.last, front, shade);
+    if (!snow) return;
+    final white = _c(0xFFE6E9EC, seen), blue = _c(0xFFADB7C4, seen);
+    for (var i = 1; i + 1 < sky.length; i++) {
+      final top = sky[i];
+      // only on a summit high enough
+      if (top.dy > sky[i - 1].dy || top.dy > sky[i + 1].dy || c.dy - top.dy < height * 0.68) continue;
+      final a = Offset.lerp(top, sky[i - 1], 0.38)!, b = Offset.lerp(top, sky[i + 1], 0.38)!;
+      final m = Offset.lerp(top, inner, 0.34)!;
+      things.tri(top, a, m, white);
+      things.tri(top, m, b, blue);
     }
   }
 
@@ -781,18 +834,22 @@ class _ChunkPainter {
     final t = p + Offset(j(), -h);
     final tl = t + Offset(-w * 0.72 + j(), j() * 0.4), tf = t + Offset(j() * 0.5, w * 0.36);
     final tr = t + Offset(w * 0.7 + j(), j() * 0.4), tb = t + Offset(j() * 0.5, -w * 0.36);
-    things.quad(tl, tf, bf, bl, _c(ColorMath.shade(color, 0.86), seen));
-    things.quad(tf, tr, br, bf, _c(ColorMath.shade(color, 0.6), seen));
-    things.quad(tb, tr, tf, tl, _c(ColorMath.shade(color, 1.18), seen));
-    // A crack in the lit side.
-    things.line(Offset.lerp(tl, tf, 0.45)!, Offset.lerp(bl, bf, 0.6)!, 0.6, _c(ColorMath.shade(color, 0.55), seen));
+    // Shoulders that bulge out make a boulder of the block.
+    final ml = Offset.lerp(tl, bl, 0.45)! + Offset(-w * 0.2, j() * 0.3);
+    final mr = Offset.lerp(tr, br, 0.5)! + Offset(w * 0.18, j() * 0.3);
+    final lit = _c(ColorMath.shade(color, 0.86), seen), shade = _c(ColorMath.shade(color, 0.6), seen);
+    things.quad(tl, tf, bf, ml, lit);
+    things.tri(ml, bf, bl, _c(ColorMath.shade(color, 0.72), seen));
+    things.quad(tf, tr, mr, bf, shade);
+    things.tri(mr, br, bf, _c(ColorMath.shade(color, 0.5), seen));
+    things.quad(tb, tr, tf, tl, _c(ColorMath.shade(color, 1.14), seen));
     if (ore) {
       final vein = _c(ColorMath.argb(Ui3dTheme.iron), seen);
       for (var i = 0; i < 3; i++) {
         final a = Offset.lerp(Offset.lerp(tl, bl, 0.3 + 0.2 * i)!, Offset.lerp(tf, bf, 0.4)!, r.nextDouble())!;
         things.ellipse(a, 0.9, 0.7, vein, segments: 5);
       }
-      things.ellipse(Offset.lerp(tb, tf, 0.5)!, 1.1, 0.6, _c(0xFFE08A4E, seen), segments: 6);
+      things.ellipse(Offset.lerp(tb, tf, 0.5)!, 1.1, 0.6, _c(0xFFB0704A, seen), segments: 6);
     }
   }
 
@@ -800,8 +857,8 @@ class _ChunkPainter {
   /// stubble; the last row stands alone before the field is empty.
   void _field(int x, int y, double seen, int stage) {
     const a = 0.12, b = 0.88;
-    final soil = _c(0xFF8A6A40, seen), furrow = _c(0xFF6B4F2C, seen), stubble = _c(0xFFB9A06A, seen);
-    final grain = _c(0xFFE2BE55, seen), grainDark = _c(0xFFB8902E, seen), grainLight = _c(0xFFF4DC8A, seen);
+    final soil = _c(0xFF75603F, seen), furrow = _c(0xFF59472E, seen), stubble = _c(0xFF9C8B62, seen);
+    final grain = _c(0xFFB59B55, seen), grainDark = _c(0xFF8C7538, seen), grainLight = _c(0xFFD0BA74, seen);
     things.quad(_at(x, y, a, a), _at(x, y, b, a), _at(x, y, b, b), _at(x, y, a, b), soil);
     // Rows run along v; the ripe ones are those with u above the cut.
     const rows = 5;
@@ -813,16 +870,26 @@ class _ChunkPainter {
     }
     for (var i = 0; i < rows; i++) {
       final u = a + (i + 0.5) * (b - a) / rows;
-      final standing = i >= rows - ripe;
-      for (var k = 0; k < 5; k++) {
-        final v = a + (k + 0.5) * (b - a) / 5;
-        final p = _at(x, y, u, v);
-        if (standing) {
-          things.tri(p + const Offset(-1.6, 0.4), p + const Offset(0, -5.2), p + const Offset(1.6, 0.4), grain);
-          things.line(p + const Offset(0, -4.6), p + const Offset(0.5, -6.4), 1.0, grainLight);
-        } else {
+      if (i < rows - ripe) {
+        // a harvested row: short stubble
+        for (var k = 0; k < 4; k++) {
+          final p = _at(x, y, u, a + (k + 0.5) * (b - a) / 4);
           things.line(p, p + const Offset(0, -1.4), 0.8, stubble);
         }
+        continue;
+      }
+      // standing grain: a solid band with a side that casts its shade and a
+      // ragged edge of ears
+      const half = (b - a) / rows * 0.36, rise = Offset(0, -3.6);
+      final p0 = _at(x, y, u - half, a), p1 = _at(x, y, u - half, b);
+      final q0 = _at(x, y, u + half, a), q1 = _at(x, y, u + half, b);
+      things.quad(q0, q1, q1 + rise, q0 + rise, grainDark);
+      things.quad(p1, q1, q1 + rise, p1 + rise, grainDark);
+      things.quad(p0 + rise, p1 + rise, q1 + rise, q0 + rise, grain);
+      for (var k = 0; k < 4; k++) {
+        final v = a + (k + 0.2 + 0.6 * ((i + k + x + y) % 3) / 3) * (b - a) / 4;
+        final ear = _at(x, y, u, v) + rise;
+        things.line(ear, ear + const Offset(0.6, -2.2), 1.1, grainLight);
       }
     }
     // A sheaf at the edge once the harvest has begun.
@@ -836,15 +903,15 @@ class _ChunkPainter {
   /// Fish under the surface: a school that thins out as it is fished.
   void _fish(int x, int y, double seen, int stage) {
     final c = _at(x, y, 0.5, 0.5);
-    things.ring(c, 9, 4, 0.8, _c(0x55FFFFFF, seen));
-    final body = _c(0xB0DDE8EE, seen);
-    const places = [(0.0, 0.0, 1.0), (-6.0, 2.5, -1.0), (5.0, 3.0, 1.0)];
+    final body = _c(0xD8B4C2C8, seen), back = _c(0xD85F7887, seen);
+    const places = [(0.0, -1.0, 1.0), (-6.5, 3.0, -1.0), (5.5, 3.6, 1.0)];
     for (var i = 0; i < stage; i++) {
       final (dx, dy, dir) = places[i];
       final p = c + Offset(dx, dy);
-      things.ellipse(Offset(p.dx - 0.5 * dir, p.dy - 1), 3.5, 1.6, body, segments: 8);
-      things.tri(Offset(p.dx + 2.5 * dir, p.dy - 1), Offset(p.dx + 5.5 * dir, p.dy - 3),
-          Offset(p.dx + 5.5 * dir, p.dy + 0.8), body);
+      final nose = p + Offset(-4.6 * dir, 0), root = p + Offset(2.6 * dir, 0);
+      things.tri(nose, p + Offset(-1.0 * dir, -1.8), root, back);
+      things.tri(nose, root, p + Offset(-1.0 * dir, 1.6), body);
+      things.tri(root + Offset(-0.6 * dir, 0), p + Offset(5.2 * dir, -2.0), p + Offset(5.2 * dir, 1.8), body);
     }
   }
 }
