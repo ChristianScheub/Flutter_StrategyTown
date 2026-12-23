@@ -404,4 +404,10 @@ accepted commands were logged and replayed without any computer logic (checksums
   computer countries' late time, same games; one repeated pass over all buildings to be removed first). That wins back
   only a small part of what PR 540 costs; the rest is armies marching and fighting. In work: conceal and the path context
   (path session), the computer's module ranking (AI speed session). No new totals since f864e99a (20:00).
+- **22:46** Merged, all with the same games: PR 591 (the unit tile index is no longer handed back and forth between the
+  real and the seen unit list; late rounds seed 3 -7 %, seed 2 -5 %), PR 589 (idle army, about 2-12 %), PR 592 (a
+  computer's lists with one entry fewer, about 1 %). Totals measured by the AI speed session at 65f18f0d (seed 1, one
+  run): rounds 1-20 2.9 s, 1-40 10.9 s, 81-100 31.1 s, 101-120 45.2 s, 121-130 29.3 s: early goals met, late rounds 4 to
+  8 times the goal. The former idle army session is finished and archived. In work: conceal and the path context (path
+  session, pushed, checks running), unusually slow rounds over seeds 5-10 (AI speed session).
 
