@@ -1,8 +1,7 @@
-/// What the building, research and scenario pages of the encyclopedia show.
+/// What the building and research pages of the encyclopedia show (the scenario
+/// pages: `scenario/codex_scenarios.dart`).
 /// Small values, read from the rules: no number is typed in here again.
 library;
-
-import 'package:game_world/game_world.dart' show RegionLayer, RegionSite;
 
 import '../../rules/air_rules.dart';
 import '../../rules/build_rules.dart';
@@ -11,8 +10,6 @@ import '../../rules/era_rules.dart';
 import '../../rules/garrison_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/territory_source.dart';
-import '../../scenario/faction.dart';
-import '../../scenario/scenario.dart';
 import '../buildings/barracks.dart';
 import '../buildings/building.dart';
 import '../buildings/building_abilities.dart';
@@ -274,35 +271,4 @@ abstract final class CodexTechs {
       opensEra: EraRules.keyTechs[tech.era] == tech.id ? tech.era + 1 : null,
     );
   }
-}
-
-/// One side of a scenario as it starts.
-class FactionStart {
-  final Faction faction;
-
-  /// Cities at the start, the capital included.
-  final int cities;
-
-  /// The places of its cities on the map, the capital first. A start may move a city that cannot stand exactly there.
-  final List<RegionSite> sites;
-
-  const FactionStart(this.faction, this.cities, this.sites);
-}
-
-abstract final class CodexScenarios {
-  /// The sides of [start] on [layer], in the order of the scenario.
-  static List<FactionStart> factionsOf(SiteStart start, RegionLayer layer) => [
-        for (final f in start.factionsOn(layer))
-          () {
-            final cities = 1 + start.citiesBesideCapital(f, layer);
-            final sites = [
-              for (final id in f.regions)
-                if (layer.indexOf(id) >= 0) ...layer.regions[layer.indexOf(id)].sites,
-            ];
-            return FactionStart(f, cities, sites.take(cities).toList());
-          }(),
-      ];
-
-  /// The era the factions start in that have none of their own.
-  static int startEra(Scenario scenario) => scenario.profile.era ?? 1;
 }
