@@ -163,6 +163,24 @@ void main() {
     });
   });
 
+  test('the stealth units of lists asked in turns, each copied from its own, are those of the list', () {
+    List<Unit> moved(List<Unit> list, int at) {
+      final next = list.sublist(0)..[at] = list[at].copyWith(position: pos(list[at].position.x, list[at].position.y + 1));
+      ListChanges.replaced(next, list, [at]);
+      return next;
+    }
+
+    var real = [unit(UnitType.destroyer, 0, 0, me), unit(UnitType.submarine, 9, 0, foe), unit(UnitType.submarine, -9, 0, me)];
+    var seen = [real[0], real[2]];
+    for (var step = 0; step < 6; step++) {
+      for (final list in [real, seen]) {
+        expect(StealthRules.stealthUnits(list), list.where((u) => u.spec.stealth != null).toList());
+      }
+      real = moved(real, step % real.length);
+      seen = moved(seen, step % seen.length);
+    }
+  });
+
   group('the tracker oracle over seeded random walks with submarines', () {
     // Both sides move ships and submarines at random on a sea with a harbour or two; every answer of the tracker is compared with
     // `Perception.of` (`PerceptionTracker.check`), the kept concealed set with one worked out from scratch (`StealthRules`), and the
