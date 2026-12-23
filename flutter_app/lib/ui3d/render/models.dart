@@ -9,6 +9,8 @@ import 'model_cache.dart';
 import 'scene.dart' show SceneKind, SceneObject, WallLink;
 import 'sprite_cache.dart';
 
+part 'land_unit_models.dart';
+
 /// Points around one spot of the map: x and y in tiles (x down-right,
 /// y down-left), z in base pixels upwards. Models are written in these units.
 class _Iso {
@@ -863,13 +865,25 @@ class ModelPainter {
       case UnitType.mechanizedInfantry:
       case UnitType.selfPropelledGun:
       case UnitType.tank:
-        _unitShadow(canvas, g, 11);
-        final o = _Iso(g);
-        _box(canvas, o, 0.16, 0.11, 3, const Color(0xFF3F3F36));
-        _box(canvas, o, 0.14, 0.09, 4, const Color(0xFF6B7348), z0: 3);
-        _box(canvas, _Iso(o.p(-0.02, 0, 7)), 0.07, 0.06, 3, _tint(const Color(0xFF6B7348), owner, 0.4));
-        _stroke(canvas, o.p(0.03, 0, 8.5), o.p(0.24, 0, 8.5), const Color(0xFF3F3F36), 1.6);
-        return 13;
+      case UnitType.tankDestroyer:
+      case UnitType.motorizedInfantry:
+      case UnitType.armouredCar:
+      case UnitType.rocketLauncher:
+      case UnitType.mobileFlak:
+      case UnitType.mobileRadar:
+      case UnitType.howitzer:
+      case UnitType.antiTankGun:
+      case UnitType.gasArtillery:
+      case UnitType.catapult:
+      case UnitType.warElephant:
+      case UnitType.machineGunTeam:
+      case UnitType.pikeman:
+      case UnitType.legionary:
+      case UnitType.partisan:
+      case UnitType.specialForces:
+      case UnitType.marines:
+      case UnitType.spy:
+        return _ownLandUnit(canvas, type, g, owner, t);
       case UnitType.soldierTroop:
         _unitShadow(canvas, g, 11);
         for (final d in [const Offset(-5, -2), const Offset(5, -2), const Offset(0, 2)]) {
