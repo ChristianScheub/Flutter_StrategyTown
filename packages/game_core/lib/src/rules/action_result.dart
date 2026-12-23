@@ -2,6 +2,9 @@ import '../models/game/game_state.dart';
 
 /// Why a game action was rejected.
 enum ActionError {
+  /// Closed in this mission.
+  missionLocked,
+
   unitNotFound,
   buildingNotFound,
   notOwner,

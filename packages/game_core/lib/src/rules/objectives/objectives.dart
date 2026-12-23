@@ -1,0 +1,92 @@
+import '../../models/buildings/building.dart';
+import '../../models/game/game_state.dart';
+import '../../models/game/objective_state.dart';
+import '../../models/map/position.dart';
+import '../../models/units/unit.dart';
+
+/// What a [Condition] or an [Effect] may look at. [round] is the round the check counts for: the current one
+/// after a command, the one that just ended at the end of a round.
+final class ObjectiveView {
+  const ObjectiveView(this.state, this.progress, this.round);
+
+  final GameState state;
+  final ObjectiveState progress;
+  final int round;
+
+  /// The player who plays for the goals.
+  String get side => progress.side;
+}
+
+/// Something that is true or not about a running mission. Goals, triggers, defeat, stars and hints are made of them.
+abstract interface class Condition {
+  bool holds(ObjectiveView view);
+}
+
+/// What a trigger does.
+abstract interface class Effect {
+  GameState apply(ObjectiveView view);
+}
+
+/// A condition shown to the player under its [id].
+final class Goal {
+  const Goal(this.id, this.when);
+  final String id;
+  final Condition when;
+}
+
+/// Fires once, when [when] holds while its stage is the current one.
+final class Trigger {
+  const Trigger(this.id, this.when, this.then);
+  final String id;
+  final Condition when;
+  final List<Effect> then;
+}
+
+/// All [goals] must hold, then the next stage begins.
+final class Stage {
+  const Stage(this.id, this.goals, {this.triggers = const []});
+  final String id;
+  final List<Goal> goals;
+  final List<Trigger> triggers;
+}
+
+/// A tip the app shows while [when] holds; [at] is a place on the map.
+final class Hint {
+  const Hint(this.id, this.when, {this.at});
+  final String id;
+  final Condition when;
+  final Position? at;
+}
+
+/// What the mission side may not build, train or research.
+final class Locks {
+  const Locks({this.buildings = const {}, this.units = const {}, this.techs = const {}});
+  final Set<BuildingType> buildings;
+  final Set<UnitType> units;
+  final Set<String> techs;
+}
+
+/// The definition of a mission. Never saved: a save names the mission and keeps its [ObjectiveState].
+final class Objectives {
+  const Objectives({
+    required this.stages,
+    this.defeat = const [],
+    this.roundLimit,
+    this.stars = const [],
+    this.locks = const Locks(),
+    this.hints = const [],
+  });
+
+  final List<Stage> stages;
+
+  /// Any of these ends the mission as lost.
+  final List<Condition> defeat;
+
+  /// The end of this round without a win is a defeat.
+  final int? roundLimit;
+
+  /// Extra goals, one star each on top of the one for winning.
+  final List<Goal> stars;
+  final Locks locks;
+  final List<Hint> hints;
+}

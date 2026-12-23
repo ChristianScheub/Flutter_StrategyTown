@@ -1,4 +1,5 @@
 import '../models/game/game_state.dart';
+import '../rules/objectives/objective_rules.dart';
 import '../rules/rules.dart';
 import 'game_command.dart';
 import 'game_event_log.dart';
@@ -31,7 +32,13 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   // Passengers of a sunk boat are lost.
   // With fog of war its player remembers what the actor sees now.
   // Ruins: a unit that stepped on one takes it (nothing happens without events).
-  final settled = _bordersSettled(state, EventRules.afterCommand(applied.state.cleanedCargo()));
+  // A mission moves on before the borders are settled, so that a war or peace it makes settles them too.
+  final moved = ObjectiveRules.afterCommand(state, EventRules.afterCommand(applied.state.cleanedCargo()),
+      actor: command.playerId,
+      usedUp: command is FoundCity || command is BuildWithUnit ? actor : null,
+      harvested: command is Harvest,
+      declaredWar: command is DeclareWar);
+  final settled = _bordersSettled(state, moved);
   final result = ActionResult.ok(FogRules.afterCommand(state, settled, command));
   GameEventLog.record(state, result.state, command);
   GameRecorder.active?.command(state, command, idsBefore);
