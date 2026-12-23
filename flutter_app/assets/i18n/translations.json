@@ -311,123 +311,153 @@
     "building": {
       "cityCenter": {
         "name": "City Center",
-        "description": "The heart of your city: trains units"
+        "description": "The heart of your city: trains units",
+        "details": "A settler founds it. Its level sets how far the city reaches. To grow, a city needs {{town}} people for level 3, {{city}} for level 5 and {{capital}} for level {{capitalLevel}}, which only the capital reaches. A town holds two universities, a bigger city also landmarks."
       },
       "farm": {
         "name": "Farm",
-        "description": "Brings food every round"
+        "description": "Brings food every round",
+        "details": "A farmer builds it on grass and is used up. Every upgrade raises the food it brings, and mills raise it further."
       },
       "mine": {
         "name": "Mine",
-        "description": "Brings stone and iron every round"
+        "description": "Brings stone and iron every round",
+        "details": "A miner builds it on stone or iron and is used up. On a tile with iron it brings mostly iron, elsewhere mostly stone. Mason's lodges raise both."
       },
       "lumberCamp": {
         "name": "Lumber Camp",
-        "description": "Brings wood every round"
+        "description": "Brings wood every round",
+        "details": "A lumberjack builds it in a forest and is used up. Every upgrade raises the wood it brings, and sawmills raise it further."
       },
       "warehouse": {
         "name": "Warehouse",
-        "description": "Stores goods"
+        "description": "Stores goods",
+        "details": "A storehouse of your realm. For now no unit builds it, and it changes neither your stores nor any other rule."
       },
       "barracks": {
         "name": "Barracks",
-        "description": "Trains soldiers, cheaper with each level"
+        "description": "Trains soldiers, cheaper with each level",
+        "details": "Trains your land army. Every level takes more off the price, {{discount}} % at level {{level}}. Next to housing, training costs {{housing}} % less. Units inside are harder to hurt."
       },
       "defensiveTower": {
         "name": "Defensive Tower",
-        "description": "Shoots at enemies in range each round"
+        "description": "Shoots at enemies in range each round",
+        "details": "Fires by itself at the end of every round, {{range}} tiles far. Higher levels hit harder and later fire more than once. It has to touch land you hold."
       },
       "library": {
         "name": "Library",
-        "description": "Keeps your research. Up to 3: it is lost only when the last one is gone"
+        "description": "Keeps your research. Up to 3: it is lost only when the last one is gone",
+        "details": "Holds what you have researched: without one you cannot research. With the last one lost, research stops. You may have {{count}}."
       },
       "university": {
         "name": "University",
-        "description": "Researches one technology at a time"
+        "description": "Researches one technology at a time",
+        "details": "Each university works on one technology at a time, so more of them research more at once. A village holds {{village}}, a town or bigger {{town}}. Next to both a library and housing, it needs a round less."
       },
       "sawmill": {
         "name": "Sawmill",
-        "description": "Raises the wood your lumber camps bring"
+        "description": "Raises the wood your lumber camps bring",
+        "details": "Raises the wood of all your lumber camps by {{share}} % (some technologies more), plus {{perLevel}} % per level above 1 and {{edge}} % when a lumber camp stands close by. Your best {{count}} count."
       },
       "mill": {
         "name": "Mill",
-        "description": "Raises the food your farms bring"
+        "description": "Raises the food your farms bring",
+        "details": "Raises the food of all your farms by {{share}} % (some technologies more), plus {{perLevel}} % per level above 1 and {{edge}} % when a farm stands close by. Your best {{count}} count."
       },
       "masonsLodge": {
         "name": "Mason's Lodge",
-        "description": "Raises the stone and iron your mines bring"
+        "description": "Raises the stone and iron your mines bring",
+        "details": "Raises the stone and iron of all your mines by {{share}} % (some technologies more), plus {{perLevel}} % per level above 1 and {{edge}} % when a mine stands close by. Your best {{count}} count."
       },
       "market": {
         "name": "Market",
-        "description": "Trades one resource for another"
+        "description": "Trades one resource for another",
+        "details": "Swap one resource for another: you give {{rate}} and get 1."
       },
       "fortress": {
         "name": "Fortress",
-        "description": "Strong defence; trains troops"
+        "description": "Strong defence; trains troops",
+        "details": "A tower, a barracks and strong walls in one. It fires like a tower of its level and trains soldiers at the price of a level 3 barracks. It has to touch land you hold."
       },
       "harbour": {
         "name": "Harbour",
-        "description": "Builds boats"
+        "description": "Builds boats",
+        "details": "Stands on land next to the water. Boats appear on the water beside it. Every level makes them {{discount}} % cheaper."
       },
       "dam": {
         "name": "Dam",
-        "description": "Lets land units cross the water"
+        "description": "Lets land units cross the water",
+        "details": "An architect on the shore builds it into the water. Land units walk across, boats cannot pass."
       },
       "wall": {
         "name": "Wall",
-        "description": "Blocks the way for enemies"
+        "description": "Blocks the way for enemies",
+        "details": "Enemies have to break it before they can pass. A minelayer can also set walls on water as sea barriers (Harbour defences)."
       },
       "airfield": {
         "name": "Airfield",
-        "description": "Builds and refuels aircraft"
+        "description": "Builds and refuels aircraft",
+        "details": "Aircraft are built, refuel and heal here, and must end their round within fuel range of one. Higher levels widen that range."
       },
       "flakTower": {
         "name": "Flak Tower",
-        "description": "Shoots down aircraft in range"
+        "description": "Shoots down aircraft in range",
+        "details": "Fires once at the end of every round at an enemy aircraft within {{range}} tiles. It ignores ground units, and also weakens cruise missiles."
       },
       "housing": {
         "name": "Housing",
-        "description": "Homes: 3 people per level, 1 more next to other housing"
+        "description": "Homes: 3 people per level, 1 more next to other housing",
+        "details": "Cities need people to grow, and housing gives them. It also makes training cheaper in a barracks next to it."
       },
       "greatLibrary": {
         "name": "Great Library",
-        "description": "Landmark: every research takes a round less"
+        "description": "Landmark: every research takes a round less",
+        "details": "A landmark: one per player, in a city of level 5 or higher."
       },
       "arena": {
         "name": "Arena",
-        "description": "Landmark: units trained in this city get 10 % more health"
+        "description": "Landmark: units trained in this city get 10 % more health",
+        "details": "A landmark: one per player, in a city of level 5 or higher. Units trained in its city start with {{percent}} % more health."
       },
       "granary": {
         "name": "Granary",
-        "description": "Landmark: your units eat 10 % less"
+        "description": "Landmark: your units eat 10 % less",
+        "details": "A landmark: one per player, in a city of level 5 or higher. Your units eat {{percent}} % less, and droughts spoil none of your food."
       },
       "lighthouse": {
         "name": "Lighthouse",
-        "description": "Landmark: boats cost 20 % less"
+        "description": "Landmark: boats cost 20 % less",
+        "details": "A landmark: one per player, on a city tile at the water of a city of level 5 or higher. Boats cost {{percent}} % less."
       },
       "dataCentre": {
         "name": "Data Centre",
-        "description": "Hacks the research of another player (needs Cyber warfare)"
+        "description": "Hacks the research of another player (needs Cyber warfare)",
+        "details": "From here you hack the research of another player (needs Cyber warfare): their universities work slower for {{rounds}} rounds."
       },
       "laserDefence": {
         "name": "Laser Defence",
-        "description": "Reduces drone and missile damage to your targets within 3 tiles"
+        "description": "Reduces drone and missile damage to your targets within 3 tiles",
+        "details": "Protects your targets within {{radius}} tiles: cruise missiles do {{cruise}} % less damage, ballistic ones {{ballistic}} % less, drones {{drone}} % less."
       },
       "missileSilo": {
         "name": "Missile Silo",
-        "description": "Trains and launches missiles"
+        "description": "Trains and launches missiles",
+        "details": "Builds missiles and fires them from this tile. Each silo makes room for {{capacity}} missiles; a city holds {{perCity}} silos."
       },
       "missileDefence": {
         "name": "Missile Defence",
-        "description": "Reduces missile damage within six tiles"
+        "description": "Reduces missile damage within six tiles",
+        "details": "Weakens missiles aimed within {{radius}} tiles, cruise missiles by {{cruise}} % and ballistic ones by {{ballistic}} %. Several batteries add up."
       },
       "manhattanProject": {
         "name": "Manhattan Project",
-        "description": "Required to train nuclear warheads at a missile silo"
+        "description": "Required to train nuclear warheads at a missile silo",
+        "details": "A landmark: one per player. Without it no nuclear warhead can be built."
       },
       "spaceCentre": {
         "name": "Space Centre",
-        "description": "Reveals the map to its owner every 20 rounds"
+        "description": "Reveals the map to its owner every 20 rounds",
+        "details": "A landmark: one per player, in a city of level 5 or higher. The reveal only matters with fog of war."
       }
     },
     "tech": {
@@ -976,13 +1006,96 @@
       }
     },
     "codexBuildings": {
-      "tab": "Buildings"
+      "tab": "Buildings",
+      "site": {
+        "cityTile": "On a city tile",
+        "outsideCity": "Outside the city",
+        "anyLand": "City or land",
+        "coast": "On the coast, by a city",
+        "shallows": "On water by the shore"
+      },
+      "noLevelLimit": "No level limit",
+      "noUpgrade": "No upgrades",
+      "maxLevel": "Up to level {{level}}",
+      "perPlayer": "{{count}} per player",
+      "perPlayer_plural": "Up to {{count}} per player",
+      "canBuild": "You can build it",
+      "cost": "Cost to build",
+      "builtBy": "Built by",
+      "unit": "Unit",
+      "needs": "Research needed",
+      "trains": "Trains",
+      "unlockedCount": "{{open}} of {{total}} unlocked",
+      "more": "+{{count}}",
+      "showAll": "Show all",
+      "fromLevel": "Level {{level}}",
+      "levels": "Levels",
+      "level": "Level {{level}}",
+      "upgradeFrom": "Upgrade from level {{level}}",
+      "higherLevels": "Higher levels carry on the same way.",
+      "stat": {
+        "food": "{{value}} food a round",
+        "wood": "{{value}} wood a round",
+        "stone": "{{value}} stone a round",
+        "iron": "{{value}} iron a round",
+        "health": "{{value}} health",
+        "attack": "Attack {{value}}",
+        "shots": "{{value}} shot a round",
+        "shots_plural": "{{value}} shots a round",
+        "garrisonDefence": "+{{value}} defence for units inside",
+        "garrisonRoom": "Room for {{value}} units",
+        "trainingDiscount": "Training {{value}} % cheaper",
+        "yieldBonus": "+{{value}} % yield",
+        "people": "{{value}} people",
+        "fuelRange": "+{{value}} tile of fuel range",
+        "fuelRange_plural": "+{{value}} tiles of fuel range",
+        "cityRadius": "City radius {{value}}",
+        "peopleNeeded": "Needs {{value}} people",
+        "claimRadius": "Claims land {{value}} tiles around"
+      }
     },
     "codexResearch": {
-      "tab": "Research"
+      "tab": "Research",
+      "branch": {
+        "economy": "Economy",
+        "science": "Science",
+        "land": "Land army",
+        "defence": "Defence",
+        "naval": "Navy",
+        "air": "Air force"
+      },
+      "researched": "Researched",
+      "canResearch": "You can research it now",
+      "needsFirst": "Needs other research first",
+      "eraClosed": "Its era is not open yet",
+      "needs": "Needs",
+      "leadsTo": "Leads to",
+      "unlocks": "Unlocks",
+      "unit": "Unit",
+      "building": "Building",
+      "cost": "Cost and time",
+      "rounds": "{{count}} round",
+      "rounds_plural": "{{count}} rounds",
+      "yourRounds": "{{count}} round for you now",
+      "yourRounds_plural": "{{count}} rounds for you now",
+      "keyTitle": "Key technology",
+      "key": "Needed to open {{era}}, together with {{share}} % of the technologies of this era."
     },
     "codexScenarios": {
-      "tab": "Scenarios"
+      "tab": "Scenarios",
+      "mapHint": "Large dots are capitals, small ones the other cities at the start.",
+      "citiesEach": "Cities each",
+      "startEra": "Start era",
+      "sides": "Sides",
+      "cities": "{{count}} city",
+      "cities_plural": "{{count}} cities",
+      "atStart": "At the start",
+      "alliance": "Alliance: {{names}}",
+      "war": "War: {{names}}",
+      "listSeparator": ", ",
+      "otherEra": "{{name}}: start era {{era}}",
+      "mapHintCapitals": "The dots are the capitals.",
+      "against": "against"
     },
     "codexRules": {
       "tab": "Rules"
