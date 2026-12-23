@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../ui3d/hud/hud_style.dart';
 
 /// The options of a set-up that every kind of game has: a row for each [SetupOption] it shows, with a line of help under
@@ -11,8 +13,8 @@ import '../../ui3d/hud/hud_style.dart';
 ///
 /// An option in [hidden] has no row and keeps the value the set-up has (what a hidden option must be is the business of
 /// the policy that hides it, `SetupPolicy` in PR 7); one in [fixed] has its row with the value, but cannot be changed (a
-/// scenario sets it). [rival] and [rivals] are the words for the other players in the help texts ("country", "countries" in
-/// a game of countries).
+/// scenario sets it). [noun] names the other players in the help texts (a key of the "noun" texts: "country" in a game of
+/// countries).
 class GameOptionsPanel extends StatelessWidget {
   const GameOptionsPanel(
       {super.key,
@@ -20,109 +22,108 @@ class GameOptionsPanel extends StatelessWidget {
       required this.onChanged,
       this.hidden = const {},
       this.fixed = const {},
-      this.rival = 'rival',
-      this.rivals = 'rivals'});
+      this.noun = 'rival'});
 
   final GameSetup setup;
   final ValueChanged<GameSetup> onChanged;
   final Set<SetupOption> hidden;
   final Set<SetupOption> fixed;
-  final String rival, rivals;
-
+  final String noun;
 
   bool _shows(SetupOption o) => !hidden.contains(o);
   ValueChanged<T>? _guard<T>(SetupOption o, ValueChanged<T> change) => fixed.contains(o) ? null : change;
 
   @override
   Widget build(BuildContext context) {
+    final rival = context.t('noun:$noun', count: 1, fallback: noun);
+    final rivals = context.t('noun:$noun', count: 2, fallback: noun);
+    String onOff(bool on) => context.t(on ? 'common:on' : 'common:off');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (_shows(SetupOption.citySpacing)) ...[
-        const OptionLabel('City spacing'),
+        OptionLabel(context.t('gameOptions:citySpacing')),
         OptionSeg<CitySpacing>(
           keyPrefix: 'spacing',
           values: CitySpacing.values,
-          label: (c) => c.label,
+          id: (c) => c.label,
+          label: (c) => c.nameIn(context),
           value: setup.citySpacing,
           onChanged: _guard(SetupOption.citySpacing, (c) => onChanged(setup.copyWith(citySpacing: c))),
         ),
         optionHelp(
             setup.citySpacing == CitySpacing.close
-                ? 'Cities may stand close together, as long as they do not share land.'
-                : 'Two cities need at least ${setup.citySpacing.gap} tiles between them, for you and for every $rival. '
-                    'Each city gets more land of its own, and you will settle fewer.',
+                ? context.t('gameOptions:citySpacingClose')
+                : context.t('gameOptions:citySpacingGap', context: noun, args: {'gap': setup.citySpacing.gap, 'rival': rival}),
             key: const ValueKey('spacing-help')),
       ],
       if (_shows(SetupOption.researchVictory)) ...[
-        const OptionLabel('Research victory'),
+        OptionLabel(context.t('gameOptions:researchVictory')),
         OptionSeg<bool>(
           keyPrefix: 'researchVictory',
           values: const [false, true],
-          label: (on) => on ? 'On' : 'Off',
+          id: (on) => on ? 'On' : 'Off',
+          label: onOff,
           value: setup.researchVictory,
           onChanged: _guard(SetupOption.researchVictory, (on) => onChanged(setup.copyWith(researchVictory: on))),
         ),
       ],
       if (_shows(SetupOption.fogOfWar)) ...[
-        const OptionLabel('Fog of war'),
+        OptionLabel(context.t('gameOptions:fogOfWar')),
         OptionSeg<bool>(
           keyPrefix: 'fog',
           values: const [false, true],
-          label: (on) => on ? 'On' : 'Off',
+          id: (on) => on ? 'On' : 'Off',
+          label: onOff,
           value: setup.fogOfWar,
           onChanged: _guard(SetupOption.fogOfWar, (on) => onChanged(setup.copyWith(fogOfWar: on))),
         ),
         optionHelp(
             setup.fogOfWar
-                ? 'You see $rivals only where your units and buildings see. The computer players see you the same way.'
-                : 'Off: you see every $rival, and the computer players know where your cities are.',
+                ? context.t('gameOptions:fogOn', context: noun, args: {'rivals': rivals})
+                : context.t('gameOptions:fogOff', context: noun, args: {'rival': rival}),
             key: const ValueKey('fog-help')),
       ],
       if (_shows(SetupOption.worldStyle)) ...[
-        const OptionLabel('World'),
+        OptionLabel(context.t('gameOptions:world')),
         OptionSeg<WorldStyle>(
           keyPrefix: 'world',
           values: WorldStyle.values,
-          label: (m) => m.label,
+          id: (m) => m.label,
+          label: (m) => m.nameIn(context),
           value: setup.worldStyle,
           onChanged: _guard(SetupOption.worldStyle, (m) => onChanged(setup.copyWith(worldStyle: m))),
         ),
         optionHelp(
-            setup.worldStyle == WorldStyle.realistic
-                ? 'Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.'
-                : 'Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.',
+            context.t(setup.worldStyle == WorldStyle.realistic ? 'gameOptions:worldRealistic' : 'gameOptions:worldClassic'),
             key: const ValueKey('world-help')),
       ],
       if (_shows(SetupOption.events)) ...[
-        const OptionLabel('Random events'),
+        OptionLabel(context.t('gameOptions:randomEvents')),
         OptionSeg<EventFrequency>(
           keyPrefix: 'events',
           values: EventFrequency.values,
-          label: (f) => f.label,
+          id: (f) => f.label,
+          label: (f) => f.nameIn(context),
           value: setup.events,
           onChanged: _guard(SetupOption.events, (f) => onChanged(setup.copyWith(events: f))),
         ),
         optionHelp(
             setup.events.isOn
-                ? '${setup.events.description} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. '
-                    'Every player gets the same lot, and a weather report warns you three rounds ahead. '
-                    'Floods and the receding water of a drought begin at round 60 or in era 2.'
-                : 'Off: no random events. The game plays as it always did.',
+                ? context.t('gameOptions:eventsOn', args: {'frequency': setup.events.descriptionIn(context)})
+                : context.t('gameOptions:eventsOff'),
             key: const ValueKey('events-help')),
       ],
       if (_shows(SetupOption.sky) && _shows(SetupOption.events) && setup.events.isOn) ...[
-        const OptionLabel('Sky events'),
+        OptionLabel(context.t('gameOptions:skyEvents')),
         OptionSeg<EventFrequency>(
           keyPrefix: 'sky',
           values: EventFrequency.values,
-          label: (f) => f.label,
+          id: (f) => f.label,
+          label: (f) => f.nameIn(context),
           value: setup.sky,
           onChanged: _guard(SetupOption.sky, (f) => onChanged(setup.copyWith(sky: f))),
         ),
         optionHelp(
-            setup.sky.isOn
-                ? 'Meteorites: four rings are marked on the map two rounds ahead; units in a ring lose most of their health, '
-                    'buildings half, and each crater holds iron. Never the capital. From round 60 or era 2.'
-                : 'Off: nothing falls from the sky (the default).',
+            context.t(setup.sky.isOn ? 'gameOptions:skyOn' : 'gameOptions:skyOff'),
             key: const ValueKey('sky-help')),
       ],
     ]);
@@ -147,10 +148,14 @@ Widget optionHelp(String text, {Key? key}) =>
 
 /// A row of choices, one of them marked. With [onChanged] null the row only shows the value.
 class OptionSeg<T> extends StatelessWidget {
-  const OptionSeg({super.key, required this.keyPrefix, required this.values, required this.label, required this.value, required this.onChanged});
+  const OptionSeg(
+      {super.key, required this.keyPrefix, required this.values, required this.id, required this.label, required this.value, required this.onChanged});
 
   final String keyPrefix;
   final List<T> values;
+
+  /// The name of a choice in its widget key: the same in every language.
+  final String Function(T) id;
   final String Function(T) label;
   final T value;
   final ValueChanged<T>? onChanged;
@@ -166,7 +171,7 @@ class OptionSeg<T> extends StatelessWidget {
               for (final v in values)
                 Expanded(
                   child: InkWell(
-                    key: ValueKey('$keyPrefix-${label(v)}'),
+                    key: ValueKey('$keyPrefix-${id(v)}'),
                     onTap: onChanged == null ? null : () => onChanged!(v),
                     child: Container(
                       height: 44,
