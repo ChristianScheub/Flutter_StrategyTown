@@ -654,8 +654,9 @@ class DiplomacyModule {
     // Worked out once per player, not once per comparison.
     final distances = <String, int>{};
     int distance(String id) => distances[id] ??= v.cityDistanceTo(id) ?? 1000;
-    others.sort((a, b) => distance(a).compareTo(distance(b)));
-    // Those it thinks best of first, then the nearest.
+    // Those it thinks best of first, then the nearest. Without opinions the
+    // nearest first; with them that order settles every pair, so the distance
+    // is asked only for players it thinks equally well of.
     if (_remembers) {
       // The opinions once per player, like the distances (nothing is issued while sorting).
       final liked = <String, int>{};
@@ -666,6 +667,8 @@ class DiplomacyModule {
         final byDistance = distance(a).compareTo(distance(b));
         return byDistance != 0 ? byDistance : a.compareTo(b);
       });
+    } else {
+      others.sort((a, b) => distance(a).compareTo(distance(b)));
     }
 
     // Alliance with someone who fights my enemy too.
