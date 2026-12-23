@@ -41,7 +41,11 @@ class TerrainLayerPainter extends CustomPainter {
   /// What the chunks that are not made yet show (null: a plain patch): the land at its far level.
   final ChunkStandIn? standIn;
 
+  /// Whether the whole map is kept as an image already (see [FrozenMap]): then the terrain makes none of its own.
+  final bool Function()? held;
+
   TerrainLayerPainter({
+    this.held,
     required this.renderer,
     required this.camera,
     required this.devicePixelRatio,
@@ -69,7 +73,7 @@ class TerrainLayerPainter extends CustomPainter {
       _draw(canvas, size);
       if (renderer.hasPending) {
         tick.requestFrame();
-      } else {
+      } else if (!(held?.call() ?? false)) {
         still.makeLater(key, size, devicePixelRatio, _draw, tick, pending: () => renderer.hasPending, onError: onError);
       }
     } catch (e, s) {

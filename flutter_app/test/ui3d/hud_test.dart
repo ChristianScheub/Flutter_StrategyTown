@@ -28,7 +28,7 @@ void main() {
 
   final calls = <String>[];
 
-  Widget hud(Selection selection, {Size size = const Size(1280, 800), GameState? game}) => MediaQuery(
+  Widget hud(Selection selection, {Size size = const Size(1280, 800), GameState? game, int? needs, bool busy = false}) => MediaQuery(
         data: MediaQueryData(size: size),
         child: MaterialApp(
           theme: HudStyle.theme(ThemeData()),
@@ -39,6 +39,8 @@ void main() {
               map: const ColoredBox(color: Colors.green, key: ValueKey('map')),
               actions: const Text('ACTIONS'),
               onEndTurn: () => calls.add('end'),
+              needs: needs,
+              turnBusy: busy,
               onJumpToFirstCity: () => calls.add('city'),
               onJumpToSettler: () => calls.add('settler'),
               onResearch: () => calls.add('research'),
@@ -51,6 +53,20 @@ void main() {
       );
 
   setUp(calls.clear);
+
+  testWidgets('while the computers play, only the spinner of the end turn button asks for frames', (tester) async {
+    await tester.pumpWidget(hud(Selection.none, needs: 1));
+    await tester.pumpAndSettle();
+    // The player ends the round: nothing is left to do, and the computers are on.
+    await tester.pumpWidget(hud(Selection.none, needs: 0, busy: true));
+    await tester.pump(const Duration(milliseconds: 500));
+    var frames = 0;
+    for (var i = 0; i < 300; i++) {
+      if (tester.binding.hasScheduledFrame) frames++;
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    expect(frames, lessThanOrEqualTo(4));
+  });
 
   testWidgets('the actions show only while something is selected', (tester) async {
     await tester.pumpWidget(hud(Selection.none));

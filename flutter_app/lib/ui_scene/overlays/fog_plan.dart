@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:game_core/game_core.dart';
 
-import '../../widgets/mini_map.dart' show ExploredArea;
+import '../../widgets/explored_area.dart' show ExploredArea;
 import '../terrain/chunk_key.dart';
 import 'ground_shapes.dart';
 import 'overlay_style.dart';

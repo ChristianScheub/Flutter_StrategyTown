@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show ScenePainter;
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
-import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
+import 'package:flutter_city_frontend/widgets/map_controller.dart';
+import 'package:flutter_city_frontend/widgets/explored_area.dart' show ExploredArea;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -69,7 +69,7 @@ void main() {
   });
 
   testWidgets('where the land is already at its far level units still show, so a glide there is drawn', (tester) async {
-    final asked = await askedFrames(tester, half: 150, zoom: 0.15 / IsoCamera.fromFlatZoom);
+    final asked = await askedFrames(tester, half: 150, zoom: 0.15 / IsoCamera.fromControllerZoomFactor);
     expect(tester.state<GameMap3DState>(find.byType(GameMap3D)).camera.coarseAmount, 1);
     expect(asked, greaterThan(5));
     expect(shown(tester), isNotEmpty);

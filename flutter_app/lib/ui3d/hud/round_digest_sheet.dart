@@ -195,7 +195,7 @@ class AutoplayStrip extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
         decoration: HudStyle.box(radius: 22),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(width: 14, height: 14, child: LowRateSpinner(strokeWidth: 2, color: HudStyle.gold)),
+          const SizedBox(width: 14, height: 14, child: LowRateSpinner(color: HudStyle.gold)),
           const SizedBox(width: 10),
           Text('Playing for you · $left more ${left == 1 ? 'round' : 'rounds'}',
               style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600)),

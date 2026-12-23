@@ -5,8 +5,8 @@ import 'package:flutter_city_frontend/ui_scene/camera/map_camera.dart';
 import 'package:flutter_city_frontend/ui_scene/controls/scene_map_controls.dart';
 import 'package:flutter_city_frontend/ui_scene/controls/scene_mini_map.dart';
 import 'package:flutter_city_frontend/ui_scene/map_render_input.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
-import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
+import 'package:flutter_city_frontend/widgets/map_description.dart';
+import 'package:flutter_city_frontend/widgets/explored_area.dart' show ExploredArea;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -76,7 +76,7 @@ MapRenderInput _input({
   bool showPosition = true,
   EdgeInsets controlsInsets = EdgeInsets.zero,
 }) {
-  final map = GameMap(
+  final map = MapDescription(
     map: TileMap(seed: 42),
     units: const [],
     buildings: const [],

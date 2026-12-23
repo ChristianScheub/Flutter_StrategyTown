@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
 import 'package:flutter_city_frontend/widgets/auto_harvest_toggle.dart';
-import 'package:flutter_city_frontend/widgets/unit_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -72,14 +71,5 @@ void main() {
       await pumpToggle(tester, s, id);
       expect(find.byType(FilterChip), findsNothing, reason: id);
     }
-  });
-
-  testWidgets('a unit with an order carries a small mark', (tester) async {
-    final lj = unitAt(UnitType.lumberjack, 5, 5, id: 'lj');
-    Widget at(bool on) => MaterialApp(home: Scaffold(body: UnitWidget(unit: lj, size: 48, autoHarvest: on)));
-    await tester.pumpWidget(at(false));
-    expect(find.byKey(const ValueKey('auto-harvest-badge')), findsNothing);
-    await tester.pumpWidget(at(true));
-    expect(find.byKey(const ValueKey('auto-harvest-badge')), findsOneWidget);
   });
 }

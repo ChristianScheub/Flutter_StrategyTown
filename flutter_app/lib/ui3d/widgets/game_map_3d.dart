@@ -11,11 +11,12 @@ import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
-import '../../widgets/game_map.dart' show GameMap, GameMapController;
+import '../../widgets/map_controller.dart';
+import '../../widgets/map_description.dart';
 import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
 import '../../widgets/explore_marks.dart';
 import '../../widgets/founding_view.dart';
-import '../../widgets/mini_map.dart';
+import '../../widgets/explored_area.dart';
 import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
@@ -40,6 +41,7 @@ import '../render/defense_view.dart';
 import '../render/event_marks.dart';
 import '../render/terrain_coarse.dart';
 import '../render/world_picture.dart';
+import 'frozen_map.dart';
 import 'map_still.dart';
 import '../render/scene_painter.dart';
 import '../render/terrain_chunk.dart' show SeenLookup;
@@ -51,12 +53,11 @@ import '../render/water_fx.dart';
 import '../troops/troop.dart' show troopName;
 import 'mini_map_3d.dart';
 
-/// The map drawn as a tilted 3D landscape. A drop-in replacement of
-/// [GameMap]: the same parameters, the same callbacks, the same controller.
+/// The map drawn as a tilted 3D landscape.
 ///
 /// It only reads what it is given and reports taps through the callbacks; it
-/// never changes the game. If drawing fails it shows [fallback] (usually the
-/// flat map it was made from) instead and calls [onFallback] once.
+/// never changes the game. If drawing fails the device cannot show the map: it
+/// says so instead.
 class GameMap3D extends StatefulWidget {
   final TileMap map;
   final List<Unit> units;
@@ -117,12 +118,6 @@ class GameMap3D extends StatefulWidget {
 
   /// The borders of the land the player knows (null: none, or the layer is off).
   final TerritoryView? territory;
-
-  /// Shown instead of the 3D map if it fails.
-  final Widget? fallback;
-
-  /// Called once when the 3D map gave up and shows [fallback].
-  final void Function(Object error)? onFallback;
 
   /// Keeps the map's own controls (mini map, zoom buttons, position) this far
   /// from the edges, for panels laid over the map.
@@ -205,8 +200,6 @@ class GameMap3D extends StatefulWidget {
     this.onLandTint,
     this.onLandNames,
     this.territory,
-    this.fallback,
-    this.onFallback,
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
     this.ghost,
@@ -222,11 +215,9 @@ class GameMap3D extends StatefulWidget {
     this.factions,
   });
 
-  /// The 3D map with everything [map] was given; [map] itself is the
-  /// fallback.
-  factory GameMap3D.fromGameMap(GameMap map,
+  /// The 3D map with everything [map] was given.
+  factory GameMap3D.fromDescription(MapDescription map,
           {Key? key,
-          void Function(Object error)? onFallback,
           EdgeInsets controlsInsets = EdgeInsets.zero,
           bool showPosition = true,
           ValueListenable<PlacementGhost?>? ghost,
@@ -284,8 +275,6 @@ class GameMap3D extends StatefulWidget {
         onLandTint: onLandTint,
         onLandNames: onLandNames,
         territory: territory,
-        fallback: map,
-        onFallback: onFallback,
         controlsInsets: controlsInsets,
         showPosition: showPosition,
         ghost: ghost,
@@ -319,6 +308,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   late IsoCamera _camera;
   final TerrainRenderer _terrain = TerrainRenderer();
   final RepaintTick _tick = RepaintTick();
+  final FrozenMap _frozen = FrozenMap();
   final ModelPainter _models = ModelPainter();
 
   /// Drives everything that moves (water, selection, aircraft).
@@ -413,7 +403,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     final from = widget.cameraPosition;
-    _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromFlatZoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+    _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromControllerZoomFactor.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = createTicker(_onFlightTick);
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((elapsed) {
@@ -564,7 +554,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     c.screenOf = _screenOfTile;
     c.setZoom =
         (z) => setState(() {
-              _camera.zoom = (z * IsoCamera.fromFlatZoom).clamp(_camera.zoomFloor, IsoCamera.maxZoom);
+              _camera.zoom = (z * IsoCamera.fromControllerZoomFactor).clamp(_camera.zoomFloor, IsoCamera.maxZoom);
               _keepInView();
             });
   }
@@ -589,19 +579,20 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _clock.dispose();
     _models.dispose();
     _terrain.dispose();
+    _frozen.dispose();
     _tick.dispose();
     super.dispose();
   }
 
-  /// When another flat map takes over the controller while this one is
+  /// When another map takes over the controller while this one is
   /// replaced, it starts where this view was, at about the same zoom.
   void _handOver() {
     final c = widget.controller;
-    // After a failure the flat fallback is this map's own child and goes away with it.
+    // After a failure there is no view to hand over.
     if (c == null || _failure != null) return;
     final ownJump = flyTo; // tear-offs of the same method compare equal
     final (x, y) = _camera.centerTile;
-    final zoom = _camera.zoom / IsoCamera.fromFlatZoom;
+    final zoom = _camera.zoom / IsoCamera.fromControllerZoomFactor;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (c.jumpToPosition == null || c.jumpToPosition == ownJump) return;
       c.setZoom?.call(zoom.clamp(0.1, 2.5));
@@ -711,7 +702,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @visibleForTesting
   TerrainCoarse get debugCoarse => _coarse;
 
-  /// Gives up as if drawing had failed (for tests of the fallback).
+  /// Gives up as if drawing had failed (for tests).
   @visibleForTesting
   void debugFail(Object error) => _fail(error, StackTrace.current);
 
@@ -722,7 +713,6 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {});
-      widget.onFallback?.call(error);
     });
     SchedulerBinding.instance.scheduleFrame();
   }
@@ -1291,11 +1281,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (_failure != null) {
-      return widget.fallback ??
-          const ColoredBox(
-            color: Colors.black,
-            child: Center(child: Text('The 3D map could not be drawn.', style: TextStyle(color: Colors.white))),
-          );
+      return const ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('This device cannot show the 3D map.',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
+          ),
+        ),
+      );
     }
     return LayoutBuilder(builder: (context, constraints) {
       final size = constraints.biggest;
@@ -1387,6 +1382,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               targets.isNotEmpty ||
               water.isNotEmpty ||
               _scene.any((o) => o.kind == SceneKind.mine || o.isAir));
+      // While the map stands still it is kept as one image (see [FrozenMap]).
+      _frozen.update(
+          still: still,
+          camera: (_camera.centerX, _camera.centerY, _camera.zoom),
+          size: constraints.biggest,
+          pixelRatio: dpr,
+          changes: [_tick, _motionFrame, _clock, plannedGhosts, widget.ghost, widget.wallPlan]);
       return Listener(
         onPointerSignal: _onPointerSignal,
         onPointerDown: (e) {
@@ -1401,100 +1403,108 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           onTapUp: _onTapUp,
           child: Stack(
             children: [
-              if (coarseAmount > 0)
-                Positioned.fill(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      key: const ValueKey('coarse-land'),
-                      painter: TerrainCoarsePainter(
-                        coarse: _coarse,
-                        camera: _camera.copy(),
-                        typeAt: widget.map.terrainAt,
-                        seen: seen,
-                        mapStamp: farStamp,
-                        seenStamp: _seenVersion,
-                        land: coarseLand,
-                        tick: _tick,
-                        onError: _fail,
+              Positioned.fill(
+                child: SnapshotWidget(
+                  controller: _frozen.controller,
+                  child: Stack(children: [
+                    if (coarseAmount > 0)
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            key: const ValueKey('coarse-land'),
+                            painter: TerrainCoarsePainter(
+                              coarse: _coarse,
+                              camera: _camera.copy(),
+                              typeAt: widget.map.terrainAt,
+                              seen: seen,
+                              mapStamp: farStamp,
+                              seenStamp: _seenVersion,
+                              land: coarseLand,
+                              tick: _tick,
+                              onError: _fail,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-              if (coarseAmount < 1)
-                Positioned.fill(
-                  child: _fadeOut(
-                    coarseAmount,
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        painter: TerrainLayerPainter(
-                          renderer: _terrain,
-                          camera: _camera.copy(),
-                          devicePixelRatio: dpr,
-                          tileAt: _lookAt,
-                          seen: seen,
-                          mapVersion: ByIdentity(widget.map),
-                          seenVersion: _seenVersion,
-                          tick: _tick,
-                          onError: _fail,
-                          standIn: (canvas, cx, cy, make) => _coarse.drawTiles(canvas, cx, cy,
-                              typeAt: widget.map.terrainAt, seen: seen, mapStamp: farStamp, seenStamp: _seenVersion, make: make),
+                    if (coarseAmount < 1)
+                      Positioned.fill(
+                        child: _fadeOut(
+                          coarseAmount,
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: TerrainLayerPainter(
+                                held: () => _frozen.controller.allowSnapshotting,
+                                renderer: _terrain,
+                                camera: _camera.copy(),
+                                devicePixelRatio: dpr,
+                                tileAt: _lookAt,
+                                seen: seen,
+                                mapVersion: ByIdentity(widget.map),
+                                seenVersion: _seenVersion,
+                                tick: _tick,
+                                onError: _fail,
+                                standIn: (canvas, cx, cy, make) => _coarse.drawTiles(canvas, cx, cy,
+                                    typeAt: widget.map.terrainAt, seen: seen, mapStamp: farStamp, seenStamp: _seenVersion, make: make),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: ScenePainter(
+                            camera: _camera.copy(),
+                            scene: _scene,
+                            field: field,
+                            terrain: (_sceneCache, farStamp),
+                            overlay: SceneOverlay(
+                              selectedTile: widget.selectedTilePosition,
+                              moves: widget.validMovePositions,
+                              selectedUnitId: widget.selectedUnitId,
+                              selectedBuildingId: widget.selectedBuildingId,
+                              targets: targets,
+                              missileRange: missileRange,
+                              focusTarget: widget.focusTarget,
+                              route: _routeTiles(),
+                              routeStops: [
+                                for (final r in widget.travelRoutes)
+                                  for (final i in r.turnEnds) r.tiles[i],
+                              ],
+                              goals: widget.travelDestinations,
+                              exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
+                              founding: widget.founding,
+                              zones: widget.cityZones,
+                              // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
+                              territory: coarseAmount < 1 ? widget.territory : null,
+                              territoryFade: 1 - coarseAmount,
+                              landTint: widget.landTint,
+                              landSigns: widget.landSigns,
+                              defense: widget.defense,
+                              events: widget.eventMarks,
+                            ),
+                            colors: ownerColors,
+                            models: _models,
+                            clock: _clock,
+                            devicePixelRatio: dpr,
+                            water: water,
+                            concealed: widget.concealed,
+                            unseen: widget.inSight != null
+                                ? (p) => !widget.inSight!(p)
+                                : explored == null || explored.showAll
+                                    ? null
+                                    : (p) => !explored.contains(p),
+                            onError: _fail,
+                            motion: AmbientClock.frozen ? null : _motion,
+                            motionTime: () => _now,
+                            repaint: _motionFrame,
+                            ghost: widget.ghost,
+                            wallPlan: widget.wallPlan,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: ScenePainter(
-                      camera: _camera.copy(),
-                      scene: _scene,
-                      field: field,
-                      terrain: (_sceneCache, farStamp),
-                      overlay: SceneOverlay(
-                        selectedTile: widget.selectedTilePosition,
-                        moves: widget.validMovePositions,
-                        selectedUnitId: widget.selectedUnitId,
-                        selectedBuildingId: widget.selectedBuildingId,
-                        targets: targets,
-                        missileRange: missileRange,
-                        focusTarget: widget.focusTarget,
-                        route: _routeTiles(),
-                        routeStops: [
-                          for (final r in widget.travelRoutes)
-                            for (final i in r.turnEnds) r.tiles[i],
-                        ],
-                        goals: widget.travelDestinations,
-                        exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
-                        founding: widget.founding,
-                        zones: widget.cityZones,
-                        // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
-                        territory: coarseAmount < 1 ? widget.territory : null,
-                        territoryFade: 1 - coarseAmount,
-                        landTint: widget.landTint,
-                        landSigns: widget.landSigns,
-                        defense: widget.defense,
-                        events: widget.eventMarks,
-                      ),
-                      colors: ownerColors,
-                      models: _models,
-                      clock: _clock,
-                      devicePixelRatio: dpr,
-                      water: water,
-                      concealed: widget.concealed,
-                      unseen: widget.inSight != null
-                          ? (p) => !widget.inSight!(p)
-                          : explored == null || explored.showAll
-                              ? null
-                              : (p) => !explored.contains(p),
-                      onError: _fail,
-                      motion: AmbientClock.frozen ? null : _motion,
-                      motionTime: () => _now,
-                      repaint: _motionFrame,
-                      ghost: widget.ghost,
-                      wallPlan: widget.wallPlan,
-                    ),
-                  ),
+                  ]),
                 ),
               ),
               if (widget.showPosition)

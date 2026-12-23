@@ -4,8 +4,8 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.
 import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/explore_marks.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
-import 'package:flutter_city_frontend/widgets/mini_map.dart';
+import 'package:flutter_city_frontend/widgets/map_description.dart';
+import 'package:flutter_city_frontend/widgets/explored_area.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -55,7 +55,7 @@ void main() {
   group('on the map', () {
     const mark = ExploreMark('r', Position(x: 10, y: 10), Position(x: 14, y: 12));
 
-    GameMap map({List<ExploreMark> marks = const []}) => GameMap(
+    MapDescription map({List<ExploreMark> marks = const []}) => MapDescription(
           map: s.map,
           units: s.units.where((u) => u.ownerID == 'player').toList(),
           buildings: const [],
@@ -66,20 +66,8 @@ void main() {
           exploreMarks: marks,
         );
 
-    testWidgets('the 2D map draws a dashed line and a flag at the goal', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map())));
-      expect(find.byKey(const ValueKey('explore-line-r')), findsNothing);
-      expect(find.byKey(const ValueKey('explore-flag-r')), findsNothing);
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: map(marks: const [mark]))));
-      expect(find.byKey(const ValueKey('explore-line-r')), findsOneWidget);
-      expect(find.byKey(const ValueKey('explore-flag-r')), findsOneWidget);
-      expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('the 3D map takes the marks over and draws without an error', (tester) async {
-      final errors = <Object>[];
-      final m3 = GameMap3D.fromGameMap(map(marks: const [mark]), onFallback: errors.add);
+      final m3 = GameMap3D.fromDescription(map(marks: const [mark]));
       expect(m3.exploreMarks, const [mark]);
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(body: SizedBox(width: 800, height: 600, child: m3)),
@@ -87,7 +75,6 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(errors, isEmpty);
       expect(tester.takeException(), isNull);
       expect(find.byType(GameMap3D), findsOneWidget);
     });

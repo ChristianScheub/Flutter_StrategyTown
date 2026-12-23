@@ -82,7 +82,7 @@ class PlacementGhost {
 }
 
 /// The buildings the architects have planned, drawn see-through on the 3D and
-/// 2D maps (set by the architect runner whenever the plans change).
+/// maps (set by the architect runner whenever the plans change).
 final ValueNotifier<List<PlacementGhost>> plannedGhosts = ValueNotifier(const []);
 
 /// How much of a planned building shows (0.5: half see-through).
@@ -450,7 +450,10 @@ class ScenePainter extends CustomPainter {
 
   /// The edge of tile [p] towards its neighbour in direction ([dx], [dy]),
   /// along the ground.
-  Path _edge(Position p, int dx, int dy) {
+  Path _edge(Position p, int dx, int dy) => Path()..addPolygon(_edgeLine(p, dx, dy), false);
+
+  /// The points of the line along the side ([dx], [dy]) of tile [p], on the ground.
+  List<Offset> _edgeLine(Position p, int dx, int dy) {
     final s = field.surface(p.x, p.y);
     final x = p.x.toDouble(), y = p.y.toDouble();
     Offset at(double u, double v) => IsoProjection.toBase(x + u, y + v, s.heightAt(x + u, y + v) + 0.02);
@@ -460,14 +463,10 @@ class ScenePainter extends CustomPainter {
       (0, 1) => (1.0, 1.0, 0.0, 1.0),
       _ => (0.0, 1.0, 0.0, 0.0),
     };
-    final a = at(u0, v0);
-    final path = Path()..moveTo(a.dx, a.dy);
-    for (var i = 1; i <= 4; i++) {
-      final f = i / 4;
-      final q = at(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f);
-      path.lineTo(q.dx, q.dy);
-    }
-    return path;
+    return [
+      at(u0, v0),
+      for (var i = 1; i <= 4; i++) at(u0 + (u1 - u0) * (i / 4), v0 + (v1 - v0) * (i / 4)),
+    ];
   }
 
   /// The outer edges of [tiles] (the edges to a tile not in [tiles]).
@@ -545,16 +544,17 @@ class ScenePainter extends CustomPainter {
     final shows = camera.tilesMayShow();
     final tint = <String, Path>{};
     for (final (p, owner) in v.band) {
-      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+      // (the points go straight into the owner's path: a path for each tile, copied over, costs twice as much in a browser)
+      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPolygon(_outlineLoop(p, 0), true);
     }
     final byOwner = <String, Path>{};
     final inner = <String, Path>{};
     for (final e in v.edges) {
       if (!shows(e.x, e.y)) continue;
-      final path = _edge(Position(x: e.x, y: e.y), e.dx, e.dy);
-      (byOwner[e.owner] ??= Path()).addPath(path, Offset.zero);
+      final line = _edgeLine(Position(x: e.x, y: e.y), e.dx, e.dy);
+      (byOwner[e.owner] ??= Path()).addPolygon(line, false);
       final other = e.other;
-      if (other != null) (inner[other] ??= Path()).addPath(path, Offset.zero);
+      if (other != null) (inner[other] ??= Path()).addPolygon(line, false);
     }
     final paths = (tint: tint, byOwner: byOwner, inner: inner);
     if (key != null) _borders = (key, paths);
@@ -593,7 +593,7 @@ class ScenePainter extends CustomPainter {
           if (old != null && _sameTiles(kept.beforeIndex[key]!, tiles)) return old;
           final byOwner = <String, Path>{};
           for (final (p, owner) in tiles) {
-            (byOwner[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+            (byOwner[owner] ??= Path()).addPolygon(_outlineLoop(p, 0), true);
           }
           return byOwner;
         }();
@@ -895,7 +895,7 @@ class ScenePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     for (final p in v.sites) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
-      fill.color = FoundingLayer.freeColor.withValues(alpha: 0.24);
+      fill.color = FoundingView.freeColor.withValues(alpha: 0.24);
       canvas.drawPath(_outline(p, inset: 0.14), fill);
     }
     for (final city in v.cities) {
@@ -903,7 +903,7 @@ class ScenePainter extends CustomPainter {
       final corners = [for (final o in FoundingView.diamond(city.position, v.gap)) IsoProjection.toBase(o.dx + 0.5, o.dy + 0.5, h)];
       final path = Path()..addPolygon(corners, true);
       if (!path.getBounds().overlaps(camera.visibleBase)) continue;
-      fill.color = FoundingLayer.blockColor.withValues(alpha: 0.16);
+      fill.color = FoundingView.blockColor.withValues(alpha: 0.16);
       canvas.drawPath(path, fill);
       final dashes = _dashed(path, 9, 6);
       line
@@ -911,7 +911,7 @@ class ScenePainter extends CustomPainter {
         ..strokeWidth = 4;
       canvas.drawPath(dashes, line);
       line
-        ..color = FoundingLayer.blockColor
+        ..color = FoundingView.blockColor
         ..strokeWidth = 2.2;
       canvas.drawPath(dashes, line);
     }
@@ -979,7 +979,7 @@ class ScenePainter extends CustomPainter {
       }
     }
     // Markers keep a readable size on the screen; zoomed far out only every
-    // n-th turn is numbered (and the last), as on the 2D map.
+    // n-th turn is numbered (and the last), so the stops can be counted.
     final stops = overlay.routeStops;
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
     final k = math.max(1.0, 1 / zoom);
