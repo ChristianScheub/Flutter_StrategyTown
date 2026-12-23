@@ -5,6 +5,7 @@ import '../../rules/movement_rules.dart';
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
+import '../../models/list_changes.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/map/tile_map.dart';
@@ -604,11 +605,61 @@ class HuntModule {
   static final List<(TileMap, int, int, List<int>, List<int>)?> _lands = List.filled(8, null);
   static int _landsNext = 0;
 
-  /// The tiles with a building, per list of buildings (every country that looks for a crossing asks the same). Read only.
-  static Set<int> _builtOn(List<Building> buildings) =>
-      _built[buildings] ??= {for (final b in buildings) Position.hashKey(b.position.x, b.position.y)};
+  /// The tiles with a building ([Position.hashKey]), read only. Kept for the
+  /// list asked last and taken over by the next one where its buildings stand
+  /// on the same tiles, or has one more at the end (every command that builds
+  /// or upgrades makes a new list).
+  static Set<int> _builtOn(List<Building> buildings) {
+    final last = _builtList;
+    if (identical(buildings, last)) return _built;
+    _builtList = buildings;
+    if (last != null && (buildings.length == last.length || buildings.length == last.length + 1)) {
+      var same = true;
+      final changed = ListChanges.between(last, buildings);
+      for (var k = 0, n = changed?.length ?? last.length; k < n; k++) {
+        final i = changed == null ? k : changed[k];
+        final a = last[i], b = buildings[i];
+        if (identical(a, b)) continue;
+        if (a.position.x != b.position.x || a.position.y != b.position.y) {
+          same = false;
+          break;
+        }
+      }
+      if (same) {
+        if (buildings.length > last.length) {
+          final p = buildings.last.position;
+          _built.add(Position.hashKey(p.x, p.y));
+        }
+        return _built;
+      }
+    }
+    return _built = {for (final b in buildings) Position.hashKey(b.position.x, b.position.y)};
+  }
 
-  static final Expando<Set<int>> _built = Expando();
+  static List<Building>? _builtList;
+  static Set<int> _built = {};
+
+  /// The water tiles beside the land of ([xs], [ys]), each once, in the order a
+  /// walk along the land finds them (east, west, south, north of each tile).
+  /// Kept for that land for as long as the water of the map stays where it is.
+  static List<Position> _waterBeside(TileMap map, List<int> xs, List<int> ys) {
+    final kept = _beside[xs];
+    if (kept != null && TileMap.sameBy(kept.$1, map, _isWater)) return kept.$2;
+    final seen = <int>{};
+    final out = <Position>[];
+    for (var i = 0; i < xs.length; i++) {
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final x = xs[i] + d.$1, y = ys[i] + d.$2;
+        if (map.getTileAt(x, y).type != TileType.water || !seen.add(Position.hashKey(x, y))) continue;
+        out.add(Position(x: x, y: y));
+      }
+    }
+    _beside[xs] = (map, out);
+    return out;
+  }
+
+  static final Expando<(TileMap, List<Position>)> _beside = Expando();
+  static bool _isWater(Tile tile) => tile.type == TileType.water;
 
   /// The narrowest water between my land and the land of [goal] (at most
   /// [bridgeMax] tiles, the nearest to [goal] of those): the water tiles from
@@ -624,14 +675,11 @@ class HuntModule {
     // Over the water from their shore, nearest the goal first, until my shore.
     final shore = <Position>[];
     final parent = <int, Position?>{};
-    for (var i = 0; i < xs.length; i++) {
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final x = xs[i] + d.$1, y = ys[i] + d.$2;
-        final k = Position.hashKey(x, y);
-        if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water || built.contains(k)) continue;
-        parent[k] = null;
-        shore.add(Position(x: x, y: y));
-      }
+    for (final p in _waterBeside(map, xs, ys)) {
+      final k = Position.hashKey(p.x, p.y);
+      if (built.contains(k)) continue;
+      parent[k] = null;
+      shore.add(p);
     }
     shore.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
     var layer = shore;
