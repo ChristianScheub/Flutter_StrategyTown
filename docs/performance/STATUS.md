@@ -140,14 +140,19 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 55 | Per-country AI view construction | `AiView._owners` 1.3 % and filters of a new country's view (item 47) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | branch `claude/perf-aiview-owners`, no PR | **dropped** 06:41: 16 AOT pairs, mean -0.7 % | none |
 | 56 | Time of applying commands against deciding them (replay), and whether any behaviour-neutral way gives 2x | the small items no longer get there | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 06:55**, see the finding below | no behaviour-neutral 2x found |
 | 57 | VM garbage-collector settings | GC + runtime 24-30 % | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | report | **dropped** 07:45: old-generation growth settings give -3 to -6 % with 1.5-2x the peak memory, and a Flutter release build cannot set them (engine source read, not tried on a device) | none |
-| 58 | Applying MoveUnit and UpgradeBuilding | 3.4 + 2.8 s of the 30 s late `hardRules` on the analysis machine | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 07:18 | unknown |
+| 58 | Applying MoveUnit and UpgradeBuilding | 3.4 + 2.8 s of the 30 s late `hardRules` on the analysis machine | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | PR 486 | **merged 08:34** (one of two apk runs failed on a Maven 429, the other passed on the same commit): dam lookups by tile, border check remembers the last answer | at most ~1 % (session); settle -14 % |
 | 59 | The planning pass (`findBreach`, land flood, threat model) | largest block on the deciding side | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 482 | **merged**: breach search window 256 -> 512 (static arrays 3 -> 13 MB of memory; 384 would be about half) | ~3 % `easy` late (14 AOT pairs, faster in 9; findBreach 7.2 -> 4.3 % by profile); `hardRules` no difference (session) |
 | 60 | Applying Attack, and the round end | 1.2 + 1.2 s | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 483 | **merged 07:47**: tower fire asks only the tiles in range; applying Attack: nothing worth cutting | round ends 1.31 -> 0.57 s over rounds 81-100 (4/4 pairs, session); whole run within noise |
 | 61 | Old against current main again, with save and load | "without behaviour change" has to hold for everything merged | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done** 07:45: `f44a67b8` against main through PR 481 identical in every round (side `hardRules`; computers `easy` and `hardRules`, fog off and on, two seeds, 100 rounds each; save and load after round 50 with fog) | not covered: the app's `SaveCodec` storage, recordings, UI |
-| 62 | Threat model, weakest neighbour, food balance | 3.6 + 1.9 + 1.2 % of an `easy` late run | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 07:59 | unknown |
-| 63 | Fresh late-game profile: what is still repeated work | the old list is used up | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 07:59 | (finds items) |
-| 64 | Applying the diplomacy commands | propose ~0.5 s of the late rounds | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 07:59 | unknown |
+| 62 | Threat model, weakest neighbour, food balance | 3.6 + 1.9 + 1.2 % of an `easy` late run | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | **dropped** 08:00: together at most ~1 % of an `easy` late run, below what alternated runs can show. Side finding: `String.==` is 3.6 % of the run (owner ids compared in many loops) | none |
+| 63 | Fresh late-game profile: what is still repeated work | the old list is used up | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done** 08:24: little left above 1 %; three small items (68), one medium (69) | - |
+| 64 | Applying the diplomacy commands | propose ~0.5 s of the late rounds | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | **dropped** 08:00: all diplomacy commands are 0.22 % of 100 `hardRules` rounds (perf); the cost is in deciding, see item 67 | none |
 | 65 | Keeping the research race | follow-up of item 51 | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 484 | **closed without merge** 07:55: no measured gain | none |
+| 66 | Rounds 21-40 with `hardRules` computers | the nearest miss: rounds 1-40 ~18 s, goal 14 s | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | **done** 08:01: 1-40 `hardRules` 14.8 s of computing on the session's machine; no PR. Found: `_allyFirst` runs a whole planning pass per country without an ally (7 % of rounds 21-40), passed to item 67; training choices at most ~1.5 % | see item 67 |
+| 67 | Offering pacts, alliances and deals (`_offerPactsAndAlliances` 8.4 %, `_offerDeals` 1.8 % of 100 `hardRules` rounds) | the largest single block found since item 51 | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | **dropped** 08:02: 5.7 of the 8.1 % are the planning pass for the war target, which writes the computer's memory (cannot be cut to the target alone); sorting and opinions are already kept per call | ~1 % removable, below the noise |
+| 68 | Strike module guard without missiles; `_opponentsOnly` kept; building by id without a linear search | 2.4 % + ~1.2 % + ~0.5 % late | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 08:26 (the analysis session prototyped the guard: identical checksums) | ~1 s + ~0.3 s + ~0.15 s of 30 s (estimate) |
+| 69 | Keeping the dam crossing of the hunt module | 261 calls for 15 (country, goal) pairs, 2.5 % of `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 08:25 | ~0.5 s (estimate) |
+| 70 | The recording's checksum at every round end | ~14 ms a round in the app (item 49), not seen by the tool | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 08:47 | at most ~0.2 s per 20 rounds (estimate) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -191,6 +196,14 @@ accepted commands were logged and replayed without any computer logic (checksums
 - For `hardRules` the same 91 534 commands have to be carried out: applying them alone is more than the 7 s of the goal. With
   unchanged behaviour and set-up, further caching is estimated at 1.1-1.3x (not measured). Reaching the goal late would need
   the AI to do less (planning or military not every turn) or a smaller set-up: **the owner's decision**.
+- Rounds 21-40 with `hardRules` computers (item 66): `_allyFirst` asks every country without an ally for a whole
+  `AiPlan.decide` each turn. Asking only when needed would save most of it but changes games (the planning pass writes the
+  computer's memory). A form that keeps the writes is being looked for.
+- Candidate for the owner's decision, behaviour-changing (items 66, 67): ask a country's planning pass for its war target
+  only when an offer really depends on it, or every other round. About 6 % of a `hardRules` run.
+- Where applying a command goes (item 58, late `hardRules`): MoveUnit ~55 us, ~40 of it copying the unit list (8 000);
+  UpgradeBuilding ~290 us, ~120 copying the building list (17 000), ~135 borders. `sublist` is already the fastest copy.
+  Cutting it needs another way of keeping the lists in `GameState`: a large change, not done.
 
 ## Hourly log
 
@@ -240,3 +253,6 @@ accepted commands were logged and replayed without any computer logic (checksums
 - **07:58** Hourly round. PRs 480-483 merged. Own alternated runs: late `hardRules` 42.1-42.4 -> 36.0-36.1 s (-15 %, more
   than the sum of what the sessions measured one by one), late `easy` unchanged within noise. `hardRules` rounds 1-20 now
   reach the goal. New: items 62-65.
+- **08:47** Hourly round. PR 486 merged (~1 %). Item 68 built, its PR follows. The returns are small now: the late
+  profile has nothing of its own above about 7 % (moving units, which is mostly the list copy), and the last five merges
+  gave 1-2 % each.
