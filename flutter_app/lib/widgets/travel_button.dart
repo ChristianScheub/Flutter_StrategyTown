@@ -167,12 +167,12 @@ class TravelButton extends ConsumerWidget {
 
   /// What to tell the player about a refused destination.
   static String refusalText(String name, TravelRefusal refusal) => switch (refusal) {
-        TravelRefusal.notYours => 'Only your own units can be sent',
-        TravelRefusal.notSupported => '$name cannot be sent this way',
-        TravelRefusal.cannotEnter => '$name cannot go onto that tile',
-        TravelRefusal.closedLand => 'That land is closed to you (peace or a pact), and a war would not open a way there now',
-        TravelRefusal.tooFar => 'Too far: at most ${AutoTravelService.maxDistance} tiles',
-        TravelRefusal.alreadyThere => '$name is already there',
+        TravelRefusal.notYours => tr('travelOrders:refusalNotYours'),
+        TravelRefusal.notSupported => tr('travelOrders:refusalNotSupported', args: {'name': name}),
+        TravelRefusal.cannotEnter => tr('travelOrders:refusalCannotEnter', args: {'name': name}),
+        TravelRefusal.closedLand => tr('travelOrders:refusalClosedLand'),
+        TravelRefusal.tooFar => tr('travelOrders:refusalTooFar', args: {'max': AutoTravelService.maxDistance}),
+        TravelRefusal.alreadyThere => tr('travelOrders:refusalAlreadyThere', args: {'name': name}),
       };
 
   /// A tap on the map at [position] while "Send to…" waits ([pick] holds the
@@ -199,25 +199,33 @@ class TravelButton extends ConsumerWidget {
     final what = build == null ? null : SendBuild.nameOf(build);
     final now = runner.read();
     if (!runner.hasOrder(unitId)) {
-      if (what == null) return '$name arrived at $at';
+      if (what == null) return tr('travelOrders:arrived', args: {'name': name, 'at': at});
       final built = now.getBuildingAt(position);
       return built != null && built.type == build && built.ownerID == unit.ownerID
-          ? '$name built ${SendBuild.withArticle(what)} at $at'
-          : "$name couldn't build $what at $at";
+          ? tr('travelOrders:built', args: {'name': name, 'building': SendBuild.withArticle(what), 'at': at})
+          : tr('travelOrders:couldntBuild', args: {'name': name, 'building': what, 'at': at});
     }
     // After its first steps, counted as the chip counts.
     final moved = GameState.unitById(now.units, unitId) ?? unit;
     if (what != null && moved.position == position) {
       final short = SendBuild.missing(now, unit.ownerID, build!);
       return short.isEmpty
-          ? '$name is at $at: builds the $what next turn'
-          : '$name is waiting at $at: needs ${SendBuild.missingText(now, unit.ownerID, build)} to build $what';
+          ? tr('travelOrders:atBuildsNextTurn', args: {'name': name, 'at': at, 'building': what})
+          : tr('travelOrders:waitingToBuild', args: {
+              'name': name,
+              'at': at,
+              'missing': SendBuild.missingText(now, unit.ownerID, build),
+              'building': what,
+            });
     }
     final turns = runner.travelTurns(now, moved);
-    final purpose = what == null ? '' : ' to build $what';
-    if (turns == null) return '$name: no known route to $at, heading that way$purpose';
+    if (turns == null) {
+      return what == null
+          ? tr('travelOrders:noRoute', args: {'name': name, 'at': at})
+          : tr('travelOrders:noRouteBuild', args: {'name': name, 'at': at, 'building': what});
+    }
     return what == null
-        ? '$name is on the way, about $turns ${turns == 1 ? 'turn' : 'turns'}.'
-        : '$name: heading to $at$purpose, about $turns ${turns == 1 ? 'turn' : 'turns'}';
+        ? tr('travelOrders:onTheWayDone', count: turns, args: {'name': name})
+        : tr('travelOrders:headingBuild', count: turns, args: {'name': name, 'at': at, 'building': what});
   }
 }

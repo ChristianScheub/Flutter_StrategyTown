@@ -32,12 +32,12 @@ class EraMoment {
     final ahead = rows.where((r) => r.era! > era);
     final level = rows.where((r) => r.era! == era);
     final text = ahead.isNotEmpty
-        ? '${names(ahead)} ${ahead.length == 1 ? 'is' : 'are'} ahead of you'
+        ? tr('eraMomentText:aheadOfYou', count: ahead.length, args: {'names': names(ahead)})
         : level.isNotEmpty
-            ? '${names(level)} ${level.length == 1 ? 'is' : 'are'} level'
+            ? tr('eraMomentText:isLevel', count: level.length, args: {'names': names(level)})
             : rows.isEmpty
-                ? 'Nobody else is in sight'
-                : 'You are the first';
+                ? tr('eraMomentText:nobodyInSight')
+                : tr('eraMomentText:youAreFirst');
     return EraMoment(era, state.turn, text);
   }
 }

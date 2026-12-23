@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
+
 /// A city centre the founding view keeps clear around.
 class FoundingCity {
   final Position position;
@@ -88,7 +90,7 @@ class FoundingView {
   }
 
   static String tooCloseText(String city, int distance, int needed) =>
-      'Too close to $city: distance $distance, needed $needed';
+      tr('foundingTooClose:tooClose', args: {'city': city, 'distance': distance, 'needed': needed});
 
   /// The tiles of the forbidden zone of one city as an outline in tile
   /// units: the corners of the diamond round [c]'s centre.

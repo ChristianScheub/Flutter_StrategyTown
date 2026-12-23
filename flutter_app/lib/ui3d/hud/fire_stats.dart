@@ -43,10 +43,10 @@ class TowerFire {
     );
   }
 
-  String get shotsText => '$shots ${shots == 1 ? 'shot' : 'shots'} per round';
+  String get shotsText => tr('fireStatsText:shotsPerRound', count: shots);
 
   /// What it aims at.
-  String get targets => airOnly ? 'Hits aircraft only' : 'Hits units, then buildings';
+  String get targets => airOnly ? tr('fireStatsText:hitsAircraftOnly') : tr('fireStatsText:hitsUnitsThenBuildings');
 }
 
 /// A row of small stats: attack, defence, range, shots per round.
@@ -83,7 +83,7 @@ class FireStats extends StatelessWidget {
         attack: u.attackValue,
         defence: u.defenseValue,
         range: u.combatCapability?.attackRange,
-        trailing: moves ? '${u.maxActions} ${u.maxActions == 1 ? 'move' : 'moves'}' : null,
+        trailing: moves ? tr('fireStatsText:movesCount', count: u.maxActions) : null,
         color: color,
         size: size,
       );
@@ -96,7 +96,7 @@ class FireStats extends StatelessWidget {
       attack: units.fold<int>(0, (n, x) => n + x.attackValue),
       defence: units.fold<int>(0, (n, x) => n + x.defenseValue),
       range: u.combatCapability?.attackRange,
-      trailing: moves ? '${u.maxActions} ${u.maxActions == 1 ? 'move' : 'moves'}' : null,
+      trailing: moves ? tr('fireStatsText:movesCount', count: u.maxActions) : null,
       of: units.length,
       color: color,
       size: size,
@@ -108,7 +108,9 @@ class FireStats extends StatelessWidget {
         attack: f.damage,
         range: f.range,
         shots: f.shots,
-        shotsTip: f.nextShotAt == null ? null : '${f.shots + 1} shots per round from level ${f.nextShotAt}',
+        shotsTip: f.nextShotAt == null
+            ? null
+            : tr('fireStatsText:shotsFromLevel', args: {'shots': f.shots + 1, 'level': f.nextShotAt!}),
         color: color,
         size: size,
       );

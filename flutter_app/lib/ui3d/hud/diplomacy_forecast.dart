@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
 /// What an AI player would answer to an offer, as the diplomacy window shows
 /// it before the offer is made: "Pact: likely yes · they want calm borders".
 class OfferForecast {
@@ -44,10 +46,10 @@ class OfferForecast {
     // The AI's own memory holds the dials of its current plan; an AI wrapped
     // for its moods (or a network) is not listed, so its plan is not known.
     final memory = notifier.ruleAgents[other]?.memory;
-    if (profile.neural) return const OfferForecast(null, 'their plan is not known');
+    if (profile.neural) return OfferForecast(null, tr('diplomacyForecastText:planNotKnown'));
     if (profile.doctrines && memory == null) {
       // The plan comes from what the computer player remembers: it has none before its first round.
-      return const OfferForecast(null, 'their plan is not known yet: it shows once the computer players have played a round');
+      return OfferForecast(null, tr('diplomacyForecastText:planNotKnownYet'));
     }
     final p = DiplomacyModule.prognosis(state, other, me, kind, profile: profile, memory: memory, terms: terms);
     return OfferForecast(p.yes, p.why, p);
@@ -70,8 +72,8 @@ class OfferForecast {
       final later = DiplomacyModule.prognosis(state.copyWith(turn: state.turn + wait), other, me, kind,
           profile: profile, memory: memory, terms: terms);
       if (later.yes) {
-        out.add(ForecastHelp('Wait $wait ${wait == 1 ? 'round' : 'rounds'}', later.sum - answer.sum, true,
-            'the same calculation, $wait ${wait == 1 ? 'round' : 'rounds'} on'));
+        out.add(ForecastHelp(tr('diplomacyForecastText:waitRounds', count: wait, args: {'count': wait}), later.sum - answer.sum, true,
+            tr('diplomacyForecastText:sameCalculation', count: wait, args: {'count': wait})));
         break;
       }
     }
@@ -85,10 +87,12 @@ class OfferForecast {
       }
       final affordable = units <= DealRules.paymentCap(state, me, type) && stock.getAmount(type) >= units;
       out.add(ForecastHelp(
-          'Add a payment of $units ${type.name}',
+          tr('diplomacyForecastText:addPayment', args: {'units': units, 'resource': type.name}),
           affordable ? units * DealWeights.unitPoints : 0,
           affordable,
-          affordable ? 'worth ${DealWeights.unitPoints} points a unit to them' : 'more than you can give'));
+          affordable
+              ? tr('diplomacyForecastText:worthPoints', args: {'points': DealWeights.unitPoints})
+              : tr('diplomacyForecastText:moreThanGive')));
     }
     return out;
   }
@@ -102,7 +106,11 @@ class OfferForecast {
 
   /// "likely yes", "likely no" or "unsure": the answer comes at the end of the
   /// round and the game can change before that (and some AIs answer on a whim).
-  String get word => switch (yes) { true => 'likely yes', false => 'likely no', null => 'unsure' };
+  String get word => switch (yes) {
+        true => tr('diplomacyForecastText:likelyYes'),
+        false => tr('diplomacyForecastText:likelyNo'),
+        null => tr('diplomacyForecastText:unsure'),
+      };
 }
 
 /// One thing that would change an answer ("Wait 3 rounds"): how much the sum

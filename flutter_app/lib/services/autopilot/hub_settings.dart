@@ -1,11 +1,16 @@
+import '../../l10n/app_texts.dart';
+
 /// How much of the game the player hands over.
 enum ControlMode {
   manual('Manual', 'Everything by hand. All autopilot areas are paused.'),
   selective('Selective', 'You switch single areas on. The rest stays yours.'),
   full('Full', 'The game\'s computer player plays your side until you take over.');
 
-  final String label, help;
-  const ControlMode(this.label, this.help);
+  final String _label, _help;
+  const ControlMode(this._label, this._help);
+
+  String get label => tr('controlMode:$name.title', fallback: _label);
+  String get help => tr('controlMode:$name.help', fallback: _help);
 }
 
 /// The settings of the full mode: the computer logic that plays the player's
@@ -80,8 +85,10 @@ enum AutopilotArea {
   rotation('Rotation'),
   combat('Combat AI');
 
-  final String label;
-  const AutopilotArea(this.label);
+  final String _label;
+  const AutopilotArea(this._label);
+
+  String get label => tr('autopilotArea:$name.title', fallback: _label);
 }
 
 /// What the autopilot hub keeps: a pause switch for everything and the order

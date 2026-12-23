@@ -63,11 +63,11 @@ class Stats3D extends ConsumerStatefulWidget {
   };
 
   static String categoryName(ScoreCategory c) => switch (c) {
-        ScoreCategory.economy => 'Economy',
-        ScoreCategory.military => 'Military',
-        ScoreCategory.cities => 'Cities',
-        ScoreCategory.buildings => 'Buildings',
-        ScoreCategory.research => 'Research',
+        ScoreCategory.economy => tr('statsCategory:economy'),
+        ScoreCategory.military => tr('statsCategory:military'),
+        ScoreCategory.cities => tr('statsCategory:cities'),
+        ScoreCategory.buildings => tr('statsCategory:buildings'),
+        ScoreCategory.research => tr('statsCategory:research'),
       };
 
   @override

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
 /// A plan is for walls or for a dam: a row of dams across water that land
 /// units walk over ([WallPlan.type]).
 
@@ -167,7 +169,7 @@ abstract final class WallPlanner {
 
   /// The labels of the distances of a ring around a city: right outside its
   /// city tiles, one or two tiles more room, or around its countryside too.
-  static const aroundLabels = ['Tight', '+2', '+3', 'Farmland'];
+  static List<String> get aroundLabels => [tr('wallPlanMessages:tight'), '+2', '+3', tr('wallPlanMessages:farmland')];
 
   /// The tiles [distance] steps outside the city tiles of [cityId] (1: the
   /// tiles right next to them), clockwise on the screen around the city,

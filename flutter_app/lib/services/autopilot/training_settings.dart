@@ -1,5 +1,8 @@
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
+
 /// One line of a city's training plan.
 class TrainLine {
   final int id;
@@ -43,8 +46,10 @@ enum TrainWhen {
   always('Always'),
   atWar('At war only');
 
-  final String label;
-  const TrainWhen(this.label);
+  final String _label;
+  const TrainWhen(this._label);
+
+  String get label => tr('trainWhen:$name.title', fallback: _label);
 }
 
 /// The rule row of one city: when it trains and how much of the store it

@@ -123,7 +123,7 @@ Widget _modeChipBody(BuildContext context, WidgetRef ref, Unit unit) {
     tooltip: HudStyle.hoverTip(
         context,
         context.t('autoHarvest:tipWorker', args: {
-          'next': next == WorkerMode.off ? context.t('autoHarvest:byHandInSentence') : next.label.toLowerCase(),
+          'next': next == WorkerMode.off ? context.t('autoHarvest:byHandInSentence') : context.t('workerMode:${next.name}.inSentence'),
         })),
     onPressed: () {
       if (!runner.setUnitMode(unit.id, next)) {
