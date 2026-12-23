@@ -79,6 +79,20 @@ class WorldPicture extends ChangeNotifier {
   /// How many tiles a pixel of [image] stands for on each side (1 for a world that fits).
   int tilesPerPixel = 1;
 
+  /// What [image] shows: the colour (ARGB) of each of its pixels, row by row, 0 where nothing is drawn.
+  Uint32List? _pixels;
+
+  /// The last picture that was painted as a whole, and what it shows: the pictures after it are it with the pixels that differ
+  /// painted over (never one over the other, so that no chain of pictures grows). [image] is this one or such a patched one.
+  ui.Image? _base;
+  Uint32List? _basePixels;
+
+  /// How many pictures were painted as a whole and how many as the changes of one (for tests).
+  int wholePaints = 0, patchPaints = 0;
+
+  /// A picture is patched while at most one pixel in this many differs from the last whole one.
+  static const _patchShare = 16;
+
   Object? _key;
   _Job? _job;
   bool _disposed = false;
@@ -142,8 +156,7 @@ class WorldPicture extends ChangeNotifier {
       if (_disposed || _job != job) return;
       try {
         if (job.step(slice)) {
-          _finish(job);
-          notifyListeners();
+          if (_finish(job)) notifyListeners();
         } else {
           _schedule(job);
         }
@@ -153,15 +166,90 @@ class WorldPicture extends ChangeNotifier {
     });
   }
 
-  void _finish(_Job job) {
-    final made = job.picture();
-    image?.dispose();
-    image = made;
+  /// Takes over what [job] worked out. Returns whether there is another image: none is made when every pixel is as it was (the
+  /// land changes with most rounds, but not where the picture shows it, or not at all).
+  bool _finish(_Job job) {
+    final pixels = job.pixels;
+    final last = _pixels;
+    final sameFrame = image != null && image!.width == job.w && image!.height == job.h && originX == job.x0 && originY == job.y0 && tilesPerPixel == job.n;
+    var changed = true;
+    if (sameFrame && last != null && _equal(last, pixels)) {
+      changed = false;
+    } else {
+      final under = sameFrame && _patchable(_basePixels!, pixels) ? _base : null;
+      final made = _paint(job.w, job.h, pixels, under, under == null ? null : _basePixels);
+      if (!identical(image, _base)) image?.dispose();
+      if (under == null) {
+        _base?.dispose();
+        _base = made;
+        _basePixels = pixels;
+        wholePaints++;
+      } else {
+        patchPaints++;
+      }
+      image = made;
+    }
+    _pixels = pixels;
     originX = job.x0;
     originY = job.y0;
     tilesPerPixel = job.n;
     _key = job.key;
     _job = null;
+    return changed;
+  }
+
+  static bool _equal(Uint32List a, Uint32List b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// Whether [now] can be painted over the picture of [base]: few pixels differ, and every one of them is opaque (so it hides
+  /// what is below).
+  static bool _patchable(Uint32List base, Uint32List now) {
+    var left = now.length ~/ _patchShare;
+    for (var i = 0; i < now.length; i++) {
+      if (now[i] == base[i]) continue;
+      if (now[i] >>> 24 != 0xFF || --left < 0) return false;
+    }
+    return true;
+  }
+
+  /// The image of [pixels] ([w] wide and [h] high): all of them, or those that differ from [skip] over [under].
+  static ui.Image _paint(int w, int h, Uint32List pixels, ui.Image? under, Uint32List? skip) {
+    // One pixel for each tile: a square point on its pixel. The pixels of one colour in one call, a call for every tile would
+    // cost more than all the rest. (Counted first, so that the points go straight into their arrays.)
+    bool draws(int i) => pixels[i] != 0 && (skip == null || pixels[i] != skip[i]);
+    final counts = <int, int>{};
+    for (var i = 0; i < pixels.length; i++) {
+      if (draws(i)) counts[pixels[i]] = (counts[pixels[i]] ?? 0) + 1;
+    }
+    final points = {for (final e in counts.entries) e.key: Float32List(e.value * 2)};
+    final filled = <int, int>{};
+    for (var i = 0; i < pixels.length; i++) {
+      if (!draws(i)) continue;
+      final colour = pixels[i];
+      final at = filled[colour] ?? 0;
+      points[colour]!
+        ..[at] = i % w + 0.5
+        ..[at + 1] = i ~/ w + 0.5;
+      filled[colour] = at + 2;
+    }
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    if (under != null) canvas.drawImage(under, ui.Offset.zero, ui.Paint()..filterQuality = ui.FilterQuality.none);
+    final paint = ui.Paint()
+      ..strokeWidth = 1
+      ..strokeCap = ui.StrokeCap.square;
+    for (final entry in points.entries) {
+      paint.color = ui.Color(entry.key);
+      canvas.drawRawPoints(ui.PointMode.points, entry.value, paint);
+    }
+    final picture = recorder.endRecording();
+    final made = picture.toImageSync(w, h);
+    picture.dispose();
+    return made;
   }
 
   void _cancel() {
@@ -173,8 +261,10 @@ class WorldPicture extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _cancel();
-    image?.dispose();
-    image = null;
+    if (!identical(image, _base)) image?.dispose();
+    _base?.dispose();
+    image = _base = null;
+    _pixels = _basePixels = null;
     _key = null;
     super.dispose();
   }
@@ -201,7 +291,8 @@ class _Job {
   int _next = 0;
   final int _total;
 
-  final Map<int, List<double>> _byColour = {};
+  /// The colour of each pixel, row by row (0: nothing drawn there).
+  late final Uint32List pixels = Uint32List(w * h);
   final Map<int, int> _colours = {};
 
   /// The owners met so far, by number (the number is in the colour key).
@@ -231,9 +322,10 @@ class _Job {
 
   /// The pixel ([px], [py]) stands for the tile in the middle of its block of [n] x [n] tiles.
   void _addPixel(int px, int py) {
+    if (px < 0 || py < 0 || px >= w || py >= h) return;
     final x = math.min(x0 + px * n + n ~/ 2, xMax), y = math.min(y0 + py * n + n ~/ 2, yMax);
     // A world that fits is read tile by tile as ever (its forests and the changes of the game); a larger one from its map.
-    final type = n == 1 ? map.getTile(Position(x: x, y: y)).type : map.mapTypeAt(x, y) ?? TileType.water;
+    final type = n == 1 ? map.getTileAt(x, y).type : map.mapTypeAt(x, y) ?? TileType.water;
     var k = type.index << 1;
     final land = this.land;
     if (land != null) {
@@ -258,11 +350,7 @@ class _Job {
       }
       k = ((i + 1) << 3) | k | (border ? 1 : 0);
     }
-    // One pixel for each block: a square point on its pixel. The pixels of one colour in one call,
-    // a call for every tile would cost more than all the rest.
-    (_byColour[_colourOf(k)] ??= [])
-      ..add(px + 0.5)
-      ..add(py + 0.5);
+    pixels[py * w + px] = _colourOf(k);
   }
 
   /// Does tiles for [budget] (all of them when null). Returns whether it is done.
@@ -287,22 +375,5 @@ class _Job {
       if (budget != null && watch.elapsed >= budget) break;
     }
     return _next >= _total;
-  }
-
-  /// The image of everything done.
-  ui.Image picture() {
-    final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder);
-    final paint = ui.Paint()
-      ..strokeWidth = 1
-      ..strokeCap = ui.StrokeCap.square;
-    for (final entry in _byColour.entries) {
-      paint.color = ui.Color(entry.key);
-      canvas.drawRawPoints(ui.PointMode.points, Float32List.fromList(entry.value), paint);
-    }
-    final picture = recorder.endRecording();
-    final made = picture.toImageSync(w, h);
-    picture.dispose();
-    return made;
   }
 }
