@@ -64,16 +64,30 @@ class TypeCounts {
       final before = last.list;
       final hint = ListChanges.between(before, list);
       if (hint != null && hint.length <= 32) {
-        final counts = _Counts(list, types, {
-          for (final e in last.byOwner.entries) e.key: Int32List.fromList(e.value),
-        });
+        // Counts are never changed once made: the rows no entry moved in or out
+        // of are shared with [last] (most changes, a move or a hit, keep all).
+        Map<String, Int32List>? changed;
+        void add(String owner, int type, int n) {
+          final next = changed ??= {...last.byOwner};
+          var row = next[owner];
+          if (row == null) {
+            row = next[owner] = Int32List(types);
+          } else if (identical(row, last.byOwner[owner])) {
+            row = next[owner] = Int32List.fromList(row);
+          }
+          row[type] += n;
+        }
+
         for (final i in hint) {
           final a = before[i], b = list[i];
           if (identical(a, b)) continue;
-          counts.add(owner(a), type(a), -1);
-          counts.add(owner(b), type(b), 1);
+          final ownerA = owner(a), ownerB = owner(b);
+          final typeA = type(a), typeB = type(b);
+          if (ownerA == ownerB && typeA == typeB) continue;
+          add(ownerA, typeA, -1);
+          add(ownerB, typeB, 1);
         }
-        return counts;
+        return _Counts(list, types, changed ?? last.byOwner);
       }
     }
     final counts = _Counts(list, types, {});
@@ -99,8 +113,4 @@ final class _Counts {
   _Counts(this.list, this.types, this.byOwner);
 
   int of(String owner, int type) => byOwner[owner]?[type] ?? 0;
-
-  void add(String owner, int type, int n) {
-    (byOwner[owner] ??= Int32List(types))[type] += n;
-  }
 }
