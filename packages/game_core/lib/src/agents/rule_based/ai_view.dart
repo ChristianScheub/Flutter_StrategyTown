@@ -1,4 +1,5 @@
 import 'dart:math' show max, min;
+import '../../rules/rule_helpers.dart';
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
 
@@ -391,12 +392,11 @@ class AiView {
 
   /// The building of an opponent with the id [id] (the entry of [enemyBuildings]), or null.
   Building? enemyBuildingById(String id) {
-    final buildings = state.buildings;
-    for (var i = 0; i < buildings.length; i++) {
-      final b = buildings[i];
-      if (b.id == id && _isOpponent(b.ownerID)) return b;
-    }
-    return null;
+    // Ids are unique within a list, so the building of that id is the only one to look at.
+    final at = RuleLookup.placeOfBuilding(state.buildings, id);
+    if (at < 0) return null;
+    final b = state.buildings[at];
+    return _isOpponent(b.ownerID) ? b : null;
   }
 
   /// The libraries among [enemyBuildings], in their order.
@@ -1033,7 +1033,12 @@ class AiView {
   late final List<Building> _enemyCityList = _opponentsOnly(_allCities);
   late final List<Building> _enemyTowerList = _opponentsOnly(_part(state.buildings, 'anyTower', _isTower));
 
-  List<Building> _opponentsOnly(List<Building> all) => _filtered(all, (b) => _isOpponent(b.ownerID));
+  /// The entries of [all] that are an opponent's (read only): picked once per list and set of opponents.
+  List<Building> _opponentsOnly(List<Building> all) =>
+      (_opponentParts[all] ??= {})[_enemyKey] ??= _filtered(all, (b) => _isOpponent(b.ownerID));
+
+  /// Kept apart from [_part]: the same key there names the part of [enemyBuildings].
+  static final Expando<Map<String, List<Building>>> _opponentParts = Expando();
 
   static bool _isCity(Building b) => b.type == BuildingType.cityCenter;
 
