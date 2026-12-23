@@ -169,9 +169,12 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 79 | Count instructions instead of timing (valgrind, `dartaotruntime --deterministic`) | VM timings vary 15-20 %, so gains of 1 % were dropped as noise | coordinator | branch `claude/nice-dijkstra-r30eou` | built 09:40; rounds 1-5: 11 051.95-11 052.26 million in five runs | none itself; lets small gains be kept |
 | 80 | Build the small savings dropped as noise: `netFood` only when read (item 74), offer sorting and opinions (67), research race (65, PR 484), weakest neighbour and food balance (62) | owner: every 1 % counts | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 09:42 | ~0.3-1.8 % each (earlier profile shares) |
 | 81 | The same for: inlining hints (38), allocations (44, PR 477), `PerceptionTracker` (20, PR 459), building look-up (35, PR 469) | owner: every 1 % counts | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | - | **done 10:05, nothing to build**: inlining, allocation arrays and `PerceptionTracker` all under 0.3 % of instructions or worse; found ~0.7 % in `identical()` on generic types (passed to items 73, 76) | none itself |
-| 82 | Every candidate of at least 0.3 % of the instructions (callgrind), report only | the next round of small gains | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 09:46 | - |
+| 82 | Every candidate of at least 0.3 % of the instructions (callgrind), report only | the next round of small gains | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 10:34**: 12 candidates, handed out as items 84-87 | estimates, not additive: `freeSitesOf` ~6 % early; several of 1-3 % |
 | 83 | Recordings and the app's saves across versions (old game_core against current) | not covered by item 71; the owner's saves must stay valid | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | ordered 09:52 | - |
 | 84 | VM stubs and runtime entries of a late run | hidden costs found by item 81 (`identical()` on generic types) | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | - | building: tile set of free sites, closure context in `Territory._build`, two allocations | ~5 % of instructions for the first two (session estimate, not counted yet) |
+| 85 | Hunt module (built set, kept land), `Tactics._enemiesAtWar`, `MilitaryModule._anyAt` | callgrind analysis (item 82) | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 10:36, after the target lists | ~1-2 % each late `hardRules` (estimates) |
+| 86 | `DoctrineChooser` strength of rivals, `TrainingModule._fighters` | callgrind analysis (item 82) | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 10:36 | ~2 % and ~1 % late `hardRules` (estimates) |
+| 87 | Tile scan of the research and economy modules (`MapScan.nearestReachable`) | callgrind analysis (item 82) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 10:36, after item 78 | ~2 % early (estimate) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -290,3 +293,4 @@ accepted commands were logged and replayed without any computer logic (checksums
   New: items 82 and 83.
 - **10:26** PRs 492-495 merged. The owner's "draw once a round" is in (item 77). Correction: the second paint per round was the
   "turn running" flag, not the player's own turn. Item 84 found two costly spots; item 81 closed with nothing.
+- **10:36** The callgrind analysis (item 82) found 12 candidates; handed out as items 84-87, one owner per file.
