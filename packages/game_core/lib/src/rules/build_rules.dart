@@ -507,16 +507,15 @@ class BuildRules {
         paid.copyWith(buildings: buildings), building, playerId));
   }
 
-  /// [buildings] with each building of id [id] replaced by [change] of it,
-  /// noted as such (see [ListChanges]).
+  /// [buildings] with the building of id [id] (ids are unique within a list)
+  /// replaced by [change] of it, noted as such (see [ListChanges]).
   static List<Building> _replaced(List<Building> buildings, String id, Building Function(Building) change) {
     final out = buildings.sublist(0); // a copy (sublist copies in one go)
     final places = <int>[];
-    for (var i = 0; i < out.length; i++) {
-      if (out[i].id == id) {
-        out[i] = change(out[i]);
-        places.add(i);
-      }
+    final at = RuleLookup.placeOfBuilding(buildings, id);
+    if (at >= 0) {
+      out[at] = change(out[at]);
+      places.add(at);
     }
     ListChanges.replaced(out, buildings, places);
     return out;
@@ -562,7 +561,7 @@ class BuildRules {
   static ActionResult repair(GameState state, String playerId, String buildingId) {
     final why = repairError(state, playerId, buildingId);
     if (why != null) return ActionResult.fail(state, why);
-    final building = state.buildings.firstWhere((b) => b.id == buildingId);
+    final building = state.buildings[RuleLookup.placeOfBuilding(state.buildings, buildingId)];
     final (amount, cost) = repairStep(building);
     final buildings = _replaced(state.buildings, building.id,
         (b) => b.copyWith(currentHealth: (b.currentHealth + amount).clamp(0, b.maxHealth)));
