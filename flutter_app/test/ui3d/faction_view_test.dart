@@ -102,12 +102,15 @@ void main() {
         var pair = '';
         for (var y = f.minY; y <= f.maxY; y++) {
           for (var x = f.minX; x < f.maxX; x++) {
-            final i = made.indexAt(x, y), j = made.indexAt(x + 1, y);
-            if (i < 0 || j < 0 || i == j) continue;
-            final d = FactionColors.distance(made.colorOf(i), made.colorOf(j));
-            if (d < closest) {
-              closest = d;
-              pair = '${made.factions[i].name} / ${made.factions[j].name}';
+            final i = made.indexAt(x, y);
+            // (beside each other across a border to the east or to the south)
+            for (final j in [made.indexAt(x + 1, y), made.indexAt(x, y + 1)]) {
+              if (i < 0 || j < 0 || i == j) continue;
+              final d = FactionColors.distance(made.colorOf(i), made.colorOf(j));
+              if (d < closest) {
+                closest = d;
+                pair = '${made.factions[i].name} / ${made.factions[j].name}';
+              }
             }
           }
         }

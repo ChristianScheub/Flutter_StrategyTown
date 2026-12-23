@@ -949,7 +949,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   int _landStamp(TerritoryView view) {
     if (!identical(view, _landView)) {
       _landView = view;
-      _landHash = Object.hashAll([for (final e in view.edges) Object.hash(e.x, e.y, e.dx, e.dy, e.owner, e.other)]);
+      // Every tile of every owner: land that ends at the sea has no border lines, but is coloured all the same.
+      _landHash = Object.hash(view.me, Object.hashAll([for (final (p, owner) in view.land) Object.hash(p.x, p.y, owner)]));
     }
     return _landHash;
   }

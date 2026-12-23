@@ -165,6 +165,20 @@ void main() {
     }
   });
 
+  testWidgets('on a very large screen nothing that is on it is dropped', (tester) async {
+    final coarse = TerrainCoarse(buildBudget: Duration.zero);
+    addTearDown(coarse.clear);
+    const large = Size(3000, 2000);
+    final camera = IsoCamera.atTile(0, 0, zoom: 0.094, viewport: large);
+    TileType grass(int x, int y) => TileType.grass;
+    coarse.paint(Canvas(ui.PictureRecorder()), camera, typeAt: grass, mapStamp: 'm');
+    final shown = coarse.length;
+    expect(shown, greaterThan(1200));
+    coarse.paint(Canvas(ui.PictureRecorder()), camera, typeAt: grass, mapStamp: 'm');
+    expect(coarse.length, shown, reason: 'the same squares, none made again');
+    expect(coarse.built, 2, reason: 'one in full a paint, and no more');
+  });
+
   testWidgets('the stand-ins of the near terrain are kept only so long, and are not tinted', (tester) async {
     final coarse = TerrainCoarse();
     addTearDown(coarse.clear);

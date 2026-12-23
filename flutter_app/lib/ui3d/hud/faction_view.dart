@@ -34,8 +34,6 @@ class FactionTables {
   /// The index of the faction with this id, or -1.
   int indexOf(String factionId) => factions.indexWhere((f) => f.id == factionId);
 
-  /// The colour of faction [i]: the faction's own when it has one, else hues a golden angle apart, so that neighbours in
-  /// the list differ, none of them blue (the sea is blue, and a blue country looks like water).
   /// The colour of each faction on the map and in the menus (see [FactionColors]; the colour a scenario names is not used, so
   /// that neighbours can always be told apart).
   final List<Color> colors;

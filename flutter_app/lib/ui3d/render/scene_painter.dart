@@ -1269,8 +1269,8 @@ class ScenePainter extends CustomPainter {
   /// What lies behind the words of a sign: see-through, so that the map shows.
   static const Color signBack = Color(0x8C101722);
 
-  /// The size of the signs: as ever close up, down to two thirds far out, so that they do not cover the land they name.
-  static double signScale(double zoom) => (zoom / 0.06).clamp(0.66, 1.0);
+  /// The size of the signs: as ever close up, down to three quarters far out, so that they do not cover the land they name.
+  static double signScale(double zoom) => (zoom / 0.06).clamp(0.75, 1.0);
 
   /// The name signs of the pieces of land (design A): the owner's colour, the name and what the diplomacy says, with the sign
   /// of the status on the right. They keep their size on the screen (a little smaller far out, see [signScale]) and are see-through,

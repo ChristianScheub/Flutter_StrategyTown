@@ -20,7 +20,7 @@ import '../hud/hud_style.dart';
 import '../hud/stats_3d.dart';
 import '../hud/world_overview.dart';
 import '../hud/tech_tree_3d.dart';
-import '../render/scene_painter.dart' show PlacementGhost;
+import '../render/scene_painter.dart' show OwnerColors, PlacementGhost;
 import '../plan/wall_plan_runner.dart';
 import '../plan/wall_plan_ui.dart';
 import 'game_map_3d.dart';
@@ -121,6 +121,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
     final factions = ref.watch(factionViewProvider);
+    OwnerColors.assigned = factions?.playerColours ?? const {};
     ref.listen<int>(gameGenerationProvider, (_, __) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (before, next) {
       _trackExplored(before, next);

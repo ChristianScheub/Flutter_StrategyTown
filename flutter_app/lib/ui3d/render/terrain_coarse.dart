@@ -64,6 +64,9 @@ class TerrainCoarse {
   /// How many squares are kept (for tests).
   int get length => _squares.length;
 
+  /// The most squares kept: more on a screen so large that one look already shows that many, so that nothing on the screen is dropped.
+  int _limit = _kept;
+
   /// Squares on the screen that are only quick or out of date after the last paint.
   int pending = 0;
 
@@ -101,6 +104,7 @@ class TerrainCoarse {
         if (_bounds(s, cx, cy).overlaps(view)) keys.add((cx, cy));
       }
     }
+    _limit = math.max(_kept, 2 * keys.length);
     keys.sort((a, b) {
       final d = (a.$1 + a.$2).compareTo(b.$1 + b.$2);
       return d != 0 ? d : a.$1.compareTo(b.$1);
@@ -165,7 +169,7 @@ class TerrainCoarse {
   }
 
   void _evict() {
-    while (_squares.length > _kept) {
+    while (_squares.length > _limit) {
       _squares.remove(_squares.keys.first)!.dispose();
     }
   }

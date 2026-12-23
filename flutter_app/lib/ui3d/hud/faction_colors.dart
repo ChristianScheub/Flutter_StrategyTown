@@ -5,17 +5,18 @@ import 'package:flutter/material.dart';
 /// The colours of the countries of a scenario, chosen so that one can tell them apart on the map: every country has its own, and
 /// countries that lie beside each other differ as much as they can. None is blue like the sea or like the player's own land.
 abstract final class FactionColors {
-  /// The clearest ones first: they go to the countries that need them most.
+  /// The clearest ones first: they go to the countries that need them most. Those that could be taken for the ground (browns,
+  /// greys, olive) come last.
   static const List<Color> palette = [
     Color(0xFFE53935), Color(0xFFFFD600), Color(0xFF8E24AA), Color(0xFFFB8C00), Color(0xFFF5F0E6),
-    Color(0xFFE91E63), Color(0xFF00A896), Color(0xFF6D4C41), Color(0xFF3A2A35), Color(0xFFE040FB),
-    Color(0xFF8B0000), Color(0xFFFF8A80), Color(0xFFC6FF00), Color(0xFFCE93D8), Color(0xFF00695C),
-    Color(0xFFFFCC80), Color(0xFF880E4F), Color(0xFF9E9E9E), Color(0xFFB35C00), Color(0xFF4A148C),
-    Color(0xFFFFF59D), Color(0xFFF8BBD0), Color(0xFF80CBC4), Color(0xFF9E7700), Color(0xFF4E342E),
-    Color(0xFFFF5722), Color(0xFFD1A3FF), Color(0xFF827717), Color(0xFFBCAAA4), Color(0xFF616161),
-    Color(0xFFC75B39), Color(0xFFAD1457), Color(0xFFAFB42B), Color(0xFF7E57C2), Color(0xFFE6A4B4),
-    Color(0xFFBF360C), Color(0xFF00E676), Color(0xFFB0A8B9), Color(0xFFFFAB40), Color(0xFF33691E),
-    Color(0xFF76FF03), Color(0xFFC2185B),
+    Color(0xFFE91E63), Color(0xFF00BFA5), Color(0xFFE040FB), Color(0xFF8B0000), Color(0xFFFF8A80),
+    Color(0xFFC6FF00), Color(0xFFCE93D8), Color(0xFF880E4F), Color(0xFFFFF176), Color(0xFFE65100),
+    Color(0xFF4A148C), Color(0xFFF06292), Color(0xFF00E676), Color(0xFFFF5722), Color(0xFFB388FF),
+    Color(0xFFFFCC80), Color(0xFFAD1457), Color(0xFF80CBC4), Color(0xFFFFAB00), Color(0xFFD500F9),
+    Color(0xFFC62828), Color(0xFF1DE9B6), Color(0xFFFF80AB), Color(0xFF7E57C2), Color(0xFFF8BBD0),
+    Color(0xFF00897B), Color(0xFFFFB74D), Color(0xFFAEEA00), Color(0xFFA1673F), Color(0xFFD84315),
+    Color(0xFFC2185B), Color(0xFF6D4C41), Color(0xFF3A2A35), Color(0xFF9E9E9E), Color(0xFFBCAAA4),
+    Color(0xFF616161), Color(0xFFAFB42B),
   ];
 
   /// A colour for each of the countries, [neighbours] saying which lie beside each other. The countries with the most neighbours
@@ -38,7 +39,7 @@ abstract final class FactionColors {
           if (other != null) near = math.min(near, distance(palette[c], palette[other]));
         }
         // Far enough is far enough (then the clearer colour wins); a colour taken before only when all are.
-        final score = math.min(near, 0.28) - 0.002 * c - uses[c];
+        final score = math.min(near, 0.28) - 0.004 * c - uses[c];
         if (score > bestScore) {
           bestScore = score;
           best = c;
