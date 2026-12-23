@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show ScenePainter;
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/game_map.dart';
@@ -9,9 +10,9 @@ import 'package:game_core/game_core.dart';
 
 import 'fake_map.dart';
 
-/// Once the far view is complete the terrain and what stands on it are not drawn at all, so a unit
-/// that glides there is nothing to see: no frame may be asked for on its account. (Every frame
-/// the map asks for makes the engine replay the whole picture, the HUD too.)
+/// Zoomed out so far that only the far levels of the terrain are drawn, a unit is too small to be shown, so a unit that glides there
+/// is nothing to see: no frame may be asked for on its account. (Every frame the map asks for makes the engine replay the whole
+/// picture, the HUD too.)
 void main() {
   final map = TileMap(seed: 42);
 
@@ -42,7 +43,9 @@ void main() {
   TestUnit unitAt(int x, int y) =>
       TestUnit(id: 'u', position: Position(x: x, y: y), ownerID: 'me', type: UnitType.knight);
 
-  bool hasScene() => find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ScenePainter).evaluate().isNotEmpty;
+  /// What the layer of things draws.
+  List<Object> shown(WidgetTester tester) =>
+      (tester.widget<CustomPaint>(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ScenePainter)).painter! as ScenePainter).scene;
 
   /// Frames the map has asked for (the ticker's or the pace's) in 20 frames after the unit moved.
   Future<int> askedFrames(WidgetTester tester, {required int half, double zoom = 0.0001}) async {
@@ -60,18 +63,25 @@ void main() {
     return tester.state<GameMap3DState>(find.byType(GameMap3D)).motionFrames - before;
   }
 
-  testWidgets('a unit gliding in the complete far view asks for no frames', (tester) async {
+  testWidgets('a unit gliding where the map is zoomed far out asks for no frames', (tester) async {
     expect(await askedFrames(tester, half: 150), 0);
-    expect(hasScene(), isFalse, reason: 'the far view is complete: no scene');
+    expect(shown(tester), isEmpty, reason: 'nothing that stands on the map is shown there');
+  });
+
+  testWidgets('where the land is already at its far level units still show, so a glide there is drawn', (tester) async {
+    final asked = await askedFrames(tester, half: 150, zoom: 0.15 / IsoCamera.fromFlatZoom);
+    expect(tester.state<GameMap3DState>(find.byType(GameMap3D)).camera.coarseAmount, 1);
+    expect(asked, greaterThan(5));
+    expect(shown(tester), isNotEmpty);
   });
 
   testWidgets('on the map itself a gliding unit still does', (tester) async {
     final asked = await askedFrames(tester, half: 12, zoom: 0.5 / 1.8);
     expect(asked, greaterThan(5));
-    expect(hasScene(), isTrue);
+    expect(shown(tester), isNotEmpty);
   });
 
-  testWidgets('and when the far view is left the glide that is still on is drawn again', (tester) async {
+  testWidgets('and when the map is zoomed in again the glide that is still on is drawn again', (tester) async {
     final controller = GameMapController();
     final explored = world(150);
     await tester.pumpWidget(host(controller, [unitAt(0, 0)], explored));
@@ -88,7 +98,7 @@ void main() {
     // Zoom in to the map while the glide (a second and a bit) has not ended.
     controller.setZoom!(0.5 / 1.8);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(hasScene(), isTrue);
+    expect(shown(tester), isNotEmpty);
     final near = frames();
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 16));

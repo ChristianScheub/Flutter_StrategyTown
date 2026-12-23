@@ -33,10 +33,11 @@ import '../render/resource_look.dart';
 import '../render/profile.dart';
 import '../render/models.dart';
 import '../render/scene.dart';
+import '../render/scene_detail.dart';
 import '../render/city_zones.dart';
 import '../render/defense_view.dart';
 import '../render/event_marks.dart';
-import '../render/far_world_painter.dart';
+import '../render/terrain_coarse.dart';
 import '../render/world_picture.dart';
 import '../render/scene_painter.dart';
 import '../render/terrain_chunk.dart' show SeenLookup;
@@ -164,7 +165,7 @@ class GameMap3D extends StatefulWidget {
   /// the map moves just far enough to show them.
   final ValueListenable<List<Rect>>? covered;
 
-  /// The factions of the scenario (their colours on the land of the far view and the mini map); null: none.
+  /// The factions of the scenario (the colours of their land on the mini map); null: none.
   final FactionView? factions;
 
   const GameMap3D({
@@ -368,9 +369,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   double get _now => _motionWatch.elapsedMicroseconds / 1e6;
 
   /// Flight of the camera to a new place.
-  /// The flight of the camera (a tap on the far view, [flyTo]): its own clock, which never takes a step of more than [_flightStepMax]
-  /// between two frames. A frame that takes long (the first one with the terrain after the far view) would else use up the whole
-  /// flight, and the view would jump from the far view to the terrain instead of flying.
+  /// The flight of the camera (a tap far out, [flyTo]): its own clock, which never takes a step of more than [_flightStepMax]
+  /// between two frames. A frame that takes long (the first one with the near terrain after zooming out) would else use up the whole
+  /// flight, and the view would jump instead of flying.
   late final Ticker _flight;
   static const Duration _flightTime = Duration(milliseconds: 450), _flightStepMax = Duration(milliseconds: 50);
   Duration _flightAt = Duration.zero, _flightLast = Duration.zero;
@@ -392,26 +393,19 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// The camera (for tests and the screen around the map).
   IsoCamera get camera => _camera;
 
-  /// The picture of the whole shown world, for the far view (made in the background while the
-  /// map is zoomed out some way, see [_farPrefetch]).
-  final WorldPicture _world = WorldPicture();
+  /// The land at its far levels (see [TerrainCoarse]), for the map zoomed out and for the chunks of the near terrain that are not
+  /// made yet.
+  final TerrainCoarse _coarse = TerrainCoarse();
 
   /// The world the map is zoomed out to see whole: the tiles that are shown (null: not known yet,
   /// then the zoom range is the old one).
   Rect? _frameRect;
-  List<FarCity> _farCities = const [];
-  List<FarLabel> _farLabels = const [];
-  List<Object?>? _farKey;
 
   /// The colours of the opponents as of the last frame (the mini map is built from it).
   OwnerColors _ownerColorsNow = OwnerColors.of(const []);
 
-  /// Below this zoom the picture of the world is made in the background, so that it is there
-  /// when the far view fades in (at [IsoCamera.farStart]).
-  static const double _farPrefetch = 0.5;
-
-  /// A tap on the far view zooms in on the place, to this zoom.
-  static const double _farTapZoom = 0.35;
+  /// A tap where things are too small to be picked zooms in on the place, to this zoom.
+  static const double _tapZoom = 0.35;
 
   @override
   void initState() {
@@ -422,7 +416,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((elapsed) {
       if (_mapHidden) {
-        // The far view is complete: nothing of the map is drawn, so the glides need no frames
+        // Only the far levels are drawn: nothing that moves can be seen, so the glides need no frames
         // (they go on in time; the next build starts the ticker again where they can be seen).
         _motionTicker.stop();
         return;
@@ -440,7 +434,6 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     });
     _attach(widget.controller);
     widget.frame?.addListener(_onFrame);
-    _world.addListener(_onWorld);
     _wakeZoom();
     widget.covered?.addListener(_keepTargetsClear);
     if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
@@ -480,7 +473,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       old.frame?.removeListener(_onFrame);
       widget.frame?.addListener(_onFrame);
     }
-    if (old.map.seed != widget.map.seed) _terrain.clear();
+    if (old.map.seed != widget.map.seed || old.map.mapId != widget.map.mapId) {
+      // Another world: nothing of the old one may stand in for it.
+      _terrain.clear();
+      _coarse.clear();
+      _farMap = null;
+    }
     if (old.covered != widget.covered) {
       old.covered?.removeListener(_keepTargetsClear);
       widget.covered?.addListener(_keepTargetsClear);
@@ -578,8 +576,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (widget.controller?.screenOf == _screenOfTile) widget.controller!.screenOf = null;
     _handOver();
     widget.frame?.removeListener(_onFrame);
-    _world.removeListener(_onWorld);
-    _world.dispose();
+    _coarse.clear();
     widget.covered?.removeListener(_keepTargetsClear);
     _flight.dispose();
     _motionTicker.dispose();
@@ -690,26 +687,27 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     });
   }
 
-  /// A tap on the far view (where there is nothing to select): zooms in on the place.
+  /// A tap far out (where there is nothing to select): zooms in on the place.
   void _zoomInOn(Offset screen) {
     final (x, y) = _camera.screenToGround(screen);
-    _flyToWorld(x, y, zoom: _farTapZoom);
+    _flyToWorld(x, y, zoom: _tapZoom);
   }
 
-  /// In the far view the world is on the screen as a whole: a drag or a flight must not lose it.
+  /// Zoomed far out the world is on the screen as a whole: a drag or a flight must not lose it.
   void _keepInView() {
     final r = _frameRect;
-    if (r != null && _camera.zoom < IsoCamera.farStart) _camera.keepWorldInView(r);
+    if (r != null && _camera.zoom < IsoCamera.detailStart) _camera.keepWorldInView(r);
   }
 
-  void _onWorld() {
-    if (mounted) setState(() {});
-  }
 
   /// How the tile at ([x], [y]) is drawn (resources scaled to how much was
   /// first seen there).
   @visibleForTesting
   Tile debugLookAt(int x, int y) => _lookAt(x, y);
+
+  /// The far levels of the terrain (for tests).
+  @visibleForTesting
+  TerrainCoarse get debugCoarse => _coarse;
 
   /// Gives up as if drawing had failed (for tests of the fallback).
   @visibleForTesting
@@ -929,8 +927,36 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return _resolver.resolve(object: object, tile: tile);
   }
 
-  /// The far view is complete: the terrain and what stands on it are not drawn (see [build]).
-  bool get _mapHidden => _camera.farAmount >= 1;
+  /// So far out that nothing that stands on the map is shown (see [SceneDetail]): nothing that moves or grows can be seen.
+  bool get _mapHidden => _camera.zoom < SceneDetail.citiesNone;
+
+  /// The far levels show only the kind of each tile, so they are made again only when one of them changes, not with every change
+  /// of the map (a harvest, a building).
+  int _farStamp() {
+    final map = widget.map;
+    final before = _farMap;
+    if (!identical(map, before)) {
+      if (before == null || !TileType.values.every((kind) => TileMap.sameBy(before, map, (t) => t.type == kind))) _farVersion++;
+      _farMap = map;
+    }
+    return _farVersion;
+  }
+
+  TileMap? _farMap;
+  int _farVersion = 0;
+
+  /// A number that is the same while the land of the owners is: the view of it is made again with every change of the game.
+  int _landStamp(TerritoryView view) {
+    if (!identical(view, _landView)) {
+      _landView = view;
+      // Every tile of every owner: land that ends at the sea has no border lines, but is coloured all the same.
+      _landHash = Object.hash(view.me, Object.hashAll([for (final (p, owner) in view.land) Object.hash(p.x, p.y, owner)]));
+    }
+    return _landHash;
+  }
+
+  TerritoryView? _landView;
+  int _landHash = 0;
 
   /// How often what repaints the map has been asked to (a frame of the ticker or of the pace).
   @visibleForTesting
@@ -995,8 +1021,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void _onTapUp(TapUpDetails d) {
     // A tap on the map closes the window of the flag button.
     if (_bordersOpen) setState(() => _bordersOpen = false);
-    // The far view has no things to choose: a tap zooms in on the place.
-    if (_camera.farAmount >= 1 && widget.planInput == null) {
+    // Far out the things are too small to be picked: a tap zooms in on the place.
+    if (_camera.zoom < IsoCamera.tapZoomsBelow && widget.planInput == null) {
       _zoomInOn(d.localPosition);
       return;
     }
@@ -1241,20 +1267,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         _camera.zoom = _camera.zoomFloor;
         _keepInView();
       }
-      // The far view fades in over the terrain; the terrain and what stands on it are gone when
-      // it is complete.
-      final farAmount = _camera.farAmount;
-      final farView = farAmount > 0 && explored != null;
+      // Zoomed out far, the same land is drawn at its far levels (with fewer points), which take over from the near terrain.
+      final coarseAmount = _camera.coarseAmount;
       final enemies = [
         for (final u in widget.enemyUnits ?? const <Unit>[]) u.ownerID,
         for (final b in widget.enemyBuildings ?? const <Building>[]) b.ownerID,
       ];
       final ownerColors = _ownerColorsNow = OwnerColors.of(enemies);
-      if (explored != null && _camera.zoom < _farPrefetch) {
-        _world.ensure(widget.map, explored, land: _worldLand(ownerColors), background: true);
-      }
-      if (farView) _updateFar(explored);
+      final coarseLand = _coarseLand(ownerColors);
       final field = TerrainField(_tileAt);
+      final farStamp = _farStamp();
       // The objects change only with the game; a frame that only moves the
       // camera (most of them) takes them as they were.
       final inputs = [
@@ -1291,7 +1313,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       }
       _motion.prune(_now);
       _syncMotion(TickerMode.valuesOf(context).enabled);
-      _scene = farAmount >= 1 ? const [] : SceneLayout.visible(_layout, _camera);
+      // (the further out the less of the things on the map is shown, see [SceneDetail]; the selected unit and building stay)
+      _scene = SceneLayout.visible(_layout, _camera,
+          detail: _camera.zoom, keep: {if (widget.selectedUnitId != null) widget.selectedUnitId!, if (widget.selectedBuildingId != null) widget.selectedBuildingId!});
       final targets = _targets();
       final selected = widget.units.where((u) => u.id == widget.selectedUnitId).firstOrNull;
       final missileRange = selected != null && (selected.spec.expendable || selected.spec.missileClass != null)
@@ -1305,9 +1329,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _clockSlow = _camera.zoom < _waterFxZoom || (_clockSlow && _camera.zoom < _waterFxZoom + _clockHysteresis);
       _clock.interval = _clockSlow ? _clockFar : _clockNear;
       // Tick only while something on the screen moves.
-      // (Nothing of the terrain's or the things' moves is drawn once the far view is complete.)
       _clock.running = TickerMode.valuesOf(context).enabled &&
-          farAmount < 1 &&
+          !_mapHidden &&
           (widget.selectedTilePosition != null ||
               widget.selectedUnitId != null ||
               widget.selectedBuildingId != null ||
@@ -1328,33 +1351,50 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           onTapUp: _onTapUp,
           child: Stack(
             children: [
-              if (farAmount < 1)
+              if (coarseAmount > 0)
                 Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: TerrainLayerPainter(
-                      renderer: _terrain,
-                      camera: _camera.copy(),
-                      devicePixelRatio: dpr,
-                      tileAt: _lookAt,
-                      seen: seen,
-                      mapVersion: widget.map,
-                      seenVersion: _seenVersion,
-                      tick: _tick,
-                      onError: _fail,
-                      // (only while the picture is kept up to date: it is made below this zoom, and is the one of the map shown)
-                      backdrop: _world.image == null || _camera.zoom >= _farPrefetch
-                          ? null
-                          : TerrainBackdrop(_world.image!, _world.tiles, _world.tilesPerPixel),
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      key: const ValueKey('coarse-land'),
+                      painter: TerrainCoarsePainter(
+                        coarse: _coarse,
+                        camera: _camera.copy(),
+                        typeAt: widget.map.terrainAt,
+                        seen: seen,
+                        mapStamp: farStamp,
+                        seenStamp: _seenVersion,
+                        land: coarseLand,
+                        tick: _tick,
+                        onError: _fail,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (farAmount < 1)
+              if (coarseAmount < 1)
                 Positioned.fill(
-                child: _fadeOut(
-                  farAmount,
-                  RepaintBoundary(
+                  child: _fadeOut(
+                    coarseAmount,
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        painter: TerrainLayerPainter(
+                          renderer: _terrain,
+                          camera: _camera.copy(),
+                          devicePixelRatio: dpr,
+                          tileAt: _lookAt,
+                          seen: seen,
+                          mapVersion: widget.map,
+                          seenVersion: _seenVersion,
+                          tick: _tick,
+                          onError: _fail,
+                          standIn: (canvas, cx, cy, make) => _coarse.drawTiles(canvas, cx, cy,
+                              typeAt: widget.map.terrainAt, seen: seen, mapStamp: farStamp, seenStamp: _seenVersion, make: make),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned.fill(
+                child: RepaintBoundary(
                   child: CustomPaint(
                     painter: ScenePainter(
                       camera: _camera.copy(),
@@ -1377,7 +1417,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
                         founding: widget.founding,
                         zones: widget.cityZones,
-                        territory: widget.territory,
+                        // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
+                        territory: coarseAmount < 1 ? widget.territory : null,
+                        territoryFade: 1 - coarseAmount,
                         landTint: widget.landTint,
                         landSigns: widget.landSigns,
                         defense: widget.defense,
@@ -1403,24 +1445,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
-                ),
               ),
-              if (farView)
-                Positioned.fill(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      key: const ValueKey('far-view'),
-                      painter: FarWorldPainter(
-                        camera: _camera.copy(),
-                        image: _world.image,
-                        imageTiles: _world.tiles,
-                        amount: farAmount,
-                        cities: _farCities,
-                        labels: _farLabels,
-                      ),
-                    ),
-                  ),
-                ),
               if (widget.showPosition)
                 Positioned(
                   bottom: 10 + widget.controlsInsets.bottom,
@@ -1475,9 +1500,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     });
   }
 
-  /// [child] fading out as the far view fades in (not wrapped at all while it has not begun).
-  Widget _fadeOut(double farAmount, Widget child) =>
-      farAmount > 0 ? Opacity(opacity: 1 - farAmount, child: child) : child;
+  /// [child] fading out as the far levels take over (not wrapped at all while they have not begun).
+  Widget _fadeOut(double coarseAmount, Widget child) =>
+      coarseAmount > 0 ? Opacity(opacity: 1 - coarseAmount, child: child) : child;
 
   /// The tiles that are shown, as a rectangle (null when nothing is known yet).
   static Rect? _worldFrame(ExploredArea? e) {
@@ -1485,31 +1510,24 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return Rect.fromLTRB(e.frameMinX.toDouble(), e.frameMinY.toDouble(), e.frameMaxX + 1.0, e.frameMaxY + 1.0);
   }
 
-  /// The land of the far view's picture: the land the map shows close up, in the colours of its owners (null: the borders are off, then
-  /// the picture is the terrain alone).
+  /// The land of the mini map: the land the map shows, in the colours of its owners (null: the borders are off).
   WorldLand? _worldLand(OwnerColors colors) {
     final view = widget.territory;
     return view == null ? null : WorldLand.of(view, factions: widget.factions, colors: colors);
   }
 
-  /// The marks and names of the far view, made again only when what they come from changes.
-  void _updateFar(ExploredArea explored) {
-    final key = [widget.buildings, widget.enemyBuildings, widget.map, explored.count, explored.showAll, widget.landSigns];
-    final old = _farKey;
-    if (old != null && _sameAll(old, key)) return;
-    _farKey = key;
-    // Only the cities (they number in the hundreds in a scenario, the other buildings in the
-    // thousands), of the others only those the display shows.
-    _farCities = [
-      for (final b in widget.enemyBuildings ?? const <Building>[])
-        if (b.type == BuildingType.cityCenter && explored.shows(b.position)) FarCity(b.position, false, level: b.level),
-      for (final b in widget.buildings)
-        if (b.type == BuildingType.cityCenter) FarCity(b.position, true, level: b.level),
-    ];
-    // The names are those of the pieces of land the map shows close up (the same signs, and only while they are on).
-    _farLabels = [
-      for (final l in widget.landSigns) FarLabel(l.name, l.at, l.tiles, own: l.status == null),
-    ];
+  /// The land painted into the ground where the map is drawn at its far levels: the same land and colours as the borders close up
+  /// (null: the borders are off).
+  CoarseLand? _coarseLand(OwnerColors colors) {
+    final view = widget.territory;
+    if (view == null) return null;
+    final others = view.others.toList()..sort();
+    return CoarseLand(
+      ownerAt: view.ownerAt,
+      colorOf: (owner) => colors.of(owner, own: owner == view.me).toARGB32(),
+      stamp: (_landStamp(view), widget.landTint, Object.hashAll([for (final o in others) colors.of(o, own: false).toARGB32()])),
+      tint: widget.landTint ? CoarseLand.strong : CoarseLand.plain,
+    );
   }
 
   Widget _miniMap(ExploredArea explored) {

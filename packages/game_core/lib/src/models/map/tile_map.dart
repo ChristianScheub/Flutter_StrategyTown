@@ -196,6 +196,26 @@ class TileMap extends Equatable {
     return getTileAt(x, y).isWalkable;
   }
 
+  /// The terrain of the tile ([x], [y]), the same as `getTileAt(x, y).type`, without keeping the tile: for a display that looks at
+  /// far more tiles than a game ever touches (the whole of a large world at once). Nothing is added to the map.
+  TileType terrainAt(int x, int y) {
+    if (!_inKeyRange(x, y)) {
+      final key = _tileKey(Position(x: x, y: y));
+      return (_overrides[key] ?? _generated[key])?.type ?? _generateTile(Position(x: x, y: y)).type;
+    }
+    final k = _intKey(x, y);
+    final over = _overridesInt.at(k, x, y);
+    if (over != null) return over.type;
+    Tile? known;
+    if (_TileGrid.covers(x, y)) {
+      final chunk = _grid._tiles[_TileGrid.chunkOf(x, y)];
+      known = chunk == null ? null : chunk[_TileGrid.slotOf(x, y)];
+    } else {
+      known = _generatedByKey[k];
+    }
+    return known?.type ?? _generateTile(Position(x: x, y: y)).type;
+  }
+
   Tile _lookUp(Position position) {
     final key = _tileKey(position);
     return _overrides[key] ?? (_generated[key] ??= _withFish(_generateTile(position)));

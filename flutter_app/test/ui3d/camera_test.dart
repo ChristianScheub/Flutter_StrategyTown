@@ -106,60 +106,29 @@ void main() {
     IsoCamera cam({double zoom = 1, double x = 100, double y = 80, Size size = const Size(1000, 700)}) =>
         IsoCamera(centerX: x, centerY: y, zoom: zoom, viewport: size);
 
-    test('fades the world in and turns it upright only far out, smoothly', () {
-      expect(IsoCamera.farAmountAt(IsoCamera.minZoom), 0);
-      expect(IsoCamera.farAmountAt(IsoCamera.farStart), 0);
-      expect(IsoCamera.farAmountAt(IsoCamera.farEnd), 1);
-      expect(IsoCamera.flattenAt(IsoCamera.flatStart), 0);
-      expect(IsoCamera.flattenAt(IsoCamera.flatEnd), 1);
-      expect(IsoCamera.flattenAt(1), 0);
-      expect(IsoCamera.flattenAt(0.01), 1);
-      // The far view is complete before the world starts to turn.
-      expect(IsoCamera.farEnd, greaterThanOrEqualTo(IsoCamera.flatStart));
-      var lastFar = 0.0, lastFlat = 0.0;
+    test('takes the far levels of the terrain only below the zoom of a small world, smoothly', () {
+      expect(IsoCamera.coarseAmountAt(IsoCamera.minZoom), 0, reason: 'a world that fits the screen at the old limit is drawn as ever');
+      expect(IsoCamera.coarseAmountAt(IsoCamera.detailStart), 0);
+      expect(IsoCamera.coarseAmountAt(IsoCamera.detailEnd), 1);
+      var last = 0.0;
       for (var z = 0.3; z > 0.02; z -= 0.005) {
-        final far = IsoCamera.farAmountAt(z), flat = IsoCamera.flattenAt(z);
-        expect(far, greaterThanOrEqualTo(lastFar), reason: 'zoom $z');
-        expect(flat, greaterThanOrEqualTo(lastFlat), reason: 'zoom $z');
-        lastFar = far;
-        lastFlat = flat;
+        final coarse = IsoCamera.coarseAmountAt(z);
+        expect(coarse, greaterThanOrEqualTo(last), reason: 'zoom $z');
+        last = coarse;
       }
     });
 
-    test('is the old camera where it is not flat: the same screen points', () {
-      for (final z in [4.0, 1.0, 0.4, 0.25, 0.12]) {
+    test('is the same map at every zoom: the same tilted projection close up and far out (no turning upright)', () {
+      for (final z in [4.0, 1.0, 0.4, 0.25, 0.12, 0.05, 0.02]) {
         final c = cam(zoom: z);
-        expect(c.flatten, 0);
         final p = c.worldToScreen(103.5, 77.25, 1.5);
         final base = IsoProjection.toBase(103.5, 77.25, 1.5);
-        expect(p, (base - c.centerBase) * z + c.screenCenter);
-        final v = c.worldVector(3, -2);
-        expect(v, IsoProjection.vector(3, -2));
+        expect(p, (base - c.centerBase) * z + c.screenCenter, reason: 'zoom $z');
+        expect(c.worldVector(3, -2), IsoProjection.vector(3, -2), reason: 'zoom $z');
       }
     });
 
-    test('is flat and upright at the end: square tiles, x to the right, y down, north up', () {
-      final c = cam(zoom: 0.05);
-      expect(c.flatten, 1);
-      final o = c.worldToScreen(100, 80);
-      expect(o, c.screenCenter, reason: 'the middle of the screen is the centre of the camera');
-      final dx = c.worldToScreen(101, 80) - o, dy = c.worldToScreen(100, 81) - o;
-      expect(dx.dx, closeTo(IsoProjection.halfW * 0.05, 1e-9));
-      expect(dx.dy, closeTo(0, 1e-9));
-      expect(dy.dx, closeTo(0, 1e-9));
-      expect(dy.dy, closeTo(IsoProjection.halfW * 0.05, 1e-9));
-    });
-
-    test('keeps the area of a tile on the way (no shrinking, no stretching) up to a small dip', () {
-      for (var f = 0.0; f <= 1.0; f += 0.1) {
-        final (a, b, c, d) = IsoCamera.matrixAt(f);
-        final area = (a * d - b * c).abs();
-        expect(area, greaterThan(0.85 * 1024), reason: 'flatten $f');
-        expect(area, lessThanOrEqualTo(1024 + 1e-9), reason: 'flatten $f');
-      }
-    });
-
-    test('maps screen and world to each other at every zoom, flat or not', () {
+    test('maps screen and world to each other at every zoom', () {
       for (final z in [1.0, 0.25, 0.2, 0.14, 0.11, 0.09, 0.07, 0.05, 0.03]) {
         final c = cam(zoom: z);
         for (final p in [Offset.zero, const Offset(500, 350), const Offset(999, 10), const Offset(40, 690)]) {
@@ -176,7 +145,7 @@ void main() {
       }
     });
 
-    test('zooming keeps the point under the focus, also across the turn', () {
+    test('zooming keeps the point under the focus, at every zoom', () {
       const focus = Offset(300, 200);
       for (final (from, factor) in [(0.3, 0.5), (0.2, 0.3), (0.13, 0.4), (0.1, 0.5), (0.05, 1.5), (0.04, 3.0)]) {
         final c = cam(zoom: from);
@@ -190,7 +159,7 @@ void main() {
       }
     });
 
-    test('dragging moves the world with the finger, also when flat', () {
+    test('dragging moves the world with the finger, at every zoom', () {
       for (final z in [0.3, 0.1, 0.07, 0.03]) {
         final c = cam(zoom: z);
         const from = Offset(400, 300), delta = Offset(-70, 45);
@@ -218,16 +187,14 @@ void main() {
       // Europe of the scenario: 592 x 517 tiles.
       const europe = Rect.fromLTWH(-296, -258, 592, 517);
       final z = c.fitZoom(europe);
-      expect(z, lessThan(0.06));
-      expect(z, greaterThan(0.03));
-      // The world, turned as it is at that zoom, is inside the screen.
-      final f = IsoCamera.flattenAt(z);
-      final (a, b, cc, d) = IsoCamera.matrixAt(f);
-      final xs = [for (final (x, y) in [(europe.left, europe.top), (europe.right, europe.top), (europe.left, europe.bottom), (europe.right, europe.bottom)]) a * x + b * y];
-      final ys = [for (final (x, y) in [(europe.left, europe.top), (europe.right, europe.top), (europe.left, europe.bottom), (europe.right, europe.bottom)]) cc * x + d * y];
-      double span(List<double> v) => v.reduce((p, q) => p > q ? p : q) - v.reduce((p, q) => p < q ? p : q);
-      expect(span(xs) * z, lessThanOrEqualTo(1000));
-      expect(span(ys) * z, lessThanOrEqualTo(700));
+      expect(z, lessThan(0.032));
+      expect(z, greaterThan(0.02));
+      // The world, tilted as the map is, is inside the screen.
+      final corners = [(europe.left, europe.top), (europe.right, europe.top), (europe.left, europe.bottom), (europe.right, europe.bottom)];
+      final at = [for (final (x, y) in corners) c.worldVector(x, y)];
+      double span(Iterable<double> v) => v.reduce((p, q) => p > q ? p : q) - v.reduce((p, q) => p < q ? p : q);
+      expect(span([for (final v in at) v.dx]) * z, lessThanOrEqualTo(1000));
+      expect(span([for (final v in at) v.dy]) * z, lessThanOrEqualTo(700));
       // And not much room to spare: one step further would not fit.
       expect(z, greaterThan(0.9 * c.fitZoom(europe, fill: 1.0) * 0.94));
       // A bigger screen goes less far.
@@ -246,11 +213,11 @@ void main() {
       final z = c.fitZoom(world);
       expect(z, lessThan(IsoCamera.farMinZoom), reason: 'further out than the floor of Europe\'s size');
       expect(z, greaterThan(IsoCamera.worldMinZoom), reason: 'and it fits before the lowest zoom of all');
-      final (a, b, cc, d) = IsoCamera.matrixAt(IsoCamera.flattenAt(z));
       final corners = [(world.left, world.top), (world.right, world.top), (world.left, world.bottom), (world.right, world.bottom)];
+      final at = [for (final (x, y) in corners) c.worldVector(x, y)];
       double span(Iterable<double> v) => v.reduce((p, q) => p > q ? p : q) - v.reduce((p, q) => p < q ? p : q);
-      expect(span([for (final (x, y) in corners) a * x + b * y]) * z, lessThanOrEqualTo(1000 * 0.94 + 1e-6));
-      expect(span([for (final (x, y) in corners) cc * x + d * y]) * z, lessThanOrEqualTo(700 * 0.94 + 1e-6));
+      expect(span([for (final v in at) v.dx]) * z, lessThanOrEqualTo(1000 * 0.94 + 1e-6));
+      expect(span([for (final v in at) v.dy]) * z, lessThanOrEqualTo(700 * 0.94 + 1e-6));
       // The camera goes there and no further than the floor it was given.
       c.zoomFloor = z;
       c.zoom = 1;
@@ -260,7 +227,7 @@ void main() {
 
     test('keeps the world in view: centred where it is smaller than the screen, not lost where it is larger', () {
       const world = Rect.fromLTWH(0, 0, 200, 200);
-      // At zoom 0.04 the flat world is 256 px wide on a 1000 x 700 screen: it goes to the middle.
+      // At zoom 0.04 the world (a diamond on the screen) is 512 px wide on a 1000 x 700 screen: it goes to the middle.
       final small = cam(zoom: 0.04, x: -500, y: 900);
       small.keepWorldInView(world);
       final mid = small.worldToScreen(100, 100);
@@ -269,11 +236,13 @@ void main() {
       // A world larger than the screen may be moved, but not so far that one side is left empty.
       final big = cam(zoom: 0.05, x: 5000, y: 5000);
       big.keepWorldInView(const Rect.fromLTWH(0, 0, 1200, 1200));
-      final tl = big.worldToScreen(0, 0), br = big.worldToScreen(1200, 1200);
-      expect(tl.dx, lessThanOrEqualTo(150 + 1e-6), reason: 'at most 15 % of the width empty at the left');
-      expect(tl.dy, lessThanOrEqualTo(105 + 1e-6), reason: 'and of the height at the top');
-      expect(br.dx, greaterThanOrEqualTo(850 - 1e-6));
-      expect(br.dy, greaterThanOrEqualTo(595 - 1e-6));
+      final corners = [big.worldToScreen(0, 0), big.worldToScreen(1200, 0), big.worldToScreen(0, 1200), big.worldToScreen(1200, 1200)];
+      final left = corners.map((p) => p.dx).reduce((a, b) => a < b ? a : b), right = corners.map((p) => p.dx).reduce((a, b) => a > b ? a : b);
+      final top = corners.map((p) => p.dy).reduce((a, b) => a < b ? a : b), bottom = corners.map((p) => p.dy).reduce((a, b) => a > b ? a : b);
+      expect(left, lessThanOrEqualTo(150 + 1e-6), reason: 'at most 15 % of the width empty at the left');
+      expect(top, lessThanOrEqualTo(105 + 1e-6), reason: 'and of the height at the top');
+      expect(right, greaterThanOrEqualTo(850 - 1e-6));
+      expect(bottom, greaterThanOrEqualTo(595 - 1e-6));
       // Where it is fine nothing moves.
       final ok = cam(zoom: 0.05, x: 600, y: 600);
       ok.keepWorldInView(const Rect.fromLTWH(0, 0, 1200, 1200));
