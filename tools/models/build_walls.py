@@ -8,6 +8,7 @@ The post stands on the tile centre; arms and the end cap run from the centre to 
 The owner colour lives in the material 'owner_cloth' (pennant on the post, banner on the gate).
 """
 from modelkit import *
+from townkit import *
 import modelkit
 
 make_textures()
@@ -94,7 +95,6 @@ def build_post():
     ring_merlons(M, m, top, half, 3, size=.07, hgt=.07)
     slits(M, m, half, .38 - .04)
     # pennant on a pole in the middle
-    flag(M, 0, 0, top, m['pole'], m['cloth'], h=.3, w=.2, ht=.11)
     export(M.finish(), 'wall_post')
 
 
@@ -165,7 +165,7 @@ def build_gate():
     hip_roof(M, 0, 0, .61, .3, .2, .09, .03, m['roof_slate'], uvscale=1.5, ridge=.5)
     # banner on the front of the gatehouse (owner colour)
     box(M, (0, -.172, .39), (.16, .008, .005), m['pole'], bevel=0)
-    box(M, (0, -.176, .33), (.12, .004, .12), m['cloth'], bevel=0)
+    box(M, (0, -.176, .345), (.065, .004, .085), m['cloth'], bevel=0)
     export(M.finish(), 'wall_gate')
 
 

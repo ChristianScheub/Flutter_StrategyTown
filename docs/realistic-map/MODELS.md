@@ -150,11 +150,11 @@ is small enough already).
 | `build_military.py` | barracks, fortress, flak tower, masons' lodge, university, great library, arena |
 | `build_misc.py` | housing tiers 1-3, harbour, lighthouse, dam, airfield |
 | `build_walls.py` | wall straight, arm, post, gate, end cap |
-| `build_people.py` | settler, farmer, lumberjack, miner, architect, commander, soldier troop, archer, mercenary, musketeer |
-| `build_heavy.py` | knight, rider, dragoon, ram, cannon, tank |
-| `build_ships.py` | fishing boat, scout boat, galleon, warship, cruiser, flak cruiser, minelayer, minesweeper |
+| `build_people.py` (kit `landkit.py`) | settler, farmer, lumberjack, miner, architect, commander, soldier troop, archer, mercenary, musketeer |
+| `build_heavy.py` (kit `landkit.py`) | knight, rider, dragoon, ram, cannon, tank |
+| `build_ships.py` (kit `navykit.py`) | fishing boat, scout boat, galleon, warship, cruiser, flak cruiser, minelayer, minesweeper |
 | `build_navy.py` | aircraft carrier, destroyer, galley, submarine, nuclear submarine, missile submarine, unmanned submarine, sea drone |
-| `build_air.py` | scout plane, fighter, bomber, transport plane, patrol bomber, paratrooper |
+| `build_air.py` (kit `airkit.py`) | scout plane, fighter, bomber, transport plane, patrol bomber, paratrooper |
 | `build_rotor.py` (kit `airkit.py`) | attack (AH-64), transport (CH-47) and ASW (SH-60) helicopter |
 | `build_missiles.py` (kit `airkit.py`) | V2, cruise missile, ballistic missile, ICBM, nuclear warhead |
 | `build_jets.py` (kit `airkit.py`) | jet, strike and stealth fighter, jet, stealth and heavy bomber, AWACS |
@@ -167,16 +167,24 @@ is small enough already).
 The strategic buildings and map marks share `stratkit.py`: one atlas of 16 muted materials (512 px colour, 256 px normal
 map) for every surface, so a model has at most two materials (atlas and `owner_cloth`).
 
+**The town buildings (`townkit.py`).** The buildings of `build_core.py`, `build_economy.py`, `build_military.py`,
+`build_misc.py` and `build_walls.py` share one atlas (`town_atlas`: 16 muted materials, 512 px colour, 256 px normal).
+The scripts name a material per part (`roof_red`, `timber`, ...); on export `townkit.py` turns the name into an atlas cell
+and a vertex colour tint (`SURFACES`), cuts large faces into pieces of one texture period, and bakes ambient occlusion and
+ground dirt into the vertex colours. A new material name needs a line in `SURFACES`. Only the city centre, the tower, the
+barracks, the fortress, the flak tower, the wall gate and the airfield carry an owner colour (a small pennant, banner or
+windsock); the other buildings have `"ownerMaterial": null`, the territory borders show whose they are.
+
 **Conventions every model follows**
 
 - One unit is one map tile. A person is about 0.28 units tall, centred on the origin, standing on y = 0,
   facing +z (the glTF forward). Buildings stay within 0.9 x 0.9 units.
-- `build_people.py` models figures in their own frame (X right, Y up, Z forward) and converts with `P()`
-  to Blender's frame (Z up, forward -Y); the exporter turns it into glTF's y up.
-- The owner colour lives in **one material named `owner_cloth`** (a tabard, the commander's cloak and banner, a sail,
-  a roof flag). The objects layer tints exactly that material per player (`ownerMaterial` in the manifest).
-- Parts are built with tubes, ellipsoids and boxes (`tube`, `blob`, `bx`, `path` in the people script) and
-  a handful of small textures (cloth weaves are 256 px); one mesh per model.
+- The scripts of the newer kit (`landkit.py`) model in metres in Blender's frame (Z up, forward -Y); the exporter
+  turns it into glTF's y up.
+- The owner colour lives in **one material named `owner_cloth`** (an armband, a pennant, a saddle cloth,
+  a sail, a roof flag). The objects layer tints exactly that material per player (`ownerMaterial` in the manifest).
+- Parts are built with rods, ellipsoids, boxes and lofts (`Model` in `landkit.py`, mesh helpers in `modelkit.py`);
+  one mesh per model.
 
 **Aircraft of the newer kit (`airkit.py`).** Real proportions modelled in metres, smooth shading with hard edges at 35 degrees,
 one `airframe` material with a small shared wear atlas (512 px colour, 256 px normal) tinted per part by vertex colours, ambient
@@ -187,6 +195,9 @@ occlusion, dirt and exhaust soot baked into the same vertex colours, and the own
 (deck markings, plating, wear), two materials per model (`navy_atlas`, `owner_cloth` for a small pennant), ambient occlusion
 and waterline grime baked into vertex colours, and smooth shading with hard edges above 35 degrees. `preview_navy.py` renders
 them on dark water from the game's camera angle. GLB sizes after sharing: 59 - 397 KB.
+The people, horsemen and older machines of `build_people.py` and `build_heavy.py` use the same kit and atlas: workers are
+one figure with the tool and things of the trade, foot fighters groups of three; horsemen have the scale of the people.
+
 **Land units of the newer kit (`landkit.py`).** Parts are modelled in metres from real dimensions, smooth shaded with hard
 edges, textured from one 512 px atlas of muted materials that all 24 models share (one texture file), with ambient occlusion
 and ground dust baked into the vertex colours. The owner colour is only a pennant, a narrow band or an armband. Each model has
@@ -246,22 +257,22 @@ A new unit gets its model the same way as the existing ones. In order:
    name (camel case, for example `soldierTroop`). The `id` and the file name are snake case
    (`soldier_troop`, `soldier_troop.glb`). `UnitView.isAir` and `isNaval` come from the unit
    (`Unit.isAir`, `Unit.isNaval`) and decide where the model stands (below).
-2. **Modelling script.** Add a function `build_<unit>(M, mt)` to the family it belongs to and add it to that
-   file's list at the end (`UNITS` in `build_people.py`, `MODELS` in `build_heavy.py`; `build_ships.py` and
-   `build_air.py` list their builders in the loop under `__main__` / `main()`). Copy a neighbour: people start from `base(M, mt, ...)`, then add what makes the unit recognisable
-   (hat, weapon, tool) with `blob`, `tube`, `bx`, `path`. A new family (for example mounted or space units) is a new
+2. **Modelling script.** Add a builder function for the unit to the family it belongs to and add it to that
+   file's list at the end (`MODELS` in `build_land.py`, `build_people.py` and `build_heavy.py`; `build_ships.py` and
+   `build_air.py` list their builders in a dictionary at the end). Copy a neighbour: people use `figure(M, ...)` of `build_land.py`, and `gear(M, z0)` adds what makes the unit recognisable
+   (hat, weapon, tool) with `M.rod`, `M.ball`, `M.box`, `M.loft`. A new family (for example mounted or space units) is a new
    `build_<family>.py` that does `from modelkit import *`, builds its models and calls `export`. Use the
-   `owner_cloth` material for whatever carries the player colour (`mt['owner']` in the people script).
+   `owner_cloth` material for whatever carries the player colour (the tile `'owner'` in `landkit.py`).
 3. **Size.** Stay with what exists, as measured from the current files:
 
    | Group | Triangles per model |
    |---|---|
-   | people | 1,180 - 1,460 (a person is 0.28 units tall) |
-   | mounted, ram, cannon, tank | 990 - 2,360 |
-   | ships | 910 - 3,430 (warship) |
+   | people (one worker or a group of three, a person is 0.285 units tall) | 1,550 - 4,300 |
+   | mounted, ram, cannon, tank | 3,300 - 5,050 |
+   | ships (`build_ships.py`) | 1,670 - 5,170 (flak cruiser) |
    | later navy (realistic style) | 730 - 3,130; the carrier 4,564 (accepted) |
-   | aircraft | 1,570 - 3,120 (bomber, 5 meshes) |
-   | paratrooper | 790 |
+   | aircraft (`build_air.py`) | 2,700 - 5,760 (bomber, 5 meshes) |
+   | paratrooper | 2,700 |
 
    Why it matters: a map shows dozens of units, and every part is a draw call that is repeated in the
    depth pass and in the shadow cascades (units are dynamic shadow casters; the ground, plants and buildings

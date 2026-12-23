@@ -4,6 +4,7 @@ One unit is one map tile; every model stays within 0.9 x 0.9 units and stands on
 The owner colour lives in the material named 'owner_cloth' (flags, awning valances)."""
 import math
 from modelkit import *
+from townkit import *
 from mathutils import Matrix
 
 make_textures()
@@ -178,7 +179,8 @@ def panel(M, pts, m, uvscale=1.0):
     """double-sided quad (own vertices for each side)"""
     bm = M.bm
     vs = [bm.verts.new(p) for p in pts]
-    vs2 = [bm.verts.new(p) for p in pts]
+    n = (Vector(pts[1]) - Vector(pts[0])).cross(Vector(pts[2]) - Vector(pts[0])).normalized() * .002
+    vs2 = [bm.verts.new(Vector(p) - n) for p in pts]   # apart, so the two sides do not flicker
     fs = [bm.faces.new(vs), bm.faces.new(list(reversed(vs2)))]
     tag(M, fs, m, uvscale)
     return fs
@@ -195,12 +197,7 @@ def crate(M, c, s, m):
 
 # ------------------------------------------------------------------ export and checks
 def export_objs(objs, name):
-    bpy.ops.object.select_all(action='DESELECT')
-    for ob in objs:
-        ob.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb', export_format='GLB', use_selection=True,
-                              export_yup=True, export_apply=True, export_image_format='JPEG', export_jpeg_quality=90)
+    export_objects(objs, name)
 
 def report(objs, name):
     tris = 0
@@ -244,7 +241,6 @@ def build_farm():
     frustum(M, (.37, .08, .12), .06, .005, .05, m['thatch'], seg=12, uvscale=2.0)
     box(M, (.17, -.27, .03), (.14, .05, .05), m['planks'], bevel=.003)
     # owner flag at the field corner
-    flag(M, x0, y0, 0, m['pole'], m['cloth'], h=.44, w=.17, ht=.11)
     ob = M.finish(); report([ob], 'farm'); export_objs([ob], 'farm')
 
 
@@ -278,7 +274,6 @@ def build_mine():
     tube(M, (.15, -.1, .0), (.1, -.1, .18), .007, m['pole'], seg=6)
     obox(M, (.1, -.1, .19), (.12, .014, .022), m['iron'], rz=.35)
     # owner flag
-    flag(M, .14, -.32, 0, m['pole'], m['cloth'], h=.48, w=.16, ht=.1)
     ob = M.finish(); report([ob], 'mine'); export_objs([ob], 'mine')
 
 
@@ -311,7 +306,6 @@ def build_lumber():
     frustum(M, (-.33, -.25, 0), .05, .045, .1, m['wood'], seg=10)
     tube(M, (-.33, -.25, .1), (-.29, -.22, .16), .007, m['pole'], seg=6)
     obox(M, (-.28, -.215, .165), (.012, .06, .04), m['iron'], rz=.6)
-    flag(M, -.4, .25, 0, m['pole'], m['cloth'], h=.5, w=.2, ht=.14)
     ob = M.finish(); report([ob], 'lumber_camp'); export_objs([ob], 'lumber_camp')
 
 
@@ -354,7 +348,6 @@ def build_sawmill():
         obox(M, (wx, wy + wr * math.cos(th), wz + wr * math.sin(th)), (.06, .03, .02), m['planks'], rx=th)
     for sx in (-.045, .045):
         box(M, (wx + sx * 2.2, wy, .07), (.02, .03, .13), m['timber'], bevel=.002)
-    flag(M, -.36, .25, 0, m['pole'], m['cloth'], h=.45, w=.16, ht=.1)
     ob = M.finish(); report([ob], 'sawmill'); export_objs([ob], 'sawmill')
 
 
@@ -389,7 +382,6 @@ def build_mill():
         panel(S, [tuple(d * r0 + t * w / 2), tuple(d * L + t * w / 2), tuple(d * L - t * w / 2), tuple(d * r0 - t * w / 2)],
               m['sail'], uvscale=1.0)
     ob_s = S.finish(); ob_s.location = H
-    flag(M, .28, .2, 0, m['pole'], m['cloth'], h=.3, w=.14, ht=.09)
     ob = M.finish()
     report([ob, ob_s], 'mill'); export_objs([ob, ob_s], 'mill')
 
@@ -408,7 +400,6 @@ def build_warehouse():
     crate(M, (-.36, -.06, 0), .08, m)
     crate(M, (.36, .25, 0), .08, m)
     barrel(M, (.36, -.25, 0), m); barrel(M, (.3, -.33, 0), m); barrel(M, (.37, -.1, 0), m)
-    flag(M, -.38, .28, 0, m['pole'], m['cloth'], h=.42, w=.16, ht=.1)
     ob = M.finish(); report([ob], 'warehouse'); export_objs([ob], 'warehouse')
 
 
@@ -435,12 +426,11 @@ def build_granary():
     rock(M, (.3, -.22, .09), .045, m['sack'], 303, sy=.85, sz=.7, sub=2, jit=.1)
     rock(M, (-.3, -.24, .03), .05, m['sack'], 304, sy=.85, sz=.7, sub=2, jit=.1)
     rock(M, (-.24, -.3, .03), .045, m['sack'], 305, sy=.85, sz=.7, sub=2, jit=.1)
-    flag(M, -.36, .24, 0, m['pole'], m['cloth'], h=.48, w=.18, ht=.12)
     ob = M.finish(); report([ob], 'granary'); export_objs([ob], 'granary')
 
 
 def stall(M, m, cx, cy, w, d, fruit, ht_front=.22, ht_back=.17):
-    """market stall facing -y: counter, four posts, striped awning, owner-coloured valance"""
+    """market stall facing -y: counter, four posts, striped awning, valance"""
     box(M, (cx, cy, .1), (w, d, .02), m['planks'], bevel=.003)                    # counter top
     box(M, (cx, cy, .05), (w - .03, d - .03, .08), m['wood'], bevel=.003)         # counter body
     fy = cy - d / 2 - .04; by = cy + d / 2 + .02; aw = w / 2 + .03
@@ -450,7 +440,7 @@ def stall(M, m, cx, cy, w, d, fruit, ht_front=.22, ht_back=.17):
     panel(M, [(cx - aw, fy, ht_front), (cx + aw, fy, ht_front), (cx + aw, by, ht_back), (cx - aw, by, ht_back)],
           m['awning'], uvscale=2.5)
     panel(M, [(cx - aw, fy, ht_front), (cx + aw, fy, ht_front), (cx + aw, fy, ht_front - .045), (cx - aw, fy, ht_front - .045)],
-          m['cloth'], uvscale=1.0)
+          m['awning'], uvscale=1.0)
     for i, (u, v) in enumerate(((-.06, -.02), (.0, -.03), (.06, -.01), (-.02, .02), (.05, .03))):
         mm = (m['fruit_r'], m['fruit_g'], m['fruit_o'], m['fruit_y'], m['fruit_o'])[(i + fruit) % 5]
         rock(M, (cx + u, cy + v, .12), .018, mm, 400 + fruit * 10 + i, sub=1, jit=.08)
@@ -467,7 +457,6 @@ def build_market():
     barrel(M, (.36, -.3, 0), m); barrel(M, (.32, -.36, 0), m)
     rock(M, (-.34, .18, .03), .035, m['sack'], 501, sy=.8, sz=.7, sub=2, jit=.1)
     rock(M, (-.3, .12, .03), .035, m['sack'], 502, sy=.8, sz=.7, sub=2, jit=.1)
-    flag(M, -.4, .32, 0, m['pole'], m['cloth'], h=.42, w=.14, ht=.08)
     ob = M.finish(); report([ob], 'market'); export_objs([ob], 'market')
 
 

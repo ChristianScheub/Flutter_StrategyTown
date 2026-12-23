@@ -6,6 +6,7 @@ stands on y = 0 (blender z = 0). The owner colour lives in the material named 'o
 Shared helpers come from modelkit.py; the extra textures and helpers used only here are below."""
 import math
 from modelkit import *
+from townkit import *
 
 # ------------------------------------------------------------------ extra textures
 def tex_marble(name, seed=31):
@@ -172,7 +173,6 @@ def build_barracks():
     box(M, (-.1, -.35, .04), (.07, .07, .07), m['wood'], bevel=.004)
     box(M, (-.1, -.35, .105), (.065, .065, .06), m['wood'], bevel=.004, rot=.3)
     box(M, (-.03, -.38, .04), (.06, .06, .07), m['wood'], bevel=.004, rot=.2)
-    flag(M, -.4, -.4, 0, m['pole'], m['cloth'], h=.5, w=.2, ht=.13)           # yard banner
     ob = M.finish(); export(ob, 'barracks')
 
 # ------------------------------------------------------------------ fortress
@@ -187,11 +187,11 @@ def build_fortress():
     box(M, (.215, -S, zc), (.29, T, H), m['stone'], bevel=.006)                 # front, right of gate
     box(M, (0, -S, .2), (.18, T + .02, .05), m['stone_d'], bevel=.005)          # gate lintel
     door(M, 0, -S, .02, '-y', .13, .17, m['wood'], m['stone_d'])                # gate leaves
-    crenels(M, 0, 0, H + .01, S + T / 2, S + T / 2, m['stone'], n=8, size=.05, hgt=.05)
+    crenels(M, 0, 0, H + .01, S + T / 2, S + T / 2, m['stone'], n=7, size=.05, hgt=.05)
     for x, y in ((-S, -S), (S, -S), (-S, S), (S, S)):                           # corner towers
-        cyl(M, (x, y, .01), .075, .36, m['stone'], 10)
-        for k in range(8):
-            a = 2 * math.pi * k / 8
+        cyl(M, (x, y, .01), .075, .36, m['stone'], 8)
+        for k in range(6):
+            a = 2 * math.pi * k / 6
             box(M, (x + .075 * math.cos(a), y + .075 * math.sin(a), .395), (.03, .03, .05), m['stone'], bevel=.003, rot=a)
         cone_roof(M, x, y, .37, .085, .14, m['roof_slate'])
     box(M, (0, 0, .03), (.28, .28, .04), m['stone_d'], bevel=.006)              # keep plinth
@@ -273,7 +273,6 @@ def build_masons_lodge():
     box(M, (-.3, -.3, .025), (.22, .02, .02), m['wood'], bevel=.002)
     box(M, (-.3, -.325, .05), (.22, .1, .02), m['wood'], bevel=.002)
     box(M, (-.3, -.325, .095), (.1, .07, .07), m['marble'], bevel=.004)
-    flag(M, -.16, -.05, .36, m['pole'], m['cloth'], h=.28, w=.17, ht=.1)      # banner on the ridge
     ob = M.finish(); export(ob, 'masonsLodge')
 
 # ------------------------------------------------------------------ university
@@ -309,8 +308,6 @@ def build_university():
         window(M, wx + s * .1, -.1, .13, '-y', .05, .09, m['stone_d'], m['glass'], m['wood'])
         window(M, wx - s * .04, -.1, .13, '-y', .05, .09, m['stone_d'], m['glass'], m['wood'])
         window(M, wx + s * .1, .03, .13, '+x' if s > 0 else '-x', .05, .09, m['stone_d'], m['glass'], m['wood'])
-        flag(M, wx, .03, .38, m['pole'], m['cloth'], h=.22, w=.14, ht=.09)
-    flag(M, 0, .01, .675, m['pole'], m['cloth'], h=.3, w=.2, ht=.13)          # banner on the dome
     ob = M.finish(); export(ob, 'university')
 
 # ------------------------------------------------------------------ great library
@@ -327,7 +324,7 @@ def build_great_library():
             window(M, x, y, .3, '+x' if x > 0 else '-x', .05, .14, m['stone_d'], m['glass'], m['wood'])
     for k in range(8):                                                        # eight columns on the portico
         x = -.27 + k * .0771
-        cyl(M, (x, -.34, .12), .02, .36, m['marble'], 10)
+        cyl(M, (x, -.34, .12), .02, .36, m['marble'], 8)
         box(M, (x, -.34, .12), (.06, .06, .02), m['marble'], bevel=.003)
         box(M, (x, -.34, .49), (.06, .06, .03), m['marble'], bevel=.003)
     box(M, (0, -.34, .535), (.62, .1, .06), m['marble'], bevel=.004)          # entablature
@@ -343,7 +340,6 @@ def build_great_library():
           m['gold'], seg=20, cx=0, cy=0)                                    # dome
     box(M, (0, 0, .6), (.44, .44, .03), m['marble'], bevel=.004)              # drum base
     cyl(M, (0, 0, .86), .035, .05, m['gold'], 10)                             # lantern
-    flag(M, 0, 0, .92, m['pole'], m['cloth'], h=.2, w=.16, ht=.1)            # banner on top
     ob = M.finish(); export(ob, 'greatLibrary')
 
 # ------------------------------------------------------------------ arena
@@ -369,8 +365,6 @@ def build_arena():
     cyl(M, (0, 0, -.002), .2, .004, m['sand'], 48)                             # open sand floor (closed thin disc)
     for k in range(4):                                                        # seating tiers rising outwards
         ring_solid(M, 0, 0, .2 + .04 * k, .24 + .04 * k, 0, .035 * (k + 1), 48, m['stone_d'], m['wood'])
-    flag(M, 0, .44, .24, m['pole'], m['cloth'], h=.3, w=.2, ht=.13)
-    flag(M, 0, -.44, .24, m['pole'], m['cloth'], h=.3, w=.2, ht=.13)
     ob = M.finish(); export(ob, 'arena')
 
 # ------------------------------------------------------------------ main

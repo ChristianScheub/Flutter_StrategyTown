@@ -10,6 +10,7 @@ direction toward blender -y is toward glTF +z. The harbour pier therefore runs t
 (the sea side), which is the +z direction of the game world."""
 import math
 from modelkit import *
+from townkit import *
 
 # ------------------------------------------------------------------ extra textures
 def tex_asphalt(name='asphalt', seed=71):
@@ -107,7 +108,7 @@ def misc_mats():
              steel=pmat('steel', (.3, .31, .33), .5), red=pmat('red', (.6, .14, .1), .7),
              blue=pmat('blue', (.14, .3, .55), .6), white=pmat('white', (.92, .91, .86), .7),
              lamp=emit_mat('lamp', (1.0, .85, .5), 12.0), dark=pmat('dark', (.05, .05, .06), .9),
-             brass=pmat('brass', (.75, .6, .3), .35), rope=pmat('rope', (.55, .45, .3), .9),
+             canvas=pmat('canvas', (.4, .33, .22), .9), brass=pmat('brass', (.75, .6, .3), .35), rope=pmat('rope', (.55, .45, .3), .9),
              sand=pmat('sand', (.72, .62, .42), .95))
     return m
 
@@ -213,13 +214,12 @@ def build_housing_2():
     window(M, 0, yf, .42, '-y', .06, .07, m['stone_d'], m['glass'], m['wood'])        # gable window
     door(M, -.1, -d / 2, .04, '-y', .08, .15, m['wood'], m['stone_d'])
     window(M, .1, -d / 2, .06, '-y', .12, .1, m['stone_d'], m['glass'], m['wood'])   # shop window
-    awning(M, .03, .17, -d / 2, -d / 2 - .09, .19, m['cloth'], drop=.06)              # owner cloth awning
+    awning(M, .03, .17, -d / 2, -d / 2 - .09, .19, m['canvas'], drop=.06)             # canvas awning
     for x in (-.1, .12):
         window(M, x, -(d / 2 + .01), .26, '-y', .06, .07, m['stone_d'], m['glass'], m['wood'])
     for x in (-.1, .12):
         box(M, (x, -(d / 2 + .03), .22), (.08, .03, .018), m['wood'], bevel=.002)     # flower box
     chimney(M, m, .14, .06, .04, roof_surface(.37, w / 2 + .03, .2, .14 - 0) + .12)
-    flag(M, 0, 0, .37 + .2, m['pole'], m['cloth'], h=.14, w=.12, ht=.07)               # pennant on the ridge
     fy = -d / 2 - .12
     fence(M, m, [((-.3, fy), (-.06, fy)), ((.06, fy), (.3, fy))], h=.1)
     crate(M, m, .3, -.14, 0, .06)
@@ -244,11 +244,10 @@ def build_housing_3():
     hip_roof(M, tx, ty, .64, .16, .16, .14, .03, m['roof_slate'], uvscale=1.5)
     window(M, tx, ty - .08, .3, '-y', .05, .08, m['stone_d'], m['glass'], m['wood'])
     window(M, tx + .08, ty, .42, '+x', .05, .08, m['stone_d'], m['glass'], m['wood'])
-    flag(M, tx, ty, .78, m['pole'], m['cloth'], h=.2, w=.16, ht=.1)                     # owner flag
     # front of the house
     door(M, -.04, -d / 2, .04, '-y', .09, .16, m['wood'], m['stone_d'])
     window(M, -.17, -d / 2, .07, '-y', .14, .09, m['stone_d'], m['glass'], m['wood'])
-    awning(M, -.25, -.08, -d / 2, -d / 2 - .1, .2, m['cloth'], drop=.06)              # owner cloth awning
+    awning(M, -.25, -.08, -d / 2, -d / 2 - .1, .2, m['canvas'], drop=.06)             # canvas awning
     for x in (-.15, .05):
         window(M, x, -(d / 2 + .015), .27, '-y', .06, .08, m['stone_d'], m['glass'], m['wood'])
     chimney(M, m, -.14, .08, .04, roof_surface(.38, w / 2 + .035, .22, -.14) + .12)
@@ -288,7 +287,7 @@ def build_harbour():
     box(M, (wx, wy, .03 + .085), (.34, .24, .17), m['wood'], bevel=.004, uvscale=1.0)
     prism_roof(M, wx, wy, .2, .34, .24, .12, .04, m['roof_red'], m['wood'], ridge_x=True, uvscale=1.5)
     door(M, wx, wy - .12, .03, '-y', .12, .12, m['wood'], m['stone_d'])
-    awning(M, wx - .08, wx + .08, wy - .12, wy - .19, .18, m['cloth'], drop=.05)
+    awning(M, wx - .08, wx + .08, wy - .12, wy - .19, .18, m['canvas'], drop=.05)
     window(M, wx + .1, wy - .12, .12, '-y', .05, .05, m['stone_d'], m['glass'], m['wood'])
     # cargo on the quay: crates and barrels
     crate(M, m, -.27, .06, .03, .07)
@@ -405,7 +404,7 @@ def build_airfield():
     # windsock on a pole, owner cloth
     wx, wy = .2, -.3
     cyl(M, (wx, wy, 0), .008, .3, m['steel'], 6)
-    sock(M, wx, wy, .29, .2, .014, .04, m['cloth'], seg=8)                             # cone pointing along +x
+    sock(M, wx, wy, .29, .11, .008, .022, m['cloth'], seg=8)                             # cone pointing along +x
     # fuel drums, blue and red, in a small row
     for k, (x, y, mm) in enumerate(((-.36, -.3, m['blue']), (-.3, -.3, m['red']), (-.36, -.36, m['red']))):
         cyl(M, (x, y, 0), .025, .06, mm, 10)
