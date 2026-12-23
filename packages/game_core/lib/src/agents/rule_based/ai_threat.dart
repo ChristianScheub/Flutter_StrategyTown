@@ -1,13 +1,9 @@
 import 'dart:math';
 
 import '../../models/buildings/building.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
-import '../../rules/combat_rules.dart';
 import '../../rules/path_finder.dart';
-import '../../rules/territory_rules.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
@@ -149,18 +145,9 @@ class ThreatModel {
     if (mine != null && from != null) {
       final probe = UnitFactory.createUnit(UnitType.soldierTroop, from, ownerID: owner);
       final world = v.state.copyWith(units: [probe]);
-      ok = !borderShut(world, probe, mine.position) &&
-          PathFinder.path(world, probe, mine.position, maxNodes: 6000) != null;
+      ok = PathFinder.path(world, probe, mine.position, maxNodes: 6000) != null;
     }
     mem.reachCache[owner] = (v.turn, ok);
     return ok;
   }
-
-  /// Whether the borders alone say that [PathFinder.path] finds no way from [walker] to [target]: the tile lies on land
-  /// closed to the walker (at peace, the usual case) and is not a hostile city centre next to which a way could end. The
-  /// search answers null without looking at a tile then, but first builds what it knows about the whole world.
-  static bool borderShut(GameState world, Unit walker, Position target) =>
-      walker.position != target &&
-      TerritoryRules.closedLand(world, walker.ownerID).closedAt(target.x, target.y) &&
-      CombatRules.hostileBuildingAt(world, walker.ownerID, target)?.type != BuildingType.cityCenter;
 }
