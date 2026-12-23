@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:game_core/game_core.dart';
@@ -8,6 +9,10 @@ import '../theme/ui3d_theme.dart';
 import 'model_cache.dart';
 import 'scene.dart' show SceneKind, SceneObject, WallLink;
 import 'sprite_cache.dart';
+
+part 'land_unit_models.dart';
+part 'special_models.dart';
+part 'air_sea_models.dart';
 
 /// Points around one spot of the map: x and y in tiles (x down-right,
 /// y down-left), z in base pixels upwards. Models are written in these units.
@@ -451,10 +456,14 @@ class ModelPainter {
         canvas.drawCircle(o.p(0.22, 0, 22), 3 * o.s, _p);
         top = 24;
       case BuildingType.missileSilo:
+        top = _missileSilo(canvas, o, owner, t);
       case BuildingType.manhattanProject:
+        top = _manhattanProject(canvas, o, owner, t);
       case BuildingType.missileDefence:
-      case BuildingType.dataCentre:
+        top = _missileDefence(canvas, o, owner, t);
       case BuildingType.spaceCentre:
+        top = _spaceCentre(canvas, o, owner, t);
+      case BuildingType.dataCentre:
         // A low windowless hall in steel grey with two rows of lit server slots, two cooling units on the roof and a mast.
         _groundShadow(canvas, o, 0.34, 0.22, 17);
         _box(canvas, o, 0.34, 0.22, 15, _steel, top: _shade(_steel, 0.85));
@@ -805,9 +814,11 @@ class ModelPainter {
     final phase = (u.id.hashCode % 100) / 100 * math.pi * 2;
     double top;
     if (u.isAir) {
-      top = _plane(canvas, u.type, ground, lift + 2 * math.sin(t * 2 + phase), owner, t);
+      final up = lift + 2 * math.sin(t * 2 + phase);
+      top = _aircraft(canvas, u.type, ground, up, owner, t) ?? _plane(canvas, u.type, ground, up, owner, t);
     } else if (u.isNaval) {
-      top = _ship(canvas, u.type, ground.translate(0, 0.8 * math.sin(t * 1.6 + phase)), owner, t);
+      final at = ground.translate(0, 0.8 * math.sin(t * 1.6 + phase));
+      top = _vessel(canvas, u.type, at, owner, t) ?? _ship(canvas, u.type, at, owner, t);
     } else {
       top = _landUnit(canvas, u.type, ground, owner, t);
     }
@@ -837,8 +848,7 @@ class ModelPainter {
       case UnitType.rider:
       case UnitType.dragoon:
       case UnitType.knight:
-        _unitShadow(canvas, g, 9);
-        return _mounted(canvas, type, g, owner, t);
+        return _mounted(canvas, type, g, owner);
       case UnitType.ram:
         _unitShadow(canvas, g, 10);
         final o = _Iso(g);
@@ -863,13 +873,25 @@ class ModelPainter {
       case UnitType.mechanizedInfantry:
       case UnitType.selfPropelledGun:
       case UnitType.tank:
-        _unitShadow(canvas, g, 11);
-        final o = _Iso(g);
-        _box(canvas, o, 0.16, 0.11, 3, const Color(0xFF3F3F36));
-        _box(canvas, o, 0.14, 0.09, 4, const Color(0xFF6B7348), z0: 3);
-        _box(canvas, _Iso(o.p(-0.02, 0, 7)), 0.07, 0.06, 3, _tint(const Color(0xFF6B7348), owner, 0.4));
-        _stroke(canvas, o.p(0.03, 0, 8.5), o.p(0.24, 0, 8.5), const Color(0xFF3F3F36), 1.6);
-        return 13;
+      case UnitType.tankDestroyer:
+      case UnitType.motorizedInfantry:
+      case UnitType.armouredCar:
+      case UnitType.rocketLauncher:
+      case UnitType.mobileFlak:
+      case UnitType.mobileRadar:
+      case UnitType.howitzer:
+      case UnitType.antiTankGun:
+      case UnitType.gasArtillery:
+      case UnitType.catapult:
+      case UnitType.warElephant:
+      case UnitType.machineGunTeam:
+      case UnitType.pikeman:
+      case UnitType.legionary:
+      case UnitType.partisan:
+      case UnitType.specialForces:
+      case UnitType.marines:
+      case UnitType.spy:
+        return _ownLandUnit(canvas, type, g, owner, t);
       case UnitType.soldierTroop:
         _unitShadow(canvas, g, 11);
         for (final d in [const Offset(-5, -2), const Offset(5, -2), const Offset(0, 2)]) {
@@ -1025,52 +1047,17 @@ class ModelPainter {
     }
   }
 
-  double _mounted(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
-    final horse = type == UnitType.knight ? const Color(0xFFE6E2DA) : const Color(0xFF7A4E2D);
-    // legs
-    for (final dx in [-5.5, -3.0, 3.5, 6.0]) {
-      _stroke(canvas, g.translate(dx, 0), g.translate(dx * 0.9, -6), _shade(horse, 0.7), 1.4);
-    }
-    // body and neck/head (facing right)
-    _p.color = horse;
-    canvas.drawOval(Rect.fromLTRB(g.dx - 8, g.dy - 11, g.dx + 7, g.dy - 5), _p);
-    canvas.drawPath(
-        Path()
-          ..moveTo(g.dx + 4, g.dy - 9)
-          ..lineTo(g.dx + 8, g.dy - 16)
-          ..lineTo(g.dx + 11.5, g.dy - 14.5)
-          ..lineTo(g.dx + 7.5, g.dy - 8)
-          ..close(),
-        _p);
-    _stroke(canvas, g.translate(-8, -9), g.translate(-11, -5), _shade(horse, 0.6), 1.4); // tail
-    if (type == UnitType.knight) {
-      // a caparison in the owner's colour
-      _p.color = owner.withValues(alpha: 0.9);
-      canvas.drawRect(Rect.fromLTRB(g.dx - 6, g.dy - 9, g.dx + 4, g.dy - 5), _p);
-    }
-    _figure(canvas, g.translate(-1, -7.5), owner, 0.75,
-        weapon: type == UnitType.dragoon ? _Weapon.musket : (type == UnitType.knight ? _Weapon.spear : _Weapon.sword),
-        hat: type == UnitType.knight ? _Hat.plume : _Hat.helmet,
-        t: t);
-    return 24;
-  }
-
   double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
-    final steam = switch (type) {
-      UnitType.seaDrone || UnitType.unmannedSubmarine ||
-      UnitType.nuclearSubmarine || UnitType.missileSubmarine || UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper || UnitType.carrier => true,
-      _ => false,
-    };
-    final big = switch (type) {
-      UnitType.carrier || UnitType.galleon || UnitType.warship || UnitType.cruiser || UnitType.flakCruiser => true,
-      _ => false,
-    };
+    final own = _ownShip(canvas, type, g, owner, t);
+    if (own != null) return own;
+    // what is left are the sailing ships
+    final big = type == UnitType.galleon || type == UnitType.warship;
     final len = big ? 0.32 : 0.22, wid = big ? 0.1 : 0.075;
     final o = _Iso(g);
     // a wake on the water
     _p.color = const Color(0x55FFFFFF);
     canvas.drawOval(Rect.fromCenter(center: g.translate(-4, 2), width: len * 90, height: 7), _p);
-    final hull = steam ? const Color(0xFF6C757C) : const Color(0xFF6B4528);
+    const hull = Color(0xFF6B4528);
     // hull: pointed towards +x
     final bow = o.p(len + 0.08, 0, 3), sternL = o.p(-len, wid, 3), sternR = o.p(-len, -wid, 3);
     final midL = o.p(len * 0.6, wid, 3), midR = o.p(len * 0.6, -wid, 3);
@@ -1079,26 +1066,6 @@ class ModelPainter {
     _fill(canvas, [o.p(len * 0.6, -wid, -1), o.p(len + 0.08, 0, 1), bow, midR], _shade(hull, 0.65));
     _fill(canvas, [sternL, midL, bow, midR, sternR], _shade(hull, 1.25));
     _stroke(canvas, sternL, midL, owner, 1.2);
-    if (steam) {
-      final deck = _Iso(o.p(-0.04, 0, 3));
-      _box(canvas, deck, big ? 0.12 : 0.08, 0.05, 5, const Color(0xFFB7BEC3));
-      _box(canvas, _Iso(o.p(-0.08, 0, 8)), 0.03, 0.03, big ? 7 : 5, _tint(const Color(0xFF3C3C3C), owner, 0.35));
-      if (type != UnitType.minesweeper && type != UnitType.minelayer) {
-        _stroke(canvas, o.p(0.12, 0, 6), o.p(0.28, 0, 7), const Color(0xFF3C3C3C), 1.6);
-      }
-      if (type == UnitType.flakCruiser) {
-        _stroke(canvas, o.p(0.05, 0, 9), o.p(0.09, 0, 15), const Color(0xFF3C3C3C), 1);
-        _stroke(canvas, o.p(0.0, 0, 9), o.p(0.04, 0, 15), const Color(0xFF3C3C3C), 1);
-      }
-      // smoke
-      final smoke = o.p(-0.08, 0, big ? 16 : 14);
-      for (var i = 0; i < 3; i++) {
-        final k = ((t * 0.6 + i / 3) % 1);
-        _p.color = Color.fromARGB((90 * (1 - k)).round(), 200, 200, 200);
-        canvas.drawCircle(smoke.translate(-k * 8, -k * 8), 1.5 + k * 3, _p);
-      }
-      return big ? 22 : 18;
-    }
     // sailing ships
     final masts = type == UnitType.galleon ? 3 : (type == UnitType.warship ? 2 : 1);
     var top = 0.0;
@@ -1123,66 +1090,6 @@ class ModelPainter {
       _stroke(canvas, o.p(len * 0.7, 0, 3), o.p(len + 0.2, 0.15, -1), const Color(0xAA3B3B3B), 0.6);
     }
     return top + 4;
-  }
-
-  double _plane(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t) {
-    // shadow on the ground
-    _p.color = const Color(0x33000000);
-    final shadow = g.translate(lift * 0.5, 0);
-    canvas.drawPath(_planePath(shadow, type, 0.9), _p);
-    final at = g.translate(0, -lift);
-    final body = switch (type) {
-      UnitType.bomber || UnitType.patrolBomber => const Color(0xFF5E6B57),
-      UnitType.transportPlane => const Color(0xFFB9C0C4),
-      _ => const Color(0xFFA7B0B6),
-    };
-    _p.color = _shade(body, 0.8);
-    canvas.drawPath(_planePath(at.translate(0.6, 0.8), type, 1), _p);
-    _p.color = body;
-    canvas.drawPath(_planePath(at, type, 1), _p);
-    // roundel in the owner's colour
-    _p.color = owner;
-    canvas.drawCircle(at.translate(-2, 2), 1.8, _p);
-    canvas.drawCircle(at.translate(-1, -3.5), 1.8, _p);
-    // propeller blur
-    final nose = at.translate(_planeLength(type) * 0.5, _planeLength(type) * 0.25);
-    _p.color = Color.fromARGB((60 + 40 * math.sin(t * 20)).round().clamp(0, 255), 255, 255, 255);
-    canvas.drawCircle(nose, 3, _p);
-    return lift + 6;
-  }
-
-  static double _planeLength(UnitType type) => switch (type) {
-        UnitType.bomber || UnitType.stealthBomber || UnitType.awacs || UnitType.transportPlane || UnitType.patrolBomber => 24,
-        UnitType.fighter || UnitType.stealthFighter => 16,
-        UnitType.reconDrone || UnitType.combatDrone || UnitType.droneSwarm => 10,
-        _ => 14,
-      };
-
-  /// A plane seen from above, flying towards +x (down right).
-  Path _planePath(Offset c, UnitType type, double s) {
-    final l = _planeLength(type) * s;
-    final span = l * (type == UnitType.fighter || type == UnitType.stealthFighter ? 1.0 : 1.2);
-    final dir = const Offset(1, 0.5) / 1.118; // +x on screen
-    final side = const Offset(-1, 2) / 2.236; // +y on screen (normalised)
-    Offset at(double a, double b) => c + dir * a + side * b;
-    return Path()
-      ..moveTo(at(l / 2, 0).dx, at(l / 2, 0).dy)
-      ..lineTo(at(l * 0.1, span * 0.08).dx, at(l * 0.1, span * 0.08).dy)
-      ..lineTo(at(-l * 0.05, span / 2).dx, at(-l * 0.05, span / 2).dy)
-      ..lineTo(at(-l * 0.18, span / 2).dx, at(-l * 0.18, span / 2).dy)
-      ..lineTo(at(-l * 0.15, span * 0.06).dx, at(-l * 0.15, span * 0.06).dy)
-      ..lineTo(at(-l * 0.4, span * 0.05).dx, at(-l * 0.4, span * 0.05).dy)
-      ..lineTo(at(-l * 0.45, span * 0.2).dx, at(-l * 0.45, span * 0.2).dy)
-      ..lineTo(at(-l * 0.52, span * 0.2).dx, at(-l * 0.52, span * 0.2).dy)
-      ..lineTo(at(-l * 0.5, 0).dx, at(-l * 0.5, 0).dy)
-      ..lineTo(at(-l * 0.52, -span * 0.2).dx, at(-l * 0.52, -span * 0.2).dy)
-      ..lineTo(at(-l * 0.45, -span * 0.2).dx, at(-l * 0.45, -span * 0.2).dy)
-      ..lineTo(at(-l * 0.4, -span * 0.05).dx, at(-l * 0.4, -span * 0.05).dy)
-      ..lineTo(at(-l * 0.15, -span * 0.06).dx, at(-l * 0.15, -span * 0.06).dy)
-      ..lineTo(at(-l * 0.18, -span / 2).dx, at(-l * 0.18, -span / 2).dy)
-      ..lineTo(at(-l * 0.05, -span / 2).dx, at(-l * 0.05, -span / 2).dy)
-      ..lineTo(at(l * 0.1, -span * 0.08).dx, at(l * 0.1, -span * 0.08).dy)
-      ..close();
   }
 
   // Mines ----------------------------------------------------------------------

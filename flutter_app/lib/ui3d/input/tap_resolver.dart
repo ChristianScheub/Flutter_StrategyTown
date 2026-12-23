@@ -1,6 +1,6 @@
 import 'package:game_core/game_core.dart';
 
-/// What a tap on the map asks for. The same choices the 2D map makes.
+/// What a tap on the map asks for.
 sealed class MapTap {
   const MapTap();
 }
@@ -69,8 +69,7 @@ class PickedObject {
   String toString() => 'PickedObject($kind, $id, $position)';
 }
 
-/// Turns a tap into one of the commands the 2D map sends, with the same
-/// rules: my things are selected, the opponent's are targets (a tile tap),
+/// Turns a tap into one of the commands of the map: my things are selected, the opponent's are targets (a tile tap),
 /// a selected unit that can move onto my building or boat goes there, and
 /// several of my things on one tile ask which one is meant.
 class TapResolver {
@@ -97,8 +96,8 @@ class TapResolver {
   /// [object] is the model hit (if any), [tile] the tile below the tap.
   MapTap resolve({PickedObject? object, required Position tile}) {
     if (object == null) {
-      // On the 2D map a unit or building covers its whole tile, so a tap
-      // anywhere on that tile reaches it.
+      // A unit or building covers its whole tile: a tap anywhere on that
+      // tile reaches it.
       final mine = units.where((u) => u.position == tile).toList();
       if (mine.isNotEmpty) {
         final top = mine.firstWhere((u) => !u.isAir, orElse: () => mine.first);

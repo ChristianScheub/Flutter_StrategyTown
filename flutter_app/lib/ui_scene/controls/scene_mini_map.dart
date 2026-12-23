@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../ui3d/widgets/mini_map_3d.dart' show MiniMapFit;
-import '../../widgets/mini_map.dart' show ExploredArea;
+import '../../widgets/explored_area.dart' show ExploredArea;
 import '../camera/map_camera.dart';
 
 /// Terrain colours of the mini map (the same as the classic mini map).

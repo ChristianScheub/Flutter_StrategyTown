@@ -4,7 +4,8 @@ import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/input/picking.dart';
 import 'package:flutter_city_frontend/ui3d/render/terrain_field.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
+import 'package:flutter_city_frontend/widgets/map_controller.dart';
+import 'package:flutter_city_frontend/widgets/map_description.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -19,7 +20,7 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
-  final map = TileMap(seed: 42);
+  var map = TileMap(seed: 42);
 
   Widget host(Widget child) => MaterialApp(home: Scaffold(body: SizedBox(width: 800, height: 600, child: child)));
 
@@ -62,7 +63,7 @@ void main() {
     controller.jumpToPosition!(const Position(x: 20, y: -5));
     await settle(tester);
     final cam = tester.state<GameMap3DState>(find.byType(GameMap3D)).camera;
-    expect(cam.zoom, closeTo(0.5 * IsoCamera.fromFlatZoom, 1e-9));
+    expect(cam.zoom, closeTo(0.5 * IsoCamera.fromControllerZoomFactor, 1e-9));
     expect(cam.centerTile, (20, -5));
   });
 
@@ -225,70 +226,78 @@ void main() {
     expect(units, isEmpty);
   });
 
-  testWidgets('if the 3D map fails it shows the 2D map it was made from', (tester) async {
-    final errors = <Object>[];
-    final flat = GameMap(
-      map: map,
-      units: const [],
-      buildings: const [],
-      cameraPosition: const Position(x: 1, y: 1),
-      onTileTap: (_) {},
-      onUnitTap: (_) {},
-      onBuildingTap: (_) {},
-    );
-    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat, onFallback: errors.add)));
+  MapDescription description({GameMapController? controller, Position at = const Position(x: 1, y: 1)}) => MapDescription(
+        controller: controller,
+        map: map,
+        units: const [],
+        buildings: const [],
+        cameraPosition: at,
+        onTileTap: (_) {},
+        onUnitTap: (_) {},
+        onBuildingTap: (_) {},
+      );
+
+  /// [times] draws in a row fail; the reported errors are taken.
+  Future<void> failDraws(WidgetTester tester, GameMap3DState state, int times) async {
+    for (var i = 0; i < times; i++) {
+      state.debugFailDraw(StateError('broken'));
+      await tester.pump();
+      expect(tester.takeException(), isA<StateError>());
+    }
+    await tester.pump();
+  }
+
+  testWidgets('if the 3D map fails it says the device cannot show it', (tester) async {
+    await tester.pumpWidget(host(GameMap3D.fromDescription(description())));
     await tester.pump();
     final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
-    state.debugFail(StateError('broken'));
-    await tester.pump();
-    await tester.pump();
-    expect(tester.takeException(), isA<StateError>());
-    expect(errors.single, isA<StateError>());
-    expect(find.byType(GameMap), findsOneWidget);
+    await failDraws(tester, state, 3);
+    expect(find.text('This device cannot show the 3D map.'), findsOneWidget);
   });
 
-  testWidgets('leaving the screen after the 3D map failed does not touch the dead fallback', (tester) async {
+  testWidgets('a single failed draw is drawn again, also after many of them', (tester) async {
+    await tester.pumpWidget(host(GameMap3D.fromDescription(description())));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    for (var i = 0; i < 5; i++) {
+      await failDraws(tester, state, 1);
+      await tester.pump();
+    }
+    expect(find.text('This device cannot show the 3D map.'), findsNothing);
+  });
+
+  testWidgets('another map (a loaded game) is tried again after the 3D map gave up', (tester) async {
+    await tester.pumpWidget(host(GameMap3D.fromDescription(description())));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    await failDraws(tester, state, 3);
+    map = TileMap(seed: map.seed);
+    await tester.pumpWidget(host(GameMap3D.fromDescription(description())));
+    await tester.pump();
+    expect(find.text('This device cannot show the 3D map.'), findsNothing);
+  });
+
+  testWidgets('leaving the screen after the 3D map failed leaves the controller alone', (tester) async {
     final controller = GameMapController();
-    final flat = GameMap(
-      controller: controller,
-      map: map,
-      units: const [],
-      buildings: const [],
-      cameraPosition: const Position(x: 1, y: 1),
-      onTileTap: (_) {},
-      onUnitTap: (_) {},
-      onBuildingTap: (_) {},
-    );
-    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat, onFallback: (_) {})));
+    await tester.pumpWidget(host(GameMap3D.fromDescription(description(controller: controller))));
     await tester.pump();
-    tester.state<GameMap3DState>(find.byType(GameMap3D)).debugFail(StateError('broken'));
-    await tester.pump();
-    await tester.pump();
-    tester.takeException();
+    await failDraws(tester, tester.state<GameMap3DState>(find.byType(GameMap3D)), 3);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('switching back to 2D hands over the place of the view', (tester) async {
+  testWidgets('a map that takes over the controller gets the place of the view', (tester) async {
     final controller = GameMapController();
-    GameMap flat() => GameMap(
-          controller: controller,
-          map: map,
-          units: const [],
-          buildings: const [],
-          cameraPosition: const Position(x: 0, y: 0),
-          onTileTap: (_) {},
-          onUnitTap: (_) {},
-          onBuildingTap: (_) {},
-        );
-    await tester.pumpWidget(host(GameMap3D.fromGameMap(flat())));
+    await tester.pumpWidget(
+        host(GameMap3D.fromDescription(description(controller: controller, at: const Position(x: 0, y: 0)))));
     controller.jumpToPosition!(const Position(x: 7, y: -3));
     await settle(tester);
-    await tester.pumpWidget(host(flat()));
+    final jumps = <Position>[];
+    await tester.pumpWidget(host(_Successor(controller, jumps.add)));
     await tester.pump();
-    expect(find.text('Position: (7, -3)'), findsOneWidget);
+    expect(jumps, [const Position(x: 7, y: -3)]);
   });
 
   testWidgets('wild forest, wood to harvest and cut forest look different', (tester) async {
@@ -348,4 +357,26 @@ void main() {
       expect(shift.dy, 200 - 120);
     });
   });
+}
+
+/// Stands for the other map that takes the controller over when the style is switched.
+class _Successor extends StatefulWidget {
+  final GameMapController controller;
+  final void Function(Position) onJump;
+  const _Successor(this.controller, this.onJump);
+
+  @override
+  State<_Successor> createState() => _SuccessorState();
+}
+
+class _SuccessorState extends State<_Successor> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.jumpToPosition = widget.onJump;
+    widget.controller.setZoom = (_) {};
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }

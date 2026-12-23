@@ -11,11 +11,12 @@ import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
-import '../../widgets/game_map.dart' show GameMap, GameMapController;
+import '../../widgets/map_controller.dart';
+import '../../widgets/map_description.dart';
 import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
 import '../../widgets/explore_marks.dart';
 import '../../widgets/founding_view.dart';
-import '../../widgets/mini_map.dart';
+import '../../widgets/explored_area.dart';
 import '../camera/iso_camera.dart';
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
@@ -52,12 +53,11 @@ import '../render/water_fx.dart';
 import '../troops/troop.dart' show troopName;
 import 'mini_map_3d.dart';
 
-/// The map drawn as a tilted 3D landscape. A drop-in replacement of
-/// [GameMap]: the same parameters, the same callbacks, the same controller.
+/// The map drawn as a tilted 3D landscape.
 ///
 /// It only reads what it is given and reports taps through the callbacks; it
-/// never changes the game. If drawing fails it shows [fallback] (usually the
-/// flat map it was made from) instead and calls [onFallback] once.
+/// never changes the game. If drawing fails the device cannot show the map: it
+/// says so instead.
 class GameMap3D extends StatefulWidget {
   final TileMap map;
   final List<Unit> units;
@@ -118,12 +118,6 @@ class GameMap3D extends StatefulWidget {
 
   /// The borders of the land the player knows (null: none, or the layer is off).
   final TerritoryView? territory;
-
-  /// Shown instead of the 3D map if it fails.
-  final Widget? fallback;
-
-  /// Called once when the 3D map gave up and shows [fallback].
-  final void Function(Object error)? onFallback;
 
   /// Keeps the map's own controls (mini map, zoom buttons, position) this far
   /// from the edges, for panels laid over the map.
@@ -206,8 +200,6 @@ class GameMap3D extends StatefulWidget {
     this.onLandTint,
     this.onLandNames,
     this.territory,
-    this.fallback,
-    this.onFallback,
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
     this.ghost,
@@ -223,11 +215,9 @@ class GameMap3D extends StatefulWidget {
     this.factions,
   });
 
-  /// The 3D map with everything [map] was given; [map] itself is the
-  /// fallback.
-  factory GameMap3D.fromGameMap(GameMap map,
+  /// The 3D map with everything [map] was given.
+  factory GameMap3D.fromDescription(MapDescription map,
           {Key? key,
-          void Function(Object error)? onFallback,
           EdgeInsets controlsInsets = EdgeInsets.zero,
           bool showPosition = true,
           ValueListenable<PlacementGhost?>? ghost,
@@ -285,8 +275,6 @@ class GameMap3D extends StatefulWidget {
         onLandTint: onLandTint,
         onLandNames: onLandNames,
         territory: territory,
-        fallback: map,
-        onFallback: onFallback,
         controlsInsets: controlsInsets,
         showPosition: showPosition,
         ghost: ghost,
@@ -392,7 +380,17 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// How fast a glide slows down (per second, exponential).
   static const double _glideFriction = 4.5;
+
+  /// Why the map gave up (null: it draws). Another [TileMap] (a new or loaded game) is tried afresh.
   Object? _failure;
+
+  /// So many draws in a row must fail before the map gives up: one bad frame is drawn again.
+  static const int _drawTries = 3;
+  int _failedDraws = 0;
+  bool _drawFailed = false;
+
+  /// Counts the redraws after a failed draw; as a key it makes every painter paint again.
+  int _redraw = 0;
 
   /// The camera (for tests and the screen around the map).
   IsoCamera get camera => _camera;
@@ -415,7 +413,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     final from = widget.cameraPosition;
-    _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromFlatZoom.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+    _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromControllerZoomFactor.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = createTicker(_onFlightTick);
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((elapsed) {
@@ -482,6 +480,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _terrain.clear();
       _coarse.clear();
       _farMap = null;
+    }
+    if (!identical(old.map, widget.map)) {
+      _failure = null;
+      _failedDraws = 0;
     }
     if (old.covered != widget.covered) {
       old.covered?.removeListener(_keepTargetsClear);
@@ -564,11 +566,37 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (c == null) return;
     c.jumpToPosition = flyTo;
     c.screenOf = _screenOfTile;
+    c.panBy = _panByKeys;
+    c.zoomBy = _zoomByKeys;
+    c.closeOverlay = _closeBorders;
     c.setZoom =
         (z) => setState(() {
-              _camera.zoom = (z * IsoCamera.fromFlatZoom).clamp(_camera.zoomFloor, IsoCamera.maxZoom);
+              _camera.zoom = (z * IsoCamera.fromControllerZoomFactor).clamp(_camera.zoomFloor, IsoCamera.maxZoom);
               _keepInView();
             });
+  }
+
+  void _panByKeys(Offset delta) {
+    if (!mounted) return;
+    _flight.stop();
+    _stopGlide();
+    setState(() {
+      _camera.panBy(delta);
+      _keepInView();
+    });
+  }
+
+  void _zoomByKeys(double factor) {
+    if (!mounted) return;
+    _flight.stop();
+    _stopGlide();
+    _zoomBy(factor);
+  }
+
+  bool _closeBorders() {
+    if (!mounted || !_bordersOpen) return false;
+    setState(() => _bordersOpen = false);
+    return true;
   }
 
   @override
@@ -596,15 +624,15 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// When another flat map takes over the controller while this one is
+  /// When another map takes over the controller while this one is
   /// replaced, it starts where this view was, at about the same zoom.
   void _handOver() {
     final c = widget.controller;
-    // After a failure the flat fallback is this map's own child and goes away with it.
+    // After a failure there is no view to hand over.
     if (c == null || _failure != null) return;
     final ownJump = flyTo; // tear-offs of the same method compare equal
     final (x, y) = _camera.centerTile;
-    final zoom = _camera.zoom / IsoCamera.fromFlatZoom;
+    final zoom = _camera.zoom / IsoCamera.fromControllerZoomFactor;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (c.jumpToPosition == null || c.jumpToPosition == ownJump) return;
       c.setZoom?.call(zoom.clamp(0.1, 2.5));
@@ -714,18 +742,30 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @visibleForTesting
   TerrainCoarse get debugCoarse => _coarse;
 
-  /// Gives up as if drawing had failed (for tests of the fallback).
+  /// As if a draw had failed (for tests).
   @visibleForTesting
-  void debugFail(Object error) => _fail(error, StackTrace.current);
+  void debugFailDraw(Object error) => _drawError(error, StackTrace.current);
 
-  void _fail(Object error, StackTrace stack) {
-    if (_failure != null) return;
-    _failure = error;
-    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: '3D map'));
+  void _report(Object error, StackTrace stack) =>
+      FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: '3D map'));
+
+  /// A painter could not draw: draws again, and gives up only if that keeps failing.
+  void _drawError(Object error, StackTrace stack) {
+    if (_failure != null || _drawFailed) return;
+    _drawFailed = true;
+    _report(error, stack);
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      setState(() {});
-      widget.onFallback?.call(error);
+      _drawFailed = false;
+      if (++_failedDraws >= _drawTries) {
+        setState(() => _failure = error);
+        return;
+      }
+      setState(() => _redraw++);
+      // The redraw went well: the count starts anew.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_drawFailed) _failedDraws = 0;
+      });
     });
     SchedulerBinding.instance.scheduleFrame();
   }
@@ -793,7 +833,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     try {
       return TilePicker.pick(_camera.screenToBase(screen), TerrainField(_tileAt));
     } catch (e, s) {
-      _fail(e, s);
+      _report(e, s);
       return null;
     }
   }
@@ -856,16 +896,26 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _glideVelocity = Offset.zero;
   }
 
+  /// The mouse wheel zooms; on a touchpad two fingers move the map and a
+  /// pinch zooms (in a browser these arrive as signals, not as gestures).
   void _onPointerSignal(PointerSignalEvent e) {
-    if (e is PointerScrollEvent) {
-      GestureBinding.instance.pointerSignalResolver.register(e, (event) {
-        final s = event as PointerScrollEvent;
-        setState(() {
-          _camera.zoomAt(s.localPosition, math.exp(-s.scrollDelta.dy / 400));
-          _keepInView();
-        });
+    if (e is! PointerScrollEvent && e is! PointerScaleEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+      _flight.stop();
+      _stopGlide();
+      setState(() {
+        if (event is PointerScaleEvent) {
+          _camera.zoomAt(event.localPosition, event.scale);
+        } else if (event is PointerScrollEvent) {
+          if (event.kind == PointerDeviceKind.trackpad) {
+            _camera.panBy(-event.scrollDelta);
+          } else {
+            _camera.zoomAt(event.localPosition, math.exp(-event.scrollDelta.dy / 400));
+          }
+        }
+        _keepInView();
       });
-    }
+    });
   }
 
   List<SceneObject> _scene = const [];
@@ -1086,7 +1136,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     try {
       tap = tapAt(d.localPosition);
     } catch (e, s) {
-      _fail(e, s);
+      _report(e, s);
       return;
     }
     // A short tick and flash under the finger: the tap was taken.
@@ -1294,11 +1344,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (_failure != null) {
-      return widget.fallback ??
-          const ColoredBox(
-            color: Colors.black,
-            child: Center(child: Text('The 3D map could not be drawn.', style: TextStyle(color: Colors.white))),
-          );
+      return const ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('This device cannot show the 3D map.',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
+          ),
+        ),
+      );
     }
     return LayoutBuilder(builder: (context, constraints) {
       final size = constraints.biggest;
@@ -1413,6 +1468,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             children: [
               Positioned.fill(
                 child: SnapshotWidget(
+                  key: ValueKey(_redraw),
                   controller: _frozen.controller,
                   child: Stack(children: [
                     if (coarseAmount > 0)
@@ -1429,7 +1485,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                               seenStamp: _seenVersion,
                               land: coarseLand,
                               tick: _tick,
-                              onError: _fail,
+                              onError: _drawError,
                             ),
                           ),
                         ),
@@ -1450,7 +1506,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                                 mapVersion: ByIdentity(widget.map),
                                 seenVersion: _seenVersion,
                                 tick: _tick,
-                                onError: _fail,
+                                onError: _drawError,
                                 standIn: (canvas, cx, cy, make) => _coarse.drawTiles(canvas, cx, cy,
                                     typeAt: widget.map.terrainAt, seen: seen, mapStamp: farStamp, seenStamp: _seenVersion, make: make),
                               ),
@@ -1502,7 +1558,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                                 : explored == null || explored.showAll
                                     ? null
                                     : (p) => !explored.contains(p),
-                            onError: _fail,
+                            onError: _drawError,
                             motion: AmbientClock.frozen ? null : _motion,
                             motionTime: () => _now,
                             repaint: _motionFrame,

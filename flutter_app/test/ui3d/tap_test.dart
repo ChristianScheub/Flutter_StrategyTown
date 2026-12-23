@@ -17,7 +17,7 @@ Farm farm(String id, int x, int y, {String owner = 'me'}) =>
 void main() {
   const here = Position(x: 2, y: 3);
 
-  group('TapResolver (the rules of the 2D map)', () {
+  group('TapResolver', () {
     test('an empty tile is selected', () {
       const r = TapResolver(units: [], buildings: []);
       expect(r.resolve(tile: here), const TapTile(here));

@@ -39,6 +39,27 @@ class OwnerTint {
     visit(root);
   }
 
+  /// The concealed look of a ship of your own: darker (the owner colour stays), but opaque. A blended model on the water is drawn before the
+  /// blended water surface, which then covers it, so [fade] would make a submerged boat all but vanish.
+  void darken(Node node) {
+    final mesh = node.mesh;
+    if (mesh != null) {
+      for (final p in mesh.primitives) {
+        final m = p.material;
+        if (m is PhysicallyBasedMaterial && m.name != 'owner_cloth') {
+          final c = m.baseColorFactor;
+          p.material = _copyWithColor(m, Rgba(c.x * 0.6, c.y * 0.6, c.z * 0.6, c.w));
+        }
+      }
+    }
+    for (final child in node.children) {
+      darken(child);
+    }
+  }
+
+  /// [darken] for a ship, [fade] for everything else.
+  void conceal(Node node, {required bool naval}) => naval ? darken(node) : fade(node);
+
   // Models share materials. Never change the opacity of a sibling instance.
   void fade(Node node) {
     final mesh = node.mesh;

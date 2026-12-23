@@ -14,6 +14,10 @@ class FoundingCity {
 /// are too close to found on (|dx| + |dy| < gap), and the tiles the settler
 /// could found a city on right now.
 class FoundingView {
+  /// The colours of the forbidden zones and of the free sites on the map.
+  static const Color blockColor = Color(0xFFE57373);
+  static const Color freeColor = Color(0xFF81C784);
+
   /// The smallest distance between two city centres.
   final int gap;
 
@@ -120,70 +124,6 @@ class FoundingView {
   }
 }
 
-/// The founding view on the 2D map: a red, dashed diamond round each city
-/// and a faint green on the tiles where the settler may found one. Takes no
-/// taps. [center] is the screen point of the middle of tile [view]; [size]
-/// is a tile's size.
-class FoundingLayer {
-  FoundingLayer._();
-
-  static const Color blockColor = Color(0xFFE57373);
-  static const Color freeColor = Color(0xFF81C784);
-
-  static Widget build(FoundingView v, Position view, Offset center, double size, Size screen) {
-    return Positioned.fill(
-      key: const ValueKey('founding-ring'),
-      child: IgnorePointer(child: CustomPaint(painter: _FoundingPainter(v, view, center, size, screen))),
-    );
-  }
-}
-
-class _FoundingPainter extends CustomPainter {
-  final FoundingView v;
-  final Position view;
-  final Offset center;
-  final double tile;
-  final Size screen;
-  _FoundingPainter(this.v, this.view, this.center, this.tile, this.screen);
-
-  Offset at(num x, num y) => Offset(center.dx + (x - view.x) * tile, center.dy + (y - view.y) * tile);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final area = Offset.zero & screen;
-    final free = Paint()..color = FoundingLayer.freeColor.withValues(alpha: 0.22);
-    for (final p in v.sites) {
-      final c = at(p.x, p.y);
-      if (!area.inflate(tile).contains(c)) continue;
-      canvas.drawRect(Rect.fromCenter(center: c, width: tile * 0.84, height: tile * 0.84), free);
-    }
-    final fill = Paint()..color = FoundingLayer.blockColor.withValues(alpha: 0.18);
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (tile * 0.07).clamp(1.5, 3.0)
-      ..color = FoundingLayer.blockColor.withValues(alpha: 0.9);
-    for (final city in v.cities) {
-      final path = Path();
-      final corners = [for (final o in FoundingView.diamond(city.position, v.gap)) at(o.dx, o.dy)];
-      path.addPolygon(corners, true);
-      if (!path.getBounds().overlaps(area)) continue;
-      canvas.drawPath(path, fill);
-      final dash = (tile * 0.5).clamp(5.0, 14.0);
-      for (final m in path.computeMetrics()) {
-        var d = 0.0;
-        while (d < m.length) {
-          canvas.drawPath(m.extractPath(d, (d + dash).clamp(0, m.length)), line);
-          d += dash * 1.9;
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_FoundingPainter old) =>
-      old.v != v || old.view != view || old.center != center || old.tile != tile || old.screen != screen;
-}
-
 /// The line that says why a tapped tile is not a place for a city.
 class FoundingNote extends StatelessWidget {
   final String text;
@@ -203,7 +143,7 @@ class FoundingNote extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.black.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: FoundingLayer.blockColor),
+              border: Border.all(color: FoundingView.blockColor),
             ),
             child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 14)),
           ),

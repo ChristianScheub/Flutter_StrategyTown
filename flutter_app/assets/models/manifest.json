@@ -328,7 +328,7 @@
     },
     {
       "id": "stealth_fighter",
-      "file": "fighter.glb",
+      "file": "stealth_fighter.glb",
       "kind": "stealthFighter",
       "era": "*",
       "tier": 1,
@@ -341,7 +341,7 @@
     },
     {
       "id": "stealth_bomber",
-      "file": "bomber.glb",
+      "file": "stealth_bomber.glb",
       "kind": "stealthBomber",
       "era": "*",
       "tier": 1,
@@ -354,7 +354,7 @@
     },
     {
       "id": "special_forces",
-      "file": "soldier_troop.glb",
+      "file": "special_forces.glb",
       "kind": "specialForces",
       "era": "*",
       "tier": 1,
@@ -367,12 +367,12 @@
     },
     {
       "id": "nuclear_submarine",
-      "file": "cruiser.glb",
+      "file": "nuclear_submarine.glb",
       "kind": "nuclearSubmarine",
       "era": "*",
       "tier": 1,
       "scale": 1.0,
-      "groundOffset": 0,
+      "groundOffset": 0.022,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
       "attachments": {},
@@ -380,7 +380,7 @@
     },
     {
       "id": "awacs",
-      "file": "scout_plane.glb",
+      "file": "awacs.glb",
       "kind": "awacs",
       "era": "*",
       "tier": 1,
@@ -393,7 +393,7 @@
     },
     {
       "id": "mobile_radar",
-      "file": "tank.glb",
+      "file": "mobile_radar.glb",
       "kind": "mobileRadar",
       "era": "*",
       "tier": 1,
@@ -432,12 +432,12 @@
     },
     {
       "id": "sea_drone",
-      "file": "scout_boat.glb",
+      "file": "sea_drone.glb",
       "kind": "seaDrone",
       "era": "*",
       "tier": 1,
-      "scale": 0.6,
-      "groundOffset": 0,
+      "scale": 1.0,
+      "groundOffset": 0.012,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
       "attachments": {},
@@ -445,12 +445,12 @@
     },
     {
       "id": "unmanned_submarine",
-      "file": "cruiser.glb",
+      "file": "unmanned_submarine.glb",
       "kind": "unmannedSubmarine",
       "era": "*",
       "tier": 1,
-      "scale": 0.55,
-      "groundOffset": 0,
+      "scale": 1.0,
+      "groundOffset": 0.03,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
       "attachments": {},
@@ -510,7 +510,7 @@
     },
     {
       "id": "motorized_infantry",
-      "file": "paratrooper.glb",
+      "file": "motorized_infantry.glb",
       "kind": "motorizedInfantry",
       "era": "*",
       "tier": 1,
@@ -523,7 +523,7 @@
     },
     {
       "id": "armoured_car",
-      "file": "tank.glb",
+      "file": "armoured_car.glb",
       "kind": "armouredCar",
       "era": "*",
       "tier": 1,
@@ -536,7 +536,7 @@
     },
     {
       "id": "howitzer",
-      "file": "cannon.glb",
+      "file": "howitzer.glb",
       "kind": "howitzer",
       "era": "*",
       "tier": 1,
@@ -549,7 +549,7 @@
     },
     {
       "id": "gas_artillery",
-      "file": "cannon.glb",
+      "file": "gas_artillery.glb",
       "kind": "gasArtillery",
       "era": "*",
       "tier": 1,
@@ -575,7 +575,7 @@
     },
     {
       "id": "jet_fighter",
-      "file": "fighter.glb",
+      "file": "jet_fighter.glb",
       "kind": "jetFighter",
       "era": "*",
       "tier": 1,
@@ -588,7 +588,7 @@
     },
     {
       "id": "jet_bomber",
-      "file": "bomber.glb",
+      "file": "jet_bomber.glb",
       "kind": "jetBomber",
       "era": "*",
       "tier": 1,
@@ -601,7 +601,7 @@
     },
     {
       "id": "heavy_bomber",
-      "file": "bomber.glb",
+      "file": "heavy_bomber.glb",
       "kind": "heavyBomber",
       "era": "*",
       "tier": 1,
@@ -614,7 +614,7 @@
     },
     {
       "id": "strike_fighter",
-      "file": "fighter.glb",
+      "file": "strike_fighter.glb",
       "kind": "strikeFighter",
       "era": "*",
       "tier": 1,
@@ -627,7 +627,7 @@
     },
     {
       "id": "asw_helicopter",
-      "file": "scout_plane.glb",
+      "file": "asw_helicopter.glb",
       "kind": "aswHelicopter",
       "era": "*",
       "tier": 1,
@@ -640,7 +640,7 @@
     },
     {
       "id": "transport_helicopter",
-      "file": "transport_plane.glb",
+      "file": "transport_helicopter.glb",
       "kind": "transportHelicopter",
       "era": "*",
       "tier": 1,
@@ -835,7 +835,7 @@
     },
     {
       "id": "spy",
-      "file": "architect.glb",
+      "file": "spy.glb",
       "kind": "spy",
       "era": "*",
       "tier": 1,
@@ -991,12 +991,12 @@
     },
     {
       "id": "submarine",
-      "file": "cruiser.glb",
+      "file": "submarine.glb",
       "kind": "submarine",
       "era": "*",
       "tier": 1,
       "scale": 1.0,
-      "groundOffset": 0,
+      "groundOffset": 0.022,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
       "attachments": {},
@@ -1004,7 +1004,7 @@
     },
     {
       "id": "destroyer",
-      "file": "cruiser.glb",
+      "file": "destroyer.glb",
       "kind": "destroyer",
       "era": "*",
       "tier": 1,
@@ -1121,7 +1121,7 @@
     },
     {
       "id": "legionary",
-      "file": "soldier_troop.glb",
+      "file": "legionary.glb",
       "kind": "legionary",
       "era": "*",
       "tier": 1,
@@ -1134,7 +1134,7 @@
     },
     {
       "id": "war_elephant",
-      "file": "knight.glb",
+      "file": "war_elephant.glb",
       "kind": "warElephant",
       "era": "*",
       "tier": 1,
@@ -1147,7 +1147,7 @@
     },
     {
       "id": "catapult",
-      "file": "ram.glb",
+      "file": "catapult.glb",
       "kind": "catapult",
       "era": "*",
       "tier": 1,
@@ -1160,7 +1160,7 @@
     },
     {
       "id": "galley",
-      "file": "warship.glb",
+      "file": "galley.glb",
       "kind": "galley",
       "era": "*",
       "tier": 1,
@@ -1173,7 +1173,7 @@
     },
     {
       "id": "partisan",
-      "file": "mercenary.glb",
+      "file": "partisan.glb",
       "kind": "partisan",
       "era": "*",
       "tier": 1,
@@ -1186,7 +1186,7 @@
     },
     {
       "id": "pikeman",
-      "file": "soldier_troop.glb",
+      "file": "pikeman.glb",
       "kind": "pikeman",
       "era": "*",
       "tier": 1,
@@ -1199,7 +1199,7 @@
     },
     {
       "id": "heavy_tank",
-      "file": "tank.glb",
+      "file": "heavy_tank.glb",
       "kind": "heavyTank",
       "era": "*",
       "tier": 1,
@@ -1212,7 +1212,7 @@
     },
     {
       "id": "rocket_launcher",
-      "file": "cannon.glb",
+      "file": "rocket_launcher.glb",
       "kind": "rocketLauncher",
       "era": "*",
       "tier": 1,
@@ -1225,7 +1225,7 @@
     },
     {
       "id": "light_tank",
-      "file": "tank.glb",
+      "file": "light_tank.glb",
       "kind": "lightTank",
       "era": "*",
       "tier": 1,
@@ -1238,7 +1238,7 @@
     },
     {
       "id": "mechanized_infantry",
-      "file": "tank.glb",
+      "file": "mechanized_infantry.glb",
       "kind": "mechanizedInfantry",
       "era": "*",
       "tier": 1,
@@ -1251,7 +1251,7 @@
     },
     {
       "id": "self_propelled_gun",
-      "file": "tank.glb",
+      "file": "self_propelled_gun.glb",
       "kind": "selfPropelledGun",
       "era": "*",
       "tier": 1,
@@ -1264,7 +1264,7 @@
     },
     {
       "id": "marines",
-      "file": "paratrooper.glb",
+      "file": "marines.glb",
       "kind": "marines",
       "era": "*",
       "tier": 1,
@@ -1277,7 +1277,7 @@
     },
     {
       "id": "carrier",
-      "file": "galleon.glb",
+      "file": "aircraft_carrier.glb",
       "kind": "carrier",
       "era": "*",
       "tier": 1,
@@ -1290,7 +1290,7 @@
     },
     {
       "id": "machine_gun_team",
-      "file": "musketeer.glb",
+      "file": "machine_gun_team.glb",
       "kind": "machineGunTeam",
       "era": "*",
       "tier": 1,
@@ -1303,11 +1303,11 @@
     },
     {
       "id": "anti_tank_gun",
-      "file": "cannon.glb",
+      "file": "anti_tank_gun.glb",
       "kind": "antiTankGun",
       "era": "*",
       "tier": 1,
-      "scale": 0.9,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -1316,7 +1316,7 @@
     },
     {
       "id": "tank_destroyer",
-      "file": "tank.glb",
+      "file": "tank_destroyer.glb",
       "kind": "tankDestroyer",
       "era": "*",
       "tier": 1,
@@ -1329,11 +1329,11 @@
     },
     {
       "id": "mobile_flak",
-      "file": "tank.glb",
+      "file": "mobile_flak.glb",
       "kind": "mobileFlak",
       "era": "*",
       "tier": 1,
-      "scale": 0.85,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -1378,9 +1378,131 @@
       "ownerMaterial": "owner_cloth",
       "attachments": {},
       "status": "draft"
+    },
+    {
+      "id": "attack_helicopter",
+      "file": "attack_helicopter.glb",
+      "kind": "attackHelicopter",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "v2_rocket",
+      "file": "v2_rocket.glb",
+      "kind": "v2Rocket",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "cruise_missile",
+      "file": "cruise_missile.glb",
+      "kind": "cruiseMissile",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "ballistic_missile",
+      "file": "ballistic_missile.glb",
+      "kind": "ballisticMissile",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "icbm",
+      "file": "icbm.glb",
+      "kind": "icbm",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "nuclear_warhead",
+      "file": "nuclear_warhead.glb",
+      "kind": "nuclearWarhead",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "missile_submarine",
+      "file": "missile_submarine.glb",
+      "kind": "missileSubmarine",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0.018,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "main_battle_tank",
+      "file": "main_battle_tank.glb",
+      "kind": "mainBattleTank",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "sam_launcher",
+      "file": "sam_launcher.glb",
+      "kind": "samLauncher",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
     }
   ],
   "textures": {
+    "aircraft_carrier.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
     "airfield.glb": {
       "asphalt": {
         "base": "3d25dff54b",
@@ -1397,6 +1519,11 @@
       "roof_slate": {
         "base": "1eddabff6e",
         "normal": "42afcb4746"
+      }
+    },
+    "anti_tank_gun.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
       }
     },
     "archer.glb": {
@@ -1427,6 +1554,35 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "armoured_car.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
+    "asw_helicopter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "attack_helicopter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "awacs.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "ballistic_missile.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "barracks.glb": {
@@ -1467,6 +1623,11 @@
         "normal": "e1a99e9ca8"
       }
     },
+    "catapult.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
     "city_center.glb": {
       "cobble": {
         "base": "22848eb367",
@@ -1503,6 +1664,12 @@
         "normal": "68caf24ce2"
       }
     },
+    "cruise_missile.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "cruiser.glb": {
       "hull_steel": {
         "base": "de76e5991a",
@@ -1525,6 +1692,11 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "destroyer.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
       }
     },
     "dragoon.glb": {
@@ -1661,6 +1833,16 @@
         "normal": "5e8c11d811"
       }
     },
+    "galley.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
+    "gas_artillery.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
     "granary.glb": {
       "cobble": {
         "base": "22848eb367",
@@ -1721,6 +1903,17 @@
       "roof_red": {
         "base": "64cb791bf9",
         "normal": "b354b3e49e"
+      }
+    },
+    "heavy_bomber.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "heavy_tank.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
       }
     },
     "housing_1.glb": {
@@ -1805,6 +1998,29 @@
         "normal": "42afcb4746"
       }
     },
+    "howitzer.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
+    "icbm.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "jet_bomber.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "jet_fighter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "knight.glb": {
       "leather": {
         "base": "fc4de0e15b",
@@ -1817,6 +2033,11 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "legionary.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
       }
     },
     "library.glb": {
@@ -1835,6 +2056,11 @@
       "roof_slate": {
         "base": "1eddabff6e",
         "normal": "42afcb4746"
+      }
+    },
+    "light_tank.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
       }
     },
     "lighthouse.glb": {
@@ -1899,6 +2125,21 @@
         "normal": "3149f3a3b7"
       }
     },
+    "machine_gun_team.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
+    "main_battle_tank.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
+    "marines.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
     "market.glb": {
       "cobble": {
         "base": "22848eb367",
@@ -1941,6 +2182,11 @@
       "marble": {
         "base": "c459149845",
         "normal": "6538009f76"
+      }
+    },
+    "mechanized_infantry.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
       }
     },
     "mercenary.glb": {
@@ -2019,6 +2265,26 @@
         "normal": "07d64ee726"
       }
     },
+    "missile_submarine.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
+    "mobile_flak.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
+    "mobile_radar.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
+    "motorized_infantry.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
     "musketeer.glb": {
       "cloth_dark": {
         "base": "364471cf94",
@@ -2029,10 +2295,31 @@
         "normal": "e2e03ca968"
       }
     },
+    "nuclear_submarine.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
+    "nuclear_warhead.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "partisan.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
     "patrol_bomber.glb": {
       "metal_white": {
         "base": "41fe430aaf",
         "normal": "5ca6ac6b76"
+      }
+    },
+    "pikeman.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
       }
     },
     "ram.glb": {
@@ -2057,6 +2344,16 @@
       "steel": {
         "base": "2c8000a278",
         "normal": "691761bdff"
+      }
+    },
+    "rocket_launcher.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
+    "sam_launcher.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
       }
     },
     "sawmill.glb": {
@@ -2097,6 +2394,16 @@
         "normal": "ad624d6bd1"
       }
     },
+    "sea_drone.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
+    "self_propelled_gun.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
     "settler.glb": {
       "cloth_brown": {
         "base": "686d5d07b8",
@@ -2121,6 +2428,44 @@
         "normal": "68caf24ce2"
       }
     },
+    "special_forces.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
+    "spy.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
+    "stealth_bomber.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "stealth_fighter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "strike_fighter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "submarine.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
+    "tank_destroyer.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
+      }
+    },
     "tower.glb": {
       "stone_dark": {
         "base": "18a0fe16ae",
@@ -2133,6 +2478,12 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "transport_helicopter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "transport_plane.glb": {
@@ -2169,6 +2520,17 @@
       "roof_red": {
         "base": "64cb791bf9",
         "normal": "b354b3e49e"
+      }
+    },
+    "unmanned_submarine.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
+    "v2_rocket.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "wall_arm.glb": {
@@ -2231,6 +2593,11 @@
       "stone": {
         "base": "e8bb03eb3b",
         "normal": "ad638ce073"
+      }
+    },
+    "war_elephant.glb": {
+      "land_atlas": {
+        "base": "897a6ee053"
       }
     },
     "warehouse.glb": {

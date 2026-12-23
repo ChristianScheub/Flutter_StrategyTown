@@ -1,7 +1,7 @@
 import 'package:flutter_city_frontend/ui_scene/overlays/fog_plan.dart';
 import 'package:flutter_city_frontend/ui_scene/overlays/ground_shapes.dart';
 import 'package:flutter_city_frontend/ui_scene/terrain/chunk_key.dart';
-import 'package:flutter_city_frontend/widgets/mini_map.dart' show ExploredArea;
+import 'package:flutter_city_frontend/widgets/explored_area.dart' show ExploredArea;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 

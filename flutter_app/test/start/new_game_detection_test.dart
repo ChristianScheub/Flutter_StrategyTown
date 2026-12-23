@@ -29,7 +29,7 @@
 // and `start_flow_test.dart` do that), the zoom jump of a start (it is not part of the detection),
 // the other `_track*` reactions of `GameScreen` (round report, era, events, ...), the app-lifecycle
 // route to the autosaver (`paused` / `hidden`; only the 15-minute timer is used), anything on
-// Android or iOS, and the GPU renderer (the web/test build falls back to the flat map, as in the
+// Android or iOS, and the GPU renderer (the web/test build falls back to the classic map, as in the
 // other widget tests). It runs on the Dart VM (`flutter test`), not in a browser.
 //
 // A game started WHILE the screen is open is recorded from its complete start (the players, their units, the current
@@ -47,7 +47,7 @@ import 'package:flutter_city_frontend/services/recording/recording_session.dart'
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_3d_screen.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
-import 'package:flutter_city_frontend/widgets/mini_map.dart';
+import 'package:flutter_city_frontend/widgets/explored_area.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
