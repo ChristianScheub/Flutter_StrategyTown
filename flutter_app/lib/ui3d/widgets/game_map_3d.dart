@@ -869,6 +869,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// was laid out from.
   List<SceneObject> _layout = const [];
   List<Object?>? _layoutInputs;
+  final SceneCache _sceneCache = SceneCache();
 
   static bool _sameAll(List<Object?> a, List<Object?> b) {
     for (var i = 0; i < a.length; i++) {
@@ -1308,6 +1309,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           mines: widget.mines,
           selectedUnitId: widget.selectedUnitId,
           passengers: widget.passengers,
+          cache: _sceneCache,
+          terrain: farStamp,
         );
         _layoutInputs = inputs;
       }

@@ -129,7 +129,26 @@ abstract final class StatsService {
   /// The statistics of [playerId] in [state] (kept per state).
   static PlayerStats of(GameState state, String playerId) {
     final kept = _kept[state] ??= {};
-    return kept[playerId] ??= _compute(state, playerId);
+    return kept[playerId] ??= _compute(state, playerId, state.buildings, state.units);
+  }
+
+  /// [of] for every player of [playerIds], in their order. Buildings and units
+  /// are grouped by owner once (each group in the order of the list, so every
+  /// sum is added up as [of] does), instead of being gone through per player.
+  static List<PlayerStats> ofEach(GameState state, List<String> playerIds) {
+    final buildings = <String, List<Building>>{};
+    for (final b in state.buildings) {
+      (buildings[b.ownerID] ??= []).add(b);
+    }
+    final units = <String, List<Unit>>{};
+    for (final u in state.units) {
+      (units[u.ownerID] ??= []).add(u);
+    }
+    final kept = _kept[state] ??= {};
+    return [
+      for (final id in playerIds)
+        kept[id] ??= _compute(state, id, buildings[id] ?? const [], units[id] ?? const []),
+    ];
   }
 
   /// Every player still in the game, best score first (ties: by id, so the
@@ -146,13 +165,15 @@ abstract final class StatsService {
     return all;
   }
 
-  static PlayerStats _compute(GameState state, String id) {
+  /// [ownBuildings] and [ownUnits] hold every building and unit of [id] in the
+  /// order of the game's lists (they may hold others).
+  static PlayerStats _compute(GameState state, String id, List<Building> ownBuildings, List<Unit> ownUnits) {
     var cities = 0;
     var cityLevels = 0;
     final byType = <BuildingType, int>{};
     var levels = 0;
     var buildingPoints = 0;
-    for (final b in state.buildings) {
+    for (final b in ownBuildings) {
       if (b.ownerID != id) continue;
       if (b.type == BuildingType.cityCenter) {
         cities++;
@@ -172,7 +193,7 @@ abstract final class StatsService {
     var civilians = 0;
     var military = 0;
     var strength = 0.0;
-    for (final u in state.units) {
+    for (final u in ownUnits) {
       if (u.ownerID != id || u.type == UnitType.virtualTower) continue;
       unitsByType[u.type] = (unitsByType[u.type] ?? 0) + 1;
       if (u.isCombatUnit && u.type != UnitType.commander) {
@@ -189,7 +210,7 @@ abstract final class StatsService {
     final made = state.collectResourcesForPlayer(id, ResourcesCollection.empty());
     final production = {for (final r in ResourceType.values) r: made.getAmount(r)};
     final stock = {for (final r in ResourceType.values) r: current.getAmount(r)};
-    final upkeep = UpkeepRules.upkeepOf(state, id);
+    final upkeep = UpkeepRules.upkeepAmong(state, id, ownUnits);
 
     final technologies = state.researchOf(id).completed.length;
     final era = EraRules.eraOf(state, id);

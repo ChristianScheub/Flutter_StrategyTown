@@ -35,23 +35,24 @@ class TileMap extends Equatable {
   /// generated one); the seed then only shapes the forests and resources on its land. The shim
   /// of the older code: new code says what it means with [TileMap.generated] or [TileMap.fixed].
   TileMap({int? seed, WorldStyle style = WorldStyle.realistic, String? scenario})
-      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style,
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null, style,
             scenario != null && Maps.has(scenario) ? Maps.worldOf(scenario) : null,
             scenario != null && Maps.has(scenario) ? scenario : null);
 
   /// A generated world of the seed (a random one if none is given) in [style]: the free game.
   TileMap.generated({int? seed, WorldStyle style = WorldStyle.realistic})
-      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, style);
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null, style);
 
   /// The fixed map [mapId] (see [Maps]); the seed only shapes the forests and resources on its
   /// land. Throws a [MapNotLoadedError] for a map that is not there.
   TileMap.fixed(String mapId, {int? seed})
-      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null,
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null,
             WorldStyle.realistic, Maps.worldOf(mapId), mapId);
 
   /// The same map as it was made: the same seed, style and world, none of the changes of play. (What the
   /// terrain events use to work out the land of a game afresh.)
-  TileMap pristine() => TileMap._(seed, _Overrides(const {}), <String, Tile>{}, null, null, null, null, style, _world, mapId);
+  TileMap pristine() =>
+      TileMap._(seed, _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null, style, _world, mapId);
 
   /// The id of the fixed map this is (see [Maps]), or null for a generated world.
   final String? mapId;
@@ -101,9 +102,10 @@ class TileMap extends Equatable {
   final Map<int, Tile> _generatedByKey;
 
   TileMap._(this.seed, this._changes, this._generated,
-      [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, this._madeFrom,
-      this.style = WorldStyle.realistic, WorldSource? world, this.mapId])
-      : _generatedByKey = generatedByKey ?? <int, Tile>{},
+      [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, _Step? at, this._older,
+      this._previous, this.style = WorldStyle.realistic, WorldSource? world, this.mapId])
+      : _at = at ?? _Step.first(),
+        _generatedByKey = generatedByKey ?? <int, Tile>{},
         _grid = grid ?? _TileGrid(),
         _world = world ?? (style == WorldStyle.realistic ? WorldGen(seed) : null);
 
@@ -223,21 +225,28 @@ class TileMap extends Equatable {
 
   /// Returns a new map with [tile] replacing the tile at its position.
   TileMap withTile(Tile tile) {
+    final x = tile.position.x, y = tile.position.y;
+    final inRange = _inKeyRange(x, y);
+    final key = _tileKey(tile.position);
+    // What this map has changed there, for the history (null: the generated tile).
+    final before = inRange ? _overridesInt.at(_intKey(x, y), x, y) : _overrides[key];
+    // A full chunk of the history becomes the older one, and what was older is let go.
+    final full = _at.length >= _historyChunk;
     final next = TileMap._(
       seed,
-      _changes.withTile(_tileKey(tile.position), tile),
+      _changes.withTile(key, tile),
       _generated,
       _generatedByKey,
-      _inKeyRange(tile.position.x, tile.position.y)
-          ? _overridesInt.withTile(_intKey(tile.position.x, tile.position.y), tile.position.x, tile.position.y, tile)
-          : _overridesInt,
+      inRange ? _overridesInt.withTile(_intKey(x, y), x, y, tile) : _overridesInt,
       _grid,
-      (this, tile.position.x, tile.position.y),
+      _Step(full ? null : _at, x, y, before, tile),
+      full ? _at : _older,
+      WeakReference(this),
       style,
       _world,
       mapId,
     );
-    _grid.markOverridden(tile.position.x, tile.position.y);
+    _grid.markOverridden(x, y);
     return next;
   }
 
@@ -263,6 +272,8 @@ class TileMap extends Equatable {
       null,
       _grid,
       null,
+      null,
+      null,
       style,
       _world,
       mapId,
@@ -275,46 +286,82 @@ class TileMap extends Equatable {
   int waterKindAt(int x, int y) => _world?.kindAt(x, y) ?? WorldKind.land;
 
   /// The map [map] was made from with [withTile], and the tile it changed
-  /// (every other tile is the same), or null.
-  static (TileMap, int, int)? madeFrom(TileMap map) => map._madeFrom;
+  /// (every other tile is the same), or null: also when nothing else holds that
+  /// map any more, so that nobody could compare it with anything.
+  static (TileMap, int, int)? madeFrom(TileMap map) {
+    final previous = map._previous?.target;
+    return previous == null ? null : (previous, map._at.x, map._at.y);
+  }
 
-  /// See [madeFrom] (a field instead of an expando, whose table grew with
-  /// every map and was rebuilt often).
-  final (TileMap, int, int)? _madeFrom;
+  /// The map this one was made from (see [madeFrom]). Weak: a strong reference
+  /// kept every earlier map of a game, with its tables, alive.
+  final WeakReference<TileMap>? _previous;
+
+  /// The history of [sameBy] and [sameLand]: the change that made this map,
+  /// with those before it in the same chunk of at most [_historyChunk] changes,
+  /// and the chunk before that ([_older], whose own predecessor is not kept).
+  /// The steps hold no map, so earlier maps can be collected; they are never
+  /// changed, so maps made from the same map share them.
+  final _Step _at;
+  final _Step? _older;
+
+  /// At least as many as the steps [sameBy] and [sameLand] walk, so that two
+  /// chunks always reach that far back.
+  static const int _historyChunk = maxHistorySteps;
+
+  /// The most changes [sameBy] and [sameLand] can look back over.
+  static const int maxHistorySteps = 400;
+
+  /// How many changes [map] still remembers (bounded however long the game
+  /// runs; for tests of that bound).
+  static int historyLength(TileMap map) => map._at.length + (map._older?.length ?? 0);
 
   /// Whether [now] can be walked on exactly where [old] can: [now] is [old], or
   /// was made from it by [withTile] (at most [maxSteps] times), and none of the
   /// tiles changed on the way differs in [Tile.isWalkable]. False when that
   /// cannot be told (another way of making the map, or too many steps).
-  static bool sameLand(TileMap old, TileMap now, {int maxSteps = 400}) {
-    var m = now;
-    for (var steps = 0; !identical(m, old); steps++) {
-      final from = m._madeFrom;
-      if (from == null || steps >= maxSteps) return false;
-      final (before, x, y) = from;
-      if (m.getTileAt(x, y).isWalkable != before.getTileAt(x, y).isWalkable) return false;
-      m = before;
-    }
-    return true;
-  }
+  static bool sameLand(TileMap old, TileMap now, {int maxSteps = maxHistorySteps}) =>
+      identical(old, now) || _sameChain(old, now, _walkable, maxSteps);
+
+  static bool _walkable(Tile tile) => tile.isWalkable;
 
   /// Whether [a] and [b] agree on [of] for every tile: one is the other, or was
   /// made from it by [withTile] (at most [maxSteps] times), and none of the
   /// tiles changed on the way differs in [of]. False when that cannot be told
   /// (another way of making the map, or too many steps).
-  static bool sameBy(TileMap a, TileMap b, bool Function(Tile) of, {int maxSteps = 400}) =>
+  static bool sameBy(TileMap a, TileMap b, bool Function(Tile) of, {int maxSteps = maxHistorySteps}) =>
       identical(a, b) || _sameChain(a, b, of, maxSteps) || _sameChain(b, a, of, maxSteps);
 
   static bool _sameChain(TileMap old, TileMap now, bool Function(Tile) of, int maxSteps) {
-    var m = now;
-    for (var steps = 0; !identical(m, old); steps++) {
-      final from = m._madeFrom;
-      if (from == null || steps >= maxSteps) return false;
-      final (before, x, y) = from;
-      if (of(m.getTileAt(x, y)) != of(before.getTileAt(x, y))) return false;
-      m = before;
+    assert(maxSteps <= maxHistorySteps);
+    final target = old._at;
+    var step = now._at;
+    var older = now._older;
+    for (var steps = 0; !identical(step, target); steps++) {
+      // The first step of a map made another way: no earlier one.
+      if (step.length == 0 || steps >= maxSteps) return false;
+      // Every map of a history shares the generated tiles of [now].
+      final was = step.before ?? now._generatedAt(step.x, step.y);
+      if (of(step.after!) != of(was)) return false;
+      var earlier = step.previous;
+      if (earlier == null) {
+        earlier = older;
+        older = null;
+        if (earlier == null) return false;
+      }
+      step = earlier;
     }
     return true;
+  }
+
+  /// The generated tile at ([x], [y]), whatever has been changed since.
+  Tile _generatedAt(int x, int y) {
+    if (_TileGrid.covers(x, y)) {
+      final known = _grid._tiles[_TileGrid.chunkOf(x, y)]?[_TileGrid.slotOf(x, y)];
+      if (known != null) return known;
+    }
+    final position = Position(x: x, y: y);
+    return _generated[_tileKey(position)] ??= _withFish(_generateTile(position));
   }
 
   /// Tiles that differ from the generated terrain.
@@ -605,6 +652,8 @@ class TileMap extends Equatable {
       null,
       null,
       null,
+      null,
+      null,
       style,
       mapId == null ? null : Maps.worldOf(mapId),
       mapId,
@@ -613,6 +662,29 @@ class TileMap extends Equatable {
 
   @override
   List<Object?> get props => [seed, style, mapId, _overrides];
+}
+
+/// One change in the history of a map: the tile at ([x], [y]) went from
+/// [before] (null: the generated one) to [after]. The first step of a map that
+/// was not made by [TileMap.withTile] has [length] 0 and changes nothing.
+final class _Step {
+  /// The step before this one in the same chunk, or null.
+  final _Step? previous;
+  final int x, y;
+  final Tile? before, after;
+
+  /// The number of changes in the chunk up to and including this one.
+  final int length;
+
+  _Step(this.previous, this.x, this.y, this.before, Tile this.after) : length = (previous?.length ?? 0) + 1;
+
+  _Step.first()
+      : previous = null,
+        x = 0,
+        y = 0,
+        before = null,
+        after = null,
+        length = 0;
 }
 
 /// The changed tiles keyed by integer: a map, and the tiles changed since it

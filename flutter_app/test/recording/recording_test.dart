@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -235,6 +236,51 @@ void main() {
       expect(await saver.tick(), isFalse);
       expect(savedRounds.length, 2, reason: 'nothing was saved, so it tries again');
       expect(saver.savedRound, isNull);
+    });
+
+    test('ticks while a save is being written make no second one; a forced one waits for it', () async {
+      state = game;
+      var running = 0, most = 0, saves = 0;
+      final gates = <Completer<bool>>[];
+      final saver = AutoSaver(
+        read: () => state,
+        save: (s) async {
+          saves++;
+          most = max(most, ++running);
+          final gate = Completer<bool>();
+          gates.add(gate);
+          final ok = await gate.future;
+          running--;
+          return ok;
+        },
+        isOver: (_) => false,
+      );
+      // `hidden` and then `paused`.
+      final first = saver.tick();
+      expect(await saver.tick(), isFalse);
+      // Leaving to the menu meanwhile.
+      final forced = saver.tick(force: true);
+      expect(saves, 1);
+      gates[0].complete(true);
+      expect(await first, isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect(saves, 2);
+      gates[1].complete(true);
+      expect(await forced, isTrue);
+      expect(most, 1, reason: 'never two at once');
+    });
+
+    test('a save that throws does not block the next one', () async {
+      state = game;
+      var fails = true;
+      final saver = AutoSaver(
+        read: () => state,
+        save: (s) async => fails ? throw StateError('no') : true,
+        isOver: (_) => false,
+      );
+      await expectLater(saver.tick(), throwsStateError);
+      fails = false;
+      expect(await saver.tick(), isTrue);
     });
 
     test('a new or loaded game starts the count again', () async {

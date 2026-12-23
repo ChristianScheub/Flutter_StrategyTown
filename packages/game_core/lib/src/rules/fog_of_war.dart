@@ -103,6 +103,29 @@ class Vision {
     return vision;
   }
 
+  /// [Vision.of] with `reveal` for the end of a round, where every player is
+  /// looked at on the same buildings: [owned] holds their places by owner, so
+  /// that only the side's are gone through. Which tiles are seen does not
+  /// depend on the order the eyes are added in.
+  factory Vision._ofOwned(GameState state, String player, Map<String, List<Position>> owned) {
+    final side = sideOf(state, player);
+    final range = sightOf(state);
+    final vision = Vision._(_EyeCells(), {}, [], range, sideHasAgi(state, side) || spaceReveal(state, player));
+    for (final id in side) {
+      final places = owned[id];
+      if (places == null) continue;
+      for (var i = 0; i < places.length; i++) {
+        vision._add(places[i]);
+      }
+    }
+    for (final u in state.units) {
+      if (!side.contains(u.ownerID)) continue;
+      vision._add(u.position);
+      if (u.spec.vision > 0) vision._far.add((u.position, range + u.spec.vision));
+    }
+    return vision;
+  }
+
   // floor(v / sight) in whole numbers (a division in floating point was a large part of every look)
   static int _cell(int v) => v >= 0 ? v ~/ sight : -((-v + sight - 1) ~/ sight);
   static int _key(int x, int y) => (x + 100000) * 200001 + (y + 100000);
@@ -868,11 +891,57 @@ class FogRules {
       for (final b in state.buildings) b.ownerID,
       for (final u in state.units) u.ownerID,
     };
+    // The looks of all players are at the same buildings (only the memories
+    // change from one player to the next): grouped by owner and by id once.
+    final all = state.buildings;
+    final owned = <String, List<Position>>{};
+    final byId = <String, Building>{};
+    for (final b in all) {
+      (owned[b.ownerID] ??= []).add(b.position);
+      byId[b.id] = b;
+    }
+    // (With an id twice, what is seen of it depends on the player: looked up per look.)
+    final unique = byId.length == all.length;
     for (final id in players) {
-      final vision = Vision.of(next, id, reveal: true);
-      next = _remember(next, id, vision.sees, round: round);
+      final vision = Vision._ofOwned(next, id, owned);
+      next = unique
+          ? _rememberAll(next, id, vision, byId, round ?? state.turn)
+          : _remember(next, id, vision.sees, round: round);
     }
     return next;
+  }
+
+  /// [_remember] with everything in [vision], for a list of buildings whose ids
+  /// ([byId]) are all different: the side's buildings are not asked about (they
+  /// are never remembered), and what stands for a remembered building is found
+  /// in [byId] instead of in a table of the buildings seen.
+  static GameState _rememberAll(
+      GameState state, String player, Vision vision, Map<String, Building> byId, int seenIn) {
+    final side = Vision.sideOf(state, player);
+    final old = state.fogMemory[player] ?? FogMemory.empty;
+    Map<String, RememberedBuilding>? next;
+    Map<String, RememberedBuilding> edit() => next ??= Map.of(old.buildings);
+    final all = state.buildings;
+    for (var i = 0; i < all.length; i++) {
+      final b = all[i];
+      if (side.contains(b.ownerID) || !vision.sees(b.position)) continue;
+      final had = old.buildings[b.id];
+      if (had == null || had.round != seenIn || !identical(had.building, b)) {
+        edit()[b.id] = RememberedBuilding(b, seenIn);
+      }
+    }
+    old.buildings.forEach((key, r) {
+      final b = r.building;
+      final now = byId[key];
+      // Still standing there as remembered (nearly all): nothing to look at.
+      if (identical(now, b) && !side.contains(b.ownerID)) return;
+      if (!vision.sees(b.position)) return;
+      // (One on another tile is forgotten whether it is in sight there or not.)
+      if (now == null || now.position != b.position || side.contains(now.ownerID)) edit().remove(key);
+    });
+    final changed = next;
+    if (changed == null) return state;
+    return state.copyWith(fogMemory: {...state.fogMemory, player: FogMemory(changed)});
   }
 
   /// How far [player] sees from [at] (farther with a scout plane there).
@@ -1118,6 +1187,38 @@ class _BuildingCells {
     return true;
   }
 
+  /// Takes the last building of [now] into the cells when [now] is [was] with
+  /// one building added at the end (its place is the largest, so its cell stays
+  /// ascending); false when [now] differs otherwise.
+  bool _appendOne(List<Building> was, List<Building> now) {
+    if (now.length != was.length + 1) return false;
+    final owners = _skip != null;
+    for (var i = 0; i < was.length; i++) {
+      final a = was[i], b = now[i];
+      if (identical(a, b)) continue;
+      final p = a.position, q = b.position;
+      if (p.x != q.x || p.y != q.y) return false;
+      if (owners && a.ownerID != b.ownerID) return false;
+    }
+    final added = now[was.length];
+    if (owners && _skipped(added.ownerID)) return true;
+    final p = added.position;
+    final key = _key(Position.floorShift(p.x, _shift), Position.floorShift(p.y, _shift));
+    final cell = _cells[key];
+    final n = cell?.at.length ?? 0;
+    final at = Int32List(n + 1), xs = Int32List(n + 1), ys = Int32List(n + 1);
+    if (cell != null) {
+      at.setRange(0, n, cell.at);
+      xs.setRange(0, n, cell.xs);
+      ys.setRange(0, n, cell.ys);
+    }
+    at[n] = was.length;
+    xs[n] = p.x;
+    ys[n] = p.y;
+    _cells[key] = _CellPlaces(at, xs, ys);
+    return true;
+  }
+
   static const _shift = 4;
   static int _key(int cx, int cy) => (cx + 1048576) * 2097152 + (cy + 1048576);
 
@@ -1126,7 +1227,7 @@ class _BuildingCells {
     if (identical(buildings, was)) return _cells;
     // A list that differs only in buildings (a level, a unit trained) has the
     // same cells.
-    if (was != null && _samePlaces(was, buildings)) {
+    if (was != null && (_samePlaces(was, buildings) || _appendOne(was, buildings))) {
       _list = buildings;
       return _cells;
     }

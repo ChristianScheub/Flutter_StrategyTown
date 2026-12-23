@@ -3,6 +3,7 @@ import '../models/buildings/building.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/diplomacy_factors.dart';
 import '../models/game/game_state.dart';
+import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import 'diplomacy_rules.dart';
 
@@ -96,7 +97,11 @@ class DiplomacyOpinion {
     final factors = <DiplomacyFactor>[];
     if (a == b) return DiplomacyOpinion(a, b, factors);
     final turn = state.turn;
-    final incidents = state.diplomacy.incidents;
+    // The incidents between the two, in the order of the list (the sums below add up in that order).
+    final incidents = [
+      for (final i in state.diplomacy.incidents)
+        if ((i.actor == b && i.victim == a) || (i.actor == a && i.victim == b)) i,
+    ];
 
     // What the incidents between them still weigh, one line per kind.
     for (final kind in IncidentKind.values) {
@@ -157,9 +162,9 @@ class DiplomacyOpinion {
   /// The pressure of land competition between [a] and [b] (see [referenceGap]).
   static List<DiplomacyFactor> _landFactors(GameState state, String a, String b) {
     final reference = referenceGap(state);
-    final mine = [for (final c in state.buildings) if (c.ownerID == a && c.type == BuildingType.cityCenter) c.position];
-    final theirs = [for (final c in state.buildings) if (c.ownerID == b && c.type == BuildingType.cityCenter) c.position];
-    if (mine.isEmpty || theirs.isEmpty) return const [];
+    final cities = _cityPositions[state.buildings] ??= _cityPositionsOf(state.buildings);
+    final mine = cities[a], theirs = cities[b];
+    if (mine == null || theirs == null) return const [];
     var nearest = 1 << 30;
     final crowding = <int>{};
     for (var j = 0; j < theirs.length; j++) {
@@ -180,6 +185,17 @@ class DiplomacyOpinion {
     }
     return out;
   }
+
+  /// Where the cities of each player stand, worked out once per list of buildings.
+  static Map<String, List<Position>> _cityPositionsOf(List<Building> buildings) {
+    final cities = <String, List<Position>>{};
+    for (final c in buildings) {
+      if (c.type == BuildingType.cityCenter) (cities[c.ownerID] ??= []).add(c.position);
+    }
+    return cities;
+  }
+
+  static final Expando<Map<String, List<Position>>> _cityPositions = Expando();
 
   /// How the others think of [player]: the reputation weights of what it did
   /// (treaties broken, alliances left) that have not faded, summed (zero or

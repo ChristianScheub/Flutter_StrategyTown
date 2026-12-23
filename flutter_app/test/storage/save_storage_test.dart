@@ -77,6 +77,28 @@ void main() {
     });
   });
 
+  group('packing off the main isolate', () {
+    final long = List.generate(3000, (i) => '{"e":"cmd","n":$i,"text":"Zürich – 東京 🏰"}').join('\n');
+
+    test('gives the same string as packing on it', () async {
+      expect(await SaveCodec.packInBackground(long), SaveCodec.pack(long));
+      expect(await RecordingCodec.encodeInBackground(long), RecordingCodec.encode(long));
+    });
+
+    test('a save stores the game and the recording as they were when it was asked for', () async {
+      var recorded = long;
+      RecordingSave.textToSave = () => recorded;
+      final expected = SaveCodec.pack(jsonEncode(game.toJson()));
+      final saving = SaveGameService.saveGame(game, name: 'x');
+      recorded = 'later';
+      expect(await saving, isTrue);
+      final key = (await SaveGameService.getSaveList()).last['key'] as String;
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(key), expected);
+      expect(prefs.getString(RecordingSave.keyFor(key)), RecordingCodec.encode(long));
+    });
+  });
+
   group('moving the saves to a larger store', () {
     test('everything arrives unchanged, the games packed, and only then leaves the old store', () async {
       final to = MemoryStore();

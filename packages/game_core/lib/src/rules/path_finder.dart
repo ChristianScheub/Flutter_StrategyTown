@@ -1089,23 +1089,31 @@ class _Context {
       buildingTiles = previous.buildingTiles;
       return;
     }
-    final buildings = state.buildings;
-    final tiles = buildingTiles = _BuildingTiles(buildings.length);
-    for (var i = 0; i < buildings.length; i++) {
-      final b = buildings[i];
-      final x = b.position.x, y = b.position.y;
-      final k = PathFinder._key(x, y);
-      if (b.ownerID == unit.ownerID) {
-        // own
-      } else if (atWar(b.ownerID)) {
-        // The last hostile building on a tile is the one asked about.
-        tiles.mark(k, x, y, _BuildingTiles.hostile | (b is Wall || CombatRules.fallsByDamage(b) ? _BuildingTiles.wall : 0),
-            _BuildingTiles.hostile | _BuildingTiles.wall);
-      } else {
-        // At peace, in a pact or allied: its walls and buildings still keep me out.
-        tiles.mark(k, x, y, _BuildingTiles.foreign, 0);
+    // Where the buildings stand is indexed once ([_BuildingIndex]); only whose
+    // they are to this owner is worked out here.
+    final index = _BuildingIndex.of(state.buildings);
+    final keys = index.keys;
+    final marks = Uint8List(keys.length);
+    buildingTiles = _BuildingTiles(keys, marks);
+    final slot = index.slot, ownerOf = index.ownerOf, flags = index.flags;
+    // Per owner: 0 not asked yet, 1 the unit's own, 2 at war, 3 not at war.
+    final kinds = Uint8List(index.owners.length);
+    for (var i = 0, n = state.buildings.length; i < n; i++) {
+      final o = ownerOf[i];
+      var kind = kinds[o];
+      if (kind == 0) {
+        final other = index.owners[o];
+        kind = kinds[o] = other == unit.ownerID ? 1 : (atWar(other) ? 2 : 3);
       }
-      if (b.type == BuildingType.dam) tiles.mark(k, x, y, _BuildingTiles.dam, 0);
+      final at = slot[i], flag = flags[i];
+      if (kind == 2) {
+        // The last hostile building on a tile is the one asked about.
+        marks[at] = (marks[at] & _BuildingTiles.notHostileWall) | _BuildingTiles.hostile | (flag & _BuildingTiles.wall);
+      } else if (kind == 3) {
+        // At peace, in a pact or allied: its walls and buildings still keep me out.
+        marks[at] |= _BuildingTiles.foreign;
+      }
+      marks[at] |= flag & _BuildingTiles.dam;
     }
   }
 
@@ -1471,25 +1479,19 @@ final class _ReachMap extends MapBase<Position, int> {
 
 /// The tiles with buildings as a unit's searches see them: per tile key a few
 /// marks (a building of someone I am not at war with, a dam, a hostile
-/// building and whether that is a wall), in an open-addressing table sized
-/// for the buildings once (no growing, one probe for all questions).
+/// building and whether that is a wall). The table of the keys is the one of
+/// [_BuildingIndex], the marks are the context's own; a key of the table
+/// without marks counts as a tile without a building.
 final class _BuildingTiles {
   static const foreign = 1, dam = 2, hostile = 4, wall = 8;
+  static const notHostileWall = 0xff - hostile - wall;
 
   final List<int> _keys;
   final Uint8List _marks;
 
-  _BuildingTiles._(this._keys, this._marks);
+  _BuildingTiles(this._keys, this._marks);
 
-  factory _BuildingTiles(int buildings) {
-    var cap = 16;
-    while (cap < 2 * buildings + 2) {
-      cap *= 2;
-    }
-    return _BuildingTiles._(List<int>.filled(cap, -1), Uint8List(cap));
-  }
-
-  static final none = _BuildingTiles(0);
+  static final none = _BuildingTiles(List<int>.filled(16, -1), Uint8List(16));
 
   static int _slot(int x, int y, int cap) =>
       ((x + PathFinder._shift) * 92821 + (y + PathFinder._shift)) % cap;
@@ -1505,22 +1507,127 @@ final class _BuildingTiles {
       i = i + 1 == cap ? 0 : i + 1;
     }
   }
+}
 
-  /// Takes the marks [clear] off tile [k] and puts [set] on.
-  void mark(int k, int x, int y, int set, int clear) {
-    final keys = _keys, cap = keys.length;
-    var i = _slot(x, y, cap);
-    while (true) {
-      final kk = keys[i];
-      if (kk == k) break;
-      if (kk == -1) {
-        keys[i] = k;
+/// What the marks of a list of buildings need of each building, whoever asks:
+/// its place in the table of tile keys, its owner and whether it is a wall (or
+/// falls like one) or a dam. A pure function of the list, kept for the lists
+/// asked last: a new list rewrites only the entries whose building stands
+/// elsewhere, changed its owner or its type. Keys are only added to the table
+/// (so the marks made before stay right); a full table is made anew.
+final class _BuildingIndex {
+  List<int> keys;
+  int _used = 0;
+  Int32List slot = Int32List(0), ownerOf = Int32List(0);
+  Uint8List flags = Uint8List(0);
+  final List<String> owners = [];
+  final Map<String, int> _ownerIds = {};
+
+  /// The list the entries describe.
+  List<Building> _list = const [];
+
+  _BuildingIndex(int buildings) : keys = List<int>.filled(_capacity(buildings), -1);
+
+  static int _capacity(int tiles) {
+    var cap = 16;
+    while (cap < 2 * tiles + 2) {
+      cap *= 2;
+    }
+    return cap;
+  }
+
+  /// The indexes of the lists asked last, the latest first: with fog of war the
+  /// game's list and the list a player sees are asked in turns.
+  static final List<_BuildingIndex> _kept = [];
+  static const _keptCount = 3;
+
+  static _BuildingIndex of(List<Building> buildings) {
+    var found = -1;
+    for (var i = 0; i < _kept.length; i++) {
+      if (identical(_kept[i]._list, buildings)) {
+        found = i;
         break;
       }
-      i = i + 1 == cap ? 0 : i + 1;
     }
-    final was = _marks[i];
-    _marks[i] = (was - (was & clear)) | set;
+    var follow = false;
+    if (found < 0) {
+      follow = true;
+      // The one of the closest length is followed; a list of quite another
+      // length (another view of the game) gets an index of its own.
+      var closest = 1 << 30;
+      for (var i = 0; i < _kept.length; i++) {
+        final apart = (_kept[i]._list.length - buildings.length).abs();
+        if (apart < closest) {
+          closest = apart;
+          found = i;
+        }
+      }
+      if (closest > buildings.length >> 4 && _kept.length < _keptCount) found = -1;
+    }
+    var index = found < 0 ? null : _kept[found];
+    if (index == null || follow && !index._follow(buildings)) {
+      index = _BuildingIndex(buildings.length).._follow(buildings);
+    }
+    if (found >= 0) {
+      _kept.removeAt(found);
+    } else if (_kept.length == _keptCount) {
+      _kept.removeLast();
+    }
+    _kept.insert(0, index);
+    return index;
+  }
+
+  /// Makes the entries those of [now]; false when the table has no room left
+  /// (the index is then of no further use).
+  bool _follow(List<Building> now) {
+    final before = _list;
+    final length = now.length;
+    if (length > slot.length) {
+      final room = length + (length >> 3) + 16;
+      slot = Int32List(room)..setRange(0, slot.length, slot);
+      ownerOf = Int32List(room)..setRange(0, ownerOf.length, ownerOf);
+      flags = Uint8List(room)..setRange(0, flags.length, flags);
+    }
+    final kept = before.length;
+    for (var i = 0; i < length; i++) {
+      final b = now[i];
+      if (i < kept) {
+        final a = before[i];
+        if (identical(a, b) ||
+            a.position.x == b.position.x &&
+                a.position.y == b.position.y &&
+                a.ownerID == b.ownerID &&
+                a.type == b.type &&
+                (a is Wall) == (b is Wall)) {
+          continue;
+        }
+      }
+      final x = b.position.x, y = b.position.y;
+      final k = PathFinder._key(x, y);
+      final cap = keys.length;
+      var at = _BuildingTiles._slot(x, y, cap);
+      while (keys[at] != k) {
+        if (keys[at] == -1) {
+          // At most half full, so that a look-up ends after a few steps.
+          if (2 * (_used + 1) + 2 > cap) return false;
+          keys[at] = k;
+          _used++;
+          break;
+        }
+        at = at + 1 == cap ? 0 : at + 1;
+      }
+      slot[i] = at;
+      var owner = _ownerIds[b.ownerID];
+      if (owner == null) {
+        owner = _ownerIds[b.ownerID] = owners.length;
+        owners.add(b.ownerID);
+      }
+      ownerOf[i] = owner;
+      flags[i] = (b is Wall || CombatRules.fallsByDamage(b) ? _BuildingTiles.wall : 0) |
+          (b.type == BuildingType.dam ? _BuildingTiles.dam : 0);
+    }
+    _list = now;
+    return true;
   }
 }
 
