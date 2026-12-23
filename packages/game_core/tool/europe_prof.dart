@@ -18,8 +18,8 @@ import 'package:riverpod/riverpod.dart';
 ///   LEVEL      the level of every computer country (easy)
 ///   SIDE       the level that plays the human's side, empty: the human's side does nothing (hardRules)
 ///   FOG        fog of war on (false)
-///   EVENTLOG   the event log on (true: `GameEventLog.enabled`; the app has it only with `--dart-define=EVENT_LOG=true`)
-///   VERBOSE    the `[AI]` line per computer turn (true: the default of `TurnOrchestrator.verbose`; in the app like EVENTLOG)
+///   EVENTLOG   the event log on (false, as in the app: `--dart-define=EVENT_LOG=true` switches it on there)
+///   VERBOSE    the `[AI]` line per computer turn (false, as in the app)
 ///   SECTIONS   time the parts of the agent turn (false)
 ///   FACTION    the human's country (DEU)
 ///   CHECKSUMS  print the checksum of the state after every round (false): two builds that play the same game print the same
@@ -30,8 +30,8 @@ const _rounds = int.fromEnvironment('ROUNDS', defaultValue: 20);
 const _level = String.fromEnvironment('LEVEL', defaultValue: 'easy');
 const _side = String.fromEnvironment('SIDE', defaultValue: 'hardRules');
 const _fog = bool.fromEnvironment('FOG', defaultValue: false);
-const _eventLog = bool.fromEnvironment('EVENTLOG', defaultValue: true);
-const _verbose = bool.fromEnvironment('VERBOSE', defaultValue: true);
+const _eventLog = bool.fromEnvironment('EVENTLOG', defaultValue: false);
+const _verbose = bool.fromEnvironment('VERBOSE', defaultValue: false);
 const _sections = bool.fromEnvironment('SECTIONS', defaultValue: false);
 const _faction = String.fromEnvironment('FACTION', defaultValue: 'DEU');
 const _checksums = bool.fromEnvironment('CHECKSUMS', defaultValue: false);

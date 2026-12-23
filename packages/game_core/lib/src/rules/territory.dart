@@ -1,4 +1,3 @@
-import 'dart:collection';
 import 'dart:typed_data';
 
 import '../models/buildings/building.dart';
@@ -230,7 +229,7 @@ final class Territory {
     for (var k = kept; k < next.length; k++) {
       claimed += _enter(next, k, claims, tiles);
     }
-    return Territory._(UnmodifiableListView(next), tiles, claims, claimed, area, buildings);
+    return Territory._(List.unmodifiable(next), tiles, claims, claimed, area, buildings);
   }
 
   /// Whether [now] in the place of [was] only adds claims: no city (its land comes from the [CityArea]), the same tile and
@@ -338,7 +337,7 @@ final class Territory {
       final s = sources[i];
       if (tiles.putIfAbsent(s.x, s.y, i) && claims.get(s.x, s.y) < 0) claimed++;
     }
-    return Territory._(UnmodifiableListView(sources), tiles, claims, claimed, area, buildings);
+    return Territory._(List.unmodifiable(sources), tiles, claims, claimed, area, buildings);
   }
 
   /// Calls [visit] with the tile and the Manhattan distance of every tile of the diamond of [s].
