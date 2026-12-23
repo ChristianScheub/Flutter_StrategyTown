@@ -30,18 +30,35 @@ class AutoSaver {
   int? _savedRound;
   DateTime? _savedAt;
 
+  /// The save that is being written, if any.
+  Future<bool>? _running;
+
   /// The round of the last autosave (none yet: null).
   int? get savedRound => _savedRound;
 
   /// Saves if there is something new. [force]: also inside [minGap]. Returns
-  /// whether a save was made.
+  /// whether a save was made. While a save is being written another tick does
+  /// nothing (the app going to the background says so twice); a forced one
+  /// waits for it and then saves.
   Future<bool> tick({bool force = false}) async {
+    while (_running != null) {
+      if (!force) return false;
+      try {
+        await _running;
+      } catch (_) {} // its own caller gets the error
+    }
     final state = read();
     if (_isOver(state) || state.playerManager.playerIds.isEmpty) return false;
     if (_savedRound == state.turn && !force) return false;
     final at = _savedAt;
     if (!force && at != null && _clock().difference(at) < minGap) return false;
-    final ok = await save(state);
+    final running = _running = save(state);
+    final bool ok;
+    try {
+      ok = await running;
+    } finally {
+      _running = null;
+    }
     if (ok) {
       _savedRound = state.turn;
       _savedAt = _clock();

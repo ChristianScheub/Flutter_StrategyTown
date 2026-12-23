@@ -80,13 +80,20 @@ class Observation {
     ]);
 
     // The opponents that matter: nearest, weakest, strongest.
-    double strength(String id) => state.units
-        .where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander)
-        .fold(0.0, (s, u) => s + AiView.strengthOf(u));
+    // Strength, cities and distance are asked in the comparisons of the sorts, so each is worked out once: the sums
+    // of one pass over the units add up a player's fighters in the order of the list.
+    final strengths = <String, double>{};
+    for (final u in state.units) {
+      if (u.isCombatUnit && u.type != UnitType.commander) {
+        strengths[u.ownerID] = (strengths[u.ownerID] ?? 0.0) + AiView.strengthOf(u);
+      }
+    }
+    double strength(String id) => strengths[id] ?? 0.0;
     int cities(String id) =>
         state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
     final planning = AiView(state, me, planning: true);
-    int distance(String id) => planning.cityDistanceTo(id) ?? 100;
+    final distances = <String, int>{};
+    int distance(String id) => distances[id] ??= planning.cityDistanceTo(id) ?? 100;
 
     final pick = <String?>[null, null, null];
     if (others.isNotEmpty) {

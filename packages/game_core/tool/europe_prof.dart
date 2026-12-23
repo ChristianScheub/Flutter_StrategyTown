@@ -18,8 +18,8 @@ import 'package:riverpod/riverpod.dart';
 ///   LEVEL      the level of every computer country (easy)
 ///   SIDE       the level that plays the human's side, empty: the human's side does nothing (hardRules)
 ///   FOG        fog of war on (false)
-///   EVENTLOG   the app's event log on (true: `GameEventLog.enabled`, as `main.dart` sets it)
-///   VERBOSE    the app's `[AI]` line per computer turn (true: the default of `TurnOrchestrator.verbose`)
+///   EVENTLOG   the event log on (true: `GameEventLog.enabled`; the app has it only with `--dart-define=EVENT_LOG=true`)
+///   VERBOSE    the `[AI]` line per computer turn (true: the default of `TurnOrchestrator.verbose`; in the app like EVENTLOG)
 ///   SECTIONS   time the parts of the agent turn (false)
 ///   FACTION    the human's country (DEU)
 ///   CHECKSUMS  print the checksum of the state after every round (false): two builds that play the same game print the same
@@ -86,6 +86,7 @@ Future<void> _run() async {
   final sums = <String>[];
   final wall = Stopwatch()..start();
   var playedRounds = 0;
+  var breaths = 0, everyStep = 0; // later pauses of the measured rounds: as `nextTurnAsync` makes them, and after every step
   for (var t = 1; t <= _warmup + _rounds; t++) {
     var s = c.read(gameStateProvider);
     if (s.isGameOver) {
@@ -121,12 +122,19 @@ Future<void> _run() async {
     final first = ids.isEmpty ? 0 : s.turn % ids.length;
     var last = s;
     var k = 0, worst = 0;
+    // The later pauses of `nextTurnAsync` (after the one before the first step): one whenever a slice of work has been done.
+    var pauses = 0, sinceBreath = 0;
     var worstId = '-';
     final lap = Stopwatch()..start();
     for (final step in orch.runAiPlayersSteps(s)) {
       last = step;
       final us = lap.elapsedMicroseconds;
       lap.reset();
+      sinceBreath += us;
+      if (sinceBreath >= TurnService.slice.inMicroseconds) {
+        pauses++;
+        sinceBreath = 0;
+      }
       if (ids.isNotEmpty && k < ids.length) {
         final id = ids[(first + k) % ids.length];
         perPlayer[id] = (perPlayer[id] ?? 0) + us;
@@ -163,6 +171,8 @@ Future<void> _run() async {
     totals['end'] = totals['end']! + finish + update;
     totals['flush'] = totals['flush']! + flush;
     playedRounds++;
+    breaths += pauses;
+    everyStep += k;
     final name = (c.read(gameStateProvider).playerManager.getPlayer(worstId)?.name ?? worstId).padRight(14);
     _out('${'$t'.padLeft(5)}  ${_ms(side)}    ${_ms(countries)}       $name ${_ms(worst)}  ${_ms(finish + update)}   ${_ms(flush)}   '
         '${_ms(total)}  ${'${_lines - linesBefore}'.padLeft(13)}  ${(_chars - charsBefore).toString().padLeft(6)}');
@@ -198,6 +208,9 @@ Future<void> _run() async {
   if (_checksums) _out('  checksums by round: ${sums.join(' ')}');
   _out('  checksum of the last state: ${GameRecorder.checksum(fin)} (round ${fin.turn})');
   _out('  agent errors ${TurnOrchestrator.agentErrors}; at the end: buildings ${fin.buildings.length}, units ${fin.units.length}, round ${fin.turn}');
-  _out('  waiting the app adds on top: ${TurnService.breath.inMilliseconds} ms x (${totals.isEmpty ? 0 : (fin.playerManager.allPlayers.where((p) => p.isAI).length + 2)}) = '
-      '${TurnService.breath.inMilliseconds * (fin.playerManager.allPlayers.where((p) => p.isAI).length + 2)} ms a round');
+  final rounds = playedRounds == 0 ? 1 : playedRounds;
+  final first = TurnService.firstBreath.inMilliseconds, later = TurnService.breath.inMilliseconds;
+  _out('  waiting the app adds on top: $first ms before the first step + ${(breaths / rounds).toStringAsFixed(1)} pauses of $later ms a round = '
+      '${(first + later * breaths / rounds).round()} ms (slice ${TurnService.slice.inMilliseconds} ms; a pause after every computer country '
+      'would be ${(everyStep / rounds).toStringAsFixed(1)} pauses; a browser may round a 0 ms pause up to 4 ms)');
 }

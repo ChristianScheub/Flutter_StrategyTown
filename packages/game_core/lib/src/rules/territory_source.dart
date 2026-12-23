@@ -34,7 +34,10 @@ final class TerritorySource {
 
   /// The source of [building]. Its age is the place of the building in the list of buildings (the older first), which is also
   /// the place of the source in [Territory.sources].
-  factory TerritorySource.of(Building building) {
+  factory TerritorySource.of(Building building) => building.territorySource;
+
+  /// Works the source of [building] out anew: what [Building.territorySource] keeps. Ask [TerritorySource.of].
+  factory TerritorySource.fresh(Building building) {
     final (tier, radius) = claimOf(building);
     return TerritorySource._(
       id: building.id,
