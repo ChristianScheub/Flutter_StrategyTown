@@ -22,7 +22,7 @@ class SaveEntry {
 
   static SaveEntry of(Map<String, dynamic> data) => SaveEntry(
         data['key'] as String? ?? '',
-        data['name'] as String? ?? 'Unnamed save',
+        data['name'] as String? ?? tr('saveList:unnamed'),
         DateTime.tryParse(data['timestamp'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
         (data['round'] as num?)?.toInt(),
       );
@@ -31,10 +31,13 @@ class SaveEntry {
   /// "Round 8 · 7 min ago", from a day back "Round 8 · 11 Dec, 09:41".
   String details(DateTime now) {
     final when = now.difference(time).inHours < 24 ? ago(time, now) : date(time, now);
-    return turn == null ? when : 'Round $turn · $when';
+    return turn == null ? when : tr('saveList:round', args: {'turn': turn!, 'when': when});
   }
 
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static List<String> get _months => [
+        tr('saveDates:jan'), tr('saveDates:feb'), tr('saveDates:mar'), tr('saveDates:apr'), tr('saveDates:may'), tr('saveDates:jun'),
+        tr('saveDates:jul'), tr('saveDates:aug'), tr('saveDates:sep'), tr('saveDates:oct'), tr('saveDates:nov'), tr('saveDates:dec'),
+      ];
 
   /// "11 Dec, 09:41" ("11 Dec 2025, 09:41" in another year).
   static String date(DateTime time, DateTime now) {
@@ -46,11 +49,11 @@ class SaveEntry {
   /// "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", or the date.
   static String ago(DateTime time, DateTime now) {
     final d = now.difference(time);
-    if (d.inMinutes < 1) return 'just now';
-    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-    if (d.inHours < 24) return '${d.inHours} h ago';
-    if (d.inDays == 1) return 'yesterday';
-    if (d.inDays < 7) return '${d.inDays} days ago';
+    if (d.inMinutes < 1) return tr('saveDates:justNow');
+    if (d.inMinutes < 60) return tr('saveDates:minutesAgo', args: {'count': d.inMinutes});
+    if (d.inHours < 24) return tr('saveDates:hoursAgo', args: {'count': d.inHours});
+    if (d.inDays == 1) return tr('saveDates:yesterday');
+    if (d.inDays < 7) return tr('saveDates:daysAgo', args: {'count': d.inDays});
     return '${time.day}.${time.month}.${time.year}';
   }
 }

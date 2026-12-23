@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'faction_colors.dart';
 
 /// What the display knows about the factions of a scenario that does not change while the game is played: who owns
@@ -156,9 +157,9 @@ class FactionView {
   String labelFor(int i) {
     final name = nameOf(i);
     if (!showCounts && i != own) return name;
-    if (out[i]) return '$name · out';
+    if (out[i]) return tr('factionLabel:out', args: {'name': name});
     final n = cities[i];
-    return '$name\n$n ${n == 1 ? 'city' : 'cities'}';
+    return tr('factionLabel:cities', count: n, args: {'name': name});
   }
 
   @override

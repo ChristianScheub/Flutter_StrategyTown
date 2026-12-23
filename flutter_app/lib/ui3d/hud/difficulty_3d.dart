@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
 import '../../l10n/engine_texts.dart';
 import 'hud_style.dart';
 
@@ -210,7 +211,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
                         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                       Row(children: [
                         Flexible(
-                          child: Text(level.label,
+                          child: Text(level.nameIn(context),
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
                         ),
@@ -228,7 +229,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
                         duration: const Duration(milliseconds: 160),
                         alignment: Alignment.topLeft,
                         child: Text(
-                          level.description,
+                          aiDifficultyDescription(level),
                           maxLines: open ? null : 1,
                           overflow: open ? TextOverflow.visible : TextOverflow.ellipsis,
                           style: const TextStyle(color: HudStyle.muted, fontSize: 12.5, height: 1.3),

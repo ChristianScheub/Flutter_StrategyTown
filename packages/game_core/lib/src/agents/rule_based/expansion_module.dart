@@ -1,4 +1,3 @@
-import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
@@ -9,6 +8,7 @@ import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
+import 'unit_places.dart';
 
 /// Settlers: found the first city, then look for good new land and settle it.
 class ExpansionModule {
@@ -29,7 +29,7 @@ class ExpansionModule {
         .map((u) => u.id)
         .toList();
     for (final id in ids) {
-      final unit = GameState.unitById(s.state.units, id);
+      final unit = UnitPlaces.find(s.state.units, id);
       if (unit == null || !unit.canAct || s.state.isEmbarked(unit.id) || mem.settleHeld.contains(id)) continue;
       final v = AiView(s.state, s.playerId);
       if (v.myCities.isEmpty) {

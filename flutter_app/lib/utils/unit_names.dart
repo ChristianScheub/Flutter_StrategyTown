@@ -1,5 +1,7 @@
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
+
 /// The name of [type], for [count] of them ("1 Knight", "33 Knights").
 String troopName(UnitType type, int count) {
   final name = UnitSpecs.of(type).name;
@@ -14,12 +16,12 @@ String armyName(Iterable<Unit> units) {
   for (final u in units) {
     byType[u.type] = (byType[u.type] ?? 0) + 1;
   }
-  if (byType.isEmpty) return 'No units';
+  if (byType.isEmpty) return tr('unitNames:none');
   final kinds = byType.entries.toList()
     ..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.index.compareTo(b.key.index));
   final shown = [for (final e in kinds.take(2)) '${e.value} ${troopName(e.key, e.value)}'];
   final rest = kinds.skip(2).fold<int>(0, (n, e) => n + e.value);
-  return [...shown, if (rest > 0) '$rest more'].join(' + ');
+  return [...shown, if (rest > 0) tr('unitNames:more', args: {'count': rest})].join(' + ');
 }
 
 /// "(3, −12)": a tile as the player reads it.

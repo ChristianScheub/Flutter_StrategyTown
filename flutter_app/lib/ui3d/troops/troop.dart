@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/unit_names.dart';
 import '../hud/building_fall.dart';
 
@@ -247,13 +248,20 @@ class TroopAttack {
     final who = _attackerName;
     final whom = _targetName;
     final parts = <String>[
-      if (killed > 0) 'destroyed ${[for (final e in losses.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', ')}',
+      if (killed > 0)
+        tr('troopAttack:destroyed', args: {
+          'units': [for (final e in losses.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', '),
+        }),
       if (killed == 0 && healthBefore > healthAfter)
-        '−${healthBefore - healthAfter} health ($healthAfter/$maxHealthBefore left)',
-      if (buildingDestroyed) 'destroyed the ${building!.displayName}',
-      if (buildingCaptured) 'captured the ${building!.displayName}',
+        tr('troopAttack:healthLoss', args: {'loss': healthBefore - healthAfter, 'after': healthAfter, 'max': maxHealthBefore}),
+      if (buildingDestroyed) tr('troopAttack:destroyedBuilding', args: {'building': building!.displayName}),
+      if (buildingCaptured) tr('troopAttack:capturedBuilding', args: {'building': building!.displayName}),
     ];
-    return '$who attacked $whom: ${parts.isEmpty ? 'no effect' : parts.join('; ')}.';
+    return tr('troopAttack:summary', args: {
+      'who': who,
+      'whom': whom,
+      'what': parts.isEmpty ? tr('troopAttack:noEffect') : parts.join('; '),
+    });
   }
 
   /// "2 Soldier Troops", or "2 units" when they are of different kinds.
@@ -265,15 +273,23 @@ class TroopAttack {
     };
     final n = attackers.length;
     final type = types.length == 1 ? types.single : null;
-    return type == null ? '$n ${n == 1 ? 'unit' : 'units'}' : '$n ${troopName(type, n)}';
+    return type == null
+        ? tr('troopAttack:unitsCount', count: n)
+        : tr('troopAttack:namedUnits', args: {'count': n, 'name': troopName(type, n)});
   }
 
   /// "the Commander", "3 Archers", "2 units" or "the City Center".
   String get _targetName {
-    if (unitsBefore == 0) return building == null ? 'the tile' : 'the ${building!.displayName}';
-    if (unitsBefore == 1) return 'the ${troopName(before.keys.single, 1)}';
-    if (before.length == 1) return '$unitsBefore ${troopName(before.keys.single, unitsBefore)}';
-    return '$unitsBefore units';
+    if (unitsBefore == 0) {
+      return building == null
+          ? tr('troopAttack:theTile')
+          : tr('troopAttack:theBuilding', args: {'building': building!.displayName});
+    }
+    if (unitsBefore == 1) return tr('troopAttack:theUnit', args: {'name': troopName(before.keys.single, 1)});
+    if (before.length == 1) {
+      return tr('troopAttack:namedUnits', args: {'count': unitsBefore, 'name': troopName(before.keys.single, unitsBefore)});
+    }
+    return tr('troopAttack:countUnits', args: {'count': unitsBefore});
   }
 
   /// Gives the orders through [dispatch], one attack per unit, in the planned

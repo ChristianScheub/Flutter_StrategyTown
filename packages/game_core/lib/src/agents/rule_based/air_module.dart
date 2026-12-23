@@ -1,4 +1,3 @@
-import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
 import '../../models/map/position.dart';
@@ -25,6 +24,7 @@ import 'covert_module.dart';
 import 'counter_picker.dart';
 import 'map_scan.dart';
 import 'ai_profile.dart';
+import 'unit_places.dart';
 
 /// The AI's air force: trains fighters and bombers at its airfields and flies
 /// them. Aircraft only operate within fuel range of an airfield: they strike
@@ -202,7 +202,7 @@ class AirModule {
 
   // ---- flying -----------------------------------------------------------------
 
-  Unit? _unit(String id) => GameState.unitById(s.state.units, id);
+  Unit? _unit(String id) => UnitPlaces.find(s.state.units, id);
 
   int _homeDistance(Position p) {
     var best = 1 << 30;

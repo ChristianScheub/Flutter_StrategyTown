@@ -2,7 +2,6 @@ import 'dart:math';
 
 import '../../rules/movement_rules.dart';
 import '../../models/game/game_events.dart';
-import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../rules/event_rules.dart';
@@ -10,6 +9,7 @@ import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_view.dart';
+import 'unit_places.dart';
 
 /// Random events: a ruin of its own holds a technology for whoever of its
 /// units steps on it first. Every player is told that one appeared, not
@@ -85,7 +85,7 @@ class RuinModule {
 
   /// The seeker it sent before, or the lightest fighter on land.
   Unit? _seeker(Position home) {
-    final kept = mem.ruinSeeker == null ? null : GameState.unitById(s.state.units, mem.ruinSeeker!);
+    final kept = mem.ruinSeeker == null ? null : UnitPlaces.find(s.state.units, mem.ruinSeeker!);
     if (kept != null) return kept;
     final v = AiView(s.state, me);
     Unit? best;

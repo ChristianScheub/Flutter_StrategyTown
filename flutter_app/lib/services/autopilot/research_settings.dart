@@ -1,13 +1,20 @@
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
+
+
 /// What the research autopilot researches.
 enum ResearchGoal {
   recommended('Recommended path', 'Follows the star of the tech tree.'),
   era('Reach an era', 'Researches what opens the chosen era, key technology first.'),
   tech('Reach one technology', 'Researches the technology and everything it needs.');
 
-  final String label, help;
-  const ResearchGoal(this.label, this.help);
+  final String _label, _help;
+  const ResearchGoal(this._label, this._help);
+
+  String get label => tr('researchGoal:$name.title', fallback: _label);
+  String get help => tr('researchGoal:$name.help', fallback: _help);
 }
 
 /// Breaks ties between technologies that fit the goal.
@@ -16,8 +23,10 @@ enum ResearchPreference {
   economy('Economy'),
   military('Military');
 
-  final String label;
-  const ResearchPreference(this.label);
+  final String _label;
+  const ResearchPreference(this._label);
+
+  String get label => tr('researchPreference:$name.title', fallback: _label);
 }
 
 /// The settings of the research autopilot (app only, saved next to the game).

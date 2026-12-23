@@ -116,7 +116,7 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
               context.t('autopilotHub:miners'): UnitType.miner,
             }.entries)
               if (workers.modeOf(e.value) != WorkerMode.off)
-                context.t('autopilotHub:workerMode', args: {'kind': e.key, 'mode': workers.modeOf(e.value).label.toLowerCase()}),
+                context.t('autopilotHub:workerMode', args: {'kind': e.key, 'mode': context.t('workerMode:${workers.modeOf(e.value).name}.inSentence')}),
           ];
           return parts.isEmpty ? context.t('autopilotHub:nothingOn') : parts.join(' · ');
         case AutopilotArea.research:
@@ -135,7 +135,7 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
               : context.t('autopilotHub:rotationOff');
         case AutopilotArea.repair:
           return repair.enabled
-              ? context.t('autopilotHub:repairsItself', args: {'scope': repair.scope.label.toLowerCase()})
+              ? context.t('autopilotHub:repairsItself', args: {'scope': context.t('repairScope:${repair.scope.name}.inSentence')})
               : context.t('autopilotHub:repairOff');
         case AutopilotArea.upgrades:
           return upgrades.isOn

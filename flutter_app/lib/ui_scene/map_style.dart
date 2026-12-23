@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_texts.dart';
 import '../services/settings_service.dart';
 
 /// How the map is drawn. A setting of the player, changeable in a running game
@@ -11,8 +12,11 @@ enum MapStyle {
   /// The map drawn by the 3D engine (flutter_scene): richer, needs a strong device.
   realistic('Realistic (beta)');
 
-  final String label;
-  const MapStyle(this.label);
+  final String _label;
+  const MapStyle(this._label);
+
+  /// The name of the style in the language of the app.
+  String get label => tr('mapStyle:$name', fallback: _label);
 
   MapStyle get other => this == classic ? realistic : classic;
 

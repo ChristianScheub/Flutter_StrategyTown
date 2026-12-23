@@ -25,6 +25,7 @@ import 'event_response.dart';
 import 'front_builder.dart';
 import 'map_scan.dart';
 import 'tactics.dart';
+import 'unit_places.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.
@@ -562,7 +563,7 @@ class MilitaryModule {
     return _lastView = AiView(s.state, s.playerId);
   }
 
-  Unit? _unit(String id) => GameState.unitById(s.state.units, id);
+  Unit? _unit(String id) => UnitPlaces.find(s.state.units, id);
 
   void _stayNearCity(Unit unit, AiView v) {
     final city = v.nearestCity(unit.position);

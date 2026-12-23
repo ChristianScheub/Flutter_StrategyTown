@@ -393,4 +393,10 @@ accepted commands were logged and replayed without any computer logic (checksums
   merged by the owner's choice (no measurable time gain). PR 540 waits for the owner (+63 % late computer time, +42 %
   without the new wars) and is being brought up to date with main. AI speed session: nothing worth doing left in the
   military module itself; now on the cost of one move in the engine. Path session: upgrade command.
+- **20:46** Merged: PR 540 (owner's decision; known cost about +63 % computer time in late rounds), PR 584 (a computer
+  looks a unit up from its last place; same games; rounds 81-130 seed 4 128 -> 87 s, seed 2 68 -> 59 s, seed 1 none),
+  PR 581 (upgrade command, about -1.4 % instructions). Diplomacy: three tries without a measurable gain, nothing pushed.
+  In work: unit index, conceal and the path context in the engine (path session); the largest computer module over several
+  seeds and the grouping of units by owner in AiView (AI speed session); the time PR 540's own code costs (former idle
+  army session). Not measured as a whole since these merges; last at f864e99a (20:00).
 

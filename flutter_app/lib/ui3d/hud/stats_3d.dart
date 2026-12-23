@@ -16,6 +16,7 @@ import 'income_view.dart';
 import 'weather_report.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_sentences.dart';
 
 /// The statistics over the 3D map: the ranking with the score split into its
 /// parts first, then a tab each for the economy, the military, the buildings,
@@ -63,11 +64,11 @@ class Stats3D extends ConsumerStatefulWidget {
   };
 
   static String categoryName(ScoreCategory c) => switch (c) {
-        ScoreCategory.economy => 'Economy',
-        ScoreCategory.military => 'Military',
-        ScoreCategory.cities => 'Cities',
-        ScoreCategory.buildings => 'Buildings',
-        ScoreCategory.research => 'Research',
+        ScoreCategory.economy => tr('statsCategory:economy'),
+        ScoreCategory.military => tr('statsCategory:military'),
+        ScoreCategory.cities => tr('statsCategory:cities'),
+        ScoreCategory.buildings => tr('statsCategory:buildings'),
+        ScoreCategory.research => tr('statsCategory:research'),
       };
 
   @override
@@ -663,7 +664,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       for (var i = 0; i < others.length; i++)
         for (var j = i + 1; j < others.length; j++)
           if (_state.diplomacy.status(others[i], others[j]) case final st when st != DiplomaticStatus.peace)
-            context.t('stats:betweenPair', args: {'a': _name(others[i]), 'b': _name(others[j]), 'status': st.label.toLowerCase()}),
+            context.t('stats:betweenPair', args: {'a': _name(others[i]), 'b': _name(others[j]), 'status': st.inSentence}),
     ];
     if (lines.isEmpty) return const [];
     return [

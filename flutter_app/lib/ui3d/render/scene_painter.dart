@@ -13,6 +13,7 @@ import '../theme/ui3d_theme.dart';
 import 'ambient_clock.dart';
 import 'building_eras.dart';
 import 'by_identity.dart';
+import '../../l10n/app_texts.dart';
 import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
 import 'claim_preview.dart';
@@ -1248,7 +1249,13 @@ class ScenePainter extends CustomPainter {
       final name = _signText(g.name, far ? 11.5 : 12.5, FontWeight.w700, const Color(0xFFFFFFFF));
       final sub = far
           ? null
-          : _signText(status == null ? word : '$word · ${g.open ? 'open' : 'closed'}', 10.5, FontWeight.w400, const Color(0xFFD3D9E2));
+          : _signText(
+              status == null
+                  ? word
+                  : (g.open ? tr('scenePainter:statusOpen', args: {'status': word}) : tr('scenePainter:statusClosed', args: {'status': word})),
+              10.5,
+              FontWeight.w400,
+              const Color(0xFFD3D9E2));
       // (far out "at peace" and "your land" are not said: most are, and the dot shows the own land by its blue)
       final marked = !far || g.passage || (status != null && status != DiplomaticStatus.peace);
       final text = sub == null || name.width > sub.width ? name.width : sub.width;
@@ -1444,7 +1451,7 @@ class ScenePainter extends CustomPainter {
             const Color(0xFF0F2A3A),
             _planBlue
           ),
-        PlanSpot.gate => ('Gate', const Color(0xFF131A24), _planGold),
+        PlanSpot.gate => (tr('scenePainter:gate'), const Color(0xFF131A24), _planGold),
         PlanSpot.blocked => ('\u00d7', const Color(0xFF2A1512), _planRed),
       };
       if (text.isEmpty) continue;
