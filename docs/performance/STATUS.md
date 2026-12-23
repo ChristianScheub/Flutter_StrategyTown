@@ -383,4 +383,14 @@ accepted commands were logged and replayed without any computer logic (checksums
   PR 555 (war target kept): the owner chose the middle way (anew in every round in which war is decided, reused only in the
   one after), to be merged once checked; not rebuilt yet. The AI speed session also works on units moving back and forth
   (14 % of combat moves). PR 540: the win-back hour is over, asked to finish.
+- **19:10** PR 564 merged (upgrade module, same result, about -1 %). PR 569 merged (undefended cities are attacked by the
+  units that reach them; asked for by the owner; no measurable cost over three games). PR 540 NOT merged: on current main it
+  makes the computers' rounds 81-130 77 % slower (254 -> 449 s over three games), far above the +28 % the owner's ok was
+  based on; asked again, a variant without the new wars is being measured. PR 555 (middle way) still in work. Next: the path
+  session takes the upgrade command in the rules, the AI speed session the military module (the largest block).
+- **20:00** Measured main at f864e99a (with PRs 555, 564, 569): rounds 1-20 4.0-4.2 s, 1-40 13.0-13.7 s (both goals
+  met); late rounds 81-100 35 s, 101-120 48 s, 121-130 26 s (goal 7 s per 20 rounds; still 5 to 7 times that). PR 555
+  merged by the owner's choice (no measurable time gain). PR 540 waits for the owner (+63 % late computer time, +42 %
+  without the new wars) and is being brought up to date with main. AI speed session: nothing worth doing left in the
+  military module itself; now on the cost of one move in the engine. Path session: upgrade command.
 

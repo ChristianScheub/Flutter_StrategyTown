@@ -422,6 +422,11 @@ class AiExperiment {
   /// 'breakPeace', to compare both ways of playing in one game. Empty in play.
   static final Set<String> oldWar = {};
 
+  /// Simulations: computer players that work out the war target of the
+  /// diplomacy anew every round, as before 'keepWarPlan', to compare both ways
+  /// in one game. Empty in play.
+  static final Set<String> eachRound = {};
+
   /// Simulations: computer players that may step back by land, as before
   /// 'noStepBack', to compare both ways in one game. Empty in play.
   static final Set<String> stepBack = {};

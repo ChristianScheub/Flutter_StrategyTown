@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../services/save_game_service.dart';
 import '../game_screen.dart';
 import 'load_game_screen.dart';
@@ -36,7 +37,7 @@ class StartFlow {
           await Maps.ensureLoaded(start.mapId, layerId: start.regions, loader: ref.read(mapBytesLoaderProvider));
         } catch (e) {
           debugPrint('The map of ${scenario.id} could not be loaded: $e');
-          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The scenario could not be loaded.')));
+          if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:scenarioNotLoaded'))));
           return;
         }
       }
@@ -50,7 +51,7 @@ class StartFlow {
       if (outcome is StartBusy) return; // a start is already running: this tap is the second one
       if (outcome is StartFailed) debugPrint('The scenario could not be started: ${outcome.error}\n${outcome.trace}');
       if (outcome is! GameStarted) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The scenario could not be started.')));
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:scenarioNotStarted'))));
         return;
       }
       if (!context.mounted) return;
@@ -73,7 +74,7 @@ class StartFlow {
     if (latest == null || !context.mounted) return;
     final ok = await open(context, ref, latest['key'] as String);
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That save could not be loaded.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:saveNotLoaded'))));
     }
   }
 
@@ -82,7 +83,7 @@ class StartFlow {
     if (key == null || !context.mounted) return;
     final ok = await open(context, ref, key);
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That save could not be loaded.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:saveNotLoaded'))));
     }
   }
 }

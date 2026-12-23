@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 
 import '../camera/iso_camera.dart';
 import '../theme/ui3d_theme.dart';
+import 'building_eras.dart';
 import 'model_cache.dart';
 import 'scene.dart' show SceneKind, SceneObject, WallLink;
 import 'scene_detail.dart';
@@ -15,6 +16,13 @@ part 'land_unit_models.dart';
 part 'special_models.dart';
 part 'air_sea_models.dart';
 part 'civil_unit_models.dart';
+part 'building_details.dart';
+part 'sailing_ships.dart';
+part 'era_kit.dart';
+part 'era_civic.dart';
+part 'era_economy.dart';
+part 'era_military.dart';
+part 'era_future.dart';
 
 /// Points around one spot of the map: x and y in tiles (x down-right,
 /// y down-left), z in base pixels upwards. Models are written in these units.
@@ -54,13 +62,8 @@ class ModelPainter {
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
 
-  static const Color _stone = Color(0xFFBDB3A3);
-  static const Color _stoneDark = Color(0xFF9C9182);
-  static const Color _wood = Color(0xFF9A6B3F);
-  static const Color _plaster = Color(0xFFEDE1C6);
-  static const Color _roofRed = Color(0xFFB0472E);
-  static const Color _roofSlate = Color(0xFF55606E);
-  static const Color _roofThatch = Color(0xFFC9A24B);
+  static const Color _stoneDark = Color(0xFF8D857A);
+  static const Color _wood = Color(0xFF80603F);
   static const Color _dark = Color(0xFF2B2420);
   static const Color _steel = Color(0xFF7F8A93);
 
@@ -79,7 +82,6 @@ class ModelPainter {
 
   static Color _shade(Color c, double f) => Color(ColorMath.shade(c.toARGB32(), f));
 
-  static Color _tint(Color c, Color owner, double t) => Color.lerp(c, owner, t)!;
 
   void _fill(Canvas canvas, List<Offset> pts, Color c) {
     _p
@@ -90,6 +92,10 @@ class ModelPainter {
 
   /// The camera is so far out that the fine details of the land units cannot be seen (set in [beginFrame]).
   bool _far = false;
+
+  /// Whether the fine work of buildings and ships (courses, tiles, windows,
+  /// planks) is drawn: not from further out than the soldiers' small parts.
+  bool get _fine => !_far;
 
   /// While a land unit is drawn from far: hair lines are left out.
   bool _noHairLines = false;
@@ -152,6 +158,7 @@ class ModelPainter {
     _fill(canvas, [o.p(ax, -ay, h), o.p(ax, ay, h), o.p(ax, 0, h + rise)], _shade(gable, 0.72));
     // front slope (lit)
     _fill(canvas, [o.p(x0, y1, h), o.p(x1, y1, h), r1, r0], roof);
+    _tiles(canvas, o.p(x0, y1, h), o.p(x1, y1, h), r0, r1);
     _stroke(canvas, r0, r1, _shade(roof, 0.6), 0.8);
   }
 
@@ -163,6 +170,7 @@ class ModelPainter {
     _fill(canvas, [o.p(x0, y0, h), o.p(x0, y1, h), r1, r0], _shade(roof, 0.95));
     _fill(canvas, [o.p(-ax, ay, h), o.p(ax, ay, h), o.p(0, ay, h + rise)], gable);
     _fill(canvas, [o.p(x1, y0, h), o.p(x1, y1, h), r1, r0], _shade(roof, 0.7));
+    _tiles(canvas, o.p(x1, y0, h), o.p(x1, y1, h), r0, r1);
     _stroke(canvas, r0, r1, _shade(roof, 0.6), 0.8);
   }
 
@@ -174,6 +182,8 @@ class ModelPainter {
     _fill(canvas, [o.p(x0, y0, h), o.p(x0, y1, h), apex], _shade(roof, 1.05));
     _fill(canvas, [o.p(x1, y0, h), o.p(x1, y1, h), apex], _shade(roof, 0.7));
     _fill(canvas, [o.p(x0, y1, h), o.p(x1, y1, h), apex], roof);
+    _tiles(canvas, o.p(x0, y1, h), o.p(x1, y1, h), apex, apex);
+    _tiles(canvas, o.p(x1, y0, h), o.p(x1, y1, h), apex, apex);
   }
 
   /// A cone roof over a round tower of radius r (tiles).
@@ -223,458 +233,50 @@ class ModelPainter {
 
   // Buildings ----------------------------------------------------------------
 
-  /// Draws [b] standing at [ground] in [owner]'s colour.
-  void building(Canvas canvas, Building b, Offset ground, Color owner, double t, {List<WallLink> links = const []}) {
+  /// The eras the buildings are drawn in (see [BuildingEras]); set by the map
+  /// before it draws.
+  BuildingEras eras = BuildingEras.none;
+
+  /// Draws [b] standing at [ground] in [owner]'s colour, in the style of the
+  /// era of its owner ([eras]) or of [era] if given.
+  void building(Canvas canvas, Building b, Offset ground, Color owner, double t, {List<WallLink> links = const [], int? era}) {
     final level = b.level.clamp(1, 8);
     final s = 1 + 0.06 * (math.min(level, 6) - 1);
     final o = _Iso(ground, s);
-    final roof = _tint(_roofRed, owner, 0.3);
-    double top; // height of the model's top, for the badges
-    switch (b.type) {
-      case BuildingType.cityCenter:
-        top = _cityCenter(canvas, o, owner, roof, level, t);
-      case BuildingType.farm:
-        top = _farm(canvas, o, owner, t);
-      case BuildingType.mine:
-        top = _mine(canvas, o, owner, t);
-      case BuildingType.lumberCamp:
-        top = _lumberCamp(canvas, o, owner, t);
-      case BuildingType.warehouse:
-        _groundShadow(canvas, o, 0.3, 0.2, 14);
-        _box(canvas, o, 0.3, 0.2, 13, _wood);
-        _door(canvas, o, 0.2, -0.08, 0.08, 0, 9);
-        _gable(canvas, o, 0.3, 0.2, 13, 9, _tint(_roofSlate, owner, 0.25), _wood);
-        _flag(canvas, o.p(0.3, 0, 13 + 4), owner, t, height: 10);
-        top = 26;
-      case BuildingType.barracks:
-        _groundShadow(canvas, o, 0.32, 0.22, 15);
-        _box(canvas, o, 0.32, 0.22, 15, _stone);
-        _door(canvas, o, 0.22, -0.06, 0.06, 0, 8);
-        _door(canvas, o, 0.22, -0.24, -0.16, 8, 12);
-        _door(canvas, o, 0.22, 0.16, 0.24, 8, 12);
-        _fill(canvas, [o.p(-0.12, 0.222, 14), o.p(0.12, 0.222, 14), o.p(0.12, 0.222, 9), o.p(-0.12, 0.222, 9)], owner);
-        _crenels(canvas, o, 0.32, 0.22, 15, _stoneDark);
-        _flag(canvas, o.p(-0.25, -0.15, 15), owner, t);
-        top = 30;
-      case BuildingType.defensiveTower:
-        _groundShadow(canvas, o, 0.15, 0.15, 36);
-        _box(canvas, o, 0.15, 0.15, 34, _stone);
-        _door(canvas, o, 0.15, -0.05, 0.05, 0, 7);
-        _door(canvas, o, 0.15, -0.03, 0.03, 20, 25);
-        _box(canvas, o, 0.19, 0.19, 4, _stoneDark, z0: 34);
-        _crenels(canvas, o, 0.19, 0.19, 38, _stoneDark, n: 3);
-        _flag(canvas, o.p(0, 0, 38), owner, t);
-        top = 52;
-      case BuildingType.flakTower:
-        _groundShadow(canvas, o, 0.2, 0.2, 30);
-        _box(canvas, o, 0.2, 0.2, 28, const Color(0xFFA8A8A0));
-        _door(canvas, o, 0.2, -0.05, 0.05, 0, 7);
-        for (final (x, y) in [(-0.1, -0.1), (0.1, -0.1), (-0.1, 0.1), (0.1, 0.1)]) {
-          final base = o.p(x, y, 28);
-          _stroke(canvas, base, base.translate(3, -7), _dark, 1.6);
-          _fill(canvas, [base.translate(-2, 0), base.translate(2, 0), base.translate(2, -2), base.translate(-2, -2)],
-              const Color(0xFF5E605C));
-        }
-        _fill(
-            canvas, [o.p(-0.21, 0.201, 24), o.p(0.21, 0.201, 24), o.p(0.21, 0.201, 21), o.p(-0.21, 0.201, 21)], owner);
-        top = 40;
-      case BuildingType.library:
-        _groundShadow(canvas, o, 0.26, 0.2, 16);
-        _box(canvas, o, 0.26, 0.2, 15, _plaster);
-        for (var i = 0; i < 4; i++) {
-          final x = -0.2 + i * 0.133;
-          _stroke(canvas, o.p(x, 0.205, 0), o.p(x, 0.205, 14), const Color(0xFFD4C5A3), 1.4);
-        }
-        _door(canvas, o, 0.2, -0.04, 0.04, 0, 8);
-        _hip(canvas, o, 0.26, 0.2, 15, 9, _tint(const Color(0xFF3E6E8E), owner, 0.25));
-        top = 28;
-      case BuildingType.university:
-        _groundShadow(canvas, o, 0.3, 0.22, 22);
-        _box(canvas, o, 0.3, 0.22, 20, _plaster);
-        for (var i = 0; i < 3; i++) {
-          _door(canvas, o, 0.22, -0.22 + i * 0.18, -0.14 + i * 0.18, 11, 16, const Color(0xFF34495E));
-        }
-        _door(canvas, o, 0.22, -0.05, 0.05, 0, 9);
-        _hip(canvas, o, 0.3, 0.22, 20, 6, _tint(_roofSlate, owner, 0.25));
-        // dome
-        final c = o.p(0, 0, 27);
-        _p.color = const Color(0xFF6E9DB8);
-        canvas.drawArc(Rect.fromCenter(center: c, width: 16 * o.s, height: 16 * o.s), math.pi, math.pi, true, _p);
-        _p.color = const Color(0xFF9CC3D8);
-        canvas.drawArc(Rect.fromCenter(center: c.translate(-2 * o.s, 0), width: 8 * o.s, height: 12 * o.s), math.pi,
-            math.pi, true, _p);
-        _flag(canvas, c.translate(0, -8 * o.s), owner, t, height: 8);
-        top = 42;
-      case BuildingType.sawmill:
-        _groundShadow(canvas, o, 0.24, 0.18, 12);
-        _box(canvas, o, 0.24, 0.18, 11, _wood);
-        _doorRight(canvas, o, 0.24, -0.08, 0.08, 0, 8);
-        _gable(canvas, o, 0.24, 0.18, 11, 8, roof, _wood);
-        _saw(canvas, o.p(-0.05, 0.36, 6), 5 * o.s, t);
-        _logs(canvas, o.p(0.3, 0.3), o.s);
-        top = 22;
-      case BuildingType.mill:
-        _groundShadow(canvas, o, 0.14, 0.14, 26);
-        _box(canvas, o, 0.14, 0.14, 24, _plaster);
-        _door(canvas, o, 0.14, -0.04, 0.04, 0, 7);
-        _cone(canvas, o, 0.17, 24, 10, roof);
-        _sails(canvas, o.p(0.05, 0.2, 22), 17 * o.s, t);
-        top = 40;
-      case BuildingType.masonsLodge:
-        _groundShadow(canvas, o, 0.24, 0.18, 12);
-        _box(canvas, o, 0.24, 0.18, 11, _stoneDark);
-        _door(canvas, o, 0.18, -0.05, 0.05, 0, 7);
-        _gableY(canvas, o, 0.24, 0.18, 11, 8, _tint(_roofSlate, owner, 0.25), _stoneDark);
-        for (final (x, y) in [(0.33, 0.05), (0.33, 0.22), (0.2, 0.34)]) {
-          _box(canvas, _Iso(o.p(x, y), o.s), 0.05, 0.05, 4, _stone);
-        }
-        top = 22;
-      case BuildingType.market:
-        top = _market(canvas, o, owner);
-      case BuildingType.fortress:
-        top = _fortress(canvas, o, owner, roof, t);
-      case BuildingType.harbour:
-        // pier over the water, a crane and a store
-        _fill(canvas, [o.p(-0.1, -0.45, 2), o.p(0.1, -0.45, 2), o.p(0.1, 0.45, 2), o.p(-0.1, 0.45, 2)], _wood);
-        for (var i = 0; i < 5; i++) {
-          final y = -0.4 + i * 0.2;
-          _stroke(canvas, o.p(0.1, y, 2), o.p(0.1, y, -3), _shade(_wood, 0.6), 1.2);
-        }
-        _box(canvas, _Iso(o.p(-0.22, -0.2), o.s), 0.14, 0.14, 10, _plaster);
-        _gable(canvas, _Iso(o.p(-0.22, -0.2), o.s), 0.14, 0.14, 10, 7, roof, _plaster);
-        _stroke(canvas, o.p(0.05, 0.2, 2), o.p(0.05, 0.2, 22), _wood, 1.6);
-        _stroke(canvas, o.p(0.05, 0.2, 22), o.p(0.3, 0.35, 18), _wood, 1.4);
-        _stroke(canvas, o.p(0.3, 0.35, 18), o.p(0.3, 0.35, 8), _dark, 0.6);
-        _flag(canvas, o.p(-0.22, -0.2, 17), owner, t, height: 8);
-        top = 26;
-      case BuildingType.dam:
-        _groundShadow(canvas, o, 0.45, 0.13, 12);
-        _box(canvas, o, 0.45, 0.13, 12, _stone);
-        for (var i = 0; i < 3; i++) {
-          final x = -0.3 + i * 0.3;
-          _door(canvas, o, 0.13, x - 0.04, x + 0.04, 0, 6, const Color(0xFF6FB4D2));
-          _fill(
-              canvas,
-              [o.p(x - 0.04, 0.14, 0), o.p(x + 0.04, 0.14, 0), o.p(x + 0.06, 0.32, 0), o.p(x - 0.06, 0.32, 0)],
-              const Color(0xAAE8F6FB));
-        }
-        _fill(canvas, [o.p(-0.1, 0.131, 11), o.p(0.1, 0.131, 11), o.p(0.1, 0.131, 8), o.p(-0.1, 0.131, 8)], owner);
-        top = 18;
-      case BuildingType.wall when links.isNotEmpty:
-        top = _joinedWall(canvas, ground, s, links, owner);
-      case BuildingType.wall:
-        _groundShadow(canvas, o, 0.36, 0.36, 10);
-        _box(canvas, o, 0.36, 0.36, 10, _stone);
-        _crenels(canvas, o, 0.36, 0.36, 10, _stoneDark, n: 4);
-        _fill(canvas, [o.p(-0.08, 0.361, 9), o.p(0.08, 0.361, 9), o.p(0.08, 0.361, 6), o.p(-0.08, 0.361, 6)], owner);
-        top = 16;
-      case BuildingType.airfield:
-        // runway along x and a hangar
-        _fill(
-            canvas, [o.p(-0.48, -0.12), o.p(0.48, -0.12), o.p(0.48, 0.12), o.p(-0.48, 0.12)], const Color(0xFF55585A));
-        for (var i = 0; i < 4; i++) {
-          final x = -0.4 + i * 0.22;
-          _fill(canvas, [o.p(x, -0.015), o.p(x + 0.1, -0.015), o.p(x + 0.1, 0.015), o.p(x, 0.015)],
-              const Color(0xFFEDEDED));
-        }
-        final h = _Iso(o.p(-0.2, -0.33), o.s);
-        _box(canvas, h, 0.16, 0.12, 9, const Color(0xFF9DA4A8));
-        _gable(canvas, h, 0.16, 0.12, 9, 5, _tint(const Color(0xFF8A9298), owner, 0.35), const Color(0xFF9DA4A8));
-        _flag(canvas, o.p(0.35, -0.3), owner, t, height: 12);
-        top = 20;
-      case BuildingType.housing:
-        // A few small houses, more with each level, back ones first.
-        final homes = [(-0.2, -0.18), (0.18, -0.16), (-0.02, 0.16), if (level >= 2) (0.26, 0.2), if (level >= 3) (-0.28, 0.22)]
-          ..sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
-        for (final (x, y) in homes) {
-          final h = _Iso(o.p(x, y), o.s);
-          _groundShadow(canvas, h, 0.1, 0.09, 8);
-          _box(canvas, h, 0.1, 0.09, 8, _plaster);
-          _door(canvas, h, 0.09, -0.025, 0.025, 0, 5);
-          _gable(canvas, h, 0.1, 0.09, 8, 5, roof, _plaster);
-        }
-        top = 18;
-      case BuildingType.greatLibrary:
-        // A temple of learning: steps, columns, a pediment.
-        _groundShadow(canvas, o, 0.36, 0.28, 22);
-        _box(canvas, o, 0.38, 0.3, 3, _stone);
-        _box(canvas, o, 0.32, 0.24, 16, _plaster, z0: 3);
-        for (var i = 0; i < 6; i++) {
-          final x = -0.28 + i * 0.112;
-          _stroke(canvas, o.p(x, 0.25, 3), o.p(x, 0.25, 18), const Color(0xFFF7F0DE), 2.2);
-        }
-        _door(canvas, o, 0.24, -0.05, 0.05, 3, 13);
-        _gable(canvas, o, 0.32, 0.24, 19, 8, _tint(const Color(0xFF5E35B1), owner, 0.2), _plaster);
-        _flag(canvas, o.p(0, 0, 27), owner, t, height: 10);
-        top = 40;
-      case BuildingType.arena:
-        // An oval ring of stone with arches, open in the middle.
-        _groundShadow(canvas, o, 0.42, 0.42, 14);
-        final ring = <Offset>[], inner = <Offset>[], low = <Offset>[];
-        for (var i = 0; i <= 24; i++) {
-          final a = i / 24 * 2 * math.pi;
-          ring.add(o.p(0.42 * math.cos(a), 0.42 * math.sin(a), 14));
-          low.add(o.p(0.42 * math.cos(a), 0.42 * math.sin(a), 0));
-          inner.add(o.p(0.28 * math.cos(a), 0.28 * math.sin(a), 14));
-        }
-        // The front half of the wall (y > 0 faces the viewer).
-        for (var i = 0; i < 24; i++) {
-          _fill(canvas, [low[i], low[i + 1], ring[i + 1], ring[i]], _shade(_stone, 0.75 + 0.25 * math.sin(i / 24 * 2 * math.pi)));
-        }
-        _fill(canvas, ring, _stone);
-        _fill(canvas, inner, const Color(0xFFD9C48F));
-        for (var i = 2; i < 12; i += 2) {
-          final a = i / 24 * 2 * math.pi;
-          _door(canvas, _Iso(o.p(0.42 * math.cos(a), 0.42 * math.sin(a)), o.s), 0, -0.025, 0.025, 2, 8);
-        }
-        _flag(canvas, o.p(0.3, -0.3, 14), owner, t, height: 10);
-        top = 28;
-      case BuildingType.granary:
-        // Two round stores with cone roofs and a shed.
-        _groundShadow(canvas, o, 0.3, 0.24, 20);
-        for (final (x, y) in [(-0.14, -0.1), (0.14, 0.08)]) {
-          final g = _Iso(o.p(x, y), o.s);
-          _box(canvas, g, 0.12, 0.12, 18, _shade(_plaster, 0.92));
-          _cone(canvas, g, 0.15, 18, 9, _roofThatch);
-        }
-        final shed = _Iso(o.p(-0.12, 0.22), o.s);
-        _box(canvas, shed, 0.12, 0.08, 7, _wood);
-        _gable(canvas, shed, 0.12, 0.08, 7, 4, _tint(_roofThatch, owner, 0.3), _wood);
-        top = 34;
-      case BuildingType.lighthouse:
-        // A tall white tower with red bands and a light on top.
-        _groundShadow(canvas, o, 0.14, 0.14, 46);
-        _box(canvas, o, 0.16, 0.16, 6, _stone);
-        _box(canvas, o, 0.11, 0.11, 42, const Color(0xFFF2EEE6), z0: 6);
-        for (final z in [14.0, 28.0]) {
-          _box(canvas, o, 0.115, 0.115, 5, _tint(const Color(0xFFC0392B), owner, 0.2), z0: z);
-        }
-        _box(canvas, o, 0.14, 0.14, 2, _dark, z0: 48);
-        final light = o.p(0, 0, 53);
-        _p.color = const Color(0xE6FFE68C);
-        canvas.drawCircle(light, 5 * o.s, _p);
-        _cone(canvas, o, 0.1, 56, 6, _roofSlate);
-        top = 64;
-      case BuildingType.laserDefence:
-        _groundShadow(canvas, o, 0.26, 0.24, 21);
-        _box(canvas, o, 0.26, 0.24, 7, _stone);
-        _box(canvas, o, 0.14, 0.14, 14, _steel, z0: 7);
-        _box(canvas, o, 0.22, 0.06, 5, _dark, z0: 19);
-        _p.color = const Color(0xFF7FE3C8);
-        canvas.drawCircle(o.p(0.22, 0, 22), 3 * o.s, _p);
-        top = 24;
-      case BuildingType.missileSilo:
-        top = _missileSilo(canvas, o, owner, t);
-      case BuildingType.manhattanProject:
-        top = _manhattanProject(canvas, o, owner, t);
-      case BuildingType.missileDefence:
-        top = _missileDefence(canvas, o, owner, t);
-      case BuildingType.spaceCentre:
-        top = _spaceCentre(canvas, o, owner, t);
-      case BuildingType.dataCentre:
-        // A low windowless hall in steel grey with two rows of lit server slots, two cooling units on the roof and a mast.
-        _groundShadow(canvas, o, 0.34, 0.22, 17);
-        _box(canvas, o, 0.34, 0.22, 15, _steel, top: _shade(_steel, 0.85));
-        for (var row = 0; row < 2; row++) {
-          for (var i = 0; i < 5; i++) {
-            _door(canvas, o, 0.22, -0.27 + i * 0.12, -0.2 + i * 0.12, 4 + row * 5, 7.5 + row * 5, i.isEven ? const Color(0xFF7FE3C8) : const Color(0xFF4FA8E8));
-          }
-        }
-        _door(canvas, o, 0.22, -0.04, 0.04, 0, 4, _dark);
-        for (final x in [-0.17, 0.12]) {
-          _box(canvas, _Iso(o.p(x, -0.05), o.s), 0.08, 0.07, 5, _shade(_steel, 0.7), z0: 15);
-        }
-        _box(canvas, _Iso(o.p(0.26, 0.12), o.s), 0.02, 0.02, 14, _dark, z0: 15);
-        _flag(canvas, o.p(0.26, 0.12, 29), owner, t, height: 8);
-        top = 38;
-    }
+    final e = era == null ? eras.styleOf(b) : math.max(era, BuildingEras.unlockEra(b.type));
+    final double top = switch (b.type) { // height of the model's top, for the badges
+      BuildingType.cityCenter => _cityCentre(canvas, o, e, owner, level, t),
+      BuildingType.farm => _farmOf(canvas, o, e, owner, t),
+      BuildingType.mine => _mineOf(canvas, o, e, owner, t),
+      BuildingType.lumberCamp => _lumberCampOf(canvas, o, e, owner, t),
+      BuildingType.warehouse => _warehouseOf(canvas, o, e, owner, t),
+      BuildingType.barracks => _barracksOf(canvas, o, e, owner, t),
+      BuildingType.defensiveTower => _defensiveTowerOf(canvas, o, e, owner, t),
+      BuildingType.library => _library(canvas, o, e, owner, t),
+      BuildingType.university => _university(canvas, o, e, owner, t),
+      BuildingType.sawmill => _sawmillOf(canvas, o, e, owner, t),
+      BuildingType.mill => _millOf(canvas, o, e, owner, t),
+      BuildingType.masonsLodge => _masonsLodgeOf(canvas, o, e, owner, t),
+      BuildingType.market => _marketOf(canvas, o, e, owner, t),
+      BuildingType.fortress => _fortressOf(canvas, o, e, owner, t),
+      BuildingType.harbour => _harbourOf(canvas, o, e, owner, t),
+      BuildingType.dam => _damOf(canvas, o, e, owner, t),
+      BuildingType.wall => links.isNotEmpty ? _joinedWall(canvas, ground, s, links, owner, e) : _singleWall(canvas, o, e, owner),
+      BuildingType.airfield => _airfieldOf(canvas, o, e, owner, t),
+      BuildingType.flakTower => _flakTowerOf(canvas, o, e, owner, t),
+      BuildingType.housing => _housing(canvas, o, e, level),
+      BuildingType.greatLibrary => _greatLibrary(canvas, o, e, owner, t),
+      BuildingType.arena => _arena(canvas, o, e, owner, t),
+      BuildingType.granary => _granaryOf(canvas, o, e, owner, t),
+      BuildingType.lighthouse => _lighthouseOf(canvas, o, e, owner, t),
+      BuildingType.laserDefence => _laserOf(canvas, o, owner, t),
+      BuildingType.missileSilo => _missileSilo(canvas, o, e, owner, t),
+      BuildingType.manhattanProject => _manhattanProject(canvas, o, owner, t),
+      BuildingType.missileDefence => _missileDefence(canvas, o, owner, t),
+      BuildingType.spaceCentre => _spaceCentre(canvas, o, owner, t),
+      BuildingType.dataCentre => _dataCentreOf(canvas, o, owner, t),
+    };
     _badges(canvas, b, ground.translate(0, -top * s - 6), owner);
-  }
-
-  /// A wall that runs on to its neighbours: a post in the middle and a
-  /// stretch of wall towards every wall or tower it joins, so a line of
-  /// walls reads as one wall. Lengths stay at map scale so stretches meet;
-  /// only the height grows with the level.
-  double _joinedWall(Canvas canvas, Offset ground, double s, List<WallLink> links, Color owner) {
-    final o = _Iso(ground);
-    final h = 14 * s;
-    // Back stretches first, then the sides, the post, the front ones.
-    final ordered = [...links]..sort((a, b) => (a.dx + a.dy).compareTo(b.dx + b.dy));
-    var post = false;
-    for (final l in ordered) {
-      if (!post && l.dx + l.dy > 0) {
-        _wallPost(canvas, o, h, owner);
-        post = true;
-      }
-      _wallStretch(canvas, o, l, h, l.dx != 0 && l.dy != 0 ? 0.17 : 0.13);
-    }
-    if (!post) _wallPost(canvas, o, h, owner);
-    return h + 8;
-  }
-
-  void _wallPost(Canvas canvas, _Iso o, double h, Color owner) {
-    _box(canvas, o, 0.18, 0.18, h + 4, _stoneDark);
-    _crenels(canvas, o, 0.18, 0.18, h + 4, _shade(_stoneDark, 0.9), n: 2);
-    _fill(
-        canvas, [o.p(-0.05, 0.151, h), o.p(0.05, 0.151, h), o.p(0.05, 0.151, h - 4), o.p(-0.05, 0.151, h - 4)], owner);
-  }
-
-  void _wallStretch(Canvas canvas, _Iso o, WallLink l, double h, double w) {
-    final len = math.sqrt(l.dx * l.dx + l.dy * l.dy);
-    final ux = l.dx / len, uy = l.dy / len; // along
-    final px = -uy, py = ux; // across
-    final reach = l.reach * len;
-    final ex = ux * reach, ey = uy * reach;
-    // Footprint: from the middle to the end, w to either side; the far end
-    // follows the ground to the neighbour.
-    Offset at(double x, double y, double z, bool far) => o.p(x, y, z + (far ? l.rise * (l.reach / 0.5) : 0));
-    final a0 = (px * w, py * w), a1 = (-px * w, -py * w);
-    final b0 = (ex + px * w, ey + py * w), b1 = (ex - px * w, ey - py * w);
-    // A side is seen if it faces the viewer (towards +x and +y).
-    void side(double sx, double sy, (double, double) a, (double, double) b) {
-      final f = sx * sx * 0.72 + sy * sy; // facing +y is lit, +x is in shade
-      _fill(
-          canvas,
-          [at(a.$1, a.$2, 0, false), at(b.$1, b.$2, 0, true), at(b.$1, b.$2, h, true), at(a.$1, a.$2, h, false)],
-          _shade(_stone, f.clamp(0.6, 1.0)));
-    }
-
-    if (px + py > 0) {
-      side(px, py, a0, b0);
-    } else if (px + py < 0) {
-      side(-px, -py, a1, b1);
-    } else {
-      side(px.abs(), py.abs(), px > 0 ? a0 : a1, px > 0 ? b0 : b1);
-    }
-    // The end facing the viewer (it meets the next stretch or a tower).
-    if (ux + uy > 0) {
-      _fill(
-          canvas,
-          [at(b0.$1, b0.$2, 0, true), at(b1.$1, b1.$2, 0, true), at(b1.$1, b1.$2, h, true), at(b0.$1, b0.$2, h, true)],
-          _shade(_stone, 0.8));
-    }
-    // Top and merlons along it.
-    _fill(
-        canvas,
-        [at(a0.$1, a0.$2, h, false), at(b0.$1, b0.$2, h, true), at(b1.$1, b1.$2, h, true), at(a1.$1, a1.$2, h, false)],
-        _shade(_stone, 1.12));
-    final n = (reach / 0.14).floor();
-    for (var i = 1; i <= n; i++) {
-      final f = (i - 0.3) / (n + 0.4);
-      final z = h + l.rise * (l.reach / 0.5) * f;
-      _box(canvas, _Iso(o.p(ex * f, ey * f, z), o.s), 0.045, 0.045, 3.5, _stoneDark);
-    }
-  }
-
-  double _cityCenter(Canvas canvas, _Iso o, Color owner, Color roof, int level, double t) {
-    // houses around the keep grow with the level
-    final houses = <(double, double)>[(-0.3, -0.28), (0.28, -0.3), (-0.32, 0.18), (0.3, 0.22)];
-    final shown = math.min(houses.length, 1 + level);
-    // A paved square under the town, so the city stands out from the land
-    // around it also when zoomed out.
-    const e = 0.46;
-    _fill(canvas, [o.p(-e, -e), o.p(e, -e), o.p(e, e), o.p(-e, e)], const Color(0xB3CDBB94));
-    const f = 0.3;
-    _fill(canvas, [o.p(-f, -f), o.p(f, -f), o.p(f, f), o.p(-f, f)], const Color(0x40FFFFFF));
-    _groundShadow(canvas, o, 0.22, 0.22, 30);
-    // houses behind the keep first
-    for (var i = 0; i < shown; i++) {
-      final (x, y) = houses[i];
-      if (x + y > 0) continue;
-      _house(canvas, _Iso(o.p(x, y), o.s), roof, i);
-    }
-    _box(canvas, o, 0.2, 0.2, 26 + level * 1.5, _stone);
-    final h = 26 + level * 1.5;
-    _door(canvas, o, 0.2, -0.05, 0.05, 0, 9);
-    _door(canvas, o, 0.2, -0.03, 0.03, h - 10, h - 5);
-    _fill(canvas, [o.p(0.201, -0.1, h - 3), o.p(0.201, 0.1, h - 3), o.p(0.201, 0.1, h - 14), o.p(0.201, -0.1, h - 14)],
-        _shade(owner, 0.8));
-    _box(canvas, o, 0.23, 0.23, 4, _stoneDark, z0: h);
-    _crenels(canvas, o, 0.23, 0.23, h + 4, _stoneDark, n: 3);
-    _flag(canvas, o.p(0, 0, h + 4), owner, t, height: 16);
-    for (var i = 0; i < shown; i++) {
-      final (x, y) = houses[i];
-      if (x + y <= 0) continue;
-      _house(canvas, _Iso(o.p(x, y), o.s), roof, i);
-    }
-    return h + 18;
-  }
-
-  void _house(Canvas canvas, _Iso o, Color roof, int i) {
-    const ax = 0.1, ay = 0.08;
-    _groundShadow(canvas, o, ax, ay, 8);
-    _box(canvas, o, ax, ay, 8, i.isEven ? _plaster : const Color(0xFFE2D2B0));
-    _door(canvas, o, ay, -0.02, 0.03, 0, 5);
-    if (i.isEven) {
-      _gable(canvas, o, ax, ay, 8, 6, roof, _plaster);
-    } else {
-      _gableY(canvas, o, ax, ay, 8, 6, roof, const Color(0xFFE2D2B0));
-    }
-  }
-
-  double _farm(Canvas canvas, _Iso o, Color owner, double t) {
-    // field rows along x
-    const rows = 6;
-    for (var i = 0; i < rows; i++) {
-      final y0 = -0.42 + i * 0.84 / rows, y1 = y0 + 0.84 / rows;
-      _fill(canvas, [o.p(-0.42, y0, 0.5), o.p(0.42, y0, 0.5), o.p(0.42, y1, 0.5), o.p(-0.42, y1, 0.5)],
-          i.isEven ? const Color(0xFFD9B44A) : const Color(0xFFB8A03C));
-    }
-    for (var i = 0; i < rows; i++) {
-      final y = -0.42 + (i + 0.5) * 0.84 / rows;
-      for (var k = 0; k < 4; k++) {
-        final x = -0.34 + k * 0.22;
-        final p = o.p(x, y, 0.5);
-        _stroke(canvas, p, p.translate(0, -3 * o.s), const Color(0xFF8C7A2C), 0.8);
-      }
-    }
-    final barn = _Iso(o.p(-0.27, -0.27), o.s);
-    _groundShadow(canvas, barn, 0.13, 0.11, 10);
-    _box(canvas, barn, 0.13, 0.11, 9, const Color(0xFFA2412E));
-    _door(canvas, barn, 0.11, -0.04, 0.04, 0, 6, const Color(0xFF5A2418));
-    _gable(canvas, barn, 0.13, 0.11, 9, 6, _roofThatch, const Color(0xFFA2412E));
-    _flag(canvas, barn.p(0.13, 0, 9), owner, t, height: 8);
-    return 18;
-  }
-
-  double _mine(Canvas canvas, _Iso o, Color owner, double t) {
-    // A tunnel mouth in a timber frame, a cart and a heap of ore.
-    _fill(canvas, [o.p(-0.25, 0.05, 0), o.p(0.25, 0.05, 0), o.p(0.18, 0.05, 14), o.p(-0.18, 0.05, 14)],
-        const Color(0xFF6E655B));
-    _fill(canvas, [o.p(-0.1, 0.06, 0), o.p(0.1, 0.06, 0), o.p(0.1, 0.06, 9), o.p(-0.1, 0.06, 9)], _dark);
-    _stroke(canvas, o.p(-0.12, 0.07, 0), o.p(-0.12, 0.07, 11), _wood, 2);
-    _stroke(canvas, o.p(0.12, 0.07, 0), o.p(0.12, 0.07, 11), _wood, 2);
-    _stroke(canvas, o.p(-0.15, 0.07, 11), o.p(0.15, 0.07, 11), _wood, 2.2);
-    // rails
-    _stroke(canvas, o.p(-0.04, 0.07), o.p(-0.04, 0.42), const Color(0xFF5B4D40), 0.8);
-    _stroke(canvas, o.p(0.04, 0.07), o.p(0.04, 0.42), const Color(0xFF5B4D40), 0.8);
-    final cart = _Iso(o.p(0, 0.3), o.s);
-    _box(canvas, cart, 0.07, 0.05, 4, const Color(0xFF5E5148), z0: 1);
-    _p.color = Ui3dTheme.iron;
-    canvas.drawCircle(cart.p(0, 0, 6), 2.2 * o.s, _p);
-    _p.color = Ui3dTheme.stone;
-    canvas.drawCircle(o.p(0.3, 0.2, 2), 3.5 * o.s, _p);
-    canvas.drawCircle(o.p(0.24, 0.28, 2), 2.8 * o.s, _p);
-    _flag(canvas, o.p(0.2, 0.06, 11), owner, t, height: 9);
-    return 22;
-  }
-
-  double _lumberCamp(Canvas canvas, _Iso o, Color owner, double t) {
-    final hut = _Iso(o.p(-0.1, -0.12), o.s);
-    _groundShadow(canvas, hut, 0.16, 0.12, 10);
-    _box(canvas, hut, 0.16, 0.12, 9, const Color(0xFF7A5230));
-    for (var i = 1; i < 4; i++) {
-      _stroke(canvas, hut.p(-0.16, 0.121, i * 2.3), hut.p(0.16, 0.121, i * 2.3), const Color(0xFF5E3D22), 0.7);
-    }
-    _door(canvas, hut, 0.12, -0.03, 0.03, 0, 6);
-    _gable(canvas, hut, 0.16, 0.12, 9, 7, const Color(0xFF5C4A3A), const Color(0xFF7A5230));
-    _logs(canvas, o.p(0.22, 0.2), o.s);
-    // stump with an axe
-    final st = o.p(-0.25, 0.25);
-    _box(canvas, _Iso(st, o.s), 0.04, 0.04, 3, const Color(0xFF8B6A44));
-    _stroke(canvas, st.translate(0, -3 * o.s), st.translate(4 * o.s, -8 * o.s), const Color(0xFF6B4A2A), 1);
-    _flag(canvas, hut.p(0.16, 0, 9), owner, t, height: 8);
-    return 20;
   }
 
   void _logs(Canvas canvas, Offset at, double s) {
@@ -721,63 +323,6 @@ class ModelPainter {
     canvas.drawCircle(hub, 1.6, _p);
   }
 
-  double _market(Canvas canvas, _Iso o, Color owner) {
-    final stalls = [(-0.22, -0.18, const Color(0xFFD94A3A)), (0.2, -0.2, const Color(0xFF3A86D9)), (0.0, 0.18, owner)];
-    for (final (x, y, c) in stalls) {
-      final s = _Iso(o.p(x, y), o.s);
-      _groundShadow(canvas, s, 0.12, 0.1, 8);
-      _box(canvas, s, 0.11, 0.09, 4, _wood);
-      // striped awning on four posts
-      for (final (px, py) in [(-0.11, 0.09), (0.11, 0.09), (0.11, -0.09)]) {
-        _stroke(canvas, s.p(px, py, 4), s.p(px, py, 9), _shade(_wood, 0.7), 0.8);
-      }
-      for (var k = 0; k < 4; k++) {
-        final x0 = -0.13 + k * 0.065, x1 = x0 + 0.065;
-        _fill(canvas, [s.p(x0, -0.11, 11), s.p(x1, -0.11, 11), s.p(x1, 0.12, 8), s.p(x0, 0.12, 8)],
-            k.isEven ? c : const Color(0xFFF4F1E8));
-      }
-      _p.color = const Color(0xFFE8A23A);
-      canvas.drawCircle(s.p(0, 0.09, 5), 1.2 * o.s, _p);
-    }
-    return 18;
-  }
-
-  double _fortress(Canvas canvas, _Iso o, Color owner, Color roof, double t) {
-    const a = 0.4, wh = 11.0, w = 0.05;
-    _groundShadow(canvas, o, a, a, 14);
-    // back walls (along -y and -x)
-    _box(canvas, _Iso(o.p(0, -a + w), o.s), a, w, wh, _stone);
-    _box(canvas, _Iso(o.p(-a + w, 0), o.s), w, a, wh, _stone);
-    for (final (x, y) in [(-a, -a), (a, -a), (-a, a)]) {
-      _tower(canvas, _Iso(o.p(x * 0.92, y * 0.92), o.s), wh + 6);
-    }
-    // the keep
-    _box(canvas, o, 0.16, 0.16, 22, _stoneDark);
-    _door(canvas, o, 0.16, -0.03, 0.03, 12, 17);
-    _hip(canvas, o, 0.16, 0.16, 22, 9, roof);
-    _flag(canvas, o.p(0, 0, 31), owner, t);
-    // front walls
-    _box(canvas, _Iso(o.p(a - w, 0), o.s), w, a, wh, _stone);
-    _box(canvas, _Iso(o.p(0, a - w), o.s), a, w, wh, _stone);
-    _door(canvas, _Iso(o.p(0, a - w), o.s), w, -0.07, 0.07, 0, 8);
-    _fill(
-        canvas,
-        [
-          o.p(-0.25, a + 0.001, wh - 1),
-          o.p(-0.12, a + 0.001, wh - 1),
-          o.p(-0.12, a + 0.001, wh - 7),
-          o.p(-0.25, a + 0.001, wh - 7)
-        ],
-        owner);
-    _tower(canvas, _Iso(o.p(a * 0.92, a * 0.92), o.s), wh + 6);
-    return 34;
-  }
-
-  void _tower(Canvas canvas, _Iso o, double h) {
-    _box(canvas, o, 0.08, 0.08, h, _stone);
-    _crenels(canvas, o, 0.08, 0.08, h, _stoneDark, n: 2);
-  }
-
   /// Level and damage above a building.
   void _badges(Canvas canvas, Building b, Offset at, Color owner) {
     var y = at.dy;
@@ -816,6 +361,20 @@ class ModelPainter {
 
   // Units ------------------------------------------------------------------
 
+  /// Set while a sailing ship is drawn for its sprite: the sprite is moved on
+  /// the water as a whole.
+  bool _noBob = false;
+
+  /// The sailing ships have much fine work, so a still one is drawn from a
+  /// sprite like the buildings.
+  static bool _isSailing(UnitType type) => switch (type) {
+        UnitType.scoutBoat || UnitType.fishingBoat || UnitType.warship || UnitType.galleon => true,
+        _ => false,
+      };
+
+  /// How far a ship has risen or sunk on the waves at [t].
+  static double _bob(Unit u, double t) => 0.8 * math.sin(t * 1.6 + (u.id.hashCode % 100) / 100 * math.pi * 2);
+
   /// Draws [u] standing at [ground] ([lift] pixels above it when flying).
   /// [marks]: health bar and action dots (left out for icons).
   void unit(Canvas canvas, Unit u, Offset ground, double lift, Color owner, double t, {bool marks = true}) {
@@ -825,7 +384,7 @@ class ModelPainter {
       final up = lift + 2 * math.sin(t * 2 + phase);
       top = _aircraft(canvas, u.type, ground, up, owner, t) ?? _plane(canvas, u.type, ground, up, owner, t);
     } else if (u.isNaval) {
-      final at = ground.translate(0, 0.8 * math.sin(t * 1.6 + phase));
+      final at = ground.translate(0, _noBob ? 0 : _bob(u, t));
       top = _vessel(canvas, u.type, at, owner, t) ?? _ship(canvas, u.type, at, owner, t);
     } else {
       _noHairLines = _far;
@@ -890,67 +449,32 @@ class ModelPainter {
     }
   }
 
-  double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
-    final own = _ownShip(canvas, type, g, owner, t);
-    if (own != null) return own;
-    // what is left are the sailing ships
-    final big = type == UnitType.galleon || type == UnitType.warship;
-    final len = big ? 0.32 : 0.22, wid = big ? 0.1 : 0.075;
-    final o = _Iso(g);
-    // a wake on the water
-    _p.color = const Color(0x55FFFFFF);
-    canvas.drawOval(Rect.fromCenter(center: g.translate(-4, 2), width: len * 90, height: 7), _p);
-    const hull = Color(0xFF6B4528);
-    // hull: pointed towards +x
-    final bow = o.p(len + 0.08, 0, 3), sternL = o.p(-len, wid, 3), sternR = o.p(-len, -wid, 3);
-    final midL = o.p(len * 0.6, wid, 3), midR = o.p(len * 0.6, -wid, 3);
-    _fill(canvas, [o.p(-len, wid, -1), o.p(len * 0.6, wid, -1), o.p(len + 0.08, 0, 1), bow, midL, sternL],
-        _shade(hull, 0.9));
-    _fill(canvas, [o.p(len * 0.6, -wid, -1), o.p(len + 0.08, 0, 1), bow, midR], _shade(hull, 0.65));
-    _fill(canvas, [sternL, midL, bow, midR, sternR], _shade(hull, 1.25));
-    _stroke(canvas, sternL, midL, owner, 1.2);
-    // sailing ships
-    final masts = type == UnitType.galleon ? 3 : (type == UnitType.warship ? 2 : 1);
-    var top = 0.0;
-    for (var m = 0; m < masts; m++) {
-      final x = masts == 1 ? 0.0 : -len * 0.55 + m * (len * 1.1 / (masts - 1));
-      final h = (big ? 22.0 : 15.0) - (m == masts - 1 && masts > 1 ? 4 : 0);
-      final foot = o.p(x, 0, 3), head = o.p(x, 0, 3 + h);
-      _stroke(canvas, foot, head, const Color(0xFF4A3520), 1.1);
-      final billow = 1.5 + 0.6 * math.sin(t * 1.3 + m);
-      final sail = Path()
-        ..moveTo(head.dx - 0.5, head.dy + 2)
-        ..quadraticBezierTo(head.dx - 6 - billow, head.dy + h * 0.4, foot.dx - 0.5, foot.dy - 3)
-        ..lineTo(foot.dx + 6, foot.dy - 3)
-        ..quadraticBezierTo(foot.dx + 5 - billow, head.dy + h * 0.5, head.dx + 0.5, head.dy + 2)
-        ..close();
-      _p.color = type == UnitType.fishingBoat ? const Color(0xFFE8DCC0) : const Color(0xFFF4F0E6);
-      canvas.drawPath(sail, _p);
-      _fill(canvas, [head, head.translate(6, 1.5), head.translate(0, 3)], owner);
-      top = math.max(top, h + 3);
-    }
-    if (type == UnitType.fishingBoat) {
-      _stroke(canvas, o.p(len * 0.7, 0, 3), o.p(len + 0.2, 0.15, -1), const Color(0xAA3B3B3B), 0.6);
-    }
-    return top + 4;
-  }
+  double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) =>
+      // what has no drawing of its own is a sailing ship
+      _ownShip(canvas, type, g, owner, t) ?? _sailingShip(canvas, type, g, owner, t);
 
   // Mines ----------------------------------------------------------------------
 
   void seaMine(Canvas canvas, Offset ground, double t) {
-    final p = ground.translate(0, -3 - 1.2 * math.sin(t * 2));
+    // A dull steel ball with its horns, low in the water.
+    final p = ground.translate(0, -2.5 - 0.8 * math.sin(t * 2));
     _p.color = const Color(0x44FFFFFF);
-    canvas.drawOval(Rect.fromCenter(center: ground, width: 12, height: 4), _p);
-    for (var i = 0; i < 6; i++) {
-      final a = i * math.pi / 3;
-      _stroke(canvas, p, p + Offset(math.cos(a) * 5.5, math.sin(a) * 5.5 * 0.8), const Color(0xFF2A2A28), 1);
+    canvas.drawOval(Rect.fromCenter(center: ground, width: 13, height: 4.5), _p);
+    for (var i = 0; i < 5; i++) {
+      final a = math.pi + i * math.pi / 4;
+      final horn = p + Offset(math.cos(a) * 5.6, math.sin(a) * 5.2);
+      _stroke(canvas, p, horn, const Color(0xFF33363A), 1.3);
+      _p.color = const Color(0xFF8A8F93);
+      canvas.drawCircle(horn, 0.8, _p);
     }
-    _p.color = const Color(0xFF3A3A36);
+    _p.color = const Color(0xFF3B4044);
     canvas.drawCircle(p, 4, _p);
-    _p.color = const Color(0xFF6A6A64);
-    canvas.drawCircle(p.translate(-1.3, -1.3), 1.4, _p);
-    _p.color = Color.fromARGB((120 + 120 * math.sin(t * 3)).round().clamp(0, 255), 255, 60, 40);
-    canvas.drawCircle(p.translate(0, -4), 0.9, _p);
+    _p.color = const Color(0xFF6B7175);
+    canvas.drawCircle(p.translate(-1.2, -1.3), 1.5, _p);
+    _stroke(canvas, p.translate(-4, 0.6), p.translate(4, 0.6), const Color(0xFF25282B), 0.8);
+    // The water it sits in covers its foot.
+    _p.color = const Color(0x886FA8C4);
+    canvas.drawOval(Rect.fromCenter(center: ground.translate(0, 0.8), width: 9, height: 2.6), _p);
   }
 
   // Recorded models ------------------------------------------------------------
@@ -1085,9 +609,11 @@ class ModelPainter {
   SpriteModel? _spriteOf(SceneObject o, Color owner, double t) {
     final Object look;
     if (o.kind == SceneKind.building) {
-      look = ('building', _buildingLook(o.building!, owner, o.links));
+      look = ('building', _fine, eras.styleOf(o.building!), _buildingLook(o.building!, owner, o.links));
     } else if (o.unit case final u? when !u.isAir && !u.isNaval) {
       look = ('unit', _unitLook(u, o.lift, owner));
+    } else if (o.unit case final u? when _isSailing(u.type)) {
+      look = ('ship', _fine, _unitLook(u, o.lift, owner));
     } else {
       return null;
     }
@@ -1116,7 +642,9 @@ class ModelPainter {
     if (o.building case final b?) {
       building(recorder, b, Offset.zero, owner, t, links: o.links);
     } else {
+      _noBob = _isSailing(o.unit!.type);
       unit(recorder, o.unit!, Offset.zero, o.lift, owner, t);
+      _noBob = false;
     }
     final parts = recorder.finish();
     final SpriteModel? sprite;
@@ -1156,8 +684,9 @@ class ModelPainter {
   static String _linksKey(List<WallLink> links) =>
       links.isEmpty ? '' : links.map((l) => '${l.dx},${l.dy},${l.reach},${l.rise}').join(';');
 
-  static Object _buildingKey(Building b, Offset ground, Color owner, List<WallLink> links) => (
+  static Object _buildingKey(Building b, Offset ground, Color owner, List<WallLink> links, bool fine, int era) => (
         b.type,
+        era,
         b.level,
         b.currentHealth,
         b.maxHealth,
@@ -1165,6 +694,7 @@ class ModelPainter {
         ground.dx,
         ground.dy,
         _linksKey(links),
+        fine,
       );
 
   /// What a building looks like, wherever it stands.
@@ -1182,7 +712,7 @@ class ModelPainter {
   /// stands the same (the same picture as drawing it anew).
   void cachedBuilding(Canvas canvas, Building b, Offset ground, Color owner, double t,
       {List<WallLink> links = const []}) {
-    _play(canvas, _buildingKey(b, ground, owner, links), t, (c) => building(c, b, ground, owner, t, links: links));
+    _play(canvas, _buildingKey(b, ground, owner, links, _fine, eras.styleOf(b)), t, (c) => building(c, b, ground, owner, t, links: links));
   }
 
   /// What [draw] draws (nothing that moves), played back from a picture of
@@ -1198,8 +728,10 @@ class ModelPainter {
   /// it).
   void cachedObject(Canvas canvas, SceneObject o, Color owner, double t, {bool sprites = true}) {
     final slot = o.drawn;
-    // (what is kept on the object is for one level of detail too)
-    final colour = owner.toARGB32() + (_far && o.kind == SceneKind.unit ? 0x100000000 : 0);
+    // The owner's colour, the era and the levels of detail the pictures were
+    // made for.
+    final era = o.building == null ? 0 : eras.styleOf(o.building!);
+    final colour = (owner.toARGB32() * 8 + era) * 2 + (_far ? 1 : 0);
     final grid = sprites ? _grid : null;
     if (grid != null) {
       if (slot is _Drawn && slot.colour == colour && slot.sprite != null && slot.spriteScale == _spriteScale) {
@@ -1207,7 +739,7 @@ class ModelPainter {
         if (!sprite.disposed) {
           sprite.used = _frame;
           _keepShapes(slot, o, owner, t);
-          sprite.play(canvas, o.ground, t, grid, _spritePaint);
+          sprite.play(canvas, _spriteGround(o, t), t, grid, _spritePaint);
           return;
         }
       }
@@ -1218,7 +750,7 @@ class ModelPainter {
           ..spriteScale = _spriteScale;
         o.drawn = drawn;
         _keepShapes(drawn, o, owner, t);
-        sprite.play(canvas, o.ground, t, grid, _spritePaint);
+        sprite.play(canvas, _spriteGround(o, t), t, grid, _spritePaint);
         return;
       }
     }
@@ -1239,10 +771,16 @@ class ModelPainter {
     model.play(canvas, t);
   }
 
+  /// Where the sprite of [o] stands at [t] (a ship moves on the waves).
+  static Offset _spriteGround(SceneObject o, double t) => switch (o.unit) {
+        final u? when _isSailing(u.type) => o.ground.translate(0, _bob(u, t)),
+        _ => o.ground,
+      };
+
   /// What the pictures of the model of [o] drawn as shapes are kept under;
   /// null for what is drawn anew every frame (aircraft, ships).
   Object? _shapesKey(SceneObject o, Color owner) {
-    if (o.kind == SceneKind.building) return _buildingKey(o.building!, o.ground, owner, o.links);
+    if (o.kind == SceneKind.building) return _buildingKey(o.building!, o.ground, owner, o.links, _fine, eras.styleOf(o.building!));
     if (o.unit case final u? when !u.isAir && !u.isNaval) return _unitKey(u, o.ground, o.lift, owner);
     return null;
   }

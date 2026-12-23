@@ -99,6 +99,11 @@ class AiMemory {
   /// The runaway this AI stands against with others (see `DiplomacyModule`), and since which round.
   (String, int)? standsAgainst;
 
+  /// The war target of the diplomacy's planning pass, and the round it was
+  /// worked out in (see `DiplomacyModule._planTarget`).
+  String? warPlanTarget;
+  int? warPlanTurn;
+
   /// The last round this AI was at war with anybody (for deciding when peace has lasted too long).
   int lastWarTurn = 0;
 

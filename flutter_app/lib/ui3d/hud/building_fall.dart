@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 
@@ -73,7 +74,11 @@ class BreachBar extends StatelessWidget {
     final breach = falls && hp < max * TowerBalance.breachShare;
     final color = breach ? HudStyle.bad : (f > 0.5 ? HudStyle.good : (f > 0.25 ? const Color(0xFFE8C25A) : HudStyle.bad));
     return Semantics(
-      label: 'Health $hp of $max${falls ? (breach ? ', in breach' : ', breach below a quarter') : ''}',
+      label: falls
+          ? (breach
+              ? context.t('buildingFall:healthInBreach', args: {'hp': hp, 'max': max})
+              : context.t('buildingFall:healthBelowQuarter', args: {'hp': hp, 'max': max}))
+          : context.t('buildingFall:health', args: {'hp': hp, 'max': max}),
       child: SizedBox(
         height: height,
         child: Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [

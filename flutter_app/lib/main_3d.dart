@@ -3,13 +3,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'l10n/app_texts.dart';
 import 'services/map_assets.dart';
 import 'theme/app_theme.dart';
 import 'ui3d/widgets/game_3d_screen.dart';
 
 /// Starts the game with the 3D map: `flutter run -t lib/main_3d.dart`.
 /// The normal entry point (`lib/main.dart`) is unchanged.
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppTexts.load();
   runApp(ProviderScope(overrides: appOverrides, child: const StrategyTown3DApp()));
 }
 
@@ -20,6 +23,8 @@ class StrategyTown3DApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Strategy Town 3D',
+      localizationsDelegates: AppTexts.delegates,
+      supportedLocales: AppTexts.locales,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,

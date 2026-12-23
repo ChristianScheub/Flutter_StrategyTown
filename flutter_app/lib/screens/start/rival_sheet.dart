@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../ui3d/hud/hud_style.dart';
 import 'playstyles.dart';
 
@@ -65,14 +67,13 @@ class _RivalSheetState extends State<RivalSheet> {
   Widget _levels() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _Label('Difficulty'),
+          _Label(context.t('rivalSheet:difficulty')),
           for (final info in LevelInfo.available)
             LevelRow(info: info, selected: info.level.name == _level, onTap: () => _pickLevel(info.level.name)),
           const SizedBox(height: 6),
-          const Text(
-            'The bars show the relative challenge, from easiest to hardest. The order is a proposal until a tournament confirms it. '
-            'Bonus start: a second settler, double start resources, one tile more sight.',
-            style: TextStyle(fontSize: 13, color: HudStyle.muted),
+          Text(
+            context.t('rivalSheet:challengeNote'),
+            style: const TextStyle(fontSize: 13, color: HudStyle.muted),
           ),
         ],
       );
@@ -81,22 +82,22 @@ class _RivalSheetState extends State<RivalSheet> {
     final info = LevelInfo.of(_level);
     if (!_allows) {
       final why = info.different
-          ? 'The Adaptive AI adapts its playstyle as the game goes.'
-          : '${info.level.label} plays its own way.';
+          ? context.t('rivalSheet:adaptiveOwnStyle')
+          : context.t('rivalSheet:levelOwnStyle', args: {'level': info.level.nameIn(context)});
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const _Label('Playstyle'),
+        _Label(context.t('rivalSheet:playstyle')),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
-          child: Text('$why Playstyles are for every level but the Adaptive AI. Pick another level to choose a playstyle.',
+          child: Text(context.t('rivalSheet:playstyleLocked', args: {'why': why}),
               key: const ValueKey('playstyle-locked'), style: const TextStyle(fontSize: 14)),
         ),
         const SizedBox(height: 12),
-        Text(PlayStyle.all.map((s) => s.label).join(' · '), style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
+        Text(PlayStyle.all.map((s) => s.nameIn(context)).join(' · '), style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const _Label('Playstyle'),
+      _Label(context.t('rivalSheet:playstyle')),
       Wrap(spacing: 10, runSpacing: 10, children: [
         for (final s in PlayStyle.all)
           StyleCard(style: s, selected: s.doctrine == _style, onTap: () => setState(() => _style = s.doctrine)),
@@ -106,18 +107,21 @@ class _RivalSheetState extends State<RivalSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final styleLabel = _allows ? PlayStyle.of(_style).label : (LevelInfo.of(_level).different ? 'Adapts' : 'Standard');
+    final styleLabel = _allows
+        ? PlayStyle.of(_style).nameIn(context)
+        : context.t(LevelInfo.of(_level).different ? 'rivalSheet:adapts' : 'rivalSheet:standard');
+    final levelLabel = AiDifficulty.byName(_level)?.nameIn(context) ?? _level;
     final head = Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 12, 6),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Rival ${widget.number}', style: const TextStyle(fontSize: 22)),
-            Text('${AiDifficulty.byName(_level)?.label} · $styleLabel. Difficulty is how well it plays, the playstyle is how it plays.',
+            Text(context.t('setup:rivalNumber', args: {'number': widget.number}), style: const TextStyle(fontSize: 22)),
+            Text(context.t('rivalSheet:summary', args: {'level': levelLabel, 'style': styleLabel}),
                 style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
           ]),
         ),
-        IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+        IconButton(tooltip: context.t('common:close'), onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
       ]),
     );
     final body = widget.wide
@@ -129,7 +133,7 @@ class _RivalSheetState extends State<RivalSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
-                for (final (i, t) in const ['Difficulty', 'Playstyle'].indexed)
+                for (final (i, t) in [context.t('rivalSheet:difficulty'), context.t('rivalSheet:playstyle')].indexed)
                   Expanded(
                     child: InkWell(
                       key: ValueKey('tab-$i'),
@@ -161,7 +165,7 @@ class _RivalSheetState extends State<RivalSheet> {
             child: SizedBox(
               width: widget.wide ? 120 : null,
               height: 48,
-              child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+              child: OutlinedButton(onPressed: () => Navigator.pop(context), child: Text(context.t('common:cancel'))),
             ),
           ),
           const SizedBox(width: 10),
@@ -173,7 +177,7 @@ class _RivalSheetState extends State<RivalSheet> {
               child: FilledButton(
                 key: const ValueKey('rival-done'),
                 onPressed: () => Navigator.pop<RivalChoice>(context, (level: _level, style: _style)),
-                child: const Text('Done'),
+                child: Text(context.t('common:done')),
               ),
             ),
           ),
@@ -204,7 +208,7 @@ class ChallengeMeter extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = small ? 5.0 : 7.0;
     return Semantics(
-      label: info.different ? 'Plays differently, about ${info.challenge} of 6' : 'Challenge ${info.challenge} of 6',
+      label: context.t(info.different ? 'rivalSheet:challengeDifferent' : 'rivalSheet:challenge', args: {'number': info.challenge}),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
@@ -254,11 +258,12 @@ class LevelRow extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  Text(info.level.label, style: const TextStyle(fontSize: 16)),
-                  _Badge(info.bonusStart ? 'Bonus start' : 'No bonus', info.bonusStart ? HudStyle.gold : const Color(0xFFAEB6C1)),
-                  if (info.different) const _Badge('Different playstyle', HudStyle.own),
+                  Text(info.level.nameIn(context), style: const TextStyle(fontSize: 16)),
+                  _Badge(context.t(info.bonusStart ? 'rivalSheet:bonusStart' : 'rivalSheet:noBonus'),
+                      info.bonusStart ? HudStyle.gold : const Color(0xFFAEB6C1)),
+                  if (info.different) _Badge(context.t('rivalSheet:differentPlaystyle'), HudStyle.own),
                 ]),
-                Text(info.blurb, style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
+                Text(info.blurbIn(context), style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
               ]),
             ),
             if (selected) const Icon(Icons.check, color: HudStyle.gold),
@@ -315,13 +320,16 @@ class StyleCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(style.icon, color: HudStyle.gold, size: 30),
             const SizedBox(height: 4),
-            Text(style.label, style: const TextStyle(fontSize: 17)),
-            Text(style.line, style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
+            Text(style.nameIn(context), style: const TextStyle(fontSize: 17)),
+            Text(style.lineIn(context), style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
             const SizedBox(height: 6),
             if (t == null)
-              const Text('Adapts to the game', style: TextStyle(fontSize: 12, color: HudStyle.own))
-            else ...[_bar('Attack', t.$1), _bar('Defence', t.$2), _bar('Growth', t.$3)],
-            if (selected) const Padding(padding: EdgeInsets.only(top: 6), child: Text('✓ Selected', style: TextStyle(fontSize: 13, color: HudStyle.gold))),
+              Text(context.t('rivalSheet:adaptsToGame'), style: const TextStyle(fontSize: 12, color: HudStyle.own))
+            else ...[_bar(context.t('rivalSheet:attack'), t.$1), _bar(context.t('rivalSheet:defence'), t.$2), _bar(context.t('rivalSheet:growth'), t.$3)],
+            if (selected)
+              Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(context.t('rivalSheet:selected'), style: const TextStyle(fontSize: 13, color: HudStyle.gold))),
           ]),
         ),
       ),

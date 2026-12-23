@@ -3,12 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import '../../services/settings_service.dart';
 import 'era_help.dart';
 import 'feel.dart';
 import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
+
+/// The text for [key]: from the context when there is one, else English from the
+/// translation file (the static helpers are also used without a widget, e.g. in tests).
+String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
+    ? context.t(key, count: count, args: args)
+    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
 
 /// What the mastery screens read from the game (nothing here changes it).
 abstract final class MasteryView {
@@ -60,43 +67,46 @@ abstract final class MasteryView {
   }
 
   /// "+32 % attack · +32 % health" for what a line gives now, from the logic's values.
-  static String effectNow(MasteryStatus s) => effectWords(s.effect, s.line, s.level);
+  static String effectNow(MasteryStatus s, {BuildContext? context}) =>
+      effectWords(s.effect, s.line, s.level, context: context);
 
-  static String effectWords(MasteryEffect e, MasteryLine line, int level) {
+  static String effectWords(MasteryEffect e, MasteryLine line, int level, {BuildContext? context}) {
     String pc(double v) => '+${(v * 100).round()} %';
-    if (level == 0) return 'No bonus yet';
+    if (level == 0) return _tr(context, 'mastery:noBonus');
     return switch (line) {
-      MasteryLine.fortification => 'Tower ${pc(e.towerDamage)} damage, health · Wall ${pc(e.wallHealth)} health',
-      MasteryLine.siege => '${pc(e.attack)} attack, health, building damage',
-      _ => '${pc(e.attack)} attack · ${pc(e.health)} health',
+      MasteryLine.fortification => _tr(context, 'mastery:effFortification', args: {'tower': pc(e.towerDamage), 'wall': pc(e.wallHealth)}),
+      MasteryLine.siege => _tr(context, 'mastery:effSiege', args: {'attack': pc(e.attack)}),
+      _ => _tr(context, 'mastery:effDefault', args: {'attack': pc(e.attack), 'health': pc(e.health)}),
     };
   }
 
   /// The short reason on a button that cannot be pressed.
-  static String shortReason(GameState state, String me, MasteryStatus s) {
+  static String shortReason(GameState state, String me, MasteryStatus s, {BuildContext? context}) {
     final e = s.blocker;
     if (e == null) return '';
     switch (e) {
       case ActionError.notEnoughResources:
         final have = state.getPlayerResources(me);
         for (final c in s.nextCost.entries) {
-          if (have.getAmount(c.key) < c.value) return '${_cap(c.key.name)} missing';
+          if (have.getAmount(c.key) < c.value) return _tr(context, 'mastery:missing', args: {'resource': _cap(c.key.name)});
         }
-        return 'Not enough';
+        return _tr(context, 'mastery:notEnough');
       case ActionError.masteryCapReached:
-        return 'Needs era ${EraRules.romanOf(MasteryRules.tierOf(s.nextLevel ?? 1))}';
+        return _tr(context, 'mastery:needsEra', args: {'era': EraRules.romanOf(MasteryRules.tierOf(s.nextLevel ?? 1))});
       case ActionError.masteryRunning:
-        return 'Researching';
+        return _tr(context, 'mastery:researching');
       case ActionError.universityBusy:
-        return s.waitRounds > 0 ? 'Slot free in ${s.waitRounds} R' : 'Slot busy';
+        return s.waitRounds > 0
+            ? _tr(context, 'mastery:slotFreeIn', args: {'rounds': s.waitRounds})
+            : _tr(context, 'mastery:slotBusy');
       case ActionError.noLibrary:
-        return 'Needs a library';
+        return _tr(context, 'mastery:needsLibrary');
       case ActionError.noUniversity:
-        return 'Needs a university';
+        return _tr(context, 'mastery:needsUniversity');
       case ActionError.masteryMaxLevel:
-        return 'Highest level';
+        return _tr(context, 'mastery:highestLevel');
       case ActionError.masteryTailNeedsTen:
-        return 'Needs level ${MasteryRules.mainLevels}';
+        return _tr(context, 'mastery:needsLevel', args: {'level': MasteryRules.mainLevels});
       default:
         return s.reason ?? e.name;
     }
@@ -147,7 +157,7 @@ class _MasteryPanelState extends ConsumerState<MasteryPanel> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                  [for (final i in lockedInfo) '${i.name}: ${(i.lockedReason ?? 'planned').replaceFirst('Arrives with', 'arrives with')}'].join(' · '),
+                  [for (final i in lockedInfo) '${i.name}: ${(i.lockedReason ?? context.t('mastery:planned')).replaceFirst('Arrives with', 'arrives with')}'].join(' · '),
                   style: const TextStyle(color: HudStyle.text, fontSize: 14)),
             ),
           ]),
@@ -158,19 +168,19 @@ class _MasteryPanelState extends ConsumerState<MasteryPanel> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('YOUR ARMY', style: TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+            Text(context.t('mastery:yourArmy'), style: TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
             for (final s in lines)
               if (s.nextLevel != null && MasteryView.unitsInLine(state, me, s.line) > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text('${s.name}: ${MasteryBuyDialog.armyEffect(state, me, s)}',
+                  child: Text('${s.name}: ${MasteryBuyDialog.armyEffect(state, me, s, context: context)}',
                       style: const TextStyle(color: HudStyle.text, fontSize: 13)),
                 ),
           ]),
         ),
         const SizedBox(height: 10),
         Wrap(spacing: 14, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          const Text('Stock', style: TextStyle(color: HudStyle.muted, fontSize: 14)),
+          Text(context.t('mastery:stock'), style: const TextStyle(color: HudStyle.muted, fontSize: 14)),
           for (final t in [ResourceType.wood, ResourceType.stone, ResourceType.iron])
             Row(mainAxisSize: MainAxisSize.min, children: [
               ResourceIcon(t, size: 16),
@@ -190,8 +200,8 @@ class _MasteryPanelState extends ConsumerState<MasteryPanel> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: CoachCard(
-                title: 'Research slot',
-                text: 'A mastery level is researched at a university, like a technology. While it runs, that university researches nothing else.',
+                title: context.t('mastery:slotTitle'),
+                text: context.t('mastery:slotCoach'),
                 onUnderstood: () {
                   SettingsService.saveCoachSeen('slot');
                   setState(() => _tip = false);
@@ -273,10 +283,10 @@ class _MasteryCardState extends ConsumerState<_MasteryCard> {
     final stock = state.getPlayerResources(me);
     final canBuy = s.canBuy && s.nextLevel != null;
     final running = s.running;
-    final short = MasteryView.shortReason(state, me, s);
+    final short = MasteryView.shortReason(state, me, s, context: context);
     final shown = s.eraCap < MasteryRules.mainLevels ? s.eraCap : MasteryRules.mainLevels;
     final pips = s.level >= MasteryRules.mainLevels
-        ? Text('Late phase · level ${s.level}/${MasteryRules.maxLevel}',
+        ? Text(context.t('mastery:latePhase', args: {'level': s.level, 'max': MasteryRules.maxLevel}),
             key: ValueKey('late-${s.line.name}'), style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700))
         : Wrap(spacing: 3, children: [
             for (var i = 1; i <= shown; i++)
@@ -312,17 +322,17 @@ class _MasteryCardState extends ConsumerState<_MasteryCard> {
             Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(s.name, style: const TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w800)),
               pips,
-              Text('level ${s.level}/${s.eraCap < MasteryRules.mainLevels ? s.eraCap : s.level >= MasteryRules.mainLevels ? MasteryRules.maxLevel : MasteryRules.mainLevels}',
+              Text(context.t('mastery:levelOf', args: {'level': s.level, 'max': s.eraCap < MasteryRules.mainLevels ? s.eraCap : s.level >= MasteryRules.mainLevels ? MasteryRules.maxLevel : MasteryRules.mainLevels}),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ]),
             const SizedBox(height: 2),
-            Text(MasteryView.effectNow(s), style: const TextStyle(color: HudStyle.good, fontSize: 14, fontWeight: FontWeight.w600)),
+            Text(MasteryView.effectNow(s, context: context), style: const TextStyle(color: HudStyle.good, fontSize: 14, fontWeight: FontWeight.w600)),
             if (star && canBuy)
-              Text('Recommended: your largest force',
+              Text(context.t('mastery:recommendedForce'),
                   key: ValueKey('recommended-${s.line.name}'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
             const SizedBox(height: 4),
             if (running != null) ...[
-              Text('Level ${running.level} is being researched · ${running.turnsLeft} R left',
+              Text(context.t('mastery:running', args: {'level': running.level, 'turns': running.turnsLeft}),
                   key: ValueKey('running-${s.line.name}'), style: const TextStyle(color: Color(0xFF64B5F6), fontSize: 13.5, fontWeight: FontWeight.w600)),
             ] else if (s.nextLevel != null)
               Wrap(spacing: 12, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -339,7 +349,7 @@ class _MasteryCardState extends ConsumerState<_MasteryCard> {
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.hourglass_bottom, size: 15, color: HudStyle.muted),
                   const SizedBox(width: 3),
-                  Text('${s.nextTurns ?? MasteryRules.baseTurnsOf(s.nextLevel!)} R',
+                  Text(context.t('mastery:turnsR', args: {'n': s.nextTurns ?? MasteryRules.baseTurnsOf(s.nextLevel!)}),
                       style: const TextStyle(color: HudStyle.muted, fontSize: 14)),
                 ]),
               ]),
@@ -359,7 +369,7 @@ class _MasteryCardState extends ConsumerState<_MasteryCard> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
               ),
               onPressed: canBuy ? () => MasteryBuyDialog.show(context, s.line) : null,
-              child: Text(canBuy ? '+ Level ${s.nextLevel}' : short,
+              child: Text(canBuy ? context.t('mastery:buyLevel', args: {'level': '${s.nextLevel}'}) : short,
                   textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
             ),
           ),
@@ -393,21 +403,31 @@ class MasteryBuyDialog extends ConsumerWidget {
   /// What the level does for the army: the units of the line (their health
   /// before and after, by the rule of the game: scaled by (1 + share after) /
   /// (1 + share before)), or the towers and walls for fortification.
-  static String armyEffect(GameState state, String me, MasteryStatus s) {
+  static String armyEffect(GameState state, String me, MasteryStatus s, {BuildContext? context}) {
     final next = s.nextLevel ?? s.level;
     final before = MasteryRules.shareAt(s.level), after = MasteryRules.shareAt(next);
     if (s.line == MasteryLine.fortification) {
       final (towers, walls) = MasteryView.fortifications(state, me);
-      if (towers == 0 && walls == 0) return 'You have no towers or walls yet: no effect until you build some.';
-      return 'Your $towers ${towers == 1 ? 'tower' : 'towers'} and $walls wall ${walls == 1 ? 'piece' : 'pieces'} '
-          'get +${((after - before) * 100).round()} % health'
-          '${towers > 0 ? ', the towers +${((after - before) * 100).round()} % damage' : ''}.';
+      if (towers == 0 && walls == 0) return _tr(context, 'mastery:noFortifications');
+      return _tr(context, 'mastery:fortBase', args: {
+        'towers': towers,
+        'towerWord': _tr(context, 'mastery:towerWord', count: towers),
+        'walls': walls,
+        'wallWord': _tr(context, 'mastery:wallWord', count: walls),
+        'hp': ((after - before) * 100).round(),
+        'damage': towers > 0 ? _tr(context, 'mastery:fortDamage', args: {'pct': ((after - before) * 100).round()}) : '',
+      });
     }
     final units = [for (final u in state.units) if (u.ownerID == me && s.units.contains(u.type)) u];
-    if (units.isEmpty) return 'You have no ${s.name.toLowerCase()} units yet: no effect until you train some.';
+    if (units.isEmpty) return _tr(context, 'mastery:noUnits', args: {'line': s.name.toLowerCase()});
     final hp = units.fold(0, (a, u) => a + u.maxHealth);
     final hpAfter = (hp * (1 + after) / (1 + before)).round();
-    return '${units.length} ${units.length == 1 ? 'unit' : 'units'}: health $hp → $hpAfter, attack +${((after - before) * 100).round()} %.';
+    return _tr(context, 'mastery:unitsEffect', count: units.length, args: {
+      'count': units.length,
+      'hp': hp,
+      'after': hpAfter,
+      'pct': ((after - before) * 100).round(),
+    });
   }
 
   @override
@@ -432,7 +452,7 @@ class MasteryBuyDialog extends ConsumerWidget {
           const SizedBox(width: 4),
           Text(shortCost(c.value), style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
         ]),
-      Text('then ${[for (final c in s.nextCost.entries) shortAmount(stock.getAmount(c.key) - c.value)].join(' · ')}',
+      Text(context.t('mastery:then', args: {'amounts': [for (final c in s.nextCost.entries) shortAmount(stock.getAmount(c.key) - c.value)].join(' · ')}),
           key: const ValueKey('masteryAfter'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
     ]);
     return Column(key: const ValueKey('masteryBuy'), mainAxisSize: MainAxisSize.min, children: [
@@ -442,7 +462,7 @@ class MasteryBuyDialog extends ConsumerWidget {
           const Icon(Icons.shield, color: HudStyle.gold),
           const SizedBox(width: 10),
           Expanded(
-              child: Text('${s.name}: buy level ${next ?? '-'}?',
+              child: Text(context.t('mastery:buyTitle', args: {'name': s.name, 'level': '${next ?? '-'}'}),
                   style: const TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800))),
         ]),
       ),
@@ -450,20 +470,20 @@ class MasteryBuyDialog extends ConsumerWidget {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
           child: next == null
-              ? const Text('Nothing to buy.')
+              ? Text(context.t('mastery:nothingToBuy'))
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  row('Cost', cost),
-                  row('Duration', Text('${s.nextTurns ?? MasteryRules.baseTurnsOf(next)} rounds',
+                  row(context.t('mastery:cost'), cost),
+                  row(context.t('mastery:duration'), Text(context.t('mastery:durationRounds', args: {'n': s.nextTurns ?? MasteryRules.baseTurnsOf(next)}),
                       style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800))),
                   row(
-                      'Slot',
+                      context.t('mastery:slot'),
                       Text(
                           s.canBuy || s.blocker == ActionError.notEnoughResources
-                              ? 'A university is free ($free of $all). It researches nothing else meanwhile.'
+                              ? context.t('mastery:slotFreeLong', args: {'free': free, 'all': all})
                               : s.reason ?? '',
                           key: const ValueKey('masterySlot'),
                           style: TextStyle(color: s.canBuy ? HudStyle.good : HudStyle.bad, fontSize: 14, fontWeight: FontWeight.w600))),
-                  row('Effect', Text('${s.effectText}.\n${armyEffect(state, me, s)}',
+                  row(context.t('mastery:effect'), Text('${s.effectText}.\n${armyEffect(state, me, s, context: context)}',
                       key: const ValueKey('masteryEffect'), style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.3))),
                 ]),
         ),
@@ -472,7 +492,7 @@ class MasteryBuyDialog extends ConsumerWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
         child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          TextButton(key: const ValueKey('masteryCancel'), onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+          TextButton(key: const ValueKey('masteryCancel'), onPressed: () => Navigator.of(context).pop(), child: Text(context.t('common:cancel'))),
           const SizedBox(width: 8),
           FilledButton(
             key: const ValueKey('masteryConfirm'),
@@ -487,9 +507,11 @@ class MasteryBuyDialog extends ConsumerWidget {
                     final result = ref.read(gameControllerProvider).dispatch(BuyMastery(me, line.name, level: next));
                     final messenger = ScaffoldMessenger.maybeOf(context);
                     Navigator.of(context).pop();
-                    if (!result.ok) messenger?.showSnackBar(SnackBar(content: Text('Not possible: ${result.error?.name}')));
+                    if (!result.ok) {
+                      messenger?.showSnackBar(SnackBar(content: Text(context.t('mastery:notPossible', args: {'reason': '${result.error?.name}'}))));
+                    }
                   },
-            child: Text('Buy · ${s.nextTurns ?? (next == null ? 0 : MasteryRules.baseTurnsOf(next))} R',
+            child: Text(context.t('mastery:buy', args: {'rounds': s.nextTurns ?? (next == null ? 0 : MasteryRules.baseTurnsOf(next))}),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),
@@ -512,21 +534,29 @@ abstract final class MasteryHelp {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 6, 0),
                 child: Row(children: [
-                  const Expanded(
-                      child: Text('Mastery: what the words mean',
+                  Expanded(
+                      child: Text(dialogContext.t('mastery:helpTitle'),
                           style: TextStyle(color: HudStyle.text, fontSize: 20, fontWeight: FontWeight.w800))),
-                  IconButton(icon: const Icon(Icons.close), tooltip: 'Close', onPressed: () => Navigator.of(dialogContext).pop()),
+                  IconButton(icon: const Icon(Icons.close), tooltip: dialogContext.t('common:close'), onPressed: () => Navigator.of(dialogContext).pop()),
                 ]),
               ),
               Flexible(
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), shrinkWrap: true, children: [
-                  _item('Level', 'Each level of a line adds ${(MasteryRules.perLevel * 100).round()} % attack and health to its units.'),
-                  _item('Max level',
-                      'Two levels per era you have reached (${MasteryRules.levelsPerEra} x era). Technologies and mastery together add at most +${(MasteryRules.attackCap * 100).round()} % attack.'),
-                  _item('Late phase',
-                      'From level ${MasteryRules.mainLevels} on a level adds ${(MasteryRules.perTailLevel * 100).round()} %, with no era limit, up to level ${MasteryRules.maxLevel}.'),
-                  _item('Research slot', 'A level is researched at a university, like a technology. While it runs, that university researches nothing else.'),
-                  _item('Era gift', 'On entering a new era you get one free level in a line you choose. It is instant and needs no slot.'),
+                  _item(dialogContext.t('mastery:helpLevel'),
+                      dialogContext.t('mastery:helpLevelText', args: {'pct': (MasteryRules.perLevel * 100).round()})),
+                  _item(dialogContext.t('mastery:helpMax'),
+                      dialogContext.t('mastery:helpMaxText', args: {
+                        'perEra': MasteryRules.levelsPerEra,
+                        'cap': (MasteryRules.attackCap * 100).round(),
+                      })),
+                  _item(dialogContext.t('mastery:helpLate'),
+                      dialogContext.t('mastery:helpLateText', args: {
+                        'main': MasteryRules.mainLevels,
+                        'tail': (MasteryRules.perTailLevel * 100).round(),
+                        'max': MasteryRules.maxLevel,
+                      })),
+                  _item(dialogContext.t('mastery:helpSlot'), dialogContext.t('mastery:helpSlotText')),
+                  _item(dialogContext.t('mastery:helpGift'), dialogContext.t('mastery:helpGiftText')),
                 ]),
               ),
             ]),

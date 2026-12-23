@@ -47,6 +47,30 @@ final smart = AiDifficulty.medium.profile;
 void main() {
   setUp(() => GameRng.seed(1));
 
+  group('the war target of the planning pass', () {
+    /// One turn of the diplomacy of `a` in round [turn]; returns the round its kept target is from.
+    int? madeIn(AiMemory mem, int turn) {
+      final session = AgentSession(world(soldiers: {'a': 20}, turn: turn), 'a');
+      DiplomacyModule(session, mem, smart).run();
+      return mem.warPlanTurn;
+    }
+
+    test('is worked out in an even round and goes on into the odd one after, no further', () {
+      final mem = AiMemory();
+      expect(madeIn(mem, 40), 40);
+      expect(madeIn(mem, 41), 40);
+      expect(madeIn(mem, 42), 42);
+      expect(madeIn(mem, 45), 45);
+    });
+
+    test('a question of the player leaves what the AI keeps as it was', () {
+      final mem = AiMemory();
+      DiplomacyModule.prognosis(world(soldiers: {'a': 20}, turn: 40), 'a', 'b', ProposalKind.pact,
+          profile: smart, memory: mem);
+      expect(mem.warPlanTurn, isNull);
+    });
+  });
+
   group('the levels', () {
     test('very easy only knows war and peace, easy and medium use pacts and alliances', () {
       expect(AiDifficulty.veryEasy.profile.diplomacy, DiplomacyLevel.basic);
