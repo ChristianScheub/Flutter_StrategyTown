@@ -50,8 +50,8 @@ class Tactics {
     final out = <Unit>[];
     // Whether an owner is at war with [me] is asked once for each (the few
     // owners are looked through by identity) instead of for every unit.
-    final owners = List<String?>.filled(8, null);
-    final wars = List<bool>.filled(8, false);
+    final owners = List<String?>.filled(64, null);
+    final wars = List<bool>.filled(64, false);
     var known = 0;
     final units = state.units;
     for (var i = 0, n = units.length; i < n; i++) {
@@ -69,7 +69,7 @@ class Tactics {
       }
       if (!found) {
         war = DiplomacyRules.atWar(state, me, owner);
-        if (known < 8) {
+        if (known < 64) {
           owners[known] = owner;
           wars[known] = war;
           known++;
