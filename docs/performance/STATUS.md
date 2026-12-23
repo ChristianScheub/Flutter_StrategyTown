@@ -378,4 +378,9 @@ accepted commands were logged and replayed without any computer logic (checksums
   planning change first. Owner decision on PR 540 (idle armies, late rounds 16-66 % slower): one round of work to win back
   some of the time, **then merge**. The path search session has a commit ready, its equality runs had stalled. No change
   to `game_core` on main since the 16:00 measurement, so it still holds.
+- **17:46** Hourly round. PR 557 merged (stealth units kept once per list: rounds 101-130 about -5 %). `Perception.conceal`
+  checked by the path session: no safe gain; its next item is the computers' upgrade modules (about 1/8 of rounds 81-130).
+  PR 555 (war target kept): the owner chose the middle way (anew in every round in which war is decided, reused only in the
+  one after), to be merged once checked; not rebuilt yet. The AI speed session also works on units moving back and forth
+  (14 % of combat moves). PR 540: the win-back hour is over, asked to finish.
 
