@@ -3,7 +3,9 @@ import 'dart:typed_data';
 
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
+import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
+import '../../models/map/tile_map.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/territory.dart';
 import '../../rules/territory_rules.dart';
@@ -157,12 +159,31 @@ class IdleArmy {
     final reach = reachOf(v, mem);
     final from = v.army.firstOrNull?.position;
     if (!reach.complete || from == null || v.threatsNear(radius: 7).isNotEmpty) return const [];
+    // The dams are the same for every enemy: listed once, when the first one is asked about.
+    late final dams = [
+      for (final b in v.state.buildings)
+        if (b.type == BuildingType.dam) _key(b.position.x, b.position.y),
+    ].join(',');
     return [
       for (final id in v.opponents.toList()..sort())
         if (!reach.wars.contains(id))
           if (v.citiesOf(id).firstOrNull case final city?)
-            if (AiPlan.landReachable(v, from, [city.position])[AiPlan.tileKey(city.position)] == true) id,
+            if (_byTerrain(v, mem, from, id, city.position, dams)) id,
     ];
+  }
+
+  /// Whether [city] of [id] can be walked to from [from] over the terrain alone ([AiPlan.landReachable], which holds too
+  /// few answers for every country to find its own again): kept in [mem] while the start, the goal, the dams and the tiles
+  /// that can be walked on stay the same, which is all the answer is made of.
+  static bool _byTerrain(AiView v, AiMemory mem, Position from, String id, Position city, String dams) {
+    final map = v.state.map;
+    final last = mem.terrainReach[id];
+    if (last != null && last.$2 == from && last.$3 == city && last.$4 == dams && (identical(last.$1, map) || TileMap.sameLand(last.$1, map))) {
+      return last.$5;
+    }
+    final reaches = AiPlan.landReachable(v, from, [city])[AiPlan.tileKey(city)] == true;
+    mem.terrainReach[id] = (map, from, city, dams, reaches);
+    return reaches;
   }
 
   /// The neighbour to declare war on because the army stands idle ([idle] must hold), or null: the one I am clearly
@@ -230,12 +251,11 @@ class IdleArmy {
     if (last != null && last.key == key && state.turn - last.turn < reachLasts) return last;
 
     final land = Territory.of(state);
-    final map = state.map;
     final warSet = wars.toSet();
-    final dams = <int>{
+    final tiles = _Tiles(state, {
       for (final b in state.buildings)
         if (b.type == BuildingType.dam) _key(b.position.x, b.position.y),
-    };
+    });
     final enemyCities = <int>{
       for (final b in state.buildings)
         if (b.type == BuildingType.cityCenter && warSet.contains(b.ownerID)) _key(b.position.x, b.position.y),
@@ -246,7 +266,8 @@ class IdleArmy {
       final k = _key(u.position.x, u.position.y);
       fighters[k] = (fighters[k] ?? 0) + 1;
     }
-    final seen = <int>{};
+    // The tiles reached from any area, across all of them.
+    final seen = _Marks.main..clear();
     var xs = Int32List(4096), ys = Int32List(4096);
     var n = 0;
     void add(int x, int y) {
@@ -265,7 +286,7 @@ class IdleArmy {
     final shutAreas = <(Position, int, Set<String>)>[];
     var complete = true;
     for (final Position p in [for (final u in v.army) u.position, for (final c in v.myCities) c.position]) {
-      if (!seen.add(_key(p.x, p.y))) continue;
+      if (!seen.add(p.x, p.y)) continue;
       n = 0;
       add(p.x, p.y);
       var here = 0;
@@ -274,22 +295,18 @@ class IdleArmy {
       var i = 0;
       for (; i < n && looked + n <= maxTiles; i++) {
         final x = xs[i], y = ys[i];
-        here += fighters[_key(x, y)] ?? 0;
+        if (fighters.isNotEmpty) here += fighters[_key(x, y)] ?? 0;
         for (var d = 0; d < 4; d++) {
           final nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
-          final k = _key(nx, ny);
-          if (seen.contains(k) || !(map.isWalkableAt(nx, ny) || dams.contains(k))) continue;
-          if (closed.closedAt(nx, ny)) {
-            final owner = land.ownerIdAt(nx, ny);
-            if (owner != null) edges.add(owner);
+          if (seen.has(nx, ny) || !tiles.walkable(nx, ny)) continue;
+          final owner = land.ownerIdAt(nx, ny);
+          if (owner != null && closed.owners.contains(owner)) {
+            edges.add(owner);
             continue;
           }
-          seen.add(k);
-          if (warSet.isNotEmpty) {
-            final owner = land.ownerIdAt(nx, ny);
-            if (owner != null && warSet.contains(owner)) enemies.add(owner);
-          }
-          if (enemyCities.contains(k)) found.add(k);
+          seen.add(nx, ny);
+          if (owner != null && warSet.contains(owner)) enemies.add(owner);
+          if (enemyCities.isNotEmpty && enemyCities.contains(_key(nx, ny))) found.add(_key(nx, ny));
           add(nx, ny);
         }
       }
@@ -313,20 +330,22 @@ class IdleArmy {
     for (final (from, here, edges) in shutAreas) {
       for (final id in edges) {
         if (state.diplomacy.status(me, id) != DiplomaticStatus.peace) continue;
-        final met = <int>{_key(from.x, from.y)};
-        final queue = [from];
+        final met = _Marks.passage
+          ..clear()
+          ..add(from.x, from.y);
+        n = 0;
+        add(from.x, from.y);
         var found = false;
-        for (var i = 0; i < queue.length && !found && queue.length <= maxPassageTiles; i++) {
-          final q = queue[i];
+        for (var i = 0; i < n && !found && n <= maxPassageTiles; i++) {
+          final x = xs[i], y = ys[i];
           for (var d = 0; d < 4; d++) {
-            final nx = q.x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = q.y + (d == 2 ? 1 : d == 3 ? -1 : 0);
-            final k = _key(nx, ny);
-            if (met.contains(k) || !(map.isWalkableAt(nx, ny) || dams.contains(k))) continue;
+            final nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+            if (met.has(nx, ny) || !tiles.walkable(nx, ny)) continue;
             final owner = land.ownerIdAt(nx, ny);
-            if (owner != id && closed.closedAt(nx, ny)) continue;
-            met.add(k);
+            if (owner != null && owner != id && closed.owners.contains(owner)) continue;
+            met.add(nx, ny);
             if (owner != null && warSet.contains(owner)) found = true;
-            queue.add(Position(x: nx, y: ny));
+            add(nx, ny);
           }
         }
         if (found) opens[id] = (opens[id] ?? 0) + here;
@@ -337,4 +356,73 @@ class IdleArmy {
   }
 
   static int _key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
+}
+
+/// The square of tiles around the origin that the marks of a reach are kept in as numbers; the maps of the game lie in it.
+/// A tile outside it is kept in a set.
+const _half = 512, _side = 2 * _half;
+
+/// A set of tiles that is emptied at once, used again from one reach to the next.
+final class _Marks {
+  static final main = _Marks(), passage = _Marks();
+
+  final _at = Uint32List(_side * _side);
+  final _outside = <int>{};
+  var _run = 0;
+
+  void clear() {
+    _outside.clear();
+    // Stays where bit operations are exact on the web too.
+    if (++_run >= 0x3fffffff) {
+      _at.fillRange(0, _at.length, 0);
+      _run = 1;
+    }
+  }
+
+  bool has(int x, int y) {
+    final a = x + _half, b = y + _half;
+    if (a >= 0 && a < _side && b >= 0 && b < _side) return _at[a * _side + b] == _run;
+    return _outside.contains(IdleArmy._key(x, y));
+  }
+
+  /// False when the tile was in the set already.
+  bool add(int x, int y) {
+    final a = x + _half, b = y + _half;
+    if (a >= 0 && a < _side && b >= 0 && b < _side) {
+      final i = a * _side + b;
+      if (_at[i] == _run) return false;
+      _at[i] = _run;
+      return true;
+    }
+    return _outside.add(IdleArmy._key(x, y));
+  }
+}
+
+/// Whether tiles can be walked on (dams count), each asked of the map once for one reach.
+final class _Tiles {
+  _Tiles(this._state, this._dams) {
+    if (++_runs >= 0x1fffffff) {
+      _at.fillRange(0, _at.length, 0);
+      _runs = 1;
+    }
+  }
+
+  final GameState _state;
+  final Set<int> _dams;
+
+  /// Per tile the run it was asked in, and in the lowest bit the answer.
+  static final _at = Uint32List(_side * _side);
+  static var _runs = 0;
+
+  bool _ask(int x, int y) => _state.map.isWalkableAt(x, y) || _dams.isNotEmpty && _dams.contains(IdleArmy._key(x, y));
+
+  bool walkable(int x, int y) {
+    final a = x + _half, b = y + _half;
+    if (a < 0 || a >= _side || b < 0 || b >= _side) return _ask(x, y);
+    final i = a * _side + b, kept = _at[i];
+    if (kept >> 1 == _runs) return kept & 1 == 1;
+    final walk = _ask(x, y);
+    _at[i] = _runs << 1 | (walk ? 1 : 0);
+    return walk;
+  }
 }
