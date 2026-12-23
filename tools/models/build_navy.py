@@ -1,137 +1,104 @@
 """Draft models of the later navy: aircraft carrier, destroyer, galley, the three submarines (diesel, nuclear,
 missile), the unmanned submarine and the sea drone. Run: python3 build_navy.py -- <out dir> [name ...]
 
-Same frame as build_ships.py (whose helpers and textures this script uses): 1 = one map tile, Blender Z-up with the
-bow at -Y (+Z in the glb), waterline at z = 0, one mesh per model, owner colour in the material 'owner_cloth'.
-After share_textures.py: the steel, plank and canvas images are the ones build_ships.py made; if another bpy or
-Pillow version gives them new ids, point the manifest's "textures" entries at the existing ids and delete the new files.
-The submarines are bodies of revolution that ride surfaced: the water hides what lies below z = 0.
+All eight use navykit.py: one shared 512 px atlas (share_textures.py keeps one file of it for the whole family),
+occlusion in vertex colours, smooth shading with hard edges, and the owner colour only on a small pennant.
+1 = one map tile, Blender Z-up with the bow at -Y (+Z in the glb), starboard +X, waterline at z = 0.
+The submarines ride surfaced: the water hides what lies below z = 0.
 """
 import math, sys
-from modelkit import *
-from navykit import Ship, DECK_X, DECK_Y
-from mathutils import Vector
-from build_ships import (make_ship_textures, ship_mats, finish_ship, face, rod, grid, mast, pennant, stay,
-                         square_sail, Hull, loft, deck, turret, funnel, aa_mount, steel_hull, bmv,
-                         uv_side, uv_deck, uv_cloth, centroid)
-
-
-def begin(name):
-    reset(); MATS.clear()
-    m = ship_mats()
-    m['sub'] = mat('sub_skin', None, (.16, .19, .22), .45)
-    m['subdeck'] = mat('sub_deck', None, (.29, .32, .34), .6)
-    m['flight'] = mat('flight_deck', None, (.17, .18, .2), .8)
-    m['white'] = mat('marking', None, (.9, .9, .86), .7)
-    m['yellow'] = mat('yellow', None, (.92, .66, .08), .55)
-    m['glass'] = mat('glass', None, (.08, .14, .2), .15)
-    return Mesh(name), m
-
-
-def done(M, name, smooth=()):
-    finish_ship(M, smooth=smooth)
-    export(bpy.data.objects[M.name], name)
+from navykit import Ship, DECK_X, DECK_Y  # imports bpy, which provides mathutils
 
 
 # ------------------------------------------------------------------ helpers
-def slab(M, outline, z0, z1, top, side):
-    """extruded deck: `outline` is a ring of (x, y) points"""
-    lo = [bmv(M, (x, y, z0)) for x, y in outline]
-    hi = [bmv(M, (x, y, z1)) for x, y in outline]
-    n = len(outline)
-    face(M, hi, top, uv_deck)
-    face(M, list(reversed(lo)), side)
-    for i in range(n):
-        j = (i + 1) % n
-        face(M, [lo[i], lo[j], hi[j], hi[i]], side)
+def pennant(K, x, y, z, length=.038, h=.016):
+    """the owner's mark: a small flag streaming aft from (x, y, z)"""
+    K.plate([(x, y, z), (x, y + length, z - h * .25), (x, y + length * .95, z - h * .85), (x, y, z - h)],
+            'dark', owner=True)
 
 
-def block(M, c, s, m, taper=1.0, rake=0.0):
-    """box whose top is scaled by `taper` and shifted by `rake` along y"""
-    cx, cy, cz = c
-    sx, sy, sz = s[0] / 2, s[1] / 2, s[2] / 2
-    P = [bmv(M, (cx + a * sx, cy + b * sy, cz - sz)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    Q = [bmv(M, (cx + a * sx * taper, cy + rake + b * sy * taper, cz + sz)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    face(M, P[::-1], m); face(M, Q, m)
-    for i in range(4):
-        j = (i + 1) % 4
-        face(M, [P[i], P[j], Q[j], Q[i]], m)
+def wire(K, p0, p1, r=.0008):
+    K.tube(p0, p1, r, r, 'dark', 3, caps=False)
 
 
-def plate(M, pts, m):
-    """flat polygon seen from both sides (a fin or a marking)"""
-    a = [bmv(M, p) for p in pts]
-    face(M, a, m)
+def rail(K, pts, h=.011):
+    for p in pts:
+        K.tube(p, (p[0], p[1], p[2] + h), .0007, .0007, 'paint', 3, caps=False)
+    for a, b in zip(pts, pts[1:]):
+        wire(K, (a[0], a[1], a[2] + h), (b[0], b[1], b[2] + h), .0007)
 
 
-def fin(M, pts, thick, axis, m):
-    """thin solid fin: polygon `pts` extruded by `thick` along axis 0 (x) or 2 (z)"""
-    off = Vector((thick / 2, 0, 0)) if axis == 0 else Vector((0, 0, thick / 2))
-    a = [bmv(M, Vector(p) - off) for p in pts]
-    b = [bmv(M, Vector(p) + off) for p in pts]
-    n = len(pts)
-    face(M, a[::-1], m); face(M, b, m)
-    for i in range(n):
-        j = (i + 1) % n
-        face(M, [a[i], a[j], b[j], b[i]], m)
+def loft(K, rings, regions, st_of=None, cap='hull'):
+    """skins rings of equal size; regions(j) names the region of the strip j"""
+    ids = [[K.v(p) for p in r] for r in rings]
+    n = len(ids[0])
+    for A, B in zip(ids, ids[1:]):
+        for j in range(n - 1):
+            q = [A[j], A[j + 1], B[j + 1], B[j]]
+            K.face(q, regions(j), [st_of(K.verts[i]) for i in q] if st_of else None)
+    for ring in (ids[0], ids[-1][::-1]):
+        K.face(ring, cap, [st_of(K.verts[i]) for i in ring] if st_of else None)
+    return ids
 
 
-def body(M, stations, pick, seg=16):
-    """body of revolution along y: stations = [(y, radius, axis height)]; pick(centroid) gives the material"""
+def surface_hull(K, st, deck='nonskid'):
+    """steel hull from stations (y, half beam at the waterline, at the deck, lowest point, deck height)"""
+    y0, y1 = st[0][0], st[-1][0]
     rings = []
-    for y, r, zc in stations:
-        rings.append([bmv(M, (r * math.sin(2 * math.pi * k / seg), y, zc + r * math.cos(2 * math.pi * k / seg)))
-                      for k in range(seg)])
-    for A, B in zip(rings, rings[1:]):
+    for y, w, wt, zb, top in st:
+        half = [(w * .62, zb), (w, -.003), (w + (wt - w) * .25, top * .45), (wt, top)]
+        rings.append([(-x, y, z) for x, z in reversed(half)] + [(x, y, z) for x, z in half])
+    ids = loft(K, rings, lambda j: 'hull', lambda p: ((p[1] - y0) / (y1 - y0), (p[2] + .030) / .125))
+    for A, B in zip(ids, ids[1:]):
+        K.face([A[0], B[0], B[-1], A[-1]], deck)
+
+
+def interp(table, y, col):
+    for a, b in zip(table, table[1:]):
+        if a[0] <= y <= b[0]:
+            return a[col] + (b[col] - a[col]) * (y - a[0]) / (b[0] - a[0])
+    return table[-1][col]
+
+
+def pressure_hull(K, st, seg=18, under='rust', over='sub'):
+    """body of revolution, stations (y, radius, height of the axis); antifouling below the waterline"""
+    y0, y1 = st[0][0], st[-1][0]
+    rings = [[(r * math.sin(2 * math.pi * k / seg), y, zc + r * math.cos(2 * math.pi * k / seg))
+              for k in range(seg + 1)] for y, r, zc in st]
+    ids = [[K.v(p) for p in ring[:-1]] for ring in rings]
+    for A, B in zip(ids, ids[1:]):
         for k in range(seg):
             j = (k + 1) % seg
             q = [A[k], A[j], B[j], B[k]]
-            face(M, q, pick(centroid(q)))
-    face(M, rings[0][::-1], pick(centroid(rings[0])))
-    face(M, rings[-1], pick(centroid(rings[-1])))
+            z = sum(K.verts[i][2] for i in q) / 4
+            sts = [((K.verts[i][1] - y0) / (y1 - y0), .5 + K.verts[i][2] * 5) for i in q]
+            K.face(q, over if z > -.004 else under, sts)
+    K.face(ids[0][::-1], over); K.face(ids[-1], over)
 
 
-def sail_tower(M, m, y, z0, length, width, h, rake=.012, band=True):
-    """conning tower (streamlined) with a broad owner-colour band"""
+def sail(K, y, z0, length, width, h, seg=16, rake=.006):
+    """streamlined conning tower, round in front and drawn out aft"""
     def ring(z, sc, dy):
-        pts = []
-        for k in range(12):
-            t = 2 * math.pi * k / 12
+        out = []
+        for k in range(seg):
+            t = 2 * math.pi * k / seg
             c = math.cos(t)
-            ly = c * length / 2 * (1.0 if c < 0 else 1.15)  # longer towards the stern
-            pts.append(bmv(M, (math.sin(t) * width / 2 * sc, y + dy + ly * sc, z)))
-        return pts
-    levels = [(z0, 1.0, 0), (z0 + h * .45, .96, rake * .45), (z0 + h * .82, .93, rake * .82), (z0 + h, .9, rake)]
-    rings = [ring(*l) for l in levels]
-    mats = [m['sub'], m['owner'] if band else m['sub'], m['sub']]
-    for i, (A, B) in enumerate(zip(rings, rings[1:])):
-        for k in range(12):
-            j = (k + 1) % 12
-            face(M, [A[k], A[j], B[j], B[k]], mats[i])
-    face(M, rings[-1], m['subdeck'])
+            ly = c * length * (.42 if c < 0 else .58)
+            out.append((math.sin(t) * width / 2 * sc * (1 - .35 * max(0, c) ** 2), y + dy + ly * sc, z))
+        return out
+    levels = [(z0, 1.12, 0), (z0 + .008, 1.0, 0), (z0 + h - .006, .94, rake), (z0 + h, .86, rake)]
+    ids = [[K.v(p) for p in ring(*l)] for l in levels]
+    for A, B in zip(ids, ids[1:]):
+        for k in range(seg):
+            j = (k + 1) % seg
+            K.face([A[k], A[j], B[j], B[k]], 'sub')
+    K.face(ids[-1], 'nonskid')
 
 
-def rails(M, m, pts, h=.022, r=.0022):
-    """guard rail along a polyline of deck points"""
-    for p in pts:
-        rod(M, p, (p[0], p[1], p[2] + h), r, r, m['paint'], 4)
-    for a, b in zip(pts, pts[1:]):
-        rod(M, (a[0], a[1], a[2] + h), (b[0], b[1], b[2] + h), r, r, m['paint'], 4)
+def disc(K, x, y, z, r, region, h=.0022, seg=12):
+    K.tube((x, y, z - .002), (x, y, z + h), r, r * .9, region, seg)
 
 
-def small_jet(M, m, x, y, z, ang):
-    """parked aircraft, nose towards `ang` (0 = bow)"""
-    ca, sa = math.cos(ang), math.sin(ang)
-    def P(lx, ly, lz): return (x + lx * ca - ly * sa, y + lx * sa + ly * ca, z + lz)
-    rod(M, P(0, -.062, .016), P(0, .04, .016), .003, .012, m['paint'], 6)
-    for sg in (-1, 1):
-        fin(M, [P(sg * .008, -.012, .015), P(sg * .05, .026, .015), P(sg * .05, .038, .015), P(sg * .008, .03, .015)],
-            .004, 2, m['paint'])
-    fin(M, [P(0, .012, .022), P(0, .04, .052), P(0, .052, .052), P(0, .044, .022)], .004, 0, m['owner'])
-    rod(M, P(0, -.035, .02), P(0, -.012, .024), .006, .006, m['glass'], 5)
-
-
-# ------------------------------------------------------------------ the models
 def carrier_jet(K, x, y, z, ang):
     """parked strike fighter, about 17 m on a 330 m ship (a little larger to read on the map)"""
     ca, sa = math.cos(ang), math.sin(ang)
@@ -210,7 +177,8 @@ def build_carrier():
         K.tube((x, y - .006, z), (x + (.012 if x > 0 else -.012), y - .020, z + .003), .0017, .0017, 'dark', 5)
 
     # the island: starboard, aft of midships, stacked decks with window bands, mast and radar
-    ix, iy = .122, .125
+    ix, iy = .120, .125
+    island = len(K.verts)
     K.box((ix, iy, z + .017), (.046, .12, .034), 'paint', taper=.95)
     K.box((ix, iy - .012, z + .041), (.054, .085, .014), 'windows', chamfer=.001)
     K.box((ix, iy - .012, z + .0495), (.060, .092, .004), 'paint', chamfer=.001)
@@ -237,6 +205,8 @@ def build_carrier():
     K.plate([(mx, my + .002, mz + .112), (mx, my + .042, mz + .106), (mx, my + .040, mz + .092), (mx, my + .002, mz + .092)],
             'dark', owner=True)
 
+    K.scale_since(island, (ix, iy, z), 1.15)
+
     # air wing: parked rows with folded-in spacing, two on the catapults
     for k in range(4):
         carrier_jet(K, .106, -.205 + k * .046, z, math.radians(-58))
@@ -253,266 +223,352 @@ def build_carrier():
     K.finish()
 
 
-def build_destroyer():
-    M, m = begin('destroyer')
-    H = Hull(.82, .15, .08, sheer=.035, keel=.07, wexp=.36)
-    steel_hull(M, m, H)
-    d = H.deck_at
-    # one large bow gun with a raked shield, then a missile launcher
-    rod(M, (0, -.27, d(-.27)), (0, -.27, d(-.27) + .015), .034, .034, m['steel'], 12)
-    block(M, (0, -.265, d(-.27) + .035), (.062, .07, .04), m['paint'], taper=.65, rake=.006)
-    rod(M, (0, -.29, d(-.27) + .042), (0, -.39, d(-.27) + .052), .006, .0045, m['gun'], 8)
-    for x in (-.018, .018):
-        box(M, (x, -.18, d(-.18) + .012), (.022, .06, .022), m['dark'], bevel=0)
-    # raked bridge and the faceted radar mast
-    block(M, (0, -.07, H.hd + .04), (.10, .14, .08), m['paint'], taper=.85, rake=.006)
-    block(M, (0, -.08, H.hd + .098), (.085, .085, .038), m['paint'], taper=.82)
-    box(M, (0, -.118, H.hd + .10), (.07, .006, .016), m['glass'], bevel=0)
-    block(M, (0, -.05, H.hd + .17), (.05, .055, .11), m['paint'], taper=.35, rake=.01)
-    for sg in (-1, 1):
-        box(M, (sg * .02, -.047, H.hd + .165), (.008, .032, .036), m['dark'], bevel=0)
-    mast(M, m, -.04, H.hd + .22, H.hd + .35, .006, 'paint')
-    rod(M, (-.055, -.04, H.hd + .29), (.055, -.04, H.hd + .29), .0035, .0035, m['paint'], 5)
-    # two funnels with an owner band
-    for y, h in ((.05, .12), (.14, .10)):
-        block(M, (0, y, H.hd + h / 2), (.05, .058, h), m['paint'], taper=.8, rake=.016)
-        box(M, (0, y + .011, H.hd + h * .72), (.0475, .056, .022), m['owner'], bevel=0)
-        box(M, (0, y + .016, H.hd + h + .006), (.034, .04, .012), m['dark'], bevel=0)
-    # torpedo tubes between the funnels and the after house
-    for x in (-.018, 0, .018):
-        rod(M, (x - .018, .18, H.hd + .03), (x + .018, .22, H.hd + .03), .008, .008, m['gun'], 6)
-    # after house with helicopter pad and depth charge racks: the submarine hunter
-    block(M, (0, .25, H.hd + .025), (.085, .05, .05), m['paint'], taper=.9)
-    px, py, pz = 0, .31, d(.31) + .003
-    for r, mt in ((.034, m['white']), (.026, m['steel'])):
-        pts = [(px + r * math.sin(2 * math.pi * k / 12), py + r * math.cos(2 * math.pi * k / 12), pz) for k in range(12)]
-        plate(M, pts, mt)
-        pz += .0012
-    for sg in (-1, 1):
-        for k in range(3):
-            rod(M, (sg * .008, .35 + k * .013, d(.36) + .008), (sg * .032, .35 + k * .013, d(.36) + .008),
-                .0058, .0058, m['dark'], 6)
-    pennant(M, m, -.04, H.hd + .35, .08, .048)
-    done(M, 'destroyer', smooth=('hull_steel', 'antifoul'))
-
-
-def build_galley():
-    M, m = begin('galley')
-    H = Hull(.74, .17, .09, sheer=.06, keel=.05, wexp=.5)
-    band = lambda c: m['red'] if c.z > H.z1(H.s_of(c.y)) - .022 else m['hull_wood']
-    loft(M, H.stations(), band, uv_side)
-    open_z = .03
-    rows = []
-    for k in range(25):
-        s = k / 24; y = -H.L / 2 + s * H.L
-        w = H.w(s) * .88; z = H.z1(s) - open_z
-        rows.append((bmv(M, (-w, y, z)), bmv(M, (w, y, z))))
-    for a, b in zip(rows, rows[1:]):
-        face(M, [a[0], a[1], b[1], b[0]], m['deck'], uv_deck)
-    # bronze ram at the waterline
-    rod(M, (0, -.29, .022), (0, -.455, .012), .028, .004, m['gold'], 8)
-    # raised stern with a curled post, curved stem post
-    block(M, (0, .27, H.deck_at(.27)), (.10, .11, .05), m['red'], taper=1.08)
-    for pts in ([(.36, .14), (.40, .21), (.40, .28), (.37, .31), (.34, .29)],
-                [(-.36, .14), (-.39, .20), (-.385, .245)]):
-        for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
-            rod(M, (0, y0, z0), (0, y1, z1), .012, .009, m['pole'], 6)
-    # oars: one bank on each side, dipping into the water; shields above them
-    for i in range(12):
-        y = -.23 + i * .038
-        x = H.half_at(y) * .92
-        z = H.deck_at(y) - .028
-        for sg in (-1, 1):
-            a = (sg * x, y, z); b = (sg * (x + .13), y + .035, -.005)
-            rod(M, a, b, .0038, .0034, m['pole'], 4)
-            rod(M, b, (sg * (x + .165), y + .044, -.026), .009, .006, m['deck'], 4)
-    for i in range(9):
-        y = -.21 + i * .048
-        x = H.half_at(y)
-        z = H.deck_at(y) + .008
-        for sg in (-1, 1):
-            rod(M, (sg * (x - .006), y, z), (sg * (x + .008), y, z), .021, .021, m['owner' if i % 2 == 0 else 'canvas'], 8)
-    # painted eyes at the bow
-    for sg in (-1, 1):
-        x = H.half_at(-.29)
-        rod(M, (sg * (x - .006), -.29, .07), (sg * (x + .004), -.29, .07), .015, .015, m['white'], 8)
-        rod(M, (sg * (x - .002), -.29, .07), (sg * (x + .007), -.29, .07), .006, .006, m['dark'], 6)
-    # one mast with a broad square sail
-    top = .50
-    mast(M, m, -.02, H.hd - .04, top, .012)
-    square_sail(M, m, -.033, .20, .43, .17, band=(.32, .68), bulge=.035)
-    stay(M, m, (0, -.02, top), (0, -.385, .24))
-    stay(M, m, (0, -.02, top), (0, .37, .30))
-    pennant(M, m, -.02, top, .09, .035)
-    done(M, 'galley', smooth=('hull_wood', 'red_band'))
-
-
 def build_submarine():
-    """diesel submarine of the early 20th century: boat-shaped casing, small tower, deck gun, wire stays"""
-    M, m = begin('submarine')
-    zc = .0
-    st = [(-.36, .004, .035), (-.32, .025, .02), (-.24, .05, .006), (-.12, .066, zc), (.02, .068, zc),
-          (.16, .058, zc), (.27, .035, .006), (.36, .008, .016)]
-    body(M, st, lambda c: m['sub'] if c.z > -.012 else m['antifoul'], 14)
-    outline = [(0, -.37), (.03, -.27), (.042, -.08), (.042, .12), (.022, .28), (0, .34), (-.022, .28),
-               (-.042, .12), (-.042, -.08), (-.03, -.27)]
-    slab(M, outline, .045, .078, m['subdeck'], m['sub'])
-    sail_tower(M, m, .02, .075, .15, .062, .10, rake=.004)
-    rails(M, m, [(-.028, .07, .175), (-.028, .095, .175), (0, .112, .175), (.028, .095, .175), (.028, .07, .175)], .025)
-    for x, h in ((0, .12), (.011, .085)):
-        rod(M, (x, .0, .17), (x, .0, .17 + h), .0048, .0042, m['gun'], 6)
-    box(M, (0, -.004, .292), (.013, .022, .011), m['gun'], bevel=0)
-    # deck gun forward of the tower
-    rod(M, (0, -.15, .075), (0, -.15, .10), .014, .011, m['gun'], 8)
-    rod(M, (0, -.135, .108), (0, -.225, .122), .0075, .0055, m['gun'], 8)
-    # net cutter at the bow and the wire stays from bow and stern to the tower
-    rod(M, (0, -.355, .075), (0, -.385, .115), .006, .003, m['gun'], 5)
-    stay(M, m, (0, -.385, .115), (0, -.03, .26))
-    stay(M, m, (0, .34, .08), (0, .05, .22))
-    rails(M, m, [(0, -.30, .078), (0, -.24, .078)], .02)
-    pennant(M, m, .0, .29, .07, .042)
-    done(M, 'submarine', smooth=('sub_skin', 'antifoul'))
+    """diesel boat of the early 20th century: narrow hull, long flat casing, tower with an open bridge, deck gun"""
+    K = Ship('submarine')
+    st = [(-.37, .002, .016), (-.345, .014, .006), (-.30, .026, -.004), (-.22, .035, -.010), (-.08, .040, -.010),
+          (.10, .038, -.010), (.22, .028, -.008), (.31, .016, -.004), (.37, .003, .004)]
+    pressure_hull(K, st, 16)
+    deck = [(-.385, .002), (-.33, .013), (-.22, .024), (-.05, .029), (.10, .027), (.24, .017), (.33, .008)]
+    outline = [(w, y) for y, w in deck] + [(-w, y) for y, w in reversed(deck)]
+    K.prism(outline, .016, .040, 'sub', top='wood')
+    for y in [-.30 + .022 * i for i in range(27)]:  # limber holes of the casing
+        x = interp(deck, y, 1)
+        for sg in (-1, 1):
+            K.plate([(sg * (x + .0006), y - .0055, .022), (sg * (x + .0006), y + .0055, .022),
+                     (sg * (x + .0006), y + .0055, .031), (sg * (x + .0006), y - .0055, .031)], 'dark')
+    # conning tower, bridge rail, gun platform aft, periscopes
+    sail(K, .01, .038, .12, .036, .052)
+    rail(K, [(sg * .012, y, .090) for sg, y in ((-1, -.01), (-1, -.035), (0, -.046), (1, -.035), (1, -.01))], .009)
+    K.tube((0, .075, .040), (0, .075, .068), .006, .005, 'sub', 8)
+    disc(K, 0, .078, .068, .022, 'nonskid', .003)
+    rail(K, [(.021 * math.sin(a), .078 + .021 * math.cos(a), .070) for a in [-2.0 + .8 * i for i in range(6)]], .010)
+    K.tube((0, .078, .070), (0, .078, .082), .004, .003, 'dark', 8)
+    K.tube((0, .070, .083), (0, .108, .090), .0021, .0016, 'dark', 6)
+    for y, h in ((.005, .085), (.026, .062)):
+        K.tube((0, y, .090), (0, y, .090 + h), .0024, .0018, 'dark', 8)
+        K.box((0, y - .002, .090 + h), (.0042, .008, .005), 'dark', chamfer=.0006)
+    # deck gun
+    K.tube((0, -.14, .040), (0, -.14, .054), .010, .007, 'dark', 12)
+    K.box((0, -.138, .058), (.013, .020, .012), 'dark', taper=.8)
+    K.tube((0, -.146, .061), (0, -.215, .068), .0038, .0026, 'dark', 10)
+    # net cutter, jumping wires, anchors, hatches, bollards
+    K.solid([(0, -.382, .040), (0, -.352, .040), (0, -.388, .070)], .0022, 'dark')
+    wire(K, (0, -.386, .069), (0, -.005, .148))
+    wire(K, (0, .33, .040), (0, .04, .130))
+    for y in (-.25, -.075, .17, .25):
+        disc(K, 0, y, .040, .0075, 'dark')
+    for y in (-.31, -.19, .14, .29):
+        for sg in (-1, 1):
+            K.tube((sg * interp(deck, y, 1) * .6, y, .040), (sg * interp(deck, y, 1) * .6, y, .046), .002, .002, 'dark', 6)
+    rail(K, [(0, -.33, .040), (0, -.29, .040), (0, -.25, .040)], .008)
+    # bow and stern planes, rudder, screws
+    for sg in (-1, 1):
+        K.solid([(sg * .016, -.30, .002), (sg * .058, -.285, .002), (sg * .058, -.268, .002), (sg * .02, -.262, .002)],
+                .003, 'sub')
+        K.solid([(sg * .006, .32, -.002), (sg * .040, .345, -.002), (sg * .040, .365, -.002), (sg * .004, .37, -.002)],
+                .003, 'sub')
+    K.solid([(0, .355, -.02), (0, .385, -.02), (0, .385, .024), (0, .362, .024)], .004, 'sub')
+    pennant(K, 0, .03, .152)
+    K.tube((0, .03, .09), (0, .03, .153), .001, .0008, 'dark', 4)
+    K.finish()
+
+
+def cross_tail(K, y, r_root, span, fin_h):
+    """rudder above and below, stern planes with end plates"""
+    K.solid([(0, y - .075, .012), (0, y - .02, fin_h), (0, y + .012, fin_h), (0, y + .004, .0)], .008, 'sub')
+    for sg in (-1, 1):
+        K.solid([(sg * r_root, y - .065, -.002), (sg * span, y - .012, -.002), (sg * span, y + .012, -.002),
+                 (sg * r_root * .4, y + .006, -.002)], .006, 'sub')
+        K.solid([(sg * span, y - .015, -.018), (sg * span, y - .006, .026), (sg * span, y + .012, .026),
+                 (sg * span, y + .016, -.018)], .004, 'sub')
 
 
 def build_nuclear_submarine():
-    """modern attack boat: round teardrop hull, tall thin sail with planes, big cross tail"""
-    M, m = begin('nuclear_submarine')
-    st = [(-.40, .012, .0), (-.385, .044, .0), (-.35, .066, .0), (-.29, .082, .0), (-.18, .088, .0), (.08, .088, .0),
-          (.20, .072, .0), (.30, .045, .0), (.38, .018, .0), (.40, .010, .0)]
-    body(M, st, lambda c: m['sub'] if c.z > -.03 else m['antifoul'], 18)
-    sail_tower(M, m, -.10, .08, .15, .044, .135, rake=.022)
+    """modern attack boat: round bow, long parallel body, tall sail with planes, pump jet"""
+    K = Ship('nuclear_submarine')
+    st = [(-.40, .006, -.012), (-.392, .022, -.012), (-.378, .034, -.012), (-.355, .042, -.012), (-.32, .047, -.012),
+          (-.26, .050, -.012), (.10, .050, -.012), (.20, .043, -.010), (.28, .029, -.007), (.35, .015, -.004),
+          (.39, .007, -.002)]
+    pressure_hull(K, st, 20)
+    walk = [(.006, -.37), (.019, -.29), (.019, .12), (.006, .24), (-.006, .24), (-.019, .12), (-.019, -.29), (-.006, -.37)]
+    K.prism(walk, .028, .0405, 'sub', top='nonskid', inset=.002)
+    sail(K, -.12, .036, .15, .030, .085)
     for sg in (-1, 1):
-        fin(M, [(sg * .012, -.135, .165), (sg * .10, -.105, .165), (sg * .10, -.075, .165), (sg * .012, -.07, .165)],
-            .009, 2, m['sub'])
-    for x, y, h in ((0, -.10, .07), (.006, -.065, .045)):
-        rod(M, (x, y, .215), (x, y, .215 + h), .0048, .004, m['gun'], 6)
-    box(M, (0, -.10, .29), (.012, .02, .012), m['gun'], bevel=0)
-    # tail: tall rudder, stern planes, pump-jet ring
-    fin(M, [(0, .25, .04), (0, .35, .165), (0, .40, .165), (0, .39, .01)], .011, 0, m['sub'])
-    fin(M, [(0, .355, .13), (0, .357, .15), (0, .399, .15), (0, .398, .13)], .014, 0, m['owner'])
+        K.solid([(sg * .012, -.152, .092), (sg * .066, -.136, .092), (sg * .066, -.118, .092), (sg * .012, -.108, .092)],
+                .005, 'sub')
+    for y, h, r in ((-.135, .066, .0028), (-.112, .046, .0022), (-.092, .030, .0036)):
+        K.tube((0, y, .120), (0, y, .120 + h), r, r * .75, 'dark', 8)
+    K.box((0, -.137, .187), (.006, .011, .007), 'dark', chamfer=.001)
+    cross_tail(K, .37, .012, .066, .085)
+    # pump jet
+    K.tube((0, .372, -.002), (0, .408, -.002), .022, .019, 'sub', 16, caps=False)
+    K.tube((0, .372, -.002), (0, .425, -.002), .007, .002, 'bronze', 10)
+    # hatches, sonar windows, towed array fairing
+    for y in (-.30, -.235, -.01, .05, .14):
+        disc(K, 0, y, .0405, .0085, 'paint')
+    for y in (-.265, .09):
+        K.box((0, y, .041), (.016, .030, .002), 'dark', chamfer=.0005)
     for sg in (-1, 1):
-        fin(M, [(sg * .02, .26, .012), (sg * .13, .35, .012), (sg * .13, .39, .012), (sg * .02, .385, .012)],
-            .01, 2, m['sub'])
-        fin(M, [(sg * .13, .34, -.02), (sg * .13, .35, .055), (sg * .13, .39, .055), (sg * .13, .395, -.02)],
-            .008, 0, m['sub'])
-    rod(M, (0, .39, 0), (0, .425, 0), .032, .028, m['gun'], 12)
-    # deck hatches and an owner stripe behind the sail
-    for y in (.02, .12):
-        rod(M, (0, y, .084), (0, y, .092), .014, .014, m['subdeck'], 8)
-    for y in (-.26, -.31):
-        box(M, (0, y, .083 - (.004 if y < -.3 else 0)), (.035, .014, .006), m['subdeck'], bevel=0)
-    done(M, 'nuclear_submarine', smooth=('sub_skin', 'antifoul'))
+        for y in (-.20, -.03, .12):
+            K.box((sg * .046, y, .009), (.004, .060, .008), 'dark', chamfer=.001)
+    K.tube((.018, .02, .030), (.018, .28, .016), .0042, .003, 'sub', 8)
+    pennant(K, 0, -.085, .180)
+    K.tube((0, -.085, .12), (0, -.085, .181), .001, .0008, 'dark', 4)
+    K.finish()
 
 
 def build_missile_submarine():
-    """long boat with the raised missile deck behind the sail and open hatches"""
-    M, m = begin('missile_submarine')
-    st = [(-.45, .014, .0), (-.43, .045, .0), (-.38, .07, .0), (-.28, .082, .0), (.20, .082, .0), (.31, .065, .0),
-          (.40, .036, .0), (.46, .010, .0)]
-    body(M, st, lambda c: m['sub'] if c.z > -.028 else m['antifoul'], 18)
-    # the missile hump
-    outline = [(-.045, -.13), (.045, -.13), (.066, -.085), (.066, .23), (.035, .31), (-.035, .31), (-.066, .23),
-               (-.066, -.085)]
-    slab(M, outline, .03, .122, m['subdeck'], m['sub'])
-    for i in range(5):
-        y = -.075 + i * .068
+    """long ballistic-missile boat: the missile deck rises smoothly behind the sail"""
+    K = Ship('missile_submarine')
+    st = [(-.46, .006, -.012), (-.452, .024, -.012), (-.437, .038, -.012), (-.41, .048, -.012), (-.36, .054, -.012),
+          (-.30, .056, -.012), (.22, .056, -.012), (.31, .046, -.010), (.39, .028, -.006), (.44, .012, -.003),
+          (.46, .006, -.002)]
+    pressure_hull(K, st, 20)
+    hump = [(-.20, .008, .042), (-.15, .030, .058), (-.11, .038, .064), (.20, .038, .064), (.27, .028, .052),
+            (.34, .006, .026)]
+    rings = [[(-w - .012, y, .020), (-w, y, h - .006), (-w * .7, y, h), (w * .7, y, h), (w, y, h - .006),
+              (w + .012, y, .020)] for y, w, h in hump]
+    loft(K, rings, lambda j: 'nonskid' if j == 2 else 'sub', cap='sub')
+    for i in range(8):  # two rows of flush hatches
+        y = -.092 + i * .037
         for sg in (-1, 1):
-            x = sg * .03
-            rod(M, (x, y, .122), (x, y, .128), .025, .025, m['gun'], 10)
-            if i == 1 or i == 2:  # open hatch with the warhead showing, lid swung outwards
-                rod(M, (x, y, .128), (x, y, .148), .016, .016, m['white'], 8)
-                rod(M, (x, y, .148), (x, y, .178), .016, .002, m['red'], 8)
-                rod(M, (x + sg * .026, y, .13), (x + sg * .04, y, .166), .022, .022, m['sub'], 10)
-            else:
-                rod(M, (x, y, .128), (x, y, .134), .02, .018, m['owner'], 10)
-    sail_tower(M, m, -.21, .07, .13, .052, .155, rake=.012)
+            disc(K, sg * .0145, y, .064, .0122, 'sub', .0018, 14)
+            disc(K, sg * .0145, y, .0656, .0085, 'paint', .0008, 12)
+    sail(K, -.255, .038, .13, .034, .082)
     for sg in (-1, 1):
-        fin(M, [(sg * .015, -.245, .18), (sg * .11, -.22, .18), (sg * .11, -.19, .18), (sg * .015, -.175, .18)],
-            .01, 2, m['sub'])
-    for x, y, h in ((0, -.215, .075), (.007, -.175, .05)):
-        rod(M, (x, y, .22), (x, y, .22 + h), .005, .0042, m['gun'], 6)
-    fin(M, [(0, .32, .03), (0, .40, .17), (0, .455, .17), (0, .45, .01)], .012, 0, m['sub'])
-    fin(M, [(0, .41, .14), (0, .412, .16), (0, .454, .16), (0, .453, .14)], .015, 0, m['owner'])
-    for sg in (-1, 1):
-        fin(M, [(sg * .02, .33, .012), (sg * .13, .41, .012), (sg * .13, .45, .012), (sg * .02, .445, .012)],
-            .01, 2, m['sub'])
-    rod(M, (0, .455, 0), (0, .485, 0), .016, .012, m['gun'], 10)
-    done(M, 'missile_submarine', smooth=('sub_skin', 'antifoul'))
+        K.solid([(sg * .014, -.285, .096), (sg * .074, -.268, .096), (sg * .074, -.25, .096), (sg * .014, -.238, .096)],
+                .0055, 'sub')
+    for y, h, r in ((-.268, .060, .0028), (-.245, .042, .0022), (-.225, .026, .0036)):
+        K.tube((0, y, .118), (0, y, .118 + h), r, r * .75, 'dark', 8)
+    cross_tail(K, .435, .014, .072, .095)
+    K.tube((0, .445, -.002), (0, .485, -.002), .006, .002, 'bronze', 10)
+    for k in range(7):
+        a = 2 * math.pi * k / 7
+        K.solid([(0, .465, -.002), (.026 * math.sin(a), .468, -.002 + .026 * math.cos(a)),
+                 (.024 * math.sin(a + .45), .472, -.002 + .024 * math.cos(a + .45))], .0014, 'bronze')
+    for y in (-.37, -.33, .30):
+        disc(K, 0, y, .0445 if y < 0 else .040, .0085, 'paint')
+    pennant(K, 0, -.218, .178)
+    K.tube((0, -.218, .12), (0, -.218, .179), .001, .0008, 'dark', 4)
+    K.finish()
 
 
 def build_unmanned_submarine():
-    """small yellow-marked underwater drone: torpedo body, sensor dome, X tail, antenna mast"""
-    M, m = begin('unmanned_submarine')
-    zc = .022
-    st = [(-.205, .006, zc), (-.19, .034, zc), (-.155, .052, zc), (-.11, .058, zc), (.09, .058, zc),
-          (.16, .037, zc), (.205, .012, zc)]
-    def pick(c):
-        if c.y < -.155: return m['glass']
-        if -.11 < c.y < .09 and c.z > zc + .03: return m['yellow']
-        return m['sub']
-    body(M, st, pick, 16)
-    for y in (-.11, .09):
-        body(M, [(y - .009, .0605, zc), (y + .009, .0605, zc)], lambda c: m['owner'], 16)
-    # low sensor fairing, mast with beacon, lifting eyes
-    block(M, (0, -.015, zc + .07), (.026, .075, .034), m['sub'], taper=.6, rake=.012)
-    rod(M, (0, 0, zc + .08), (0, 0, zc + .16), .0045, .0035, m['gun'], 6)
-    rod(M, (0, 0, zc + .16), (0, 0, zc + .175), .010, .008, m['red'], 8)
-    rod(M, (0, -.015, zc + .08), (0, -.015, zc + .125), .0035, .003, m['gun'], 5)
-    for y in (-.08, .06):
-        rod(M, (0, y, zc + .055), (0, y, zc + .07), .007, .007, m['gun'], 6)
-    # X tail and propeller
+    """large underwater drone: slender matte body, small fin, X tail, ducted screw"""
+    K = Ship('unmanned_submarine')
+    st = [(-.215, .004, .004), (-.208, .016, .004), (-.192, .023, .004), (-.165, .027, .004), (.11, .027, .004),
+          (.16, .019, .004), (.20, .008, .004)]
+    pressure_hull(K, st, 18, under='dark')
+    for y in (-.155, -.06, .06, .105):  # joints between the modules
+        K.tube((0, y - .0016, .004), (0, y + .0016, .004), .0276, .0276, 'dark', 18, caps=False)
+    spine = [(.007, -.14), (.009, .09), (-.009, .09), (-.007, -.14)]
+    K.prism(spine, .024, .033, 'sub', top='nonskid', inset=.002)
+    K.solid([(0, -.055, .030), (0, -.035, .064), (0, -.008, .064), (0, .002, .030)], .006, 'sub')
+    K.tube((0, -.02, .064), (0, -.02, .098), .0022, .0017, 'dark', 8)
+    K.box((0, -.02, .100), (.006, .009, .006), 'jet', chamfer=.001)
+    wire(K, (0, -.008, .062), (0, .004, .092))
+    for y in (-.11, .05):
+        disc(K, 0, y, .033, .005, 'paint')
     for a in (45, 135, 225, 315):
-        d = Vector((math.cos(math.radians(a)), 0, math.sin(math.radians(a))))
-        base = Vector((0, 0, zc))
-        pts = [base + d * .02 + Vector((0, .12, 0)), base + d * .092 + Vector((0, .175, 0)),
-               base + d * .092 + Vector((0, .21, 0)), base + d * .012 + Vector((0, .205, 0))]
-        a_ = [bmv(M, p) for p in pts]
-        n = Vector((-d.z, 0, d.x)) * .007
-        b_ = [bmv(M, p + n) for p in pts]
-        face(M, a_[::-1], m['yellow']); face(M, b_, m['yellow'])
-        for i in range(4):
-            j = (i + 1) % 4
-            face(M, [a_[i], a_[j], b_[j], b_[i]], m['yellow'])
-    for a in (0, 120, 240):
-        d = Vector((math.cos(math.radians(a)), 0, math.sin(math.radians(a))))
-        rod(M, (0, .22, zc), tuple(Vector((0, .225, zc)) + d * .04), .007, .011, m['gold'], 5)
-    rod(M, (0, .20, zc), (0, .235, zc), .012, .006, m['gun'], 8)
-    done(M, 'unmanned_submarine', smooth=('sub_skin', 'glass', 'yellow'))
+        dx, dz = math.cos(math.radians(a)), math.sin(math.radians(a))
+        P = lambda r, y: (dx * r, y, .004 + dz * r)
+        K.solid([P(.014, .14), P(.050, .175), P(.050, .198), P(.008, .196)], .003, 'sub')
+    K.tube((0, .198, .004), (0, .228, .004), .019, .016, 'dark', 16, caps=False)
+    K.tube((0, .195, .004), (0, .232, .004), .005, .002, 'bronze', 8)
+    for a in range(0, 360, 72):
+        dx, dz = math.cos(math.radians(a)), math.sin(math.radians(a))
+        wire(K, (0, .212, .004), (dx * .017, .214, .004 + dz * .017), .0012)
+    pennant(K, 0, -.017, .090, .024, .011)
+    K.finish(ao_dist=.03)
 
 
 def build_sea_drone():
-    """unmanned surface boat: low faceted hull, no cabin windows, sensor ball, missile box, antenna"""
-    M, m = begin('sea_drone')
-    ring = lambda y, w, z0, zd: [(-w, y, zd), (-w * .8, y, .012), (0, y, z0), (w * .8, y, .012), (w, y, zd)]
-    st = [(-.22, .004, .035, .082), (-.14, .05, -.008, .074), (-.03, .085, -.02, .066), (.17, .085, -.018, .062),
-          (.20, .075, -.01, .062)]
-    rings = [[bmv(M, p) for p in ring(*s)] for s in st]
-    for A, B in zip(rings, rings[1:]):
-        for j in range(4):
-            q = [A[j], A[j + 1], B[j + 1], B[j]]
-            face(M, q, m['sub'] if j in (1, 2) else m['paint'])
-        face(M, [A[0], A[4], B[4], B[0]], m['subdeck'])
-    face(M, rings[0], m['paint']); face(M, rings[-1][::-1], m['paint'])
-    # owner stripes along the gunwales and across the foredeck
-    for A, B in zip(st, st[1:]):
+    """unmanned surface boat: low faceted grey hull, angular housing, sensor head and a remote gun"""
+    K = Ship('sea_drone')
+    st = [(-.205, .001, .004, .018, .050), (-.15, .022, .033, -.012, .044), (-.05, .040, .049, -.018, .036),
+          (.09, .045, .050, -.018, .032), (.165, .042, .047, -.012, .032)]
+    surface_hull(K, st, 'nonskid')
+    for sg in (-1, 1):  # rubbing strake
+        for a, b in zip(st, st[1:]):
+            K.tube((sg * a[2], a[0], a[4] - .003), (sg * b[2], b[0], b[4] - .003), .0028, .0028, 'dark', 6)
+    K.box((0, .02, .050), (.052, .105, .032), 'paint', taper=.62, rake=.014, chamfer=.004)
+    K.box((0, -.016, .058), (.034, .006, .008), 'dark', chamfer=.001)
+    K.box((0, .045, .076), (.022, .034, .022), 'paint', taper=.55, rake=.006)
+    K.tube((0, .048, .087), (0, .048, .122), .0032, .0022, 'paint', 8)
+    K.box((0, .048, .126), (.015, .015, .012), 'jet', taper=.8)
+    K.box((0, .040, .126), (.007, .002, .005), 'dark', chamfer=0)
+    for x, y, h in ((-.014, .062, .075), (.014, .07, .055)):
+        wire(K, (x, y, .064), (x * 1.3, y + .02, .064 + h))
+    K.tube((0, -.095, .038), (0, -.095, .050), .012, .010, 'paint', 12)
+    K.box((0, -.093, .055), (.017, .022, .012), 'dark', taper=.8)
+    K.tube((.003, -.10, .056), (.003, -.142, .057), .0022, .0017, 'dark', 8)
+    for y in (-.06, .115):
+        K.box((0, y, .0355), (.03, .026, .004), 'paint', chamfer=.001)
+    for x in (-.022, .022):  # launch tubes and water jets
+        K.tube((x, .098, .042), (x, .150, .044), .0072, .0072, 'paint', 10)
+        K.tube((x, .097, .042), (x, .099, .042), .0058, .0058, 'dark', 10)
+        K.tube((x, .165, .010), (x, .188, .008), .010, .008, 'dark', 10)
+    rail(K, [(-.044, .08, .033), (-.042, .16, .033), (.042, .16, .033), (.044, .08, .033)], .009)
+    pennant(K, 0, .05, .152, .028, .012)
+    K.tube((0, .05, .13), (0, .05, .153), .0008, .0006, 'dark', 4)
+    K.finish(ao_dist=.03)
+
+
+def build_destroyer():
+    """modern guided-missile destroyer: long flared hull, gun and launch cells forward, hangar and pad aft"""
+    K = Ship('destroyer')
+    st = [(-.43, .001, .003, .012, .100), (-.40, .009, .022, -.012, .090), (-.32, .027, .046, -.026, .074),
+          (-.20, .042, .055, -.03, .062), (-.02, .050, .058, -.03, .056), (.20, .050, .058, -.03, .052),
+          (.34, .045, .054, -.022, .052), (.41, .040, .049, -.010, .052)]
+    surface_hull(K, st)
+    d = lambda y: interp(st, y, 4)
+    # gun
+    K.tube((0, -.30, d(-.30) - .004), (0, -.30, d(-.30) + .007), .022, .021, 'paint', 16)
+    K.box((0, -.296, d(-.30) + .019), (.030, .040, .024), 'paint', taper=.6, rake=.005, chamfer=.004)
+    K.tube((0, -.308, d(-.30) + .022), (0, -.375, d(-.30) + .029), .0036, .0026, 'dark', 10)
+    # launch cells: forward and aft
+    for y0, rows in ((-.245, 4), (.135, 3)):
+        for i in range(rows):
+            for j in range(4):
+                K.box((-.024 + j * .016, y0 + i * .016, d(y0) + .003), (.013, .013, .006), 'dark', chamfer=.001)
+    # forward superstructure with bridge and flat radar faces
+    z = d(-.06)
+    K.box((0, -.075, z + .018), (.092, .14, .040), 'paint', taper=.9, chamfer=.004)
+    K.box((0, -.095, z + .047), (.078, .085, .018), 'paint', taper=.93)
+    K.box((0, -.098, z + .062), (.074, .078, .012), 'windows', chamfer=.001)
+    K.box((0, -.096, z + .071), (.078, .082, .005), 'paint', chamfer=.001)
+    for sg in (-1, 1):
+        K.box((sg * .041, -.062, z + .045), (.006, .036, .028), 'nonskid', chamfer=.001)
+        K.tube((sg * .044, -.108, z + .055), (sg * .060, -.108, z + .055), .0016, .0016, 'paint', 4)
+        K.box((sg * .061, -.108, z + .056), (.008, .014, .006), 'paint', chamfer=.001)
+    # tripod mast with yards and radar
+    mz = z + .072
+    for x, y in ((-.016, -.055), (.016, -.055), (0, -.085)):
+        K.tube((x, y, mz), (x * .15, -.062, mz + .085), .0022, .0015, 'paint', 6)
+    for h, wd in ((.040, .064), (.064, .046)):
+        K.tube((-wd / 2, -.062, mz + h), (wd / 2, -.062, mz + h), .0014, .0014, 'paint', 4)
+    K.box((0, -.066, mz + .052), (.020, .022, .004), 'paint', chamfer=.001)
+    K.box((0, -.070, mz + .060), (.026, .005, .010), 'nonskid', chamfer=.001)
+    K.tube((0, -.062, mz + .085), (0, -.062, mz + .125), .0014, .0008, 'paint', 5)
+    disc(K, 0, -.110, z + .074, .008, 'jet', .011)
+    # two uptakes
+    for y in (.035, .10):
+        K.box((0, y, d(y) + .030), (.052, .044, .062), 'paint', taper=.74, rake=.008, chamfer=.004)
+        K.box((0, y + .010, d(y) + .066), (.032, .026, .010), 'dark', taper=.9, rake=.002)
+    # boats, torpedo tubes, close-in gun
+    for sg in (-1, 1):
+        K.tube((sg * .045, .045, d(.05) + .010), (sg * .045, .09, d(.05) + .010), .0075, .0075, 'dark', 8)
+        for k in (-.006, .0, .006):
+            K.tube((sg * .040 + k, .15, d(.16) + .012), (sg * .040 + k, .185, d(.16) + .012), .0027, .0027, 'jet', 6)
+    # hangar and flight pad
+    K.box((0, .215, d(.21) + .024), (.085, .075, .050), 'paint', taper=.93, chamfer=.004)
+    for x in (-.018, .018):
+        K.box((x, .2525, d(.25) + .019), (.028, .003, .030), 'dark', chamfer=0)
+    K.tube((0, .20, d(.2) + .048), (0, .20, d(.2) + .057), .011, .009, 'paint', 12)
+    disc(K, 0, .20, d(.2) + .062, .007, 'jet', .010)
+    K.tube((0, .198, d(.2) + .064), (0, .172, d(.2) + .067), .0018, .0014, 'dark', 6)
+    pz = d(.33) + .0016
+    for a in range(18):
+        t0, t1 = 2 * math.pi * a / 18, 2 * math.pi * (a + 1) / 18
+        K.plate([(r * math.sin(t), .335 + r * math.cos(t), pz) for r, t in
+                 ((.026, t0), (.026, t1), (.0225, t1), (.0225, t0))], 'jet')
+    K.plate([(-.0022, .28, pz), (.0022, .28, pz), (.0022, .40, pz), (-.0022, .40, pz)], 'jet')
+    # anchors, guard rails, jackstaff
+    for sg in (-1, 1):
+        K.box((sg * .030, -.352, .050), (.006, .016, .014), 'dark', chamfer=.001)
+        rail(K, [(sg * interp(st, y, 2) * .96, y, d(y)) for y in (-.40, -.36, -.32, -.27, -.21, -.155)])
+        rail(K, [(sg * interp(st, y, 2) * .96, y, d(y)) for y in (.26, .31, .36, .405)])
+    wire(K, (0, -.062, mz + .125), (0, -.41, d(-.41)))
+    K.tube((0, .40, d(.4)), (0, .40, d(.4) + .05), .0012, .001, 'paint', 4)
+    pennant(K, 0, -.062, mz + .122, .036, .015)
+    K.finish()
+
+
+def build_galley():
+    """war galley: long low wooden hull, bronze ram, a bank of oars each side, one linen sail"""
+    K = Ship('galley')
+    st = [(-.33, .004, .014, .020, .085), (-.28, .030, .046, -.008, .062), (-.18, .052, .068, -.022, .052),
+          (.0, .060, .076, -.025, .048), (.16, .056, .072, -.022, .052), (.26, .040, .058, -.012, .066),
+          (.33, .014, .028, .006, .094)]
+    rings = []
+    for y, w, wt, zb, top in st:
+        half = [(w * .15, zb), (w * .75, -.006), (w, .012), (wt * .96, top * .7), (wt, top), (wt * .88, top + .002),
+                (wt * .84, top - .016)]
+        rings.append([(-x, y, z) for x, z in reversed(half)] + [(x, y, z) for x, z in half])
+    y0, y1 = st[0][0], st[-1][0]
+    ids = loft(K, rings, lambda j: 'dark' if j in (1, 11) else 'wood', cap='wood')
+    for A, B in zip(ids, ids[1:]):  # the deck inside the bulwark
+        K.face([A[0], B[0], B[-1], A[-1]], 'wood',
+               [(.0, 0), (1, 0), (1, 1), (0, 1)])
+    d = lambda y: interp(st, y, 4) - .016
+    wale = lambda y: interp(st, y, 2)
+    for sg in (-1, 1):  # wales along the sides
+        for a, b in zip(st, st[1:]):
+            K.tube((sg * a[2] * 1.0, a[0], a[4] - .004), (sg * b[2] * 1.0, b[0], b[4] - .004), .004, .004, 'dark', 6)
+    # ram
+    K.tube((0, -.29, .012), (0, -.385, .006), .018, .011, 'bronze', 12)
+    for z, x in ((.016, 0), (.000, 0)):
+        K.solid([(-.022, -.372, z), (.022, -.372, z), (.0, -.43, z)], .005, 'bronze')
+    # stem and curled stern post
+    for pts in ([(.32, .085), (.362, .125), (.374, .175), (.362, .212), (.336, .222), (.320, .206)],
+                [(-.325, .075), (-.35, .115), (-.348, .158)]):
+        for (ya, za), (yb, zb) in zip(pts, pts[1:]):
+            K.tube((0, ya, za), (0, yb, zb), .0085, .007, 'wood', 8)
+    for sg in (-1, 1):  # eyes
+        x = wale(-.27) * .97
+        K.tube((sg * (x - .005), -.27, .040), (sg * (x + .002), -.27, .040), .0085, .0085, 'linen', 10)
+        K.tube((sg * (x - .002), -.27, .040), (sg * (x + .0035), -.27, .040), .0036, .0036, 'dark', 8)
+    # stern shelter and steering oars
+    zs = d(.23)
+    for x in (-.03, .03):
+        for y in (.19, .26):
+            K.tube((x, y, zs), (x, y, zs + .048), .0028, .0028, 'wood', 6)
+    K.solid([(-.04, .178, zs + .047), (0, .178, zs + .062), (0, .272, zs + .062), (-.04, .272, zs + .047)], .004, 'rust')
+    K.solid([(0, .178, zs + .062), (.04, .178, zs + .047), (.04, .272, zs + .047), (0, .272, zs + .062)], .004, 'rust')
+    for sg in (-1, 1):
+        K.tube((sg * .044, .24, .085), (sg * .068, .33, -.004), .0034, .0034, 'wood', 6)
+        K.box((sg * .070, .337, -.008), (.006, .026, .036), 'wood', chamfer=.001)
+    # oars with blades, shields above the oar ports
+    for i in range(13):
+        y = -.215 + i * .0325
+        x = wale(y) * .93
         for sg in (-1, 1):
-            rod(M, (sg * A[1], A[0], A[3]), (sg * B[1], B[0], B[3]), .0075, .0075, m['owner'], 5)
-    plate(M, [(-.042, -.13, .0745), (.042, -.13, .0745), (.06, -.095, .072), (-.06, -.095, .072)], m['owner'])
-    # low stealth housing with a mast and the sensor ball
-    block(M, (0, .035, .088), (.095, .13, .048), m['paint'], taper=.6, rake=.012)
-    box(M, (0, -.022, .093), (.05, .006, .012), m['glass'], bevel=0)
-    mast(M, m, .06, .10, .21, .006, 'paint')
-    rod(M, (0, .06, .21), (0, .06, .228), .018, .018, m['dark'], 10)
-    rod(M, (0, .06, .228), (0, .06, .238), .018, .006, m['dark'], 10)
-    rod(M, (0, .041, .219), (0, .037, .219), .008, .008, m['glass'], 8)
-    rod(M, (-.035, .05, .105), (-.035, .09, .245), .002, .0015, m['gun'], 4)
-    # weapon box on the stern, two outboard jets
-    block(M, (0, .145, .09), (.072, .06, .04), m['subdeck'], taper=.9, rake=-.008)
-    for x in (-.02, .02):
-        for z in (.082, .10):
-            rod(M, (x, .105, z + .004), (x, .112, z + .002), .0085, .0085, m['red'], 8)
-        rod(M, (x * 2.1, .19, .03), (x * 2.1, .232, .025), .017, .012, m['gun'], 8)
-    done(M, 'sea_drone')
+            tip = (sg * (x + .088), y + .030, .000)
+            K.tube((sg * x, y, .026), tip, .0024, .0022, 'wood', 5, caps=False)
+            K.solid([(sg * (x + .083), y + .027, .004), (sg * (x + .118), y + .036, -.010),
+                     (sg * (x + .114), y + .048, -.010), (sg * (x + .083), y + .036, .004)], .0028, 'wood')
+            K.tube((sg * (x + .002), y, .020), (sg * (x + .009), y, .020), .0042, .0042, 'dark', 4)
+    for i in range(10):
+        y = -.19 + i * .041
+        x = wale(y)
+        z = interp(st, y, 4) - .002
+        for sg in (-1, 1):
+            K.tube((sg * (x - .003), y, z), (sg * (x + .006), y, z), .0145, .0135, 'bronze' if i % 3 else 'rust', 9)
+            K.tube((sg * (x + .006), y, z), (sg * (x + .010), y, z), .0048, .002, 'dark', 5)
+    # mast, yard, sail and rigging
+    top = .38
+    K.tube((0, -.02, d(-.02)), (0, -.02, top), .0085, .0055, 'wood', 10)
+    for z, hw in ((.335, .150), (.160, .136)):
+        K.tube((-hw, -.032, z), (hw, -.032, z), .0042, .0042, 'wood', 6)
+    nu, nv = 10, 6
+    grid = {}
+    for i in range(nu + 1):
+        for j in range(nv + 1):
+            u, v = i / nu, j / nv
+            hw = .130 + .012 * v
+            grid[i, j] = K.v((-hw + 2 * hw * u, -.036 - .040 * math.sin(math.pi * u) * math.sin(math.pi * (.1 + .8 * v)),
+                              .162 + .172 * v))
+    for i in range(nu):
+        for j in range(nv):
+            K.face([grid[i, j], grid[i + 1, j], grid[i + 1, j + 1], grid[i, j + 1]], 'linen',
+                   [(i / nu, j / nv), ((i + 1) / nu, j / nv), ((i + 1) / nu, (j + 1) / nv), (i / nu, (j + 1) / nv)])
+    for p in ((0, -.345, .150), (0, .345, .210), (-.072, .06, .055), (.072, .06, .055)):
+        wire(K, (0, -.02, top - .01), p)
+    for sg in (-1, 1):
+        wire(K, (sg * .150, -.032, .335), (sg * .070, .15, .058))
+    pennant(K, 0, -.02, top + .002, .055, .02)
+    K.finish()
 
 
 MODELS = dict(aircraft_carrier=build_carrier, destroyer=build_destroyer, galley=build_galley,
@@ -521,7 +577,6 @@ MODELS = dict(aircraft_carrier=build_carrier, destroyer=build_destroyer, galley=
               sea_drone=build_sea_drone)
 
 if __name__ == '__main__':
-    make_ship_textures()
     for name in sys.argv[sys.argv.index('--') + 2:] or MODELS:
         MODELS[name]()
     print('done')

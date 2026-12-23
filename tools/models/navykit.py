@@ -34,8 +34,8 @@ def _noise_fill(rgb, key, seed, amp=.10, cells=10):
     rgb[y:y + h, x:x + w] = np.array(_c(key if key in BASE else 'paint'), np.float32) * (1 - amp + 2 * amp * n)[..., None]
 
 
-BASE = dict(deck=0x45484A, hull=0x767D82, paint=0x868C8F, windows=0x5F666A, nonskid=0x55595C, jet=0x8E9498,
-            dark=0x1D1F21, rust=0x5A332A, wood=0x6E5539, linen=0xB9AD8F, sub=0x2E3437, bronze=0x6B5430)
+BASE = dict(deck=0x56595B, hull=0x767D82, paint=0x868C8F, windows=0x5F666A, nonskid=0x55595C, jet=0x8E9498,
+            dark=0x1D1F21, rust=0x5A332A, wood=0x5C4B38, linen=0xB9AD8F, sub=0x2E3437, bronze=0x6B5430)
 
 
 def _c(key):
@@ -78,7 +78,7 @@ def make_atlas(path):
         r = rng.uniform(1, 5)
         d.ellipse([px - r, py - r * .7, px + r, py + r * .7], fill=(20, 20, 20, int(rng.uniform(20, 55))))
     seams('deck', 34, 24, (25, 27, 29, 45))
-    white = (178, 180, 172, 215)
+    white = (206, 208, 200, 240)
 
     def line(a, b, w=2, fill=white, dash=None):
         pa, pb = np.array(deck_px(*a)), np.array(deck_px(*b))
@@ -193,6 +193,12 @@ class Ship:
     def v(self, p):
         self.verts.append(tuple(p))
         return len(self.verts) - 1
+
+    def scale_since(self, mark, origin, f):
+        """scales the vertices added after `mark = len(ship.verts)` about `origin`"""
+        o = Vector(origin)
+        for i in range(mark, len(self.verts)):
+            self.verts[i] = tuple(o + (Vector(self.verts[i]) - o) * f)
 
     def face(self, ids, region, st=None, owner=False):
         """`st` = per-corner (s, t) in 0..1 of the region; None: planar by the face normal, about 3 units per width"""
