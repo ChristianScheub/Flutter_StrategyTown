@@ -114,15 +114,18 @@ class ExploredArea {
 
   /// What the borders on the map are masked by: the explored tiles, or nothing when the whole world is shown ([showAll], a game
   /// without fog of war).
-  bool Function(int x, int y)? get mask => showAll ? null : (x, y) => contains(Position(x: x, y: y));
+  bool Function(int x, int y)? get mask => showAll ? null : containsAt;
 
   /// Changes whenever the answer of [mask] does.
   Object get maskStamp => (showAll, _count);
 
-  bool contains(Position p) {
-    if (!_inRange(p.x, p.y)) return false;
-    final block = _blocks[((p.x + _offset) >> 5) * _blocksPerSide + ((p.y + _offset) >> 5)];
-    return block != null && (block[(p.y + _offset) & 31] & (1 << ((p.x + _offset) & 31))) != 0;
+  bool contains(Position p) => containsAt(p.x, p.y);
+
+  /// [contains] for a tile given by its numbers (the picture of the world asks for every pixel and allocates no [Position]).
+  bool containsAt(int x, int y) {
+    if (!_inRange(x, y)) return false;
+    final block = _blocks[((x + _offset) >> 5) * _blocksPerSide + ((y + _offset) >> 5)];
+    return block != null && (block[(y + _offset) & 31] & (1 << ((x + _offset) & 31))) != 0;
   }
 
   /// The tiles seen, block by block (not in the order they were seen).

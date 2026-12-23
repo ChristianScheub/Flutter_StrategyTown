@@ -96,6 +96,24 @@ class SceneObject {
       );
 }
 
+/// What [SceneLayout.layout] keeps from one state of the game to the next: the heights of the tiles and the object of each
+/// building, for a game has thousands of them and few change in a round. What is made with a cache is the same as without.
+class SceneCache {
+  Object? _terrain;
+  final Map<int, double> _heights = {};
+
+  /// The object of a building, by the building itself (a building that changes is a new one).
+  Expando<SceneObject> _buildings = Expando();
+
+  /// Empties the cache unless it was filled on the terrain [terrain], which must change with the kind of any tile.
+  void _use(Object terrain) {
+    if (terrain == _terrain) return;
+    _terrain = terrain;
+    _heights.clear();
+    _buildings = Expando();
+  }
+}
+
 /// Places units, buildings and mines on the terrain. Pure: the same input
 /// gives the same scene.
 class SceneLayout {
@@ -178,26 +196,30 @@ class SceneLayout {
     List<Position> mines = const [],
     String? selectedUnitId,
     Set<String> passengers = const {},
+    SceneCache? cache,
+    Object terrain = 0,
   }) {
     final out = <SceneObject>[];
-    final heights = <Position, double>{};
-    double h(Position p) => heights[p] ??= field.standHeight(p.x, p.y);
+    cache?._use(terrain);
+    final heights = cache?._heights ?? <int, double>{};
+    double h(Position p) => heights[Position.hashKey(p.x, p.y)] ??= field.standHeight(p.x, p.y);
 
     // Walls join the walls and towers of the same owner next to them.
-    final defences = <Position, Building>{
+    final defences = <int, Building>{
       for (final list in [buildings, enemyBuildings])
         for (final b in list)
-          if (_joins(b.type)) b.position: b,
+          if (_joins(b.type)) Position.hashKey(b.position.x, b.position.y): b,
     };
     List<WallLink> linksOf(Building b) {
       final out = <WallLink>[];
+      Building? at(int dx, int dy) => defences[Position.hashKey(b.position.x + dx, b.position.y + dy)];
       bool wallAt(int dx, int dy) {
-        final n = defences[Position(x: b.position.x + dx, y: b.position.y + dy)];
+        final n = at(dx, dy);
         return n != null && n.ownerID == b.ownerID;
       }
 
       for (final (dx, dy) in _around) {
-        final n = defences[Position(x: b.position.x + dx, y: b.position.y + dy)];
+        final n = at(dx, dy);
         if (n == null || n.ownerID != b.ownerID) continue;
         // Across a corner only if the two tiles beside it do not join already.
         if (dx != 0 && dy != 0 && (wallAt(dx, 0) || wallAt(0, dy))) continue;
@@ -209,8 +231,15 @@ class SceneLayout {
 
     for (final (list, own) in [(buildings, true), (enemyBuildings, false)]) {
       for (final b in list) {
+        final links = b.type == BuildingType.wall ? linksOf(b) : const <WallLink>[];
+        final kept = cache?._buildings[b];
+        // (a wall joins its neighbours, which may have changed though the wall has not)
+        if (kept != null && kept.own == own && _sameLinks(kept.links, links)) {
+          out.add(kept);
+          continue;
+        }
         final g = IsoProjection.toBase(b.position.x + 0.5, b.position.y + 0.5, h(b.position));
-        out.add(SceneObject(
+        final object = SceneObject(
           kind: SceneKind.building,
           id: b.id,
           position: b.position,
@@ -219,8 +248,10 @@ class SceneLayout {
           ground: g,
           hitBox: Rect.fromLTRB(g.dx - buildingHalfWidth, g.dy - buildingHeight, g.dx + buildingHalfWidth, g.dy + 12),
           order: (b.position.x + b.position.y) * 10.0,
-          links: b.type == BuildingType.wall ? linksOf(b) : const [],
-        ));
+          links: links,
+        );
+        cache?._buildings[b] = object;
+        out.add(object);
       }
     }
     for (final p in mines) {
@@ -327,6 +358,14 @@ class SceneLayout {
       t == BuildingType.flakTower ||
       t == BuildingType.fortress ||
       t == BuildingType.cityCenter;
+
+  static bool _sameLinks(List<WallLink> a, List<WallLink> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].dx != b[i].dx || a[i].dy != b[i].dy || a[i].reach != b[i].reach || a[i].rise != b[i].rise) return false;
+    }
+    return true;
+  }
 
   static const _around = [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)];
 
