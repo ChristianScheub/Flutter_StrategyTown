@@ -13,6 +13,7 @@ Freigegeben von Christian. Der Koordinator prüft und merged die PRs.
 | 7 | Blender: Gebäude, Seeminen, Ruinen, Schwert | offen |
 | 8 | Sonnet-Sessions als UI/UX-Experten: Land, Gebäude (auch Classic-Zeichnungen) | offen |
 | 9 | Sonnet-Sessions als UI/UX-Experten: Schiffe, Luft (auch Classic-Zeichnungen) | offen |
+| 10 | Realistic map: Besitzer-Schild über den Einheiten (wie die Truppenschilder in Classic-3D), Freigabe durch den UX-Experten | PR offen |
 
 Danach: Classic-3D auf vergessene Einheiten und Gebäude prüfen.
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show Color;
 
+import 'package:flutter/foundation.dart' show ValueNotifier, listEquals;
 import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -13,6 +14,7 @@ import 'instance_batches.dart';
 import 'model_library.dart';
 import 'model_manifest.dart';
 import 'objects/animation_rig.dart';
+import 'objects/badge_plan.dart';
 import 'objects/objects_plan.dart';
 import 'owner_tint.dart';
 
@@ -36,7 +38,16 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   final int maxPending;
   final int perFrame;
 
-  ObjectsLayer({required this.library, required this.table, this.maxPending = 6, this.perFrame = 12});
+  /// The owner badges over the units, at their places (see `UnitBadgesPainter`); null: none are wanted.
+  final ValueNotifier<List<PlacedBadge>>? badges;
+
+  ObjectsLayer({required this.library, required this.table, this.maxPending = 6, this.perFrame = 12, this.badges});
+
+  List<BadgeGroup> _groups = const [];
+  String? _selectedUnit;
+
+  /// How far above its ground a unit's badge starts (tiles).
+  static const double badgeLift = 0.62;
 
   static const _placeholderKey = '#block';
 
@@ -201,6 +212,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       if (entry != null) _loadUnitModel(id, node, entry, _uWanted[id]!);
     }
     _placeUnits(tiles, time);
+    _placeBadges(tiles, time);
     _placeRings(tiles, time, map.selectedUnitId, map.selectedBuildingId);
     // Only shown objects with moving parts are in these maps; the rest cost nothing.
     for (final r in _bAnim.values) {
@@ -256,6 +268,39 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _uPos = {for (final v in sel.units) v.id: math.Point(v.x, v.y)};
     _slots = stackSlots(sel.units);
     _motion.retain(_uViews.keys.toSet());
+    _selectedUnit = map.selectedUnitId;
+    _groups = badges == null
+        ? const []
+        : badgeGroups(map.units, map.enemyUnits ?? const [],
+            shown: _uViews.keys.toSet(), passengers: frame.input.passengers, selectedUnitId: _selectedUnit);
+  }
+
+  /// The badges follow their units as they glide; the notifier changes only when one of them does.
+  void _placeBadges(TileMap tiles, double time) {
+    final notifier = badges;
+    if (notifier == null) return;
+    final next = <PlacedBadge>[];
+    for (final g in _groups) {
+      final v = _uViews[g.lead.id];
+      final color = _colors[g.lead.id];
+      if (v == null || color == null) continue;
+      final p = _motion.position(v.id, time);
+      var y = TerrainHeight.at(tiles, p.x, p.y);
+      if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
+      if (v.isAir) y += _uModelled.contains(v.id) ? 0.1 : 0.8;
+      next.add(PlacedBadge(
+          unit: g.lead,
+          own: g.own,
+          faded: !g.own && v.dimmed,
+          selected: g.lead.id == _selectedUnit,
+          count: g.count,
+          ready: g.ready,
+          color: color,
+          x: p.x,
+          y: y + badgeLift,
+          z: p.y));
+    }
+    if (!listEquals(next, notifier.value)) notifier.value = next;
   }
 
   Future<void> _createBuilding(Scene scene, TileMap tiles, String id) async {
