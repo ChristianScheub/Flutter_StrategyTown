@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:math' as math;
 
 import '../models/buildings/building.dart';
@@ -42,48 +43,70 @@ class StealthRules {
 
   // ---- the fast path -----------------------------------------------------------
 
-  /// Whether a unit of [units] has a stealth: one scan of the list, kept per list (a state's lists are never changed). A list noted as a
-  /// copy of the one asked last (see [ListChanges]) is answered from the replaced entries.
-  static bool anyStealth(List<Unit> units) {
-    if (identical(units, _scanned)) return _scannedAnswer;
-    final known = _hasStealth[units];
-    final bool answer;
-    if (known != null) {
-      answer = known;
-    } else {
-      answer = _hasStealth[units] = _followed(units) ?? _anyIn(units);
-    }
-    _scanned = units;
-    _scannedAnswer = answer;
-    return answer;
+  /// Whether a unit of [units] has a stealth (see [stealthUnits]).
+  static bool anyStealth(List<Unit> units) => stealthUnits(units).isNotEmpty;
+
+  /// The units of [units] that have a stealth, in the order of the list; read
+  /// only. Kept per list (a state's lists are never changed), and every list
+  /// is gone through once at most: whether there is such a unit, who is
+  /// concealed and what a search routes through all ask here. A list noted as
+  /// a copy of the one asked last (see [ListChanges]) is answered from the
+  /// replaced entries.
+  static List<Unit> stealthUnits(List<Unit> units) {
+    if (identical(units, _listed)) return _listedUnits;
+    final found = _stealthKept[units] ??= _followed(units) ?? _collect(units);
+    _listed = units;
+    return _listedUnits = found;
   }
 
-  static bool _anyIn(List<Unit> units) {
-    for (var i = 0; i < units.length; i++) {
-      if (units[i].spec.stealth != null) return true;
+  static const List<Unit> _noStealth = [];
+
+  static List<Unit> _collect(List<Unit> units) {
+    final types = _stealthTypes;
+    List<Unit>? found;
+    for (var i = 0, n = units.length; i < n; i++) {
+      if (types[units[i].type.index] != 0) (found ??= []).add(units[i]);
     }
-    return false;
+    return found ?? _noStealth;
   }
 
-  /// The answer for [units] from that of the list asked last, when [units] is noted as a copy of it: true when a replaced entry has a
-  /// stealth; else the answer of before, unless it was true and a replaced entry had one (the last of them may be gone). Null when that
-  /// does not settle it.
-  static bool? _followed(List<Unit> units) {
-    final before = _scanned;
+  /// [stealthUnits] of [units] from that of the list asked last, when [units] is
+  /// noted as a copy of it: the same list while no replaced entry has a stealth,
+  /// else with those entries in their new form. Null when the list is not noted
+  /// so, or an entry gained or lost a stealth.
+  static List<Unit>? _followed(List<Unit> units) {
+    final before = _listed;
     if (before == null) return null;
     final changed = ListChanges.between(before, units);
     if (changed == null) return null;
-    var lost = false;
+    List<Unit>? out;
     for (final i in changed) {
-      if (units[i].spec.stealth != null) return true;
-      if (before[i].spec.stealth != null) lost = true;
+      final was = before[i], now = units[i];
+      final had = isStealthType(was.type);
+      if (had != isStealthType(now.type)) return null;
+      if (!had || identical(was, now)) continue;
+      final list = out ??= _listedUnits.sublist(0);
+      var at = 0;
+      while (at < list.length && !identical(list[at], was)) {
+        at++;
+      }
+      if (at == list.length) return null;
+      list[at] = now;
     }
-    return _scannedAnswer && lost ? null : _scannedAnswer;
+    return out ?? _listedUnits;
   }
 
-  static final Expando<bool> _hasStealth = Expando();
-  static List<Unit>? _scanned;
-  static bool _scannedAnswer = false;
+  static final Expando<List<Unit>> _stealthKept = Expando();
+  static List<Unit>? _listed;
+  static List<Unit> _listedUnits = _noStealth;
+
+  /// Whether a unit of [type] has a stealth, as a table by type: whole lists
+  /// of units are gone through for it, and the table costs a fraction of the
+  /// way through the unit's specification.
+  static bool isStealthType(UnitType type) => _stealthTypes[type.index] != 0;
+
+  static final Uint8List _stealthTypes =
+      Uint8List.fromList([for (final t in UnitType.values) UnitSpecs.of(t).stealth == null ? 0 : 1]);
 
   // ---- ranges -------------------------------------------------------------------
 
@@ -320,10 +343,9 @@ class StealthRules {
     // The largest bonus of any player per medium, worked out once: it sets how far from a stealth unit a detector may stand.
     final bonus = List<int?>.filled(StealthMedium.values.length, null);
     int mostBonus(StealthMedium m) => bonus[m.index] ??= state.research.keys.fold<int>(0, (a, p) => math.max(a, bonusOf(state, p, m)));
-    for (var i = 0; i < units.length; i++) {
-      final u = units[i];
-      final stealth = u.spec.stealth;
-      if (stealth == null || isExposed(state, u)) continue;
+    for (final u in stealthUnits(units)) {
+      final stealth = u.spec.stealth!;
+      if (isExposed(state, u)) continue;
       candidates.add(u);
       final reach = rangeOf(maxBase(stealth.medium), mostBonus(stealth.medium), stealth.signature);
       foundBy[u.id] = _detectors(state, u, stealth, reach);

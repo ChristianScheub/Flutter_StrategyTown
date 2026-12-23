@@ -1,0 +1,93 @@
+[
+  {
+    "id": "jet_fighter",
+    "file": "jet_fighter.glb",
+    "kind": "jetFighter",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "strike_fighter",
+    "file": "strike_fighter.glb",
+    "kind": "strikeFighter",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "stealth_fighter",
+    "file": "stealth_fighter.glb",
+    "kind": "stealthFighter",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "jet_bomber",
+    "file": "jet_bomber.glb",
+    "kind": "jetBomber",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "stealth_bomber",
+    "file": "stealth_bomber.glb",
+    "kind": "stealthBomber",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "heavy_bomber",
+    "file": "heavy_bomber.glb",
+    "kind": "heavyBomber",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "awacs",
+    "file": "awacs.glb",
+    "kind": "awacs",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  }
+]
