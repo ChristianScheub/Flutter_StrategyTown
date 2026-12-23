@@ -11,6 +11,7 @@ import '../../models/resource/resource.dart';
 import '../../rules/army_strengths.dart';
 import '../../rules/diplomacy_deals.dart';
 import '../../rules/diplomacy_opinion.dart';
+import '../../models/research/player_research.dart';
 import '../../models/research/technology.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/era_rules.dart';
@@ -102,7 +103,11 @@ class DiplomacyModule {
     if (!identical(_factsFor, state)) {
       _factsFor = state;
       _wars.clear();
-      _opinions.clear();
+      // An offer changes the state but nothing an opinion reads.
+      if (!(_opinionsFrom?.holdsIn(state) ?? false)) {
+        _opinions.clear();
+        _opinionsFrom = _OpinionFacts(state);
+      }
       _outsidersKept = null;
     }
     return state;
@@ -111,12 +116,13 @@ class DiplomacyModule {
   GameState? _factsFor;
   final Map<String, Set<String>> _wars = {};
   final Map<String, DiplomacyOpinion> _opinions = {};
+  _OpinionFacts? _opinionsFrom;
   List<String>? _outsidersKept;
 
   /// Whether this AI holds opinions at all (the level remembers something).
   bool get _remembers => !profile.diplomacyMemory.isNone;
 
-  /// What this AI thinks of [id] now. Worked out once per state and player.
+  /// What this AI thinks of [id] now. Worked out once per player for as long as what an opinion reads stays.
   DiplomacyOpinion _opinion(String id) {
     final state = _sync();
     return _opinions[id] ??= DiplomacyOpinion.of(state, me, id, memory: profile.diplomacyMemory);
@@ -136,12 +142,30 @@ class DiplomacyModule {
 
   bool _traitor(String id) => s.state.diplomacy.traitors.contains(id);
 
+  // The two questions below are the entry of [id] in [ResearchRules.raceOf], worked out for that player alone (the
+  // whole race holds every player).
+
   bool _researchLeader(String id) {
-    final race = AiView(s.state, me).researchRace[id];
-    return race != null && (race.stage >= 1 || race.running?.techId == ResearchRules.victoryTech);
+    if (!_races(id)) return false;
+    final done = s.state.researchOf(id).completed;
+    return done.contains(ResearchRules.victoryTech) || done.contains('agi_1') || _runningFinal(id);
   }
 
-  bool _runningFinal(String id) => ResearchRules.raceOf(s.state)[id]?.running?.techId == ResearchRules.victoryTech;
+  bool _runningFinal(String id) {
+    if (!_races(id)) return false;
+    ActiveResearch? running;
+    for (final a in s.state.researchOf(id).active.values) {
+      if (a.techId != 'agi_1' && a.techId != ResearchRules.victoryTech) continue;
+      if (running == null || a.turnsLeft < running.turnsLeft) running = a;
+    }
+    return running?.techId == ResearchRules.victoryTech;
+  }
+
+  /// Whether [id] has an entry in the race: there is one, and it is still in.
+  bool _races(String id) {
+    final state = s.state;
+    return state.researchVictory && state.playerManager.playerIds.contains(id) && !state.isEliminated(id);
+  }
 
   /// The players who are neither me nor allied with me and still in the game.
   /// Worked out once per state (to be read only).
@@ -633,8 +657,11 @@ class DiplomacyModule {
     others.sort((a, b) => distance(a).compareTo(distance(b)));
     // Those it thinks best of first, then the nearest.
     if (_remembers) {
+      // The opinions once per player, like the distances (nothing is issued while sorting).
+      final liked = <String, int>{};
+      int liking(String id) => liked[id] ??= _opinion(id).value.round();
       others.sort((a, b) {
-        final byOpinion = _opinion(b).value.round().compareTo(_opinion(a).value.round());
+        final byOpinion = liking(b).compareTo(liking(a));
         if (byOpinion != 0) return byOpinion;
         final byDistance = distance(a).compareTo(distance(b));
         return byDistance != 0 ? byDistance : a.compareTo(b);
@@ -1009,4 +1036,25 @@ class DiplomacyModule {
       }
     }
   }
+}
+
+/// What a [DiplomacyOpinion] of one game reads, kept to tell whether the opinions worked out for a state hold in a later
+/// one: the round, the incidents and relations, the units and buildings (strengths, cities, who is still in) and who
+/// plays.
+class _OpinionFacts {
+  final GameState _state;
+
+  _OpinionFacts(this._state);
+
+  bool holdsIn(GameState now) =>
+      now.turn == _state.turn &&
+      now.cityGap == _state.cityGap &&
+      identical(now.units, _state.units) &&
+      identical(now.buildings, _state.buildings) &&
+      identical(now.playerManager, _state.playerManager) &&
+      identical(now.playersIn, _state.playersIn) &&
+      identical(now.homeless, _state.homeless) &&
+      identical(now.diplomacy.incidents, _state.diplomacy.incidents) &&
+      identical(now.diplomacy.relations, _state.diplomacy.relations) &&
+      now.diplomacy.defaultStatus == _state.diplomacy.defaultStatus;
 }
