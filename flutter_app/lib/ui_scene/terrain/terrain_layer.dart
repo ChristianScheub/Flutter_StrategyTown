@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_scene/gpu.dart' as gpu;
 import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
@@ -15,6 +16,7 @@ import 'chunk_book.dart';
 import 'chunk_key.dart';
 import 'chunk_mesh.dart';
 import 'ground_bake_job.dart';
+import 'ground_grain.dart';
 
 /// The colour and normal texture of a chunk at one resolution.
 class _TexSet {
@@ -46,7 +48,9 @@ class _Chunk {
   final bool rugged;
   GroundBakeJob? bake;
   Node? node;
-  PhysicallyBasedMaterial? material;
+  /// The plain colour until the first texture; then the ground material with the grain (see [TerrainLayer.groundMaterialPath]),
+  /// or still this kind with the textures where that shader did not load.
+  Material? material;
 
   /// The coarse texture (128 or 256 px) every chunk gets quickly, and the detail
   /// texture (512 or 1024 px) of a chunk near the camera while the view is close enough
@@ -162,6 +166,12 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   int _cachedBytes = 0;
   double _lastRadius = 0, _radiusChangedAt = -1e9, _tierRadius = 0;
   Scene? _scene;
+
+  /// Where the ground material source lives (cooked by the build hook).
+  static const String groundMaterialPath = 'assets/ground.fmat';
+
+  /// The grain the ground material tiles over the baked colour; null before [attach] and when the shader failed.
+  Texture2D? _grain;
   final WaterSurface _water;
   final List<_Chunk> _meshing = [];
   final List<_Chunk> _relodding = [];
@@ -203,6 +213,11 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   Future<void> attach(Scene scene) async {
     _scene = scene;
     await _water.attach(scene);
+    try {
+      _grain = Texture2D.fromPixels(groundGrain(), groundGrainSide, groundGrainSide, content: TextureContent.data);
+    } catch (e) {
+      debugPrint('Ground grain failed: $e');
+    }
   }
 
   @override
@@ -436,11 +451,38 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   void _show(_Chunk chunk, _TexSet set) {
     final material = chunk.material;
-    if (material == null) return;
-    material.baseColorTexture = set.color;
-    material.normalTexture = set.normal;
-    material.setBaseColor(const Rgba(1, 1, 1, 1));
+    if (material is FmatMaterial) {
+      material.parameters.setTextureSource('base_map', set.color);
+      material.parameters.setTextureSource('normal_map', set.normal);
+    } else if (material is PhysicallyBasedMaterial) {
+      material.baseColorTexture = set.color;
+      material.normalTexture = set.normal;
+      material.setBaseColor(const Rgba(1, 1, 1, 1));
+    } else {
+      return;
+    }
     chunk.shown = set;
+  }
+
+  /// Gives the chunk its own ground material with the grain, once. Without the cooked shader it keeps the plain one.
+  Future<void> _useGroundMaterial(_Chunk chunk) async {
+    final grain = _grain;
+    if (grain == null || chunk.material is FmatMaterial) return;
+    final FmatMaterial material;
+    try {
+      material = await loadFmatMaterial(groundMaterialPath);
+      await material.whenLoaded;
+    } catch (e) {
+      _grain = null;
+      debugPrint('Ground material failed, using a plain surface: $e');
+      return;
+    }
+    final node = chunk.node;
+    final mesh = node?.mesh;
+    if (node == null || mesh == null) return; // freed meanwhile
+    material.parameters.setTextureSource('grain_map', grain);
+    node.mesh = Mesh(mesh.primitives.first.geometry, material);
+    chunk.material = material;
   }
 
   /// Moves the chunk's detail textures to the cache (it is not shown any more).
@@ -472,8 +514,8 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       normalTexture = await Texture2D.fromImage(normalImage, content: TextureContent.normal, sampling: sampling);
       colorImage.dispose();
       normalImage.dispose();
-      final material = chunk.material;
-      if (_scene == null || material == null || chunk.node == null) {
+      await _useGroundMaterial(chunk);
+      if (_scene == null || chunk.material == null || chunk.node == null) {
         // freed meanwhile: nothing refers to the textures any more
         return;
       }
@@ -504,8 +546,11 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     final node = chunk.node;
     if (node != null) scene.remove(node);
     chunk.node = null;
-    chunk.material?.baseColorTexture = null;
-    chunk.material?.normalTexture = null;
+    final material = chunk.material;
+    if (material is PhysicallyBasedMaterial) {
+      material.baseColorTexture = null;
+      material.normalTexture = null;
+    }
     chunk.material = null;
     chunk.bake = null;
     chunk.relod = null;

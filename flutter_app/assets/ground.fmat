@@ -1,0 +1,28 @@
+// The ground of the realistic map: the baked colour and relief of a chunk, with a small tiled grain on top, so that the
+// ground stays crisp from close up without larger textures.
+material {
+  name: "RealisticGround",
+  shading_model: lit,
+  parameters: [
+    { type: sampler2D, name: base_map, hint: default_white },
+    { type: sampler2D, name: normal_map, hint: default_normal },
+    { type: sampler2D, name: grain_map, hint: default_white },
+    { type: float, name: grain, default: 0.9 },
+  ],
+}
+
+fragment {
+  void Surface(inout MaterialInputs material) {
+    vec2 uv = GetUV0();
+    vec2 p = GetWorldPosition().xz;
+    // Two scales, the second turned, so that no repeat shows. Far away the mip chain averages the grain to its middle.
+    float near = texture(grain_map, p * 0.83).r;
+    float wide = texture(grain_map, mat2(0.80, 0.60, -0.60, 0.80) * p * 0.31).r;
+    float detail = 1.0 + ((near - 0.5) + (wide - 0.5) * 0.5) * material_params.grain;
+    vec3 color = SRGBToLinear(texture(base_map, uv).rgb) * detail;
+    material.base_color = vec4(color, 1.0);
+    material.normal = PerturbNormal(normal_map, GetWorldNormal(), v_viewvector, uv, 1.0);
+    material.metallic = 0.0;
+    material.roughness = 0.95;
+  }
+}
