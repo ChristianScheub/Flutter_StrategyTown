@@ -1042,14 +1042,14 @@ class _Context {
     var concealed = const <String>{};
     if (StealthRules.anyStealth(state.units)) {
       final air = unit.isAir;
-      for (var i = 0; i < state.units.length; i++) {
-        final u = state.units[i];
-        if (u.spec.stealth != null && u.isAir == air && atWar(u.ownerID)) {
+      for (final u in _stealthUnits(state.units)) {
+        if (u.isAir == air && atWar(u.ownerID)) {
           concealed = StealthRules.concealedFrom(state, Vision.sideOf(state, unit.ownerID));
           break;
         }
       }
     }
+    _concealed = concealed;
     final hides = concealed.isNotEmpty;
     // Aircraft only block aircraft, everything else blocks its own layer.
     bool blocks(Unit u) =>
@@ -1142,15 +1142,39 @@ class _Context {
     return true;
   }
 
+  /// The units that are concealed from the side of the unit (empty without
+  /// stealth units).
+  Set<String> _concealed = const {};
+
+  /// The units with a stealth of the list asked last: kept while no entry that
+  /// a list noted as its copy replaced has one, before or after.
+  static List<Unit> _stealthUnits(List<Unit> units) {
+    final last = _stealthOf;
+    if (identical(units, last)) return _stealth;
+    _stealthOf = units;
+    if (last != null) {
+      final changed = ListChanges.between(last, units);
+      if (changed != null && !changed.any((i) => last[i].spec.stealth != null || units[i].spec.stealth != null)) return _stealth;
+    }
+    return _stealth = [
+      for (var i = 0; i < units.length; i++)
+        if (units[i].spec.stealth != null) units[i],
+    ];
+  }
+
+  static List<Unit>? _stealthOf;
+  static List<Unit> _stealth = const [];
+
   /// The blocking units of [previous] when they are the same here: a command
   /// replaces a few units in the list (the one that moved), and where each
   /// replaced unit blocks neither before nor after, or blocks the same tile,
   /// the set is the same. Null when that does not settle it.
   Set<int>? _sameBlockers(_Context? previous, bool Function(Unit) blocks) {
-    // With a stealth unit on the map (now or before) the blockers also depend on detection, which a changed unit does not tell: they are
-    // worked out again (6.2.2 rule 10).
-    if (previous != null && (StealthRules.anyStealth(state.units) || StealthRules.anyStealth(previous.state.units))) return null;
+    // With stealth units on the map the blockers also depend on who is concealed (6.2.2 rule 10): the set holds only while that is
+    // the same as for the context before.
     if (previous == null ||
+        !(identical(previous._concealed, _concealed) ||
+            previous._concealed.length == _concealed.length && previous._concealed.containsAll(_concealed)) ||
         previous.unit.ownerID != unit.ownerID ||
         previous.unit.isAir != unit.isAir ||
         !identical(previous.state.cargo, state.cargo) ||
