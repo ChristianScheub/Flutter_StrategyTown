@@ -320,14 +320,20 @@ final class Territory {
       }
     }
     // 2. The countryside of the cities: the nearest city wins, the older (the lower index) on a tie.
+    // The closures take a copy of the loop variable: capturing the variable
+    // itself makes a new context at every turn of the loop, for every building.
     for (var i = 0; i < sources.length; i++) {
-      if (sources[i].tier == SourceTier.city) _diamond(sources[i], (x, y, d) => claims.offerCountryside(x, y, d, i));
+      if (sources[i].tier != SourceTier.city) continue;
+      final at = i;
+      _diamond(sources[i], (x, y, d) => claims.offerCountryside(x, y, d, at));
     }
     claims.settleCountryside();
     // 3. and 4. Fortresses and towers, then outposts and harbours: each claims the tiles of its diamond that are not yet taken.
     for (final tier in const [SourceTier.fortification, SourceTier.outpost]) {
       for (var i = 0; i < sources.length; i++) {
-        if (sources[i].tier == tier) _diamond(sources[i], (x, y, _) => claims.putIfAbsent(x, y, i));
+        if (sources[i].tier != tier) continue;
+        final at = i;
+        _diamond(sources[i], (x, y, _) => claims.putIfAbsent(x, y, at));
       }
     }
     // The tile a building stands on is its owner's whatever the claims say; it adds to the count where no claim holds it.
@@ -488,6 +494,7 @@ final class _ClaimGrid {
     assert(cx >= 0 && cx < _w && cy >= 0 && cy < _h, 'the tile $x,$y lies outside the grid of the territory');
     return _chunks[cy * _w + cx] ??= Int32List(_cells)..fillRange(0, _cells, -1);
   }
+
 
   /// Calls [visit] with the tile and the value of every tile that has one.
   void forEachCell(void Function(int x, int y, int value) visit) {
