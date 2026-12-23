@@ -55,13 +55,19 @@ class TurnService extends BaseGameService {
     setSelection(Selection.none);
   }
 
-  /// How long the screen gets to draw in one pause of a round.
-  static Duration breath = const Duration(milliseconds: 16);
+  /// How long the screen gets before the first step of a round in steps: one
+  /// frame, so that the answer to the tap is drawn before the work begins.
+  static Duration firstBreath = const Duration(milliseconds: 16);
 
-  /// How much work a round in steps does before it pauses for the screen again
-  /// (checked after each computer player, so a pause comes after the player that
-  /// fills the slice).
-  static Duration slice = const Duration(milliseconds: 30);
+  /// How long each later pause of a round in steps is. Zero hands the event loop
+  /// what waits (input, a frame that is due) and goes on at once, so the pauses
+  /// cost no time of their own (a browser may round a zero timer up to 4 ms).
+  static Duration breath = Duration.zero;
+
+  /// How much work a round in steps does before it pauses again (checked after
+  /// each computer player, so a pause comes after the player that fills the
+  /// slice): input waits no longer than about this, or one player's turn.
+  static Duration slice = const Duration(milliseconds: 50);
 
   /// The same round as [nextTurn], but each computer player moves in a step of
   /// its own, with pauses for the screen: one before the first step, so that the
@@ -72,7 +78,7 @@ class TurnService extends BaseGameService {
   Future<void> nextTurnAsync() async {
     final start = state;
     if (start.isGameOver) return;
-    await Future<void>.delayed(breath);
+    await Future<void>.delayed(firstBreath);
     final worked = Stopwatch()..start();
     var current = start;
     for (final step in _orchestrator.runAiPlayersSteps(start)) {

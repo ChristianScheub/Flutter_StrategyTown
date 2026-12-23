@@ -86,7 +86,7 @@ Future<void> _run() async {
   final sums = <String>[];
   final wall = Stopwatch()..start();
   var playedRounds = 0;
-  var breaths = 0, everyStep = 0; // pauses of the measured rounds: as `nextTurnAsync` makes them, and one after every step
+  var breaths = 0, everyStep = 0; // later pauses of the measured rounds: as `nextTurnAsync` makes them, and after every step
   for (var t = 1; t <= _warmup + _rounds; t++) {
     var s = c.read(gameStateProvider);
     if (s.isGameOver) {
@@ -122,8 +122,8 @@ Future<void> _run() async {
     final first = ids.isEmpty ? 0 : s.turn % ids.length;
     var last = s;
     var k = 0, worst = 0;
-    // The pauses of `nextTurnAsync`: one before the first step, then one whenever a slice of work has been done.
-    var pauses = 1, sinceBreath = 0;
+    // The later pauses of `nextTurnAsync` (after the one before the first step): one whenever a slice of work has been done.
+    var pauses = 0, sinceBreath = 0;
     var worstId = '-';
     final lap = Stopwatch()..start();
     for (final step in orch.runAiPlayersSteps(s)) {
@@ -172,7 +172,7 @@ Future<void> _run() async {
     totals['flush'] = totals['flush']! + flush;
     playedRounds++;
     breaths += pauses;
-    everyStep += 1 + k;
+    everyStep += k;
     final name = (c.read(gameStateProvider).playerManager.getPlayer(worstId)?.name ?? worstId).padRight(14);
     _out('${'$t'.padLeft(5)}  ${_ms(side)}    ${_ms(countries)}       $name ${_ms(worst)}  ${_ms(finish + update)}   ${_ms(flush)}   '
         '${_ms(total)}  ${'${_lines - linesBefore}'.padLeft(13)}  ${(_chars - charsBefore).toString().padLeft(6)}');
@@ -209,7 +209,8 @@ Future<void> _run() async {
   _out('  checksum of the last state: ${GameRecorder.checksum(fin)} (round ${fin.turn})');
   _out('  agent errors ${TurnOrchestrator.agentErrors}; at the end: buildings ${fin.buildings.length}, units ${fin.units.length}, round ${fin.turn}');
   final rounds = playedRounds == 0 ? 1 : playedRounds;
-  _out('  waiting the app adds on top: ${TurnService.breath.inMilliseconds} ms x ${(breaths / rounds).toStringAsFixed(1)} pauses a round = '
-      '${(TurnService.breath.inMilliseconds * breaths / rounds).round()} ms (slice ${TurnService.slice.inMilliseconds} ms; a pause after '
-      'every computer country: ${(everyStep / rounds).toStringAsFixed(1)} pauses, ${(TurnService.breath.inMilliseconds * everyStep / rounds).round()} ms)');
+  final first = TurnService.firstBreath.inMilliseconds, later = TurnService.breath.inMilliseconds;
+  _out('  waiting the app adds on top: $first ms before the first step + ${(breaths / rounds).toStringAsFixed(1)} pauses of $later ms a round = '
+      '${(first + later * breaths / rounds).round()} ms (slice ${TurnService.slice.inMilliseconds} ms; a pause after every computer country '
+      'would be ${(everyStep / rounds).toStringAsFixed(1)} pauses; a browser may round a 0 ms pause up to 4 ms)');
 }

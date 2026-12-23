@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 /// A pause of a length no other timer of the game has, so that the pauses of a round can be counted.
 const _breath = Duration(microseconds: 7);
 
-/// What [body] returns, and how many pauses ([TurnService.breath] long timers) it made.
+/// What [body] returns, and how many pauses (timers of the length [_breath]) it made.
 Future<(T, int)> countingPauses<T>(Future<T> Function() body) async {
   var pauses = 0;
   final result = await runZoned(body, zoneSpecification: ZoneSpecification(createTimer: (self, parent, zone, duration, f) {
@@ -50,14 +50,16 @@ Future<(int, List<(int pauses, int computers)>)> play({required bool async}) asy
 }
 
 void main() {
-  final slice = TurnService.slice, breath = TurnService.breath;
+  final slice = TurnService.slice, breath = TurnService.breath, firstBreath = TurnService.firstBreath;
   setUp(() {
     TurnOrchestrator.verbose = false;
     TurnService.breath = _breath;
+    TurnService.firstBreath = _breath;
   });
   tearDown(() {
     TurnService.slice = slice;
     TurnService.breath = breath;
+    TurnService.firstBreath = firstBreath;
   });
 
   test('ending a round in steps gives the same game as ending it at once, with any slice', () async {
