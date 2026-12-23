@@ -64,7 +64,10 @@ class AiPlan {
   /// can survive, so military spending is allowed beyond a real emergency.
   final bool economyGate;
 
-  final int farmsTarget;
+  /// Worked out when first asked (see [decide]).
+  late final int farmsTarget = _farms ?? _farmsWhenAsked!();
+  final int? _farms;
+  final int Function()? _farmsWhenAsked;
   final int lumberTarget;
   final int minesTarget;
   final int citiesTarget;
@@ -145,12 +148,14 @@ class AiPlan {
   /// shore, and the sky or the sea is the way.
   final bool landShut;
 
-  const AiPlan({
+  /// Give [farmsTarget], or [farmsWhenAsked] to work it out only if it is read.
+  AiPlan({
     required this.phase,
     required this.posture,
     required this.threat,
     required this.economyGate,
-    required this.farmsTarget,
+    int? farmsTarget,
+    int Function()? farmsWhenAsked,
     required this.lumberTarget,
     required this.minesTarget,
     required this.citiesTarget,
@@ -168,7 +173,8 @@ class AiPlan {
     this.attackReady = false,
     this.campaignTarget,
     this.landShut = false,
-  });
+  })  : _farms = farmsTarget,
+        _farmsWhenAsked = farmsWhenAsked;
 
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
     final cities = v.myCities.length;
@@ -181,11 +187,15 @@ class AiPlan {
     final threat = ThreatModel.assess(v, mem, profile, economyGate: gate);
     final posture = threat.posture;
 
-    // More farms when the units eat more than the farms bring in.
-    final foodNet = UpkeepRules.netFood(v.state, v.me);
-    final hungry = foodNet < 0 && v.amount(ResourceType.food) < -foodNet * 25;
-    final extraFarms = hungry ? ((-foodNet) / 12).ceil().clamp(1, 6) : 0;
-    final farmsTarget = ((2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2)) + extraFarms;
+    // More farms when the units eat more than the farms bring in. The pass that
+    // only looks for a war target never asks, and the food balance is not free.
+    int farmsTarget() {
+      final foodNet = UpkeepRules.netFood(v.state, v.me);
+      final hungry = foodNet < 0 && v.amount(ResourceType.food) < -foodNet * 25;
+      final extraFarms = hungry ? ((-foodNet) / 12).ceil().clamp(1, 6) : 0;
+      return ((2 + 2 * cities + turn ~/ 12).clamp(2, 5 * cities + 2)) + extraFarms;
+    }
+
     final lumberTarget = (1 + cities + turn ~/ 30).clamp(1, 2 * cities + 1);
     final minesTarget = (1 + cities + turn ~/ 25).clamp(1, 2 * cities + 1);
     final k = mem.knobs;
@@ -428,7 +438,7 @@ class AiPlan {
       posture: posture,
       threat: threat,
       economyGate: gate,
-      farmsTarget: farmsTarget,
+      farmsWhenAsked: farmsTarget,
       lumberTarget: lumberTarget,
       minesTarget: minesTarget,
       citiesTarget: citiesTarget,
@@ -766,30 +776,44 @@ class AiPlan {
   static Map<int, bool> landReachable(AiView v, Position from, List<Position> goals) {
     if (goals.isEmpty) return <int, bool>{};
     final map = v.state.map;
-    final dams = <int>{
-      for (final b in v.state.buildings)
-        if (b.type == BuildingType.dam) _tileKey(b.position),
-    };
+    final dams = _damsOf(v.state.buildings);
     // The answer is made by the map, the dams, the start and the goals alone: the
     // same question again (the army stands where it stood, the rival's cities
     // are the same) has the answer of the last time, as long as the map can be
-    // walked on where it could be then. (The answer is only read.)
-    for (final m in _reachMemo) {
-      if (m != null &&
-          m.fromX == from.x &&
-          m.fromY == from.y &&
-          _samePlaces(m.goals, goals) &&
-          m.dams.length == dams.length &&
-          m.dams.containsAll(dams) &&
-          (identical(m.map, map) || TileMap.sameLand(m.map, map))) {
-        return m.out;
-      }
+    // walked on where it could be then. (The answer is only read.) Dozens of
+    // computer players ask, each again only some rounds later, so many answers are
+    // kept, found by a number made of the start and the goals.
+    var place = from.x * 31 + from.y;
+    for (final g in goals) {
+      place = (((place * 37 + g.x) & 0xffffff) * 41 + g.y) & 0xffffff;
+    }
+    final m = _reachMemo[place];
+    if (m != null &&
+        m.fromX == from.x &&
+        m.fromY == from.y &&
+        _samePlaces(m.goals, goals) &&
+        m.dams.length == dams.length &&
+        m.dams.containsAll(dams) &&
+        TileMap.sameLand(m.map, map)) {
+      // (the map as it is now is as good, and stays comparable with those to come)
+      m.map = map;
+      return m.out;
     }
     final out = _landFlood(map, dams, from, goals);
-    _reachMemo[_reachMemoNext] = _ReachMemo(map, dams, from.x, from.y, List.of(goals), out);
-    _reachMemoNext = (_reachMemoNext + 1) & 15;
+    // The oldest goes; the maps of the answers are not kept beyond that.
+    if (m == null && _reachMemo.length >= _reachMemoSize) _reachMemo.remove(_reachMemo.keys.first);
+    _reachMemo[place] = _ReachMemo(map, dams, from.x, from.y, List.of(goals), out);
     return out;
   }
+
+  /// The tiles of the dams of [buildings], kept per list: the question above is
+  /// asked many times of the same list, and a late game has thousands of buildings.
+  static Set<int> _damsOf(List<Building> buildings) => _damsKept[buildings] ??= {
+        for (final b in buildings)
+          if (b.type == BuildingType.dam) _tileKey(b.position),
+      };
+
+  static final Expando<Set<int>> _damsKept = Expando();
 
   static bool _samePlaces(List<Position> a, List<Position> b) {
     if (a.length != b.length) return false;
@@ -799,9 +823,12 @@ class AiPlan {
     return true;
   }
 
-  /// The last answers of [landReachable], in a ring.
-  static final List<_ReachMemo?> _reachMemo = List.filled(16, null);
-  static int _reachMemoNext = 0;
+  /// The latest answers of [landReachable] (a map keeps them in the order they were first asked).
+  static final Map<int, _ReachMemo> _reachMemo = {};
+  static const _reachMemoSize = 256;
+
+  /// Forgets the kept answers (for tests that compare a kept answer with a fresh one).
+  static void forgetReach() => _reachMemo.clear();
 
   static Map<int, bool> _landFlood(TileMap map, Set<int> dams, Position from, List<Position> goals) {
     final out = <int, bool>{};
@@ -984,7 +1011,7 @@ class AiPlan {
 /// An answer of [AiPlan.landReachable] with what it was asked and made from.
 final class _ReachMemo {
   _ReachMemo(this.map, this.dams, this.fromX, this.fromY, this.goals, this.out);
-  final TileMap map;
+  TileMap map;
   final Set<int> dams;
   final int fromX, fromY;
   final List<Position> goals;

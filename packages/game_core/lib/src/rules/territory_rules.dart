@@ -48,13 +48,48 @@ abstract final class TerritoryRules {
     final ofLand = _closed[land] ??= {};
     var kept = ofLand[player];
     if (kept == null || !identical(kept.$1, state.diplomacy) || kept.$2 != state.turn) {
-      kept = ofLand[player] = (state.diplomacy, state.turn, closedOwners(state, player));
+      kept = ofLand[player] = (state.diplomacy, state.turn, _ownersClosed(state, player, land));
     }
     final owners = kept.$3;
     return owners.isEmpty ? ClosedLand.none : ClosedLand._(owners, land, covert);
   }
 
   static final Expando<Map<String, (Diplomacy, int, Set<String>)>> _closed = Expando();
+
+  /// [closedOwners] for a territory seen for the first time. A new territory
+  /// comes with every building put up, nearly always with the same owners in
+  /// the same order: then, under the same relations and deals in the same
+  /// round (all that [isClosed] asks; a proposal or an incident changes
+  /// neither), the answer for the player is the set of before (nobody changes
+  /// it).
+  static Set<String> _ownersClosed(GameState state, String player, Territory land) {
+    final last = _lastClosed[player];
+    final diplomacy = state.diplomacy;
+    if (last != null &&
+        identical(last.$1.relations, diplomacy.relations) &&
+        identical(last.$1.deals, diplomacy.deals) &&
+        last.$1.defaultStatus == diplomacy.defaultStatus &&
+        last.$2 == state.turn &&
+        _sameOwners(last.$3, land.owners)) {
+      return last.$4;
+    }
+    final closed = closedOwners(state, player);
+    _lastClosed[player] = (state.diplomacy, state.turn, land.owners, closed);
+    return closed;
+  }
+
+  static final Map<String, (Diplomacy, int, Set<String>, Set<String>)> _lastClosed = {};
+
+  static bool _sameOwners(Set<String> a, Set<String> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    final other = b.iterator;
+    for (final owner in a) {
+      other.moveNext();
+      if (owner != other.current) return false;
+    }
+    return true;
+  }
 
   /// Whether the land of [owner] is closed to [player]: they are at peace or in a pact, and no right of passage runs between them.
   static bool isClosed(GameState state, String player, String owner) {

@@ -739,12 +739,16 @@ class GameState extends Equatable {
       }
       odd = now[before.length];
     } else if (now.length + 1 == before.length) {
-      var k = 0;
-      while (k < now.length && identical(before[k], now[k])) {
-        k++;
-      }
-      for (var i = k; i < now.length; i++) {
-        if (!identical(before[i + 1], now[i])) return false;
+      // The rule that took a unit out usually noted where (see [noteRemoved]): then the lists need no comparing.
+      var k = removedAt(now, before);
+      if (k < 0) {
+        k = 0;
+        while (k < now.length && identical(before[k], now[k])) {
+          k++;
+        }
+        for (var i = k; i < now.length; i++) {
+          if (!identical(before[i + 1], now[i])) return false;
+        }
       }
       odd = before[k];
     } else {

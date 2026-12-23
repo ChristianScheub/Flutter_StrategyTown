@@ -1,3 +1,4 @@
+import '../models/game/type_counts.dart';
 import '../models/buildings/buildings_by_owner.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
@@ -21,7 +22,19 @@ class UpkeepRules {
   static const int starvationMinimum = 3;
 
   /// Food [playerId]'s units eat per round.
-  static int upkeepOf(GameState state, String playerId) => upkeepAmong(state, playerId, state.units);
+  static int upkeepOf(GameState state, String playerId) {
+    // From the counts by type, which follow a single change of the list, instead of a walk over every unit of the game.
+    final counts = TypeCounts.unitsOf(state.units, playerId);
+    var total = 0;
+    if (counts != null) {
+      for (var i = 0; i < counts.length; i++) {
+        total += counts[i] * _upkeepByType[i];
+      }
+    }
+    return (total * ResearchRules.upkeepFactor(state, playerId)).ceil();
+  }
+
+  static final List<int> _upkeepByType = [for (final t in UnitType.values) UnitSpecs.of(t).upkeep];
 
   /// [upkeepOf] from [units], which hold every unit of [playerId] (all units,
   /// or only that player's).

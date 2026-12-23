@@ -38,8 +38,21 @@ class ResearchRules {
       if (state.research[id]?.completed.contains(victoryTech) == true && !state.isEliminated(id)) id];
   }
 
+  /// To be read only: it is kept for the next question.
   static Map<String, ({int stage, ActiveResearch? running})> raceOf(GameState state) {
     if (!state.researchVictory) return const {};
+    // Asked for every view of a computer player: kept while the research and what decides who is still in stay.
+    final last = _raceState;
+    if (last != null &&
+        last.turn == state.turn &&
+        identical(last.research, state.research) &&
+        identical(last.playerManager, state.playerManager) &&
+        identical(last.units, state.units) &&
+        identical(last.buildings, state.buildings) &&
+        identical(last.playersIn, state.playersIn) &&
+        identical(last.homeless, state.homeless)) {
+      return _race;
+    }
     final result = <String, ({int stage, ActiveResearch? running})>{};
     for (final id in state.activePlayerIds) {
       final r = state.researchOf(id);
@@ -50,8 +63,12 @@ class ResearchRules {
       }
       result[id] = (stage: r.completed.contains(victoryTech) ? 2 : r.completed.contains('agi_1') ? 1 : 0, running: running);
     }
-    return result;
+    _raceState = state;
+    return _race = result;
   }
+
+  static GameState? _raceState;
+  static Map<String, ({int stage, ActiveResearch? running})> _race = const {};
 
   ResearchRules._();
 
@@ -280,7 +297,11 @@ class ResearchRules {
         : tree.technologies.where((t) => t.unlocksUnits.contains(unit));
     if (unlockers.isEmpty) return true;
     final done = state.researchOf(playerId).completed;
-    return unlockers.any((t) => done.contains(t.id));
+    // A plain loop: a closure and its context were made for every question.
+    for (final t in unlockers) {
+      if (done.contains(t.id)) return true;
+    }
+    return false;
   }
 
   /// The technologies of the standard tree that unlock each unit, in tree
@@ -327,21 +348,32 @@ class ResearchRules {
     // The completed technologies of the tree, in the order of the set (the
     // same terms in the same order as looking each id up).
     final done = _done0(state, playerId, tree);
-    var m = 1.0;
-    for (final t in done) {
-      m += t.yieldBonus[kind] ?? 0;
-    }
+    // What the technologies give is kept per list of completed ones and kind:
+    // adding it up again for every producer made many numbers to collect.
+    final kinds = _yieldsOf[done] ??= List.filled(YieldKind.values.length, null);
+    final tech = kinds[kind.index] ??= _techYield(done, kind);
     final building = switch (kind) {
       YieldKind.food => BuildingType.mill,
       YieldKind.wood => BuildingType.sawmill,
       YieldKind.minerals => BuildingType.masonsLodge,
     };
+    return tech.$1 + bonusBuildingsShare(state, playerId, building, tech.$2);
+  }
+
+  /// The multiplier of the technologies [done] for [kind], and what each bonus building adds with them.
+  static (double, double) _techYield(Iterable<Technology> done, YieldKind kind) {
+    var m = 1.0;
+    for (final t in done) {
+      m += t.yieldBonus[kind] ?? 0;
+    }
     var perBuilding = bonusPerBuilding;
     for (final t in done) {
       perBuilding += t.bonusBuildingBoost[kind] ?? 0;
     }
-    return m + bonusBuildingsShare(state, playerId, building, perBuilding);
+    return (m, perBuilding);
   }
+
+  static final Expando<List<(double, double)?>> _yieldsOf = Expando();
 
   /// What each bonus building (mill, sawmill, mason's lodge) adds at level 1.
   static const double bonusPerBuilding = 0.15;

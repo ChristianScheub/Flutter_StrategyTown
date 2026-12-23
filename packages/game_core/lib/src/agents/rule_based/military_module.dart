@@ -1075,8 +1075,10 @@ class MilitaryModule {
     final buildingCount = enemyBuildings.length;
     // (Those within reach are picked in a loop of their own, small enough to
     // keep its numbers in registers; the others are not looked at again.)
-    final candidates = places == null ? buildingCount : _withinReach(places.xs, places.ys, buildingCount, ux, uy, reach);
+    // By grid cell, so not in list order: of equal scores the first in the list wins, by its place.
+    final candidates = places == null ? buildingCount : _withinReach(places, ux, uy, reach);
     final near = _nearBuf;
+    var bestBuilding = -1;
     for (var q = 0; q < candidates; q++) {
       final j = places == null ? q : near[q];
       final b = enemyBuildings[j];
@@ -1108,9 +1110,10 @@ class MilitaryModule {
         }
       }
       score -= d * 0.1;
-      if (score > bestScore) {
+      if (score > bestScore || (score == bestScore && j < bestBuilding)) {
         bestScore = score;
         bestTarget = b.position;
+        bestBuilding = j;
       }
     }
     final target = bestTarget;
@@ -1148,14 +1151,21 @@ class MilitaryModule {
   _Places? _keptPlaces;
   List<Building>? _placesAsked;
 
-  /// The places (in [_nearBuf], ascending; how many) of the first [n] of the
-  /// tiles ([xs], [ys]) within [reach] of (x, y).
-  static int _withinReach(Int32List xs, Int32List ys, int n, int x, int y, int reach) {
+  /// The places in the list (in [_nearBuf], by grid cell; how many) of the buildings of [places] within [reach] of
+  /// (x, y): only the cells that reach are looked at, not every building.
+  static int _withinReach(_Places places, int x, int y, int reach) {
+    final xs = places.xs, ys = places.ys, grid = places.grid;
     var out = _nearBuf;
-    if (out.length < n) out = _nearBuf = Int32List(n * 2);
+    if (out.length < xs.length) out = _nearBuf = Int32List(xs.length * 2);
+    final cells = grid.cellsNear(x, y, reach);
+    final slots = _UnitGrid._found, start = grid.start, items = grid.items;
     var found = 0;
-    for (var j = 0; j < n; j++) {
-      if ((xs[j] - x).abs() + (ys[j] - y).abs() <= reach) out[found++] = j;
+    for (var c = 0; c < cells; c++) {
+      final slot = slots[c];
+      for (var k = start[slot], end = start[slot + 1]; k < end; k++) {
+        final j = items[k];
+        if ((xs[j] - x).abs() + (ys[j] - y).abs() <= reach) out[found++] = j;
+      }
     }
     return found;
   }
@@ -1302,6 +1312,8 @@ class _UnitGrid {
 
   _UnitGrid._(this._index);
 
+  factory _UnitGrid.at(Int32List xs, Int32List ys) => _UnitGrid._(CellIndex(xs.length, _size, xs, ys, null));
+
   factory _UnitGrid(List<Unit> units) {
     final n = units.length;
     final xs = Int32List(n), ys = Int32List(n);
@@ -1351,4 +1363,5 @@ final class _Places {
   _Places(this.list, this.xs, this.ys);
   final List<Building> list;
   final Int32List xs, ys;
+  late final _UnitGrid grid = _UnitGrid.at(xs, ys);
 }

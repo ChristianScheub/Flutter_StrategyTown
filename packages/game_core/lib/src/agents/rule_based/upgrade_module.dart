@@ -63,10 +63,21 @@ class UpgradeModule {
       for (var i = 0; i < buildings.length; i++)
         if (buildings[i].ownerID == s.playerId) buildings[i].id: i,
     };
-    final at = places[id];
-    if (at != null && at < buildings.length && buildings[at].id == id) return buildings[at];
-    for (var i = 0; i < buildings.length; i++) {
-      if (buildings[i].id == id) return buildings[i];
+    // A building stays at its place or moves down when others before it are gone (ids are unique): looked for from the
+    // known place downwards first, then above it.
+    var at = places[id] ?? buildings.length - 1;
+    if (at >= buildings.length) at = buildings.length - 1;
+    for (var i = at; i >= 0; i--) {
+      if (buildings[i].id == id) {
+        places[id] = i;
+        return buildings[i];
+      }
+    }
+    for (var i = at + 1; i < buildings.length; i++) {
+      if (buildings[i].id == id) {
+        places[id] = i;
+        return buildings[i];
+      }
     }
     return null;
   }
