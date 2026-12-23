@@ -623,6 +623,27 @@ class CityArea {
   /// replay names them alike), the next free one when taken. In a game with a region layer the
   /// cities at its sites carry the real names (see [_realNames]).
   static List<String> _nameAll(List<CityCenter> cities, RegionLayer? layer) {
+    // The names follow from the region layer and where the cities stand: the last ones are
+    // taken over while both are the same (most new areas only have a city of another level).
+    final last = _namedLast;
+    if (last != null && identical(last.$2, layer) && _sameSpots(last.$1, cities)) return last.$3;
+    final out = _newNames(cities, layer);
+    _namedLast = (cities, layer, out);
+    return out;
+  }
+
+  static (List<CityCenter>, RegionLayer?, List<String>)? _namedLast;
+
+  static bool _sameSpots(List<CityCenter> a, List<CityCenter> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      final p = a[i].position, q = b[i].position;
+      if (p.x != q.x || p.y != q.y) return false;
+    }
+    return true;
+  }
+
+  static List<String> _newNames(List<CityCenter> cities, RegionLayer? layer) {
     final real = layer == null ? const <int, String>{} : _realNames(cities, layer);
     final used = <int>{};
     final out = <String>[];
@@ -646,6 +667,6 @@ class CityArea {
       used.add(i + round * _cityNames.length);
       out.add(round == 0 ? _cityNames[i] : '${_cityNames[i]} ${round + 1}');
     }
-    return out;
+    return List.unmodifiable(out);
   }
 }
