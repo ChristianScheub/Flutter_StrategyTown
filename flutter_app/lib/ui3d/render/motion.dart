@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:game_core/game_core.dart';
 
 import '../camera/iso_camera.dart';
+import 'list_match.dart';
 import 'models.dart';
 import 'scene.dart';
 import 'terrain_field.dart';
@@ -47,6 +49,9 @@ class SceneMotion {
   final Map<String, int> _hp = {};
   final Map<String, int> _actions = {};
   final Map<String, (Unit, bool)> _lastUnits = {};
+
+  /// The buildings of the last look (their health is in [_hp] by their id, as that of the units).
+  List<Building> _buildings = const [];
   final Map<String, _Move> _moves = {};
   final Map<String, double> _born = {};
   final Map<String, double> _hit = {};
@@ -110,15 +115,34 @@ class SceneMotion {
       _last[u.id] = u.position;
       _lastUnits[u.id] = (u, own?.call(u.ownerID) ?? true);
     }
-    for (final b in buildings) {
-      seen.add(b.id);
-      if (!_last.containsKey(b.id) && !_first) {
+    // A building that is the very object it was has nothing to tell (a game has thousands): only the new and the changed
+    // ones are looked at, and those that are gone are forgotten.
+    final list = List.of(buildings);
+    final match = ListMatch(_buildings);
+    final same = Uint8List(_buildings.length);
+    final changed = <String>{};
+    for (final b in list) {
+      final at = match.find(b);
+      if (at >= 0) {
+        same[at] = 1;
+        continue;
+      }
+      changed.add(b.id);
+      if (!_hp.containsKey(b.id) && !_first) {
         _born[b.id] = now;
         _effects.add(_Effect.ring(b.position, now, big: b.type == BuildingType.cityCenter));
       }
       _hpChange(b.id, b.position, b.currentHealth, now, damaged);
-      _last[b.id] = b.position;
     }
+    final gone = <String>[
+      for (var i = 0; i < same.length; i++)
+        if (same[i] == 0 && !changed.contains(_buildings[i].id)) _buildings[i].id,
+    ];
+    for (final id in gone) {
+      _hp.remove(id);
+      _born.remove(id);
+    }
+    _buildings = list;
     // Units that are gone sink away where they stood.
     for (final e in _lastUnits.entries.toList()) {
       if (seen.contains(e.key)) continue;
@@ -151,11 +175,16 @@ class SceneMotion {
         acted.remove(best);
       }
     }
+    // Only units are in [_last]; what is kept of the buildings that are gone went above.
+    for (final id in _last.keys) {
+      if (seen.contains(id)) continue;
+      _hp.remove(id);
+      _born.remove(id);
+    }
     _last.removeWhere((id, _) => !seen.contains(id));
-    _hp.removeWhere((id, _) => !seen.contains(id));
     _actions.removeWhere((id, _) => !seen.contains(id));
     _moves.removeWhere((id, m) => !seen.contains(id) || now >= m.end);
-    _born.removeWhere((id, t) => !seen.contains(id) || now >= t + appearTime);
+    _born.removeWhere((id, t) => now >= t + appearTime);
     _hit.removeWhere((id, t) => now >= t + hitTime);
     _lunges.removeWhere((id, l) => now >= l.start + lungeTime);
     _work.removeWhere((id, t) => !seen.contains(id) || now >= t + workTime);

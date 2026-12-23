@@ -161,6 +161,17 @@ class SceneOverlay {
   });
 }
 
+/// The tint of the whole land of one view, chunk by chunk, and what the view before had (its paths are taken over where the
+/// tiles of a chunk and their owners are the same).
+class _LandTint {
+  _LandTint(this.view, this.terrain, this.index, this.beforeIndex, this.beforePaths);
+
+  final TerritoryView view;
+  final Object? terrain;
+  final Map<int, List<(Position, String)>> index, beforeIndex;
+  final Map<int, Map<String, Path>> paths = {}, beforePaths;
+}
+
 /// Paints everything that moves or changes often: highlights, units,
 /// buildings, mines and the water's glitter. Repaints with [clock].
 class ScenePainter extends CustomPainter {
@@ -196,8 +207,13 @@ class ScenePainter extends CustomPainter {
 
   final Set<String> concealed;
 
+  /// Equal for painters on the same ground (the same game, no tile of another kind): then what lies on the ground can be kept
+  /// from one view of the land to the next. Null: nothing is kept that way.
+  final Object? terrain;
+
   ScenePainter({
     this.concealed = const {},
+    this.terrain,
     required this.camera,
     required this.scene,
     required this.field,
@@ -526,9 +542,9 @@ class ScenePainter extends CustomPainter {
   }
 
   /// The chunks of tiles (of this many on a side) the tint of the whole land is kept in.
-  static const _tintChunk = 16;
+  static const _tintShift = 4, _tintChunk = 1 << _tintShift;
   static const _tintChunksKept = 1500;
-  static ({TerritoryView view, Map<int, List<(Position, String)>> index, Map<int, Map<String, Path>> paths})? _tint;
+  static _LandTint? _tint;
 
   static int _chunkKey(int cx, int cy) => cx * 100003 + cy;
 
@@ -540,9 +556,11 @@ class ScenePainter extends CustomPainter {
     if (kept == null || !identical(kept.view, v) || kept.paths.length > _tintChunksKept) {
       final index = <int, List<(Position, String)>>{};
       for (final t in v.land) {
-        (index[_chunkKey((t.$1.x / _tintChunk).floor(), (t.$1.y / _tintChunk).floor())] ??= []).add(t);
+        (index[_chunkKey(Position.floorShift(t.$1.x, _tintShift), Position.floorShift(t.$1.y, _tintShift))] ??= []).add(t);
       }
-      kept = _tint = (view: v, index: index, paths: {});
+      // What the last view had is looked at once more: most of the land is as it was.
+      final before = kept != null && terrain != null && kept.terrain == terrain ? kept : null;
+      kept = _tint = _LandTint(v, terrain, index, before?.index ?? const {}, before?.paths ?? const {});
     }
     final r = camera.visibleTiles();
     for (var cx = (r.minX / _tintChunk).floor(); cx <= (r.maxX / _tintChunk).floor(); cx++) {
@@ -551,6 +569,8 @@ class ScenePainter extends CustomPainter {
         final tiles = kept.index[key];
         if (tiles == null) continue;
         final paths = kept.paths[key] ??= () {
+          final old = kept!.beforePaths[key];
+          if (old != null && _sameTiles(kept.beforeIndex[key]!, tiles)) return old;
           final byOwner = <String, Path>{};
           for (final (p, owner) in tiles) {
             (byOwner[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
@@ -563,6 +583,14 @@ class ScenePainter extends CustomPainter {
         }
       }
     }
+  }
+
+  static bool _sameTiles(List<(Position, String)> a, List<(Position, String)> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].$2 != b[i].$2 || a[i].$1.x != b[i].$1.x || a[i].$1.y != b[i].$1.y) return false;
+    }
+    return true;
   }
 
   void _cityZones(Canvas canvas, CityZoneView z, double pulse) {
