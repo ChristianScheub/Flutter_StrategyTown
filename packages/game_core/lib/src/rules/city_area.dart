@@ -392,16 +392,13 @@ class CityArea {
 
   /// The free building sites of [cityId] right now (no building on them).
   List<Position> freeSitesOf(GameState state, String cityId) {
-    final built = _builtOf[state.buildings] ??= {
-      for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y),
-    };
+    // The index of the buildings by tile is kept from list to list; a set of
+    // all built tiles would be made anew after every change of the list.
     return [
       for (final p in coreOf(cityId))
-        if (!built.contains(Position.hashKey(p.x, p.y)) && state.map.getTile(p).canBuildOn) p,
+        if (state.getBuildingAt(p) == null && state.map.getTile(p).canBuildOn) p,
     ];
   }
-
-  static final Expando<Set<int>> _builtOf = Expando();
 
   /// The name of [cityId] (fixed by its position).
   String nameOf(String cityId) {
