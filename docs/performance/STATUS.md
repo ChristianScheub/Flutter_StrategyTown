@@ -65,6 +65,8 @@ every game, the tool does not) and the drawing of the map.
 | 12-23 03:21 | rounds 81-100, side `hardRules`, opponents easy | main `4a89cd85` | idle | 19.9 s | ~0.6 s | **~20.5 s: ~2.9x over** | 7 s |
 | 12-23 03:50 | rounds 1-20 / 1-40 / 81-100, opponents easy | main `16f2f076` | ~1 | 3.7 / 9.0-9.3 / 18.2-19.1 s | 0.6 / 1.3 / 0.6 s | **~4.3 / ~10.5 / ~19-20 s: reached / reached / ~2.8x over** | 7 / 14 / 7 s |
 | 12-23 03:55 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` | main `16f2f076` | ~1 | 8.6 / 28.6 / 66.7 s (old `4a89cd85`, same run: 70.5 s) | 0.6 / 1.3 / 0.6 s | **~9.2 / ~30 / ~67 s: over** | 7 / 14 / 7 s |
+| 12-23 05:00 | rounds 1-20 / 1-40 / 81-100, opponents `easy` (2 alternating runs each) | main `93120394` (through PR 470); before: `16f2f076` | own runs only | 3.5-4.0 / 8.8-9.1 / 14.8-16.0 s (before: 3.5-3.6 / 8.9-9.0 / 15.8-17.4) | 0.6 / 1.3 / 0.6 s | **~4.1-4.6 / ~10.1-10.4 / ~15.4-16.6 s: reached / reached / ~2.3x over** | 7 / 14 / 7 s |
+| 12-23 05:00 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` (1-40: 2 runs; 81-100: 1 run) | main `93120394`; before: `16f2f076` | own runs only | 7.5-7.9 / 24.0-25.4 / 45.8 s (before: 7.9-8.2 / 26.9-27.0 / 62.0) | 0.6 / 1.3 / 0.6 s | **~8.1-8.5 / ~25-27 / ~46 s: ~1.2x / ~1.9x / ~6.6x over** | 7 / 14 / 7 s |
 | 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
 | 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
 
@@ -105,19 +107,21 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 28 | Caches for what the AI recomputes although it (almost) never changes | computer countries are 83 % of a late round | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 464 | **merged 03:40** (the big one was item 30) | ~2.5 % (session) |
 | 29 | Why strong computer players (`hardRules`) cost ~4x late | 64 s for rounds 81-100 | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 03:46**: 2.7x the units, and every upgrade makes a new building list that voids the per-list caches | items 31-35 |
 | 30 | `countrysideCityOf`: cities grouped by owner once per area | every farm, mine and camp looked through all 304 cities | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR 461 | **merged 03:27** | 20 rounds: work -9 %, round end 400 -> 165 ms in all (AOT, side `hard`, 3 alternating runs, session) |
-| 31 | Incomes and workshop bonuses kept per owner across builds and upgrades | ~17 % of a late `hardRules` run | cloud `session_01R2eVWXYaePEET1n43qtZvr` | on top of PR 466 | started 03:57, ETA ~06:00 | prototype: 81-100 -21 %, 1-40 -10 % (`hardRules`) |
+| 31 | Incomes and workshop bonuses kept per owner across builds and upgrades | ~17 % of a late `hardRules` run | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 466 | **merged**; what was left of the prototype was covered by it. Follow-up (index follows one added or removed building) ETA ~06:25 | follow-up unmeasured |
 | 32 | String keys in `Diplomacy.relation`, sets rebuilt in the hunt module, views/casts in hot paths | late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 470 | **merged 04:32** (diff reviewed) | ~2 % late `hardRules` (AOT, 3 alternating pairs, session) |
 | 33 | `DiplomacyOpinion` strength sums; reach probe without copying the state | late profile | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | PR 468 | **merged 04:28** (diff reviewed) | computer countries -2.5 % late (AOT, 4 alternating pairs, session) |
 | 34 | `TerritoryExpulsion.settle` after every border-affecting command | 3.6 % of late `hardRules` | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | after PR 459 | up to ~3 % (estimate) |
 | 35 | Linear building look-up in the upgrade command | 1.6 % of late `hardRules` | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 469 | **closed** 04:20: no measurable gain | - |
 | 36 | What the app adds while "Run N rounds" plays | the phone | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | **measured** (widget-test proxy); no redundant redraws; more needs a visible change, **owner asked** | A: redraw once a round, ~1/6-1/4 of total in the proxy |
-| 37 | Front building and the cost of attack commands | where the military time is (military session) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | looked at 04:25: nothing clearly over 1 %; the tile index follow of a middle removal (~1 % easy) ordered | up to ~1 % |
+| 37 | Front building and the cost of attack commands | where the military time is (military session) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 472 | **closed** 05:00: tile index follow, no measurable gain | - |
 | 38 | Inlining hints for small hot functions | late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | **dropped 04:45**: 6 alternating AOT pairs, 11.22 -> 11.13 s, noise | - |
 | 39 | New late-game profile on the newest main | direct the next items | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 04:41** (through PR 470): 81-100 37.9 s `hardRules`, 12.6 s easy (one run each, its machine) | items 40-43, ~10 % `hardRules`, ~8 % easy (estimates) |
-| 40 | `hasLibrary` from the carried type counts | 2.4 % late `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | with item 31 | ordered 04:43 | ~2 % (estimate) |
+| 40 | `hasLibrary` from the player's own buildings | 2.4 % late `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 471 | **merged 05:00** (diff reviewed) | ~2 % (estimate) |
 | 41 | `closedOwners` cache, cheaper `settle`, `CityArea._reuse` by changed entries, shared built-tile set in the hunt module | 4.3 + 3.5 + 1.7 + 3.9 % | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 04:43 | ~6 % (estimate) |
 | 42 | What-if path of `FrontBuilder._wallSite` builds a whole territory | 3.3 % late `hardRules` | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 04:43 | ~2 % (estimate) |
-| 43 | Fewer map look-ups and string comparisons at the biggest callers | SDK symbols: map look-up 4.5 %, `String.==` 4 % (late, perf) | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 04:47 | unmeasured |
+| 43 | Fewer map look-ups and string comparisons at the biggest callers | SDK symbols: map look-up 4.5 %, `String.==` 4 % (late, perf) | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | fixes built (breach search, building look-up, relation), measuring; ETA ~05:20 | unmeasured |
+| 44 | Allocations counted by site (VM service), the biggest ones cut | GC + runtime 24-30 % of late rounds | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 04:53 | unknown |
+| 45 | Compiler settings of the AOT build | never tried; behaviour-neutral by nature | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 05:02 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -167,3 +171,5 @@ dart2wasm.
   session: `BuildingsByOwner` regroups all buildings when one is added or removed.
 - **04:43** New profile (item 39) handed out as items 40-42. Its linear-lookup item was not passed on: PR 469 measured no gain.
 - **04:45** `vm:prefer-inline` gives nothing: the hot small functions are SDK ones; only fewer calls help (item 43).
+- **05:00** Hourly round. Measured main against the state before PRs 466/468/470: late `hardRules` 62.0 -> 45.8 s, late easy
+  about -7 %, checksums identical in all four setups. PR 471 merged; PR 472 closed (no gain). New: items 44 and 45.
