@@ -127,7 +127,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 46 | Military module broken down and repeated work cut | the biggest block: 23 % of late `hardRules`, 28 % easy | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report | **done 05:05**: no repeated work large enough; about 40 % of the block (hard) and over half (easy) is applying commands | item 47 |
 | 47 | What one command costs: caches rebuilt from scratch after a move or attack follow the previous list | the lever behind item 46 | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 476 | **merged 05:53** (diff reviewed, CI green): tile index follows a removal, war memo 64 | `easy` -4 % (median of 14 AOT pairs, session); `hardRules` none. Per 20 late `hardRules` rounds: 11 654 upgrades 4.8 s, 57 448 moves 3.0 s |
 | 48 | Fastest way to copy the unit and building lists | `sublist` is 4.5 % under moves and 3.3 % under upgrades | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | **dropped 05:56**: nothing beats `sublist(0)` (AOT microbenchmark, 8k-20k) | none |
-| 49 | What the app adds per command apart from drawing (recording, checksum, listeners) | the tool measures the game core only, the owner waits in the app | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 05:55 | unknown |
+| 49 | What the app adds per command apart from drawing (recording, checksum, listeners) | the tool measures the game core only, the owner waits in the app | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report | **done 06:16**: about 25 ms a round, inside the noise (flutter test, JIT, rounds 81-100, 3 alternating runs; per round: recording checksum ~14 ms, digest 2-3 ms, listeners 1 ms). No autosave per round | none to gain |
 | 50 | Upgrade, training and planning modules | 6.0 + 1.8 + 1.9 s of 38 s late `hardRules` | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 05:47 | unknown |
 | 51 | Inside the diplomacy module | 6.5 of 38 s late `hardRules`, 3.5 of 12.6 s easy | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 05:58 | unknown |
 | 52 | Tile index of buildings with flat arrays | 27 % of all list allocations (item 44) | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | **dropped 06:03**: the regroup costs ~0.25 % of a late `hardRules` round (3.4 of 1 400 ms) | none |
@@ -153,6 +153,11 @@ dart2wasm.
 - `perf` works on the VM (apt `linux-tools-generic`) with `dart compile aot-snapshot` + `dartaotruntime` (symbols resolve).
 - The late profile is flat (no app function above 2 % self time).
 - Chunked lists: slower (13-16 %) than the plain copies they replace. Worker isolate: copying the state costs more than it hides.
+- **The app does not play the tool's game** (item 49, verified in the code): `UnitFactory.createUnit` draws a game id, and the app
+  calls it just to read a unit's name or facts (`round_digest.dart:172`, `training_runner.dart:277`, `plan_panel.dart:144`,
+  `action_panel_3d.dart:183` and `:898`, `model_icon.dart:73`), some of them while building the screen. The two part at the end of
+  round 1; with `UnitSpecs.of(type).name` in the round digest the checksums are identical (session). Changing it changes which
+  game a seed gives in today's app, so **the owner is asked**.
 
 ## Hourly log
 
@@ -192,3 +197,4 @@ dart2wasm.
   the diplomacy module (item 51).
 - **06:02** PR 477 closed (item 44): fewer allocations did not show as time. Its top sites were passed to the sessions that
   own the files (items 41, 51, 52).
+- **06:16** Item 49: apart from drawing, the app costs hardly more than the game core. Found the id draws in the app's UI code.
