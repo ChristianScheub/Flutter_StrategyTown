@@ -136,7 +136,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 53 | Overall equality check: current main against `f44a67b8` (before the speed-ups), long games | many merged PRs since the last full check | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done 06:19: identical in every round** (`4117d64`; side `hardRules`: `easy` 120, `hardRules` 110, fog 60, seed 2 100 rounds; side `hard`/`easy` 100). Tool games only, no save/load or UI paths | - |
 | 54 | The computer's hunt module | 2.5 of 38 s late `hardRules`, nobody looked inside | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 06:28 | unknown |
 | 55 | Per-country AI view construction | `AiView._owners` 1.3 % and filters of a new country's view (item 47) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | branch `claude/perf-aiview-owners`, no PR | **dropped** 06:41: 16 AOT pairs, mean -0.7 % | none |
-| 56 | Time of applying commands against deciding them (replay), and whether any behaviour-neutral way gives 2x | the small items no longer get there | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 06:47 | (tells where to look) |
+| 56 | Time of applying commands against deciding them (replay), and whether any behaviour-neutral way gives 2x | the small items no longer get there | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 06:55**, see the finding below | no behaviour-neutral 2x found |
 | 57 | VM garbage-collector settings | GC + runtime 24-30 % | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | report | ordered 06:47 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
@@ -166,6 +166,21 @@ dart2wasm.
   game a seed gives in today's app, so **the owner is asked**.
 - Pre-existing quirk (session, PR 479 work): whether a unit stranded outside a command (event, elimination) is moved by a
   later command depends on which territories are cached, so it can differ after a load or with fog of war. Not changed.
+
+### What the goal is up against (measured 06:55, item 56)
+
+Rounds 81-100, main `4ba28e0`, side `hardRules`, AOT, the analysis session's machine (faster than the coordinator's VM). The
+accepted commands were logged and replayed without any computer logic (checksums equal in all 20 rounds).
+
+| Computers | live | deciding | applying the commands | round ends | decisions free | commands free |
+|---|---|---|---|---|---|---|
+| `hardRules` (91 534 commands) | 30.4-30.8 s | 68 % | 27 % (7.9-8.3 s) | 1.2 s | ~9.8 s (3.1x) | 1.37x |
+| `easy` (41 855 commands) | 10.0-10.9 s | 75 % | 23 % (2.3-2.5 s) | 0.3 s | ~3.5 s (2.9x) | 1.3x |
+
+- Garbage-collector pauses are 8-10 % of the wall time, not the 24-30 % said before (those were CPU samples over all threads).
+- For `hardRules` the same 91 534 commands have to be carried out: applying them alone is more than the 7 s of the goal. With
+  unchanged behaviour and set-up, further caching is estimated at 1.1-1.3x (not measured). Reaching the goal late would need
+  the AI to do less (planning or military not every turn) or a smaller set-up: **the owner's decision**.
 
 ## Hourly log
 
@@ -211,3 +226,4 @@ dart2wasm.
 - **06:28** PR 473 merged (items 34, 41).
 - **06:55** Hourly round. PRs 473 and 479 merged since 05:55. Alternated runs against the 05:52 build: late `easy` -9 %,
   late `hardRules` -3 % (one run each). The VM is slower this hour. New: items 56, 57.
+- **06:55** Item 56: deciding against applying measured; no behaviour-neutral factor of 2 found.
