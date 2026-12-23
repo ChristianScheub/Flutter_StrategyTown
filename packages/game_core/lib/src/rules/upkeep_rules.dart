@@ -20,9 +20,13 @@ class UpkeepRules {
   static const int starvationMinimum = 3;
 
   /// Food [playerId]'s units eat per round.
-  static int upkeepOf(GameState state, String playerId) {
+  static int upkeepOf(GameState state, String playerId) => upkeepAmong(state, playerId, state.units);
+
+  /// [upkeepOf] from [units], which hold every unit of [playerId] (all units,
+  /// or only that player's).
+  static int upkeepAmong(GameState state, String playerId, List<Unit> units) {
     var total = 0;
-    for (final u in state.units) {
+    for (final u in units) {
       if (u.ownerID == playerId) total += u.spec.upkeep;
     }
     return (total * ResearchRules.upkeepFactor(state, playerId)).ceil();
