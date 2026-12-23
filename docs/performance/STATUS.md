@@ -132,6 +132,8 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 51 | Inside the diplomacy module | 6.5 of 38 s late `hardRules`, 3.5 of 12.6 s easy | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 05:58 | unknown |
 | 52 | Tile index of buildings with flat arrays | 27 % of all list allocations (item 44) | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | **dropped 06:03**: the regroup costs ~0.25 % of a late `hardRules` round (3.4 of 1 400 ms) | none |
 | 53 | Overall equality check: current main against `f44a67b8` (before the speed-ups), long games | many merged PRs since the last full check | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done 06:19: identical in every round** (`4117d64`; side `hardRules`: `easy` 120, `hardRules` 110, fog 60, seed 2 100 rounds; side `hard`/`easy` 100). Tool games only, no save/load or UI paths | - |
+| 54 | The computer's hunt module | 2.5 of 38 s late `hardRules`, nobody looked inside | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 06:28 | unknown |
+| 55 | Per-country AI view construction | `AiView._owners` 1.3 % and filters of a new country's view (item 47) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 06:20 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
