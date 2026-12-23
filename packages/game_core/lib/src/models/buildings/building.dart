@@ -11,6 +11,7 @@ import 'farm.dart';
 import 'lumber_camp.dart';
 import 'mine.dart';
 import '../../rules/economy_rules.dart';
+import '../../rules/territory_source.dart';
 import '../../rules/tower_balance.dart';
 import 'building_spec.dart';
 import 'airfield.dart';
@@ -404,6 +405,10 @@ abstract class Building extends Equatable {
     BuildingType.defensiveTower: TowerBalance.costGrowth,
     BuildingType.wall: 1.15,
   };
+
+  /// What this building is as a source of claims ([TerritorySource.of]), worked out once: it depends on the building alone,
+  /// which never changes, and every new territory asks all buildings.
+  late final TerritorySource territorySource = TerritorySource.fresh(this);
 
   /// Calculate upgrade costs based on base costs and level. Farms, lumber
   /// camps and mines pay for the upgrades from level 7 on in what they

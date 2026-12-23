@@ -173,6 +173,17 @@ class AutoUpgradeResult {
     return 'Auto-upgrade: nothing done, nothing affordable yet';
   }
 
+  /// The building [id] of [buildings], or null. An upgrade keeps the place of
+  /// its building, so it is nearly always still at [place]; the search is for
+  /// the rest (ids are unique).
+  static Building? _find(List<Building> buildings, String id, int place) {
+    if (place < buildings.length && buildings[place].id == id) return buildings[place];
+    for (final b in buildings) {
+      if (b.id == id) return b;
+    }
+    return null;
+  }
+
   /// Does the round of [playerId] on the state [start]: reads the state
   /// anew after every command.
   static AutoUpgradeResult run(
@@ -187,13 +198,15 @@ class AutoUpgradeResult {
       for (final t in ResourceType.values) t: (stock.getAmount(t) * AutoUpgradeSettings.reserveShare).floor(),
     };
     var eligible = 0;
-    final picks = <(double, String, int)>[]; // payback, building id, level
-    for (final b in start.buildings) {
+    final picks = <(double, String, int, int)>[]; // payback, building id, level, place in the list
+    final all = start.buildings;
+    for (var i = 0; i < all.length; i++) {
+      final b = all[i];
       if (b.ownerID != playerId || !settings.types.contains(b.type)) continue;
       final p = UpgradePayback.of(start, playerId, b);
       if (p == null || !p.paysBack) continue;
       eligible++;
-      if (p.rounds <= settings.maxPayback) picks.add((p.rounds, b.id, b.level));
+      if (p.rounds <= settings.maxPayback) picks.add((p.rounds, b.id, b.level, i));
     }
     picks.sort((a, b) {
       final c = a.$1.compareTo(b.$1);
@@ -201,16 +214,13 @@ class AutoUpgradeResult {
     });
     final done = <(BuildingType, int)>[];
     var dear = 0, reserved = 0, capped = false;
-    for (final (_, id, level) in picks) {
+    for (final (_, id, level, place) in picks) {
       if (done.length >= settings.perRound) {
         capped = true;
         break;
       }
       final now = read();
-      Building? b;
-      for (final x in now.buildings) {
-        if (x.id == id) b = x;
-      }
+      final b = _find(now.buildings, id, place);
       // Gone, or raised by hand in the meantime: leave it.
       if (b == null || b.level != level || b.ownerID != playerId) continue;
       final p = UpgradePayback.of(now, playerId, b);
