@@ -283,26 +283,33 @@ extension _AirSeaModels on ModelPainter {
     _fin(canvas, o, -0.46, 0.24, 1, 7, c, owner);
   }
 
-  /// A tailless wing with a saw-tooth back edge.
+  /// A flat tailless wing with a saw-tooth back edge. Drawn mirrored about the
+  /// flight axis on the screen (not in the map's projection, in which the far
+  /// half stands up like a fin).
   void _flyingWing(Canvas canvas, _Iso o, Color owner) {
-    Offset p(double x, double y, [double z = 0]) => o.p(x, y, z);
+    final centre = o.p(0, 0);
+    Offset p(double a, double b) => centre + (const Offset(0.894, 0.447) * a + const Offset(-0.447, 0.894) * b) * 0.85;
+    List<Offset> half(double m) => [
+          p(12, 0),
+          p(-4, m * 19),
+          p(-7.5, m * 17.5),
+          p(-3.5, m * 11),
+          p(-9, m * 7),
+          p(-5.5, m * 3.5),
+          p(-10, 0),
+        ];
     for (final m in [-1.0, 1.0]) {
-      _fill(canvas, [
-        p(0.3, 0),
-        p(-0.15, m * 0.54),
-        p(-0.25, m * 0.48),
-        p(-0.14, m * 0.3),
-        p(-0.3, m * 0.18),
-        p(-0.21, m * 0.08),
-        p(-0.32, 0),
-      ], ModelPainter._shade(_black, m < 0 ? 1.15 : 1.45));
+      _fill(canvas, half(m), ModelPainter._shade(_black, m < 0 ? 1.5 : 1.3));
+      _stroke(canvas, p(12, 0), p(-4, m * 19), ModelPainter._shade(_black, 2.1), 0.6);
     }
-    _fill(canvas, [p(0.26, 0), p(0.04, -0.09, 3), p(-0.2, 0, 1.5), p(0.04, 0.09, 3)], ModelPainter._shade(_black, 1.75));
-    _stroke(canvas, p(0.1, -0.02, 3), p(0.16, 0.02, 2), _glass, 2);
-    for (final y in [-0.14, 0.14]) {
-      _stroke(canvas, p(-0.02, y, 1), p(-0.1, y, 1), ModelPainter._shade(_black, 0.6), 1.6);
+    _fill(canvas, [p(11, 0), p(1, -3.4), p(-9, 0), p(1, 3.4)], ModelPainter._shade(_black, 1.75));
+    _stroke(canvas, p(6.5, -1.6), p(6.5, 1.6), _glass, 1.8);
+    for (final m in [-1.0, 1.0]) {
+      _stroke(canvas, p(0.5, m * 5), p(-3.5, m * 5), ModelPainter._shade(_black, 0.6), 1.6);
     }
-    _roundel(canvas, o, -0.1, 0.34, 0, owner);
+    final mark = p(-3, 11.5);
+    _dot(canvas, mark, 1.5, _white);
+    _dot(canvas, mark, 1, _LandUnitModels._cloth(owner));
   }
 
   /// A patrol flying boat: deep white hull, high wing with floats, tail boom.
@@ -386,19 +393,30 @@ extension _AirSeaModels on ModelPainter {
         _LandUnitModels._cloth(owner));
   }
 
-  /// A dark tailless arrow with two missiles slung under it.
+  /// A slim dark body with long straight wings, a V tail and two missiles
+  /// slung under each wing.
   void _combatDrone(Canvas canvas, _Iso o, Color owner) {
-    Offset p(double x, double y, [double z = 0]) => o.p(x, y, z);
-    for (final y in [-0.14, 0.14]) {
-      _stroke(canvas, p(-0.14, y, -3), p(0.06, y, -3), _white, 1.3);
-      _dot(canvas, p(0.065, y, -3), 0.8, const Color(0xFF8E3B32));
+    const half = [(0.06, 0.02), (0.01, 0.4), (-0.05, 0.4), (-0.07, 0.02)];
+    void missiles(double m) {
+      for (final y in [0.14, 0.25]) {
+        _stroke(canvas, o.p(-0.08, m * y, -3), o.p(0.07, m * y, -3), _white, 1.2);
+        _dot(canvas, o.p(0.075, m * y, -3), 0.8, const Color(0xFF8E3B32));
+      }
     }
-    for (final m in [-1.0, 1.0]) {
-      _fill(canvas, [p(0.27, 0), p(-0.2, m * 0.36), p(-0.25, m * 0.33), p(-0.12, m * 0.07), p(-0.18, 0)],
-          ModelPainter._shade(_slate, m < 0 ? 0.85 : 1.05));
-    }
-    _fuselage(canvas, o, -0.18, 0.18, 1.5, 3.4, _slate);
-    _roundel(canvas, o, -0.13, 0.22, 0, owner);
+
+    void tail(double m, Color c) => _fill(
+        canvas, [o.p(-0.2, 0, 0), o.p(-0.31, m * 0.15, 6.5), o.p(-0.36, m * 0.15, 6.5), o.p(-0.29, 0, 0)], c);
+
+    missiles(-1);
+    _wing(canvas, o, half, 0, _slate, far: true);
+    tail(-1, ModelPainter._shade(_slate, 0.8));
+    _fuselage(canvas, o, -0.3, 0.22, 0, 2.8, _slate);
+    _dot(canvas, o.p(0.2, 0, 0.6), 2.3, ModelPainter._shade(_slate, 1.1));
+    _dot(canvas, o.p(0.16, 0, -2.2), 1.2, _black);
+    _wing(canvas, o, half, 0, _slate, far: false);
+    missiles(1);
+    tail(1, ModelPainter._shade(_slate, 1.1));
+    _roundel(canvas, o, -0.02, 0.33, 0, owner);
   }
 
   /// Five small four-rotor drones.
@@ -557,12 +575,12 @@ extension _AirSeaModels on ModelPainter {
     _box(canvas, _Iso(o.p(0.0, 0, 5)), 0.08, 0.055, 5, _deck);
     _funnel(canvas, o, -0.05, 10);
     _mast(canvas, o, 0.03, 10, 10, owner);
-    final dish = o.p(0.08, 0, 15);
-    _stroke(canvas, o.p(0.07, 0, 10), dish, _black, 0.8);
+    _stroke(canvas, o.p(0.07, 0, 10), o.p(0.07, 0, 13.5), _black, 1);
+    final dome = o.p(0.07, 0, 13.5);
     _p
       ..style = PaintingStyle.fill
-      ..color = _white;
-    canvas.drawOval(Rect.fromCenter(center: dish, width: 4.4, height: 6), _p);
+      ..color = const Color(0xFF8D9496);
+    canvas.drawArc(Rect.fromCircle(center: dome, radius: 2.3), math.pi, math.pi, true, _p);
     mount(0.16, 5);
     mount(0.29, 5);
     return 24;
@@ -606,13 +624,13 @@ extension _AirSeaModels on ModelPainter {
     return 19;
   }
 
-  /// A low crewless boat: a sharp dark hull, a sensor ball on a short mast.
+  /// A low crewless boat: a sharp dark hull, a short angular sensor mast.
   double _seaDrone(Canvas canvas, _Iso o, Color owner) {
     _hull(canvas, o, -0.2, 0.3, 0.055, 2.6, const Color(0xFF454D52));
     _box(canvas, _Iso(o.p(-0.05, 0, 2.6)), 0.075, 0.032, 2.2, _slate);
-    _stroke(canvas, o.p(-0.06, 0, 4.8), o.p(-0.06, 0, 10), _black, 0.8);
-    _dot(canvas, o.p(-0.06, 0, 11), 1.9, _black);
-    _dot(canvas, o.p(-0.04, 0, 11), 0.6, const Color(0xFF86B58A));
+    _box(canvas, _Iso(o.p(-0.05, 0, 4.8)), 0.022, 0.022, 4, _black);
+    _box(canvas, _Iso(o.p(-0.05, 0, 8.8)), 0.032, 0.028, 2.4, _slate);
+    _door(canvas, _Iso(o.p(-0.05, 0, 8.8)), 0.028, -0.018, 0.018, 0.6, 1.8, _glass);
     _stroke(canvas, o.p(-0.15, 0, 4), o.p(-0.19, 0, 13), _black, 0.4);
     _stroke(canvas, o.p(-0.13, 0.055, 1.8), o.p(0.02, 0.055, 1.8), _LandUnitModels._cloth(owner), 1.3);
     return 14;
