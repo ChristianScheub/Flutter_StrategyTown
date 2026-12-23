@@ -397,7 +397,12 @@ class DiplomacyModule {
       aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression).clamp(0.05, 1.0),
       caution: (profile.caution + 0.4 * knobs.caution).clamp(0.05, 1.0),
     );
-    return DiplomacyModule(AgentSession(state, ai), mem, effective)._decide(from, kind, terms);
+    // A question of the player leaves no trace in what the AI keeps.
+    final made = mem.warPlanTurn, target = mem.warPlanTarget;
+    final answer = DiplomacyModule(AgentSession(state, ai), mem, effective)._decide(from, kind, terms);
+    mem.warPlanTurn = made;
+    mem.warPlanTarget = target;
+    return answer;
   }
 
   // ---- peace --------------------------------------------------------------------------
@@ -756,10 +761,29 @@ class DiplomacyModule {
   String? _planTarget() {
     if (_planTargetKnown) return _planTargetCache;
     _planTargetKnown = true;
+    final turn = s.state.turn;
+    // The pass is a whole plan over every possible opponent, and its target
+    // seldom changes from one round to the next: it is kept for a few rounds.
+    // The players take turns by their place, so the passes do not all fall in
+    // the same round.
+    final keep = !AiExperiment.eachRound.contains(me) && AiExperiment.on('keepWarPlan');
+    final made = mem.warPlanTurn;
+    if (keep &&
+        made != null &&
+        turn >= made &&
+        turn - made < warPlanRounds &&
+        (turn == made || (turn + s.state.playerManager.playerIds.indexOf(me)) % warPlanRounds != 0)) {
+      return _planTargetCache = mem.warPlanTarget;
+    }
     final plan = AiPlan.decide(AiView(s.state, me, planning: true), mem, profile);
     _planTargetCache = plan.phase == AiPhase.attack ? plan.targetOwner : null;
+    mem.warPlanTurn = turn;
+    mem.warPlanTarget = _planTargetCache;
     return _planTargetCache;
   }
+
+  /// For how many rounds at most the target of [_planTarget] is kept.
+  static const int warPlanRounds = 4;
 
   void _declareWar() {
     // The plan is dear to work out: look at it every other round.

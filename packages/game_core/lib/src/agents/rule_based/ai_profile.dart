@@ -414,6 +414,11 @@ class AiExperiment {
   /// 'breakPeace', to compare both ways of playing in one game. Empty in play.
   static final Set<String> oldWar = {};
 
+  /// Simulations: computer players that work out the war target of the
+  /// diplomacy anew every round, as before 'keepWarPlan', to compare both ways
+  /// in one game. Empty in play.
+  static final Set<String> eachRound = {};
+
   /// The most soldiers 'massArmy' adds to a round. A variable so that
   /// simulations can try other numbers.
   static int maxExtraRecruits = 12;

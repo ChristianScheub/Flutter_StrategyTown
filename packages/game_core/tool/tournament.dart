@@ -205,6 +205,8 @@ void main(List<String> args) {
       // A handicap on the command line replaces the one of the level.
       final profile = h.isNone ? base : base.copyWith(handicap: h);
       notifier.setAiPlayerProfile(ids[i], profile);
+      // `--each-round 1,3`: these seats work out the war target anew every round (AiExperiment.eachRound).
+      if (opt('each-round', '').split(',').contains('${i + 1}')) AiExperiment.eachRound.add(ids[i]);
       // `--old-war 2`: this seat plays without the parts of AiExperiment.oldWar.
       if (opt('old-war', '').split(',').contains('${i + 1}')) AiExperiment.oldWar.add(ids[i]);
       if (!profile.handicap.isNone) {
