@@ -311,7 +311,7 @@ class DiplomacyModule {
 
     switch (kind) {
       case ProposalKind.peace:
-        // Those who stand against the same leader stop fighting each other at once, unless one of them is nearly beaten.
+        // Those against the same leader stop fighting each other at once, unless one of them is nearly beaten.
         if (_standsWithMe(other) && !_hardlyCounts(other)) {
           factors.add(const DiplomacyFactor('Coalition', coalitionWeight, 'you stand against the same leader'));
           return conclude('you stand against the same leader', 'they will not forget what you did');

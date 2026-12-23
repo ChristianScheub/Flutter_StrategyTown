@@ -116,8 +116,10 @@ void main() {
     });
 
     test('war comes only once the alliance against the leader has stood for a while', () {
-      DiplomaticStatus after(int allianceSince, AiMemory memory) =>
-          DiplomacyRules.statusOf(play(allied(world(turn: 60), since: allianceSince), 'a', hard, memory: memory), 'a', 'd');
+      DiplomaticStatus after(int allianceSince, AiMemory memory) {
+        final s = allied(world(turn: 60), since: allianceSince);
+        return DiplomacyRules.statusOf(play(s, 'a', hard, memory: memory), 'a', 'd');
+      }
 
       expect(after(56, against()), DiplomaticStatus.peace);
       expect(after(54, against()), DiplomaticStatus.war);
