@@ -154,6 +154,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 69 | Keeping the dam crossing of the hunt module | 261 calls for 15 (country, goal) pairs, 2.5 % of `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 488 | **merged 09:18** (one of two apk runs failed on a Gradle download, the other passed): 32 kept fills instead of 8; up to ~8 MB more memory | hunt 1.75 -> 1.30 s of ~35 s (3 alternated AOT runs, session) |
 | 70 | The recording's checksum at every round end | ~14 ms a round in the app (item 49), not seen by the tool | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 08:47 | at most ~0.2 s per 20 rounds (estimate) |
 | 71 | Old against current main again (after PRs 482-489) | "without behaviour change" has to hold | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | ordered 09:19 | - |
+| 72 | Redraw only what changed: keep the border paths, rebuild only the parts of the screen whose data changed | owner's question 09:25; the whole `GameScreen` rebuilds on every state change (about 27 ms build/layout against 6 ms paint, debug proxy) | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | ordered 09:30 | unknown; to be measured in an AOT build |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -257,3 +258,6 @@ accepted commands were logged and replayed without any computer logic (checksums
 - **08:47** Hourly round. PR 486 merged (~1 %). Item 68 built, its PR follows. The returns are small now: the late
   profile has nothing of its own above about 7 % (moving units, which is mostly the list copy), and the last five merges
   gave 1-2 % each.
+- **09:30** Owner asked why the map is redrawn regularly. Answer: two screen updates per round (the player's turn, then the computers)
+  plus animations; painting is the smaller part, rebuilding the screen the larger one. The estimate of 1/6-1/4 for
+  redrawing once a round (item 36) comes from a debug widget test and is probably too high for a release app. Item 72 ordered.
