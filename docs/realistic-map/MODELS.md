@@ -154,6 +154,8 @@ is small enough already).
 | `build_heavy.py` | knight, rider, dragoon, ram, cannon, tank |
 | `build_ships.py` | fishing boat, scout boat, galleon, warship, cruiser, flak cruiser, minelayer, minesweeper |
 | `build_air.py` | scout plane, fighter, bomber, transport plane, patrol bomber, paratrooper |
+| `build_rotor.py` (kit `airkit.py`) | attack (AH-64), transport (CH-47) and ASW (SH-60) helicopter |
+| `build_missiles.py` (kit `airkit.py`) | V2, cruise missile, ballistic missile, ICBM, nuclear warhead |
 | `build_vegetation.py` | trees, bushes, grass, reed, ferns, flowers, rocks (own folder, see "Far versions") |
 | `build_strategic.py` | Manhattan project, space centre, missile silo, data centre, laser defence, missile defence |
 | `build_marks.py` | ruin, magic sword, sea mine (map marks, drawn by `MarksLayer`) |
@@ -171,6 +173,11 @@ map) for every surface, so a model has at most two materials (atlas and `owner_c
   a roof flag). The objects layer tints exactly that material per player (`ownerMaterial` in the manifest).
 - Parts are built with tubes, ellipsoids and boxes (`tube`, `blob`, `bx`, `path` in the people script) and
   a handful of small textures (cloth weaves are 256 px); one mesh per model.
+
+**Aircraft of the newer kit (`airkit.py`).** Real proportions modelled in metres, smooth shading with hard edges at 35 degrees,
+one `airframe` material with a small shared wear atlas (512 px colour, 256 px normal) tinted per part by vertex colours, ambient
+occlusion, dirt and exhaust soot baked into the same vertex colours, and the owner colour only as a narrow band.
+`preview_air.py` renders a review sheet (game angle, three views, about 100 px).
 
 **Look at a result:** `python3 preview.py -- model.glb sheet.png` renders four views.
 

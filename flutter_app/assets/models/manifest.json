@@ -627,7 +627,7 @@
     },
     {
       "id": "asw_helicopter",
-      "file": "scout_plane.glb",
+      "file": "asw_helicopter.glb",
       "kind": "aswHelicopter",
       "era": "*",
       "tier": 1,
@@ -640,7 +640,7 @@
     },
     {
       "id": "transport_helicopter",
-      "file": "transport_plane.glb",
+      "file": "transport_helicopter.glb",
       "kind": "transportHelicopter",
       "era": "*",
       "tier": 1,
@@ -1380,6 +1380,97 @@
       "status": "draft"
     },
     {
+      "id": "attack_helicopter",
+      "file": "attack_helicopter.glb",
+      "kind": "attackHelicopter",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "v2_rocket",
+      "file": "v2_rocket.glb",
+      "kind": "v2Rocket",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "cruise_missile",
+      "file": "cruise_missile.glb",
+      "kind": "cruiseMissile",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "ballistic_missile",
+      "file": "ballistic_missile.glb",
+      "kind": "ballisticMissile",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "icbm",
+      "file": "icbm.glb",
+      "kind": "icbm",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "nuclear_warhead",
+      "file": "nuclear_warhead.glb",
+      "kind": "nuclearWarhead",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": -0.1,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "sea_mine",
+      "file": "sea_mine.glb",
+      "kind": "seaMine",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.25,
+      "groundOffset": -0.04,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
       "id": "ruin",
       "file": "ruin.glb",
       "kind": "ruin",
@@ -1428,19 +1519,6 @@
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
-      "attachments": {},
-      "status": "draft"
-    },
-    {
-      "id": "sea_mine",
-      "file": "sea_mine.glb",
-      "kind": "seaMine",
-      "era": "*",
-      "tier": 1,
-      "scale": 1.25,
-      "groundOffset": -0.04,
-      "yawDegrees": 0,
-      "ownerMaterial": null,
       "attachments": {},
       "status": "draft"
     }
@@ -1492,6 +1570,24 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "asw_helicopter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "attack_helicopter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "ballistic_missile.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "barracks.glb": {
@@ -1566,6 +1662,12 @@
       "cloth_uniform": {
         "base": "189c5b61c4",
         "normal": "68caf24ce2"
+      }
+    },
+    "cruise_missile.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "cruiser.glb": {
@@ -1876,6 +1978,12 @@
         "normal": "42afcb4746"
       }
     },
+    "icbm.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "knight.glb": {
       "leather": {
         "base": "fc4de0e15b",
@@ -2130,6 +2238,12 @@
         "normal": "e2e03ca968"
       }
     },
+    "nuclear_warhead.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "patrol_bomber.glb": {
       "metal_white": {
         "base": "41fe430aaf",
@@ -2254,6 +2368,12 @@
         "normal": "e1a99e9ca8"
       }
     },
+    "transport_helicopter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "transport_plane.glb": {
       "metal_olive": {
         "base": "82a0e59c93",
@@ -2288,6 +2408,12 @@
       "roof_red": {
         "base": "64cb791bf9",
         "normal": "b354b3e49e"
+      }
+    },
+    "v2_rocket.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "wall_arm.glb": {
