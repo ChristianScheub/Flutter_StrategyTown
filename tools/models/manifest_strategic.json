@@ -1,0 +1,80 @@
+[
+  {
+    "id": "manhattan_project",
+    "file": "manhattan_project.glb",
+    "kind": "manhattanProject",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "space_centre",
+    "file": "space_centre.glb",
+    "kind": "spaceCentre",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "missile_silo",
+    "file": "missile_silo.glb",
+    "kind": "missileSilo",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "data_centre",
+    "file": "data_centre.glb",
+    "kind": "dataCentre",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "laser_defence",
+    "file": "laser_defence.glb",
+    "kind": "laserDefence",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "missile_defence",
+    "file": "missile_defence.glb",
+    "kind": "missileDefence",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  }
+]

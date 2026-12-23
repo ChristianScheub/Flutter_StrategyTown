@@ -471,11 +471,11 @@
     },
     {
       "id": "laser_defence",
-      "file": "flakTower.glb",
+      "file": "laser_defence.glb",
       "kind": "laserDefence",
       "era": "*",
       "tier": 1,
-      "scale": 0.85,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -1342,11 +1342,11 @@
     },
     {
       "id": "data_centre",
-      "file": "warehouse.glb",
+      "file": "data_centre.glb",
       "kind": "dataCentre",
       "era": "*",
       "tier": 1,
-      "scale": 0.9,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -1355,11 +1355,11 @@
     },
     {
       "id": "missile_silo",
-      "file": "warehouse.glb",
+      "file": "missile_silo.glb",
       "kind": "missileSilo",
       "era": "*",
       "tier": 1,
-      "scale": 0.9,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -1368,11 +1368,11 @@
     },
     {
       "id": "missile_defence",
-      "file": "flakTower.glb",
+      "file": "missile_defence.glb",
       "kind": "missileDefence",
       "era": "*",
       "tier": 1,
-      "scale": 1,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -1487,6 +1487,71 @@
       "id": "sam_launcher",
       "file": "sam_launcher.glb",
       "kind": "samLauncher",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "sea_mine",
+      "file": "sea_mine.glb",
+      "kind": "seaMine",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.25,
+      "groundOffset": -0.04,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "ruin",
+      "file": "ruin.glb",
+      "kind": "ruin",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "magic_sword",
+      "file": "magic_sword.glb",
+      "kind": "magicSword",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "manhattan_project",
+      "file": "manhattan_project.glb",
+      "kind": "manhattanProject",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "space_centre",
+      "file": "space_centre.glb",
+      "kind": "spaceCentre",
       "era": "*",
       "tier": 1,
       "scale": 1.0,
@@ -1704,6 +1769,12 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "data_centre.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
       }
     },
     "destroyer.glb": {
@@ -2053,6 +2124,12 @@
         "normal": "e1a99e9ca8"
       }
     },
+    "laser_defence.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
     "legionary.glb": {
       "land_atlas": {
         "base": "897a6ee053"
@@ -2148,9 +2225,21 @@
         "base": "897a6ee053"
       }
     },
+    "magic_sword.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
     "main_battle_tank.glb": {
       "land_atlas": {
         "base": "897a6ee053"
+      }
+    },
+    "manhattan_project.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
       }
     },
     "marines.glb": {
@@ -2283,6 +2372,18 @@
         "normal": "07d64ee726"
       }
     },
+    "missile_defence.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
+    "missile_silo.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
     "missile_submarine.glb": {
       "navy_atlas": {
         "base": "ac091e79a3"
@@ -2375,6 +2476,12 @@
         "base": "897a6ee053"
       }
     },
+    "ruin.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
     "sam_launcher.glb": {
       "land_atlas": {
         "base": "897a6ee053"
@@ -2423,6 +2530,12 @@
         "base": "ac091e79a3"
       }
     },
+    "sea_mine.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
     "self_propelled_gun.glb": {
       "land_atlas": {
         "base": "897a6ee053"
@@ -2450,6 +2563,12 @@
       "cloth_uniform": {
         "base": "189c5b61c4",
         "normal": "68caf24ce2"
+      }
+    },
+    "space_centre.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
       }
     },
     "special_forces.glb": {

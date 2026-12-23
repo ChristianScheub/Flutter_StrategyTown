@@ -9,7 +9,8 @@ import 'overlay_style.dart';
 /// Sky and terrain events on the ground: mud, fallen-dry seabed, the land a flood
 /// reaches and the flood water, the rings of meteorites (with posts for the
 /// rounds left on the middle tile), a plague with the units that fell ill, the
-/// reach of the magic sword and the ruins (a post and a frame).
+/// reach of the magic sword and the ground of the ruins (their models are drawn
+/// by the marks layer).
 class EventPlan extends OverlayPlan {
   final List<Position> mud, seabed, zone, flooded, plague, sick, aura;
   final List<(Position, int, bool)> rings; // tile, rounds left, centre
@@ -104,9 +105,6 @@ class EventPlan extends OverlayPlan {
     for (final (at, sword) in ruins) {
       final c = sword ? 0xFF7EC8F0 : 0xFFE3C27E;
       _fill(out, h, [at], 0xFF141A24, 0.4, inset: 0.1, edge: c, edgeAlpha: 0.9, width: 0.08);
-      // A post with a cap in the colour of the find.
-      GroundShapes.box(out, h, at.x.toDouble(), at.y.toDouble(), 0.16, 0.55, 0.16, OverlayStyle.c(0xFF141A24, 0.9));
-      GroundShapes.box(out, h, at.x.toDouble(), at.y.toDouble(), 0.24, 0.12, 0.24, OverlayStyle.c(c, 1), up: 0.55);
     }
   }
 }

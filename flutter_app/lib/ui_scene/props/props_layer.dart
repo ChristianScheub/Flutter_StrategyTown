@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../../ui3d/render/event_marks.dart' show RuinMark;
 import '../scene_layer.dart';
 import '../terrain/chunk_key.dart';
 import '../realistic/scene_debug.dart';
@@ -283,6 +284,8 @@ class PropsLayer implements SceneLayer, BusyLayer {
     }
   }
 
+  Set<Position> _finds = {};
+
   @override
   void update(SceneFrame frame) {
     final s = _scene;
@@ -299,8 +302,20 @@ class PropsLayer implements SceneLayer, BusyLayer {
       _farChunks.remove(key);
     }
     final map = frame.input.map.map;
-    final blocked = {for (final b in frame.input.map.buildings) b.position};
+    // Nothing grows where a building or a find (ruin, sword) stands.
+    final finds = {for (final r in frame.input.map.eventMarks?.ruins ?? const <RuinMark>[]) r.at};
+    final blocked = {for (final b in frame.input.map.buildings) b.position, ...finds};
     var building = false;
+    // A find appeared or is gone: its chunk, if built, is placed again.
+    final changed = {...finds.difference(_finds), ..._finds.difference(finds)};
+    _finds = finds;
+    for (final key in {for (final p in changed) ChunkKey.of(p.x, p.y)}) {
+      if (!_data.containsKey(key)) continue;
+      _data[key] = _place(key, map, blocked);
+      _dirty.add(_GroupId.of(key, small: false));
+      _dirty.add(_GroupId.of(key, small: true));
+      building = true;
+    }
     final cameraDistance = frame.viewRadius / 1.7;
     _work
       ..reset()
