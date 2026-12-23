@@ -786,7 +786,7 @@ class MilitaryModule {
       final step = _guard(
           unit,
           scan.stepToAttack(unit, goal, range,
-              noRoute: () => _landStep(unit, goal)),
+              noRoute: (plain) => landStep(unit, goal, plain)),
           goal);
       if (step != null && _breachFirst && _waitsForSiege(unit) && v.inTowerRange(step) && !v.inTowerRange(unit.position) && _holdForSiege(v, step)) {
         return;
@@ -1199,12 +1199,22 @@ class MilitaryModule {
   /// round a river or a lake), the tile within reach this turn that is
   /// nearest [goal] by land. The plain step toward the goal led into the
   /// shore, and the army walked to and fro there for hundreds of rounds.
-  Position? _landStep(Unit unit, Position goal) {
+  ///
+  /// Null: [plain], the step straight toward the goal, is as good. It is not
+  /// when it leads away from the goal by land, however short the way round:
+  /// the unit would take the land step back next round, and so on for ever.
+  /// Public so that a test can ask.
+  Position? landStep(Unit unit, Position goal, Position? plain) {
     final field = _landField(goal, unit.position);
     final here = field[AiPlan.tileKey(unit.position)];
+    if (here == null) return null;
+    final back = AiExperiment.on('noStepBack') &&
+        !AiExperiment.stepBack.contains(s.playerId) &&
+        plain != null &&
+        (field[AiPlan.tileKey(plain)] ?? here) > here;
     // Only a long way round by land (water in between); walls and units in
     // the way are the plain step's business (it walks up to them and fights).
-    if (here == null || here <= unit.position.manhattanDistance(goal) * 1.4 + 6) return null;
+    if (!back && here <= unit.position.manhattanDistance(goal) * 1.4 + 6) return null;
     Position? best;
     var bestD = here;
     PathFinder.reachable(s.state, unit, unit.actionsLeft).forEach((p, cost) {
@@ -1215,7 +1225,8 @@ class MilitaryModule {
         best = p;
       }
     });
-    return best;
+    // No tile nearer by land in reach: better to stay than to step back.
+    return best ?? (back ? unit.position : null);
   }
 
   /// Land distances to a goal, per round (the map and the goal the same).
