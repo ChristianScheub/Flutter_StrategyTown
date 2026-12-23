@@ -1,3 +1,4 @@
+import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
 import '../../rules/rule_helpers.dart';
 import '../../models/list_changes.dart';
@@ -125,6 +126,8 @@ class AiView {
   static final List<List<String>> _ownersRecentLists = List.filled(4, const []);
   static int _ownersSlot = 0;
 
+  // Where two entries of lists are compared below, one side is cast to [Equatable] (units and buildings are): with a type
+  // that no number has, [identical] compares the two references; with a type parameter it first looks for numbers.
   static List<String> _ownersFor<T>(List<T> items, String Function(T) owner, int kind) {
     final last = _lastOwners[kind];
     final owners = (last != null &&
@@ -142,21 +145,22 @@ class AiView {
     final List<Object?> before = last.items, after = now;
     if (after.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], after[i])) return false;
+        if (!identical(before[i] as Equatable, after[i])) return false;
       }
-      return last.owners.contains(owner(now[now.length - 1]));
+      return _listed(last.owners, owner(now[now.length - 1]));
     }
     if (after.length + 1 == before.length) {
       var k = 0;
-      while (k < after.length && identical(before[k], after[k])) {
+      while (k < after.length && identical(before[k] as Equatable, after[k])) {
         k++;
       }
       for (var i = k; i < after.length; i++) {
-        if (!identical(before[i + 1], after[i])) return false;
+        if (!identical(before[i + 1] as Equatable, after[i])) return false;
       }
       final gone = owner(before[k] as T);
       for (var i = 0; i < k; i++) {
-        if (owner(now[i]) == gone) return true;
+        final o = owner(now[i]);
+        if (identical(o, gone) || o == gone) return true;
       }
       return false;
     }
@@ -171,18 +175,23 @@ class AiView {
     for (var i = 0; i < items.length; i++) {
       final o = owner(items[i]);
       // Entries of one owner mostly stand together.
-      if (out.isNotEmpty && (identical(o, last) || o == last)) continue;
+      if (identical(o, last)) continue;
       last = o;
-      var known = false;
-      for (var j = 0; j < out.length; j++) {
-        if (out[j] == o) {
-          known = true;
-          break;
-        }
-      }
-      if (!known) out.add(o);
+      if (!_listed(out, o)) out.add(o);
     }
     return out;
+  }
+
+  /// Whether [owner] is among [owners]. The entries of a player mostly carry one and the same id string, so it is looked
+  /// for as an object first: comparing it letter by letter with every other player's costs more.
+  static bool _listed(List<String> owners, String owner) {
+    for (var i = 0; i < owners.length; i++) {
+      if (identical(owners[i], owner)) return true;
+    }
+    for (var i = 0; i < owners.length; i++) {
+      if (owners[i] == owner) return true;
+    }
+    return false;
   }
 
   /// The list the owners of each kind of entry (0 units, 1 buildings) were
@@ -197,16 +206,17 @@ class AiView {
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (identical(before[i], now[i])) continue;
-      if (owner(before[i] as T) != owner(now[i])) return false;
+      if (identical(before[i] as Equatable, now[i])) continue;
+      final was = owner(before[i] as T), current = owner(now[i]);
+      if (!identical(was, current) && was != current) return false;
     }
     return true;
   }
 
   late final List<Unit> myUnits =
-      _part(state.units, _keyed(_mineKeys, 'mine', me), (Unit u) => u.ownerID == me);
+      _part(state.units, _keyed(_mineKeys, 'mine', me), (Unit u) => _isMe(u.ownerID));
   late final List<Building> myBuildings =
-      _part(state.buildings, _keyed(_mineKeys, 'mine', me), (Building b) => b.ownerID == me);
+      _part(state.buildings, _keyed(_mineKeys, 'mine', me), (Building b) => _isMe(b.ownerID));
   late final List<Unit> enemyUnits =
       _part(state.units, _enemyKey, (Unit u) => _isOpponent(u.ownerID));
   late final List<Building> enemyBuildings =
@@ -222,13 +232,24 @@ class AiView {
   /// Whether [owner] is in [opponents], the answer for the last owner asked
   /// kept (lists hold the entries of one owner after another).
   bool _isOpponent(String owner) {
-    if (owner == _askedOwner) return _askedIsOpponent;
+    // As an object: the set answers for an equal string just the same, and a different owner is not compared first.
+    if (identical(owner, _askedOwner)) return _askedIsOpponent;
     _askedOwner = owner;
     return _askedIsOpponent = opponents.contains(owner);
   }
 
   String? _askedOwner;
   bool _askedIsOpponent = false;
+
+  /// Whether [owner] is [me], the answer for the last owner asked kept as in [_isOpponent].
+  bool _isMe(String owner) {
+    if (identical(owner, _askedMineOf)) return _askedIsMe;
+    _askedMineOf = owner;
+    return _askedIsMe = owner == me;
+  }
+
+  String? _askedMineOf;
+  bool _askedIsMe = false;
 
   late final String _enemyKey = identical(_lastOpponents?.opponents, opponents)
       ? _lastOpponents!.key
@@ -300,7 +321,7 @@ class AiView {
     final hint = ListChanges.between(before, items);
     for (var k = 0, count = hint?.length ?? items.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (identical(before[i], items[i])) continue;
+      if (identical(before[i] as Equatable, items[i])) continue;
       (changed ??= []).add(i);
       if (changed.length > 64) return null;
     }
@@ -341,7 +362,7 @@ class AiView {
     }
     if (items.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], items[i])) return null;
+        if (!identical(before[i] as Equatable, items[i])) return null;
       }
       final added = items[before.length];
       return test(added) ? [...part, added] : part;
@@ -843,10 +864,7 @@ class AiView {
     void add(String o) {
       if (identical(o, last)) return;
       last = o;
-      for (var j = 0; j < out.length; j++) {
-        if (out[j] == o) return;
-      }
-      out.add(o);
+      if (!_listed(out, o)) out.add(o);
     }
 
     final units = enemyUnits;
@@ -1166,9 +1184,18 @@ class AiView {
   ];
 
   /// The army strength of [owner] (everything it has, seen or not).
-  double strengthOfPlayer(String owner) => state.units
-      .where((u) => u.ownerID == owner && u.isCombatUnit && u.type != UnitType.commander)
-      .fold(0.0, (s, u) => s + powerOf(state, u));
+  double strengthOfPlayer(String owner) {
+    final units = state.units;
+    var sum = 0.0;
+    String? asked;
+    var theirs = false;
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (!identical(u.ownerID, asked)) theirs = (asked = u.ownerID) == owner;
+      if (theirs && u.isCombatUnit && u.type != UnitType.commander) sum = sum + powerOf(state, u);
+    }
+    return sum;
+  }
 
   /// How many of my fighting units have the role [role] (the air roles fighter, bomber and helicopter are held by aircraft alone, so
   /// "over the air force" of 6.5 and "over every fighting unit" are the same today): two aircraft of the role fighter are two fighters whatever their
@@ -1309,10 +1336,7 @@ class AiView {
     void add(String o) {
       if (identical(o, last)) return;
       last = o;
-      for (var j = 0; j < out.length; j++) {
-        if (out[j] == o) return;
-      }
-      out.add(o);
+      if (!_listed(out, o)) out.add(o);
     }
 
     final units = enemyUnits;
