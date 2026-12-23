@@ -233,4 +233,23 @@ void main() {
     expect(m.position('u', 10.1), const math.Point(3.0, 1.0));
     expect(m.anyGliding(10.1), isFalse);
   });
+
+  group('teamRing', () {
+    test('an aircraft ring flies with it, above the ring of a ground unit', () {
+      final ground = teamRing(air: false, modelled: true, slot: (0, 2));
+      for (final modelled in [true, false]) {
+        final air = teamRing(air: true, modelled: modelled, slot: (1, 2));
+        expect(air.visible, isTrue);
+        expect(air.lift, greaterThan(ground.lift));
+      }
+    });
+
+    test('a crowd has one ground ring, and each aircraft in it keeps its own smaller one', () {
+      expect(teamRing(air: false, modelled: true, slot: (0, 6)).scale, greaterThan(1));
+      expect(teamRing(air: false, modelled: true, slot: (3, 6)).visible, isFalse);
+      final air = teamRing(air: true, modelled: true, slot: (3, 6));
+      expect(air.visible, isTrue);
+      expect(air.scale, lessThan(1));
+    });
+  });
 }
