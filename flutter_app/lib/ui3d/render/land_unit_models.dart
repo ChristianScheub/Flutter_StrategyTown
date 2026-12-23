@@ -644,7 +644,6 @@ extension _LandUnitModels on ModelPainter {
     }
 
     man(g.translate(-2.6, -20.6));
-    _stroke(canvas, g.translate(-0.8, -23), g.translate(3.4, -28), _timber, 0.6);
     _shaded(canvas, [
       g.translate(-7, -21.8),
       g.translate(2, -21.8),
@@ -655,6 +654,11 @@ extension _LandUnitModels on ModelPainter {
       _stroke(canvas, g.translate(x, -21.5), g.translate(x, -16.4), _leather, 0.5);
     }
     _stroke(canvas, g.translate(-7.2, -21.9), g.translate(2.2, -21.9), _leather, 1.1);
+    // his arm over the wall, the spear in his fist
+    _stroke(canvas, g.translate(-2.4, -23.2), g.translate(0.2, -22.9), _leather, 1.2);
+    _stroke(canvas, g.translate(-1.2, -21.2), g.translate(3.6, -28.6), _timber, 0.6);
+    _stroke(canvas, g.translate(3.6, -28.6), g.translate(4.3, -29.7), _plate, 0.9);
+    _dot(canvas, g.translate(0.2, -22.9), 0.8, _flesh);
     // the driver astride the neck, a leg down behind the ear
     man(g.translate(5.4, -16.4));
     _stroke(canvas, g.translate(5.4, -16.6), g.translate(6.8, -12.6), _leather, 1.3);
@@ -710,9 +714,9 @@ extension _LandUnitModels on ModelPainter {
     for (final y in [-11.8, -10.2]) {
       _stroke(canvas, g.translate(-4.2, y), g.translate(0, y), _iron, 0.4);
     }
-    // a tuft of horsehair on the helmet
-    for (final (dx, dy) in [(-2.4, -1.6), (-1.2, -2.4), (0.0, -2.6), (1.2, -2.2), (2.2, -1.2)]) {
-      _stroke(canvas, g.translate(-1.7, -17.6), g.translate(-1.7 + dx, -17.6 + dy), const Color(0xFF80302A), 0.8);
+    // a short, dense tuft of horsehair on the helmet
+    for (final (dx, dy) in [(-1.3, -1.1), (-0.7, -1.5), (0.0, -1.7), (0.7, -1.5), (1.3, -1.1)]) {
+      _stroke(canvas, g.translate(-1.7, -17.6), g.translate(-1.7 + dx, -17.6 + dy), const Color(0xFF80302A), 1.1);
     }
     // the javelin in the other hand, held upright behind him
     final fist = g.translate(-6.6, -9.6);
