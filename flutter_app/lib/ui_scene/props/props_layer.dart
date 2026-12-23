@@ -138,10 +138,24 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Chunks drawn with the far models (for the readout and the tests).
   int get farCount => _farChunks.length;
 
+  /// The distance from which the far models are used (`?fard` replaces it).
+  final double farFrom;
+
+  /// The shares of the small plants and of the bushes that are kept, on top of the thinning by zoom.
+  final double smallShare;
+  final double bushShare;
+
+  /// Whether trees and bushes throw shadows.
+  final bool shadows;
+
   PropsLayer({
     this.table = VegetationTable.standard,
     this.chunksPerFrame = 2,
     int maxChunks = 80,
+    this.farFrom = farDistance,
+    this.smallShare = 1,
+    this.bushShare = 1,
+    this.shadows = true,
   }) : _book = PropChunkBook(maxChunks: maxChunks);
 
   bool _busy = false;
@@ -420,9 +434,9 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Whether a chunk at [distance] tiles from the view centre, seen from a camera
   /// [cameraDistance] away, is far: no better than the far models are visible there.
   /// [wasFar] gives a 12 % margin so a chunk on the border does not flip back and forth.
-  static bool isFar(double distance, double cameraDistance, {required bool wasFar}) {
+  static bool isFar(double distance, double cameraDistance, {required bool wasFar, double farFrom = farDistance}) {
     final d = math.sqrt(distance * distance + cameraDistance * cameraDistance);
-    final far = SceneDebug.farDistance ?? farDistance;
+    final far = SceneDebug.farDistance ?? farFrom;
     return d > (wasFar ? far * 0.88 : far * 1.12);
   }
 
@@ -446,7 +460,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
   bool _isFarChunk(ChunkKey key, SceneFrame frame, double cameraDistance, {required bool wasFar}) {
     final cx = (key.cx + 0.5) * ChunkKey.size - frame.center.x;
     final cz = (key.cz + 0.5) * ChunkKey.size - frame.center.y;
-    return isFar(math.sqrt(cx * cx + cz * cz), cameraDistance, wasFar: wasFar);
+    return isFar(math.sqrt(cx * cx + cz * cz), cameraDistance, wasFar: wasFar, farFrom: farFrom);
   }
 
   static int _chebyshev(ChunkKey a, ChunkKey b) => math.max((a.cx - b.cx).abs(), (a.cz - b.cz).abs());
@@ -518,7 +532,9 @@ class PropsLayer implements SceneLayer, BusyLayer {
         if (id.small && !_detail.contains(key)) continue;
         final far = !id.small && _farChunks.contains(key);
         for (final e in (id.small ? data.small : data.large).entries) {
-          final keep = id.small ? smallKeep[_thin] : (bushVariants.contains(e.key) ? bushKeep[_thin] : 1.0);
+          final keep = id.small
+              ? smallKeep[_thin] * smallShare
+              : (bushVariants.contains(e.key) ? bushKeep[_thin] * bushShare : 1.0);
           final shown = keep >= 1 ? e.value : e.value.where((m) => keeps(m, keep));
           final explored = _explored;
           instances.putIfAbsent((e.key, far), () => []).addAll(explored == null ? shown : shown.where((m) => stands(m, explored)));
@@ -531,7 +547,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
       final variant = table.variantsById[kind]!;
       final parts = (far ? _farParts[variant.file] : null) ?? _parts[variant.file] ?? const <_Part>[];
       // Plants of near chunks throw their shadow with the far model, those of far chunks with the third level.
-      final proxies = id.small ? null : (far ? (SceneDebug.off('nofar2') ? null : _far2Parts[variant.file]) : _farParts[variant.file]);
+      final proxies = id.small || !shadows ? null : (far ? (SceneDebug.off('nofar2') ? null : _far2Parts[variant.file]) : _farParts[variant.file]);
       final useProxy = proxies != null && proxies.length == parts.length;
       for (var i = 0; i < parts.length; i++) {
         final part = parts[i];
@@ -551,7 +567,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
         // them would be drawn again into every shadow cascade. Near trees and bushes
         // throw their shadow with the simple far model instead (below): the shadow
         // passes (one per cascade) then draw a fraction of the triangles.
-        if (id.small || useProxy) node.shadowCastingMode = ShadowCastingMode.off;
+        if (id.small || useProxy || !shadows) node.shadowCastingMode = ShadowCastingMode.off;
         scene.add(node);
         nodes.add(node);
         if (useProxy) {
