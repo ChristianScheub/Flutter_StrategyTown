@@ -268,7 +268,7 @@ class CombatRules {
   /// Changes [index] (that of [from]) into that of [buildings] if that is
   /// quick: a list whose buildings stand where those of [from] stood takes
   /// the index over, one with a building more at the end (a building put up,
-  /// a what-if wall) or the last one taken away changes it in place.
+  /// a what-if wall) or one taken away changes it in place.
   static bool _follow(List<Building> from, _TileLists index, List<Building> buildings) {
     final n = from.length;
     if (buildings.length == n && _samePlaces(from, buildings)) return true;
@@ -277,15 +277,28 @@ class CombatRules {
       index.ensure(p.x, p.y).add(n);
       return true;
     }
-    if (buildings.length + 1 == n && _samePrefix(from, buildings, n - 1)) {
-      final p = from[n - 1].position;
-      final at = index.at(p.x, p.y)!;
-      // The last place is the largest: it stands at the end of its tile's list
-      // (the list stays, empty, in the table).
-      at.removeLast();
+    if (buildings.length + 1 == n) {
+      // One taken out, wherever it stood: every other building stands where it did, the later ones a place further down.
+      var gone = 0;
+      while (gone < n - 1 && _sameTile(from[gone], buildings[gone])) {
+        gone++;
+      }
+      for (var i = gone; i < n - 1; i++) {
+        if (!_sameTile(from[i + 1], buildings[i])) return false;
+      }
+      final p = from[gone].position;
+      // (The list of the tile stays, maybe empty, in the table.)
+      index.at(p.x, p.y)!.remove(gone);
+      if (gone < n - 1) index.moveDownAfter(gone);
       return true;
     }
     return false;
+  }
+
+  static bool _sameTile(Building a, Building b) {
+    if (identical(a, b)) return true;
+    final p = a.position, q = b.position;
+    return p.x == q.x && p.y == q.y;
   }
 
   /// Whether the first [n] buildings of [a] and [b] stand on the same tiles.
@@ -831,6 +844,18 @@ final class _TileLists {
       }
       if (xs[i] == x && ys[i] == y) return l;
       i = (i + 1) & mask;
+    }
+  }
+
+  /// Lowers every place above [gone] by one (the entry at [gone] was taken out of the list).
+  void moveDownAfter(int gone) {
+    final lists = _lists;
+    for (var k = 0; k < lists.length; k++) {
+      final l = lists[k];
+      if (l == null) continue;
+      for (var j = 0; j < l.length; j++) {
+        if (l[j] > gone) l[j]--;
+      }
     }
   }
 
