@@ -973,23 +973,24 @@ class _EndTurnButton extends StatefulWidget {
 }
 
 class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProviderStateMixin {
-  /// Three slow pulses; it stops by itself so nothing keeps animating.
+  /// Three slow pulses; it stops by itself so nothing keeps animating. Never while the computers play: every frame of it
+  /// draws the whole screen anew on the thread they think on.
   late final AnimationController _pulse =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
 
   @override
   void initState() {
     super.initState();
-    if (widget.idle == 0) _pulse.forward();
+    if (widget.idle == 0 && !widget.busy) _pulse.forward();
   }
 
   @override
   void didUpdateWidget(_EndTurnButton old) {
     super.didUpdateWidget(old);
-    if (widget.idle == 0 && (old.idle > 0 || old.turn != widget.turn)) {
-      _pulse.forward(from: 0);
-    } else if (widget.idle > 0) {
+    if (widget.busy || widget.idle > 0) {
       _pulse.reset();
+    } else if (old.busy || old.idle > 0 || old.turn != widget.turn) {
+      _pulse.forward(from: 0);
     }
   }
 
@@ -1069,7 +1070,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                         SizedBox(
                             width: 24 * k,
                             height: 24 * k,
-                            child: LowRateSpinner(strokeWidth: 3, color: HudStyle.gold)),
+                            child: LowRateSpinner(color: HudStyle.gold)),
                         SizedBox(height: 4),
                         Text('PLAYING…',
                             style: TextStyle(

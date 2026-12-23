@@ -11,8 +11,8 @@ Freigegeben von Christian. Der Koordinator prüft und merged die PRs.
 | 5 | Blender: Schiffe, U-Boote | offen |
 | 6 | Blender: Luft, Raketen | offen |
 | 7 | Blender: Gebäude, Seeminen, Ruinen, Schwert | offen |
-| 8 | Haiku als UI-Experten: Land, Gebäude | offen |
-| 9 | Haiku als UI-Experten: Schiffe, Luft | offen |
+| 8 | Sonnet-Sessions als UI/UX-Experten: Land, Gebäude (auch Classic-Zeichnungen) | offen |
+| 9 | Sonnet-Sessions als UI/UX-Experten: Schiffe, Luft (auch Classic-Zeichnungen) | offen |
 
 Danach: Classic-3D auf vergessene Einheiten und Gebäude prüfen.
 
@@ -24,5 +24,7 @@ Realistic map: es fehlen 57 Modelle.
 
 - Jede Änderung selbst im Browser prüfen.
 - Screenshots unter `docs/pr-screenshots`.
-- Haiku-Feedback zu jedem Blender-Modell.
+- Design-Freigabe nur durch die Sonnet-UX-Experten; Haiku-Bewertungen zählen nicht.
+- PR-Merge nur mit OK für jedes Modell bzw. jede Zeichnung.
+- Stil: wie Anno / Age of Empires: professionell, klar, möglichst echt, nicht verspielt, keine wilden oder emojiartigen Farbkombinationen. Hoher Qualitätsanspruch an alle Assets.
 - Kartenstart und Grafikspeicher dürfen nicht spürbar schlechter werden.
