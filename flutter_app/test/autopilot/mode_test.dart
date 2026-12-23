@@ -59,6 +59,23 @@ void main() {
       expect(lines.map((l) => l.$1), containsAll(['Training', 'Army and units']));
       expect(RoundDigest.between(before, before, me).isEmpty, isTrue);
     });
+
+    test('counts as built only my buildings that did not stand before, in the order they stand now', () {
+      Building at(BuildingType type, int x, {String owner = me}) => Building.create(type, Position(x: x, y: 1), ownerID: owner);
+      final kept = at(BuildingType.farm, 1), taken = at(BuildingType.mine, 2, owner: 'rival');
+      final before = town().copyWith(buildings: [kept, taken]);
+      final after = before.copyWith(buildings: [
+        at(BuildingType.library, 3),
+        kept,
+        taken.copyWith(ownerID: me), // captured, not built
+        at(BuildingType.farm, 4),
+        at(BuildingType.barracks, 5, owner: 'rival'),
+        at(BuildingType.library, 6),
+      ]);
+      final built = RoundDigest.between(before, after, me).built;
+      final library = BuildingSpecs.of(BuildingType.library).name, farm = BuildingSpecs.of(BuildingType.farm).name;
+      expect(built.entries.map((e) => (e.key, e.value)), [(library, 2), (farm, 1)]);
+    });
   });
 
   group('the runner', () {

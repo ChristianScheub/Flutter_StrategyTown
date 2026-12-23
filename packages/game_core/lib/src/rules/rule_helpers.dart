@@ -17,16 +17,23 @@ class RuleLookup {
     return (unit, null);
   }
 
+  /// The place of the building [id] in [buildings], or -1. Ids are unique within a list, so wherever the id stands is its
+  /// place: the place found last is tried first (a rule looks its building up and then replaces it).
+  static int placeOfBuilding(List<Building> buildings, String id) {
+    final last = _lastPlace;
+    if (last < buildings.length && buildings[last].id == id) return last;
+    for (var i = 0; i < buildings.length; i++) {
+      if (buildings[i].id == id) return _lastPlace = i;
+    }
+    return -1;
+  }
+
+  static int _lastPlace = 0;
+
   static (Building?, ActionError?) ownedBuilding(
       GameState state, String playerId, String buildingId) {
-    Building? building;
-    final buildings = state.buildings;
-    for (var i = 0; i < buildings.length; i++) {
-      if (buildings[i].id == buildingId) {
-        building = buildings[i];
-        break;
-      }
-    }
+    final at = placeOfBuilding(state.buildings, buildingId);
+    final building = at < 0 ? null : state.buildings[at];
     if (building == null) return (null, ActionError.buildingNotFound);
     if (building.ownerID != playerId) return (null, ActionError.notOwner);
     return (building, null);

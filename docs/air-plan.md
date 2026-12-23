@@ -85,7 +85,7 @@ so "fighter hits air x2, bomber hits ships x1.5" is data, as is the flak cruiser
 - Bombers' damage to buildings reuses `UnitSpec.buildingDamage` (like rams and cannons); they
   cannot capture.
 - Paratroopers and cargo reuse `canCapture`.
-- Events and logs already cover the new commands (`[EVENT]` lines).
+- Events and logs already cover the new commands (`[EVENT]` lines, printed by the app with `--dart-define=EVENT_LOG=true`).
 
 ## 7. The rule AI
 

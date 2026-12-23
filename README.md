@@ -69,6 +69,7 @@ The project uses a modern, modular architecture that separates concerns across m
    cd ../flutter_app
    flutter run
    ```
+   Add `--dart-define=EVENT_LOG=true` for the game's console log (`[EVENT]` and `[AI]` lines; off by default).
 
 See individual READMEs in each directory for more detailed instructions and information.
 

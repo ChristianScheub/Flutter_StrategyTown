@@ -205,6 +205,9 @@ This Flutter application is part of the main project and shares the same license
    ```sh
    flutter run
    ```
+   The console log of the game is off by default. `flutter run --dart-define=EVENT_LOG=true` prints every command and
+   its consequences (`[EVENT]` lines) and every computer turn (`[AI]` lines), for example to read back how a game was
+   lost. The lines cost time in every round; the game is the same with or without them.
 
 ## Notes
 - Make sure to configure your backend endpoint in the appropriate service files.
