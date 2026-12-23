@@ -1589,7 +1589,11 @@ final class _BuildingIndex {
       flags = Uint8List(room)..setRange(0, flags.length, flags);
     }
     final kept = before.length;
-    for (var i = 0; i < length; i++) {
+    // A list noted as a copy of the one described differs only where the note
+    // says.
+    final changed = kept == length ? ListChanges.between(before, now) : null;
+    for (var c = 0, count = changed?.length ?? length; c < count; c++) {
+      final i = changed == null ? c : changed[c];
       final b = now[i];
       if (i < kept) {
         final a = before[i];

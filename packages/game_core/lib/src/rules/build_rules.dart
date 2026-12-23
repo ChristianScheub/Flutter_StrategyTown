@@ -376,7 +376,7 @@ class BuildRules {
     final next = state.copyWith(
       map: state.map.withTile(tile.copyWith(hasBuilding: true)),
       units: state.units.where((u) => u.id != unit.id).toList(),
-      buildings: [...state.buildings, city],
+      buildings: withAdded<Building>(state.buildings, city),
     );
     return ActionResult.ok(ScoreService.addCityFoundationPoints(next, unit.ownerID));
   }
@@ -442,7 +442,7 @@ class BuildRules {
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final next = paid.copyWith(
       map: state.map.withTile(tile.copyWith(hasBuilding: true)),
-      buildings: [...state.buildings, building],
+      buildings: withAdded<Building>(state.buildings, building),
       units: units,
     );
     return ActionResult.ok(ScoreService.addBuildingUpgradePoints(next, building, playerId));
@@ -476,7 +476,7 @@ class BuildRules {
     final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final next = paid.copyWith(
       map: state.map.withTile(tile.copyWith(hasBuilding: true)),
-      buildings: [...state.buildings, building],
+      buildings: withAdded<Building>(state.buildings, building),
     );
     return ActionResult.ok(ScoreService.addBuildingUpgradePoints(next, building, playerId));
   }
