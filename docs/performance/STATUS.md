@@ -112,6 +112,8 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 35 | Linear building look-up in the upgrade command | 1.6 % of late `hardRules` | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 469 | **closed** 04:20: no measurable gain | - |
 | 36 | What the app adds while "Run N rounds" plays | the phone | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | **measured** (widget-test proxy); no redundant redraws; more needs a visible change, **owner asked** | A: redraw once a round, ~1/6-1/4 of total in the proxy |
 | 37 | Front building and the cost of attack commands | where the military time is (military session) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | looked at 04:25: nothing clearly over 1 %; the tile index follow of a middle removal (~1 % easy) ordered | up to ~1 % |
+| 38 | Inlining hints for small hot functions | late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 04:39 | unmeasured |
+| 39 | New late-game profile on the newest main | direct the next items | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 04:39 | - |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -157,3 +159,5 @@ dart2wasm.
 - **04:20** PR 469 closed (no gain); the profiler session goes on with item 37.
 - **04:28** PR 468 merged (item 33).
 - **04:32** PR 470 merged (item 32).
+- **04:39** `AiView.myBuildings` on the new index: no gain (session, 11 alternating pairs). Likely cause, sent to the military
+  session: `BuildingsByOwner` regroups all buildings when one is added or removed.
