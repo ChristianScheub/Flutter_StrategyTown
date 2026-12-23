@@ -4,6 +4,13 @@ The entry point for the performance work on the realistic map. The history, the 
 [PERFORMANCE.md](PERFORMANCE.md), the feature state in [STATUS.md](STATUS.md), how models are made in
 [MODELS.md](MODELS.md). Keep this file current when a round of work ends.
 
+## Quality levels (2026-12-23)
+
+The map has three levels (High = the look as before) with automatic choice and a fallback to the classic map, see
+"Quality levels for weaker devices" in [PERFORMANCE.md](PERFORMANCE.md). Keep in mind when adding something costly:
+give `QualityProfile` a knob for it. Open: measure on real weak phones and tune the limits of `DeviceHints` and
+`FrameGovernor`; models per era are not preloaded but also never freed (needed before 180 buildings per era are in).
+
 ## Goal
 
 Keep improving the speed of the realistic map (and the engine around it) **without a visible loss of

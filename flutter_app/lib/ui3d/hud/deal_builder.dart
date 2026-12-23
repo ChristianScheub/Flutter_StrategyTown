@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
 import 'deal_tech.dart';
 import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
@@ -587,9 +588,10 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     final result = ref.read(gameControllerProvider).dispatch(Propose(widget.me, widget.other, widget.kind, terms));
     final messenger = ScaffoldMessenger.maybeOf(context);
     Navigator.of(context).pop();
+    final error = result.error;
     messenger?.showSnackBar(SnackBar(
-        content: Text(result.ok
+        content: Text(error == null
             ? context.t('dealBuilder:offerSent')
-            : context.t('dealBuilder:notPossible', args: {'reason': '${result.error?.name}'}))));
+            : context.t('dealBuilder:notPossible', args: {'reason': actionErrorText(error)}))));
   }
 }

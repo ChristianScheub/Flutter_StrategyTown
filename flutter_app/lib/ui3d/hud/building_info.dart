@@ -5,6 +5,7 @@ import 'hud_style.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
 import '../../widgets/upgrade_payback_view.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
@@ -190,7 +191,7 @@ class CityFacts extends StatelessWidget {
     final sites = area.sitesOf(city.id);
     final people = area.peopleOf(state, city.id);
     final out = <String>[
-      _tr(context, 'buildingCard:rankLevel', args: {'rank': CityArea.rankIn(state, city), 'level': city.level}),
+      _tr(context, 'buildingCard:rankLevel', args: {'rank': cityRankText(CityArea.rankIn(state, city)), 'level': city.level}),
       _tr(context, 'buildingCard:cityTiles', args: {'free': free, 'sites': sites}),
     ];
     // The next rank that needs people (the top rank only for the capital).
@@ -202,7 +203,7 @@ class CityFacts extends StatelessWidget {
     final barred = next >= CityArea.capitalLevel && capital != null && capital.id != city.id;
     final need = CityArea.peopleNeededFor(next);
     out.add(need > people && !barred
-        ? _tr(context, 'buildingCard:peopleNeeds', args: {'people': people, 'rank': CityArea.rankOf(next), 'need': need})
+        ? _tr(context, 'buildingCard:peopleNeeds', args: {'people': people, 'rank': cityRankText(CityArea.rankOf(next)), 'need': need})
         : _tr(context, 'buildingCard:people', args: {'people': people}));
     final bonus = (CityArea.countrysideBonusFor(city.level) * 100).round();
     out.add(_tr(context, 'buildingCard:countrysideMax',

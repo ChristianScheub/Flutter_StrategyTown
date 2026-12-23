@@ -18,6 +18,8 @@ import 'hud_nav.dart';
 import 'hud_style.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
+import '../../l10n/engine_sentences.dart';
 
 /// Diplomacy over the 3D map: offers to you first, then a card for every
 /// other player (their colour, strength, where you stand, what you can
@@ -271,13 +273,26 @@ class Diplomacy3D extends ConsumerWidget {
     final near = cities.where((c) => army.any((p) => p.manhattanDistance(c) <= nearCity)).length;
     return [
       if (allies.isNotEmpty)
-        ('Their allies', '${allies.map(name).join(', ')} – allies may join the war', true)
+        (tr('diplomacyWarFacts:theirAllies'),
+            tr('diplomacyWarFacts:alliesMayJoin', args: {'names': allies.map(name).join(', ')}), true)
       else
-        ('Their allies', 'none', false),
-      if (pacts.isNotEmpty) ('Their pacts', '${pacts.map(name).join(', ')} – a pact does not join a war', false),
-      ('Fighters', '${state.fogOfWar && !Vision.agiSight(state, me) && !Vision.sideOf(state, me).contains(other) ? 'theirs in sight' : 'theirs'} $theirs · yours $mineFighters',
-          theirs > mineFighters),
-      ('Your cities', near == 0 ? 'none within $nearCity tiles of their army' : '$near of ${cities.length} within $nearCity tiles of their army', near > 0),
+        (tr('diplomacyWarFacts:theirAllies'), tr('diplomacyWarFacts:none'), false),
+      if (pacts.isNotEmpty)
+        (tr('diplomacyWarFacts:theirPacts'), tr('diplomacyWarFacts:pactNoJoin', args: {'names': pacts.map(name).join(', ')}), false),
+      (
+        tr('diplomacyWarFacts:fighters'),
+        state.fogOfWar && !Vision.agiSight(state, me) && !Vision.sideOf(state, me).contains(other)
+            ? tr('diplomacyWarFacts:fightersInSight', args: {'theirs': theirs, 'mine': mineFighters})
+            : tr('diplomacyWarFacts:fightersAll', args: {'theirs': theirs, 'mine': mineFighters}),
+        theirs > mineFighters,
+      ),
+      (
+        tr('diplomacyWarFacts:yourCities'),
+        near == 0
+            ? tr('diplomacyWarFacts:noCityNear', args: {'tiles': nearCity})
+            : tr('diplomacyWarFacts:citiesNear', args: {'near': near, 'total': cities.length, 'tiles': nearCity}),
+        near > 0,
+      ),
     ];
   }
 
@@ -291,8 +306,8 @@ class Diplomacy3D extends ConsumerWidget {
       };
 
   void _do(BuildContext context, WidgetRef ref, GameCommand command, [String? done]) {
-    final result = ref.read(gameControllerProvider).dispatch(command);
-    final text = result.ok ? done : context.t('diplomacy:notPossible', args: {'reason': '${result.error?.name}'});
+    final error = ref.read(gameControllerProvider).dispatch(command).error;
+    final text = error == null ? done : context.t('diplomacy:notPossible', args: {'reason': actionErrorText(error)});
     if (text != null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
     }
@@ -462,7 +477,7 @@ class Diplomacy3D extends ConsumerWidget {
             decoration: BoxDecoration(color: statusColor(s), shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
-          Text(s.label, style: TextStyle(color: statusColor(s), fontWeight: FontWeight.w700, fontSize: 12.5)),
+          Text(s.title, style: TextStyle(color: statusColor(s), fontWeight: FontWeight.w700, fontSize: 12.5)),
         ]),
       );
 
@@ -495,7 +510,7 @@ class Diplomacy3D extends ConsumerWidget {
           _avatar(name(p.from), colors.of(p.from, own: false)),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(context.t('diplomacy:offers', args: {'name': name(p.from), 'kind': p.kind.label.toLowerCase()}),
+            child: Text(context.t('diplomacy:offers', args: {'name': name(p.from), 'kind': p.kind.inSentence}),
                 style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 15)),
           ),
         ]),
@@ -598,7 +613,7 @@ class Diplomacy3D extends ConsumerWidget {
   static String _offerContext(BuildContext context, GameState state, String me, String from, String Function(String) name) {
     final wars = [
       for (final id in state.activePlayerIds)
-        if (id != from && DiplomacyRules.atWar(state, from, id)) id == me ? 'you' : name(id),
+        if (id != from && DiplomacyRules.atWar(state, from, id)) id == me ? context.t('offerWords:you') : name(id),
     ];
     return context.t('diplomacy:offerContext', args: {
       'name': name(from),
@@ -698,7 +713,7 @@ class Diplomacy3D extends ConsumerWidget {
                 : context.t('diplomacy:alliedBinding', args: {'round': r.since, 'left': left}),
       if (lock > 0) context.t('diplomacy:peaceSince', args: {'round': r.since, 'rounds': lock}),
       if (sent.isNotEmpty)
-        context.t('diplomacy:offered', args: {'kinds': sent.map((k) => k.label).join(', ')}),
+        context.t('diplomacy:offered', args: {'kinds': sent.map((k) => k.title).join(', ')}),
     ];
 
     return Container(
@@ -821,7 +836,7 @@ class Diplomacy3D extends ConsumerWidget {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text('${kind == ProposalKind.pact ? context.t('diplomacy:pact') : kind.label}: ${f.word} · ${f.why}',
+                      child: Text('${kind == ProposalKind.pact ? context.t('diplomacy:pact') : kind.title}: ${f.word} · ${f.why}',
                           style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                     ),
                   ]),

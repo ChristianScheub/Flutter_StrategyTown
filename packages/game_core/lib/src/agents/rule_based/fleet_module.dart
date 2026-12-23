@@ -1,4 +1,3 @@
-import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
 import '../../models/map/position.dart';
@@ -22,6 +21,7 @@ import 'ai_view.dart';
 import 'counter_picker.dart';
 import 'covert_module.dart';
 import 'map_scan.dart';
+import 'unit_places.dart';
 
 /// The AI at sea: fishing boats feed it from the water, and a few warships
 /// from the harbour bombard what stands near the coast (the military module
@@ -150,11 +150,11 @@ class FleetModule {
 
   /// Catches fish with one boat until its action points are used.
   void fish(String id) {
-    var boat = GameState.unitById(s.state.units, id);
+    var boat = UnitPlaces.find(s.state.units, id);
     if (boat == null || !boat.canAct) return;
     // A catch every action point; swim on when the tile is empty.
     for (var guard = 0; guard < 6; guard++) {
-      boat = GameState.unitById(s.state.units, id);
+      boat = UnitPlaces.find(s.state.units, id);
       if (boat == null || !boat.canAct) return;
       if (_isFish(s.state.map.getTile(boat.position)) && s.harvest(boat.id)) continue;
       final target = _nearestFish(boat);
@@ -296,7 +296,7 @@ class FleetModule {
     }
     final owner = plan.targetOwner;
     for (final boat in boats) {
-      var b = GameState.unitById(s.state.units, boat.id);
+      var b = UnitPlaces.find(s.state.units, boat.id);
       if (b == null || !b.canAct || owner == null) continue;
       final target = v.attackTargetOf(owner, b.position);
       if (target == null) continue;
@@ -313,7 +313,7 @@ class FleetModule {
       if (b.position != site.$1) {
         final step = MapScan(s.state).stepToward(b, site.$1);
         if (step != null) s.move(b.id, step);
-        b = GameState.unitById(s.state.units, boat.id);
+        b = UnitPlaces.find(s.state.units, boat.id);
         if (b == null || b.position != site.$1) continue;
       }
       for (final passenger in cargo) {
@@ -354,7 +354,7 @@ class FleetModule {
     for (final soldier in soldiers) {
       if (boarded >= room) break;
       mem.drafted.add(soldier.id);
-      var u = GameState.unitById(s.state.units, soldier.id);
+      var u = UnitPlaces.find(s.state.units, soldier.id);
       if (u == null) continue;
       if (u.position.manhattanDistance(boat.position) > 1) {
         // A land tile beside the boat that the soldier can reach this turn.

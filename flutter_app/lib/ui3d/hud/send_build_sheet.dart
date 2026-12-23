@@ -48,18 +48,18 @@ class SendBuildSheet extends StatefulWidget with ScrollsItself {
 
   /// The name of a kind of tile.
   static String terrainName(TileType type) => switch (type) {
-        TileType.grass => 'Grassland',
-        TileType.forest => 'Forest',
-        TileType.mountain => 'Mountains',
-        TileType.water => 'Water',
+        TileType.grass => tr('sendBuildText:grassland'),
+        TileType.forest => tr('sendBuildText:forest'),
+        TileType.mountain => tr('sendBuildText:mountains'),
+        TileType.water => tr('sendBuildText:water'),
       };
 
   /// "about 3 turns", or a word when there is no route.
   static String turnsText(int? turns) => turns == null
-      ? 'no known route'
+      ? tr('sendBuildText:noKnownRoute')
       : turns <= 1
-          ? 'this turn'
-          : 'about $turns turns';
+          ? tr('sendBuildText:thisTurn')
+          : tr('sendBuildText:aboutTurns', args: {'count': turns});
 
   @override
   State<SendBuildSheet> createState() => _SendBuildSheetState();

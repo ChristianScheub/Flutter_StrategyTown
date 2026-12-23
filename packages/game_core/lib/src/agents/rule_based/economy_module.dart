@@ -1,5 +1,4 @@
 import '../../rules/movement_rules.dart';
-import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
@@ -13,6 +12,7 @@ import 'ai_view.dart';
 import 'build_helper.dart';
 import 'event_response.dart';
 import 'map_scan.dart';
+import 'unit_places.dart';
 
 /// Farmers, lumberjacks and miners: build the economy's buildings (which
 /// uses the worker up) and otherwise harvest resources from the map.
@@ -44,7 +44,7 @@ class EconomyModule {
         .map((u) => u.id)
         .toList();
     for (final id in ids) {
-      final unit = GameState.unitById(s.state.units, id);
+      final unit = UnitPlaces.find(s.state.units, id);
       if (unit == null || !unit.canAct) continue;
       _work(unit);
     }
@@ -95,7 +95,7 @@ class EconomyModule {
       mem.buildSites[unit.id] = site;
     }
     final built = BuildHelper.goAndBuild(s, unit, type, site);
-    if (!built && unit.position != site && GameState.unitById(s.state.units, unit.id)?.position == unit.position) {
+    if (!built && unit.position != site && UnitPlaces.find(s.state.units, unit.id)?.position == unit.position) {
       // A new claim can isolate an otherwise valid target. Release it so
       // next turn searches the currently reachable side of the border.
       mem.buildSites.remove(unit.id);

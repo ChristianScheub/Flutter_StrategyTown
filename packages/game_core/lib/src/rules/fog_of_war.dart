@@ -281,8 +281,11 @@ class Perception {
     if (sameHidden && identical(same.baseUnits, base.units)) {
       units = same.units;
     } else {
-      units = (sameHidden ? _patchedUnits(same, base.units) : null) ?? _withoutHidden(base.units, concealed);
-      _concealedUnits[player] = _ConcealedUnits(base.units, concealed, units, _placesHidden(base.units, concealed));
+      final patched = sameHidden ? _patchedUnits(same, base.units) : null;
+      units = patched ?? _withoutHidden(base.units, concealed);
+      // A patched list keeps every id at its place: the hidden ones too.
+      final hidden = patched != null ? same!.hidden : _placesHidden(base.units, concealed);
+      _concealedUnits[player] = _ConcealedUnits(base.units, concealed, units, hidden);
     }
     final result = real.fogOfWar ? base.copyWith(units: units) : base.copyWith(units: units, playersIn: _playersIn(real));
     _concealedKept[player] = _ConcealedKept(real, base, concealed, result);

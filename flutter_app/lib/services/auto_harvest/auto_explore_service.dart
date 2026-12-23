@@ -8,6 +8,7 @@ import 'package:game_core/src/agents/rule_based/map_scan.dart';
 import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'auto_travel_service.dart';
+import '../../l10n/app_texts.dart';
 
 /// Whether a unit is offered "Auto-explore".
 enum ExploreOffer {
@@ -156,12 +157,12 @@ class AutoExploreService {
 
     final enemies = AutoHarvestService.enemiesOf(state, playerId);
     if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= dangerRadius)) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, '$name waits this round: enemy near'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsEnemyNear', args: {'name': name})));
       return UnitPlan(steps, notices, const {}, state);
     }
     if (unit.isAir && unit.spec.fuel > 0 && !_hasBase(state, playerId)) {
       memory.forget(unitId);
-      notices.add(AutoNotice(unitId, AutoNoticeKind.removed, '$name needs an airfield or carrier: exploring stopped'));
+      notices.add(AutoNotice(unitId, AutoNoticeKind.removed, tr('autoExplore:needsBase', args: {'name': name})));
       return UnitPlan(steps, notices, {unitId}, state);
     }
 
@@ -180,7 +181,7 @@ class AutoExploreService {
         target = chooseTarget(now, here, order, known, memory, claimed: claimed, enemies: enemies);
         if (target == null) {
           memory.forget(unitId);
-          notices.add(AutoNotice(unitId, AutoNoticeKind.finished, '$name has seen all it can reach: exploring finished'));
+          notices.add(AutoNotice(unitId, AutoNoticeKind.finished, tr('autoExplore:finished', args: {'name': name})));
           return UnitPlan(steps, notices, {unitId}, now);
         }
         memory.targets[unitId] = target;
@@ -236,7 +237,10 @@ class AutoExploreService {
       if (!memory.reported.add(b.id)) continue;
       final owner = state.playerManager.getPlayer(b.ownerID)?.name ?? b.ownerID;
       notices.add(AutoNotice(
-          unit.id, AutoNoticeKind.found, "${unit.spec.name}: a city of $owner at (${b.position.x}, ${b.position.y})"));
+          unit.id,
+          AutoNoticeKind.found,
+          tr('autoExplore:cityFound',
+              args: {'name': unit.spec.name, 'owner': owner, 'at': '(${b.position.x}, ${b.position.y})'})));
     }
   }
 

@@ -7,6 +7,7 @@ import '../../services/autopilot/hub_provider.dart';
 import '../../services/first_steps/first_steps.dart';
 import '../../l10n/app_texts.dart';
 import '../../ui_scene/map_style.dart';
+import '../../ui_scene/quality/map_quality.dart';
 import 'mode_chip.dart' show areasOn;
 import '../../services/autopilot/hub_settings.dart' show ControlMode;
 import 'hud_style.dart';
@@ -479,7 +480,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   // Watched in build (live: the statuses follow the game while the window is open).
   late FirstStepsController _steps;
   late GameState _state;
-  String _autopilot = 'Manual';
+  String _autopilot = tr('hudNavText:manual');
 
   /// Runs [f] after the window closes (the entry opens its own window).
   void _run(VoidCallback f) {
@@ -546,7 +547,17 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, context.t('hudNav:aiDifficulty'), '', () => d.onAction('ai_difficulty')),
         _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () => d.onAction('recording')),
         _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, context.t('hudNav:map'), ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
+        if (ref.watch(mapStyleProvider) == MapStyle.realistic)
+          _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), _mapQualityStatus(context), () => d.onAction('map_quality')),
       ];
+
+  /// The chosen level of detail of the realistic map; for "Auto" also what it stands for.
+  String _mapQualityStatus(BuildContext context) {
+    final quality = MapQualityControl.instance;
+    if (quality.setting != MapQuality.auto) return quality.setting.label;
+    final now = MapQuality.values.firstWhere((q) => q.tier == quality.tier);
+    return context.t('hudNav:autoDetail', args: {'level': now.label});
+  }
 
   List<_Entry> get _helpRows => [
         _Entry(const ValueKey('more-first_steps'), Icons.flag_outlined, context.t('hudNav:firstSteps'),

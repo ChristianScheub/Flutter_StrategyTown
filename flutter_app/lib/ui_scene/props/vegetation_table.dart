@@ -208,11 +208,11 @@ class VegetationTable {
       minCount: 1,
       maxCount: 1,
       variants: [
-        PropVariant(id: 'rock_a', file: 'rock_a.glb', weight: 0.3, scaleMin: 0.85, scaleMax: 1.25),
-        PropVariant(id: 'rock_b', file: 'rock_b.glb', weight: 0.25, scaleMin: 0.85, scaleMax: 1.25),
-        PropVariant(id: 'rock_cluster', file: 'rock_cluster.glb', weight: 0.15, scaleMin: 0.85, scaleMax: 1.15),
-        PropVariant(id: 'rock_snow', file: 'rock_snow.glb', weight: 0.2, scaleMin: 0.85, scaleMax: 1.25),
-        PropVariant(id: 'rock_mossy', file: 'rock_mossy.glb', weight: 0.1, scaleMin: 0.85, scaleMax: 1.25),
+        PropVariant(id: 'rock_a', file: 'rock_a.glb', weight: 0.3, scaleMin: 0.7, scaleMax: 1.0),
+        PropVariant(id: 'rock_b', file: 'rock_b.glb', weight: 0.25, scaleMin: 0.7, scaleMax: 1.0),
+        PropVariant(id: 'rock_cluster', file: 'rock_cluster.glb', weight: 0.15, scaleMin: 0.7, scaleMax: 0.95),
+        PropVariant(id: 'rock_snow', file: 'rock_snow.glb', weight: 0.2, scaleMin: 0.7, scaleMax: 1.0),
+        PropVariant(id: 'rock_mossy', file: 'rock_mossy.glb', weight: 0.1, scaleMin: 0.7, scaleMax: 1.0),
       ],
     ),
     PropRule(
@@ -233,9 +233,9 @@ class VegetationTable {
       minCount: 3,
       maxCount: 3,
       variants: [
-        PropVariant(id: 'rock_stone_a', file: 'rock_a.glb', weight: 0.4, scaleMin: 0.8, scaleMax: 1.2),
-        PropVariant(id: 'rock_stone_b', file: 'rock_b.glb', weight: 0.35, scaleMin: 0.8, scaleMax: 1.2),
-        PropVariant(id: 'rock_stone_cluster', file: 'rock_cluster.glb', weight: 0.25, scaleMin: 0.8, scaleMax: 1.1),
+        PropVariant(id: 'rock_stone_a', file: 'rock_a.glb', weight: 0.4, scaleMin: 0.65, scaleMax: 0.95),
+        PropVariant(id: 'rock_stone_b', file: 'rock_b.glb', weight: 0.35, scaleMin: 0.65, scaleMax: 0.95),
+        PropVariant(id: 'rock_stone_cluster', file: 'rock_cluster.glb', weight: 0.25, scaleMin: 0.65, scaleMax: 0.9),
       ],
     ),
     PropRule(
@@ -245,9 +245,9 @@ class VegetationTable {
       minCount: 3,
       maxCount: 3,
       variants: [
-        PropVariant(id: 'rock_iron_a', file: 'rock_a.glb', weight: 0.4, scaleMin: 0.8, scaleMax: 1.2),
-        PropVariant(id: 'rock_iron_b', file: 'rock_b.glb', weight: 0.35, scaleMin: 0.8, scaleMax: 1.2),
-        PropVariant(id: 'rock_iron_cluster', file: 'rock_cluster.glb', weight: 0.25, scaleMin: 0.8, scaleMax: 1.1),
+        PropVariant(id: 'rock_iron_a', file: 'rock_a.glb', weight: 0.4, scaleMin: 0.65, scaleMax: 0.95),
+        PropVariant(id: 'rock_iron_b', file: 'rock_b.glb', weight: 0.35, scaleMin: 0.65, scaleMax: 0.95),
+        PropVariant(id: 'rock_iron_cluster', file: 'rock_cluster.glb', weight: 0.25, scaleMin: 0.65, scaleMax: 0.9),
       ],
     ),
   ]);

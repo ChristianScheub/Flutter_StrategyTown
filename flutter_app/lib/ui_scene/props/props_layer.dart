@@ -6,12 +6,14 @@ import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../ui3d/render/event_marks.dart' show RuinMark;
+import '../../widgets/explored_area.dart' show ExploredArea;
 import '../scene_layer.dart';
 import '../terrain/chunk_key.dart';
 import '../realistic/scene_debug.dart';
 import '../terrain/terrain_height.dart';
 import 'prop_chunk_book.dart';
 import 'prop_placer.dart';
+import 'prop_tint.dart';
 import 'vegetation_table.dart';
 
 /// Trees, rocks and bushes, drawn with instanced models.
@@ -136,10 +138,24 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Chunks drawn with the far models (for the readout and the tests).
   int get farCount => _farChunks.length;
 
+  /// The distance from which the far models are used (`?fard` replaces it).
+  final double farFrom;
+
+  /// The shares of the small plants and of the bushes that are kept, on top of the thinning by zoom.
+  final double smallShare;
+  final double bushShare;
+
+  /// Whether trees and bushes throw shadows.
+  final bool shadows;
+
   PropsLayer({
     this.table = VegetationTable.standard,
     this.chunksPerFrame = 2,
     int maxChunks = 80,
+    this.farFrom = farDistance,
+    this.smallShare = 1,
+    this.bushShare = 1,
+    this.shadows = true,
   }) : _book = PropChunkBook(maxChunks: maxChunks);
 
   bool _busy = false;
@@ -267,7 +283,13 @@ class PropsLayer implements SceneLayer, BusyLayer {
       if (mesh == null) continue;
       final offset = _offsetFromRoot(node);
       for (final primitive in mesh.primitives) {
-        parts.add(_Part(primitive.geometry, primitive.material, offset));
+        final material = primitive.material;
+        final tint = material is PhysicallyBasedMaterial ? propTints[material.name] : null;
+        if (tint != null) {
+          final alpha = (material as PhysicallyBasedMaterial).baseColorFactor.w;
+          material.baseColorFactor = vm.Vector4(tint.$1, tint.$2, tint.$3, alpha);
+        }
+        parts.add(_Part(primitive.geometry, material, offset));
       }
     }
     return parts;
@@ -283,6 +305,54 @@ class PropsLayer implements SceneLayer, BusyLayer {
 
   Set<Position> _finds = {};
 
+  /// Whether a tile has been explored (null: the whole world is shown). Plants of
+  /// unexplored tiles are not drawn: they would stand bright above the fog.
+  bool Function(int x, int y)? _explored;
+
+  /// What [_explored] last answered, as a stamp of the explored area and, per
+  /// built chunk, of its tiles.
+  Object? _exploredStamp;
+  final Map<ChunkKey, int> _hidden = {};
+
+  /// A number that changes when another of the tiles of [key] is explored
+  /// (0 when all of them are, or nothing is hidden).
+  static int hiddenStamp(ChunkKey key, bool Function(int x, int y)? explored) {
+    if (explored == null) return 0;
+    var hidden = 0;
+    for (var j = 0; j < ChunkKey.size; j++) {
+      for (var i = 0; i < ChunkKey.size; i++) {
+        if (!explored(key.cx * ChunkKey.size + i, key.cz * ChunkKey.size + j)) hidden++;
+      }
+    }
+    return hidden;
+  }
+
+  /// Whether the plant placed by [placed] stands on an explored tile.
+  static bool stands(vm.Matrix4 placed, bool Function(int x, int y)? explored) {
+    if (explored == null) return true;
+    final t = placed.getTranslation();
+    return explored(t.x.round(), t.z.round());
+  }
+
+  /// Takes over the explored area of the frame; true when a chunk must be drawn again.
+  bool _followExplored(ExploredArea? area) {
+    final mask = area?.mask;
+    final stamp = area == null || mask == null ? null : (area, area.count, area.minX, area.maxX, area.minY, area.maxY);
+    _explored = mask;
+    if (stamp == _exploredStamp) return false;
+    _exploredStamp = stamp;
+    var changed = false;
+    for (final key in _data.keys) {
+      final hidden = hiddenStamp(key, mask);
+      if (_hidden[key] == hidden) continue;
+      _hidden[key] = hidden;
+      _dirty.add(_GroupId.of(key, small: false));
+      _dirty.add(_GroupId.of(key, small: true));
+      changed = true;
+    }
+    return changed;
+  }
+
   @override
   void update(SceneFrame frame) {
     final s = _scene;
@@ -292,6 +362,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
 
     for (final key in _book.release(centre, radius)) {
       _data.remove(key);
+      _hidden.remove(key);
       _detail.remove(key);
       _dirty.add(_GroupId.of(key, small: false));
       _dirty.add(_GroupId.of(key, small: true));
@@ -302,7 +373,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
     // Nothing grows where a building or a find (ruin, sword) stands.
     final finds = {for (final r in frame.input.map.eventMarks?.ruins ?? const <RuinMark>[]) r.at};
     final blocked = {for (final b in frame.input.map.buildings) b.position, ...finds};
-    var building = false;
+    var building = _followExplored(frame.input.map.explored);
     // A find appeared or is gone: its chunk, if built, is placed again.
     final changed = {...finds.difference(_finds), ..._finds.difference(finds)};
     _finds = finds;
@@ -320,6 +391,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
     for (final key in _book.wanted(centre, radius, perFrame: _settled ? chunksPerFrame : 16)) {
       if (_isFarChunk(key, frame, cameraDistance, wasFar: false)) _farChunks.add(key);
       _data[key] = _place(key, map, blocked);
+      _hidden[key] = hiddenStamp(key, _explored);
       _dirty.add(_GroupId.of(key, small: false));
       _book.markBuilt(key);
       building = true;
@@ -362,9 +434,9 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Whether a chunk at [distance] tiles from the view centre, seen from a camera
   /// [cameraDistance] away, is far: no better than the far models are visible there.
   /// [wasFar] gives a 12 % margin so a chunk on the border does not flip back and forth.
-  static bool isFar(double distance, double cameraDistance, {required bool wasFar}) {
+  static bool isFar(double distance, double cameraDistance, {required bool wasFar, double farFrom = farDistance}) {
     final d = math.sqrt(distance * distance + cameraDistance * cameraDistance);
-    final far = SceneDebug.farDistance ?? farDistance;
+    final far = SceneDebug.farDistance ?? farFrom;
     return d > (wasFar ? far * 0.88 : far * 1.12);
   }
 
@@ -388,7 +460,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
   bool _isFarChunk(ChunkKey key, SceneFrame frame, double cameraDistance, {required bool wasFar}) {
     final cx = (key.cx + 0.5) * ChunkKey.size - frame.center.x;
     final cz = (key.cz + 0.5) * ChunkKey.size - frame.center.y;
-    return isFar(math.sqrt(cx * cx + cz * cz), cameraDistance, wasFar: wasFar);
+    return isFar(math.sqrt(cx * cx + cz * cz), cameraDistance, wasFar: wasFar, farFrom: farFrom);
   }
 
   static int _chebyshev(ChunkKey a, ChunkKey b) => math.max((a.cx - b.cx).abs(), (a.cz - b.cz).abs());
@@ -405,6 +477,8 @@ class PropsLayer implements SceneLayer, BusyLayer {
     }
     _groupNodes.clear();
     _data.clear();
+    _hidden.clear();
+    _exploredStamp = null;
     _detail.clear();
     _dirty.clear();
     _farChunks.clear();
@@ -458,8 +532,12 @@ class PropsLayer implements SceneLayer, BusyLayer {
         if (id.small && !_detail.contains(key)) continue;
         final far = !id.small && _farChunks.contains(key);
         for (final e in (id.small ? data.small : data.large).entries) {
-          final keep = id.small ? smallKeep[_thin] : (bushVariants.contains(e.key) ? bushKeep[_thin] : 1.0);
-          instances.putIfAbsent((e.key, far), () => []).addAll(keep >= 1 ? e.value : e.value.where((m) => keeps(m, keep)));
+          final keep = id.small
+              ? smallKeep[_thin] * smallShare
+              : (bushVariants.contains(e.key) ? bushKeep[_thin] * bushShare : 1.0);
+          final shown = keep >= 1 ? e.value : e.value.where((m) => keeps(m, keep));
+          final explored = _explored;
+          instances.putIfAbsent((e.key, far), () => []).addAll(explored == null ? shown : shown.where((m) => stands(m, explored)));
         }
       }
     }
@@ -469,7 +547,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
       final variant = table.variantsById[kind]!;
       final parts = (far ? _farParts[variant.file] : null) ?? _parts[variant.file] ?? const <_Part>[];
       // Plants of near chunks throw their shadow with the far model, those of far chunks with the third level.
-      final proxies = id.small ? null : (far ? (SceneDebug.off('nofar2') ? null : _far2Parts[variant.file]) : _farParts[variant.file]);
+      final proxies = id.small || !shadows ? null : (far ? (SceneDebug.off('nofar2') ? null : _far2Parts[variant.file]) : _farParts[variant.file]);
       final useProxy = proxies != null && proxies.length == parts.length;
       for (var i = 0; i < parts.length; i++) {
         final part = parts[i];
@@ -489,7 +567,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
         // them would be drawn again into every shadow cascade. Near trees and bushes
         // throw their shadow with the simple far model instead (below): the shadow
         // passes (one per cascade) then draw a fraction of the triangles.
-        if (id.small || useProxy) node.shadowCastingMode = ShadowCastingMode.off;
+        if (id.small || useProxy || !shadows) node.shadowCastingMode = ShadowCastingMode.off;
         scene.add(node);
         nodes.add(node);
         if (useProxy) {

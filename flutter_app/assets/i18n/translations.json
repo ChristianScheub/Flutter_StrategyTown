@@ -393,6 +393,8 @@
       "aiDifficulty": "AI difficulty",
       "recording": "Recording",
       "map": "Map",
+      "mapDetail": "Map detail",
+      "autoDetail": "Auto ({{level}})",
       "firstSteps": "First steps",
       "stepsOf": "{{done}} of {{total}}",
       "howToPlay": "How to play",
@@ -1384,7 +1386,6 @@
       "towerWord_plural": "towers",
       "wallWord": "wall piece",
       "wallWord_plural": "wall pieces",
-      "noUnits": "You have no {{line}} units yet: no effect until you train some.",
       "unitsEffect": "{{count}} unit: health {{hp}} → {{after}}, attack +{{pct}} %.",
       "unitsEffect_plural": "{{count}} units: health {{hp}} → {{after}}, attack +{{pct}} %.",
       "nothingToBuy": "Nothing to buy.",
@@ -2214,8 +2215,7 @@
       "concealed": " Concealed: only a detector close enough finds it",
       "range": "The best detector finds it from {{count}} tile (its range minus {{signature}}, at least 1); a unit next to it always does.",
       "range_plural": "The best detector finds it from {{count}} tiles (its range minus {{signature}}, at least 1); a unit next to it always does.",
-      "detects": "Detects: {{list}}",
-      "detectEach": "{{medium}} units within {{range}} tiles"
+      "detects": "Detects: {{list}}"
     },
     "borderPrompt": {
       "over": " (and over the land of {{names}})",
@@ -2386,6 +2386,1305 @@
       "people": "People {{people}}",
       "countrysideMax": "Countryside +{{bonus}} % (max {{max}} %)",
       "landmarks": "Landmarks {{have}} of {{slots}}"
+    },
+    "combatVerdictText": {
+      "headSure": "Sure win",
+      "headProbable": "Probable win",
+      "headRisky": "Risky",
+      "headLoss": "Loss threatens",
+      "researchMastery": "Research and mastery {{percent}}",
+      "rank": "Rank {{percent}}",
+      "counter": "Counter x{{factor}}",
+      "laserDefence": "Laser defence {{percent}}",
+      "influenceMinus": "{{label}} −{{points}} %",
+      "targetTakenOver": "{{name}} is taken over",
+      "targetFalls": "Target falls ({{damage}} damage against {{health}} health)",
+      "targetSurvives": "Target survives with {{after}} of {{max}} health",
+      "riskNone": "Risk: none",
+      "riskShoots": "Risk: it can shoot at your unit in its turn",
+      "riskCannotHit": "Risk: the target cannot hit your unit",
+      "riskUnitCouldFall": "Risk: your {{unit}} could fall: the target hits it for {{strike}} in its turn ({{health}} health)",
+      "riskHitsYou": "Risk: the target hits you for {{strike}} in its turn (you have {{health}} health)",
+      "alsoHits": "Also hits {{count}} unit",
+      "alsoHits_plural": "Also hits {{count}} units",
+      "chemicalAttack": "Chemical attack lowers opinion by 10 among non-allies, once per opponent each round.",
+      "alreadyInBreach": "Already in breach: only a melee unit can take it",
+      "inBreachTakes": "In breach: a melee unit takes it with the next attack",
+      "opensBreach": "This opens the breach: a melee unit can take it next",
+      "breachBelowThen": "Breach below {{health}} health: then a melee unit can take it"
+    },
+    "buildingFallText": {
+      "enemyMelee": "an enemy melee unit",
+      "meleeUnit": "a melee unit",
+      "inBreachRepair": "In breach: {{who}} next to it can take it. Repair it",
+      "inBreach": "In breach: {{who}} next to it can take it",
+      "breachBelow": "Breach below {{health}} health: then {{who}} can take it",
+      "levelChange": "Level {{from}} → {{to}}",
+      "levelRadiusChange": "Level {{from}} → {{to}}, radius {{oldRadius}} → {{newRadius}}",
+      "buildingGoes": "{{count}} building goes to you",
+      "buildingGoes_plural": "{{count}} buildings go to you",
+      "lastCity": "Their last city: you take all their stores ({{loot}})",
+      "lootShare": "Loot: {{loot}} (1/{{cities}} of their stores)",
+      "levelHealthGarrison": "Level {{level}} → {{after}}, health {{hp}}/{{max}}, no garrison"
+    },
+    "diplomacyWarFacts": {
+      "theirAllies": "Their allies",
+      "alliesMayJoin": "{{names}} – allies may join the war",
+      "none": "none",
+      "theirPacts": "Their pacts",
+      "pactNoJoin": "{{names}} – a pact does not join a war",
+      "fighters": "Fighters",
+      "fightersInSight": "theirs in sight {{theirs}} · yours {{mine}}",
+      "fightersAll": "theirs {{theirs}} · yours {{mine}}",
+      "yourCities": "Your cities",
+      "noCityNear": "none within {{tiles}} tiles of their army",
+      "citiesNear": "{{near}} of {{total}} within {{tiles}} tiles of their army"
+    },
+    "offerWords": {
+      "you": "you"
+    },
+    "diplomacyForecastText": {
+      "planNotKnown": "their plan is not known",
+      "planNotKnownYet": "their plan is not known yet: it shows once the computer players have played a round",
+      "waitRounds": "Wait {{count}} round",
+      "waitRounds_plural": "Wait {{count}} rounds",
+      "sameCalculation": "the same calculation, {{count}} round on",
+      "sameCalculation_plural": "the same calculation, {{count}} rounds on",
+      "addPayment": "Add a payment of {{units}} {{resource}}",
+      "worthPoints": "worth {{points}} points a unit to them",
+      "moreThanGive": "more than you can give",
+      "likelyYes": "likely yes",
+      "likelyNo": "likely no",
+      "unsure": "unsure"
+    },
+    "gameOverText": {
+      "researchVictory": "Research victory",
+      "defeat": "Defeat",
+      "researchVictoryFor": "Research victory for {{names}}. AGI II was completed in round {{turn}}. Allies do not share the victory.",
+      "victory": "Victory!",
+      "gameOver": "Game over",
+      "allianceWon": "Your alliance is the last one standing. You won together in round {{turn}}.",
+      "soloWon": "All opponents are eliminated. You won in round {{turn}}.",
+      "takenOver": "{{names}} has taken over. You have no city and no settler left.",
+      "takenOver_plural": "{{names}} have taken over. You have no city and no settler left.",
+      "noHumanLeft": "No human player is left in the game."
+    },
+    "sendBuildText": {
+      "grassland": "Grassland",
+      "forest": "Forest",
+      "mountains": "Mountains",
+      "water": "Water",
+      "noKnownRoute": "no known route",
+      "thisTurn": "this turn",
+      "aboutTurns": "about {{count}} turns"
+    },
+    "statsCategory": {
+      "economy": "Economy",
+      "military": "Military",
+      "cities": "Cities",
+      "buildings": "Buildings",
+      "research": "Research"
+    },
+    "keyCaps": {
+      "rightClick": "Right click"
+    },
+    "roundReportNews": {
+      "near": "Near {{place}}",
+      "enemyNearPlace": "enemy {{unit}} near its place",
+      "enemyNextToThem": "enemy {{unit}} next to them",
+      "inReachTower": "in reach of an enemy tower",
+      "noFood": "no food",
+      "causeUnknown": "cause unknown",
+      "lostUnits": "Lost: {{count}} {{troop}} · {{why}}",
+      "hurtUnits": "{{count}} {{troop}} −{{damage}} hp · {{why}}",
+      "buildingDestroyed": "Lost: {{name}} destroyed",
+      "buildingTaken": "{{who}} took your {{name}}",
+      "buildingHurt": "{{name}} −{{damage}} hp",
+      "buildingHurtRepaired": "{{name}} −{{damage}} hp (net, after self-repair)",
+      "enemyHurtByTower": "Enemy {{unit}} −{{damage}} hp · in reach of your tower",
+      "landGrew": "Your land grew by {{count}} tile",
+      "landGrew_plural": "Your land grew by {{count}} tiles",
+      "landShrank": "Your land shrank by {{count}} tile",
+      "landShrank_plural": "Your land shrank by {{count}} tiles",
+      "exposed": "Exposed: your {{unit}} is seen for {{count}} more round",
+      "exposed_plural": "Exposed: your {{unit}} is seen for {{count}} more rounds",
+      "spotted": "Spotted: a {{unit}} of {{player}}",
+      "covertIntruder": "A covert intruder of {{player}} was found on your land",
+      "unitsLeaveLand": "{{count}} unit of yours had to leave the land of {{land}}",
+      "unitsLeaveLand_plural": "{{count}} units of yours had to leave the land of {{land}}",
+      "unitsCannotLeave": "{{count}} unit of yours cannot leave the land of {{land}}",
+      "unitsCannotLeave_plural": "{{count}} units of yours cannot leave the land of {{land}}",
+      "unitsLeaveYourLand": "{{count}} unit of {{player}} had to leave your land",
+      "unitsLeaveYourLand_plural": "{{count}} units of {{player}} had to leave your land",
+      "atBorderOf": "At the border of {{land}}",
+      "inLandOf": "In the land of {{land}}",
+      "atYourBorder": "At your border",
+      "nowLevel": "now level {{level}}",
+      "wentWithIt": "{{count}} building went with it",
+      "wentWithIt_plural": "{{count}} buildings went with it",
+      "looted": "looted: {{loot}}",
+      "cityTaken": "{{who}} took {{city}} (level {{oldLevel}}) · {{details}}",
+      "promoVeterans": "{{count}} to Veteran",
+      "promoElites": "{{count}} to Elite",
+      "promotions": "Promotions: {{list}}",
+      "giftWaiting": "Era gift waiting: {{count}} free mastery level",
+      "giftWaiting_plural": "Era gift waiting: {{count}} free mastery levels",
+      "choose": "Choose",
+      "eraReached": "Era reached: {{roman}} {{name}}",
+      "researchDone": "Research done: {{tech}}",
+      "researchDoneRival": "Research done: {{tech}} · caught up: a rival knew it",
+      "researchDoneAlly": "Research done: {{tech}} · caught up: an ally knew it",
+      "slowedCrypto": "{{slowed}} (Cryptography halves it and names the culprit)",
+      "yourResearch": "Your research",
+      "techTradedFrom": "Technology traded: {{tech}} from {{player}}",
+      "techTradedTo": "Technology traded: {{tech}} to {{player}}",
+      "pactEnded": "The pact with {{player}} has ended",
+      "allianceLeavable": "The alliance with {{player}} can be left now",
+      "passageEnds": "The right of passage with {{player}} ends in {{count}} round: troops that stay are moved out",
+      "passageEnds_plural": "The right of passage with {{player}} ends in {{count}} rounds: troops that stay are moved out",
+      "repeated": "{{text}} (×{{times}})"
+    },
+    "roundReportView": {
+      "elsewhere": "Elsewhere"
+    },
+    "saveList": {
+      "unnamed": "Unnamed save",
+      "round": "Round {{turn}} · {{when}}"
+    },
+    "saveDates": {
+      "jan": "Jan",
+      "feb": "Feb",
+      "mar": "Mar",
+      "apr": "Apr",
+      "may": "May",
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Oct",
+      "nov": "Nov",
+      "dec": "Dec",
+      "justNow": "just now",
+      "minutesAgo": "{{count}} min ago",
+      "hoursAgo": "{{count}} h ago",
+      "yesterday": "yesterday",
+      "daysAgo": "{{count}} days ago"
+    },
+    "fireStatsText": {
+      "shotsPerRound": "{{count}} shot per round",
+      "shotsPerRound_plural": "{{count}} shots per round",
+      "hitsAircraftOnly": "Hits aircraft only",
+      "hitsUnitsThenBuildings": "Hits units, then buildings",
+      "movesCount": "{{count}} move",
+      "movesCount_plural": "{{count}} moves",
+      "shotsFromLevel": "{{shots}} shots per round from level {{level}}"
+    },
+    "eraMomentText": {
+      "aheadOfYou": "{{names}} is ahead of you",
+      "aheadOfYou_plural": "{{names}} are ahead of you",
+      "isLevel": "{{names}} is level",
+      "isLevel_plural": "{{names}} are level",
+      "nobodyInSight": "Nobody else is in sight",
+      "youAreFirst": "You are the first"
+    },
+    "borderPromptText": {
+      "goCovert": "Go covert",
+      "noDetector": "Go covert: no war is declared. No detector that you can see covers the way.",
+      "detectorsRisk": "Go covert: no war is declared. {{count}} detector that you can see covers the way: if the unit is found it is put out of their land and they may take offence.",
+      "detectorsRisk_plural": "Go covert: no war is declared. {{count}} detectors that you can see cover the way: if the unit is found it is put out of their land and they may take offence."
+    },
+    "tileStripText": {
+      "trainFarmerFood": "Train a Farmer for food",
+      "trainFarmer": "Train a Farmer"
+    },
+    "hudNavText": {
+      "manual": "Manual"
+    },
+    "gameHudRank": {
+      "tiedShort": "#{{place}} · tied",
+      "tied": "#{{place}} of {{total}} · tied",
+      "place": "#{{place}} of {{total}}"
+    },
+    "factionLabel": {
+      "out": "{{name}} · out",
+      "cities": "{{name}}\n{{count}} city",
+      "cities_plural": "{{name}}\n{{count}} cities"
+    },
+    "weatherEvents": {
+      "mildDrought": "Mild drought",
+      "stormSurge": "Storm surge",
+      "fog": "Fog",
+      "rogueAi": "Rogue AI",
+      "nextRound": "Next round",
+      "inRounds": "In {{rounds}} rounds",
+      "itIsComing": "It is coming",
+      "highChance": "High chance",
+      "fairChance": "Fair chance",
+      "possible": "Possible",
+      "allClear": "All clear: it will not come"
+    },
+    "weatherEventNumbers": {
+      "droughtFood": "Food −{{cut}}% for {{rounds}} rounds on the farms near your capital",
+      "mildNothingSpoils": "Only a mild one: nothing spoils",
+      "granaryKeeps": "Your granary keeps the stock from spoiling",
+      "droughtSpoil": "{{percent}}% of the food stock spoils: −{{amount}} food",
+      "waterFallsBack": "The water along coasts and rivers falls back {{rounds}} rounds: land bridges and fords appear, boats on the seabed cannot sail until the water is back",
+      "richHarvest": "Food +{{bonus}}% for {{rounds}} rounds on the farms near your capital",
+      "plagueHealth": "Units round your biggest group lose {{percent}}% of their health once",
+      "plagueNoHealing": "No healing away from cities for {{rounds}} rounds, cities do not grow",
+      "floodSea": "The sea near your capital rise {{rings}} rings, one ring a round, then fall back: {{rounds}} rounds in all",
+      "floodRivers": "The rivers near your capital rise {{rings}} rings, one ring a round, then fall back: {{rounds}} rounds in all",
+      "floodTiles": "{{tiles}} tiles of land go under water: boats may sail there, farms there yield nothing",
+      "floodBuildings": "Buildings in the water lose half their health, units caught are moved to dry land and lose half their health",
+      "floodMud": "Afterwards fertile mud: +{{percent}}% food on drowned farmland for {{rounds}} rounds",
+      "meteorMarked": "{{rings}} rings are marked on the map: the strike comes in {{count}} round",
+      "meteorMarked_plural": "{{rings}} rings are marked on the map: the strike comes in {{count}} rounds",
+      "meteorUnits": "Units in a ring lose {{unitLoss}}% of their health (one stays), buildings {{buildingLoss}}%",
+      "craterIron": "Each crater holds {{iron}} iron that a miner can dig out",
+      "rogueAi": "Unprotected data centres lose up to {{value}} rounds of research savings for {{rounds}} rounds",
+      "fog": "Everybody, you and your rivals, sees only {{tiles}} tiles instead of {{sight}} for {{rounds}} rounds",
+      "find": "A ruin lies {{min}} to {{max}} tiles from your capital: whoever steps on it finds a technology",
+      "sword": "A ruin hides a magic sword: only a commander can take it. ×2 attack within {{radius}} tiles for {{rounds}} rounds",
+      "floodYours": "Yours in the way: {{farms}}, {{buildings}}, {{units}}",
+      "farms": "{{count}} farm",
+      "farms_plural": "{{count}} farms",
+      "buildings": "{{count}} building",
+      "buildings_plural": "{{count}} buildings",
+      "units": "{{count}} unit",
+      "units_plural": "{{count}} units",
+      "meteorYours": "In the rings: {{units}}, {{buildings}}",
+      "ofYourUnits": "{{count}} of your unit",
+      "ofYourUnits_plural": "{{count}} of your units",
+      "ofYourBuildings": "{{count}} of your building",
+      "ofYourBuildings_plural": "{{count}} of your buildings"
+    },
+    "weatherEventLog": {
+      "droughtEnded": "The drought ended",
+      "waterFellBack": "The water fell back: {{tiles}} tiles dry",
+      "waterFellBackBoats": "The water fell back: {{tiles}} tiles dry, {{boats}} boats stranded",
+      "mildDroughtBegan": "A mild drought began: food −25%",
+      "droughtBegan": "A drought began: food −40%",
+      "granarySaved": "the granary saved the stock",
+      "foodSpoiled": "{{amount}} food spoiled",
+      "foodBought": "{{amount}} food bought",
+      "richHarvestEnded": "The rich harvest ended",
+      "richHarvestBegan": "A rich harvest began: food +30%",
+      "plagueEnded": "The plague ended",
+      "plagueBroke": "A plague broke out: {{count}} unit fell ill",
+      "plagueBroke_plural": "A plague broke out: {{count}} units fell ill",
+      "ruinAppeared": "A ruin appeared on the map",
+      "ruinMaterials": "A ruin gave materials",
+      "foundTech": "You found: {{name}} (Era {{era}})",
+      "floodFellBack": "The flood has fallen back",
+      "waterMoved": "The water moved {{count}} unit",
+      "waterMoved_plural": "The water moved {{count}} units",
+      "waterDamaged": " and damaged {{count}} building",
+      "waterDamaged_plural": " and damaged {{count}} buildings",
+      "stormSurgeBegan": "A storm surge began: {{tiles}} tiles of land go under water",
+      "floodBegan": "A flood began: {{tiles}} tiles of land go under water",
+      "meteorStruck": "Meteorites struck: {{count}} unit hurt",
+      "meteorStruck_plural": "Meteorites struck: {{count}} units hurt",
+      "meteorStruckBuildings": "Meteorites struck: {{count}} unit hurt, {{buildings}} buildings hit",
+      "meteorStruckBuildings_plural": "Meteorites struck: {{count}} units hurt, {{buildings}} buildings hit",
+      "researchRecovered": "Research savings recovered",
+      "rogueAiDisrupted": "Rogue AI disrupted research savings",
+      "fogLifted": "The fog lifted",
+      "fogHalved": "Fog: sight halved for {{rounds}} rounds",
+      "swordAppeared": "A ruin with a magic sword appeared",
+      "swordTaken": "A commander took the magic sword",
+      "swordDropped": "The commander fell: the sword lies there, {{rounds}} rounds left",
+      "swordLost": "The magic sword lost its power"
+    },
+    "sendBuild": {
+      "withArticle": "a {{name}}",
+      "withArticle_vowel": "an {{name}}",
+      "missingPart": "{{amount}} {{resource}}",
+      "nothing": "nothing",
+      "pair": "{{first}} and {{second}}",
+      "failOccupied": "the tile is taken",
+      "failNeedsCoast": "it needs the coast",
+      "failLimit": "the limit is reached",
+      "failNotResearched": "research is needed",
+      "failCannotBuildHere": "not on this kind of tile",
+      "failNotInCityArea": "it only stands on your city tiles",
+      "failReservedForCity": "city tiles are for city buildings",
+      "failForeignCityArea": "it is another player's city",
+      "failForeignTerritory": "it is land of another player",
+      "failNotLinked": "a tower must touch land of your city, tower or fortress",
+      "failNotOwnTerritory": "it only goes on land of yours",
+      "failCityLimit": "the city is full (upgrade it)",
+      "failCityTooSmall": "it needs a city of level 5",
+      "failOther": "not possible",
+      "blockedNeedsCoast": "Needs the coast",
+      "blockedOccupied": "Tile is taken",
+      "blockedCannotBuildHere": "Not on this tile",
+      "blockedNotInCityArea": "Only in a city",
+      "blockedReservedForCity": "Not on city tiles",
+      "blockedForeignCityArea": "Another player's city",
+      "blockedForeignTerritory": "Land of another player",
+      "blockedNotLinked": "Must touch your land",
+      "blockedNotOwnTerritory": "Only on your land",
+      "blockedCityLimit": "City is full",
+      "blockedCityTooSmall": "Needs a City (level 5)",
+      "blockedOther": "Not possible"
+    },
+    "firstSteps": {
+      "foundCity": {
+        "title": "Found your city",
+        "hint": "Tap your settler, then \"Found city\""
+      },
+      "trainFarmer": {
+        "title": "Train a Farmer",
+        "hint": "50 food · in your city panel"
+      },
+      "workField": {
+        "title": "Put the farmer to work",
+        "hint": "tap a field, then Harvest"
+      },
+      "chooseResearch": {
+        "title": "Choose research",
+        "hint": "the flask button"
+      },
+      "trainLumberjack": {
+        "title": "Train a Lumberjack",
+        "hint": "wood for buildings"
+      },
+      "buildTower": {
+        "title": "Build a defensive tower",
+        "hint": "protects the city"
+      },
+      "tryAutopilot": {
+        "title": "Try the Autopilot",
+        "hint": "Manual · Selective · Full"
+      }
+    },
+    "autoHarvestNotes": {
+      "moreNotices": "… and {{count}} more",
+      "unitFallback": "Unit",
+      "lostRemoved": "{{name}} lost: auto-harvest removed",
+      "capturedRemoved": "{{name}} captured: auto-harvest removed",
+      "handOffOff": "{{name}}: auto-harvest off (commanded by hand)",
+      "handOffBuild": "{{name}}: build order cancelled (commanded by hand)",
+      "marchLost": "{{count}} lost",
+      "marchCaptured": "{{count}} captured",
+      "marchByHand": "{{count}} commanded by hand",
+      "marchEnded": "march ended",
+      "marchOn": "{{count}} march on",
+      "marchNotice": "March: {{parts}}; {{what}}",
+      "stuckTravel": "{{name}} cannot get any closer: travel order given up",
+      "builderOnWay": "{{count}} {{units}} on their way to build {{site}}",
+      "builderHarvest": "{{count}} {{units}} harvest",
+      "autopilotNotice": "Autopilot: {{parts}}",
+      "marchStuck": "{{name}} cannot get any closer: march given up",
+      "enemyStays": "{{name}} waits this round: enemy near. Auto-harvest stays on.",
+      "waitingEvery": "{{name}}: every {{place}} within {{steps}} steps has its workers, waiting",
+      "waitingNone": "{{name}}: no {{resource}} in reach, waiting",
+      "blockedWay": "{{name}}: the way is blocked, waiting",
+      "placeEmpty": "{{name}}: {{place}} empty, walking to the next one",
+      "walkingNext": "{{name}}: walking to the next {{place}}",
+      "placeWood": "forest",
+      "placeStone": "stone deposit",
+      "placeIron": "iron deposit",
+      "placeFood": "field"
+    },
+    "autoTravel": {
+      "stoppedBorder": "{{name}} stopped at the border: {{why}}",
+      "unreachable": "{{name}}: ({{x}}, {{y}}) cannot be reached any more",
+      "wayBlockedAt": "{{name}}: the way to ({{x}}, {{y}}) is blocked, waiting",
+      "couldntBuildTaken": "{{name}} couldn't build {{what}} at {{at}}: the tile is taken",
+      "waitsInReach": "{{name}} waits this round: enemy in reach",
+      "waitsEnemyNear": "{{name}} waits this round: enemy near",
+      "waitsOnWay": "{{name}} waits this round: enemy on the way",
+      "wayBlocked": "{{name}}: the way to {{at}} is blocked, waiting",
+      "arrived": "{{name}} arrived at {{at}}",
+      "couldntBuild": "{{name}} couldn't build {{what}} at {{at}}: {{why}}",
+      "built": "{{name}} built {{what}} at {{at}}",
+      "waitingToBuild": "{{name}} is waiting at {{at}}: needs {{needs}} to build {{what}}"
+    },
+    "autoExplore": {
+      "needsBase": "{{name}} needs an airfield or carrier: exploring stopped",
+      "finished": "{{name}} has seen all it can reach: exploring finished",
+      "cityFound": "{{name}}: a city of {{owner}} at {{at}}"
+    },
+    "exploreMode": {
+      "outward": {
+        "title": "Fan out",
+        "help": "Always to the nearest unknown land, away from home."
+      },
+      "rivals": {
+        "title": "Find rivals",
+        "help": "Walks the circle the players start on, as the computer players do."
+      },
+      "coast": {
+        "title": "Follow the coast",
+        "help": "Keeps to the shore and its islands. For boats."
+      }
+    },
+    "workerMode": {
+      "off": {
+        "title": "Off",
+        "help": "You give the orders.",
+        "inSentence": "off"
+      },
+      "harvest": {
+        "title": "Harvest",
+        "help": "Every new worker harvests by itself.",
+        "inSentence": "harvest"
+      },
+      "build": {
+        "title": "Build",
+        "help": "Every new worker goes to the next free site, waits there until it can pay, and builds.",
+        "inSentence": "build"
+      }
+    },
+    "march": {
+      "came": "{{name}} came in reach at {{at}}",
+      "andMore": " (and {{count}} more nearby)",
+      "stopped": "March stopped: {{name}} · {{reason}}"
+    },
+    "researchGoal": {
+      "recommended": {
+        "title": "Recommended path",
+        "help": "Follows the star of the tech tree."
+      },
+      "era": {
+        "title": "Reach an era",
+        "help": "Researches what opens the chosen era, key technology first."
+      },
+      "tech": {
+        "title": "Reach one technology",
+        "help": "Researches the technology and everything it needs."
+      }
+    },
+    "researchPreference": {
+      "balanced": {
+        "title": "Balanced"
+      },
+      "economy": {
+        "title": "Economy"
+      },
+      "military": {
+        "title": "Military"
+      }
+    },
+    "repairScope": {
+      "defence": {
+        "title": "Defence",
+        "help": "City centres, walls, towers and fortresses.",
+        "inSentence": "defence"
+      },
+      "economy": {
+        "title": "Economy",
+        "help": "Everything that is not defence: farms, mines, camps, mills, libraries and so on.",
+        "inSentence": "economy"
+      },
+      "all": {
+        "title": "All buildings",
+        "help": "Every building you own, now and every one you build later.",
+        "inSentence": "all buildings"
+      }
+    },
+    "trainWhen": {
+      "always": {
+        "title": "Always"
+      },
+      "atWar": {
+        "title": "At war only"
+      }
+    },
+    "controlMode": {
+      "manual": {
+        "title": "Manual",
+        "help": "Everything by hand. All autopilot areas are paused."
+      },
+      "selective": {
+        "title": "Selective",
+        "help": "You switch single areas on. The rest stays yours."
+      },
+      "full": {
+        "title": "Full",
+        "help": "The game's computer player plays your side until you take over."
+      }
+    },
+    "autopilotArea": {
+      "workers": {
+        "title": "Workers"
+      },
+      "research": {
+        "title": "Research"
+      },
+      "architects": {
+        "title": "Architects"
+      },
+      "training": {
+        "title": "Training"
+      },
+      "upgrades": {
+        "title": "Upgrades"
+      },
+      "repair": {
+        "title": "Repairs"
+      },
+      "rotation": {
+        "title": "Rotation"
+      },
+      "combat": {
+        "title": "Combat AI"
+      }
+    },
+    "researchPlanner": {
+      "recommended": "recommended",
+      "opensEra": "opens the next era",
+      "catchUp": "catch-up",
+      "onTheWay": "on the way to {{name}}",
+      "theGoal": "the goal",
+      "fitsGoal": "fits the goal",
+      "eraGift": "free era gift: {{name}}",
+      "pick": "{{name}} ({{reason}})",
+      "mastery": "mastery: {{name}}"
+    },
+    "researchRunner": {
+      "notice": "Research autopilot: {{parts}}"
+    },
+    "repairRunner": {
+      "selfRepair": "{{count}} building repairs itself",
+      "selfRepair_plural": "{{count}} buildings repair itself",
+      "notice": "Repairs: {{text}}"
+    },
+    "trainingRunner": {
+      "line": "{{count}} × {{name}}",
+      "notice": "Training: {{parts}}"
+    },
+    "architectRunner": {
+      "built": "{{name}} built",
+      "trained": "an architect trained",
+      "started": "{{name}} started",
+      "notice": "Architects: {{parts}}"
+    },
+    "rotationRunner": {
+      "retreats": "{{count}} fighter retreats to heal",
+      "retreats_plural": "{{count}} fighters retreat to heal",
+      "healed": "{{count}} returns healed",
+      "healed_plural": "{{count}} return healed",
+      "notice": "Rotation: {{parts}}"
+    },
+    "combatRunner": {
+      "report": "Round {{turn}} · {{orders}} · {{attacks}}",
+      "orders": "{{count}} order",
+      "orders_plural": "{{count}} orders",
+      "attacks": "{{count}} attack",
+      "attacks_plural": "{{count}} attacks"
+    },
+    "autoUpgradeNotes": {
+      "msgToLevel": "level {{level}}",
+      "msgToLevels": "levels {{from}}-{{to}}",
+      "msgPartTo": "{{count}} {{what}} to {{to}}",
+      "msgDone": "Auto-upgrade: {{parts}}",
+      "msgCapped": " (limit {{cap}} a round)",
+      "msgPayback": "Auto-upgrade: nothing done, every upgrade pays back in more than {{limit}} rounds",
+      "msgReserve": "Auto-upgrade: nothing done, the rest would use up the reserve (a quarter of each resource is kept)",
+      "msgNothingAffordable": "Auto-upgrade: nothing done, nothing affordable yet"
+    },
+    "saveGame": {
+      "noRecording": "{{done}}, but there was no room for its recording",
+      "storageFull": "Storage is full: delete an old save and try again",
+      "couldNotSave": "Could not save the game",
+      "kindQuick": "Quick save",
+      "kindAutosave": "Autosave",
+      "kindSaved": "Saved"
+    },
+    "digestLines": {
+      "digestRound": "Round {{round}}",
+      "digestRounds": "Rounds {{from}}–{{to}}",
+      "relation": "{{name}}: {{from}} → {{to}}",
+      "countItem": "{{count}} × {{name}}",
+      "areaTraining": "Training",
+      "areaBuilding": "Building",
+      "areaResearch": "Research",
+      "researchStarted": "started {{list}}",
+      "researchFinished": "finished {{list}}",
+      "areaPromotions": "Promotions",
+      "toVeteran": "{{count}} to Veteran",
+      "toElite": "{{count}} to Elite",
+      "areaEra": "Era",
+      "reachedEra": "Reached era {{era}}",
+      "areaArmy": "Army and units",
+      "unitsMoved": "{{count}} unit moved",
+      "unitsMoved_plural": "{{count}} units moved",
+      "lostCount": "{{count}} lost",
+      "enemiesGone": "{{count}} of the others gone",
+      "areaCities": "Cities",
+      "areaDiplomacy": "Diplomacy"
+    },
+    "armyOverview": {
+      "noOrder": "{{units}} · no order",
+      "newThisRound": "{{count}} new this round",
+      "trainedThisRound": "{{units}} · trained this round",
+      "readyInField": "{{count}} ready in the field",
+      "noTaskNoEnemy": "{{units}} · no task, no enemy near",
+      "costAnd": " and ",
+      "upgradeable": "{{count}} {{from}} can become {{to}} for {{cost}}",
+      "upgradeAvailable": "{{units}} · upgrade available",
+      "cityEmpty": "{{city}} has no defenders · {{threat}} {{count}} tile away",
+      "cityEmpty_plural": "{{city}} has no defenders · {{threat}} {{count}} tiles away",
+      "cityEmptyDetail": "The first enemy melee unit that enters takes the city.",
+      "front": "Front near {{city}}: {{count}} unit in danger",
+      "front_plural": "Front near {{city}}: {{count}} units in danger",
+      "frontStacks": "{{count}} enemy stack can hit them next turn",
+      "frontStacks_plural": "{{count}} enemy stacks can hit them next turn",
+      "frontTowers": "{{count}} enemy tower reaches them",
+      "frontTowers_plural": "{{count}} enemy towers reach them",
+      "marchStopped": "March stopped: {{units}}",
+      "unitIdle": "{{count}} {{unit}} idle",
+      "workersIdle": "{{count}} workers idle",
+      "near": "Near {{tile}}",
+      "seaAir": "At sea and in the air"
+    },
+    "buildingDemolish": {
+      "tearDown": "Tear down {{name}}",
+      "cityCentreStays": "The city centre stays",
+      "noActionsLeft": "No actions left",
+      "notPossibleHere": "Not possible here",
+      "lastCity": "This is your last city and you have no settler: you have {{rounds}} rounds to take a city, or you lose.",
+      "cityGone": "The city is gone: it no longer trains units.",
+      "lastLibrary": "This is your last library: all research will be forgotten.",
+      "researchLost": "The research running here is lost."
+    },
+    "buildingLevelText": {
+      "harbourNext": "Boats {{from}} → {{to}} cheaper",
+      "barracksNext": "Training {{from}} → {{to}} cheaper",
+      "bonusNext": "{{kind}} +{{from}} → +{{to}}",
+      "noUpgrades": "No upgrades",
+      "maxLevel": "Max level",
+      "maxLevelOf": "Max level ({{level}})",
+      "harbourNow": "Boats trained here {{discount}} cheaper",
+      "barracksNow": "Training {{discount}} cheaper",
+      "airfieldNow": "Aircraft fuel range +{{range}} around this airfield",
+      "bonusNow": "{{kind}} +{{share}} (the best 3 count)",
+      "fuelNext": "Aircraft fuel range +{{from}} → +{{to}}",
+      "fuelNowStep": "Aircraft fuel range +{{now}} (+{{next}} at level {{level}})",
+      "bonusFood": "Food",
+      "bonusWood": "Wood",
+      "bonusStoneIron": "Stone and iron"
+    },
+    "claimPreview": {
+      "gain": "+{{count}} tiles",
+      "keptNote": " · {{count}} stay with {{keeper}}",
+      "others": "others",
+      "takesNoLand": "Takes no new land",
+      "takesNoLandKept": "Takes no new land; {{kept}} stay with {{keeper}}",
+      "takesLand": "Takes {{fresh}} new tiles",
+      "takesLandKept": "Takes {{fresh}} new tiles; {{kept}} stay with {{keeper}}"
+    },
+    "foundingTooClose": {
+      "tooClose": "Too close to {{city}}: distance {{distance}}, needed {{needed}}"
+    },
+    "gameScreenExtra": {
+      "theEnemy": "the enemy",
+      "cityOf": "{{owner}}'s city",
+      "sameTile": "same tile",
+      "nextTile": "next tile",
+      "tilesAway": "{{count}} tiles away",
+      "troopAway": "{{count}} {{name}} · {{away}}"
+    },
+    "mapQuality": {
+      "auto": "Auto",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "mapStyle": {
+      "classic": "Classic",
+      "realistic": "Realistic (beta)"
+    },
+    "paybackText": {
+      "perRound": "{{gains}} per round",
+      "moreThan": "pays back in more than {{max}} rounds",
+      "paysBack": "pays back in {{count}} round",
+      "paysBack_plural": "pays back in {{count}} rounds",
+      "toneGood": "good",
+      "toneOk": "ok",
+      "toneSlow": "slow",
+      "tileMoreThan": "back in {{max}}+ rounds",
+      "tileBackIn": "back in {{count}} round",
+      "tileBackIn_plural": "back in {{count}} rounds"
+    },
+    "scenePainter": {
+      "statusOpen": "{{status}} · open",
+      "statusClosed": "{{status}} · closed",
+      "gate": "Gate"
+    },
+    "statusLook": {
+      "own": "Your land",
+      "passage": "Right of passage",
+      "peace": "At peace",
+      "war": "At war",
+      "pact": "Pact",
+      "alliance": "Alliance"
+    },
+    "travelOrders": {
+      "refusalNotYours": "Only your own units can be sent",
+      "refusalNotSupported": "{{name}} cannot be sent this way",
+      "refusalCannotEnter": "{{name}} cannot go onto that tile",
+      "refusalClosedLand": "That land is closed to you (peace or a pact), and a war would not open a way there now",
+      "refusalTooFar": "Too far: at most {{max}} tiles",
+      "refusalAlreadyThere": "{{name}} is already there",
+      "arrived": "{{name}} arrived at {{at}}",
+      "built": "{{name}} built {{building}} at {{at}}",
+      "couldntBuild": "{{name}} couldn't build {{building}} at {{at}}",
+      "atBuildsNextTurn": "{{name}} is at {{at}}: builds the {{building}} next turn",
+      "waitingToBuild": "{{name}} is waiting at {{at}}: needs {{missing}} to build {{building}}",
+      "noRoute": "{{name}}: no known route to {{at}}, heading that way",
+      "noRouteBuild": "{{name}}: no known route to {{at}}, heading that way to build {{building}}",
+      "onTheWayDone": "{{name}} is on the way, about {{count}} turn.",
+      "onTheWayDone_plural": "{{name}} is on the way, about {{count}} turns.",
+      "headingBuild": "{{name}}: heading to {{at}} to build {{building}}, about {{count}} turn",
+      "headingBuild_plural": "{{name}}: heading to {{at}} to build {{building}}, about {{count}} turns"
+    },
+    "troopAttack": {
+      "destroyed": "destroyed {{units}}",
+      "healthLoss": "−{{loss}} health ({{after}}/{{max}} left)",
+      "destroyedBuilding": "destroyed the {{building}}",
+      "capturedBuilding": "captured the {{building}}",
+      "summary": "{{who}} attacked {{whom}}: {{what}}.",
+      "noEffect": "no effect",
+      "unitsCount": "{{count}} unit",
+      "unitsCount_plural": "{{count}} units",
+      "namedUnits": "{{count}} {{name}}",
+      "countUnits": "{{count}} units",
+      "theTile": "the tile",
+      "theBuilding": "the {{building}}",
+      "theUnit": "the {{name}}"
+    },
+    "unitNames": {
+      "none": "No units",
+      "more": "{{count}} more"
+    },
+    "wallPlanMessages": {
+      "couldNotStart": "The plan could not start",
+      "damChanged": "Dam plan changed: {{total}} stretches",
+      "damStarted": "Dam plan started: the architect builds it by himself, a stretch each round",
+      "wallChanged": "Wall plan changed: {{total}} walls",
+      "wallStarted": "Wall plan started: the architect builds a wall each round by himself",
+      "tight": "Tight",
+      "farmland": "Farmland"
+    },
+    "wallPlanNotes": {
+      "architectLost": "Architect lost: building plan dropped",
+      "pausedByHand": "Building plan paused: architect commanded by hand",
+      "damFinished": "Dam finished: all {{total}} stretches stand",
+      "wallFinished": "Wall plan finished: all {{total}} walls stand",
+      "builtDam": "Architect built dam {{built}} of {{total}}",
+      "builtWall": "Architect built wall {{built}} of {{total}}",
+      "damWaitsResources": "Dam plan waits: not enough stone or wood",
+      "wallWaitsResources": "Wall plan waits: not enough stone or wood",
+      "damWaitsNoWay": "Dam plan waits: no way to the next stretch",
+      "wallWaitsNoWay": "Wall plan waits: no way to the next wall",
+      "damWaitsResearch": "Dam plan waits: dams are not researched yet",
+      "wallWaitsResearch": "Wall plan waits: walls are not researched yet"
+    },
+    "incidentKind": {
+      "cityTaken": "City conquered",
+      "warDeclared": "War declared",
+      "treatyBroken": "Treaty broken",
+      "allianceLeft": "Alliance left",
+      "peaceRefused": "Peace refused",
+      "borderViolation": "Border agreement broken",
+      "borderTension": "Troops at the border",
+      "sharedWar": "Common war",
+      "peaceKept": "Peace kept",
+      "dealEnded": "Deal ended early",
+      "cyberAttack": "Cyber attack",
+      "covertIntrusion": "Covert intrusion",
+      "chemicalAttack": "Chemical attack",
+      "espionage": "Espionage",
+      "nuclearStrike": "Nuclear strike"
+    },
+    "opinionFactor": {
+      "incidentRepeated": "{{incident}} (x{{times}})",
+      "fadesIn": "round {{round}}, fades in {{count}} round",
+      "fadesIn_plural": "round {{round}}, fades in {{count}} rounds",
+      "reputation": "Reputation",
+      "reputationHint": "conduct affecting other players",
+      "respectForArmy": "Respect for their army",
+      "weakArmy": "Weak army",
+      "armyRatio": "{{ratio}}x their own",
+      "noArmy": "they have no army",
+      "commonEnemy": "Common enemy",
+      "commonEnemyHint": "they fight the same player",
+      "stretchedThin": "Stretched thin",
+      "stretchedThinHint": "at war with {{players}} players",
+      "warWeariness": "War weariness",
+      "warWearinessHint": "the war is {{age}} rounds old",
+      "citiesClose": "Cities close together",
+      "citiesCloseHint": "the nearest are {{tiles}} tiles apart (usual gap {{gap}})",
+      "crowdedLand": "Crowded land",
+      "crowdedLandHint": "{{cities}} of their cities within {{radius}} tiles"
+    },
+    "diplomacyFactor": {
+      "strongerArmy": "Your army is stronger",
+      "strongerArmyHint": "paying is cheaper than a war with you",
+      "opinionOfYou": "Opinion of you",
+      "opinionHostile": "{{opinion}} (hostile) x {{weight}}",
+      "opinionUnfriendly": "{{opinion}} (unfriendly) x {{weight}}",
+      "opinionNeutral": "{{opinion}} (neutral) x {{weight}}",
+      "opinionFriendly": "{{opinion}} (friendly) x {{weight}}",
+      "opinionDevoted": "{{opinion}} (devoted) x {{weight}}",
+      "warAge": "War age",
+      "warAgeHint": "{{age}} rounds, old enough",
+      "twoFrontWar": "Two-front war",
+      "twoFrontWarHint": "they fight {{wars}} wars at once",
+      "oneWarOnly": "one war only",
+      "lastRival": "Last rival",
+      "losing": "they are losing",
+      "notLastRival": "not the last one",
+      "strengthRatio": "Strength: you {{ratio}}x",
+      "strengthUnarmed": "Strength: you unarmed",
+      "notWinning": "they are not winning",
+      "winning": "they are winning",
+      "calmBorders": "Calm borders",
+      "noHardReason": "no hard reason against",
+      "sharedEnemy": "Shared enemy",
+      "sharedEnemyHint": "you fight the same player",
+      "noSharedEnemy": "none",
+      "clearlyStronger": "you are clearly stronger",
+      "notClearlyStronger": "not clearly stronger",
+      "coalition": "Coalition",
+      "sameLeader": "you stand against the same leader"
+    },
+    "diplomacyWhy": {
+      "thinkWell": "they think well of you",
+      "thinkBadly": "they think badly of you",
+      "noDeals": "this AI makes no deals",
+      "simplePaymentsOnly": "this AI only takes simple payments",
+      "noTechTrade": "this computer player does not trade technologies",
+      "cannotPay": "they cannot pay that",
+      "warTooYoung": "the war is only {{age}} rounds old",
+      "peaceFromRound": "peace is possible from round {{round}}",
+      "twoFronts": "they fight on two fronts",
+      "moreCities": "they hold more cities",
+      "lastRival": "you are their last rival",
+      "losing": "they are losing",
+      "notWinning": "they are not winning",
+      "winning": "they are winning",
+      "noPacts": "this AI makes no pacts",
+      "leftAlliance": "you left an alliance",
+      "planAvoidsPacts": "their plan avoids pacts",
+      "fightAlly": "you fight their ally",
+      "meanToFight": "they mean to fight you",
+      "muchWeaker": "you are much weaker",
+      "calmBorders": "they want calm borders",
+      "noAlliances": "this AI makes no alliances",
+      "researchRace": "they are in the research race",
+      "planAvoidsAlliances": "their plan avoids alliances",
+      "sharedEnemy": "you share an enemy",
+      "clearlyStronger": "you are clearly stronger",
+      "noSharedEnemyNotStronger": "no shared enemy, and you are not clearly stronger",
+      "noGuarantee": "they cannot yet keep their troops off your border",
+      "noArming": "they will not arm a stronger rival",
+      "dealWorthIt": "the deal is worth it to them",
+      "techPriceTooLow": "price too low: the technology is worth more to them",
+      "dealNotWorthIt": "the deal is not worth it to them",
+      "sideAgainst": "you are too far ahead: they side against you",
+      "sameLeader": "you stand against the same leader"
+    },
+    "dealFactor": {
+      "techToThem": "Technology to them",
+      "techWorth": "{{techId}}, worth {{points}} points",
+      "techFromThem": "Technology from them",
+      "techWorthAsked": "{{techId}}, worth {{points}} points, they ask {{factor}}x",
+      "paymentToThem": "Payment to them",
+      "paymentFromThem": "Payment from them",
+      "payment": "{{given}} given, {{asked}} asked",
+      "paymentByNeed": "{{given}} given, {{asked}} asked, by what they need",
+      "trade": "Trade for {{rounds}} rounds",
+      "tradeAmounts": "{{giveAmount}} {{resourceGive}} for {{getAmount}} {{resourceGet}} a round",
+      "tradeAmountsEnough": "{{giveAmount}} {{resourceGive}} for {{getAmount}} {{resourceGet}} a round, they have enough {{resourceGive}}",
+      "sharedSight": "Shared sight",
+      "sharedSightHint": "both see what the other sees",
+      "borderGuarantee": "Border guarantee",
+      "borderGuaranteeHint": "troops stay off each other's land",
+      "passage": "Right of passage",
+      "passageHint": "both may cross the other's land"
+    },
+    "tradeReason": {
+      "oneOnly": "a deal carries one technology only",
+      "unknown": "there is no such technology",
+      "notTradable": "AGI cannot be traded",
+      "notKnownToGiver": "the giver does not know {{techId}}",
+      "alreadyKnown": "{{techId}} is already known",
+      "underResearch": "{{techId}} is already known (under research)",
+      "noLibrary": "no library to keep the technology in",
+      "eraTooHigh": "era too high: {{techId}} belongs to era {{techEra}}, the receiver stands in era {{receiverEra}}",
+      "window": "time window not over yet ({{rounds}} more rounds)",
+      "resale": "{{techId}} was bought lately and cannot be sold on for {{rounds}} more rounds",
+      "requires": "Requires {{techId}}"
+    },
+    "eventForecast": {
+      "noRingNearYou": "None of the rings is near anything of yours",
+      "floodNotBefore": "It cannot reach you before round {{round}} or era {{era}}",
+      "noWaterNear": "No river or coast within {{tiles}} tiles of your capital"
+    },
+    "eventAdvice": {
+      "granaryKeepsStock": "Your granary keeps the stock from spoiling",
+      "buildGranary": "Build the granary: the stock will not spoil",
+      "noCity": "You have no city",
+      "needsCityLevel5": "Needs a city of level 5",
+      "tradeForFood": "Trade for food at the market",
+      "buildMarketFirst": "Build a market first",
+      "needsTrade": "Needs the technology Trade",
+      "spendBeforeSpoiling": "Spend food on units before it spoils",
+      "tradeSurplus": "Trade the surplus at the market",
+      "trainUnits": "Train units: the food will carry them",
+      "bringWoundedHome": "Bring wounded units into a city: they heal there",
+      "housingHeals": "Housing in a city speeds up healing",
+      "researchMedicine": "Research Medicine: the plague hurts less",
+      "damHolds": "Your dam holds the water back within {{tiles}} tiles",
+      "buildDam": "Build a dam on the water beside the land you want to keep dry: it holds the flood back within {{tiles}} tiles",
+      "needsHydraulics": "Needs the technology Hydraulics",
+      "moveOffFlood": "Move your {{count}} unit off the land that will flood: they would lose half their health",
+      "moveOffFlood_plural": "Move your {{count}} units off the land that will flood: they would lose half their health",
+      "moveOutOfRings": "Move your {{count}} unit out of the rings: they would lose most of their health",
+      "moveOutOfRings_plural": "Move your {{count}} units out of the rings: they would lose most of their health",
+      "noUnitInRing": "None of your units stands in a ring",
+      "stayCloseInFog": "Keep your army close to home and your scouts safe: you see only half as far",
+      "researchFirewalls": "Research firewalls to protect your data centres",
+      "exploreForRuin": "Send units exploring: a ruin will lie 14 to 24 tiles out",
+      "sendCommander": "Explore with a commander: only he can take the sword"
+    },
+    "rivalLine": {
+      "rusher": {
+        "offerPeace": {
+          "0": "Enough blood for now. Let us stop.",
+          "1": "My army needs rest, not you. Peace?"
+        },
+        "refuse": {
+          "0": "No. Come and take it.",
+          "1": "Your offer insults me."
+        },
+        "offerTrade": {
+          "0": "Iron for food, and no tricks.",
+          "1": "A fair swap keeps my soldiers fed."
+        },
+        "tribute": {
+          "0": "Pay, and I will put the sword away.",
+          "1": "Peace has a price. Pay it."
+        },
+        "thanks": {
+          "0": "Accepted. Do not waste it.",
+          "1": "Good. We understand each other."
+        }
+      },
+      "turtle": {
+        "offerPeace": {
+          "0": "Walls hold, but peace is cheaper.",
+          "1": "Let us both keep what we have."
+        },
+        "refuse": {
+          "0": "We need more than that.",
+          "1": "Not on these terms."
+        },
+        "offerTrade": {
+          "0": "Stone for wood, steady and for years.",
+          "1": "A long trade suits us both."
+        },
+        "tribute": {
+          "0": "A payment, and the gates stay shut.",
+          "1": "Pay for the quiet."
+        },
+        "thanks": {
+          "0": "Agreed. A sound arrangement.",
+          "1": "Thank you. It will be kept."
+        }
+      },
+      "boomer": {
+        "offerPeace": {
+          "0": "There is land for everyone. Peace?",
+          "1": "War wastes good fields. Let us end it."
+        },
+        "refuse": {
+          "0": "Not this time, friend.",
+          "1": "That does not help my cities grow."
+        },
+        "offerTrade": {
+          "0": "Food for wood: both of us grow.",
+          "1": "Let us trade and build."
+        },
+        "tribute": {
+          "0": "A small payment and we are done.",
+          "1": "Pay a little and the fields stay quiet."
+        },
+        "thanks": {
+          "0": "Wonderful, thank you!",
+          "1": "Gladly. Let us build."
+        }
+      },
+      "skyAndSea": {
+        "offerPeace": {
+          "0": "The seas are wide enough for both.",
+          "1": "Let the war end where the shore begins."
+        },
+        "refuse": {
+          "0": "The tide is against it.",
+          "1": "No. The winds say no."
+        },
+        "offerTrade": {
+          "0": "Cargo for cargo, by sea.",
+          "1": "A steady trade, ship to ship."
+        },
+        "tribute": {
+          "0": "Pay the harbour fee for peace.",
+          "1": "A tribute, and the fleet turns away."
+        },
+        "thanks": {
+          "0": "Fair winds to you.",
+          "1": "Agreed. Smooth sailing."
+        }
+      },
+      "raider": {
+        "offerPeace": {
+          "0": "The loot is thin here. Peace.",
+          "1": "I have richer targets. Let us stop."
+        },
+        "refuse": {
+          "0": "Try again with more.",
+          "1": "Ha. No."
+        },
+        "offerTrade": {
+          "0": "Take my spoils, give me yours.",
+          "1": "A quick swap, no questions."
+        },
+        "tribute": {
+          "0": "Hand it over and I leave.",
+          "1": "Pay, or I will take it."
+        },
+        "thanks": {
+          "0": "Pleasure doing business.",
+          "1": "Good. I will go elsewhere."
+        }
+      },
+      "balanced": {
+        "offerPeace": {
+          "0": "I propose we end this war.",
+          "1": "Peace would serve us both."
+        },
+        "refuse": {
+          "0": "I must decline.",
+          "1": "That does not work for me."
+        },
+        "offerTrade": {
+          "0": "I propose an even trade.",
+          "1": "Let us exchange what we can spare."
+        },
+        "tribute": {
+          "0": "Peace for a payment.",
+          "1": "I will stop, for a price."
+        },
+        "thanks": {
+          "0": "Accepted, thank you.",
+          "1": "Agreed. Thank you."
+        }
+      }
+    },
+    "diplomaticStatus": {
+      "peace": "Peace",
+      "war": "War",
+      "pact": "Non-aggression pact",
+      "alliance": "Alliance"
+    },
+    "diplomaticStatusInline": {
+      "peace": "peace",
+      "war": "war",
+      "pact": "non-aggression pact",
+      "alliance": "alliance"
+    },
+    "proposalKind": {
+      "peace": "Peace",
+      "pact": "Non-aggression pact",
+      "alliance": "Alliance",
+      "deal": "Deal"
+    },
+    "proposalKindInline": {
+      "peace": "peace",
+      "pact": "non-aggression pact",
+      "alliance": "alliance",
+      "deal": "deal"
+    },
+    "opinionWord": {
+      "hostile": "hostile",
+      "unfriendly": "unfriendly",
+      "neutral": "neutral",
+      "friendly": "friendly",
+      "devoted": "devoted"
+    },
+    "eventKind": {
+      "drought": "Drought",
+      "richHarvest": "Rich harvest",
+      "plague": "Plague",
+      "find": "Find",
+      "sword": "Magic sword",
+      "flood": "Flood",
+      "meteor": "Meteorites",
+      "fog": "Fog",
+      "rogueAi": "Rogue AI"
+    },
+    "engineActionError": {
+      "diplomacyInvalid": "diplomacyInvalid",
+      "peaceLock": "peaceLock",
+      "groupTooBig": "groupTooBig",
+      "allianceEndsGame": "allianceEndsGame",
+      "allianceLocked": "allianceLocked",
+      "alreadyProposed": "alreadyProposed",
+      "noProposal": "noProposal",
+      "notEnoughResources": "notEnoughResources",
+      "techTradeInvalid": "techTradeInvalid",
+      "gameOver": "gameOver",
+      "eliminated": "eliminated",
+      "cannotAct": "cannotAct",
+      "noEraGift": "noEraGift",
+      "masteryLocked": "masteryLocked",
+      "masteryCapReached": "masteryCapReached",
+      "masteryMaxLevel": "masteryMaxLevel",
+      "masteryTailNeedsTen": "masteryTailNeedsTen",
+      "masteryRunning": "masteryRunning",
+      "masteryWrongLevel": "masteryWrongLevel",
+      "noLibrary": "noLibrary",
+      "noUniversity": "noUniversity",
+      "universityBusy": "universityBusy"
+    },
+    "engineArmyGroup": {
+      "infantry": "Infantry",
+      "ranged": "Ranged",
+      "cavalry": "Cavalry",
+      "siege": "Siege",
+      "armour": "Armour",
+      "navy": "Navy",
+      "air": "Air"
+    },
+    "engineBreakdown": {
+      "base": "Attack",
+      "defence": "Defence",
+      "garrison": "Garrison",
+      "garrisonTower": "Tower",
+      "garrisonBarracks": "Barracks",
+      "garrisonWall": "Wall",
+      "era": "Era gap",
+      "defenderRank": {
+        "recruit": "Recruit defender",
+        "veteran": "Veteran defender",
+        "elite": "Elite defender"
+      },
+      "cap": "Defence capped at 80%",
+      "tech": "Technology",
+      "attackerRank": {
+        "recruit": "Recruit attacker",
+        "veteran": "Veteran attacker",
+        "elite": "Elite attacker"
+      },
+      "kind": "Counter",
+      "stealth": "Stealth strike",
+      "defenderTech": "Defender technology",
+      "sword": "Magic sword",
+      "laser": "Laser defence",
+      "interception": "Missile interception"
+    },
+    "engineStealthMedium": {
+      "submerged": "submerged",
+      "lowObservable": "low observable",
+      "infiltrator": "infiltrator"
+    },
+    "engineStealthDetect": {
+      "submerged": "submerged units within {{range}} tiles",
+      "lowObservable": "low observable units within {{range}} tiles",
+      "infiltrator": "infiltrator units within {{range}} tiles"
+    },
+    "engineAirBase": {
+      "airfield": "airfield, {{count}} tile",
+      "airfield_plural": "airfield, {{count}} tiles",
+      "carrier": "carrier, seat {{seat}}/{{seats}}, {{count}} tile",
+      "carrier_plural": "carrier, seat {{seat}}/{{seats}}, {{count}} tiles"
+    },
+    "engineCityRank": {
+      "village": "Village",
+      "town": "Town",
+      "city": "City",
+      "capital": "Capital",
+      "villageCapital": "Village · Capital",
+      "townCapital": "Town · Capital",
+      "cityCapital": "City · Capital"
+    },
+    "engineAiDescription": {
+      "veryEasy": "Slow to act, small ambitions and loose groups; no research. Plays one style all game.",
+      "easy": "Researches and attacks in small waves, but takes its time and fights plainly. Plays one style all game.",
+      "medium": "Gathers its army before it strikes, builds towers and a strong army, with a head start (a second settler, double start resources). Plays one style all game.",
+      "hardRules": "Acts at once, plays to win, coordinates every front, fights with full tactics and adapts its style to the game. No head start.",
+      "mediumEnhanced": "Hard with a head start: a second settler, double start resources and one tile more sight.",
+      "hard": "A trained network adapts its playstyle as the game goes, on top of the Hard logic. Plays differently from Hard; no bonus start.",
+      "mediumNext": "The next version of Medium (enhanced), in development.",
+      "veryHard": "Coming later."
+    },
+    "engineAiKind": {
+      "veryEasy": "Very easy AI",
+      "easy": "Easy AI",
+      "medium": "Medium AI",
+      "hardRules": "Hard AI",
+      "mediumEnhanced": "Very hard AI",
+      "hard": "Adaptive AI",
+      "mediumNext": "Medium (next) AI",
+      "veryHard": "Master AI"
+    },
+    "engineAiChip": {
+      "veryEasy": "AI: Very easy",
+      "easy": "AI: Easy",
+      "medium": "AI: Medium",
+      "hardRules": "AI: Hard",
+      "mediumEnhanced": "AI: Very hard",
+      "hard": "Adaptive AI",
+      "mediumNext": "AI: Medium (next)",
+      "veryHard": "AI: Master"
+    },
+    "engineMasteryLine": {
+      "infantry": "Infantry",
+      "ranged": "Ranged",
+      "cavalry": "Cavalry",
+      "siege": "Siege",
+      "fortification": "Fortification",
+      "armour": "Armour",
+      "navy": "Navy",
+      "air": "Air"
+    },
+    "engineMasteryEffect": {
+      "infantry": "{{pc}} attack and health of infantry units",
+      "ranged": "{{pc}} attack and health of ranged units",
+      "cavalry": "{{pc}} attack and health of cavalry units",
+      "armour": "{{pc}} attack and health of armour units",
+      "navy": "{{pc}} attack and health of navy units",
+      "air": "{{pc}} attack and health of air units",
+      "siege": "{{pc}} attack and health of siege units, {{pc}} damage against buildings",
+      "fortification": "{{pc}} tower damage, {{pc}} tower health, {{pc}} wall health",
+      "navyHangar": "{{pc}} attack and health of navy units, +1 hangar seat per carrier"
+    },
+    "engineMasteryNoUnits": {
+      "infantry": "You have no infantry units yet: no effect until you train some.",
+      "ranged": "You have no ranged units yet: no effect until you train some.",
+      "cavalry": "You have no cavalry units yet: no effect until you train some.",
+      "siege": "You have no siege units yet: no effect until you train some.",
+      "fortification": "You have no fortification units yet: no effect until you train some.",
+      "armour": "You have no armour units yet: no effect until you train some.",
+      "navy": "You have no navy units yet: no effect until you train some.",
+      "air": "You have no air units yet: no effect until you train some."
+    },
+    "engineMasteryReason": {
+      "notAvailable": "Not available yet",
+      "highestLevel": "Highest level reached",
+      "capReached": "Needs era {{era}} (2 levels per era)",
+      "tailNeedsTen": "Needs level {{level}} first",
+      "running": "A level of this line is being researched",
+      "noLibrary": "Needs a library",
+      "noUniversity": "Needs a university",
+      "universityBusy": "No free university",
+      "universityBusyWait": "No free university (one is free in {{rounds}} rounds)",
+      "notEnoughResources": "Not enough resources"
     }
   }
 }

@@ -1,5 +1,7 @@
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
 /// What happened to the player when a round ended (not what the computer logic
 /// did): research finished, units promoted, an era reached. Pure.
 class RoundNews {
@@ -91,7 +93,9 @@ class RoundDigest {
   static const int nearCity = 6;
 
   /// "'Round 92'" or "'Rounds 92–96'".
-  String get title => fromRound == null || fromRound == round ? 'Round $round' : 'Rounds $fromRound–$round';
+  String get title => fromRound == null || fromRound == round
+      ? tr('digestLines:digestRound', args: {'round': round})
+      : tr('digestLines:digestRounds', args: {'from': fromRound!, 'to': round});
 
   /// How many rounds the digest sums up.
   int get rounds => fromRound == null ? 1 : round - fromRound! + 1;
@@ -212,7 +216,8 @@ class RoundDigest {
       if (other == me) continue;
       final a = before.diplomacy.status(me, other), b = after.diplomacy.status(me, other);
       if (a != b) {
-        diplomacy.add('${after.playerManager.getPlayer(other)?.name ?? other}: ${a.name} → ${b.name}');
+        diplomacy.add(tr('digestLines:relation',
+            args: {'name': after.playerManager.getPlayer(other)?.name ?? other, 'from': a.name, 'to': b.name}));
       }
     }
 
@@ -256,35 +261,41 @@ class RoundDigest {
 
   /// The digest as readable lines, grouped per area (what only).
   List<(String, String)> lines() {
-    String list(Map<String, int> m) => m.entries.map((e) => '${e.value} × ${e.key}').join(', ');
+    String list(Map<String, int> m) =>
+        m.entries.map((e) => tr('digestLines:countItem', args: {'count': e.value, 'name': e.key})).join(', ');
     return [
-      if (trained.isNotEmpty) ('Training', list(trained)),
-      if (built.isNotEmpty) ('Building', list(built)),
+      if (trained.isNotEmpty) (tr('digestLines:areaTraining'), list(trained)),
+      if (built.isNotEmpty) (tr('digestLines:areaBuilding'), list(built)),
       if (researchStarted.isNotEmpty || researchDone.isNotEmpty || news.researchDone.isNotEmpty)
         (
-          'Research',
+          tr('digestLines:areaResearch'),
           [
-            if (researchStarted.isNotEmpty) 'started ${researchStarted.join(', ')}',
-            if ({...researchDone, ...news.researchDone}.isNotEmpty) 'finished ${{...researchDone, ...news.researchDone}.join(', ')}',
+            if (researchStarted.isNotEmpty)
+              tr('digestLines:researchStarted', args: {'list': researchStarted.join(', ')}),
+            if ({...researchDone, ...news.researchDone}.isNotEmpty)
+              tr('digestLines:researchFinished', args: {'list': {...researchDone, ...news.researchDone}.join(', ')}),
           ].join('; ')
         ),
       if (news.veterans > 0 || news.elites > 0)
         (
-          'Promotions',
-          [if (news.veterans > 0) '${news.veterans} to Veteran', if (news.elites > 0) '${news.elites} to Elite'].join(', ')
-        ),
-      if (news.era != null) ('Era', 'Reached era ${news.era}'),
-      if (moved > 0 || lost > 0 || enemiesGone > 0)
-        (
-          'Army and units',
+          tr('digestLines:areaPromotions'),
           [
-            if (moved > 0) '$moved ${moved == 1 ? 'unit' : 'units'} moved',
-            if (lost > 0) '$lost lost',
-            if (enemiesGone > 0) '$enemiesGone of the others gone',
+            if (news.veterans > 0) tr('digestLines:toVeteran', args: {'count': news.veterans}),
+            if (news.elites > 0) tr('digestLines:toElite', args: {'count': news.elites}),
           ].join(', ')
         ),
-      if (citiesBefore != citiesAfter) ('Cities', '$citiesBefore → $citiesAfter'),
-      if (diplomacy.isNotEmpty) ('Diplomacy', diplomacy.join('; ')),
+      if (news.era != null) (tr('digestLines:areaEra'), tr('digestLines:reachedEra', args: {'era': news.era!})),
+      if (moved > 0 || lost > 0 || enemiesGone > 0)
+        (
+          tr('digestLines:areaArmy'),
+          [
+            if (moved > 0) tr('digestLines:unitsMoved', count: moved),
+            if (lost > 0) tr('digestLines:lostCount', args: {'count': lost}),
+            if (enemiesGone > 0) tr('digestLines:enemiesGone', args: {'count': enemiesGone}),
+          ].join(', ')
+        ),
+      if (citiesBefore != citiesAfter) (tr('digestLines:areaCities'), '$citiesBefore → $citiesAfter'),
+      if (diplomacy.isNotEmpty) (tr('digestLines:areaDiplomacy'), diplomacy.join('; ')),
     ];
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'wall_plan.dart';
 
 /// A line for the player about a wall plan.
@@ -109,7 +110,7 @@ class WallPlanRunner extends ChangeNotifier {
           _plans.remove(id);
           _holds.remove(id);
           changed = true;
-          if (was != null) notices.add(PlanNotice(id, 'Architect lost: building plan dropped', warning: true));
+          if (was != null) notices.add(PlanNotice(id, tr('wallPlanNotes:architectLost'), warning: true));
         } else if (!own &&
             was != null &&
             next.turn == before.turn &&
@@ -119,7 +120,7 @@ class WallPlanRunner extends ChangeNotifier {
           _plans[id] = _plans[id]!.copyWith(paused: true);
           _holds.remove(id);
           changed = true;
-          notices.add(PlanNotice(id, 'Building plan paused: architect commanded by hand'));
+          notices.add(PlanNotice(id, tr('wallPlanNotes:pausedByHand')));
         }
       }
       if (changed) notifyListeners();
@@ -171,8 +172,11 @@ class WallPlanRunner extends ChangeNotifier {
           _plans.remove(id);
           _holds.remove(id);
           changed = true;
-          notices.add(PlanNotice(id,
-              plan.isDam ? 'Dam finished: all ${plan.total} stretches stand' : 'Wall plan finished: all ${plan.total} walls stand'));
+          notices.add(PlanNotice(
+              id,
+              plan.isDam
+                  ? tr('wallPlanNotes:damFinished', args: {'total': plan.total})
+                  : tr('wallPlanNotes:wallFinished', args: {'total': plan.total})));
           continue;
         }
         final next = plan.copyWith(built: plan.total - left.length);
@@ -189,7 +193,11 @@ class WallPlanRunner extends ChangeNotifier {
           if (before != hold) notices.add(PlanNotice(id, _holdText(hold, plan), warning: true));
         }
         if (turn.builtNow > 0) {
-          notices.add(PlanNotice(id, 'Architect built ${plan.isDam ? 'dam' : 'wall'} ${next.built} of ${next.total}'));
+          notices.add(PlanNotice(
+              id,
+              plan.isDam
+                  ? tr('wallPlanNotes:builtDam', args: {'built': next.built, 'total': next.total})
+                  : tr('wallPlanNotes:builtWall', args: {'built': next.built, 'total': next.total})));
         }
       }
     } finally {
@@ -200,11 +208,11 @@ class WallPlanRunner extends ChangeNotifier {
   }
 
   static String _holdText(PlanHold hold, WallPlan plan) {
-    final name = plan.isDam ? 'Dam plan' : 'Wall plan';
+    final dam = plan.isDam;
     return switch (hold) {
-      PlanHold.resources => '$name waits: not enough stone or wood',
-      PlanHold.noWay => '$name waits: no way to the next ${plan.isDam ? 'stretch' : 'wall'}',
-      PlanHold.notResearched => '$name waits: ${plan.isDam ? 'dams' : 'walls'} are not researched yet',
+      PlanHold.resources => tr(dam ? 'wallPlanNotes:damWaitsResources' : 'wallPlanNotes:wallWaitsResources'),
+      PlanHold.noWay => tr(dam ? 'wallPlanNotes:damWaitsNoWay' : 'wallPlanNotes:wallWaitsNoWay'),
+      PlanHold.notResearched => tr(dam ? 'wallPlanNotes:damWaitsResearch' : 'wallPlanNotes:wallWaitsResearch'),
     };
   }
 }

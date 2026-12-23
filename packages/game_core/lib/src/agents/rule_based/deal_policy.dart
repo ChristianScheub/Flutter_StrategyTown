@@ -1,5 +1,6 @@
 import '../../models/game/deal.dart';
 import '../../models/game/diplomacy_factors.dart';
+import '../../models/game/text_ref.dart';
 import '../../models/research/technology.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/era_rules.dart';
@@ -89,10 +90,15 @@ class DealWeights {
     final value = tech == null ? 0 : EraRules.valueOf(tech);
     final name = tech?.name ?? id;
     if (terms.techGive != null) {
-      return DiplomacyFactor('Technology to them', value * unitPoints / scale, '$name, worth $value points');
+      return DiplomacyFactor('Technology to them', value * unitPoints / scale, '$name, worth $value points',
+          const TextRef('dealFactor:techToThem'), TextRef('dealFactor:techWorth', {'techId': id, 'points': value}));
     }
     return DiplomacyFactor(
-        'Technology from them', -value * techSellFactor * unitPoints / scale, '$name, worth $value points, they ask ${techSellFactor}x');
+        'Technology from them',
+        -value * techSellFactor * unitPoints / scale,
+        '$name, worth $value points, they ask ${techSellFactor}x',
+        const TextRef('dealFactor:techFromThem'),
+        TextRef('dealFactor:techWorthAsked', {'techId': id, 'points': value, 'factor': techSellFactor}));
   }
 
   /// A tribute for peace: this share of its largest store, at least [tributeMin].
@@ -153,21 +159,45 @@ class DealWeights {
     final out = <DiplomacyFactor>[];
     if (terms.hasPayment) {
       final net = terms.giveTotal - terms.getTotal;
-      out.add(DiplomacyFactor(net >= 0 ? 'Payment to them' : 'Payment from them', net * unitPoints / scale,
-          '${terms.giveTotal} given, ${terms.getTotal} asked'));
+      out.add(DiplomacyFactor(
+          net >= 0 ? 'Payment to them' : 'Payment from them',
+          net * unitPoints / scale,
+          '${terms.giveTotal} given, ${terms.getTotal} asked',
+          TextRef(net >= 0 ? 'dealFactor:paymentToThem' : 'dealFactor:paymentFromThem'),
+          TextRef('dealFactor:payment', {'given': terms.giveTotal, 'asked': terms.getTotal})));
     }
     if (terms.hasTrade) {
       final net = (terms.tradeGiveAmount - terms.tradeGetAmount) * terms.rounds;
-      out.add(DiplomacyFactor('Trade for ${terms.rounds} rounds', tradeWelcome + net * tradeUnitPoints / scale,
-          '${terms.tradeGiveAmount} ${terms.tradeGive!.name} for ${terms.tradeGetAmount} ${terms.tradeGet!.name} a round'));
+      out.add(DiplomacyFactor(
+          'Trade for ${terms.rounds} rounds',
+          tradeWelcome + net * tradeUnitPoints / scale,
+          '${terms.tradeGiveAmount} ${terms.tradeGive!.name} for ${terms.tradeGetAmount} ${terms.tradeGet!.name} a round',
+          TextRef('dealFactor:trade', {'rounds': terms.rounds}),
+          TextRef('dealFactor:tradeAmounts', {
+            'giveAmount': terms.tradeGiveAmount,
+            'resourceGive': terms.tradeGive!.name,
+            'getAmount': terms.tradeGetAmount,
+            'resourceGet': terms.tradeGet!.name,
+          })));
     }
-    if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
-    if (terms.guarantee) out.add(const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land'));
-    if (terms.passage) out.add(const DiplomacyFactor('Right of passage', passagePoints, 'both may cross the other\'s land'));
+    out.addAll(_lasting(terms));
     final tech = techFactor(terms, scale: scale);
     if (tech != null) out.add(tech);
     return out;
   }
+
+  /// The factors of the lasting terms other than trade, worth the same however they are judged.
+  static List<DiplomacyFactor> _lasting(DealTerms terms) => [
+        if (terms.sight)
+          const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees',
+              TextRef('dealFactor:sharedSight'), TextRef('dealFactor:sharedSightHint')),
+        if (terms.guarantee)
+          const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land',
+              TextRef('dealFactor:borderGuarantee'), TextRef('dealFactor:borderGuaranteeHint')),
+        if (terms.passage)
+          const DiplomacyFactor('Right of passage', passagePoints, 'both may cross the other\'s land',
+              TextRef('dealFactor:passage'), TextRef('dealFactor:passageHint')),
+      ];
 
   /// A unit of a resource is worth this many times less, the more
   /// of it the AI has: up to [wealthUnit] in store every unit counts fully,
@@ -185,8 +215,12 @@ class DealWeights {
     final out = <DiplomacyFactor>[];
     if (terms.hasPayment) {
       final net = _worth(terms.give, stock) - _worth(terms.get, stock);
-      out.add(DiplomacyFactor(net >= 0 ? 'Payment to them' : 'Payment from them', net * unitPoints,
-          '${terms.giveTotal} given, ${terms.getTotal} asked, by what they need'));
+      out.add(DiplomacyFactor(
+          net >= 0 ? 'Payment to them' : 'Payment from them',
+          net * unitPoints,
+          '${terms.giveTotal} given, ${terms.getTotal} asked, by what they need',
+          TextRef(net >= 0 ? 'dealFactor:paymentToThem' : 'dealFactor:paymentFromThem'),
+          TextRef('dealFactor:paymentByNeed', {'given': terms.giveTotal, 'asked': terms.getTotal})));
     }
     if (terms.hasTrade) {
       final gets = terms.tradeGive!, gives = terms.tradeGet!;
@@ -194,13 +228,20 @@ class DealWeights {
               terms.tradeGetAmount / needScale(stock[gives] ?? 0)) *
           terms.rounds;
       final wanted = (stock[gets] ?? 0) < (stock[gives] ?? 0);
-      out.add(DiplomacyFactor('Trade for ${terms.rounds} rounds', (wanted ? tradeWelcome : 0) + net * tradeUnitPoints,
+      out.add(DiplomacyFactor(
+          'Trade for ${terms.rounds} rounds',
+          (wanted ? tradeWelcome : 0) + net * tradeUnitPoints,
           '${terms.tradeGiveAmount} ${gets.name} for ${terms.tradeGetAmount} ${gives.name} a round'
-          '${wanted ? '' : ', they have enough ${gets.name}'}'));
+              '${wanted ? '' : ', they have enough ${gets.name}'}',
+          TextRef('dealFactor:trade', {'rounds': terms.rounds}),
+          TextRef(wanted ? 'dealFactor:tradeAmounts' : 'dealFactor:tradeAmountsEnough', {
+            'giveAmount': terms.tradeGiveAmount,
+            'resourceGive': gets.name,
+            'getAmount': terms.tradeGetAmount,
+            'resourceGet': gives.name,
+          })));
     }
-    if (terms.sight) out.add(const DiplomacyFactor('Shared sight', sightPoints, 'both see what the other sees'));
-    if (terms.guarantee) out.add(const DiplomacyFactor('Border guarantee', guaranteePoints, 'troops stay off each other\'s land'));
-    if (terms.passage) out.add(const DiplomacyFactor('Right of passage', passagePoints, 'both may cross the other\'s land'));
+    out.addAll(_lasting(terms));
     // A technology is worth what a unit is worth to a player with this much in store (on average).
     final mean = stock.values.isEmpty ? 0 : stock.values.fold(0, (a, b) => a + b) ~/ stock.length;
     final tech = techFactor(terms, scale: needScale(mean));

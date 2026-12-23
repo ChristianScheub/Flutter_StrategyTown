@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_service.dart';
 import 'auto_upgrade_settings.dart';
+import '../../l10n/app_texts.dart';
 
 /// Raises the farms, mines and lumber camps of the human player by itself at
 /// the start of each of the player's turns, as far as it pays back soon
@@ -160,17 +161,18 @@ class AutoUpgradeResult {
         final levels = [for (final u in upgrades) if (u.$1 == t) u.$2];
         if (levels.isEmpty) continue;
         levels.sort();
-        final to = levels.first == levels.last ? 'level ${levels.last}' : 'levels ${levels.first}-${levels.last}';
-        parts.add('${levels.length} ${_name(t, levels.length)} to $to');
+        final to = levels.first == levels.last
+            ? tr('autoUpgradeNotes:msgToLevel', args: {'level': levels.last})
+            : tr('autoUpgradeNotes:msgToLevels', args: {'from': levels.first, 'to': levels.last});
+        parts.add(tr('autoUpgradeNotes:msgPartTo', args: {'count': levels.length, 'what': _name(t, levels.length), 'to': to}));
       }
-      return 'Auto-upgrade: ${parts.join(', ')}${capped ? ' (limit $cap a round)' : ''}';
+      return tr('autoUpgradeNotes:msgDone',
+          args: {'parts': parts.join(', ')}) + (capped ? tr('autoUpgradeNotes:msgCapped', args: {'cap': cap}) : '');
     }
     if (eligible == 0) return null;
-    if (withinLimit == 0) return 'Auto-upgrade: nothing done, every upgrade pays back in more than $limit rounds';
-    if (reserved > 0) {
-      return 'Auto-upgrade: nothing done, the rest would use up the reserve (a quarter of each resource is kept)';
-    }
-    return 'Auto-upgrade: nothing done, nothing affordable yet';
+    if (withinLimit == 0) return tr('autoUpgradeNotes:msgPayback', args: {'limit': limit});
+    if (reserved > 0) return tr('autoUpgradeNotes:msgReserve');
+    return tr('autoUpgradeNotes:msgNothingAffordable');
   }
 
   /// The building [id] of [buildings], or null. An upgrade keeps the place of

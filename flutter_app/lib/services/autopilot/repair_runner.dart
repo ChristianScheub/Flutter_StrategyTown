@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_service.dart';
 import 'repair_settings.dart';
+import '../../l10n/app_texts.dart';
 
 /// Sets the self-repair of the player's buildings by itself (app only): every
 /// building in the chosen scope gets the ordinary [SetAutoRepair] command, at
@@ -114,10 +115,10 @@ class RepairRunner extends ChangeNotifier {
     } finally {
       _running = false;
     }
-    last = set == 0 ? const [] : ['$set ${set == 1 ? 'building repairs' : 'buildings repair'} itself'];
+    last = set == 0 ? const [] : [tr('repairRunner:selfRepair', count: set)];
     notifyListeners();
     if (set > 0 && !quiet) {
-      onNotices?.call([AutoNotice('', AutoNoticeKind.repair, 'Repairs: ${last.first}')]);
+      onNotices?.call([AutoNotice('', AutoNoticeKind.repair, tr('repairRunner:notice', args: {'text': last.first}))]);
     }
   }
 }

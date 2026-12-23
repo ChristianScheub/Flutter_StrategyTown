@@ -1,5 +1,6 @@
 import '../models/game/deal.dart';
 import '../models/game/game_state.dart';
+import '../models/game/text_ref.dart';
 import '../models/research/technology.dart';
 import 'action_result.dart';
 import 'era_rules.dart';
@@ -10,7 +11,10 @@ import 'research_rules.dart';
 class TechTradeProblem {
   final TechTradeRule rule;
   final String reason;
-  const TechTradeProblem(this.rule, this.reason);
+
+  /// [reason] as a key and values, for other languages.
+  final TextRef? reasonRef;
+  const TechTradeProblem(this.rule, this.reason, [this.reasonRef]);
 
   @override
   String toString() => reason;
@@ -78,43 +82,57 @@ class TechTradeRules {
       {TechTree tree = TechTree.standard}) {
     if (!terms.hasTech) return null;
     if (terms.techGive != null && terms.techGet != null) {
-      return const TechTradeProblem(TechTradeRule.oneOnly, 'a deal carries one technology only');
+      return const TechTradeProblem(
+          TechTradeRule.oneOnly, 'a deal carries one technology only', TextRef('tradeReason:oneOnly'));
     }
     final (giver, receiver, id) = transferOf(from, to, terms)!;
     final tech = tree.byId(id);
     if (tech == null || !tech.implemented) {
-      return const TechTradeProblem(TechTradeRule.unknown, 'there is no such technology');
+      return const TechTradeProblem(
+          TechTradeRule.unknown, 'there is no such technology', TextRef('tradeReason:unknown'));
     }
-    if (!tech.tradable) return const TechTradeProblem(TechTradeRule.notTradable, 'AGI cannot be traded');
+    if (!tech.tradable) {
+      return const TechTradeProblem(
+          TechTradeRule.notTradable, 'AGI cannot be traded', TextRef('tradeReason:notTradable'));
+    }
     final have = state.researchOf(giver);
     final got = state.researchOf(receiver);
     if (!have.completed.contains(id)) {
-      return TechTradeProblem(TechTradeRule.notKnownToGiver, 'the giver does not know ${tech.name}');
+      return TechTradeProblem(TechTradeRule.notKnownToGiver, 'the giver does not know ${tech.name}',
+          TextRef('tradeReason:notKnownToGiver', {'techId': id}));
     }
     if (got.completed.contains(id)) {
-      return TechTradeProblem(TechTradeRule.alreadyKnown, '${tech.name} is already known');
+      return TechTradeProblem(TechTradeRule.alreadyKnown, '${tech.name} is already known',
+          TextRef('tradeReason:alreadyKnown', {'techId': id}));
     }
     if (got.active.values.any((a) => a.techId == id)) {
-      return TechTradeProblem(TechTradeRule.alreadyKnown, '${tech.name} is already known (under research)');
+      return TechTradeProblem(TechTradeRule.alreadyKnown, '${tech.name} is already known (under research)',
+          TextRef('tradeReason:underResearch', {'techId': id}));
     }
     if (!ResearchRules.hasLibrary(state, receiver)) {
-      return const TechTradeProblem(TechTradeRule.noLibrary, 'no library to keep the technology in');
+      return const TechTradeProblem(
+          TechTradeRule.noLibrary, 'no library to keep the technology in', TextRef('tradeReason:noLibrary'));
     }
     final era = EraRules.eraOf(state, receiver, tree: tree);
     if (tech.era > era) {
       return TechTradeProblem(
           TechTradeRule.eraTooHigh,
           'era too high: ${tech.name} belongs to era ${EraRules.romanOf(tech.era)}, '
-          'the receiver stands in era ${EraRules.romanOf(era)}');
+          'the receiver stands in era ${EraRules.romanOf(era)}',
+          TextRef('tradeReason:eraTooHigh',
+              {'techId': id, 'techEra': EraRules.romanOf(tech.era), 'receiverEra': EraRules.romanOf(era)}));
     }
     final wait = windowLeft(state, giver, receiver);
     if (wait > 0) {
-      return TechTradeProblem(TechTradeRule.window, 'time window not over yet ($wait more rounds)');
+      return TechTradeProblem(TechTradeRule.window, 'time window not over yet ($wait more rounds)',
+          TextRef('tradeReason:window', {'rounds': wait}));
     }
     final resale = resaleLeft(state, giver, id);
     if (resale > 0) {
       return TechTradeProblem(
-          TechTradeRule.resale, '${tech.name} was bought lately and cannot be sold on for $resale more rounds');
+          TechTradeRule.resale,
+          '${tech.name} was bought lately and cannot be sold on for $resale more rounds',
+          TextRef('tradeReason:resale', {'techId': id, 'rounds': resale}));
     }
     return null;
   }

@@ -34,7 +34,7 @@ void main() {
                 myBuildings: mine,
                 myUnits: units,
                 enemyBuildings: theirs,
-                camera: camera,
+                view: MiniMapView.iso(camera),
                 onJump: (_) {},
               ),
             ),

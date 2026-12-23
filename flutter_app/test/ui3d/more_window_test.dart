@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_city_frontend/ui_scene/map_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -16,12 +17,13 @@ void main() {
   setUp(calls.clear);
 
   Future<void> open(WidgetTester tester,
-      {Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false}) async {
+      {Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final state = eraWorld();
     await tester.pumpWidget(ProviderScope(
+      overrides: [if (realistic) mapStyleProvider.overrideWith((ref) => MapStyleNotifier(initial: MapStyle.realistic))],
       child: MediaQuery(
         data: MediaQueryData(size: size),
         child: MaterialApp(
@@ -227,12 +229,13 @@ void main() {
     final keys = {for (final m in RegExp(r"case '([a-z_0-9]+)'").allMatches(body)) m.group(1)!}
       ..removeAll({'statistics', 'diplomacy', 'research'});
     expect(keys, isNotEmpty);
-    await open(tester);
+    // "Map detail" is only there with the realistic map.
+    await open(tester, realistic: true);
     final reached = <String>{};
     final pages = {
       'saveload': ['save', 'load', 'autosave', 'load_autosave', 'new_game', 'main_menu'],
       'players': ['player_management', 'switch_player'],
-      'settings': ['ai_difficulty', 'recording', 'map_style'],
+      'settings': ['ai_difficulty', 'recording', 'map_style', 'map_quality'],
       'help': ['first_steps', 'how_to_play'],
     };
     for (final p in pages.entries) {
