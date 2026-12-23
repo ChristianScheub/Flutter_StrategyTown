@@ -193,7 +193,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       final v = _uViews[id];
       if (v == null) continue;
       final node = _unitNode(_colors[id]!);
-      if (v.own && v.dimmed) _ownerTint.fade(node);
+      if (v.own && v.dimmed) _ownerTint.conceal(node, naval: v.isNaval);
       _uNodes[id] = node;
       _uKeys[id] = _uWanted[id]!;
       scene.add(node);
@@ -325,7 +325,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     }
     final view = _uViews[id]!;
     _tint(model, entry.ownerMaterial, _tone(_colors[id]!, !view.own && view.dimmed));
-    if (view.own && view.dimmed) _ownerTint.fade(model);
+    if (view.own && view.dimmed) _ownerTint.conceal(model, naval: view.isNaval);
     final rig = AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
     if (rig != null) {
       _setShadows(model, _unitShadows);
