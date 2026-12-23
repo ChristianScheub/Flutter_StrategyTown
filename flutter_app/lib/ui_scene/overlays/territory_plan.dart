@@ -52,15 +52,15 @@ class TerritoryPlan extends OverlayPlan {
       if (other != null) (inner[other] ??= []).add(seg);
     }
     for (final segs in byOwner.values) {
-      GroundShapes.edges(out, h, segs, 0.075, shadow, lift: 0.02);
+      GroundShapes.edges(out, h, segs, 0.09, shadow, lift: 0.02);
       yield null;
     }
     for (final entry in byOwner.entries) {
-      GroundShapes.edges(out, h, entry.value, 0.045, OverlayStyle.c(tone(entry.key), 0.85), lift: 0.03);
+      GroundShapes.edges(out, h, entry.value, 0.055, OverlayStyle.c(tone(entry.key), 1), lift: 0.03);
       yield null;
     }
     for (final entry in inner.entries) {
-      GroundShapes.edges(out, h, entry.value, 0.022, OverlayStyle.c(tone(entry.key), 0.85), lift: 0.04);
+      GroundShapes.edges(out, h, entry.value, 0.027, OverlayStyle.c(tone(entry.key), 1), lift: 0.04);
       yield null;
     }
   }

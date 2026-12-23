@@ -49,12 +49,12 @@ Float64List _rgb(int hex) => Float64List.fromList([
 
 
 // The palette as plain constants: the pixel loop reads them without a lookup.
-const double _grassLightR = 122 / 255;
-const double _grassLightG = 149 / 255;
-const double _grassLightB = 72 / 255;
-const double _grassDarkR = 94 / 255;
-const double _grassDarkG = 124 / 255;
-const double _grassDarkB = 56 / 255;
+const double _grassLightR = 128 / 255;
+const double _grassLightG = 148 / 255;
+const double _grassLightB = 70 / 255;
+const double _grassDarkR = 100 / 255;
+const double _grassDarkG = 122 / 255;
+const double _grassDarkB = 54 / 255;
 const double _dirtR = 143 / 255;
 const double _dirtG = 123 / 255;
 const double _dirtB = 90 / 255;
@@ -70,21 +70,21 @@ const double _forestColourB = 44 / 255;
 const double _sandR = 198 / 255;
 const double _sandG = 184 / 255;
 const double _sandB = 142 / 255;
-const double _rockLightR = 143 / 255;
-const double _rockLightG = 135 / 255;
-const double _rockLightB = 122 / 255;
-const double _rockDarkR = 95 / 255;
-const double _rockDarkG = 89 / 255;
-const double _rockDarkB = 79 / 255;
+const double _rockLightR = 140 / 255;
+const double _rockLightG = 129 / 255;
+const double _rockLightB = 110 / 255;
+const double _rockDarkR = 92 / 255;
+const double _rockDarkG = 82 / 255;
+const double _rockDarkB = 68 / 255;
 const double _snowColourR = 242 / 255;
 const double _snowColourG = 244 / 255;
 const double _snowColourB = 247 / 255;
-const double _deepWaterR = 28 / 255;
-const double _deepWaterG = 90 / 255;
-const double _deepWaterB = 126 / 255;
-const double _shallowWaterR = 87 / 255;
-const double _shallowWaterG = 176 / 255;
-const double _shallowWaterB = 176 / 255;
+const double _deepWaterR = 30 / 255;
+const double _deepWaterG = 66 / 255;
+const double _deepWaterB = 90 / 255;
+const double _shallowWaterR = 80 / 255;
+const double _shallowWaterG = 126 / 255;
+const double _shallowWaterB = 128 / 255;
 const double _foamColourR = 244 / 255;
 const double _foamColourG = 251 / 255;
 const double _foamColourB = 255 / 255;
@@ -563,9 +563,11 @@ b += (pal[2] * k_ - b) * w_;
     );
     if (rockShare > 0) {
       final strata = 0.85 + 0.3 * _fbmCell(_cStrata, wx * 0.6, wz * 3.2, 1.2);
-      final rr = (_rockLightR * (1 - fine) + _rockDarkR * fine) * strata;
-      final rg = (_rockLightG * (1 - fine) + _rockDarkG * fine) * strata;
-      final rb = (_rockLightB * (1 - fine) + _rockDarkB * fine) * strata;
+      // Earthy brown patches in the rock, so that a mountain is not one smooth grey.
+      final soil = _clamp01((_cv[5] - 0.45) * 2.5) * 0.6;
+      final rr = ((_rockLightR * (1 - fine) + _rockDarkR * fine) * (1 - soil) + 126 / 255 * soil) * strata;
+      final rg = ((_rockLightG * (1 - fine) + _rockDarkG * fine) * (1 - soil) + 104 / 255 * soil) * strata;
+      final rb = ((_rockLightB * (1 - fine) + _rockDarkB * fine) * (1 - soil) + 76 / 255 * soil) * strata;
       {
 final cr_ = rr;
 final cg_ = rg;
@@ -622,7 +624,7 @@ b += (_sandB - b) * w_;
     if (shore > 0) {
       final foam = shore * (0.6 + 0.4 * _vnCell(_cFoam, wx * 12, wz * 12));
       {
-final w_ = foam * 0.55;
+final w_ = foam * 0.3;
 r += (_foamColourR - r) * w_;
 g += (_foamColourG - g) * w_;
 b += (_foamColourB - b) * w_;

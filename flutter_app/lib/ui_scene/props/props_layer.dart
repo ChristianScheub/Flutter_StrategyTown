@@ -12,6 +12,7 @@ import '../realistic/scene_debug.dart';
 import '../terrain/terrain_height.dart';
 import 'prop_chunk_book.dart';
 import 'prop_placer.dart';
+import 'prop_tint.dart';
 import 'vegetation_table.dart';
 
 /// Trees, rocks and bushes, drawn with instanced models.
@@ -267,7 +268,13 @@ class PropsLayer implements SceneLayer, BusyLayer {
       if (mesh == null) continue;
       final offset = _offsetFromRoot(node);
       for (final primitive in mesh.primitives) {
-        parts.add(_Part(primitive.geometry, primitive.material, offset));
+        final material = primitive.material;
+        final tint = material is PhysicallyBasedMaterial ? propTints[material.name] : null;
+        if (tint != null) {
+          final alpha = (material as PhysicallyBasedMaterial).baseColorFactor.w;
+          material.baseColorFactor = vm.Vector4(tint.$1, tint.$2, tint.$3, alpha);
+        }
+        parts.add(_Part(primitive.geometry, material, offset));
       }
     }
     return parts;
