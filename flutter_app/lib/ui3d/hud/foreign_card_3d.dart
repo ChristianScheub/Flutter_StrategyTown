@@ -354,7 +354,7 @@ class ForeignCard3D extends StatelessWidget {
           ),
           child: u != null
               ? ModelIcon.unit(u.type, owner: color, size: portrait * 0.82)
-              : ModelIcon.building(b!.type, owner: color, size: portrait * 0.82),
+              : ModelIcon.building(b!.type, ownerId: b.ownerID, owner: color, size: portrait * 0.82),
         ),
         const SizedBox(width: 10),
         Expanded(

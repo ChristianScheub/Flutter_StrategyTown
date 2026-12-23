@@ -1060,7 +1060,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           child: unit != null
               ? ModelIcon.unit(unit.type, owner: mine ? HudStyle.own : HudStyle.bad, size: portrait * 0.82)
               : building != null
-                  ? ModelIcon.building(building.type, owner: mine ? HudStyle.own : HudStyle.bad, size: portrait * 0.82)
+                  ? ModelIcon.building(building.type, ownerId: building.ownerID, owner: mine ? HudStyle.own : HudStyle.bad, size: portrait * 0.82)
                   : Text(emoji, style: TextStyle(fontSize: portrait * 0.48)),
         ),
         const SizedBox(width: 10),
