@@ -587,28 +587,29 @@ class HuntModule {
     final land = mem.huntLand;
     // The rival's land round the goal.
     final theirs = <int>{Position.hashKey(goal.x, goal.y)};
-    final queue = <Position>[goal];
-    for (var i = 0; i < queue.length && theirs.length < 20000; i++) {
-      final p = queue[i];
+    // The tiles found, in the order found (two lists of numbers: no object per tile).
+    final xs = <int>[goal.x], ys = <int>[goal.y];
+    for (var i = 0; i < xs.length && theirs.length < 20000; i++) {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final x = p.x + d.$1, y = p.y + d.$2;
+        final x = xs[i] + d.$1, y = ys[i] + d.$2;
         final k = Position.hashKey(x, y);
         if (theirs.contains(k) || !map.isWalkableAt(x, y)) continue;
         theirs.add(k);
-        queue.add(Position(x: x, y: y));
+        xs.add(x);
+        ys.add(y);
       }
     }
     final built = {for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y)};
     // Over the water from their shore, nearest the goal first, until my shore.
     final shore = <Position>[];
     final parent = <int, Position?>{};
-    for (final p in queue) {
+    for (var i = 0; i < xs.length; i++) {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final w = Position(x: p.x + d.$1, y: p.y + d.$2);
-        final k = Position.hashKey(w.x, w.y);
-        if (parent.containsKey(k) || map.getTileAt(w.x, w.y).type != TileType.water || built.contains(k)) continue;
+        final x = xs[i] + d.$1, y = ys[i] + d.$2;
+        final k = Position.hashKey(x, y);
+        if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water || built.contains(k)) continue;
         parent[k] = null;
-        shore.add(w);
+        shore.add(Position(x: x, y: y));
       }
     }
     shore.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));

@@ -98,16 +98,24 @@ class GameEventLog {
     // has nothing to tell.
     final buildingsChanged = !identical(before.buildings, after.buildings);
     final unitsChanged = !identical(before.units, after.units);
-    // Most commands change one or two entries: where both lists hold the same
-    // ids in the same order, each entry is compared with its counterpart
-    // only (same lines as the look-up by id, without building maps).
-    final sameBuildings = !buildingsChanged || _sameIds(before.buildings, after.buildings, (b) => b.id);
-    final afterBuildings =
-        sameBuildings ? const <String, Building>{} : {for (final b in after.buildings) b.id: b};
+    // Most commands change one or two entries, or add one at the end: where the
+    // entries of [before] stand at the same places (by id), each is compared
+    // with its counterpart only (same lines as the look-up by id, without
+    // building maps). One entry gone from between them: compared by place too.
+    final sameBuildings = !buildingsChanged || _keepsPlaces(before.buildings, after.buildings, (b) => b.id);
+    final goneBuilding =
+        sameBuildings || !buildingsChanged ? -1 : _goneAt(before.buildings, after.buildings, (b) => b.id);
+    final afterBuildings = sameBuildings || goneBuilding >= 0
+        ? const <String, Building>{}
+        : {for (final b in after.buildings) b.id: b};
     for (var i = 0; buildingsChanged && i < before.buildings.length; i++) {
       final b = before.buildings[i];
       if (sameBuildings && identical(b, after.buildings[i])) continue;
-      final now = sameBuildings ? after.buildings[i] : afterBuildings[b.id];
+      final now = sameBuildings
+          ? after.buildings[i]
+          : goneBuilding >= 0
+              ? (i == goneBuilding ? null : after.buildings[i < goneBuilding ? i : i - 1])
+              : afterBuildings[b.id];
       if (now == null) {
         out.add('  DESTROYED ${b.type.name} ${_p(b.position)} of ${b.ownerID} by $actor');
       } else if (now.ownerID != b.ownerID) {
@@ -129,10 +137,10 @@ class GameEventLog {
       }
       return out;
     }
-    final sameUnits = !unitsChanged || _sameIds(before.units, after.units, (u) => u.id);
+    final sameUnits = !unitsChanged || _keepsPlaces(before.units, after.units, (u) => u.id);
     // One unit gone (fallen) and the others in the same order: each entry is
     // compared with its counterpart by place as well.
-    final gone = sameUnits || !unitsChanged ? -1 : _goneAt(before.units, after.units);
+    final gone = sameUnits || !unitsChanged ? -1 : _goneAt(before.units, after.units, (u) => u.id);
     final afterUnits =
         sameUnits || gone >= 0 ? const <String, Unit>{} : {for (final u in after.units) u.id: u};
     for (var i = 0; unitsChanged && i < before.units.length; i++) {
@@ -154,12 +162,12 @@ class GameEventLog {
     return out;
   }
 
-  /// The place in [before] of the one unit not in [now] when every other
-  /// unit stands in [now] in the same order (by id); -1 otherwise.
-  static int _goneAt(List<Unit> before, List<Unit> now) {
+  /// The place in [before] of the one entry not in [now] when every other
+  /// entry stands in [now] in the same order (by id); -1 otherwise.
+  static int _goneAt<T>(List<T> before, List<T> now, String Function(T) id) {
     final n = now.length;
     if (before.length != n + 1) return -1;
-    bool same(Unit a, Unit b) => identical(a, b) || a.id == b.id;
+    bool same(T a, T b) => identical(a, b) || id(a) == id(b);
     var gone = 0;
     while (gone < n && same(before[gone], now[gone])) {
       gone++;
@@ -170,10 +178,10 @@ class GameEventLog {
     return gone;
   }
 
-  /// Whether [a] and [b] hold entries with the same ids in the same order
-  /// (ids are unique within a list).
-  static bool _sameIds<T>(List<T> a, List<T> b, String Function(T) id) {
-    if (a.length != b.length) return false;
+  /// Whether every entry of [a] has its id at the same place in [b], which may
+  /// hold more after them (ids are unique within a list).
+  static bool _keepsPlaces<T>(List<T> a, List<T> b, String Function(T) id) {
+    if (a.length > b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (!identical(a[i], b[i]) && id(a[i]) != id(b[i])) return false;
     }
