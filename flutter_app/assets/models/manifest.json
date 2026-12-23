@@ -627,7 +627,7 @@
     },
     {
       "id": "asw_helicopter",
-      "file": "scout_plane.glb",
+      "file": "asw_helicopter.glb",
       "kind": "aswHelicopter",
       "era": "*",
       "tier": 1,
@@ -640,7 +640,7 @@
     },
     {
       "id": "transport_helicopter",
-      "file": "transport_plane.glb",
+      "file": "transport_helicopter.glb",
       "kind": "transportHelicopter",
       "era": "*",
       "tier": 1,
@@ -1378,6 +1378,19 @@
       "ownerMaterial": "owner_cloth",
       "attachments": {},
       "status": "draft"
+    },
+    {
+      "id": "attack_helicopter",
+      "file": "attack_helicopter.glb",
+      "kind": "attackHelicopter",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
     }
   ],
   "textures": {
@@ -1427,6 +1440,18 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "asw_helicopter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
+    "attack_helicopter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "barracks.glb": {
@@ -2133,6 +2158,12 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "transport_helicopter.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "transport_plane.glb": {
