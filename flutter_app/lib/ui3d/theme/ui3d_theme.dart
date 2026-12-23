@@ -11,29 +11,29 @@ class Ui3dTheme {
 
   // Terrain ----------------------------------------------------------------
 
-  static const Color grass = Color(0xFF7FB04A);
-  static const Color grassDry = Color(0xFFA7B65A);
-  static const Color forestFloor = Color(0xFF4E7F35);
-  static const Color rock = Color(0xFF8C8276);
-  static const Color rockDark = Color(0xFF6B635A);
-  static const Color snow = Color(0xFFEDEFF2);
-  static const Color sand = Color(0xFFD9C48C);
-  static const Color waterShallow = Color(0xFF4FA6C8);
-  static const Color waterDeep = Color(0xFF1F5F8F);
+  static const Color grass = Color(0xFF74904A);
+  static const Color grassDry = Color(0xFF979A5E);
+  static const Color forestFloor = Color(0xFF4B6235);
+  static const Color rock = Color(0xFF877F74);
+  static const Color rockDark = Color(0xFF66605A);
+  static const Color snow = Color(0xFFDCDFE2);
+  static const Color sand = Color(0xFFAE9D74);
+  static const Color waterShallow = Color(0xFF50798A);
+  static const Color waterDeep = Color(0xFF2C4B63);
 
   // Trees ------------------------------------------------------------------
 
   static const Color trunk = Color(0xFF5B3A1E);
-  static const Color pine = Color(0xFF2F6B32);
-  static const Color pineLight = Color(0xFF4C8D45);
-  static const Color leaf = Color(0xFF3F8A3A);
-  static const Color leafLight = Color(0xFF6DB255);
+  static const Color pine = Color(0xFF2F4A33);
+  static const Color pineLight = Color(0xFF46643F);
+  static const Color leaf = Color(0xFF466234);
+  static const Color leafLight = Color(0xFF67803F);
 
   // Resources --------------------------------------------------------------
 
-  static const Color stone = Color(0xFFB9B3AA);
+  static const Color stone = Color(0xFFADA597);
   static const Color iron = Color(0xFFA0583A);
-  static const Color berry = Color(0xFFB0283C);
+  static const Color berry = Color(0xFF8E3040);
   static const Color fish = Color(0xFFDDE8EE);
 
   // Overlays ---------------------------------------------------------------
@@ -45,7 +45,7 @@ class Ui3dTheme {
   /// Move tiles an enemy tower can shoot at: amber stripes (red stays the
   /// colour of what one can attack).
   static const Color towerFire = Color(0xFFFFB020);
-  static const Color foam = Color(0xFFF4FBFF);
+  static const Color foam = Color(0xFFD3DEDF);
 
   /// How bright unexplored land still is (0 black, 1 unchanged).
   static const double fogBrightness = 0.32;

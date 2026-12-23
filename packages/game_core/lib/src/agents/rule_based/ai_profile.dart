@@ -419,6 +419,10 @@ class AiExperiment {
   /// in one game. Empty in play.
   static final Set<String> eachRound = {};
 
+  /// Simulations: computer players that may step back by land, as before
+  /// 'noStepBack', to compare both ways in one game. Empty in play.
+  static final Set<String> stepBack = {};
+
   /// The most soldiers 'massArmy' adds to a round. A variable so that
   /// simulations can try other numbers.
   static int maxExtraRecruits = 12;
