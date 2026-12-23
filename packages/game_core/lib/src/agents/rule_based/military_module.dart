@@ -40,13 +40,18 @@ class MilitaryModule {
   final Map<String, bool> _breakable = {};
 
 
-  bool _canBreak(Building tower) => _breakable[tower.id] ??= _view().canBreak(tower) || takenAnyway(tower);
+  bool _canBreak(Building tower) => _breakable[tower.id] ??= _view().canBreak(tower);
 
-  /// A city centre does not shoot: with no tower covering it, the units next to
-  /// it lose nothing, so a player that plays to win goes on with it however
-  /// many rounds the breach takes (it only needs to do more than the repair).
+  /// The same for [takenAnyway].
+  final Map<String, bool> _anyway = {};
+
+  /// A city centre does not shoot: with no tower covering it, the units that
+  /// reach it lose nothing, so a player that plays to win hits it however many
+  /// rounds the breach takes (the army only needs to do more than the repair).
   /// Public so that a test can ask.
-  bool takenAnyway(Building b) {
+  bool takenAnyway(Building b) => _anyway[b.id] ??= _takenAnyway(b);
+
+  bool _takenAnyway(Building b) {
     if (b.type != BuildingType.cityCenter || !plan.profile.has(AiLevels.playsToWin) || !AiExperiment.on('openCity')) return false;
     final v = _view();
     return !v.inTowerRange(b.position) && v.roundsToBreach(b) != null;
@@ -54,6 +59,7 @@ class MilitaryModule {
 
   void run() {
     _breakable.clear();
+    _anyway.clear();
     _gathered.clear();
     FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = _view();
@@ -1114,7 +1120,7 @@ class MilitaryModule {
           }
         } else if (b.type == BuildingType.flakTower) {
           score = 2.0;
-        } else if (!_canBreak(b)) {
+        } else if (!_canBreak(b) && !takenAnyway(b)) {
           continue;
         } else {
           score = unit.isSiege || ranged ? 9.0 : 5.0;
