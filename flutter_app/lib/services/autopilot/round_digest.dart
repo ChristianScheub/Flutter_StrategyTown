@@ -170,7 +170,10 @@ class RoundDigest {
   /// What changed for [me] between [before] and [after].
   static RoundDigest between(GameState before, GameState after, String me) {
     String unitName(UnitType t) => UnitFactory.createUnit(t, const Position(x: 0, y: 0), ownerID: '').spec.name;
-    final knownUnits = {for (final u in before.units) u.id: u};
+    // Only my units and buildings can be trained or built: their ids are looked up in the state before, so that no
+    // map or set of everything on the map is made each round.
+    final myUnitIds = {for (final u in after.units) if (u.ownerID == me) u.id};
+    final knownUnits = {for (final u in before.units) if (myUnitIds.contains(u.id)) u.id: u};
     final trained = <String, int>{};
     var moved = 0;
     for (final u in after.units) {
@@ -186,10 +189,14 @@ class RoundDigest {
     final lost = before.units.where((u) => u.ownerID == me && !afterIds.contains(u.id)).length;
     final enemiesGone = before.units.where((u) => u.ownerID != me && !afterIds.contains(u.id)).length;
 
-    final knownBuildings = {for (final b in before.buildings) b.id};
+    // My buildings that did not stand before, whoever held them then (a captured one was not built).
+    final newIds = {for (final b in after.buildings) if (b.ownerID == me) b.id};
+    for (final b in before.buildings) {
+      newIds.remove(b.id);
+    }
     final built = <String, int>{};
     for (final b in after.buildings) {
-      if (b.ownerID == me && !knownBuildings.contains(b.id)) {
+      if (b.ownerID == me && newIds.contains(b.id)) {
         final name = BuildingSpecs.of(b.type).name;
         built[name] = (built[name] ?? 0) + 1;
       }
