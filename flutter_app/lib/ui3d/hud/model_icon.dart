@@ -33,6 +33,13 @@ class ModelIcon extends StatelessWidget {
       );
 }
 
+/// Paints the model of [unit] or [building] as [ModelIcon] does, for a portrait
+/// that frames it its own way. Throws for a model that cannot be made out of
+/// context.
+void paintModelIcon(Canvas canvas, Size size,
+        {UnitType? unit, BuildingType? building, Color owner = Ui3dTheme.ownColor}) =>
+    _ModelIconPainter.draw(canvas, size, unit, building, owner);
+
 @visibleForTesting
 void debugDrawModelIcon(Canvas canvas, Size size, {UnitType? unit, BuildingType? building}) =>
     _ModelIconPainter.draw(canvas, size, unit, building, const Color(0xFF3B82F6));

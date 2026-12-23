@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../ui3d/codex/codex_window.dart';
 import '../ui3d/widgets/map_still.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../providers/scenario_providers.dart';
@@ -1444,6 +1445,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             break;
           case 'how_to_play':
             _howToPlay();
+            break;
+          case 'encyclopedia':
+            CodexWindow.open(context, state: ref.read(gameStateProvider));
             break;
         }
   }
