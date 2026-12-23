@@ -25,6 +25,7 @@ import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/by_identity.dart';
 import '../render/land_signs.dart';
 import '../render/territory_view.dart';
 import '../render/refresh_probe.dart';
@@ -879,7 +880,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   // Visible water, kept while the view stays on the same tiles.
-  (TileRect, Object, int)? _waterKey;
+  (TileRect, int, int)? _waterKey;
   List<WaterTile> _water = const [];
 
   /// Below this zoom the water's glitter is too small to see, and the clock
@@ -893,7 +894,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   List<WaterTile> _visibleWater(SeenLookup? seen) {
     if (_camera.zoom < _waterFxZoom) return const [];
     final r = _camera.visibleTiles(maxZ: 0, above: 0);
-    final key = (r, widget.map as Object, _seenVersion);
+    // (the water asks only the kind of each tile; maps compared by value would be gone through tile by tile)
+    final key = (r, _farStamp(), _seenVersion);
     if (key != _waterKey) {
       _waterKey = key;
       _water = WaterEffects.collect(r, _tileAt, seen);
@@ -1406,7 +1408,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                           devicePixelRatio: dpr,
                           tileAt: _lookAt,
                           seen: seen,
-                          mapVersion: widget.map,
+                          mapVersion: ByIdentity(widget.map),
                           seenVersion: _seenVersion,
                           tick: _tick,
                           onError: _fail,

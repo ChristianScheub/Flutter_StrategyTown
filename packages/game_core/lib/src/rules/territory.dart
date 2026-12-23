@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:typed_data';
 
 import '../models/buildings/building.dart';
@@ -93,7 +94,19 @@ final class Territory {
   }
 
   /// The players that own a building, and so may own land (worked out once per territory).
-  late final Set<String> owners = {for (final s in sources) s.ownerId};
+  late final Set<String> owners = _owners();
+
+  Set<String> _owners() {
+    final owners = <String>{};
+    // The sources of one owner mostly follow each other.
+    String? last;
+    for (final s in sources) {
+      final owner = s.ownerId;
+      if (identical(owner, last)) continue;
+      owners.add(last = owner);
+    }
+    return owners;
+  }
 
   // ---- the territory of a state ---------------------------------------------------
 
@@ -217,7 +230,7 @@ final class Territory {
     for (var k = kept; k < next.length; k++) {
       claimed += _enter(next, k, claims, tiles);
     }
-    return Territory._(List.unmodifiable(next), tiles, claims, claimed, area, buildings);
+    return Territory._(UnmodifiableListView(next), tiles, claims, claimed, area, buildings);
   }
 
   /// Whether [now] in the place of [was] only adds claims: no city (its land comes from the [CityArea]), the same tile and
@@ -325,7 +338,7 @@ final class Territory {
       final s = sources[i];
       if (tiles.putIfAbsent(s.x, s.y, i) && claims.get(s.x, s.y) < 0) claimed++;
     }
-    return Territory._(List.unmodifiable(sources), tiles, claims, claimed, area, buildings);
+    return Territory._(UnmodifiableListView(sources), tiles, claims, claimed, area, buildings);
   }
 
   /// Calls [visit] with the tile and the Manhattan distance of every tile of the diamond of [s].
