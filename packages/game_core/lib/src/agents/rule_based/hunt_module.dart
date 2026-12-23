@@ -604,6 +604,12 @@ class HuntModule {
   static final List<(TileMap, int, int, List<int>, List<int>)?> _lands = List.filled(8, null);
   static int _landsNext = 0;
 
+  /// The tiles with a building, per list of buildings (every country that looks for a crossing asks the same). Read only.
+  static Set<int> _builtOn(List<Building> buildings) =>
+      _built[buildings] ??= {for (final b in buildings) Position.hashKey(b.position.x, b.position.y)};
+
+  static final Expando<Set<int>> _built = Expando();
+
   /// The narrowest water between my land and the land of [goal] (at most
   /// [bridgeMax] tiles, the nearest to [goal] of those): the water tiles from
   /// my side over, each with the tile a builder stands on to build it (my
@@ -614,7 +620,7 @@ class HuntModule {
     final land = mem.huntLand;
     // The rival's land round the goal.
     final (xs, ys) = _landAt(map, goal);
-    final built = CityArea.builtOn(state.buildings);
+    final built = _builtOn(state.buildings);
     // Over the water from their shore, nearest the goal first, until my shore.
     final shore = <Position>[];
     final parent = <int, Position?>{};
