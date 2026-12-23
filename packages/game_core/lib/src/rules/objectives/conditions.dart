@@ -5,6 +5,7 @@ import '../../models/game/objective_state.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../city_area.dart';
 import '../income_statement.dart';
 import '../territory.dart';
 import 'objectives.dart';
@@ -178,6 +179,21 @@ final class RelationIs implements Condition {
   final DiplomaticStatus status;
   @override
   bool holds(ObjectiveView view) => view.state.diplomacy.relation(view.side, playerOfSide(view, side)).status == status;
+}
+
+/// The cities of the mission side hold at least [min] people.
+final class People implements Condition {
+  const People(this.min);
+  final int min;
+  @override
+  bool holds(ObjectiveView view) {
+    final area = CityArea.of(view.state);
+    var people = 0;
+    for (final b in view.state.buildings) {
+      if (b.ownerID == view.side && b.type == BuildingType.cityCenter) people += area.peopleOf(view.state, b.id);
+    }
+    return people >= min;
+  }
 }
 
 final class FoodAtLeast implements Condition {
