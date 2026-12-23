@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../models/buildings/building.dart';
+import '../models/game/fog_memory.dart';
 import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
 import '../models/game_rng.dart';
@@ -93,11 +94,13 @@ class GameRecorder {
     // to round: the text of each is kept and hashed where it stands.
     // The units are hashed field by field (building a map for each cost more
     // than the hashing).
-    final json =
-        state.toJson(withMap: false, withView: false, withUnits: false, withBuildings: false);
+    // The remembered buildings of a game with fog of war are hashed from their
+    // kept texts too (as maps and text they were most of the work).
+    final json = state.toJson(
+        withMap: false, withView: false, withUnits: false, withBuildings: false, withFogMemory: false);
     _withoutSaveOnlyKeys(json);
     final hash = _JsonHash();
-    if (hash.addState(json, state.units, state.buildings)) return hash.h;
+    if (hash.addState(json, state.units, state.buildings, state.fogOfWar ? state.fogMemory : const {})) return hash.h;
     return checksumOfText(state);
   }
 
@@ -133,10 +136,22 @@ class GameRecorder {
     }
   }
 
-  /// The JSON text of each building asked for (a building never changes).
-  static final Expando<String> _buildingText = Expando();
+  /// The JSON text of each building asked for (a building never changes), as
+  /// the bytes to hash; the [String] itself when it has a character that does
+  /// not fit a byte.
+  static final Expando<Object> _buildingText = Expando();
 
-  static String _textOf(Building b) => _buildingText[b] ??= jsonEncode(b.toJson()..removeWhere((k, _) => _saveOnlyKeys.contains(k)));
+  static Object _textOf(Building b) => _buildingText[b] ??= _bytesOf(jsonEncode(b.toJson()..removeWhere((k, _) => _saveOnlyKeys.contains(k))));
+
+  static Object _bytesOf(String text) {
+    final bytes = Uint8List(text.length);
+    for (var i = 0; i < text.length; i++) {
+      final c = text.codeUnitAt(i);
+      if (c > 0xff) return text;
+      bytes[i] = c;
+    }
+    return bytes;
+  }
 
   static int _hashText(int h, String text) {
     for (var i = 0; i < text.length; i++) {
@@ -230,10 +245,15 @@ class ReplayResult {
   bool get exact => mismatches == 0 && rejected == 0;
 }
 
+/// Whether numbers are those of a browser.
+const bool _web = identical(0, 0.0);
+
 /// One step of the FNV-1a hash: `((h ^ c) * 0x01000193) mod 2^32`. The plain
 /// product does not fit the numbers of a browser (they are exact up to 2^53),
-/// so it is split: 0x01000193 is 2^24 + 0x193. Web and native agree.
+/// so there it is split: 0x01000193 is 2^24 + 0x193. Web and native agree.
+@pragma('vm:prefer-inline')
 int _fnv(int h, int c) {
+  if (!_web) return ((h ^ c) * 0x01000193) & 0xffffffff;
   final x = (h ^ c) & 0xffffffff;
   return (x * 0x193 + (x & 0xff) * 0x1000000) & 0xffffffff;
 }
@@ -253,7 +273,8 @@ class _JsonHash {
   /// them first: the text the whole state would give. The units are added
   /// field by field as [Unit.toJson] writes them, the buildings as their
   /// kept texts.
-  bool addState(Map<String, dynamic> json, List<Unit> units, List<Building> buildings) {
+  /// [fogMemory] (not in [json]) comes last, as [GameState.toJson] writes it.
+  bool addState(Map<String, dynamic> json, List<Unit> units, List<Building> buildings, Map<String, FogMemory> fogMemory) {
     _unit(0x7b); // {
     _string('units');
     _unit(0x3a); // :
@@ -269,7 +290,7 @@ class _JsonHash {
     _unit(0x5b);
     for (var i = 0; i < buildings.length; i++) {
       if (i > 0) _unit(0x2c);
-      _text(GameRecorder._textOf(buildings[i]));
+      _building(buildings[i]);
     }
     _unit(0x5d);
     for (final e in json.entries) {
@@ -278,8 +299,52 @@ class _JsonHash {
       _unit(0x3a);
       if (!add(e.value)) return false;
     }
+    if (fogMemory.values.any((m) => !m.isEmpty)) _addFogMemory(fogMemory);
     _unit(0x7d); // }
     return true;
+  }
+
+  /// The key `fogMemory` and its value, as [FogMemory.toJson] writes each
+  /// player's: building id -> {round, building}.
+  void _addFogMemory(Map<String, FogMemory> fogMemory) {
+    _unit(0x2c);
+    _string('fogMemory');
+    _unit(0x3a);
+    _unit(0x7b);
+    var firstPlayer = true;
+    for (final e in fogMemory.entries) {
+      if (e.value.isEmpty) continue;
+      if (!firstPlayer) _unit(0x2c);
+      firstPlayer = false;
+      _string(e.key);
+      _unit(0x3a);
+      _unit(0x7b);
+      var first = true;
+      for (final seen in e.value.buildings.entries) {
+        if (!first) _unit(0x2c);
+        first = false;
+        _string(seen.key);
+        _raw(_round);
+        _int(seen.value.round);
+        _raw(_buildingKey);
+        _building(seen.value.building);
+        _unit(0x7d);
+      }
+      _unit(0x7d);
+    }
+    _unit(0x7d);
+  }
+
+  static final Uint8List _round = Uint8List.fromList(':{"round":'.codeUnits),
+      _buildingKey = Uint8List.fromList(',"building":'.codeUnits);
+
+  void _building(Building b) {
+    final text = GameRecorder._textOf(b);
+    if (text is Uint8List) {
+      _raw(text);
+    } else {
+      _text(text as String);
+    }
   }
 
   /// The text in front of each value of a unit: the brace or comma, the key
@@ -296,7 +361,20 @@ class _JsonHash {
 
   void _raw(Uint8List bytes) {
     var x = h;
-    for (var i = 0; i < bytes.length; i++) {
+    var i = 0;
+    if (!_web) {
+      // The low 32 bits of each product depend only on the low 32 bits before
+      // it, so the native loop cuts to 32 bits once, at the end; in fours,
+      // which saves a good part of the loop's own work.
+      for (final end = bytes.length - 3; i < end; i += 4) {
+        x = (x ^ bytes[i]) * 0x01000193;
+        x = (x ^ bytes[i + 1]) * 0x01000193;
+        x = (x ^ bytes[i + 2]) * 0x01000193;
+        x = (x ^ bytes[i + 3]) * 0x01000193;
+      }
+      x &= 0xffffffff;
+    }
+    for (; i < bytes.length; i++) {
       x = _fnv(x, bytes[i]);
     }
     h = x;
