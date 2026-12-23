@@ -245,7 +245,7 @@ class CityArea {
       i++;
     }
     if (i != old.length) return null;
-    return CityArea._(UnmodifiableListView(fresh), last._owner, last._cores, last._sites, last._names, buildings, freshAt);
+    return CityArea._(List.unmodifiable(fresh), last._owner, last._cores, last._sites, last._names, buildings, freshAt);
   }
 
   /// Whether [a] and [b] hold the same land: the same cores, whoever holds the cities. An area taken over from an earlier one
@@ -383,9 +383,7 @@ class CityArea {
 
   /// The free building sites of [cityId] right now (no building on them).
   List<Position> freeSitesOf(GameState state, String cityId) {
-    final built = _builtOf[state.buildings] ??= {
-      for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y),
-    };
+    final built = _builtOn(state.buildings);
     return [
       for (final p in coreOf(cityId))
         if (!built.contains(Position.hashKey(p.x, p.y)) && state.map.getTile(p).canBuildOn) p,
@@ -393,6 +391,40 @@ class CityArea {
   }
 
   static final Expando<Set<int>> _builtOf = Expando();
+
+  /// The list [_builtOn] worked out last.
+  static List<Building>? _builtLast;
+
+  /// The tiles of [buildings] (kept per list). A list that is the last one with
+  /// a building more at the end takes its set over instead of making one.
+  static Set<int> _builtOn(List<Building> buildings) {
+    final kept = _builtOf[buildings];
+    if (kept != null) return kept;
+    final last = _builtLast;
+    var built = last == null ? null : _builtOf[last];
+    if (built != null && _oneMore(last!, buildings)) {
+      // The set moves to the new list: the old one would make its own again.
+      _builtOf[last] = null;
+      final p = buildings.last.position;
+      built.add(Position.hashKey(p.x, p.y));
+    } else {
+      built = {for (final b in buildings) Position.hashKey(b.position.x, b.position.y)};
+    }
+    _builtLast = buildings;
+    return _builtOf[buildings] = built;
+  }
+
+  /// Whether [now] is [was] with one building added at the end, the others on
+  /// the same tiles.
+  static bool _oneMore(List<Building> was, List<Building> now) {
+    if (now.length != was.length + 1) return false;
+    for (var i = 0; i < was.length; i++) {
+      final a = was[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (a.position.x != b.position.x || a.position.y != b.position.y) return false;
+    }
+    return true;
+  }
 
   /// The name of [cityId] (fixed by its position).
   String nameOf(String cityId) {

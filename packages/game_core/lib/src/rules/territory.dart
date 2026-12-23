@@ -27,10 +27,14 @@ import 'territory_source.dart';
 /// kept one (a building added, gone, taken over or grown) gets a new territory made from the kept one (see [_patched]) instead
 /// of one worked out from scratch: the two are equal in every answer.
 final class Territory {
-  Territory._(this.sources, this._tiles, this._claims, this.claimedTiles, this._area, this._basis);
+  Territory._(this._list, this._tiles, this._claims, this.claimedTiles, this._area, this._basis);
 
   /// The sources, in the order of the building list (oldest first).
-  final List<TerritorySource> sources;
+  late final List<TerritorySource> sources = UnmodifiableListView(_list);
+
+  /// [sources] as the plain list, for the look-ups and copies in here (a view
+  /// is slower to go through on the web).
+  final List<TerritorySource> _list;
 
   /// Tile -> index in [sources] of the building that stands on it.
   final _ClaimGrid _tiles;
@@ -56,28 +60,28 @@ final class Territory {
   /// The source whose land [p] is, or null: the building on the tile if there is one, else the source whose claim holds it.
   TerritorySource? sourceAt(Position p) {
     final i = _tiles.get(p.x, p.y);
-    return i >= 0 ? sources[i] : claimSourceAt(p);
+    return i >= 0 ? _list[i] : claimSourceAt(p);
   }
 
   /// The source whose claim holds [p], or null, whatever stands on the tile: a wall inside a city core is on the land of the city.
   TerritorySource? claimSourceAt(Position p) {
     final i = _claims.get(p.x, p.y);
-    return i < 0 ? null : sources[i];
+    return i < 0 ? null : _list[i];
   }
 
   /// [ownerAt] for a tile given by its numbers (the path finder asks it for thousands of tiles and allocates no [Position]).
   String? ownerIdAt(int x, int y) {
     final t = _tiles.get(x, y);
-    if (t >= 0) return sources[t].ownerId;
+    if (t >= 0) return _list[t].ownerId;
     final c = _claims.get(x, y);
-    return c < 0 ? null : sources[c].ownerId;
+    return c < 0 ? null : _list[c].ownerId;
   }
 
   /// The player whose **building** stands on the tile ([x], [y]), or null when none does: the grid of building tiles that the territory keeps
   /// (what a covert move treats as closed land, 6.2.3 rule 1).
   String? buildingOwnerIdAt(int x, int y) {
     final t = _tiles.get(x, y);
-    return t >= 0 ? sources[t].ownerId : null;
+    return t >= 0 ? _list[t].ownerId : null;
   }
 
   /// Whether [p] is land of [playerId].
@@ -87,9 +91,9 @@ final class Territory {
   /// What the map layer draws its borders from.
   void forEachClaimed(void Function(int x, int y, String owner) visit) {
     // A building tile is its owner's whatever claim lies under it.
-    _tiles.forEachCell((x, y, i) => visit(x, y, sources[i].ownerId));
+    _tiles.forEachCell((x, y, i) => visit(x, y, _list[i].ownerId));
     _claims.forEachCell((x, y, i) {
-      if (_tiles.get(x, y) < 0) visit(x, y, sources[i].ownerId);
+      if (_tiles.get(x, y) < 0) visit(x, y, _list[i].ownerId);
     });
   }
 
@@ -100,7 +104,7 @@ final class Territory {
     final owners = <String>{};
     // The sources of one owner mostly follow each other.
     String? last;
-    for (final s in sources) {
+    for (final s in _list) {
       final owner = s.ownerId;
       if (identical(owner, last)) continue;
       owners.add(last = owner);
@@ -178,7 +182,7 @@ final class Territory {
   /// grown outpost or tower), none of them a city; [area] holds the same land as [_area]. Null otherwise. Equal to what
   /// [_build] makes of [buildings] in every answer.
   Territory? _patched(List<Building> buildings, CityArea area) {
-    final was = sources, basis = _basis;
+    final was = _list, basis = _basis;
     if (buildings.length - was.length > _maxEntered || was.length - buildings.length > _maxRemoved) return null;
     // Where the two part: the places in [was] of the sources that are gone, the places in [buildings] of those that changed.
     final removed = <int>[], changed = <int>[];
@@ -230,7 +234,7 @@ final class Territory {
     for (var k = kept; k < next.length; k++) {
       claimed += _enter(next, k, claims, tiles);
     }
-    return Territory._(UnmodifiableListView(next), tiles, claims, claimed, area, buildings);
+    return Territory._(next, tiles, claims, claimed, area, buildings);
   }
 
   /// Whether [now] in the place of [was] only adds claims: no city (its land comes from the [CityArea]), the same tile and
@@ -244,7 +248,7 @@ final class Territory {
   int _release(List<int> removed, List<TerritorySource> next, int kept, _ClaimGrid claims, _ClaimGrid tiles) {
     final freed = <int, (int, int)>{};
     for (final r in removed) {
-      final gone = sources[r];
+      final gone = _list[r];
       if (_tiles.get(gone.x, gone.y) == r) freed[Position.hashKey(gone.x, gone.y)] = (gone.x, gone.y);
       _diamond(gone, (x, y, _) {
         if (_claims.get(x, y) == r) freed[Position.hashKey(x, y)] = (x, y);
@@ -255,7 +259,7 @@ final class Territory {
     for (var k = 0; k < kept; k++) {
       final s = next[k];
       for (final r in removed) {
-        final gone = sources[r];
+        final gone = _list[r];
         if ((s.x - gone.x).abs() + (s.y - gone.y).abs() <= s.radius + gone.radius) {
           near.add(k);
           break;
@@ -338,7 +342,7 @@ final class Territory {
       final s = sources[i];
       if (tiles.putIfAbsent(s.x, s.y, i) && claims.get(s.x, s.y) < 0) claimed++;
     }
-    return Territory._(UnmodifiableListView(sources), tiles, claims, claimed, area, buildings);
+    return Territory._(sources, tiles, claims, claimed, area, buildings);
   }
 
   /// Calls [visit] with the tile and the Manhattan distance of every tile of the diamond of [s].
@@ -355,18 +359,18 @@ final class Territory {
   /// Whether every source of this territory is the building of [buildings] at its place, as far as claims go. Only the entries
   /// [ListChanges] says may differ from [_basis] are compared; with no such note, all of them.
   bool _matches(List<Building> buildings) {
-    if (buildings.length != sources.length) return false;
+    if (buildings.length != _list.length) return false;
     final changed = ListChanges.between(_basis, buildings);
     if (changed != null) {
       for (final i in changed) {
-        if (!sources[i].describes(buildings[i])) return false;
+        if (!_list[i].describes(buildings[i])) return false;
       }
     } else {
       final basis = _basis;
-      for (var i = 0; i < sources.length; i++) {
+      for (var i = 0; i < _list.length; i++) {
         final b = buildings[i];
         // The very object of [_basis] is described by its source.
-        if (!identical(b, basis[i]) && !sources[i].describes(b)) return false;
+        if (!identical(b, basis[i]) && !_list[i].describes(b)) return false;
       }
     }
     _basis = buildings;
