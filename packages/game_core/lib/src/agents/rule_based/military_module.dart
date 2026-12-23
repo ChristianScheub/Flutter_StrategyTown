@@ -13,6 +13,7 @@ import '../../models/units/unit.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
+import 'ai_levels.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
@@ -39,7 +40,17 @@ class MilitaryModule {
   final Map<String, bool> _breakable = {};
 
 
-  bool _canBreak(Building tower) => _breakable[tower.id] ??= _view().canBreak(tower);
+  bool _canBreak(Building tower) => _breakable[tower.id] ??= _view().canBreak(tower) || takenAnyway(tower);
+
+  /// A city centre does not shoot: with no tower covering it, the units next to
+  /// it lose nothing, so a player that plays to win goes on with it however
+  /// many rounds the breach takes (it only needs to do more than the repair).
+  /// Public so that a test can ask.
+  bool takenAnyway(Building b) {
+    if (b.type != BuildingType.cityCenter || !plan.profile.has(AiLevels.playsToWin) || !AiExperiment.on('openCity')) return false;
+    final v = _view();
+    return !v.inTowerRange(b.position) && v.roundsToBreach(b) != null;
+  }
 
   void run() {
     _breakable.clear();
