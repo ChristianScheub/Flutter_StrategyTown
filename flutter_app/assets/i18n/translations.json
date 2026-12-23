@@ -4173,6 +4173,8 @@
       "unsure": "unsure"
     },
     "gameOverText": {
+      "missionWon": "Mission accomplished in round {{turn}}.",
+      "missionLost": "The mission failed in round {{turn}}.",
       "researchVictory": "Research victory",
       "defeat": "Defeat",
       "researchVictoryFor": "Research victory for {{names}}. AGI II was completed in round {{turn}}. Allies do not share the victory.",

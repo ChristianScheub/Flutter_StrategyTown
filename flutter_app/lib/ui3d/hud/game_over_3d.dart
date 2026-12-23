@@ -26,6 +26,11 @@ class GameOverText {
             humanWon,
             humanWon ? tr('gameOverText:researchVictory') : tr('gameOverText:defeat'),
             tr('gameOverText:researchVictoryFor', args: {'names': names, 'turn': state.turn}));
+      case VictoryKind.mission:
+        return GameOverText(
+            humanWon,
+            humanWon ? tr('gameOverText:victory') : tr('gameOverText:defeat'),
+            tr(humanWon ? 'gameOverText:missionWon' : 'gameOverText:missionLost', args: {'turn': state.turn}));
       case VictoryKind.conquest:
       case null:
         break;

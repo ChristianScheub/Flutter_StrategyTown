@@ -46,6 +46,9 @@ export 'game/fog_memory.dart';
 export 'game/player.dart';
 export 'game/player_manager.dart';
 export 'game/scenario_state.dart';
+export 'game/objective_state.dart';
+export '../rules/objectives/objective_kit.dart';
+export '../rules/game_changes.dart';
 
 // The world below the engine lives in the package game_world; these exports keep the old
 // import paths of the app, the tools and the tests working (shims, removed in PR 5).
