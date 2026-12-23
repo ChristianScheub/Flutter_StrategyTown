@@ -266,23 +266,71 @@ class Perception {
   /// Everybody reads this one state: the UI, every agent through `AgentSession.state`, and the tracker.
   static GameState conceal(GameState real, String player, GameState base) {
     if (!StealthRules.anyStealth(real.units)) return base;
-    final concealed = StealthRules.concealedFrom(real, Vision.sideOf(real, player));
+    var concealed = StealthRules.concealedFrom(real, Vision.sideOf(real, player));
     if (concealed.isEmpty) return base;
+    // Nearly every command leaves the same units concealed. The set of the last answer then stands for the new one, so that what
+    // was made from it stays of use.
+    final same = _concealedUnits[player];
+    if (same != null && !identical(same.concealed, concealed) && _sameIds(same.concealed, concealed)) concealed = same.concealed;
     final kept = _concealedKept[player];
     if (kept != null && identical(kept.real, real) && identical(kept.base, base) && identical(kept.concealed, concealed)) return kept.result;
     // The filtered list of a side is the same list while the base list and the concealed set are (the caches downstream, keyed by the
     // identity of a unit list, keep hitting).
     final List<Unit> units;
-    final same = _concealedUnits[player];
     if (same != null && identical(same.baseUnits, base.units) && identical(same.concealed, concealed)) {
       units = same.units;
     } else {
-      units = [for (final u in base.units) if (!concealed.contains(u.id)) u];
-      _concealedUnits[player] = _ConcealedUnits(base.units, concealed, units);
+      final made = same != null && identical(same.concealed, concealed) ? _patchConcealed(same, base.units) : null;
+      final entry = made ?? _filterConcealed(base.units, concealed);
+      units = entry.units;
+      _concealedUnits[player] = entry;
     }
     final result = real.fogOfWar ? base.copyWith(units: units) : base.copyWith(units: units, playersIn: _playersIn(real));
     _concealedKept[player] = _ConcealedKept(real, base, concealed, result);
     return result;
+  }
+
+  static bool _sameIds(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
+
+  /// [base] without the units in [concealed], noting where those stood.
+  static _ConcealedUnits _filterConcealed(List<Unit> base, Set<String> concealed) {
+    final units = <Unit>[];
+    final hidden = <int>[];
+    for (var i = 0; i < base.length; i++) {
+      final u = base[i];
+      if (concealed.contains(u.id)) {
+        hidden.add(i);
+      } else {
+        units.add(u);
+      }
+    }
+    return _ConcealedUnits(base, concealed, units, hidden);
+  }
+
+  /// [_filterConcealed] of [base] made from the last one, [last], with the same concealed ids: when [base] is noted as a copy of
+  /// the last list with a few entries replaced (see [ListChanges]) by units of the same ids, the same entries are replaced in a copy
+  /// of the last answer, and the copy is noted as one. Null when that is not so.
+  static _ConcealedUnits? _patchConcealed(_ConcealedUnits last, List<Unit> base) {
+    final before = last.baseUnits;
+    final changed = ListChanges.between(before, base);
+    if (changed == null) return null;
+    final hidden = last.hidden;
+    List<Unit>? units;
+    final places = <int>[];
+    var passed = 0; // hidden places below the entry at hand (both are in ascending order)
+    for (final i in changed) {
+      final now = base[i];
+      if (identical(now, before[i])) continue;
+      if (now.id != before[i].id) return null;
+      while (passed < hidden.length && hidden[passed] < i) {
+        passed++;
+      }
+      if (passed < hidden.length && hidden[passed] == i) continue;
+      (units ??= last.units.sublist(0))[i - passed] = now;
+      places.add(i - passed);
+    }
+    if (units != null) ListChanges.replaced(units, last.units, places);
+    return _ConcealedUnits(base, last.concealed, units ?? last.units, hidden);
   }
 
   static final Map<String, _ConcealedKept> _concealedKept = {};
@@ -419,7 +467,10 @@ final class _ConcealedKept {
 final class _ConcealedUnits {
   final List<Unit> baseUnits, units;
   final Set<String> concealed;
-  const _ConcealedUnits(this.baseUnits, this.concealed, this.units);
+
+  /// The places in [baseUnits] that are left out, ascending.
+  final List<int> hidden;
+  const _ConcealedUnits(this.baseUnits, this.concealed, this.units, this.hidden);
 }
 
 /// [Perception.of] for one player through a run of commands (a computer
