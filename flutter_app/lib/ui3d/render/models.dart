@@ -1073,13 +1073,11 @@ class ModelPainter {
   /// A new frame of the map: drops the models not drawn for a while. With
   /// [sprites] (where the scene lies on the screen), standing models are
   /// drawn from images once the zoom has settled.
-  /// [zoom] sets the level of detail where no sprites are drawn.
-  void beginFrame({SpriteGrid? sprites, double? zoom}) {
+  void beginFrame({SpriteGrid? sprites}) {
     _frame++;
     _grid = null;
     _warmed = 0;
-    final at = sprites?.zoom ?? zoom;
-    if (at != null) _far = at < SceneDetail.unitDetailsFrom;
+    if (sprites != null) _far = sprites.zoom < SceneDetail.unitDetailsFrom;
     var moved = false;
     if (sprites != null) {
       moved = (sprites.tx - _lastTx).abs() > 1e-6 || (sprites.ty - _lastTy).abs() > 1e-6;
