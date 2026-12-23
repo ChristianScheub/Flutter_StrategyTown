@@ -1,6 +1,5 @@
 import '../../rules/movement_rules.dart';
 import '../../models/buildings/building.dart';
-import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
@@ -16,6 +15,7 @@ import 'build_helper.dart';
 import '../../rules/path_finder.dart';
 import 'fort_memory.dart';
 import 'ring_planner.dart';
+import 'unit_places.dart';
 
 /// Walls itself in (a turtle): a closed ring of walls round its capital, then
 /// round its other cities, and towers behind the wall that cover it.
@@ -293,7 +293,7 @@ class FortifyModule {
   /// it walks toward the next tile, so that it can build there at the start of
   /// the next round (a ring tile is two steps from the next one).
   void _stepOn(Unit built, List<Position> missing, Set<Position> taken) {
-    final now = GameState.unitById(s.state.units, built.id);
+    final now = UnitPlaces.find(s.state.units, built.id);
     if (now == null || now.actionsLeft <= 0) return;
     final free = [for (final p in missing) if (!taken.contains(p)) p]
       ..sort((x, y) => x.manhattanDistance(now.position).compareTo(y.manhattanDistance(now.position)));
@@ -311,7 +311,7 @@ class FortifyModule {
   /// An architect that got no nearer to its tile for [patience] rounds
   /// leaves it: the tile is kept out of the plan for a while.
   void _watch(Unit a, Position site, int turn) {
-    final now = GameState.unitById(s.state.units, a.id);
+    final now = UnitPlaces.find(s.state.units, a.id);
     final distance = (now ?? a).position.manhattanDistance(site);
     final before = _fort.lastDistance[a.id];
     _fort.lastDistance[a.id] = distance;

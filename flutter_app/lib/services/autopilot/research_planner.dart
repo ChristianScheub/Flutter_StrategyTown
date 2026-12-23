@@ -6,6 +6,7 @@ import '../../ui3d/hud/era_gift.dart' show EraGiftDialog;
 import 'research_settings.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/engine_labels.dart';
 
 /// One technology the autopilot would start, and why.
 class ResearchPick {
@@ -114,7 +115,7 @@ class ResearchPlanner {
     final out = <(GameCommand, String)>[];
     if (s.pickGift && state.researchOf(me).giftsPending > 0) {
       final line = EraGiftDialog.recommended(state, me);
-      if (line != null) out.add((ChooseEraGift(me, line.name), tr('researchPlanner:eraGift', args: {'name': MasteryRules.info(line).name})));
+      if (line != null) out.add((ChooseEraGift(me, line.name), tr('researchPlanner:eraGift', args: {'name': masteryLineName(line)})));
     }
     final free = freeUniversities(state, me);
     final picks = ranked(state, me, s);
@@ -137,7 +138,7 @@ class ResearchPlanner {
       ]..sort((a, b) => MasteryView.unitsInLine(state, me, b).compareTo(MasteryView.unitsInLine(state, me, a)));
       // The runner tries them in this order and stops at the first that works.
       for (final line in lines) {
-        out.add((BuyMastery(me, line.name), tr('researchPlanner:mastery', args: {'name': MasteryRules.info(line).name})));
+        out.add((BuyMastery(me, line.name), tr('researchPlanner:mastery', args: {'name': masteryLineName(line)})));
       }
     }
     return out;

@@ -7,6 +7,7 @@ import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/territory.dart';
 import '../agent_session.dart';
+import 'unit_places.dart';
 
 /// A right of passage that ends within [DealRules.passageWarning] rounds: the units of the AI that stand in the land of the
 /// partner leave it on their own. What stays is moved out by force at the end, and two combat units that stay are an offence
@@ -37,7 +38,7 @@ abstract final class PassageExit {
 
     for (final u in start.units) {
       if (u.ownerID != me || !partners.contains(land.ownerIdAt(u.position.x, u.position.y))) continue;
-      final unit = GameState.unitById(s.state.units, u.id);
+      final unit = UnitPlaces.find(s.state.units, u.id);
       if (unit == null || !unit.canAct || s.state.isEmbarked(unit.id)) continue;
       // The nearest tile that is no longer at the partner's border (staying right at it would be a tension of its own); failing
       // that, the nearest tile outside its land.

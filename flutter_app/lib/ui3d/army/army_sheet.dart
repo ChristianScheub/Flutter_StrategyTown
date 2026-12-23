@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
 import '../../utils/unit_names.dart';
 import '../hud/hud_style.dart';
 import '../hud/rank_widgets.dart';
@@ -269,7 +270,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                       key: ValueKey('rank-group-${g.name}'),
                       padding: const EdgeInsets.only(top: 6),
                       child: Row(children: [
-                        SizedBox(width: 92, child: Text(g.label, style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
+                        SizedBox(width: 92, child: Text(armyGroupName(g), style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
                         Expanded(child: _RankBar(ranks.byGroup[g]!)),
                         const SizedBox(width: 8),
                         Text('${ranks.byGroup[g]!.total}', style: const TextStyle(color: HudStyle.muted, fontSize: 13)),

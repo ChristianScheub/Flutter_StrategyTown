@@ -16,6 +16,7 @@ import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
+import 'unit_places.dart';
 
 /// Random events, answered the way a careful player answers them: from the
 /// same weather report a human reads ([EventRules.upcoming]) and what is
@@ -329,7 +330,7 @@ class EventResponseModule {
     if (route == null || route.isEmpty) return;
     final leg = MovementRules.legEnd(s.state, builder, route);
     if (leg != null) s.move(builder.id, leg);
-    final moved = GameState.unitById(s.state.units, builder.id);
+    final moved = UnitPlaces.find(s.state.units, builder.id);
     if (moved != null && moved.position.manhattanDistance(site) == 1 && moved.actionsLeft > 0) {
       s.issue(BuildOnWater(me, moved.id, BuildingType.dam, site));
     }
@@ -359,7 +360,7 @@ class EventResponseModule {
       return;
     }
     final target = ruin;
-    var seeker = mem.ruinSeeker == null ? null : GameState.unitById(s.state.units, mem.ruinSeeker!);
+    var seeker = mem.ruinSeeker == null ? null : UnitPlaces.find(s.state.units, mem.ruinSeeker!);
     if (seeker == null) {
       var best = findReach + 1;
       for (final u in s.state.units) {
@@ -410,7 +411,7 @@ class EventResponseModule {
           u.id,
     ];
     for (final id in ids) {
-      final u = GameState.unitById(s.state.units, id);
+      final u = UnitPlaces.find(s.state.units, id);
       if (u == null) continue;
       final to = _home(u, cities, housed);
       if (to == null) continue;

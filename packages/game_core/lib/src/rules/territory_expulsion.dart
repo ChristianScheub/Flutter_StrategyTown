@@ -48,7 +48,11 @@ abstract final class TerritoryExpulsion {
         owner = u.ownerID;
         x = p.x;
         y = p.y;
-        shut = closed(u.ownerID).closedAt(x, y);
+        // Nobody's land and the unit's own are never closed (see
+        // [TerritoryRules.isClosed]): most units stand on one of them, so the
+        // closed owners are only asked about the others.
+        final at = land.ownerIdAt(x, y);
+        shut = at != null && !identical(at, owner) && closed(u.ownerID).owners.contains(at);
       }
       if (!shut) continue;
       if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;

@@ -18,6 +18,7 @@ import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
+import 'unit_places.dart';
 
 /// Commanders and architects: build barracks, towers and walls where they are
 /// needed. Barracks go to the front city (short way for the soldiers, but not
@@ -42,7 +43,7 @@ class FrontBuilder {
     _architects(v);
   }
 
-  Unit? _unit(String id) => GameState.unitById(s.state.units, id);
+  Unit? _unit(String id) => UnitPlaces.find(s.state.units, id);
 
   bool _unsafe(AiView v, Position p) => v.visibleEnemyUnits.any((u) =>
       u.isCombatUnit && u.type != UnitType.commander &&

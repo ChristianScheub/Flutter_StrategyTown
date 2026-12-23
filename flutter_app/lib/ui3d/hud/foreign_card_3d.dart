@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
 import '../../l10n/engine_texts.dart';
 import '../../widgets/building_level_text.dart';
 import '../render/scene_painter.dart' show OwnerColors;
@@ -293,7 +294,7 @@ class ForeignCard3D extends StatelessWidget {
               )),
           chip(rel, relColor, key: ValueKey('relation-$id'), tip: relTip, icon: relIcon),
           if (ai != null)
-            chip(context.t('foreign:aiLevel', args: {'level': ai.nameIn(context)}), HudStyle.gold, key: ValueKey('ai-$id'), tip: ai.description),
+            chip(context.t('foreign:aiLevel', args: {'level': ai.nameIn(context)}), HudStyle.gold, key: ValueKey('ai-$id'), tip: aiDifficultyDescription(ai)),
         ]),
       ),
       if (close)

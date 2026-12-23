@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_sentences.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import '../../l10n/engine_texts.dart';
@@ -39,7 +40,7 @@ abstract final class EventLook {
         EventKind.flood when mild => tr('weatherEvents:stormSurge'),
         EventKind.fog => tr('weatherEvents:fog'),
         EventKind.rogueAi => tr('weatherEvents:rogueAi'),
-        _ => k.label,
+        _ => tr('eventKind:${k.name}', fallback: k.label),
       };
 
   /// "Next round", "In 3 rounds".
@@ -95,8 +96,11 @@ abstract final class EventLook {
               args: {'rings': f.value, 'rounds': f.rounds}),
           tr('weatherEventNumbers:floodTiles', args: {'tiles': plan.tiles.length}),
           tr('weatherEventNumbers:floodBuildings'),
-          'Yours in the way: ${impact.farms} ${impact.farms == 1 ? 'farm' : 'farms'}, ${impact.buildings} '
-              '${impact.buildings == 1 ? 'building' : 'buildings'}, ${impact.units} ${impact.units == 1 ? 'unit' : 'units'}',
+          tr('weatherEventNumbers:floodYours', args: {
+            'farms': tr('weatherEventNumbers:farms', count: impact.farms),
+            'buildings': tr('weatherEventNumbers:buildings', count: impact.buildings),
+            'units': tr('weatherEventNumbers:units', count: impact.units),
+          }),
           tr('weatherEventNumbers:floodMud',
               args: {'percent': ((TerrainEvents.mudFactor - 1) * 100).round(), 'rounds': TerrainEvents.mudRounds}),
         ];
@@ -107,7 +111,10 @@ abstract final class EventLook {
           tr('weatherEventNumbers:meteorMarked', count: f.start - state.turn, args: {'rings': f.value}),
           tr('weatherEventNumbers:meteorUnits',
               args: {'unitLoss': TerrainEvents.strikeUnitLoss, 'buildingLoss': TerrainEvents.strikeBuildingLoss}),
-          'In the rings: ${impact.units} of your ${impact.units == 1 ? 'unit' : 'units'}, ${impact.buildings} of your ${impact.buildings == 1 ? 'building' : 'buildings'}',
+          tr('weatherEventNumbers:meteorYours', args: {
+            'units': tr('weatherEventNumbers:ofYourUnits', count: impact.units),
+            'buildings': tr('weatherEventNumbers:ofYourBuildings', count: impact.buildings),
+          }),
           tr('weatherEventNumbers:craterIron', args: {'iron': TerrainEvents.craterIron}),
         ];
       case EventKind.rogueAi:
@@ -350,7 +357,7 @@ class WeatherSection extends StatelessWidget {
             key: ValueKey('weather-chance-${f.kind.name}'),
             style: TextStyle(color: EventLook.chanceColor(f), fontSize: font, fontWeight: FontWeight.w700)),
         if (!f.calledOff && !f.affected)
-          Text(f.why.isEmpty ? context.t('weatherReport:notAffecting') : context.t('weatherReport:notAffectingWhy', args: {'why': f.why}),
+          Text(f.why.isEmpty ? context.t('weatherReport:notAffecting') : context.t('weatherReport:notAffectingWhy', args: {'why': sentence(f.whyRef, f.why)}),
               style: TextStyle(color: HudStyle.muted, fontSize: font))
         else if (!f.calledOff) ...[
           for (final n in EventLook.numbers(state, me, f))
@@ -394,7 +401,11 @@ class WeatherSection extends StatelessWidget {
               size: font + 3, color: ok ? HudStyle.good : HudStyle.bad),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(ok ? a.text : context.t('weatherReport:adviceReason', args: {'text': a.text, 'reason': a.reason}),
+            child: Text(
+                ok
+                    ? sentence(a.textRef, a.text)
+                    : context.t('weatherReport:adviceReason',
+                        args: {'text': sentence(a.textRef, a.text), 'reason': sentence(a.reasonRef, a.reason)}),
                 style: TextStyle(color: ok ? HudStyle.text : HudStyle.muted, fontSize: font)),
           ),
         ]),

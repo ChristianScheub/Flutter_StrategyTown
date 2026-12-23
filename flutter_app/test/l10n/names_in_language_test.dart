@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
+import 'package:flutter_city_frontend/l10n/engine_sentences.dart';
 import 'package:flutter_city_frontend/l10n/engine_texts.dart';
 import 'package:flutter_city_frontend/utils/unit_names.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,6 +68,11 @@ void main() {
     expect(armyName([unit(UnitType.knight), unit(UnitType.knight), unit(UnitType.archer)]), '2 Ritter + 1 Bogenschütze');
     expect(troopName(UnitType.archer, 3), 'Bogenschützen');
     expect(eraNameIn(null, 1), 'Erstes Zeitalter');
+    // A sentence of the engine names its resources too, even where its template is still English.
+    final trade = sentence(
+        const TextRef('dealFactor:tradeAmounts', {'giveAmount': 3, 'resourceGive': 'wood', 'getAmount': 2, 'resourceGet': 'iron'}),
+        '3 wood for 2 iron a round');
+    expect(trade, '3 Holz for 2 Iron a round');
     // What the language does not have stays English.
     expect(ResourceType.iron.nameIn(context), 'Iron');
   });

@@ -28,6 +28,7 @@ import 'model_icon.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/engine_labels.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
@@ -1112,7 +1113,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                     'total': AirRules.seatsOf(widget.gameState, unit)})),
                 if (mine && unit.isAir)
                   if (AirRules.nearestBase(widget.gameState, unit) case final base?)
-                    Text(context.t('actionPanel:airbase', args: {'base': base.text})),
+                    Text(context.t('actionPanel:airbase', args: {'base': airBaseText(base)})),
                 // Stealth: the medium and signature, concealed or exposed, the detection (arsenal concept, 6.4, stage 2).
                 StealthLines(state: widget.gameState, unit: unit, mine: mine),
               ],
@@ -1124,7 +1125,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     RankMark(VeteranRules.rankOf(unit), size: 20),
                     const SizedBox(width: 6),
-                    Text(VeteranRules.rankOf(unit).label,
+                    Text(rankLabel(context, VeteranRules.rankOf(unit)),
                         style: TextStyle(color: rankColor(VeteranRules.rankOf(unit)), fontSize: 13, fontWeight: FontWeight.w800)),
                   ]),
               ],
