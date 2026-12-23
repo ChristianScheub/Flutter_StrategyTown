@@ -53,6 +53,10 @@ every game, the tool does not) and the drawing of the map.
 | 12-23 02:58 | rounds 1-20, easy | `d213c9d5` (the same with PR 457's list views taken back) | idle | 4.1 / 4.2 / 5.0 s | ~0.6 s | **~4.7-5.6 s: reached** | 7 s |
 | 12-23 02:58 | rounds 1-40, easy | `d213c9d5` | idle | 10.2 / 11.0 / 12.1 s | ~1.3 s | **~11.5-13.4 s: reached** | 14 s |
 | 12-23 03:00 | rounds 81-100, easy (2 alternating runs) | `d213c9d5` | idle | 16.6 / 18.2 s | ~0.6 s | **~17-19 s: ~2.5x over** | 7 s |
+| 12-23 03:15 | rounds 1-20, opponents `hardRules` | main `4a89cd85` | idle | 9.3 s | ~0.6 s | **~9.9 s: over** | 7 s |
+| 12-23 03:15 | rounds 1-40, opponents `hardRules` | main `4a89cd85` | idle | 32.4 s | ~1.3 s | **~34 s: ~2.4x over** | 14 s |
+| 12-23 03:15 | rounds 81-100, opponents `hardRules` | main `4a89cd85` | idle | 64.3 s | ~0.6 s | **~65 s: ~9x over** | 7 s |
+| 12-23 03:22 | rounds 1-40, easy (3 runs) | main `4a89cd85` | idle | 9.8 / 10.0 / 9.9 s | ~1.3 s | **~11.2 s: reached** | 14 s |
 | 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
 | 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
 
@@ -77,7 +81,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 12 | Small items: auto-upgrade look-up, cached territory sources, autosave packing in an isolate, one autosave at a time, landmark count | each found in the profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PRs 442, 444, 447, 449 | **all merged** (01:45-01:51) | ~260 ms less on the main isolate per save; the rest small |
 | 13 | `getBuildingAt` index (autopilot workers 133 ms at round 102) | full scan per call | cloud `session_01R2eVWXYaePEET1n43qtZvr` | `claude/perf-military-2` | added to item 10 (01:11) | selective autopilot only |
 | 14 | `ThreatModel._reachable`: path probes to closed land at peace fail at once | ~1.7 s of ~23 s in rounds 81-100 | - | - | **dropped** (02:09): gains nothing since PR 446 | - |
-| 15 | `Territory.of`, fog view per command, territory owners | 10-12 % of JS time | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | PR 457, PR 438 | merged 02:37; **made the native build slower** (list views), taken back 02:59 in PR 438 | rest of PR 457: neutral to small natively |
+| 15 | `Territory.of`, fog view per command, territory owners | 10-12 % of JS time | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | PR 457, PR 459 | 457 merged, its list views taken back (PR 438); 459 reviewed, sent back 03:25: conflict, native figures missing | JS rounds 81-90 -8 to -10 % (session); native unmeasured |
 | 16 | More redraw work per state change and frame (motion, land tint, theme, picture, walls, HUD counts) | left over after PR 448 | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR 452, PR 456 | **both merged** (02:18, 02:39) | layout 10 -> 4 ms, far picture 30 -> 14 ms (widget test proxies, measured by the session) |
 | 17 | Diplomacy pact/alliance pass and opinions | 19 % of the hard side, more in countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | PR 454 | **merged 02:48** (diff and conflict resolution reviewed, CI green) | countries -4 % late, -5 % early (measured by the session, AOT) |
 | 18 | Allocations and garbage collection | GC + runtime ~30 % of the late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 453, next F prototype | 453 **merged** (02:30, the red apk job was a 429 from Maven) | allocations -12 %, work -6 % (measured by the session) |
@@ -91,6 +95,8 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 26 | Totals-only score for the ranking in the HUD | ~87 of ~530 UI samples | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | ordered 02:59 | UI only, unmeasured |
 | 27 | `ThreatModel.assess` and the breach search | ~80 ms a round late over all countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 02:59 | unmeasured, part of ~5 % of a late round |
 | 28 | Caches for what the AI recomputes although it (almost) never changes (terrain, coast, distances, site scores) | computer countries are 83 % of a late round | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 02:59, research first | unmeasured |
+| 29 | Why strong computer players (`hardRules`) cost ~4x late | 64 s for rounds 81-100 | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 03:25 | - |
+| 30 | `countrysideCityOf`: cities grouped by owner once per area | every farm, mine and camp looked through all 304 cities | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR to come | ordered 03:13 | production count 33.6 -> 2.1 ms at round 20 (one AOT run, session) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -118,3 +124,5 @@ dart2wasm.
 - **02:46-03:05** Merged PRs 453, 455-458 and 454 since the last round. Found that PR 457 slowed the native build; took the list
   views back (PR 438), checks: easy 120 rounds and fog 60 rounds identical to the base. New tasks: items 26-28. No status yet
   from the military and memory sessions.
+- **03:06-03:26** PR 438 (slowdown fix) merged. Redraw session found item 30. `hardRules` measured. PR 459 sent back. Small AiView
+  items closed (all list filtering together only ~6 %). No status yet from the military and memory sessions.
