@@ -8,6 +8,11 @@ Files: `flutter_app/assets/models/`. Draft sources: `tools/models/`.
 Each model is one `.glb` file in `flutter_app/assets/models/`. One unit is one tile;
 the model stands on the tile centre with its origin on the ground.
 
+## Map marks
+
+Sea mines, ruins and the magic sword are no buildings or units. `MarksLayer` (`lib/ui_scene/models/marks_layer.dart`)
+looks them up by the kinds `seaMine`, `ruin` and `magicSword`; a kind without a manifest entry is not drawn.
+
 ## Manifest (`assets/models/manifest.json`)
 
 ```json
@@ -150,6 +155,11 @@ is small enough already).
 | `build_ships.py` | fishing boat, scout boat, galleon, warship, cruiser, flak cruiser, minelayer, minesweeper |
 | `build_air.py` | scout plane, fighter, bomber, transport plane, patrol bomber, paratrooper |
 | `build_vegetation.py` | trees, bushes, grass, reed, ferns, flowers, rocks (own folder, see "Far versions") |
+| `build_strategic.py` | Manhattan project, space centre, missile silo, data centre, laser defence, missile defence |
+| `build_marks.py` | ruin, magic sword, sea mine (map marks, drawn by `MarksLayer`) |
+
+The strategic buildings and map marks share `stratkit.py`: one atlas of 16 muted materials (512 px colour, 256 px normal
+map) for every surface, so a model has at most two materials (atlas and `owner_cloth`).
 
 **Conventions every model follows**
 

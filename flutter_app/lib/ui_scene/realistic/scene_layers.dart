@@ -1,5 +1,6 @@
 import 'scene_debug.dart';
 import 'scene_warm_up.dart';
+import '../models/marks_layer.dart';
 import '../models/model_manifest.dart';
 import '../models/model_table.dart';
 import '../models/objects_layer.dart';
@@ -33,6 +34,7 @@ Future<List<SceneLayer>> buildSceneLayers() async {
     if (!SceneDebug.off('noobjects')) ObjectsLayer(library: library, table: _TableLookup(table)),
     WallsLayer(library: library, table: _TableLookup(table)),
     TileMarksLayer(),
+    MarksLayer(library: library, table: _TableLookup(table)),
     ...overlayLayers(),
   ];
 }

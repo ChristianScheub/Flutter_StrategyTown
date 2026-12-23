@@ -471,11 +471,11 @@
     },
     {
       "id": "laser_defence",
-      "file": "flakTower.glb",
+      "file": "laser_defence.glb",
       "kind": "laserDefence",
       "era": "*",
       "tier": 1,
-      "scale": 0.85,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -1342,11 +1342,11 @@
     },
     {
       "id": "data_centre",
-      "file": "warehouse.glb",
+      "file": "data_centre.glb",
       "kind": "dataCentre",
       "era": "*",
       "tier": 1,
-      "scale": 0.9,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -1355,11 +1355,11 @@
     },
     {
       "id": "missile_silo",
-      "file": "warehouse.glb",
+      "file": "missile_silo.glb",
       "kind": "missileSilo",
       "era": "*",
       "tier": 1,
-      "scale": 0.9,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -1368,14 +1368,79 @@
     },
     {
       "id": "missile_defence",
-      "file": "flakTower.glb",
+      "file": "missile_defence.glb",
       "kind": "missileDefence",
       "era": "*",
       "tier": 1,
-      "scale": 1,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "ruin",
+      "file": "ruin.glb",
+      "kind": "ruin",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "magic_sword",
+      "file": "magic_sword.glb",
+      "kind": "magicSword",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "manhattan_project",
+      "file": "manhattan_project.glb",
+      "kind": "manhattanProject",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "space_centre",
+      "file": "space_centre.glb",
+      "kind": "spaceCentre",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "sea_mine",
+      "file": "sea_mine.glb",
+      "kind": "seaMine",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.25,
+      "groundOffset": -0.04,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
       "attachments": {},
       "status": "draft"
     }
@@ -1525,6 +1590,12 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "data_centre.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
       }
     },
     "dragoon.glb": {
@@ -1819,6 +1890,12 @@
         "normal": "e1a99e9ca8"
       }
     },
+    "laser_defence.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
     "library.glb": {
       "stone_dark": {
         "base": "18a0fe16ae",
@@ -1897,6 +1974,18 @@
       "cloth_brown": {
         "base": "686d5d07b8",
         "normal": "3149f3a3b7"
+      }
+    },
+    "magic_sword.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
+    "manhattan_project.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
       }
     },
     "market.glb": {
@@ -2019,6 +2108,18 @@
         "normal": "07d64ee726"
       }
     },
+    "missile_defence.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
+    "missile_silo.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
     "musketeer.glb": {
       "cloth_dark": {
         "base": "364471cf94",
@@ -2059,6 +2160,12 @@
         "normal": "691761bdff"
       }
     },
+    "ruin.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
     "sawmill.glb": {
       "econ_planks": {
         "base": "f4486e29fe",
@@ -2097,6 +2204,12 @@
         "normal": "ad624d6bd1"
       }
     },
+    "sea_mine.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
+      }
+    },
     "settler.glb": {
       "cloth_brown": {
         "base": "686d5d07b8",
@@ -2119,6 +2232,12 @@
       "cloth_uniform": {
         "base": "189c5b61c4",
         "normal": "68caf24ce2"
+      }
+    },
+    "space_centre.glb": {
+      "atlas": {
+        "base": "0dfde54d9b",
+        "normal": "ded48c600d"
       }
     },
     "tower.glb": {
