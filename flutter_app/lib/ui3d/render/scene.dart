@@ -210,11 +210,13 @@ class SceneLayout {
   /// With [detail] (a zoom), only what shows at that zoom (see [SceneDetail]; the ids in [keep] are shown whatever the zoom: the
   /// selected unit and building).
   static List<SceneObject> visible(List<SceneObject> all, IsoCamera? camera, {double? detail, Set<String> keep = const {}}) {
-    final out = camera == null
+    // (the screen is worked out once, not for each of some thousand objects)
+    final screen = camera?.visibleBase;
+    final out = screen == null
         ? [...all]
         : [
             for (final o in all)
-              if (camera.tileMayShow(o.position.x, o.position.y, maxZ: TerrainField.maxHeight, above: 80) &&
+              if (IsoCamera.tileShowsIn(screen, o.position.x, o.position.y, maxZ: TerrainField.maxHeight, above: 80) &&
                   (detail == null || keep.contains(o.id) || SceneDetail.shows(o, detail)))
                 o,
           ];
