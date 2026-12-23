@@ -2,7 +2,6 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../../models/buildings/building.dart';
-import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_abilities.dart';
@@ -16,6 +15,7 @@ import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
+import 'unit_places.dart';
 
 /// Improved logic: siege towers. Late in a game the towers around a city are so
 /// high that an army cannot walk up to them. A tower does not only shoot at
@@ -46,7 +46,7 @@ class SiegeModule {
   /// new tower is not shot down in the round it is built.
   static const shieldMargin = 2;
 
-  Unit? _unit(String id) => GameState.unitById(s.state.units, id);
+  Unit? _unit(String id) => UnitPlaces.find(s.state.units, id);
 
   bool get _active => plan.targetOwner != null;
 
