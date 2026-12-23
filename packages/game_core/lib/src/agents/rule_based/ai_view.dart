@@ -1859,7 +1859,7 @@ class AiView {
     return breach;
   }
 
-  static const _breachSize = 256;
+  static const _breachSize = 512;
   static final Float64List _breachCost = Float64List(_breachSize * _breachSize);
   static final Float64List _breachDist = Float64List(_breachSize * _breachSize);
   static final Uint8List _breachFrom = Uint8List(_breachSize * _breachSize);
