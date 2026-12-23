@@ -1,8 +1,11 @@
 import 'dart:math';
 
 import '../../models/buildings/building.dart';
+import '../../models/game/game_state.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
+import '../../rules/combat_rules.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
@@ -145,9 +148,17 @@ class ThreatModel {
     if (mine != null && from != null) {
       final probe = UnitFactory.createUnit(UnitType.soldierTroop, from, ownerID: owner);
       final world = v.state.copyWith(units: [probe]);
-      ok = PathFinder.path(world, probe, mine.position, maxNodes: 6000) != null;
+      ok = !_shutOut(world, probe, mine) && PathFinder.path(world, probe, mine.position, maxNodes: 6000) != null;
     }
     mem.reachCache[owner] = (v.turn, ok);
     return ok;
   }
+
+  /// Whether the search for a way of [probe] to my [city] cannot find one, known without searching: the probe's
+  /// owner is not at war with me, so it may not step on my building (the tile is closed to it, or holds a building
+  /// of another), and there is no hostile city on that tile that a search would end next to.
+  static bool _shutOut(GameState world, Unit probe, Building city) =>
+      probe.position != city.position &&
+      !DiplomacyRules.atWar(world, probe.ownerID, city.ownerID) &&
+      CombatRules.hostileBuildingAt(world, probe.ownerID, city.position) == null;
 }
