@@ -66,7 +66,7 @@ class RuleLookup {
   }
 }
 
-/// [list] with [item] added at its end, made in one piece: a spread of a list
-/// of thousands grows the new list entry by entry, which costs far more.
-List<T> withAdded<T>(List<T> list, T item) =>
-    List<T>.filled(list.length + 1, item, growable: true)..setRange(0, list.length, list);
+/// [list] (a state's list, so one of [T] and not of a subtype) with [item]
+/// added at its end, made in one piece: a spread of a list of thousands grows
+/// the new list entry by entry, which costs far more.
+List<T> withAdded<T>(List<T> list, T item) => list + <T>[item];

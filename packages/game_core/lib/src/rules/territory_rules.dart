@@ -58,11 +58,19 @@ abstract final class TerritoryRules {
 
   /// [closedOwners] for a territory seen for the first time. A new territory
   /// comes with every building put up, nearly always with the same owners in
-  /// the same order: then, under the same diplomacy in the same round, the
-  /// answer for the player is the set of before (nobody changes it).
+  /// the same order: then, under the same relations and deals in the same
+  /// round (all that [isClosed] asks; a proposal or an incident changes
+  /// neither), the answer for the player is the set of before (nobody changes
+  /// it).
   static Set<String> _ownersClosed(GameState state, String player, Territory land) {
     final last = _lastClosed[player];
-    if (last != null && identical(last.$1, state.diplomacy) && last.$2 == state.turn && _sameOwners(last.$3, land.owners)) {
+    final diplomacy = state.diplomacy;
+    if (last != null &&
+        identical(last.$1.relations, diplomacy.relations) &&
+        identical(last.$1.deals, diplomacy.deals) &&
+        last.$1.defaultStatus == diplomacy.defaultStatus &&
+        last.$2 == state.turn &&
+        _sameOwners(last.$3, land.owners)) {
       return last.$4;
     }
     final closed = closedOwners(state, player);
