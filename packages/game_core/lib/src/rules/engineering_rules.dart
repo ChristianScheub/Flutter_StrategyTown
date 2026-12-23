@@ -96,7 +96,7 @@ class EngineeringRules {
         .toList();
     return ActionResult.ok(paid.copyWith(
       units: units,
-      buildings: [...paid.buildings, building],
+      buildings: withAdded<Building>(paid.buildings, building),
       map: paid.map.withTile(tile.copyWith(hasBuilding: true)),
     ));
   }
