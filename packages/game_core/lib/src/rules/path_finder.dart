@@ -866,10 +866,11 @@ class _EnterCache {
   static const _size = 128;
   final int ox, oy;
   final Uint8List near = Uint8List(_size * _size);
-  final Map<int, Uint8List> _chunks = {};
+  Map<int, Uint8List>? _chunks;
   // The chunks of the 64 x 64 around the origin (tiles -1024 to 1023) by place
   // in an array, the rest in [_chunks].
-  final List<Uint8List?> _dense = List.filled(64 * 64, null);
+  // (Made when a tile outside [near] is first asked: most searches never leave it.)
+  List<Uint8List?>? _dense;
   int _lastChunkKey = -1;
   Uint8List? _lastChunk;
 
@@ -882,9 +883,9 @@ class _EnterCache {
     final dx = cx + 32, dy = cy + 32;
     final Uint8List chunk;
     if (dx >= 0 && dx < 64 && dy >= 0 && dy < 64) {
-      chunk = _dense[dx * 64 + dy] ??= Uint8List(1024);
+      chunk = (_dense ??= List<Uint8List?>.filled(64 * 64, null))[dx * 64 + dy] ??= Uint8List(1024);
     } else {
-      chunk = _chunks[key] ??= Uint8List(1024);
+      chunk = (_chunks ??= {})[key] ??= Uint8List(1024);
     }
     _lastChunkKey = key;
     _lastChunk = chunk;
