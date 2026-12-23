@@ -49,6 +49,10 @@ every game, the tool does not) and the drawing of the map.
 | 12-23 02:10 | rounds 1-20, easy | main `3f0bc426` (through PR 451) | idle | 4.6 s | ~0.6 s | **~5.2 s: reached** | 7 s |
 | 12-23 02:10 | rounds 1-40, easy | main `3f0bc426` | idle | 11.7 s | ~1.3 s | **~13.0 s: reached** | 14 s |
 | 12-23 02:10 | rounds 81-100, easy | main `3f0bc426` | idle | 19.0 s | ~0.6 s | **~19.7 s: ~2.8x over** | 7 s |
+| 12-23 02:58 | rounds 1-40, easy (3 alternating runs) | main `3454cc18` (through PR 454, with the slowdown of PR 457) | idle | 14.7 / 15.1 / 17.0 s | ~1.3 s | ~16-18 s: over | 14 s |
+| 12-23 02:58 | rounds 1-20, easy | `d213c9d5` (the same with PR 457's list views taken back) | idle | 4.1 / 4.2 / 5.0 s | ~0.6 s | **~4.7-5.6 s: reached** | 7 s |
+| 12-23 02:58 | rounds 1-40, easy | `d213c9d5` | idle | 10.2 / 11.0 / 12.1 s | ~1.3 s | **~11.5-13.4 s: reached** | 14 s |
+| 12-23 03:00 | rounds 81-100, easy (2 alternating runs) | `d213c9d5` | idle | 16.6 / 18.2 s | ~0.6 s | **~17-19 s: ~2.5x over** | 7 s |
 | 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
 | 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
 
@@ -73,17 +77,20 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 12 | Small items: auto-upgrade look-up, cached territory sources, autosave packing in an isolate, one autosave at a time, landmark count | each found in the profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PRs 442, 444, 447, 449 | **all merged** (01:45-01:51) | ~260 ms less on the main isolate per save; the rest small |
 | 13 | `getBuildingAt` index (autopilot workers 133 ms at round 102) | full scan per call | cloud `session_01R2eVWXYaePEET1n43qtZvr` | `claude/perf-military-2` | added to item 10 (01:11) | selective autopilot only |
 | 14 | `ThreatModel._reachable`: path probes to closed land at peace fail at once | ~1.7 s of ~23 s in rounds 81-100 | - | - | **dropped** (02:09): gains nothing since PR 446 | - |
-| 15 | `Territory.of`, fog view per command, territory owners, item 20 | 10-12 % of JS time | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | PR 457 | **merged 02:37** (diff reviewed) | JS rounds 81-90: fog 35.2 -> 27.0 s, no fog 27.1 -> 23.2 s (one run each, session) |
-| 16 | More redraw work per state change and frame (motion, land tint, theme, picture, walls, HUD counts) | left over after PR 448 | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR 452, PR 456 (reviewed, CI) | 452 **merged 02:18** (diff reviewed) | layout 10 -> 4 ms, far picture 30 -> 14 ms (widget test proxies, measured by the session) |
-| 17 | Diplomacy pact/alliance pass and opinions | 19 % of the hard side, more in countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | PR 454 | reviewed; conflicts with main in ai_view.dart, being merged (02:37) | unmeasured |
+| 15 | `Territory.of`, fog view per command, territory owners | 10-12 % of JS time | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | PR 457, PR 438 | merged 02:37; **made the native build slower** (list views), taken back 02:59 in PR 438 | rest of PR 457: neutral to small natively |
+| 16 | More redraw work per state change and frame (motion, land tint, theme, picture, walls, HUD counts) | left over after PR 448 | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR 452, PR 456 | **both merged** (02:18, 02:39) | layout 10 -> 4 ms, far picture 30 -> 14 ms (widget test proxies, measured by the session) |
+| 17 | Diplomacy pact/alliance pass and opinions | 19 % of the hard side, more in countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | PR 454 | **merged 02:48** (diff and conflict resolution reviewed, CI green) | countries -4 % late, -5 % early (measured by the session, AOT) |
 | 18 | Allocations and garbage collection | GC + runtime ~30 % of the late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 453, next F prototype | 453 **merged** (02:30, the red apk job was a 429 from Maven) | allocations -12 %, work -6 % (measured by the session) |
 | 19 | Remaining memory (0.7-1 GB at round 101) | phones; garbage collector work | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | `claude/perf-memory2` | ordered 01:53 | unmeasured |
 | 20 | `PerceptionTracker.of` answers the last state again (AgentSession.state is read constantly) | proven by prototype: ~-8 % in rounds 81-100 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | `claude/perf-territory2` | ordered 02:22 | ~-8 % late |
 | 21 | Per-owner index for AI view buildings and units; yields cached on the player's own group; military per-target lists from a grid | late-game profile | hard/diplomacy and military sessions | after items 10, 17 | ordered 02:22 | -5..10 % each (estimates) |
 | 22 | Chunked copy-on-write unit/building lists | every command copies 9-70 KB, GC | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | **dropped** (02:29): at most 2 % to gain, the prototype was 13-16 % slower on reads | - |
-| 25 | Needless filter/append copies in hot paths | follow-up of item 18 | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 02:30 | unmeasured |
-| 23 | Mutable core / incrementally kept aggregates for the AI's inner loop | the only route the profiler sees to 3x+ late | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | prototype only | ordered 02:22 | unmeasured, large effort |
-| 24 | Simulation in a worker isolate, so the map redraws while the next round is computed | redraws do not add to the 20 rounds on a phone | cloud session (new 02:22) | `claude/perf-isolate` | started | unmeasured; phone |
+| 25 | Needless filter/append copies in hot paths | follow-up of item 18 | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 458 | **merged 02:48** | within noise |
+| 23 | Mutable core / incrementally kept aggregates for the AI's inner loop | the only route the profiler sees to 3x+ late | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | prototype only | per-owner unit groups being prototyped; result expected ~03:36 | ~5 % (its estimate), not the factor needed |
+| 24 | Simulation in a worker isolate | redraws would not add to the rounds on a phone | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | - | **measured, not built** (02:49): state copy 60-360 ms; net -0.7..+1.3 s per 20 rounds | none worth the cost |
+| 26 | Totals-only score for the ranking in the HUD | ~87 of ~530 UI samples | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | ordered 02:59 | UI only, unmeasured |
+| 27 | `ThreatModel.assess` and the breach search | ~80 ms a round late over all countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 02:59 | unmeasured, part of ~5 % of a late round |
+| 28 | Caches for what the AI recomputes although it (almost) never changes (terrain, coast, distances, site scores) | computer countries are 83 % of a late round | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 02:59, research first | unmeasured |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -97,6 +104,10 @@ dart2wasm.
 - `ListChanges` hints are often missing; an `identical()` prefix test against the kept list is far cheaper than re-checking entry fields (item 3).
 - dart2wasm is 1.65x faster for the engine but web only; not wanted.
 - Checked and dropped: dart2js type tests (under 1 % in release), repeated `AiView` construction, upgrade and expansion modules on their own.
+- **Measure natively (AOT), old and new in alternation.** A JS build said PR 457 was 17-23 % faster; natively it was about 30 %
+  slower over 40 rounds, because `UnmodifiableListView` in place of `List.unmodifiable` makes shared list reads slower.
+- Single timings on the VM vary by about 20 %; only alternating runs of two builds are comparable.
+- Chunked lists: slower (13-16 %) than the plain copies they replace. Worker isolate: copying the state costs more than it hides.
 
 ## Hourly log
 
@@ -104,3 +115,6 @@ dart2wasm.
 - **00:50** Goal corrected by the owner to 7 s (20 rounds) and 14 s (40 rounds); game clarified (Europe 2020). Local agents reported (items 2, 3);
   cloud sessions not yet.
 - **00:52** Owner: keep going on his behalf, small savings count too. New cloud session for the `hard` side (item 7).
+- **02:46-03:05** Merged PRs 453, 455-458 and 454 since the last round. Found that PR 457 slowed the native build; took the list
+  views back (PR 438), checks: easy 120 rounds and fog 60 rounds identical to the base. New tasks: items 26-28. No status yet
+  from the military and memory sessions.
