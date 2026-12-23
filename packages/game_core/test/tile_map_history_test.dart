@@ -53,4 +53,15 @@ void main() {
     expect(TileMap.madeFrom(water)!.$1, same(a));
     expect(TileMap.madeFrom(built)!.$1, same(base));
   });
+
+  test('a tile is generated once, however often and by whichever copy it is asked for', () {
+    final map = TileMap(seed: 3);
+    final near = Position(x: 5, y: 5), far = Position(x: 5000, y: 5);
+    final tiles = [map.getTile(near), map.getTile(far)];
+    final next = map.withTile(map.getTile(near).copyWith(hasBuilding: true));
+    expect(map.getTile(near), same(tiles[0]));
+    expect(next.getTile(far), same(tiles[1]));
+    expect(TileMap.sameLand(map, next), isTrue);
+    expect(next.madeTileCount, 2);
+  });
 }
