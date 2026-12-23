@@ -97,10 +97,13 @@ class ResolvedSelection {
   BuildingType? get buildingToBuild => selection.buildingToBuild;
   UnitType? get unitToTrain => selection.unitToTrain;
 
+  // (with nothing selected there is nothing to look for: the screen asks many times, and a big game has
+  // thousands of units and buildings)
   Unit? get selectedUnit =>
-      state.units.where((u) => u.id == selection.unitId).firstOrNull;
-  Building? get selectedBuilding =>
-      state.buildings.where((b) => b.id == selection.buildingId).firstOrNull;
+      selection.unitId == null ? null : state.units.where((u) => u.id == selection.unitId).firstOrNull;
+  Building? get selectedBuilding => selection.buildingId == null
+      ? null
+      : state.buildings.where((b) => b.id == selection.buildingId).firstOrNull;
   Tile? get selectedTile =>
       selection.tile == null ? null : state.map.getTile(selection.tile!);
 }
