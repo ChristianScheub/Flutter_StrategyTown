@@ -393,6 +393,8 @@ class _Job {
     final watch = Stopwatch()..start();
     final list = _list;
     while (_next < _total) {
+      // (the place of the pixel is counted on: a division for each of some hundred thousand pixels shows in a browser)
+      var px = _next % w, py = _next ~/ w;
       for (var c = 0; c < 512 && _next < _total; c++, _next++) {
         if (list != null) {
           final p = list[_next];
@@ -404,7 +406,11 @@ class _Job {
             _addPixel(dx ~/ n, dy ~/ n);
           }
         } else {
-          _addPixel(_next % w, _next ~/ w);
+          _addPixel(px, py);
+          if (++px == w) {
+            px = 0;
+            py++;
+          }
         }
       }
       if (budget != null && watch.elapsed >= budget) break;
