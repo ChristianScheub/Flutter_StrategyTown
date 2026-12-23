@@ -283,9 +283,9 @@ class ResearchModule {
   /// it and the stores are rich.
   BuildingType? _nextLandmark(AiView v) {
     final area = CityArea.of(s.state);
-    final big = v.myCities.where((c) => CityArea.landmarkSlotsFor(c.level) >
-        area.countIn(s.state, c.id, (b) => landmarkTypes.contains(b.type)));
-    if (big.isEmpty) return null;
+    // The cities with room for a landmark: counted only once one is affordable, and then once (each count reads all
+    // buildings).
+    List<Building>? big;
     for (final t in _landmarks) {
       if (t == BuildingType.manhattanProject &&
           !plan.profile.arsenal.usesStrategicStrikes) continue;
@@ -293,6 +293,12 @@ class ResearchModule {
       final cost = baseBuildingCosts[t]!;
       if (!cost.entries.every((e) => v.amount(e.key) >= 2 * e.value + (_reserve[e.key] ?? 0))) continue;
       if (v.buildingCount(t) > 0 || !ResearchRules.canBuild(s.state, s.playerId, t)) continue;
+      big ??= [
+        for (final c in v.myCities)
+          if (CityArea.landmarkSlotsFor(c.level) case final slots when slots > 0 && slots > area.landmarksIn(s.state, c.id))
+            c,
+      ];
+      if (big.isEmpty) return null;
       for (final c in big) {
         if (area.freeSitesOf(s.state, c.id).any((p) => BuildRules.zoneError(s.state, s.playerId, t, p) == null)) return t;
       }
