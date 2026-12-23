@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../services/settings_service.dart';
 import '../../services/setup_choice.dart';
@@ -148,37 +150,36 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
 
   Widget _world() {
     final n = _setup.opponents;
-    final noun = widget.scenario.factionNoun, nouns = widget.scenario.factionNounPlural;
     final options = GameOptionsPanel(
       setup: _setup,
       onChanged: (next) => setState(() => _draft(next)),
       hidden: {...widget.scenario.hiddenOptions, if (widget.scenario != Scenario.free) SetupOption.researchVictory},
       fixed: widget.scenario.setup.fixed,
-      rival: _sites ? noun : 'rival',
-      rivals: _sites ? nouns : 'rivals',
+      noun: _sites ? widget.scenario.factionNoun : 'rival',
     );
-    if (_sites) return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [_title('Computer players'), _difficulty(), options]));
+    if (_sites) return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [_title(context.t('setup:computerPlayers')), _difficulty(), options]));
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('Your world'),
-      _label('Rivals'),
+      _title(context.t('setup:yourWorld')),
+      _label(context.t('setup:rivals')),
       Row(children: [
         _RoundButton(key: const ValueKey('fewer'), icon: Icons.remove, onTap: n > GameSetup.minOpponents ? () => _change(_setup.withOpponents(n - 1)) : null),
         SizedBox(width: 44, child: Text('$n', key: const ValueKey('rival-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
         _RoundButton(key: const ValueKey('more'), icon: Icons.add, onTap: n < GameSetup.maxOpponents ? () => _change(_setup.withOpponents(n + 1)) : null),
         const SizedBox(width: 8),
-        Text('of ${GameSetup.maxOpponents}', style: const TextStyle(color: HudStyle.muted)),
+        Text(context.t('setup:maxRivals', args: {'max': GameSetup.maxOpponents}), style: const TextStyle(color: HudStyle.muted)),
       ]),
-      _label('Start distance'),
+      _label(context.t('setup:startDistance')),
       OptionSeg<StartDistance>(
         keyPrefix: 'distance',
         values: StartDistance.values,
-        label: (d) => d.label,
+        id: (d) => d.label,
+        label: (d) => d.nameIn(context),
         value: _setup.distance,
         onChanged: (d) => setState(() => _draft(_setup.copyWith(distance: d))),
       ),
       Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Text('Rivals start about ${_setup.distance.radius} tiles from the middle. Far and Huge mean a longer, calmer start: it takes many rounds to reach a rival.',
+        child: Text(context.t('setup:startDistanceHelp', args: {'radius': _setup.distance.radius}),
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
       options,
@@ -192,12 +193,12 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     final level = _setup.levels.first;
     final info = LevelInfo.of(level);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('Difficulty'),
+      _label(context.t('setup:difficulty')),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final l in LevelInfo.available)
           ChoiceChip(
             key: ValueKey('level-${l.level.name}'),
-            label: Text(l.level.label),
+            label: Text(l.level.nameIn(context)),
             selected: l.level.name == level,
             onSelected: widget.scenario.setup.fixed.contains(SetupOption.rivals)
                 ? null
@@ -206,7 +207,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       ]),
       Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Text('All computer players play on this level. ${info.blurb}', key: const ValueKey('level-help'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+        child: Text(context.t('setup:allOnThisLevel', args: {'blurb': info.blurbIn(context)}), key: const ValueKey('level-help'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
     ]);
   }
@@ -228,8 +229,8 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
               Icon(f.id == _faction ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                   size: 18, color: f.id == _faction ? HudStyle.gold : HudStyle.muted),
               const SizedBox(width: 10),
-              Expanded(child: Text(f.name, overflow: TextOverflow.ellipsis, style: TextStyle(color: f.id == _faction ? HudStyle.gold : HudStyle.text, fontSize: 16))),
-              Text('${1 + start.citiesBesideCapital(f, layer)} cities', style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+              Expanded(child: Text(widget.scenario.factionNameIn(context, f), overflow: TextOverflow.ellipsis, style: TextStyle(color: f.id == _faction ? HudStyle.gold : HudStyle.text, fontSize: 16))),
+              Text(context.t('setup:cities', count: 1 + start.citiesBesideCapital(f, layer)), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
             ]),
           ),
         ),
@@ -237,12 +238,14 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     final list = scroll
         ? ListView(key: const ValueKey('faction-list'), children: rows)
         : SizedBox(height: 300, child: ListView(key: const ValueKey('faction-list'), children: rows));
-    final noun = widget.scenario.factionNoun, nouns = widget.scenario.factionNounPlural;
+    final noun = widget.scenario.factionNoun;
+    final others = _factions.length - 1;
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Your $noun', style: const TextStyle(color: HudStyle.gold, fontSize: 17, fontWeight: FontWeight.w600)),
+      Text(context.t('setup:yourFaction', context: noun, args: {'noun': widget.scenario.factionNounIn(context, 1)}), style: const TextStyle(color: HudStyle.gold, fontSize: 17, fontWeight: FontWeight.w600)),
       Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Text('The other ${_factions.length - 1} $nouns are computer players. Cities by the size of the economy.',
+        child: Text(
+            context.t('setup:otherFactions', count: others, context: noun, args: {'nouns': widget.scenario.factionNounIn(context, others)}),
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
       const SizedBox(height: 8),
@@ -260,36 +263,36 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   Widget _rivals({required bool scrollList}) {
     final rows = [for (var i = 0; i < _setup.opponents; i++) _RivalRow(index: i, setup: _setup, onTap: () => _edit(i))];
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('Rivals', '${_setup.opponents} of ${GameSetup.maxOpponents}'),
+      _title(context.t('setup:rivals'), context.t('setup:rivalCount', args: {'number': _setup.opponents, 'max': GameSetup.maxOpponents})),
       const SizedBox(height: 10),
-      const Text('Start from a setup', style: TextStyle(fontSize: 14, color: HudStyle.muted)),
+      Text(context.t('setup:startFromSetup'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       const SizedBox(height: 6),
       Wrap(spacing: 8, runSpacing: 4, children: [
-        _presetChip('first', 'First game', _first),
-        _presetChip('mixed', 'Mixed table', _mixed),
-        _presetChip('last', 'Last setup', widget.initial),
-        ChoiceChip(key: const ValueKey('preset-custom'), label: const Text('Custom'), selected: _preset == 'custom', onSelected: null),
+        _presetChip('first', context.t('setup:presetFirst'), _first),
+        _presetChip('mixed', context.t('setup:presetMixed'), _mixed),
+        _presetChip('last', context.t('setup:presetLast'), widget.initial),
+        ChoiceChip(key: const ValueKey('preset-custom'), label: Text(context.t('setup:presetCustom')), selected: _preset == 'custom', onSelected: null),
       ]),
       const SizedBox(height: 10),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: const Color(0x1AE3C27E), borderRadius: BorderRadius.circular(10)),
         child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-          const Text('Set all to', style: TextStyle(fontSize: 14, color: HudStyle.muted)),
+          Text(context.t('setup:setAllTo'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
           const SizedBox(width: 8),
           PopupMenuButton<String>(
             key: const ValueKey('set-all-level'),
-            tooltip: 'Set every rival to a difficulty',
+            tooltip: context.t('setup:setAllDifficulty'),
             onSelected: (l) => _setAll(level: l),
-            itemBuilder: (_) => [for (final i in LevelInfo.available) PopupMenuItem(value: i.level.name, child: Text(i.level.label))],
-            child: const Padding(padding: EdgeInsets.all(10), child: Text('Difficulty ▾')),
+            itemBuilder: (_) => [for (final i in LevelInfo.available) PopupMenuItem(value: i.level.name, child: Text(i.level.nameIn(context)))],
+            child: Padding(padding: const EdgeInsets.all(10), child: Text(context.t('setup:difficultyMenu'))),
           ),
           PopupMenuButton<String>(
             key: const ValueKey('set-all-style'),
-            tooltip: 'Set every rival to a playstyle',
+            tooltip: context.t('setup:setAllPlaystyle'),
             onSelected: (s) => _setAll(style: true, styleValue: s == 'adaptive' ? null : s),
-            itemBuilder: (_) => [for (final s in PlayStyle.all) PopupMenuItem(value: s.doctrine ?? 'adaptive', child: Text(s.label))],
-            child: const Padding(padding: EdgeInsets.all(10), child: Text('Playstyle ▾', style: TextStyle(color: HudStyle.muted))),
+            itemBuilder: (_) => [for (final s in PlayStyle.all) PopupMenuItem(value: s.doctrine ?? 'adaptive', child: Text(s.nameIn(context)))],
+            child: Padding(padding: const EdgeInsets.all(10), child: Text(context.t('setup:playstyleMenu'), style: const TextStyle(color: HudStyle.muted))),
           ),
         ]),
       ),
@@ -299,24 +302,44 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       else
         Column(children: rows),
       const SizedBox(height: 6),
-      const Text(
-        'Tap a rival to change both. Playstyles are for every level but the Adaptive AI, which chooses for itself.',
-        style: TextStyle(fontSize: 13, color: HudStyle.muted),
+      Text(
+        context.t('setup:rivalsHelp'),
+        style: const TextStyle(fontSize: 13, color: HudStyle.muted),
       ),
     ]));
   }
 
+  String _levelName(String level) => AiDifficulty.byName(level)?.nameIn(context) ?? level;
+
   String _counts() {
     final counts = <String, int>{};
     for (final l in _setup.levels) {
-      final label = AiDifficulty.byName(l)?.label ?? l;
-      counts[label] = (counts[label] ?? 0) + 1;
+      counts[l] = (counts[l] ?? 0) + 1;
     }
-    final order = [for (final i in LevelInfo.ladder.reversed) i.level.label];
+    final order = [for (final i in LevelInfo.ladder.reversed) i.level.name];
     final keys = counts.keys.toList()..sort((a, b) => order.indexOf(a).compareTo(order.indexOf(b)));
     // One rival: just its level ("Easy"); several: how many of each.
-    if (_setup.opponents == 1) return keys.single;
-    return keys.map((k) => '$k ×${counts[k]}').join(' · ');
+    if (_setup.opponents == 1) return _levelName(keys.single);
+    return keys.map((k) => '${_levelName(k)} ×${counts[k]}').join(' · ');
+  }
+
+  /// The settings that differ from the usual, as parts of the summary line. A language may have its own wording per value
+  /// (context), where the value's name cannot just be put into the phrase.
+  String _spacingPart() => context.t('setup:summaryCitySpacing',
+      context: _setup.citySpacing.name, args: {'spacing': _setup.citySpacing.nameIn(context).toLowerCase()});
+
+  String _eventsPart(String key, EventFrequency f) =>
+      context.t(key, context: f.name, args: {'frequency': f.nameIn(context).toLowerCase()});
+
+  List<InlineSpan> _worldParts({bool classicWorld = false}) {
+    const gold = TextStyle(color: HudStyle.gold);
+    return [
+      if (_setup.citySpacing != CitySpacing.close) TextSpan(text: ' · ${_spacingPart()}', style: gold),
+      if (_setup.fogOfWar) TextSpan(text: ' · ${context.t('setup:summaryFog')}', style: gold),
+      if (classicWorld && _setup.worldStyle == WorldStyle.classic) TextSpan(text: ' · ${context.t('setup:summaryClassicWorld')}', style: gold),
+      if (_setup.events.isOn) TextSpan(text: ' · ${_eventsPart('setup:summaryEvents', _setup.events)}', style: gold),
+      if (_setup.events.isOn && _setup.sky.isOn) TextSpan(text: ' · ${_eventsPart('setup:summarySkyEvents', _setup.sky)}', style: gold),
+    ];
   }
 
   bool get _tough => _setup.levels.any((l) => const {'mediumEnhanced', 'hardRules', 'hard'}.contains(l));
@@ -325,24 +348,19 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   Widget _siteSummary({required bool withStart}) {
     final played = _played;
     final extra = played == null ? 0 : (_kind as SiteStart).citiesBesideCapital(played, _layer!);
-    final level = AiDifficulty.byName(_setup.levels.first)?.label ?? _setup.levels.first;
+    final level = _levelName(_setup.levels.first);
     final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('Your game'),
+      _title(context.t('setup:yourGame')),
       const SizedBox(height: 8),
       if (played != null)
-        Text('You play ${played.name}: the capital and $extra more cities',
+        Text(context.t('setup:youPlay', count: extra, args: {'faction': widget.scenario.factionNameIn(context, played)}),
             key: const ValueKey('you-play'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       const SizedBox(height: 10),
       Text.rich(
           TextSpan(children: [
-            TextSpan(text: '${widget.scenario.title} · '),
+            TextSpan(text: '${widget.scenario.titleIn(context)} · '),
             TextSpan(text: level, style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
-            if (_setup.citySpacing != CitySpacing.close)
-              TextSpan(text: ' · ${_setup.citySpacing.label.toLowerCase()} city spacing', style: const TextStyle(color: HudStyle.gold)),
-            if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
-            if (_setup.events.isOn) TextSpan(text: ' · ${_setup.events.label.toLowerCase()} events', style: const TextStyle(color: HudStyle.gold)),
-            if (_setup.events.isOn && _setup.sky.isOn)
-              TextSpan(text: ' · ${_setup.sky.label.toLowerCase()} sky events', style: const TextStyle(color: HudStyle.gold)),
+            ..._worldParts(),
           ]),
           key: const ValueKey('world-summary'),
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
@@ -353,20 +371,20 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       const SizedBox(height: 10),
       _startButton(),
       const SizedBox(height: 8),
-      const Center(child: Text('Settings are remembered', style: TextStyle(fontSize: 14, color: HudStyle.muted))),
+      Center(child: Text(context.t('setup:remembered'), style: const TextStyle(fontSize: 14, color: HudStyle.muted))),
     ]));
   }
 
   Widget _summary({required bool withStart}) {
     if (_sites) return _siteSummary(withStart: withStart);
     final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('Your game'),
+      _title(context.t('setup:yourGame')),
       const SizedBox(height: 8),
       // Who you play against in one line; the rivals one by one only when
       // there are several (one rival would just repeat the line).
       Text.rich(
         TextSpan(children: [
-          TextSpan(text: 'You vs ${_setup.opponents} ${_setup.opponents == 1 ? 'rival' : 'rivals'} · '),
+          TextSpan(text: '${context.t('setup:youVs', count: _setup.opponents)} · '),
           TextSpan(text: _counts(), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
           if (_setup.opponents == 1 && _styleText(0).isNotEmpty) TextSpan(text: ' · ${_styleText(0)}'),
         ]),
@@ -381,25 +399,15 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
           child: Row(children: [
             _Dot(i + 1, size: 24),
             const SizedBox(width: 8),
-            Expanded(child: Text(AiDifficulty.byName(_setup.levels[i])?.label ?? '', style: const TextStyle(fontSize: 14))),
+            Expanded(child: Text(AiDifficulty.byName(_setup.levels[i])?.nameIn(context) ?? '', style: const TextStyle(fontSize: 14))),
             Text(_styleText(i), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
           ]),
         ),
       if (_setup.opponents > 1) const SizedBox(height: 4),
       Text.rich(
           TextSpan(children: [
-            TextSpan(
-                text:
-                    '${_setup.distance.label} distance · random world'),
-            if (_setup.citySpacing != CitySpacing.close)
-              TextSpan(text: ' · ${_setup.citySpacing.label.toLowerCase()} city spacing', style: const TextStyle(color: HudStyle.gold)),
-            if (_setup.fogOfWar) const TextSpan(text: ' · fog of war', style: TextStyle(color: HudStyle.gold)),
-            if (_setup.worldStyle == WorldStyle.classic)
-              const TextSpan(text: ' · classic world', style: TextStyle(color: HudStyle.gold)),
-            if (_setup.events.isOn)
-              TextSpan(text: ' · ${_setup.events.label.toLowerCase()} events', style: const TextStyle(color: HudStyle.gold)),
-            if (_setup.events.isOn && _setup.sky.isOn)
-              TextSpan(text: ' · ${_setup.sky.label.toLowerCase()} sky events', style: const TextStyle(color: HudStyle.gold)),
+            TextSpan(text: context.t('setup:distanceWorld', args: {'distance': _setup.distance.nameIn(context)})),
+            ..._worldParts(classicWorld: true),
           ]),
           key: const ValueKey('world-summary'),
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
@@ -408,7 +416,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
           margin: const EdgeInsets.only(top: 12),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(HudStyle.radius), border: Border.all(color: HudStyle.rim)),
-          child: const Text('A tough table. Easy is a good first game.', style: TextStyle(fontSize: 14)),
+          child: Text(context.t('setup:toughTable'), style: const TextStyle(fontSize: 14)),
         ),
     ]);
     if (!withStart) return _panel(content);
@@ -417,14 +425,16 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       const SizedBox(height: 10),
       _startButton(),
       const SizedBox(height: 8),
-      const Center(child: Text('Settings are remembered', style: TextStyle(fontSize: 14, color: HudStyle.muted))),
+      Center(child: Text(context.t('setup:remembered'), style: const TextStyle(fontSize: 14, color: HudStyle.muted))),
     ]));
   }
 
   String _styleText(int i) {
     final level = AiDifficulty.byName(_setup.levels[i]);
-    if (level == null || !level.allowsPlaystyle) return level?.available == true && level == AiDifficulty.hard ? 'Adapts' : '';
-    return PlayStyle.of(_setup.styleOf(i)).label;
+    if (level == null || !level.allowsPlaystyle) {
+      return level?.available == true && level == AiDifficulty.hard ? context.t('rivalSheet:adapts') : '';
+    }
+    return PlayStyle.of(_setup.styleOf(i)).nameIn(context);
   }
 
   Widget _startButton() {
@@ -434,7 +444,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       child: FilledButton(
         key: const ValueKey('start-game'),
         onPressed: () => Navigator.pop(context, SetupChoice(_setup, _faction)),
-        child: Text(running != null ? 'Start new game' : 'Start game', style: const TextStyle(fontSize: 18)),
+        child: Text(context.t(running != null ? 'setup:startNewGame' : 'setup:startGame'), style: const TextStyle(fontSize: 18)),
       ),
     );
     if (running == null) return button;
@@ -446,7 +456,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
           const Icon(Icons.warning_amber_rounded, size: 16, color: HudStyle.bad),
           const SizedBox(width: 6),
           Expanded(
-            child: Text('Your current game (round $running) will end.',
+            child: Text(context.t('setup:currentGameEnds', args: {'round': running}),
                 style: const TextStyle(fontSize: 13, color: HudStyle.bad)),
           ),
         ]),
@@ -468,10 +478,10 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Row(children: [
             if (widget.cancellable) ...[
-              OutlinedButton(key: const ValueKey('back'), onPressed: () => Navigator.pop(context), child: const Text('‹ Back')),
+              OutlinedButton(key: const ValueKey('back'), onPressed: () => Navigator.pop(context), child: Text(context.t('common:back'))),
               const SizedBox(width: 12),
             ],
-            Expanded(child: Text(_sites ? widget.scenario.title : 'New game', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500))),
+            Expanded(child: Text(_sites ? widget.scenario.titleIn(context) : context.t('setup:newGame'), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500))),
           ]),
         );
         final body = wide
@@ -534,7 +544,7 @@ class _RivalRow extends StatelessWidget {
     final info = LevelInfo.of(setup.levels[index]);
     final allows = level?.allowsPlaystyle ?? false;
     final style = PlayStyle.of(setup.styleOf(index));
-    final lockedText = info.different ? 'Adapts' : 'Standard';
+    final lockedText = context.t(info.different ? 'rivalSheet:adapts' : 'rivalSheet:standard');
     final narrow = MediaQuery.of(context).size.width < 520;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -548,7 +558,7 @@ class _RivalRow extends StatelessWidget {
           decoration: BoxDecoration(color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
             _Dot(index + 1, size: 30),
-            if (!narrow) ...[const SizedBox(width: 10), SizedBox(width: 66, child: Text('Rival ${index + 1}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)))],
+            if (!narrow) ...[const SizedBox(width: 10), SizedBox(width: 66, child: Text(context.t('setup:rivalNumber', args: {'number': index + 1}), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)))],
             SizedBox(width: narrow ? 6 : 8),
             Container(
               height: 40,
@@ -557,7 +567,7 @@ class _RivalRow extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 ChallengeMeter(info: info, small: true),
                 const SizedBox(width: 6),
-                Text(level?.label ?? '', style: TextStyle(fontWeight: FontWeight.w600, fontSize: narrow ? 13 : 14)),
+                Text(level?.nameIn(context) ?? '', style: TextStyle(fontWeight: FontWeight.w600, fontSize: narrow ? 13 : 14)),
               ]),
             ),
             const SizedBox(width: 6),
@@ -567,7 +577,7 @@ class _RivalRow extends StatelessWidget {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    allows ? style.label : lockedText,
+                    allows ? style.nameIn(context) : lockedText,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 14, fontStyle: allows ? FontStyle.normal : FontStyle.italic, color: allows ? HudStyle.text : HudStyle.muted),
                   ),
@@ -604,7 +614,7 @@ class _Ring extends StatelessWidget {
   const _Ring({required this.rivals});
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Start positions on a ring: you and $rivals rivals',
+        label: context.t('setup:startRing', count: rivals),
         child: SizedBox(
           width: 112,
           height: 112,

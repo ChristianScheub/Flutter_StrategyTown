@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../providers/scenario_providers.dart';
 import '../../ui3d/hud/hud_style.dart';
 import 'start_backdrop.dart';
@@ -27,9 +29,9 @@ class ScenarioMenuScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Row(children: [
-                  OutlinedButton(key: const ValueKey('back'), onPressed: () => Navigator.pop(context), child: const Text('‹ Back')),
+                  OutlinedButton(key: const ValueKey('back'), onPressed: () => Navigator.pop(context), child: Text(context.t('common:back'))),
                   const SizedBox(width: 12),
-                  const Expanded(child: Text('Scenario Game', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w500))),
+                  Expanded(child: Text(context.t('start:scenarioGame'), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500))),
                 ]),
               ),
               Expanded(
@@ -42,7 +44,7 @@ class ScenarioMenuScreen extends ConsumerWidget {
                         if (group.isNotEmpty && groups.length > 1)
                           Padding(
                             padding: const EdgeInsets.only(top: 4, bottom: 8),
-                            child: Text(group.toUpperCase(), style: const TextStyle(fontSize: 13, color: HudStyle.muted, letterSpacing: .8)),
+                            child: Text(scenarios.firstWhere((o) => o.group == group).groupIn(context).toUpperCase(), style: const TextStyle(fontSize: 13, color: HudStyle.muted, letterSpacing: .8)),
                           ),
                         for (final s in scenarios.where((o) => o.group == group)) _ScenarioCard(scenario: s, onTap: () => Navigator.pop(context, s)),
                       ],
@@ -76,9 +78,9 @@ class _ScenarioCard extends StatelessWidget {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(scenario.title, style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w600)),
+                  Text(scenario.titleIn(context), style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 6),
-                  Text(scenario.blurb, style: const TextStyle(color: HudStyle.muted, fontSize: 15)),
+                  Text(scenario.blurbIn(context), style: const TextStyle(color: HudStyle.muted, fontSize: 15)),
                 ]),
               ),
               const SizedBox(width: 12),

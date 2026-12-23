@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../services/first_steps/first_steps.dart';
 import '../../services/save_game_service.dart';
 import '../../ui3d/hud/hud_style.dart';
@@ -45,21 +46,21 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final s = _latest;
     if (s == null) return '';
     final parts = <String>[
-      if (s['round'] != null) 'Round ${s['round']}',
-      if (s['players'] != null) '${s['players']} players',
+      if (s['round'] != null) context.t('common:round', args: {'number': s['round'] as Object}),
+      if (s['players'] != null) context.t('common:players', count: s['players'] as int),
       _ago(s['timestamp'] as String?),
     ].where((p) => p.isNotEmpty);
     return parts.join(' · ');
   }
 
-  static String _ago(String? iso) {
+  String _ago(String? iso) {
     final t = DateTime.tryParse(iso ?? '');
     if (t == null) return '';
     final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'saved just now';
-    if (d.inMinutes < 60) return 'saved ${d.inMinutes} min ago';
-    if (d.inHours < 24) return 'saved ${d.inHours} h ago';
-    return 'saved ${d.inDays} d ago';
+    if (d.inMinutes < 1) return context.t('start:savedJustNow');
+    if (d.inMinutes < 60) return context.t('start:savedMinutesAgo', count: d.inMinutes);
+    if (d.inHours < 24) return context.t('start:savedHoursAgo', count: d.inHours);
+    return context.t('start:savedDaysAgo', count: d.inDays);
   }
 
   void _howToPlay() => showDialog<void>(
@@ -79,13 +80,13 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         data: HudStyle.theme(Theme.of(context)),
         child: StatefulBuilder(
           builder: (context, set) => AlertDialog(
-            title: const Text('Options'),
+            title: Text(context.t('options:title')),
             content: Column(mainAxisSize: MainAxisSize.min, children: [
               SwitchListTile(
                 key: const ValueKey('option-first-steps'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Show first steps in new games'),
-                subtitle: const Text('The list of goals for a new player. Without it, only the first game has it.'),
+                title: Text(context.t('options:firstSteps')),
+                subtitle: Text(context.t('options:firstStepsHelp')),
                 value: showSteps,
                 onChanged: (v) async {
                   await steps.setAlways(v);
@@ -93,7 +94,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                 },
               ),
             ]),
-            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('common:close')))],
           ),
         ),
       ),
@@ -110,7 +111,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         else if (_latest != null) ...[
           _Primary(
             key: const ValueKey('continue'),
-            title: 'Continue',
+            title: context.t('start:continue'),
             subtitle: line,
             onTap: () => _go(() => StartFlow.continueGame(context, ref)),
           ),
@@ -122,27 +123,31 @@ class _StartScreenState extends ConsumerState<StartScreen> {
               key: const ValueKey('new-here'),
               padding: const EdgeInsets.fromLTRB(12, 4, 0, 4),
               decoration: const BoxDecoration(border: Border(left: BorderSide(color: HudStyle.gold, width: 3))),
-              child: const Text.rich(TextSpan(children: [
-                TextSpan(text: 'New here? ', style: TextStyle(color: HudStyle.gold)),
-                TextSpan(text: 'Start a game: pick your rivals and go.'),
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: context.t('start:newHere'), style: const TextStyle(color: HudStyle.gold)),
+                TextSpan(text: context.t('start:newHereText')),
               ])),
             ),
           ),
         ],
         if (_loaded && _latest == null)
-          _Primary(key: const ValueKey('new-game'), title: 'New free game', subtitle: 'Takes about a minute', onTap: () => _go(() => StartFlow.newGame(context, ref)))
+          _Primary(
+              key: const ValueKey('new-game'),
+              title: context.t('start:newFreeGame'),
+              subtitle: context.t('start:takesAboutAMinute'),
+              onTap: () => _go(() => StartFlow.newGame(context, ref)))
         else
-          _MenuButton(key: const ValueKey('new-game'), label: 'New free game', onTap: () => _go(() => StartFlow.newGame(context, ref))),
+          _MenuButton(key: const ValueKey('new-game'), label: context.t('start:newFreeGame'), onTap: () => _go(() => StartFlow.newGame(context, ref))),
         const SizedBox(height: 12),
-        _MenuButton(key: const ValueKey('scenario-game'), label: 'Scenario Game', onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
+        _MenuButton(key: const ValueKey('scenario-game'), label: context.t('start:scenarioGame'), onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
         if (_latest != null) ...[
           const SizedBox(height: 12),
-          _MenuButton(key: const ValueKey('load-game'), label: 'Load game', onTap: () => _go(() => StartFlow.loadGame(context, ref))),
+          _MenuButton(key: const ValueKey('load-game'), label: context.t('start:loadGame'), onTap: () => _go(() => StartFlow.loadGame(context, ref))),
         ],
         const SizedBox(height: 12),
-        _MenuButton(key: const ValueKey('how-to-play'), label: 'How to play', onTap: _howToPlay),
+        _MenuButton(key: const ValueKey('how-to-play'), label: context.t('start:howToPlay'), onTap: _howToPlay),
         const SizedBox(height: 12),
-        _MenuButton(key: const ValueKey('options'), label: 'Options', onTap: _options),
+        _MenuButton(key: const ValueKey('options'), label: context.t('start:options'), onTap: _options),
       ]),
     );
   }
@@ -158,10 +163,10 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           final title = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const _Crest(),
             const SizedBox(height: 10),
-            Text('STRATEGY\nTOWN',
+            Text(context.t('start:title'),
                 style: TextStyle(fontFamily: 'Georgia', fontSize: wide ? 40 : 34, height: 1.05, letterSpacing: 4, color: HudStyle.gold, fontWeight: FontWeight.w600)),
             const SizedBox(height: 10),
-            const Text('Found cities. Shape a world.', style: TextStyle(color: HudStyle.muted, fontSize: 15, letterSpacing: .5)),
+            Text(context.t('start:tagline'), style: const TextStyle(color: HudStyle.muted, fontSize: 15, letterSpacing: .5)),
           ]);
           return Stack(fit: StackFit.expand, children: [
             Positioned.fill(child: StartBackdrop(focusX: wide ? .55 : .7)),
@@ -205,7 +210,8 @@ class _Primary extends StatelessWidget {
           onPressed: onTap,
           style: FilledButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 16)),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 18)),
+            // One line: the button has a fixed height, and another language can be longer.
+            Text(title, style: const TextStyle(fontSize: 18), maxLines: 1, overflow: TextOverflow.ellipsis),
             if (subtitle.isNotEmpty) Text(subtitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400), overflow: TextOverflow.ellipsis),
           ]),
         ),
@@ -276,14 +282,12 @@ class HowToPlayDialog extends StatelessWidget {
 
   const HowToPlayDialog({super.key, this.onFirstSteps});
 
+  /// The steps: a picture and the name of its texts ("howToPlay:<name>.title" and ".text").
   static const steps = [
-    (Icons.account_balance_rounded, 'Found a city', 'Tap your settler, then "Found city".'),
-    (Icons.agriculture_rounded, 'Gather & build',
-        'Workers harvest wood, stone, iron and food and put up farms, camps and mines. They can harvest by themselves.'),
-    (Icons.shield_rounded, 'Grow & win',
-        'Research, train an army, make pacts or war. The last player or alliance standing wins.'),
-    (Icons.touch_app_rounded, 'Tap to see more',
-        'Tap any unit, building or tile to see what it can do. Units can be sent to a far tile.'),
+    (Icons.account_balance_rounded, 'foundCity'),
+    (Icons.agriculture_rounded, 'gather'),
+    (Icons.shield_rounded, 'grow'),
+    (Icons.touch_app_rounded, 'tap'),
   ];
 
   @override
@@ -300,12 +304,12 @@ class HowToPlayDialog extends StatelessWidget {
               child: Row(children: [
                 const Icon(Icons.menu_book_rounded, color: HudStyle.gold),
                 const SizedBox(width: 10),
-                const Expanded(
-                  child: Text('How to play',
-                      style: TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w700)),
+                Expanded(
+                  child: Text(context.t('howToPlay:title'),
+                      style: const TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w700)),
                 ),
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: context.t('common:close'),
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close),
                   style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
@@ -317,7 +321,7 @@ class HowToPlayDialog extends StatelessWidget {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (final (icon, title, text) in steps)
+                  for (final (icon, id) in steps)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 14),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -325,10 +329,10 @@ class HowToPlayDialog extends StatelessWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(title,
+                            Text(context.t('howToPlay:$id.title'),
                                 style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700, fontSize: 15)),
                             const SizedBox(height: 2),
-                            Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.35)),
+                            Text(context.t('howToPlay:$id.text'), style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.35)),
                           ]),
                         ),
                       ]),
@@ -340,11 +344,11 @@ class HowToPlayDialog extends StatelessWidget {
                         key: const ValueKey('howToFirstSteps'),
                         onPressed: onFirstSteps,
                         icon: const Icon(Icons.flag_outlined),
-                        label: const Text('First steps'),
+                        label: Text(context.t('howToPlay:firstSteps')),
                       ),
                     ),
-                  const Text('The game saves itself every 15 minutes.',
-                      style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                  Text(context.t('howToPlay:autosave'),
+                      style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 ]),
               ),
             ),

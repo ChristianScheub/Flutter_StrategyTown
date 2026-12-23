@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/engine_texts.dart';
 import '../../services/auto_harvest/auto_harvest_provider.dart';
 import '../../services/auto_upgrade/auto_upgrade_provider.dart';
 import '../../services/autopilot/hub_provider.dart';
@@ -395,11 +396,11 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(i.level.label,
+                  Text(i.level.nameIn(context),
                       style: TextStyle(
                           color: full.level == i.level.name ? HudStyle.gold : HudStyle.text,
                           fontWeight: FontWeight.w700)),
-                  Text(i.blurb, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                  Text(i.blurbIn(context), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 ]),
               ),
               if (full.level == i.level.name) const Icon(Icons.check, color: HudStyle.gold),
@@ -415,7 +416,7 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           for (final st in PlayStyle.all)
             HudPill(
               key: ValueKey('fullStyle-${st.doctrine ?? 'adapt'}'),
-              label: st.label,
+              label: st.nameIn(context),
               selected: full.doctrine == st.doctrine,
               onTap: () => hub.update(s.withFull(st.doctrine == null
                   ? full.copyWith(clearDoctrine: true)
