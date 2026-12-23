@@ -1,0 +1,73 @@
+# Europe 2020 performance: live status
+
+This file is the memory of the speed-up work: the goal, who works on what and why, what was found. It is updated about every hour
+(times are UTC). The measurements behind it are in [europe-2020-round-time.md](europe-2020-round-time.md).
+
+## Goal and rules (set by the owner, 2026-12-23)
+
+- **Goal:** with the autopilot playing the human's side on level `hard`,
+  **20 rounds take at most 7 s** and **40 rounds at most 14 s** on the development VM, all computer turns and the app's own pauses
+  included. After the goal is reached the work goes on until the owner says stop.
+- **Which game:** the Europe 2020 game as the owner plays it - very many buildings, many units (mostly from rounds 2-3 on), many
+  opponents (36 countries). Small games (one against one) do not count.
+- **The run of the game must not change.** Same seed, same game: checksums per round, the determinism gate and the tests.
+  The set-up (buildings, resources, units) stays.
+- The problem is felt on Android and iOS; web-only remedies (dart2wasm) are not wanted.
+- Pull requests may be merged by the coordinating session after reading the diff, with green CI and equality evidence.
+- New tasks go to a free cloud session or a new one (Sonnet). No two workers on the same files.
+
+## The benchmark
+
+`packages/game_core/tool/europe_prof.dart`, native (AOT), Europe 2020, seed 1, side `hard`:
+
+```
+dart compile exe -DSIDE=hard -DROUNDS=20 tool/europe_prof.dart -o /tmp/goal && /tmp/goal      # also -DROUNDS=40
+```
+
+The opponents' level of the owner's game is not known. `easy` is what a new scenario game starts with; `-DLEVEL=hardRules` is tracked
+beside it (it costs 2-3 times as much).
+
+Total = the compute it prints **plus** the app's waits, which the tool does not spend: `TurnService.breath` (16 ms x 37 per round) and the
+`pace` between rounds of "Run N rounds" (600 ms, `mode_provider.dart`). Not included yet: the recording's checksum per round (the app records
+every game, the tool does not) and the drawing of the map.
+
+| When | Game | Build | VM load (4 cores) | Compute | Waits | Total | Goal |
+|---|---|---|---|---|---|---|---|
+| 12-23 00:45 | rounds 1-20, easy | main `16835ff6` | ~12.7 | 16.4 s | 23.8 s | **~40 s** | 7 s |
+| 12-23 00:46 | rounds 1-40, easy | main `16835ff6` | ~13 | 48.3 s | 47.6 s | **~96 s** | 14 s |
+| 12-23 00:48 | rounds 101-120, easy (4 300 units) | main `16835ff6` | ~12.3 | 69.4 s | 23.8 s | ~93 s | (tracked) |
+| 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
+| 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
+
+The load inflates the compute by roughly half. What the goal needs on an idle machine: the waits nearly gone (they alone are more than
+three times the goal) and the compute about halved for 20 rounds, about 2.5 times faster for 40.
+
+## Work items
+
+| # | Topic | Why | Who | Branch / PR | State (UTC) | Expected gain |
+|---|---|---|---|---|---|---|
+| 1 | AI view and threat model: group by owner once | a planning view asks 30+ owners, each time over all buildings | local agent (finished) | PR 436 | merged 00:25 | ~20 % compute early (one JS run on a loaded VM); late unmeasured |
+| 2 | Site score, building counts, event log only on request, pauses in time slices, pace to 16 ms, lookup by id, round digest | waits are 24 s per 20 rounds; site search and log early | local agent `a698eab5b4dfadf64` | `claude/perf-small` | 5 commits, checks running; PR expected ~01:20 | waits 23.8 s -> under 1 s (arithmetic); compute ~10 % early (unmeasured) |
+| 3 | Territory patched after a build command instead of rebuilt | `Territory.of` 15 % early | local agent `a5791ee96d1e2cb21` | `claude/perf-territory` | committed, determinism PASS, 5 608 patched territories equal a fresh build; PR expected ~01:10 | ~5 % of compute (estimate) |
+| 4 | Military module; wall hit without rebuilding the building list; free-site counts; attack targets | 39 % of the countries' time late | cloud `session_01R2eVWXYaePEET1n43qtZvr` | `claude/perf-military` | committed, equality runs going (00:12) | unmeasured |
+| 5 | Path search context, end of round, recording checksum | path 8-10 %, round end up to 14 % with fog | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | `claude/perf-path` | five equality runs identical, speed work (00:16) | unmeasured |
+| 6 | Analysis: garbage, redraw of map and HUD, save/autosave, selective autopilot, `_nextLandmark`, more | find the next items | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report only | started 00:37 | - |
+
+Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
+dart2wasm.
+
+## Findings so far
+
+- About 85-90 % of the compute is the 35 computer countries; each is small, the number of them and the quadratic "per owner x everything" parts add up.
+- Around round 100 the diplomacy module's planning pass (every non-allied country is an opponent) and the military dominate.
+- With `hardRules` opponents, diplomacy (~44 %) and upgrade commands (territory rebuild) dominate early (item 2).
+- A wall or tower hit rebuilt the whole building list and forced a territory recheck (found twice, item 4).
+- `ListChanges` hints are often missing; an `identical()` prefix test against the kept list is far cheaper than re-checking entry fields (item 3).
+- dart2wasm is 1.65x faster for the engine but web only; not wanted.
+- Checked and dropped: dart2js type tests (under 1 % in release), repeated `AiView` construction, upgrade and expansion modules on their own.
+
+## Hourly log
+
+- **00:45** Hourly job set up (minute 45). Baseline measured. Status asked from all workers.
+- **00:50** Goal corrected by the owner to 7 s (20 rounds) and 14 s (40 rounds); game clarified (Europe 2020). Local agents reported (items 2, 3);
+  cloud sessions not yet.
