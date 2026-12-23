@@ -55,6 +55,16 @@ void main() {
     expect(asked.difference(english.keys.toSet()), isEmpty);
   });
 
+  test('tr follows the language the app has loaded', () async {
+    addTearDown(() => AppTexts.use(source));
+    AppTexts.use('{"en":{"x":{"hi":"Hello {{name}}"}},"de":{"x":{"hi":"Hallo {{name}}"}}}');
+    final delegate = AppTexts.delegates.first;
+    await delegate.load(const Locale('de'));
+    expect(tr('x:hi', args: {'name': 'Ada'}), 'Hallo Ada');
+    await delegate.load(const Locale('en'));
+    expect(tr('x:hi', args: {'name': 'Ada'}), 'Hello Ada');
+  });
+
   test('keys the code puts together have their texts', () {
     for (final group in KeysWindow.groups.entries) {
       expect(english, contains('keysWindow:${group.key}'));
