@@ -98,25 +98,40 @@ class DiplomacyModule {
 
   double get _mine => _strengthOf(me);
 
-  Set<String> _warWith(String id) => {
-        for (final other in s.state.playerManager.playerIds)
-          if (other != id && !s.state.isEliminated(other) && DiplomacyRules.atWar(s.state, id, other)) other,
-      };
+  /// The players still in that [id] is at war with, worked out once per state and player (to be read only).
+  Set<String> _warWith(String id) {
+    final state = _sync();
+    return _wars[id] ??= {
+      for (final other in state.playerManager.playerIds)
+        if (other != id && !state.isEliminated(other) && DiplomacyRules.atWar(state, id, other)) other,
+    };
+  }
+
+  /// The game as the player knows it now; what was worked out for an earlier state is dropped.
+  GameState _sync() {
+    final state = s.state;
+    if (!identical(_factsFor, state)) {
+      _factsFor = state;
+      _wars.clear();
+      _opinions.clear();
+      _outsidersKept = null;
+    }
+    return state;
+  }
+
+  GameState? _factsFor;
+  final Map<String, Set<String>> _wars = {};
+  final Map<String, DiplomacyOpinion> _opinions = {};
+  List<String>? _outsidersKept;
 
   /// Whether this AI holds opinions at all (the level remembers something).
   bool get _remembers => !profile.diplomacyMemory.isNone;
 
   /// What this AI thinks of [id] now. Worked out once per state and player.
   DiplomacyOpinion _opinion(String id) {
-    if (!identical(_opinionsFor, s.state)) {
-      _opinions.clear();
-      _opinionsFor = s.state;
-    }
-    return _opinions[id] ??= DiplomacyOpinion.of(s.state, me, id, memory: profile.diplomacyMemory);
+    final state = _sync();
+    return _opinions[id] ??= DiplomacyOpinion.of(state, me, id, memory: profile.diplomacyMemory);
   }
-
-  final Map<String, DiplomacyOpinion> _opinions = {};
-  GameState? _opinionsFor;
 
   /// How much the opinion of the one who asks counts in an answer (opinion points x this).
   static const double opinionWeight = 0.5;
@@ -140,10 +155,14 @@ class DiplomacyModule {
   bool _runningFinal(String id) => ResearchRules.raceOf(s.state)[id]?.running?.techId == ResearchRules.victoryTech;
 
   /// The players who are neither me nor allied with me and still in the game.
-  List<String> _outsiders() => [
-        for (final id in s.state.activePlayerIds)
-          if (id != me && !s.state.diplomacy.alliesOf(me).contains(id)) id,
-      ];
+  /// Worked out once per state (to be read only).
+  List<String> _outsiders() {
+    final state = _sync();
+    return _outsidersKept ??= [
+      for (final id in state.activePlayerIds)
+        if (id != me && !state.diplomacy.alliesOf(me).contains(id)) id,
+    ];
+  }
 
   /// Whether the AI means to beat [id]: the last one standing against it (always,
   /// however strong: a pact or an alliance with the last rival would only stop
