@@ -21,16 +21,26 @@ class RecordingSave {
   /// has been loaded since.
   static List<String>? pending;
 
-  /// Saves the recording for [saveKey], whole, however long it is. False if there
-  /// was one and it could not be kept.
-  static Future<bool> saveFor(SaveStore store, String saveKey) async {
+  /// The recording as it is now ([textToSave]), or null when it cannot be read.
+  static String? snapshot() {
     try {
-      final text = textToSave?.call() ?? '';
+      return textToSave?.call() ?? '';
+    } catch (e) {
+      print('Error saving the recording: $e');
+      return null;
+    }
+  }
+
+  /// Saves [text] (a [snapshot]) as the recording for [saveKey], whole, however long it is. False if there
+  /// was one and it could not be kept.
+  static Future<bool> saveFor(SaveStore store, String saveKey, String? text) async {
+    if (text == null) return false;
+    try {
       if (text.isEmpty) {
         await store.remove(keyFor(saveKey));
         return true;
       }
-      await store.write(keyFor(saveKey), RecordingCodec.encode(text));
+      await store.write(keyFor(saveKey), await RecordingCodec.encodeInBackground(text));
       return true;
     } catch (e) {
       print('Error saving the recording: $e');

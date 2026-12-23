@@ -73,6 +73,12 @@ class SaveGameService {
     SaveStore? store;
     String? saveKey;
     try {
+      // The game and its recording are taken now, before the first wait: packing them takes a while and the game goes on.
+      final gameStateJson = gameState.toJson();
+      if (exploredToSave != null) gameStateJson['explored'] = exploredToSave!.toJson();
+      final text = jsonEncode(gameStateJson);
+      final recording = RecordingSave.snapshot();
+
       store = await SaveStore.instance();
 
       // Generate unique key and default name if none provided
@@ -86,15 +92,12 @@ class SaveGameService {
       // The list shows the round and when, so the name needs no date.
       final saveName = name ?? defaultName;
 
-      // Convert gameState to JSON string
-      final gameStateJson = gameState.toJson();
-      if (exploredToSave != null) gameStateJson['explored'] = exploredToSave!.toJson();
-
-      // Save the game state, packed
-      await store.write(saveKey, SaveCodec.pack(jsonEncode(gameStateJson)));
+      // Save the game state, packed; what goes with it is taken while it is packed.
+      final packing = SaveCodec.packInBackground(text)..ignore(); // an error is thrown by the await below
       await AutoHarvestSave.saveFor(store, saveKey);
+      await store.write(saveKey, await packing);
       // The recording goes with it; if it does not fit, the game is saved all the same.
-      if (!await RecordingSave.saveFor(store, saveKey)) lastProblem = SaveProblem.noRecording;
+      if (!await RecordingSave.saveFor(store, saveKey, recording)) lastProblem = SaveProblem.noRecording;
 
       // Create metadata for the save list
       final saveMetadata = {
