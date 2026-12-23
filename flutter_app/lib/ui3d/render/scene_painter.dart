@@ -11,6 +11,7 @@ import '../plan/wall_plan.dart';
 import '../plan/wall_plan_draft.dart';
 import '../theme/ui3d_theme.dart';
 import 'ambient_clock.dart';
+import 'building_eras.dart';
 import 'by_identity.dart';
 import '../../l10n/app_texts.dart';
 import '../../widgets/founding_view.dart';
@@ -186,6 +187,9 @@ class ScenePainter extends CustomPainter {
   final SceneOverlay overlay;
   final OwnerColors colors;
   final ModelPainter models;
+
+  /// The eras the buildings are drawn in.
+  final BuildingEras eras;
   final AmbientClock clock;
 
   /// Device pixels in a logical one (for drawing models as images
@@ -225,6 +229,7 @@ class ScenePainter extends CustomPainter {
     required this.overlay,
     required this.colors,
     required this.models,
+    this.eras = BuildingEras.none,
     required this.clock,
     this.devicePixelRatio = 1,
     this.water = const [],
@@ -249,6 +254,7 @@ class ScenePainter extends CustomPainter {
       // Where the scene lies on the screen (the transform below), for models
       // drawn as images on whole pixels.
       final tx = size.width / 2 - c.dx * cam.zoom, ty = size.height / 2 - c.dy * cam.zoom;
+      models.eras = eras;
       models.beginFrame(sprites: SpriteGrid(cam.zoom, devicePixelRatio, tx, ty));
       canvas.save();
       saved = true;

@@ -126,7 +126,7 @@ class TapDispatcher {
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type), b.displayName, context.t('tapDispatcher:building'), () => m.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.displayName, context.t('tapDispatcher:building'), () => m.onBuildingTap(b.id)),
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)

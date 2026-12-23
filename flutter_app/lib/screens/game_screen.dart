@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../ui3d/render/building_eras.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1502,6 +1503,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final moves = water ??
         (selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : <Position>[]);
     return MapDescription(
+      eras: BuildingEras.current = BuildingEras.of(gameState),
       controller: _gameMapController,
       map: gameState.map,
       units: gameState.units.where((u) => u.ownerID == gameState.currentPlayerId).toList(),
