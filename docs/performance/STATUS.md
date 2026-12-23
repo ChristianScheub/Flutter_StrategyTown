@@ -118,10 +118,11 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 39 | New late-game profile on the newest main | direct the next items | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 04:41** (through PR 470): 81-100 37.9 s `hardRules`, 12.6 s easy (one run each, its machine) | items 40-43, ~10 % `hardRules`, ~8 % easy (estimates) |
 | 40 | `hasLibrary` from the player's own buildings | 2.4 % late `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 471 | **merged 05:00** (diff reviewed) | ~2 % (estimate) |
 | 41 | `closedOwners` cache, cheaper `settle`, `CityArea._reuse` by changed entries, shared built-tile set in the hunt module | 4.3 + 3.5 + 1.7 + 3.9 % | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 04:43 | ~6 % (estimate) |
-| 42 | What-if path of `FrontBuilder._wallSite` builds a whole territory | 3.3 % late `hardRules` | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 04:43 | ~2 % (estimate) |
+| 42 | What-if path of `FrontBuilder._wallSite` builds a whole territory | 3.3 % late `hardRules` in the profile | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | **dropped** 05:00: measured 1.3 %, at most 0.8 % to share, and a wall does change its own tile | - |
 | 43 | Fewer map look-ups and string comparisons at the biggest callers | SDK symbols: map look-up 4.5 %, `String.==` 4 % (late, perf) | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | fixes built (breach search, building look-up, relation), measuring; ETA ~05:20 | unmeasured |
 | 44 | Allocations counted by site (VM service), the biggest ones cut | GC + runtime 24-30 % of late rounds | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 04:53 | unknown |
 | 45 | Compiler settings of the AOT build | never tried; behaviour-neutral by nature | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 05:02 | unknown |
+| 46 | Military module broken down and repeated work cut | the biggest block: 11.5 of 38 s late `hardRules`, 4.6 of 12.6 s easy (item 39) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 05:01 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -173,3 +174,4 @@ dart2wasm.
 - **04:45** `vm:prefer-inline` gives nothing: the hot small functions are SDK ones; only fewer calls help (item 43).
 - **05:00** Hourly round. Measured main against the state before PRs 466/468/470: late `hardRules` 62.0 -> 45.8 s, late easy
   about -7 %, checksums identical in all four setups. PR 471 merged; PR 472 closed (no gain). New: items 44 and 45.
+- **05:01** Item 42 dropped; the profiler session takes the military module (item 46).
