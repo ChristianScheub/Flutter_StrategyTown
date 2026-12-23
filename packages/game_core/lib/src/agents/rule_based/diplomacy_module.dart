@@ -397,7 +397,12 @@ class DiplomacyModule {
       aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression).clamp(0.05, 1.0),
       caution: (profile.caution + 0.4 * knobs.caution).clamp(0.05, 1.0),
     );
-    return DiplomacyModule(AgentSession(state, ai), mem, effective)._decide(from, kind, terms);
+    // A question of the player leaves no trace in what the AI keeps.
+    final made = mem.warPlanTurn, target = mem.warPlanTarget;
+    final answer = DiplomacyModule(AgentSession(state, ai), mem, effective)._decide(from, kind, terms);
+    mem.warPlanTurn = made;
+    mem.warPlanTarget = target;
+    return answer;
   }
 
   // ---- peace --------------------------------------------------------------------------
@@ -756,8 +761,20 @@ class DiplomacyModule {
   String? _planTarget() {
     if (_planTargetKnown) return _planTargetCache;
     _planTargetKnown = true;
+    final turn = s.state.turn;
+    // The pass is a whole plan over every possible opponent, and its target
+    // seldom changes from one round to the next. It is worked out anew in every
+    // round in which [_declareWar] looks (the even ones), and the round after
+    // goes by that answer.
+    // The pass also writes into the memory the country's own plan reads (the
+    // threat level, the reaction times, the phase, the campaign, the strengths
+    // seen), so in the rounds it is left out that plan goes without it.
+    final keep = turn.isOdd && !AiExperiment.eachRound.contains(me) && AiExperiment.on('keepWarPlan');
+    if (keep && mem.warPlanTurn == turn - 1) return _planTargetCache = mem.warPlanTarget;
     final plan = AiPlan.decide(AiView(s.state, me, planning: true), mem, profile);
     _planTargetCache = plan.phase == AiPhase.attack ? plan.targetOwner : null;
+    mem.warPlanTurn = turn;
+    mem.warPlanTarget = _planTargetCache;
     return _planTargetCache;
   }
 
