@@ -102,7 +102,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 27 | `ThreatModel.assess` and the breach search | ~80 ms a round late over all countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 02:59 | unmeasured, part of ~5 % of a late round |
 | 28 | Caches for what the AI recomputes although it (almost) never changes (terrain, coast, distances, site scores) | computer countries are 83 % of a late round | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 02:59, research first | unmeasured |
 | 29 | Why strong computer players (`hardRules`) cost ~4x late | 64 s for rounds 81-100 | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 03:25 | - |
-| 30 | `countrysideCityOf`: cities grouped by owner once per area | every farm, mine and camp looked through all 304 cities | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR to come | ordered 03:13 | production count 33.6 -> 2.1 ms at round 20 (one AOT run, session) |
+| 30 | `countrysideCityOf`: cities grouped by owner once per area | every farm, mine and camp looked through all 304 cities | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR 461 | **merged 03:27** | 20 rounds: work -9 %, round end 400 -> 165 ms in all (AOT, side `hard`, 3 alternating runs, session) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -134,3 +134,4 @@ dart2wasm.
   items closed (all list filtering together only ~6 %). No status yet from the military and memory sessions.
 - **03:27** The autopilot's level in the app is `hardRules` ("Hard"); measured with it, and old against new over 100 rounds with
   side `hardRules`: checksums identical. Military session answered (D next). Memory session: no answer yet.
+- **03:27** PR 461 merged (item 30).
