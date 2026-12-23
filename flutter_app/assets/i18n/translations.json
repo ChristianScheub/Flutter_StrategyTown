@@ -1723,10 +1723,10 @@
       "worldRealistic": "Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.",
       "worldClassic": "Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.",
       "randomEvents": "Random events",
-      "eventsOn": "{{frequency}} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. Every player gets the same lot, and a weather report warns you three rounds ahead. Floods and the receding water of a drought begin at round 60 or in era 2.",
+      "eventsOn": "{{frequency}} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. Every player gets the same lot, and a weather report warns you three rounds ahead. Floods and the receding water of a drought begin at round 60 or in era III.",
       "eventsOff": "Off: no random events. The game plays as it always did.",
       "skyEvents": "Sky events",
-      "skyOn": "Meteorites: four rings are marked on the map two rounds ahead; units in a ring lose most of their health, buildings half, and each crater holds iron. Never the capital. From round 60 or era 2.",
+      "skyOn": "Meteorites: four rings are marked on the map two rounds ahead; units in a ring lose most of their health, buildings half, and each crater holds iron. Never the capital. From round 60 or era III.",
       "skyOff": "Off: nothing falls from the sky (the default)."
     },
     "rivalSheet": {
