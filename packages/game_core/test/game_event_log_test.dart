@@ -91,4 +91,23 @@ void main() {
       expect(starved.single, startsWith('  STARVED soldierTroop'));
     });
   });
+
+  test('buildings and units added, gone or moved about in the list are told by id', () {
+    Unit unit(int x) => UnitFactory.createUnit(UnitType.soldierTroop, Position(x: x, y: 0), ownerID: 'player');
+    Building farm(int x) => Wall(id: 'f$x', position: Position(x: x, y: 1), ownerID: 'player', level: 1);
+    final units = [unit(0), unit(1), unit(2)];
+    final buildings = [farm(0), farm(1), farm(2)];
+    final before = GameState.empty().copyWith(units: units, buildings: buildings);
+    List<String> lines(List<Unit> u, List<Building> b) =>
+        GameEventLog.describeChanges(before, before.copyWith(units: u, buildings: b), actor: 'x');
+
+    // Added at the end.
+    expect(lines([...units, unit(3)], [...buildings, farm(3)]), isEmpty);
+    // One gone from the middle, one gone and one added, and the order turned round.
+    expect(lines([units[0], units[2]], [buildings[0], buildings[2]]),
+        ['  DESTROYED wall (1,1) of player by x', '  KILLED soldierTroop (1,0) of player (by x)']);
+    expect(lines([units[0], units[2], unit(3)], [buildings[0], buildings[2], farm(3)]),
+        ['  DESTROYED wall (1,1) of player by x', '  KILLED soldierTroop (1,0) of player (by x)']);
+    expect(lines(units.reversed.toList(), buildings.reversed.toList()), isEmpty);
+  });
 }
