@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'era_chip.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
@@ -69,7 +70,7 @@ class RivalEraBlock extends StatelessWidget {
           const Icon(Icons.visibility_off, size: 18, color: HudStyle.muted),
           const SizedBox(width: 8),
           Expanded(
-              child: Text('You do not see the research of $otherName.',
+              child: Text(context.t('rivalEra:notSeen', args: {'name': otherName}),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5))),
         ]),
       );
@@ -110,9 +111,9 @@ class RivalEraBlock extends StatelessWidget {
             Row(children: [
               Expanded(
                   flex: 2,
-                  child: Text('ERA COMPARISON',
+                  child: Text(context.t('rivalEra:eraComparison'),
                       style: const TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
-              Expanded(flex: 2, child: const Text('YOU', style: TextStyle(color: HudStyle.own, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1))),
+              Expanded(flex: 2, child: Text(context.t('rivalEra:you'), style: const TextStyle(color: HudStyle.own, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1))),
               Expanded(
                   flex: 2,
                   child: Text(otherName.toUpperCase(),
@@ -122,7 +123,7 @@ class RivalEraBlock extends StatelessWidget {
             ]),
             const SizedBox(height: 4),
             line(
-                'Era',
+                context.t('rivalEra:era'),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   EraBadge(EraRules.romanOf(mine.era!), size: 26),
                   Text(EraRules.nameOf(mine.era!), style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
@@ -133,18 +134,22 @@ class RivalEraBlock extends StatelessWidget {
                     if (cmp != null && cmp != 0) ...[
                       const SizedBox(width: 4),
                       Icon(cmp > 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 16, color: cmp > 0 ? HudStyle.bad : HudStyle.good),
-                      Text(cmp > 0 ? 'ahead' : 'behind', style: TextStyle(color: cmp > 0 ? HudStyle.bad : HudStyle.good, fontSize: 12)),
+                      Text(cmp > 0 ? context.t('rivalEra:ahead') : context.t('rivalEra:behind'), style: TextStyle(color: cmp > 0 ? HudStyle.bad : HudStyle.good, fontSize: 12)),
                     ],
                   ]),
                   Text(EraRules.nameOf(theirs.era!), style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ])),
             const SizedBox(height: 4),
-            line('Technologies', t('${mine.techs}'), up('${theirs.techs}')),
+            line(context.t('rivalEra:technologies'), t('${mine.techs}'), up('${theirs.techs}')),
             const SizedBox(height: 4),
             line(
-                'Next era',
-                t(mine.next == null ? 'last era' : '${mine.percent} % to ${EraRules.romanOf(mine.next!)}'),
-                t(theirs.next == null ? 'last era' : '${theirs.percent} % to ${EraRules.romanOf(theirs.next!)}')),
+                context.t('rivalEra:nextEra'),
+                t(mine.next == null
+                    ? context.t('rivalEra:lastEra')
+                    : context.t('rivalEra:percentTo', args: {'percent': '${mine.percent}', 'next': EraRules.romanOf(mine.next!)})),
+                t(theirs.next == null
+                    ? context.t('rivalEra:lastEra')
+                    : context.t('rivalEra:percentTo', args: {'percent': '${theirs.percent}', 'next': EraRules.romanOf(theirs.next!)}))),
           ]),
         ),
         if (list.isNotEmpty)
@@ -161,19 +166,23 @@ class RivalEraBlock extends StatelessWidget {
               Row(children: [
                 const Icon(Icons.south_east, size: 16, color: HudStyle.gold),
                 const SizedBox(width: 6),
-                const Text('CATCH-UP',
+                Text(context.t('rivalEra:catchUp'),
                     style: TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
               ]),
               const SizedBox(height: 4),
               Text(
-                  '${list.length} ${list.length == 1 ? 'technology' : 'technologies'} seen: −$share % time'
-                  '${ally ? ' (ally)' : ''}${canDeal ? '. Tap one to make an offer for it.' : '. Tap one to see it in the tree.'}',
+                  context.t('rivalEra:catchUpLine', count: list.length, args: {
+                    'count': list.length,
+                    'percent': share,
+                    'ally': ally ? context.t('rivalEra:allyTag') : '',
+                    'action': canDeal ? context.t('rivalEra:tapOffer') : context.t('rivalEra:tapTree'),
+                  }),
                   style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final tech in shown) _chip(tech),
+                for (final tech in shown) _chip(context, tech),
                 if (list.length > shown.length)
-                  _more(list.length - shown.length),
+                  _more(context, list.length - shown.length),
               ]),
             ]),
           ),
@@ -181,16 +190,20 @@ class RivalEraBlock extends StatelessWidget {
     );
   }
 
-  Widget _chip(Technology tech) {
+  Widget _chip(BuildContext context, Technology tech) {
     final time = EraView.timeOf(state, me, tech);
     final status = TechTree3D.statusOf(state, me, tech);
     final locked = status == TechStatus.locked;
+    final roman = EraRules.romanOf(tech.era);
     final sub = locked
-        ? 'Era ${EraRules.romanOf(tech.era)} · locked for you'
-        : 'Era ${EraRules.romanOf(tech.era)} · ${time.shortened ? '${time.base} → ${time.now}' : '${time.now}'} R';
+        ? context.t('rivalEra:chipLocked', args: {'roman': roman})
+        : context.t('rivalEra:chipTime', args: {
+            'roman': roman,
+            'time': time.shortened ? '${time.base} → ${time.now}' : '${time.now}',
+          });
     return Semantics(
       button: true,
-      label: '${tech.name}, $sub. ${canDeal ? 'Make an offer for it' : 'Show it in the tree'}',
+      label: '${tech.name}, $sub. ${canDeal ? context.t('rivalEra:makeOffer') : context.t('rivalEra:showTree')}',
       child: InkWell(
         key: ValueKey('catch-up-chip-${tech.id}'),
         borderRadius: BorderRadius.circular(12),
@@ -216,7 +229,7 @@ class RivalEraBlock extends StatelessWidget {
     );
   }
 
-  Widget _more(int n) => InkWell(
+  Widget _more(BuildContext context, int n) => InkWell(
         key: ValueKey('catch-up-more-$other'),
         borderRadius: BorderRadius.circular(12),
         onTap: () => onTree(null),
@@ -225,7 +238,7 @@ class RivalEraBlock extends StatelessWidget {
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: HudStyle.rim)),
-          child: Text('+$n more', style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700)),
+          child: Text(context.t('rivalEra:more', args: {'count': n}), style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700)),
         ),
       );
 }

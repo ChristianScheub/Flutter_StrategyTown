@@ -96,6 +96,8 @@ import '../widgets/founding_view.dart';
 import '../ui_scene/map_render_input.dart';
 import '../ui_scene/map_renderer.dart';
 import '../ui_scene/map_style.dart';
+import '../l10n/app_texts.dart';
+import '../l10n/engine_texts.dart';
 
 part 'game_screen_army.dart';
 
@@ -161,7 +163,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       final ok = await SaveGameService.autoSave(state);
       if (ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Autosaved'), duration: Duration(seconds: 2)));
+            SnackBar(content: Text(context.t('gameScreen:autosaved')), duration: const Duration(seconds: 2)));
       }
       return ok;
     },
@@ -407,7 +409,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         onFallback: (_) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('The realistic map cannot run here. Showing the classic map.')));
+              SnackBar(content: Text(context.t('gameScreen:realisticFallback'))));
         });
     // One key per style, so switching builds the other renderer from scratch
     // (and frees the first).
@@ -586,11 +588,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final leave = await showDialog<bool>(
       context: _dialogContext,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Back to the main menu?'),
-        content: const Text('Your game is saved first. You can continue it from the main menu.'),
+        title: Text(dialogContext.t('gameScreen:leaveTitle')),
+        content: Text(dialogContext.t('gameScreen:leaveText')),
         actions: [
-          OutlinedButton(autofocus: true, onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Stay')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Main menu')),
+          OutlinedButton(autofocus: true, onPressed: () => Navigator.pop(dialogContext, false), child: Text(dialogContext.t('gameScreen:stay'))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(dialogContext.t('gameScreen:mainMenu'))),
         ],
       ),
     );
@@ -633,9 +635,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ..showSnackBar(SnackBar(
           duration: const Duration(seconds: 6),
           backgroundColor: Colors.green.shade700,
-          content: Text('🎓 Research complete: ${tech.name}. ${tech.description}'),
+          content: Text(context.t('gameScreen:researchComplete', args: {'name': tech.name, 'description': tech.description})),
           action: SnackBarAction(
-            label: 'TREE',
+            label: context.t('gameScreen:tree'),
             textColor: Colors.white,
             onPressed: _showResearchDialog,
           ),
@@ -662,10 +664,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         context: _dialogContext,
         builder: (dialogContext) => AlertDialog(
           key: const ValueKey('recordingEmpty'),
-          title: const Text('Recording'),
-          content: const Text(
-              'Nothing recorded yet. Recording starts with your first command and is saved with every game.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+          title: Text(dialogContext.t('gameScreen:recording')),
+          content: Text(dialogContext.t('gameScreen:recordingEmptyText')),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('common:close')))],
         ),
       );
       return;
@@ -676,14 +677,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     showDialog(
       context: _dialogContext,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Recording'),
-        content: Text(
-          'Every command of this game so far is recorded (${RecordingSession.entries} entries, $kb KB, '
-          '${parts == 1 ? 'one part' : '$parts parts'}, rules version $rulesVersion). '
-          'The recording is saved with every saved game and every autosave (every 15 minutes) and comes back '
-          'when you load it. A recording can be played again exactly and is data for training. '
-          'Copy puts all of it on the clipboard, to keep as a file.',
-        ),
+        title: Text(dialogContext.t('gameScreen:recording')),
+        content: Text(dialogContext.t('gameScreen:recordingText', args: {
+          'entries': RecordingSession.entries,
+          'kb': kb,
+          'parts': dialogContext.t('gameScreen:parts', count: parts),
+          'version': rulesVersion,
+        })),
         actions: [
           TextButton(
             onPressed: () async {
@@ -691,10 +691,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               if (dialogContext.mounted) Navigator.pop(dialogContext);
               if (mounted) {
                 ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('Recording copied to the clipboard')));
+                    .showSnackBar(SnackBar(content: Text(context.t('gameScreen:recordingCopied'))));
               }
             },
-            child: const Text('Copy'),
+            child: Text(dialogContext.t('gameScreen:copy')),
           ),
           FilledButton(
             onPressed: () async {
@@ -703,12 +703,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               if (dialogContext.mounted) Navigator.pop(dialogContext);
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(SaveGameService.saveMessage(ok, 'Game and recording saved'))));
+                    content: Text(SaveGameService.saveMessage(ok, context.t('gameScreen:gameAndRecordingSaved')))));
               }
             },
-            child: const Text('Save game'),
+            child: Text(dialogContext.t('gameScreen:saveGame')),
           ),
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('common:close'))),
         ],
       ),
     );
@@ -730,11 +730,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onPick: (level) {
         controller.setAiDifficulty(level.name);
         SettingsService.saveAiDifficulty(level.name);
-        tell('AI difficulty: ${level.label}');
+        tell(context.t('gameScreen:aiDifficultySet', args: {'level': level.nameIn(context)}));
       },
       onPickOne: (playerId, level) {
         if (controller.setAiDifficultyFor(playerId, level.name)) {
-          tell('${state.playerManager.getPlayer(playerId)?.name}: ${level.label}');
+          tell('${state.playerManager.getPlayer(playerId)?.name}: ${level.nameIn(context)}');
         }
       },
     );
@@ -763,7 +763,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.read(gameControllerProvider).switchToNextPlayer();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Now playing: ${playerName(ref.read(gameStateProvider), ref.read(gameStateProvider).currentPlayerId)}'),
+        content: Text(context.t('gameScreen:nowPlaying', args: {
+          'name': playerName(ref.read(gameStateProvider), ref.read(gameStateProvider).currentPlayerId)})),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -832,7 +833,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         showGeneralDialog<void>(
           context: _dialogContext,
           barrierDismissible: true,
-          barrierLabel: 'Skip',
+          barrierLabel: context.t('gameScreen:skip'),
           barrierColor: Colors.transparent,
           transitionDuration: const Duration(milliseconds: 150),
           pageBuilder: (dialogContext, _, __) =>
@@ -865,8 +866,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (gifts == 0 || r.entries.any((e) => e.act == 'gift')) return r;
     return r.plus([
       ReportEntry(ReportSection.needsYou, Icons.card_giftcard, HudStyle.gold,
-          'Era gift waiting: $gifts free mastery ${gifts == 1 ? 'level' : 'levels'}',
-          needs: true, actLabel: 'Choose', act: 'gift'),
+          context.t('gameScreen:eraGiftWaiting', count: gifts),
+          needs: true, actLabel: context.t('gameScreen:choose'), act: 'gift'),
     ]);
   }
 
@@ -883,7 +884,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (fresh.isEmpty) return;
     final vets = fresh.where((p) => p.rank == UnitRank.veteran).length;
     final elites = fresh.where((p) => p.rank == UnitRank.elite).length;
-    final text = [if (vets > 0) '$vets to Veteran', if (elites > 0) '$elites to Elite'].join(', ');
+    final text = [
+      if (vets > 0) context.t('gameScreen:toVeteran', args: {'count': vets}),
+      if (elites > 0) context.t('gameScreen:toElite', args: {'count': elites}),
+    ].join(', ');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         setState(() {
@@ -918,7 +922,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       return NoticeBanner(
         key: ValueKey('promo-${state.turn}'),
         leading: const RankMark(UnitRank.elite, size: 34),
-        title: 'Promotions',
+        title: context.t('gameScreen:promotions'),
         text: _promoText!,
         onClose: () => setState(() => _promoText = null),
         onShow: _promoAt == null
@@ -940,7 +944,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       return NoticeBanner(
         key: ValueKey('done-${state.turn}'),
         leading: const Icon(Icons.science, color: HudStyle.gold, size: 32),
-        title: 'Research complete',
+        title: context.t('gameScreen:researchCompleteTitle'),
         text: _doneText!,
         onClose: () => setState(() => _doneText = null),
         onReport: hasReport
@@ -1011,7 +1015,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     final r = ref.read(gameControllerProvider).dispatch(ChooseEventOption(me, f.keyFor(me), choice));
     if (!r.ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That choice is not possible now.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('gameScreen:choiceNotPossible'))));
     }
   }
 
@@ -1020,7 +1024,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _gameMapController.jumpToPosition?.call(at);
     final name = BuildingSpecs.of(type).name;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Take an architect into this city and build the $name from its build menu.')));
+        content: Text(context.t('gameScreen:takeArchitect', args: {'name': name}))));
   }
 
   /// The round report on the HUD: open as a panel (wide screen), else the
@@ -1162,9 +1166,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             reportCount: _reportCount(gameState),
             coach: _rankTip && gameState.isCurrentPlayerHuman
                 ? CoachCard(
-                    title: 'First promotion',
-                    text: 'Units earn XP in fights: Veteran at ${VeteranRules.veteranXp} (+8 % attack), Elite at ${VeteranRules.eliteXp} '
-                        '(+15 % attack, +1 defence). The sign shows on the map, recruits have none.',
+                    title: context.t('gameScreen:firstPromotion'),
+                    text: context.t('gameScreen:promotionCoach', args: {
+                      'veteran': VeteranRules.veteranXp,
+                      'elite': VeteranRules.eliteXp,
+                    }),
                     onUnderstood: () {
                       SettingsService.saveCoachSeen('rank');
                       setState(() {
@@ -1329,8 +1335,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         .where((b) => b.ownerID == gameState.currentPlayerId && DefenseView.reachOf(gameState, b) != null)
         .length;
     _say(_defenseView
-        ? (n == 0 ? 'Defence view: you have no towers yet.' : 'Defence view: reach of your $n ${n == 1 ? 'tower' : 'towers'}.')
-        : 'Defence view off.');
+        ? (n == 0 ? context.t('gameScreen:defenceNoTowers') : context.t('gameScreen:defenceReach', count: n))
+        : context.t('gameScreen:defenceOff'));
   }
 
   /// What the More window needs (the entries of the old menu and the things
@@ -1376,7 +1382,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             );
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(SaveGameService.saveMessage(success, 'Game quick-saved'))),
+                SnackBar(content: Text(SaveGameService.saveMessage(success, context.t('gameScreen:gameQuickSaved')))),
               );
             }
             break;
@@ -1391,17 +1397,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 ref.read(firstStepsProvider).loadedGame();
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Loaded: ${latest['name']}')),
+                    SnackBar(content: Text(context.t('gameScreen:loaded', args: {'name': latest['name']}))),
                   );
                 }
               } else if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Failed to load the autosave')),
+                  SnackBar(content: Text(context.t('gameScreen:loadFailed'))),
                 );
               }
             } else if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('No autosave found')),
+                SnackBar(content: Text(context.t('gameScreen:noAutosave'))),
               );
             }
             break;
@@ -1582,7 +1588,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final current = ref.read(gameStateProvider);
     if (current.currentPlayerId != unit.ownerID || current.turn != state.turn) return;
     final ok = ref.read(gameControllerProvider).attackTarget(unit.id, target);
-    if (ok) _say('Nuclear warhead launched');
+    if (ok) _say(context.t('gameScreen:nuclearLaunched'));
   }
 
   // Troops (3D) ---------------------------------------------------------------
@@ -1673,7 +1679,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final controller = ref.read(gameControllerProvider);
     final chain = WallChain.of(state, state.currentPlayerId, wall);
     final done = chain.upgradeAll(state.currentPlayerId, controller.dispatch);
-    if (done > 0) _say('$done ${done == 1 ? 'wall' : 'walls'} upgraded');
+    if (done > 0) {
+      _say(context.t('gameScreen:wallsUpgraded', count: done));
+    }
   }
 
   /// The settler founds a city at [at]; the new city is selected at once, so
@@ -1805,9 +1813,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     final taken = _capturedAt(state, ref.read(gameStateProvider), to);
     if (taken != null) {
-      _troopNotice('$moved ${troopName(focus.type, moved)} captured $taken.', good: true);
+      _troopNotice(context.t('gameScreen:troopsCaptured', args: {
+        'moved': moved, 'troops': troopName(focus.type, moved), 'place': taken}), good: true);
     } else {
-      _troopNotice('$moved ${troopName(focus.type, moved)} moved.');
+      _troopNotice(context.t('gameScreen:troopsMoved', args: {'moved': moved, 'troops': troopName(focus.type, moved)}));
     }
     return moved;
   }
@@ -1854,7 +1863,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           _troopAttack = again;
           _troopAttackOn = state;
         });
-        _troopNotice('The situation changed: the forecast is updated.');
+        _troopNotice(context.t('gameScreen:situationChanged'));
         return;
       }
       plan = again;
@@ -1862,7 +1871,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final done = plan.execute(ref.read(gameControllerProvider).dispatch);
     _refocusTroop(focus.at, focus.type, focus.count);
     if (done < plan.attackers.length) {
-      _troopNotice('The attack stopped after $done of ${plan.attackers.length}: the game refused the next one.');
+      _troopNotice(context.t('gameScreen:attackStopped', args: {'done': done, 'total': plan.attackers.length}));
     } else {
       _troopNotice(plan.summary);
     }
@@ -1888,7 +1897,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final occupied = state.units.any((u) => u.position == position) ||
         state.buildings.any((b) => b.position == position);
     if (occupied) return false;
-    _troopNotice('Out of reach for these ${troopName(troop.type, troop.size)} this turn.');
+    _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': troopName(troop.type, troop.size)}));
     return true;
   }
 
@@ -1922,7 +1931,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         key: ValueKey('troop-attack-${plan.target}'),
         attack: plan,
         type: troop.type,
-        defenderName: defender == null ? 'Target' : state.playerManager.getPlayer(defender)?.name ?? defender,
+        defenderName: defender == null ? context.t('gameScreen:target') : state.playerManager.getPlayer(defender)?.name ?? defender,
         defenderColor: defender == null ? HudStyle.bad : _ownerColors(state).of(defender, own: false),
         onConfirm: _confirmTroopAttack,
         onCancel: () => setState(() => _troopAttack = null),
@@ -2019,7 +2028,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (city is! CityCenter) return;
     if (!await CapitalConfirm.ask(_dialogContext, state, city)) return;
     final r = ref.read(gameControllerProvider).dispatch(MoveCapital(state.currentPlayerId, city.id));
-    if (r.ok) _say('${CityArea.of(r.state).nameOf(city.id)} is your capital now.');
+    if (r.ok) _say(context.t('gameScreen:isYourCapital', args: {'name': CityArea.of(r.state).nameOf(city.id)}));
   }
 
   /// While the place of a planned building is picked: a tap on a free city
@@ -2030,7 +2039,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final state = ref.read(gameStateProvider);
     final runner = ref.read(architectAutopilotProvider);
     if (!ArchitectSites.allowed(state, state.currentPlayerId, pick.type, position)) {
-      _say('The ${SendBuild.nameOf(pick.type)} cannot go there. Tap a free city tile with a hammer. Opening the build plan cancels the choice.');
+      _say(context.t('gameScreen:cannotGoThere', args: {'name': SendBuild.nameOf(pick.type)}));
       return true;
     }
     ref.read(planSitePickProvider.notifier).state = null;
@@ -2039,7 +2048,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     } else {
       runner.add(pick.cityId, pick.type, site: position);
     }
-    _say('Planned: ${SendBuild.nameOf(pick.type)} at (${position.x}, ${position.y}). It shows on the map.');
+    _say(context.t('gameScreen:planned', args: {'name': SendBuild.nameOf(pick.type), 'x': position.x, 'y': position.y}));
     PlanWindow.show(_dialogContext, pick.cityId);
     return true;
   }
@@ -2085,7 +2094,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (unit == null) return;
     ref.read(buildSitePickProvider.notifier).state = (unit.id, type);
     ref.read(travelPickProvider.notifier).state = unit.id;
-    _say('Tap a city tile with a hammer: the ${SendBuild.nameOf(type)} is built there.');
+    _say(context.t('gameScreen:tapCityTile', args: {'name': SendBuild.nameOf(type)}));
   }
 
   /// While "Send to…" waits for a destination: sends the unit to [position]
@@ -2354,13 +2363,13 @@ class _PlayerManagementDialog extends ConsumerWidget {
     final allPlayerIds = gameController.getAllPlayerIds();
 
     return AlertDialog(
-      title: const Text('Player Management'),
+      title: Text(context.t('gameScreen:playerManagement')),
       content: SizedBox(
         width: 350,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Current Game: Multiplayer'),
+            Text(context.t('gameScreen:currentGameMultiplayer')),
             const SizedBox(height: 16),
             
             // Current player info
@@ -2385,7 +2394,7 @@ class _PlayerManagementDialog extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Current Player: ${playerName(gameState, gameState.currentPlayerId)}',
+                        context.t('gameScreen:currentPlayer', args: {'name': playerName(gameState, gameState.currentPlayerId)}),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -2394,8 +2403,8 @@ class _PlayerManagementDialog extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      Text('Units: ${gameController.currentPlayerUnits.length}'),
-                      Text('Buildings: ${gameController.currentPlayerBuildings.length}'),
+                      Text(context.t('gameScreen:unitsCount', args: {'count': gameController.currentPlayerUnits.length})),
+                      Text(context.t('gameScreen:buildingsCount', args: {'count': gameController.currentPlayerBuildings.length})),
                     ],
                   ),
                 ],
@@ -2404,7 +2413,7 @@ class _PlayerManagementDialog extends ConsumerWidget {
             const SizedBox(height: 16),
             
             // Player list
-            const Text('All Players:', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(context.t('gameScreen:allPlayers'), style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             
             Flexible(
@@ -2431,7 +2440,10 @@ class _PlayerManagementDialog extends ConsumerWidget {
                         ),
                       ),
                       subtitle: Text(
-                        '${isHuman ? 'Human' : 'AI'} • Points: ${shortAmount(ScoreService.getPlayerPoints(gameState, playerId))}',
+                        context.t('gameScreen:playerPoints', args: {
+                          'kind': isHuman ? context.t('gameScreen:human') : context.t('gameScreen:ai'),
+                          'points': shortAmount(ScoreService.getPlayerPoints(gameState, playerId)),
+                        }),
                       ),
                       trailing: isCurrent 
                           ? const Icon(Icons.star, color: Colors.amber)
@@ -2441,7 +2453,7 @@ class _PlayerManagementDialog extends ConsumerWidget {
                                 gameController.switchToPlayer(playerId);
                                 Navigator.of(context).pop();
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Now playing: ${playerName(gameState, playerId)}')),
+                                  SnackBar(content: Text(context.t('gameScreen:nowPlaying', args: {'name': playerName(gameState, playerId)}))),
                                 );
                               },
                             ),
@@ -2460,15 +2472,16 @@ class _PlayerManagementDialog extends ConsumerWidget {
               gameController.switchToNextPlayer();
               Navigator.of(context).pop();
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Now playing: ${playerName(ref.read(gameStateProvider), gameController.currentPlayerId)}')),
+                SnackBar(content: Text(context.t('gameScreen:nowPlaying', args: {
+                  'name': playerName(ref.read(gameStateProvider), gameController.currentPlayerId)}))),
               );
             },
             icon: const Icon(Icons.skip_next),
-            label: const Text('Next Player'),
+            label: Text(context.t('gameScreen:nextPlayer')),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(context.t('common:close')),
         ),
       ],
     );

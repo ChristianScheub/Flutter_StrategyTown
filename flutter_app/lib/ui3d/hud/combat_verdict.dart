@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'combat_3d.dart';
 import 'hud_style.dart';
@@ -181,7 +182,9 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
   String _label(int n) {
     final o = widget.odds[n];
     final same = widget.odds.where((x) => x.name == o.name && x.healthBefore == o.healthBefore).length > 1;
-    return '${o.name} ${o.healthBefore}${same ? ' (${o.at.x}, ${o.at.y})' : ''}';
+    return same
+        ? context.t('combatVerdict:labelAt', args: {'name': o.name, 'health': o.healthBefore, 'x': o.at.x, 'y': o.at.y})
+        : context.t('combatVerdict:label', args: {'name': o.name, 'health': o.healthBefore});
   }
 
   @override
@@ -207,7 +210,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
       icon: Icon(v.captures ? Icons.flag_rounded : Icons.gps_fixed, size: 20),
       label: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(v.captures ? 'Capture' : (v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack'), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800))),
+          child: Text(_attackLabel(context, v), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800))),
     );
     final whyButton = OutlinedButton(
       key: const ValueKey('whyButton'),
@@ -222,7 +225,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Why?', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(context.t('combatVerdict:why'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Icon(_why && !slim ? Icons.expand_less : Icons.expand_more),
         ]),
       ),
@@ -231,7 +234,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
         ? null
         : PopupMenuButton<int>(
             key: const ValueKey('targetMenu'),
-            tooltip: 'Choose the target',
+            tooltip: context.t('combatVerdict:chooseTarget'),
             onSelected: (n) {
               setState(() => _target = n);
               widget.onLookAt?.call(odds[n].at);
@@ -357,6 +360,12 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
     );
   }
 
+  static String _attackLabel(BuildContext context, CombatVerdict v) => v.captures
+      ? context.t('combatVerdict:capture')
+      : v.level == VerdictLevel.loss
+          ? context.t('combatVerdict:attackAnyway')
+          : context.t('combatVerdict:attack');
+
   /// The calculation apart (slim bar): its own dialog, the buttons below it.
   void _showWhy(BuildContext context, CombatVerdict v, CombatOdds o, {required Widget attack}) {
     showDialog<void>(
@@ -372,7 +381,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
               child: Row(children: [
                 Icon(v.icon, color: v.color),
                 const SizedBox(width: 8),
-                Expanded(child: Text('${v.headline}: ${o.name}', style: TextStyle(color: v.color, fontSize: 18, fontWeight: FontWeight.w800))),
+                Expanded(child: Text(context.t('combatVerdict:whyTitle', args: {'headline': v.headline, 'name': o.name}), style: TextStyle(color: v.color, fontSize: 18, fontWeight: FontWeight.w800))),
               ]),
             ),
             Flexible(
@@ -392,7 +401,10 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                TextButton(key: const ValueKey('whyClose'), onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
+                TextButton(
+                    key: const ValueKey('whyClose'),
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: Text(context.t('common:close'))),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
@@ -408,7 +420,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
                           widget.onAttack!(o.at);
                         },
                   icon: Icon(v.captures ? Icons.flag_rounded : Icons.gps_fixed, size: 20),
-                  label: Text(v.captures ? 'Capture' : (v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  label: Text(_attackLabel(context, v), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ]),
             ),
@@ -449,22 +461,24 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final l in b.lines)
           switch (l.key) {
-            'base' => row('${l.label} (base value)', '${l.value}', bold: true),
-            'defence' => row('${l.label} of the target', '${l.points} points'),
-            'garrison' || 'era' || 'defender_rank' => row(l.label, '+${l.points} defence', color: HudStyle.bad),
+            'base' => row(context.t('combatVerdict:baseValue', args: {'label': l.label}), '${l.value}', bold: true),
+            'defence' => row(context.t('combatVerdict:ofTarget', args: {'label': l.label}),
+                context.t('combatVerdict:points', args: {'points': l.points})),
+            'garrison' || 'era' || 'defender_rank' => row(l.label, context.t('combatVerdict:defence', args: {'points': l.points}), color: HudStyle.bad),
             'cap' => row(l.label, '', color: HudStyle.muted),
-            'tech' => row('Research and mastery', pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
-            'kind' => row('Counter', 'x${UnitCounterLines.factorText(l.factor)}', color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'tech' => row(context.t('combatVerdict:researchMastery'), pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'kind' => row(context.t('combatVerdict:counter'), 'x${UnitCounterLines.factorText(l.factor)}',
+                color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
             'rank' || 'sword' => row(l.label, pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
             'defender_tech' => row(l.label, pc(l.factor), color: HudStyle.bad),
             _ => row(l.label, ''),
           },
         const Divider(height: 10, color: HudStyle.rim),
-        row('Damage', '${b.damage}', bold: true),
-        const Padding(
-          padding: EdgeInsets.only(top: 2),
-          child: Text('Each point of defence takes 5 % off, at most 80 %. Rank and technology multiply.',
-              style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+        row(context.t('combatVerdict:damage'), '${b.damage}', bold: true),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(context.t('combatVerdict:calcNote'),
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         ),
         if (b.attackerRank != UnitRank.recruit || b.defenderRank != UnitRank.recruit)
           Padding(
@@ -472,11 +486,13 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             child: Row(children: [
               RankMark(b.attackerRank, size: 18, showRecruit: true),
               const SizedBox(width: 4),
-              Text('You: ${b.attackerRank.label}', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              Text(context.t('combatVerdict:youRank', args: {'rank': b.attackerRank.label}),
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               const SizedBox(width: 14),
               RankMark(b.defenderRank, size: 18, showRecruit: true),
               const SizedBox(width: 4),
-              Text('Target: ${b.defenderRank.label}', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              Text(context.t('combatVerdict:targetRank', args: {'rank': b.defenderRank.label}),
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ]),
           ),
       ]),

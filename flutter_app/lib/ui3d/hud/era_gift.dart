@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 import 'mastery_panel.dart' show MasteryView;
 
@@ -88,13 +89,13 @@ class _EraGiftDialogState extends ConsumerState<EraGiftDialog> {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.gold)),
-                          child: const Text('Recommended',
+                          child: Text(context.t('gift:recommended'),
                               style: TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                     ]),
                     Text(
                         '${MasteryRules.effectText(line, level + 1)}'
-                        '${line == star && units > 0 ? ' · your largest force' : ''}',
+                        '${line == star && units > 0 ? context.t('gift:largestForce') : ''}',
                         style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                   ]),
                 ),
@@ -114,9 +115,9 @@ class _EraGiftDialogState extends ConsumerState<EraGiftDialog> {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Era gift: 1 mastery level free',
+              Text(context.t('gift:title'),
                   style: TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800)),
-              Text('You only choose the line. Instant, free, no research slot.',
+              Text(context.t('gift:intro'),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
             ]),
           ),
@@ -130,13 +131,13 @@ class _EraGiftDialogState extends ConsumerState<EraGiftDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text('Max level now: ${MasteryRules.eraCap(era)} (era ${EraRules.romanOf(era)})',
+              child: Text(context.t('gift:maxNow', args: {'cap': MasteryRules.eraCap(era), 'roman': EraRules.romanOf(era)}),
                   style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
             ),
             if (lines.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: Text('No line can take a free level now. The gift stays until one can.',
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(context.t('gift:none'),
                     key: ValueKey('giftNone'), style: TextStyle(color: HudStyle.muted, fontSize: 14)),
               ),
             for (final l in lines) row(l),
@@ -172,7 +173,7 @@ class _EraGiftDialogState extends ConsumerState<EraGiftDialog> {
                 visualDensity: VisualDensity.standard,
                 shape: const StadiumBorder()),
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Later', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(context.t('gift:later'), style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 8),
           Flexible(
@@ -189,9 +190,12 @@ class _EraGiftDialogState extends ConsumerState<EraGiftDialog> {
                       final result = ref.read(gameControllerProvider).dispatch(ChooseEraGift(me, picked.name));
                       final messenger = ScaffoldMessenger.maybeOf(context);
                       Navigator.of(context).pop();
-                      if (!result.ok) messenger?.showSnackBar(SnackBar(content: Text('Not possible: ${result.error?.name}')));
+                      if (!result.ok) messenger?.showSnackBar(SnackBar(content: Text(context.t('gift:notPossible', args: {'error': '${result.error?.name}'}))));
                     },
-              child: Text(picked == null ? 'Choose' : 'Choose: ${MasteryRules.info(picked).name} → level ${r.levelOf(picked) + 1}',
+              child: Text(
+                  picked == null
+                      ? context.t('gift:choose')
+                      : context.t('gift:chooseLine', args: {'name': MasteryRules.info(picked).name, 'level': r.levelOf(picked) + 1}),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),

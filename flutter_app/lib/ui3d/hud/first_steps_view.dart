@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../services/first_steps/first_steps.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
@@ -24,7 +25,7 @@ class FirstStepsMapButton extends ConsumerWidget {
     final done = c.done(state, me).length;
     if (mode == FirstStepsButton.dot) {
       return Tooltip(
-        message: 'First steps',
+        message: context.t('firstStepsView:title'),
         child: InkWell(
           key: const ValueKey('firstStepsDot'),
           customBorder: const CircleBorder(),
@@ -40,7 +41,7 @@ class FirstStepsMapButton extends ConsumerWidget {
       HudButton(
           key: const ValueKey('firstStepsButton'),
           icon: Icons.flag_outlined,
-          tooltip: 'First steps',
+          tooltip: context.t('firstStepsView:title'),
           color: HudStyle.gold,
           onPressed: onOpen),
       Positioned(
@@ -69,7 +70,7 @@ class FirstStepsMapButton extends ConsumerWidget {
         key: const ValueKey('firstStepsCallout'),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(color: HudStyle.gold, borderRadius: BorderRadius.circular(8)),
-        child: const Text('New: your first steps',
+        child: Text(context.t('firstStepsView:callout'),
             style: TextStyle(color: Color(0xFF241A08), fontSize: 12.5, fontWeight: FontWeight.w700)),
       ),
       const SizedBox(width: 8),
@@ -103,7 +104,7 @@ class FirstStepsSheet extends ConsumerWidget {
     final next = c.next(done);
     final total = FirstStep.values.length;
     return HudWindow(
-      title: 'First steps',
+      title: context.t('firstStepsView:title'),
       icon: Icons.flag_outlined,
       maxWidth: 440,
       child: Column(children: [
@@ -122,7 +123,7 @@ class FirstStepsSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Text('${done.length} of $total', style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+            Text(context.t('firstStepsView:progress', args: {'done': done.length, 'total': total}), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
           ]),
         ),
         Expanded(
@@ -131,9 +132,9 @@ class FirstStepsSheet extends ConsumerWidget {
             children: [
               for (final step in FirstStep.values) _row(context, step, done.contains(step), step == next),
               if (next == null)
-                const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: Text('All done. You know the basics.', style: TextStyle(color: HudStyle.good, fontSize: 14)),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(context.t('firstStepsView:allDone'), style: const TextStyle(color: HudStyle.good, fontSize: 14)),
                 ),
             ],
           ),
@@ -149,13 +150,13 @@ class FirstStepsSheet extends ConsumerWidget {
                     Navigator.of(context).pop();
                     onHowToPlay!();
                   },
-                  child: const Text('How to play')),
+                  child: Text(context.t('firstStepsView:howToPlay'))),
             const Spacer(),
             TextButton(
               key: const ValueKey('firstStepsHide'),
               style: TextButton.styleFrom(foregroundColor: HudStyle.muted),
               onPressed: () => _confirmHide(context, c),
-              child: const Text('Hide goals'),
+              child: Text(context.t('firstStepsView:hideGoals')),
             ),
           ]),
         ),
@@ -202,7 +203,7 @@ class FirstStepsSheet extends ConsumerWidget {
               Navigator.of(context).pop();
               onGo(step);
             },
-            child: const Text('Go ›', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(context.t('firstStepsView:go'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
       ]),
     );
@@ -214,16 +215,14 @@ class FirstStepsSheet extends ConsumerWidget {
       builder: (ctx) => Theme(
         data: HudStyle.theme(Theme.of(context)),
         child: AlertDialog(
-          title: const Text('Hide the goals?'),
-          content: const Text(
-              'They leave the map in this and every new game. You find them again under Menu → First steps, '
-              'or switch them back on in the Options.'),
+          title: Text(context.t('firstStepsView:hideTitle')),
+          content: Text(context.t('firstStepsView:hideBody')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.t('firstStepsView:keep'))),
             FilledButton(
                 key: const ValueKey('firstStepsHideYes'),
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Hide')),
+                child: Text(context.t('firstStepsView:hide'))),
           ],
         ),
       ),
