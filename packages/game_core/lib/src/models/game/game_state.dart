@@ -1344,9 +1344,10 @@ class GameState extends Equatable {
   // Serialization methods
   /// [withMap] false leaves out the map, [withView] false the camera, who
   /// is selected and the statistics' [history] (a checksum of the game needs
-  /// none of them).
+  /// none of them). [withFogMemory] false leaves out the last key, `fogMemory`
+  /// (the checksum adds it from the kept texts of the buildings).
   Map<String, dynamic> toJson(
-      {bool withMap = true, bool withView = true, bool withUnits = true, bool withBuildings = true}) {
+      {bool withMap = true, bool withView = true, bool withUnits = true, bool withBuildings = true, bool withFogMemory = true}) {
     return {
       if (withMap) 'map': map.toJson(),
       if (withUnits) 'units': units.map((unit) => unit.toJson()).toList(),
@@ -1376,7 +1377,7 @@ class GameState extends Equatable {
       if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty))) 'events': events.toJson(withLog: withView),
       if (scenario != null) 'scenario': scenario!.toJson(),
       if (aiStyles.isNotEmpty) 'aiStyles': {for (final k in (aiStyles.keys.toList()..sort())) k: aiStyles[k]},
-      if (fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
+      if (withFogMemory && fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
         'fogMemory': {
           for (final e in fogMemory.entries)
             if (!e.value.isEmpty) e.key: e.value.toJson(),
