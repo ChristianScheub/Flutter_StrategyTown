@@ -91,7 +91,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 16 | More redraw work per state change and frame (motion, land tint, theme, picture, walls, HUD counts) | left over after PR 448 | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR 452, PR 456 | **both merged** (02:18, 02:39) | layout 10 -> 4 ms, far picture 30 -> 14 ms (widget test proxies, measured by the session) |
 | 17 | Diplomacy pact/alliance pass and opinions | 19 % of the hard side, more in countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | PR 454 | **merged 02:48** (diff and conflict resolution reviewed, CI green) | countries -4 % late, -5 % early (measured by the session, AOT) |
 | 18 | Allocations and garbage collection | GC + runtime ~30 % of the late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 453, next F prototype | 453 **merged** (02:30, the red apk job was a 429 from Maven) | allocations -12 %, work -6 % (measured by the session) |
-| 19 | Remaining memory (0.7-1 GB at round 101) | phones; garbage collector work | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | `claude/perf-memory2` | ordered 01:53 | unmeasured |
+| 19 | Remaining memory (0.7-1 GB at round 101) | phones; garbage collector work | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | PR 463 | **merged 03:38** (diff reviewed) | peak memory 434 -> 328 MB at rounds 101-105 (session); speed unchanged (3 alternating runs: 40 rounds 9.8 vs 10.0 s, rounds 81-100 20.0 vs 20.1 s) |
 | 20 | `PerceptionTracker.of` answers the last state again (AgentSession.state is read constantly) | proven by prototype: ~-8 % in rounds 81-100 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | `claude/perf-territory2` | ordered 02:22 | ~-8 % late |
 | 21 | Per-owner index for AI view buildings and units; yields cached on the player's own group; military per-target lists from a grid | late-game profile | hard/diplomacy and military sessions | after items 10, 17 | ordered 02:22 | -5..10 % each (estimates) |
 | 22 | Chunked copy-on-write unit/building lists | every command copies 9-70 KB, GC | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | **dropped** (02:29): at most 2 % to gain, the prototype was 13-16 % slower on reads | - |
@@ -135,3 +135,5 @@ dart2wasm.
 - **03:27** The autopilot's level in the app is `hardRules` ("Hard"); measured with it, and old against new over 100 rounds with
   side `hardRules`: checksums identical. Military session answered (D next). Memory session: no answer yet.
 - **03:27** PR 461 merged (item 30).
+- **03:38** PR 463 merged (memory). Rounds 81-100 on `498285e1` (side `hardRules`, easy): 18.8 / 20.2 / 21.2 s, round end about
+  1.0-1.2 s of it (1.4 s before PR 461).
