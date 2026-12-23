@@ -46,6 +46,7 @@ import '../../rules/event_rules.dart';
 import '../../rules/heal_zones.dart';
 import '../../rules/healing_rules.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/rule_helpers.dart';
 import '../../rules/upkeep_rules.dart';
 import 'player_manager.dart';
 import 'player.dart';
@@ -1094,11 +1095,19 @@ class GameState extends Equatable {
     return layerId == null ? null : Maps.layerOf(layerId);
   }
 
+  /// [buildings] without the one of id [id] (ids are unique within a list), in a new list.
+  List<Building> _without(String id) {
+    final out = buildings.sublist(0);
+    final at = RuleLookup.placeOfBuilding(buildings, id);
+    if (at >= 0) out.removeAt(at);
+    return out;
+  }
+
   /// Removes a destroyed building and frees its tile.
   GameState withoutBuilding(Building building) {
     final tile = map.getTile(building.position);
     return copyWith(
-      buildings: buildings.where((b) => b.id != building.id).toList(),
+      buildings: _without(building.id),
       map: map.withTile(tile.copyWith(hasBuilding: false)),
     );
   }
