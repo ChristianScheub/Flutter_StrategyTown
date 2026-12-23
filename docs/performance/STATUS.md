@@ -159,6 +159,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 74 | Lazy planning pass: keep every memory write, compute the pure parts only when read | the war-target pass is ~6 % of a `hardRules` run (items 66, 67) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 09:30 | unknown |
 | 75 | What the human's own side costs late, and what of it is avoidable | one country that may be far larger than the others | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 09:30 | unknown |
 | 76 | Top callers of `String.==` | ~3.6 % of a late run | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 09:30, list first | ~1 % (estimate) |
+| 77 | During "Run N rounds" draw the map once per round; no animations meanwhile | **owner decided** (visible change approved; game unchanged) | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | ordered 09:35, before item 72 | at most 1/6-1/4 of the app's time in a debug proxy, probably less in release |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -266,3 +267,4 @@ accepted commands were logged and replayed without any computer logic (checksums
   plus animations; painting is the smaller part, rebuilding the screen the larger one. The estimate of 1/6-1/4 for
   redrawing once a round (item 36) comes from a debug widget test and is probably too high for a release app. Item 72 ordered.
 - **09:30** Owner: wait for the redraw measurement and go on. PR 490 merged (item 70). Items 73-76 ordered with separate files.
+- **09:35** Owner: with the autopilot running, draw the map once per round (answers the question of item 36). Item 77 ordered.
