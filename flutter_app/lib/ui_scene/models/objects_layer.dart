@@ -119,8 +119,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// units stay easy to find between trees and bushes.
   final Map<String, Node> _teamRings = {};
   final Map<int, UnlitMaterial> _teamRingMaterials = {};
-  RingGeometry? _teamRingGeometry;
-  static const double _teamRingMid = 0.18;
+  RingGeometry? _teamRingGeometry, _airRingGeometry;
 
   @override
   String get name => 'objects';
@@ -412,12 +411,14 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   }
 
   void _addTeamRing(Scene scene, String id, Color own) {
-    _teamRingGeometry ??= RingGeometry(innerRadius: 0.14, outerRadius: 0.22);
+    final geometry = _uViews[id]!.isAir
+        ? _airRingGeometry ??= RingGeometry(innerRadius: 0.29, outerRadius: 0.34)
+        : _teamRingGeometry ??= RingGeometry(innerRadius: 0.14, outerRadius: 0.22);
     final material = _teamRingMaterials.putIfAbsent(
       own.toARGB32(),
       () => UnlitMaterial()..setBaseColor(Rgba.fromArgb32(own.toARGB32())),
     );
-    final ring = Node(mesh: Mesh(_teamRingGeometry!, material))..shadowCastingMode = ShadowCastingMode.off;
+    final ring = Node(mesh: Mesh(geometry, material))..shadowCastingMode = ShadowCastingMode.off;
     _teamRings[id] = ring;
     scene.add(ring);
   }
@@ -448,9 +449,10 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       final off = offsets[slot.$1];
       final x = p.x + off.x, z = p.y + off.y;
       var y = TerrainHeight.at(tiles, x, z);
-      _placeTeamRing(e.key, v, slot, p.x, p.y, x, y, z, tiles);
+      final ground = y;
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
       if (v.isAir) y += _uModelled.contains(e.key) ? 0.1 : 0.8;
+      _placeTeamRing(e.key, v, slot, p.x, p.y, x, v.isAir ? y : ground, z, tiles);
       final last = _uLast[e.key];
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
       _uLast[e.key] = (x, y, z);
@@ -460,25 +462,18 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     }
   }
 
-  /// One ring per unit when few share a tile; for a crowd one ring around the
-  /// whole formation (on its first unit). Air units have none.
+  /// The owner's ring of a unit (see [teamRing]); [y] is the ground, for an aircraft its own place.
   void _placeTeamRing(String id, UnitView v, (int, int) slot, double cx, double cz, double x, double y, double z, TileMap tiles) {
     final ring = _teamRings[id];
     if (ring == null) return;
-    final crowd = slot.$2 > 4;
-    if (v.isAir || (crowd && slot.$1 != 0)) {
-      ring.visible = false;
-      return;
-    }
-    ring.visible = true;
-    if (!crowd) {
-      ring.scale = vm.Vector3.all(1);
-      ring.position = vm.Vector3(x, y + 0.02, z);
-    } else {
-      final r = crowdRadius(slot.$2);
-      ring.scale = vm.Vector3.all(r / _teamRingMid);
-      ring.position = vm.Vector3(cx, TerrainHeight.at(tiles, cx, cz) + 0.02, cz);
-    }
+    final at = teamRing(air: v.isAir, modelled: _uModelled.contains(id), slot: slot);
+    ring.visible = at.visible;
+    if (!at.visible) return;
+    ring.scale = vm.Vector3.all(at.scale);
+    // A crowd's one ring lies around the middle of the tile.
+    ring.position = !v.isAir && slot.$2 > 4
+        ? vm.Vector3(cx, TerrainHeight.at(tiles, cx, cz) + at.lift, cz)
+        : vm.Vector3(x, y + at.lift, z);
   }
 
   void _placeRings(TileMap tiles, double time, String? unitId, String? buildingId) {
@@ -524,6 +519,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _teamRings.clear();
     _teamRingMaterials.clear();
     _teamRingGeometry = null;
+    _airRingGeometry = null;
     _bAnim.clear();
     _uAnim.clear();
     _bKeys.clear();
