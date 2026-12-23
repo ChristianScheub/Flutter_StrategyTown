@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../services/auto_harvest/send_build.dart';
 import '../render/claim_preview.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
@@ -159,13 +160,18 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text('Send $name',
+                Text(context.t('sendBuildSheet:sendName', args: {'name': name}),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: HudStyle.text)),
                 const SizedBox(height: 2),
                 Text(
-                  'to (${at.x}, ${at.y}) · ${SendBuildSheet.terrainName(tile.type)} · ${SendBuildSheet.turnsText(widget.turns)}',
+                  context.t('sendBuildSheet:where', args: {
+                    'x': at.x,
+                    'y': at.y,
+                    'terrain': SendBuildSheet.terrainName(tile.type),
+                    'turns': SendBuildSheet.turnsText(widget.turns),
+                  }),
                   key: const ValueKey('sendBuildWhere'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -174,23 +180,23 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
               ]),
             ),
             IconButton(
-              tooltip: 'Cancel',
+              tooltip: context.t('common:cancel'),
               onPressed: widget.onCancel,
               icon: const Icon(Icons.close),
               style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
             ),
           ]),
           const SizedBox(height: 4),
-          const Row(children: [
-            Icon(Icons.touch_app_outlined, size: 15, color: HudStyle.muted),
-            SizedBox(width: 5),
+          Row(children: [
+            const Icon(Icons.touch_app_outlined, size: 15, color: HudStyle.muted),
+            const SizedBox(width: 5),
             Expanded(
-              child: Text('Tap another tile to change the destination',
-                  style: TextStyle(fontSize: 12, color: HudStyle.muted)),
+              child: Text(context.t('sendBuildSheet:tapAnother'),
+                  style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
             ),
           ]),
           SizedBox(height: gap + 2),
-          Text('ON ARRIVAL',
+          Text(context.t('sendBuildSheet:onArrival'),
               style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -214,8 +220,8 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
                     key: const ValueKey('sendBuild:none'),
                     big: big,
                     art: const Icon(Icons.flag_rounded, color: HudStyle.gold, size: 28),
-                    label: 'Just go',
-                    footer: const Text('no building', style: TextStyle(color: HudStyle.muted, fontSize: 11)),
+                    label: context.t('sendBuildSheet:justGo'),
+                    footer: Text(context.t('sendBuildSheet:noBuilding'), style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
                     selected: chosen == null,
                     onTap: () => widget.onChoose(null),
                   ),
@@ -230,7 +236,8 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
                       selected: chosen == o.type,
                       tooltip: SendBuild.blockedText(o) ??
                           (o.waits
-                              ? 'Waits there until you have ${SendBuild.missingText(state, unit.ownerID, o.type)}'
+                              ? context.t('sendBuildSheet:waitsTooltip',
+                                  args: {'missing': SendBuild.missingText(state, unit.ownerID, o.type)})
                               : null),
                       onTap: o.enabled ? () => widget.onChoose(o.type) : null,
                     ),
@@ -250,7 +257,7 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
                 key: const ValueKey('sendBuildCancel'),
                 onPressed: widget.onCancel,
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
-                child: const Text('Cancel'),
+                child: Text(context.t('common:cancel')),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -262,10 +269,10 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
                   // On a phone the info line above names the building.
                   label: Text(
                     what == null
-                        ? 'Send'
+                        ? context.t('sendBuildSheet:send')
                         : MediaQuery.sizeOf(context).width < 420
-                            ? 'Send & build'
-                            : 'Send & build $what',
+                            ? context.t('sendBuildSheet:sendAndBuild')
+                            : context.t('sendBuildSheet:sendAndBuildWhat', args: {'what': what}),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -299,7 +306,7 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
           const Icon(Icons.schedule_rounded, key: ValueKey('sendBuildWaits'), size: 13, color: _amber),
           const SizedBox(width: 3),
         ],
-        if (parts.isEmpty) const Text('free', style: TextStyle(color: HudStyle.good, fontSize: 12)),
+        if (parts.isEmpty) Text(context.t('sendBuildSheet:free'), style: const TextStyle(color: HudStyle.good, fontSize: 12)),
         for (var i = 0; i < parts.length; i++) ...[
           if (i > 0) const SizedBox(width: 4),
           Text(shortCost(parts[i].value), style: style),
@@ -314,14 +321,17 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
   Widget _info(GameState state, Unit unit, SendBuildOption? picked, String? what) {
     final name = unit.spec.name;
     final (IconData icon, Color color, String text) = switch (picked) {
-      null => (Icons.info_outline_rounded, HudStyle.muted, 'The $name walks there by itself, turn by turn.'),
+      null => (Icons.info_outline_rounded, HudStyle.muted, context.t('sendBuildSheet:walks', args: {'name': name})),
       final o when o.waits => (
           Icons.schedule_rounded,
           _amber,
-          'Not enough ${SendBuild.missing(state, unit.ownerID, o.type).keys.map((r) => r.name).join(' and ')} now. '
-              'The $name will wait there until you have ${SendBuild.missingText(state, unit.ownerID, o.type)}.'
+          context.t('sendBuildSheet:waitsInfo', args: {
+            'resources': SendBuild.missing(state, unit.ownerID, o.type).keys.map((r) => r.name).join(' and '),
+            'name': name,
+            'missing': SendBuild.missingText(state, unit.ownerID, o.type),
+          }),
         ),
-      _ => (Icons.construction_rounded, HudStyle.good, 'The $name builds the $what as soon as it arrives.'),
+      _ => (Icons.construction_rounded, HudStyle.good, context.t('sendBuildSheet:builds', args: {'name': name, 'what': what ?? ''})),
     };
     return Padding(
       padding: const EdgeInsets.only(right: 6),

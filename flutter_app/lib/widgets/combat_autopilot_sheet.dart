@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../services/autopilot/combat_provider.dart';
 import '../services/autopilot/hub_provider.dart';
 import '../ui3d/hud/hud_style.dart';
@@ -41,7 +42,7 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
         .toList();
     final count = units.where((u) => runner.excluded(u.id)).length;
     return HudWindow(
-      title: 'Combat AI',
+      title: context.t('combatAutopilotSheet:title'),
       icon: Icons.shield_outlined,
       child: ListView.builder(
         key: const ValueKey('combatSheet'),
@@ -55,19 +56,19 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
                 SwitchListTile(
                   key: const ValueKey('combatOn'),
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'Hard combat tactics',
+                  title: Text(
+                    context.t('combatAutopilotSheet:hardTactics'),
                     style: TextStyle(color: HudStyle.text),
                   ),
-                  subtitle: const Text(
-                    'Automatically move and fight every turn without confirmation. Your orders and wounded rotation take priority.',
+                  subtitle: Text(
+                    context.t('combatAutopilotSheet:hardTacticsHelp'),
                     style: TextStyle(color: HudStyle.muted),
                   ),
                   value: runner.enabled,
                   onChanged: ready ? runner.enable : null,
                 ),
-                const Text(
-                  'Includes land, sea, air, transports and conventional missiles. You control spending, diplomacy, gas, nuclear weapons and ending the turn.',
+                Text(
+                  context.t('combatAutopilotSheet:includes'),
                   style: TextStyle(color: HudStyle.muted),
                 ),
                 const SizedBox(height: 10),
@@ -77,31 +78,31 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
                       ? () => runner.startTurn(me)
                       : null,
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('Run now'),
+                  label: Text(context.t('combatAutopilotSheet:runNow')),
                 ),
                 if (paused || runner.report != null)
                   Text(
-                    paused ? 'Autopilot paused' : runner.report!,
+                    paused ? context.t('combatAutopilotSheet:paused') : runner.report!,
                     style: const TextStyle(color: HudStyle.gold),
                   ),
                 const SizedBox(height: 16),
                 Text(
-                  'Keep under manual control · $count of ${units.length}',
+                  context.t('combatAutopilotSheet:keepManual', args: {'count': count, 'total': units.length}),
                   style: const TextStyle(
                     color: HudStyle.gold,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 if (units.isEmpty)
-                  const Text(
-                    'No military units available.',
+                  Text(
+                    context.t('combatAutopilotSheet:noUnits'),
                     style: TextStyle(color: HudStyle.muted),
                   )
                 else
                   TextField(
                     style: const TextStyle(color: HudStyle.text),
-                    decoration: const InputDecoration(
-                      hintText: 'Search unit, position or ID',
+                    decoration: InputDecoration(
+                      hintText: context.t('combatAutopilotSheet:search'),
                       hintStyle: TextStyle(color: HudStyle.muted),
                     ),
                     onChanged: (s) =>
@@ -119,7 +120,7 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
               style: const TextStyle(color: HudStyle.text),
             ),
             subtitle: Text(
-              '${u.currentHealth}/${u.maxHealth} HP · ${u.id}',
+              context.t('combatAutopilotSheet:hp', args: {'current': u.currentHealth, 'max': u.maxHealth, 'id': u.id}),
               style: const TextStyle(color: HudStyle.muted),
             ),
             value: runner.excluded(u.id),
