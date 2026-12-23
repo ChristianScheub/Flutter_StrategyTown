@@ -1,0 +1,218 @@
+import '../../models/buildings/building.dart';
+import '../../models/game/diplomacy.dart';
+import '../../models/game/game_events.dart';
+import '../../models/game/objective_state.dart';
+import '../../models/map/position.dart';
+import '../../models/resource/resource.dart';
+import '../../models/units/unit.dart';
+import '../income_statement.dart';
+import '../territory.dart';
+import 'objectives.dart';
+
+/// A rectangle of tiles, corners included.
+final class Area {
+  const Area(this.left, this.top, this.right, this.bottom);
+  final int left, top, right, bottom;
+  bool contains(Position p) => p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
+}
+
+/// The player id of the side [side] of a mission (its faction id); null means the mission side.
+String playerOfSide(ObjectiveView view, String? side) {
+  if (side == null) return view.side;
+  final factions = view.state.scenario!.factionOf;
+  return factions.keys.firstWhere((id) => factions[id] == side, orElse: () => throw StateError('no side "$side"'));
+}
+
+final class Not implements Condition {
+  const Not(this.of);
+  final Condition of;
+  @override
+  bool holds(ObjectiveView view) => !of.holds(view);
+}
+
+final class AllOf implements Condition {
+  const AllOf(this.of);
+  final List<Condition> of;
+  @override
+  bool holds(ObjectiveView view) => of.every((c) => c.holds(view));
+}
+
+final class AnyOf implements Condition {
+  const AnyOf(this.of);
+  final List<Condition> of;
+  @override
+  bool holds(ObjectiveView view) => of.any((c) => c.holds(view));
+}
+
+/// At least [min] buildings of [type] (of [minLevel] or more, within [area]) owned by [side].
+final class Buildings implements Condition {
+  const Buildings(this.type, {this.min = 1, this.minLevel = 1, this.area, this.side});
+  final BuildingType type;
+  final int min, minLevel;
+  final Area? area;
+  final String? side;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final owner = playerOfSide(view, side);
+    var n = 0;
+    for (final b in view.state.buildings) {
+      if (b.ownerID == owner && b.type == type && b.level >= minLevel && (area?.contains(b.position) ?? true)) n++;
+    }
+    return n >= min;
+  }
+}
+
+/// At least [min] units of one of [types] (any fighter when empty), within [area], owned by [side].
+final class Units implements Condition {
+  const Units({this.types = const {}, this.min = 1, this.area, this.side});
+  final Set<UnitType> types;
+  final int min;
+  final Area? area;
+  final String? side;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final owner = playerOfSide(view, side);
+    var n = 0;
+    for (final u in view.state.units) {
+      if (u.ownerID != owner || !(types.isEmpty ? u.isCombatUnit : types.contains(u.type))) continue;
+      if (area?.contains(u.position) ?? true) n++;
+    }
+    return n >= min;
+  }
+}
+
+/// A building of [side] stands at the place.
+final class HeldPlace implements Condition {
+  const HeldPlace(this.x, this.y, {this.side});
+  final int x, y;
+  final String? side;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final owner = playerOfSide(view, side);
+    return view.state.buildings.any((b) => b.position.x == x && b.position.y == y && b.ownerID == owner);
+  }
+}
+
+/// The group [tag] has been placed or spawned and none of its units is left.
+final class GroupBeaten implements Condition {
+  const GroupBeaten(this.tag);
+  final String tag;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final ids = view.progress.tags[tag];
+    if (ids == null || ids.isEmpty) return false;
+    final group = ids.toSet();
+    return !view.state.units.any((u) => group.contains(u.id));
+  }
+}
+
+/// The round [round] has begun.
+final class RoundReached implements Condition {
+  const RoundReached(this.round);
+  final int round;
+  @override
+  bool holds(ObjectiveView view) => view.state.turn >= round;
+}
+
+/// The check counts for round [round] or an earlier one (for stars: "by round N").
+final class ByRound implements Condition {
+  const ByRound(this.round);
+  final int round;
+  @override
+  bool holds(ObjectiveView view) => view.round <= round;
+}
+
+/// [rounds] rounds have passed since the current stage began.
+final class StageAge implements Condition {
+  const StageAge(this.rounds);
+  final int rounds;
+  @override
+  bool holds(ObjectiveView view) => view.state.turn >= view.progress.since + rounds;
+}
+
+/// [side] has lost at most [max] units of [units] or buildings of [buildings] together.
+final class LostAtMost implements Condition {
+  const LostAtMost(this.max, {this.units = const {}, this.buildings = const {}, this.side});
+  final int max;
+  final Iterable<UnitType> units;
+  final Iterable<BuildingType> buildings;
+  final String? side;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final lost = view.progress.lost[playerOfSide(view, side)] ?? const <String, int>{};
+    var n = 0;
+    for (final t in units) {
+      n += lost[t.name] ?? 0;
+    }
+    for (final t in buildings) {
+      n += lost[t.name] ?? 0;
+    }
+    return n <= max;
+  }
+}
+
+final class Happened implements Condition {
+  const Happened(this.what);
+  final Counter what;
+  @override
+  bool holds(ObjectiveView view) => view.progress.done.contains(what);
+}
+
+/// The mission side knows at least [min] technologies.
+final class Researched implements Condition {
+  const Researched(this.min);
+  final int min;
+  @override
+  bool holds(ObjectiveView view) => view.state.researchOf(view.side).completed.length >= min;
+}
+
+/// The mission side and [side] have the relation [status].
+final class RelationIs implements Condition {
+  const RelationIs(this.side, this.status);
+  final String side;
+  final DiplomaticStatus status;
+  @override
+  bool holds(ObjectiveView view) => view.state.diplomacy.relation(view.side, playerOfSide(view, side)).status == status;
+}
+
+final class FoodAtLeast implements Condition {
+  const FoodAtLeast(this.amount);
+  final int amount;
+  @override
+  bool holds(ObjectiveView view) => view.state.getPlayerResources(view.side).getAmount(ResourceType.food) >= amount;
+}
+
+/// The food of the mission side does not shrink: its income covers what its units eat.
+final class FoodBalanced implements Condition {
+  const FoodBalanced();
+  @override
+  bool holds(ObjectiveView view) {
+    return IncomeRules.of(view.state, view.side, ResourceType.food).net >= 0;
+  }
+}
+
+/// The ruin at the place has been found.
+final class RuinFound implements Condition {
+  const RuinFound(this.x, this.y);
+  final int x, y;
+  @override
+  bool holds(ObjectiveView view) => !view.state.events.sites.any((FindSite s) => s.x == x && s.y == y);
+}
+
+/// No enemy unit stands on land of the mission side.
+final class LandClear implements Condition {
+  const LandClear();
+  @override
+  bool holds(ObjectiveView view) {
+    final territory = Territory.of(view.state);
+    return !view.state.units.any((u) =>
+        u.ownerID != view.side &&
+        view.state.diplomacy.relation(view.side, u.ownerID).status == DiplomaticStatus.war &&
+        territory.ownerAt(u.position) == view.side);
+  }
+}
