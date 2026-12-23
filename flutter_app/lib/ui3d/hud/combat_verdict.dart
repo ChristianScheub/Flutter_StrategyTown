@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
 import '../../utils/amounts.dart';
 import 'combat_3d.dart';
 import 'hud_style.dart';
@@ -98,7 +99,7 @@ class CombatVerdict {
           case 'garrison':
           case 'era':
           case 'defender_rank':
-            inf.add(VerdictInfluence(tr('combatVerdictText:influenceMinus', args: {'label': l.label, 'points': l.points * 5}), false));
+            inf.add(VerdictInfluence(tr('combatVerdictText:influenceMinus', args: {'label': breakdownLabel(b, l), 'points': l.points * 5}), false));
         }
       }
     }
@@ -465,17 +466,17 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final l in b.lines)
           switch (l.key) {
-            'base' => row(context.t('combatVerdict:baseValue', args: {'label': l.label}), '${l.value}', bold: true),
-            'defence' => row(context.t('combatVerdict:ofTarget', args: {'label': l.label}),
+            'base' => row(context.t('combatVerdict:baseValue', args: {'label': breakdownLabel(b, l)}), '${l.value}', bold: true),
+            'defence' => row(context.t('combatVerdict:ofTarget', args: {'label': breakdownLabel(b, l)}),
                 context.t('combatVerdict:points', args: {'points': l.points})),
-            'garrison' || 'era' || 'defender_rank' => row(l.label, context.t('combatVerdict:defence', args: {'points': l.points}), color: HudStyle.bad),
-            'cap' => row(l.label, '', color: HudStyle.muted),
+            'garrison' || 'era' || 'defender_rank' => row(breakdownLabel(b, l), context.t('combatVerdict:defence', args: {'points': l.points}), color: HudStyle.bad),
+            'cap' => row(breakdownLabel(b, l), '', color: HudStyle.muted),
             'tech' => row(context.t('combatVerdict:researchMastery'), pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
             'kind' => row(context.t('combatVerdict:counter'), 'x${UnitCounterLines.factorText(l.factor)}',
                 color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
-            'rank' || 'sword' => row(l.label, pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
-            'defender_tech' => row(l.label, pc(l.factor), color: HudStyle.bad),
-            _ => row(l.label, ''),
+            'rank' || 'sword' => row(breakdownLabel(b, l), pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'defender_tech' => row(breakdownLabel(b, l), pc(l.factor), color: HudStyle.bad),
+            _ => row(breakdownLabel(b, l), ''),
           },
         const Divider(height: 10, color: HudStyle.rim),
         row(context.t('combatVerdict:damage'), '${b.damage}', bold: true),
@@ -490,12 +491,12 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             child: Row(children: [
               RankMark(b.attackerRank, size: 18, showRecruit: true),
               const SizedBox(width: 4),
-              Text(context.t('combatVerdict:youRank', args: {'rank': b.attackerRank.label}),
+              Text(context.t('combatVerdict:youRank', args: {'rank': rankLabel(context, b.attackerRank)}),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               const SizedBox(width: 14),
               RankMark(b.defenderRank, size: 18, showRecruit: true),
               const SizedBox(width: 4),
-              Text(context.t('combatVerdict:targetRank', args: {'rank': b.defenderRank.label}),
+              Text(context.t('combatVerdict:targetRank', args: {'rank': rankLabel(context, b.defenderRank)}),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ]),
           ),

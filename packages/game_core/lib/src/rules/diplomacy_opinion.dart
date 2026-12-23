@@ -2,6 +2,7 @@ import '../models/buildings/building.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/diplomacy_factors.dart';
 import '../models/game/game_state.dart';
+import '../models/game/text_ref.dart';
 import '../models/map/position.dart';
 import 'army_strengths.dart';
 import 'diplomacy_rules.dart';
@@ -120,38 +121,60 @@ class DiplomacyOpinion {
       }
       if (count == 0) continue;
       final left = kind.rounds - (turn - last);
-      factors.add(DiplomacyFactor(count > 1 ? '${kind.label} (x$count)' : kind.label, sum,
-          'round $last, fades in $left ${left == 1 ? 'round' : 'rounds'}'));
+      factors.add(DiplomacyFactor(
+          count > 1 ? '${kind.label} (x$count)' : kind.label,
+          sum,
+          'round $last, fades in $left ${left == 1 ? 'round' : 'rounds'}',
+          count > 1
+              ? TextRef('opinionFactor:incidentRepeated', {'incident': kind.name, 'times': count})
+              : TextRef('incidentKind:${kind.name}'),
+          TextRef('opinionFactor:fadesIn', {'round': last}, left)));
     }
 
     // What they did to others.
     final rep = reputationOf(state, b, memory: m.reputation ? m : DiplomacyMemory.none, except: a);
-    if (rep != 0) factors.add(DiplomacyFactor('Reputation', rep, 'conduct affecting other players'));
+    if (rep != 0) {
+      factors.add(DiplomacyFactor('Reputation', rep, 'conduct affecting other players',
+          const TextRef('opinionFactor:reputation'), const TextRef('opinionFactor:reputationHint')));
+    }
 
     if (m.situation) {
       final mine = strengthOf(state, a), theirs = strengthOf(state, b);
       if (mine > 0 || theirs > 0) {
         final respect = mine > 0 ? ((theirs / mine - 1) * 20).clamp(-respectMax, respectMax).toDouble() : respectMax;
         if (respect.abs() >= 0.5) {
-          factors.add(DiplomacyFactor(respect > 0 ? 'Respect for their army' : 'Weak army', respect,
-              mine > 0 ? '${(theirs / mine).toStringAsFixed(1)}x their own' : 'they have no army'));
+          factors.add(DiplomacyFactor(
+              respect > 0 ? 'Respect for their army' : 'Weak army',
+              respect,
+              mine > 0 ? '${(theirs / mine).toStringAsFixed(1)}x their own' : 'they have no army',
+              TextRef(respect > 0 ? 'opinionFactor:respectForArmy' : 'opinionFactor:weakArmy'),
+              mine > 0
+                  ? TextRef('opinionFactor:armyRatio', {'ratio': (theirs / mine).toStringAsFixed(1)})
+                  : const TextRef('opinionFactor:noArmy')));
         }
       }
       factors.addAll(_landFactors(state, a, b));
       final warsA = _warsOfHolder(state, a);
       final warsB = _wars(state, b);
       if (warsA.intersection(warsB).isNotEmpty) {
-        factors.add(const DiplomacyFactor('Common enemy', commonEnemy, 'they fight the same player'));
+        factors.add(const DiplomacyFactor('Common enemy', commonEnemy, 'they fight the same player',
+            TextRef('opinionFactor:commonEnemy'), TextRef('opinionFactor:commonEnemyHint')));
       }
       final war = state.diplomacy.relation(a, b);
       if (war.status == DiplomaticStatus.war) {
         if (warsA.length >= 2) {
-          factors.add(DiplomacyFactor('Stretched thin', stretchedThin, 'at war with ${warsA.length} players'));
+          factors.add(DiplomacyFactor('Stretched thin', stretchedThin, 'at war with ${warsA.length} players',
+              const TextRef('opinionFactor:stretchedThin'),
+              TextRef('opinionFactor:stretchedThinHint', {'players': warsA.length})));
         }
         final age = turn - war.since;
         if (age > wearinessFrom) {
-          factors.add(DiplomacyFactor('War weariness',
-              ((age - wearinessFrom) / 8).clamp(0, weariness).toDouble(), 'the war is $age rounds old'));
+          factors.add(DiplomacyFactor(
+              'War weariness',
+              ((age - wearinessFrom) / 8).clamp(0, weariness).toDouble(),
+              'the war is $age rounds old',
+              const TextRef('opinionFactor:warWeariness'),
+              TextRef('opinionFactor:warWearinessHint', {'age': age})));
         }
       }
     }
@@ -175,12 +198,21 @@ class DiplomacyOpinion {
     }
     final out = <DiplomacyFactor>[];
     if (nearest < reference) {
-      out.add(DiplomacyFactor('Cities close together', -landCloseMax * (1 - nearest / reference),
-          'the nearest are $nearest tiles apart (usual gap $reference)'));
+      out.add(DiplomacyFactor(
+          'Cities close together',
+          -landCloseMax * (1 - nearest / reference),
+          'the nearest are $nearest tiles apart (usual gap $reference)',
+          const TextRef('opinionFactor:citiesClose'),
+          TextRef('opinionFactor:citiesCloseHint', {'tiles': nearest, 'gap': reference})));
     }
     if (crowding.isNotEmpty) {
       final v = (crowding.length * landCrowdEach).clamp(0, landCrowdMax).toDouble();
-      out.add(DiplomacyFactor('Crowded land', -v, '${crowding.length} of their cities within $landRadius tiles'));
+      out.add(DiplomacyFactor(
+          'Crowded land',
+          -v,
+          '${crowding.length} of their cities within $landRadius tiles',
+          const TextRef('opinionFactor:crowdedLand'),
+          TextRef('opinionFactor:crowdedLandHint', {'cities': crowding.length, 'radius': landRadius})));
     }
     return out;
   }

@@ -30,6 +30,11 @@ abstract interface class MapCamera {
 
   /// The tile under a screen point (null if none, e.g. the sky).
   Position? tileAt(Offset screenPoint);
+
+  /// The corners of the ground the view shows, round the screen from the top
+  /// left, in tile coordinates (tile x covers x to x + 1); empty before the view
+  /// has a size.
+  List<Offset> get groundCorners;
 }
 
 /// The real camera of the realistic map: a perspective camera over the ground,
@@ -89,6 +94,19 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
   vm.Vector3 get lookAt => vm.Vector3(aim.dx, 0, aim.dy);
 
   vm.Vector3 get eye => ViewGeometry.eye(aim.dx, aim.dy, _zoom);
+
+  @override
+  List<Offset> get groundCorners {
+    if (!hasView) return const [];
+    final at = aim, out = <Offset>[];
+    for (final s in [Offset.zero, Offset(_size.width, 0), Offset(_size.width, _size.height), Offset(0, _size.height)]) {
+      final p = ViewGeometry.onPlane(s, _size, at.dx, at.dy, _zoom);
+      if (p == null) return const [];
+      // (world x is the middle of tile x)
+      out.add(p + const Offset(0.5, 0.5));
+    }
+    return out;
+  }
 
   /// How many tiles from the centre to the edge of the view.
   double get viewRadius => ViewGeometry.viewRadius(_zoom);

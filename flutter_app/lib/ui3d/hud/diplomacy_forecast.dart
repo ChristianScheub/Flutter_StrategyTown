@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_sentences.dart';
 
 /// What an AI player would answer to an offer, as the diplomacy window shows
 /// it before the offer is made: "Pact: likely yes · they want calm borders".
@@ -9,12 +10,17 @@ class OfferForecast {
   /// True or false when the answer can be told; null when it cannot (an AI
   /// that plays with a network or whose plan is not known here).
   final bool? yes;
-  final String why;
+
+  /// The reason in one sentence, in the language of the app.
+  String get why => answer == null ? _why : sentence(answer!.whyRef, _why);
+
+  /// The engine's English when there is an [answer], else the app's own text.
+  final String _why;
 
   /// The numbers behind the answer (null when it cannot be told).
   final DiplomacyAnswer? answer;
 
-  const OfferForecast(this.yes, this.why, [this.answer]);
+  const OfferForecast(this.yes, String why, [this.answer]) : _why = why;
 
   /// The forecast for [me] offering [kind] to [other], or null when [other]
   /// is a person (people answer for themselves).
@@ -101,7 +107,8 @@ class OfferForecast {
   static String? voice(WidgetRef ref, GameState state, String ai, SayOccasion occasion) {
     if (state.playerManager.isHumanPlayer(ai)) return null;
     final doctrine = ref.read(gameStateProvider.notifier).ruleAgents[ai]?.memory.doctrine;
-    return DiplomacyTexts.say(doctrine, occasion, state.turn, ai);
+    return sentence(DiplomacyTexts.sayRef(doctrine, occasion, state.turn, ai),
+        DiplomacyTexts.say(doctrine, occasion, state.turn, ai));
   }
 
   /// "likely yes", "likely no" or "unsure": the answer comes at the end of the

@@ -6,6 +6,7 @@ stands on y = 0 (blender z = 0). The owner colour lives in the material named 'o
 Shared helpers come from modelkit.py; the extra textures and helpers used only here are below."""
 import math
 from modelkit import *
+from townkit import *
 
 # ------------------------------------------------------------------ extra textures
 def tex_marble(name, seed=31):
@@ -127,7 +128,8 @@ def mats():
              brick=mat('brick', 'brick', rough=.9), dirt=mat('dirt', 'dirt', rough=.97),
              gold=pmat('gold', (.85, .68, .3), .35), copper=pmat('copper', (.3, .55, .45), .45),
              steel=pmat('steel', (.28, .28, .3), .5), sand=pmat('sand', (.72, .62, .42), .95),
-             shadow=pmat('shadow', (.07, .06, .05), .95), tgt_white=pmat('tgt_white', (.9, .88, .82), .8),
+             arena_sand=pmat('arena_sand', (.75, .65, .45), .95), concrete=pmat('concrete', (.5, .5, .48), .9), concrete_dark=pmat('concrete_dark', (.35, .35, .33), .9),
+             sandbag=pmat('sandbag', (.4, .36, .3), .95), shadow=pmat('shadow', (.07, .06, .05), .95), tgt_white=pmat('tgt_white', (.9, .88, .82), .8),
              tgt_red=pmat('tgt_red', (.62, .12, .08), .7))
     return m
 
@@ -172,7 +174,6 @@ def build_barracks():
     box(M, (-.1, -.35, .04), (.07, .07, .07), m['wood'], bevel=.004)
     box(M, (-.1, -.35, .105), (.065, .065, .06), m['wood'], bevel=.004, rot=.3)
     box(M, (-.03, -.38, .04), (.06, .06, .07), m['wood'], bevel=.004, rot=.2)
-    flag(M, -.4, -.4, 0, m['pole'], m['cloth'], h=.5, w=.2, ht=.13)           # yard banner
     ob = M.finish(); export(ob, 'barracks')
 
 # ------------------------------------------------------------------ fortress
@@ -187,11 +188,11 @@ def build_fortress():
     box(M, (.215, -S, zc), (.29, T, H), m['stone'], bevel=.006)                 # front, right of gate
     box(M, (0, -S, .2), (.18, T + .02, .05), m['stone_d'], bevel=.005)          # gate lintel
     door(M, 0, -S, .02, '-y', .13, .17, m['wood'], m['stone_d'])                # gate leaves
-    crenels(M, 0, 0, H + .01, S + T / 2, S + T / 2, m['stone'], n=8, size=.05, hgt=.05)
+    crenels(M, 0, 0, H + .01, S + T / 2, S + T / 2, m['stone'], n=7, size=.05, hgt=.05)
     for x, y in ((-S, -S), (S, -S), (-S, S), (S, S)):                           # corner towers
-        cyl(M, (x, y, .01), .075, .36, m['stone'], 10)
-        for k in range(8):
-            a = 2 * math.pi * k / 8
+        cyl(M, (x, y, .01), .075, .36, m['stone'], 8)
+        for k in range(6):
+            a = 2 * math.pi * k / 6
             box(M, (x + .075 * math.cos(a), y + .075 * math.sin(a), .395), (.03, .03, .05), m['stone'], bevel=.003, rot=a)
         cone_roof(M, x, y, .37, .085, .14, m['roof_slate'])
     box(M, (0, 0, .03), (.28, .28, .04), m['stone_d'], bevel=.006)              # keep plinth
@@ -210,21 +211,21 @@ def build_fortress():
 
 # ------------------------------------------------------------------ flak tower
 def build_flak_tower():
+    """a concrete flak tower of the forties: a massive shaft with buttresses, a wide gun deck with a concrete parapet"""
     m, M = begin('flakTower')
-    box(M, (0, 0, .03), (.5, .5, .06), m['stone_d'], bevel=.008)               # plinth
-    box(M, (0, 0, .33), (.22, .22, .54), m['stone'], bevel=.008)               # tower shaft z .06..0.6
-    for z in (.3, .5):
-        box(M, (0, 0, z), (.24, .24, .02), m['stone_d'], bevel=.004)
-    box(M, (0, 0, .6 + .015), (.26, .26, .03), m['stone_d'], bevel=.004)       # platform support
-    cyl(M, (0, 0, .615), .3, .03, m['wood'], 16)                               # ring platform
-    posts = []
-    for k in range(16):
-        a = 2 * math.pi * k / 16
-        p = (.29 * math.cos(a), .29 * math.sin(a), .645)
-        posts.append(p)
-        cyl(M, p, .008, .1, m['pole'], 5)
-    for k in range(16):
-        tube(M, (posts[k][0], posts[k][1], .73), (posts[(k + 1) % 16][0], posts[(k + 1) % 16][1], .73), .007, m['pole'], seg=4)
+    box(M, (0, 0, .03), (.52, .52, .06), m['concrete_dark'], bevel=.008)       # plinth
+    box(M, (0, 0, .33), (.3, .3, .54), m['concrete'], bevel=.008)              # shaft
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(M, (sx * .15, sy * .15, .31), (.09, .09, .5), m['concrete'], bevel=.012)   # corner buttresses
+    for z in (.24, .42):                                                       # embrasures
+        for x, y, w, d in ((0, -.152, .05, .008), (0, .152, .05, .008), (-.152, 0, .008, .05), (.152, 0, .008, .05)):
+            box(M, (x, y, z), (w, d, .022), m['shadow'], bevel=0)
+    door(M, 0, -.15, .06, '-y', .07, .12, m['concrete_dark'], m['concrete_dark'])
+    lathe(M, [(.2, .55), (.31, .615), (.31, .645)], m['concrete_dark'], seg=8, cap_top=True)   # flared gun deck
+    for k in range(8):                                                         # parapet
+        a = 2 * math.pi * (k + .5) / 8
+        box(M, (.275 * math.cos(a), .275 * math.sin(a), .675), (.03, .225, .065), m['concrete'], bevel=.006, rot=a)
     for k in range(4):                                                         # four anti-aircraft guns
         a = math.radians(45 + 90 * k)
         gx, gy = .16 * math.cos(a), .16 * math.sin(a)
@@ -239,7 +240,7 @@ def build_flak_tower():
     for k in range(10):                                                        # sandbags around the base
         a = 2 * math.pi * k / 10
         for layer in (0, 1):
-            box(M, (.3 * math.cos(a), .3 * math.sin(a), .018 + layer * .035), (.09, .04, .035), m['sand'], bevel=.012,
+            box(M, (.3 * math.cos(a), .3 * math.sin(a), .018 + layer * .035), (.09, .04, .035), m['sandbag'], bevel=.012,
                 rot=a + math.pi / 2 + layer * .4)
     flag(M, 0, 0, .63, m['pole'], m['cloth'], h=.42, w=.22, ht=.13)           # banner on the platform
     ob = M.finish(); export(ob, 'flakTower')
@@ -273,7 +274,6 @@ def build_masons_lodge():
     box(M, (-.3, -.3, .025), (.22, .02, .02), m['wood'], bevel=.002)
     box(M, (-.3, -.325, .05), (.22, .1, .02), m['wood'], bevel=.002)
     box(M, (-.3, -.325, .095), (.1, .07, .07), m['marble'], bevel=.004)
-    flag(M, -.16, -.05, .36, m['pole'], m['cloth'], h=.28, w=.17, ht=.1)      # banner on the ridge
     ob = M.finish(); export(ob, 'masonsLodge')
 
 # ------------------------------------------------------------------ university
@@ -309,8 +309,6 @@ def build_university():
         window(M, wx + s * .1, -.1, .13, '-y', .05, .09, m['stone_d'], m['glass'], m['wood'])
         window(M, wx - s * .04, -.1, .13, '-y', .05, .09, m['stone_d'], m['glass'], m['wood'])
         window(M, wx + s * .1, .03, .13, '+x' if s > 0 else '-x', .05, .09, m['stone_d'], m['glass'], m['wood'])
-        flag(M, wx, .03, .38, m['pole'], m['cloth'], h=.22, w=.14, ht=.09)
-    flag(M, 0, .01, .675, m['pole'], m['cloth'], h=.3, w=.2, ht=.13)          # banner on the dome
     ob = M.finish(); export(ob, 'university')
 
 # ------------------------------------------------------------------ great library
@@ -327,7 +325,7 @@ def build_great_library():
             window(M, x, y, .3, '+x' if x > 0 else '-x', .05, .14, m['stone_d'], m['glass'], m['wood'])
     for k in range(8):                                                        # eight columns on the portico
         x = -.27 + k * .0771
-        cyl(M, (x, -.34, .12), .02, .36, m['marble'], 10)
+        cyl(M, (x, -.34, .12), .02, .36, m['marble'], 8)
         box(M, (x, -.34, .12), (.06, .06, .02), m['marble'], bevel=.003)
         box(M, (x, -.34, .49), (.06, .06, .03), m['marble'], bevel=.003)
     box(M, (0, -.34, .535), (.62, .1, .06), m['marble'], bevel=.004)          # entablature
@@ -343,7 +341,6 @@ def build_great_library():
           m['gold'], seg=20, cx=0, cy=0)                                    # dome
     box(M, (0, 0, .6), (.44, .44, .03), m['marble'], bevel=.004)              # drum base
     cyl(M, (0, 0, .86), .035, .05, m['gold'], 10)                             # lantern
-    flag(M, 0, 0, .92, m['pole'], m['cloth'], h=.2, w=.16, ht=.1)            # banner on top
     ob = M.finish(); export(ob, 'greatLibrary')
 
 # ------------------------------------------------------------------ arena
@@ -366,11 +363,9 @@ def build_arena():
         a = 2 * math.pi * k / 16
         box(M, (.447 * math.cos(a), .447 * math.sin(a), .13), (.03, .05, .26), m['stone'], bevel=.003, rot=a)
         arcade_bay(M, a + math.pi / 16, .44, m)
-    cyl(M, (0, 0, -.002), .2, .004, m['sand'], 48)                             # open sand floor (closed thin disc)
+    cyl(M, (0, 0, -.002), .24, .014, m['arena_sand'], 48)                             # open sand floor (closed thin disc)
     for k in range(4):                                                        # seating tiers rising outwards
-        ring_solid(M, 0, 0, .2 + .04 * k, .24 + .04 * k, 0, .035 * (k + 1), 48, m['stone_d'], m['wood'])
-    flag(M, 0, .44, .24, m['pole'], m['cloth'], h=.3, w=.2, ht=.13)
-    flag(M, 0, -.44, .24, m['pole'], m['cloth'], h=.3, w=.2, ht=.13)
+        ring_solid(M, 0, 0, .24 + .033 * k, .273 + .033 * k, 0, .022 * (k + 1), 48, m['stone'], m['stone'])
     ob = M.finish(); export(ob, 'arena')
 
 # ------------------------------------------------------------------ main

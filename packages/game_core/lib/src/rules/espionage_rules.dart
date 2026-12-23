@@ -2,6 +2,7 @@ import '../models/buildings/building.dart';
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
+import '../models/game/text_ref.dart';
 import '../models/research/technology.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
@@ -27,13 +28,22 @@ abstract final class EspionageRules {
   }
 
   /// The thief requests the technology. The other party gives it.
-  static String? problem(GameState state, String actor, String target, String techId) {
+  static String? problem(GameState state, String actor, String target, String techId) =>
+      _problem(state, actor, target, techId)?.$1;
+
+  /// [problem] as a key and values, for other languages; null when there is none.
+  static TextRef? problemRef(GameState state, String actor, String target, String techId) =>
+      _problem(state, actor, target, techId)?.$2;
+
+  static (String, TextRef?)? _problem(GameState state, String actor, String target, String techId) {
     final trade = TechTradeRules.problem(state, actor, target, DealTerms(techGet: techId));
-    if (trade != null) return trade.reason;
+    if (trade != null) return (trade.reason, trade.reasonRef);
     final tech = TechTree.standard.byId(techId)!;
     final known = state.researchOf(actor).completed;
     for (final id in tech.requires) {
-      if (!known.contains(id)) return 'Requires ${TechTree.standard.byId(id)!.name}';
+      if (!known.contains(id)) {
+        return ('Requires ${TechTree.standard.byId(id)!.name}', TextRef('tradeReason:requires', {'techId': id}));
+      }
     }
     return null;
   }

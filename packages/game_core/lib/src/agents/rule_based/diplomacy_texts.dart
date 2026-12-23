@@ -1,3 +1,4 @@
+import '../../models/game/text_ref.dart';
 import 'doctrine.dart';
 
 /// What a computer player says on an occasion. Display only: it changes no
@@ -21,11 +22,21 @@ class DiplomacyTexts {
   /// The sentence (two to choose from per doctrine and occasion).
   static String say(Doctrine? doctrine, SayOccasion occasion, int turn, String speaker) {
     final options = _table[doctrine ?? Doctrine.balanced]![occasion]!;
+    return options[_pick(options.length, turn, speaker)];
+  }
+
+  /// The key of the sentence [say] gives for the same arguments, for an app that translates it.
+  static TextRef sayRef(Doctrine? doctrine, SayOccasion occasion, int turn, String speaker) {
+    final d = doctrine ?? Doctrine.balanced;
+    return TextRef('rivalLine:${d.name}.${occasion.name}.${_pick(_table[d]![occasion]!.length, turn, speaker)}');
+  }
+
+  static int _pick(int count, int turn, String speaker) {
     var h = turn;
     for (final c in speaker.codeUnits) {
       h = (h * 31 + c) & 0x7fffffff;
     }
-    return options[h % options.length];
+    return h % count;
   }
 
   static const _table = <Doctrine, Map<SayOccasion, List<String>>>{

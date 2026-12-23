@@ -107,4 +107,19 @@ void main() {
     final b = hill.tileAt(const Offset(200, 500))!;
     expect(b.y, greaterThan(a.y));
   });
+
+  test('the ground corners frame the centre tile and close in with the zoom (mini map)', () {
+    expect(SceneMapCamera().groundCorners, isEmpty);
+    final c = SceneMapCamera(start: const Position(x: 10, y: 10))..setView(const Size(800, 600), EdgeInsets.zero);
+    final corners = c.groundCorners;
+    expect(corners.length, 4);
+    // Top left, top right, bottom right, bottom left round the middle of tile (10, 10).
+    expect(corners[0].dx, lessThan(10.5));
+    expect(corners[0].dy, lessThan(10.5));
+    expect(corners[2].dx, greaterThan(10.5));
+    expect(corners[2].dy, greaterThan(10.5));
+    final wide = corners[1].dx - corners[0].dx;
+    c.zoomBy(2);
+    expect(c.groundCorners[1].dx - c.groundCorners[0].dx, closeTo(wide / 2, 1e-6));
+  });
 }
