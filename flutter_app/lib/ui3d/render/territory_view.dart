@@ -40,6 +40,9 @@ final class TerritoryView {
   /// no list: what the picture of the whole world asks for every pixel.
   String? ownerAt(int x, int y) => _seen == null || _seen(x, y) ? _territory.ownerIdAt(x, y) : null;
 
+  /// Whether part of the land is hidden from the player. If not, [land] holds every tile for which [ownerAt] names somebody.
+  bool get isMasked => _seen != null;
+
   /// The player the view is for (its land is drawn in its own colour).
   final String me;
   final List<TerritoryEdge> edges;

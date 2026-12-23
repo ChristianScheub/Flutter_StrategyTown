@@ -78,7 +78,7 @@ class _SceneMapViewState extends State<SceneMapView> {
       if (_frameCap != null) _viewController.requestFrame(settleFrames: 1);
     });
     final controller = widget.input.map.controller;
-    if (controller != null) _handover = CameraHandover(controller, _camera);
+    if (controller != null) _handover = CameraHandover(controller, _camera, onMove: _moved);
     // A big plane far below the terrain: what shows at the edge of the world.
     _scene.add(Node(
       mesh: Mesh(PlaneGeometry(width: 4000, depth: 4000, segmentsX: 1, segmentsZ: 1), _ground()),
@@ -384,15 +384,30 @@ class _SceneMapViewState extends State<SceneMapView> {
     _camera.fling(d.velocity.pixelsPerSecond);
   }
 
+  /// The mouse wheel zooms; on a touchpad two fingers move the map and a
+  /// pinch zooms (in a browser these arrive as signals, not as gestures).
   void _onPointerSignal(PointerSignalEvent e) {
     _wake();
-    if (e is PointerScrollEvent) {
-      GestureBinding.instance.pointerSignalResolver.register(e, (event) {
-        final s = event as PointerScrollEvent;
-        _motionScale.moved(_now);
-        _camera.zoomAt(s.localPosition, math.exp(-s.scrollDelta.dy / 400));
-      });
-    }
+    if (e is! PointerScrollEvent && e is! PointerScaleEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+      _moved();
+      _camera.stopMotion();
+      if (event is PointerScaleEvent) {
+        _camera.zoomAt(event.localPosition, event.scale);
+      } else if (event is PointerScrollEvent) {
+        if (event.kind == PointerDeviceKind.trackpad) {
+          _camera.panByScreen(-event.scrollDelta, event.localPosition);
+        } else {
+          _camera.zoomAt(event.localPosition, math.exp(-event.scrollDelta.dy / 400));
+        }
+      }
+    });
+  }
+
+  /// The player moves the view by key, wheel or touchpad.
+  void _moved() {
+    _wake();
+    _motionScale.moved(_now);
   }
 
   void _onTapUp(TapUpDetails d) {

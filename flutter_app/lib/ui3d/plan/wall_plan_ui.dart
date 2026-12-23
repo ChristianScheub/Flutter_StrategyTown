@@ -68,6 +68,14 @@ class WallPlanUi extends ChangeNotifier {
     }
   }
 
+  /// Leaves the plan being laid out; a plan being changed goes on as it was.
+  void cancel(WallPlanRunner runner) {
+    final d = _draft;
+    if (d == null) return;
+    if (d.changing && !_wasPaused) runner.setPaused(d.unitId, false);
+    close();
+  }
+
   void close() {
     final d = _draft;
     if (d == null) return;
@@ -133,11 +141,7 @@ class WallPlanUi extends ChangeNotifier {
     return WallPlanSheet(
       key: ValueKey('wallPlanSheet-${d.unitId}'),
       draft: d,
-      onCancel: () {
-        // Leaving a change alone: the plan goes on as it was.
-        if (d.changing && !_wasPaused) runner.setPaused(d.unitId, false);
-        close();
-      },
+      onCancel: () => cancel(runner),
       onStart: (plan) {
         final ok = runner.start(plan);
         close();
