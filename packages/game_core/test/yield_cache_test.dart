@@ -12,6 +12,17 @@ void main() {
     expect(state.getBuildingAt(p), same(second));
   });
 
+  test('a library counts for its owner as long as it stands', () {
+    final library = Library.create(const Position(x: 0, y: 0), ownerID: 'a');
+    var state = GameState.empty().copyWith(buildings: [Farm.create(const Position(x: 1, y: 0), ownerID: 'b')]);
+    expect(ResearchRules.hasLibrary(state, 'a'), isFalse);
+    state = state.copyWith(buildings: [...state.buildings, library]);
+    expect(ResearchRules.hasLibrary(state, 'a'), isTrue);
+    expect(ResearchRules.hasLibrary(state, 'b'), isFalse);
+    state = state.copyWith(buildings: [state.buildings.first]);
+    expect(ResearchRules.hasLibrary(state, 'a'), isFalse);
+  });
+
   test('the yield a trade cap asks for follows the buildings', () {
     Farm farm(int x, String owner) => Farm.create(Position(x: x, y: 0), ownerID: owner);
     final mine = Mine.create(const Position(x: 9, y: 0), ownerID: 'a');
