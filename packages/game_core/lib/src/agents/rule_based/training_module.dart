@@ -193,6 +193,25 @@ class TrainingModule {
   /// show up here as soon as their technology is researched. Siege units are
   /// listed separately.
   List<UnitType> _fighters(AiView v, {required bool siege}) {
+    // Asked again and again while nothing changes (once per soldier wished): kept for the last state, with the ids the
+    // question draws, which a repeated question draws as well.
+    final kept = siege ? _keptSiege : _keptLine;
+    if (kept != null && identical(kept.$1, v.state)) {
+      for (var i = 0; i < kept.$3; i++) {
+        GameRng.skipId();
+      }
+      return kept.$2;
+    }
+    final drawn = GameRng.idCalls;
+    final list = _fightersNow(v, siege: siege);
+    final entry = (v.state, list, GameRng.idCalls - drawn);
+    siege ? _keptSiege = entry : _keptLine = entry;
+    return list;
+  }
+
+  (GameState, List<UnitType>, int)? _keptLine, _keptSiege;
+
+  List<UnitType> _fightersNow(AiView v, {required bool siege}) {
     final trainers = _trainers(v);
     final options = <UnitType, double>{};
     Position? at; // the first city, looked up once when first needed

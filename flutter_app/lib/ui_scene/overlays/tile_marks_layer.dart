@@ -64,7 +64,7 @@ class TileMarksLayer implements SceneLayer, AnimatedLayer {
       _shown = snapshot;
       _rebuild(snapshot, (x, z) => TerrainHeight.at(tiles, x, z));
     }
-    _pulse(frame.time);
+    _pulse(frame.motionTime);
   }
 
   @override

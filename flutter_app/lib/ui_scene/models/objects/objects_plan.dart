@@ -228,6 +228,13 @@ class UnitMotion {
     return g != null && time - g.start < glideSeconds;
   }
 
+  /// Every unit stands on its tile (for a map that stands still).
+  void settle() {
+    for (final g in _units.values) {
+      g.start = double.negativeInfinity;
+    }
+  }
+
   /// Forget units that are no longer shown.
   void retain(Set<String> ids) => _units.removeWhere((k, _) => !ids.contains(k));
 

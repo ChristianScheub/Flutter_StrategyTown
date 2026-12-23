@@ -97,7 +97,7 @@ class WaterSurface {
     final scene = _scene;
     final material = _material;
     if (scene == null || material == null) return;
-    _fmat?.parameters.setFloat('time', frame.time);
+    _fmat?.parameters.setFloat('time', frame.motionTime);
     final map = frame.input.map.map;
     final cx = frame.center.x.toDouble();
     final cz = frame.center.y.toDouble();
