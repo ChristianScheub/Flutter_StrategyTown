@@ -39,27 +39,6 @@
       "firstSteps": "Show first steps in new games",
       "firstStepsHelp": "The list of goals for a new player. Without it, only the first game has it."
     },
-    "howToPlay": {
-      "title": "How to play",
-      "foundCity": {
-        "title": "Found a city",
-        "text": "Tap your settler, then \"Found city\"."
-      },
-      "gather": {
-        "title": "Gather & build",
-        "text": "Workers harvest wood, stone, iron and food and put up farms, camps and mines. They can harvest by themselves."
-      },
-      "grow": {
-        "title": "Grow & win",
-        "text": "Research, train an army, make pacts or war. The last player or alliance standing wins."
-      },
-      "tap": {
-        "title": "Tap to see more",
-        "text": "Tap any unit, building or tile to see what it can do. Units can be sent to a far tile."
-      },
-      "firstSteps": "First steps",
-      "autosave": "The game saves itself every 15 minutes."
-    },
     "unit": {
       "settler": {
         "name": "Settler"
@@ -959,6 +938,162 @@
       "needsResearch": "Needs research: {{tech}}",
       "roleWithRange": "{{role}} · range {{range}}",
       "era": "{{roman}} {{name}}"
+    },
+    "codexStart": {
+      "tab": "Start",
+      "next": "Next: {{page}}",
+      "firstSteps": "First steps",
+      "readMore": "Read more",
+      "welcome": {
+        "title": "How to play",
+        "subtitle": "The game in a minute",
+        "intro": "Found cities, feed your people, research new ages and outlast your rivals.",
+        "round": {
+          "title": "A game goes in rounds",
+          "text": "Your units have a few actions each round. Give your orders, then end the turn."
+        },
+        "goal": {
+          "title": "Grow & win",
+          "text": "Research, train an army, make pacts or war. The last player or alliance standing wins."
+        },
+        "tap": {
+          "title": "Tap to see more",
+          "text": "Tap any unit, building or tile to see what it can do. Units can be sent to a far tile."
+        },
+        "save": {
+          "title": "Saving",
+          "text": "The game saves itself every {{minutes}} minutes."
+        }
+      },
+      "firstRounds": {
+        "title": "Your first rounds",
+        "subtitle": "What to do first, step by step",
+        "intro": "These orders get your first city going.",
+        "found": {
+          "title": "Found a city",
+          "text": "Tap your settler, then \"Found city\". The settler becomes your City Center."
+        },
+        "farmer": {
+          "title": "Train a farmer",
+          "text": "Open your city and train a farmer. Farmers gather food."
+        },
+        "harvest": {
+          "title": "Put your workers to work",
+          "text": "Move a worker onto a tile with its resource and harvest. Workers can also harvest by themselves."
+        },
+        "farm": {
+          "title": "Build farms, camps and mines",
+          "text": "A worker can turn into a farm, lumber camp or mine that produces every round. The worker is used up."
+        },
+        "lumberjack": {
+          "title": "Get wood",
+          "text": "A lumberjack gathers wood, which most buildings need."
+        },
+        "architect": {
+          "title": "Train an architect",
+          "text": "The architect builds towers, libraries, universities and much more."
+        },
+        "tower": {
+          "title": "Protect your city",
+          "text": "Let the architect build a defensive tower next to your land. It fires by itself at enemies within {{range}} tiles."
+        }
+      },
+      "economy": {
+        "title": "Food and resources",
+        "subtitle": "What keeps your empire running",
+        "intro": "A free game starts with {{food}} food, {{wood}} wood, {{stone}} stone and {{iron}} iron.",
+        "upkeep": {
+          "title": "Units eat food",
+          "text": "Every unit eats food each round. If the food runs out, units lose health and finally desert."
+        },
+        "miner": {
+          "title": "Stone and iron",
+          "text": "Miners gather both. Iron is scarce early on, so spend it with care."
+        },
+        "producers": {
+          "title": "Steady income",
+          "text": "Farms, lumber camps and mines produce every round without further orders. Upgrade them to get more."
+        },
+        "growth": {
+          "title": "Grow your city",
+          "text": "Upgrading the City Center gives your city more room for buildings."
+        },
+        "people": {
+          "title": "Room for people",
+          "text": "A bigger city needs more people. Housing brings them."
+        }
+      },
+      "research": {
+        "title": "Research",
+        "subtitle": "New units, buildings and ages",
+        "intro": "You need an architect, a library and a university before you can research. Both buildings stand in your city.",
+        "architect": {
+          "title": "Train an architect",
+          "text": "Your City Center trains the architect."
+        },
+        "library": {
+          "title": "Build a library",
+          "text": "It stores your knowledge. If you lose your last library, everything you researched is forgotten."
+        },
+        "university": {
+          "title": "Build a university",
+          "text": "It does the research, one technology at a time."
+        },
+        "choose": {
+          "title": "Choose a technology",
+          "text": "Open Research and pick what you want to learn next."
+        },
+        "eras": {
+          "title": "Reach the next age",
+          "text": "Finish {{share}}% of an age, including its key technology, to open the next one."
+        }
+      },
+      "army": {
+        "title": "Army and defence",
+        "subtitle": "Keep your cities safe",
+        "intro": "Sooner or later a rival comes knocking. Be ready before that.",
+        "tower": {
+          "title": "Towers first",
+          "text": "A defensive tower fires by itself at enemies within {{range}} tiles."
+        },
+        "commander": {
+          "title": "Train a commander",
+          "text": "The commander builds your barracks."
+        },
+        "barracks": {
+          "title": "Build barracks",
+          "text": "Barracks train your soldiers. Higher levels unlock more of them."
+        },
+        "matchups": {
+          "title": "The right unit for the job",
+          "text": "Each kind of unit is strong against some and weak against others. Its page shows which."
+        },
+        "upgrade": {
+          "title": "Keep them modern",
+          "text": "Older units can be upgraded near a building that trains the newer one."
+        }
+      },
+      "winning": {
+        "title": "How to win",
+        "subtitle": "Conquest, research and allies",
+        "intro": "There is more than one way to the top.",
+        "conquest": {
+          "title": "Conquest",
+          "text": "Be the last player or alliance standing."
+        },
+        "homeless": {
+          "title": "Never lose your home",
+          "text": "Without a city and without a settler you have {{rounds}} rounds to take a city, or you are out."
+        },
+        "science": {
+          "title": "Win by research",
+          "text": "Where research victory is on, finishing {{tech}} first wins the game."
+        },
+        "allies": {
+          "title": "Pacts and war",
+          "text": "Make pacts or declare war. Allies can win together."
+        }
+      }
     },
     "codexUnits": {
       "tab": "Units",

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ui3d/codex/codex_window.dart';
+import '../ui3d/codex/codex_section.dart' show CodexTab;
 import '../ui3d/widgets/map_still.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../providers/scenario_providers.dart';
@@ -90,7 +91,6 @@ import '../ui3d/hud/world_overview.dart';
 import '../ui3d/hud/first_steps_view.dart';
 import '../ui3d/hud/hud_nav.dart';
 import '../services/first_steps/first_steps.dart';
-import 'start/start_screen.dart' show HowToPlayDialog;
 import '../widgets/explore_marks.dart';
 import '../widgets/founding_go_button.dart';
 import '../widgets/founding_view.dart';
@@ -1447,7 +1447,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             _howToPlay();
             break;
           case 'encyclopedia':
-            CodexWindow.open(context, state: ref.read(gameStateProvider));
+            CodexWindow.open(context, state: ref.read(gameStateProvider), tab: CodexTab.units);
             break;
         }
   }
@@ -1456,17 +1456,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void _openFirstSteps() =>
       FirstStepsSheet.show(_dialogContext, ref, onGo: _goFirstStep, onHowToPlay: _howToPlay);
 
-  void _howToPlay() => showDialog<void>(
-        context: _dialogContext,
-        barrierColor: const Color(0xB3000000),
-        builder: (_) => Theme(
-          data: HudStyle.theme(Theme.of(context)),
-          child: HowToPlayDialog(onFirstSteps: () {
+  /// The encyclopedia on its start pages.
+  void _howToPlay() => CodexWindow.open(_dialogContext,
+          state: ref.read(gameStateProvider),
+          onFirstSteps: () {
             Navigator.of(_dialogContext).pop();
             _openFirstSteps();
-          }),
-        ),
-      );
+          });
 
   void _goFirstStep(FirstStep step) {
     final controller = ref.read(gameControllerProvider);

@@ -8,7 +8,7 @@ import 'package:game_core/game_core.dart';
 import 'codex_strings.dart';
 import 'codex_widgets.dart';
 
-enum CodexTab { units, buildings, research, scenarios, rules }
+enum CodexTab { start, units, buildings, research, scenarios, rules }
 
 /// One thing that can be looked up: a tab and the id of an entry in it.
 @immutable
@@ -88,7 +88,20 @@ class CodexContext {
   /// Goes to another entry, of this tab or another.
   final void Function(CodexRef ref) open;
 
-  const CodexContext({required this.state, required this.strings, required this.wide, required this.open});
+  /// The entry of [ref] (null: nothing lists it).
+  final CodexEntry? Function(CodexRef ref) find;
+
+  /// Opens the game's list of first steps (null: no game to tick them off).
+  final VoidCallback? onFirstSteps;
+
+  const CodexContext({
+    required this.state,
+    required this.strings,
+    required this.wide,
+    required this.open,
+    required this.find,
+    this.onFirstSteps,
+  });
 
   Set<String> get researched {
     final s = state;

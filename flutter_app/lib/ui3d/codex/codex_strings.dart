@@ -28,6 +28,7 @@ class CodexStrings {
       context.t('encyclopedia:roleWithRange', args: {'role': role, 'range': tiles});
 
   String tab(CodexTab tab) => context.t(switch (tab) {
+        CodexTab.start => 'codexStart:tab',
         CodexTab.units => 'codexUnits:tab',
         CodexTab.buildings => 'codexBuildings:tab',
         CodexTab.research => 'codexResearch:tab',

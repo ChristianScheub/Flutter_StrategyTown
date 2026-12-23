@@ -1,4 +1,4 @@
-// The encyclopedia (More > Help): tabs, search, the list of a tab and the page
+// The encyclopedia (More > Help, and "How to play"): tabs, search, the list of a tab and the page
 // of an entry. Narrow: the list, then the page; wide: the list beside the page.
 // What is listed and drawn comes from the tabs in `sections/` (codex_section).
 // ignore: deprecated_member_use
@@ -15,10 +15,12 @@ import 'sections/buildings_section.dart';
 import 'sections/research_section.dart';
 import 'sections/rules_section.dart';
 import 'sections/scenarios_section.dart';
+import 'sections/start_section.dart';
 import 'sections/units_section.dart';
 
 /// The tabs, in the order they are shown.
 const codexSections = <CodexSection>[
+  StartSection(),
   UnitsSection(),
   BuildingsSection(),
   ResearchSection(),
@@ -36,13 +38,22 @@ const _rowExtent = 64.0, _headerExtent = 34.0;
 class CodexWindow extends StatefulWidget {
   final GameState? state;
 
-  /// The entry to open first (null: the list of the first tab).
+  /// The entry to open first (null: the list of [tab]).
   final CodexRef? initial;
 
-  const CodexWindow({super.key, this.state, this.initial});
+  /// The tab to start on.
+  final CodexTab tab;
 
-  static Future<void> open(BuildContext context, {GameState? state, CodexRef? target}) =>
-      HudWindow.show(context, CodexWindow(state: state, initial: target), door: HudDoor.more);
+  /// Opens the game's list of first steps (null outside a game).
+  final VoidCallback? onFirstSteps;
+
+  const CodexWindow({super.key, this.state, this.initial, this.tab = CodexTab.start, this.onFirstSteps});
+
+  static Future<void> open(BuildContext context,
+          {GameState? state, CodexRef? target, CodexTab tab = CodexTab.start, VoidCallback? onFirstSteps}) =>
+      HudWindow.show(
+          context, CodexWindow(state: state, initial: target, tab: tab, onFirstSteps: onFirstSteps),
+          door: HudDoor.more);
 
   @override
   State<CodexWindow> createState() => _CodexWindowState();
@@ -52,7 +63,7 @@ class CodexWindow extends StatefulWidget {
 typedef _Item = ({String? header, int count, CodexEntry? entry});
 
 class _CodexWindowState extends State<CodexWindow> {
-  late CodexTab _tab = widget.initial?.tab ?? CodexTab.units;
+  late CodexTab _tab = widget.initial?.tab ?? widget.tab;
   late CodexRef? _open = widget.initial;
   String? _filter;
 
@@ -191,7 +202,13 @@ class _CodexWindowState extends State<CodexWindow> {
       maxWidth: 1120,
       child: LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= _wideFrom;
-        _codex = CodexContext(state: widget.state, strings: strings, wide: wide, open: _follow);
+        _codex = CodexContext(
+            state: widget.state,
+            strings: strings,
+            wide: wide,
+            open: _follow,
+            find: _find,
+            onFirstSteps: widget.onFirstSteps);
         final items = _items();
         final shown = _find(_open) ?? (wide ? items.where((i) => i.entry != null).firstOrNull?.entry : null);
         return PopScope(

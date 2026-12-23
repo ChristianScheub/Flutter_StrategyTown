@@ -8,6 +8,7 @@ import 'package:flutter_city_frontend/ui3d/codex/codex_section.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_strings.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_widgets.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_window.dart';
+import 'package:flutter_city_frontend/ui3d/codex/sections/start_section.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -27,14 +28,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> open(WidgetTester tester, Size size, {CodexRef? target}) async {
+  Future<void> open(WidgetTester tester, Size size, {CodexRef? target, CodexTab tab = CodexTab.units}) async {
     await pumpAt(
         tester,
         size,
         Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => CodexWindow.open(context, state: state, target: target),
+              onPressed: () => CodexWindow.open(context, state: state, target: target, tab: tab),
               child: const Text('open'),
             ),
           ),
@@ -47,7 +48,7 @@ void main() {
   Future<CodexContext> codex(WidgetTester tester) async {
     await pumpAt(tester, _phone, const Scaffold());
     final strings = CodexStrings(tester.element(find.byType(Scaffold)));
-    return CodexContext(state: state, strings: strings, wide: false, open: (_) {});
+    return CodexContext(state: state, strings: strings, wide: false, open: (_) {}, find: (_) => null);
   }
 
   Future<void> tapKey(WidgetTester tester, String key) async {
@@ -163,6 +164,54 @@ void main() {
     }
   });
 
+  testWidgets('without a game the encyclopedia opens on the start pages and every page still works', (tester) async {
+    await pumpAt(tester, _desk, const CodexWindow());
+    expect(row(const CodexRef(CodexTab.start, 'welcome')), findsOneWidget);
+    expect(page(const CodexRef(CodexTab.start, 'welcome')), findsOneWidget);
+    final context = await codex(tester);
+    final refs = [for (final s in codexSections) for (final e in s.entries(context)) e.ref];
+    for (final ref in refs) {
+      await pumpAt(tester, _phone, CodexWindow(key: ValueKey('$ref'), initial: ref));
+      expect(page(ref), findsOneWidget, reason: '$ref');
+      expect(tester.takeException(), isNull, reason: '$ref');
+    }
+  });
+
+  testWidgets('every start page has all its words', (tester) async {
+    for (final id in startPages) {
+      for (final size in [_phone, _desk]) {
+        await pumpAt(tester, size,
+            CodexWindow(key: ValueKey('$id $size'), initial: CodexRef(CodexTab.start, id), onFirstSteps: () {}));
+        // A missing text shows as its key.
+        expect(find.textContaining('codexStart:'), findsNothing, reason: id);
+        expect(find.textContaining('{{'), findsNothing, reason: id);
+        expect(tester.takeException(), isNull, reason: id);
+      }
+    }
+  });
+
+  testWidgets('a start card leads to what it speaks of, and the next button to the next page', (tester) async {
+    const first = CodexRef(CodexTab.start, 'firstRounds');
+    await open(tester, _phone, target: first);
+    await tapKey(tester, 'codexStartNext');
+    expect(page(const CodexRef(CodexTab.start, 'economy')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, _phone, target: first);
+    await tapKey(tester, 'codex-step-farmer');
+    expect(page(CodexRef.unit(UnitType.farmer)), findsOneWidget);
+  });
+
+  testWidgets('the first steps are offered inside a game only', (tester) async {
+    var opened = 0;
+    await pumpAt(tester, _phone,
+        CodexWindow(initial: const CodexRef(CodexTab.start, 'welcome'), onFirstSteps: () => opened++));
+    await tapKey(tester, 'howToFirstSteps');
+    expect(opened, 1);
+    await pumpAt(tester, _phone,
+        const CodexWindow(key: ValueKey('none'), initial: CodexRef(CodexTab.start, 'welcome')));
+    expect(find.byKey(const ValueKey('howToFirstSteps')), findsNothing);
+  });
+
   testWidgets('the window speaks the language of the device', (tester) async {
     final source = File(AppTexts.asset).readAsStringSync();
     addTearDown(() => AppTexts.use(source));
@@ -184,7 +233,7 @@ void main() {
         theme: HudStyle.theme(ThemeData()),
         localizationsDelegates: AppTexts.delegates,
         supportedLocales: AppTexts.locales,
-        home: CodexWindow(state: state)));
+        home: CodexWindow(state: state, tab: CodexTab.units)));
     await tester.pumpAndSettle();
     expect(find.text('Einheiten'), findsOneWidget);
     expect(find.text('Siedler'), findsOneWidget);
