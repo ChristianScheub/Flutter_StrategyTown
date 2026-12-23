@@ -116,6 +116,8 @@ def econ_mats():
         rock=mat('econ_rock', 'econ_rock', rough=.95),
         shingle=mat('econ_shingle', 'econ_shingle', rough=.7),
         iron=mat('iron', None, (.2, .2, .22), .45),
+        wine=mat('wine', None, (.4, .15, .14), .9),
+        linen=mat('linen', None, (.7, .65, .55), .9),
         sack=mat('sack', None, (.52, .42, .26), .95),
         sail=mat('sail', None, (.9, .86, .74), .9),
         shadow=mat('shadow', None, (.03, .03, .035), .98),
@@ -429,18 +431,21 @@ def build_granary():
     ob = M.finish(); report([ob], 'granary'); export_objs([ob], 'granary')
 
 
-def stall(M, m, cx, cy, w, d, fruit, ht_front=.22, ht_back=.17):
-    """market stall facing -y: counter, four posts, striped awning, valance"""
+def stall(M, m, cx, cy, w, d, fruit, ht_front=.25, ht_back=.3):
+    """market stall facing -y: counter, four posts, a striped canvas roof with a valance"""
     box(M, (cx, cy, .1), (w, d, .02), m['planks'], bevel=.003)                    # counter top
     box(M, (cx, cy, .05), (w - .03, d - .03, .08), m['wood'], bevel=.003)         # counter body
-    fy = cy - d / 2 - .04; by = cy + d / 2 + .02; aw = w / 2 + .03
-    for px in (cx - w / 2 + .01, cx + w / 2 - .01):
-        tube(M, (px, cy - d / 2 - .02, 0), (px, cy - d / 2 - .02, ht_front), .008, m['pole'], seg=6)
-        tube(M, (px, cy + d / 2, 0), (px, cy + d / 2, ht_back), .008, m['pole'], seg=6)
-    panel(M, [(cx - aw, fy, ht_front), (cx + aw, fy, ht_front), (cx + aw, by, ht_back), (cx - aw, by, ht_back)],
-          m['awning'], uvscale=2.5)
-    panel(M, [(cx - aw, fy, ht_front), (cx + aw, fy, ht_front), (cx + aw, fy, ht_front - .045), (cx - aw, fy, ht_front - .045)],
-          m['awning'], uvscale=1.0)
+    fy = cy - d / 2 - .045; by = cy + d / 2 + .025; aw = w / 2 + .03
+    for px in (cx - w / 2 - .005, cx + w / 2 + .005):
+        tube(M, (px, cy - d / 2 - .03, 0), (px, cy - d / 2 - .03, ht_front), .008, m['pole'], seg=6)
+        tube(M, (px, cy + d / 2 + .012, 0), (px, cy + d / 2 + .012, ht_back), .008, m['pole'], seg=6)
+    stripes = 6
+    for i in range(stripes):
+        xa, xb = cx - aw + 2 * aw * i / stripes, cx - aw + 2 * aw * (i + 1) / stripes
+        cloth = m['wine'] if i % 2 == 0 else m['linen']
+        panel(M, [(xa, fy, ht_front), (xb, fy, ht_front), (xb, by, ht_back), (xa, by, ht_back)], cloth)
+        panel(M, [(xa, fy, ht_front), (xb, fy, ht_front), (xb, fy, ht_front - .028), ((xa + xb) / 2, fy, ht_front - .045),
+                  (xa, fy, ht_front - .028)], cloth)
     for i, (u, v) in enumerate(((-.06, -.02), (.0, -.03), (.06, -.01), (-.02, .02), (.05, .03))):
         mm = (m['fruit_r'], m['fruit_g'], m['fruit_o'], m['fruit_y'], m['fruit_o'])[(i + fruit) % 5]
         rock(M, (cx + u, cy + v, .12), .018, mm, 400 + fruit * 10 + i, sub=1, jit=.08)

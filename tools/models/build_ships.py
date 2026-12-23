@@ -78,6 +78,7 @@ def wire(K, p0, p1, r=.0009, mat='rope'):
 
 def pennant(K, x, y, z, length=.085, h=.020):
     """owner streamer flying aft from a masthead"""
+    wire(K, (x, y, z - h - .006), (x, y, z + .006), .0028, 'spar')
     pts = [(x, y + length * k / 4, z - h * .28 * k / 4 + .004 * math.sin(k * 1.9)) for k in range(5)]
     for k in range(4):
         a, b = pts[k], pts[k + 1]
@@ -326,7 +327,6 @@ def fishing_boat():
     for p in ((0, -.345, .130), (.085, -.02, .072), (-.085, -.02, .072)):
         wire(K, (0, -.105, .465), p)
     pennant(K, 0, -.105, .480, .07, .018)
-    ensign(K, .250, .084, .040, .026, .048)
     K.finish()
 
 
@@ -362,7 +362,6 @@ def scout_boat():
     wire(K, (0, .165, .500), (0, ym, .620), .0007); wire(K, (0, .278, .162), (0, .165, .500), .0007)
     shrouds(K, ym, .455, .080, .058, 3, .016, 4)
     pennant(K, 0, ym - .009, zm + .008, .085, .019)
-    ensign(K, .232, .070, .040, .027, .046)
     K.finish()
 
 
@@ -415,7 +414,6 @@ def galleon():
         wire(K, (-xt_, y, z + .004), (xt_, y, z + .004), .0026, 'gilt')
     # bowsprit with spritsail, fore and main with courses, topsails and topgallant, lateen mizzen
     wire(K, (0, -.300, .165), (0, -.520, .300), .0068, 'spar')
-    square_sail(K, -.455, .240, .085, .130, .145, .016, nu=5, nv=3)
     for y, z0, plat, ztop, sails in (
             (-.205, .150, .435, .715, [(.425, .220, .185, .225, .030), (.610, .135, .120, .165, .024)]),
             (.015, .098, .490, .800, [(.480, .265, .220, .268, .034), (.690, .155, .140, .195, .028), (.785, .070, .085, .120, .014)])):
@@ -436,8 +434,6 @@ def galleon():
     wire(K, (0, .015, .780), (0, -.205, .450)); wire(K, (0, .015, .500), (0, -.200, .172))
     wire(K, (0, .200, .570), (0, .015, .500)); wire(K, (0, .200, .585), (0, .340, .268))
     pennant(K, 0, .004, .806, .13, .022)
-    pennant(K, 0, -.216, .720, .065, .015)
-    ensign(K, .338, .270, .055, .040, .075)
     K.finish()
 
 
@@ -494,7 +490,6 @@ def warship():
     wire(K, (0, -.205, .720), (0, -.540, .298)); wire(K, (0, -.205, .440), (0, -.380, .210))
     wire(K, (0, .015, .800), (0, -.195, .430)); wire(K, (0, .215, .650), (0, .015, .470)); wire(K, (0, .215, .655), (0, .345, .200))
     pennant(K, 0, .004, .822, .135, .022)
-    ensign(K, .340, .195, .060, .042, .075)
     K.finish()
 
 
@@ -624,9 +619,8 @@ def raft(K, x, y, z):
     K.tube((x, y - .016, z), (x, y + .016, z), .0048, .0048, 'canvas', 6)
 
 
-def steel_flags(K, y, z, stern_y, stern_z):
+def steel_flags(K, y, z, stern_y, stern_z):    # one streamer at the masthead is enough
     pennant(K, 0, y, z, .075, .018)
-    ensign(K, stern_y, stern_z, .044, .028, .050)
 
 
 # ------------------------------------------------------------------ cruiser: a heavy cruiser of the thirties

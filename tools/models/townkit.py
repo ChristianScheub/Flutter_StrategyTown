@@ -172,7 +172,7 @@ SURFACES = {
     'econ_rock': ('rubble', _to(0x847E72, 0x7C7568)), 'econ_shingle': ('shingle', WHITE),
     'iron': ('metal', _to(0x6C7074, 0x3E4042)), 'sack': ('plaster', _to(0xBDB29C, 0x9C8A65)),
     'sail': ('plaster', _to(0xBDB29C, 0xB3AB96)), 'shadow': ('smooth', _to(0xC8C3B6, 0x16140F)),
-    'water': ('glass', _to(0x283038, 0x263A44)), 'fruit_red': ('smooth', _to(0xC8C3B6, 0x7C3A2E)),
+    'water': ('smooth', _to(0xC8C3B6, 0x3C5662)), 'fruit_red': ('smooth', _to(0xC8C3B6, 0x7C3A2E)),
     'fruit_green': ('smooth', _to(0xC8C3B6, 0x5A6B35)), 'fruit_orange': ('smooth', _to(0xC8C3B6, 0x9A6630)),
     'fruit_yellow': ('smooth', _to(0xC8C3B6, 0xA8904A)), 'marble': ('smooth', _to(0xC8C3B6, 0xBDB7A8)),
     'plaster': ('plaster', WHITE), 'brick': ('brick', WHITE), 'dirt': ('earth', WHITE),
@@ -182,6 +182,10 @@ SURFACES = {
     'red': ('smooth', _to(0xC8C3B6, 0x7A4034)), 'blue': ('smooth', _to(0xC8C3B6, 0x475664)), 'white': ('smooth', _to(0xC8C3B6, 0xC2BDB0)),
     'lamp': ('smooth', _to(0xC8C3B6, 0xC8B880)), 'dark': ('smooth', _to(0xC8C3B6, 0x24242A)), 'brass': ('metal', (.34, .24, .09)),
     'rope': ('plaster', _to(0xBDB29C, 0x7E6C4A)), 'canvas': ('plaster', _to(0xBDB29C, 0x8E7F60)),
+    'foam': ('smooth', _to(0xC8C3B6, 0x9FAEB0)), 'arena_sand': ('plaster', _to(0xBDB29C, 0xB29C72)),
+    'concrete': ('plaster', _to(0xBDB29C, 0x8D8B84)), 'concrete_dark': ('plaster', _to(0xBDB29C, 0x66655F)),
+    'sandbag': ('plaster', _to(0xBDB29C, 0x75695A)), 'wine': ('plaster', _to(0xBDB29C, 0x6E3A38)),
+    'linen': ('plaster', _to(0xBDB29C, 0xB5AA90)),
     'tgt_white': ('smooth', _to(0xC8C3B6, 0xBAB4A4)), 'tgt_red': ('smooth', _to(0xC8C3B6, 0x74362C)),
 }
 

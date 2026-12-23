@@ -128,7 +128,8 @@ def mats():
              brick=mat('brick', 'brick', rough=.9), dirt=mat('dirt', 'dirt', rough=.97),
              gold=pmat('gold', (.85, .68, .3), .35), copper=pmat('copper', (.3, .55, .45), .45),
              steel=pmat('steel', (.28, .28, .3), .5), sand=pmat('sand', (.72, .62, .42), .95),
-             shadow=pmat('shadow', (.07, .06, .05), .95), tgt_white=pmat('tgt_white', (.9, .88, .82), .8),
+             arena_sand=pmat('arena_sand', (.75, .65, .45), .95), concrete=pmat('concrete', (.5, .5, .48), .9), concrete_dark=pmat('concrete_dark', (.35, .35, .33), .9),
+             sandbag=pmat('sandbag', (.4, .36, .3), .95), shadow=pmat('shadow', (.07, .06, .05), .95), tgt_white=pmat('tgt_white', (.9, .88, .82), .8),
              tgt_red=pmat('tgt_red', (.62, .12, .08), .7))
     return m
 
@@ -210,21 +211,21 @@ def build_fortress():
 
 # ------------------------------------------------------------------ flak tower
 def build_flak_tower():
+    """a concrete flak tower of the forties: a massive shaft with buttresses, a wide gun deck with a concrete parapet"""
     m, M = begin('flakTower')
-    box(M, (0, 0, .03), (.5, .5, .06), m['stone_d'], bevel=.008)               # plinth
-    box(M, (0, 0, .33), (.22, .22, .54), m['stone'], bevel=.008)               # tower shaft z .06..0.6
-    for z in (.3, .5):
-        box(M, (0, 0, z), (.24, .24, .02), m['stone_d'], bevel=.004)
-    box(M, (0, 0, .6 + .015), (.26, .26, .03), m['stone_d'], bevel=.004)       # platform support
-    cyl(M, (0, 0, .615), .3, .03, m['wood'], 16)                               # ring platform
-    posts = []
-    for k in range(16):
-        a = 2 * math.pi * k / 16
-        p = (.29 * math.cos(a), .29 * math.sin(a), .645)
-        posts.append(p)
-        cyl(M, p, .008, .1, m['pole'], 5)
-    for k in range(16):
-        tube(M, (posts[k][0], posts[k][1], .73), (posts[(k + 1) % 16][0], posts[(k + 1) % 16][1], .73), .007, m['pole'], seg=4)
+    box(M, (0, 0, .03), (.52, .52, .06), m['concrete_dark'], bevel=.008)       # plinth
+    box(M, (0, 0, .33), (.3, .3, .54), m['concrete'], bevel=.008)              # shaft
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(M, (sx * .15, sy * .15, .31), (.09, .09, .5), m['concrete'], bevel=.012)   # corner buttresses
+    for z in (.24, .42):                                                       # embrasures
+        for x, y, w, d in ((0, -.152, .05, .008), (0, .152, .05, .008), (-.152, 0, .008, .05), (.152, 0, .008, .05)):
+            box(M, (x, y, z), (w, d, .022), m['shadow'], bevel=0)
+    door(M, 0, -.15, .06, '-y', .07, .12, m['concrete_dark'], m['concrete_dark'])
+    lathe(M, [(.2, .55), (.31, .615), (.31, .645)], m['concrete_dark'], seg=8, cap_top=True)   # flared gun deck
+    for k in range(8):                                                         # parapet
+        a = 2 * math.pi * (k + .5) / 8
+        box(M, (.275 * math.cos(a), .275 * math.sin(a), .675), (.03, .225, .065), m['concrete'], bevel=.006, rot=a)
     for k in range(4):                                                         # four anti-aircraft guns
         a = math.radians(45 + 90 * k)
         gx, gy = .16 * math.cos(a), .16 * math.sin(a)
@@ -239,7 +240,7 @@ def build_flak_tower():
     for k in range(10):                                                        # sandbags around the base
         a = 2 * math.pi * k / 10
         for layer in (0, 1):
-            box(M, (.3 * math.cos(a), .3 * math.sin(a), .018 + layer * .035), (.09, .04, .035), m['sand'], bevel=.012,
+            box(M, (.3 * math.cos(a), .3 * math.sin(a), .018 + layer * .035), (.09, .04, .035), m['sandbag'], bevel=.012,
                 rot=a + math.pi / 2 + layer * .4)
     flag(M, 0, 0, .63, m['pole'], m['cloth'], h=.42, w=.22, ht=.13)           # banner on the platform
     ob = M.finish(); export(ob, 'flakTower')
@@ -362,9 +363,9 @@ def build_arena():
         a = 2 * math.pi * k / 16
         box(M, (.447 * math.cos(a), .447 * math.sin(a), .13), (.03, .05, .26), m['stone'], bevel=.003, rot=a)
         arcade_bay(M, a + math.pi / 16, .44, m)
-    cyl(M, (0, 0, -.002), .2, .004, m['sand'], 48)                             # open sand floor (closed thin disc)
+    cyl(M, (0, 0, -.002), .24, .014, m['arena_sand'], 48)                             # open sand floor (closed thin disc)
     for k in range(4):                                                        # seating tiers rising outwards
-        ring_solid(M, 0, 0, .2 + .04 * k, .24 + .04 * k, 0, .035 * (k + 1), 48, m['stone_d'], m['wood'])
+        ring_solid(M, 0, 0, .24 + .033 * k, .273 + .033 * k, 0, .022 * (k + 1), 48, m['stone'], m['stone'])
     ob = M.finish(); export(ob, 'arena')
 
 # ------------------------------------------------------------------ main
