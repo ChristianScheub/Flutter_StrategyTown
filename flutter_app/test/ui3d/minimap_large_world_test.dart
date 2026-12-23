@@ -44,7 +44,7 @@ void main() {
               myBuildings: const [],
               myUnits: const [],
               enemyBuildings: const [],
-              camera: IsoCamera.atTile(0, 0, zoom: 1, viewport: const Size(400, 800)),
+              view: MiniMapView.iso(IsoCamera.atTile(0, 0, zoom: 1, viewport: const Size(400, 800))),
               size: const Size(368, 224),
               onJump: (_) {},
             ),

@@ -174,7 +174,7 @@ void main() {
                   myBuildings: [mineA],
                   myUnits: const [],
                   enemyBuildings: theirs,
-                  camera: IsoCamera.atTile(10, 10, zoom: 1, viewport: const Size(400, 800)),
+                  view: MiniMapView.iso(IsoCamera.atTile(10, 10, zoom: 1, viewport: const Size(400, 800))),
                   onJump: (_) {},
                 ),
               ),

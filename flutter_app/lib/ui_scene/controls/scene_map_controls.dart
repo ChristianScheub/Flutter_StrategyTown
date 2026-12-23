@@ -1,18 +1,22 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:game_core/game_core.dart' show Building, Unit;
 
 import '../../l10n/app_texts.dart';
 import '../../ui3d/hud/hud_style.dart' show HudButton;
 import '../../ui3d/hud/territory_layer.dart' show TerritoryLayerButton;
 import '../../ui3d/hud/world_overview.dart' show WorldOverviewButton;
+import '../../ui3d/render/scene_painter.dart' show OwnerColors;
+import '../../ui3d/render/world_picture.dart' show WorldLand;
+import '../../ui3d/widgets/mini_map_3d.dart';
 import '../camera/map_camera.dart';
 import '../map_render_input.dart';
-import 'scene_mini_map.dart';
 
 /// The controls laid over the realistic map, at the same places as the classic
 /// map: the position label (bottom left), the zoom buttons (left, centred),
-/// the mini map with the world overview button under it (top left).
+/// the mini map (the one of the classic map) with the world overview button
+/// under it (top left).
 ///
 /// Only its own controls take taps: the rest of the map under it gets them.
 /// Use it as a child of a [Stack] over the map.
@@ -39,6 +43,15 @@ class SceneMapControls extends StatelessWidget {
     final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600;
     final miniSize = phone ? const Size(118, 72) : const Size(184, 112);
     final overview = input.map.onOverview;
+    final territory = input.territory;
+    final land = territory == null || !showMiniMap
+        ? null
+        : WorldLand.of(territory,
+            factions: input.factions,
+            colors: OwnerColors.of({
+              for (final b in input.map.enemyBuildings ?? const <Building>[]) b.ownerID,
+              for (final u in input.map.enemyUnits ?? const <Unit>[]) u.ownerID,
+            }));
 
     return ListenableBuilder(
       listenable: camera.changes,
@@ -101,14 +114,16 @@ class SceneMapControls extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SceneMiniMap(
+                    MiniMap3D(
                       map: input.map.map,
                       explored: explored,
                       myBuildings: input.map.buildings,
                       myUnits: input.map.units,
                       enemyBuildings: input.map.enemyBuildings ?? const [],
-                      camera: camera,
+                      view: MiniMapView(Offset(centre.x + 0.5, centre.y + 0.5), camera.groundCorners, bounded: true),
+                      onJump: camera.flyTo,
                       size: miniSize,
+                      land: land,
                     ),
                     if (overview != null) ...[
                       const SizedBox(height: 6),

@@ -27,12 +27,16 @@ abstract final class OverlayStyle {
   static const int planBlue = 0xFF9AD3F0;
   static const int planRed = 0xFFFF8A7A;
 
-  // Fog of war: near black. The engine blends a translucent surface a good deal
-  // less strongly than its alpha says (about alpha^1.6 on what is behind it), so
-  // the alphas are higher than they look.
-  static const double fogUnexplored = 0.9;
-  static const double fogOutOfSight = 0.55;
-  static const int fogTint = 0xFF05080F;
+  // Fog of war: what is out of sight lies under a slate veil, about a third
+  // darker and greyer (land, water and woods stay readable), and what was never
+  // explored under an almost closed deep blue one.
+  static const double fogUnexplored = 0.92;
+  static const double fogOutOfSight = 0.45;
+  static const int fogTint = 0xFF2A3445;
+  static const int fogDeep = 0xFF232F45;
+
+  /// The height of the fog sheet above the ground.
+  static const double fogLift = 0.06;
 
   /// An owner colour as the ground and the rings show it: pulled a third of the way to its own grey, so that whose land or unit
   /// it is stays clear without looking painted on. Badges keep the full colour.

@@ -105,7 +105,7 @@ class WallsLayer implements SceneLayer {
       center: frame.center,
       radius: frame.viewRadius,
       inSight: map.inSight,
-      explored: map.explored == null ? null : (p) => map.explored!.contains(p),
+      explored: map.explored == null ? null : (p) => map.explored!.shows(p),
     );
     final owners = OwnerColors.of({
       for (final b in map.enemyBuildings ?? const <Building>[]) b.ownerID,
