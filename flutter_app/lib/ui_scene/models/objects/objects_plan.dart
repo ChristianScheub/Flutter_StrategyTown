@@ -305,3 +305,20 @@ Map<String, (int, int)> stackSlots(Iterable<UnitView> units) {
   }
   return out;
 }
+
+/// Where the owner's ring of a unit lies: how high above the unit's own place and how big (1: one unit's ring).
+///
+/// An aircraft has its own thinner, wider ring, which flies with it just under its body: it is not taken for the ring of
+/// a ground unit on the same tile. A ground unit's ring lies on the ground; of a crowd (more than four) only the first
+/// unit has one, around the whole formation ([air] rings stay one each, smaller).
+({bool visible, double lift, double scale}) teamRing({required bool air, required bool modelled, required (int, int) slot}) {
+  final crowd = slot.$2 > 4;
+  if (air) {
+    // The aircraft models fly from about 0.3 above their place; the placeholder's place is already up in the air.
+    return (visible: true, lift: modelled ? 0.28 : 0.05, scale: crowd ? 0.6 : 1);
+  }
+  return (visible: !crowd || slot.$1 == 0, lift: 0.02, scale: crowd ? crowdRadius(slot.$2) / teamRingMid : 1);
+}
+
+/// The middle radius of a ground unit's ring (tiles).
+const double teamRingMid = 0.18;

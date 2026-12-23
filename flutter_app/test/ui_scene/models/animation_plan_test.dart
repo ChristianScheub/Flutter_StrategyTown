@@ -20,6 +20,9 @@ void main() {
     test('boats bob, other models do not', () {
       expect(AnimationPlan.bobs('galleon'), isTrue);
       expect(AnimationPlan.bobs('fishing_boat'), isTrue);
+      for (final id in ['carrier', 'destroyer', 'galley', 'submarine', 'nuclear_submarine', 'missile_submarine', 'unmanned_submarine', 'sea_drone']) {
+        expect(AnimationPlan.bobs(id), isTrue, reason: id);
+      }
       expect(AnimationPlan.bobs('mill'), isFalse);
       expect(AnimationPlan.bobs('bomber'), isFalse);
     });

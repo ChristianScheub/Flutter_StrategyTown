@@ -66,6 +66,14 @@ class AnimationPlan {
     'flak_cruiser',
     'minelayer',
     'minesweeper',
+    'carrier',
+    'destroyer',
+    'galley',
+    'submarine',
+    'nuclear_submarine',
+    'missile_submarine',
+    'unmanned_submarine',
+    'sea_drone',
   };
 
   /// The named nodes of [modelId] that turn. Empty for models without any.
