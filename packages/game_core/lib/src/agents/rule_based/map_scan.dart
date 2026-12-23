@@ -55,11 +55,19 @@ class MapScan {
     if (spareCityRoom) {
       final area = CityArea.of(state);
       final city = area.cityAt(p);
-      if (city != null && city.ownerID == player && area.freeSitesOf(state, city.id).length <= cityRoomKept) {
-        return false;
-      }
+      if (city != null && city.ownerID == player && !_hasRoomToSpare(area, city.id)) return false;
     }
     return true;
+  }
+
+  /// Whether the city [cityId] has more than [cityRoomKept] free sites (as [CityArea.freeSitesOf] counts them), counted only
+  /// until that is known and looked up in the index of the buildings by tile (no set of all buildings for each new list).
+  bool _hasRoomToSpare(CityArea area, String cityId) {
+    var free = 0;
+    for (final p in area.coreOf(cityId)) {
+      if (CombatRules.buildingAt(state, p) == null && tile(p).canBuildOn && ++free > cityRoomKept) return true;
+    }
+    return false;
   }
 
   /// Free sites a city keeps for its city buildings (see [canPlace]).

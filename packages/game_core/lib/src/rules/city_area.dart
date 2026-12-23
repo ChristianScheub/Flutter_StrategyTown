@@ -28,7 +28,7 @@ import '../models/resource/resource.dart';
 /// Worked out from the cities (position, owner, level, age) and the map
 /// alone; nothing is stored in a save. Kept per list of buildings.
 class CityArea {
-  CityArea._(this.cities, this._owner, this._cores, this._sites, this._names);
+  CityArea._(this.cities, this._owner, this._cores, this._sites, this._names, this._from, this._at);
 
   /// The cities, oldest first (in the order of the building list).
   final List<CityCenter> cities;
@@ -38,6 +38,11 @@ class CityArea {
   final List<List<Position>> _cores;
   final List<int> _sites;
   final List<String> _names;
+
+  /// The list of buildings this area is for, and the places of the [cities] in it: an entry of a later list that is the very
+  /// object at its place here need not be asked what it is (see [_reuse]).
+  final List<Building> _from;
+  final List<int> _at;
 
   // ---- numbers of the rules ----------------------------------------------------
 
@@ -211,11 +216,19 @@ class CityArea {
   /// depends on nothing else (the cities themselves, with their health and
   /// so on, are the new ones). Null when anything of that differs.
   static CityArea? _reuse(CityArea last, List<Building> buildings) {
-    final old = last.cities;
+    final old = last.cities, was = last._from, at = last._at;
     final fresh = <CityCenter>[];
-    var i = 0;
+    final freshAt = <int>[];
+    var i = 0, next = 0;
     for (var j = 0; j < buildings.length; j++) {
       final b = buildings[j];
+      // The object that was at this place: a city now exactly when it was one there.
+      if (j < was.length && identical(b, was[j])) {
+        while (next < at.length && at[next] < j) {
+          next++;
+        }
+        if (next == at.length || at[next] != j) continue;
+      }
       if (b is! CityCenter) continue;
       if (i >= old.length) return null;
       final o = old[i];
@@ -228,10 +241,11 @@ class CityArea {
         return null;
       }
       fresh.add(b);
+      freshAt.add(j);
       i++;
     }
     if (i != old.length) return null;
-    return CityArea._(List.unmodifiable(fresh), last._owner, last._cores, last._sites, last._names);
+    return CityArea._(List.unmodifiable(fresh), last._owner, last._cores, last._sites, last._names, buildings, freshAt);
   }
 
   /// Whether [a] and [b] hold the same land: the same cores, whoever holds the cities. An area taken over from an earlier one
@@ -248,10 +262,15 @@ class CityArea {
   static bool _site(Tile t) => t.type == TileType.grass && t.resourceType == null;
 
   static CityArea _make(GameState state) {
-    final cities = <CityCenter>[
-      for (final b in state.buildings)
-        if (b is CityCenter) b,
-    ];
+    final cities = <CityCenter>[];
+    final at = <int>[];
+    for (var j = 0; j < state.buildings.length; j++) {
+      final b = state.buildings[j];
+      if (b is CityCenter) {
+        cities.add(b);
+        at.add(j);
+      }
+    }
     final wanted = <List<Position>>[];
     final sites = <int>[];
     for (final c in cities) {
@@ -325,7 +344,7 @@ class CityArea {
       }
       sites.add(n);
     }
-    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities, state.regionLayer));
+    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities, state.regionLayer), state.buildings, at);
   }
 
   // ---- questions -------------------------------------------------------------
