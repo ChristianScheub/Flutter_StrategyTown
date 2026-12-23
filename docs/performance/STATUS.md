@@ -148,7 +148,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 63 | Fresh late-game profile: what is still repeated work | the old list is used up | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 07:59 | (finds items) |
 | 64 | Applying the diplomacy commands | propose ~0.5 s of the late rounds | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | **dropped** 08:00: all diplomacy commands are 0.22 % of 100 `hardRules` rounds (perf); the cost is in deciding, see item 67 | none |
 | 65 | Keeping the research race | follow-up of item 51 | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 484 | **closed without merge** 07:55: no measured gain | none |
-| 66 | Rounds 21-40 with `hardRules` computers | the nearest miss: rounds 1-40 ~18 s, goal 14 s | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 08:00 | unknown |
+| 66 | Rounds 21-40 with `hardRules` computers | the nearest miss: rounds 1-40 ~18 s, goal 14 s | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | **done** 08:01: 1-40 `hardRules` 14.8 s of computing on the session's machine; no PR. Found: `_allyFirst` runs a whole planning pass per country without an ally (7 % of rounds 21-40), passed to item 67; training choices at most ~1.5 % | see item 67 |
 | 67 | Offering pacts, alliances and deals (`_offerPactsAndAlliances` 8.4 %, `_offerDeals` 1.8 % of 100 `hardRules` rounds) | the largest single block found since item 51 | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 08:01 | unknown (8.4 % is the whole block) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
@@ -193,6 +193,9 @@ accepted commands were logged and replayed without any computer logic (checksums
 - For `hardRules` the same 91 534 commands have to be carried out: applying them alone is more than the 7 s of the goal. With
   unchanged behaviour and set-up, further caching is estimated at 1.1-1.3x (not measured). Reaching the goal late would need
   the AI to do less (planning or military not every turn) or a smaller set-up: **the owner's decision**.
+- Rounds 21-40 with `hardRules` computers (item 66): `_allyFirst` asks every country without an ally for a whole
+  `AiPlan.decide` each turn. Asking only when needed would save most of it but changes games (the planning pass writes the
+  computer's memory). A form that keeps the writes is being looked for.
 
 ## Hourly log
 
