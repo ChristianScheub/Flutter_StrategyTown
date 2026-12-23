@@ -327,7 +327,7 @@ extension _EraEconomy on ModelPainter {
         _box(canvas, frame, 0.085, 0.075, 8, _glassBlue);
         _box(canvas, frame, 0.095, 0.085, 1.6, _composite, z0: 8);
         for (final (x, y) in const [(-0.07, -0.05), (0.05, -0.05), (-0.07, 0.07), (0.05, 0.07)]) {
-          _stroke(canvas, frame.p(x, y, 10), frame.p(x * 0.45, y * 0.45, 44), y < 0 ? _concrete : _composite, 1.7);
+          _stroke(canvas, frame.p(x, y, 10), frame.p(x * 0.45, y * 0.45, 44), y < 0 ? _concrete : _composite, 2.4);
         }
         for (final z in const [20.0, 31.0]) {
           final k = 1 - 0.55 * (z - 10) / 34;
@@ -335,7 +335,11 @@ extension _EraEconomy on ModelPainter {
         }
         _box(canvas, frame, 0.075, 0.07, 7, _composite, z0: 43);
         _panel(canvas, _front(frame, 0.07), -0.055, 0.055, 45, 48, _band);
-        _solar(canvas, frame, -0.08, 0.08, -0.07, 0.06, 51, 55);
+        // the rope wheel on top, the sign of a pit
+        _stroke(canvas, frame.p(0, 0, 50), frame.p(0, 0, 57), _composite, 2);
+        _wheel(canvas, frame.p(0, 0.02, 57), 6.5 * o.s, _iron);
+        _stroke(canvas, frame.p(0.06, 0.02, 56), frame.p(0.04, 0.04, 10), _opening, 0.6);
+        _solar(canvas, _Iso(frame.p(-0.13, 0.08), o.s), -0.07, 0.07, -0.06, 0.05, 11, 15);
         _glow(canvas, frame.p(-0.01, 0.03, 10), frame.p(-0.01, 0.03, 43), 0.9);
         // the silo and the closed belt that climbs to it
         final silo = _Iso(o.p(0.38, 0.14), o.s);
@@ -360,7 +364,7 @@ extension _EraEconomy on ModelPainter {
           _dot(canvas, truck.p(x, 0.07, 2.4), 2.5 * o.s, _opening);
         }
         _flag(canvas, silo.p(0, 0, 29), owner, t, height: 9);
-        return 58;
+        return 68;
     }
   }
 
