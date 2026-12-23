@@ -1,5 +1,6 @@
 import 'package:flutter_city_frontend/utils/amounts.dart';
 // ignore: deprecated_member_use
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
@@ -132,6 +133,60 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     }
     expect(calls, ['pick', 'overlay', 'clear']);
+  });
+
+  testWidgets('B, M, A, Space, ? and the right button', (tester) async {
+    const two = [
+      TestUnit(id: 'a', position: Position(x: 0, y: 0), ownerID: 'player'),
+      TestUnit(id: 'b', position: Position(x: 2, y: 0), ownerID: 'player'),
+      TestUnit(id: 'ai1', position: Position(x: 40, y: 40), ownerID: 'ai_player'),
+    ];
+    final game = state.copyWith(units: two);
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(
+        body: GameHud3D(
+          gameState: game,
+          selection: ResolvedSelection(Selection.none, game),
+          map: const ColoredBox(color: Colors.green, key: ValueKey('map')),
+          actions: const SizedBox(),
+          onEndTurn: () => calls.add('end'),
+          onJumpToFirstCity: () {},
+          onJumpToSettler: () {},
+          onResearch: () {},
+          onSwitchPlayer: () {},
+          onClearSelection: () => calls.add('clear'),
+          onFocusUnit: (u) => calls.add(u.id),
+          hasOrder: (id) => id == 'a',
+          onFoundCity: () => calls.add('found'),
+          onWorldMap: () => calls.add('world'),
+          onArmy: () => calls.add('army'),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    for (final k in [LogicalKeyboardKey.keyB, LogicalKeyboardKey.keyM, LogicalKeyboardKey.keyA, LogicalKeyboardKey.space]) {
+      await tester.sendKeyEvent(k);
+    }
+    expect(calls, ['found', 'world', 'army', 'b']);
+    calls.clear();
+
+    final middle = tester.getCenter(find.byKey(const ValueKey('map')));
+    await tester.tapAt(middle, buttons: kSecondaryMouseButton, kind: PointerDeviceKind.mouse);
+    expect(calls, ['clear']);
+    await tester.dragFrom(middle, const Offset(80, 0), buttons: kSecondaryMouseButton, kind: PointerDeviceKind.mouse);
+    await tester.tapAt(middle);
+    expect(calls, ['clear']);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '?');
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('Arrow keys'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Arrow keys'), findsNothing);
+    expect(calls, ['clear']);
   });
 
   testWidgets('resources and the era chip fit on a phone; the players list lives in Empire', (tester) async {
