@@ -86,8 +86,8 @@ class WaterEffects {
       final strength = (b + 1) / _buckets;
       if (glints[b].isNotEmpty) {
         paint
-          ..strokeWidth = 1.1
-          ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.55 * strength);
+          ..strokeWidth = 0.8
+          ..color = const Color(0xFFCFE0E4).withValues(alpha: 0.34 * strength);
         canvas.drawRawPoints(PointMode.lines, Float32List.fromList(glints[b]), paint);
       }
       if (surf[b].isNotEmpty) {
