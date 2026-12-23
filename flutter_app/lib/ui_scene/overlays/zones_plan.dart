@@ -73,13 +73,13 @@ class ZonesPlan extends OverlayPlan {
     // Own city tiles: a light gold fill and a solid edge.
     var n = 0;
     for (final p in capTiles(own)) {
-      GroundShapes.tile(out, h, p.x, p.y, OverlayStyle.c(OverlayStyle.zoneGold, 0.16), lift: 0.02);
+      GroundShapes.tile(out, h, p.x, p.y, OverlayStyle.c(OverlayStyle.zoneGold, 0.09), lift: 0.02);
       if (++n % 40 == 0) yield null;
     }
     if (own.isNotEmpty) {
       final rim = rimSegments(own);
-      GroundShapes.edges(out, h, rim, 0.17, OverlayStyle.c(OverlayStyle.shadow, 0.5), lift: 0.03);
-      GroundShapes.edges(out, h, rim, 0.09, OverlayStyle.c(OverlayStyle.zoneGold, 1), lift: 0.04);
+      GroundShapes.edges(out, h, rim, 0.1, OverlayStyle.c(OverlayStyle.shadow, 0.35), lift: 0.03);
+      GroundShapes.edges(out, h, rim, 0.055, OverlayStyle.c(OverlayStyle.zoneGold, 0.9), lift: 0.04);
       yield null;
     }
     // Other players' cities: their colour, a dashed edge.
@@ -87,11 +87,11 @@ class ZonesPlan extends OverlayPlan {
     foreign.forEach((p, c) => (byColor[c] ??= {}).add(p));
     for (final e in byColor.entries) {
       for (final p in capTiles(e.value)) {
-        GroundShapes.tile(out, h, p.x, p.y, OverlayStyle.c(e.key, 0.18), lift: 0.02);
+        GroundShapes.tile(out, h, p.x, p.y, OverlayStyle.c(OverlayStyle.muted(e.key), 0.07), lift: 0.02);
       }
       final rim = rimSegments(e.value);
-      GroundShapes.edges(out, h, rim, 0.14, shadow, dashed: true, lift: 0.03);
-      GroundShapes.edges(out, h, rim, 0.08, OverlayStyle.c(e.key, 1), dashed: true, lift: 0.04);
+      GroundShapes.edges(out, h, rim, 0.08, shadow, dashed: true, lift: 0.03);
+      GroundShapes.edges(out, h, rim, 0.045, OverlayStyle.c(OverlayStyle.muted(e.key), 0.85), dashed: true, lift: 0.04);
       yield null;
     }
     // Free tiles to build on: a gold ring on a dark disc.

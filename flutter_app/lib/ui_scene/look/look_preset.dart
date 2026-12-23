@@ -375,7 +375,7 @@ class LookPreset {
       enabled: true,
       brightness: 1.0,
       contrast: 1.08,
-      saturation: 1.16,
+      saturation: 1.02,
       temperature: 0.12,
       tint: 0.0,
     ),
