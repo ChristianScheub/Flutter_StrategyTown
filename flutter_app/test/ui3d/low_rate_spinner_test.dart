@@ -28,10 +28,10 @@ void main() {
     expect(await frames(tester, 0.5), greaterThan(100));
   });
 
-  testWidgets('the spinner in steps draws about 8 frames a second', (tester) async {
+  testWidgets('the spinner draws about one frame a second', (tester) async {
     await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
-    final n = await frames(tester, 1);
-    expect(n, inInclusiveRange(6, 10));
+    final n = await frames(tester, 3);
+    expect(n, inInclusiveRange(2, 4));
   });
 
   testWidgets('it does not keep a frame scheduled between its steps', (tester) async {
@@ -54,12 +54,36 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('it draws a ring of dots, one step on the second is the bright one', (tester) async {
-    await tester.pumpWidget(host(const LowRateSpinner(color: Color(0xFFFFC107), strokeWidth: 3)));
-    await tester.pump(const Duration(milliseconds: 200));
+  /// Where the bright dot is drawn.
+  double brightDot(WidgetTester tester) {
+    double? x;
     final paint = find.descendant(of: find.byType(LowRateSpinner), matching: find.byType(CustomPaint));
-    expect(tester.renderObject(paint.first), paints..circle()..circle(color: const Color(0xFFFFC107)));
+    expect(
+        tester.renderObject(paint.first),
+        paints
+          ..something((method, args) {
+            if (method != #drawCircle || (args[2] as Paint).color.a < 0.99) return false;
+            x = (args[0] as Offset).dx;
+            return true;
+          }));
+    return x!;
+  }
+
+  testWidgets('it draws three dots, and the bright one moves on once a second', (tester) async {
+    await tester.pumpWidget(host(const LowRateSpinner(color: Color(0xFFFFC107))));
+    final paint = find.descendant(of: find.byType(LowRateSpinner), matching: find.byType(CustomPaint));
     expect(tester.renderObject(paint.first), paintsExactlyCountTimes(#drawCircle, LowRateSpinner.dots));
+    final first = brightDot(tester);
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(brightDot(tester), isNot(first));
+  });
+
+  testWidgets('one shown again moves on, however briefly the one before was there', (tester) async {
+    await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
+    final first = brightDot(tester);
+    await tester.pumpWidget(host(const SizedBox()));
+    await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
+    expect(brightDot(tester), isNot(first));
   });
 
   testWidgets('it has the size of its box, 36 without one', (tester) async {
@@ -82,7 +106,7 @@ void main() {
     final away = await frames(tester, 1, gapMs: 20);
     expect(away, lessThanOrEqualTo(1));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final back = await frames(tester, 1);
-    expect(back, inInclusiveRange(6, 10));
+    final back = await frames(tester, 3);
+    expect(back, inInclusiveRange(2, 4));
   });
 }
