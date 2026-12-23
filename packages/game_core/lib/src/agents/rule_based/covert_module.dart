@@ -18,6 +18,7 @@ import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
+import 'unit_places.dart';
 
 /// The covert crossing of the computer player (arsenal concept 6.5, stage 2 in a minimal form): its **only distinct verb is the covert move**,
 /// and only at `advanced` (`ArsenalSkill.crossesCovertly`). In the attack phase against a neighbour it moves its stealth units (the
@@ -128,7 +129,7 @@ class CovertModule {
         }
         if (best == null || !s.move(spy.id, best, covert: true)) continue;
       }
-      final live = GameState.unitById(s.state.units, spy.id);
+      final live = UnitPlaces.find(s.state.units, spy.id);
       if (live != null && live.canAct && EspionageRules.targetOf(s.state, live) == owner) {
         s.issue(StealTechnology(me, spy.id, tech.id));
       }
