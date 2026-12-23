@@ -68,6 +68,11 @@ extension _EraMilitary on ModelPainter {
           _oval(canvas, o.p(-0.34 + i * 0.09, 0.3, 2), 8 * o.s, 4.4 * o.s, const Color(0xFF9C8C66));
         }
       default:
+        // a command tower behind the hall
+        final post = _Iso(hall.p(0.36, -0.12), o.s);
+        _drum(canvas, post, 0.05, 0.04, 0, 26, _composite);
+        _drum(canvas, post, 0.05, 0.09, 26, 31, _glassBlue, top: _composite);
+        _glow(canvas, post.p(0.03, 0.03, 4), post.p(0.03, 0.03, 25), 1);
         // a training pad with two drones over it
         _fill(canvas, [o.p(-0.36, 0.14), o.p(0.36, 0.14), o.p(0.36, 0.42), o.p(-0.36, 0.42)], const Color(0xFF6D757A));
         _lines(canvas, Path()..addPolygon([o.p(-0.3, 0.18), o.p(0.3, 0.18), o.p(0.3, 0.38), o.p(-0.3, 0.38)], true), _lamp, 1);
@@ -80,7 +85,7 @@ extension _EraMilitary on ModelPainter {
         }
     }
     _flag(canvas, hall.p(-0.4, 0, top - 2), owner, t, height: 12);
-    return math.max(24, top + 8);
+    return math.max(e == 6 ? 40 : 24, top + 8);
   }
 
   void _spears(Canvas canvas, _Iso o, Color tip) {
@@ -361,7 +366,7 @@ extension _EraMilitary on ModelPainter {
     (face: Color(0xFF9A6D57), cap: _quoin, height: 11, width: 0.19),
     (face: _brick, cap: _iron, height: 14, width: 0.12),
     (face: _concrete, cap: _concreteDark, height: 14, width: 0.09),
-    (face: _composite, cap: _glassBlue, height: 13, width: 0.1),
+    (face: _composite, cap: _glassBlue, height: 16, width: 0.1),
   ];
 
   /// What stands on the top of a wall of era [e], along [a] to [b] (points on
@@ -568,10 +573,12 @@ extension _EraMilitary on ModelPainter {
       _oval(canvas, pad.p(0, 0, 7).translate(dx * o.s, dy * o.s), 7 * o.s, 2.4 * o.s, const Color(0x80E4E6E3));
     }
     final tower = _Iso(o.p(0.2, -0.32), o.s);
-    _drum(canvas, tower, 0.035, 0.025, 0, 18, _composite);
-    _drum(canvas, tower, 0.05, 0.085, 18, 22, _glassBlue, top: _composite);
+    _drum(canvas, tower, 0.04, 0.028, 0, 28, _composite);
+    _glow(canvas, tower.p(0.025, 0.025, 3), tower.p(0.02, 0.02, 26), 0.9);
+    _drum(canvas, tower, 0.05, 0.095, 28, 33, _glassBlue, top: _composite);
+    _stroke(canvas, tower.p(0, 0, 33), tower.p(0, 0, 40), _iron, 0.9);
     _flag(canvas, h.p(-0.17, 0, 14), owner, t, height: 8);
-    return 34;
+    return 46;
   }
 
   void _hangar(Canvas canvas, _Iso o, Color c, bool solar) {

@@ -175,12 +175,18 @@ extension _EraEconomy on ModelPainter {
             _lines(canvas, Path()..addPolygon([for (var i = 0; i <= n; i++) arc(x, i)], false), _composite, 0.8);
           }
         }
-        _box(canvas, barn, 0.12, 0.1, 9, _composite);
-        _solar(canvas, barn, -0.11, 0.11, -0.09, 0.09, 10, 16);
-        _glow(canvas, barn.p(-0.12, 0.101, 6), barn.p(0.12, 0.101, 6));
+        // a tower of growing floors
+        for (var i = 0; i < 4; i++) {
+          final z = i * 8.0;
+          _box(canvas, barn, 0.12, 0.1, 6.4, _glassBlue, z0: z);
+          _panel(canvas, _front(barn, 0.1), -0.1, 0.1, z + 1, z + 3.2, const Color(0xFF6E8F55));
+          _box(canvas, barn, 0.135, 0.115, 1.6, _composite, z0: z + 6.4);
+        }
+        _solar(canvas, barn, -0.12, 0.12, -0.1, 0.09, 33, 39);
+        _glow(canvas, barn.p(0.135, 0.115, 2), barn.p(0.135, 0.115, 31));
     }
-    _flag(canvas, barn.p(0.13, 0, const [11.0, 18.0, 18.0, 16.0, 10.0, 16.0][e - 1]), owner, t, height: 9);
-    return const [20.0, 26.0, 24.0, 28.0, 32.0, 24.0][e - 1];
+    _flag(canvas, barn.p(0.13, 0, const [11.0, 18.0, 18.0, 16.0, 10.0, 39.0][e - 1]), owner, t, height: 9);
+    return const [20.0, 26.0, 24.0, 28.0, 32.0, 50.0][e - 1];
   }
 
   // Mine -------------------------------------------------------------------------
@@ -312,22 +318,49 @@ extension _EraEconomy on ModelPainter {
         _flag(canvas, tower.p(0, 0, 38), owner, t, height: 9);
         return 50;
       default:
-        // a sealed portal with light round it, a tube conveyor and a drone cart
-        _panel(canvas, _front(o, 0.05), -0.17, 0.17, 0, 16, _composite);
-        _panel(canvas, _front(o, 0.055), -0.11, 0.11, 0, 12, _band);
-        _glow(canvas, o.p(-0.12, 0.06, 12.8), o.p(0.12, 0.06, 12.8), 1.4);
-        final hub = _Iso(o.p(-0.28, 0.14), o.s);
-        _glassBody(canvas, hub, 0.09, 0.09, 13);
-        _solar(canvas, hub, -0.09, 0.09, -0.08, 0.08, 14, 19);
-        final a = o.p(0.0, 0.12, 8), b = o.p(0.38, 0.2, 8);
-        _stroke(canvas, a, b, _composite, 6 * o.s);
-        _glow(canvas, a.translate(0, 0.5), b.translate(0, 0.5), 0.9);
-        final cart = _Iso(o.p(0.04, 0.34), o.s);
-        _box(canvas, cart, 0.08, 0.055, 4, _composite, z0: 1.5);
-        _dot(canvas, cart.p(0, 0, 7), 2.6 * o.s, Ui3dTheme.iron);
-        _glow(canvas, cart.p(-0.06, 0.056, 3), cart.p(0.06, 0.056, 3), 0.8);
-        _flag(canvas, hub.p(0, 0, 19), owner, t, height: 9);
-        return 34;
+        // a slim steel headframe, a closed belt up to a silo, a driverless
+        // tipper; the lit portal in the rock stays
+        _panel(canvas, _front(o, 0.05), -0.14, 0.14, 0, 14, _composite);
+        _panel(canvas, _front(o, 0.055), -0.09, 0.09, 0, 11, _opening);
+        _glow(canvas, o.p(-0.14, 0.06, 14), o.p(0.14, 0.06, 14), 1.4);
+        final frame = _Iso(o.p(-0.37, 0.16), o.s);
+        _box(canvas, frame, 0.085, 0.075, 8, _glassBlue);
+        _box(canvas, frame, 0.095, 0.085, 1.6, _composite, z0: 8);
+        for (final (x, y) in const [(-0.07, -0.05), (0.05, -0.05), (-0.07, 0.07), (0.05, 0.07)]) {
+          _stroke(canvas, frame.p(x, y, 10), frame.p(x * 0.45, y * 0.45, 44), y < 0 ? _concrete : _composite, 1.7);
+        }
+        for (final z in const [20.0, 31.0]) {
+          final k = 1 - 0.55 * (z - 10) / 34;
+          _stroke(canvas, frame.p(-0.07 * k, 0.07 * k, z), frame.p(0.05 * k, 0.07 * k, z), _composite, 1);
+        }
+        _box(canvas, frame, 0.075, 0.07, 7, _composite, z0: 43);
+        _panel(canvas, _front(frame, 0.07), -0.055, 0.055, 45, 48, _band);
+        _solar(canvas, frame, -0.08, 0.08, -0.07, 0.06, 51, 55);
+        _glow(canvas, frame.p(-0.01, 0.03, 10), frame.p(-0.01, 0.03, 43), 0.9);
+        // the silo and the closed belt that climbs to it
+        final silo = _Iso(o.p(0.38, 0.14), o.s);
+        final low = o.p(0.09, 0.14, 7), high = silo.p(-0.02, 0.02, 29);
+        _stroke(canvas, Offset.lerp(low, high, 0.5)!, o.p(0.23, 0.14), _concreteDark, 1.6);
+        _drum(canvas, silo, 0.075, 0.075, 0, 25, _composite);
+        _drum(canvas, silo, 0.075, 0.03, 25, 29, _concrete);
+        _lines(canvas, Path()..addPolygon([silo.p(-0.053, 0.053, 17), silo.p(0.053, 0.053, 17), silo.p(0.053, -0.053, 17)], false), _lamp, 1.3);
+        _stroke(canvas, low, high, _concreteDark, 5.4 * o.s);
+        _stroke(canvas, low.translate(0, -1.6 * o.s), high.translate(0, -1.6 * o.s), _composite, 2.4 * o.s);
+        _glow(canvas, low.translate(0, 1.2 * o.s), high.translate(0, 1.2 * o.s), 0.8);
+        // the tipper, loaded with ore, with no cab
+        final truck = _Iso(o.p(-0.04, 0.36), o.s);
+        _box(canvas, truck, 0.13, 0.065, 3, _iron, z0: 2);
+        _frustum(canvas, _Iso(truck.p(-0.025, 0), o.s), 0.08, 0.055, 0.105, 0.075, 5, 11, _composite, top: _band);
+        for (final (x, y, r) in const [(-0.07, 0.0, 2.8), (-0.02, -0.01, 3.4), (0.03, 0.01, 2.6)]) {
+          _dot(canvas, truck.p(x, y, 12), r * o.s, const Color(0xFF7A5A48));
+        }
+        _box(canvas, _Iso(truck.p(0.11, 0), o.s), 0.025, 0.055, 4, _composite, z0: 5);
+        _glow(canvas, truck.p(0.136, -0.04, 7), truck.p(0.136, 0.04, 7), 1.2);
+        for (final x in const [-0.08, 0.0, 0.09]) {
+          _dot(canvas, truck.p(x, 0.07, 2.4), 2.5 * o.s, _opening);
+        }
+        _flag(canvas, silo.p(0, 0, 29), owner, t, height: 9);
+        return 58;
     }
   }
 
@@ -395,7 +428,11 @@ extension _EraEconomy on ModelPainter {
         }
         _box(canvas, unit, 0.08, 0.06, 7, _composite, z0: 8);
         _glow(canvas, unit.p(-0.08, 0.061, 11), unit.p(0.08, 0.061, 11));
-        final drone = o.p(-0.12, 0.2, 32);
+        final dryer = _Iso(o.p(-0.34, 0.08), o.s);
+        _drum(canvas, dryer, 0.07, 0.07, 0, 25, _composite);
+        _drum(canvas, dryer, 0.08, 0.02, 25, 29, _glassBlue);
+        _glow(canvas, dryer.p(0.05, 0.05, 3), dryer.p(0.05, 0.05, 23), 1.1);
+        final drone = o.p(-0.08, 0.24, 34);
         _box(canvas, _Iso(drone, o.s), 0.035, 0.035, 2.5, _composite);
         for (final d in const [Offset(-7, -1), Offset(7, -1)]) {
           _oval(canvas, drone + d * o.s, 9 * o.s, 2.6 * o.s, const Color(0x66E4E6E3));
@@ -747,19 +784,28 @@ extension _EraEconomy on ModelPainter {
         _box(canvas, _Iso(o.p(0.18, 0.3), o.s), 0.06, 0.04, 5, _concrete, z0: 9);
         _blocks(canvas, o, _concrete);
       default:
-        // a cutting arm and printed parts
-        final base = _Iso(o.p(-0.2, 0.28), o.s);
-        _drum(canvas, base, 0.07, 0.06, 0, 5, _concreteDark);
-        final knee = base.p(-0.02, 0, 24), tip = base.p(0.16, 0, 16);
-        _stroke(canvas, base.p(0, 0, 5), knee, _composite, 3.4 * o.s);
-        _stroke(canvas, knee, tip, _composite, 2.6 * o.s);
+        // a tall gantry that prints columns, and a cutting arm
+        for (final x in const [-0.36, 0.12]) {
+          _stroke(canvas, o.p(x, 0.24, 0), o.p(x, 0.24, 40), _concrete, 2.2);
+          _stroke(canvas, o.p(x, 0.36, 0), o.p(x, 0.36, 40), _composite, 2.2);
+          _stroke(canvas, o.p(x, 0.24, 40), o.p(x, 0.36, 40), _composite, 2.4);
+        }
+        _stroke(canvas, o.p(-0.36, 0.3, 40), o.p(0.12, 0.3, 40), _composite, 3.4);
+        _glow(canvas, o.p(-0.36, 0.3, 38), o.p(0.12, 0.3, 38), 1.1);
+        final head = o.p(-0.12, 0.3, 30);
+        _stroke(canvas, o.p(-0.12, 0.3, 40), head, _iron, 2);
+        _glow(canvas, head, o.p(-0.12, 0.3, 22), 1);
+        _drum(canvas, _Iso(o.p(-0.12, 0.3), o.s), 0.055, 0.055, 0, 22, _composite, top: _concrete);
+        final base = _Iso(o.p(0.28, -0.04), o.s);
+        _drum(canvas, base, 0.06, 0.05, 0, 5, _concreteDark);
+        final knee = base.p(0, 0, 24), tip = base.p(0.0, 0.16, 16);
+        _stroke(canvas, base.p(0, 0, 5), knee, _composite, 3.2 * o.s);
+        _stroke(canvas, knee, tip, _composite, 2.4 * o.s);
         _dot(canvas, knee, 2.4 * o.s, _iron);
-        _glow(canvas, tip, base.p(0.16, 0, 7), 1);
-        _box(canvas, _Iso(base.p(0.17, 0), o.s), 0.06, 0.05, 6, _composite);
         _blocks(canvas, o, _composite);
     }
     _flag(canvas, lodge.p(-0.21, 0, top - 3), owner, t, height: 9);
-    return math.max(e == 5 ? 46.0 : 32.0, top + 8);
+    return math.max(e >= 5 ? 46.0 : 32.0, top + 8);
   }
 
   // Granary ----------------------------------------------------------------------
@@ -834,18 +880,23 @@ extension _EraEconomy on ModelPainter {
         _container(canvas, o, 0.0, 0.33, const Color(0xFF8B8578));
         top = 40;
       default:
-        // broad low silos of composite on the ground, under shallow caps
-        for (final (x, y, h) in const [(-0.2, -0.15, 17.0), (0.2, -0.14, 20.0), (0.0, 0.16, 15.0)]) {
+        // tall wide silos of composite on the ground, joined by a glass gallery
+        for (final (x, y, h) in const [(-0.21, -0.14, 36.0), (0.19, -0.14, 42.0), (-0.01, 0.16, 32.0)]) {
           final silo = _Iso(o.p(x, y), o.s);
-          _drum(canvas, silo, 0.17, 0.17, 0, 2.5, _concreteDark);
-          _drum(canvas, silo, 0.16, 0.16, 2.5, h, _composite);
-          _drum(canvas, silo, 0.17, 0.11, h, h + 3, _glassBlue, top: _composite);
-          _lines(canvas, Path()..addPolygon([silo.p(-0.113, 0.113, h - 5), silo.p(0.113, 0.113, h - 5), silo.p(0.113, -0.113, h - 5)], false),
-              _lamp, 1.3);
-          _panel(canvas, _front(silo, 0.162), -0.025, 0.025, 2.5, 8, _band);
+          _drum(canvas, silo, 0.16, 0.16, 0, 3, _concreteDark);
+          _drum(canvas, silo, 0.15, 0.15, 3, h, _composite);
+          _drum(canvas, silo, 0.16, 0.1, h, h + 3, _glassBlue, top: _composite);
+          for (final z in [h * 0.45, h - 5]) {
+            _lines(canvas, Path()..addPolygon([silo.p(-0.106, 0.106, z), silo.p(0.106, 0.106, z), silo.p(0.106, -0.106, z)], false),
+                _lamp, 1.2);
+          }
+          _panel(canvas, _front(silo, 0.152), -0.022, 0.022, 3, 10, _band);
         }
-        _sacks(canvas, o, [(0.28, 0.24), (0.34, 0.16)]);
-        top = 30;
+        _stroke(canvas, o.p(-0.21, -0.14, 41), o.p(0.19, -0.14, 47), _glassBlue, 4.4);
+        _stroke(canvas, o.p(-0.21, -0.14, 43), o.p(0.19, -0.14, 49), _composite, 1.4);
+        _solar(canvas, o, 0.2, 0.42, 0.14, 0.34, 2, 9);
+        _sacks(canvas, o, [(-0.28, 0.26), (-0.2, 0.32)]);
+        top = 52;
     }
     _flag(canvas, o.p(-0.34, 0, top - 14), owner, t, height: 10);
     return top;
@@ -934,6 +985,11 @@ extension _EraEconomy on ModelPainter {
         _drum(canvas, o, 0.075, 0.035, 5, 46, _glassBlue);
         _stroke(canvas, o.p(-0.053, 0.053, 5), o.p(-0.025, 0.025, 46), _composite, 1.2);
         _stroke(canvas, o.p(0.053, -0.053, 5), o.p(0.025, -0.025, 46), _composite, 1.2);
+        _drum(canvas, o, 0.1, 0.1, 20, 22, _composite);
+        _lines(canvas, Path()..addPolygon([o.p(-0.071, 0.071, 22), o.p(0.071, 0.071, 22), o.p(0.071, -0.071, 22)], false), _lamp, 1.4);
+        final lamp = o.p(0, 0, 46);
+        _fill(canvas, [lamp, lamp.translate(-22 * o.s, -6 * o.s), lamp.translate(-22 * o.s, 4 * o.s)], const Color(0x55BFE3D2));
+        _fill(canvas, [lamp, lamp.translate(22 * o.s, -2 * o.s), lamp.translate(22 * o.s, 8 * o.s)], const Color(0x55BFE3D2));
         _drum(canvas, o, 0.11, 0.11, 38, 40, _composite);
         _oval(canvas, o.p(0, 0, 45), 15 * o.s, 9 * o.s, const Color(0x66BFE3D2));
         _oval(canvas, o.p(0, 0, 46), 7 * o.s, 7 * o.s, const Color(0xFFEAF4EA));
@@ -1010,17 +1066,21 @@ extension _EraEconomy on ModelPainter {
         // a white automatic gantry and sealed freight
         _container(canvas, _Iso(o.p(0, 0, 2), o.s), 0, -0.28, _composite, alongX: false);
         _container(canvas, _Iso(o.p(0, 0, 2), o.s), 0, -0.06, const Color(0xFF5E7C86), alongX: false);
+        _container(canvas, _Iso(o.p(0, 0, 8), o.s), 0, -0.17, _composite, alongX: false);
         _archCrane(canvas, o);
+        final mast = _Iso(o.p(-0.36, 0.08), o.s);
+        _drum(canvas, mast, 0.035, 0.025, 0, 24, _composite);
+        _drum(canvas, mast, 0.04, 0.07, 24, 28, _glassBlue, top: _composite);
     }
     _flag(canvas, store.p(0, 0, top), owner, t, height: 8);
-    return 34;
+    return e == 6 ? 44 : 34;
   }
 
   /// The crane of the digital age: two curved ribs with a lit track.
   void _archCrane(Canvas canvas, _Iso o) {
     Offset at(double y, int i) {
       final k = math.pi * i / 10;
-      return o.p(0.1 - 0.26 * math.cos(k), y, 2 + 28 * math.sin(k));
+      return o.p(0.1 - 0.26 * math.cos(k), y, 2 + 38 * math.sin(k));
     }
 
     for (final y in const [0.1, 0.3]) {
@@ -1144,19 +1204,23 @@ extension _EraEconomy on ModelPainter {
         }
 
         for (var i = 0; i < 8; i++) {
-          _fill(canvas, [crest(i, 0, 0.07), crest(i + 1, 0, 0.07), crest(i + 1, 18, 0), crest(i, 18, 0)],
+          _fill(canvas, [crest(i, 0, 0.07), crest(i + 1, 0, 0.07), crest(i + 1, 24, 0), crest(i, 24, 0)],
               ModelPainter._shade(_composite, 0.98 - (i / 8 - 0.3).abs() * 0.3));
-          _fill(canvas, [crest(i, 18, 0), crest(i + 1, 18, 0), crest(i + 1, 18, -0.07), crest(i, 18, -0.07)], _concrete);
+          _fill(canvas, [crest(i, 24, 0), crest(i + 1, 24, 0), crest(i + 1, 24, -0.07), crest(i, 24, -0.07)], _concrete);
           if (i.isOdd) {
-            _fill(canvas, [crest(i, 9, 0.04), crest(i + 1, 9, 0.04), crest(i + 1, 3, 0.058), crest(i, 3, 0.058)], _glassBlue);
+            _fill(canvas, [crest(i, 13, 0.032), crest(i + 1, 13, 0.032), crest(i + 1, 4, 0.058), crest(i, 4, 0.058)], _glassBlue);
             _fill(canvas, [crest(i, 0, 0.07), crest(i + 1, 0, 0.07), crest(i + 1, 0, 0.25), crest(i, 0, 0.25)], spray);
           }
         }
         for (var i = 0; i < 8; i++) {
-          _glow(canvas, crest(i, 15, 0.012), crest(i + 1, 15, 0.012), 1.2);
+          _glow(canvas, crest(i, 21, 0.01), crest(i + 1, 21, 0.01), 1.2);
         }
-        _solar(canvas, o, -0.36, -0.2, -0.2, -0.08, 14, 20);
-        top = 28;
+        _solar(canvas, o, -0.4, -0.2, -0.24, -0.1, 24, 30);
+        final spire = _Iso(o.p(0.3, -0.1), o.s);
+        _drum(canvas, spire, 0.05, 0.035, 0, 40, _composite);
+        _drum(canvas, spire, 0.05, 0.09, 40, 45, _glassBlue, top: _composite);
+        _glow(canvas, spire.p(0.03, 0.03, 4), spire.p(0.025, 0.025, 39), 1);
+        top = 48;
     }
     _panel(canvas, _front(o, e == 6 ? 0.2 : (e == 5 ? 0.14 : 0.135)), -0.08, 0.08, e == 2 ? 6 : 10, e == 2 ? 9 : 12.5,
         ModelPainter._shade(owner, 0.85));

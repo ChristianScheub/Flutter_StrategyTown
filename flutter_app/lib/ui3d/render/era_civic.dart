@@ -192,8 +192,13 @@ extension _EraCivic on ModelPainter {
           _flatRoof(canvas, h, 0.1, 0.075, tall, _concrete);
           top = 27;
         default:
-          // low glass homes under slanted solar roofs
-          top = math.max(top, _body(canvas, h, 6, 0.12, 0.095, 8, variant: i) + 4);
+          // towers of flats with green balconies under slanted solar roofs
+          final tall = i.isEven ? 24.0 : 19.0;
+          top = math.max(top, _body(canvas, h, 6, 0.1, 0.085, tall, variant: i) + 4);
+          for (var z = 6.0; z < tall - 2; z += 6) {
+            _stroke(canvas, h.p(-0.1, 0.092, z), h.p(0.02, 0.092, z), const Color(0xFF6E8F55), 2);
+            _stroke(canvas, h.p(0.108, 0.05, z + 2), h.p(0.108, -0.05, z + 2), _composite, 1.6);
+          }
       }
       i++;
     }
@@ -388,8 +393,9 @@ extension _EraCivic on ModelPainter {
         _box(canvas, o, 0.36, 0.26, 2, _composite, z0: 10);
         _solar(canvas, o, -0.33, -0.16, -0.22, 0.2, 13, 17);
         _solar(canvas, o, 0.17, 0.33, -0.22, 0.2, 13, 17);
-        _drum(canvas, o, 0.13, 0.13, 12, 20, _composite);
-        final c = o.p(0, 0, 28);
+        _drum(canvas, o, 0.13, 0.11, 12, 30, _composite);
+        _glow(canvas, o.p(0.085, 0.085, 14), o.p(0.075, 0.075, 28), 1);
+        final c = o.p(0, 0, 40);
         _dot(canvas, c, 13 * o.s, const Color(0xFF6D8796));
         _dot(canvas, c.translate(-3 * o.s, -3 * o.s), 8 * o.s, const Color(0xFF8AA3AE));
         if (_fine) {
@@ -403,7 +409,7 @@ extension _EraCivic on ModelPainter {
         }
         _glow(canvas, c.translate(-13 * o.s, 0), c.translate(13 * o.s, 0));
         _flag(canvas, c.translate(0, -13 * o.s), owner, t, height: 9);
-        return 54;
+        return 64;
     }
   }
 
@@ -777,8 +783,17 @@ extension _EraCivic on ModelPainter {
               ModelPainter._shade(_composite, back ? 0.82 : 1));
           _glow(canvas, at(0.33, i, 24), at(0.33, i + 1, 24), 0.9);
         }
+        final span = [
+          for (var i = 0; i <= 12; i++)
+            o.p(-0.4 * math.cos(i / 12 * math.pi), 0.4 * math.cos(i / 12 * math.pi), 20 + 30 * math.sin(i / 12 * math.pi))
+        ];
+        _lines(canvas, Path()..addPolygon(span, false), _composite, 2.8);
+        _lines(canvas, Path()..addPolygon([for (final p in span) p.translate(0, 2.2)], false), _lamp, 0.9);
+        for (final i in const [3, 6, 9]) {
+          _stroke(canvas, span[i], span[i].translate(0, 30 * math.sin(i / 12 * math.pi) - 2), _concreteDark, 0.6);
+        }
         _flag(canvas, at(0.4, 21, 22), owner, t, height: 10);
-        return 36;
+        return 52;
     }
   }
 }
