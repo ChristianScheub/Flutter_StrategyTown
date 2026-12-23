@@ -40,6 +40,9 @@ every game, the tool does not) and the drawing of the map.
 | 12-23 00:48 | rounds 101-120, easy (4 300 units) | main `16835ff6` | ~12.3 | 69.4 s | 23.8 s | ~93 s | (tracked) |
 | 12-23 00:55 | rounds 81-100, easy (3 000 units, 24 wars) | main `16835ff6` | ~8-12 | 48.3 s | 23.8 s | **~72 s** | 7 s |
 | 12-23 00:55 | rounds 81-120, easy | main `16835ff6` | ~8-12 | 109.9 s | 47.6 s | **~157 s** | 14 s |
+| 12-23 01:42 | rounds 1-20, easy, logs off as in the app | main `d2d7f697` (436, 439, 440, 441) | idle | 6.7 s | ~0.6 s | **~7.4 s** | 7 s |
+| 12-23 01:42 | rounds 1-40, easy | main `d2d7f697` | idle | 16.4 s | ~1.3 s | **~17.7 s** | 14 s |
+| 12-23 01:42 | rounds 81-100, easy | main `d2d7f697` | idle | 26.9 s | ~0.6 s | **~27.5 s** | 7 s |
 | 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
 | 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
 
