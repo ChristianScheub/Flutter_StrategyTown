@@ -148,6 +148,7 @@ is small enough already).
 | `build_people.py` | settler, farmer, lumberjack, miner, architect, commander, soldier troop, archer, mercenary, musketeer |
 | `build_heavy.py` | knight, rider, dragoon, ram, cannon, tank |
 | `build_ships.py` | fishing boat, scout boat, galleon, warship, cruiser, flak cruiser, minelayer, minesweeper |
+| `build_navy.py` | aircraft carrier, destroyer, galley, submarine, nuclear submarine, missile submarine, unmanned submarine, sea drone |
 | `build_air.py` | scout plane, fighter, bomber, transport plane, patrol bomber, paratrooper |
 | `build_rotor.py` (kit `airkit.py`) | attack (AH-64), transport (CH-47) and ASW (SH-60) helicopter |
 | `build_missiles.py` (kit `airkit.py`) | V2, cruise missile, ballistic missile, ICBM, nuclear warhead |
@@ -168,6 +169,11 @@ is small enough already).
 one `airframe` material with a small shared wear atlas (512 px colour, 256 px normal) tinted per part by vertex colours, ambient
 occlusion, dirt and exhaust soot baked into the same vertex colours, and the owner colour only as a narrow band.
 `preview_air.py` renders a review sheet (game angle, three views, about 100 px).
+
+**The realistic style (the later navy, `navykit.py`).** The eight ships of `build_navy.py` share one 512 px colour atlas
+(deck markings, plating, wear), two materials per model (`navy_atlas`, `owner_cloth` for a small pennant), ambient occlusion
+and waterline grime baked into vertex colours, and smooth shading with hard edges above 35 degrees. `preview_navy.py` renders
+them on dark water from the game's camera angle. GLB sizes after sharing: 59 - 397 KB.
 
 **Look at a result:** `python3 preview.py -- model.glb sheet.png` renders four views.
 
@@ -233,6 +239,7 @@ A new unit gets its model the same way as the existing ones. In order:
    | people | 1,180 - 1,460 (a person is 0.28 units tall) |
    | mounted, ram, cannon, tank | 990 - 2,360 |
    | ships | 910 - 3,430 (warship) |
+   | later navy (realistic style) | 730 - 3,130; the carrier 4,564 (accepted) |
    | aircraft | 1,570 - 3,120 (bomber, 5 meshes) |
    | paratrooper | 790 |
 

@@ -367,12 +367,12 @@
     },
     {
       "id": "nuclear_submarine",
-      "file": "cruiser.glb",
+      "file": "nuclear_submarine.glb",
       "kind": "nuclearSubmarine",
       "era": "*",
       "tier": 1,
       "scale": 1.0,
-      "groundOffset": 0,
+      "groundOffset": 0.022,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
       "attachments": {},
@@ -432,12 +432,12 @@
     },
     {
       "id": "sea_drone",
-      "file": "scout_boat.glb",
+      "file": "sea_drone.glb",
       "kind": "seaDrone",
       "era": "*",
       "tier": 1,
-      "scale": 0.6,
-      "groundOffset": 0,
+      "scale": 1.0,
+      "groundOffset": 0.012,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
       "attachments": {},
@@ -445,12 +445,12 @@
     },
     {
       "id": "unmanned_submarine",
-      "file": "cruiser.glb",
+      "file": "unmanned_submarine.glb",
       "kind": "unmannedSubmarine",
       "era": "*",
       "tier": 1,
-      "scale": 0.55,
-      "groundOffset": 0,
+      "scale": 1.0,
+      "groundOffset": 0.03,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
       "attachments": {},
@@ -991,12 +991,12 @@
     },
     {
       "id": "submarine",
-      "file": "cruiser.glb",
+      "file": "submarine.glb",
       "kind": "submarine",
       "era": "*",
       "tier": 1,
       "scale": 1.0,
-      "groundOffset": 0,
+      "groundOffset": 0.022,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
       "attachments": {},
@@ -1004,7 +1004,7 @@
     },
     {
       "id": "destroyer",
-      "file": "cruiser.glb",
+      "file": "destroyer.glb",
       "kind": "destroyer",
       "era": "*",
       "tier": 1,
@@ -1160,7 +1160,7 @@
     },
     {
       "id": "galley",
-      "file": "warship.glb",
+      "file": "galley.glb",
       "kind": "galley",
       "era": "*",
       "tier": 1,
@@ -1277,7 +1277,7 @@
     },
     {
       "id": "carrier",
-      "file": "galleon.glb",
+      "file": "aircraft_carrier.glb",
       "kind": "carrier",
       "era": "*",
       "tier": 1,
@@ -1456,9 +1456,27 @@
       "ownerMaterial": "owner_cloth",
       "attachments": {},
       "status": "draft"
+    },
+    {
+      "id": "missile_submarine",
+      "file": "missile_submarine.glb",
+      "kind": "missileSubmarine",
+      "era": "*",
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0.018,
+      "yawDegrees": 0,
+      "ownerMaterial": "owner_cloth",
+      "attachments": {},
+      "status": "draft"
     }
   ],
   "textures": {
+    "aircraft_carrier.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
     "airfield.glb": {
       "asphalt": {
         "base": "3d25dff54b",
@@ -1629,6 +1647,11 @@
         "normal": "e1a99e9ca8"
       }
     },
+    "destroyer.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
     "dragoon.glb": {
       "leather": {
         "base": "fc4de0e15b",
@@ -1761,6 +1784,11 @@
       "canvas": {
         "base": "f602b67dae",
         "normal": "5e8c11d811"
+      }
+    },
+    "galley.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
       }
     },
     "granary.glb": {
@@ -2127,6 +2155,11 @@
         "normal": "07d64ee726"
       }
     },
+    "missile_submarine.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
     "musketeer.glb": {
       "cloth_dark": {
         "base": "364471cf94",
@@ -2135,6 +2168,11 @@
       "cloth_coat": {
         "base": "65b26af732",
         "normal": "e2e03ca968"
+      }
+    },
+    "nuclear_submarine.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
       }
     },
     "nuclear_warhead.glb": {
@@ -2211,6 +2249,11 @@
         "normal": "ad624d6bd1"
       }
     },
+    "sea_drone.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
+      }
+    },
     "settler.glb": {
       "cloth_brown": {
         "base": "686d5d07b8",
@@ -2233,6 +2276,11 @@
       "cloth_uniform": {
         "base": "189c5b61c4",
         "normal": "68caf24ce2"
+      }
+    },
+    "submarine.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
       }
     },
     "tower.glb": {
@@ -2289,6 +2337,11 @@
       "roof_red": {
         "base": "64cb791bf9",
         "normal": "b354b3e49e"
+      }
+    },
+    "unmanned_submarine.glb": {
+      "navy_atlas": {
+        "base": "ac091e79a3"
       }
     },
     "v2_rocket.glb": {

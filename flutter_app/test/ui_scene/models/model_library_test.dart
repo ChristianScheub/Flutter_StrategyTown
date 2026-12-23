@@ -133,6 +133,13 @@ void main() {
       }
     });
 
+    test('the later navy has its own meshes, none borrowed from another ship', () {
+      for (final kind in ['carrier', 'destroyer', 'galley', 'submarine', 'nuclearSubmarine', 'missileSubmarine', 'unmannedSubmarine', 'seaDrone']) {
+        final entry = manifest.entries.singleWhere((e) => e.kind == kind);
+        expect(manifest.entries.where((e) => e.file == entry.file), hasLength(1), reason: kind);
+      }
+    });
+
     test('every file named in the manifest exists on disk', () {
       expect(manifest.entries, isNotEmpty);
       for (final entry in manifest.entries) {
