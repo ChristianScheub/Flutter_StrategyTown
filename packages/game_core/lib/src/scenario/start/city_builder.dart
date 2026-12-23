@@ -29,12 +29,12 @@ abstract final class CityBuilder {
       if (b.type == BuildingType.cityCenter) firstOf.putIfAbsent(b.ownerID, () => b.id);
     }
     int target(Building b) => firstOf[b.ownerID] == b.id ? presetOf(b.ownerID).capitalLevel : presetOf(b.ownerID).cityLevel;
-    GameState leveled(Set<String> small) => state.copyWith(buildings: [
+    GameState levelled(Set<String> small) => state.copyWith(buildings: [
           for (final b in state.buildings)
-            if (b.type == BuildingType.cityCenter) _leveled(b, small.contains(b.id) ? 2 : target(b)) else b,
+            if (b.type == BuildingType.cityCenter) leveled(b, small.contains(b.id) ? 2 : target(b)) else b,
         ]);
     // A city whose core has no room for its housing stays a village (level 2 needs no people).
-    final first = leveled(const {});
+    final first = levelled(const {});
     final small = <String>{};
     {
       final area = CityArea.of(first);
@@ -46,7 +46,7 @@ abstract final class CityBuilder {
         if (free < (firstOf[city.ownerID] == city.id ? preset.capitalHousing : preset.housing)) small.add(city.id);
       }
     }
-    state = small.isEmpty ? first : leveled(small);
+    state = small.isEmpty ? first : levelled(small);
     final area = CityArea.of(state);
     var map = state.map;
     final used = <Position>{for (final b in state.buildings) b.position};
@@ -266,7 +266,8 @@ abstract final class CityBuilder {
   /// The four tiles right next to a tile.
   static const List<(int, int)> _around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
-  static Building _leveled(Building b, int level) {
+  /// [b] upgraded to [level].
+  static Building leveled(Building b, int level) {
     var x = b;
     while (x.level < level) {
       x = x.upgrade();

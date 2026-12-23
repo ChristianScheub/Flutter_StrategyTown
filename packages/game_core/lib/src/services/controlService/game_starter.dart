@@ -123,8 +123,8 @@ class GameStarter {
     switch (start) {
       case SiteStart():
         await Maps.ensureLoaded(start.mapId, layerId: start.regions, loader: _ref.read(mapBytesLoaderProvider));
-      case CircleStart():
-        break; // a generated world: nothing to load
+      case CircleStart() || PlacedStart():
+        break; // a generated world or a sketched one: nothing to load
     }
   }
 

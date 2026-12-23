@@ -77,6 +77,8 @@ class TileMap extends Equatable {
   TileType? mapTypeAt(int x, int y) {
     final world = _world;
     if (world == null || world.frame == null) return null;
+    final ground = world.groundAt(x, y);
+    if (ground != null) return _groundTile(Position(x: x, y: y), ground).type;
     final kind = world.kindAt(x, y);
     if (kind == WorldKind.sea || kind == WorldKind.river || kind == WorldKind.lake) return TileType.water;
     if (world.relief?.isMountain(x, y) ?? false) return TileType.mountain;
@@ -381,7 +383,8 @@ class TileMap extends Equatable {
   /// Some water tiles hold fish (food for fishing boats), decided from the
   /// seed and the position like everything else on the map.
   Tile _withFish(Tile tile) {
-    if (tile.type != TileType.water || tile.resourceType != null) return tile;
+    // A world that says its ground exactly gets no random fish.
+    if (tile.type != TileType.water || tile.resourceType != null || _world?.groundAt(tile.position.x, tile.position.y) != null) return tile;
     final r = Random(_cellSeed(tile.position.x, tile.position.y) ^ 0x4F15);
     if (r.nextInt(100) >= 8) return tile;
     // Not in a river or a creek: only where the water is wide (a sea or a lake).
@@ -430,6 +433,8 @@ class TileMap extends Equatable {
   /// of its own: a mountain on the real range (a mountain without iron cannot be walked; three in ten hold
   /// iron, which leaves passes), none elsewhere.
   Tile _generateTile(Position position) {
+    final ground = _world?.groundAt(position.x, position.y);
+    if (ground != null) return _groundTile(position, ground);
     final tile = _generateBaseTile(position);
     final relief = _world?.relief;
     if (relief == null || tile.type == TileType.water) return tile;
@@ -441,6 +446,20 @@ class TileMap extends Equatable {
     }
     if (tile.type == TileType.mountain) return Tile(position: position, type: TileType.grass);
     return tile;
+  }
+
+  static Tile _groundTile(Position position, GroundKind ground) {
+    Tile of(TileType type, [ResourceType? resource, int amount = 0]) =>
+        Tile(position: position, type: type, resourceType: resource, resourceAmount: amount);
+    return switch (ground) {
+      GroundKind.grass => of(TileType.grass),
+      GroundKind.water => of(TileType.water),
+      GroundKind.mountain => of(TileType.mountain),
+      GroundKind.iron => of(TileType.mountain, ResourceType.iron, 60),
+      GroundKind.forest => of(TileType.forest, ResourceType.wood, 60),
+      GroundKind.stone => of(TileType.grass, ResourceType.stone, 40),
+      GroundKind.food => of(TileType.grass, ResourceType.food, 60),
+    };
   }
 
   Tile _generateBaseTile(Position position) {
