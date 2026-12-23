@@ -1573,6 +1573,7 @@ class AiView {
       _breachBlockedStamp.fillRange(0, _breachBlockedStamp.length, 0);
       _breachWallStamp.fillRange(0, _breachWallStamp.length, 0);
       _breachUnitStamp.fillRange(0, _breachUnitStamp.length, 0);
+      _breachCoverStamp.fillRange(0, _breachCoverStamp.length, 0);
       _breachGen = 1;
     }
     final gen = _breachGen;
@@ -1633,14 +1634,43 @@ class AiView {
       if (at >= 0) unitStamp[at] = gen;
     }
     final towers = knownEnemyTowers;
-    double costAt(int x, int y, int k) {
-      var c = 1.0;
+    // What the towers add to each tile of the window, entered tower by tower in their order (the same sums as asking
+    // every tower about the tile) when the search first asks for a cost.
+    final coverStamp = _breachCoverStamp, cover = _breachCover;
+    var covered = false;
+    void enterCover() {
+      covered = true;
       for (final t in towers) {
-        if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
-          c += 0.5 + towerKills(t) / 4;
+        final weight = 0.5 + towerKills(t) / 4;
+        final cx = t.position.x, cy = t.position.y;
+        for (var dx = -towerRange; dx <= towerRange; dx++) {
+          final reach = towerRange - dx.abs();
+          for (var dy = -reach; dy <= reach; dy++) {
+            final at = slot(cx + dx, cy + dy);
+            if (at < 0) continue;
+            if (coverStamp[at] != gen) {
+              coverStamp[at] = gen;
+              cover[at] = 1.0;
+            }
+            cover[at] += weight;
+          }
         }
       }
+    }
+
+    double costAt(int x, int y, int k) {
+      if (!covered) enterCover();
       final at = slot(x, y);
+      var c = 1.0;
+      if (at >= 0) {
+        if (coverStamp[at] == gen) c = cover[at];
+      } else {
+        for (final t in towers) {
+          if ((t.position.x - x).abs() + (t.position.y - y).abs() <= towerRange) {
+            c += 0.5 + towerKills(t) / 4;
+          }
+        }
+      }
       final Wall? w = at < 0 ? farWalls[k] : (wallStamp[at] == gen ? _breachWalls[at] : null);
       if (w != null) c += w.currentHealth / 150.0;
       if (at < 0 ? farUnits().contains(k) : unitStamp[at] == gen) c += 3;
@@ -1874,6 +1904,8 @@ class AiView {
   static final Int32List _breachBlockedStamp = Int32List(_breachSize * _breachSize);
   static final Int32List _breachWallStamp = Int32List(_breachSize * _breachSize);
   static final Int32List _breachUnitStamp = Int32List(_breachSize * _breachSize);
+  static final Int32List _breachCoverStamp = Int32List(_breachSize * _breachSize);
+  static final Float64List _breachCover = Float64List(_breachSize * _breachSize);
   static final List<Wall?> _breachWalls = List.filled(_breachSize * _breachSize, null);
   static int _breachGen = 0;
 
