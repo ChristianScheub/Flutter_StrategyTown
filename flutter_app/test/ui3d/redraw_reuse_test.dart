@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/hud/faction_view.dart';
+import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart' show ResourceChipFormat;
 import 'package:flutter_city_frontend/ui3d/render/ambient_clock.dart';
 import 'package:flutter_city_frontend/ui3d/render/list_match.dart';
 import 'package:flutter_city_frontend/ui3d/render/models.dart';
@@ -260,6 +261,18 @@ void main() {
     expect(taken, isNot(first));
     await paint(randomWorld(7), null);
     expect(await paint(changed, null), taken);
+  });
+
+  test('what the bar shows is what the rules count, also when it is asked again', () {
+    final s = europe();
+    final me = s.currentPlayerId;
+    expect(ResourceChipFormat.perRound(s, me), IncomeRules.netPerRound(s, me));
+    expect(ResourceChipFormat.perRound(s, me), same(ResourceChipFormat.perRound(s, me)));
+    // Counting all countries in one pass first gives the ranking of counting them one by one.
+    StatsService.ofEach(s, [for (final p in s.playerManager.allPlayers) p.id]);
+    final together = ScoreService.getPlayerRanking(s);
+    final alone = ScoreService.getPlayerRanking(s.copyWith());
+    expect([for (final e in together) '${e.key} ${e.value}'], [for (final e in alone) '${e.key} ${e.value}']);
   });
 
   test('the scene laid out with a cache is the scene laid out anew', () {

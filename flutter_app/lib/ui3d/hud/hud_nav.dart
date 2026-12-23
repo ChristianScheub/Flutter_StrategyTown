@@ -158,6 +158,19 @@ class HudBar extends StatelessWidget {
     this.active,
   });
 
+  /// [ScoreService.getPlayerRanking], kept per state: the bar is built many times for one, and a big game has some thousand
+  /// buildings for each of dozens of countries to be counted.
+  static List<MapEntry<String, int>> _rankingOf(GameState state) => _rankings[state] ??= () {
+        // Counted for all countries in one pass over the buildings; the ranking then finds each of them counted.
+        StatsService.ofEach(state, [
+          for (final p in state.playerManager.allPlayers)
+            if (!state.isEliminated(p.id)) p.id,
+        ]);
+        return ScoreService.getPlayerRanking(state);
+      }();
+
+  static final Expando<List<MapEntry<String, int>>> _rankings = Expando();
+
   @override
   Widget build(BuildContext context) {
     final me = state.currentPlayerId;
@@ -171,7 +184,7 @@ class HudBar extends StatelessWidget {
     final war = enemies.isEmpty ? '' : ' · at war with ${enemies.join(', ')}';
     final noResearch = state.researchOf(me).active.isEmpty;
     // Where I stand, in the tooltip of the Empire door (the list itself is in the Empire).
-    final ranking = ScoreService.getPlayerRanking(state);
+    final ranking = _rankingOf(state);
     final place = 1 + ranking.where((e) => e.key != me && e.value > (ranking.where((x) => x.key == me).firstOrNull?.value ?? 0)).length;
     final rank = ranking.length > 1 ? ' · #$place of ${ranking.length}' : '';
     final rail = useRail(context);

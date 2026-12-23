@@ -1220,9 +1220,13 @@ abstract final class ResourceChipFormat {
   /// the units eat. Types without change are left out.
   static Map<ResourceType, int> perRound(GameState state, String playerId) {
     // Counted into an empty store, so a full one still shows what comes in;
-    // running trade deals are part of it (see [IncomeRules]).
-    return IncomeRules.netPerRound(state, playerId);
+    // running trade deals are part of it (see [IncomeRules]). Kept per state
+    // and player: the bar is built many times for one, and every resource is
+    // a pass over all buildings.
+    return (_perRound[state] ??= {})[playerId] ??= Map.unmodifiable(IncomeRules.netPerRound(state, playerId));
   }
+
+  static final Expando<Map<String, Map<ResourceType, int>>> _perRound = Expando();
 
   /// The rank chip: "#1 of 3", or "#1 · tied" when others have as many
   /// points (a tie shares the better place). Null when [me] is not ranked.
