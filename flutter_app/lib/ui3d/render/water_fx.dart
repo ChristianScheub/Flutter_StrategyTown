@@ -66,7 +66,8 @@ class WaterEffects {
         final bucket = ((a - 0.15) / 0.85 * _buckets).floor().clamp(0, _buckets - 1);
         add(glints[bucket], p.translate(-2.2, 0), p.translate(2.2, 0));
       }
-      if (shore == 0) continue;
+      // (a lone pond has no surf)
+      if (shore == 0 || shore == 15) continue;
       // surf: a line just off every shore side, breathing in and out
       final breath = 0.5 + 0.5 * math.sin(t * 1.4 + ph);
       final inset = 0.1 + 0.07 * breath;
@@ -74,10 +75,13 @@ class WaterEffects {
       final c = x + 0.5, d = y + 0.5;
       Offset at(double wx, double wy) =>
           IsoProjection.toBase(c + (wx - c) * (1 - 2 * inset), d + (wy - d) * (1 - 2 * inset));
-      if (shore & 1 != 0) add(surf[bucket], at(x + 0.0, y + 0.0), at(x + 1.0, y + 0.0));
-      if (shore & 2 != 0) add(surf[bucket], at(x + 1.0, y + 0.0), at(x + 1.0, y + 1.0));
-      if (shore & 4 != 0) add(surf[bucket], at(x + 1.0, y + 1.0), at(x + 0.0, y + 1.0));
-      if (shore & 8 != 0) add(surf[bucket], at(x + 0.0, y + 1.0), at(x + 0.0, y + 0.0));
+      // The surf stops short of a corner that the bank rounds off.
+      bool land(int side) => shore & side != 0;
+      double cut(int side) => land(side) ? 0.3 : 0.0;
+      if (land(1)) add(surf[bucket], at(x + cut(8), y + 0.0), at(x + 1.0 - cut(2), y + 0.0));
+      if (land(2)) add(surf[bucket], at(x + 1.0, y + cut(1)), at(x + 1.0, y + 1.0 - cut(4)));
+      if (land(4)) add(surf[bucket], at(x + 1.0 - cut(2), y + 1.0), at(x + cut(8), y + 1.0));
+      if (land(8)) add(surf[bucket], at(x + 0.0, y + 1.0 - cut(4)), at(x + 0.0, y + cut(1)));
     }
     final paint = Paint()
       ..strokeCap = StrokeCap.round
