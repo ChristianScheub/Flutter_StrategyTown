@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'city_growth.dart';
 import 'terrain_events.dart';
 import '../models/buildings/building.dart';
+import '../models/buildings/buildings_by_owner.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
 import 'package:game_world/game_world.dart' show RegionLayer;
@@ -257,6 +258,9 @@ class CityArea {
     return CityArea._(List.unmodifiable(fresh), last._owner, last._cores, last._sites, last._names, buildings, freshAt);
   }
 
+  /// The same object for as long as the land is the same (see [sameLand]).
+  Object get land => _owner;
+
   /// Whether [a] and [b] hold the same land: the same cores, whoever holds the cities. An area taken over from an earlier one
   /// (see [_reuse]) shares its cores, so this is how a later area is known to leave the land as it was.
   static bool sameLand(CityArea a, CityArea b) => identical(a, b) || identical(a._owner, b._owner);
@@ -487,9 +491,23 @@ class CityArea {
   }
 
   /// [countIn] for the buildings of [type] that [playerId] holds. The last count is kept: a site search asks the same of
-  /// one city for every one of its tiles ([BuildRules.zoneError]).
-  int countOf(GameState state, String cityId, BuildingType type, String playerId) =>
-      _countKept(state, cityId, (type, playerId), (b) => b.type == type && b.ownerID == playerId);
+  /// one city for every one of its tiles ([BuildRules.zoneError]). Only the player's own buildings are gone through.
+  int countOf(GameState state, String cityId, BuildingType type, String playerId) {
+    final what = (type, playerId);
+    final last = _counted;
+    if (last != null && identical(last.$1, state.buildings) && last.$2 == cityId && last.$3 == what) return last.$4;
+    final i = _indexOf(cityId);
+    var n = 0;
+    if (i >= 0) {
+      final own = BuildingsByOwner.of(state.buildings, playerId);
+      for (var k = 0, len = own.length; k < len; k++) {
+        final b = own[k];
+        if (b.type == type && _owner[_key(b.position.x, b.position.y)] == i) n++;
+      }
+    }
+    _counted = (state.buildings, cityId, what, n);
+    return n;
+  }
 
   /// [countIn] for the landmarks (of any owner), kept like [countOf].
   int landmarksIn(GameState state, String cityId) =>

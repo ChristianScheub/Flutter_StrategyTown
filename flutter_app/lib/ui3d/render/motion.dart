@@ -227,6 +227,16 @@ class SceneMotion {
 
   static int _dist(Position a, Position b) => math.max((a.x - b.x).abs(), (a.y - b.y).abs());
 
+  /// Everything is where it ends up: what was gliding, growing, shaking or flying is over (for a map that stands still).
+  void settle() {
+    _moves.clear();
+    _born.clear();
+    _hit.clear();
+    _lunges.clear();
+    _work.clear();
+    _effects.clear();
+  }
+
   /// A short flash on the tile a tap landed on, so a finger sees what it hit.
   void tap(Position p, double now) {
     _effects.removeWhere((e) => e.kind == _Kind.tap);
