@@ -19,9 +19,8 @@ packages (strategic army from 0.5; land grab, tower extras, keep up, war aims at
 
 ## Coalition against the leader
 
-On for Hard, Very hard and the Adaptive AI (`AiProfile.coalitions`), and only in a game with the match option
-`coalitions` (on by default for new games, off for saves made before it). Rules: `rules/coalition_rules.dart`;
-what the computer players do with them: `diplomacy_module.dart`. Why and how:
+On for Hard, Very hard and the Adaptive AI (`AiProfile.coalitions`); switched off level by level in
+`ai_levels.dart`. All of it is the computer players' own play, in `diplomacy_module.dart`. Why and how:
 [the decision note](../decisions/2026-12-23-coalition-against-the-leader.md).
 
 ## Styles (doctrines)

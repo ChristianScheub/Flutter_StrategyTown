@@ -68,30 +68,6 @@ void main() {
       expect(before.diplomacy.status('player', 'ai_player'), DiplomaticStatus.pact);
     });
 
-    test('a coalition against you is announced, opens the report and says from when war may follow', () {
-      final before = world(testMap(), [unitAt(UnitType.farmer, 3, 3, id: 'f')]).copyWith(turn: 50);
-      final name = before.playerManager.getPlayer('ai_player')!.name;
-      final after = before.copyWith(
-          turn: 51,
-          diplomacy: before.diplomacy.copyWith(pledges: [const CoalitionPledge('ai_player', 'player', 50)]));
-      final r = RoundReport.between(before, after, 'player');
-      final e = r.entries.singleWhere((x) => x.text.contains('coalition'));
-      expect(e.text, '$name joined a coalition against you · war may follow from round 55');
-      expect(e.section, ReportSection.needsYou);
-      expect(r.urgent, isTrue);
-      // Told once; then its war, and in the end that it left.
-      final later = after.copyWith(turn: 52);
-      expect(RoundReport.coalitionNews(after, later, 'player'), isEmpty);
-      final war = later.copyWith(
-          diplomacy: later.diplomacy.withRelation('player', 'ai_player', const Relation(DiplomaticStatus.war)));
-      expect(RoundReport.coalitionNews(later, war, 'player').single.text,
-          '$name of the coalition against you is now at war with you');
-      final left = war.copyWith(diplomacy: war.diplomacy.copyWith(pledges: const []));
-      final gone = RoundReport.coalitionNews(war, left, 'player').single;
-      expect(gone.text, '$name left the coalition against you');
-      expect(gone.section, ReportSection.done);
-    });
-
     test('order news: waiting needs you, arrived is done, walking on is left out', () {
       final s = world(testMap(), [unitAt(UnitType.farmer, 3, 3, id: 'f')]);
       final e = RoundReport.fromNotices(s, const [

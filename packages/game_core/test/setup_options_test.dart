@@ -30,7 +30,6 @@ void main() {
       'events': [for (final v in EventFrequency.values) const GameSetup().copyWith(events: v)],
       'sky': [for (final v in EventFrequency.values) const GameSetup().copyWith(sky: v)],
       'fog of war': [const GameSetup(fogOfWar: true), const GameSetup()],
-      'coalitions': [const GameSetup(coalitions: false), const GameSetup()],
     };
     for (final e in settings.entries) {
       test(e.key, () {
@@ -46,7 +45,6 @@ void main() {
         styles: ['rusher', null, 'turtle'],
         distance: StartDistance.huge,
         fogOfWar: true,
-        coalitions: false,
         citySpacing: CitySpacing.vast,
         worldStyle: WorldStyle.classic,
         events: EventFrequency.wild,
@@ -98,11 +96,6 @@ void main() {
       });
     }
 
-    test('coalitions against a leader are on unless the set-up switches them off (a free game)', () {
-      expect(startFree(setup: const GameSetup()).live.coalitions, isTrue);
-      expect(startFree(setup: const GameSetup(coalitions: false)).live.coalitions, isFalse);
-    });
-
     test('the world style is the map of a free game (the Europe map has its own)', () {
       for (final v in WorldStyle.values) {
         expect(startFree(setup: GameSetup(worldStyle: v)).live.map.style, v, reason: v.name);
@@ -124,7 +117,6 @@ void main() {
     // Every option away from its default, so that a copy that takes too much or too little shows.
     const other = GameSetup(
       researchVictory: false,
-      coalitions: false,
       levels: ['hardRules', 'medium', 'hard'],
       styles: ['turtle', null, 'rusher'],
       distance: StartDistance.far,
@@ -143,7 +135,6 @@ void main() {
           SetupOption.citySpacing => s.citySpacing,
           SetupOption.fogOfWar => s.fogOfWar,
           SetupOption.researchVictory => s.researchVictory,
-          SetupOption.coalitions => s.coalitions,
           SetupOption.worldStyle => s.worldStyle,
           SetupOption.events => s.events,
           SetupOption.sky => s.sky,

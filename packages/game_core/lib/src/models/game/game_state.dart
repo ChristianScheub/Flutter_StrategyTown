@@ -112,10 +112,6 @@ class GameState extends Equatable {
   final int cityGap;
   final bool researchVictory;
 
-  /// Whether computer players may team up against a player who pulls ahead (chosen when the game starts; see
-  /// `CoalitionRules`). Off: nobody pledges, and the game plays as it did without it.
-  final bool coalitions;
-
   /// How often random events happen (chosen when the game starts; see
   /// `EventRules`). Off: nothing of it happens.
   final EventFrequency eventFrequency;
@@ -168,7 +164,6 @@ class GameState extends Equatable {
     this.fogOfWar = false,
     this.cityGap = 0,
     this.researchVictory = true,
-    this.coalitions = false,
     this.eventFrequency = EventFrequency.off,
     this.skyFrequency = EventFrequency.off,
     this.events = GameEvents.none,
@@ -239,7 +234,6 @@ class GameState extends Equatable {
     bool? fogOfWar,
     int? cityGap,
     bool? researchVictory,
-    bool? coalitions,
     EventFrequency? eventFrequency,
     EventFrequency? skyFrequency,
     GameEvents? events,
@@ -271,7 +265,6 @@ class GameState extends Equatable {
       fogOfWar: fogOfWar ?? this.fogOfWar,
       cityGap: cityGap ?? this.cityGap,
       researchVictory: researchVictory ?? this.researchVictory,
-      coalitions: coalitions ?? this.coalitions,
       eventFrequency: eventFrequency ?? this.eventFrequency,
       skyFrequency: skyFrequency ?? this.skyFrequency,
       events: events ?? this.events,
@@ -1384,7 +1377,6 @@ class GameState extends Equatable {
       if (fogOfWar) 'fogOfWar': true,
       if (cityGap > 0) 'cityGap': cityGap,
       if (!researchVictory) 'researchVictory': false,
-      if (coalitions) 'coalitions': true,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
       if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty))) 'events': events.toJson(withLog: withView),
@@ -1456,7 +1448,6 @@ class GameState extends Equatable {
       fogOfWar: json['fogOfWar'] == true,
       cityGap: json['cityGap'] as int? ?? 0,
       researchVictory: json['researchVictory'] != false,
-      coalitions: json['coalitions'] == true,
       eventFrequency: EventFrequency.values.firstWhere((e) => e.name == json['eventFrequency'], orElse: () => EventFrequency.off),
       skyFrequency: EventFrequency.values.firstWhere((e) => e.name == json['skyFrequency'], orElse: () => EventFrequency.off),
       events: GameEvents.fromJson(json['events'] as Map<String, dynamic>?),
@@ -1609,7 +1600,6 @@ class GameState extends Equatable {
     fogOfWar,
     cityGap,
     researchVictory,
-    coalitions,
     eventFrequency,
     skyFrequency,
     events,

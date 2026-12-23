@@ -33,15 +33,6 @@ class GameOptionsPanel extends StatelessWidget {
   bool _shows(SetupOption o) => !hidden.contains(o);
   ValueChanged<T>? _guard<T>(SetupOption o, ValueChanged<T> change) => fixed.contains(o) ? null : change;
 
-  /// The levels that join coalitions, as the level table says ("Hard and Very hard").
-  static String get _coalitionLevels {
-    final names = [
-      for (final d in AiDifficulty.values)
-        if (d.available && d.profile.coalitions) d.label,
-    ];
-    return names.length < 2 ? names.join() : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -70,22 +61,6 @@ class GameOptionsPanel extends StatelessWidget {
           value: setup.researchVictory,
           onChanged: _guard(SetupOption.researchVictory, (on) => onChanged(setup.copyWith(researchVictory: on))),
         ),
-      ],
-      if (_shows(SetupOption.coalitions)) ...[
-        const OptionLabel('Coalition against the leader'),
-        OptionSeg<bool>(
-          keyPrefix: 'coalitions',
-          values: const [false, true],
-          label: (on) => on ? 'On' : 'Off',
-          value: setup.coalitions,
-          onChanged: _guard(SetupOption.coalitions, (on) => onChanged(setup.copyWith(coalitions: on))),
-        ),
-        optionHelp(
-            setup.coalitions
-                ? 'When one player pulls far ahead, computer players on $_coalitionLevels may join against them. You are '
-                    'told when they do; war can follow ${CoalitionRules.noticeRounds} rounds later.'
-                : 'Off: the computer players do not band together against a leader.',
-            key: const ValueKey('coalitions-help')),
       ],
       if (_shows(SetupOption.fogOfWar)) ...[
         const OptionLabel('Fog of war'),

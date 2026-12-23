@@ -29,8 +29,8 @@ Medium, `advanced` for Hard, Very hard and the Adaptive AI). It says how well a 
 table in the unit picker and in the strength comparisons (`ArsenalSkill.counterWeight`: 0, 0.5, 1.0; `docs/ai/counter-picker.md`); at `none` a level chooses
 exactly what it chose before. Later stages add the readings of detectors, covert crossing, missiles and so on.
 
-A ninth, `coalitions` (bool; on for Hard, Very hard and the Adaptive AI), says whether it joins a coalition against a runaway leader in a game that has the
-match option ([decision](decisions/2026-12-23-coalition-against-the-leader.md)).
+A ninth, `coalitions` (bool; on for Hard, Very hard and the Adaptive AI), says whether it stands with others against a runaway leader
+([decision](decisions/2026-12-23-coalition-against-the-leader.md)).
 
 No dial gives the AI knowledge of the map or income it would not have, and no dial makes it do
 something stupid on purpose (walk units into tower fire, leave a city empty, waste resources).

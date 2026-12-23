@@ -120,7 +120,6 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// Switches fog of war on or off (when a game is set up; see GameState.fogOfWar).
   void setFogOfWar(bool on) => state = SetupOptions.fogOfWar(state, on);
   void setResearchVictory(bool on) => state = SetupOptions.researchVictory(state, on);
-  void setCoalitions(bool on) => state = SetupOptions.coalitions(state, on);
 
   /// Applies every option of [setup] to the game (fog of war, city spacing, diplomacy, events, sky): what a start does
   /// after the players are placed. The setters below do one option each, through the same functions.

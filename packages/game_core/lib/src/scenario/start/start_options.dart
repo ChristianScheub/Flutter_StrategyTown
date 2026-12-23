@@ -7,7 +7,6 @@ final class StartOptions {
   const StartOptions({
     this.fogOfWar = false,
     this.researchVictory = true,
-    this.coalitions = false,
     this.cityGap = 0,
     this.events = EventFrequency.off,
     this.sky = EventFrequency.off,
@@ -17,7 +16,6 @@ final class StartOptions {
   factory StartOptions.of(GameSetup setup) => StartOptions(
         fogOfWar: setup.fogOfWar,
         researchVictory: setup.researchVictory,
-        coalitions: setup.coalitions,
         cityGap: setup.citySpacing.gap,
         events: setup.events,
         sky: setup.events.isOn ? setup.sky : EventFrequency.off,
@@ -25,7 +23,6 @@ final class StartOptions {
 
   final bool fogOfWar;
   final bool researchVictory;
-  final bool coalitions;
   final int cityGap;
   final EventFrequency events;
   final EventFrequency sky;

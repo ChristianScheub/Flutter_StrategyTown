@@ -10,8 +10,7 @@ import 'ai_profile.dart';
 /// * coordination: loose groups, waves, gathered waves, or all fronts at once,
 /// * tactics: how finely its units fight,
 /// * research, style (fixed or adapting doctrine), diplomacy, head start,
-/// * coalition: whether it teams up with others against a player who pulls ahead
-///   (`CoalitionRules`; the match option must be on too).
+/// * coalition: whether it teams up with others against a player who pulls ahead.
 ///
 /// Tuning the ladder means editing this file; the modules read the dials,
 /// never a level.

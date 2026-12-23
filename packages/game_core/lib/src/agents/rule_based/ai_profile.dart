@@ -244,8 +244,8 @@ class AiProfile {
   /// `AirModule`), later stages add readers.
   final ArsenalSkill arsenal;
 
-  /// Whether it joins a coalition against a player who pulls ahead (see `CoalitionRules`; only in a game with the option
-  /// on): it pledges, offers alliances to those who pledged too and goes to war with the leader after the warning.
+  /// Whether it stands with others against a player who pulls ahead (see `DiplomacyModule`): it offers alliances to the
+  /// others who trail that player and, with an ally, goes to war with the leader.
   final bool coalitions;
 
   /// What it does with deals, by level (one

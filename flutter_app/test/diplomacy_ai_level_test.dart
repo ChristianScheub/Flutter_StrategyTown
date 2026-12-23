@@ -52,22 +52,6 @@ void main() {
     expect(find.byKey(const ValueKey('ai-level-player')), findsNothing);
   });
 
-  testWidgets('a coalition against you stands at the top of the diplomacy view', (tester) async {
-    final state = start(const {});
-    final pledged = state.copyWith(
-        diplomacy: state.diplomacy.copyWith(pledges: [const CoalitionPledge('ai_player', 'player', 3)]));
-    await open(
-      tester,
-      pledged,
-      (context) => Center(child: TextButton(onPressed: () => Diplomacy3D.show(context), child: const Text('open'))),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    final name = pledged.playerManager.getPlayer('ai_player')!.name;
-    expect(find.byKey(const ValueKey('coalition-player')), findsOneWidget);
-    expect(find.text('Coalition against you: $name · war may follow from round 8'), findsOneWidget);
-  });
-
   testWidgets('without a saved level the controller\'s level is shown', (tester) async {
     await openDiplomacy(tester, const {});
     expect(find.byKey(const ValueKey('ai-level-ai_player')), findsOneWidget);

@@ -6,18 +6,12 @@ GameState world({
   Map<String, int> cities = const {},
   Map<String, int> soldiers = const {},
   int turn = 50,
-  bool coalitions = true,
   List<String> ids = const ['a', 'b', 'c', 'd'],
-  Set<String> humans = const {},
 }) {
   final count = {'a': 3, 'b': 3, 'c': 3, 'd': 8, ...cities};
   return GameState.empty().copyWith(
-    coalitions: coalitions,
     playerManager: PlayerManager(players: {
-      for (final id in ids)
-        id: humans.contains(id)
-            ? Player.human(id: id, name: id, resources: ResourcesCollection.initial())
-            : Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
+      for (final id in ids) id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
     }),
     currentPlayerId: ids.first,
     turn: turn,
@@ -34,87 +28,35 @@ GameState world({
   );
 }
 
-GameState step(GameState s, GameCommand c) {
-  final r = executeCommand(s, c);
-  expect(r.ok, isTrue, reason: '${c.type}: ${r.error}');
-  return r.state;
-}
-
 GameState play(GameState s, String me, AiProfile profile, {AiMemory? memory}) {
   final session = AgentSession(s, me);
   DiplomacyModule(session, memory ?? AiMemory(), profile).run();
   return session.state;
 }
 
-/// [s] with [a] and [b] at war since round [since].
-GameState war(GameState s, String a, String b, {int since = 40}) =>
-    s.copyWith(diplomacy: s.diplomacy.withRelation(a, b, Relation(DiplomaticStatus.war, since: since)));
+GameState relation(GameState s, String a, String b, DiplomaticStatus status, int since) =>
+    s.copyWith(diplomacy: s.diplomacy.withRelation(a, b, Relation(status, since: since)));
 
-/// [s] with [a] and [b] both pledged against d in round [since].
-GameState pledged(GameState s, {int since = 50, List<String> members = const ['a', 'b']}) => s.copyWith(
-    diplomacy: s.diplomacy.copyWith(pledges: [for (final m in members) CoalitionPledge(m, 'd', since)]));
+GameState allied(GameState s, {int since = 40}) => relation(s, 'a', 'b', DiplomaticStatus.alliance, since);
+
+/// The memory of a computer player that has stood against d since round [since].
+AiMemory against([int since = 40]) => AiMemory()..standsAgainst = ('d', since);
+
+const sideAgainst = 'you are too far ahead: they side against you';
 
 final medium = AiDifficulty.medium.profile;
 final hard = AiDifficulty.hardRules.profile;
 
+/// Whether [a] treats d as the runaway to stand against: what it answers when d asks for a pact says so.
+bool standsAgainstD(GameState s, {AiProfile? profile, AiMemory? memory}) =>
+    DiplomacyModule.prognosis(s, 'a', 'd', ProposalKind.pact, profile: profile ?? hard, memory: memory).why ==
+    sideAgainst;
+
 void main() {
   setUp(() => GameRng.seed(1));
 
-  group('the rules', () {
-    test('a player who is far ahead can be pledged against, once', () {
-      final s = step(world(), const JoinCoalition('a', 'd'));
-      expect(s.diplomacy.pledges, [const CoalitionPledge('a', 'd', 50)]);
-      expect(executeCommand(s, const JoinCoalition('a', 'd')).error, ActionError.alreadyProposed);
-    });
-
-    test('no pledge without the option, early in the game, between two players or against an ally', () {
-      expect(executeCommand(world(coalitions: false), const JoinCoalition('a', 'd')).ok, isFalse);
-      expect(executeCommand(world(turn: CoalitionRules.fromRound - 1), const JoinCoalition('a', 'd')).ok, isFalse);
-      expect(executeCommand(world(ids: ['a', 'd']), const JoinCoalition('a', 'd')).ok, isFalse);
-      final allied = world();
-      final s = allied.copyWith(
-          diplomacy: allied.diplomacy.withRelation('a', 'd', const Relation(DiplomaticStatus.alliance)));
-      expect(executeCommand(s, const JoinCoalition('a', 'd')).ok, isFalse);
-    });
-
-    test('no pledge against a lead that is small, or shared with a second player', () {
-      expect(executeCommand(world(cities: {'d': 5}), const JoinCoalition('a', 'd')).ok, isFalse);
-      // d is far ahead of a, but b is right behind d: a race, not a runaway.
-      expect(executeCommand(world(cities: {'b': 7}), const JoinCoalition('a', 'd')).ok, isFalse);
-      expect(executeCommand(world(cities: {'b': 6}), const JoinCoalition('a', 'd')).ok, isTrue);
-      // Where everybody holds many cities, two more are not enough.
-      expect(executeCommand(world(cities: {'b': 9, 'd': 11}), const JoinCoalition('a', 'd')).ok, isFalse);
-      expect(executeCommand(world(cities: {'b': 9, 'd': 12}), const JoinCoalition('a', 'd')).ok, isTrue);
-    });
-
-    test('a pledge ends when the leader is no longer ahead, at the end of the round', () {
-      final s = pledged(world());
-      expect(DiplomacyRules.endOfRound(s).diplomacy.pledges, hasLength(2));
-      // a caught up: its pledge goes, that of b stays.
-      final caughtUp = pledged(world(cities: {'a': 7}));
-      expect(DiplomacyRules.endOfRound(caughtUp).diplomacy.pledges.map((p) => p.member), ['b']);
-      // Somebody else is ahead now: nobody stands against d any more.
-      expect(DiplomacyRules.endOfRound(pledged(world(cities: {'c': 9}))).diplomacy.pledges, isEmpty);
-      expect(SetupOptions.coalitions(s, false).diplomacy.pledges, isEmpty);
-    });
-
-    test('pledges and the option survive saving; a game without them has no new keys', () {
-      final back = GameState.fromJson(pledged(world()).toJson());
-      expect(back.coalitions, isTrue);
-      expect(back.diplomacy.pledges, pledged(world()).diplomacy.pledges);
-      final plain = world(coalitions: false).toJson();
-      expect(plain.containsKey('coalitions'), isFalse);
-      expect((plain['diplomacy'] as Map).containsKey('pledges'), isFalse);
-    });
-
-    test('the command survives the codec', () {
-      final back = CommandCodec.fromJson(CommandCodec.toJson(const JoinCoalition('a', 'd')));
-      expect(back, isA<JoinCoalition>().having((c) => c.playerId, 'player', 'a').having((c) => c.target, 'target', 'd'));
-    });
-  });
-
-  group('the computer players', () {
-    test('the levels from Hard on join coalitions', () {
+  group('who is a runaway', () {
+    test('the levels from Hard on stand against one', () {
       expect({for (final d in AiDifficulty.values.where((d) => d.available)) d: d.profile.coalitions}, {
         AiDifficulty.veryEasy: false,
         AiDifficulty.easy: false,
@@ -123,64 +65,78 @@ void main() {
         AiDifficulty.mediumEnhanced: true,
         if (AiDifficulty.hard.available) AiDifficulty.hard: true,
       });
+      expect(standsAgainstD(world()), isTrue);
+      expect(standsAgainstD(world(), profile: medium), isFalse);
     });
 
-    test('Hard pledges against a runaway, Medium does not, nobody with the option off', () {
-      expect(play(world(), 'a', hard).diplomacy.pledgeOf('a')?.target, 'd');
-      expect(play(world(), 'a', medium).diplomacy.pledges, isEmpty);
-      expect(play(world(coalitions: false), 'a', hard).diplomacy.pledges, isEmpty);
-    });
-
-    test('Hard does not pledge against a friend', () {
+    test('not early in the game, not between two players, not an ally and not a friend', () {
+      expect(standsAgainstD(world(turn: DiplomacyModule.coalitionFrom - 1)), isFalse);
+      expect(standsAgainstD(world(ids: ['a', 'd'])), isFalse);
+      expect(standsAgainstD(relation(world(), 'a', 'd', DiplomaticStatus.alliance, 10)), isFalse);
       final s = world();
       final friends = s.copyWith(
           diplomacy: s.diplomacy.copyWith(
               incidents: [for (var i = 0; i < 8; i++) const Incident(IncidentKind.sharedWar, 'a', 'd', 50)]));
-      expect(play(friends, 'a', hard).diplomacy.pledges, isEmpty);
+      expect(standsAgainstD(friends), isFalse);
     });
 
-    test('two who pledged ally with each other', () {
-      var s = play(world(), 'a', hard);
-      s = play(s, 'b', hard); // pledges and offers a an alliance
-      expect(s.diplomacy.proposals.any((p) => p.from == 'b' && p.to == 'a' && p.kind == ProposalKind.alliance), isTrue);
-      s = play(s, 'a', hard);
-      expect(DiplomacyRules.statusOf(s, 'a', 'b'), DiplomaticStatus.alliance);
+    test('not for a lead that is small, or shared with a second player', () {
+      expect(standsAgainstD(world(cities: {'d': 5})), isFalse);
+      // d is far ahead of a, but b is right behind d: a race, not a runaway.
+      expect(standsAgainstD(world(cities: {'b': 7})), isFalse);
+      expect(standsAgainstD(world(cities: {'b': 6})), isTrue);
+      // Where everybody holds many cities, two more are not enough.
+      expect(standsAgainstD(world(cities: {'b': 9, 'd': 11})), isFalse);
+      expect(standsAgainstD(world(cities: {'b': 9, 'd': 12})), isTrue);
     });
 
-    test('a human who trails the leader is invited', () {
-      final s = play(pledged(world(humans: {'c'}), members: ['a']), 'a', hard);
-      expect(s.diplomacy.proposals.any((p) => p.from == 'a' && p.to == 'c' && p.kind == ProposalKind.alliance), isTrue);
+    test('it goes on while most of the lead is there, and stops when that is gone', () {
+      expect(standsAgainstD(world(cities: {'a': 6})), isFalse);
+      expect(standsAgainstD(world(cities: {'a': 6}), memory: against()), isTrue);
+      expect(standsAgainstD(world(cities: {'a': 7}), memory: against()), isFalse);
     });
+  });
 
-    test('they give the leader no pact, no alliance and no deal', () {
+  group('standing against it', () {
+    test('the leader gets no pact, no alliance and no deal', () {
       for (final kind in [ProposalKind.pact, ProposalKind.alliance]) {
-        final s = step(pledged(world()), Propose('d', 'a', kind));
-        expect(DiplomacyRules.statusOf(play(s, 'a', hard), 'a', 'd'), DiplomaticStatus.peace, reason: kind.name);
-        final why = DiplomacyModule.prognosis(pledged(world()), 'a', 'd', kind, profile: hard);
-        expect(why.yes, isFalse, reason: kind.name);
-        expect(why.why, 'they stand with others against you', reason: kind.name);
+        final asked = executeCommand(world(), Propose('d', 'a', kind)).state;
+        expect(DiplomacyRules.statusOf(play(asked, 'a', hard), 'a', 'd'), DiplomaticStatus.peace, reason: kind.name);
+        final answer = DiplomacyModule.prognosis(world(), 'a', 'd', kind, profile: hard);
+        expect(answer.why, sideAgainst, reason: kind.name);
       }
     });
 
-    test('war on the leader only after the warning', () {
-      final early = pledged(world(turn: 54), since: 50);
-      expect(DiplomacyRules.statusOf(play(early, 'a', hard), 'a', 'd'), DiplomaticStatus.peace);
-      final due = pledged(world(turn: 56), since: 50);
-      expect(DiplomacyRules.statusOf(play(due, 'a', hard), 'a', 'd'), DiplomaticStatus.war);
+    test('two who trail it ally', () {
+      var s = play(world(), 'a', hard);
+      final offer = s.diplomacy.proposals.singleWhere((p) => p.from == 'a' && p.kind == ProposalKind.alliance);
+      expect(offer.to, isNot('d'));
+      s = play(s, offer.to, hard);
+      expect(DiplomacyRules.statusOf(s, 'a', offer.to), DiplomaticStatus.alliance);
     });
 
-    test('nobody goes to war for the coalition alone, or when together they are far too weak', () {
-      final alone = pledged(world(turn: 56), members: ['a']);
-      expect(DiplomacyRules.statusOf(play(alone, 'a', hard), 'a', 'd'), DiplomaticStatus.peace);
-      final weak = pledged(world(turn: 56, soldiers: {'d': 60}));
-      expect(DiplomacyRules.statusOf(play(weak, 'a', hard), 'a', 'd'), DiplomaticStatus.peace);
+    test('war comes only once the alliance against the leader has stood for a while', () {
+      DiplomaticStatus after(int allianceSince, AiMemory memory) =>
+          DiplomacyRules.statusOf(play(allied(world(turn: 60), since: allianceSince), 'a', hard, memory: memory), 'a', 'd');
+
+      expect(after(56, against()), DiplomaticStatus.peace);
+      expect(after(54, against()), DiplomaticStatus.war);
+      // It has only just turned against d (or was loaded from a save): it waits its own notice too.
+      expect(after(40, AiMemory()), DiplomaticStatus.peace);
     });
 
-    test('a member stays in the war unless it is losing: its own army gone, or all of them far weaker', () {
+    test('nobody goes to war alone, or when together they are far too weak', () {
+      final alone = play(world(turn: 60), 'a', hard, memory: against());
+      expect(DiplomacyRules.statusOf(alone, 'a', 'd'), DiplomaticStatus.peace);
+      final weak = play(allied(world(turn: 60, soldiers: {'d': 60})), 'a', hard, memory: against());
+      expect(DiplomacyRules.statusOf(weak, 'a', 'd'), DiplomaticStatus.peace);
+    });
+
+    test('it stays in the war unless it is losing: its own army gone, or all of them far weaker', () {
       DiplomaticStatus after(Map<String, int> soldiers) {
-        final s = war(pledged(world(turn: 70, soldiers: soldiers)), 'a', 'd', since: 56);
-        final offered = step(s, const Propose('d', 'a', ProposalKind.peace));
-        return DiplomacyRules.statusOf(play(offered, 'a', hard), 'a', 'd');
+        final s = relation(allied(world(turn: 70, soldiers: soldiers)), 'a', 'd', DiplomaticStatus.war, 56);
+        final offered = executeCommand(s, const Propose('d', 'a', ProposalKind.peace)).state;
+        return DiplomacyRules.statusOf(play(offered, 'a', hard, memory: against()), 'a', 'd');
       }
 
       expect(after(const {}), DiplomaticStatus.war);
@@ -190,28 +146,26 @@ void main() {
       expect(after(const {'a': 12, 'b': 12, 'd': 40}), DiplomaticStatus.peace);
     });
 
-    test('a member does not go straight back into a war it has just given up', () {
-      final s = pledged(world(turn: 70));
-      final peace = s.copyWith(
-          diplomacy: s.diplomacy.withRelation('a', 'd', const Relation(DiplomaticStatus.peace, since: 60)));
-      final memory = AiMemory()..lastWarTurn = 59;
+    test('it does not go straight back into a war it has just given up', () {
+      final peace = relation(allied(world(turn: 70)), 'a', 'd', DiplomaticStatus.peace, 60);
+      final memory = against()..lastWarTurn = 59;
       expect(DiplomacyRules.statusOf(play(peace, 'a', hard, memory: memory), 'a', 'd'), DiplomaticStatus.peace);
     });
 
-    test('a war with somebody who hardly counts does not keep a member from the leader', () {
-      final s = war(pledged(world(turn: 56, soldiers: {'c': 2})), 'a', 'c');
-      expect(DiplomacyRules.statusOf(play(s, 'a', hard), 'a', 'd'), DiplomaticStatus.war);
+    test('a war with somebody who hardly counts does not keep it from the leader', () {
+      final s = relation(allied(world(turn: 60, soldiers: {'c': 2})), 'a', 'c', DiplomaticStatus.war, 40);
+      expect(DiplomacyRules.statusOf(play(s, 'a', hard, memory: against()), 'a', 'd'), DiplomaticStatus.war);
     });
 
-    test('a member seeks peace with another enemy that does count, and fights the leader afterwards', () {
-      final s = war(pledged(world(turn: 56)), 'a', 'c');
-      final next = play(s, 'a', hard);
+    test('it seeks peace with another enemy that does count, and fights the leader afterwards', () {
+      final s = relation(allied(world(turn: 60)), 'a', 'c', DiplomaticStatus.war, 40);
+      final next = play(s, 'a', hard, memory: against());
       expect(next.diplomacy.proposals.any((p) => p.from == 'a' && p.to == 'c' && p.kind == ProposalKind.peace), isTrue);
       expect(DiplomacyRules.statusOf(next, 'a', 'd'), DiplomaticStatus.peace);
     });
 
-    test('two who pledged while at war with each other make peace at once', () {
-      var s = war(pledged(world(turn: 56)), 'a', 'b', since: 55);
+    test('two who trail it and are at war with each other make peace at once', () {
+      var s = relation(world(turn: 56), 'a', 'b', DiplomaticStatus.war, 55);
       s = play(s, 'a', hard);
       s = play(s, 'b', hard);
       expect(DiplomacyRules.statusOf(s, 'a', 'b'), isNot(DiplomaticStatus.war));
