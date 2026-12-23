@@ -153,6 +153,7 @@ is small enough already).
 | `build_rotor.py` (kit `airkit.py`) | attack (AH-64), transport (CH-47) and ASW (SH-60) helicopter |
 | `build_missiles.py` (kit `airkit.py`) | V2, cruise missile, ballistic missile, ICBM, nuclear warhead |
 | `build_jets.py` (kit `airkit.py`) | jet, strike and stealth fighter, jet, stealth and heavy bomber, AWACS |
+| `build_drones.py` (kit `airkit.py`) | combat drone, recon drone, drone swarm, airship |
 | `build_vegetation.py` | trees, bushes, grass, reed, ferns, flowers, rocks (own folder, see "Far versions") |
 
 **Conventions every model follows**
