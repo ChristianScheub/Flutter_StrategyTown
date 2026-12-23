@@ -10,7 +10,6 @@ import '../camera/iso_camera.dart';
 import '../plan/wall_plan.dart';
 import '../plan/wall_plan_draft.dart';
 import '../theme/ui3d_theme.dart';
-import '../hud/rank_widgets.dart' show RankPainter;
 import 'ambient_clock.dart';
 import 'by_identity.dart';
 import '../../widgets/founding_view.dart';
@@ -26,6 +25,7 @@ import 'profile.dart';
 import 'models.dart';
 import 'sprite_cache.dart';
 import 'scene.dart';
+import 'troop_badge.dart';
 import 'terrain_field.dart';
 import 'water_fx.dart';
 
@@ -1072,143 +1072,39 @@ class ScenePainter extends CustomPainter {
   void _troopBadges(Canvas canvas, List<(SceneObject, bool)> badges, List<Rect> keepClear) {
     if (badges.isEmpty) return;
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
-    // About 16 px high on the screen: a little smaller zoomed out, a little
-    // larger zoomed in, never too small to read.
-    final screen = (16 * math.pow(zoom, 0.35)).clamp(13.0, 20.0);
-    final k = screen / (SceneLayout.badgeHeight * zoom);
+    final k = TroopBadge.screenHeight(zoom) / (SceneLayout.badgeHeight * zoom);
     final selected = overlay.selectedUnitId;
     int rank(SceneObject o) => o.unit?.id == selected ? 0 : (o.own ? 1 : 2);
     final order = [...badges]..sort((a, b) => rank(a.$1).compareTo(rank(b.$1)));
-    final placed = [...keepClear];
-    final at = <SceneObject, Offset>{};
-    final home = <SceneObject, Offset>{};
-    for (final (o, _) in order) {
-      final size = _troopBadgeSize(o) * k;
-      var c = home[o] = o.anchor.translate(0, -SceneLayout.unitHeight - 3 - size.height / 2);
-      // Up by at most two steps: further away it would no longer read as
-      // this troop's count (then it overlaps, the more important on top).
-      for (var tries = 0; tries < 2; tries++) {
-        final r = Rect.fromCenter(center: c, width: size.width, height: size.height).deflate(1.5 * k);
-        if (!placed.any((p) => p.overlaps(r))) break;
-        c = c.translate(0, -size.height * 0.85);
-      }
-      placed.add(Rect.fromCenter(center: c, width: size.width, height: size.height));
-      at[o] = c;
-    }
-    // The most important on top; a count moved up keeps a thin line down to
-    // its troop.
-    final stem = Paint()
-      ..color = const Color(0xCCFFFFFF)
-      ..strokeWidth = 1.2 * k;
-    for (final (o, dim) in order.reversed) {
-      final c = at[o]!, h = home[o]!;
-      if (c != h) canvas.drawLine(c, h.translate(0, SceneLayout.badgeHeight * k / 2), stem);
-      _troopBadge(canvas, o, c, k, colors.of(o.unit!.ownerID, own: o.own), faded: dim);
+    final wanted = [
+      for (final (o, _) in order)
+        () {
+          final size = _troopBadgeOf(o).size * k;
+          return (o.anchor.translate(0, -SceneLayout.unitHeight - 3 - size.height / 2), size);
+        }()
+    ];
+    final at = TroopBadge.place(wanted, keepClear: keepClear, k: k);
+    // The most important on top.
+    for (var i = order.length - 1; i >= 0; i--) {
+      final (o, dim) = order[i];
+      TroopBadge.paintStem(canvas, at[i], wanted[i].$1, k);
+      _troopBadge(canvas, o, at[i], k, colors.of(o.unit!.ownerID, own: o.own), faded: dim);
     }
   }
 
-  static const double _figure = 6.0, _pad = 4.0, _gap = 2.5;
+  TroopBadge _troopBadgeOf(SceneObject o) => TroopBadge(count: o.stackCount, ready: o.stackReady, own: o.own);
 
-  /// The size of a badge by its two numbers (the count, and how many can
-  /// still act, 0 when that is not shown): found for every badge in every
-  /// frame, laid out once.
-  static final Map<int, Size> _badgeSizes = {};
-
-  Size _troopBadgeSize(SceneObject o) {
-    final showsReady = o.own && o.stackReady < o.stackCount && o.stackReady != 0;
-    final key = o.stackCount * 100003 + (showsReady ? o.stackReady : 0);
-    final known = _badgeSizes[key];
-    if (known != null) return known;
-    if (_badgeSizes.length > 300) _badgeSizes.clear();
-    final count = _troopLabel('${o.stackCount}', const Color(0xFFFFFFFF), 10.5);
-    final ready = _readyLabel(o);
-    final w = _pad + _figure + _gap + count.width + (ready == null ? 0 : _gap + ready.width + 4) + _pad;
-    return _badgeSizes[key] = Size(w, SceneLayout.badgeHeight);
-  }
-
-  /// For my own troops: how many can still act, when not all of them can.
-  TextPainter? _readyLabel(SceneObject o) => !o.own || o.stackReady >= o.stackCount || o.stackReady == 0
-      ? null
-      : _troopLabel('${o.stackReady}', _readyGold, 10);
-
-  /// One count: a small figure and the number on the owner's colour (a
-  /// building's badge has no figure), and in gold how many of my own can
-  /// still act when not all of them can. When none of mine can act it is
-  /// greyed.
+  /// One count (see [TroopBadge]) with the rank of the front unit.
   void _troopBadge(Canvas canvas, SceneObject o, Offset c, double k, Color owner, {bool faded = false}) {
+    final badge = _troopBadgeOf(o);
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.scale(k);
     // The same count looks the same everywhere: drawn once, then played back.
     models.cachedStill(canvas, ('troop badge', o.stackCount, o.stackReady, o.own, owner.toARGB32(), faded),
-        (canvas) => _troopBadgeBody(canvas, o, owner, faded: faded));
-    // The rank of the front unit, for veterans and elites only (recruits have no sign).
-    final unit = o.unit;
-    final rank = unit == null || !VeteranRules.canRank(unit) ? UnitRank.recruit : VeteranRules.rankOf(unit);
-    if (rank != UnitRank.recruit) {
-      final size = _troopBadgeSize(o);
-      final sign = Rect.fromCenter(center: Offset(size.width / 2 + 1, -size.height / 2 - 3), width: 15, height: 15);
-      canvas.drawCircle(sign.center, 8.5, Paint()..color = const Color(0xE6101620));
-      canvas.save();
-      canvas.translate(sign.left, sign.top);
-      RankPainter.paintSign(canvas, sign.size, rank);
-      canvas.restore();
-    }
+        (canvas) => badge.paint(canvas, owner, faded: faded));
+    badge.paintRank(canvas, o.unit);
     canvas.restore();
-  }
-
-  void _troopBadgeBody(Canvas canvas, SceneObject o, Color owner, {required bool faded}) {
-    final spent = o.own && o.stackReady == 0;
-    final count = _troopLabel('${o.stackCount}', const Color(0xFFFFFFFF), 10.5);
-    final ready = _readyLabel(o);
-    final size = _troopBadgeSize(o);
-    final r = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height), const Radius.circular(4));
-    final fill = spent ? Color.lerp(owner, const Color(0xFF5A6270), 0.65)! : owner;
-    canvas.drawRRect(r.shift(const Offset(0, 1.2)), Paint()..color = const Color(0x77000000));
-    canvas.drawRRect(r, Paint()..color = faded ? fill.withValues(alpha: 0.6) : fill);
-    canvas.drawRRect(
-        r,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = spent ? const Color(0x99FFFFFF) : const Color(0xE6FFFFFF));
-    var x = r.left + _pad;
-    // A little standing figure: head and shoulders.
-    final white = Paint()..color = const Color(0xFFFFFFFF);
-    canvas.drawCircle(Offset(x + _figure / 2, -2.6), 1.9, white);
-    canvas.drawPath(
-        Path()
-          ..moveTo(x, 4.6)
-          ..quadraticBezierTo(x, -0.6, x + _figure / 2, -0.6)
-          ..quadraticBezierTo(x + _figure, -0.6, x + _figure, 4.6)
-          ..close(),
-        white);
-    x += _figure + _gap;
-    count.paint(canvas, Offset(x, -count.height / 2));
-    x += count.width + _gap;
-    if (ready != null) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, -5.5, ready.width + 4, 11), const Radius.circular(3)),
-          Paint()..color = const Color(0xB3000000));
-      ready.paint(canvas, Offset(x + 2, -ready.height / 2));
-    }
-  }
-
-  static const Color _readyGold = Color(0xFFFFD54F);
-  static final Map<String, TextPainter> _troopText = {};
-
-  TextPainter _troopLabel(String text, Color color, double size) {
-    if (_troopText.length > 300) {
-      _troopText.clear();
-      _badgeSizes.clear();
-    }
-    return _troopText.putIfAbsent(
-        '$text|${color.toARGB32()}|$size',
-        () => TextPainter(
-              text: TextSpan(
-                  text: text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w800, height: 1)),
-              textDirection: TextDirection.ltr,
-            )..layout());
   }
 
   /// The buildings the architects have planned: the same see-through look as

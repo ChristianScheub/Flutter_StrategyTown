@@ -8,6 +8,7 @@ import '../input/tap_resolver.dart';
 import 'list_match.dart';
 import 'scene_detail.dart';
 import 'terrain_field.dart';
+import 'troop_badge.dart';
 
 enum SceneKind { building, unit, mine }
 
@@ -176,7 +177,7 @@ class SceneLayout {
   static const double troopSpacing = 20, troopRow = 44;
 
   /// The height of the count drawn above a troop, in base pixels at zoom 1.
-  static const double badgeHeight = 15;
+  static const double badgeHeight = TroopBadge.height;
 
   /// Everything of the lists that can show for [camera] (all of it if null).
   static List<SceneObject> build({
