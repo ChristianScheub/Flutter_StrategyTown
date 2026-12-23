@@ -380,7 +380,17 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// How fast a glide slows down (per second, exponential).
   static const double _glideFriction = 4.5;
+
+  /// Why the map gave up (null: it draws). Another [TileMap] (a new or loaded game) is tried afresh.
   Object? _failure;
+
+  /// So many draws in a row must fail before the map gives up: one bad frame is drawn again.
+  static const int _drawTries = 3;
+  int _failedDraws = 0;
+  bool _drawFailed = false;
+
+  /// Counts the redraws after a failed draw; as a key it makes every painter paint again.
+  int _redraw = 0;
 
   /// The camera (for tests and the screen around the map).
   IsoCamera get camera => _camera;
@@ -470,6 +480,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _terrain.clear();
       _coarse.clear();
       _farMap = null;
+    }
+    if (!identical(old.map, widget.map)) {
+      _failure = null;
+      _failedDraws = 0;
     }
     if (old.covered != widget.covered) {
       old.covered?.removeListener(_keepTargetsClear);
@@ -702,17 +716,30 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @visibleForTesting
   TerrainCoarse get debugCoarse => _coarse;
 
-  /// Gives up as if drawing had failed (for tests).
+  /// As if a draw had failed (for tests).
   @visibleForTesting
-  void debugFail(Object error) => _fail(error, StackTrace.current);
+  void debugFailDraw(Object error) => _drawError(error, StackTrace.current);
 
-  void _fail(Object error, StackTrace stack) {
-    if (_failure != null) return;
-    _failure = error;
-    FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: '3D map'));
+  void _report(Object error, StackTrace stack) =>
+      FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: '3D map'));
+
+  /// A painter could not draw: draws again, and gives up only if that keeps failing.
+  void _drawError(Object error, StackTrace stack) {
+    if (_failure != null || _drawFailed) return;
+    _drawFailed = true;
+    _report(error, stack);
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      setState(() {});
+      _drawFailed = false;
+      if (++_failedDraws >= _drawTries) {
+        setState(() => _failure = error);
+        return;
+      }
+      setState(() => _redraw++);
+      // The redraw went well: the count starts anew.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_drawFailed) _failedDraws = 0;
+      });
     });
     SchedulerBinding.instance.scheduleFrame();
   }
@@ -780,7 +807,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     try {
       return TilePicker.pick(_camera.screenToBase(screen), TerrainField(_tileAt));
     } catch (e, s) {
-      _fail(e, s);
+      _report(e, s);
       return null;
     }
   }
@@ -1073,7 +1100,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     try {
       tap = tapAt(d.localPosition);
     } catch (e, s) {
-      _fail(e, s);
+      _report(e, s);
       return;
     }
     // A short tick and flash under the finger: the tap was taken.
@@ -1405,6 +1432,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             children: [
               Positioned.fill(
                 child: SnapshotWidget(
+                  key: ValueKey(_redraw),
                   controller: _frozen.controller,
                   child: Stack(children: [
                     if (coarseAmount > 0)
@@ -1421,7 +1449,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                               seenStamp: _seenVersion,
                               land: coarseLand,
                               tick: _tick,
-                              onError: _fail,
+                              onError: _drawError,
                             ),
                           ),
                         ),
@@ -1442,7 +1470,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                                 mapVersion: ByIdentity(widget.map),
                                 seenVersion: _seenVersion,
                                 tick: _tick,
-                                onError: _fail,
+                                onError: _drawError,
                                 standIn: (canvas, cx, cy, make) => _coarse.drawTiles(canvas, cx, cy,
                                     typeAt: widget.map.terrainAt, seen: seen, mapStamp: farStamp, seenStamp: _seenVersion, make: make),
                               ),
@@ -1494,7 +1522,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                                 : explored == null || explored.showAll
                                     ? null
                                     : (p) => !explored.contains(p),
-                            onError: _fail,
+                            onError: _drawError,
                             motion: AmbientClock.frozen ? null : _motion,
                             motionTime: () => _now,
                             repaint: _motionFrame,

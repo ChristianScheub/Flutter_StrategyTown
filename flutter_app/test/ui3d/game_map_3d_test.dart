@@ -20,7 +20,7 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
-  final map = TileMap(seed: 42);
+  var map = TileMap(seed: 42);
 
   Widget host(Widget child) => MaterialApp(home: Scaffold(body: SizedBox(width: 800, height: 600, child: child)));
 
@@ -237,25 +237,51 @@ void main() {
         onBuildingTap: (_) {},
       );
 
+  /// [times] draws in a row fail; the reported errors are taken.
+  Future<void> failDraws(WidgetTester tester, GameMap3DState state, int times) async {
+    for (var i = 0; i < times; i++) {
+      state.debugFailDraw(StateError('broken'));
+      await tester.pump();
+      expect(tester.takeException(), isA<StateError>());
+    }
+    await tester.pump();
+  }
+
   testWidgets('if the 3D map fails it says the device cannot show it', (tester) async {
     await tester.pumpWidget(host(GameMap3D.fromDescription(description())));
     await tester.pump();
     final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
-    state.debugFail(StateError('broken'));
-    await tester.pump();
-    await tester.pump();
-    expect(tester.takeException(), isA<StateError>());
+    await failDraws(tester, state, 3);
     expect(find.text('This device cannot show the 3D map.'), findsOneWidget);
+  });
+
+  testWidgets('a single failed draw is drawn again, also after many of them', (tester) async {
+    await tester.pumpWidget(host(GameMap3D.fromDescription(description())));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    for (var i = 0; i < 5; i++) {
+      await failDraws(tester, state, 1);
+      await tester.pump();
+    }
+    expect(find.text('This device cannot show the 3D map.'), findsNothing);
+  });
+
+  testWidgets('another map (a loaded game) is tried again after the 3D map gave up', (tester) async {
+    await tester.pumpWidget(host(GameMap3D.fromDescription(description())));
+    await tester.pump();
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    await failDraws(tester, state, 3);
+    map = TileMap(seed: map.seed);
+    await tester.pumpWidget(host(GameMap3D.fromDescription(description())));
+    await tester.pump();
+    expect(find.text('This device cannot show the 3D map.'), findsNothing);
   });
 
   testWidgets('leaving the screen after the 3D map failed leaves the controller alone', (tester) async {
     final controller = GameMapController();
     await tester.pumpWidget(host(GameMap3D.fromDescription(description(controller: controller))));
     await tester.pump();
-    tester.state<GameMap3DState>(find.byType(GameMap3D)).debugFail(StateError('broken'));
-    await tester.pump();
-    await tester.pump();
-    tester.takeException();
+    await failDraws(tester, tester.state<GameMap3DState>(find.byType(GameMap3D)), 3);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     await tester.pump();

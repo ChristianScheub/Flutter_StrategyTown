@@ -41,7 +41,7 @@ lib/
 │   ├── constants.dart     # App constants
 │   └── formatters.dart    # Text/number formatting
 └── widgets/               # Reusable UI components
-    ├── game_map.dart      # Map rendering widget
+    ├── map_description.dart # What the map shows and where taps go
     ├── resource_panel.dart # Resources display
     ├── turn_info_panel.dart # Turn information
     └── unified_action_panel.dart # Game actions UI

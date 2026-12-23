@@ -81,8 +81,8 @@ class PlacementGhost {
   int get hashCode => Object.hash(type, at, ok, identityHashCode(_basis));
 }
 
-/// The buildings the architects have planned, drawn see-through on the 3D and
-/// maps (set by the architect runner whenever the plans change).
+/// The buildings the architects have planned, drawn see-through on the map
+/// (set by the architect runner whenever the plans change).
 final ValueNotifier<List<PlacementGhost>> plannedGhosts = ValueNotifier(const []);
 
 /// How much of a planned building shows (0.5: half see-through).
