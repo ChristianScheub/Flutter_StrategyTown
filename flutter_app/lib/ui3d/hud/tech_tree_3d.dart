@@ -12,6 +12,7 @@ import 'era_chip.dart' show EraBadge;
 import 'mastery_panel.dart';
 import 'round_report.dart' show nearestCityName;
 import 'model_icon.dart' show ResourceIcon;
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import '../../services/autopilot/research_planner.dart';
 import '../../services/autopilot/research_provider.dart';
@@ -109,6 +110,24 @@ class TechTree3D extends ConsumerStatefulWidget {
     TechBranch.naval: 'Naval',
     TechBranch.air: 'Air',
   };
+
+  /// A branch's name in the current language ([branchNames] is the English).
+  static String branchName(BuildContext context, TechBranch b) => context.t(switch (b) {
+        TechBranch.economy => 'techTree:branchEconomy',
+        TechBranch.science => 'techTree:branchScience',
+        TechBranch.land => 'techTree:branchLand',
+        TechBranch.defence => 'techTree:branchDefence',
+        TechBranch.naval => 'techTree:branchNaval',
+        TechBranch.air => 'techTree:branchAir',
+      });
+
+  /// A filter's name in the current language ([TechFilter.label] is the English).
+  static String filterName(BuildContext context, TechFilter f) => context.t(switch (f) {
+        TechFilter.all => 'techTree:filterAll',
+        TechFilter.military => 'techTree:filterMilitary',
+        TechFilter.economy => 'techTree:filterEconomy',
+        TechFilter.available => 'techTree:filterAvailable',
+      });
 
   /// Whether [t] is lit by [filter].
   static bool lit(TechFilter filter, GameState state, String me, Technology t) => switch (filter) {
@@ -212,7 +231,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           padding: const EdgeInsets.only(top: 4),
           child: IconButton(
             key: const ValueKey('techUnfold'),
-            tooltip: 'Show the details',
+            tooltip: context.t('techTree:showDetails'),
             icon: const Icon(Icons.chevron_left),
             onPressed: () => setState(() => _folded = false),
           ),
@@ -254,7 +273,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                     _autoStrip(auto),
                     const Divider(height: 1, color: HudStyle.rim),
                     _gate(state, me, era, mode),
-                    if (CyberView.slowedLine(state, me) case final slowed?) _hackBanner(slowed),
+                    if (CyberView.slowedLine(state, me, context: context) case final slowed?) _hackBanner(slowed),
                     if (!ResearchRules.hasLibrary(state, me)) _noLibrary(),
                     const Divider(height: 1, color: HudStyle.rim),
                     Expanded(
@@ -311,14 +330,14 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         color: const Color(0x24E3A84E),
-        child: const Row(children: [
+        child: Row(children: [
           Icon(Icons.lock_outline, size: 16, color: Color(0xFFE3A84E)),
           SizedBox(width: 8),
           Flexible(
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: 'Build a Library', style: TextStyle(fontWeight: FontWeight.w700)),
-                TextSpan(text: ' with an architect to start research'),
+                TextSpan(text: context.t('techTree:noLibraryBold'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: context.t('techTree:noLibraryRest')),
               ]),
               style: TextStyle(color: Color(0xFFF2D9A8), fontSize: 12.5),
             ),
@@ -340,7 +359,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            s.enabled ? 'Autopilot · ${s.goal.label}' : 'Research autopilot is off',
+            s.enabled ? context.t('techTree:autopilotOn', args: {'goal': s.goal.label}) : context.t('techTree:autopilotOff'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: s.enabled ? HudStyle.text : HudStyle.muted, fontSize: 12.5),
@@ -368,12 +387,12 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           named: sheet || mode == _Mode.wide,
         );
     final tabs = <Widget>[
-      _plannedTab('0', 'Stone Age'),
+      _plannedTab('0', context.t('techTree:stoneAge')),
       for (final i in EraRules.eras) tab(i.number),
     ];
     final close = HudButton(
       icon: Icons.close,
-      tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
+      tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
       size: HudStyle.touch,
       onPressed: () => Navigator.of(context).maybePop(),
     );
@@ -450,8 +469,8 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     return Container(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: HudStyle.rim)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Flexible(child: tab(TechTreeTab.research, Icons.science, 'Research')),
-        Flexible(child: tab(TechTreeTab.mastery, Icons.shield, 'Mastery')),
+        Flexible(child: tab(TechTreeTab.research, Icons.science, context.t('techTree:tabResearch'))),
+        Flexible(child: tab(TechTreeTab.mastery, Icons.shield, context.t('techTree:tabMastery'))),
       ]),
     );
   }
@@ -463,10 +482,10 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final cap = MasteryRules.eraCap(era);
     final (free, all) = MasteryView.slots(state, me);
     final slotText = all == 0
-        ? 'Research slot: no university'
+        ? context.t('techTree:slotNoUniversity')
         : free > 0
-            ? 'Research slot: $free free'
-            : 'Research slot: busy';
+            ? context.t('techTree:slotFree', args: {'free': free})
+            : context.t('techTree:slotBusy');
     final chip = Container(
       key: const ValueKey('masteryMaxLevel'),
       height: HudStyle.touch,
@@ -476,7 +495,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         EraBadge(EraRules.romanOf(era), size: 26),
         const SizedBox(width: 8),
         Flexible(
-            child: Text('Max level $cap',
+            child: Text(context.t('techTree:maxLevel', args: {'cap': cap}),
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600))),
       ]),
     );
@@ -500,12 +519,12 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     );
     final help = HudButton(
       icon: Icons.help_outline,
-      tooltip: 'What the words mean',
+      tooltip: context.t('techTree:masteryHelp'),
       onPressed: () => MasteryHelp.show(context),
     );
     final close = HudButton(
       icon: Icons.close,
-      tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
+      tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
       onPressed: () => Navigator.of(context).maybePop(),
     );
     final sheet = mode == _Mode.sheet;
@@ -546,7 +565,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         const Icon(Icons.hourglass_bottom, size: 18, color: Color(0xFF64B5F6)),
         const SizedBox(width: 8),
         Flexible(
-          child: Text('${t?.name ?? a.techId} · ${a.turnsLeft} R',
+          child: Text(context.t('techTree:runningChip', args: {'name': t?.name ?? a.techId, 'turns': a.turnsLeft}),
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14)),
         ),
       ]),
@@ -573,7 +592,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           const Icon(Icons.star, size: 18, color: HudStyle.gold),
           const SizedBox(width: 8),
           Flexible(
-            child: Text('Recommended: ${t?.name ?? id}',
+            child: Text(context.t('techTree:recommended', args: {'name': t?.name ?? id}),
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14)),
           ),
         ]),
@@ -585,12 +604,12 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final active = _filter != TechFilter.all;
     return PopupMenuButton<TechFilter>(
       key: const ValueKey('techFilter'),
-      tooltip: 'Filter: ${_filter.label}',
+      tooltip: context.t('techTree:filterTooltip', args: {'name': TechTree3D.filterName(context, _filter)}),
       initialValue: _filter,
       onSelected: (f) => setState(() => _filter = f),
       itemBuilder: (_) => [
         for (final f in TechFilter.values)
-          PopupMenuItem(value: f, key: ValueKey('filter-${f.name}'), child: Text(f.label)),
+          PopupMenuItem(value: f, key: ValueKey('filter-${f.name}'), child: Text(TechTree3D.filterName(context, f))),
       ],
       child: sheet
           ? Container(
@@ -604,7 +623,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.filter_list, size: 20),
                 const SizedBox(width: 8),
-                Text(_filter.label, style: const TextStyle(fontSize: 14)),
+                Text(TechTree3D.filterName(context, _filter), style: const TextStyle(fontSize: 14)),
                 const Icon(Icons.arrow_drop_down, size: 20),
               ]),
             )
@@ -623,9 +642,9 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
   /// A planned era (before the first): locked, no tree yet.
   Widget _plannedTab(String roman, String name) => Tooltip(
-        message: '$name: planned, not part of the game yet',
+        message: context.t('techTree:plannedTip', args: {'name': name}),
         child: Semantics(
-          label: '$name, planned',
+          label: context.t('techTree:plannedSemantic', args: {'name': name}),
           child: Container(
             key: ValueKey('plannedEra-$roman'),
             constraints: const BoxConstraints(minWidth: 56, minHeight: HudStyle.touch),
@@ -650,7 +669,8 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       key: selected ? _tabKey : null,
       button: true,
       selected: selected,
-      label: '${TechTree3D.eraNames[era]}, $done of $total researched${open ? '' : ', locked'}',
+      label: context.t('techTree:eraSemantic', args: {'name': '${TechTree3D.eraNames[era]}', 'done': done, 'total': total}) +
+          (open ? '' : context.t('techTree:eraLocked')),
       child: InkWell(
         key: ValueKey('eraTab-$roman'),
         borderRadius: BorderRadius.circular(22),
@@ -714,9 +734,9 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         child: Row(children: [
           Flexible(child: head),
-          const Flexible(
+          Flexible(
               flex: 2,
-              child: Text('  ·  No gate: the last era',
+              child: Text(context.t('techTree:noGate'),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: HudStyle.muted, fontSize: 13))),
         ]),
       );
@@ -746,18 +766,18 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     );
     final keyName = gate.key?.name ?? '-';
     final (keyText, keyColor) = switch (gate.keyStatus) {
-      TechStatus.researched => ('$keyName: done', HudStyle.good),
-      TechStatus.researching => ('$keyName: researching', const Color(0xFF64B5F6)),
-      TechStatus.available => ('$keyName: open', HudStyle.gold),
-      _ => ('$keyName: locked', HudStyle.muted),
+      TechStatus.researched => (context.t('techTree:keyDone', args: {'key': keyName}), HudStyle.good),
+      TechStatus.researching => (context.t('techTree:keyResearching', args: {'key': keyName}), const Color(0xFF64B5F6)),
+      TechStatus.available => (context.t('techTree:keyOpen', args: {'key': keyName}), HudStyle.gold),
+      _ => (context.t('techTree:keyLocked', args: {'key': keyName}), HudStyle.muted),
     };
     final counts = Text(
       gate.open
-          ? 'Open'
-          : '${gate.percent} % of ${gate.goalPercent} %',
+          ? context.t('techTree:gateOpen')
+          : context.t('techTree:gatePercent', args: {'percent': gate.percent, 'goal': gate.goalPercent}),
       style: TextStyle(color: gate.open ? HudStyle.good : HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600),
     );
-    final gateText = Text('Gate to ${EraRules.romanOf(gate.next)}',
+    final gateText = Text(context.t('techTree:gateTo', args: {'era': EraRules.romanOf(gate.next)}),
         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 13));
     final key = Text(keyText, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: keyColor, fontSize: 13, fontWeight: FontWeight.w600));
     return Padding(
@@ -845,9 +865,11 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                 height: row.height,
                 child: compact
                     ? Tooltip(
-                        message: TechTree3D.branchNames[row.branch]!,
+                        message: TechTree3D.branchName(context, row.branch),
                         child: _BranchLabel(
-                            name: TechTree3D.branchNames[row.branch]!, icon: TechTree3D.iconOf(row.branch)),
+                            name: TechTree3D.branchNames[row.branch]!,
+                            label: TechTree3D.branchName(context, row.branch),
+                            icon: TechTree3D.iconOf(row.branch)),
                       )
                     : Row(
                         children: [
@@ -855,7 +877,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              TechTree3D.branchNames[row.branch]!,
+                              TechTree3D.branchName(context, row.branch),
                               style: const TextStyle(color: HudStyle.muted, fontWeight: FontWeight.w600, fontSize: 12),
                             ),
                           ),
@@ -874,13 +896,17 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
   }
 
   /// What a locked tech still waits for: "Tools", "Tools +1" (shown after a lock).
-  static String _needs(Technology t, PlayerResearch research, {required bool eraClosed}) {
+  static String _needs(BuildContext context, Technology t, PlayerResearch research, {required bool eraClosed}) {
     final missing = [
       for (final r in t.requires)
         if (!research.completed.contains(r)) TechTree.standard.byId(r)?.name ?? r,
     ];
-    if (missing.isEmpty) return eraClosed ? 'Era ${EraRules.romanOf(t.era)} gate' : 'Locked';
-    return '${missing.first}${missing.length > 1 ? ' +${missing.length - 1}' : ''}';
+    if (missing.isEmpty) {
+      return eraClosed
+          ? context.t('techTree:needsGate', args: {'era': EraRules.romanOf(t.era)})
+          : context.t('techTree:locked');
+    }
+    return '${missing.first}${missing.length > 1 ? context.t('techTree:needsMore', args: {'count': missing.length - 1}) : ''}';
   }
 
   Widget _node(Technology t, GameState state, String me, PlayerResearch research, bool star, Set<String> visible,
@@ -898,11 +924,13 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     final lit = TechTree3D.lit(_filter, state, me, t);
     final locked = status == TechStatus.locked;
     final String sub = switch (status) {
-      TechStatus.researched => 'Researched',
-      TechStatus.researching => 'left ${active?.turnsLeft} of ${time.base} R',
-      TechStatus.available => time.shortened ? '${time.base} → ${time.now} R' : '${time.now} R',
-      TechStatus.locked => waits ? 'Needs a library' : _needs(t, research, eraClosed: eraClosed),
-      TechStatus.soon => 'Not built yet',
+      TechStatus.researched => context.t('techTree:nodeResearched'),
+      TechStatus.researching => context.t('techTree:nodeLeft', args: {'left': '${active?.turnsLeft}', 'base': time.base}),
+      TechStatus.available => time.shortened
+          ? context.t('techTree:nodeShortened', args: {'base': time.base, 'now': time.now})
+          : context.t('techTree:nodeRounds', args: {'now': time.now}),
+      TechStatus.locked => waits ? context.t('techTree:nodeNeedsLibrary') : _needs(context, t, research, eraClosed: eraClosed),
+      TechStatus.soon => context.t('techTree:nodeNotBuilt'),
     };
     final progress = active == null || time.base <= 0 ? null : (1 - active.turnsLeft / time.base).clamp(0.0, 1.0);
     final dim = locked || status == TechStatus.soon;
@@ -911,7 +939,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${t.name}, ${sub.replaceAll('→', 'to')}${star ? ', recommended' : ''}',
+      label: '${t.name}, ${sub.replaceAll('→', 'to')}${star ? context.t('techTree:recommendedSuffix') : ''}',
       child: GestureDetector(
         key: ValueKey('tech-${t.id}'),
         onTap: () => setState(() {
@@ -1000,7 +1028,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(color: HudStyle.gold),
                             ),
-                            child: const Text('NEXT',
+                            child: Text(context.t('techTree:next'),
                                 style: TextStyle(color: HudStyle.gold, fontSize: 10, fontWeight: FontWeight.w800)),
                           ),
                       ],
@@ -1042,20 +1070,20 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Expanded(
-              child: Text('Details', style: TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w700))),
+          Expanded(
+              child: Text(context.t('techTree:details'), style: const TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w700))),
           IconButton(
             key: const ValueKey('techFold'),
-            tooltip: 'Fold the details away',
+            tooltip: context.t('techTree:foldDetails'),
             icon: const Icon(Icons.chevron_right),
             onPressed: () => setState(() => _folded = true),
           ),
         ]),
-        const Text('Tap a technology to see what it does and to start it.',
+        Text(context.t('techTree:tapTech'),
             style: TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
         const SizedBox(height: 10),
         if (hasLibrary)
-          Text('Libraries $libraries/3 · Universities $unis · Researching ${research.busyCount}',
+          Text(context.t('techTree:libraries', args: {'libraries': libraries, 'unis': unis, 'busy': research.busyCount}),
               style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         if (star != null) ...[
           const SizedBox(height: 10),
@@ -1063,7 +1091,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             const Icon(Icons.star, size: 16, color: HudStyle.gold),
             const SizedBox(width: 6),
             Expanded(
-                child: Text('Recommended: ${TechTree.standard.byId(star)?.name}',
+                child: Text(context.t('techTree:recommended', args: {'name': '${TechTree.standard.byId(star)?.name}'}),
                     style: const TextStyle(color: HudStyle.text, fontSize: 13))),
           ]),
         ],
@@ -1107,24 +1135,26 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
     String? blocker;
     if (status == TechStatus.researched) {
-      blocker = 'Already researched.';
+      blocker = context.t('techTree:blockerResearched');
     } else if (status == TechStatus.researching) {
-      blocker = 'Being researched.';
+      blocker = context.t('techTree:blockerResearching');
     } else if (status == TechStatus.soon) {
-      blocker = 'Its effect is not built yet.';
+      blocker = context.t('techTree:blockerSoon');
     } else if (status == TechStatus.locked) {
       blocker = ResearchRules.eraUnlocked(state, me, t.era)
-          ? 'Research the requirements first.'
-          : 'Era ${EraRules.romanOf(t.era)} opens when 60% of the previous era is researched, including its key '
-              'technology (${tree.byId(TechTree.eraKeys[t.era - 1] ?? '')?.name ?? '-'}).';
+          ? context.t('techTree:blockerRequirements')
+          : context.t('techTree:blockerEra', args: {
+              'era': EraRules.romanOf(t.era),
+              'key': '${tree.byId(TechTree.eraKeys[t.era - 1] ?? '')?.name ?? '-'}',
+            });
     } else if (!hasLibrary) {
-      blocker = 'Build a library first.';
+      blocker = context.t('techTree:blockerLibrary');
     } else if (idle.isEmpty) {
       blocker = state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.university)
-          ? 'All universities are busy.'
-          : 'Build a university first.';
+          ? context.t('techTree:blockerUniversitiesBusy')
+          : context.t('techTree:blockerUniversity');
     } else if (!canPay) {
-      blocker = 'Not enough resources.';
+      blocker = context.t('techTree:blockerResources');
     }
 
     final color = TechTree3D.colorOf(status);
@@ -1145,7 +1175,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         IconButton(
           key: const ValueKey('techClose'),
           icon: Icon(side ? Icons.chevron_right : Icons.close, size: 22),
-          tooltip: side ? 'Fold the details away' : 'Close details',
+          tooltip: side ? context.t('techTree:foldDetails') : context.t('techTree:closeDetails'),
           onPressed: () => setState(() {
             if (side) {
               _folded = true;
@@ -1155,24 +1185,24 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           }),
         ),
       ]),
-      Text('${EraRules.romanOf(t.era)} · ${TechTree3D.branchNames[t.branch]}',
+      Text('${EraRules.romanOf(t.era)} · ${TechTree3D.branchName(context, t.branch)}',
           style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
       const SizedBox(height: 8),
       if (t.chapterCostShare > 0) ...[
-        Text(state.researchVictory ? 'AGI I → AGI II → victory' : 'AGI I → AGI II · victory disabled',
+        Text(state.researchVictory ? context.t('techTree:agiVictory') : context.t('techTree:agiDisabled'),
             style: const TextStyle(color: HudStyle.gold)),
-        Text('${t.chapterCostShare} × chapter', style: const TextStyle(color: HudStyle.text)),
-        if (_wholeEra(t)) const Text('Requires the whole of era VI', style: TextStyle(color: HudStyle.text)),
+        Text(context.t('techTree:chapterCost', args: {'count': t.chapterCostShare}), style: const TextStyle(color: HudStyle.text)),
+        if (_wholeEra(t)) Text(context.t('techTree:wholeEra'), style: const TextStyle(color: HudStyle.text)),
       ],
       Text(t.id == ResearchRules.victoryTech && !state.researchVictory
-          ? 'Research victory is off. Completing AGI II does not end this game.' : t.description, style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
+          ? context.t('techTree:victoryOff') : t.description, style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
       const SizedBox(height: 10),
       _cost(t, resources),
       const SizedBox(height: 8),
       Row(children: [
         const Icon(Icons.hourglass_bottom, size: 18, color: HudStyle.text),
         const SizedBox(width: 6),
-        Text('${time.now} ${time.now == 1 ? 'round' : 'rounds'}',
+        Text(context.t('techTree:roundsCount', count: time.now, args: {'count': time.now}),
             key: const ValueKey('techRounds'),
             style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w600, fontSize: 15)),
       ]),
@@ -1191,8 +1221,8 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                  '$label · ${time.base} → ${time.now} R'
-                  '${knownBy.isEmpty ? '' : ' · ${knownBy.join(', ')} knows it'}',
+                  context.t('techTree:catchUp', args: {'label': label, 'base': time.base, 'now': time.now}) +
+                      (knownBy.isEmpty ? '' : context.t('techTree:knownBy', args: {'names': knownBy.join(', ')})),
                   style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w600)),
             ),
           ]),
@@ -1200,7 +1230,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       ],
       if (missing.isNotEmpty) ...[
         const SizedBox(height: 12),
-        const Text('NEEDS',
+        Text(context.t('techTree:needs'),
             style: TextStyle(color: HudStyle.gold, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
         const SizedBox(height: 4),
         for (final r in missing)
@@ -1237,11 +1267,16 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       final unis = [for (final b in state.buildings) if (b.ownerID == me && b.type == BuildingType.university) b];
       final ranked = [...idle]..sort((a, b) => ResearchRules.turnsFor(state, me, t, university: a)
           .compareTo(ResearchRules.turnsFor(state, me, t, university: b)));
-      String where(Building u) => 'University ${unis.indexOf(u) + 1} (near ${nearestCityName(state, me, u.position).replaceFirst('Near ', '')})';
+      String where(Building u) => context.t('techTree:universityNear', args: {
+            'n': unis.indexOf(u) + 1,
+            'city': nearestCityName(state, me, u.position).replaceFirst('Near ', ''),
+          });
       Widget start(Building? u, {required bool main}) {
         final rounds = u == null ? time.now : ResearchRules.turnsFor(state, me, t, university: u);
         final press = blocker == null && u != null ? () => ref.read(gameControllerProvider).startResearchAt(u.id, t.id) : null;
-        final label = main ? 'Research \u00b7 $rounds R' : 'At ${where(u!)} \u00b7 $rounds R';
+        final label = main
+            ? context.t('techTree:researchStart', args: {'rounds': rounds})
+            : context.t('techTree:atUniversity', args: {'where': where(u!), 'rounds': rounds});
         return SizedBox(
           width: double.infinity,
           child: main
@@ -1428,10 +1463,14 @@ class _Lines extends CustomPainter {
 /// it, in the narrow column at the left (it costs no room). Where the band is
 /// too short for the whole name, only the icon shows; the name is never cut.
 class _BranchLabel extends StatelessWidget {
+  /// The English name (it is the key of the label; the key does not change with the language).
   final String name;
+
+  /// The name shown, in the current language.
+  final String label;
   final IconData icon;
 
-  const _BranchLabel({required this.name, required this.icon});
+  const _BranchLabel({required this.name, required this.label, required this.icon});
 
   static const _style = TextStyle(
       color: Color(0xCCE3C27E), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1);
@@ -1441,7 +1480,7 @@ class _BranchLabel extends StatelessWidget {
     final iconOnly = Icon(icon, size: 20, color: HudStyle.muted);
     return LayoutBuilder(builder: (context, box) {
       final text = TextPainter(
-        text: TextSpan(text: name.toUpperCase(), style: _style),
+        text: TextSpan(text: label.toUpperCase(), style: _style),
         textDirection: TextDirection.ltr,
         textScaler: MediaQuery.textScalerOf(context),
         maxLines: 1,
@@ -1454,7 +1493,7 @@ class _BranchLabel extends StatelessWidget {
         const SizedBox(height: 6),
         RotatedBox(
           quarterTurns: 3,
-          child: Text(name.toUpperCase(), key: ValueKey('branch-$name'), maxLines: 1, softWrap: false, style: _style),
+          child: Text(label.toUpperCase(), key: ValueKey('branch-$name'), maxLines: 1, softWrap: false, style: _style),
         ),
       ]);
     });

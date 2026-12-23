@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/app_texts.dart';
 import '../../widgets/upgrade_payback_view.dart';
 
 /// What one of my buildings does, in a line under its name, and for farms,
@@ -112,7 +113,7 @@ class BuildingInfo extends StatelessWidget {
             const SizedBox(width: 4),
             Text('+${shortAmount(e.value)}',
                 style: const TextStyle(color: HudStyle.good, fontSize: 13, fontWeight: FontWeight.w700)),
-            const Text(' /round', style: TextStyle(color: HudStyle.muted, fontSize: 11)),
+            Text(context.t('buildingInfo:perRound'), style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
           ]),
         );
     return Container(

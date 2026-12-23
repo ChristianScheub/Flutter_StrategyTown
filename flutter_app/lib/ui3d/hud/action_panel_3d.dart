@@ -26,6 +26,7 @@ import 'rank_widgets.dart';
 import '../theme/ui3d_theme.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/app_texts.dart';
 
 /// One thing the selection can do, worked out by asking the game's own rule
 /// on the current state (the rules return a new state and change nothing),
@@ -192,12 +193,6 @@ class ActionPanel3D extends StatefulWidget {
 
   static final _harvesters = <(ResourceType, TileType), List<UnitType>>{};
 
-  static const tileNames = {
-    TileType.grass: 'Grassland',
-    TileType.water: 'Water',
-    TileType.mountain: 'Mountains',
-    TileType.forest: 'Forest',
-  };
   static const tileEmoji = {TileType.grass: '🌿', TileType.water: '🌊', TileType.mountain: '⛰️', TileType.forest: '🌲'};
 
   static bool touch(BuildContext context) => HudStyle.isTouch(context);
@@ -778,7 +773,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 const Icon(Icons.castle_rounded, size: 16, color: Ui3dTheme.towerFire),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('In reach of an enemy tower: up to −$hit hp at the end of the round (striped tiles)',
+                  child: Text(context.t('actionPanel:towerReach', args: {'hit': hit}),
                       style: const TextStyle(color: Ui3dTheme.towerFire, fontSize: 12.5)),
                 ),
               ]),
@@ -797,7 +792,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   width: 72,
                   height: HudStyle.touch - 8,
                   child: Icon(_folded ? Icons.expand_more_rounded : Icons.expand_less_rounded,
-                      color: HudStyle.muted, semanticLabel: _folded ? 'Show actions' : 'Hide actions'),
+                      color: HudStyle.muted,
+                      semanticLabel: _folded ? context.t('actionPanel:showActions') : context.t('actionPanel:hideActions')),
                 ),
               ),
             ),
@@ -894,21 +890,22 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final portrait = big ? 52.0 : 46.0;
     final hint = type != null && amount > 0
         ? who.isEmpty
-            ? 'Nobody can harvest this yet.'
-            : 'Bring a ${who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')} to harvest it.'
+            ? context.t('actionPanel:nobodyHarvests')
+            : context.t('actionPanel:bringToHarvest', args: {
+                'units': who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')})
         : (type == ResourceType.stone || type == ResourceType.iron) && tile.canBuildMine()
-            ? 'All the ${ResourceLook.name(type!)} is taken. A Miner can still build a mine here.'
+            ? context.t('actionPanel:allTaken', args: {'resource': ResourceLook.name(type!)})
             : type == ResourceType.food && tile.type != TileType.water && tile.canBuildFarm()
-                ? 'The field is harvested. A Farmer can build a farm here.'
+                ? context.t('actionPanel:fieldHarvested')
                 : tile.type == TileType.forest
                     ? tile.canBuildOn
-                        ? 'No wood to harvest here, but you can build.'
-                        : 'No wood to harvest here.'
+                        ? context.t('actionPanel:noWoodBuild')
+                        : context.t('actionPanel:noWood')
                     : tile.canBuildOn
-                        ? 'Free land to build on.'
+                        ? context.t('actionPanel:freeLand')
                         : tile.type == TileType.water
-                            ? 'Boats sail here.'
-                            : 'Nothing to harvest here.';
+                            ? context.t('actionPanel:boatsSail')
+                            : context.t('actionPanel:nothingToHarvest');
     return Container(
       key: const ValueKey('tileCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -932,10 +929,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(
               type != null && amount > 0
-                  ? '${ActionPanel3D.tileNames[tile.type]} · ${ResourceLook.name(type)}'
+                  ? '${_tileName(context, tile.type)} · ${ResourceLook.name(type)}'
                   : tile.type == TileType.forest
-                      ? 'Forest without wood'
-                      : ActionPanel3D.tileNames[tile.type]!,
+                      ? context.t('actionPanel:forestWithoutWood')
+                      : _tileName(context, tile.type),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: big ? 17 : 15.5),
@@ -956,7 +953,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text('$amount left', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                Text(context.t('actionPanel:amountLeft', args: {'amount': amount}),
+                    style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               ]),
             ],
             const SizedBox(height: 4),
@@ -972,7 +970,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           ]),
         ),
         IconButton(
-          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
+          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
           icon: const Icon(Icons.close, color: HudStyle.text),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
           onPressed: widget.onClose,
@@ -1040,7 +1038,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 ),
                 if (!mine) ...[
                   const SizedBox(width: 6),
-                  const Text('Enemy', style: TextStyle(color: HudStyle.bad, fontSize: 12)),
+                  Text(context.t('actionPanel:enemy'), style: const TextStyle(color: HudStyle.bad, fontSize: 12)),
                 ],
               ]),
               const SizedBox(height: 4),
@@ -1051,15 +1049,15 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 if (unit != null && mine) ...[
                   _ActionPips(left: unit.actionsLeft, max: unit.maxActions),
                   if (MovementRules.strideOf(widget.gameState, unit) > 1)
-                    Text('Walks ${MovementRules.reachBudget(widget.gameState, unit)} tiles'),
+                    Text(context.t('actionPanel:walks', args: {'tiles': MovementRules.reachBudget(widget.gameState, unit)})),
                 ],
               ]),
               if (mine && unit != null && unit.spec.runway)
                 Text(NavalRules.runwayMissing(widget.gameState, unit)
-                    ? 'Needs an airfield. Only paratroopers can jump here.'
-                    : 'Runway ready for boarding and unloading.'),
+                    ? context.t('actionPanel:needsAirfield')
+                    : context.t('actionPanel:runwayReady')),
               if (mine && unit?.type == UnitType.transportHelicopter)
-                const Text('Can load and unload without a runway.'),
+                Text(context.t('actionPanel:helicopterLoads')),
               if (mine && unit != null && unit.type == UnitType.spy) SpyAction(state: widget.gameState, spy: unit),
               if (unit != null && unit.isCombatUnit) ...[
                 const SizedBox(height: 3),
@@ -1068,14 +1066,16 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 const SizedBox(height: 3),
                 UnitCounterLines(spec: unit.spec),
                 if (unit.spec.splash > 0)
-                  Text('Area attack: half damage to eligible enemies within ${unit.spec.splash} of the target.'),
+                  Text(context.t('actionPanel:areaAttack', args: {'range': unit.spec.splash})),
                 if (unit.spec.amphibious)
-                  const Text('Amphibious: landing costs one action. Keeps remaining actions.'),
+                  Text(context.t('actionPanel:amphibious')),
                 if (mine && unit.spec.hangar > 0)
-                  Text('Hangar ${AirRules.seatsUsed(widget.gameState, unit)}/${AirRules.seatsOf(widget.gameState, unit)}'),
+                  Text(context.t('actionPanel:hangar', args: {
+                    'used': AirRules.seatsUsed(widget.gameState, unit),
+                    'total': AirRules.seatsOf(widget.gameState, unit)})),
                 if (mine && unit.isAir)
                   if (AirRules.nearestBase(widget.gameState, unit) case final base?)
-                    Text('Airbase: ${base.text}'),
+                    Text(context.t('actionPanel:airbase', args: {'base': base.text})),
                 // Stealth: the medium and signature, concealed or exposed, the detection (arsenal concept, 6.4, stage 2).
                 StealthLines(state: widget.gameState, unit: unit, mine: mine),
               ],
@@ -1108,19 +1108,19 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           TextButton(
             onPressed: () => setState(() => _details = !_details),
             style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch)),
-            child: Text(_details ? 'Less' : 'Details'),
+            child: Text(_details ? context.t('actionPanel:less') : context.t('actionPanel:details')),
           )
         else if (mine)
           // On a phone the word would squeeze the name: an icon instead.
           IconButton(
             key: const ValueKey('details'),
-            tooltip: _details ? 'Less' : 'Details',
+            tooltip: _details ? context.t('actionPanel:less') : context.t('actionPanel:details'),
             onPressed: () => setState(() => _details = !_details),
             icon: Icon(_details ? Icons.expand_less_rounded : Icons.tune_rounded, color: HudStyle.gold),
             style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
           ),
         IconButton(
-          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
+          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
           onPressed: widget.onClose,
           icon: const Icon(Icons.close),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
@@ -1138,7 +1138,7 @@ class _ActionPips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: '$left of $max actions left',
+        message: context.t('actionPanel:actionsLeft', args: {'left': left, 'max': max}),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < max.clamp(0, 8); i++)
             Container(
@@ -1365,7 +1365,8 @@ class _LevelBadge extends StatelessWidget {
           border: Border.all(color: HudStyle.gold.withValues(alpha: 0.6)),
         ),
         child:
-            Text('Lv $level', style: const TextStyle(color: HudStyle.gold, fontSize: 11, fontWeight: FontWeight.w700)),
+            Text(context.t('actionPanel:level', args: {'level': level}),
+                style: const TextStyle(color: HudStyle.gold, fontSize: 11, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -1381,7 +1382,7 @@ class _Cost extends StatelessWidget {
       for (final e in cost.entries)
         if (e.value > 0) e
     ];
-    if (parts.isEmpty) return const Text('free', style: TextStyle(color: HudStyle.good, fontSize: 12));
+    if (parts.isEmpty) return Text(context.t('actionPanel:free'), style: const TextStyle(color: HudStyle.good, fontSize: 12));
     final style = TextStyle(color: short ? const Color(0xFFF08A80) : const Color(0xFFC9D0DC), fontSize: 12);
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -1396,6 +1397,13 @@ class _Cost extends StatelessWidget {
     );
   }
 }
+
+String _tileName(BuildContext context, TileType type) => switch (type) {
+      TileType.grass => context.t('actionPanel:tile.grass'),
+      TileType.water => context.t('actionPanel:tile.water'),
+      TileType.mountain => context.t('actionPanel:tile.mountain'),
+      TileType.forest => context.t('actionPanel:tile.forest'),
+    };
 
 IconData _terrainIcon(TileType type) {
   switch (type) {
@@ -1460,17 +1468,17 @@ class _MiniSwitch extends StatelessWidget {
         ),
         child: Row(mainAxisAlignment: on ? MainAxisAlignment.end : MainAxisAlignment.start, children: [
           if (on)
-            const Padding(
+            Padding(
                 padding: EdgeInsets.only(right: 4),
-                child: Text('ON', style: TextStyle(color: Color(0xFF0E1A10), fontSize: 9, fontWeight: FontWeight.w800))),
+                child: Text(context.t('actionPanel:switchOn'), style: TextStyle(color: Color(0xFF0E1A10), fontSize: 9, fontWeight: FontWeight.w800))),
           Container(
               width: 16,
               height: 16,
               decoration: BoxDecoration(color: on ? Colors.white : HudStyle.muted, shape: BoxShape.circle)),
           if (!on)
-            const Padding(
+            Padding(
                 padding: EdgeInsets.only(left: 4),
-                child: Text('OFF', style: TextStyle(color: HudStyle.muted, fontSize: 9, fontWeight: FontWeight.w800))),
+                child: Text(context.t('actionPanel:switchOff'), style: TextStyle(color: HudStyle.muted, fontSize: 9, fontWeight: FontWeight.w800))),
         ]),
       );
 }
