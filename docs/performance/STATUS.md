@@ -138,6 +138,10 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 55 | Per-country AI view construction | `AiView._owners` 1.3 % and filters of a new country's view (item 47) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | branch `claude/perf-aiview-owners`, no PR | **dropped** 06:41: 16 AOT pairs, mean -0.7 % | none |
 | 56 | Time of applying commands against deciding them (replay), and whether any behaviour-neutral way gives 2x | the small items no longer get there | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 06:55**, see the finding below | no behaviour-neutral 2x found |
 | 57 | VM garbage-collector settings | GC + runtime 24-30 % | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | report | ordered 06:47 | unknown |
+| 58 | Applying MoveUnit and UpgradeBuilding | 3.4 + 2.8 s of the 30 s late `hardRules` on the analysis machine | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 07:18 | unknown |
+| 59 | The planning pass (`findBreach`, land flood, threat model) | largest block on the deciding side | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 07:18 | unknown |
+| 60 | Applying Attack, and the round end | 1.2 + 1.2 s | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 07:18 | unknown |
+| 61 | Old against current main again, with save and load | "without behaviour change" has to hold for everything merged | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | ordered 07:18 | - |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
