@@ -20,9 +20,12 @@ on standing against it while the leader is first with 1.15 times its cities and 
 - It gives the leader no pact, alliance, deal or technology; asked, it says why.
 - With an ally, once that alliance has stood for 5 rounds (the warning everybody can see in the diplomacy window),
   it declares war on the leader, when its own army is at least 40 % of the leader's and all who stand together are
-  not weaker. It starts no other war meanwhile and makes peace with others who keep its army.
-- It declares no war on another who trails the same leader, unless that one is nearly beaten.
-- It gives that war up only when the leader's army is 1.3 times that of all of them, or four times its own.
+  not weaker. It starts no other war meanwhile and makes peace with others who keep its army. The exception is an
+  army that cannot walk to any enemy of the wars it is in: that one is used as before (`idle_army.dart`).
+- It declares no war on another who trails the same leader, unless that one is nearly beaten, and does not refuse it
+  a pact as somebody it means to attack. The idle army is never sent against it.
+- It gives that war up only when the leader's army is 1.3 times that of all of them, or four times its own, also when
+  its army cannot walk to the leader.
 
 ## Levels
 
@@ -33,9 +36,11 @@ column in `ai_levels.dart`, which is also the switch.
 ## Limits
 
 - Whoever allied with the leader before it pulled ahead stays its ally: leaving an alliance marks a player as a
-  traitor for good. In 24 test games (4 players, Hard) that was about a third of the others, so the effect is moderate:
-  among the rest, 7 % of pairs were at war with each other (15 % without the coalition) and 68 % were at war with the
-  leader (55 % without).
+  traitor for good. In 24 test games (4 players, Hard, 300 rounds) that was about a third of the others (a fifth
+  without the coalition; why it is more with it was not examined).
+- The same games, the players not allied with the leader, without and with the coalition: pairs allied 50 % and 88 %,
+  pairs at war with each other 26 % and 5 %, at war with the leader 53 % and 62 % of the time. Rounds with a runaway
+  1099 and 850. New declarations of war on a runaway did not rise (17 and 12). The sample is small.
 - The lead is counted in cities only, not in army or research.
 - The leader is a single player; an alliance that leads together does not count.
 - There is no message of its own: a leader sees the alliance and the refusals, not an announcement.
