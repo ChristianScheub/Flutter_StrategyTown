@@ -120,7 +120,7 @@ class SceneMapControls extends StatelessWidget {
                       myBuildings: input.map.buildings,
                       myUnits: input.map.units,
                       enemyBuildings: input.map.enemyBuildings ?? const [],
-                      view: MiniMapView(Offset(centre.x + 0.5, centre.y + 0.5), camera.groundCorners),
+                      view: MiniMapView(Offset(centre.x + 0.5, centre.y + 0.5), camera.groundCorners, bounded: true),
                       onJump: camera.flyTo,
                       size: miniSize,
                       land: land,

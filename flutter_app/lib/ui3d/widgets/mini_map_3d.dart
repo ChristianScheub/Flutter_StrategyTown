@@ -18,7 +18,34 @@ import '../render/world_picture.dart';
 class MiniMapView {
   final Offset centre;
   final List<Offset> corners;
-  const MiniMapView(this.centre, this.corners);
+
+  /// Whether the outline is cut to the shown world (a perspective view reaches
+  /// far beyond it and would run out of the box).
+  final bool bounded;
+  const MiniMapView(this.centre, this.corners, {this.bounded = false});
+
+  /// [polygon] cut to the rectangle [to] (Sutherland-Hodgman, one side after the other).
+  static List<Offset> cut(List<Offset> polygon, Rect to) {
+    var out = polygon;
+    // (how far a point is inside each side of the rectangle)
+    for (final inside in <double Function(Offset)>[
+      (p) => p.dx - to.left,
+      (p) => to.right - p.dx,
+      (p) => p.dy - to.top,
+      (p) => to.bottom - p.dy,
+    ]) {
+      final from = out;
+      out = [];
+      for (var i = 0; i < from.length; i++) {
+        final a = from[i], b = from[(i + 1) % from.length];
+        final da = inside(a), db = inside(b);
+        if (da >= 0) out.add(a);
+        if ((da >= 0) != (db >= 0)) out.add(Offset.lerp(a, b, da / (da - db))!);
+      }
+      if (out.isEmpty) break;
+    }
+    return out;
+  }
 
   /// The view of the classic map.
   factory MiniMapView.iso(IsoCamera camera) {
@@ -251,12 +278,19 @@ class _MiniMap3DPainter extends CustomPainter {
     // only when one of them moved.
     dots.paint(canvas, size, devicePixelRatio, _dotList(), fit);
     // What the main view shows.
-    if (view.corners.isNotEmpty) {
+    var outline = view.corners;
+    if (view.bounded && (explored.count > 0 || explored.showAll)) {
+      outline = MiniMapView.cut(
+          outline,
+          Rect.fromLTRB(explored.frameMinX.toDouble(), explored.frameMinY.toDouble(), explored.frameMaxX + 1.0,
+              explored.frameMaxY + 1.0));
+    }
+    if (outline.isNotEmpty) {
       canvas.drawPath(
-        Path()..addPolygon([for (final c in view.corners) fit.toBox(c.dx, c.dy)], true),
+        Path()..addPolygon([for (final c in outline) fit.toBox(c.dx, c.dy)], true),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4
+          ..strokeWidth = view.bounded ? 1.0 : 1.4
           ..color = const Color(0xFFE3C27E),
       );
     }

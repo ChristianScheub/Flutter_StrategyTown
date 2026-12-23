@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_scene/scene.dart';
 
 import '../scene_layer.dart';
@@ -16,6 +17,9 @@ class _FogEntry {
   SliceJob? job;
   ShapeBuffer? buffer;
 }
+
+/// The shader of the fog (see the file).
+const String fogMaterialPath = 'assets/fog.fmat';
 
 /// Fog of war on the ground: tiles the player has not explored are darkened, and
 /// with fog of war the explored tiles out of sight are dimmed. It is one
@@ -46,7 +50,15 @@ class FogLayer implements SceneLayer {
   @override
   Future<void> attach(Scene scene) async {
     _scene = scene;
-    _material = overlayMaterial(renderOrder: 3);
+    try {
+      final material = await loadFmatMaterial(fogMaterialPath);
+      await material.whenLoaded;
+      _material = material..renderOrder = 3;
+    } catch (e) {
+      // Without the cooked shader the fog only covers the ground.
+      debugPrint('Fog material failed, using a plain overlay: $e');
+      _material = overlayMaterial(renderOrder: 3);
+    }
   }
 
   @override

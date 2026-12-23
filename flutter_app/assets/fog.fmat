@@ -1,0 +1,16 @@
+// The fog of war of the realistic map: the colour and alpha of the vertices,
+// painted without depth test. The sheet lies on the ground but also veils what
+// stands there (tree crowns, rocks, mountains), with no geometry above them.
+material {
+  name: "RealisticFog",
+  shading_model: unlit,
+  blending: alpha,
+  culling: none,
+  depth_test: always,
+}
+
+fragment {
+  void Surface(inout MaterialInputs material) {
+    material.base_color = GetVertexColor();
+  }
+}

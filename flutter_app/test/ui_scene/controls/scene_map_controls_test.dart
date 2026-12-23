@@ -253,4 +253,14 @@ void main() {
     expect(tester.getBottomLeft(find.text('Position: (3, 4)')).dy, bottomLeft.dy - 50 - 10 - 8);
     expect(tester.getTopLeft(find.byKey(const ValueKey('zoomIn'))).dx, origin.dx + 100 + 10);
   });
+
+  test('the view outline on the mini map is cut to the shown world', () {
+    const world = Rect.fromLTRB(0, 0, 10, 10);
+    const inside = [Offset(2, 2), Offset(8, 2), Offset(8, 8), Offset(2, 8)];
+    expect(MiniMapView.cut(inside, world), inside);
+    final beyond = MiniMapView.cut(const [Offset(-20, -5), Offset(30, -5), Offset(14, 6), Offset(-4, 6)], world);
+    expect(beyond, isNotEmpty);
+    expect(beyond.every((p) => p.dx >= -1e-9 && p.dx <= 10 + 1e-9 && p.dy >= -1e-9 && p.dy <= 10 + 1e-9), isTrue);
+    expect(MiniMapView.cut(const [Offset(20, 20), Offset(30, 20), Offset(30, 30)], world), isEmpty);
+  });
 }
