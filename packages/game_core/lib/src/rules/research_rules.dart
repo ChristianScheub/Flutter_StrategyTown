@@ -54,8 +54,12 @@ class ResearchRules {
 
   ResearchRules._();
 
-  static bool hasLibrary(GameState state, String playerId) => state.buildings
-      .any((b) => b.ownerID == playerId && b.type == BuildingType.library);
+  static bool hasLibrary(GameState state, String playerId) =>
+      (_libraries[state.buildings] ??= {})[playerId] ??=
+          state.buildings.any((b) => b.ownerID == playerId && b.type == BuildingType.library);
+
+  // By list of buildings and player: a list of a state is never changed, and the computer players ask again and again.
+  static final Expando<Map<String, bool>> _libraries = Expando();
 
   /// Extra attack of [type] units of [playerId] (e.g. 0.15 = +15%).
   static double attackBonus(GameState state, String playerId, UnitType type,
