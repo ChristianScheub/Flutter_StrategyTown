@@ -33,7 +33,7 @@ class StartStep {
   final Map<ResourceType, int>? cost;
 
   /// The values its text is filled with.
-  final Map<String, Object?> args;
+  final Map<String, Object> args;
 
   const StartStep(this.id, {this.icon = Icons.flag_outlined, this.art, this.link, this.cost, this.args = const {}});
 }
@@ -65,12 +65,12 @@ List<String> get startPages => [for (final p in _pages) p.id];
 
 /// The cards of the start page [id]; [context] names what is in their texts.
 List<StartStep> startSteps(String id, BuildContext context) {
-  StartStep unit(String id, UnitType type, {Map<String, Object?> args = const {}}) => StartStep(id,
+  StartStep unit(String id, UnitType type, {Map<String, Object> args = const {}}) => StartStep(id,
       art: (size) => CodexArt.unit(type, size: size),
       link: CodexRef.unit(type),
       cost: UnitProfile.of(type).trainers.firstOrNull?.cost,
       args: args);
-  StartStep building(String id, BuildingType type, {Map<String, Object?> args = const {}}) => StartStep(id,
+  StartStep building(String id, BuildingType type, {Map<String, Object> args = const {}}) => StartStep(id,
       art: (size) => CodexArt.building(type, size: size),
       link: CodexRef.building(type),
       cost: baseBuildingCosts[type],
@@ -154,7 +154,7 @@ class StartSection extends CodexSection {
     ];
   }
 
-  static Map<String, Object?> _introArgs(String id) {
+  static Map<String, Object> _introArgs(String id) {
     if (id != 'economy') return const {};
     final stock = ResourcesCollection.initial();
     return {for (final r in ResourceType.values) r.name: stock.getAmount(r)};
