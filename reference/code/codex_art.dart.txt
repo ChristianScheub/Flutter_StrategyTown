@@ -1,0 +1,89 @@
+// PROTOTYPE: portraits framed by what the model really paints.
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../hud/model_icon.dart';
+import '../theme/ui3d_theme.dart';
+
+/// The painted box of each model, in units of the icon size.
+final Map<Object, Rect> codexFrames = {};
+
+Future<void> prepareCodexFrames() async {
+  const icon = 200.0, pad = 200.0;
+  const side = 600;
+  Future<void> measure(Object key, {UnitType? unit, BuildingType? building}) async {
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec)..translate(pad, pad);
+    try {
+      debugDrawModelIcon(canvas, const Size(icon, icon), unit: unit, building: building);
+    } catch (_) {
+      return;
+    }
+    final image = await rec.endRecording().toImage(side, side);
+    final data = (await image.toByteData())!.buffer.asUint8List();
+    var x0 = side, y0 = side, x1 = -1, y1 = -1;
+    for (var y = 0; y < side; y++) {
+      for (var x = 0; x < side; x++) {
+        if (data[(y * side + x) * 4 + 3] < 90) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+    image.dispose();
+    if (x1 < 0) return;
+    codexFrames[key] = Rect.fromLTRB((x0 - pad) / icon, (y0 - pad) / icon, (x1 + 1 - pad) / icon, (y1 + 1 - pad) / icon);
+  }
+
+  for (final t in UnitType.values) {
+    await measure(t, unit: t);
+  }
+  for (final b in BuildingType.values) {
+    await measure(b, building: b);
+  }
+}
+
+class CodexArt extends StatelessWidget {
+  final UnitType? unit;
+  final BuildingType? building;
+  final double size;
+  final Color owner;
+  const CodexArt.unit(UnitType this.unit, {super.key, required this.size, this.owner = Ui3dTheme.ownColor}) : building = null;
+  const CodexArt.building(BuildingType this.building, {super.key, required this.size, this.owner = Ui3dTheme.ownColor})
+      : unit = null;
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: size, child: CustomPaint(painter: _CodexArtPainter(unit, building, owner)));
+}
+
+class _CodexArtPainter extends CustomPainter {
+  final UnitType? unit;
+  final BuildingType? building;
+  final Color owner;
+  _CodexArtPainter(this.unit, this.building, this.owner);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = codexFrames[unit ?? building] ?? const Rect.fromLTWH(0, 0, 1, 1);
+    final longest = r.width > r.height ? r.width : r.height;
+    // Small models are enlarged, but not without limit.
+    final k = (1.0 / longest).clamp(0.6, 2.2);
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(k);
+    canvas.translate(-r.center.dx * size.width, -r.center.dy * size.height);
+    try {
+      debugDrawModelIcon(canvas, size, unit: unit, building: building, owner: owner);
+    } catch (_) {
+      // a model that cannot be made out of context stays empty
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CodexArtPainter old) => old.unit != unit || old.building != building || old.owner != owner;
+}

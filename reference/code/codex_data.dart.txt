@@ -1,0 +1,210 @@
+// PROTOTYPE (design mock-up, not for merging). Everything numeric is read from
+// the game's own tables and rules; only the one-line texts are written here.
+import 'package:game_core/game_core.dart';
+
+/// The page the encyclopedia opens on.
+enum CodexTab {
+  units('Units'),
+  buildings('Buildings'),
+  research('Research'),
+  scenarios('Scenarios'),
+  rules('Rules');
+
+  final String label;
+  const CodexTab(this.label);
+}
+
+/// One thing that can be looked up.
+class CodexRef {
+  final CodexTab tab;
+  final UnitType? unit;
+  final BuildingType? building;
+  final String? tech;
+  final String? scenario;
+  final String? rule;
+
+  const CodexRef.unit(this.unit)
+      : tab = CodexTab.units,
+        building = null,
+        tech = null,
+        scenario = null,
+        rule = null;
+  const CodexRef.building(this.building)
+      : tab = CodexTab.buildings,
+        unit = null,
+        tech = null,
+        scenario = null,
+        rule = null;
+  const CodexRef.tech(this.tech)
+      : tab = CodexTab.research,
+        unit = null,
+        building = null,
+        scenario = null,
+        rule = null;
+  const CodexRef.scenario(this.scenario)
+      : tab = CodexTab.scenarios,
+        unit = null,
+        building = null,
+        tech = null,
+        rule = null;
+  const CodexRef.rule(this.rule)
+      : tab = CodexTab.rules,
+        unit = null,
+        building = null,
+        tech = null,
+        scenario = null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CodexRef &&
+      other.tab == tab &&
+      other.unit == unit &&
+      other.building == building &&
+      other.tech == tech &&
+      other.scenario == scenario &&
+      other.rule == rule;
+
+  @override
+  int get hashCode => Object.hash(tab, unit, building, tech, scenario, rule);
+}
+
+enum UnitGroup {
+  civilian('Civilian'),
+  infantry('Infantry'),
+  ranged('Ranged'),
+  cavalry('Cavalry'),
+  siege('Siege'),
+  armour('Armour'),
+  navy('Navy'),
+  air('Air'),
+  missiles('Missiles'),
+  covert('Covert');
+
+  final String label;
+  const UnitGroup(this.label);
+}
+
+abstract final class CodexData {
+  /// Every unit a player can have (the tower's virtual attacker is none).
+  static final units = [for (final t in UnitType.values) if (t != UnitType.virtualTower) t];
+
+  static UnitGroup groupOf(UnitType t) {
+    final s = UnitSpecs.of(t);
+    if (s.role == CombatRole.missile) return UnitGroup.missiles;
+    if (s.domain == UnitDomain.water) return UnitGroup.navy;
+    if (s.domain == UnitDomain.air) return UnitGroup.air;
+    if (t == UnitType.commander) return UnitGroup.infantry;
+    return switch (s.role) {
+      CombatRole.footman || CombatRole.pikeman => UnitGroup.infantry,
+      CombatRole.ranged || CombatRole.machineGun || CombatRole.antiArmour => UnitGroup.ranged,
+      CombatRole.cavalry => UnitGroup.cavalry,
+      CombatRole.siege || CombatRole.gas => UnitGroup.siege,
+      CombatRole.armour => UnitGroup.armour,
+      CombatRole.infiltrator => UnitGroup.covert,
+      _ => UnitGroup.civilian,
+    };
+  }
+
+  static Technology? unlockerOf(UnitType t) =>
+      TechTree.standard.technologies.where((x) => x.unlocksUnits.contains(t)).firstOrNull;
+
+  static Technology? techById(String id) =>
+      TechTree.standard.technologies.where((x) => x.id == id).firstOrNull;
+
+  static int eraOfUnit(UnitType t) => unlockerOf(t)?.era ?? 1;
+
+  /// The buildings that train [t] and what they charge at level 1.
+  static List<(BuildingType, Map<ResourceType, int>)> trainersOf(UnitType t) {
+    final out = <(BuildingType, Map<ResourceType, int>)>[];
+    for (final type in const [
+      BuildingType.cityCenter,
+      BuildingType.barracks,
+      BuildingType.harbour,
+      BuildingType.airfield,
+      BuildingType.missileSilo,
+    ]) {
+      var b = Building.create(type, const Position(x: 0, y: 0), ownerID: '');
+      // The knight needs a barracks of level 3.
+      if (t == UnitType.knight && type == BuildingType.barracks) {
+        b = b.copyWith(level: 3);
+      }
+      final trainer = b as UnitTrainer;
+      if (trainer.canTrainUnit(t)) out.add((type, trainer.getTrainingCost(t)));
+    }
+    return out;
+  }
+
+  /// The upgrade chain [t] belongs to, oldest first (just [t] if it has none).
+  static List<UnitType> chainOf(UnitType t) {
+    var first = t;
+    while (true) {
+      final before = units.where((u) => UnitSpecs.of(u).successor == first).firstOrNull;
+      if (before == null) break;
+      first = before;
+    }
+    final out = [first];
+    while (UnitSpecs.of(out.last).successor != null) {
+      out.add(UnitSpecs.of(out.last).successor!);
+    }
+    return out;
+  }
+
+  /// The unit that stands for a role in the matchup chips.
+  static const roleFace = <CombatRole, UnitType>{
+    CombatRole.footman: UnitType.soldierTroop,
+    CombatRole.pikeman: UnitType.pikeman,
+    CombatRole.ranged: UnitType.archer,
+    CombatRole.machineGun: UnitType.machineGunTeam,
+    CombatRole.antiArmour: UnitType.antiTankGun,
+    CombatRole.cavalry: UnitType.knight,
+    CombatRole.siege: UnitType.cannon,
+    CombatRole.gas: UnitType.gasArtillery,
+    CombatRole.armour: UnitType.tank,
+    CombatRole.helicopter: UnitType.attackHelicopter,
+    CombatRole.fighter: UnitType.fighter,
+    CombatRole.bomber: UnitType.bomber,
+    CombatRole.drone: UnitType.combatDrone,
+    CombatRole.warship: UnitType.warship,
+    CombatRole.escort: UnitType.destroyer,
+    CombatRole.submarine: UnitType.submarine,
+  };
+
+  /// The one written sentence per unit (a test would require one for each).
+  static String unitText(UnitType t) =>
+      const {
+        UnitType.settler: 'Founds a new city where you want it.',
+        UnitType.farmer: 'Harvests food and builds farms.',
+        UnitType.lumberjack: 'Harvests wood and builds lumber camps.',
+        UnitType.miner: 'Harvests stone and iron and builds mines.',
+        UnitType.architect: 'Builds city buildings, dams and follows your build plan.',
+        UnitType.spy: 'Slips unseen into foreign land and looks around.',
+        UnitType.commander: 'Leads troops and builds barracks in the field.',
+        UnitType.soldierTroop: 'Cheap all-round infantry.',
+        UnitType.knight: 'Heavy cavalry that hits hard and takes hits.',
+        UnitType.archer: 'Shoots from three tiles away, fragile up close.',
+        UnitType.pikeman: 'Holds off cavalry.',
+        UnitType.cannon: 'Long-range siege gun. Cracks towers and walls, weak when caught.',
+        UnitType.catapult: 'Early siege engine against buildings.',
+        UnitType.howitzer: 'Heavier siege gun with a longer reach.',
+        UnitType.selfPropelledGun: 'Artillery that moves and fires in the same round.',
+        UnitType.ram: 'Smashes walls and buildings. Cannot capture them.',
+        UnitType.rider: 'Fast scout on horseback.',
+        UnitType.tank: 'Fast armoured attacker.',
+      }[t] ??
+      '${UnitSpecs.of(t).name}: ${groupOf(t).label.toLowerCase()} unit.';
+
+  static const rules = <(String, String, String)>[
+    ('turns', 'Turns & resources', 'Wood, stone, iron, food'),
+    ('cities', 'Cities & housing', 'Levels, people, city tiles'),
+    ('borders', 'Borders & territory', 'Who owns which land'),
+    ('combat', 'Combat & counters', 'Damage, defence, matchups'),
+    ('veterans', 'Veterans', 'Experience and ranks'),
+    ('eras', 'Research & eras', 'Six eras, catching up, mastery'),
+    ('diplomacy', 'Diplomacy & deals', 'War, peace, alliances, trade'),
+    ('events', 'Events & weather', 'Drought, flood, plague, ruins'),
+    ('fog', 'Fog of war & stealth', 'What you can see'),
+    ('seaair', 'Sea & air', 'Boats, fuel, airfields'),
+    ('missiles', 'Missiles & the bomb', 'Silos, defence, warheads'),
+    ('victory', 'Victory', 'Conquest and research victory'),
+  ];
+}

@@ -1,0 +1,1375 @@
+// PROTOTYPE (design mock-up, not for merging): the encyclopedia in the look of
+// the HUD windows. Phone: list -> page. Wide screen: list beside the page.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
+
+import '../../utils/amounts.dart';
+import '../hud/building_info.dart';
+import '../hud/hud_nav.dart';
+import '../hud/hud_style.dart';
+import '../hud/hud_window.dart';
+import '../hud/model_icon.dart' show ResourceIcon;
+import '../hud/rank_widgets.dart';
+import 'codex_art.dart';
+import 'codex_data.dart';
+
+const _card = Color(0x0FFFFFFF);
+const _tile = Color(0xFF18212F);
+
+class CodexWindow extends StatefulWidget {
+  final GameState? state;
+
+  /// The entry that is open (null: the tab's list only).
+  final CodexRef? initial;
+  final CodexTab tab;
+  final UnitGroup? group;
+  final String query;
+
+  const CodexWindow({super.key, this.state, this.initial, this.tab = CodexTab.units, this.group, this.query = ''});
+
+  static Future<void> open(BuildContext context,
+          {GameState? state, CodexRef? target, CodexTab tab = CodexTab.units, UnitGroup? group, String query = ''}) =>
+      HudWindow.show(
+        context,
+        CodexWindow(state: state, initial: target, tab: target?.tab ?? tab, group: group, query: query),
+        door: HudDoor.more,
+      );
+
+  @override
+  State<CodexWindow> createState() => _CodexWindowState();
+}
+
+class _CodexWindowState extends State<CodexWindow> {
+  late CodexTab _tab = widget.tab;
+  late CodexRef? _open = widget.initial;
+  late UnitGroup? _group = widget.group;
+  late String _query = widget.query;
+  final _selectedRow = GlobalKey();
+  final _selectedChip = GlobalKey();
+
+  GameState? get state => widget.state;
+  String get me => state?.currentPlayerId ?? '';
+  Set<String> get done => state?.researchOf(me).completed.toSet() ?? const <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _selectedRow.currentContext;
+      if (c != null) Scrollable.ensureVisible(c, alignment: 0.3);
+      final chip = _selectedChip.currentContext;
+      if (chip != null) Scrollable.ensureVisible(chip, alignment: 0.5);
+    });
+  }
+
+  void _go(CodexRef r) => setState(() {
+        _tab = r.tab;
+        _open = r;
+        _query = '';
+      });
+
+  // ---------------------------------------------------------------- frame
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final shown = wide ? (_open ?? (_query.isEmpty ? _firstOf(_tab) : _firstHit())) : _open;
+    return HudWindow(
+      title: 'Encyclopedia',
+      icon: Icons.auto_stories_outlined,
+      maxWidth: wide ? 1120 : 560,
+      child: wide
+          ? Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                child: Row(children: [
+                  for (final t in CodexTab.values)
+                    Padding(padding: const EdgeInsets.only(right: 8), child: _tabPill(t)),
+                  const Spacer(),
+                  SizedBox(width: 280, child: _search()),
+                ]),
+              ),
+              const Divider(height: 1, color: HudStyle.rim),
+              Expanded(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  SizedBox(
+                    width: 330,
+                    child: Column(children: [
+                      if (_tab == CodexTab.units && _query.isEmpty) _filters(wide),
+                      Expanded(child: _list(shown, wide)),
+                    ]),
+                  ),
+                  Container(width: 1, color: HudStyle.rim),
+                  Expanded(child: shown == null ? const SizedBox() : _page(shown, wide)),
+                ]),
+              ),
+            ])
+          : (shown == null
+              ? Column(children: [
+                  Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 8), child: _search()),
+                  _tabStrip(),
+                  if (_tab == CodexTab.units && _query.isEmpty) _filters(wide),
+                  Expanded(child: _list(null, wide)),
+                ])
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  TextButton.icon(
+                    onPressed: () => setState(() => _open = null),
+                    icon: const Icon(Icons.chevron_left),
+                    label: Text(shown.tab.label),
+                  ),
+                  Expanded(child: _page(shown, wide)),
+                ])),
+    );
+  }
+
+  CodexRef? _firstHit() {
+    final q = _query.toLowerCase();
+    bool hit(String s) => s.toLowerCase().contains(q);
+    for (final t in CodexData.units) {
+      if (hit(UnitSpecs.of(t).name)) return CodexRef.unit(t);
+    }
+    for (final b in BuildingType.values) {
+      if (hit(BuildingSpecs.of(b).name)) return CodexRef.building(b);
+    }
+    for (final t in TechTree.standard.technologies) {
+      if (hit(t.name) || hit(t.description)) return CodexRef.tech(t.id);
+    }
+    return null;
+  }
+
+  CodexRef? _firstOf(CodexTab t) => switch (t) {
+        CodexTab.units => const CodexRef.unit(UnitType.settler),
+        CodexTab.buildings => const CodexRef.building(BuildingType.cityCenter),
+        CodexTab.research => const CodexRef.tech('tools'),
+        CodexTab.scenarios => CodexRef.scenario(ScenarioCatalog.all.first.id),
+        CodexTab.rules => const CodexRef.rule('combat'),
+      };
+
+  static const _tabIcons = {
+    CodexTab.units: Icons.groups_outlined,
+    CodexTab.buildings: Icons.domain_outlined,
+    CodexTab.research: Icons.science_outlined,
+    CodexTab.scenarios: Icons.map_outlined,
+    CodexTab.rules: Icons.menu_book_outlined,
+  };
+
+  void _setTab(CodexTab t) => setState(() {
+        _tab = t;
+        _open = null;
+        _query = '';
+      });
+
+  Widget _tabPill(CodexTab t) {
+    final on = t == _tab && _query.isEmpty;
+    return Material(
+      color: on ? const Color(0x33E3C27E) : const Color(0x14FFFFFF),
+      shape: StadiumBorder(side: BorderSide(color: on ? HudStyle.gold : HudStyle.rim)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () => _setTab(t),
+        child: Container(
+          height: HudStyle.touch,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(_tabIcons[t], size: 18, color: on ? HudStyle.gold : HudStyle.muted),
+            const SizedBox(width: 6),
+            Text(t.label,
+                style: TextStyle(color: on ? HudStyle.gold : HudStyle.text, fontWeight: on ? FontWeight.w800 : FontWeight.w500)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// Phone: all five always in sight, icon over word.
+  Widget _tabStrip() => Container(
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HudStyle.rim))),
+        child: Row(children: [
+          for (final t in CodexTab.values)
+            Expanded(
+              child: InkWell(
+                onTap: () => _setTab(t),
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    border: Border(
+                        bottom: BorderSide(color: t == _tab && _query.isEmpty ? HudStyle.gold : Colors.transparent, width: 2.5)),
+                  ),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(_tabIcons[t], size: 20, color: t == _tab && _query.isEmpty ? HudStyle.gold : HudStyle.muted),
+                    const SizedBox(height: 3),
+                    Text(t.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: t == _tab && _query.isEmpty ? HudStyle.gold : HudStyle.muted)),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+      );
+
+  Widget _search() => TextFormField(
+        initialValue: _query,
+        onChanged: (v) => setState(() {
+          _query = v;
+          _open = null;
+        }),
+        style: const TextStyle(color: HudStyle.text, fontSize: 14.5),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search, color: HudStyle.muted, size: 20),
+          hintText: 'Search everything…',
+          hintStyle: const TextStyle(color: HudStyle.muted),
+          filled: true,
+          isDense: true,
+          fillColor: const Color(0xFF1D2736),
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+          enabledBorder:
+              OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: HudStyle.rim)),
+          focusedBorder:
+              OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: HudStyle.gold)),
+        ),
+      );
+
+  Widget _filters(bool wide) {
+    Widget chip(String label, UnitGroup? g) {
+      final on = _group == g;
+      return Padding(
+        key: on ? _selectedChip : null,
+        padding: const EdgeInsets.only(right: 6),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => _group = g),
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: on ? const Color(0x33E3C27E) : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: on ? HudStyle.gold : const Color(0x33FFFFFF)),
+            ),
+            child: Center(widthFactor: 1, child: Text(label,
+                style: TextStyle(fontSize: 12.5, color: on ? HudStyle.gold : HudStyle.muted, fontWeight: FontWeight.w700))),
+          ),
+        ),
+      );
+    }
+
+    final chips = [chip('All', null), for (final g in UnitGroup.values) chip(g.label, g)];
+    if (wide) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 4, 6),
+        child: Align(alignment: Alignment.centerLeft, child: Wrap(runSpacing: 6, children: chips)),
+      );
+    }
+    return SizedBox(
+      height: 48,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+        child: Row(children: chips),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- lists
+
+  Widget _list(CodexRef? selected, bool wide) {
+    final rows = _query.isNotEmpty ? _results(selected, wide) : _rows(selected, wide);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
+    );
+  }
+
+  Widget _header(String text, [String? right]) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+        child: Row(children: [
+          Expanded(
+            child: Text(text.toUpperCase(),
+                style: const TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+          ),
+          if (right != null) Text(right, style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+        ]),
+      );
+
+  Widget _row({
+    required CodexRef ref,
+    required CodexRef? selected,
+    required bool wide,
+    required Widget art,
+    required String title,
+    required String subtitle,
+    String? era,
+    bool? unlocked,
+  }) {
+    final on = ref == selected;
+    return Padding(
+      key: on ? _selectedRow : null,
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: on ? const Color(0x2EE3C27E) : _card,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? HudStyle.gold : const Color(0x22FFFFFF))),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _go(ref),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+            child: Row(children: [
+              _Disc(size: 44, child: art),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: HudStyle.text, fontSize: 14.5, fontWeight: FontWeight.w700)),
+                  Text(subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+                ]),
+              ),
+              if (unlocked == false)
+                const Padding(
+                    padding: EdgeInsets.only(right: 8), child: Icon(Icons.lock_outline, size: 15, color: HudStyle.muted)),
+              if (era != null) _EraBadge(era),
+              if (!wide) const Icon(Icons.chevron_right, color: HudStyle.muted, size: 20),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _unitRow(UnitType t, CodexRef? selected, bool wide) {
+    final s = UnitSpecs.of(t);
+    return _row(
+      ref: CodexRef.unit(t),
+      selected: selected,
+      wide: wide,
+      art: CodexArt.unit(t, size: 34),
+      title: s.name,
+      subtitle: s.role == CombatRole.none ? CodexData.groupOf(t).label : '${s.role.label}${_reach(t)}',
+      era: EraRules.romanOf(CodexData.eraOfUnit(t)),
+      unlocked: state == null ? null : ResearchRules.canTrain(state!, me, t),
+    );
+  }
+
+  String _reach(UnitType t) {
+    final range = UnitFactory.createUnit(t, const Position(x: 0, y: 0), ownerID: '').combatCapability?.attackRange ?? 1;
+    return range > 1 ? ' · range $range' : '';
+  }
+
+  Widget _buildingRow(BuildingType b, CodexRef? selected, bool wide) => _row(
+        ref: CodexRef.building(b),
+        selected: selected,
+        wide: wide,
+        art: CodexArt.building(b, size: 36),
+        title: BuildingSpecs.of(b).name,
+        subtitle: BuildingInfo.role(b),
+        unlocked: state == null ? null : (buildingRequiresTech[b] == null || done.contains(buildingRequiresTech[b])),
+      );
+
+  Widget _techRow(Technology t, CodexRef? selected, bool wide) => _row(
+        ref: CodexRef.tech(t.id),
+        selected: selected,
+        wide: wide,
+        art: Icon(done.contains(t.id) ? Icons.check : Icons.science_outlined,
+            color: done.contains(t.id) ? HudStyle.gold : HudStyle.muted, size: 22),
+        title: t.name,
+        subtitle: t.description,
+        era: EraRules.romanOf(t.era),
+      );
+
+  Widget _ruleRow((String, String, String) r, CodexRef? selected, bool wide) => _row(
+        ref: CodexRef.rule(r.$1),
+        selected: selected,
+        wide: wide,
+        art: Icon(_ruleIcons[r.$1], color: HudStyle.gold, size: 22),
+        title: r.$2,
+        subtitle: r.$3,
+      );
+
+  static const _ruleIcons = {
+    'turns': Icons.hourglass_bottom,
+    'cities': Icons.location_city_outlined,
+    'borders': Icons.fence,
+    'combat': Icons.shield_outlined,
+    'veterans': Icons.military_tech_outlined,
+    'eras': Icons.science_outlined,
+    'diplomacy': Icons.handshake_outlined,
+    'events': Icons.thunderstorm_outlined,
+    'fog': Icons.visibility_off_outlined,
+    'seaair': Icons.sailing_outlined,
+    'missiles': Icons.rocket_launch_outlined,
+    'victory': Icons.emoji_events_outlined,
+  };
+
+  List<Widget> _rows(CodexRef? selected, bool wide) {
+    switch (_tab) {
+      case CodexTab.units:
+        return [
+          for (final g in UnitGroup.values)
+            if (_group == null || _group == g) ...[
+              _header(g.label, '${CodexData.units.where((t) => CodexData.groupOf(t) == g).length}'),
+              for (final t in CodexData.units.where((t) => CodexData.groupOf(t) == g).toList()
+                ..sort((a, b) => CodexData.eraOfUnit(a) != CodexData.eraOfUnit(b)
+                    ? CodexData.eraOfUnit(a) - CodexData.eraOfUnit(b)
+                    : a.index - b.index))
+                _unitRow(t, selected, wide),
+            ],
+        ];
+      case CodexTab.buildings:
+        return [for (final b in BuildingType.values) _buildingRow(b, selected, wide)];
+      case CodexTab.research:
+        return [
+          for (final era in EraRules.eras) ...[
+            _header('${era.roman} · ${era.name}', '${TechTree.standard.technologies.where((t) => t.era == era.number).length}'),
+            for (final t in TechTree.standard.technologies.where((t) => t.era == era.number)) _techRow(t, selected, wide),
+          ],
+        ];
+      case CodexTab.scenarios:
+        return [
+          const SizedBox(height: 4),
+          for (final s in ScenarioCatalog.all)
+            _row(
+              ref: CodexRef.scenario(s.id),
+              selected: selected,
+              wide: wide,
+              art: const Icon(Icons.map_outlined, color: HudStyle.gold, size: 24),
+              title: s.title,
+              subtitle: s.blurb,
+            ),
+        ];
+      case CodexTab.rules:
+        return [const SizedBox(height: 4), for (final r in CodexData.rules) _ruleRow(r, selected, wide)];
+    }
+  }
+
+  List<Widget> _results(CodexRef? selected, bool wide) {
+    final q = _query.toLowerCase();
+    bool hit(String s) => s.toLowerCase().contains(q);
+    final units = CodexData.units.where((t) => hit(UnitSpecs.of(t).name)).toList();
+    final buildings = BuildingType.values.where((b) => hit(BuildingSpecs.of(b).name)).toList();
+    final techs = TechTree.standard.technologies.where((t) => hit(t.name) || hit(t.description)).toList();
+    final rules = CodexData.rules.where((r) => hit(r.$2) || hit(r.$3)).toList();
+    return [
+      if (units.isNotEmpty) ...[_header('Units', '${units.length}'), for (final t in units) _unitRow(t, selected, wide)],
+      if (buildings.isNotEmpty) ...[
+        _header('Buildings', '${buildings.length}'),
+        for (final b in buildings) _buildingRow(b, selected, wide)
+      ],
+      if (techs.isNotEmpty) ...[_header('Research', '${techs.length}'), for (final t in techs) _techRow(t, selected, wide)],
+      if (rules.isNotEmpty) ...[_header('Rules', '${rules.length}'), for (final r in rules) _ruleRow(r, selected, wide)],
+      if (units.isEmpty && buildings.isEmpty && techs.isEmpty && rules.isEmpty)
+        const Padding(padding: EdgeInsets.all(20), child: Text('Nothing found.', style: TextStyle(color: HudStyle.muted))),
+    ];
+  }
+
+  // ---------------------------------------------------------------- pages
+
+  Widget _page(CodexRef r, bool wide) => SingleChildScrollView(
+        key: ValueKey(r.hashCode),
+        padding: EdgeInsets.fromLTRB(wide ? 22 : 14, wide ? 18 : 2, wide ? 22 : 14, 20),
+        child: switch (r.tab) {
+          CodexTab.units => _unitPage(r.unit!, wide),
+          CodexTab.buildings => _buildingPage(r.building!, wide),
+          CodexTab.research => _techPage(CodexData.techById(r.tech!)!, wide),
+          CodexTab.scenarios => _scenarioPage(ScenarioCatalog.byId(r.scenario!)!, wide),
+          CodexTab.rules => _rulePage(r.rule!, wide),
+        },
+      );
+
+  Widget _unitPage(UnitType t, bool wide) {
+    final s = UnitSpecs.of(t);
+    final unit = UnitFactory.createUnit(t, const Position(x: 0, y: 0), ownerID: '');
+    final c = unit.combatCapability;
+    final tech = CodexData.unlockerOf(t);
+    final trainers = CodexData.trainersOf(t);
+    final can = state == null ? null : ResearchRules.canTrain(state!, me, t);
+    final info = UnitCounterInfo.of(s);
+    final chain = CodexData.chainOf(t);
+    final buildingNames = trainers.map((x) => BuildingSpecs.of(x.$1).name).join(' or ');
+
+    final hero = _Hero(
+      wide: wide,
+      art: CodexArt.unit(t, size: wide ? 118 : 84),
+      title: s.name,
+      chips: [
+        if (s.role != CombatRole.none) _Pill(s.role.label, icon: Icons.shield_outlined),
+        _Pill('${EraRules.romanOf(CodexData.eraOfUnit(t))} ${EraRules.nameOf(CodexData.eraOfUnit(t))}'),
+      ],
+      status: can == null
+          ? null
+          : can
+              ? _Status(Icons.check_circle, HudStyle.good, 'You can train it in a $buildingNames')
+              : _Status(Icons.lock_outline, HudStyle.gold, 'Needs research: ${tech?.name}'),
+      text: CodexData.unitText(t),
+    );
+
+    final stats = _StatGrid(columns: wide ? 6 : 3, stats: [
+      if (c != null) (Icons.gps_fixed, '${c.attackValue}', 'Attack'),
+      if (c != null) (Icons.shield_outlined, '${c.defenseValue}', 'Defence'),
+      if (c != null) (Icons.favorite_border, '${c.maxHealth}', 'Health'),
+      if (c != null && c.attackRange > 1) (Icons.straighten, '${c.attackRange}', 'Range'),
+      (Icons.directions_walk, '${unit.maxActions}', 'Actions'),
+      (Icons.restaurant, '${s.upkeep}', 'Food / round'),
+    ]);
+
+    final traits = [
+      if (s.buildingDamage > 0) _Pill('×${s.buildingDamage} against buildings', icon: Icons.domain_disabled, tone: HudStyle.good),
+      if (s.buildingDamage > 0 && !s.captures) const _Pill('Cannot capture', icon: Icons.block),
+      if (s.hitsAir) const _Pill('Hits aircraft', icon: Icons.flight),
+      if (s.splash > 0) const _Pill('Area attack', icon: Icons.blur_on),
+    ];
+
+    final cost = trainers.isEmpty
+        ? null
+        : _Block('Cost', child: _Cost(trainers.first.$2, note: 'level 1 ${BuildingSpecs.of(trainers.first.$1).name}'));
+
+    Widget matchColumn(String title, Color tone, List<CounterEntry> entries) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: TextStyle(color: tone, fontSize: 12.5, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            if (entries.isEmpty) const Text('—', style: TextStyle(color: HudStyle.muted)),
+            for (final e in entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(children: [
+                  if (CodexData.roleFace[e.role] case final face?) _Disc(size: 30, child: CodexArt.unit(face, size: 24)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(e.role.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: HudStyle.text, fontSize: 13))),
+                  Text('×${e.factor}', style: TextStyle(color: tone, fontSize: 13, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+          ],
+        );
+
+    final matchups = info == null
+        ? null
+        : _Block('Matchups',
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: matchColumn('Strong against', HudStyle.good, info.strongAgainst)),
+              const SizedBox(width: 18),
+              Expanded(child: matchColumn('Weak against', HudStyle.bad, info.weakAgainst)),
+            ]));
+
+    final path = chain.length < 2
+        ? null
+        : _Block('Upgrade path',
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (var i = 0; i < chain.length; i++) ...[
+                if (i > 0)
+                  const Padding(
+                      padding: EdgeInsets.only(top: 18), child: Icon(Icons.arrow_forward, size: 14, color: HudStyle.muted)),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _go(CodexRef.unit(chain[i])),
+                    child: Column(children: [
+                      _Disc(size: 50, ring: chain[i] == t ? HudStyle.gold : null, child: CodexArt.unit(chain[i], size: 40)),
+                      const SizedBox(height: 4),
+                      Text(UnitSpecs.of(chain[i]).name,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: TextStyle(
+                              color: chain[i] == t ? HudStyle.gold : HudStyle.text,
+                              fontSize: 11.5,
+                              height: 1.15,
+                              fontWeight: FontWeight.w700)),
+                      Text(EraRules.romanOf(CodexData.eraOfUnit(chain[i])),
+                          style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+                    ]),
+                  ),
+                ),
+              ],
+            ]));
+
+    final links = _Block('Connected',
+        child: Column(children: [
+          if (tech != null)
+            _Link(
+              art: const Icon(Icons.science_outlined, color: HudStyle.gold, size: 22),
+              kicker: 'Unlocked by research',
+              title: tech.name,
+              onTap: () => _go(CodexRef.tech(tech.id)),
+            ),
+          for (final tr in trainers)
+            _Link(
+              art: CodexArt.building(tr.$1, size: 34),
+              kicker: 'Trained in',
+              title: BuildingSpecs.of(tr.$1).name,
+              onTap: () => _go(CodexRef.building(tr.$1)),
+            ),
+        ]));
+
+    return _layout(wide,
+        hero: hero,
+        stats: stats,
+        traits: traits,
+        left: [if (matchups != null) matchups, if (path != null) path],
+        right: [if (cost != null) cost, links]);
+  }
+
+  /// Hero, numbers, traits; below, two columns on a wide screen, one on a phone.
+  Widget _layout(bool wide,
+      {required Widget hero, Widget? stats, List<Widget> traits = const [], required List<Widget> left, required List<Widget> right}) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      hero,
+      if (stats != null) ...[const SizedBox(height: 12), stats],
+      if (traits.isNotEmpty) ...[const SizedBox(height: 8), Wrap(spacing: 6, runSpacing: 6, children: traits)],
+      if (wide)
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(flex: 6, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left)),
+          const SizedBox(width: 14),
+          Expanded(flex: 5, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right)),
+        ])
+      else ...[
+        ...right.take(1),
+        ...left,
+        ...right.skip(1),
+      ],
+    ]);
+  }
+
+  Widget _buildingPage(BuildingType type, bool wide) {
+    final spec = BuildingSpecs.of(type);
+    final b = Building.create(type, const Position(x: 0, y: 0), ownerID: '');
+    final need = buildingRequiresTech[type];
+    final built = need == null || done.contains(need);
+    final max = maxBuildingLevels[type];
+    final where = CityArea.cityOnly.contains(type)
+        ? 'City tiles'
+        : CityArea.outsideOnly.contains(type)
+            ? 'Outside the city'
+            : 'City or land';
+    final hero = _Hero(
+      wide: wide,
+      art: CodexArt.building(type, size: wide ? 118 : 84),
+      title: spec.name,
+      chips: [
+        _Pill(where, icon: Icons.place_outlined),
+        _Pill(max == null ? 'No level limit' : 'Up to level $max', icon: Icons.stairs_outlined),
+      ],
+      status: state == null
+          ? null
+          : built
+              ? const _Status(Icons.check_circle, HudStyle.good, 'You can build it')
+              : _Status(Icons.lock_outline, HudStyle.gold, 'Needs research: ${CodexData.techById(need)?.name}'),
+      text: '${BuildingInfo.role(type)}.',
+    );
+    final cost = _Block('Cost to build', child: _Cost(baseBuildingCosts[type] ?? const {}));
+    final trainer = b is UnitTrainer ? b.copyWith(level: 3) as UnitTrainer : null;
+    Widget? trains;
+    if (trainer != null) {
+      final all = [...trainer.trainableUnits]..sort((x, y) => CodexData.eraOfUnit(x) - CodexData.eraOfUnit(y));
+      final open = state == null ? all : all.where((u) => ResearchRules.canTrain(state!, me, u)).toList();
+      final shown = [...open, ...all.where((u) => !open.contains(u))].take(wide ? 15 : 8).toList();
+      trains = _Block('Trains ${all.length} units',
+          trailing: state == null ? null : '${open.length} unlocked',
+          child: LayoutBuilder(builder: (context, size) {
+            final cols = wide ? 5 : 4;
+            final w = (size.maxWidth - (cols - 1) * 8) / cols;
+            return Wrap(spacing: 8, runSpacing: 10, children: [
+              for (final u in shown)
+                SizedBox(
+                  width: w,
+                  child: InkWell(
+                    onTap: () => _go(CodexRef.unit(u)),
+                    child: Opacity(
+                      opacity: open.contains(u) ? 1 : 0.45,
+                      child: Column(children: [
+                        _Disc(size: 48, child: CodexArt.unit(u, size: 38)),
+                        const SizedBox(height: 4),
+                        Text(UnitSpecs.of(u).name,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: HudStyle.text, fontSize: 11, height: 1.15)),
+                      ]),
+                    ),
+                  ),
+                ),
+              if (all.length > shown.length)
+                SizedBox(
+                  width: w,
+                  child: Column(children: [
+                    _Disc(
+                        size: 48,
+                        child: Text('+${all.length - shown.length}',
+                            style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800))),
+                    const SizedBox(height: 4),
+                    const Text('Show all', style: TextStyle(color: HudStyle.gold, fontSize: 11)),
+                  ]),
+                ),
+            ]);
+          }));
+    }
+
+    Widget? levels;
+    if (type == BuildingType.barracks) {
+      Widget step(int l) {
+        final at = b.copyWith(level: l) as Barracks;
+        final off = (at.trainingDiscount * 100).round();
+        return Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(10)),
+            child: Column(children: [
+              Text('Level $l', style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+              const SizedBox(height: 2),
+              Text(off == 0 ? 'Full' : '−$off %',
+                  style: TextStyle(color: off == 0 ? HudStyle.text : HudStyle.good, fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(l == 3 ? '+ Knight' : 'price', style: TextStyle(color: l == 3 ? HudStyle.gold : HudStyle.muted, fontSize: 11)),
+            ]),
+          ),
+        );
+      }
+
+      levels = _Block('What levels bring', child: Row(children: [step(1), step(3), step(5), step(10)]));
+    }
+
+    final links = need == null
+        ? null
+        : _Block('Connected',
+            child: _Link(
+                art: const Icon(Icons.science_outlined, color: HudStyle.gold, size: 22),
+                kicker: 'Unlocked by research',
+                title: CodexData.techById(need)!.name,
+                onTap: () => _go(CodexRef.tech(need))));
+
+    return _layout(wide,
+        hero: hero,
+        left: [if (trains != null) trains],
+        right: [cost, if (levels != null) levels, if (links != null) links]);
+  }
+
+  Widget _techPage(Technology t, bool wide) {
+    final completed = done.contains(t.id);
+    final ready = t.requires.every(done.contains);
+    final turns = EraRules.turnsOf(t);
+    final hero = _Hero(
+      wide: wide,
+      art: Icon(Icons.science_outlined, color: HudStyle.gold, size: wide ? 64 : 46),
+      title: t.name,
+      chips: [
+        _Pill('${EraRules.romanOf(t.era)} ${EraRules.nameOf(t.era)}'),
+        _Pill(const {
+          TechBranch.economy: 'Economy',
+          TechBranch.science: 'Science',
+          TechBranch.land: 'Land military',
+          TechBranch.defence: 'Defence',
+          TechBranch.naval: 'Naval',
+          TechBranch.air: 'Air',
+        }[t.branch]!),
+      ],
+      status: state == null
+          ? null
+          : completed
+              ? const _Status(Icons.check_circle, HudStyle.good, 'Researched')
+              : ready
+                  ? const _Status(Icons.play_circle_outline, HudStyle.good, 'You can research it now')
+                  : const _Status(Icons.lock_outline, HudStyle.gold, 'Locked: research what it needs first'),
+      text: t.description,
+    );
+    final cost = _Block('Cost',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _Cost(EraRules.costOf(t)),
+          const SizedBox(height: 6),
+          Row(children: [
+            const Icon(Icons.hourglass_bottom, size: 16, color: HudStyle.text),
+            const SizedBox(width: 6),
+            Text('$turns rounds', style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
+          ]),
+        ]));
+    final needs = t.requires.isEmpty
+        ? null
+        : _Block('Needs',
+            child: Column(children: [
+              for (final id in t.requires)
+                _Link(
+                  art: Icon(done.contains(id) ? Icons.check_circle : Icons.lock_outline,
+                      color: done.contains(id) ? HudStyle.gold : HudStyle.muted, size: 20),
+                  kicker: EraRules.romanOf(CodexData.techById(id)!.era),
+                  title: CodexData.techById(id)!.name,
+                  onTap: () => _go(CodexRef.tech(id)),
+                ),
+            ]));
+    final buildings = [for (final e in buildingRequiresTech.entries) if (e.value == t.id) e.key];
+    final unlocks = t.unlocksUnits.isEmpty && buildings.isEmpty
+        ? null
+        : _Block('Unlocks',
+            child: Column(children: [
+              for (final u in t.unlocksUnits)
+                _Link(
+                    art: CodexArt.unit(u, size: 32),
+                    kicker: 'Unit',
+                    title: UnitSpecs.of(u).name,
+                    onTap: () => _go(CodexRef.unit(u))),
+              for (final b in buildings)
+                _Link(
+                    art: CodexArt.building(b, size: 34),
+                    kicker: 'Building',
+                    title: BuildingSpecs.of(b).name,
+                    onTap: () => _go(CodexRef.building(b))),
+            ]));
+    final next = TechTree.standard.technologies.where((x) => x.requires.contains(t.id)).toList();
+    final leads = next.isEmpty
+        ? null
+        : _Block('Leads to',
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final n in next)
+                ActionChip(
+                    avatar: const Icon(Icons.arrow_forward, size: 16, color: HudStyle.gold),
+                    label: Text(n.name),
+                    onPressed: () => _go(CodexRef.tech(n.id))),
+            ]));
+    final tree = Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: OutlinedButton.icon(
+          onPressed: () {}, icon: const Icon(Icons.account_tree_outlined), label: const Text('Show in research tree')),
+    );
+    if (!wide) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        hero,
+        cost,
+        if (unlocks != null) unlocks,
+        if (needs != null) needs,
+        if (leads != null) leads,
+        tree,
+      ]);
+    }
+    return _layout(wide,
+        hero: hero,
+        left: [if (needs != null) needs, if (leads != null) leads, tree],
+        right: [cost, if (unlocks != null) unlocks]);
+  }
+
+  Widget _scenarioPage(Scenario s, bool wide) {
+    final start = s.start as SiteStart;
+    final layer = Maps.layerOf(start.regions);
+    final factions = start.factionsOn(layer);
+    String name(String id) => factions.firstWhere((f) => f.id == id).name;
+    final era = s.profile.era ?? 1;
+
+    final map = ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        color: const Color(0xFF15324A),
+        height: wide ? 330 : 250,
+        child: CustomPaint(size: Size.infinite, painter: _ScenarioMapPainter(layer, factions, labels: wide)),
+      ),
+    );
+    final legend = _Block('Choose your ${s.factionNoun}',
+        child: LayoutBuilder(builder: (context, size) {
+          final w = (size.maxWidth - 8) / 2;
+          return Wrap(spacing: 8, runSpacing: 6, children: [
+            for (final f in factions)
+              SizedBox(
+                width: w,
+                child: Row(children: [
+                  Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(color: Color(f.colour ?? 0xFF888888), borderRadius: BorderRadius.circular(3))),
+                  const SizedBox(width: 6),
+                  Expanded(
+                      child: Text(f.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: HudStyle.text, fontSize: 12.5))),
+                ]),
+              ),
+          ]);
+        }));
+    final counts = [for (final f in factions) 1 + start.citiesBesideCapital(f, layer)]..sort();
+    final cityRange = counts.first == counts.last ? '${counts.first}' : '${counts.first}–${counts.last}';
+    final facts = _StatGrid(columns: 3, stats: [
+      (Icons.flag_outlined, '${factions.length}', s.factionNounPlural[0].toUpperCase() + s.factionNounPlural.substring(1)),
+      (Icons.location_city_outlined, cityRange, 'Cities each'),
+      (Icons.history_edu_outlined, EraRules.romanOf(era), 'Start era'),
+    ]);
+    final relations = s.alliances.isEmpty && s.wars.isEmpty
+        ? null
+        : _Block('At the start',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final a in s.alliances) _fact(Icons.handshake_outlined, HudStyle.good, 'Alliance: ${a.members.map(name).join(', ')}'),
+              for (final w in s.wars) _fact(Icons.local_fire_department_outlined, HudStyle.bad, 'War: ${w.members.map(name).join(' against ')}'),
+              for (final f in factions.where((f) => f.profile.era != null))
+                _fact(Icons.history_edu_outlined, HudStyle.gold, '${f.name} start in era ${EraRules.romanOf(f.profile.era!)}'),
+            ]));
+    final play = Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: FilledButton.icon(onPressed: () {}, icon: const Icon(Icons.play_arrow), label: const Text('Play this scenario')),
+    );
+    final head = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(s.title, style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      Text(s.blurb, style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.3)),
+      const SizedBox(height: 12),
+      map,
+      if (!wide) legend,
+      const SizedBox(height: 12),
+      facts,
+    ]);
+    if (!wide) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [head, if (relations != null) relations, play]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      head,
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: legend),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [if (relations != null) relations, play])),
+      ]),
+    ]);
+  }
+
+  Widget _fact(IconData icon, Color tone, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 17, color: tone),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 13, height: 1.3))),
+        ]),
+      );
+
+  Widget _rulePage(String id, bool wide) {
+    final rule = CodexData.rules.firstWhere((r) => r.$1 == id);
+    final title = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(rule.$2, style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+    ]);
+    if (id != 'combat') {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [title, Text(rule.$3)]);
+    }
+    const percent = 5;
+    final most = (GarrisonRules.maxReduction * 100).round();
+
+    Widget step(IconData icon, String head, String sub) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+            decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
+            child: Column(children: [
+              Icon(icon, color: HudStyle.gold, size: 20),
+              const SizedBox(height: 4),
+              Text(head, style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontWeight: FontWeight.w800)),
+              Text(sub, textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.muted, fontSize: 11, height: 1.2)),
+            ]),
+          ),
+        );
+    const arrow = Padding(padding: EdgeInsets.symmetric(horizontal: 2), child: Icon(Icons.chevron_right, size: 14, color: HudStyle.muted));
+
+    final flow = _Block('How a hit is worked out',
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            step(Icons.gps_fixed, 'Attack', 'of your unit'),
+            arrow,
+            step(Icons.compare_arrows, 'Counter', 'up to ×${CounterTable.maxMatchup}'),
+            arrow,
+            step(Icons.military_tech_outlined, 'Bonus', 'rank and research'),
+            arrow,
+            step(Icons.shield_outlined, 'Defence', '−$percent % a point, max −$most %'),
+          ]),
+        ));
+
+    Widget match(UnitType a, UnitType b) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(children: [
+            _Disc(size: 40, child: CodexArt.unit(a, size: 32)),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text(UnitSpecs.of(a).name,
+                    maxLines: 2, style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w700))),
+            Container(
+              width: 54,
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: HudStyle.good.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
+              child: Text('×${CounterTable.matchup(UnitSpecs.of(a), UnitSpecs.of(b))}',
+                  style: const TextStyle(color: HudStyle.good, fontWeight: FontWeight.w800, fontSize: 13)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text(UnitSpecs.of(b).name,
+                    textAlign: TextAlign.right,
+                    maxLines: 2,
+                    style: const TextStyle(color: HudStyle.text, fontSize: 13))),
+            const SizedBox(width: 8),
+            _Disc(size: 40, child: CodexArt.unit(b, owner: HudStyle.bad, size: 32)),
+          ]),
+        );
+    final matches = _Block('Good matchups to remember',
+        child: Column(children: [
+          match(UnitType.pikeman, UnitType.knight),
+          match(UnitType.knight, UnitType.cannon),
+          match(UnitType.antiTankGun, UnitType.tank),
+          match(UnitType.destroyer, UnitType.submarine),
+        ]));
+
+    Widget rank(UnitRank r, String xp, String bonus) => Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+            decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(10)),
+            child: Column(children: [
+              SizedBox(height: 22, child: r == UnitRank.recruit ? const Icon(Icons.person_outline, color: HudStyle.muted, size: 20) : RankMark(r, size: 22)),
+              const SizedBox(height: 4),
+              Text(r.label, style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w800)),
+              Text(xp, style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+              const SizedBox(height: 2),
+              Text(bonus, textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.good, fontSize: 11.5, height: 1.2)),
+            ]),
+          ),
+        );
+    final ranks = _Block('Veterans fight better',
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            rank(UnitRank.recruit, '0 XP', '—'),
+            rank(UnitRank.veteran, '${VeteranRules.veteranXp} XP', '+${(VeteranRules.veteranAttack * 100).round()} % attack'),
+            rank(UnitRank.elite, '${VeteranRules.eliteXp} XP',
+                '+${(VeteranRules.eliteAttack * 100).round()} % attack\n+${VeteranRules.eliteDefencePoints} defence'),
+          ]),
+        ));
+
+    final related = _Block('Related',
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final k in ['veterans', 'cities', 'eras'])
+            ActionChip(
+                avatar: Icon(_ruleIcons[k], size: 16, color: HudStyle.gold),
+                label: Text(CodexData.rules.firstWhere((r) => r.$1 == k).$2),
+                onPressed: () => _go(CodexRef.rule(k))),
+        ]));
+
+    final intro = Text(
+        'A hit takes the attack of your unit. A good matchup makes it stronger, every defence point of the target weaker.',
+        style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.35));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      title,
+      intro,
+      flow,
+      if (wide)
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: matches),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [ranks, related])),
+        ])
+      else ...[matches, ranks, related],
+    ]);
+  }
+}
+
+// ------------------------------------------------------------------ pieces
+
+class _Disc extends StatelessWidget {
+  final double size;
+  final Widget child;
+  final Color? ring;
+  const _Disc({required this.size, required this.child, this.ring});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const RadialGradient(colors: [Color(0xFF3A4860), Color(0xFF1A2230)]),
+          border: Border.all(color: ring ?? const Color(0x33E3C27E), width: ring == null ? 1 : 2.2),
+        ),
+        child: child,
+      );
+}
+
+class _EraBadge extends StatelessWidget {
+  final String roman;
+  const _EraBadge(this.roman);
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minWidth: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: HudStyle.muted)),
+        child: Text(roman, style: const TextStyle(color: HudStyle.muted, fontSize: 10.5, fontWeight: FontWeight.w800)),
+      );
+}
+
+class _Pill extends StatelessWidget {
+  final String text;
+  final IconData? icon;
+  final Color tone;
+  const _Pill(this.text, {this.icon, this.tone = HudStyle.muted});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(
+          color: const Color(0x14FFFFFF),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: tone == HudStyle.muted ? const Color(0x33FFFFFF) : tone.withValues(alpha: 0.6)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 13, color: tone), const SizedBox(width: 4)],
+          Text(text, style: TextStyle(color: tone == HudStyle.muted ? HudStyle.text : tone, fontSize: 11.5, fontWeight: FontWeight.w700)),
+        ]),
+      );
+}
+
+class _Status {
+  final IconData icon;
+  final Color tone;
+  final String text;
+  const _Status(this.icon, this.tone, this.text);
+}
+
+class _Hero extends StatelessWidget {
+  final bool wide;
+  final Widget art;
+  final String title, text;
+  final List<Widget> chips;
+  final _Status? status;
+  const _Hero(
+      {required this.wide, required this.art, required this.title, required this.chips, required this.status, required this.text});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          _Disc(size: wide ? 138 : 100, ring: HudStyle.gold.withValues(alpha: 0.55), child: art),
+          SizedBox(width: wide ? 18 : 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(color: HudStyle.gold, fontSize: wide ? 28 : 21, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: chips),
+              if (status != null) ...[
+                const SizedBox(height: 8),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(status!.icon, color: status!.tone, size: 16),
+                  const SizedBox(width: 6),
+                  Expanded(
+                      child: Text(status!.text,
+                          style: TextStyle(color: status!.tone, fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.25))),
+                ]),
+              ],
+              if (wide) ...[
+                const SizedBox(height: 8),
+                Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 15, height: 1.35)),
+              ],
+            ]),
+          ),
+        ]),
+        if (!wide) ...[
+          const SizedBox(height: 10),
+          Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.35)),
+        ],
+      ]);
+}
+
+class _StatGrid extends StatelessWidget {
+  final int columns;
+  final List<(IconData, String, String)> stats;
+  const _StatGrid({required this.columns, required this.stats});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, size) {
+        final cols = stats.length < columns ? stats.length : columns;
+        final w = (size.maxWidth - (cols - 1) * 8) / cols;
+        return Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (icon, value, label) in stats)
+            Container(
+              width: w,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x26E3C27E))),
+              child: Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(icon, size: 15, color: HudStyle.muted),
+                  const SizedBox(width: 5),
+                  Text(value, style: const TextStyle(color: HudStyle.text, fontSize: 19, fontWeight: FontWeight.w800)),
+                ]),
+                Text(label, style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+              ]),
+            ),
+        ]);
+      });
+}
+
+class _Block extends StatelessWidget {
+  final String title;
+  final String? trailing;
+  final Widget child;
+  const _Block(this.title, {required this.child, this.trailing});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 7),
+            child: Row(children: [
+              Expanded(
+                child: Text(title.toUpperCase(),
+                    style: const TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+              ),
+              if (trailing != null) Text(trailing!, style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+            ]),
+          ),
+          child,
+        ]),
+      );
+}
+
+class _Cost extends StatelessWidget {
+  final Map<ResourceType, int> cost;
+  final String? note;
+  const _Cost(this.cost, {this.note});
+
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 14, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        for (final e in cost.entries)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            ResourceIcon(e.key, size: 19),
+            const SizedBox(width: 5),
+            Text(shortAmount(e.value), style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w800)),
+          ]),
+        if (note != null) Text(note!, style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+      ]);
+}
+
+class _Link extends StatelessWidget {
+  final Widget art;
+  final String kicker, title;
+  final VoidCallback onTap;
+  const _Link({required this.art, required this.kicker, required this.title, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Material(
+          color: _card,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: HudStyle.touch + 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(children: [
+                SizedBox(width: 36, child: Center(child: art)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(kicker, style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+                    Text(title, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right, color: HudStyle.gold, size: 20),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class _ScenarioMapPainter extends CustomPainter {
+  final RegionLayer layer;
+  final List<Faction> factions;
+  final bool labels;
+  _ScenarioMapPainter(this.layer, this.factions, {required this.labels});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final f = layer.frame;
+    final territory = FactionTerritory(layer, factions);
+    // Crop to the land the factions hold, so that the map is not mostly sea.
+    var x0 = f.maxX, x1 = f.minX, y0 = f.maxY, y1 = f.minY;
+    for (var y = f.minY; y <= f.maxY; y++) {
+      for (var x = f.minX; x <= f.maxX; x++) {
+        if (territory.factionIndexAt(x, y) < 0) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+    final w = x1 - x0 + 1, h = y1 - y0 + 1;
+    final cell = (size.width / w < size.height / h) ? size.width / w : size.height / h;
+    final left = (size.width - w * cell) / 2, top = (size.height - h * cell) / 2;
+    final paint = Paint()..isAntiAlias = false;
+    final sums = List.generate(factions.length, (_) => [0.0, 0.0, 0.0]);
+    final xFrom = (x0 - left / cell).floor(), xTo = (x1 + left / cell).ceil();
+    for (var y = y0; y <= y1; y++) {
+      for (var x = xFrom; x <= xTo; x++) {
+        final r = layer.rasterAt(x, y);
+        if (r == RegionLayer.none) continue;
+        final i = territory.factionIndexAt(x, y);
+        paint.color = i < 0 ? const Color(0xFF56604F) : Color(factions[i].colour ?? 0xFF8A8F76);
+        final at = Offset(left + (x - x0) * cell, top + (y - y0) * cell);
+        canvas.drawRect(at & Size(cell + 0.7, cell + 0.7), paint);
+        // The border of a land: a darker line where the neighbour is another one.
+        final edge = Paint()..color = const Color(0x99101826);
+        if (i >= 0 && territory.factionIndexAt(x + 1, y) != i) {
+          canvas.drawRect(Offset(at.dx + cell - 0.8, at.dy) & Size(1.2, cell), edge);
+        }
+        if (i >= 0 && territory.factionIndexAt(x, y + 1) != i) {
+          canvas.drawRect(Offset(at.dx, at.dy + cell - 0.8) & Size(cell, 1.2), edge);
+        }
+        if (i >= 0) {
+          sums[i][0] += at.dx;
+          sums[i][1] += at.dy;
+          sums[i][2] += 1;
+        }
+      }
+    }
+    if (!labels) return;
+    final placed = <Rect>[];
+    final order = [for (var i = 0; i < factions.length; i++) i]..sort((a, b) => sums[b][2].compareTo(sums[a][2]));
+    for (final i in order) {
+      if (sums[i][2] < 60) continue;
+      final at = Offset(sums[i][0] / sums[i][2], sums[i][1] / sums[i][2]);
+      final text = TextPainter(
+        text: TextSpan(
+            text: factions[i].name,
+            style: const TextStyle(
+                fontFamily: 'Roboto',
+                color: Color(0xFFFFFFFF),
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                shadows: [Shadow(color: Color(0xFF000000), blurRadius: 4), Shadow(color: Color(0xFF000000), blurRadius: 2)])),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      // The first free place: on the land, else a line lower or higher, else to a side; else no label.
+      for (final shift in [
+        Offset.zero,
+        Offset(0, text.height),
+        Offset(0, -text.height),
+        Offset(-text.width / 2, 0),
+        Offset(text.width / 2, 0),
+        Offset(-text.width / 2, text.height),
+        Offset(-text.width / 2, -text.height),
+      ]) {
+        final box = (at + shift - Offset(text.width / 2, text.height / 2)) & text.size;
+        if (placed.any((p) => p.inflate(2).overlaps(box))) continue;
+        placed.add(box);
+        text.paint(canvas, box.topLeft);
+        break;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ScenarioMapPainter old) => old.layer != layer || old.labels != labels;
+}
