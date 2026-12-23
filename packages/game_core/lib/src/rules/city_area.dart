@@ -6,6 +6,7 @@ import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
 import 'package:game_world/game_world.dart' show RegionLayer;
+import '../models/list_changes.dart';
 import '../models/map/position.dart';
 import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
@@ -217,6 +218,14 @@ class CityArea {
   /// so on, are the new ones). Null when anything of that differs.
   static CityArea? _reuse(CityArea last, List<Building> buildings) {
     final old = last.cities, was = last._from, at = last._at;
+    // A list noted as a copy of the last one differs only where the note says:
+    // with no city there, before or after, the cities are the very same.
+    if (was.length == buildings.length) {
+      final changed = ListChanges.between(was, buildings);
+      if (changed != null && !changed.any((i) => was[i] is CityCenter || buildings[i] is CityCenter)) {
+        return CityArea._(old, last._owner, last._cores, last._sites, last._names, buildings, at);
+      }
+    }
     final fresh = <CityCenter>[];
     final freshAt = <int>[];
     var i = 0, next = 0;
@@ -383,14 +392,16 @@ class CityArea {
 
   /// The free building sites of [cityId] right now (no building on them).
   List<Position> freeSitesOf(GameState state, String cityId) {
-    final built = _builtOf[state.buildings] ??= {
-      for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y),
-    };
+    final built = builtOn(state.buildings);
     return [
       for (final p in coreOf(cityId))
         if (!built.contains(Position.hashKey(p.x, p.y)) && state.map.getTile(p).canBuildOn) p,
     ];
   }
+
+  /// The tiles of [buildings] ([Position.hashKey]), kept per list; read only.
+  static Set<int> builtOn(List<Building> buildings) =>
+      _builtOf[buildings] ??= {for (final b in buildings) Position.hashKey(b.position.x, b.position.y)};
 
   static final Expando<Set<int>> _builtOf = Expando();
 
