@@ -265,8 +265,10 @@ class IsoCamera {
 
   /// Whether tile (x, y) can be on the screen at all (its diamond, raised
   /// by up to [maxZ] and with [above] pixels of things on it).
-  bool tileMayShow(int x, int y, {double maxZ = 2, double above = 64}) {
-    final r = visibleBase;
+  bool tileMayShow(int x, int y, {double maxZ = 2, double above = 64}) => tileShowsIn(visibleBase, x, y, maxZ: maxZ, above: above);
+
+  /// [tileMayShow] for the part [r] of the base plane (a caller with many tiles works out [visibleBase] once).
+  static bool tileShowsIn(Rect r, int x, int y, {double maxZ = 2, double above = 64}) {
     final c = IsoProjection.toBase(x + 0.5, y + 0.5);
     return c.dx + IsoProjection.halfW >= r.left &&
         c.dx - IsoProjection.halfW <= r.right &&

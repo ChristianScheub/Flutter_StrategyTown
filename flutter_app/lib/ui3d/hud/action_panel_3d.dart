@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
+import '../input/picked_building.dart';
 import '../../widgets/building_level_text.dart';
 import '../../widgets/upgrade_payback_view.dart';
 import '../../widgets/founding_view.dart';
@@ -302,7 +303,7 @@ class ActionPanel3D extends StatefulWidget {
     final me = state.currentPlayerId;
     final unit = selection.selectedUnit;
     if (unit != null) return unit.ownerID == me ? _unitActions(state, unit, cb) : const [];
-    final building = selection.selectedBuilding;
+    final building = selection.pickedBuilding;
     if (building != null && building.ownerID == me) return _buildingActions(state, building, cb);
     return const [];
   }
@@ -728,7 +729,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   @override
   Widget build(BuildContext context) {
     final unit = _sel.selectedUnit;
-    final building = _sel.selectedBuilding;
+    final building = _sel.pickedBuilding;
     if (unit == null && building == null) {
       final tile = _sel.selectedTile;
       final p = _sel.selectedTilePosition;
