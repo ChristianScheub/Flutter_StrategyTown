@@ -182,10 +182,10 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '?');
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pumpAndSettle();
-    expect(find.text('Arrow keys'), findsOneWidget);
+    expect(find.text('Next idle unit'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.text('Arrow keys'), findsNothing);
+    expect(find.text('Next idle unit'), findsNothing);
     expect(calls, ['clear']);
   });
 
