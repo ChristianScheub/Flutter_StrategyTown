@@ -153,6 +153,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 68 | Strike module guard without missiles; `_opponentsOnly` kept; building by id without a linear search | 2.4 % + ~1.2 % + ~0.5 % late | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 489 | **merged 09:18**: strike module stops early without missile and silo, opponents' picks kept, building by id | strike 3.1 -> 0.3 % and picks 1.3 -> 0.6 % of a late `hardRules` profile; no visible change in 8+8 timed runs (noise) |
 | 69 | Keeping the dam crossing of the hunt module | 261 calls for 15 (country, goal) pairs, 2.5 % of `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 488 | **merged 09:18** (one of two apk runs failed on a Gradle download, the other passed): 32 kept fills instead of 8; up to ~8 MB more memory | hunt 1.75 -> 1.30 s of ~35 s (3 alternated AOT runs, session) |
 | 70 | The recording's checksum at every round end | ~14 ms a round in the app (item 49), not seen by the tool | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 08:47 | at most ~0.2 s per 20 rounds (estimate) |
+| 71 | Old against current main again (after PRs 482-489) | "without behaviour change" has to hold | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | ordered 09:19 | - |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
