@@ -1,0 +1,10 @@
+[
+  {"id": "carrier", "file": "aircraft_carrier.glb", "kind": "carrier", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "destroyer", "file": "destroyer.glb", "kind": "destroyer", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "galley", "file": "galley.glb", "kind": "galley", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "submarine", "file": "submarine.glb", "kind": "submarine", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0.022, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "nuclear_submarine", "file": "nuclear_submarine.glb", "kind": "nuclearSubmarine", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0.022, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "missile_submarine", "file": "missile_submarine.glb", "kind": "missileSubmarine", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0.018, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "unmanned_submarine", "file": "unmanned_submarine.glb", "kind": "unmannedSubmarine", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0.03, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"},
+  {"id": "sea_drone", "file": "sea_drone.glb", "kind": "seaDrone", "era": "*", "tier": 1, "scale": 1.0, "groundOffset": 0.012, "yawDegrees": 0, "ownerMaterial": "owner_cloth", "attachments": {}, "status": "draft"}
+]
