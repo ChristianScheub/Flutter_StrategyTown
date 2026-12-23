@@ -17,7 +17,8 @@ abstract final class SetupOptions {
   static GameState cityGap(GameState s, int gap) => s.cityGap == gap ? s : s.copyWith(cityGap: gap);
 
   static GameState researchVictory(GameState s, bool on) {
-    final enabled = s.scenario != null || on;
+    // A scenario always knows the research victory; a mission has goals of its own.
+    final enabled = (s.scenario != null && s.scenario!.objectives == null) || on;
     return s.researchVictory == enabled ? s : s.copyWith(researchVictory: enabled);
   }
 

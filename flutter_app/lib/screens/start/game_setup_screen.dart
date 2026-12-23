@@ -87,11 +87,11 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   late final StartKind _kind = widget.scenario.start;
   late final RegionLayer? _layer = switch (_kind) {
     SiteStart(:final regions) => Maps.layerOf(regions),
-    CircleStart() => null,
+    CircleStart() || PlacedStart() => null,
   };
   late final List<Faction> _factions = switch (_kind) {
     SiteStart s => s.factionsOn(_layer!),
-    CircleStart() => const [],
+    CircleStart() || PlacedStart() => const [],
   };
   late String? _faction = GameSetupScreen.normalizeFaction(widget.scenario, _factions, widget.initialFaction);
   bool get _sites => _kind is SiteStart;
