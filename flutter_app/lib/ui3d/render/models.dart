@@ -8,6 +8,7 @@ import '../camera/iso_camera.dart';
 import '../theme/ui3d_theme.dart';
 import 'model_cache.dart';
 import 'scene.dart' show SceneKind, SceneObject, WallLink;
+import 'scene_detail.dart';
 import 'sprite_cache.dart';
 
 part 'land_unit_models.dart';
@@ -87,7 +88,14 @@ class ModelPainter {
     canvas.drawPath(Path()..addPolygon(pts, true), _p);
   }
 
+  /// The camera is so far out that the fine details of the land units cannot be seen (set in [beginFrame]).
+  bool _far = false;
+
+  /// While a land unit is drawn from far: hair lines are left out.
+  bool _noHairLines = false;
+
   void _stroke(Canvas canvas, Offset a, Offset b, Color c, double w) {
+    if (_noHairLines && w < 0.75) return;
     _line
       ..color = c
       ..strokeWidth = w;
@@ -820,7 +828,9 @@ class ModelPainter {
       final at = ground.translate(0, 0.8 * math.sin(t * 1.6 + phase));
       top = _vessel(canvas, u.type, at, owner, t) ?? _ship(canvas, u.type, at, owner, t);
     } else {
+      _noHairLines = _far;
       top = _landUnit(canvas, u.type, ground, owner, t);
+      _noHairLines = false;
     }
     if (!marks) return;
     var y = ground.dy - lift - top - 3;
@@ -969,6 +979,7 @@ class ModelPainter {
     _frame++;
     _grid = null;
     _warmed = 0;
+    if (sprites != null) _far = sprites.zoom < SceneDetail.unitDetailsFrom;
     var moved = false;
     if (sprites != null) {
       moved = (sprites.tx - _lastTx).abs() > 1e-6 || (sprites.ty - _lastTy).abs() > 1e-6;
@@ -1161,11 +1172,11 @@ class ModelPainter {
       (b.type, b.level, b.currentHealth, b.maxHealth, owner.toARGB32(), _linksKey(links));
 
   /// What a land unit looks like, wherever it stands.
-  static Object _unitLook(Unit u, double lift, Color owner) =>
-      (u.type, u.currentHealth, u.maxHealth, u.actionsLeft, u.maxActions, owner.toARGB32(), lift);
+  Object _unitLook(Unit u, double lift, Color owner) =>
+      (u.type, u.currentHealth, u.maxHealth, u.actionsLeft, u.maxActions, owner.toARGB32(), lift, _far);
 
-  static Object _unitKey(Unit u, Offset ground, double lift, Color owner) =>
-      (u.type, u.currentHealth, u.maxHealth, u.actionsLeft, u.maxActions, owner.toARGB32(), ground.dx, ground.dy, lift);
+  Object _unitKey(Unit u, Offset ground, double lift, Color owner) =>
+      (u.type, u.currentHealth, u.maxHealth, u.actionsLeft, u.maxActions, owner.toARGB32(), ground.dx, ground.dy, lift, _far);
 
   /// [building], drawn from pictures of it made before where it looks and
   /// stands the same (the same picture as drawing it anew).
@@ -1187,7 +1198,8 @@ class ModelPainter {
   /// it).
   void cachedObject(Canvas canvas, SceneObject o, Color owner, double t, {bool sprites = true}) {
     final slot = o.drawn;
-    final colour = owner.toARGB32();
+    // (what is kept on the object is for one level of detail too)
+    final colour = owner.toARGB32() + (_far && o.kind == SceneKind.unit ? 0x100000000 : 0);
     final grid = sprites ? _grid : null;
     if (grid != null) {
       if (slot is _Drawn && slot.colour == colour && slot.sprite != null && slot.spriteScale == _spriteScale) {

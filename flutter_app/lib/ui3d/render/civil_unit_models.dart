@@ -53,7 +53,7 @@ extension _CivilUnitModels on ModelPainter {
         _stroke(canvas, hand.translate(-1, 9), top, _wood, 0.9);
         _stroke(canvas, top.translate(-2, 0.4), top.translate(2.2, -0.2), _ironDark, 0.8);
         for (final dx in [-2.0, 0.1, 2.2]) {
-          _stroke(canvas, top.translate(dx, 0), top.translate(dx + 0.4, -4), _ironDark, 0.6);
+          _stroke(canvas, top.translate(dx, 0), top.translate(dx + 0.4, -4), _ironDark, 0.8);
         }
         return 22;
       case UnitType.lumberjack:
@@ -222,6 +222,7 @@ extension _CivilUnitModels on ModelPainter {
       ..color = const Color(0xFF332C24)
       ..strokeWidth = 1.2;
     canvas.drawCircle(c, r, _line);
+    if (_far) return;
     for (var i = 0; i < 4; i++) {
       final a = i * math.pi / 4 + 0.2;
       final d = Offset(math.cos(a), math.sin(a)) * r;

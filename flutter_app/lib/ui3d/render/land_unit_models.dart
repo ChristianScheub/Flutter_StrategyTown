@@ -7,7 +7,6 @@ part of 'models.dart';
 /// from sprites) and stay within about 28 x 28 base pixels, the box of the
 /// HUD's icons.
 extension _LandUnitModels on ModelPainter {
-  static const Color _boots = Color(0x99191916);
   static const Color _olive = Color(0xFF626645);
   static const Color _oliveDrab = Color(0xFF555A41);
   static const Color _khaki = Color(0xFF857A58);
@@ -87,6 +86,12 @@ extension _LandUnitModels on ModelPainter {
   /// by the hundred.
   void _shaded(Canvas canvas, List<Offset> pts, Color c) {
     _fill(canvas, pts, c);
+    if (_far) return;
+    var low = 0;
+    for (var i = 1; i < pts.length; i++) {
+      if (pts[i].dy + pts[(i + 1) % pts.length].dy > pts[low].dy + pts[(low + 1) % pts.length].dy) low = i;
+    }
+    _stroke(canvas, pts[low], pts[(low + 1) % pts.length], ModelPainter._shade(c, 0.72), 0.9);
   }
 
 
@@ -106,6 +111,7 @@ extension _LandUnitModels on ModelPainter {
         o.p(b.$1, y1, b.$2),
         o.p(b.$1, y0, b.$2),
       ], ModelPainter._shade(c, 0.66 + 0.52 * slope));
+      _stroke(canvas, o.p(a.$1, y1, a.$2), o.p(b.$1, y1, b.$2), ModelPainter._shade(c, 1.22), 0.35);
     }
     _shaded(canvas, [for (final (x, z) in side) o.p(x, y1, z)], c);
   }
@@ -113,6 +119,7 @@ extension _LandUnitModels on ModelPainter {
   /// A gun tube: round, with the light on top.
   void _tube(Canvas canvas, Offset a, Offset b, double w, [Color c = _gunMetal]) {
     _stroke(canvas, a, b, ModelPainter._shade(c, 0.8), w);
+    if (_far) return;
     _stroke(canvas, a.translate(0, -w * 0.22), b.translate(0, -w * 0.22), ModelPainter._shade(c, 1.55), w * 0.28);
   }
 
@@ -141,6 +148,7 @@ extension _LandUnitModels on ModelPainter {
       _rubber,
     );
     _prism(canvas, o, side, ay - 0.06, ay, _rubber);
+    if (_far) return;
     for (var i = 0; i < wheels; i++) {
       final x = -ax * 0.68 + 1.36 * ax * i / (wheels - 1);
       _dot(canvas, o.p(x, ay, 1.5), 1.15, const Color(0xFF585A50));
@@ -159,6 +167,7 @@ extension _LandUnitModels on ModelPainter {
     for (final x in xs) {
       final c = o.p(x, ay, r * 0.85);
       _dot(canvas, c, r, _rubber);
+      if (_far) continue;
       _dot(canvas, c, r * 0.52, const Color(0xFF565A4C));
       _dot(canvas, c, r * 0.18, _rubber);
     }
@@ -167,7 +176,7 @@ extension _LandUnitModels on ModelPainter {
   /// A thin aerial with the owner's pennant.
   void _pennon(Canvas canvas, Offset foot, double height, Color owner) {
     final top = foot.translate(0, -height * 0.78);
-    _stroke(canvas, foot, top, _gunMetal, 0.45);
+    _stroke(canvas, foot, top, _gunMetal, _far ? 0.8 : 0.45);
     _fill(canvas, [top, top.translate(4.4, 0.9), top.translate(0, 2.4)], _cloth(owner));
   }
 
@@ -196,7 +205,10 @@ extension _LandUnitModels on ModelPainter {
     } else {
       _stroke(canvas, hip, g.translate(-1.9, 0), dark, 1.9);
       _stroke(canvas, hip, g.translate(2.1, 0), ModelPainter._shade(uniform, 0.82), 1.9);
-      _stroke(canvas, g.translate(-2.3, 0), g.translate(3.2, 0), _boots, 1.1);
+      if (!_far) {
+        _stroke(canvas, g.translate(-2.3, 0), g.translate(-0.9, 0), _rubber, 1.3);
+        _stroke(canvas, g.translate(1.7, 0), g.translate(3.2, 0), _rubber, 1.3);
+      }
     }
     _shaded(canvas, [
       hip.translate(-1.9, 0.4),
@@ -204,17 +216,21 @@ extension _LandUnitModels on ModelPainter {
       chest.translate(2.5, -0.4),
       hip.translate(1.8, 0.4),
     ], uniform);
+    if (!_far) _stroke(canvas, hip.translate(-1.8, -0.4), hip.translate(1.8, -0.4), _leather, 0.8);
     final head = chest.translate(0.3, -2.5);
     _dot(canvas, head, 1.65, _flesh);
     if (helmet != null) {
       _p.color = helmet;
       canvas.drawArc(Rect.fromCircle(center: head.translate(0, -0.2), radius: 2.1), math.pi, math.pi, true, _p);
+      if (!_far) {
+        _stroke(canvas, head.translate(-2.3, -0.2), head.translate(2.3, -0.2), ModelPainter._shade(helmet, 0.75), 0.7);
+      }
     }
     final hands = chest.translate(3.4, 3.2);
-    _stroke(canvas, chest.translate(-1.6, 0.4), hands, dark, 1.4);
+    if (!_far) _stroke(canvas, chest.translate(-1.6, 0.4), hands, dark, 1.4);
     _stroke(canvas, chest.translate(1.8, 0.4), hands.translate(0.6, -0.6), uniform, 1.4);
     _stroke(canvas, chest.translate(-2.2, 1.4), chest.translate(-1.2, 1.9), _cloth(owner), 1.9);
-    _dot(canvas, hands, 0.8, _flesh);
+    if (!_far) _dot(canvas, hands, 0.8, _flesh);
     return hands;
   }
 

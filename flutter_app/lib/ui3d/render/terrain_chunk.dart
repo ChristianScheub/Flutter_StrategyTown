@@ -868,18 +868,15 @@ class _ChunkPainter {
   /// Fish under the surface: a school that thins out as it is fished.
   void _fish(int x, int y, double seen, int stage) {
     final c = _at(x, y, 0.5, 0.5);
-    things.ellipse(c + const Offset(0, 1), 12, 5.6, _c(0x33193142, seen), segments: 10);
-    things.ring(c + const Offset(1, 0), 9, 4, 0.6, _c(0x40DDE8EA, seen));
-    final back = _c(0xD0182A36, seen), belly = _c(0xB0A9BCC2, seen);
-    const places = [(0.0, 0.0, 1.0), (-6.5, 2.8, -1.0), (5.5, 3.2, 1.0)];
+    final body = _c(0xD8B4C2C8, seen), back = _c(0xD85F7887, seen);
+    const places = [(0.0, -1.0, 1.0), (-6.5, 3.0, -1.0), (5.5, 3.6, 1.0)];
     for (var i = 0; i < stage; i++) {
       final (dx, dy, dir) = places[i];
-      final p = c + Offset(dx, dy - 1);
-      final nose = p + Offset(-4.4 * dir, 0), root = p + Offset(2.6 * dir, 0);
-      things.tri(nose, p + Offset(-0.8 * dir, -1.7), root, back);
-      things.tri(nose, root, p + Offset(-0.8 * dir, 1.4), back);
-      things.tri(root + Offset(-0.6 * dir, 0), p + Offset(5.2 * dir, -1.8), p + Offset(5.2 * dir, 1.6), back);
-      things.line(nose + Offset(1.4 * dir, 0.3), p + Offset(1.2 * dir, 0.5), 0.6, belly);
+      final p = c + Offset(dx, dy);
+      final nose = p + Offset(-4.6 * dir, 0), root = p + Offset(2.6 * dir, 0);
+      things.tri(nose, p + Offset(-1.0 * dir, -1.8), root, back);
+      things.tri(nose, root, p + Offset(-1.0 * dir, 1.6), body);
+      things.tri(root + Offset(-0.6 * dir, 0), p + Offset(5.2 * dir, -2.0), p + Offset(5.2 * dir, 1.8), body);
     }
   }
 }
