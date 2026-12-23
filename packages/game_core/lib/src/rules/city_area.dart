@@ -245,7 +245,7 @@ class CityArea {
       i++;
     }
     if (i != old.length) return null;
-    return CityArea._(UnmodifiableListView(fresh), last._owner, last._cores, last._sites, last._names, buildings, freshAt);
+    return CityArea._(List.unmodifiable(fresh), last._owner, last._cores, last._sites, last._names, buildings, freshAt);
   }
 
   /// Whether [a] and [b] hold the same land: the same cores, whoever holds the cities. An area taken over from an earlier one

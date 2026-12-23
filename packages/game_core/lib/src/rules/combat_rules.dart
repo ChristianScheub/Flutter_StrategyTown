@@ -418,16 +418,15 @@ class CombatRules {
     return ActionResult.ok(_exposedBy(next.copyWith(units: spent), unit));
   }
 
-  /// [buildings] with each building of id [id] replaced by [change] of it, in a copy that notes the replaced places (see
+  /// [buildings] with the building of id [id] (ids are unique within a list) replaced by [change] of it, in a copy that notes the replaced places (see
   /// [ListChanges]): what follows the list from hit to hit (the territory, the views) then looks at these entries only.
   static List<Building> buildingsReplaced(List<Building> buildings, String id, Building Function(Building) change) {
-    final out = List<Building>.of(buildings);
+    final out = buildings.sublist(0);
     final places = <int>[];
-    for (var i = 0; i < out.length; i++) {
-      if (out[i].id == id) {
-        out[i] = change(out[i]);
-        places.add(i);
-      }
+    final at = RuleLookup.placeOfBuilding(buildings, id);
+    if (at >= 0) {
+      out[at] = change(out[at]);
+      places.add(at);
     }
     ListChanges.replaced(out, buildings, places);
     return out;
