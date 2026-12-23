@@ -19,6 +19,7 @@ import '../../rules/research_rules.dart';
 import '../../rules/tech_trade_rules.dart';
 import '../agent_session.dart';
 import 'deal_policy.dart';
+import 'idle_army.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_levels.dart';
@@ -184,6 +185,9 @@ class DiplomacyModule {
   /// however strong: a pact or an alliance with the last rival would only stop
   /// the game), or its chosen target while it is clearly the stronger.
   bool _wantsWarWith(String id) {
+    // Never with one who stands against the same leader: it starts no war on that one (see [_declareWar]).
+    if (_standsWithMe(id) && !_hardlyCounts(id)) return false;
+    if (id == _idleTarget()) return true;
     final outsiders = _outsiders();
     if (outsiders.length == 1 && outsiders.first == id) return true;
     // The coalition: its leader is the one to fight.
@@ -213,6 +217,7 @@ class DiplomacyModule {
       }
     }
     _makePeace();
+    _freeTheArmy();
     if (_smart) _betrayIfWinning();
     // War before pacts: whoever it wants to fight is not offered a pact.
     _declareWar();
@@ -515,6 +520,22 @@ class DiplomacyModule {
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace,
           terms: _tribute(), cooldown: !(losing && duration >= 8) ? stalemateCooldown : _cooldown);
+    }
+  }
+
+  /// An army that a third country shuts off from its war: asks that country for the right of passage, or else offers
+  /// the enemy peace (see [IdleArmy]).
+  void _freeTheArmy() {
+    if (s.state.turn < 40) return;
+    final view = AiView(s.state, me);
+    final through = IdleArmy.passageFrom(view, mem, profile);
+    if (through != null) {
+      _propose(through, ProposalKind.deal,
+          terms: const DealTerms(passage: true, rounds: DealRules.passageRounds), cooldown: DealRules.passageRounds + 2);
+    }
+    for (final enemy in IdleArmy.shutByPeace(view, mem, profile)) {
+      if (enemy == _rallied) continue;
+      _propose(enemy, ProposalKind.peace, terms: _tribute(), cooldown: stalemateCooldown);
     }
   }
 
@@ -962,6 +983,25 @@ class DiplomacyModule {
 
   // ---- war ----------------------------------------------------------------------------------
 
+  /// Whether my army stands with no enemy in reach (see [IdleArmy]).
+  bool get _idle => _idleKnown ??= IdleArmy.idle(AiView(s.state, me), mem, profile);
+  bool? _idleKnown;
+
+  /// The neighbour the idle army would be sent against, worked out once a turn.
+  String? _idleTarget() {
+    if (_idleTargetKnown) return _idleTargetCache;
+    _idleTargetKnown = true;
+    if (s.state.turn >= 40 && _idle) {
+      // Not against one who stands against the same leader: that one is a partner, not a target.
+      _idleTargetCache = IdleArmy.warTarget(AiView(s.state, me), mem, _mine,
+          (id) => _standsWithMe(id) && !_hardlyCounts(id) ? double.infinity : _armyOf(id));
+    }
+    return _idleTargetCache;
+  }
+
+  String? _idleTargetCache;
+  bool _idleTargetKnown = false;
+
   String? _planTargetCache;
   bool _planTargetKnown = false;
 
@@ -996,11 +1036,20 @@ class DiplomacyModule {
     // any more does not keep it from that one.
     final forLeader = _keepsArmyForLeader();
     final busy = forLeader ? !atWar.every(_hardlyCounts) : atWar.isNotEmpty;
-    if (busy && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
+    // A war with no enemy in reach is no reason to wait: the army is free for another.
+    final stuck = atWar.isNotEmpty && _idle;
+    if (busy && !stuck && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
-    final target = forLeader
-        ? _coalitionWarTarget()
-        : _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? targetWhenTheChanceComes();
+    final target = stuck
+        ? (forLeader ? _coalitionWarTarget() : null) ?? _idleTarget()
+        : forLeader
+            ? _coalitionWarTarget()
+            : _allyWarTarget() ??
+                _planTarget() ??
+                _targetFromBoredom() ??
+                _revengeTarget() ??
+                targetWhenTheChanceComes() ??
+                _idleTarget();
     if (target == null || atWar.contains(target) || _standsWithMe(target) && !_hardlyCounts(target)) return;
     // No war on a friend, unless it is the last one left.
     if (_remembers && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {

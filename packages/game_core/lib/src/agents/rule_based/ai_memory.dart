@@ -7,6 +7,7 @@ import 'doctrine.dart';
 import 'fort_memory.dart';
 import 'land_set.dart';
 import 'strategy_knobs.dart';
+import 'idle_army.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
 /// the game state, so losing it (new game, load) only costs a little time.
@@ -98,6 +99,10 @@ class AiMemory {
 
   /// The runaway this AI stands against with others (see `DiplomacyModule`), and since which round.
   (String, int)? standsAgainst;
+
+  /// The last reach of the army over land, and since when it has had no enemy in reach (see [IdleArmy]).
+  LandReach? landReachOfArmy;
+  int? idleSince;
 
   /// The war target of the diplomacy's planning pass, and the round it was
   /// worked out in (see `DiplomacyModule._planTarget`).
