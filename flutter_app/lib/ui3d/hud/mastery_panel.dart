@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
 import '../../utils/amounts.dart';
 import '../../services/settings_service.dart';
 import 'era_help.dart';
@@ -108,7 +109,7 @@ abstract final class MasteryView {
       case ActionError.masteryTailNeedsTen:
         return _tr(context, 'mastery:needsLevel', args: {'level': MasteryRules.mainLevels});
       default:
-        return s.reason ?? e.name;
+        return masteryReason(s) ?? actionErrorText(e);
     }
   }
 
@@ -157,7 +158,7 @@ class _MasteryPanelState extends ConsumerState<MasteryPanel> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                  [for (final i in lockedInfo) '${i.name}: ${(i.lockedReason ?? context.t('mastery:planned')).replaceFirst('Arrives with', 'arrives with')}'].join(' · '),
+                  [for (final i in lockedInfo) '${masteryLineName(i.line)}: ${(i.lockedReason ?? context.t('mastery:planned')).replaceFirst('Arrives with', 'arrives with')}'].join(' · '),
                   style: const TextStyle(color: HudStyle.text, fontSize: 14)),
             ),
           ]),
@@ -173,7 +174,7 @@ class _MasteryPanelState extends ConsumerState<MasteryPanel> {
               if (s.nextLevel != null && MasteryView.unitsInLine(state, me, s.line) > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text('${s.name}: ${MasteryBuyDialog.armyEffect(state, me, s, context: context)}',
+                  child: Text('${masteryLineName(s.line)}: ${MasteryBuyDialog.armyEffect(state, me, s, context: context)}',
                       style: const TextStyle(color: HudStyle.text, fontSize: 13)),
                 ),
           ]),
@@ -320,7 +321,7 @@ class _MasteryCardState extends ConsumerState<_MasteryCard> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text(s.name, style: const TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(masteryLineName(s.line), style: const TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w800)),
               pips,
               Text(context.t('mastery:levelOf', args: {'level': s.level, 'max': s.eraCap < MasteryRules.mainLevels ? s.eraCap : s.level >= MasteryRules.mainLevels ? MasteryRules.maxLevel : MasteryRules.mainLevels}),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
@@ -419,7 +420,7 @@ class MasteryBuyDialog extends ConsumerWidget {
       });
     }
     final units = [for (final u in state.units) if (u.ownerID == me && s.units.contains(u.type)) u];
-    if (units.isEmpty) return _tr(context, 'mastery:noUnits', args: {'line': s.name.toLowerCase()});
+    if (units.isEmpty) return masteryNoUnits(s.line);
     final hp = units.fold(0, (a, u) => a + u.maxHealth);
     final hpAfter = (hp * (1 + after) / (1 + before)).round();
     return _tr(context, 'mastery:unitsEffect', count: units.length, args: {
@@ -462,7 +463,7 @@ class MasteryBuyDialog extends ConsumerWidget {
           const Icon(Icons.shield, color: HudStyle.gold),
           const SizedBox(width: 10),
           Expanded(
-              child: Text(context.t('mastery:buyTitle', args: {'name': s.name, 'level': '${next ?? '-'}'}),
+              child: Text(context.t('mastery:buyTitle', args: {'name': masteryLineName(s.line), 'level': '${next ?? '-'}'}),
                   style: const TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800))),
         ]),
       ),
@@ -480,10 +481,10 @@ class MasteryBuyDialog extends ConsumerWidget {
                       Text(
                           s.canBuy || s.blocker == ActionError.notEnoughResources
                               ? context.t('mastery:slotFreeLong', args: {'free': free, 'all': all})
-                              : s.reason ?? '',
+                              : masteryReason(s) ?? '',
                           key: const ValueKey('masterySlot'),
                           style: TextStyle(color: s.canBuy ? HudStyle.good : HudStyle.bad, fontSize: 14, fontWeight: FontWeight.w600))),
-                  row(context.t('mastery:effect'), Text('${s.effectText}.\n${armyEffect(state, me, s, context: context)}',
+                  row(context.t('mastery:effect'), Text('${masteryEffectText(s.line, next)}.\n${armyEffect(state, me, s, context: context)}',
                       key: const ValueKey('masteryEffect'), style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.3))),
                 ]),
         ),
@@ -508,7 +509,7 @@ class MasteryBuyDialog extends ConsumerWidget {
                     final messenger = ScaffoldMessenger.maybeOf(context);
                     Navigator.of(context).pop();
                     if (!result.ok) {
-                      messenger?.showSnackBar(SnackBar(content: Text(context.t('mastery:notPossible', args: {'reason': '${result.error?.name}'}))));
+                      messenger?.showSnackBar(SnackBar(content: Text(context.t('mastery:notPossible', args: {'reason': switch (result.error) { final e? => actionErrorText(e), null => 'null' }}))));
                     }
                   },
             child: Text(context.t('mastery:buy', args: {'rounds': s.nextTurns ?? (next == null ? 0 : MasteryRules.baseTurnsOf(next))}),

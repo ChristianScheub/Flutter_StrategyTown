@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_sentences.dart';
 import 'diplomacy_forecast.dart';
 import 'hud_style.dart';
 
@@ -79,9 +80,11 @@ class FactorTable extends StatelessWidget {
             style: const TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
         const SizedBox(height: 4),
         for (final v in vetoes)
-          row(_tr(context, 'diplomacyDetails:hardReason', args: {'label': v.label}), v.hint, _tr(context, 'diplomacyDetails:wordNo'), HudStyle.bad,
+          row(_tr(context, 'diplomacyDetails:hardReason', args: {'label': sentence(v.labelRef, v.label)}), sentenceOrNull(v.hintRef, v.hint),
+              _tr(context, 'diplomacyDetails:wordNo'), HudStyle.bad,
               key: const ValueKey('factor-veto')),
-        for (final f in factors) row(f.label, f.hint, signed(f.value), _tint(f.value)),
+        for (final f in factors)
+          row(sentence(f.labelRef, f.label), sentenceOrNull(f.hintRef, f.hint), signed(f.value), _tint(f.value)),
         if (result != null) ...[
           const Divider(height: 10, color: HudStyle.rim),
           Row(children: [
@@ -110,7 +113,7 @@ class FactorTable extends StatelessWidget {
             ? _tr(context, 'diplomacyDetails:hardNo')
             : _tr(context, 'diplomacyDetails:arrowResult', args: {'sum': signed(a.sum), 'word': resultWord(a, context: context)}),
         resultColor: a.yes ? HudStyle.good : HudStyle.bad,
-        chance: a.chance,
+        chance: chanceWord(a),
       );
 }
 
@@ -130,7 +133,7 @@ class OpinionBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.t('diplomacyDetails:opinionOf', args: {'word': o.word, 'value': signed(v)}),
+        Text(context.t('diplomacyDetails:opinionOf', args: {'word': opinionWord(o), 'value': signed(v)}),
             style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         LayoutBuilder(
@@ -184,7 +187,7 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
         'giveFrom': giverIsYou ? t_('termYouGive') : t_('termNameGives', args: {'who': giver}),
         'giveAmt': t.tradeGiveAmount,
         'giveRes': t.tradeGive!.name,
-        'getFrom': takerIsThey ? t_('termTheyGive') : t_('termNameGives', args: {'who': taker}),
+        'getFrom': takerIsThey ? t_('termTheyGive') : t_('termNameGives', args: {'who': takerIsYou ? t_('youLower') : taker}),
         'getAmt': t.tradeGetAmount,
         'getRes': t.tradeGet!.name,
       }),
@@ -298,7 +301,7 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
           : FactorTable(
               title: context.t('diplomacyDetails:whyThinks', args: {'name': widget.name(other)}),
               factors: o.factors,
-              result: context.t('diplomacyDetails:arrowResult', args: {'sum': signed(o.value), 'word': o.word}),
+              result: context.t('diplomacyDetails:arrowResult', args: {'sum': signed(o.value), 'word': opinionWord(o)}),
               resultColor: o.value <= -20 ? HudStyle.bad : (o.value >= 20 ? HudStyle.good : HudStyle.text),
             ),
     ));
@@ -307,7 +310,7 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
       if (f == null) continue;
       final a = f.answer;
       if (a == null) {
-        children.add(Text(context.t('diplomacyDetails:kindWhy', args: {'kind': kind.label, 'why': f.why}),
+        children.add(Text(context.t('diplomacyDetails:kindWhy', args: {'kind': kind.title, 'why': f.why}),
             style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)));
         continue;
       }
@@ -316,7 +319,7 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
         padding: const EdgeInsets.only(bottom: 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           FactorTable.answer(
-              context.t('diplomacyDetails:onKind', args: {'name': widget.name(other), 'kind': kind.label.toLowerCase()}), a,
+              context.t('diplomacyDetails:onKind', args: {'name': widget.name(other), 'kind': kind.inSentence}), a,
               context: context),
           _help(state, kind),
         ]),
@@ -365,7 +368,7 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
       for (final p in d.proposals)
         if (p.from == me && p.to == other)
           context.t('diplomacyDetails:youOffered', args: {
-            'kind': p.kind.label.toLowerCase(),
+            'kind': p.kind.inSentence,
             'turn': p.turn,
             'terms': p.terms == null
                 ? ''
@@ -374,7 +377,7 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
         else if (p.from == other && p.to == me)
           context.t('diplomacyDetails:offeredBy', args: {
             'name': widget.name(other),
-            'kind': p.kind.label.toLowerCase(),
+            'kind': p.kind.inSentence,
             'turn': p.turn,
             'terms': p.terms == null
                 ? ''
@@ -417,7 +420,7 @@ class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
       lines.add(context.t('diplomacyDetails:thirdRelation', args: {
         'a': widget.name(other),
         'b': widget.name(third),
-        'status': t.status.label.toLowerCase(),
+        'status': t.status.inSentence,
         'round': t.since,
       }));
     }

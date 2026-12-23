@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
 import 'hud_style.dart';
 
 /// The stealth lines of the unit panel (arsenal concept, 6.4 "Unit panel", stage 2): the medium and the signature of a stealth unit, whether
@@ -32,7 +33,7 @@ class StealthLines extends StatelessWidget {
           TextSpan(children: [
             WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(Icons.visibility_off_outlined, size: 13, color: HudStyle.gold)),
             TextSpan(
-                text: context.t('stealthLines:kind', args: {'medium': StealthInfo.mediumLabel(s.medium), 'signature': s.signature}),
+                text: context.t('stealthLines:kind', args: {'medium': stealthMediumName(s.medium), 'signature': s.signature}),
                 style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
           ]),
           key: const ValueKey('stealthKind'),
@@ -63,7 +64,7 @@ class StealthLines extends StatelessWidget {
         Text(
           context.t('stealthLines:detects', args: {
             'list': info.detects
-                .map((d) => context.t('stealthLines:detectEach', args: {'medium': StealthInfo.mediumLabel(d.medium), 'range': d.range}))
+                .map((d) => stealthDetectText(d.medium, d.range))
                 .join(', '),
           }),
           key: const ValueKey('stealthDetects'),
