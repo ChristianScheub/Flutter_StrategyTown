@@ -6,7 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_city_frontend/ui3d/hud/low_rate_spinner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The ring that shows "busy" must not keep the screen at the full rate of its
+/// The spinner that shows "busy" must not keep the screen at the full rate of its
 /// frames: every frame repaints the whole map.
 void main() {
   Widget host(Widget child) => MaterialApp(home: Scaffold(body: Center(child: SizedBox(width: 40, height: 40, child: child))));
@@ -28,10 +28,10 @@ void main() {
     expect(await frames(tester, 0.5), greaterThan(100));
   });
 
-  testWidgets('the ring in steps draws about 16 frames a second', (tester) async {
+  testWidgets('the spinner in steps draws about 8 frames a second', (tester) async {
     await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
     final n = await frames(tester, 1);
-    expect(n, inInclusiveRange(12, 20));
+    expect(n, inInclusiveRange(6, 10));
   });
 
   testWidgets('it does not keep a frame scheduled between its steps', (tester) async {
@@ -54,11 +54,12 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('it draws an arc of the ring in its colour', (tester) async {
+  testWidgets('it draws a ring of dots, one step on the second is the bright one', (tester) async {
     await tester.pumpWidget(host(const LowRateSpinner(color: Color(0xFFFFC107), strokeWidth: 3)));
     await tester.pump(const Duration(milliseconds: 200));
     final paint = find.descendant(of: find.byType(LowRateSpinner), matching: find.byType(CustomPaint));
-    expect(tester.renderObject(paint.first), paints..arc(color: const Color(0xFFFFC107), strokeWidth: 3));
+    expect(tester.renderObject(paint.first), paints..circle()..circle(color: const Color(0xFFFFC107)));
+    expect(tester.renderObject(paint.first), paintsExactlyCountTimes(#drawCircle, LowRateSpinner.dots));
   });
 
   testWidgets('it has the size of its box, 36 without one', (tester) async {
@@ -82,6 +83,6 @@ void main() {
     expect(away, lessThanOrEqualTo(1));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final back = await frames(tester, 1);
-    expect(back, inInclusiveRange(12, 20));
+    expect(back, inInclusiveRange(6, 10));
   });
 }
