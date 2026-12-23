@@ -1,4 +1,5 @@
 import '../models/buildings/building.dart';
+import '../models/buildings/buildings_by_owner.dart';
 import '../models/game/game_state.dart';
 import '../models/game/game_events.dart';
 import '../models/game/type_counts.dart';
@@ -388,20 +389,20 @@ class ResearchRules {
   static bool workshopAtEdge(GameState state, Building b) {
     final served = servedBy(b.type);
     if (served == null || !CityArea.of(state).isEdge(b.position)) return false;
-    final all = state.buildings;
-    for (var i = 0, n = all.length; i < n; i++) {
-      final o = all[i];
-      if (o.type == served && o.ownerID == b.ownerID && o.position.manhattanDistance(b.position) <= 2) return true;
+    final own = BuildingsByOwner.of(state.buildings, b.ownerID);
+    for (var i = 0, n = own.length; i < n; i++) {
+      final o = own[i];
+      if (o.type == served && o.position.manhattanDistance(b.position) <= 2) return true;
     }
     return false;
   }
 
   static (int, double) _workshopExtras(GameState state, String playerId, BuildingType type) {
     final extras = <double>[];
-    final all = state.buildings;
-    for (var i = 0, n = all.length; i < n; i++) {
-      final b = all[i];
-      if (b.ownerID == playerId && b.type == type) {
+    final own = BuildingsByOwner.of(state.buildings, playerId);
+    for (var i = 0, n = own.length; i < n; i++) {
+      final b = own[i];
+      if (b.type == type) {
         extras.add(bonusPerLevel * (b.effectiveLevel - 1) + (workshopAtEdge(state, b) ? workshopEdgeBonus : 0));
       }
     }

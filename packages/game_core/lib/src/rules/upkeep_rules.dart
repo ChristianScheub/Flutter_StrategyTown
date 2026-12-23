@@ -1,3 +1,4 @@
+import '../models/buildings/buildings_by_owner.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
 import '../models/buildings/farm.dart';
@@ -46,8 +47,8 @@ class UpkeepRules {
     if (kept.multiplier[playerId] == food && (kept.weather[playerId] ?? '') == weather) return kept.total[playerId]!;
     var total = 0;
     final area = CityArea.of(state);
-    for (final building in state.buildings) {
-      if (building.ownerID == playerId && building is Farm) {
+    for (final building in BuildingsByOwner.of(state.buildings, playerId)) {
+      if (building is Farm) {
         final base = (building.foodPerTurn * (food + area.countrysideBonus(playerId, building.position))).round();
         total += weather.isEmpty ? base : (base * EventRules.foodFactor(state, playerId, building.position)).round();
       }

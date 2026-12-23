@@ -1,7 +1,7 @@
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
-import '../models/map/tile_map.dart';
+import '../models/buildings/buildings_by_owner.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
 import '../models/resource/resources_collection.dart';
@@ -53,22 +53,23 @@ class DealRules {
   static int roundYield(GameState state, String player, ResourceType type) =>
       type == ResourceType.food ? UpkeepRules.foodIncome(state, player) : _materialsOf(state, player).getAmount(type);
 
-  /// The yield of [player] for every resource but food (every trade cap asks for it), kept per list of buildings, player,
-  /// map (the countryside of the cities) and yield multipliers. Food depends on the weather as well and is not read from it.
+  /// The yield of [player] for every resource but food (every trade cap asks for it). It depends on the player's own
+  /// buildings (the cities whose countryside they stand in are among them) and on its yield multipliers, so it is kept
+  /// per group of those buildings (see [BuildingsByOwner]). Food depends on the weather as well and is not read from it.
   static ResourcesCollection _materialsOf(GameState state, String player) {
     // All three are asked every time, in the order of the collection itself.
     ResearchRules.yieldMultiplier(state, player, YieldKind.food);
     final wood = ResearchRules.yieldMultiplier(state, player, YieldKind.wood);
     final minerals = ResearchRules.yieldMultiplier(state, player, YieldKind.minerals);
-    final kept = _materials[state.buildings] ??= {};
-    final known = kept[player];
-    if (known != null && identical(known.$1, state.map) && known.$2 == wood && known.$3 == minerals) return known.$4;
+    final own = BuildingsByOwner.of(state.buildings, player);
+    final known = _materials[own];
+    if (known != null && known.$1 == wood && known.$2 == minerals) return known.$3;
     final yields = state.collectResourcesForPlayer(player, ResourcesCollection.empty());
-    kept[player] = (state.map, wood, minerals, yields);
+    _materials[own] = (wood, minerals, yields);
     return yields;
   }
 
-  static final Expando<Map<String, (TileMap, double, double, ResourcesCollection)>> _materials = Expando();
+  static final Expando<(double, double, ResourcesCollection)> _materials = Expando();
 
   /// The most of [type] that [giver] may move per round in a trade:
   /// [maxTradePerRound], or [tradeIncomeFactor] times its yield of [type] per
