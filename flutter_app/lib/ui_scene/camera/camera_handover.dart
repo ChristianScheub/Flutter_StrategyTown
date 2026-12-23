@@ -1,3 +1,5 @@
+import 'dart:ui' show Offset;
+
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:game_core/game_core.dart';
 
@@ -31,7 +33,16 @@ class CameraHandover {
   late final void Function(double) _zoom = _onZoom;
   bool _released = false;
 
-  CameraHandover(this.controller, this.camera) {
+  /// Told when the player moves the view through the controller.
+  final void Function()? onMove;
+
+  late final void Function(Offset) _pan = _onPan;
+  late final void Function(double) _zoomBy = _onZoomBy;
+
+  CameraHandover(this.controller, this.camera, {this.onMove}) {
+    controller.panBy = _pan;
+    controller.zoomBy = _zoomBy;
+    controller.closeOverlay = null;
     controller.jumpToPosition = _jump;
     controller.setZoom = _zoom;
     // This map has no place for a tile on the screen to tell (the classic map's closure must not outlive it).
@@ -44,6 +55,18 @@ class CameraHandover {
     } else {
       camera.flyTo(p);
     }
+  }
+
+  void _onPan(Offset delta) {
+    onMove?.call();
+    camera.stopMotion();
+    camera.panByScreen(delta);
+  }
+
+  void _onZoomBy(double factor) {
+    onMove?.call();
+    camera.stopMotion();
+    camera.zoomBy(factor);
   }
 
   void _onZoom(double z) => camera.setZoom(fromControllerZoom(z));
@@ -64,6 +87,8 @@ class CameraHandover {
       if (owns) {
         controller.jumpToPosition = null;
         controller.setZoom = null;
+        if (identical(controller.panBy, _pan)) controller.panBy = null;
+        if (identical(controller.zoomBy, _zoomBy)) controller.zoomBy = null;
         return;
       }
       controller.setZoom?.call(zoom);
