@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
 import '../../rules/rule_helpers.dart';
+import '../../models/buildings/buildings_by_owner.dart';
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
 
@@ -142,20 +143,22 @@ class AiView {
   /// its list with one entry added at the end (whose owner is among them),
   /// or with one entry taken out whose owner stands before it as well.
   static bool _oneMoreOrLess<T>(_LastOwners last, List<T> now, String Function(T) owner) {
-    final List<Object?> before = last.items, after = now;
+    // Typed once for the whole list (it holds units or buildings) instead of at every entry.
+    final before = last.items as List<Equatable>;
+    final after = now;
     if (after.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i] as Equatable, after[i])) return false;
+        if (!identical(before[i], after[i])) return false;
       }
       return _listed(last.owners, owner(now[now.length - 1]));
     }
     if (after.length + 1 == before.length) {
       var k = 0;
-      while (k < after.length && identical(before[k] as Equatable, after[k])) {
+      while (k < after.length && identical(before[k], after[k])) {
         k++;
       }
       for (var i = k; i < after.length; i++) {
-        if (!identical(before[i + 1] as Equatable, after[i])) return false;
+        if (!identical(before[i + 1], after[i])) return false;
       }
       final gone = owner(before[k] as T);
       for (var i = 0; i < k; i++) {
@@ -215,8 +218,7 @@ class AiView {
 
   late final List<Unit> myUnits =
       _part(state.units, _keyed(_mineKeys, 'mine', me), (Unit u) => _isMe(u.ownerID));
-  late final List<Building> myBuildings =
-      _part(state.buildings, _keyed(_mineKeys, 'mine', me), (Building b) => _isMe(b.ownerID));
+  late final List<Building> myBuildings = BuildingsByOwner.of(state.buildings, me);
   late final List<Unit> enemyUnits =
       _part(state.units, _enemyKey, (Unit u) => _isOpponent(u.ownerID));
   late final List<Building> enemyBuildings =
@@ -355,14 +357,13 @@ class AiView {
       if (!test(before[r] as T)) return part;
       final at = last.placeIn(r);
       if (at < 0) return null;
-      return [
-        for (var i = 0; i < at; i++) part[i],
-        for (var i = at + 1; i < part.length; i++) part[i],
-      ];
+      return part.sublist(0)..removeAt(at); // copied in one go
     }
     if (items.length == before.length + 1) {
-      for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i] as Equatable, items[i])) return null;
+      // Typed once for the whole list (it holds units or buildings) instead of at every entry.
+      final old = before as List<Equatable>;
+      for (var i = 0; i < old.length; i++) {
+        if (!identical(old[i], items[i])) return null;
       }
       final added = items[before.length];
       return test(added) ? [...part, added] : part;
@@ -403,6 +404,24 @@ class AiView {
 
   /// All cities of the state, whoever owns them (filtered once per list).
   List<Building> get _allCities => _part(state.buildings, 'anyCity', _isCity);
+
+  /// [_allCities] that belong to [owner]: grouped once per list of cities (the same object while no city is built,
+  /// taken or lost), so that a distance asked of one player does not walk over everybody's cities.
+  List<Building> _citiesOfOwner(String owner) {
+    final cities = _allCities;
+    if (!identical(cities, _groupedCities)) {
+      final groups = <String, List<Building>>{};
+      for (var i = 0; i < cities.length; i++) {
+        (groups[cities[i].ownerID] ??= []).add(cities[i]);
+      }
+      _groupedCities = cities;
+      _cityGroups = groups;
+    }
+    return _cityGroups[owner] ?? const <Building>[];
+  }
+
+  static List<Building>? _groupedCities;
+  static Map<String, List<Building>> _cityGroups = const {};
 
   static bool _isBarracks(Building b) => b.type == BuildingType.barracks;
 
@@ -894,11 +913,10 @@ class AiView {
     if (mine.isEmpty || !_isOpponent(owner)) return null;
     // All cities of the state (filtered once per list), not those among [enemyBuildings]: a planning view that is asked
     // for distances only (a pact offer) need not filter the buildings of all its opponents for them.
-    final theirs = _allCities;
+    final theirs = _citiesOfOwner(owner);
     int? best;
     for (var j = 0; j < theirs.length; j++) {
       final city = theirs[j];
-      if (city.ownerID != owner) continue;
       final q = city.position;
       for (var i = 0; i < mine.length; i++) {
         final d = mine[i].position.manhattanDistance(q);
