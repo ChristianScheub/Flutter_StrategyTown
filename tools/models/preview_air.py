@@ -42,7 +42,7 @@ def shot(yaw, el, w, h, dist=2.3):
 
 
 sheet = Image.new('RGB', (1200, 1000), (20, 20, 20))
-sheet.paste(shot(38, 42, 1200, 640, 2.5), (0, 0))              # the game looks down from the south
+sheet.paste(shot(38, 42, 1200, 640, 2.5 if (mx.z - mn.z) < .6 * r else 3.3), (0, 0))              # the game looks down from the south
 for i, (yaw, el) in enumerate(((90, 6), (8, 14), (180, 62))):
     sheet.paste(shot(yaw, el, 360, 360), (i * 360, 640))
 small = shot(38, 48, 400, 400, 1.9).resize((100, 100), Image.LANCZOS)
