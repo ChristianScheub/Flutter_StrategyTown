@@ -109,6 +109,28 @@ void main() {
       expect(GameRecorder.checksumOfText(odd), byText(odd));
     });
 
+    test('the checksum holds with fog of war, remembered buildings and names that are no bytes', () {
+      final (_, played) = record(seed: 6, players: 3, turns: 40);
+      final ids = played.playerManager.playerIds.toList();
+      // Owners with a Latin-1 letter (a byte) and with one that is not; texts of every length of the last few bytes.
+      final odd = [
+        for (var i = 0; i < 8; i++)
+          Wall(position: Position(x: i, y: 40), id: 'w$i', level: 1, ownerID: ['b\u00e9', '\u0141\u00f3d\u017a'][i % 2] + 'x' * i),
+      ];
+      final state = played.copyWith(fogOfWar: true, buildings: [...played.buildings, ...odd], fogMemory: {
+        ids[0]: FogMemory.empty,
+        ids[1]: FogMemory({for (final b in odd) b.id: RememberedBuilding(b, 7)}),
+        ids[2]: FogMemory({for (final b in played.buildings) b.id: RememberedBuilding(b, 12)}),
+      });
+      expect(GameRecorder.checksum(state), GameRecorder.checksumOfText(state));
+      // Asked again, from the kept texts.
+      expect(GameRecorder.checksum(state), GameRecorder.checksumOfText(state));
+      expect(GameRecorder.checksum(state), isNot(GameRecorder.checksum(state.copyWith(fogMemory: const {}))));
+      // No memory to write: no key.
+      final empty = state.copyWith(fogMemory: {ids[0]: FogMemory.empty});
+      expect(GameRecorder.checksum(empty), GameRecorder.checksumOfText(empty));
+    });
+
     test('the checksum holds for every kind of unit', () {
       final (_, state) = record(seed: 6, players: 2, turns: 5);
       final extra = [
