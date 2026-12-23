@@ -345,15 +345,17 @@ class AiView {
     return out;
   }
 
-  /// [_partAfter] for a list with one entry taken out (a unit that died, as
-  /// noted by the rule that took it out) or one added at the end (a new
-  /// unit), every other entry the same object in the same order. Null when
-  /// that does not settle it.
+  /// [_partAfter] for a list with one entry taken out (a unit that died or
+  /// went out of sight) or one added at the end (a new unit, every other
+  /// entry the same object in the same order). Null when that does not settle
+  /// it.
   static List<T>? _partOneMoreOrLess<T>(List<T> items, _LastPart last, bool Function(T) test) {
     final before = last.items, part = last.part as List<T>;
     if (items.length + 1 == before.length) {
       final r = GameState.removedAt(items, before);
-      if (r < 0) return null;
+      // Not noted by a rule (the attacker was replaced too, or the list a
+      // player sees was made anew): the lists are compared entry by entry.
+      if (r < 0) return _partLessCompared(items, last, test);
       if (!test(before[r] as T)) return part;
       final at = last.placeIn(r);
       if (at < 0) return null;
@@ -370,6 +372,46 @@ class AiView {
     }
     return null;
   }
+
+  /// [_partOneMoreOrLess] for [items] one shorter than the list of [last],
+  /// where no rule noted the entry that went: found by going through both
+  /// lists, which costs a fraction of asking every entry [test]. Other entries
+  /// may be replaced by ones of the same id that pass the test as before (a
+  /// few, as in [_partAfter]). Null when the lists differ in more than that.
+  static List<T>? _partLessCompared<T>(List<T> items, _LastPart last, bool Function(T) test) {
+    // Typed once for the whole list (units or buildings) instead of at every entry.
+    final old = last.items as List<Equatable>;
+    final now = items as List<Equatable>;
+    var gone = -1, replaced = 0;
+    final changed = <int>[];
+    for (var i = 0, j = 0; i < now.length; i++, j++) {
+      if (identical(old[j], now[i])) continue;
+      if (_idOf(old[j]) != _idOf(now[i])) {
+        if (gone >= 0 || _idOf(old[j + 1]) != _idOf(now[i])) return null;
+        gone = j++;
+        if (identical(old[j], now[i])) continue;
+      }
+      if (++replaced > 64) return null;
+      final was = test(old[j] as T);
+      if (was != test(items[i])) return null;
+      if (was) changed..add(j)..add(i);
+    }
+    if (gone < 0) gone = now.length;
+    final part = last.part as List<T>;
+    final goneAt = test(old[gone] as T) ? last.placeIn(gone) : null;
+    if (goneAt != null && goneAt < 0) return null;
+    if (changed.isEmpty && goneAt == null) return part;
+    final out = part.sublist(0);
+    for (var k = 0; k < changed.length; k += 2) {
+      final at = last.placeIn(changed[k]);
+      if (at < 0) return null;
+      out[at] = items[changed[k + 1]];
+    }
+    if (goneAt != null) out.removeAt(goneAt);
+    return out;
+  }
+
+  static String _idOf(Object entry) => entry is Unit ? entry.id : (entry as Building).id;
 
   // ---- by owner -----------------------------------------------------------------------------------------------------
   //
