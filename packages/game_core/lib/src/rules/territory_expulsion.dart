@@ -33,30 +33,13 @@ abstract final class TerritoryExpulsion {
     if (land.owners.isEmpty) return (state, const []);
     final closedFor = <String, ClosedLand>{};
     ClosedLand closed(String player) => closedFor[player] ??= TerritoryRules.closedLand(state, player);
-    final stranded = <int>[];
-    // Units of one owner stand together in the list, many on one tile: the last
-    // owner's land and the last tile's answer are kept at hand. Who is aboard a
-    // boat is asked only for a unit on closed land (nearly none is).
+    // Who is aboard is only asked about the few units on closed land: every command that moves a border looks at all of them.
     Set<String>? aboard;
-    String? owner;
-    var theirs = ClosedLand.none;
-    var x = 0, y = 0;
-    var shut = false, asked = false;
+    final stranded = <int>[];
     for (var i = 0; i < state.units.length; i++) {
       final u = state.units[i];
-      if (!identical(u.ownerID, owner)) {
-        owner = u.ownerID;
-        theirs = closed(u.ownerID);
-        asked = false;
-      }
-      final p = u.position;
-      if (!asked || p.x != x || p.y != y) {
-        x = p.x;
-        y = p.y;
-        shut = theirs.closedAt(x, y);
-        asked = true;
-      }
-      if (!shut || (aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
+      if (!closed(u.ownerID).closedAt(u.position.x, u.position.y)) continue;
+      if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
       if (u.spec.stealth != null && !passageEnded.contains(Diplomacy.key(u.ownerID, land.ownerIdAt(u.position.x, u.position.y)!))) continue;
       stranded.add(i);
     }

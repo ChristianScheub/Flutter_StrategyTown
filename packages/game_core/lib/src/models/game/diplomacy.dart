@@ -284,8 +284,27 @@ class Diplomacy extends Equatable {
   /// each time was a noticeable part of the AI's work.
   static final Map<String, Map<String, String>> _keys = {};
 
-  Relation relation(String a, String b) =>
-      relations[key(a, b)] ?? Relation(defaultStatus);
+  /// The relations asked for, by both ids (a diplomacy never changes): asked at every war check, so no key is put
+  /// together or looked up again. Kept per diplomacy; the one asked last is found by identity.
+  Relation relation(String a, String b) {
+    if (!identical(this, _askedLast)) {
+      _askedPairs = _pairsKept[this] ??= {};
+      _askedLast = this;
+      _askedFirst = null;
+    }
+    // Most questions come in a row for one player: its row is at hand.
+    if (!identical(a, _askedFirst)) {
+      _askedRow = _askedPairs[a] ??= {};
+      _askedFirst = a;
+    }
+    return _askedRow[b] ??= relations[key(a, b)] ?? Relation(defaultStatus);
+  }
+
+  static final Expando<Map<String, Map<String, Relation>>> _pairsKept = Expando();
+  static Diplomacy? _askedLast;
+  static Map<String, Map<String, Relation>> _askedPairs = {};
+  static String? _askedFirst;
+  static Map<String, Relation> _askedRow = {};
 
   DiplomaticStatus status(String a, String b) => relation(a, b).status;
 
