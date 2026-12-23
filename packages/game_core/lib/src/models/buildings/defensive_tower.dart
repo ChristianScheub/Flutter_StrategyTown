@@ -260,10 +260,10 @@ class DefensiveTower extends Building implements DefensiveStructure {
         };
     final buildings = state.buildings;
     final targets = <Building>[];
-    for (var i = 0; i < buildings.length; i++) {
+    // Only the tiles in range are asked, not every building of the game; the order is that of the list.
+    for (final i in CombatRules.buildingPlacesWithin(buildings, position, range)) {
       final b = buildings[i];
-      if (dist(b.position) <= range &&
-          b.type != BuildingType.cityCenter &&
+      if (b.type != BuildingType.cityCenter &&
           DiplomacyRules.atWar(state, ownerID, b.ownerID)) {
         targets.add(b);
       }
