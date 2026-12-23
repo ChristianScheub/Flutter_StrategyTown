@@ -42,13 +42,20 @@ extension _EraMilitary on ModelPainter {
           _dot(canvas, o.p(x, y, z + 2.2), 2.4 * o.s, const Color(0xFF34373A));
         }
       case 4:
-        for (var i = 0; i < 4; i++) {
-          _oval(canvas, o.p(0.1 + i * 0.09, 0.3, 2), 8 * o.s, 4.4 * o.s, const Color(0xFF9C8C66));
+        // a gateway in the middle of the long hall and the drill square before it
+        final gate = _Iso(hall.p(0, 0.1), o.s);
+        _box(canvas, gate, 0.085, 0.07, 17, _brick);
+        _arch(canvas, _front(gate, 0.07), 0, 0.06, 0, 13, const Color(0xFFC2A586));
+        _arch(canvas, _front(gate, 0.072), 0, 0.045, 0, 11, _opening);
+        _gableY(canvas, gate, 0.085, 0.07, 17, 6, _sooty, _brick, over: 0.01);
+        _fill(canvas, [o.p(-0.14, 0.1), o.p(0.38, 0.1), o.p(0.38, 0.44), o.p(-0.14, 0.44)], const Color(0xFFB7A585));
+        for (var row = 0; row < 2; row++) {
+          for (var i = 0; i < 4; i++) {
+            final p = o.p(-0.04 + i * 0.1, 0.22 + row * 0.13);
+            _stroke(canvas, p, p.translate(0, -4.5 * o.s), const Color(0xFF34424C), 2);
+            _dot(canvas, p.translate(0, -5.8 * o.s), 1.3 * o.s, const Color(0xFFC9A583));
+          }
         }
-        for (var i = 0; i < 3; i++) {
-          _oval(canvas, o.p(0.145 + i * 0.09, 0.3, 5), 8 * o.s, 4.4 * o.s, const Color(0xFFAC9C74));
-        }
-        _spears(canvas, o, _iron);
       case 5:
         // sandbags and a parked truck
         final truck = _Iso(o.p(0.24, 0.27), o.s);

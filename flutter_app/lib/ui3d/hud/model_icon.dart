@@ -43,8 +43,8 @@ class ModelIcon extends StatelessWidget {
 }
 
 @visibleForTesting
-void debugDrawModelIcon(Canvas canvas, Size size, {UnitType? unit, BuildingType? building}) =>
-    _ModelIconPainter.draw(canvas, size, unit, building, const Color(0xFF3B82F6));
+void debugDrawModelIcon(Canvas canvas, Size size, {UnitType? unit, BuildingType? building, int? era}) =>
+    _ModelIconPainter.draw(canvas, size, unit, building, const Color(0xFF3B82F6), era);
 
 class _ModelIconPainter extends CustomPainter {
   final UnitType? unitType;

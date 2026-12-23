@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_city_frontend/ui3d/hud/model_icon.dart';
 import 'package:flutter_city_frontend/ui3d/render/building_eras.dart';
 import 'package:flutter_city_frontend/ui3d/render/models.dart';
 import 'package:flutter_city_frontend/ui3d/theme/ui3d_theme.dart';
@@ -144,6 +145,34 @@ void main() {
       final image = await picture.toImage(size.width.round(), size.height.round());
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       File('$out/matrix-small.png').writeAsBytesSync(png!.buffer.asUint8List());
+      image.dispose();
+      picture.dispose();
+    }
+    if (out != null) {
+      // The small pictures of the build buttons (34 logical pixels, on a
+      // screen with twice as many real ones).
+      const icon = 34.0, cell = 44.0, label = 100.0, top = 18.0, dpr = 2.0;
+      final size = Size(label + 6 * cell, top + types.length * cell);
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder)..scale(dpr);
+      canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF1B232C));
+      for (var e = 1; e <= 6; e++) {
+        text(canvas, EraRules.romanOf(e), Offset(label + (e - 0.5) * cell, top / 2), size: 11, color: const Color(0xFFFFFFFF));
+      }
+      for (var r = 0; r < types.length; r++) {
+        final type = types[r];
+        text(canvas, names[type]!, Offset(label / 2, top + (r + 0.5) * cell), size: 9, color: const Color(0xFFFFFFFF));
+        for (var e = BuildingEras.unlockEra(type); e <= 6; e++) {
+          canvas.save();
+          canvas.translate(label + (e - 1) * cell + (cell - icon) / 2, top + r * cell + (cell - icon) / 2);
+          debugDrawModelIcon(canvas, const Size(icon, icon), building: type, era: e);
+          canvas.restore();
+        }
+      }
+      final picture = recorder.endRecording();
+      final image = await picture.toImage((size.width * dpr).round(), (size.height * dpr).round());
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$out/hud-icons.png').writeAsBytesSync(png!.buffer.asUint8List());
       image.dispose();
       picture.dispose();
     }

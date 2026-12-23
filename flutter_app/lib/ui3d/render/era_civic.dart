@@ -164,8 +164,14 @@ extension _EraCivic on ModelPainter {
       _groundShadow(canvas, h, 0.1, 0.09, 8);
       switch (e) {
         case 1:
-          // flat-roofed homes of clay, a second room on some
-          _body(canvas, h, 1, 0.11, 0.095, 9, variant: i, gableFront: i.isOdd);
+          // broad houses of clay under low tiled gables
+          final wall = i.isEven ? _lime : _mud;
+          _box(canvas, h, 0.13, 0.095, 8, wall);
+          _panel(canvas, _front(h, 0.095), -0.025, 0.025, 0, 6, _opening);
+          for (final x in const [-0.08, 0.08]) {
+            _panel(canvas, _front(h, 0.095), x - 0.017, x + 0.017, 3.5, 6, _opening);
+          }
+          _gable(canvas, h, 0.13, 0.095, 8, 6, _terracotta, wall, over: 0.035);
         case 2:
           top = math.max(top, _body(canvas, h, 2, 0.095, 0.09, 8, variant: i, gableFront: i.isEven));
         case 3:
@@ -186,17 +192,8 @@ extension _EraCivic on ModelPainter {
           _flatRoof(canvas, h, 0.1, 0.075, tall, _concrete);
           top = 27;
         default:
-          // round glass homes with gardens on the roof
-          final tall = i.isEven ? 19.0 : 14.0;
-          _drum(canvas, h, 0.09, 0.09, 0, tall, _glassBlue, top: _composite);
-          if (_fine) {
-            for (var z = 5.0; z < tall - 2; z += 5) {
-              _lines(canvas, Path()..addPolygon([h.p(-0.064, 0.064, z), h.p(0.064, 0.064, z), h.p(0.064, -0.064, z)], false), _composite, 1.1);
-            }
-          }
-          _drum(canvas, h, 0.1, 0.1, tall, tall + 2, _composite, top: const Color(0xFF6E8259));
-          _glow(canvas, h.p(-0.064, 0.064, 2), h.p(0.064, 0.064, 2));
-          top = 24;
+          // low glass homes under slanted solar roofs
+          top = math.max(top, _body(canvas, h, 6, 0.12, 0.095, 8, variant: i) + 4);
       }
       i++;
     }
@@ -306,26 +303,40 @@ extension _EraCivic on ModelPainter {
         _flag(canvas, round.p(0, 0, 29), owner, t, height: 8);
         return 40;
       case 2:
-        // a college: two steep wings and a square tower with a spire
-        final wing = _Iso(o.p(-0.08, -0.12), o.s);
-        _box(canvas, wing, 0.28, 0.1, 13, _rubble);
-        _courses(canvas, wing, 0.28, 0.1, 13);
-        for (final u in _EraKit._spread(0.28, 4)) {
-          _arch(canvas, _front(wing, 0.1), u, 0.022, 3, 8, const Color(0xFF3A5058));
+        // a college: four low wings round a green court, a gate tower in front
+        void wing(double x, double y, double ax, double ay, {bool along = true}) {
+          final w = _Iso(o.p(x, y), o.s);
+          _box(canvas, w, ax, ay, 10, _rubble);
+          _courses(canvas, w, ax, ay, 10);
+          if (along) {
+            for (final u in _EraKit._spread(ax, 4)) {
+              _arch(canvas, _front(w, ay), u, 0.022, 0, 7, _opening);
+            }
+            _gable(canvas, w, ax, ay, 10, 7, _shingle, _rubble, over: 0.015);
+          } else {
+            _gableY(canvas, w, ax, ay, 10, 7, _shingle, _rubble, over: 0.015);
+          }
         }
-        _gable(canvas, wing, 0.28, 0.1, 13, 11, _shingle, _rubble, over: 0.02);
-        final tower = _Iso(o.p(0.18, 0.04), o.s);
-        _box(canvas, tower, 0.09, 0.09, 28, _rubble);
-        _courses(canvas, tower, 0.09, 0.09, 28);
-        _arch(canvas, _front(tower, 0.09), 0, 0.035, 0, 9, _beam);
-        _arch(canvas, _front(tower, 0.09), 0, 0.028, 17, 8, _opening);
-        _crenels(canvas, tower, 0.1, 0.1, 28, ModelPainter._stoneDark, n: 2);
-        _hip(canvas, tower, 0.075, 0.075, 28, 21, _spire, over: 0);
-        _flag(canvas, tower.p(0, 0, 49), owner, t, height: 8);
-        final side = _Iso(o.p(-0.22, 0.1), o.s);
-        _box(canvas, side, 0.08, 0.14, 9, _rubble);
-        _gableY(canvas, side, 0.08, 0.14, 9, 10, _shingle, _rubble, over: 0.02);
-        return 58;
+
+        _fill(canvas, [o.p(-0.34, -0.3), o.p(0.34, -0.3), o.p(0.34, 0.3), o.p(-0.34, 0.3)], const Color(0xFF9A9484));
+        _fill(canvas, [o.p(-0.22, -0.18, 0.5), o.p(0.22, -0.18, 0.5), o.p(0.22, 0.18, 0.5), o.p(-0.22, 0.18, 0.5)],
+            const Color(0xFF66803F));
+        wing(0, -0.27, 0.33, 0.065);
+        wing(-0.29, 0, 0.065, 0.2, along: false);
+        _stroke(canvas, o.p(-0.22, 0, 1), o.p(0.22, 0, 1), const Color(0xFFB9B09C), 2);
+        _stroke(canvas, o.p(0, -0.18, 1), o.p(0, 0.18, 1), const Color(0xFFB9B09C), 2);
+        wing(0.29, 0, 0.065, 0.2, along: false);
+        wing(-0.21, 0.27, 0.13, 0.055);
+        wing(0.23, 0.27, 0.11, 0.055);
+        final gate = _Iso(o.p(0.01, 0.28), o.s);
+        _box(canvas, gate, 0.085, 0.07, 24, _rubble);
+        _courses(canvas, gate, 0.085, 0.07, 24);
+        _arch(canvas, _front(gate, 0.07), 0, 0.045, 0, 11, _beam);
+        _arch(canvas, _front(gate, 0.07), 0, 0.025, 15, 6, _opening);
+        _crenels(canvas, gate, 0.095, 0.08, 24, ModelPainter._stoneDark, n: 2);
+        _hip(canvas, gate, 0.07, 0.055, 25, 13, _spire, over: 0);
+        _flag(canvas, gate.p(0, 0, 38), owner, t, height: 8);
+        return 48;
       case 3:
         _box(canvas, o, 0.33, 0.22, 17, _render);
         _framedRows(canvas, o, 0.33, 0.22, 17);
@@ -546,10 +557,14 @@ extension _EraCivic on ModelPainter {
         _stalls(canvas, o, owner, [(-0.24, 0.2, const Color(0xFF95564A)), (0.04, 0.24, ModelPainter._shade(owner, 0.75)), (0.3, 0.16, const Color(0xFF5E7283))]);
         return 36;
       case 4:
-        // a hall of iron and glass under round roofs
-        _groundShadow(canvas, o, 0.36, 0.28, 18);
-        _box(canvas, o, 0.36, 0.26, 10, _brick);
-        _works(canvas, o, 0.36, 0.26, 10, floors: 1);
+        // a hall of iron and glass under round roofs, stalls before it
+        final whole = o;
+        final o4 = _Iso(o.p(-0.02, -0.12), o.s);
+        {
+        final o = o4;
+        _groundShadow(canvas, o, 0.36, 0.2, 18);
+        _box(canvas, o, 0.34, 0.2, 10, _brick);
+        _works(canvas, o, 0.34, 0.2, 10, floors: 1);
         for (final x in const [-0.18, 0.18]) {
           const n = 6;
           Offset arc(double y, int i) {
@@ -558,21 +573,23 @@ extension _EraCivic on ModelPainter {
           }
 
           for (var i = 0; i < n; i++) {
-            _fill(canvas, [arc(-0.26, i), arc(-0.26, i + 1), arc(0.26, i + 1), arc(0.26, i)],
+            _fill(canvas, [arc(-0.2, i), arc(-0.2, i + 1), arc(0.2, i + 1), arc(0.2, i)],
                 ModelPainter._shade(_sooty, 1.25 - i * 0.09));
-            _stroke(canvas, arc(-0.26, i), arc(0.26, i), _iron, 0.7);
+            _stroke(canvas, arc(-0.2, i), arc(0.2, i), _iron, 0.7);
           }
-          final end = [for (var i = 0; i <= n; i++) arc(0.262, i)];
+          final end = [for (var i = 0; i <= n; i++) arc(0.202, i)];
           _fill(canvas, end, const Color(0xFF8E9EA2));
           if (_fine) {
             for (var i = 1; i < n; i++) {
-              _stroke(canvas, o.p(x, 0.263, 10), end[i], _iron, 0.6);
+              _stroke(canvas, o.p(x, 0.203, 10), end[i], _iron, 0.6);
             }
           }
           _lines(canvas, Path()..addPolygon(end, false), _iron, 1.4);
         }
         _stroke(canvas, o.p(0, 0, 18), o.p(0, 0, 28), _iron, 1);
         _flag(canvas, o.p(0, 0, 28), owner, t, height: 8);
+        }
+        _stalls(canvas, whole, owner, [(-0.27, 0.25, const Color(0xFF95564A)), (0.0, 0.3, ModelPainter._shade(owner, 0.75)), (0.28, 0.22, const Color(0xFF5E7283))]);
         return 40;
       case 5:
         // a flat shopping hall with a long canopy and its car park
@@ -585,10 +602,10 @@ extension _EraCivic on ModelPainter {
         _flatRoof(canvas, hall, 0.4, 0.18, 12, _concrete, floor: const Color(0xFF6F7071));
         _box(canvas, _Iso(hall.p(-0.18, -0.02), o.s), 0.08, 0.06, 4, _concreteDark, z0: 13.8);
         _fill(canvas, [o.p(-0.4, 0.04, 8), o.p(0.4, 0.04, 8), o.p(0.4, 0.13, 7), o.p(-0.4, 0.13, 7)], _concreteDark);
-        final cars = [const Color(0xFF7E4A42), const Color(0xFF52667A), const Color(0xFFB9BBB6), const Color(0xFF5D6B55)];
-        for (var i = 0; i < 4; i++) {
-          final car = _Iso(o.p(-0.3 + i * 0.2, 0.28), o.s);
-          _box(canvas, car, 0.035, 0.07, 3, cars[i], z0: 1);
+        _stalls(canvas, o, owner, [(-0.24, 0.24, const Color(0xFF95564A)), (0.04, 0.28, ModelPainter._shade(owner, 0.75))]);
+        for (var i = 0; i < 2; i++) {
+          final car = _Iso(o.p(0.27 + i * 0.12, 0.24), o.s);
+          _box(canvas, car, 0.035, 0.07, 3, i == 0 ? const Color(0xFF52667A) : const Color(0xFFB9BBB6), z0: 1);
           _box(canvas, car, 0.028, 0.035, 2, _band, z0: 4);
         }
         _flag(canvas, hall.p(0.36, -0.1, 14), owner, t, height: 12);

@@ -834,18 +834,18 @@ extension _EraEconomy on ModelPainter {
         _container(canvas, o, 0.0, 0.33, const Color(0xFF8B8578));
         top = 40;
       default:
-        // white sealed pods with light rings
-        for (final (x, y, h) in const [(-0.2, -0.14, 24.0), (0.18, -0.16, 28.0), (-0.04, 0.16, 20.0)]) {
-          final pod = _Iso(o.p(x, y), o.s);
-          _drum(canvas, pod, 0.06, 0.06, 0, 4, _iron);
-          _drum(canvas, pod, 0.08, 0.135, 4, 9, _composite);
-          _drum(canvas, pod, 0.135, 0.135, 9, h - 5, _composite);
-          _drum(canvas, pod, 0.135, 0.04, h - 5, h + 2, _concrete);
-          _lines(canvas, Path()..addPolygon([pod.p(-0.096, 0.096, h - 8), pod.p(0.096, 0.096, h - 8), pod.p(0.096, -0.096, h - 8)], false),
+        // broad low silos of composite on the ground, under shallow caps
+        for (final (x, y, h) in const [(-0.2, -0.15, 17.0), (0.2, -0.14, 20.0), (0.0, 0.16, 15.0)]) {
+          final silo = _Iso(o.p(x, y), o.s);
+          _drum(canvas, silo, 0.17, 0.17, 0, 2.5, _concreteDark);
+          _drum(canvas, silo, 0.16, 0.16, 2.5, h, _composite);
+          _drum(canvas, silo, 0.17, 0.11, h, h + 3, _glassBlue, top: _composite);
+          _lines(canvas, Path()..addPolygon([silo.p(-0.113, 0.113, h - 5), silo.p(0.113, 0.113, h - 5), silo.p(0.113, -0.113, h - 5)], false),
               _lamp, 1.3);
+          _panel(canvas, _front(silo, 0.162), -0.025, 0.025, 2.5, 8, _band);
         }
-        _stroke(canvas, o.p(-0.2, -0.14, 25), o.p(0.18, -0.16, 29), _concreteDark, 2);
-        top = 36;
+        _sacks(canvas, o, [(0.28, 0.24), (0.34, 0.16)]);
+        top = 30;
     }
     _flag(canvas, o.p(-0.34, 0, top - 14), owner, t, height: 10);
     return top;
@@ -915,15 +915,19 @@ extension _EraEconomy on ModelPainter {
         _cone(canvas, o, 0.09, 43, 6, _iron);
         top = 52;
       case 5:
-        // a smooth concrete shaft carrying a wide glazed disc
+        // a smooth concrete shaft with an open lamp and its two beams
         _box(canvas, o, 0.17, 0.17, 6, _concreteDark);
-        _box(canvas, o, 0.075, 0.075, 32, _concrete, z0: 6);
-        _panel(canvas, _front(o, 0.075), -0.014, 0.014, 8, 34, _band);
-        _drum(canvas, o, 0.08, 0.17, 36, 40, _concrete);
-        _drum(canvas, o, 0.15, 0.15, 40, 45, const Color(0xFFD9D4B0), top: _concrete);
-        _drum(canvas, o, 0.17, 0.17, 45, 47, _concreteDark);
-        _stroke(canvas, o.p(0, 0, 47), o.p(0, 0, 55), _iron, 0.9);
-        top = 56;
+        _box(canvas, o, 0.075, 0.075, 30, _concrete, z0: 6);
+        _panel(canvas, _front(o, 0.075), -0.014, 0.014, 8, 32, _band);
+        _drum(canvas, o, 0.13, 0.13, 36, 38, _concreteDark);
+        final lamp = o.p(0, 0, 43);
+        _fill(canvas, [lamp, lamp.translate(-23 * o.s, -7 * o.s), lamp.translate(-23 * o.s, 4 * o.s)], const Color(0x66F6E7A8));
+        _fill(canvas, [lamp, lamp.translate(23 * o.s, -2 * o.s), lamp.translate(23 * o.s, 9 * o.s)], const Color(0x66F6E7A8));
+        _drum(canvas, o, 0.07, 0.07, 38, 47, const Color(0xFFF4E3A0));
+        _dot(canvas, lamp, 7 * o.s, const Color(0x66F6E7A8));
+        _dot(canvas, lamp, 3.4 * o.s, const Color(0xFFFFF6D2));
+        _drum(canvas, o, 0.1, 0.02, 47, 51, _concreteDark);
+        top = 54;
       default:
         // a slim glass needle with a ring of light
         _drum(canvas, o, 0.18, 0.12, 0, 5, _composite);
@@ -1043,6 +1047,14 @@ extension _EraEconomy on ModelPainter {
 
   // Dam --------------------------------------------------------------------------
 
+  /// The water held behind a dam, up to [z].
+  void _reservoir(Canvas canvas, _Iso o, double z) {
+    _fill(canvas, [o.p(-0.47, -0.44, z), o.p(0.47, -0.44, z), o.p(0.47, -0.08, z), o.p(-0.47, -0.08, z)], const Color(0xFF5E9DBA));
+    _fill(canvas, [o.p(0.47, -0.44, z), o.p(0.47, -0.08, z), o.p(0.47, -0.08), o.p(0.47, -0.44)], const Color(0xFF47788F));
+    _stroke(canvas, o.p(-0.3, -0.3, z), o.p(-0.1, -0.3, z), const Color(0x99E8F6FB), 0.9);
+    _stroke(canvas, o.p(0.05, -0.22, z), o.p(0.28, -0.22, z), const Color(0x99E8F6FB), 0.9);
+  }
+
   /// A dam from era II on.
   double _damOf(Canvas canvas, _Iso o, int e, Color owner, double t) {
     const water = Color(0xFF6FB4D2), spray = Color(0xAAE8F6FB);
@@ -1078,33 +1090,31 @@ extension _EraEconomy on ModelPainter {
         }
         top = 20;
       case 3:
-        // dressed stone with arched sluices and a gate house
-        _box(canvas, o, 0.45, 0.13, 13, _render);
-        _courses(canvas, o, 0.45, 0.13, 13, step: 3);
+        // a broad wall of dressed stone holding back the water, arched sluices
+        _reservoir(canvas, o, 12);
+        _box(canvas, o, 0.47, 0.12, 13, _render);
+        _courses(canvas, o, 0.47, 0.12, 13, step: 3);
         gates(_quoin);
-        _box(canvas, o, 0.46, 0.14, 2, _quoin, z0: 13);
-        final house = _Iso(o.p(0, -0.01), o.s);
-        _box(canvas, house, 0.11, 0.1, 9, _render, z0: 15);
-        _framedRows(canvas, house, 0.11, 0.1, 9, z0: 15, floors: 1);
-        _hip(canvas, house, 0.11, 0.1, 24, 8, _slate);
-        top = 34;
+        _box(canvas, o, 0.48, 0.135, 2, _quoin, z0: 13);
+        final hut = _Iso(o.p(-0.37, 0), o.s);
+        _box(canvas, hut, 0.05, 0.05, 6, _render, z0: 15);
+        _hip(canvas, hut, 0.05, 0.05, 21, 5, _slate, over: 0.012);
+        top = 26;
       case 4:
-        // a tall brick face with iron gates and an engine house
-        _box(canvas, o, 0.45, 0.13, 16, _brick);
-        _courses(canvas, o, 0.45, 0.13, 16, step: 2.6);
-        for (final x in const [-0.45, -0.15, 0.15, 0.45]) {
-          _box(canvas, _Iso(o.p(x, 0.13), o.s), 0.03, 0.035, 19, _brickDark);
-        }
+        // a high wall of brick with buttresses, iron gates and their wheels
+        _reservoir(canvas, o, 15);
+        _box(canvas, o, 0.47, 0.11, 16, _brick);
+        _courses(canvas, o, 0.47, 0.11, 16, step: 2.6);
         gates(_iron, arched: false, h: 9);
-        _box(canvas, o, 0.45, 0.06, 2, _iron, z0: 16);
-        final engine = _Iso(o.p(-0.3, -0.04), o.s);
-        _box(canvas, engine, 0.1, 0.08, 9, _brick, z0: 18);
-        _gable(canvas, engine, 0.1, 0.08, 27, 6, _sooty, _brick);
-        _chimney(canvas, engine, -0.05, -0.04, 27, 14, r: 0.032);
-        for (final x in const [0.0, 0.3]) {
-          _wheel(canvas, o.p(x, 0.06, 22), 4 * o.s, _iron);
+        for (final x in const [-0.45, -0.15, 0.15, 0.45]) {
+          _frustum(canvas, _Iso(o.p(x, 0.14), o.s), 0.03, 0.05, 0.025, 0.015, 0, 16, _brickDark);
         }
-        top = 44;
+        _box(canvas, o, 0.48, 0.125, 2, const Color(0xFFC2A586), z0: 16);
+        for (final x in const [-0.3, 0.0, 0.3]) {
+          _wheel(canvas, o.p(x, 0.04, 22), 3.6 * o.s, _iron);
+        }
+        _stroke(canvas, o.p(-0.47, 0.11, 22), o.p(0.47, 0.11, 22), _iron, 0.8);
+        top = 30;
       case 5:
         // a high concrete wall with long spillways, a power house and a pylon
         final pylon = _Iso(o.p(0.36, -0.14), o.s);
