@@ -1,0 +1,338 @@
+{
+  "en": {
+    "common": {
+      "back": "‹ Back",
+      "cancel": "Cancel",
+      "close": "Close",
+      "done": "Done",
+      "delete": "Delete",
+      "more": "More",
+      "on": "On",
+      "off": "Off",
+      "round": "Round {{number}}",
+      "players": "{{count}} player",
+      "players_plural": "{{count}} players",
+      "fogOfWar": "Fog of war"
+    },
+    "start": {
+      "title": "STRATEGY\nTOWN",
+      "tagline": "Found cities. Shape a world.",
+      "continue": "Continue",
+      "newFreeGame": "New free game",
+      "takesAboutAMinute": "Takes about a minute",
+      "scenarioGame": "Scenario Game",
+      "loadGame": "Load game",
+      "howToPlay": "How to play",
+      "options": "Options",
+      "newHere": "New here? ",
+      "newHereText": "Start a game: pick your rivals and go.",
+      "savedJustNow": "saved just now",
+      "savedMinutesAgo": "saved {{count}} min ago",
+      "savedHoursAgo": "saved {{count}} h ago",
+      "savedDaysAgo": "saved {{count}} d ago",
+      "saveNotLoaded": "That save could not be loaded.",
+      "scenarioNotLoaded": "The scenario could not be loaded.",
+      "scenarioNotStarted": "The scenario could not be started."
+    },
+    "options": {
+      "title": "Options",
+      "firstSteps": "Show first steps in new games",
+      "firstStepsHelp": "The list of goals for a new player. Without it, only the first game has it."
+    },
+    "howToPlay": {
+      "title": "How to play",
+      "foundCity": {
+        "title": "Found a city",
+        "text": "Tap your settler, then \"Found city\"."
+      },
+      "gather": {
+        "title": "Gather & build",
+        "text": "Workers harvest wood, stone, iron and food and put up farms, camps and mines. They can harvest by themselves."
+      },
+      "grow": {
+        "title": "Grow & win",
+        "text": "Research, train an army, make pacts or war. The last player or alliance standing wins."
+      },
+      "tap": {
+        "title": "Tap to see more",
+        "text": "Tap any unit, building or tile to see what it can do. Units can be sent to a far tile."
+      },
+      "firstSteps": "First steps",
+      "autosave": "The game saves itself every 15 minutes."
+    },
+    "setup": {
+      "newGame": "New game",
+      "computerPlayers": "Computer players",
+      "yourWorld": "Your world",
+      "rivals": "Rivals",
+      "maxRivals": "of {{max}}",
+      "rivalCount": "{{number}} of {{max}}",
+      "rivalNumber": "Rival {{number}}",
+      "startDistance": "Start distance",
+      "startDistanceHelp": "Rivals start about {{radius}} tiles from the middle. Far and Huge mean a longer, calmer start: it takes many rounds to reach a rival.",
+      "difficulty": "Difficulty",
+      "allOnThisLevel": "All computer players play on this level. {{blurb}}",
+      "yourFaction": "Your {{noun}}",
+      "otherFactions": "The other {{count}} {{nouns}} are computer players. Cities by the size of the economy.",
+      "cities": "{{count}} city",
+      "cities_plural": "{{count}} cities",
+      "startFromSetup": "Start from a setup",
+      "presetFirst": "First game",
+      "presetMixed": "Mixed table",
+      "presetLast": "Last setup",
+      "presetCustom": "Custom",
+      "setAllTo": "Set all to",
+      "difficultyMenu": "Difficulty ▾",
+      "playstyleMenu": "Playstyle ▾",
+      "setAllDifficulty": "Set every rival to a difficulty",
+      "setAllPlaystyle": "Set every rival to a playstyle",
+      "rivalsHelp": "Tap a rival to change both. Playstyles are for every level but the Adaptive AI, which chooses for itself.",
+      "yourGame": "Your game",
+      "youPlay": "You play {{faction}}: the capital and {{count}} more city",
+      "youPlay_plural": "You play {{faction}}: the capital and {{count}} more cities",
+      "youVs": "You vs {{count}} rival",
+      "youVs_plural": "You vs {{count}} rivals",
+      "distanceWorld": "{{distance}} distance · random world",
+      "summaryCitySpacing": "{{spacing}} city spacing",
+      "summaryFog": "fog of war",
+      "summaryClassicWorld": "classic world",
+      "summaryEvents": "{{frequency}} events",
+      "summarySkyEvents": "{{frequency}} sky events",
+      "toughTable": "A tough table. Easy is a good first game.",
+      "remembered": "Settings are remembered",
+      "startGame": "Start game",
+      "startNewGame": "Start new game",
+      "currentGameEnds": "Your current game (round {{round}}) will end.",
+      "startRing": "Start positions on a ring: you and {{count}} rival",
+      "startRing_plural": "Start positions on a ring: you and {{count}} rivals"
+    },
+    "gameOptions": {
+      "citySpacing": "City spacing",
+      "citySpacingClose": "Cities may stand close together, as long as they do not share land.",
+      "citySpacingGap": "Two cities need at least {{gap}} tiles between them, for you and for every {{rival}}. Each city gets more land of its own, and you will settle fewer.",
+      "researchVictory": "Research victory",
+      "fogOfWar": "Fog of war",
+      "fogOn": "You see {{rivals}} only where your units and buildings see. The computer players see you the same way.",
+      "fogOff": "Off: you see every {{rival}}, and the computer players know where your cities are.",
+      "world": "World",
+      "worldRealistic": "Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.",
+      "worldClassic": "Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.",
+      "randomEvents": "Random events",
+      "eventsOn": "{{frequency}} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. Every player gets the same lot, and a weather report warns you three rounds ahead. Floods and the receding water of a drought begin at round 60 or in era 2.",
+      "eventsOff": "Off: no random events. The game plays as it always did.",
+      "skyEvents": "Sky events",
+      "skyOn": "Meteorites: four rings are marked on the map two rounds ahead; units in a ring lose most of their health, buildings half, and each crater holds iron. Never the capital. From round 60 or era 2.",
+      "skyOff": "Off: nothing falls from the sky (the default)."
+    },
+    "rivalSheet": {
+      "difficulty": "Difficulty",
+      "playstyle": "Playstyle",
+      "challengeNote": "The bars show the relative challenge, from easiest to hardest. The order is a proposal until a tournament confirms it. Bonus start: a second settler, double start resources, one tile more sight.",
+      "adaptiveOwnStyle": "The Adaptive AI adapts its playstyle as the game goes.",
+      "levelOwnStyle": "{{level}} plays its own way.",
+      "playstyleLocked": "{{why}} Playstyles are for every level but the Adaptive AI. Pick another level to choose a playstyle.",
+      "summary": "{{level}} · {{style}}. Difficulty is how well it plays, the playstyle is how it plays.",
+      "adapts": "Adapts",
+      "standard": "Standard",
+      "bonusStart": "Bonus start",
+      "noBonus": "No bonus",
+      "differentPlaystyle": "Different playstyle",
+      "challenge": "Challenge {{number}} of 6",
+      "challengeDifferent": "Plays differently, about {{number}} of 6",
+      "adaptsToGame": "Adapts to the game",
+      "attack": "Attack",
+      "defence": "Defence",
+      "growth": "Growth",
+      "selected": "✓ Selected"
+    },
+    "playStyle": {
+      "strategist": {
+        "name": "Strategist",
+        "line": "Reads the game and changes its style."
+      },
+      "rusher": {
+        "name": "Warlord",
+        "line": "Hits the nearest rival early and hard."
+      },
+      "turtle": {
+        "name": "Bastion",
+        "line": "Towers, walls and pacts. Hard to dislodge."
+      },
+      "boomer": {
+        "name": "Pioneer",
+        "line": "Many cities first, the army later. Weak against early attacks."
+      },
+      "skyAndSea": {
+        "name": "Admiral",
+        "line": "Researches ships and aircraft, then uses them."
+      },
+      "raider": {
+        "name": "Raider",
+        "line": "Raids the weakest rival, however far away."
+      }
+    },
+    "difficulty": {
+      "veryEasy": {
+        "name": "Very easy",
+        "blurb": "No research. Good for learning the controls."
+      },
+      "easy": {
+        "name": "Easy",
+        "blurb": "Builds a library and universities, researches and uses what it learns."
+      },
+      "medium": {
+        "name": "Medium",
+        "blurb": "Easy plus doctrines and smarter diplomacy, with the bonus start."
+      },
+      "hardRules": {
+        "name": "Hard",
+        "blurb": "Fights only where it is stronger, fortifies, settles all the land it can."
+      },
+      "mediumEnhanced": {
+        "name": "Very hard",
+        "blurb": "The Hard logic plus the bonus start. Very hard to beat."
+      },
+      "hard": {
+        "name": "Adaptive AI",
+        "blurb": "A trained network adapts its playstyle as the game goes. Plays differently from Hard; no bonus start."
+      },
+      "mediumNext": {
+        "name": "Medium (next)"
+      },
+      "veryHard": {
+        "name": "Master"
+      }
+    },
+    "citySpacing": {
+      "close": "Close",
+      "normal": "Normal",
+      "wide": "Wide",
+      "vast": "Vast"
+    },
+    "startDistance": {
+      "near": "Near",
+      "medium": "Medium",
+      "far": "Far",
+      "huge": "Huge"
+    },
+    "worldStyle": {
+      "realistic": "Realistic",
+      "classic": "Classic"
+    },
+    "eventFrequency": {
+      "off": {
+        "name": "Off",
+        "description": "No random events. The game plays as it always did."
+      },
+      "rare": {
+        "name": "Rare",
+        "description": "About one event every 30 rounds."
+      },
+      "normal": {
+        "name": "Normal",
+        "description": "About one event every 15 rounds."
+      },
+      "wild": {
+        "name": "Wild",
+        "description": "About one event every 6 rounds."
+      }
+    },
+    "load": {
+      "title": "Load game",
+      "all": "All",
+      "autosaves": "Autosaves",
+      "mySaves": "My saves",
+      "autosave": "Autosave",
+      "quickSave": "Quick Save",
+      "unnamedSave": "Save",
+      "today": "today {{time}}",
+      "yesterday": "yesterday {{time}}",
+      "date": "{{day}}/{{month}} {{time}}",
+      "savedGame": "Saved game",
+      "mixedLevels": "Mixed",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteText": "The save and its recording are deleted. This cannot be undone.",
+      "noSaves": "No saved games yet",
+      "noSavesText": "Start a game and it saves itself every 15 minutes.",
+      "startNewGame": "Start a new game",
+      "autosaveNote": "The game saves itself every 15 minutes; the latest three autosaves are kept.",
+      "loadThis": "Load this game"
+    },
+    "noun": {
+      "rival": "rival",
+      "rival_plural": "rivals",
+      "faction": "faction",
+      "faction_plural": "factions",
+      "country": "country",
+      "country_plural": "countries",
+      "realm": "realm",
+      "realm_plural": "realms"
+    },
+    "scenario": {
+      "europe_2020": {
+        "title": "Europe 2020",
+        "blurb": "Lead one of the countries of Europe as it is today.",
+        "group": "Modern"
+      },
+      "europe_medieval": {
+        "title": "Europe, Middle Ages",
+        "blurb": "Lead one of the realms of Europe around 1300, with its allies and its old wars.",
+        "group": "Middle Ages"
+      }
+    },
+    "faction": {
+      "europe_2020": {
+        "ALB": "Albania",
+        "AUT": "Austria",
+        "BLR": "Belarus",
+        "BEL": "Belgium",
+        "BIH": "Bosnia and Herzegovina",
+        "BGR": "Bulgaria",
+        "HRV": "Croatia",
+        "CZE": "Czechia",
+        "DNK": "Denmark",
+        "EST": "Estonia",
+        "FIN": "Finland",
+        "FRA": "France",
+        "DEU": "Germany",
+        "GRC": "Greece",
+        "HUN": "Hungary",
+        "ISL": "Iceland",
+        "IRL": "Ireland",
+        "ITA": "Italy",
+        "LVA": "Latvia",
+        "LTU": "Lithuania",
+        "MDA": "Moldova",
+        "NLD": "Netherlands",
+        "NOR": "Norway",
+        "POL": "Poland",
+        "PRT": "Portugal",
+        "ROU": "Romania",
+        "SRB": "Serbia",
+        "SVK": "Slovakia",
+        "SVN": "Slovenia",
+        "ESP": "Spain",
+        "SWE": "Sweden",
+        "CHE": "Switzerland",
+        "TUR": "Turkey",
+        "UKR": "Ukraine",
+        "GBR": "United Kingdom",
+        "WBK": "Western Balkans"
+      },
+      "europe_medieval": {
+        "HRE": "Holy Roman Empire",
+        "FRA": "Kingdom of France",
+        "ENG": "Kingdom of England",
+        "ESP": "Castile and Aragon",
+        "PRT": "Portugal",
+        "ITA": "The Italian Republics",
+        "POL": "Poland and Lithuania",
+        "HUN": "Hungary",
+        "BYZ": "Byzantium",
+        "OTT": "The Ottomans",
+        "SCA": "The Northern Kingdoms",
+        "RUS": "Rus'"
+      }
+    }
+  }
+}

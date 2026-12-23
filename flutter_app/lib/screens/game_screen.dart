@@ -1245,6 +1245,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onClearSelection: controller.clearSelection,
             onCancelPick: () => _cancelPick(troop != null),
             onCloseOverlay: _closeOverlay,
+            onFoundCity: _foundCityByKey,
+            onWorldMap: _openWorldMap,
+            onArmy: _openArmyOverview,
+            hasOrder: (id) => ref.read(autoHarvestProvider).hasOrder(id) || plans.planOf(id) != null,
             onPanMap: (delta) => _gameMapController.panBy?.call(delta),
             onZoomMap: (factor) => _gameMapController.zoomBy?.call(factor),
             onFocusUnit: (unit) {
@@ -1526,10 +1530,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       eventMarks: EventMarks.of(gameState, gameState.currentPlayerId),
       territoryOn: ref.watch(territoryLayerProvider),
       onTerritory: () => ref.read(territoryLayerProvider.notifier).update((on) => !on),
-      onOverview: () {
-        final now = ref.read(gameStateProvider);
-        WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
-      },
+      onOverview: _openWorldMap,
       mines: gameState
           .visibleMines(gameState.currentPlayerId)
           .keys
@@ -1682,6 +1683,20 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (!controller.foundCity() || at == null) return;
     final city = ref.read(gameStateProvider).getBuildingAt(at);
     if (city != null && city.type == BuildingType.cityCenter) controller.selectBuilding(city.id);
+  }
+
+  /// B: founds a city with the selected settler, as the panel's button does.
+  void _foundCityByKey() {
+    final state = ref.read(gameStateProvider);
+    final unit = ref.read(resolvedSelectionProvider).selectedUnit;
+    if (!state.isCurrentPlayerHuman || ref.read(turnRunningProvider)) return;
+    if (unit is! SettlerCapable || unit!.ownerID != state.currentPlayerId) return;
+    _foundCity(unit.position);
+  }
+
+  void _openWorldMap() {
+    final now = ref.read(gameStateProvider);
+    WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
   }
 
   /// The game (map and player) whose start the camera was taken to.

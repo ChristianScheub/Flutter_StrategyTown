@@ -58,7 +58,7 @@ void main() {
   testWidgets('how to play: four steps under a gold header with a close button', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: HowToPlayDialog())));
     expect(find.text('How to play'), findsOneWidget);
-    for (final (_, title, _) in HowToPlayDialog.steps) {
+    for (final title in ['Found a city', 'Gather & build', 'Grow & win', 'Tap to see more']) {
       expect(find.text(title), findsOneWidget);
     }
     expect(find.byTooltip('Close'), findsOneWidget);

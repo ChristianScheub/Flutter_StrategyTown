@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart' show kSecondaryMouseButton, kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
@@ -18,6 +20,7 @@ import 'stats_3d.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
 import '../input/map_keys.dart';
+import 'keys_window.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -77,6 +80,14 @@ class GameHud3D extends StatefulWidget {
 
   /// Esc, second step: closes what is shown over the map (false: nothing).
   final bool Function()? onCloseOverlay;
+
+  /// B, M and A.
+  final VoidCallback? onFoundCity;
+  final VoidCallback? onWorldMap;
+  final VoidCallback? onArmy;
+
+  /// Units on a standing order: Space passes them by.
+  final bool Function(String unitId)? hasOrder;
 
   /// The arrow keys and + / - (see [MapKeys]).
   final void Function(Offset delta)? onPanMap;
@@ -168,6 +179,10 @@ class GameHud3D extends StatefulWidget {
     required this.onClearSelection,
     this.onCancelPick,
     this.onCloseOverlay,
+    this.onFoundCity,
+    this.onWorldMap,
+    this.onArmy,
+    this.hasOrder,
     this.onPanMap,
     this.onZoomMap,
     this.onFocusUnit,
@@ -235,6 +250,8 @@ class _GameHud3DState extends State<GameHud3D> {
   @override
   void initState() {
     super.initState();
+    // The right button cancels on the map: the browser's own menu must not come up over it.
+    if (kIsWeb) BrowserContextMenu.disableContextMenu();
     HudNavHost.instance.attach(this, bar: (context, active) => _bar(active: active, copy: true), closePages: _closePages);
   }
 
@@ -254,6 +271,7 @@ class _GameHud3DState extends State<GameHud3D> {
   @override
   void dispose() {
     HudNavHost.instance.detach(this);
+    if (kIsWeb) BrowserContextMenu.enableContextMenu();
     _clashTimer?.cancel();
     super.dispose();
   }
@@ -337,7 +355,7 @@ class _GameHud3DState extends State<GameHud3D> {
 
   void _focusNextUnit() {
     final focus = widget.onFocusUnit;
-    final idle = _idleUnits;
+    final idle = [for (final u in _idleUnits) if (!(widget.hasOrder?.call(u.id) ?? false)) u];
     if (focus == null || idle.isEmpty) return;
     final at = idle.indexWhere((u) => u.id == _lastFocused);
     final next = idle[(at + 1) % idle.length];
@@ -353,6 +371,16 @@ class _GameHud3DState extends State<GameHud3D> {
       _sel.selectedBuildingId != null ||
       _sel.selectedTilePosition != null ||
       _sel.buildingToBuild != null;
+
+  /// Where the right mouse button went down on the HUD or the map.
+  Offset? _rightDown;
+
+  /// A right click (not a drag) does what Esc does.
+  void _onPointerUp(PointerUpEvent e) {
+    final down = _rightDown;
+    _rightDown = null;
+    if (down != null && (e.position - down).distance <= kTouchSlop) _escape();
+  }
 
   /// Tells [GameHud3D.cover] where the bottom panel and the turn buttons are.
   void _reportCover() {
@@ -387,10 +415,20 @@ class _GameHud3DState extends State<GameHud3D> {
         const SingleActivator(LogicalKeyboardKey.keyN): widget.onNextNeed ?? _focusNextUnit,
         if (widget.onDiplomacy != null) const SingleActivator(LogicalKeyboardKey.keyD): widget.onDiplomacy!,
         if (widget.onStats != null) const SingleActivator(LogicalKeyboardKey.keyS): widget.onStats!,
+        const SingleActivator(LogicalKeyboardKey.space, includeRepeats: false): _focusNextUnit,
+        if (widget.onFoundCity != null)
+          const SingleActivator(LogicalKeyboardKey.keyB, includeRepeats: false): widget.onFoundCity!,
+        if (widget.onWorldMap != null)
+          const SingleActivator(LogicalKeyboardKey.keyM, includeRepeats: false): widget.onWorldMap!,
+        if (widget.onArmy != null) const SingleActivator(LogicalKeyboardKey.keyA, includeRepeats: false): widget.onArmy!,
+        const CharacterActivator('?', includeRepeats: false): () => KeysWindow.show(context),
       },
       child: Focus(
         autofocus: true,
-        child: Stack(
+        child: Listener(
+          onPointerDown: (e) => _rightDown = e.buttons == kSecondaryMouseButton ? e.position : null,
+          onPointerUp: _onPointerUp,
+          child: Stack(
           fit: StackFit.expand,
           children: [
             Positioned.fill(child: widget.map),
@@ -577,7 +615,7 @@ class _GameHud3DState extends State<GameHud3D> {
               ),
             ],
           ],
-        ),
+        ),),
       ),
     ));
   }

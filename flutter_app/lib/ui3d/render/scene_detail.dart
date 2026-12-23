@@ -20,6 +20,10 @@ abstract final class SceneDetail {
   /// City centres: all of them from [citiesAll] on, none below [citiesNone] (a city is about 60 base pixels wide: 4 on the screen there).
   static const double citiesAll = 0.09, citiesNone = 0.06;
 
+  /// From this zoom on land units are drawn with all their details; further out only with what can still be seen there (see
+  /// [ModelPainter]).
+  static const double unitDetailsFrom = 0.8;
+
   /// Whether [o] is shown at [zoom].
   static bool shows(SceneObject o, double zoom) {
     switch (o.kind) {

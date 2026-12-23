@@ -1,12 +1,15 @@
+// The app still builds on Flutter releases before material_ui.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'l10n/app_texts.dart';
 import 'screens/start/start_screen.dart';
 import 'services/map_assets.dart';
 import 'theme/app_theme.dart';
 import 'ui_scene/realistic/scene_warm_up.dart';
 
-void main() {
+Future<void> main() async {
   // `--dart-define=EVENT_LOG=true` traces every command and its consequences ([EVENT] lines) and every computer turn
   // ([AI] lines) to the console. Off by default: the lines cost time in every round and nothing in the app reads them.
   // The game is the same with or without them.
@@ -14,6 +17,9 @@ void main() {
   GameEventLog.enabled = eventLog;
   GameEventLog.printTogether = true;
   TurnOrchestrator.verbose = eventLog;
+  // The texts of the app (every language is in one file); the menus draw with them from their first frame.
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppTexts.load();
   runApp(
     ProviderScope(
       overrides: appOverrides,
@@ -31,6 +37,8 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Flutter Sim City',
+      localizationsDelegates: AppTexts.delegates,
+      supportedLocales: AppTexts.locales,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
