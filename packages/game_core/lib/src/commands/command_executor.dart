@@ -1,4 +1,6 @@
+import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
+import '../models/list_changes.dart';
 import '../rules/rules.dart';
 import 'game_command.dart';
 import 'game_event_log.dart';
@@ -45,9 +47,24 @@ GameState _bordersSettled(GameState before, GameState after) {
   final borders = TerritoryRules.sameBorders(before.diplomacy, after.diplomacy);
   if (!borders && PathFinder.memoize) PathFinder.clearMemo();
   if (borders && identical(before.buildings, after.buildings)) return after;
+  // An upgrade, a hit or a repair that leaves every claim as it was: the territory is the one before, without working it out.
+  if (borders && identical(before.map, after.map) && _sameClaims(before.buildings, after.buildings)) return after;
   // The same territory (a unit trained, a wall hit) and the same borders: nobody can have been stranded by this command.
   if (borders && identical(Territory.of(before), Territory.of(after))) return after;
   return TerritoryExpulsion.settle(after).$1;
+}
+
+/// Whether [after] is [before] with entries replaced that claim what they claimed (same building, owner, tile and radius),
+/// none of them a city (whose land is worked out from its level). False when the replaced entries are not noted.
+bool _sameClaims(List<Building> before, List<Building> after) {
+  final replaced = ListChanges.between(before, after);
+  if (replaced == null) return false;
+  for (final i in replaced) {
+    final was = before[i], now = after[i];
+    if (identical(was, now)) continue;
+    if (was.type == BuildingType.cityCenter || was.territorySource != now.territorySource) return false;
+  }
+  return true;
 }
 
 ActionResult _apply(GameState state, GameCommand command) {

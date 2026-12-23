@@ -79,7 +79,21 @@ class Vision {
   /// AGI I grants continuous live sight through the usual sight-sharing side.
   /// Derived from current research so losing the technology revokes it.
   static bool agiSight(GameState state, String player) =>
-      sideHasAgi(state, sideOf(state, player));
+      _anyHasAgi(state) && sideHasAgi(state, sideOf(state, player));
+
+  /// Whether anybody at all has AGI I, kept for the research it was found in (never changed): asked at every look at
+  /// what a player sees, and until late in a game nobody has it, so no side needs to be put together.
+  static bool _anyHasAgi(GameState state) {
+    final research = state.research;
+    if (!identical(research, _agiAsked)) {
+      _agiAnswer = research.values.any((r) => r.completed.contains('agi_1'));
+      _agiAsked = research;
+    }
+    return _agiAnswer;
+  }
+
+  static Object? _agiAsked;
+  static bool _agiAnswer = false;
 
   static bool sideHasAgi(GameState state, Set<String> side) {
     for (final id in side) {
