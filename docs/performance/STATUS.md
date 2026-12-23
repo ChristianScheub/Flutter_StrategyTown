@@ -140,7 +140,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 55 | Per-country AI view construction | `AiView._owners` 1.3 % and filters of a new country's view (item 47) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | branch `claude/perf-aiview-owners`, no PR | **dropped** 06:41: 16 AOT pairs, mean -0.7 % | none |
 | 56 | Time of applying commands against deciding them (replay), and whether any behaviour-neutral way gives 2x | the small items no longer get there | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 06:55**, see the finding below | no behaviour-neutral 2x found |
 | 57 | VM garbage-collector settings | GC + runtime 24-30 % | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | report | **dropped** 07:45: old-generation growth settings give -3 to -6 % with 1.5-2x the peak memory, and a Flutter release build cannot set them (engine source read, not tried on a device) | none |
-| 58 | Applying MoveUnit and UpgradeBuilding | 3.4 + 2.8 s of the 30 s late `hardRules` on the analysis machine | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 07:18 | unknown |
+| 58 | Applying MoveUnit and UpgradeBuilding | 3.4 + 2.8 s of the 30 s late `hardRules` on the analysis machine | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | PR 486 | **merged 08:34** (one of two apk runs failed on a Maven 429, the other passed on the same commit): dam lookups by tile, border check remembers the last answer | at most ~1 % (session); settle -14 % |
 | 59 | The planning pass (`findBreach`, land flood, threat model) | largest block on the deciding side | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 482 | **merged**: breach search window 256 -> 512 (static arrays 3 -> 13 MB of memory; 384 would be about half) | ~3 % `easy` late (14 AOT pairs, faster in 9; findBreach 7.2 -> 4.3 % by profile); `hardRules` no difference (session) |
 | 60 | Applying Attack, and the round end | 1.2 + 1.2 s | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 483 | **merged 07:47**: tower fire asks only the tiles in range; applying Attack: nothing worth cutting | round ends 1.31 -> 0.57 s over rounds 81-100 (4/4 pairs, session); whole run within noise |
 | 61 | Old against current main again, with save and load | "without behaviour change" has to hold for everything merged | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done** 07:45: `f44a67b8` against main through PR 481 identical in every round (side `hardRules`; computers `easy` and `hardRules`, fog off and on, two seeds, 100 rounds each; save and load after round 50 with fog) | not covered: the app's `SaveCodec` storage, recordings, UI |
@@ -200,6 +200,9 @@ accepted commands were logged and replayed without any computer logic (checksums
   computer's memory). A form that keeps the writes is being looked for.
 - Candidate for the owner's decision, behaviour-changing (items 66, 67): ask a country's planning pass for its war target
   only when an offer really depends on it, or every other round. About 6 % of a `hardRules` run.
+- Where applying a command goes (item 58, late `hardRules`): MoveUnit ~55 us, ~40 of it copying the unit list (8 000);
+  UpgradeBuilding ~290 us, ~120 copying the building list (17 000), ~135 borders. `sublist` is already the fastest copy.
+  Cutting it needs another way of keeping the lists in `GameState`: a large change, not done.
 
 ## Hourly log
 
