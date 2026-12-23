@@ -21,6 +21,7 @@ import 'ai_view.dart';
 import 'covert_module.dart';
 import 'counter_picker.dart';
 import 'fortify_module.dart';
+import 'idle_army.dart';
 import 'event_response.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
@@ -131,15 +132,19 @@ class TrainingModule {
     // (_need keeps a round's wishes small; a strategic player may wish for more.)
     // Events: food a drought would spoil, or a rich harvest brings, becomes soldiers.
     final extra = EventResponse.extraSoldiers(s.state, s.playerId);
-    final shortfall = (plan.strategicArmy
-            ? (plan.armyTarget - v.army.length).clamp(0, 99)
-            : _need(plan.armyTarget - v.army.length)) +
+    // No enemy in reach and soldiers enough for every border: no more of them.
+    final enough = hasBarracks && wantsArmy && IdleArmy.enoughSoldiers(v, mem, plan.profile, plan.posture);
+    final shortfall = (enough
+            ? 0
+            : plan.strategicArmy
+                ? (plan.armyTarget - v.army.length).clamp(0, 99)
+                : _need(plan.armyTarget - v.army.length)) +
         extra;
-    final siegeType = hasBarracks && wantsArmy ? _siegeType(v) : null;
+    final siegeType = hasBarracks && wantsArmy && !enough ? _siegeType(v) : null;
     final military = hasBarracks && wantsArmy
         ? [
             if (siegeType != null) siegeType,
-            ...List.generate(shortfall.clamp(0, (plan.strategicArmy ? 8 : 3) + _levyOfTheRich + extra),
+            ...List.generate(shortfall.clamp(0, (plan.strategicArmy ? 8 : 3) + (enough ? 0 : _levyOfTheRich) + extra),
                 (_) => _militaryType(v)),
           ]
         : <UnitType>[];

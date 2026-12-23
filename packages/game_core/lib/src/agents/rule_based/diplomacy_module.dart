@@ -19,6 +19,7 @@ import '../../rules/research_rules.dart';
 import '../../rules/tech_trade_rules.dart';
 import '../agent_session.dart';
 import 'deal_policy.dart';
+import 'idle_army.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_levels.dart';
@@ -181,6 +182,7 @@ class DiplomacyModule {
   /// however strong: a pact or an alliance with the last rival would only stop
   /// the game), or its chosen target while it is clearly the stronger.
   bool _wantsWarWith(String id) {
+    if (id == _idleTarget()) return true;
     final outsiders = _outsiders();
     if (outsiders.length == 1 && outsiders.first == id) return true;
     final theirs = _strengthOf(id);
@@ -746,6 +748,23 @@ class DiplomacyModule {
 
   // ---- war ----------------------------------------------------------------------------------
 
+  /// Whether my army stands with no enemy in reach (see [IdleArmy]).
+  bool get _idle => _idleKnown ??= IdleArmy.idle(AiView(s.state, me), mem, profile);
+  bool? _idleKnown;
+
+  /// The neighbour the idle army would be sent against, worked out once a turn.
+  String? _idleTarget() {
+    if (_idleTargetKnown) return _idleTargetCache;
+    _idleTargetKnown = true;
+    if (s.state.turn >= 40 && _idle) {
+      _idleTargetCache = IdleArmy.warTarget(AiView(s.state, me), mem, _mine, _armyOf);
+    }
+    return _idleTargetCache;
+  }
+
+  String? _idleTargetCache;
+  bool _idleTargetKnown = false;
+
   String? _planTargetCache;
   bool _planTargetKnown = false;
 
@@ -764,9 +783,18 @@ class DiplomacyModule {
     // One war at a time; a smart AI opens a second front only when far ahead.
     final atWar = _warWith(me);
     if (atWar.isNotEmpty) mem.lastWarTurn = s.state.turn;
-    if (atWar.isNotEmpty && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
+    // A war with no enemy in reach is no reason to wait: the army is free for another.
+    final stuck = atWar.isNotEmpty && _idle;
+    if (atWar.isNotEmpty && !stuck && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
-    final target = _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? targetWhenTheChanceComes();
+    final target = stuck
+        ? _idleTarget()
+        : _allyWarTarget() ??
+            _planTarget() ??
+            _targetFromBoredom() ??
+            _revengeTarget() ??
+            targetWhenTheChanceComes() ??
+            _idleTarget();
     if (target == null || atWar.contains(target)) return;
     // No war on a friend, unless it is the last one left.
     if (_remembers && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {

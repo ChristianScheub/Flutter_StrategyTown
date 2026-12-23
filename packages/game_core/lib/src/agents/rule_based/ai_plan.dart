@@ -17,6 +17,7 @@ import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'idle_army.dart';
 
 /// What the AI is mainly trying to do this turn. Economy upkeep happens in
 /// every phase; the phase decides what extra effort goes where.
@@ -207,13 +208,17 @@ class AiPlan {
     final leader = profile.arsenal.watchesResearchRace && v.state.researchVictory
         ? v.state.activePlayerIds.where((id) => id != v.me && ResearchRules.runningFinal(v.state, id)).firstOrNull
         : null;
-    final targetOwnerEarly = leader ?? v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
+    // A war enemy the army can walk to goes before one it cannot.
+    final targetOwnerEarly = leader ??
+        IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy));
     final probe = v.army.firstOrNull;
     // Only cities the army can reach by land are a campaign's goal;
     // a weak city across the water drew the whole army to the shore for good.
     final walker = probe == null ? null : v.army.where((u) => u.type != UnitType.paratrooper).firstOrNull;
     final byLandCheck = targetOwnerEarly != null && walker != null;
     final unreachable = byLandCheck ? _unreachableCities(v, mem, targetOwnerEarly, walker.position) : const <Position>{};
+    // Borders closed to players at peace shut off more than water does.
+    final shut = byLandCheck ? IdleArmy.shutCities(v, mem, profile, targetOwnerEarly) : const <Position>{};
     // No city of the rival known by land (under fog often only the one seen
     // across the water, or none): the nearest building of it that is, to
     // find more. With none of those either the land is shut.
@@ -230,7 +235,7 @@ class AiPlan {
     final campaign = lab?.position ?? byLand ??
         (profile.coordination.atLeast(Coordination.gathered) && AiExperiment.on('campaign') && targetOwnerEarly != null
             ? campaignTargetOf(v, targetOwnerEarly,
-                keep: AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null, skip: unreachable)
+                keep: AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null, skip: {...unreachable, ...shut})
             : null);
     // Next logic: the city chosen stays the goal while it is still the rival's
     // and no other one is clearly better. The cost of each city is measured
@@ -306,7 +311,8 @@ class AiPlan {
       Posture.defensive => 2 * profile.wariness,
     };
 
-    final targetOwner = leader ?? v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy);
+    final targetOwner = leader ??
+        IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy));
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u));
     // Starting an attack needs the full siege army (more after heavy losses).
