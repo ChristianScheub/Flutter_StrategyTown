@@ -11,6 +11,10 @@ import 'terrain_chunk.dart';
 import 'terrain_field.dart';
 import 'terrain_layer_painter.dart' show RepaintTick;
 
+/// Reads the terrain of one tile (see [TileMap.terrainAt]: the far levels look at far more tiles than a game ever touches, so
+/// looking must not keep them).
+typedef TypeLookup = TileType Function(int x, int y);
+
 /// Whose land a tile is, painted into the ground where the map is too far out to draw the borders as lines.
 class CoarseLand {
   const CoarseLand({required this.ownerAt, required this.colorOf, required this.stamp, this.fill = true});
@@ -50,8 +54,12 @@ class TerrainCoarse {
   /// made at once in a quick form (one tile a cell, flat) and in full later.
   final Duration buildBudget;
 
+  /// By the tiles on a side of a cell (0: the stand-ins of the near terrain) and the place of the square, the one used longest ago
+  /// first (the map keeps the order things are put in).
   final Map<(int, int, int), _Square> _squares = {};
-  int _frame = 0;
+
+  /// How many squares are kept (for tests).
+  int get length => _squares.length;
 
   /// Squares on the screen that are only quick or out of date after the last paint.
   int pending = 0;
@@ -68,18 +76,17 @@ class TerrainCoarse {
     return s;
   }
 
-  /// Draws the squares of the land on the screen. The canvas must already be in base pixels. [mapStamp] changes when the map may
-  /// have changed, [seenStamp] when what has been explored has.
+  /// Draws the squares of the land on the screen. The canvas must already be in base pixels. [mapStamp] changes when the terrain may
+  /// have changed, [seenStamp] when what has been explored has (both compared with `==`).
   void paint(
     Canvas canvas,
     IsoCamera camera, {
-    required TileLookup tileAt,
+    required TypeLookup typeAt,
     SeenLookup? seen,
     required Object mapStamp,
     int seenStamp = 0,
     CoarseLand? land,
   }) {
-    _frame++;
     final watch = Stopwatch()..start();
     final s = cellFor(camera.zoom);
     final span = cells * s;
@@ -95,58 +102,55 @@ class TerrainCoarse {
       final d = (a.$1 + a.$2).compareTo(b.$1 + b.$2);
       return d != 0 ? d : a.$1.compareTo(b.$1);
     });
-    final stamp = (identityHashCode(mapStamp), seenStamp, land?.stamp);
+    final stamp = (mapStamp, seenStamp, land?.stamp);
     final paint = Paint();
     pending = 0;
     var made = 0;
     for (final (cx, cy) in keys) {
       final key = (s, cx, cy);
-      var square = _squares[key];
+      var square = _squares.remove(key);
       if (square == null || square.quick || square.stamp != stamp) {
         if (made == 0 || watch.elapsed < buildBudget) {
           square?.dispose();
-          square = _squares[key] = _Square(stamp, _build(s, cx, cy, tileAt, seen, land));
+          square = _Square(stamp, _build(s, cx, cy, typeAt, seen, land));
           made++;
           built++;
         } else {
           pending++;
-          square ??= _squares[key] = _Square(stamp, _quick(s, cx, cy, tileAt, seen, land), quick: true);
+          square ??= _Square(stamp, _quick(s, cx, cy, typeAt, seen, land), quick: true);
         }
       }
-      square.used = _frame;
+      _squares[key] = square;
       canvas.drawVertices(square.vertices, ui.BlendMode.dst, paint);
     }
     _evict();
   }
 
   /// Draws the tiles of the square of [cells] x [cells] tiles ([cx], [cy]) of the terrain's own chunks, one cell a tile: what stands in
-  /// for a chunk of the near terrain that is not made yet (the same land, without its trees and stones). Makes it when [make] allows;
-  /// false when there is nothing to draw.
+  /// for a chunk of the near terrain that is not made yet (the same land, without its trees and stones; the land of the owners is drawn
+  /// over it as over the near terrain). Makes it when [make] allows; false when there is nothing to draw.
   bool drawTiles(
     Canvas canvas,
     int cx,
     int cy, {
-    required TileLookup tileAt,
+    required TypeLookup typeAt,
     SeenLookup? seen,
     required Object mapStamp,
     int seenStamp = 0,
-    CoarseLand? land,
     bool make = true,
   }) {
-    final key = (1, cx, cy);
-    final stamp = (identityHashCode(mapStamp), seenStamp, land?.stamp);
-    var square = _squares[key];
-    if (square == null || square.quick || square.stamp != stamp) {
-      if (make) {
-        square?.dispose();
-        square = _squares[key] = _Square(stamp, _build(1, cx, cy, tileAt, seen, land));
-        built++;
-      } else if (square == null) {
-        return false;
-      }
+    final key = (0, cx, cy);
+    final stamp = (mapStamp, seenStamp, null);
+    var square = _squares.remove(key);
+    if (make && (square == null || square.stamp != stamp)) {
+      square?.dispose();
+      square = _Square(stamp, _build(1, cx, cy, typeAt, seen, null));
+      built++;
     }
-    square.used = _frame;
+    if (square == null) return false;
+    _squares[key] = square;
     canvas.drawVertices(square.vertices, ui.BlendMode.dst, Paint());
+    _evict();
     return true;
   }
 
@@ -158,11 +162,8 @@ class TerrainCoarse {
   }
 
   void _evict() {
-    if (_squares.length <= _kept) return;
-    final old = _squares.entries.where((e) => e.value.used != _frame).toList()..sort((a, b) => a.value.used.compareTo(b.value.used));
-    for (final e in old.take(_squares.length - _kept)) {
-      e.value.dispose();
-      _squares.remove(e.key);
+    while (_squares.length > _kept) {
+      _squares.remove(_squares.keys.first)!.dispose();
     }
   }
 
@@ -174,15 +175,21 @@ class TerrainCoarse {
     return Rect.fromLTRB((x0 - y0 - span) * hw, (x0 + y0) * hh - TerrainChunk.topMargin, (x0 - y0 + span) * hw, (x0 + y0 + 2 * span) * hh);
   }
 
-  /// A square in its quick form: every cell one flat colour of the tile in its middle (no heights, light or blending), with the land of
-  /// its owner. Cheap enough to be there in the first frame it shows, in the same colours as the full one.
-  ui.Vertices _quick(int s, int cx, int cy, TileLookup tileAt, SeenLookup? seen, CoarseLand? land) {
+  /// One tile of each kind, for [TerrainField] and the colours, which only look at the kind of a tile.
+  static final List<Tile> _flat = [for (final type in TileType.values) Tile(position: const Position(x: 0, y: 0), type: type)];
+
+  /// A square in its quick form: a quarter as many cells, each one flat colour of the tile in its middle (no heights, light or
+  /// blending), with the land of its owner. Cheap enough to be there in the first frame it shows, in the same colours as the full one.
+  ui.Vertices _quick(int s, int cx, int cy, TypeLookup typeAt, SeenLookup? seen, CoarseLand? land) {
     final x0 = cx * cells * s, y0 = cy * cells * s;
-    final mesh = _Mesh();
-    for (var j = 0; j < cells; j++) {
-      for (var i = 0; i < cells; i++) {
-        final mx = x0 + i * s + s ~/ 2, my = y0 + j * s + s ~/ 2;
-        final water = tileAt(mx, my).type == TileType.water;
+    const n = cells ~/ 2;
+    final wide = 2 * s;
+    Tile tileAt(int x, int y) => _flat[typeAt(x, y).index];
+    final mesh = _Mesh(n * n);
+    for (var j = 0; j < n; j++) {
+      for (var i = 0; i < n; i++) {
+        final mx = x0 + i * wide + s, my = y0 + j * wide + s;
+        final water = typeAt(mx, my) == TileType.water;
         // (most water on the screen is open sea, so that is the colour of the quick form: deeper water, as the full one shows it)
         var c = water ? ColorMath.argb(Ui3dTheme.waterDeep) : _ground(tileAt, mx, my);
         if (seen != null && !seen(mx, my)) {
@@ -192,7 +199,10 @@ class TerrainCoarse {
           if (owner != null) c = ColorMath.mix(c, land.colorOf(owner), water ? _tintWater : _tint);
         }
         mesh.cell(
-          [for (final (ci, cj) in [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]) IsoProjection.toBase((x0 + ci * s).toDouble(), (y0 + cj * s).toDouble())],
+          [
+            for (final (ci, cj) in [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)])
+              IsoProjection.toBase((x0 + ci * wide).toDouble(), (y0 + cj * wide).toDouble()),
+          ],
           [c, c, c, c],
         );
       }
@@ -246,22 +256,41 @@ class TerrainCoarse {
 
   /// The mesh of one square: for each cell four points (their colours from the tiles round them, so that the land runs into one
   /// another as it does close up) and two triangles.
-  ui.Vertices _build(int s, int cx, int cy, TileLookup mapAt, SeenLookup? seen, CoarseLand? land) {
+  ui.Vertices _build(int s, int cx, int cy, TypeLookup typeAt, SeenLookup? seen, CoarseLand? land) {
     final x0 = cx * cells * s, y0 = cy * cells * s;
-    // One cell a tile: the tiles are read once into a grid (with room for the corners, the water depth and the slopes round it).
-    var tileAt = mapAt;
+    // Each tile is looked at once: one cell a tile reads them into a grid (with room for the corners, the water depth and the slopes
+    // round it), else the few that are looked at are remembered.
+    final TileLookup tileAt;
     if (s == 1) {
       const border = 6, n = cells + 2 * border;
-      final grid = List<Tile>.generate(n * n, (i) => mapAt(x0 - border + i % n, y0 - border + i ~/ n), growable: false);
+      final grid = List<Tile>.generate(n * n, (i) => _flat[typeAt(x0 - border + i % n, y0 - border + i ~/ n).index], growable: false);
       tileAt = (x, y) {
         final lx = x - x0 + border, ly = y - y0 + border;
-        return lx >= 0 && ly >= 0 && lx < n && ly < n ? grid[ly * n + lx] : mapAt(x, y);
+        return lx >= 0 && ly >= 0 && lx < n && ly < n ? grid[ly * n + lx] : _flat[typeAt(x, y).index];
       };
+    } else {
+      final known = <int, Tile>{};
+      tileAt = (x, y) => known[(y - y0 + 512) * 4096 + (x - x0 + 512)] ??= _flat[typeAt(x, y).index];
     }
     final field = TerrainField(tileAt);
     // How far the tiles round a corner that give it its colour lie from it.
     final d = math.max(1, s ~/ 4);
     final around = [(-d, -d), (d - 1, -d), (-d, d - 1), (d - 1, d - 1)];
+
+    // Which cells are water, with two rings round the square (for the corners, the slopes and the borders).
+    const ring = 2, wide = cells + 2 * ring;
+    bool cellIsWater(int i, int j) {
+      final x = x0 + i * s, y = y0 + j * s;
+      if (s == 1) return tileAt(x, y).type == TileType.water;
+      var water = 0;
+      for (final (dx, dy) in [(s ~/ 2, s ~/ 2), (s ~/ 4, s ~/ 4), (3 * s ~/ 4, s ~/ 4), (s ~/ 4, 3 * s ~/ 4), (3 * s ~/ 4, 3 * s ~/ 4)]) {
+        if (tileAt(x + dx, y + dy).type == TileType.water) water++;
+      }
+      return water >= 2;
+    }
+
+    final waterCells = List<bool>.generate(wide * wide, (k) => cellIsWater(k % wide - ring, k ~/ wide - ring), growable: false);
+    bool isWater(int i, int j) => waterCells[(j + ring) * wide + i + ring];
 
     const points = cells + 3; // the corners -1 .. cells + 1
     final heights = Float64List(points * points);
@@ -269,17 +298,15 @@ class TerrainCoarse {
     double tileHeight(int x, int y) => tileHeights[(y - y0 + 8) * 1024 + (x - x0 + 8)] ??= field.tileHeight(x, y);
     for (var j = 0; j < points; j++) {
       for (var i = 0; i < points; i++) {
-        final px = x0 + (i - 1) * s, py = y0 + (j - 1) * s;
-        var sum = 0.0, water = false;
+        final ci = i - 1, cj = j - 1;
+        // A corner of a water cell lies on the water line, for the land beside it too: no gap along a shore.
+        if (isWater(ci - 1, cj - 1) || isWater(ci, cj - 1) || isWater(ci - 1, cj) || isWater(ci, cj)) continue;
+        final px = x0 + ci * s, py = y0 + cj * s;
+        var sum = 0.0;
         for (final (dx, dy) in around) {
-          final type = tileAt(px + dx, py + dy).type;
-          if (type == TileType.water) {
-            water = true;
-            break;
-          }
           sum += s == 1 ? tileHeight(px + dx, py + dy) : field.rawHeight(px + dx, py + dy);
         }
-        heights[j * points + i] = water ? 0 : sum / 4;
+        heights[j * points + i] = sum / 4;
       }
     }
     double height(int i, int j) => heights[(j + 1) * points + (i + 1)];
@@ -330,17 +357,7 @@ class TerrainCoarse {
             return land.ownerAt(x0 + i * s + s ~/ 2, y0 + j * s + s ~/ 2);
           }, growable: false);
 
-    bool isWater(int i, int j) {
-      final x = x0 + i * s, y = y0 + j * s;
-      if (s == 1) return tileAt(x, y).type == TileType.water;
-      var water = 0;
-      for (final (dx, dy) in [(s ~/ 2, s ~/ 2), (s ~/ 4, s ~/ 4), (3 * s ~/ 4, s ~/ 4), (s ~/ 4, 3 * s ~/ 4), (3 * s ~/ 4, 3 * s ~/ 4)]) {
-        if (tileAt(x + dx, y + dy).type == TileType.water) water++;
-      }
-      return water >= 2;
-    }
-
-    final mesh = _Mesh();
+    final mesh = _Mesh(cells * cells);
     for (var j = 0; j < cells; j++) {
       for (var i = 0; i < cells; i++) {
         final water = isWater(i, j);
@@ -357,7 +374,7 @@ class TerrainCoarse {
         }
         final corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)];
         mesh.cell(
-          [for (final (ci, cj) in corners) IsoProjection.toBase((x0 + ci * s).toDouble(), (y0 + cj * s).toDouble(), water ? 0 : height(ci, cj))],
+          [for (final (ci, cj) in corners) IsoProjection.toBase((x0 + ci * s).toDouble(), (y0 + cj * s).toDouble(), height(ci, cj))],
           [
             for (final (ci, cj) in corners)
               () {
@@ -375,9 +392,14 @@ class TerrainCoarse {
 
 /// The points of one square, cell by cell: four points and two triangles each.
 class _Mesh {
-  final Float32List _positions = Float32List(TerrainCoarse.cells * TerrainCoarse.cells * 8);
-  final Int32List _colors = Int32List(TerrainCoarse.cells * TerrainCoarse.cells * 4);
-  final Uint16List _indices = Uint16List(TerrainCoarse.cells * TerrainCoarse.cells * 6);
+  _Mesh(int count)
+      : _positions = Float32List(count * 8),
+        _colors = Int32List(count * 4),
+        _indices = Uint16List(count * 6);
+
+  final Float32List _positions;
+  final Int32List _colors;
+  final Uint16List _indices;
   int _cells = 0;
 
   /// The next cell: its north, east, south and west corner in base pixels, and their colours.
@@ -403,7 +425,6 @@ class _Square {
 
   /// Made in the quick form: to be made in full when there is time.
   final bool quick;
-  int used = 0;
 
   void dispose() => vertices.dispose();
 }
@@ -413,7 +434,7 @@ class TerrainCoarsePainter extends CustomPainter {
   TerrainCoarsePainter({
     required this.coarse,
     required this.camera,
-    required this.tileAt,
+    required this.typeAt,
     required this.seen,
     required this.mapStamp,
     required this.seenStamp,
@@ -424,7 +445,7 @@ class TerrainCoarsePainter extends CustomPainter {
 
   final TerrainCoarse coarse;
   final IsoCamera camera;
-  final TileLookup tileAt;
+  final TypeLookup typeAt;
   final SeenLookup? seen;
   final Object mapStamp;
   final int seenStamp;
@@ -443,7 +464,7 @@ class TerrainCoarsePainter extends CustomPainter {
       canvas.scale(cam.zoom);
       final c = cam.centerBase;
       canvas.translate(-c.dx, -c.dy);
-      coarse.paint(canvas, cam, tileAt: tileAt, seen: seen, mapStamp: mapStamp, seenStamp: seenStamp, land: land);
+      coarse.paint(canvas, cam, typeAt: typeAt, seen: seen, mapStamp: mapStamp, seenStamp: seenStamp, land: land);
       canvas.restore();
       if (coarse.pending > 0) tick.requestFrame();
     } catch (e, s) {
@@ -457,7 +478,7 @@ class TerrainCoarsePainter extends CustomPainter {
       old.camera.centerY != camera.centerY ||
       old.camera.zoom != camera.zoom ||
       old.camera.viewport != camera.viewport ||
-      !identical(old.mapStamp, mapStamp) ||
+      old.mapStamp != mapStamp ||
       old.seenStamp != seenStamp ||
       old.land?.stamp != land?.stamp;
 }

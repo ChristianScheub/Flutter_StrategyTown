@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show ScenePainter;
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/game_map.dart';
@@ -65,6 +66,13 @@ void main() {
   testWidgets('a unit gliding where the map is zoomed far out asks for no frames', (tester) async {
     expect(await askedFrames(tester, half: 150), 0);
     expect(shown(tester), isEmpty, reason: 'nothing that stands on the map is shown there');
+  });
+
+  testWidgets('where the land is already at its far level units still show, so a glide there is drawn', (tester) async {
+    final asked = await askedFrames(tester, half: 150, zoom: 0.15 / IsoCamera.fromFlatZoom);
+    expect(tester.state<GameMap3DState>(find.byType(GameMap3D)).camera.coarseAmount, 1);
+    expect(asked, greaterThan(5));
+    expect(shown(tester), isNotEmpty);
   });
 
   testWidgets('on the map itself a gliding unit still does', (tester) async {

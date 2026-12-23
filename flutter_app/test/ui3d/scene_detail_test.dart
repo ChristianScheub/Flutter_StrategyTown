@@ -1,3 +1,5 @@
+import 'package:flutter/painting.dart';
+import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_detail.dart';
 import 'package:flutter_city_frontend/ui3d/render/terrain_field.dart';
@@ -71,12 +73,13 @@ void main() {
     }
   });
 
-  testWidgets('the camera leaves the hidden things out of what it draws and taps, and keeps the selected building', (tester) async {
+  test('the camera leaves the hidden things out of what it draws and taps, and keeps what is selected', () {
     final all = objects();
     final farm = all.firstWhere((o) => o.building?.type == BuildingType.farm);
-    final shown = SceneLayout.visible(all, null, detail: 0.2, keep: farm.id);
-    // (without a camera the whole list is kept; with one the zoom filter applies, see the far view test of the map)
-    expect(shown, hasLength(all.length));
+    final camera = IsoCamera.atTile(farm.position.x, farm.position.y, zoom: 0.2, viewport: const Size(800, 600));
     expect(SceneDetail.shows(farm, 0.2), isFalse);
+    expect(SceneLayout.visible(all, camera, detail: 0.2).map((o) => o.id), isNot(contains(farm.id)));
+    expect(SceneLayout.visible(all, camera, detail: 0.2, keep: {farm.id}).map((o) => o.id), contains(farm.id));
+    expect(SceneLayout.visible(all, camera).map((o) => o.id), contains(farm.id), reason: 'without a zoom everything');
   });
 }

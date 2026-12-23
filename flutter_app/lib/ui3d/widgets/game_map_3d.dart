@@ -33,6 +33,7 @@ import '../render/resource_look.dart';
 import '../render/profile.dart';
 import '../render/models.dart';
 import '../render/scene.dart';
+import '../render/scene_detail.dart';
 import '../render/city_zones.dart';
 import '../render/defense_view.dart';
 import '../render/event_marks.dart';
@@ -472,7 +473,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       old.frame?.removeListener(_onFrame);
       widget.frame?.addListener(_onFrame);
     }
-    if (old.map.seed != widget.map.seed) _terrain.clear();
+    if (old.map.seed != widget.map.seed || old.map.mapId != widget.map.mapId) {
+      // Another world: nothing of the old one may stand in for it.
+      _terrain.clear();
+      _coarse.clear();
+      _farMap = null;
+    }
     if (old.covered != widget.covered) {
       old.covered?.removeListener(_keepTargetsClear);
       widget.covered?.addListener(_keepTargetsClear);
@@ -699,6 +705,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @visibleForTesting
   Tile debugLookAt(int x, int y) => _lookAt(x, y);
 
+  /// The far levels of the terrain (for tests).
+  @visibleForTesting
+  TerrainCoarse get debugCoarse => _coarse;
+
   /// Gives up as if drawing had failed (for tests of the fallback).
   @visibleForTesting
   void debugFail(Object error) => _fail(error, StackTrace.current);
@@ -917,8 +927,35 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return _resolver.resolve(object: object, tile: tile);
   }
 
-  /// Only the far levels of the terrain are drawn: nothing that moves can be seen (see [build]).
-  bool get _mapHidden => _camera.coarseAmount >= 1;
+  /// So far out that nothing that stands on the map is shown (see [SceneDetail]): nothing that moves or grows can be seen.
+  bool get _mapHidden => _camera.zoom < SceneDetail.citiesNone;
+
+  /// The far levels show only the kind of each tile, so they are made again only when one of them changes, not with every change
+  /// of the map (a harvest, a building).
+  int _farStamp() {
+    final map = widget.map;
+    final before = _farMap;
+    if (!identical(map, before)) {
+      if (before == null || !TileType.values.every((kind) => TileMap.sameBy(before, map, (t) => t.type == kind))) _farVersion++;
+      _farMap = map;
+    }
+    return _farVersion;
+  }
+
+  TileMap? _farMap;
+  int _farVersion = 0;
+
+  /// A number that is the same while the land of the owners is: the view of it is made again with every change of the game.
+  int _landStamp(TerritoryView view) {
+    if (!identical(view, _landView)) {
+      _landView = view;
+      _landHash = Object.hashAll([for (final e in view.edges) Object.hash(e.x, e.y, e.dx, e.dy, e.owner, e.other)]);
+    }
+    return _landHash;
+  }
+
+  TerritoryView? _landView;
+  int _landHash = 0;
 
   /// How often what repaints the map has been asked to (a frame of the ticker or of the pace).
   @visibleForTesting
@@ -1238,6 +1275,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final ownerColors = _ownerColorsNow = OwnerColors.of(enemies);
       final coarseLand = _coarseLand(ownerColors);
       final field = TerrainField(_tileAt);
+      final farStamp = _farStamp();
       // The objects change only with the game; a frame that only moves the
       // camera (most of them) takes them as they were.
       final inputs = [
@@ -1274,8 +1312,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       }
       _motion.prune(_now);
       _syncMotion(TickerMode.valuesOf(context).enabled);
-      // (the further out the less of the things on the map is shown, see [SceneDetail]; the selected building stays)
-      _scene = SceneLayout.visible(_layout, _camera, detail: _camera.zoom, keep: widget.selectedBuildingId);
+      // (the further out the less of the things on the map is shown, see [SceneDetail]; the selected unit and building stay)
+      _scene = SceneLayout.visible(_layout, _camera,
+          detail: _camera.zoom, keep: {if (widget.selectedUnitId != null) widget.selectedUnitId!, if (widget.selectedBuildingId != null) widget.selectedBuildingId!});
       final targets = _targets();
       final selected = widget.units.where((u) => u.id == widget.selectedUnitId).firstOrNull;
       final missileRange = selected != null && (selected.spec.expendable || selected.spec.missileClass != null)
@@ -1289,9 +1328,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _clockSlow = _camera.zoom < _waterFxZoom || (_clockSlow && _camera.zoom < _waterFxZoom + _clockHysteresis);
       _clock.interval = _clockSlow ? _clockFar : _clockNear;
       // Tick only while something on the screen moves.
-      // (Nothing moves where only the far levels are drawn.)
       _clock.running = TickerMode.valuesOf(context).enabled &&
-          coarseAmount < 1 &&
+          !_mapHidden &&
           (widget.selectedTilePosition != null ||
               widget.selectedUnitId != null ||
               widget.selectedBuildingId != null ||
@@ -1320,9 +1358,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       painter: TerrainCoarsePainter(
                         coarse: _coarse,
                         camera: _camera.copy(),
-                        tileAt: _lookAt,
+                        typeAt: widget.map.terrainAt,
                         seen: seen,
-                        mapStamp: widget.map,
+                        mapStamp: farStamp,
                         seenStamp: _seenVersion,
                         land: coarseLand,
                         tick: _tick,
@@ -1348,7 +1386,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                           tick: _tick,
                           onError: _fail,
                           standIn: (canvas, cx, cy, make) => _coarse.drawTiles(canvas, cx, cy,
-                              tileAt: _lookAt, seen: seen, mapStamp: widget.map, seenStamp: _seenVersion, land: coarseLand, make: make),
+                              typeAt: widget.map.terrainAt, seen: seen, mapStamp: farStamp, seenStamp: _seenVersion, make: make),
                         ),
                       ),
                     ),
@@ -1486,7 +1524,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return CoarseLand(
       ownerAt: view.ownerAt,
       colorOf: (owner) => colors.of(owner, own: owner == view.me).toARGB32(),
-      stamp: (identityHashCode(view), widget.landTint, Object.hashAll([for (final o in others) colors.of(o, own: false).toARGB32()])),
+      stamp: (_landStamp(view), widget.landTint, Object.hashAll([for (final o in others) colors.of(o, own: false).toARGB32()])),
       fill: widget.landTint,
     );
   }

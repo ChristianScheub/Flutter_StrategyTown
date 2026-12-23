@@ -3,9 +3,12 @@ import 'dart:ui' as ui;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
+import 'package:flutter_city_frontend/ui3d/render/ambient_clock.dart';
 import 'package:flutter_city_frontend/ui3d/render/land_signs.dart';
+import 'package:flutter_city_frontend/ui3d/render/models.dart';
+import 'package:flutter_city_frontend/ui3d/render/terrain_field.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene.dart';
-import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart' show ScenePainter;
+import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart';
 import 'package:flutter_city_frontend/ui3d/render/terrain_coarse.dart';
 import 'package:flutter_city_frontend/ui3d/render/terrain_layer_painter.dart' show TerrainLayerPainter;
 import 'package:flutter_city_frontend/ui3d/render/territory_view.dart';
@@ -41,6 +44,7 @@ void main() {
     void Function(Position)? onTile,
     TerritoryView? territory,
     List<LandSign> landSigns = const [],
+    bool landTint = false,
   }) =>
       MaterialApp(
         home: Scaffold(
@@ -60,6 +64,7 @@ void main() {
               onBuildingTap: (_) {},
               territory: territory,
               landSigns: landSigns,
+              landTint: landTint,
             ),
           ),
         ),
@@ -111,6 +116,7 @@ void main() {
     expect(top.dy, greaterThanOrEqualTo(0));
     expect(bottom.dy, lessThanOrEqualTo(view.height));
     expect(right.dx - left.dx, closeTo(2 * (bottom.dy - top.dy), 1e-6));
+    expect(stateOf(tester).debugCoarse.built, greaterThan(0), reason: 'the land is really painted');
   });
 
   testWidgets('the far level takes over from the near terrain smoothly, the near one fading over it', (tester) async {
@@ -126,6 +132,7 @@ void main() {
     expect(amount, inInclusiveRange(0.1, 0.9));
     expect(layers(tester).map((p) => p.runtimeType), [TerrainCoarsePainter, TerrainLayerPainter, ScenePainter]);
     expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, closeTo(1 - amount, 1e-9));
+    expect(only<ScenePainter>(tester).overlay.territoryFade, closeTo(1 - amount, 1e-9), reason: 'the borders fade with the near land');
     controller.setZoom!(0.18 / IsoCamera.fromFlatZoom);
     await frames(tester);
     expect(layers(tester).map((p) => p.runtimeType), [TerrainCoarsePainter, ScenePainter]);
@@ -148,6 +155,44 @@ void main() {
     expect(shown().map((o) => o.building!.type).toSet(), {BuildingType.cityCenter}, reason: 'the farms are gone, the city is there');
     await zoomTo(0.0001);
     expect(shown(), isEmpty, reason: 'a city a few pixels wide is gone too');
+  });
+
+  testWidgets('with fog of war the far levels get what has been explored', (tester) async {
+    final found = [for (final (x, y) in [(-120, 0), (120, 0), (0, -120), (0, 120)]) at(BuildingType.cityCenter, x, y)];
+    final explored = ExploredArea()..see(GameState.empty().copyWith(buildings: found), 'p');
+    final controller = GameMapController();
+    await tester.pumpWidget(host(controller: controller, explored: explored, mine: found));
+    controller.setZoom!(0.0001);
+    await frames(tester);
+    final seen = only<TerrainCoarsePainter>(tester).seen!;
+    expect(seen(120, 0), isTrue);
+    expect(seen(60, 60), isFalse, reason: 'not explored: dark');
+  });
+
+  testWidgets('a harvest or a building does not make the far land again, a change of the kind of land does', (tester) async {
+    final controller = GameMapController();
+    var tiles = TileMap(seed: 42);
+    Future<void> show() async {
+      await tester.pumpWidget(host(controller: controller, explored: world(150), tiles: tiles));
+      await frames(tester, 3);
+    }
+
+    await show();
+    controller.setZoom!(0.0001);
+    await frames(tester);
+    final coarse = stateOf(tester).debugCoarse;
+    for (var i = 0; i < 400 && coarse.pending > 0; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(coarse.pending, 0);
+    final made = coarse.built;
+    final tile = tiles.getTileAt(0, 0);
+    tiles = tiles.withTile(tile.copyWith(hasBuilding: true));
+    await show();
+    expect(coarse.built, made, reason: 'the kind of land is the same');
+    tiles = tiles.withTile(Tile(position: const Position(x: 0, y: 0), type: tile.type == TileType.water ? TileType.grass : TileType.water));
+    await show();
+    expect(coarse.built, greaterThan(made));
   });
 
   testWidgets('a tap far out zooms in on the place instead of selecting', (tester) async {
@@ -297,8 +342,49 @@ void main() {
       expect(far.landSigns, same(signs), reason: 'the same names as close up');
       final ground = only<TerrainCoarsePainter>(tester).land!;
       expect(ground.ownerAt(s.cameraPosition.x, s.cameraPosition.y), me);
+      expect(ground.fill, isFalse, reason: 'the switch of the whole land is off: only the borders');
+      final map = s.map;
+      final made = map.madeTileCount;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(map.madeTileCount, made, reason: 'looking at the whole world keeps no tiles');
+      await tester.pumpWidget(host(
+          controller: controller, tiles: s.map, explored: explored, at: s.cameraPosition, territory: land, landSigns: signs, landTint: true));
+      await frames(tester, 2);
+      expect(only<TerrainCoarsePainter>(tester).land!.fill, isTrue);
+      expect(only<TerrainCoarsePainter>(tester).land!.stamp, isNot(ground.stamp));
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('far out a sign that has no room beside the others is left out', (tester) async {
+    LandSign sign(String name, int tiles, int x, int y) =>
+        LandSign(at: Position(x: x, y: y), owner: name, name: name, status: null, open: false, passage: false, tiles: tiles);
+    final camera = IsoCamera.atTile(0, 0, zoom: 0.15, viewport: view);
+    Future<List<int>> picture(List<LandSign> signs) async {
+      final recorder = ui.PictureRecorder();
+      final clock = AmbientClock();
+      addTearDown(clock.dispose);
+      ScenePainter(
+        camera: camera,
+        scene: const [],
+        field: TerrainField((x, y) => Tile(position: Position(x: x, y: y), type: TileType.grass)),
+        overlay: SceneOverlay(landSigns: signs),
+        colors: OwnerColors.of(const []),
+        models: ModelPainter(),
+        clock: clock,
+        onError: (e, s) => throw e,
+      ).paint(Canvas(recorder), view);
+      final image = (await tester.runAsync(() => recorder.endRecording().toImage(view.width.toInt(), view.height.toInt())))!;
+      return (await tester.runAsync(() => image.toByteData()))!.buffer.asUint8List();
+    }
+
+    final big = sign('Grossland', 3000, 0, 0);
+    final alone = await picture([big]);
+    expect(await picture([big, sign('Kleinland', 2000, 0, 0)]), alone, reason: 'no room: left out');
+    expect(await picture([sign('Kleinland', 2000, 0, 0), big]), alone, reason: 'the larger first, in any order');
+    expect(await picture([big, sign('Fern', 2000, 30, -30)]), isNot(alone), reason: 'room beside it: drawn');
   });
 
   test('far out the signs of the pieces of land show by their size, the own land first; close up all of them', () {

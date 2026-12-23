@@ -1249,8 +1249,6 @@ class ScenePainter extends CustomPainter {
             style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: size, color: const Color(0xFFFFFFFF)),
           ));
 
-  /// The name signs of the pieces of land (design A): the owner's colour, the name and what the diplomacy says, with the sign
-  /// of the status on the right. They keep their size on the screen at every zoom.
   /// How much of the sign of a piece of land of [tiles] tiles shows at [zoom] when the map is far out: nothing where the piece is
   /// only a speck beside the sign, all of it where it is a fifth of its size or more, smoothly between (which signs have room among each
   /// other is decided where they are drawn, the larger pieces first). The player's own land counts as three times as large. Close up
@@ -1267,6 +1265,8 @@ class ScenePainter extends CustomPainter {
   /// The size of the signs: as ever close up, down to two thirds far out, so that they do not cover the land they name.
   static double signScale(double zoom) => (zoom / 0.06).clamp(0.66, 1.0);
 
+  /// The name signs of the pieces of land (design A): the owner's colour, the name and what the diplomacy says, with the sign
+  /// of the status on the right. They keep their size on the screen (a little smaller far out, see [signScale]).
   void _landSigns(Canvas canvas) {
     final shows = camera.tilesMayShow();
     final inv = signScale(camera.zoom) / camera.zoom;
