@@ -277,12 +277,27 @@ class Perception {
     if (same != null && identical(same.baseUnits, base.units) && identical(same.concealed, concealed)) {
       units = same.units;
     } else {
-      units = [for (final u in base.units) if (!concealed.contains(u.id)) u];
+      units = _without(base.units, concealed);
       _concealedUnits[player] = _ConcealedUnits(base.units, concealed, units);
     }
     final result = real.fogOfWar ? base.copyWith(units: units) : base.copyWith(units: units, playersIn: _playersIn(real));
     _concealedKept[player] = _ConcealedKept(real, base, concealed, result);
     return result;
+  }
+
+  /// [units] without the ids in [concealed], in order (a new list). Only units with a stealth are ever concealed
+  /// ([StealthRules.concealedFrom]), so no other id is looked up; the list is copied in one go and closed up.
+  static List<Unit> _without(List<Unit> units, Set<String> concealed) {
+    final out = units.sublist(0);
+    var kept = 0;
+    for (var i = 0; i < out.length; i++) {
+      final u = out[i];
+      if (u.spec.stealth != null && concealed.contains(u.id)) continue;
+      if (kept != i) out[kept] = u;
+      kept++;
+    }
+    out.length = kept;
+    return out;
   }
 
   static final Map<String, _ConcealedKept> _concealedKept = {};
