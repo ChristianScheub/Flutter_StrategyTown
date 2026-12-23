@@ -1,3 +1,4 @@
+import '../../models/buildings/buildings_by_owner.dart';
 import 'dart:math' show max, min;
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
@@ -174,10 +175,13 @@ class AiView {
       last = o;
       var known = false;
       for (var j = 0; j < out.length; j++) {
-        if (out[j] == o) {
+        if (identical(out[j], o)) {
           known = true;
           break;
         }
+      }
+      for (var j = 0; !known && j < out.length; j++) {
+        known = out[j] == o;
       }
       if (!known) out.add(o);
     }
@@ -204,8 +208,7 @@ class AiView {
 
   late final List<Unit> myUnits =
       _part(state.units, _keyed(_mineKeys, 'mine', me), (Unit u) => u.ownerID == me);
-  late final List<Building> myBuildings =
-      _part(state.buildings, _keyed(_mineKeys, 'mine', me), (Building b) => b.ownerID == me);
+  late final List<Building> myBuildings = BuildingsByOwner.of(state.buildings, me);
   late final List<Unit> enemyUnits =
       _part(state.units, _enemyKey, (Unit u) => _isOpponent(u.ownerID));
   late final List<Building> enemyBuildings =
