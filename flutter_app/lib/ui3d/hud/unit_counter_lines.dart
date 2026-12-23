@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The role of a unit and what the counter table says of it (arsenal concept, 6.4 "Unit panel", stage 1): a badge with the role
 /// ("Role: Pikeman"), "Strong against" with the roles and the factor of one strike, "Weak against" the same, and what an aircraft
@@ -49,9 +50,9 @@ class UnitCounterLines extends StatelessWidget {
         style: TextStyle(color: color, fontSize: size, height: 1.25),
       ),
       if (spec.successor != null)
-        Text(context.t('unitCounterLines:successor', args: {'name': UnitSpecs.of(spec.successor!).name}), style: TextStyle(color: color, fontSize: size)),
+        Text(context.t('unitCounterLines:successor', args: {'name': spec.successor!.nameIn(context)}), style: TextStyle(color: color, fontSize: size)),
       if (previous != null)
-        Text(context.t('unitCounterLines:replaces', args: {'name': UnitSpecs.of(previous).name}), style: TextStyle(color: color, fontSize: size)),
+        Text(context.t('unitCounterLines:replaces', args: {'name': previous.nameIn(context)}), style: TextStyle(color: color, fontSize: size)),
       if (spec.role == CombatRole.gas)
         Text(context.t('unitCounterLines:gasOnly'), style: TextStyle(color: color, fontSize: size)),
       if (info.strongAgainst.isNotEmpty) line(const ValueKey('strongAgainst'), context.t('unitCounterLines:strong'), info.strongAgainst, HudStyle.good),

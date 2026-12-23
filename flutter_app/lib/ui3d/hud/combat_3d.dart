@@ -7,6 +7,7 @@ import 'building_fall.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What one attack of the selected unit would do to one target.
 class CombatOdds {
@@ -42,6 +43,9 @@ class CombatOdds {
 
   /// The attacker can take buildings over (a melee unit).
   final bool canTake;
+
+  /// [name] in the language of the app.
+  String nameIn(BuildContext context) => unitType?.nameIn(context) ?? buildingType?.nameIn(context) ?? name;
 
   const CombatOdds({
     required this.at,
@@ -109,7 +113,7 @@ abstract final class CombatPreview {
       final left = after.units.where((u) => u.id == unit.id).firstOrNull;
       return CombatOdds(
         at: at,
-        name: unit.spec.name,
+        name: unit.type.nameIn(null),
         emoji: unit.emoji,
         unitType: unit.type,
         healthBefore: unit.currentHealth,
@@ -145,10 +149,7 @@ abstract final class CombatPreview {
     );
   }
 
-  static String buildingName(BuildingType type) {
-    final words = type.name.replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}');
-    return words[0].toUpperCase() + words.substring(1);
-  }
+  static String buildingName(BuildingType type) => type.nameIn(null);
 }
 
 /// A small card over the action panel: what the selected unit could attack
@@ -176,7 +177,7 @@ class CombatPreviewCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  context.t('combatPreview:canAttack', args: {'name': attacker.spec.name}),
+                  context.t('combatPreview:canAttack', args: {'name': attacker.type.nameIn(context)}),
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 12.5),
                 ),
               ),
@@ -219,7 +220,7 @@ class CombatPreviewCard extends StatelessWidget {
           SizedBox(width: 26, child: _icon(o.unitType, o.buildingType, o.emoji, HudStyle.bad, 24)),
           SizedBox(
             width: 92,
-            child: Text(o.garrison > 0 ? '${o.name} 🛡+${o.garrison}' : o.name,
+            child: Text(o.garrison > 0 ? '${o.nameIn(context)} 🛡+${o.garrison}' : o.nameIn(context),
                 overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 12)),
           ),
           if (o.interception < 1.0)
@@ -342,10 +343,10 @@ class Clash {
       final left = byId[u.id];
       if (left != null && left.currentHealth >= u.currentHealth) continue;
       return Clash(
-        attacker: was.spec.name,
+        attacker: was.type.nameIn(null),
         attackerEmoji: was.emoji,
         attackerType: was.type,
-        defender: u.spec.name,
+        defender: u.type.nameIn(null),
         defenderEmoji: u.emoji,
         defenderUnit: u.type,
         damage: u.currentHealth - (left?.currentHealth ?? 0),
@@ -361,7 +362,7 @@ class Clash {
       final captured = left != null && left.ownerID == me;
       if (left != null && !captured && left.currentHealth >= b.currentHealth) continue;
       return Clash(
-        attacker: was.spec.name,
+        attacker: was.type.nameIn(null),
         attackerEmoji: was.emoji,
         attackerType: was.type,
         defender: CombatPreview.buildingName(b.type),
@@ -435,7 +436,7 @@ class _ClashBannerState extends State<ClashBanner> with SingleTickerProviderStat
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Transform.translate(
                 offset: Offset(-60 * (1 - come) + 6 * flash, 0),
-                child: _side(_icon(c.attackerType, null, c.attackerEmoji, HudStyle.own, 36), c.attacker, HudStyle.own),
+                child: _side(_icon(c.attackerType, null, c.attackerEmoji, HudStyle.own, 36), c.attackerType?.nameIn(context) ?? c.attacker, HudStyle.own),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -460,7 +461,8 @@ class _ClashBannerState extends State<ClashBanner> with SingleTickerProviderStat
                 offset: Offset(60 * (1 - come) + 10 * flash, 0),
                 child: Opacity(
                   opacity: c.destroyed ? (1 - 0.7 * stamp.clamp(0.0, 1.0)) : 1,
-                  child: _side(_icon(c.defenderUnit, c.defenderBuilding, c.defenderEmoji, HudStyle.bad, 36), c.defender,
+                  child: _side(_icon(c.defenderUnit, c.defenderBuilding, c.defenderEmoji, HudStyle.bad, 36),
+                      c.defenderUnit?.nameIn(context) ?? c.defenderBuilding?.nameIn(context) ?? c.defender,
                       HudStyle.bad),
                 ),
               ),

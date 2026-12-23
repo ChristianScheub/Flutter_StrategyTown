@@ -200,7 +200,7 @@ void main() {
     });
 
     test('the product is capped at maxMatchup', () {
-      const strong = UnitSpec(name: 'strong', emoji: 'x', color: 0, foodCost: 0, strongAgainst: {UnitDomain.air: 3.0});
+      const strong = UnitSpec(textKey: 'strong', name: 'strong', emoji: 'x', color: 0, foodCost: 0, strongAgainst: {UnitDomain.air: 3.0});
       expect(CounterTable.maxMatchup, 2.5);
       expect(CounterTable.matchup(strong, UnitSpecs.of(UnitType.fighter)), 2.5);
       expect(CounterTable.matchup(strong, UnitSpecs.of(UnitType.tank)), 1.0, reason: 'another domain, no factor');

@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What the screens say about buildings that fall by damage (towers,
 /// fortresses, flak towers and city centres, see docs/tower-breach.md and
@@ -64,7 +65,7 @@ abstract final class BuildingFall {
   static String? lootText(Map<ResourceType, int> loot) {
     final parts = [
       for (final e in loot.entries)
-        if (e.value > 0) '${shortAmount(e.value)} ${e.key.name}',
+        if (e.value > 0) '${shortAmount(e.value)} ${e.key.wordIn(null)}',
     ];
     return parts.isEmpty ? null : parts.join(', ');
   }

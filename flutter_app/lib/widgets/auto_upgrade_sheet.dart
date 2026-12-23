@@ -8,6 +8,7 @@ import '../services/auto_upgrade/auto_upgrade_provider.dart';
 import '../services/auto_upgrade/auto_upgrade_settings.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/hud_window.dart';
+import '../l10n/engine_texts.dart';
 
 /// The settings of the auto-upgrade: which buildings are raised by
 /// themselves at the start of each round, how fast an upgrade must pay back
@@ -28,7 +29,7 @@ class AutoUpgradeSheet extends ConsumerWidget {
         BuildingType.farm => context.t('autoUpgrade:farms'),
         BuildingType.mine => context.t('autoUpgrade:mines'),
         BuildingType.lumberCamp => context.t('autoUpgrade:lumberCamps'),
-        _ => type.name,
+        _ => type.nameIn(context, count: 2),
       };
 
   @override

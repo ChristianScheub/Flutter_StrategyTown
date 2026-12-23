@@ -11,6 +11,7 @@ import 'march_service.dart';
 import 'worker_autopilot.dart';
 import '../../utils/unit_names.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Keeps the human player's auto-harvest orders and carries them out.
 ///
@@ -573,7 +574,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       for (final id in ids) {
         final was = GameState.unitById(before.units, id);
         final now = GameState.unitById(next.units, id);
-        final name = (was ?? now)?.spec.name ?? tr('autoHarvestNotes:unitFallback');
+        final name = (was ?? now)?.type.nameIn(null) ?? tr('autoHarvestNotes:unitFallback');
         final group = _orders[id]?.group;
         void leave(int why) => (left[group!] ??= [0, 0, 0])[why]++;
         if (now == null) {
@@ -776,7 +777,7 @@ class AutoHarvestRunner extends ChangeNotifier {
               _orders.remove(id);
               _stuck.remove(id);
               changed = true;
-              final name = GameState.unitById(read().units, id)?.spec.name ?? tr('autoHarvestNotes:unitFallback');
+              final name = GameState.unitById(read().units, id)?.type.nameIn(null) ?? tr('autoHarvestNotes:unitFallback');
               notices.add(AutoNotice(id, AutoNoticeKind.removed, tr('autoHarvestNotes:stuckTravel', args: {'name': name})));
             }
           } else {

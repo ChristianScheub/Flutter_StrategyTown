@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../codex/codex_strings.dart';
 import '../../services/autopilot/hub_provider.dart';
 import '../../services/first_steps/first_steps.dart';
 import '../../l10n/app_texts.dart';
@@ -563,6 +564,8 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-first_steps'), Icons.flag_outlined, context.t('hudNav:firstSteps'),
             context.t('hudNav:stepsOf', args: {'done': _steps.done(_state, _state.currentPlayerId).length, 'total': FirstStep.values.length}), () => d.onAction('first_steps')),
         _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, context.t('hudNav:howToPlay'), '', () => d.onAction('how_to_play')),
+        _Entry(const ValueKey('more-encyclopedia'), Icons.auto_stories_outlined, CodexStrings.of(context).title, '',
+            () => d.onAction('encyclopedia')),
       ];
 
   List<_Entry> _tiles() {

@@ -1,13 +1,10 @@
 import 'package:game_core/game_core.dart';
 
 import '../l10n/app_texts.dart';
+import '../l10n/engine_texts.dart';
 
 /// The name of [type], for [count] of them ("1 Knight", "33 Knights").
-String troopName(UnitType type, int count) {
-  final name = UnitSpecs.of(type).name;
-  if (count == 1) return name;
-  return name.endsWith('s') || name.endsWith('y') ? name : '${name}s';
-}
+String troopName(UnitType type, int count) => type.nameIn(null, count: count);
 
 /// A short name for a group of units by kind, the largest first:
 /// "33 Knights + 2 Archers", "40 Musketeers + 12 Knights + 3 more".
