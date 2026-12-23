@@ -50,8 +50,9 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 2 | Site score, building counts, event log only on request, pauses in time slices, pace to 16 ms, lookup by id, round digest | waits are 24 s per 20 rounds; site search and log early | local agent `a698eab5b4dfadf64` | `claude/perf-small` | 5 commits, checks running; PR expected ~01:20 | waits 23.8 s -> under 1 s (arithmetic); compute ~10 % early (unmeasured) |
 | 3 | Territory patched after a build command instead of rebuilt | `Territory.of` 15 % early | local agent `a5791ee96d1e2cb21` | `claude/perf-territory` | committed, determinism PASS, 5 608 patched territories equal a fresh build; PR expected ~01:10 | ~5 % of compute (estimate) |
 | 4 | Military module; wall hit without rebuilding the building list; free-site counts; attack targets | 39 % of the countries' time late | cloud `session_01R2eVWXYaePEET1n43qtZvr` | `claude/perf-military` | committed, equality runs going (00:12) | unmeasured |
-| 5 | Path search context, end of round, recording checksum | path 8-10 %, round end up to 14 % with fog | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | `claude/perf-path` | five equality runs identical, speed work (00:16) | unmeasured |
-| 6 | Analysis: garbage, redraw of map and HUD, save/autosave, selective autopilot, `_nextLandmark`, more | find the next items | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report only | started 00:37 | - |
+| 5 | Path search context, end of round, recording checksum | path 8-10 %, round end up to 14 % with fog | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | `claude/perf-path` | rechecking equality (00:45); reports the fog context cost down from 9.3 % to 4.7 % (not yet verified) | part of the path/round-end share |
+| 6 | Analysis: garbage, redraw of map and HUD, save/autosave, selective autopilot, `_nextLandmark`, more | find the next items | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report only | profiling (00:47): reports a 2.7 GB old-generation heap by round 100 (unverified, interim report asked) | - |
+| 7 | The human's side on `hard` (the network player) | 63 ms a round early, 423 ms around round 100 (8.5 of 69 s) | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | `claude/perf-hardside` | started 00:49 | unmeasured |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -71,3 +72,4 @@ dart2wasm.
 - **00:45** Hourly job set up (minute 45). Baseline measured. Status asked from all workers.
 - **00:50** Goal corrected by the owner to 7 s (20 rounds) and 14 s (40 rounds); game clarified (Europe 2020). Local agents reported (items 2, 3);
   cloud sessions not yet.
+- **00:52** Owner: keep going on his behalf, small savings count too. New cloud session for the `hard` side (item 7).
