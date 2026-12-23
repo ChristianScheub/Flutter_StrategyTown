@@ -23,38 +23,51 @@ extension _LandUnitModels on ModelPainter {
   static const Color _glass = Color(0xFF8FA7B0);
 
   double _ownLandUnit(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
-    _unitShadow(canvas, g, switch (type) {
-      UnitType.partisan || UnitType.spy || UnitType.legionary || UnitType.pikeman || UnitType.specialForces => 7,
-      _ => 11,
-    });
-    final o = _Iso(g);
-    return switch (type) {
-      UnitType.lightTank => _lightTank(canvas, o, owner),
-      UnitType.tank => _mediumTank(canvas, o, owner),
-      UnitType.heavyTank => _heavyTank(canvas, o, owner),
-      UnitType.mainBattleTank => _battleTank(canvas, o, owner),
-      UnitType.tankDestroyer => _tankDestroyer(canvas, o, owner),
-      UnitType.selfPropelledGun => _selfPropelledGun(canvas, o, owner),
-      UnitType.mechanizedInfantry => _mechanized(canvas, o, owner),
-      UnitType.motorizedInfantry => _motorized(canvas, o, owner),
-      UnitType.armouredCar => _armouredCar(canvas, o, owner),
-      UnitType.samLauncher => _samLauncher(canvas, o, owner),
-      UnitType.rocketLauncher => _rocketLauncher(canvas, o, owner),
-      UnitType.mobileFlak => _mobileFlak(canvas, o, owner),
-      UnitType.mobileRadar => _mobileRadar(canvas, o, owner),
-      UnitType.howitzer => _howitzer(canvas, o, owner),
-      UnitType.antiTankGun => _antiTankGun(canvas, g, o, owner),
-      UnitType.gasArtillery => _gasArtillery(canvas, o, owner),
-      UnitType.catapult => _catapult(canvas, o, owner),
-      UnitType.warElephant => _warElephant(canvas, g, owner, t),
-      UnitType.machineGunTeam => _machineGunTeam(canvas, g, owner),
-      UnitType.pikeman => _pikeman(canvas, g, owner),
-      UnitType.legionary => _legionary(canvas, g, owner),
-      UnitType.partisan => _partisan(canvas, g, owner),
-      UnitType.specialForces => _specialForces(canvas, g, owner),
-      UnitType.marines => _marines(canvas, g, owner),
-      _ => _spy(canvas, g),
+    final shadow = switch (type) {
+      UnitType.partisan || UnitType.spy || UnitType.legionary || UnitType.pikeman || UnitType.specialForces => 7.0,
+      UnitType.howitzer ||
+      UnitType.antiTankGun ||
+      UnitType.gasArtillery ||
+      UnitType.catapult ||
+      UnitType.warElephant ||
+      UnitType.machineGunTeam ||
+      UnitType.marines => 11.0,
+      // vehicles cast the shadow of their own footprint
+      _ => 0.0,
     };
+    if (shadow > 0) _unitShadow(canvas, g, shadow);
+    // A vehicle's front corner lies below its middle: it is drawn a little
+    // higher, clear of the action dots and inside the box of the icons.
+    final lift = shadow > 0 ? 0.0 : 3.0;
+    final o = _Iso(g.translate(0, -lift));
+    return lift +
+        switch (type) {
+          UnitType.lightTank => _lightTank(canvas, o, owner),
+          UnitType.tank => _mediumTank(canvas, o, owner),
+          UnitType.heavyTank => _heavyTank(canvas, o, owner),
+          UnitType.mainBattleTank => _battleTank(canvas, o, owner),
+          UnitType.tankDestroyer => _tankDestroyer(canvas, o, owner),
+          UnitType.selfPropelledGun => _selfPropelledGun(canvas, o, owner),
+          UnitType.mechanizedInfantry => _mechanized(canvas, o, owner),
+          UnitType.motorizedInfantry => _motorized(canvas, o, owner),
+          UnitType.armouredCar => _armouredCar(canvas, o, owner),
+          UnitType.samLauncher => _samLauncher(canvas, o, owner),
+          UnitType.rocketLauncher => _rocketLauncher(canvas, o, owner),
+          UnitType.mobileFlak => _mobileFlak(canvas, o, owner),
+          UnitType.mobileRadar => _mobileRadar(canvas, o, owner),
+          UnitType.howitzer => _howitzer(canvas, o, owner),
+          UnitType.antiTankGun => _antiTankGun(canvas, g, o, owner),
+          UnitType.gasArtillery => _gasArtillery(canvas, o, owner),
+          UnitType.catapult => _catapult(canvas, o, owner),
+          UnitType.warElephant => _warElephant(canvas, g, owner, t),
+          UnitType.machineGunTeam => _machineGunTeam(canvas, g, owner),
+          UnitType.pikeman => _pikeman(canvas, g, owner),
+          UnitType.legionary => _legionary(canvas, g, owner),
+          UnitType.partisan => _partisan(canvas, g, owner),
+          UnitType.specialForces => _specialForces(canvas, g, owner),
+          UnitType.marines => _marines(canvas, g, owner),
+          _ => _spy(canvas, g),
+        };
   }
 
   // Parts ----------------------------------------------------------------------
@@ -75,8 +88,10 @@ extension _LandUnitModels on ModelPainter {
     final b = path.getBounds();
     final paint = Paint()
       ..isAntiAlias = true
-      ..shader = ui.Gradient.linear(b.topCenter, b.bottomCenter,
-          [ModelPainter._shade(c, 1.07), ModelPainter._shade(c, 0.78)]);
+      ..shader = ui.Gradient.linear(b.topCenter, b.bottomCenter, [
+        ModelPainter._shade(c, 1.07),
+        ModelPainter._shade(c, 0.78),
+      ]);
     canvas.drawPath(path, paint);
   }
 
@@ -90,8 +105,12 @@ extension _LandUnitModels on ModelPainter {
       if (32 * dx - dz <= 0) continue;
       // A flat top is the brightest, an upright front the darkest.
       final slope = (dx * 32).abs() / ((dx * 32).abs() + dz.abs() + 0.001);
-      _fill(canvas, [o.p(a.$1, y0, a.$2), o.p(a.$1, y1, a.$2), o.p(b.$1, y1, b.$2), o.p(b.$1, y0, b.$2)],
-          ModelPainter._shade(c, 0.66 + 0.52 * slope));
+      _fill(canvas, [
+        o.p(a.$1, y0, a.$2),
+        o.p(a.$1, y1, a.$2),
+        o.p(b.$1, y1, b.$2),
+        o.p(b.$1, y0, b.$2),
+      ], ModelPainter._shade(c, 0.66 + 0.52 * slope));
       _stroke(canvas, o.p(a.$1, y1, a.$2), o.p(b.$1, y1, b.$2), ModelPainter._shade(c, 1.22), 0.35);
     }
     _shaded(canvas, [for (final (x, z) in side) o.p(x, y1, z)], c);
@@ -103,12 +122,31 @@ extension _LandUnitModels on ModelPainter {
     _stroke(canvas, a.translate(0, -w * 0.22), b.translate(0, -w * 0.22), ModelPainter._shade(c, 1.55), w * 0.28);
   }
 
-  /// Caterpillar tracks: the far one as a shadow, the near one with its links,
-  /// road wheels and the raised drive wheels at both ends.
+  /// The shadow of a vehicle of footprint +-ax, +-ay, a little to the right.
+  void _footShadow(Canvas canvas, _Iso o, double ax, double ay) {
+    final d = const Offset(2, 0.6);
+    _fill(canvas, [
+      o.p(-ax - 0.01, -ay) + d,
+      o.p(ax, -ay) + d,
+      o.p(ax + 0.02, ay + 0.02) + d,
+      o.p(-ax, ay + 0.02) + d,
+    ], Ui3dTheme.shadow);
+  }
+
+  /// Caterpillar tracks: the near one with its links, road wheels and the
+  /// raised drive wheels at both ends; the belly closes the gap to the far one.
   void _tracks(Canvas canvas, _Iso o, double ax, double ay, {int wheels = 5}) {
+    _footShadow(canvas, o, ax, ay);
     final side = [(-ax * 0.86, 0.0), (-ax, 2.2), (-ax * 0.93, 4.0), (ax * 0.93, 4.0), (ax, 2.4), (ax * 0.84, 0.0)];
-    _prism(canvas, o, side, -ay, -ay + 0.04, _rubber);
-    _prism(canvas, o, side, ay - 0.05, ay, _rubber);
+    _prism(
+      canvas,
+      o,
+      [(-ax * 0.9, 1.4), (-ax * 0.9, 4.0), (ax * 0.9, 4.0), (ax * 0.9, 1.4)],
+      -ay + 0.02,
+      ay - 0.05,
+      _rubber,
+    );
+    _prism(canvas, o, side, ay - 0.06, ay, _rubber);
     for (var i = 0; i < wheels; i++) {
       final x = -ax * 0.68 + 1.36 * ax * i / (wheels - 1);
       _dot(canvas, o.p(x, ay, 1.5), 1.15, const Color(0xFF585A50));
@@ -145,8 +183,15 @@ extension _LandUnitModels on ModelPainter {
 
   /// A man standing on [g], about 19 pixels high: long legs, small head, a
   /// band in the owner's colour on the arm. Returns where his hands are.
-  Offset _soldier(Canvas canvas, Offset g, Color uniform, Color owner,
-      {Color? helmet, double lean = 0, bool kneel = false}) {
+  Offset _soldier(
+    Canvas canvas,
+    Offset g,
+    Color uniform,
+    Color owner, {
+    Color? helmet,
+    double lean = 0,
+    bool kneel = false,
+  }) {
     final dark = ModelPainter._shade(uniform, 0.68);
     final hip = g.translate(lean * 0.4, kneel ? -4.6 : -7.6);
     final chest = hip.translate(lean, -5.6);
@@ -207,9 +252,15 @@ extension _LandUnitModels on ModelPainter {
   double _mediumTank(Canvas canvas, _Iso o, Color owner) {
     _tracks(canvas, o, 0.18, 0.11);
     _prism(canvas, o, [(-0.18, 4), (-0.17, 7), (0.09, 7), (0.19, 4)], -0.095, 0.095, _olive);
-    _prism(canvas, o, [(-0.09, 7), (-0.085, 9.6), (-0.05, 11.2), (0.02, 11.2), (0.065, 9.4), (0.07, 7)], -0.06, 0.06,
-        _olive);
-    _dot(canvas, o.p(-0.04, -0.01, 11.8), 1.1, _oliveDrab);
+    _prism(
+      canvas,
+      o,
+      [(-0.09, 7), (-0.085, 9.6), (-0.05, 11.2), (0.02, 11.2), (0.065, 9.4), (0.07, 7)],
+      -0.06,
+      0.06,
+      _olive,
+    );
+    _prism(canvas, o, [(-0.06, 11.2), (-0.052, 12.2), (-0.018, 12.2), (-0.01, 11.2)], -0.028, 0.028, _oliveDrab);
     _tube(canvas, o.p(0.06, 0, 9), o.p(0.29, 0, 9), 1.3);
     _band(canvas, o, 0.095, -0.15, -0.07, 4.6, owner);
     _pennon(canvas, o.p(-0.15, -0.05, 7), 11, owner);
@@ -227,7 +278,7 @@ extension _LandUnitModels on ModelPainter {
     _prism(canvas, o, [(-0.14, 8), (-0.14, 13.5), (0.05, 13.5), (0.09, 8)], -0.09, 0.09, _oliveDrab);
     _prism(canvas, o, [(-0.11, 13.5), (-0.105, 15.4), (-0.055, 15.4), (-0.05, 13.5)], -0.03, 0.03, _oliveDrab);
     _tube(canvas, o.p(0.07, 0, 11), o.p(0.31, 0, 11), 2.2);
-    _tube(canvas, o.p(0.29, 0, 11), o.p(0.34, 0, 11), 3.2);
+    _tube(canvas, o.p(0.3, 0, 11), o.p(0.335, 0, 11), 2.6);
     _band(canvas, o, 0.09, -0.12, -0.02, 10, owner);
     _pennon(canvas, o.p(-0.17, -0.07, 8), 13, owner);
     return 21;
@@ -238,16 +289,13 @@ extension _LandUnitModels on ModelPainter {
     _tracks(canvas, o, 0.21, 0.125, wheels: 6);
     _prism(canvas, o, [(-0.21, 3.6), (-0.2, 6.6), (0.08, 6.6), (0.22, 4.4), (0.2, 3.6)], -0.115, 0.115, _desert);
     _door(canvas, o, 0.125, -0.19, 0.17, 3, 4.6, ModelPainter._shade(_desert, 0.82));
-    _prism(canvas, o, [(-0.14, 6.6), (-0.13, 10), (0.0, 10), (0.12, 7.8), (0.11, 6.6)], -0.085, 0.085, _desert);
-    _prism(canvas, o, [(-0.07, 10), (-0.065, 11.4), (-0.02, 11.4), (-0.01, 10)], -0.03, 0.03, _desert);
-    _door(canvas, o, 0.085, -0.135, -0.075, 7.4, 9.4, ModelPainter._shade(_desert, 0.7));
-    _tube(canvas, o.p(0.1, 0, 8.3), o.p(0.4, 0, 8.6), 1.2);
-    _tube(canvas, o.p(0.22, 0, 8.4), o.p(0.27, 0, 8.45), 2.1);
-    for (final x in [0.035, 0.06]) {
-      _dot(canvas, o.p(x, 0.075, 9), 0.6, _gunMetal);
-    }
-    _band(canvas, o, 0.085, -0.06, 0.02, 7.3, owner);
-    _pennon(canvas, o.p(-0.12, -0.06, 10), 9, owner);
+    _prism(canvas, o, [(-0.14, 6.6), (-0.13, 9), (0.0, 9), (0.12, 7.4), (0.11, 6.6)], -0.085, 0.085, _desert);
+    _prism(canvas, o, [(-0.07, 9), (-0.065, 10.1), (-0.02, 10.1), (-0.01, 9)], -0.03, 0.03, _desert);
+    _door(canvas, o, 0.085, -0.135, -0.075, 7, 8.6, ModelPainter._shade(_desert, 0.7));
+    _tube(canvas, o.p(0.1, 0, 7.8), o.p(0.45, 0, 8.1), 1.15);
+    _tube(canvas, o.p(0.24, 0, 7.9), o.p(0.29, 0, 7.95), 1.9);
+    _band(canvas, o, 0.085, -0.06, 0.02, 6.9, owner);
+    _pennon(canvas, o.p(-0.12, -0.06, 9), 9, owner);
     return 19;
   }
 
@@ -269,14 +317,14 @@ extension _LandUnitModels on ModelPainter {
   double _selfPropelledGun(Canvas canvas, _Iso o, Color owner) {
     _tracks(canvas, o, 0.2, 0.11, wheels: 6);
     _prism(canvas, o, [(-0.2, 3.8), (-0.2, 6.5), (0.12, 6.5), (0.21, 4)], -0.1, 0.1, _khaki);
-    _prism(canvas, o, [(-0.19, 6.5), (-0.19, 13.5), (-0.14, 15), (-0.03, 14), (0.02, 6.5)], -0.095, 0.095, _khaki);
-    _door(canvas, o, 0.095, -0.15, -0.1, 7.5, 12, ModelPainter._shade(_khaki, 0.78));
-    _tube(canvas, o.p(-0.02, 0, 11.5), o.p(0.26, 0, 24), 1.5);
-    _tube(canvas, o.p(0.0, 0, 12.4), o.p(0.09, 0, 16.4), 2.6, _khaki);
-    _tube(canvas, o.p(0.245, 0, 23.3), o.p(0.285, 0, 25.1), 2.6);
-    _band(canvas, o, 0.095, -0.08, -0.03, 10, owner);
-    _pennon(canvas, o.p(-0.18, -0.08, 13.5), 9, owner);
-    return 26;
+    _prism(canvas, o, [(-0.19, 6.5), (-0.19, 10.8), (-0.14, 11.8), (-0.03, 11), (0.02, 6.5)], -0.095, 0.095, _khaki);
+    _door(canvas, o, 0.095, -0.15, -0.1, 7.2, 9.8, ModelPainter._shade(_khaki, 0.78));
+    _tube(canvas, o.p(-0.02, 0, 9.6), o.p(0.27, 0, 20), 1.5);
+    _tube(canvas, o.p(0.0, 0, 10.3), o.p(0.09, 0, 13.5), 2.6, _khaki);
+    _tube(canvas, o.p(0.255, 0, 19.4), o.p(0.295, 0, 20.9), 2.4);
+    _band(canvas, o, 0.095, -0.08, -0.03, 8, owner);
+    _pennon(canvas, o.p(-0.18, -0.08, 10.8), 9, owner);
+    return 21;
   }
 
   // Carriers and launchers -----------------------------------------------------
@@ -298,11 +346,18 @@ extension _LandUnitModels on ModelPainter {
 
   /// An army lorry: long bonnet, cab, a canvas tilt over the troop bed.
   double _motorized(Canvas canvas, _Iso o, Color owner) {
+    _footShadow(canvas, o, 0.21, 0.095);
     const tilt = Color(0xFF837B5C);
     _prism(canvas, o, [(-0.2, 2.8), (-0.2, 4.4), (0.2, 4.4), (0.2, 2.8)], -0.07, 0.07, _rubber);
     _prism(canvas, o, [(-0.21, 4.4), (-0.21, 6.5), (0.03, 6.5), (0.03, 4.4)], -0.095, 0.095, _olive);
-    _prism(canvas, o, [(-0.21, 6.5), (-0.2, 11.5), (-0.15, 13.5), (-0.02, 13.5), (0.02, 11.5), (0.03, 6.5)], -0.09,
-        0.09, tilt);
+    _prism(
+      canvas,
+      o,
+      [(-0.21, 6.5), (-0.2, 11.5), (-0.15, 13.5), (-0.02, 13.5), (0.02, 11.5), (0.03, 6.5)],
+      -0.09,
+      0.09,
+      tilt,
+    );
     for (final x in [-0.15, -0.09, -0.03]) {
       _stroke(canvas, o.p(x, 0.09, 6.8), o.p(x, 0.09, 12.8), ModelPainter._shade(tilt, 0.72), 0.5);
     }
@@ -317,27 +372,32 @@ extension _LandUnitModels on ModelPainter {
 
   /// A low angular hull on big wheels, a small turret with a machine gun.
   double _armouredCar(Canvas canvas, _Iso o, Color owner) {
-    _tyres(canvas, o, -0.09, [-0.12, 0.13], 2.6);
-    _prism(canvas, o, [(-0.18, 3.5), (-0.17, 8), (0.02, 9), (0.19, 6), (0.17, 3.5)], -0.085, 0.085, _field);
+    _footShadow(canvas, o, 0.19, 0.1);
+    _tyres(canvas, o, -0.085, [-0.12, 0.13], 2.8);
+    _prism(canvas, o, [(-0.18, 3.5), (-0.17, 8), (0.02, 9), (0.19, 6), (0.17, 3.5)], -0.085, 0.085, _olive);
     _door(canvas, o, 0.085, 0.01, 0.07, 6.8, 7.8, _rubber);
-    _prism(canvas, o, [(-0.09, 8.5), (-0.07, 12), (0.01, 12), (0.04, 8.8)], -0.05, 0.05, _field);
+    _prism(canvas, o, [(-0.09, 8.5), (-0.07, 12), (0.01, 12), (0.04, 8.8)], -0.05, 0.05, _olive);
     _tube(canvas, o.p(0.025, 0, 10.6), o.p(0.21, 0, 10.6), 0.8);
-    _tyres(canvas, o, 0.1, [-0.12, 0.13], 2.9);
-    _band(canvas, o, 0.085, -0.06, 0.04, 5, owner);
+    _tyres(canvas, o, 0.1, [-0.12, 0.13], 2.8);
+    for (final x in [-0.12, 0.13]) {
+      _prism(canvas, o, [(x - 0.075, 3.6), (x - 0.045, 6), (x + 0.045, 6), (x + 0.075, 3.6)], 0.08, 0.12, _oliveDrab);
+    }
+    _band(canvas, o, 0.085, -0.045, 0.045, 5.4, owner);
     _pennon(canvas, o.p(-0.15, -0.05, 8), 11, owner);
     return 19;
   }
 
   /// A launcher lorry with two slim finned missiles raised on their rails.
   double _samLauncher(Canvas canvas, _Iso o, Color owner) {
-    const missile = Color(0xFFB9BCB4);
+    _footShadow(canvas, o, 0.21, 0.095);
+    const missile = Color(0xFF8E928A);
     _prism(canvas, o, [(-0.2, 3), (-0.2, 6), (0.2, 6), (0.2, 3)], -0.085, 0.085, _oliveDrab);
     _prism(canvas, o, [(0.08, 6), (0.08, 11.5), (0.16, 11.5), (0.21, 8), (0.21, 6)], -0.085, 0.085, _oliveDrab);
     _door(canvas, o, 0.085, 0.095, 0.155, 8.4, 10.5, _glass);
     _tube(canvas, o.p(-0.07, 0, 6), o.p(-0.06, 0, 12), 2.6, _oliveDrab);
     for (final y in [-0.07, 0.04]) {
       final tail = o.p(-0.2, y, 9.5), nose = o.p(0.12, y, 21.5);
-      _stroke(canvas, tail.translate(1, 1.6), nose.translate(-3, 2.2), _gunMetal, 1);
+      _tube(canvas, tail.translate(-0.6, 1.8), nose.translate(-0.6, 1.8), 1.7, _oliveDrab);
       _tube(canvas, tail, Offset.lerp(tail, nose, 0.86)!, 1.9, missile);
       _stroke(canvas, Offset.lerp(tail, nose, 0.86)!, nose, _iron, 1.1);
       for (final k in [0.05, 0.55]) {
@@ -354,10 +414,12 @@ extension _LandUnitModels on ModelPainter {
 
   /// A lorry with a rack of long launch tubes tilted over its back.
   double _rocketLauncher(Canvas canvas, _Iso o, Color owner) {
+    _footShadow(canvas, o, 0.21, 0.095);
     _prism(canvas, o, [(-0.2, 3), (-0.2, 6), (0.2, 6), (0.2, 3)], -0.085, 0.085, _khaki);
     _prism(canvas, o, [(0.08, 6), (0.08, 11.5), (0.16, 11.5), (0.21, 8), (0.21, 6)], -0.085, 0.085, _khaki);
     _door(canvas, o, 0.085, 0.095, 0.155, 8.4, 10.5, _glass);
-    _tube(canvas, o.p(-0.08, 0, 6), o.p(-0.08, 0, 11), 2.4, _khaki);
+    _prism(canvas, o, [(-0.18, 6), (-0.17, 7.6), (0.03, 7.6), (0.04, 6)], -0.095, 0.095, _oliveDrab);
+    _prism(canvas, o, [(-0.14, 7.6), (-0.13, 9.6), (0.0, 13.6), (0.01, 7.6)], -0.08, 0.08, _oliveDrab);
     for (var row = 0; row < 3; row++) {
       for (var col = 0; col < 4; col++) {
         final y = -0.075 + 0.05 * col, z = 9.5 + 2.1 * row;
@@ -376,23 +438,29 @@ extension _LandUnitModels on ModelPainter {
   double _mobileFlak(Canvas canvas, _Iso o, Color owner) {
     _tracks(canvas, o, 0.18, 0.11);
     _prism(canvas, o, [(-0.18, 3.8), (-0.17, 7), (0.1, 7), (0.19, 4)], -0.1, 0.1, _field);
-    _tube(canvas, o.p(0.02, -0.075, 11), o.p(0.17, -0.075, 24), 1);
-    _prism(canvas, o, [(-0.1, 7), (-0.095, 13), (0.02, 13), (0.07, 7)], -0.06, 0.06, _field);
-    _tube(canvas, o.p(0.02, 0.075, 11), o.p(0.17, 0.075, 24), 1);
-    for (final y in [-0.075, 0.075]) {
-      _tube(canvas, o.p(-0.02, y, 9.4), o.p(0.07, y, 16), 2.4);
+    void gun(double y) {
+      _tube(canvas, o.p(0.01, y, 10.5), o.p(0.17, y, 23), 1);
+      _tube(canvas, o.p(-0.01, y, 9.6), o.p(0.07, y, 15.6), 2.4);
     }
+
+    gun(-0.08);
+    _prism(canvas, o, [(-0.1, 7), (-0.095, 13), (0.02, 13), (0.07, 7)], -0.06, 0.06, _field);
+    // the cradle across the turret, and its trunnion
+    _prism(canvas, o, [(-0.045, 8.4), (-0.045, 11.6), (0.025, 11.6), (0.025, 8.4)], 0.06, 0.095, _oliveDrab);
+    gun(0.085);
+    _dot(canvas, o.p(-0.01, 0.095, 10), 1, _gunMetal);
     final dish = o.p(-0.09, 0, 15.5);
     _stroke(canvas, o.p(-0.09, 0, 13), dish, _gunMetal, 0.8);
     _p.color = _plate;
     canvas.drawOval(Rect.fromCenter(center: dish, width: 6, height: 3.6), _p);
     _band(canvas, o, 0.1, -0.15, -0.06, 4.6, owner);
-    _pennon(canvas, o.p(-0.17, -0.08, 7), 12, owner);
+    _pennon(canvas, o.p(0.15, -0.09, 5), 10, owner);
     return 25;
   }
 
   /// A lorry carrying a big mesh reflector on a mast.
   double _mobileRadar(Canvas canvas, _Iso o, Color owner) {
+    _footShadow(canvas, o, 0.21, 0.095);
     _prism(canvas, o, [(-0.2, 3), (-0.2, 6), (0.2, 6), (0.2, 3)], -0.085, 0.085, _olive);
     _prism(canvas, o, [(-0.19, 6), (-0.19, 9.5), (-0.02, 9.5), (-0.02, 6)], -0.08, 0.08, _olive);
     _prism(canvas, o, [(0.08, 6), (0.08, 11.5), (0.16, 11.5), (0.21, 8), (0.21, 6)], -0.085, 0.085, _olive);
@@ -452,7 +520,7 @@ extension _LandUnitModels on ModelPainter {
     return 17;
   }
 
-  /// A heavy mortar on its bipod, shells laid out, a thin yellowish drift.
+  /// A heavy mortar on its bipod beside its gas shells with their yellow band.
   double _gasArtillery(Canvas canvas, _Iso o, Color owner) {
     _prism(canvas, o, [(-0.08, 0), (-0.06, 2), (0.04, 2), (0.06, 0)], -0.07, 0.07, _oliveDrab);
     _stroke(canvas, o.p(0.07, 0, 9), o.p(0.15, -0.07, 0.5), _gunMetal, 0.9);
@@ -466,12 +534,8 @@ extension _LandUnitModels on ModelPainter {
       _stroke(canvas, foot.translate(0, -5), foot.translate(0, -6.8), _iron, 1.2);
       _stroke(canvas, foot.translate(-1.1, -3), foot.translate(1.1, -3), const Color(0xFFAF9F4C), 0.9);
     }
-    final mouth = o.p(0.17, 0, 20);
-    for (final (dx, dy, r) in [(0.0, 0.0, 2.0), (2.6, -2.4, 2.8), (0.2, -4.6, 2.4), (5.0, -4.0, 2.0)]) {
-      _dot(canvas, mouth.translate(dx, dy), r, const Color(0x668E9150));
-    }
     _pennon(canvas, o.p(-0.22, -0.12, 0), 13, owner);
-    return 27;
+    return 19;
   }
 
   /// A timber frame on solid wheels, the throwing arm with its sling drawn
@@ -523,11 +587,14 @@ extension _LandUnitModels on ModelPainter {
       ..cubicTo(g.dx + 3, g.dy - 5.5, g.dx - 7, g.dy - 5.5, g.dx - 10, g.dy - 9)
       ..close();
     canvas.drawPath(
-        body,
-        Paint()
-          ..isAntiAlias = true
-          ..shader = ui.Gradient.linear(g.translate(0, -18), g.translate(0, -5),
-              [ModelPainter._shade(hide, 1.12), ModelPainter._shade(hide, 0.74)]));
+      body,
+      Paint()
+        ..isAntiAlias = true
+        ..shader = ui.Gradient.linear(g.translate(0, -18), g.translate(0, -5), [
+          ModelPainter._shade(hide, 1.12),
+          ModelPainter._shade(hide, 0.74),
+        ]),
+    );
     _stroke(canvas, g.translate(-10, -12), g.translate(-11.6, -5), ModelPainter._shade(hide, 0.7), 0.8);
     leg(-8, 0.94);
     leg(2.5, 0.94);
@@ -537,18 +604,20 @@ extension _LandUnitModels on ModelPainter {
       ..color = hide
       ..strokeWidth = 2.4;
     canvas.drawPath(
-        Path()
-          ..moveTo(g.dx + 10.8, g.dy - 12.6)
-          ..cubicTo(g.dx + 13, g.dy - 8, g.dx + 10.6, g.dy - 4, g.dx + 13.4, g.dy - 3.4),
-        _line);
+      Path()
+        ..moveTo(g.dx + 10.8, g.dy - 12.6)
+        ..cubicTo(g.dx + 13, g.dy - 8, g.dx + 10.6, g.dy - 4, g.dx + 13.4, g.dy - 3.4),
+      _line,
+    );
     _line
       ..color = const Color(0xFFD9D0B6)
       ..strokeWidth = 1;
     canvas.drawPath(
-        Path()
-          ..moveTo(g.dx + 9.4, g.dy - 10.4)
-          ..quadraticBezierTo(g.dx + 11.6, g.dy - 7, g.dx + 14.2, g.dy - 9),
-        _line);
+      Path()
+        ..moveTo(g.dx + 9.4, g.dy - 10.4)
+        ..quadraticBezierTo(g.dx + 11.6, g.dy - 7, g.dx + 14.2, g.dy - 9),
+      _line,
+    );
     _shaded(canvas, [
       g.translate(4.2, -16.6),
       g.translate(8, -15.6),
@@ -563,27 +632,32 @@ extension _LandUnitModels on ModelPainter {
       g.translate(1.6, -16.6),
       g.translate(1.2, -10.4),
       g.translate(-6, -10.4),
-    ], _cloth(owner));
+    ], Color.lerp(owner, const Color(0xFF2E2823), 0.55)!);
+    _stroke(canvas, g.translate(-6, -11.8), g.translate(1.3, -11.8), _cloth(owner), 0.9);
     _stroke(canvas, g.translate(-6, -10.6), g.translate(1.2, -10.6), _bronze, 0.8);
     _stroke(canvas, g.translate(-2.4, -10.4), g.translate(-2.4, -6.6), _leather, 0.9);
-    // the tower
+    // the spearman stands in the tower: its wall hides him to the waist
+    void man(Offset seat) {
+      _stroke(canvas, seat, seat.translate(0, -3), _leather, 2.4);
+      _dot(canvas, seat.translate(0, -4.2), 1.3, _flesh);
+      _dot(canvas, seat.translate(0, -5.1), 1, _bronze);
+    }
+
+    man(g.translate(-2.6, -20.6));
+    _stroke(canvas, g.translate(-0.8, -23), g.translate(3.4, -28), _timber, 0.6);
     _shaded(canvas, [
-      g.translate(-7, -22.5),
-      g.translate(2, -22.5),
-      g.translate(1.4, -16.4),
-      g.translate(-6.4, -16.4),
+      g.translate(-7, -21.8),
+      g.translate(2, -21.8),
+      g.translate(1.4, -16),
+      g.translate(-6.4, -16),
     ], _timber);
     for (final x in [-4.8, -2.4, 0.0]) {
-      _stroke(canvas, g.translate(x, -22.2), g.translate(x, -16.8), _leather, 0.5);
+      _stroke(canvas, g.translate(x, -21.5), g.translate(x, -16.4), _leather, 0.5);
     }
-    _stroke(canvas, g.translate(-7.2, -22.6), g.translate(2.2, -22.6), _leather, 1.1);
-    for (final (dx, dy) in [(-3.0, -22.8), (6.4, -16.8)]) {
-      final at = g.translate(dx, dy);
-      _stroke(canvas, at, at.translate(0, -2.6), _leather, 2.4);
-      _dot(canvas, at.translate(0, -3.8), 1.3, _flesh);
-      _dot(canvas, at.translate(0, -4.7), 1, _bronze);
-    }
-    _stroke(canvas, g.translate(-1, -23), g.translate(3.6, -28), _timber, 0.6);
+    _stroke(canvas, g.translate(-7.2, -21.9), g.translate(2.2, -21.9), _leather, 1.1);
+    // the driver astride the neck, a leg down behind the ear
+    man(g.translate(5.4, -16.4));
+    _stroke(canvas, g.translate(5.4, -16.6), g.translate(6.8, -12.6), _leather, 1.3);
     return 28;
   }
 
@@ -607,8 +681,12 @@ extension _LandUnitModels on ModelPainter {
   /// A burgonet, a steel breastplate and a pike nearly twice his height.
   double _pikeman(Canvas canvas, Offset g, Color owner) {
     final hands = _soldier(canvas, g.translate(-2, 0), const Color(0xFF6B5C43), owner, helmet: _plate);
-    _shaded(canvas, [g.translate(-4, -13.2), g.translate(0, -13.2), g.translate(-0.4, -8.4), g.translate(-3.6, -8.4)],
-        _plate);
+    _shaded(canvas, [
+      g.translate(-4, -13.2),
+      g.translate(0, -13.2),
+      g.translate(-0.4, -8.4),
+      g.translate(-3.6, -8.4),
+    ], _plate);
     _stroke(canvas, g.translate(-2.4, -17.6), g.translate(-1.2, -18.8), _plate, 1);
     final dir = const Offset(0.46, -0.89);
     final butt = hands - dir * 8, head = hands + dir * 20;
@@ -622,15 +700,26 @@ extension _LandUnitModels on ModelPainter {
   /// A curved rectangular shield with its boss, a crested helmet, a heavy
   /// javelin.
   double _legionary(Canvas canvas, Offset g, Color owner) {
-    _stroke(canvas, g.translate(-6, -1), g.translate(-3.6, -24), _timber, 0.8);
-    _stroke(canvas, g.translate(-3.6, -24), g.translate(-3.1, -28), _iron, 0.8);
     _soldier(canvas, g.translate(-2, 0), const Color(0xFF7A4A3C), owner, helmet: _bronze);
-    _shaded(canvas, [g.translate(-4.4, -13.2), g.translate(0.2, -13.2), g.translate(-0.2, -8.6), g.translate(-4, -8.6)],
-        _plate);
+    _shaded(canvas, [
+      g.translate(-4.4, -13.2),
+      g.translate(0.2, -13.2),
+      g.translate(-0.2, -8.6),
+      g.translate(-4, -8.6),
+    ], _plate);
     for (final y in [-11.8, -10.2]) {
       _stroke(canvas, g.translate(-4.2, y), g.translate(0, y), _iron, 0.4);
     }
-    _stroke(canvas, g.translate(-3.6, -18.4), g.translate(0.4, -18.4), const Color(0xFF80302A), 1.4);
+    // a tuft of horsehair on the helmet
+    for (final (dx, dy) in [(-2.4, -1.6), (-1.2, -2.4), (0.0, -2.6), (1.2, -2.2), (2.2, -1.2)]) {
+      _stroke(canvas, g.translate(-1.7, -17.6), g.translate(-1.7 + dx, -17.6 + dy), const Color(0xFF80302A), 0.8);
+    }
+    // the javelin in the other hand, held upright behind him
+    final fist = g.translate(-6.6, -9.6);
+    _stroke(canvas, g.translate(-3.4, -12.8), fist, const Color(0xFF6A4034), 1.4);
+    _stroke(canvas, fist.translate(-0.6, 8.6), fist.translate(0.8, -13), _timber, 0.8);
+    _stroke(canvas, fist.translate(0.8, -13), fist.translate(1.1, -17.4), _iron, 0.9);
+    _dot(canvas, fist, 1, _flesh);
     final shield = Path()
       ..moveTo(g.dx + 0.4, g.dy - 12.6)
       ..quadraticBezierTo(g.dx + 3.8, g.dy - 14, g.dx + 7.2, g.dy - 12.6)
@@ -638,11 +727,15 @@ extension _LandUnitModels on ModelPainter {
       ..quadraticBezierTo(g.dx + 3.8, g.dy - 1, g.dx + 0.4, g.dy - 2.4)
       ..close();
     canvas.drawPath(
-        shield,
-        Paint()
-          ..isAntiAlias = true
-          ..shader = ui.Gradient.linear(g.translate(0.4, -8), g.translate(7.2, -8),
-              [ModelPainter._shade(_cloth(owner), 1.05), ModelPainter._shade(_cloth(owner), 0.62)]));
+      shield,
+      Paint()
+        ..isAntiAlias = true
+        ..shader = ui.Gradient.linear(g.translate(0.4, -8), g.translate(7.2, -8), [
+          const Color(0xFF4A3A30),
+          const Color(0xFF2E241E),
+        ]),
+    );
+    _stroke(canvas, g.translate(3.8, -11.6), g.translate(3.8, -3.2), _cloth(owner), 3.4);
     _line
       ..color = _bronze
       ..strokeWidth = 0.7;
@@ -660,14 +753,24 @@ extension _LandUnitModels on ModelPainter {
     _stroke(canvas, head.translate(1, -0.8), head.translate(3, -0.6), const Color(0xFF3C3F30), 0.8);
     _stroke(canvas, g.translate(-4.4, -13.2), g.translate(-0.6, -12.6), _cloth(owner), 1.6);
     _rifle(canvas, hands, length: 10);
-    for (final (dx, dy, r, c) in [
-      (4.0, -2.6, 3.4, 0xFF34472A),
-      (8.6, -2.0, 3.0, 0xFF2C3D24),
-      (6.0, -5.2, 2.6, 0xFF45592F),
-      (3.0, -4.4, 2.0, 0xFF516534),
-      (8.0, -4.6, 1.8, 0xFF5C7039),
-    ]) {
-      _dot(canvas, g.translate(dx, dy), r, Color(c));
+    _fill(canvas, [
+      for (final (dx, dy) in [
+        (0.0, 0.4),
+        (0.8, -3.2),
+        (2.2, -2.0),
+        (3.0, -5.4),
+        (4.6, -3.0),
+        (6.4, -6.0),
+        (7.2, -3.2),
+        (9.4, -4.6),
+        (9.6, -1.8),
+        (11.8, -2.2),
+        (11.0, 0.6),
+      ])
+        g.translate(dx, dy),
+    ], const Color(0xFF3B4A2A));
+    for (final (dx, dy) in [(2.0, -3.6), (4.4, -4.4), (6.8, -4.2), (9.0, -3.0)]) {
+      _stroke(canvas, g.translate(dx + 0.6, 0), g.translate(dx, dy), const Color(0xFF5A6A3A), 0.6);
     }
     return 19;
   }
@@ -679,8 +782,12 @@ extension _LandUnitModels on ModelPainter {
     final head = g.translate(0.1, -15.7);
     _stroke(canvas, head.translate(0.4, -0.1), head.translate(3, -0.1), _rubber, 1.6);
     _dot(canvas, head.translate(3, -0.1), 0.55, const Color(0xFF86B58A));
-    _shaded(canvas, [g.translate(-5.6, -13), g.translate(-2.8, -13.4), g.translate(-2.6, -8), g.translate(-5, -7.8)],
-        const Color(0xFF454A41));
+    _shaded(canvas, [
+      g.translate(-5.6, -13),
+      g.translate(-2.8, -13.4),
+      g.translate(-2.6, -8),
+      g.translate(-5, -7.8),
+    ], const Color(0xFF454A41));
     _stroke(canvas, g.translate(-2, -10.6), g.translate(1, -10.4), const Color(0xFF52574B), 2.2);
     _tube(canvas, hands.translate(-3, 0.6), hands.translate(4, -0.8), 1.8);
     _tube(canvas, hands.translate(4, -0.8), hands.translate(10, -2), 1.4, const Color(0xFF55595A));
@@ -695,16 +802,23 @@ extension _LandUnitModels on ModelPainter {
       ..color = const Color(0x885E8FA6);
     canvas.drawOval(Rect.fromCenter(center: g.translate(0, -1), width: 28, height: 8), _p);
     for (final dx in [-6.0, 2.0]) {
-      final hands = _soldier(canvas, g.translate(dx, -0.6), const Color(0xFF4F5B48), owner,
-          helmet: const Color(0xFF454F3E), lean: 1, kneel: true);
+      final hands = _soldier(
+        canvas,
+        g.translate(dx, -2.4),
+        const Color(0xFF4F5B48),
+        owner,
+        helmet: const Color(0xFF454F3E),
+        lean: 1,
+        kneel: true,
+      );
       _rifle(canvas, hands, length: 8);
     }
     final hull = [
       g.translate(-12, -5.6),
       g.translate(7, -5.6),
       g.translate(13.5, -4.6),
-      g.translate(10, -1),
-      g.translate(-10.5, -1),
+      g.translate(10.5, 0.4),
+      g.translate(-11, 0.4),
       g.translate(-13, -3.4),
     ];
     _shaded(canvas, hull, const Color(0xFF3B403F));
@@ -723,8 +837,7 @@ extension _LandUnitModels on ModelPainter {
     _stroke(canvas, g.translate(1.1, -5), g.translate(1.7, 0), felt, 1.7);
     _stroke(canvas, g.translate(-2, 0), g.translate(-0.6, 0), _rubber, 1.2);
     _stroke(canvas, g.translate(1.3, 0), g.translate(2.8, 0), _rubber, 1.2);
-    _shaded(canvas,
-        [g.translate(-3.6, -4), g.translate(-2.6, -14), g.translate(2.4, -14), g.translate(3.4, -4)], coat);
+    _shaded(canvas, [g.translate(-3.6, -4), g.translate(-2.6, -14), g.translate(2.4, -14), g.translate(3.4, -4)], coat);
     _stroke(canvas, g.translate(0.3, -13.6), g.translate(0.7, -4.2), ModelPainter._shade(coat, 0.65), 0.5);
     _stroke(canvas, g.translate(-2.9, -9), g.translate(2.7, -9), _leather, 1);
     _stroke(canvas, g.translate(-1.6, -14), g.translate(0.2, -11.6), ModelPainter._shade(coat, 1.25), 1);
@@ -734,9 +847,12 @@ extension _LandUnitModels on ModelPainter {
     final head = g.translate(0, -16.2);
     _dot(canvas, head, 1.65, _flesh);
     _stroke(canvas, head.translate(-3.2, -0.9), head.translate(3.2, -0.9), felt, 0.9);
-    _shaded(canvas,
-        [head.translate(-1.8, -1.2), head.translate(1.8, -1.2), head.translate(1.4, -3.6), head.translate(-1.4, -3.6)],
-        felt);
+    _shaded(canvas, [
+      head.translate(-1.8, -1.2),
+      head.translate(1.8, -1.2),
+      head.translate(1.4, -3.6),
+      head.translate(-1.4, -3.6),
+    ], felt);
     return 21;
   }
 }
