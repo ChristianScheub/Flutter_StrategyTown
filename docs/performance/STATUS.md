@@ -184,6 +184,9 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 92 | Allocations in `ai_view.dart` | item 88 | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 11:09 | unknown |
 | 93 | Path search buffers, double allocation in training, army strengths, diplomacy keys | item 88 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 11:09 | 0.3-0.8 % each (estimates) |
 | 94 | `ResearchRules.yieldMultiplier`/`canTrain`, `trainableUnits` list | item 88 | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 11:09 | 0.3-0.4 % each (estimates) |
+| 95 | Do not copy the whole unit/building list on every change | the owner asked | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 11:28**: a copy costs ~10 us per 8 600 entries, one per command; a chunked class changes in 0.25 us but random reads go 0.63 -> 2.46 ns | at most ~4 % of a late round (own test with one extra copy: median ~5 %, noisy) |
+| 96 | Full scans of the unit and building lists per command | follow-up of item 95 | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | folded into item 97 | - |
+| 97 | Rebuild the unit and building lists so that a change copies only a small part | **owner decided** (11:32): every percent counts, late games have 200+ units per player and 40+ opponents | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | - | stage 1: trial on units, timed late and early; stage 2 only if faster | at most ~4-5 %; may turn out slower |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -308,3 +311,4 @@ accepted commands were logged and replayed without any computer logic (checksums
   Items 83 and 87 closed; 88 (allocations) and 89 (equality again) ordered.
 - **11:14** PRs 499-502 merged. Item 88 (allocations) done; items 91-94 handed out; territory candidates of item 88 to item 84's
   session, the `_idIndex` rebuild to item 85's.
+- **11:33** PR 504 merged. Owner decision: rebuild the lists (item 97); first a measured trial.
