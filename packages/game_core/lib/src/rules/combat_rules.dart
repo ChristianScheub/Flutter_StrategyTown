@@ -418,6 +418,21 @@ class CombatRules {
     return ActionResult.ok(_exposedBy(next.copyWith(units: spent), unit));
   }
 
+  /// [buildings] with each building of id [id] replaced by [change] of it, in a copy that notes the replaced places (see
+  /// [ListChanges]): what follows the list from hit to hit (the territory, the views) then looks at these entries only.
+  static List<Building> _replaced(List<Building> buildings, String id, Building Function(Building) change) {
+    final out = List<Building>.of(buildings);
+    final places = <int>[];
+    for (var i = 0; i < out.length; i++) {
+      if (out[i].id == id) {
+        out[i] = change(out[i]);
+        places.add(i);
+      }
+    }
+    ListChanges.replaced(out, buildings, places);
+    return out;
+  }
+
   static GameState _consume(GameState state, Unit unit) =>
       state.copyWith(units: state.units.where((u) => u.id != unit.id).toList());
 
@@ -435,9 +450,7 @@ class CombatRules {
       return StrikeRules.onBuildingLost(state.withoutBuilding(building), building);
     }
     return state.copyWith(
-      buildings: state.buildings
-          .map((b) => b.id == building.id ? b.copyWith(currentHealth: health) : b)
-          .toList(),
+      buildings: _replaced(state.buildings, building.id, (b) => b.copyWith(currentHealth: health)),
     );
   }
 
@@ -517,9 +530,7 @@ class CombatRules {
         return StrikeRules.onBuildingLost(state.withoutBuilding(building), building);
       case BuildingAttackKind.damage:
         return state.copyWith(
-          buildings: state.buildings
-              .map((b) => b.id == building.id ? b.copyWith(currentHealth: plan.healthAfter) : b)
-              .toList(),
+          buildings: _replaced(state.buildings, building.id, (b) => b.copyWith(currentHealth: plan.healthAfter)),
         );
     }
   }
@@ -580,9 +591,7 @@ class CombatRules {
     final health = wall.currentHealth - (sword == 1.0 ? value : (value * sword).round());
     if (health <= 0) return state.withoutBuilding(wall);
     return state.copyWith(
-      buildings: state.buildings
-          .map((b) => b.id == wall.id ? wall.copyWith(currentHealth: health) : b)
-          .toList(),
+      buildings: _replaced(state.buildings, wall.id, (b) => wall.copyWith(currentHealth: health)),
     );
   }
 
@@ -595,9 +604,7 @@ class CombatRules {
     final scored = ScoreService.handleBuildingCapture(state, building, newOwner);
     final taken = fallsByDamage(building) ? takenOver(state, building, newOwner) : null;
     final handed = StrikeRules.onBuildingLost(scored, building).copyWith(
-      buildings: scored.buildings
-          .map((b) => b.id == building.id ? (taken ?? b.copyWith(ownerID: newOwner)) : b)
-          .toList(),
+      buildings: _replaced(scored.buildings, building.id, (b) => (taken ?? b.copyWith(ownerID: newOwner))),
       // The old owner's self-repair setting does not go with it.
       autoRepair: scored.autoRepair.contains(building.id)
           ? ({...scored.autoRepair}..remove(building.id))
