@@ -848,8 +848,7 @@ class ModelPainter {
       case UnitType.rider:
       case UnitType.dragoon:
       case UnitType.knight:
-        _unitShadow(canvas, g, 9);
-        return _mounted(canvas, type, g, owner, t);
+        return _mounted(canvas, type, g, owner);
       case UnitType.ram:
         _unitShadow(canvas, g, 10);
         final o = _Iso(g);
@@ -1046,45 +1045,6 @@ class ModelPainter {
         _p.color = const Color(0xFFDCE8F2);
         canvas.drawRect(Rect.fromCenter(center: hand.translate(0, -1 * s), width: 2 * s, height: 6 * s), _p);
     }
-  }
-
-  double _mounted(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
-    // the dragoon rides a black horse, to be told from the rider
-    final horse = switch (type) {
-      UnitType.knight => const Color(0xFFE6E2DA),
-      UnitType.dragoon => const Color(0xFF35302D),
-      _ => const Color(0xFF7A4E2D),
-    };
-    // legs
-    for (final dx in [-5.5, -3.0, 3.5, 6.0]) {
-      _stroke(canvas, g.translate(dx, 0), g.translate(dx * 0.9, -6), _shade(horse, 0.7), 1.4);
-    }
-    // body and neck/head (facing right)
-    _p.color = horse;
-    canvas.drawOval(Rect.fromLTRB(g.dx - 8, g.dy - 11, g.dx + 7, g.dy - 5), _p);
-    canvas.drawPath(
-        Path()
-          ..moveTo(g.dx + 4, g.dy - 9)
-          ..lineTo(g.dx + 8, g.dy - 16)
-          ..lineTo(g.dx + 11.5, g.dy - 14.5)
-          ..lineTo(g.dx + 7.5, g.dy - 8)
-          ..close(),
-        _p);
-    _stroke(canvas, g.translate(-8, -9), g.translate(-11, -5), _shade(horse, 0.6), 1.4); // tail
-    if (type == UnitType.knight) {
-      // a caparison in the owner's colour
-      _p.color = owner.withValues(alpha: 0.9);
-      canvas.drawRect(Rect.fromLTRB(g.dx - 6, g.dy - 9, g.dx + 4, g.dy - 5), _p);
-    }
-    _figure(canvas, g.translate(-1, -7.5), owner, 0.75,
-        weapon: type == UnitType.dragoon ? _Weapon.musket : (type == UnitType.knight ? _Weapon.spear : _Weapon.sword),
-        hat: switch (type) {
-          UnitType.knight => _Hat.plume,
-          UnitType.dragoon => _Hat.tricorn,
-          _ => _Hat.helmet,
-        },
-        t: t);
-    return 24;
   }
 
   double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {

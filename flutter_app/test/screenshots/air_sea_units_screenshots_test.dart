@@ -16,15 +16,15 @@ const _types = [
   UnitType.bomber, UnitType.jetBomber, UnitType.heavyBomber, UnitType.stealthBomber, UnitType.patrolBomber,
   UnitType.transportPlane, UnitType.awacs, UnitType.reconDrone, UnitType.combatDrone, UnitType.droneSwarm,
   UnitType.galley, UnitType.scoutBoat, UnitType.destroyer, UnitType.cruiser, UnitType.flakCruiser,
-  UnitType.minelayer, UnitType.minesweeper, UnitType.seaDrone, UnitType.rider, UnitType.dragoon,
+  UnitType.minelayer, UnitType.minesweeper, UnitType.seaDrone, UnitType.rider, UnitType.dragoon, UnitType.knight,
 ];
 
 /// A sheet of the planes and ships with a drawing of their own: large, and at
 /// about 100 pixels with the size of the HUD's buttons.
 void main() {
   for (final (name, size, cell, big, small) in [
-    ('large', const Size(1280, 1100), 250.0, 200.0, 0.0),
-    ('small', const Size(1280, 860), 180.0, 100.0, 36.0),
+    ('large', const Size(1280, 1340), 250.0, 200.0, 0.0),
+    ('small', const Size(1280, 900), 180.0, 100.0, 36.0),
   ]) {
     testWidgets('air and sea units $name', (tester) async {
       await loadFonts();

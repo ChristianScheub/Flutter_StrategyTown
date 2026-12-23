@@ -665,6 +665,128 @@ extension _LandUnitModels on ModelPainter {
     return 28;
   }
 
+  // Horsemen -------------------------------------------------------------------
+
+  /// A horse with a seated rider: the rider in a leather jerkin with a sabre,
+  /// the dragoon in a dark coat with a tricorn and a carbine, on a black
+  /// horse, the knight in plate with a lance on a grey under a caparison.
+  double _mounted(Canvas canvas, UnitType type, Offset g, Color owner) {
+    final knight = type == UnitType.knight;
+    final dragoon = type == UnitType.dragoon;
+    final horse = knight
+        ? const Color(0xFFB7B2A8)
+        : dragoon
+            ? const Color(0xFF3A3430)
+            : const Color(0xFF6E4A30);
+    final mane = ModelPainter._shade(horse, knight ? 0.7 : 0.45);
+    _unitShadowUnder(canvas, g);
+    // a leg: from the body over knee or hock to the hoof
+    void leg(List<(double, double)> j, double f) {
+      final c = ModelPainter._shade(horse, f);
+      _stroke(canvas, g.translate(j[0].$1, j[0].$2), g.translate(j[1].$1, j[1].$2), c, 2.1);
+      _stroke(canvas, g.translate(j[1].$1, j[1].$2), g.translate(j[2].$1, j[2].$2), c, 1.3);
+      _stroke(canvas, g.translate(j[2].$1 - 0.3, -0.3), g.translate(j[2].$1 + 1, -0.3), _rubber, 1.2);
+    }
+
+    leg([(-5, -9), (-6.6, -4.6), (-5.6, -0.6)], 0.62);
+    leg([(4.2, -9), (5.6, -4.8), (5, -0.6)], 0.62);
+    // tail
+    _line
+      ..color = mane
+      ..strokeWidth = 2.2;
+    canvas.drawPath(
+        Path()
+          ..moveTo(g.dx - 7.6, g.dy - 11.4)
+          ..quadraticBezierTo(g.dx - 11.6, g.dy - 10, g.dx - 10.6, g.dy - 3.6),
+        _line);
+    // body, neck and head in one outline
+    final body = Path()
+      ..moveTo(g.dx - 8, g.dy - 11)
+      ..cubicTo(g.dx - 7, g.dy - 13.6, g.dx - 2, g.dy - 11.4, g.dx + 2.6, g.dy - 12.4)
+      ..lineTo(g.dx + 7, g.dy - 18.6)
+      ..lineTo(g.dx + 8, g.dy - 20.6)
+      ..lineTo(g.dx + 8.8, g.dy - 18.8)
+      ..lineTo(g.dx + 12.6, g.dy - 14.4)
+      ..quadraticBezierTo(g.dx + 12.4, g.dy - 12.6, g.dx + 10.8, g.dy - 13.2)
+      ..lineTo(g.dx + 8.4, g.dy - 14.8)
+      ..cubicTo(g.dx + 7.6, g.dy - 11.4, g.dx + 7.4, g.dy - 8.4, g.dx + 4.6, g.dy - 7.4)
+      ..cubicTo(g.dx + 1, g.dy - 6.2, g.dx - 3, g.dy - 7.6, g.dx - 5.4, g.dy - 7.2)
+      ..cubicTo(g.dx - 8.4, g.dy - 7, g.dx - 9, g.dy - 9.6, g.dx - 8, g.dy - 11)
+      ..close();
+    canvas.drawPath(
+        body,
+        Paint()
+          ..isAntiAlias = true
+          ..shader = ui.Gradient.linear(g.translate(0, -18), g.translate(0, -6),
+              [ModelPainter._shade(horse, 1.16), ModelPainter._shade(horse, 0.74)]));
+    _stroke(canvas, g.translate(2.8, -12.8), g.translate(7.4, -19.2), mane, 1.5);
+    _dot(canvas, g.translate(9.4, -17), 0.45, _rubber);
+    leg([(-6.4, -9), (-8, -4.4), (-7.4, -0.6)], 0.9);
+    leg([(3, -8.6), (3.4, -4.6), (2.8, -0.6)], 0.9);
+    if (knight) {
+      _shaded(canvas, [g.translate(-8, -11.2), g.translate(3.4, -12), g.translate(4, -5.6), g.translate(-8.4, -5.6)],
+          Color.lerp(owner, const Color(0xFF2E2823), 0.4)!);
+      _stroke(canvas, g.translate(-8.3, -5.8), g.translate(4, -5.8), _bronze, 0.8);
+    } else {
+      // the saddle cloth with its edge in the owner's colour
+      _shaded(canvas, [g.translate(-4.6, -12), g.translate(1.4, -12), g.translate(2, -8.8), g.translate(-4.8, -8.8)],
+          _leather);
+      _stroke(canvas, g.translate(-4.8, -8.9), g.translate(2, -8.9), _cloth(owner), 1.1);
+    }
+    // the rider: seated, the near leg down the flank into the stirrup
+    final coat = knight
+        ? _plate
+        : dragoon
+            ? const Color(0xFF3F4956)
+            : const Color(0xFF6B5A40);
+    final hip = g.translate(-1.6, -12.4);
+    final chest = hip.translate(0.5, -5.2);
+    _shaded(canvas, [
+      hip.translate(-1.9, 0.3),
+      chest.translate(-2.4, -0.3),
+      chest.translate(2.2, -0.3),
+      hip.translate(1.8, 0.3),
+    ], coat);
+    final knee = g.translate(1.4, -10.2), foot = g.translate(0.2, -6.4);
+    _stroke(canvas, hip.translate(0, -0.4), knee, ModelPainter._shade(coat, 0.62), 2.1);
+    _stroke(canvas, knee, foot, _leather, 1.6);
+    _stroke(canvas, foot, foot.translate(1.6, 0.1), _rubber, 1.1);
+    _stroke(canvas, hip.translate(-1.8, -1.2), hip.translate(1.8, -1.2), _cloth(owner), 1.3);
+    final head = chest.translate(0.3, -2.4);
+    _dot(canvas, head, 1.65, _flesh);
+    if (dragoon) {
+      _fill(canvas, [head.translate(-3, -0.8), head.translate(3, -0.8), head.translate(0, -3.4)],
+          const Color(0xFF23211E));
+    } else {
+      _p.color = knight ? _plate : _iron;
+      canvas.drawArc(Rect.fromCircle(center: head.translate(0, -0.1), radius: 2.1), math.pi, math.pi, true, _p);
+      if (knight) _stroke(canvas, head.translate(0, -2), head.translate(-2.2, -4), _cloth(owner), 1.2);
+    }
+    final hand = chest.translate(3.4, 2.6);
+    _stroke(canvas, chest.translate(0.6, 0.6), hand, ModelPainter._shade(coat, 0.8), 1.4);
+    _stroke(canvas, hand, g.translate(8.6, -15.4), _leather, 0.5);
+    if (knight) {
+      final tip = hand.translate(5, -14);
+      _stroke(canvas, hand.translate(-2.2, 6), tip, _timber, 0.9);
+      _fill(canvas, [tip.translate(-0.8, 0.2), tip.translate(0.8, 0.5), tip.translate(0.9, -2.8)], _plate);
+    } else if (dragoon) {
+      _stroke(canvas, chest.translate(-3.6, 4), chest.translate(-1.6, 0), _timber, 1.4);
+      _stroke(canvas, chest.translate(-1.6, 0), chest.translate(0.6, -5.6), _gunMetal, 0.9);
+    } else {
+      _stroke(canvas, hand, hand.translate(2.6, -7.4), _plate, 0.9);
+    }
+    _dot(canvas, hand, 0.8, _flesh);
+    return 25;
+  }
+
+  /// The shadow of a horse, right under its hooves.
+  void _unitShadowUnder(Canvas canvas, Offset g) {
+    _p
+      ..style = PaintingStyle.fill
+      ..color = Ui3dTheme.shadow;
+    canvas.drawOval(Rect.fromCenter(center: g.translate(-0.5, -0.2), width: 19, height: 5.4), _p);
+  }
+
   // Foot troops ----------------------------------------------------------------
 
   /// A gunner and a loader kneeling behind a machine gun on its tripod.

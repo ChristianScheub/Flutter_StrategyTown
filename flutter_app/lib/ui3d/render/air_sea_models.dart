@@ -21,10 +21,13 @@ extension _AirSeaModels on ModelPainter {
   double _plane(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t) {
     final o = _Iso(g.translate(0, -lift));
     if (lift > 0) {
+      // soft and round: a sharp shape behind a plane reads as a part of it
       final (l, s) = _planeShadow(type);
-      final c = _Iso(g.translate(lift * 0.5, 0));
-      _fill(canvas, [c.p(l, 0), c.p(0, s * 0.25), c.p(-l * 0.2, s), c.p(-l, 0), c.p(-l * 0.2, -s), c.p(0, -s * 0.25)],
-          const Color(0x22000000));
+      _p
+        ..style = PaintingStyle.fill
+        ..color = const Color(0x1C000000);
+      canvas.drawOval(
+          Rect.fromCenter(center: g.translate(lift * 0.5, 0), width: (l + s) * 30, height: (l + s) * 11), _p);
     }
     switch (type) {
       case UnitType.scoutPlane:
@@ -427,11 +430,11 @@ extension _AirSeaModels on ModelPainter {
       case UnitType.galley:
         return _galley(canvas, o, owner, t);
       case UnitType.destroyer:
-        return _destroyer(canvas, o, owner, t);
+        return _destroyer(canvas, o, owner);
       case UnitType.cruiser:
-        return _cruiser(canvas, o, owner, t);
+        return _cruiser(canvas, o, owner);
       case UnitType.flakCruiser:
-        return _flakCruiser(canvas, o, owner, t);
+        return _flakCruiser(canvas, o, owner);
       case UnitType.minelayer:
         return _minelayer(canvas, o, owner);
       case UnitType.minesweeper:
@@ -478,15 +481,10 @@ extension _AirSeaModels on ModelPainter {
     _tube(canvas, o.p(x + dir * 0.02, 0, z + 1.8), o.p(x + dir * 0.12, 0, z + 2), 0.9);
   }
 
-  /// A funnel with a thin drift of smoke.
-  void _funnel(Canvas canvas, _Iso o, double x, double z, double t) {
+  /// A funnel with its black cap.
+  void _funnel(Canvas canvas, _Iso o, double x, double z) {
     _stroke(canvas, o.p(x, 0, z), o.p(x - 0.015, 0, z + 5), _slate, 3);
     _stroke(canvas, o.p(x - 0.015, 0, z + 5), o.p(x - 0.018, 0, z + 6), _black, 3);
-    final mouth = o.p(x - 0.018, 0, z + 7);
-    for (var i = 0; i < 3; i++) {
-      final k = (t * 0.5 + i / 3) % 1;
-      _dot(canvas, mouth.translate(-k * 9, -k * 5), 1 + k * 2.4, Color.fromARGB((60 * (1 - k)).round(), 90, 90, 90));
-    }
   }
 
   void _mast(Canvas canvas, _Iso o, double x, double z, double h, Color owner) {
@@ -516,13 +514,13 @@ extension _AirSeaModels on ModelPainter {
   }
 
   /// Slim and fast: a gun fore and aft, one funnel, torpedo tubes.
-  double _destroyer(Canvas canvas, _Iso o, Color owner, double t) {
+  double _destroyer(Canvas canvas, _Iso o, Color owner) {
     _hull(canvas, o, -0.36, 0.42, 0.055, 4, _navy);
     _turret(canvas, o, -0.27, 4, aft: true);
     for (final y in [-0.022, 0.022]) {
       _stroke(canvas, o.p(-0.19, y, 5.2), o.p(-0.09, y, 5.2), _black, 1.4);
     }
-    _funnel(canvas, o, -0.04, 4, t);
+    _funnel(canvas, o, -0.04, 4);
     _box(canvas, _Iso(o.p(0.08, 0, 4)), 0.055, 0.04, 5, _deck);
     _mast(canvas, o, 0.07, 9, 9, owner);
     _turret(canvas, o, 0.21, 4);
@@ -530,12 +528,12 @@ extension _AirSeaModels on ModelPainter {
   }
 
   /// Broad, with a tall bridge, two funnels and two turrets forward.
-  double _cruiser(Canvas canvas, _Iso o, Color owner, double t) {
+  double _cruiser(Canvas canvas, _Iso o, Color owner) {
     _hull(canvas, o, -0.42, 0.46, 0.095, 5, _navy);
     _turret(canvas, o, -0.33, 5, aft: true);
     _box(canvas, _Iso(o.p(-0.07, 0, 5)), 0.19, 0.06, 3.5, _deck);
-    _funnel(canvas, o, -0.17, 8.5, t);
-    _funnel(canvas, o, -0.07, 8.5, t + 0.4);
+    _funnel(canvas, o, -0.17, 8.5);
+    _funnel(canvas, o, -0.07, 8.5);
     _box(canvas, _Iso(o.p(0.07, 0, 8.5)), 0.05, 0.045, 7, _deck);
     _door(canvas, _Iso(o.p(0.07, 0, 8.5)), 0.045, -0.04, 0.04, 4.6, 6, _glass);
     _mast(canvas, o, 0.05, 15.5, 7, owner);
@@ -545,7 +543,7 @@ extension _AirSeaModels on ModelPainter {
   }
 
   /// A cruiser hull bristling with raised anti-aircraft barrels and a radar.
-  double _flakCruiser(Canvas canvas, _Iso o, Color owner, double t) {
+  double _flakCruiser(Canvas canvas, _Iso o, Color owner) {
     _hull(canvas, o, -0.4, 0.44, 0.09, 5, const Color(0xFF636E70));
     void mount(double x, double z) {
       _box(canvas, _Iso(o.p(x, 0, z)), 0.045, 0.05, 2.4, _deck);
@@ -557,7 +555,7 @@ extension _AirSeaModels on ModelPainter {
     mount(-0.3, 5);
     mount(-0.17, 5);
     _box(canvas, _Iso(o.p(0.0, 0, 5)), 0.08, 0.055, 5, _deck);
-    _funnel(canvas, o, -0.05, 10, t);
+    _funnel(canvas, o, -0.05, 10);
     _mast(canvas, o, 0.03, 10, 10, owner);
     final dish = o.p(0.08, 0, 15);
     _stroke(canvas, o.p(0.07, 0, 10), dish, _black, 0.8);
