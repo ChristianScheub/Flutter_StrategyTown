@@ -16,6 +16,7 @@ import 'model_manifest.dart';
 import 'objects/animation_rig.dart';
 import 'objects/badge_plan.dart';
 import 'objects/objects_plan.dart';
+import '../overlays/overlay_style.dart';
 import 'owner_tint.dart';
 
 /// What [ObjectsLayer] needs from the model table: the model for a kind and
@@ -412,11 +413,11 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   void _addTeamRing(Scene scene, String id, Color own) {
     final geometry = _uViews[id]!.isAir
-        ? _airRingGeometry ??= RingGeometry(innerRadius: 0.29, outerRadius: 0.34)
-        : _teamRingGeometry ??= RingGeometry(innerRadius: 0.14, outerRadius: 0.22);
+        ? _airRingGeometry ??= RingGeometry(innerRadius: 0.3, outerRadius: 0.33)
+        : _teamRingGeometry ??= RingGeometry(innerRadius: 0.16, outerRadius: 0.205);
     final material = _teamRingMaterials.putIfAbsent(
       own.toARGB32(),
-      () => UnlitMaterial()..setBaseColor(Rgba.fromArgb32(own.toARGB32())),
+      () => UnlitMaterial()..setBaseColor(Rgba.fromArgb32(OverlayStyle.muted(own.toARGB32()))),
     );
     final ring = Node(mesh: Mesh(geometry, material))..shadowCastingMode = ShadowCastingMode.off;
     _teamRings[id] = ring;
