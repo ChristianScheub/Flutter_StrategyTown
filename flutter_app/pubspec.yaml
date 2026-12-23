@@ -8,6 +8,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # The texts of the built-in widgets in the player's language (tooltips, menus) once a second language is added.
+  flutter_localizations:
+    sdk: flutter
+  # i18next for Dart: the app's texts come from assets/i18n/translations.json (lib/l10n/app_texts.dart).
+  i18next: ^0.9.0
   game_core:
     path: ../packages/game_core
   game_scenarios:
@@ -43,6 +48,8 @@ flutter:
   uses-material-design: true
   assets:
     - ../assets/images/
+    # Every text of the app, all languages in this one file (docs/i18n.md).
+    - assets/i18n/translations.json
     - assets/models/manifest.json
     # The map files (terrain and region layers) of the scenarios; written by packages/game_world/tool/pack_maps.dart.
     - assets/maps/

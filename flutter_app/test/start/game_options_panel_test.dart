@@ -7,7 +7,7 @@ import 'package:game_core/game_core.dart';
 /// The rows of the options that every kind of game has, drawn from a set-up and a list of what is hidden or fixed.
 void main() {
   Future<List<GameSetup>> open(WidgetTester tester, GameSetup setup,
-      {Set<SetupOption> hidden = const {}, Set<SetupOption> fixed = const {}, String rival = 'rival', String rivals = 'rivals'}) async {
+      {Set<SetupOption> hidden = const {}, Set<SetupOption> fixed = const {}, String noun = 'rival'}) async {
     tester.view.physicalSize = const Size(900, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -15,7 +15,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
-            child: GameOptionsPanel(setup: setup, onChanged: told.add, hidden: hidden, fixed: fixed, rival: rival, rivals: rivals)),
+            child: GameOptionsPanel(setup: setup, onChanged: told.add, hidden: hidden, fixed: fixed, noun: noun)),
       ),
     ));
     return told;
@@ -34,9 +34,9 @@ void main() {
   });
 
   testWidgets('says the words it is given for the other players', (tester) async {
-    await open(tester, const GameSetup(fogOfWar: true), rival: 'country', rivals: 'countries');
+    await open(tester, const GameSetup(fogOfWar: true), noun: 'country');
     expect(tester.widget<Text>(find.byKey(const ValueKey('fog-help'))).data, startsWith('You see countries only where'));
-    await open(tester, const GameSetup(), rival: 'country', rivals: 'countries');
+    await open(tester, const GameSetup(), noun: 'country');
     expect(tester.widget<Text>(find.byKey(const ValueKey('fog-help'))).data, contains('every country'));
     await open(tester, const GameSetup(), );
     expect(tester.widget<Text>(find.byKey(const ValueKey('fog-help'))).data, contains('every rival'));

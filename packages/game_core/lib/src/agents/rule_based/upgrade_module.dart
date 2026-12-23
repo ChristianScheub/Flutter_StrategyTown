@@ -4,6 +4,7 @@ import '../../models/resource/resource.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/economy_rules.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/rule_helpers.dart';
 import '../../rules/upgrade_payback.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
@@ -52,34 +53,12 @@ class UpgradeModule {
     return sum;
   }
 
-  /// Where my buildings stood in the list at the first look-up by id: an upgrade replaces a building in its place, so
-  /// the place holds for the whole turn (a building found elsewhere is looked for one by one).
-  Map<String, int>? _places;
-
-  /// The building of the state with [id] (ids are unique within a list), or null.
+  /// The building of the state with [id] (ids are unique within a list), or null. Looked up as the upgrade itself
+  /// looks it up, so that the place found is there for it.
   Building? _buildingById(String id) {
     final buildings = s.state.buildings;
-    final places = _places ??= {
-      for (var i = 0; i < buildings.length; i++)
-        if (buildings[i].ownerID == s.playerId) buildings[i].id: i,
-    };
-    // A building stays at its place or moves down when others before it are gone (ids are unique): looked for from the
-    // known place downwards first, then above it.
-    var at = places[id] ?? buildings.length - 1;
-    if (at >= buildings.length) at = buildings.length - 1;
-    for (var i = at; i >= 0; i--) {
-      if (buildings[i].id == id) {
-        places[id] = i;
-        return buildings[i];
-      }
-    }
-    for (var i = at + 1; i < buildings.length; i++) {
-      if (buildings[i].id == id) {
-        places[id] = i;
-        return buildings[i];
-      }
-    }
-    return null;
+    final at = RuleLookup.placeOfBuilding(buildings, id);
+    return at < 0 ? null : buildings[at];
   }
 
   void run() {
@@ -100,8 +79,9 @@ class UpgradeModule {
     // [ResearchRules.upgradeCost] does, without building the map.
     final discount = ResearchRules.upgradeDiscount(s.state, s.playerId);
     for (final b in v.myBuildings) {
+      if (b.atMaxLevel) continue;
       final gain = b.yieldGainOfNextUpgrade();
-      if (gain.isEmpty || b.atMaxLevel) continue;
+      if (gain.isEmpty) continue;
       var cost = 0.0;
       for (final e in b.getUpgradeCost().entries) {
         cost = cost + (e.value * (1 - discount)).round() * (_worth[e.key] ?? 1.0);
