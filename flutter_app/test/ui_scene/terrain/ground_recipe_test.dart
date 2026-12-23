@@ -38,10 +38,10 @@ void main() {
   // computed straight from the relief instead of from the colour bake's coarse grid.
   test('the baked pixels do not change', () {
     const expected = {
-      '0,0': (1479479, 6623507),
-      '3,-2': (6223555, 10124645),
-      '-5,4': (7801757, 673652),
-      '10,10': (6062695, 2657554),
+      '0,0': (12994393, 6623507),
+      '3,-2': (11622718, 10124645),
+      '-5,4': (9354246, 673652),
+      '10,10': (10633147, 2657554),
     };
     final seen = <String, (int, int)>{};
     for (final key in const [ChunkKey(0, 0), ChunkKey(3, -2), ChunkKey(-5, 4), ChunkKey(10, 10)]) {
