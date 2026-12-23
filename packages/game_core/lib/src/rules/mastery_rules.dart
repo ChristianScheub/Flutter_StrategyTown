@@ -487,6 +487,11 @@ class MasteryRules {
     );
   }
 
+  /// [MasteryStatus.blocker] of [status], without the rest of it (the texts, the effects): what a computer player asks
+  /// of every line it holds.
+  static ActionError? blockerOf(GameState state, String playerId, MasteryLine line, {TechTree tree = TechTree.standard}) =>
+      _plan(state, playerId, line, null, tree).error;
+
   /// [status] of every line, in the order of [lines].
   static List<MasteryStatus> overview(GameState state, String playerId, {TechTree tree = TechTree.standard}) =>
       [for (final i in lines) status(state, playerId, i.line, tree: tree)];
