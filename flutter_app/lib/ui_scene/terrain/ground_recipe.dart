@@ -49,24 +49,24 @@ Float64List _rgb(int hex) => Float64List.fromList([
 
 
 // The palette as plain constants: the pixel loop reads them without a lookup.
-const double _grassLightR = 124 / 255;
-const double _grassLightG = 148 / 255;
-const double _grassLightB = 84 / 255;
-const double _grassDarkR = 100 / 255;
-const double _grassDarkG = 127 / 255;
-const double _grassDarkB = 70 / 255;
+const double _grassLightR = 122 / 255;
+const double _grassLightG = 149 / 255;
+const double _grassLightB = 72 / 255;
+const double _grassDarkR = 94 / 255;
+const double _grassDarkG = 124 / 255;
+const double _grassDarkB = 56 / 255;
 const double _dirtR = 143 / 255;
 const double _dirtG = 123 / 255;
 const double _dirtB = 90 / 255;
 const double _dirtDarkR = 119 / 255;
 const double _dirtDarkG = 101 / 255;
 const double _dirtDarkB = 73 / 255;
-const double _dryGrassR = 146 / 255;
-const double _dryGrassG = 149 / 255;
-const double _dryGrassB = 96 / 255;
-const double _forestColourR = 68 / 255;
-const double _forestColourG = 96 / 255;
-const double _forestColourB = 52 / 255;
+const double _dryGrassR = 150 / 255;
+const double _dryGrassG = 150 / 255;
+const double _dryGrassB = 86 / 255;
+const double _forestColourR = 62 / 255;
+const double _forestColourG = 93 / 255;
+const double _forestColourB = 44 / 255;
 const double _sandR = 198 / 255;
 const double _sandG = 184 / 255;
 const double _sandB = 142 / 255;
@@ -504,7 +504,7 @@ b += (_dryGrassB - b) * w_;
 }
     // Sharpened blade noise: dark gaps and bright tips give the grass a crisp grain.
     final crisp = _clamp01((blades - 0.5) * 3 + 0.5);
-    final grassDetail = (0.87 + fine * 0.1) * (0.83 + crisp * 0.18) * (0.95 + tuft * 0.1) * (0.94 + clump * 0.12);
+    final grassDetail = (0.81 + fine * 0.23) * (0.74 + crisp * 0.36) * (0.95 + tuft * 0.1) * (0.94 + clump * 0.12);
     r *= grassDetail;
     g *= grassDetail;
     b *= grassDetail;
