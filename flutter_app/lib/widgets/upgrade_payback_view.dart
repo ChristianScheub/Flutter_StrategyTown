@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../utils/amounts.dart';
 
 /// Words and colours for [UpgradePayback]: what an upgrade of a farm, lumber
@@ -77,9 +78,9 @@ class UpgradePaybackLine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Upgrade: ${UpgradePaybackText.gain(p)}',
+        Text(context.t('upgradePaybackView:upgrade', args: {'gain': UpgradePaybackText.gain(p)}),
             key: const ValueKey('upgradeGain'), style: TextStyle(color: base, fontSize: 12.5, height: 1.3)),
-        Text('${UpgradePaybackText.when(p)} · ${UpgradePaybackText.toneWord(p.tone)}',
+        Text(context.t('upgradePaybackView:whenTone', args: {'when': UpgradePaybackText.when(p), 'tone': UpgradePaybackText.toneWord(p.tone)}),
             key: const ValueKey('upgradeWhen'),
             style: TextStyle(color: color, fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700)),
       ],

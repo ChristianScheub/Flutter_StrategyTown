@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
@@ -16,15 +17,17 @@ String resourceTitle(ResourceType r) => '${r.name[0].toUpperCase()}${r.name.subs
 Color _tone(int v) => v > 0 ? HudStyle.good : (v < 0 ? HudStyle.bad : HudStyle.muted);
 
 /// What a line of the income statement is called.
-String incomeLineName(IncomeLine l, String Function(String id) nameOf) {
-  final n = l.count > 1 ? ' ×${l.count}' : '';
+String incomeLineName(IncomeLine l, String Function(String id) nameOf, BuildContext context) {
+  final n = l.count > 1 ? context.t('income:countMult', args: {'count': l.count}) : '';
   return switch (l.source) {
-    IncomeSource.farms => 'Farms$n',
-    IncomeSource.lumberCamps => 'Lumber camps$n',
-    IncomeSource.mines => 'Mines$n',
-    IncomeSource.weather => 'Weather',
-    IncomeSource.trade => l.partners.length == 1 ? 'Trade deal · ${nameOf(l.partners.first)}' : 'Trade deals$n',
-    IncomeSource.upkeep => 'Unit upkeep (${l.count} ${l.count == 1 ? 'unit' : 'units'})',
+    IncomeSource.farms => '${context.t('income:srcFarms')}$n',
+    IncomeSource.lumberCamps => '${context.t('income:srcLumber')}$n',
+    IncomeSource.mines => '${context.t('income:srcMines')}$n',
+    IncomeSource.weather => context.t('income:srcWeather'),
+    IncomeSource.trade => l.partners.length == 1
+        ? context.t('income:tradeDealWith', args: {'name': nameOf(l.partners.first)})
+        : '${context.t('income:srcTrade')}$n',
+    IncomeSource.upkeep => context.t('income:upkeepLine', count: l.count, args: {'count': l.count}),
   };
 }
 
@@ -55,27 +58,27 @@ class IncomeTable extends StatelessWidget {
       return Padding(
         key: const ValueKey('income-empty'),
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Text(emptyHint ?? 'Nothing comes in or goes out yet.',
+        child: Text(emptyHint ?? context.t('income:nothingYet'),
             style: const TextStyle(color: HudStyle.muted, fontSize: 13, height: 1.35)),
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (s.income.isNotEmpty) ...[
-        _section('Income'),
-        for (final l in s.income) _line(l),
-        if (s.expenses.isNotEmpty) _total('Total income', s.totalIncome),
+        _section(context.t('income:income')),
+        for (final l in s.income) _line(context, l),
+        if (s.expenses.isNotEmpty) _total(context.t('income:totalIncome'), s.totalIncome),
       ],
       if (s.expenses.isNotEmpty) ...[
-        _section('Expenses'),
-        for (final l in s.expenses) _line(l),
-        if (s.income.isNotEmpty) _total('Total expenses', s.totalExpenses),
+        _section(context.t('income:expenses')),
+        for (final l in s.expenses) _line(context, l),
+        if (s.income.isNotEmpty) _total(context.t('income:totalExpenses'), s.totalExpenses),
       ],
-      _total('Net per round', s.net, key: ValueKey('income-net-${s.resource.name}'), strong: true),
+      _total(context.t('income:netPerRound'), s.net, key: ValueKey('income-net-${s.resource.name}'), strong: true),
       const SizedBox(height: 4),
       Text(
         s.roundsLeft == null
-            ? 'Stock ${shortAmount(s.stock)} · not shrinking'
-            : 'Stock ${shortAmount(s.stock)} · lasts ${s.roundsLeft} ${s.roundsLeft == 1 ? 'round' : 'rounds'}',
+            ? context.t('income:stockNotShrinking', args: {'stock': shortAmount(s.stock)})
+            : context.t('income:stockLasts', count: s.roundsLeft, args: {'stock': shortAmount(s.stock), 'count': s.roundsLeft!}),
         key: ValueKey('income-lasts-${s.resource.name}'),
         style: TextStyle(color: s.roundsLeft == null ? HudStyle.muted : const Color(0xFFF0B35A), fontSize: 12.5),
       ),
@@ -88,13 +91,13 @@ class IncomeTable extends StatelessWidget {
             style: const TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.9)),
       );
 
-  Widget _line(IncomeLine l) => Container(
+  Widget _line(BuildContext context, IncomeLine l) => Container(
         padding: const EdgeInsets.symmetric(vertical: 5),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x12FFFFFF)))),
         child: Row(children: [
           Icon(incomeLineIcon(l.source), size: 16, color: HudStyle.muted),
           const SizedBox(width: 8),
-          Expanded(child: Text(incomeLineName(l, nameOf), style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
+          Expanded(child: Text(incomeLineName(l, nameOf, context), style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
           Text(signedAmount(l.amount),
               key: ValueKey('income-line-${l.source.name}'),
               style: TextStyle(color: _tone(l.amount), fontSize: 13.5, fontFeatures: _tabular)),
@@ -133,13 +136,13 @@ class IncomeMatrix extends StatelessWidget {
       for (final s in IncomeSource.values)
         if (types.any((t) => at(t, s) != 0)) s,
     ];
-    const names = {
-      IncomeSource.farms: 'Farms',
-      IncomeSource.lumberCamps: 'Lumber camps',
-      IncomeSource.mines: 'Mines',
-      IncomeSource.weather: 'Weather',
-      IncomeSource.trade: 'Trade deals',
-      IncomeSource.upkeep: 'Unit upkeep',
+    final names = {
+      IncomeSource.farms: context.t('income:srcFarms'),
+      IncomeSource.lumberCamps: context.t('income:srcLumber'),
+      IncomeSource.mines: context.t('income:srcMines'),
+      IncomeSource.weather: context.t('income:srcWeather'),
+      IncomeSource.trade: context.t('income:srcTrade'),
+      IncomeSource.upkeep: context.t('income:srcUpkeep'),
     };
     Widget cell(String text, {Color? color, bool bold = false, TextAlign align = TextAlign.right}) => Expanded(
           child: Text(text,
@@ -166,20 +169,20 @@ class IncomeMatrix extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Row(children: [
-          const Expanded(flex: 2, child: Text('Net per round', style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w800))),
+          Expanded(flex: 2, child: Text(context.t('income:netPerRound'), style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w800))),
           for (final t in types) cell(signedAmount(all[t]!.net), color: _tone(all[t]!.net), bold: true),
         ]),
       ),
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Row(children: [
-          const Expanded(flex: 2, child: Text('Stock · lasts', style: TextStyle(color: HudStyle.muted, fontSize: 12.5))),
+          Expanded(flex: 2, child: Text(context.t('income:stockLastsHeader'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5))),
           for (final t in types)
             Expanded(
               child: Text(
                   all[t]!.roundsLeft == null
-                      ? '${shortAmount(all[t]!.stock)} · ∞'
-                      : '${shortAmount(all[t]!.stock)} · ${all[t]!.roundsLeft} rd',
+                      ? context.t('income:stockInfinite', args: {'stock': shortAmount(all[t]!.stock)})
+                      : context.t('income:stockRd', args: {'stock': shortAmount(all[t]!.stock), 'rounds': all[t]!.roundsLeft!}),
                   textAlign: TextAlign.right,
                   style: TextStyle(
                       color: all[t]!.roundsLeft == null ? HudStyle.muted : const Color(0xFFF0B35A),
@@ -233,14 +236,14 @@ Future<void> showIncomePopover(
                             style: const TextStyle(color: HudStyle.gold, fontSize: 17, fontWeight: FontWeight.w800)),
                       ),
                       const Spacer(),
-                      Text('${signedAmount(statement.net)} /round',
+                      Text(context.t('income:perRound', args: {'amount': signedAmount(statement.net)}),
                           style: TextStyle(
                               color: _tone(statement.net), fontSize: 20, fontWeight: FontWeight.w800, fontFeatures: _tabular)),
                     ]),
                     IncomeTable(
                       statement: statement,
                       nameOf: nameOf,
-                      emptyHint: 'Nothing yet. Build ${_hint(type)} to get ${type.name}.',
+                      emptyHint: context.t('income:emptyBuild', args: {'what': _hint(context, type), 'resource': type.name}),
                     ),
                     const SizedBox(height: 10),
                     Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -251,9 +254,9 @@ Future<void> showIncomePopover(
                             Navigator.of(ctx).pop();
                             onFull();
                           },
-                          child: const Text('Full statement'),
+                          child: Text(context.t('income:fullStatement')),
                         ),
-                      TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Close')),
+                      TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(context.t('common:close'))),
                     ]),
                   ]),
                 ),
@@ -266,11 +269,12 @@ Future<void> showIncomePopover(
   );
 }
 
-String _hint(ResourceType t) => switch (t) {
-      ResourceType.wood => 'a lumber camp',
-      ResourceType.stone || ResourceType.iron => 'a mine',
-      ResourceType.food => 'a farm',
+String _hint(BuildContext context, ResourceType t) => switch (t) {
+      ResourceType.wood => context.t('income:hintLumber'),
+      ResourceType.stone || ResourceType.iron => context.t('income:hintMine'),
+      ResourceType.food => context.t('income:hintFarm'),
     };
 
 /// The hint of the empty statement in the statistics.
-String incomeEmptyHint(ResourceType t) => 'Nothing yet. Build ${_hint(t)} to get ${t.name}.';
+String incomeEmptyHint(ResourceType t, BuildContext context) =>
+    context.t('income:emptyBuild', args: {'what': _hint(context, t), 'resource': t.name});
