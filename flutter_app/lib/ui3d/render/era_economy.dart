@@ -96,7 +96,7 @@ extension _EraEconomy on ModelPainter {
         // ditches of water, a lever to lift it, a house of clay
         _quad(canvas, o, 0.0, -a, 0.045, a, 0.7, const Color(0xFF5E8590));
         _quad(canvas, o, -a, 0.02, a, 0.055, 0.7, const Color(0xFF5E8590));
-        _body(canvas, barn, 1, 0.13, 0.11, 9, variant: 1);
+        _body(canvas, barn, 1, 0.13, 0.11, 9);
         _jars(canvas, o, [(-0.08, -0.34), (-0.02, -0.3)]);
         final foot = o.p(0.24, -0.08), head = foot.translate(0, -15 * o.s);
         _stroke(canvas, foot, head, ModelPainter._wood, 1.6);
@@ -277,7 +277,7 @@ extension _EraEconomy on ModelPainter {
               gin.p(0.11 * math.cos(k * math.pi), 0.11 * math.sin(k * math.pi), 10), ModelPainter._wood, 1.6);
         }
         _drum(canvas, gin, 0.05, 0.05, 0, 9, _beam);
-        _cone(canvas, gin, 0.15, 10, 13, _tile);
+        _cone(canvas, gin, 0.15, 10, 13, _slate);
         _ore(canvas, o);
         _flag(canvas, o.p(0.18, 0.06, 19), owner, t, height: 9);
         return 32;
@@ -336,7 +336,7 @@ extension _EraEconomy on ModelPainter {
   double _lumberCampOf(Canvas canvas, _Iso o, int e, Color owner, double t) {
     final hut = _Iso(o.p(-0.16, -0.16), o.s);
     _groundShadow(canvas, hut, 0.16, 0.12, 10);
-    final top = _body(canvas, hut, e, 0.15, 0.11, 9, variant: e == 1 ? 1 : 0, gableFront: e == 2, chimney: false);
+    final top = _body(canvas, hut, e, 0.15, 0.11, 9, gableFront: e == 2, chimney: false, works: true);
     switch (e) {
       case 1:
         _logs(canvas, o.p(0.22, 0.2), o.s);
@@ -414,7 +414,7 @@ extension _EraEconomy on ModelPainter {
     switch (e) {
       case 1:
         // a long store of clay with buttresses and rows of jars
-        _body(canvas, o, 1, 0.34, 0.18, 13, variant: 1, windows: true);
+        _body(canvas, o, 1, 0.34, 0.18, 12);
         for (final x in const [-0.3, -0.1, 0.1, 0.3]) {
           _box(canvas, _Iso(o.p(x, 0.19), o.s), 0.025, 0.02, 11, _lime);
         }
@@ -435,13 +435,13 @@ extension _EraEconomy on ModelPainter {
         _box(canvas, o, 0.34, 0.18, 19, _render);
         _framedRows(canvas, o, 0.34, 0.18, 19, floors: 3);
         _box(canvas, o, 0.355, 0.195, 1.8, _quoin, z0: 19);
-        _mansard(canvas, o, 0.34, 0.18, 20.8, _tile, rise: 6);
+        _mansard(canvas, o, 0.34, 0.18, 20.8, _slate, rise: 6);
         final gable = _Iso(o.p(0, 0.1), o.s);
         _box(canvas, gable, 0.09, 0.09, 24, _render);
         for (final z in const [0.0, 8.0, 16.0]) {
           _arch(canvas, _front(gable, 0.09), 0, 0.035, z, 7, _beam);
         }
-        _gableY(canvas, gable, 0.09, 0.09, 24, 8, _tile, _render, over: 0.015);
+        _gableY(canvas, gable, 0.09, 0.09, 24, 8, _slate, _render, over: 0.015);
         _stroke(canvas, gable.p(0, 0.09, 27), gable.p(0, 0.2, 27), _beam, 1.6);
         _stroke(canvas, gable.p(0, 0.19, 27), gable.p(0, 0.19, 12), _opening, 0.5);
         _sacks(canvas, o, [(0.22, 0.3), (0.3, 0.32)]);
@@ -526,7 +526,7 @@ extension _EraEconomy on ModelPainter {
       _gable(canvas, shed, 0.25, 0.18, 11, 5, _terracotta, _mud);
       top = 16;
     } else {
-      top = _body(canvas, shed, e, 0.24, 0.16, 12, variant: e == 3 ? 1 : 0);
+      top = _body(canvas, shed, e, 0.24, 0.16, 12, works: true);
     }
     switch (e) {
       case 1:
@@ -691,7 +691,7 @@ extension _EraEconomy on ModelPainter {
   double _masonsLodgeOf(Canvas canvas, _Iso o, int e, Color owner, double t) {
     final lodge = _Iso(o.p(-0.06, -0.08), o.s);
     _groundShadow(canvas, lodge, 0.22, 0.16, 14);
-    final top = _body(canvas, lodge, e, 0.21, 0.15, 11, gableFront: true);
+    final top = _body(canvas, lodge, e, 0.21, 0.15, 11, gableFront: true, works: true);
     switch (e) {
       case 1:
         // a ramp of earth and a block on rollers, columns half made
@@ -804,7 +804,7 @@ extension _EraEconomy on ModelPainter {
           _frustum(canvas, _Iso(o.p(x, 0.22), o.s), 0.028, 0.045, 0.02, 0.012, 0, 13, _quoin);
         }
         _box(canvas, o, 0.335, 0.215, 1.8, _quoin, z0: 18);
-        _hip(canvas, o, 0.32, 0.2, 19.8, 11, _tile);
+        _hip(canvas, o, 0.32, 0.2, 19.8, 11, _slate);
         _box(canvas, o, 0.04, 0.04, 6, _render, z0: 28);
         _cone(canvas, o, 0.06, 34, 5, _copper);
         _sacks(canvas, o, [(-0.2, 0.34), (-0.1, 0.36), (0.2, 0.35)]);
@@ -953,7 +953,7 @@ extension _EraEconomy on ModelPainter {
     }
     if (e == 6) _glow(canvas, o.p(wide, -0.45, 2), o.p(wide, 0.45, 2));
     final store = _Iso(o.p(-0.25, -0.2), o.s);
-    final top = _body(canvas, store, e, 0.14, 0.14, 10, variant: e == 1 ? 1 : 0, gableFront: e == 2, chimney: e == 4);
+    final top = _body(canvas, store, e, 0.14, 0.14, 10, gableFront: e == 2, chimney: false);
     switch (e) {
       case 1:
         // a mast with a yard to swing jars ashore
@@ -968,7 +968,7 @@ extension _EraEconomy on ModelPainter {
         final crane = _Iso(o.p(0.0, 0.2), o.s);
         _box(canvas, crane, 0.08, 0.08, 17, ModelPainter._wood, z0: 2);
         _wheel(canvas, crane.p(0, 0.085, 10), 6 * o.s, _beam);
-        _cone(canvas, crane, 0.12, 19, 13, _slate);
+        _cone(canvas, crane, 0.12, 19, 13, _shingle);
         _stroke(canvas, crane.p(0.06, 0.02, 17), o.p(0.3, 0.36, 24), _beam, 1.8);
         _stroke(canvas, o.p(0.3, 0.36, 24), o.p(0.3, 0.36, 8), _opening, 0.5);
         _sacks(canvas, _Iso(o.p(0.0, -0.1, 2), o.s), [(0, 0), (0.04, 0.07)]);
@@ -1006,11 +1006,27 @@ extension _EraEconomy on ModelPainter {
         // a white automatic gantry and sealed freight
         _container(canvas, _Iso(o.p(0, 0, 2), o.s), 0, -0.28, _composite, alongX: false);
         _container(canvas, _Iso(o.p(0, 0, 2), o.s), 0, -0.06, const Color(0xFF5E7C86), alongX: false);
-        _gantry(canvas, o, _composite);
-        _glow(canvas, o.p(-0.18, 0.2, 27), o.p(0.36, 0.2, 27), 1);
+        _archCrane(canvas, o);
     }
     _flag(canvas, store.p(0, 0, top), owner, t, height: 8);
     return 34;
+  }
+
+  /// The crane of the digital age: two curved ribs with a lit track.
+  void _archCrane(Canvas canvas, _Iso o) {
+    Offset at(double y, int i) {
+      final k = math.pi * i / 10;
+      return o.p(0.1 - 0.26 * math.cos(k), y, 2 + 28 * math.sin(k));
+    }
+
+    for (final y in const [0.1, 0.3]) {
+      _lines(canvas, Path()..addPolygon([for (var i = 0; i <= 10; i++) at(y, i)], false),
+          ModelPainter._shade(_composite, y < 0.2 ? 0.78 : 1), 3);
+    }
+    _stroke(canvas, at(0.1, 5), at(0.3, 5), _composite, 2.4);
+    _glow(canvas, at(0.1, 5), at(0.3, 5), 1);
+    _stroke(canvas, at(0.2, 5), o.p(0.1, 0.2, 12), _opening, 0.6);
+    _box(canvas, _Iso(o.p(0.1, 0.2), o.s), 0.05, 0.08, 5, _composite, z0: 7);
   }
 
   void _gantry(Canvas canvas, _Iso o, Color c) {
@@ -1070,7 +1086,7 @@ extension _EraEconomy on ModelPainter {
         final house = _Iso(o.p(0, -0.01), o.s);
         _box(canvas, house, 0.11, 0.1, 9, _render, z0: 15);
         _framedRows(canvas, house, 0.11, 0.1, 9, z0: 15, floors: 1);
-        _hip(canvas, house, 0.11, 0.1, 24, 8, _copper);
+        _hip(canvas, house, 0.11, 0.1, 24, 8, _slate);
         top = 34;
       case 4:
         // a tall brick face with iron gates and an engine house

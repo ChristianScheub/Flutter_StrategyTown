@@ -13,12 +13,13 @@ const Color _rubble = Color(0xFF8E897F);
 const Color _timberWall = Color(0xFFCFC0A0);
 const Color _beam = Color(0xFF4E3A2A);
 const Color _thatch = Color(0xFF9C8550);
-const Color _slate = Color(0xFF50565C);
+const Color _shingle = Color(0xFF735537);
+const Color _spire = Color(0xFF45494F);
+const Color _slate = Color(0xFF526270);
 // III
 const Color _render = Color(0xFFDCCFAE);
 const Color _quoin = Color(0xFFB5ADA0);
 const Color _copper = Color(0xFF5F7E72);
-const Color _tile = Color(0xFF85503F);
 // IV
 const Color _brick = Color(0xFF87493B);
 const Color _brickDark = Color(0xFF693A31);
@@ -277,7 +278,7 @@ extension _EraKit on ModelPainter {
   /// neighbours, [gableFront] turns a pitched roof to the viewer, [door] and
   /// [windows] may be left out, [chimney] is drawn in the eras that have them.
   double _body(Canvas canvas, _Iso o, int era, double ax, double ay, double h,
-      {double z0 = 0, int variant = 0, bool gableFront = false, bool door = true, bool windows = true, bool chimney = true}) {
+      {double z0 = 0, int variant = 0, bool gableFront = false, bool door = true, bool windows = true, bool chimney = true, bool works = false}) {
     final z1 = z0 + h;
     final small = ax < 0.15;
     switch (era) {
@@ -287,10 +288,6 @@ extension _EraKit on ModelPainter {
         _frustum(canvas, o, ax + 0.012, ay + 0.012, ax - 0.006, ay - 0.006, z0, z1, wall);
         if (windows) _slits(canvas, o, ax - 0.004, ay - 0.004, z0 + h * 0.62);
         if (door) _panel(canvas, _front(o, ay + 0.004), -0.03, 0.03, z0, z0 + math.min(8, h * 0.7), _opening);
-        if (variant.isOdd) {
-          _flatRoof(canvas, o, ax - 0.006, ay - 0.006, z1, _terracotta, floor: _mud, up: 2);
-          return z1 + 2;
-        }
         // a flat-pitched tiled roof
         if (gableFront) {
           _gableY(canvas, o, ax, ay, z1, 4, _terracotta, wall, over: 0.035);
@@ -314,7 +311,7 @@ extension _EraKit on ModelPainter {
         if (door) _arch(canvas, _front(o, ay), 0, 0.034, z0, math.min(8, h * 0.7), _beam);
         // very steep roofs
         final rise = math.max(10.0, math.min(ay, ax) * 75);
-        final roof = variant.isOdd ? _slate : _thatch;
+        final roof = variant.isOdd ? _shingle : _thatch;
         if (gableFront) {
           _gableY(canvas, o, ax, ay, z1, rise, roof, _timberWall, over: 0.04);
         } else {
@@ -332,10 +329,10 @@ extension _EraKit on ModelPainter {
           _arch(canvas, _front(o, ay + 0.004), 0, 0.03, z0, math.min(8.5, h * 0.52), _beam);
         }
         _box(canvas, o, ax + 0.02, ay + 0.02, 1.6, _quoin, z0: z1);
-        final roof = variant.isOdd ? _tile : _slate;
+        final roof = variant.isOdd ? ModelPainter._shade(_slate, 1.12) : _slate;
         final rise = small ? 5.0 : 6.5;
         _mansard(canvas, o, ax, ay, z1 + 1.6, roof, rise: rise);
-        if (chimney) _chimney(canvas, o, -ax * 0.45, -ay * 0.2, z1 + rise * 0.6, 6, r: 0.028, c: _tile, smoke: false);
+        if (chimney) _chimney(canvas, o, -ax * 0.45, -ay * 0.2, z1 + rise * 0.6, 6, r: 0.028, c: _quoin, smoke: false);
         return z1 + 1.6 + rise * 1.4;
       case 4:
         _box(canvas, o, ax, ay, h, _brick, z0: z0);
@@ -343,9 +340,11 @@ extension _EraKit on ModelPainter {
         if (windows) _works(canvas, o, ax, ay, h, z0: z0, floors: h > 12 ? 2 : 1);
         if (door) _panel(canvas, _front(o, ay + 0.004), -0.035, 0.035, z0, z0 + math.min(8, h * 0.6), _iron);
         _box(canvas, o, ax + 0.012, ay + 0.012, 1.4, const Color(0xFFC2A586), z0: z1);
-        if (small) {
-          _gable(canvas, o, ax, ay, z1 + 1.4, 5.5, _sooty, _brick, over: 0.015);
-          if (chimney) _chimney(canvas, o, -ax * 0.5, -ay * 0.3, z1 + 2, 10, r: 0.028, smoke: variant.isEven);
+        if (small || !works) {
+          final rise = small ? 5.5 : 9.0;
+          _gable(canvas, o, ax, ay, z1 + 1.4, rise, _sooty, _brick, over: 0.015);
+          // the stacks of a house: short, without the smoke of a works
+          if (chimney) _chimney(canvas, o, -ax * 0.5, -ay * 0.3, z1 + 2, small ? 9 : 11, r: 0.026, smoke: false);
           return z1 + 14;
         }
         _sawRoof(canvas, o, ax, ay, z1 + 1.4, 7, teeth: ax > 0.3 ? 4 : 3);

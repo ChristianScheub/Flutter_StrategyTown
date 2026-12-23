@@ -113,6 +113,40 @@ void main() {
       }
       picture.dispose();
     }
+    if (out != null) {
+      // All buildings in one matrix as small as on the map at normal zoom
+      // (a cell is about 100 pixels).
+      const cell = 108.0, label = 130.0, top = 24.0;
+      final size = Size(label + 6 * cell, top + types.length * cell);
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.drawRect(Offset.zero & size, Paint()..color = Ui3dTheme.grass);
+      canvas.drawRect(Rect.fromLTWH(0, 0, size.width, top), Paint()..color = const Color(0xFFE9E4D6));
+      canvas.drawRect(Rect.fromLTWH(0, 0, label, size.height), Paint()..color = const Color(0xFFE9E4D6));
+      for (var e = 1; e <= 6; e++) {
+        text(canvas, EraRules.romanOf(e), Offset(label + (e - 0.5) * cell, top / 2), size: 15);
+      }
+      for (var r = 0; r < types.length; r++) {
+        final type = types[r];
+        text(canvas, names[type]!, Offset(label / 2, top + (r + 0.5) * cell), size: 12);
+        for (var e = BuildingEras.unlockEra(type); e <= 6; e++) {
+          final at = Rect.fromLTWH(label + (e - 1) * cell, top + r * cell, cell, cell);
+          canvas.save();
+          canvas.clipRect(at);
+          canvas.translate(at.center.dx, at.bottom - 24);
+          canvas.scale(1.25);
+          models.building(canvas, Building.create(type, const Position(x: 0, y: 0), ownerID: 'me'), Offset.zero,
+              Ui3dTheme.ownColor, 1.3, era: e);
+          canvas.restore();
+        }
+      }
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(size.width.round(), size.height.round());
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$out/matrix-small.png').writeAsBytesSync(png!.buffer.asUint8List());
+      image.dispose();
+      picture.dispose();
+    }
     models.dispose();
   });
 }

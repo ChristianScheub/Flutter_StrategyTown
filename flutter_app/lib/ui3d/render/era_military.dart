@@ -22,7 +22,7 @@ extension _EraMilitary on ModelPainter {
       _arch(canvas, _front(gate, 0.1), 0, 0.04, 0, 11, _beam);
       _gableY(canvas, gate, 0.075, 0.1, 17, 7, _slate, _render, over: 0.012);
     } else {
-      top = _body(canvas, hall, e, 0.4, 0.14, e == 5 ? 10 : 11, chimney: e == 4);
+      top = _body(canvas, hall, e, 0.4, 0.14, e == 5 ? 10 : 11, chimney: false);
     }
     // the training yard
     switch (e) {
@@ -114,7 +114,7 @@ extension _EraMilitary on ModelPainter {
         }
         _drum(canvas, o, 0.18, 0.18, 29, 34, ModelPainter._stoneDark);
         _crenels(canvas, o, 0.12, 0.12, 34, ModelPainter._stoneDark, n: 3);
-        _cone(canvas, o, 0.15, 36, 18, _slate);
+        _cone(canvas, o, 0.15, 36, 18, _spire);
         _flag(canvas, o.p(0, 0, 54), owner, t, height: 9);
         return 64;
       case 3:
@@ -128,7 +128,7 @@ extension _EraMilitary on ModelPainter {
           _stroke(canvas, p, p.translate((x - y) * 14, (x + y) * 8), const Color(0xFF34373A), 2.2);
         }
         _drum(canvas, o, 0.25, 0.25, 20, 23, _quoin);
-        _cone(canvas, o, 0.22, 23, 9, _tile);
+        _cone(canvas, o, 0.22, 23, 9, _slate);
         _flag(canvas, o.p(0, 0, 32), owner, t, height: 10);
         return 46;
       case 4:
@@ -243,7 +243,6 @@ extension _EraMilitary on ModelPainter {
         _box(canvas, block, 0.17, 0.13, 20, _brick);
         _works(canvas, block, 0.17, 0.13, 20);
         _box(canvas, block, 0.185, 0.145, 2, _iron, z0: 20);
-        _chimney(canvas, block, -0.08, -0.06, 22, 14, r: 0.032);
         _flag(canvas, block.p(0.06, 0, 22), owner, t, height: 18);
         for (final i in const [2, 3, 4, 5]) {
           face(i);
@@ -318,7 +317,7 @@ extension _EraMilitary on ModelPainter {
     void tower(double x, double y) {
       final at = _Iso(o.p(x, y), o.s);
       _drum(canvas, at, 0.085, 0.085, 0, wh + 8, _rubble);
-      _cone(canvas, at, 0.11, wh + 8, 13, _slate);
+      _cone(canvas, at, 0.11, wh + 8, 13, _shingle);
     }
 
     // back walls
@@ -332,7 +331,7 @@ extension _EraMilitary on ModelPainter {
     _courses(canvas, o, 0.16, 0.16, 26);
     _arch(canvas, _front(o, 0.16), 0, 0.03, 15, 6, _opening);
     _crenels(canvas, o, 0.17, 0.17, 26, ModelPainter._stoneDark, n: 3);
-    _hip(canvas, o, 0.12, 0.12, 28, 14, _slate, over: 0);
+    _hip(canvas, o, 0.12, 0.12, 28, 14, _shingle, over: 0);
     _flag(canvas, o.p(0, 0, 42), owner, t, height: 12);
     // front walls with battlements
     for (final (x, y, ax, ay) in const [(a - w, 0.0, w, a), (0.0, a - w, a, w)]) {

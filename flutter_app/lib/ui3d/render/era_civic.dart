@@ -62,7 +62,7 @@ extension _EraCivic on ModelPainter {
         _crenels(canvas, o, 0.22, 0.22, h + 4, ModelPainter._stoneDark, n: 3);
         final turret = _Iso(o.p(-0.16, 0.16), o.s);
         _drum(canvas, turret, 0.075, 0.075, 0, h + 9, _rubble);
-        _cone(canvas, turret, 0.1, h + 9, 16, _slate);
+        _cone(canvas, turret, 0.1, h + 9, 16, _spire);
         _banner(canvas, o, 0.19, h - 3, h - 14, owner);
         _flag(canvas, o.p(0.04, -0.04, h + 4), owner, t, height: 17);
         top = h + 27;
@@ -94,7 +94,6 @@ extension _EraCivic on ModelPainter {
         _clock(canvas, tower.p(0, 0.082, h - 8), o.s);
         _box(canvas, tower, 0.095, 0.095, 2, const Color(0xFFC2A586), z0: h);
         _hip(canvas, tower, 0.08, 0.08, h + 2, 15, _iron, over: 0.01);
-        _chimney(canvas, o, 0.16, -0.12, 17, 20);
         _banner(canvas, o, 0.19, 15, 7, owner, x: 0.1);
         _flag(canvas, tower.p(0, 0, h + 17), owner, t, height: 8);
         top = h + 27;
@@ -166,8 +165,7 @@ extension _EraCivic on ModelPainter {
       switch (e) {
         case 1:
           // flat-roofed homes of clay, a second room on some
-          _body(canvas, h, 1, 0.11, 0.095, 8, variant: 1);
-          if (i.isEven) _body(canvas, _Iso(h.p(-0.03, -0.02, 10), o.s), 1, 0.055, 0.05, 5, variant: 1, door: false, windows: false);
+          _body(canvas, h, 1, 0.11, 0.095, 9, variant: i, gableFront: i.isOdd);
         case 2:
           top = math.max(top, _body(canvas, h, 2, 0.095, 0.09, 8, variant: i, gableFront: i.isEven));
         case 3:
@@ -178,7 +176,7 @@ extension _EraCivic on ModelPainter {
           _box(canvas, h, 0.085, 0.11, 11, _brick);
           _works(canvas, h, 0.085, 0.11, 11);
           _gableY(canvas, h, 0.085, 0.11, 11, 7, _sooty, _brickDark, over: 0.01);
-          _chimney(canvas, h, -0.02, -0.07, 13, 11, r: 0.024, smoke: i == 0);
+          _chimney(canvas, h, -0.02, -0.07, 13, 10, r: 0.022, smoke: false);
           top = 24;
         case 5:
           // slab blocks of flats
@@ -228,11 +226,11 @@ extension _EraCivic on ModelPainter {
             _arch(canvas, f, u, 0.026, 3, 10, const Color(0xFF3A5058));
           }
         }
-        _gable(canvas, o, 0.26, 0.17, 15, 16, _slate, _rubble, over: 0.02);
+        _gable(canvas, o, 0.26, 0.17, 15, 16, _shingle, _rubble, over: 0.02);
         final turret = _Iso(o.p(-0.22, 0.13), o.s);
         _box(canvas, turret, 0.05, 0.05, 30, _rubble);
         _arch(canvas, _front(turret, 0.05), 0, 0.022, 22, 6, _opening);
-        _hip(canvas, turret, 0.05, 0.05, 30, 13, _copper, over: 0.012);
+        _hip(canvas, turret, 0.05, 0.05, 30, 13, _spire, over: 0.012);
         return 42;
       case 3:
         _box(canvas, o, 0.27, 0.2, 16, _render);
@@ -240,7 +238,7 @@ extension _EraCivic on ModelPainter {
         _columns(canvas, _front(o, 0.215), 0.09, 4, 0, 16, const Color(0xFFF1E7CC), w: 1.6);
         _arch(canvas, _front(o, 0.21), 0, 0.035, 0, 9, _beam);
         _box(canvas, o, 0.29, 0.22, 2, _quoin, z0: 16);
-        _mansard(canvas, o, 0.27, 0.2, 18, _copper, rise: 8);
+        _mansard(canvas, o, 0.27, 0.2, 18, _slate, rise: 8);
         return 30;
       case 4:
         // a brick reading hall under an iron and glass lantern
@@ -249,10 +247,10 @@ extension _EraCivic on ModelPainter {
         _box(canvas, o, 0.285, 0.225, 2, const Color(0xFFC2A586), z0: 16);
         _flatRoof(canvas, o, 0.26, 0.2, 18, _brickDark, floor: _sooty);
         final c = o.p(0, 0, 21);
-        _dome(canvas, c, 12 * o.s, const Color(0xFF7D99A2));
+        _dome(canvas, c, 12 * o.s, _iron);
         if (_fine) {
           for (final k in const [-0.6, 0.0, 0.6]) {
-            _stroke(canvas, c.translate(k * 11 * o.s, -1), c.translate(k * 3 * o.s, -12 * o.s), _iron, 0.7);
+            _stroke(canvas, c.translate(k * 11 * o.s, -1), c.translate(k * 3 * o.s, -12 * o.s), const Color(0xFFC2A586), 0.9);
           }
         }
         return 38;
@@ -277,7 +275,9 @@ extension _EraCivic on ModelPainter {
         _box(canvas, mid, 0.27, 0.21, 2, _composite, z0: 18);
         final up = _Iso(o.p(-0.04, 0.01), o.s);
         _glassBody(canvas, up, 0.17, 0.14, 7, z0: 20);
-        _solar(canvas, up, -0.14, 0.14, -0.11, 0.1, 28, 31);
+        _fill(canvas, [up.p(0.17, 0.14, 27), up.p(0.17, -0.14, 27), up.p(0.17, -0.14, 38)], ModelPainter._shade(_composite, 0.72));
+        _fill(canvas, [up.p(-0.17, -0.14, 38), up.p(0.17, -0.14, 38), up.p(0.17, 0.14, 27), up.p(-0.17, 0.14, 27)], _composite);
+        _solar(canvas, up, -0.15, 0.15, -0.12, 0.11, 28.5, 37);
         return 36;
     }
   }
@@ -313,18 +313,18 @@ extension _EraCivic on ModelPainter {
         for (final u in _EraKit._spread(0.28, 4)) {
           _arch(canvas, _front(wing, 0.1), u, 0.022, 3, 8, const Color(0xFF3A5058));
         }
-        _gable(canvas, wing, 0.28, 0.1, 13, 11, _slate, _rubble, over: 0.02);
+        _gable(canvas, wing, 0.28, 0.1, 13, 11, _shingle, _rubble, over: 0.02);
         final tower = _Iso(o.p(0.18, 0.04), o.s);
         _box(canvas, tower, 0.09, 0.09, 28, _rubble);
         _courses(canvas, tower, 0.09, 0.09, 28);
         _arch(canvas, _front(tower, 0.09), 0, 0.035, 0, 9, _beam);
         _arch(canvas, _front(tower, 0.09), 0, 0.028, 17, 8, _opening);
         _crenels(canvas, tower, 0.1, 0.1, 28, ModelPainter._stoneDark, n: 2);
-        _hip(canvas, tower, 0.075, 0.075, 28, 21, _slate, over: 0);
+        _hip(canvas, tower, 0.075, 0.075, 28, 21, _spire, over: 0);
         _flag(canvas, tower.p(0, 0, 49), owner, t, height: 8);
         final side = _Iso(o.p(-0.22, 0.1), o.s);
         _box(canvas, side, 0.08, 0.14, 9, _rubble);
-        _gableY(canvas, side, 0.08, 0.14, 9, 10, _slate, _rubble, over: 0.02);
+        _gableY(canvas, side, 0.08, 0.14, 9, 10, _shingle, _rubble, over: 0.02);
         return 58;
       case 3:
         _box(canvas, o, 0.33, 0.22, 17, _render);
@@ -421,13 +421,13 @@ extension _EraCivic on ModelPainter {
           }
         }
         _arch(canvas, _front(o, 0.202), 0, 0.05, 0, 9, _beam);
-        _gableY(canvas, o, 0.28, 0.2, 22, 18, _slate, _rubble, over: 0.015);
+        _gableY(canvas, o, 0.28, 0.2, 22, 18, _shingle, _rubble, over: 0.015);
         _dot(canvas, o.p(0, 0.202, 29), 3.4 * o.s, const Color(0xFF3A5058));
         for (final x in const [-0.3, 0.3]) {
           final s = _Iso(o.p(x, 0.18), o.s);
           _box(canvas, s, 0.065, 0.065, 30, _rubble);
           _arch(canvas, _front(s, 0.065), 0, 0.022, 20, 7, _opening);
-          _hip(canvas, s, 0.065, 0.065, 30, 20, _copper, over: 0.01);
+          _hip(canvas, s, 0.065, 0.065, 30, 20, _spire, over: 0.01);
           if (x > 0) _flag(canvas, s.p(0, 0, 50), owner, t, height: 8);
         }
         return 58;
@@ -437,7 +437,7 @@ extension _EraCivic on ModelPainter {
           _box(canvas, wing, 0.13, 0.2, 18, _render);
           _framedRows(canvas, wing, 0.13, 0.2, 18);
           _box(canvas, wing, 0.145, 0.215, 1.8, _quoin, z0: 18);
-          _mansard(canvas, wing, 0.13, 0.2, 19.8, _copper, rise: 7);
+          _mansard(canvas, wing, 0.13, 0.2, 19.8, _slate, rise: 7);
           if (x < 0) {
             _box(canvas, o, 0.15, 0.22, 24, _render);
             _framedRows(canvas, o, 0.15, 0.22, 24);
@@ -458,14 +458,15 @@ extension _EraCivic on ModelPainter {
         _flatRoof(canvas, o, 0.35, 0.26, 20, _brickDark, floor: _sooty);
         _drum(canvas, o, 0.2, 0.2, 22, 28, _brick);
         final c = o.p(0, 0, 28);
-        _dome(canvas, c, 20 * o.s, const Color(0xFF7D99A2));
+        _dome(canvas, c, 20 * o.s, _iron);
         if (_fine) {
           for (final k in const [-0.75, -0.35, 0.0, 0.35, 0.75]) {
-            _stroke(canvas, c.translate(k * 19 * o.s, -2), c.translate(k * 6 * o.s, -20 * o.s), _iron, 0.8);
+            _stroke(canvas, c.translate(k * 19 * o.s, -2), c.translate(k * 6 * o.s, -20 * o.s), const Color(0xFFC2A586), 1);
           }
         }
         for (final x in const [-0.3, 0.3]) {
-          _chimney(canvas, o, x, -0.2, 20, 14, r: 0.03, smoke: false);
+          _box(canvas, _Iso(o.p(x, 0.2), o.s), 0.05, 0.05, 12, _brick, z0: 20);
+          _hip(canvas, _Iso(o.p(x, 0.2), o.s), 0.05, 0.05, 32, 9, _iron, over: 0.008);
         }
         _flag(canvas, c.translate(0, -20 * o.s - 6), owner, t, height: 9);
         return 64;
@@ -540,7 +541,7 @@ extension _EraCivic on ModelPainter {
           }
         }
         _box(canvas, hall, 0.36, 0.17, 1.8, _quoin, z0: 13);
-        _mansard(canvas, hall, 0.34, 0.15, 14.8, _copper, rise: 8);
+        _mansard(canvas, hall, 0.34, 0.15, 14.8, _slate, rise: 8);
         _flag(canvas, hall.p(0, 0, 26), owner, t, height: 9);
         _stalls(canvas, o, owner, [(-0.24, 0.2, const Color(0xFF95564A)), (0.04, 0.24, ModelPainter._shade(owner, 0.75)), (0.3, 0.16, const Color(0xFF5E7283))]);
         return 36;
@@ -558,11 +559,11 @@ extension _EraCivic on ModelPainter {
 
           for (var i = 0; i < n; i++) {
             _fill(canvas, [arc(-0.26, i), arc(-0.26, i + 1), arc(0.26, i + 1), arc(0.26, i)],
-                ModelPainter._shade(const Color(0xFF7D99A2), 1.15 - i * 0.09));
+                ModelPainter._shade(_sooty, 1.25 - i * 0.09));
             _stroke(canvas, arc(-0.26, i), arc(0.26, i), _iron, 0.7);
           }
           final end = [for (var i = 0; i <= n; i++) arc(0.262, i)];
-          _fill(canvas, end, const Color(0xFF93AEB6));
+          _fill(canvas, end, const Color(0xFF8E9EA2));
           if (_fine) {
             for (var i = 1; i < n; i++) {
               _stroke(canvas, o.p(x, 0.263, 10), end[i], _iron, 0.6);
@@ -695,9 +696,9 @@ extension _EraCivic on ModelPainter {
         for (var i = 0; i < n; i++) {
           final back = math.sin((i + 0.5) / n * 2 * math.pi) + math.cos((i + 0.5) / n * 2 * math.pi) < 0;
           _fill(canvas, [at(0.45, i, 17), at(0.45, i + 1, 17), at(0.3, i + 1, 23), at(0.3, i, 23)],
-              ModelPainter._shade(_tile, back ? 0.75 : 1.05));
+              ModelPainter._shade(_slate, back ? 0.75 : 1.05));
         }
-        _fill(canvas, ring(0.3, 23), ModelPainter._shade(_tile, 0.55));
+        _fill(canvas, ring(0.3, 23), ModelPainter._shade(_slate, 0.55));
         _fill(canvas, ring(0.22, 23), sand);
         _flag(canvas, at(0.38, 21, 20), owner, t, height: 11);
         return 34;

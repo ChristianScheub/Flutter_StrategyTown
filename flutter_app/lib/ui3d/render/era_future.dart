@@ -18,7 +18,9 @@ extension _EraFuture on ModelPainter {
       _panel(canvas, f, -half, half, 13.4, 15, _composite);
     }
     _door(canvas, o, 0.22, -0.04, 0.04, 0, 4, _opening);
-    _solar(canvas, o, -0.3, -0.04, -0.19, 0.17, 16, 20);
+    _fill(canvas, [o.p(0.02, 0.22, 15), o.p(0.02, -0.22, 15), o.p(0.02, -0.22, 26)], ModelPainter._shade(_composite, 0.72));
+    _fill(canvas, [o.p(-0.34, -0.22, 26), o.p(0.02, -0.22, 26), o.p(0.02, 0.22, 15), o.p(-0.34, 0.22, 15)], _composite);
+    _solar(canvas, o, -0.31, -0.01, -0.19, 0.18, 16.5, 25);
     for (final x in const [0.08, 0.22]) {
       final fan = _Iso(o.p(x, -0.06), o.s);
       _drum(canvas, fan, 0.06, 0.06, 15, 20, _concrete, top: _iron);
