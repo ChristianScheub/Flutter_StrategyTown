@@ -96,6 +96,44 @@ void main() {
     expect(calls, ['end', 'research', 'end', 'clear', 'research']);
   });
 
+  testWidgets('Esc goes step by step: a pick, then what is open, then the selection', (tester) async {
+    var picking = true, open = true;
+    await tester.pumpWidget(MaterialApp(
+      theme: HudStyle.theme(ThemeData()),
+      home: Scaffold(
+        body: GameHud3D(
+          gameState: state,
+          selection: ResolvedSelection(const Selection(unitId: 'u1'), state),
+          map: const SizedBox.expand(),
+          actions: const SizedBox(),
+          onEndTurn: () {},
+          onJumpToFirstCity: () {},
+          onJumpToSettler: () {},
+          onResearch: () {},
+          onSwitchPlayer: () {},
+          onClearSelection: () => calls.add('clear'),
+          onCancelPick: () {
+            if (!picking) return false;
+            picking = false;
+            calls.add('pick');
+            return true;
+          },
+          onCloseOverlay: () {
+            if (!open) return false;
+            open = false;
+            calls.add('overlay');
+            return true;
+          },
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    }
+    expect(calls, ['pick', 'overlay', 'clear']);
+  });
+
   testWidgets('resources and the era chip fit on a phone; the players list lives in Empire', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;

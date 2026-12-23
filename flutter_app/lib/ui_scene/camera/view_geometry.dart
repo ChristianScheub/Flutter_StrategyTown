@@ -77,6 +77,17 @@ class ViewGeometry {
     return MapRay(eye(lookX, lookZ, zoom), dir);
   }
 
+  /// Where the world point [p] is on a screen of [size], the other way round from [ray]; null behind the camera.
+  static Offset? project(vm.Vector3 p, Size size, double lookX, double lookZ, double zoom) {
+    final v = p - eye(lookX, lookZ, zoom);
+    final depth = -v.y * math.sin(pitch) - v.z * math.cos(pitch);
+    if (depth <= 0.1) return null;
+    final tanH = math.tan(fovY / 2);
+    final nx = v.x / (depth * tanH * size.width / size.height);
+    final ny = (v.y * math.cos(pitch) - v.z * math.sin(pitch)) / (depth * tanH);
+    return Offset((nx + 1) / 2 * size.width, (1 - ny) / 2 * size.height);
+  }
+
   /// The ground point (x, z) on the plane at height [planeY] under [screen];
   /// null above the horizon.
   static Offset? onPlane(Offset screen, Size size, double lookX, double lookZ, double zoom, [double planeY = 0]) {

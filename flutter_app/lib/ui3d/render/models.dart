@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:game_core/game_core.dart';
@@ -8,6 +9,9 @@ import '../theme/ui3d_theme.dart';
 import 'model_cache.dart';
 import 'scene.dart' show SceneKind, SceneObject, WallLink;
 import 'sprite_cache.dart';
+
+part 'land_unit_models.dart';
+part 'special_models.dart';
 
 /// Points around one spot of the map: x and y in tiles (x down-right,
 /// y down-left), z in base pixels upwards. Models are written in these units.
@@ -451,10 +455,14 @@ class ModelPainter {
         canvas.drawCircle(o.p(0.22, 0, 22), 3 * o.s, _p);
         top = 24;
       case BuildingType.missileSilo:
+        top = _missileSilo(canvas, o, owner, t);
       case BuildingType.manhattanProject:
+        top = _manhattanProject(canvas, o, owner, t);
       case BuildingType.missileDefence:
-      case BuildingType.dataCentre:
+        top = _missileDefence(canvas, o, owner, t);
       case BuildingType.spaceCentre:
+        top = _spaceCentre(canvas, o, owner, t);
+      case BuildingType.dataCentre:
         // A low windowless hall in steel grey with two rows of lit server slots, two cooling units on the roof and a mast.
         _groundShadow(canvas, o, 0.34, 0.22, 17);
         _box(canvas, o, 0.34, 0.22, 15, _steel, top: _shade(_steel, 0.85));
@@ -805,9 +813,11 @@ class ModelPainter {
     final phase = (u.id.hashCode % 100) / 100 * math.pi * 2;
     double top;
     if (u.isAir) {
-      top = _plane(canvas, u.type, ground, lift + 2 * math.sin(t * 2 + phase), owner, t);
+      final up = lift + 2 * math.sin(t * 2 + phase);
+      top = _aircraft(canvas, u.type, ground, up, owner, t) ?? _plane(canvas, u.type, ground, up, owner, t);
     } else if (u.isNaval) {
-      top = _ship(canvas, u.type, ground.translate(0, 0.8 * math.sin(t * 1.6 + phase)), owner, t);
+      final at = ground.translate(0, 0.8 * math.sin(t * 1.6 + phase));
+      top = _vessel(canvas, u.type, at, owner, t) ?? _ship(canvas, u.type, at, owner, t);
     } else {
       top = _landUnit(canvas, u.type, ground, owner, t);
     }
@@ -863,13 +873,25 @@ class ModelPainter {
       case UnitType.mechanizedInfantry:
       case UnitType.selfPropelledGun:
       case UnitType.tank:
-        _unitShadow(canvas, g, 11);
-        final o = _Iso(g);
-        _box(canvas, o, 0.16, 0.11, 3, const Color(0xFF3F3F36));
-        _box(canvas, o, 0.14, 0.09, 4, const Color(0xFF6B7348), z0: 3);
-        _box(canvas, _Iso(o.p(-0.02, 0, 7)), 0.07, 0.06, 3, _tint(const Color(0xFF6B7348), owner, 0.4));
-        _stroke(canvas, o.p(0.03, 0, 8.5), o.p(0.24, 0, 8.5), const Color(0xFF3F3F36), 1.6);
-        return 13;
+      case UnitType.tankDestroyer:
+      case UnitType.motorizedInfantry:
+      case UnitType.armouredCar:
+      case UnitType.rocketLauncher:
+      case UnitType.mobileFlak:
+      case UnitType.mobileRadar:
+      case UnitType.howitzer:
+      case UnitType.antiTankGun:
+      case UnitType.gasArtillery:
+      case UnitType.catapult:
+      case UnitType.warElephant:
+      case UnitType.machineGunTeam:
+      case UnitType.pikeman:
+      case UnitType.legionary:
+      case UnitType.partisan:
+      case UnitType.specialForces:
+      case UnitType.marines:
+      case UnitType.spy:
+        return _ownLandUnit(canvas, type, g, owner, t);
       case UnitType.soldierTroop:
         _unitShadow(canvas, g, 11);
         for (final d in [const Offset(-5, -2), const Offset(5, -2), const Offset(0, 2)]) {
@@ -1057,12 +1079,11 @@ class ModelPainter {
 
   double _ship(Canvas canvas, UnitType type, Offset g, Color owner, double t) {
     final steam = switch (type) {
-      UnitType.seaDrone || UnitType.unmannedSubmarine ||
-      UnitType.nuclearSubmarine || UnitType.missileSubmarine || UnitType.submarine || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper || UnitType.carrier => true,
+      UnitType.seaDrone || UnitType.destroyer || UnitType.cruiser || UnitType.flakCruiser || UnitType.minelayer || UnitType.minesweeper => true,
       _ => false,
     };
     final big = switch (type) {
-      UnitType.carrier || UnitType.galleon || UnitType.warship || UnitType.cruiser || UnitType.flakCruiser => true,
+      UnitType.galleon || UnitType.warship || UnitType.cruiser || UnitType.flakCruiser => true,
       _ => false,
     };
     final len = big ? 0.32 : 0.22, wid = big ? 0.1 : 0.075;
