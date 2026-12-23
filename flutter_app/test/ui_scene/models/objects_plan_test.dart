@@ -223,4 +223,14 @@ void main() {
       expect(s['c'], (0, 1));
     });
   });
+
+  test('a map that stands still has every unit on its tile at once', () {
+    final m = UnitMotion()
+      ..observe('u', 1, 1, 0)
+      ..observe('u', 3, 1, 10);
+    expect(m.anyGliding(10.1), isTrue);
+    m.settle();
+    expect(m.position('u', 10.1), const math.Point(3.0, 1.0));
+    expect(m.anyGliding(10.1), isFalse);
+  });
 }
