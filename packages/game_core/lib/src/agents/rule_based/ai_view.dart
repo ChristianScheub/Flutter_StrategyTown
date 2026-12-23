@@ -354,35 +354,63 @@ class AiView {
   // each of those questions used to look through every enemy building or unit. The lists are grouped by owner once
   // instead, every group in the order of its list, so a first match, a sum or a tie comes out as with the whole list.
 
-  /// [enemyBuildings] by owner, the owners in order of first appearance: grouped once per list of them (views of the
-  /// same state share it).
-  late final Map<String, _Holding> _holdings =
-      (_holdingsFor[enemyBuildings] ??= _Holdings(_holdingsOf(enemyBuildings))).byOwner;
+  /// What each opponent holds, the owners in order of first appearance in the list of buildings (as in
+  /// [enemyBuildings]). Put together from the lists of all cities and barracks, which every view shares, so that a
+  /// planning view need not filter the buildings of all its opponents; kept per list of buildings and opponents.
+  late final Map<String, _Holding> _holdings = _holdingsNow();
 
-  static final Expando<_Holdings> _holdingsFor = Expando();
-
-  static Map<String, _Holding> _holdingsOf(List<Building> buildings) {
+  Map<String, _Holding> _holdingsNow() {
+    final buildings = state.buildings, of = opponents;
+    final kept = _holdingsFor[buildings];
+    if (kept != null && identical(kept.opponents, of)) return kept.byOwner;
     final out = <String, _Holding>{};
-    String? owner;
-    _Holding? holding;
-    for (var i = 0; i < buildings.length; i++) {
-      final b = buildings[i];
-      // Entries of one owner mostly stand together.
-      if (!identical(b.ownerID, owner)) holding = out[owner = b.ownerID] ??= _Holding();
-      final type = b.type;
-      if (type == BuildingType.cityCenter) {
-        holding!.cities.add(b);
-      } else if (type == BuildingType.barracks) {
-        holding!.barracks.add(b);
-      }
+    for (final owner in _owners(buildings, (Building b) => b.ownerID, 1)) {
+      if (of.contains(owner)) out[owner] = _Holding();
     }
+    for (final city in _allCities) {
+      out[city.ownerID]?.cities.add(city);
+    }
+    for (final b in _part(buildings, 'anyBarracks', _isBarracks)) {
+      out[b.ownerID]?.barracks.add(b);
+    }
+    _holdingsFor[buildings] = _Holdings(of, out);
     return out;
   }
 
-  /// Every building of [owner] in [enemyBuildings], in order: asked only of a player without city or barracks, so
+  static final Expando<_Holdings> _holdingsFor = Expando();
+
+  /// All cities of the state, whoever owns them (filtered once per list).
+  List<Building> get _allCities => _part(state.buildings, 'anyCity', _isCity);
+
+  static bool _isBarracks(Building b) => b.type == BuildingType.barracks;
+
+  /// Every building of [owner], an opponent, in order: asked only of a player without city or barracks, so
   /// looked for when asked (and kept).
   List<Building> _allOf(_Holding holding, String owner) =>
-      holding.all ??= _filtered(enemyBuildings, (b) => b.ownerID == owner);
+      holding.all ??= _filtered(state.buildings, (b) => b.ownerID == owner);
+
+  /// The entries of [items] that belong to an opponent, in order.
+  List<Building> _ofOpponents(List<Building> items) => _filtered(items, (b) => _isOpponent(b.ownerID));
+
+  /// The building of an opponent with the id [id] (the entry of [enemyBuildings]), or null.
+  Building? enemyBuildingById(String id) {
+    final buildings = state.buildings;
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      if (b.id == id && _isOpponent(b.ownerID)) return b;
+    }
+    return null;
+  }
+
+  /// The libraries among [enemyBuildings], in their order.
+  List<Building> get enemyLibraries =>
+      _ofOpponents(_part(state.buildings, 'anyLibrary', (Building b) => b.type == BuildingType.library));
+
+  /// The entries of [enemyBuildings] that belong to [owner], in order (to be read only).
+  List<Building> enemyBuildingsOf(String owner) {
+    final holding = _holdings[owner];
+    return holding == null ? const [] : _allOf(holding, owner);
+  }
 
   /// [enemyUnits] by owner.
   late final Map<String, List<Unit>> _enemyUnitsByOwner = _unitsByOwner(enemyUnits);
@@ -851,7 +879,7 @@ class AiView {
     if (mine.isEmpty || !_isOpponent(owner)) return null;
     // All cities of the state (filtered once per list), not those among [enemyBuildings]: a planning view that is asked
     // for distances only (a pact offer) need not filter the buildings of all its opponents for them.
-    final theirs = _part(state.buildings, 'anyCity', _isCity);
+    final theirs = _allCities;
     int? best;
     for (var j = 0; j < theirs.length; j++) {
       final city = theirs[j];
@@ -1002,7 +1030,7 @@ class AiView {
   List<Building> get myCities =>
       _part(myBuildings, 'cities', _isCity).toList();
   List<Building> get enemyCities =>
-      _part(enemyBuildings, 'cities', _isCity).toList();
+      _ofOpponents(_allCities);
 
   static bool _isCity(Building b) => b.type == BuildingType.cityCenter;
 
@@ -1355,8 +1383,8 @@ class AiView {
   late final List<Building> knownEnemyTowers = _knownEnemyTowers();
 
   List<Building> _knownEnemyTowers() {
-    final cities = _part(enemyBuildings, 'cities', _isCity);
-    final towers = _part(enemyBuildings, 'towers', _isTower), out = <Building>[];
+    final cities = _ofOpponents(_allCities);
+    final towers = _ofOpponents(_part(state.buildings, 'anyTower', _isTower)), out = <Building>[];
     for (var i = 0; i < towers.length; i++) {
       final t = towers[i];
       // Near a city, or in sight (the same as being in [visibleEnemyTowers],
@@ -1526,12 +1554,8 @@ class AiView {
     // its order and its sums are the same as with positions.
     int key(int x, int y) => (x + 16384) * 32768 + (y + 16384);
     final walls = <int, Building>{
-      for (final b in enemyBuildings)
-        if (b is Wall) key(b.position.x, b.position.y): b,
-    };
-    final blockedBuildings = {
-      for (final b in enemyBuildings)
-        if (b is! Wall && b.position != target) key(b.position.x, b.position.y),
+      for (final b in _part(state.buildings, 'anyWall', (Building b) => b is Wall))
+        if (_isOpponent(b.ownerID)) key(b.position.x, b.position.y): b,
     };
     final blockedUnits = {
       for (final u in state.units)
@@ -1553,16 +1577,6 @@ class AiView {
 
     final tx = target.x, ty = target.y;
     final sx = probe.position.x, sy = probe.position.y;
-    bool enterable(int x, int y) =>
-        state.map.isWalkableAt(x, y) && !blockedBuildings.contains(key(x, y));
-    // A route ends at the target and only steps on enterable tiles. If the
-    // target's area of such tiles is small and the probe is not next to it,
-    // there is no route and the search below could only fail (it would look
-    // at up to 40000 tiles first).
-    if (sx != tx || sy != ty) {
-      if (!enterable(tx, ty)) return null;
-      if (TileArea.cutOff(tx, ty, enterable, 3000, sx, sy)) return null;
-    }
     // Each tile's cost (worked out once), its distance and the step that
     // reached it are kept in arrays around the start, stamped per search, and
     // in maps for tiles farther off: the same values as with maps alone.
@@ -1581,18 +1595,36 @@ class AiView {
       return ix >= 0 && ix < size && iy >= 0 && iy < size ? ix * size + iy : -1;
     }
 
-    // The tiles with a building that blocks (not a wall, not the target) are
-    // stamped in an array around the start too, and kept in a set beyond it.
+    // The tiles with a building that blocks (an opponent's, not a wall, not the
+    // target) are stamped in an array around the start, and kept in a set beyond it.
     final blockedStamp = _breachBlockedStamp;
     final farBlocked = <int>{};
-    for (final k in blockedBuildings) {
-      final bx = k ~/ 32768 - 16384, by = k % 32768 - 16384;
-      final slotAt = slot(bx, by);
+    final buildings = state.buildings;
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      if (b is Wall || !_isOpponent(b.ownerID)) continue;
+      final p = b.position;
+      if (p == target) continue;
+      final slotAt = slot(p.x, p.y);
       if (slotAt < 0) {
-        farBlocked.add(k);
+        farBlocked.add(key(p.x, p.y));
       } else {
         blockedStamp[slotAt] = gen;
       }
+    }
+    bool enterable(int x, int y) {
+      if (!state.map.isWalkableAt(x, y)) return false;
+      final at = slot(x, y);
+      return at < 0 ? !farBlocked.contains(key(x, y)) : blockedStamp[at] != gen;
+    }
+
+    // A route ends at the target and only steps on enterable tiles. If the
+    // target's area of such tiles is small and the probe is not next to it,
+    // there is no route and the search below could only fail (it would look
+    // at up to 40000 tiles first).
+    if (sx != tx || sy != ty) {
+      if (!enterable(tx, ty)) return null;
+      if (TileArea.cutOff(tx, ty, enterable, 3000, sx, sy)) return null;
     }
     final farCost = <int, double>{}, farDist = <int, double>{};
     final farFrom = <int, int>{};
@@ -2467,6 +2499,7 @@ final class _Holding {
 }
 
 final class _Holdings {
+  final Set<String> opponents;
   final Map<String, _Holding> byOwner;
-  _Holdings(this.byOwner);
+  _Holdings(this.opponents, this.byOwner);
 }
