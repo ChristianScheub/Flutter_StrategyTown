@@ -26,11 +26,13 @@ extension _SailingShips on ModelPainter {
     _fill(canvas, [o.p(-len * 0.92, wid, -1), o.p(len * 0.55, wid * 0.8, -1), keel, bow, ml, sl], _hull);
     _fill(canvas, [o.p(len * 0.55, -wid * 0.8, -1), keel, bow, mr], ModelPainter._shade(_hull, 0.7));
     _fill(canvas, [sl, ml, bow, mr, sr], _deck);
-    final wales = Path();
-    _segment(wales, o.p(-len * 0.95, wid, 1.6), o.p(len * 0.57, wid, 1.6));
-    _segment(wales, o.p(len * 0.57, wid, 1.6), o.p(len + 0.07, 0, 2));
-    _lines(canvas, wales, const Color(0xFF39291B), 0.7);
-    _stroke(canvas, sl, ml, const Color(0xFFB39A6E), 0.7);
+    if (_fine) {
+      final wales = Path();
+      _segment(wales, o.p(-len * 0.95, wid, 1.6), o.p(len * 0.57, wid, 1.6));
+      _segment(wales, o.p(len * 0.57, wid, 1.6), o.p(len + 0.07, 0, 2));
+      _lines(canvas, wales, const Color(0xFF39291B), 0.7);
+      _stroke(canvas, sl, ml, const Color(0xFFB39A6E), 0.7);
+    }
 
     final big = type == UnitType.warship || type == UnitType.galleon;
     if (big) {
@@ -44,15 +46,15 @@ extension _SailingShips on ModelPainter {
         final x = -len * 0.5 + i * len * 0.19;
         _segment(ports, o.p(x, wid, 0.2), o.p(x + 0.022, wid, 0.2));
       }
-      _lines(canvas, ports, const Color(0xFF15120F), 1.3);
+      if (_fine) _lines(canvas, ports, const Color(0xFF15120F), 1.3);
     }
-    // Bowsprit.
-    _stroke(canvas, bow, o.p(len + 0.22, 0, 9), _spar, 0.8);
+    final spars = Path(), sails = Path();
+    _segment(spars, bow, o.p(len + 0.22, 0, 9)); // bowsprit
 
     final billow = 0.6 * math.sin(t * 1.3);
     var top = 0.0;
     void mast(double x, double h) {
-      _stroke(canvas, o.p(x, 0, 4), o.p(x, 0, 4 + h), _spar, 1.2);
+      _segment(spars, o.p(x, 0, 4), o.p(x, 0, 4 + h));
       top = math.max(top, h + 4);
     }
 
@@ -61,17 +63,14 @@ extension _SailingShips on ModelPainter {
       final a = o.p(x, -half, z), b = o.p(x, half, z);
       final c = o.p(x, half * 0.9, z - drop), d = o.p(x, -half * 0.9, z - drop);
       final belly = Offset(3.5 + billow, 1.5);
-      _path(
-          canvas,
-          Path()
+      sails
             ..moveTo(a.dx, a.dy)
             ..lineTo(b.dx, b.dy)
             ..quadraticBezierTo((b.dx + c.dx) / 2 + belly.dx, (b.dy + c.dy) / 2 + belly.dy, c.dx, c.dy)
             ..quadraticBezierTo((c.dx + d.dx) / 2 + belly.dx, (c.dy + d.dy) / 2 + belly.dy, d.dx, d.dy)
             ..quadraticBezierTo((d.dx + a.dx) / 2 + belly.dx, (d.dy + a.dy) / 2 + belly.dy, a.dx, a.dy)
-            ..close(),
-          _canvas);
-      _stroke(canvas, a, b, _spar, 0.9);
+            ..close();
+      _segment(spars, a, b);
     }
 
     switch (type) {
@@ -91,26 +90,32 @@ extension _SailingShips on ModelPainter {
         mast(len * 0.25, 13);
         square(len * 0.25, 15, 7, wid * 1.3);
         _box(canvas, _Iso(o.p(-len * 0.45, 0)), 0.045, 0.045, 3.5, _SailingShips._spar, z0: 4, top: _deck);
-        final net = Path();
-        for (var i = 0; i < 4; i++) {
-          _segment(net, o.p(-len * 0.2 + i * 0.045, wid, 4), o.p(-len * 0.1 + i * 0.05, wid + 0.11, -1));
+        // The net hanging over the side, its floats along the water.
+        final a = o.p(-len * 0.25, wid, 4), b = o.p(len * 0.45, wid, 4);
+        final c = o.p(len * 0.35, wid + 0.08, -1), d = o.p(-len * 0.15, wid + 0.08, -1);
+        _fill(canvas, [a, b, c, d], const Color(0x668A8268));
+        if (_fine) {
+          final mesh = Path();
+          for (var i = 1; i < 5; i++) {
+            _segment(mesh, Offset.lerp(a, b, i / 5)!, Offset.lerp(d, c, (i - 1) / 5)!);
+            _segment(mesh, Offset.lerp(a, b, (i - 1) / 5)!, Offset.lerp(d, c, i / 5)!);
+          }
+          _lines(canvas, mesh, const Color(0xB33A352C), 0.5);
         }
-        _segment(net, o.p(-len * 0.14, wid + 0.055, 1.5), o.p(len * 0.5, wid + 0.055, 1.5));
-        _lines(canvas, net, const Color(0xB33A352C), 0.6);
+        _stroke(canvas, d, c, const Color(0xFFB39A6E), 0.9);
       default:
         // One slanting yard with a triangular sail.
         mast(0.02, 16);
         final high = o.p(-len * 0.45, 0, 22), low = o.p(len * 0.75, 0, 7), foot = o.p(-len * 0.5, 0, 7);
-        _path(
-            canvas,
-            Path()
+        sails
               ..moveTo(high.dx, high.dy)
               ..quadraticBezierTo((high.dx + low.dx) / 2 + billow, (high.dy + low.dy) / 2, low.dx, low.dy)
               ..lineTo(foot.dx, foot.dy)
-              ..close(),
-            _canvas);
-        _stroke(canvas, high, low, _spar, 0.9);
+              ..close();
+        _segment(spars, high, low);
     }
+    _path(canvas, sails, _canvas);
+    _lines(canvas, spars, _spar, 1);
     final head = o.p(type == UnitType.galleon ? len * 0.05 : (type == UnitType.warship ? -len * 0.3 : 0.02), 0, top);
     final tip = type == UnitType.fishingBoat ? o.p(len * 0.25, 0, top) : head;
     _fill(canvas, [tip, tip.translate(7, 1.5), tip.translate(0, 3.5)], owner);

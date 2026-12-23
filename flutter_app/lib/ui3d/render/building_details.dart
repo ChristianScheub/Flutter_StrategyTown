@@ -17,6 +17,7 @@ extension _BuildingDetails on ModelPainter {
   /// Level joints round the two faces of a box that are seen (stone courses
   /// or planks), every [step] base pixels.
   void _courses(Canvas canvas, _Iso o, double ax, double ay, double h, {double z0 = 0, double step = 3.2}) {
+    if (!_fine) return;
     final path = Path();
     for (var z = z0 + step; z < z0 + h - 1; z += step) {
       _segment(path, o.p(-ax, ay, z), o.p(ax, ay, z));
@@ -28,6 +29,7 @@ extension _BuildingDetails on ModelPainter {
   /// Small dark windows with a light sill, spread over both seen faces from
   /// height [z]: [front] of them on the lit one, [side] on the shaded one.
   void _windows(Canvas canvas, _Iso o, double ax, double ay, double z, {int front = 2, int side = 2, double tall = 3.6}) {
+    if (!_fine) return;
     final panes = Path(), sills = Path();
     void pane(Offset a, Offset b) {
       panes.addPolygon([a, b, b.translate(0, -tall * o.s), a.translate(0, -tall * o.s)], true);
@@ -52,6 +54,7 @@ extension _BuildingDetails on ModelPainter {
   /// Rows of tiles on a roof slope between its eaves [a]-[b] and its top
   /// [c]-[d] (the same point twice for a hip).
   void _tiles(Canvas canvas, Offset a, Offset b, Offset c, Offset d, {int rows = 3}) {
+    if (!_fine) return;
     final path = Path();
     for (var i = 1; i <= rows; i++) {
       final f = i / (rows + 1);

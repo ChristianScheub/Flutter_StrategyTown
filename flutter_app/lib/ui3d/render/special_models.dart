@@ -120,7 +120,7 @@ extension _SpecialModels on ModelPainter {
     };
     final dark = ModelPainter._shade(body, 0.65), light = ModelPainter._shade(body, 1.3);
     // Skids.
-    for (final y in const [0.09, -0.09]) {
+    for (final y in _fine ? const [0.09, -0.09] : const <double>[]) {
       _stroke(canvas, o.p(-0.1, y, -5), o.p(0.16, y, -5), _black, 1.1);
       _stroke(canvas, o.p(0.02, y * 0.5, 0), o.p(0.02, y, -5), _black, 0.9);
     }
@@ -129,7 +129,7 @@ extension _SpecialModels on ModelPainter {
       _path(canvas, _spindle(o, -0.27, 0.27, 0.1, -1), dark);
       _path(canvas, _spindle(o, -0.27, 0.27, 0.1, 2), body);
       _path(canvas, _spindle(o, -0.24, 0.24, 0.07, 6), light);
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; _fine && i < 4; i++) {
         _dot(canvas, o.p(-0.13 + i * 0.08, 0.1, 2), 1.1, _glass);
       }
       _path(canvas, _spindle(o, 0.16, 0.26, 0.04, 5), _glass);
@@ -275,8 +275,8 @@ extension _SpecialModels on ModelPainter {
     final side = Offset(-to.dy, to.dx);
     void tongue(double half, double long, Color c) =>
         _fill(canvas, [at + side * half, at + to * long * k, at - side * half], c);
-    tongue(w, 9, const Color(0xFFC47A45));
-    tongue(w * 0.55, 5.5, const Color(0xFFE6CF96));
+    tongue(w * 0.85, 7, const Color(0xFFC47A45));
+    tongue(w * 0.45, 4, const Color(0xFFE6CF96));
   }
 
   /// A thin flying bomb: a tube with stubby wings and a jet at the back.

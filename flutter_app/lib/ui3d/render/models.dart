@@ -82,7 +82,6 @@ class ModelPainter {
 
   static Color _shade(Color c, double f) => Color(ColorMath.shade(c.toARGB32(), f));
 
-  static Color _tint(Color c, Color owner, double t) => Color.lerp(c, owner, t)!;
 
   void _fill(Canvas canvas, List<Offset> pts, Color c) {
     _p
@@ -93,6 +92,10 @@ class ModelPainter {
 
   /// The camera is so far out that the fine details of the land units cannot be seen (set in [beginFrame]).
   bool _far = false;
+
+  /// Whether the fine work of buildings and ships (courses, tiles, windows,
+  /// planks) is drawn: not from further out than the soldiers' small parts.
+  bool get _fine => !_far;
 
   /// While a land unit is drawn from far: hair lines are left out.
   bool _noHairLines = false;
@@ -409,12 +412,24 @@ class ModelPainter {
       case BuildingType.wall when links.isNotEmpty:
         top = _joinedWall(canvas, ground, s, links, owner);
       case BuildingType.wall:
-        _groundShadow(canvas, o, 0.36, 0.36, 10);
-        _box(canvas, o, 0.36, 0.36, 10, _stone);
-        _courses(canvas, o, 0.36, 0.36, 10);
-        _crenels(canvas, o, 0.36, 0.36, 10, _stoneDark, n: 4);
-        _fill(canvas, [o.p(-0.08, 0.361, 9), o.p(0.08, 0.361, 9), o.p(0.08, 0.361, 6), o.p(-0.08, 0.361, 6)], owner);
-        top = 16;
+        // A single stretch of wall: a walk with merlons on both sides between
+        // two pillars.
+        _groundShadow(canvas, o, 0.42, 0.11, 12);
+        _box(canvas, o, 0.36, 0.09, 11, _stone, top: _stoneDark);
+        _courses(canvas, o, 0.36, 0.09, 11, step: 2.8);
+        for (final y in const [-0.075, 0.075]) {
+          for (var i = 0; i < 4; i++) {
+            _box(canvas, _Iso(o.p(-0.24 + i * 0.16, y, 11), o.s), 0.042, 0.018, 3.5, _stone);
+          }
+        }
+        for (final x in const [-0.4, 0.4]) {
+          final pillar = _Iso(o.p(x, 0), o.s);
+          _box(canvas, pillar, 0.075, 0.13, 16, _stone);
+          _courses(canvas, pillar, 0.075, 0.13, 16, step: 2.8);
+          _box(canvas, pillar, 0.09, 0.145, 2, _stoneDark, z0: 16);
+        }
+        _fill(canvas, [o.p(-0.06, 0.092, 9), o.p(0.06, 0.092, 9), o.p(0.06, 0.092, 5), o.p(-0.06, 0.092, 5)], _shade(owner, 0.8));
+        top = 20;
       case BuildingType.airfield:
         // runway along x and a hangar
         _fill(
@@ -460,39 +475,56 @@ class ModelPainter {
         _flag(canvas, o.p(0, 0, 27), owner, t, height: 10);
         top = 40;
       case BuildingType.arena:
-        // An oval ring of stone with arches, open in the middle.
+        // An oval of stone with two rows of arches outside and tiers of seats
+        // round the sand.
         _groundShadow(canvas, o, 0.42, 0.42, 14);
-        final ring = <Offset>[], inner = <Offset>[], low = <Offset>[];
-        for (var i = 0; i <= 24; i++) {
-          final a = i / 24 * 2 * math.pi;
-          ring.add(o.p(0.42 * math.cos(a), 0.42 * math.sin(a), 14));
-          low.add(o.p(0.42 * math.cos(a), 0.42 * math.sin(a), 0));
-          inner.add(o.p(0.28 * math.cos(a), 0.28 * math.sin(a), 14));
-        }
-        // The front half of the wall (y > 0 faces the viewer).
+        Offset at(double r, int i, double z) =>
+            o.p(r * math.cos(i / 24 * 2 * math.pi), r * math.sin(i / 24 * 2 * math.pi), z);
+        List<Offset> ring(double r, double z) => [for (var i = 0; i < 24; i++) at(r, i, z)];
         for (var i = 0; i < 24; i++) {
-          _fill(canvas, [low[i], low[i + 1], ring[i + 1], ring[i]], _shade(_stone, 0.75 + 0.25 * math.sin(i / 24 * 2 * math.pi)));
+          _fill(canvas, [at(0.42, i, 0), at(0.42, i + 1, 0), at(0.42, i + 1, 15), at(0.42, i, 15)],
+              _shade(_stone, 0.78 + 0.22 * math.sin(i / 24 * 2 * math.pi)));
         }
-        _fill(canvas, ring, _stone);
-        _fill(canvas, inner, const Color(0xFFD9C48F));
-        for (var i = 2; i < 12; i += 2) {
-          final a = i / 24 * 2 * math.pi;
-          _door(canvas, _Iso(o.p(0.42 * math.cos(a), 0.42 * math.sin(a)), o.s), 0, -0.025, 0.025, 2, 8);
+        _fill(canvas, ring(0.42, 15), _stone);
+        _fill(canvas, ring(0.37, 13), _shade(_stone, 0.72));
+        _fill(canvas, ring(0.31, 9), _shade(_stone, 0.9));
+        _fill(canvas, ring(0.25, 6), _shade(_stone, 0.7));
+        _fill(canvas, ring(0.19, 3), const Color(0xFFBCA676));
+        // Arches on the half of the wall that is seen (angles -45° to 135°).
+        final arches = Path();
+        for (var i = -2; i <= 8; i++) {
+          for (final z in const [1.0, 8.0]) {
+            _segment(arches, at(0.421, i, z), at(0.421, i, z + 3.6));
+          }
         }
-        _flag(canvas, o.p(0.3, -0.3, 14), owner, t, height: 10);
+        _lines(canvas, arches, const Color(0xFF332D28), 2.2 * o.s);
+        final ledge = Path();
+        for (var i = -3; i < 9; i++) {
+          _segment(ledge, at(0.421, i, 7), at(0.421, i + 1, 7));
+        }
+        _lines(canvas, ledge, const Color(0xFFC6BEAE), 0.9);
+        _flag(canvas, o.p(0.3, -0.3, 15), owner, t, height: 10);
         top = 28;
       case BuildingType.granary:
-        // Two round stores with cone roofs and a shed.
-        _groundShadow(canvas, o, 0.3, 0.24, 20);
-        for (final (x, y) in [(-0.14, -0.1), (0.14, 0.08)]) {
-          final g = _Iso(o.p(x, y), o.s);
-          _box(canvas, g, 0.12, 0.12, 18, _shade(_plaster, 0.92));
-          _cone(canvas, g, 0.15, 18, 9, _roofThatch);
+        // A broad thatched store raised on stone feet, sacks before it.
+        _groundShadow(canvas, o, 0.34, 0.24, 18);
+        for (final (x, y) in const [(-0.26, -0.16), (0.26, -0.16), (-0.26, 0.16), (0.0, 0.16), (0.26, 0.16)]) {
+          _box(canvas, _Iso(o.p(x, y), o.s), 0.045, 0.045, 5, _stoneDark);
         }
-        final shed = _Iso(o.p(-0.12, 0.22), o.s);
-        _box(canvas, shed, 0.12, 0.08, 7, _wood);
-        _gable(canvas, shed, 0.12, 0.08, 7, 4, _roofThatch, _wood);
-        top = 34;
+        _box(canvas, o, 0.31, 0.21, 11, _wood, z0: 5);
+        _courses(canvas, o, 0.31, 0.21, 11, z0: 5, step: 2.4);
+        _door(canvas, o, 0.21, -0.07, 0.07, 5, 13);
+        _gable(canvas, o, 0.31, 0.21, 16, 12, _roofThatch, _wood, over: 0.08);
+        for (final (x, y) in const [(-0.2, 0.32), (-0.1, 0.35), (0.16, 0.33)]) {
+          final sack = o.p(x, y);
+          _p
+            ..style = PaintingStyle.fill
+            ..color = const Color(0xFFB3A27C);
+          canvas.drawOval(Rect.fromCenter(center: sack.translate(0, -3 * o.s), width: 5.5 * o.s, height: 6.5 * o.s), _p);
+          _stroke(canvas, sack.translate(-1.2 * o.s, -6 * o.s), sack.translate(1.2 * o.s, -6 * o.s), const Color(0xFF6B5B3D), 1);
+        }
+        _flag(canvas, o.p(-0.31, 0, 28), owner, t, height: 9);
+        top = 36;
       case BuildingType.lighthouse:
         // A tall white tower with red bands and a light on top.
         _groundShadow(canvas, o, 0.14, 0.14, 30);
@@ -508,13 +540,37 @@ class ModelPainter {
         _cone(canvas, o, 0.1, 38, 6, _roofSlate);
         top = 46;
       case BuildingType.laserDefence:
-        _groundShadow(canvas, o, 0.26, 0.24, 21);
-        _box(canvas, o, 0.26, 0.24, 7, _stone);
-        _box(canvas, o, 0.14, 0.14, 14, _steel, z0: 7);
-        _box(canvas, o, 0.22, 0.06, 5, _dark, z0: 19);
+        // A long emitter on a turntable, its two insulators behind.
+        _groundShadow(canvas, o, 0.3, 0.28, 16);
+        _box(canvas, o, 0.3, 0.28, 5, _stone);
+        _courses(canvas, o, 0.3, 0.28, 5, step: 2.4);
+        for (final (x, y) in const [(-0.2, -0.16), (-0.2, 0.16)]) {
+          final foot = o.p(x, y, 5);
+          _stroke(canvas, foot, foot.translate(0, -13 * o.s), _steel, 2);
+          final discs = Path();
+          for (var i = 1; i <= 4; i++) {
+            final c = foot.translate(0, -i * 2.8 * o.s);
+            _segment(discs, c.translate(-2.6 * o.s, 0), c.translate(2.6 * o.s, 0));
+          }
+          _lines(canvas, discs, const Color(0xFF5A4038), 1.4);
+        }
+        _box(canvas, o, 0.14, 0.14, 4, _dark, z0: 5);
+        _box(canvas, o, 0.09, 0.09, 8, _steel, z0: 9);
+        final back = o.p(-0.14, 0, 17), tip = o.p(0.28, 0, 26);
+        _stroke(canvas, back, tip, const Color(0xFF4A5157), 7 * o.s);
+        _stroke(canvas, back.translate(0, -1.6 * o.s), tip.translate(0, -1.6 * o.s), const Color(0xFF7D868D), 2 * o.s);
+        for (final f in const [0.3, 0.55, 0.8]) {
+          final c = Offset.lerp(back, tip, f)!;
+          _stroke(canvas, c.translate(1.5 * o.s, -4 * o.s), c.translate(-1.5 * o.s, 4 * o.s), _dark, 1.6);
+        }
+        _p
+          ..style = PaintingStyle.fill
+          ..color = _dark;
+        canvas.drawCircle(tip, 4 * o.s, _p);
         _p.color = const Color(0xFF9BB8B0);
-        canvas.drawCircle(o.p(0.22, 0, 22), 3 * o.s, _p);
-        top = 24;
+        canvas.drawCircle(tip, 2.2 * o.s, _p);
+        _flag(canvas, o.p(0.26, -0.24, 5), owner, t, height: 10);
+        top = 34;
       case BuildingType.missileSilo:
         top = _missileSilo(canvas, o, owner, t);
       case BuildingType.manhattanProject:
@@ -879,6 +935,20 @@ class ModelPainter {
 
   // Units ------------------------------------------------------------------
 
+  /// Set while a sailing ship is drawn for its sprite: the sprite is moved on
+  /// the water as a whole.
+  bool _noBob = false;
+
+  /// The sailing ships have much fine work, so a still one is drawn from a
+  /// sprite like the buildings.
+  static bool _isSailing(UnitType type) => switch (type) {
+        UnitType.scoutBoat || UnitType.fishingBoat || UnitType.warship || UnitType.galleon => true,
+        _ => false,
+      };
+
+  /// How far a ship has risen or sunk on the waves at [t].
+  static double _bob(Unit u, double t) => 0.8 * math.sin(t * 1.6 + (u.id.hashCode % 100) / 100 * math.pi * 2);
+
   /// Draws [u] standing at [ground] ([lift] pixels above it when flying).
   /// [marks]: health bar and action dots (left out for icons).
   void unit(Canvas canvas, Unit u, Offset ground, double lift, Color owner, double t, {bool marks = true}) {
@@ -888,7 +958,7 @@ class ModelPainter {
       final up = lift + 2 * math.sin(t * 2 + phase);
       top = _aircraft(canvas, u.type, ground, up, owner, t) ?? _plane(canvas, u.type, ground, up, owner, t);
     } else if (u.isNaval) {
-      final at = ground.translate(0, 0.8 * math.sin(t * 1.6 + phase));
+      final at = ground.translate(0, _noBob ? 0 : _bob(u, t));
       top = _vessel(canvas, u.type, at, owner, t) ?? _ship(canvas, u.type, at, owner, t);
     } else {
       _noHairLines = _far;
@@ -1003,11 +1073,13 @@ class ModelPainter {
   /// A new frame of the map: drops the models not drawn for a while. With
   /// [sprites] (where the scene lies on the screen), standing models are
   /// drawn from images once the zoom has settled.
-  void beginFrame({SpriteGrid? sprites}) {
+  /// [zoom] sets the level of detail where no sprites are drawn.
+  void beginFrame({SpriteGrid? sprites, double? zoom}) {
     _frame++;
     _grid = null;
     _warmed = 0;
-    if (sprites != null) _far = sprites.zoom < SceneDetail.unitDetailsFrom;
+    final at = sprites?.zoom ?? zoom;
+    if (at != null) _far = at < SceneDetail.unitDetailsFrom;
     var moved = false;
     if (sprites != null) {
       moved = (sprites.tx - _lastTx).abs() > 1e-6 || (sprites.ty - _lastTy).abs() > 1e-6;
@@ -1113,9 +1185,11 @@ class ModelPainter {
   SpriteModel? _spriteOf(SceneObject o, Color owner, double t) {
     final Object look;
     if (o.kind == SceneKind.building) {
-      look = ('building', _buildingLook(o.building!, owner, o.links));
+      look = ('building', _fine, _buildingLook(o.building!, owner, o.links));
     } else if (o.unit case final u? when !u.isAir && !u.isNaval) {
       look = ('unit', _unitLook(u, o.lift, owner));
+    } else if (o.unit case final u? when _isSailing(u.type)) {
+      look = ('ship', _fine, _unitLook(u, o.lift, owner));
     } else {
       return null;
     }
@@ -1144,7 +1218,9 @@ class ModelPainter {
     if (o.building case final b?) {
       building(recorder, b, Offset.zero, owner, t, links: o.links);
     } else {
+      _noBob = _isSailing(o.unit!.type);
       unit(recorder, o.unit!, Offset.zero, o.lift, owner, t);
+      _noBob = false;
     }
     final parts = recorder.finish();
     final SpriteModel? sprite;
@@ -1184,7 +1260,7 @@ class ModelPainter {
   static String _linksKey(List<WallLink> links) =>
       links.isEmpty ? '' : links.map((l) => '${l.dx},${l.dy},${l.reach},${l.rise}').join(';');
 
-  static Object _buildingKey(Building b, Offset ground, Color owner, List<WallLink> links) => (
+  static Object _buildingKey(Building b, Offset ground, Color owner, List<WallLink> links, bool fine) => (
         b.type,
         b.level,
         b.currentHealth,
@@ -1193,6 +1269,7 @@ class ModelPainter {
         ground.dx,
         ground.dy,
         _linksKey(links),
+        fine,
       );
 
   /// What a building looks like, wherever it stands.
@@ -1210,7 +1287,7 @@ class ModelPainter {
   /// stands the same (the same picture as drawing it anew).
   void cachedBuilding(Canvas canvas, Building b, Offset ground, Color owner, double t,
       {List<WallLink> links = const []}) {
-    _play(canvas, _buildingKey(b, ground, owner, links), t, (c) => building(c, b, ground, owner, t, links: links));
+    _play(canvas, _buildingKey(b, ground, owner, links, _fine), t, (c) => building(c, b, ground, owner, t, links: links));
   }
 
   /// What [draw] draws (nothing that moves), played back from a picture of
@@ -1226,8 +1303,8 @@ class ModelPainter {
   /// it).
   void cachedObject(Canvas canvas, SceneObject o, Color owner, double t, {bool sprites = true}) {
     final slot = o.drawn;
-    // (what is kept on the object is for one level of detail too)
-    final colour = owner.toARGB32() + (_far && o.kind == SceneKind.unit ? 0x100000000 : 0);
+    // The owner's colour and the levels of detail the pictures were made for.
+    final colour = owner.toARGB32() * 2 + (_far ? 1 : 0);
     final grid = sprites ? _grid : null;
     if (grid != null) {
       if (slot is _Drawn && slot.colour == colour && slot.sprite != null && slot.spriteScale == _spriteScale) {
@@ -1235,7 +1312,7 @@ class ModelPainter {
         if (!sprite.disposed) {
           sprite.used = _frame;
           _keepShapes(slot, o, owner, t);
-          sprite.play(canvas, o.ground, t, grid, _spritePaint);
+          sprite.play(canvas, _spriteGround(o, t), t, grid, _spritePaint);
           return;
         }
       }
@@ -1246,7 +1323,7 @@ class ModelPainter {
           ..spriteScale = _spriteScale;
         o.drawn = drawn;
         _keepShapes(drawn, o, owner, t);
-        sprite.play(canvas, o.ground, t, grid, _spritePaint);
+        sprite.play(canvas, _spriteGround(o, t), t, grid, _spritePaint);
         return;
       }
     }
@@ -1267,10 +1344,16 @@ class ModelPainter {
     model.play(canvas, t);
   }
 
+  /// Where the sprite of [o] stands at [t] (a ship moves on the waves).
+  static Offset _spriteGround(SceneObject o, double t) => switch (o.unit) {
+        final u? when _isSailing(u.type) => o.ground.translate(0, _bob(u, t)),
+        _ => o.ground,
+      };
+
   /// What the pictures of the model of [o] drawn as shapes are kept under;
   /// null for what is drawn anew every frame (aircraft, ships).
   Object? _shapesKey(SceneObject o, Color owner) {
-    if (o.kind == SceneKind.building) return _buildingKey(o.building!, o.ground, owner, o.links);
+    if (o.kind == SceneKind.building) return _buildingKey(o.building!, o.ground, owner, o.links, _fine);
     if (o.unit case final u? when !u.isAir && !u.isNaval) return _unitKey(u, o.ground, o.lift, owner);
     return null;
   }
