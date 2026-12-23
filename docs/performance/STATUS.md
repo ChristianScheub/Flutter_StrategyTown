@@ -122,7 +122,8 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 43 | Fewer map look-ups and string comparisons at the biggest callers | SDK symbols: map look-up 4.5 %, `String.==` 4 % (late, perf) | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | fixes built (breach search, building look-up, relation), measuring; ETA ~05:20 | unmeasured |
 | 44 | Allocations counted by site (VM service), the biggest ones cut | GC + runtime 24-30 % of late rounds | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 04:53 | unknown |
 | 45 | Compiler settings of the AOT build | never tried; behaviour-neutral by nature | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 05:02 | unknown |
-| 46 | Military module broken down and repeated work cut | the biggest block: 11.5 of 38 s late `hardRules`, 4.6 of 12.6 s easy (item 39) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 05:01 | unknown |
+| 46 | Military module broken down and repeated work cut | the biggest block: 23 % of late `hardRules`, 28 % easy | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report | **done 05:05**: no repeated work large enough; about 40 % of the block (hard) and over half (easy) is applying commands | item 47 |
+| 47 | What one command costs: caches rebuilt from scratch after a move or attack follow the previous list | the lever behind item 46; "derived data after commands" was estimated at ~20 % of a late round | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 05:07 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -175,3 +176,4 @@ dart2wasm.
 - **05:00** Hourly round. Measured main against the state before PRs 466/468/470: late `hardRules` 62.0 -> 45.8 s, late easy
   about -7 %, checksums identical in all four setups. PR 471 merged; PR 472 closed (no gain). New: items 44 and 45.
 - **05:01** Item 42 dropped; the profiler session takes the military module (item 46).
+- **05:05** Military module analysed (item 46): the lever is the cost of a command, not the decisions (item 47).
