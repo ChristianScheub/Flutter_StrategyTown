@@ -4,6 +4,7 @@ import '../id_table.dart';
 import '../list_changes.dart';
 import 'package:equatable/equatable.dart';
 import '../buildings/building.dart';
+import '../buildings/buildings_by_owner.dart';
 import '../buildings/barracks.dart';
 import '../buildings/city_building.dart';
 import '../../rules/city_area.dart';
@@ -1131,7 +1132,7 @@ class GameState extends Equatable {
     // Farms, camps and mines in the countryside of a city yield more (see
     // CityArea.countrysideBonus).
     final area = CityArea.of(this);
-    for (final building in _producersOf(playerID)) {
+    for (final building in BuildingsByOwner.of(buildings, playerID)) {
       if (building is Farm) {
         final c = area.countrysideBonus(playerID, building.position);
         final yielded = (building.foodPerTurn * (food + c)).round();
@@ -1152,21 +1153,6 @@ class GameState extends Equatable {
     totals.forEach((type, amount) => out[type] = Resource(type: type, amount: amount));
     return ResourcesCollection(resources: out);
   }
-
-  /// The farms, mines and lumber camps of [playerID], in list order: grouped by owner once per list of buildings (every
-  /// player's yield is asked for, and each question looked through all buildings).
-  List<Building> _producersOf(String playerID) {
-    var byOwner = _producers[buildings];
-    if (byOwner == null) {
-      byOwner = _producers[buildings] = {};
-      for (final b in buildings) {
-        if (b is Farm || b is Mine || b is LumberCamp) (byOwner[b.ownerID] ??= []).add(b);
-      }
-    }
-    return byOwner[playerID] ?? const [];
-  }
-
-  static final Expando<Map<String, List<Building>>> _producers = Expando();
 
   // Reset unit actions for new turn
   List<Unit> _resetUnitActions() {
