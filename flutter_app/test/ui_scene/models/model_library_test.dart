@@ -106,6 +106,18 @@ void main() {
     expect(material.alphaMode, isNot(AlphaMode.blend));
   });
 
+  test('a concealed ship stays opaque and only gets darker', () {
+    final material = PhysicallyBasedMaterial()..setBaseColor(const Rgba(0.2, 0.4, 1));
+    final ship = Node(mesh: Mesh(_Geometry(), material));
+    final before = material.baseColorFactor.clone();
+    OwnerTint().conceal(Node()..add(ship), naval: true);
+    final dark = ship.mesh!.primitives.single.material as PhysicallyBasedMaterial;
+    expect(dark.alphaMode, isNot(AlphaMode.blend));
+    expect(dark.baseColorFactor.z, lessThan(before.z));
+    expect(dark.baseColorFactor.w, 1);
+    expect(material.baseColorFactor, before);
+  });
+
   group('real manifest', () {
     final manifest = ModelManifest.parse(File('assets/models/manifest.json').readAsStringSync());
 
