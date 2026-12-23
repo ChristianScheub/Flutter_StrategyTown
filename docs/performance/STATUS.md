@@ -119,7 +119,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 40 | `hasLibrary` from the player's own buildings | 2.4 % late `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 471 | **merged 05:00** (diff reviewed) | ~2 % (estimate) |
 | 41 | `closedOwners` cache, cheaper `settle`, `CityArea._reuse` by changed entries, shared built-tile set in the hunt module | 4.3 + 3.5 + 1.7 + 3.9 % | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 04:43 | ~6 % (estimate) |
 | 42 | What-if path of `FrontBuilder._wallSite` builds a whole territory | 3.3 % late `hardRules` in the profile | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | **dropped** 05:00: measured 1.3 %, at most 0.8 % to share, and a wall does change its own tile | - |
-| 43 | Fewer map look-ups and string comparisons at the biggest callers | SDK symbols: map look-up 4.5 %, `String.==` 4 % (late, perf) | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | fixes built (breach search, building look-up, relation), measuring; ETA ~05:20 | unmeasured |
+| 43 | Fewer map look-ups and string comparisons at the biggest callers | SDK symbols: map look-up 4.5 %, `String.==` 4 % (late, perf) | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 474 | **merged 05:21** (diff reviewed, CI green) | `easy` 5.21 -> 5.03 s (4 AOT pairs, session); `hardRules` no clear gain |
 | 44 | Allocations counted by site (VM service), the biggest ones cut | GC + runtime 24-30 % of late rounds | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 04:53 | unknown |
 | 45 | Compiler settings of the AOT build | never tried; behaviour-neutral by nature | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 05:02 | unknown |
 | 46 | Military module broken down and repeated work cut | the biggest block: 23 % of late `hardRules`, 28 % easy | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report | **done 05:05**: no repeated work large enough; about 40 % of the block (hard) and over half (easy) is applying commands | item 47 |
@@ -177,3 +177,4 @@ dart2wasm.
   about -7 %, checksums identical in all four setups. PR 471 merged; PR 472 closed (no gain). New: items 44 and 45.
 - **05:01** Item 42 dropped; the profiler session takes the military module (item 46).
 - **05:05** Military module analysed (item 46): the lever is the cost of a command, not the decisions (item 47).
+- **05:21** PR 474 merged (item 43).
