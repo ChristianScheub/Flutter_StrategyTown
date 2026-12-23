@@ -342,7 +342,7 @@ void main() {
       expect(far.landSigns, same(signs), reason: 'the same names as close up');
       final ground = only<TerrainCoarsePainter>(tester).land!;
       expect(ground.ownerAt(s.cameraPosition.x, s.cameraPosition.y), me);
-      expect(ground.fill, isFalse, reason: 'the switch of the whole land is off: only the borders');
+      expect(ground.tint, CoarseLand.plain, reason: 'far out the land is coloured by its owner, the switch or not');
       final map = s.map;
       final made = map.madeTileCount;
       for (var i = 0; i < 20; i++) {
@@ -352,7 +352,7 @@ void main() {
       await tester.pumpWidget(host(
           controller: controller, tiles: s.map, explored: explored, at: s.cameraPosition, territory: land, landSigns: signs, landTint: true));
       await frames(tester, 2);
-      expect(only<TerrainCoarsePainter>(tester).land!.fill, isTrue);
+      expect(only<TerrainCoarsePainter>(tester).land!.tint, CoarseLand.strong);
       expect(only<TerrainCoarsePainter>(tester).land!.stamp, isNot(ground.stamp));
       await tester.pumpWidget(const SizedBox());
     }

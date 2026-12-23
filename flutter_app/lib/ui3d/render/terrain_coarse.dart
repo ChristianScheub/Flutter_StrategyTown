@@ -17,10 +17,13 @@ typedef TypeLookup = TileType Function(int x, int y);
 
 /// Whose land a tile is, painted into the ground where the map is too far out to draw the borders as lines.
 class CoarseLand {
-  const CoarseLand({required this.ownerAt, required this.colorOf, required this.stamp, this.fill = true});
+  const CoarseLand({required this.ownerAt, required this.colorOf, required this.stamp, this.tint = plain});
 
-  /// Whether the whole land is tinted (else only its borders), as the switch of the borders says.
-  final bool fill;
+  /// How strongly the land is coloured by its owner. Far out the whole land is, as that is how one tells the countries apart there
+  /// (more strongly with the switch of the borders that colours the whole land).
+  final double tint;
+
+  static const double plain = 0.34, strong = 0.48;
 
   final String? Function(int x, int y) ownerAt;
 
@@ -194,9 +197,9 @@ class TerrainCoarse {
         var c = water ? ColorMath.argb(Ui3dTheme.waterDeep) : _ground(tileAt, mx, my);
         if (seen != null && !seen(mx, my)) {
           c = ColorMath.fog(c, 0);
-        } else if (land != null && land.fill) {
+        } else if (land != null) {
           final owner = land.ownerAt(mx, my);
-          if (owner != null) c = ColorMath.mix(c, land.colorOf(owner), water ? _tintWater : _tint);
+          if (owner != null) c = ColorMath.mix(c, land.colorOf(owner), water ? land.tint * _onWater : land.tint);
         }
         mesh.cell(
           [
@@ -210,12 +213,12 @@ class TerrainCoarse {
     return mesh.vertices();
   }
 
-  /// How strongly the land of an owner is tinted (the tint of the whole land close up is as strong), and its border.
-  static const double _tint = 0.17, _tintWater = 0.09;
+  /// The sea of a country is coloured less than its land.
+  static const double _onWater = 0.4;
 
   /// The strength of the border cells: as strong as the lines close up where a cell is a tile, lighter the more tiles a cell stands for
   /// (a border cell is then far wider than a line, and the whole land would turn into its borders).
-  static double borderTint(int s) => s == 1 ? 0.55 : (s == 2 ? 0.42 : 0.28);
+  static double borderTint(int s) => s == 1 ? 0.75 : (s == 2 ? 0.68 : 0.6);
 
   static const int _canopy = 0xFF2F5A27, _foam = 0xFF9AD6DF;
 
@@ -369,7 +372,7 @@ class TerrainCoarse {
             final other = owners![(j + 1 + n.$2) * (cells + 2) + i + 1 + n.$1];
             return other != null ? other != name : !isWater(i + n.$1, j + n.$2);
           });
-          tint = border && !water ? borderTint(s) : (!land!.fill ? 0 : (water ? _tintWater : _tint));
+          tint = border && !water ? borderTint(s) : (water ? land!.tint * _onWater : land!.tint);
           owner = land!.colorOf(name);
         }
         final corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)];

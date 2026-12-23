@@ -1525,7 +1525,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       ownerAt: view.ownerAt,
       colorOf: (owner) => colors.of(owner, own: owner == view.me).toARGB32(),
       stamp: (_landStamp(view), widget.landTint, Object.hashAll([for (final o in others) colors.of(o, own: false).toARGB32()])),
-      fill: widget.landTint,
+      tint: widget.landTint ? CoarseLand.strong : CoarseLand.plain,
     );
   }
 

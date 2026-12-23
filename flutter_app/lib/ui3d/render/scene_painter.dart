@@ -28,9 +28,13 @@ import 'scene.dart';
 import 'terrain_field.dart';
 import 'water_fx.dart';
 
-/// Colours of the owners: the current player is always blue, opponents get
-/// the other colours in the order of their sorted ids (stable over a game).
+/// Colours of the owners: the current player is always blue, opponents get the colour of their country where the game gives one
+/// (see [assigned]), else the other colours in the order of their sorted ids (stable over a game).
 class OwnerColors {
+  /// The colours of the players of the game that is running where it fixes them: in a scenario every country has its own, so that
+  /// neighbours can be told apart (set by the game screen from the factions of the scenario; empty in a free game).
+  static Map<String, Color> assigned = const {};
+
   final Map<String, Color> _enemy;
 
   OwnerColors._(this._enemy);
@@ -38,7 +42,7 @@ class OwnerColors {
   factory OwnerColors.of(Iterable<String> enemyIds) {
     final ids = enemyIds.toSet().toList()..sort();
     return OwnerColors._({
-      for (var i = 0; i < ids.length; i++) ids[i]: Ui3dTheme.enemyColors[i % Ui3dTheme.enemyColors.length],
+      for (var i = 0; i < ids.length; i++) ids[i]: assigned[ids[i]] ?? Ui3dTheme.enemyColors[i % Ui3dTheme.enemyColors.length],
     });
   }
 
@@ -1262,11 +1266,15 @@ class ScenePainter extends CustomPainter {
     return t * t * (3 - 2 * t);
   }
 
+  /// What lies behind the words of a sign: see-through, so that the map shows.
+  static const Color signBack = Color(0x8C101722);
+
   /// The size of the signs: as ever close up, down to two thirds far out, so that they do not cover the land they name.
   static double signScale(double zoom) => (zoom / 0.06).clamp(0.66, 1.0);
 
   /// The name signs of the pieces of land (design A): the owner's colour, the name and what the diplomacy says, with the sign
-  /// of the status on the right. They keep their size on the screen (a little smaller far out, see [signScale]).
+  /// of the status on the right. They keep their size on the screen (a little smaller far out, see [signScale]) and are see-through,
+  /// so that the map under them can be read. Far out they are small: the colour, the name and only a status that is worth a sign.
   void _landSigns(Canvas canvas) {
     final shows = camera.tilesMayShow();
     final inv = signScale(camera.zoom) / camera.zoom;
@@ -1287,11 +1295,15 @@ class ScenePainter extends CustomPainter {
       final icon = look.icon;
       final word = look.word;
       final status = g.status;
-      final name = _signText(g.name, 12.5, FontWeight.w700, const Color(0xFFEFE8DA));
-      final sub = _signText(status == null ? word : '$word · ${g.open ? 'open' : 'closed'}', 10.5, FontWeight.w400, const Color(0xFFB8BFC9));
-      final text = name.width > sub.width ? name.width : sub.width;
-      const padX = 9.0, dot = 11.0, disc = 20.0, gap = 7.0;
-      final w = padX + dot + gap + text + gap + disc + padX, h = 36.0;
+      final name = _signText(g.name, far ? 11.5 : 12.5, FontWeight.w700, const Color(0xFFFFFFFF));
+      final sub = far
+          ? null
+          : _signText(status == null ? word : '$word · ${g.open ? 'open' : 'closed'}', 10.5, FontWeight.w400, const Color(0xFFD3D9E2));
+      // (far out "at peace" and "your land" are not said: most are, and the dot shows the own land by its blue)
+      final marked = !far || g.passage || (status != null && status != DiplomaticStatus.peace);
+      final text = sub == null || name.width > sub.width ? name.width : sub.width;
+      final padX = far ? 6.0 : 9.0, dot = far ? 9.0 : 11.0, disc = far ? 14.0 : 20.0, gap = far ? 5.0 : 7.0;
+      final w = padX + dot + gap + text + (marked ? gap + disc : 0) + padX, h = far ? 21.0 : 36.0;
       final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
       if (far) {
         final room = Rect.fromLTWH(ground.dx - w / 2 * inv, ground.dy - (22 + h) * inv, w * inv, h * inv);
@@ -1301,16 +1313,15 @@ class ScenePainter extends CustomPainter {
       canvas.save();
       canvas.translate(ground.dx, ground.dy - 22 * inv);
       canvas.scale(inv);
-      final box = RRect.fromRectAndRadius(Rect.fromLTWH(-w / 2, -h, w, h), const Radius.circular(11));
+      final box = RRect.fromRectAndRadius(Rect.fromLTWH(-w / 2, -h, w, h), Radius.circular(far ? 8 : 11));
       if (visible < 1) canvas.saveLayer(box.outerRect.inflate(4), Paint()..color = Color.fromRGBO(0, 0, 0, visible));
-      canvas.drawRRect(box.shift(const Offset(0, 2)), Paint()..color = const Color(0x66000000));
-      canvas.drawRRect(box, Paint()..color = const Color(0xF2131A24));
+      canvas.drawRRect(box, Paint()..color = signBack);
       canvas.drawRRect(
           box,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
-            ..color = ring);
+            ..strokeWidth = far ? 1 : 1.5
+            ..color = ring.withValues(alpha: 0.75));
       final x0 = -w / 2 + padX;
       final cy = -h / 2;
       final owner = colors.of(g.owner, own: status == null);
@@ -1323,12 +1334,14 @@ class ScenePainter extends CustomPainter {
             ..strokeWidth = 1.2
             ..color = const Color(0xFFFFFFFF));
       final tx = x0 + dot + gap;
-      name.paint(canvas, Offset(tx, cy - name.height + 1));
-      sub.paint(canvas, Offset(tx, cy + 1));
-      final dc = Offset(w / 2 - padX - disc / 2, cy);
-      canvas.drawCircle(dc, disc / 2, Paint()..color = ring);
-      final ic = _signIcon(icon, 13);
-      ic.paint(canvas, dc - Offset(ic.width / 2, ic.height / 2));
+      name.paint(canvas, Offset(tx, sub == null ? cy - name.height / 2 : cy - name.height + 1));
+      sub?.paint(canvas, Offset(tx, cy + 1));
+      if (marked) {
+        final dc = Offset(w / 2 - padX - disc / 2, cy);
+        canvas.drawCircle(dc, disc / 2, Paint()..color = ring);
+        final ic = _signIcon(icon, far ? 9 : 13);
+        ic.paint(canvas, dc - Offset(ic.width / 2, ic.height / 2));
+      }
       if (visible < 1) canvas.restore();
       canvas.restore();
     }
