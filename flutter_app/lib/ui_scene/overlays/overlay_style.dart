@@ -28,14 +28,12 @@ abstract final class OverlayStyle {
   static const int planRed = 0xFFFF8A7A;
 
   // Fog of war: what is out of sight lies under a slate veil, about a third
-  // darker and greyer (land, water and woods stay readable), what was never explored under an almost closed
-  // deep blue one. The engine blends a translucent surface a good deal less
-  // strongly than its alpha says (about alpha^1.6 on what is behind it), so the
-  // alphas are higher than they look.
-  static const double fogUnexplored = 0.95;
-  static const double fogOutOfSight = 0.64;
-  static const int fogTint = 0xFF27303F;
-  static const int fogDeep = 0xFF141C2B;
+  // darker and greyer (land, water and woods stay readable), and what was never
+  // explored under an almost closed deep blue one.
+  static const double fogUnexplored = 0.92;
+  static const double fogOutOfSight = 0.45;
+  static const int fogTint = 0xFF2A3445;
+  static const int fogDeep = 0xFF232F45;
 
   /// The height of the fog sheet above the ground.
   static const double fogLift = 0.06;
