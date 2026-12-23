@@ -174,32 +174,30 @@ class VegetationTable {
         PropVariant(id: 'birch_single_b', file: 'birch_b.glb', weight: 0.2, scaleMin: 0.95, scaleMax: 1.2, sways: true),
       ],
     ),
-    // Grass: 22 % of the tiles get two bushes.
+    // Grass: 12 % of the tiles get one or two bushes.
     PropRule(
       name: 'grass_bush',
       tileType: TileType.grass,
-      chance: 0.22,
-      minCount: 2,
+      chance: 0.12,
+      minCount: 1,
       maxCount: 2,
       variants: [
-        PropVariant(id: 'bush_a', file: 'bush_a.glb', weight: 0.4, scaleMin: 0.8, scaleMax: 1.0, sways: true),
-        PropVariant(id: 'bush_b', file: 'bush_b.glb', weight: 0.3, scaleMin: 0.8, scaleMax: 1.0, sways: true),
-        PropVariant(id: 'bush_c', file: 'bush_c.glb', weight: 0.3, scaleMin: 0.8, scaleMax: 1.0, sways: true),
+        PropVariant(id: 'bush_a', file: 'bush_a.glb', weight: 0.4, scaleMin: 0.7, scaleMax: 0.9, sways: true),
+        PropVariant(id: 'bush_b', file: 'bush_b.glb', weight: 0.3, scaleMin: 0.7, scaleMax: 0.9, sways: true),
+        PropVariant(id: 'bush_c', file: 'bush_c.glb', weight: 0.3, scaleMin: 0.7, scaleMax: 0.9, sways: true),
       ],
     ),
-    // Grass: dense tufts of tall grass, reed and small flowers on nearly every tile.
+    // Grass: a few low tufts on every third tile, so that units and buildings stand clear of the ground. No flowers and no
+    // reed: their bright spots read as noise from above.
     PropRule(
       name: 'grass_tufts',
       tileType: TileType.grass,
-      chance: 0.95,
-      minCount: 5,
-      maxCount: 10,
+      chance: 0.35,
+      minCount: 1,
+      maxCount: 3,
       variants: [
-        PropVariant(id: 'grass_tall', file: 'grass_tall.glb', weight: 0.4, scaleMin: 0.7, scaleMax: 1.1, sways: true),
-        PropVariant(id: 'grass_dry', file: 'grass_dry.glb', weight: 0.25, scaleMin: 0.7, scaleMax: 1.1, sways: true),
-        PropVariant(id: 'reed', file: 'reed.glb', weight: 0.07, scaleMin: 0.7, scaleMax: 1.0, sways: true),
-        PropVariant(id: 'flowers_white', file: 'flowers_white.glb', weight: 0.14, scaleMin: 0.8, scaleMax: 1.1, sways: true),
-        PropVariant(id: 'flowers_pink', file: 'flowers_pink.glb', weight: 0.14, scaleMin: 0.8, scaleMax: 1.1, sways: true),
+        PropVariant(id: 'grass_tall', file: 'grass_tall.glb', weight: 0.6, scaleMin: 0.5, scaleMax: 0.75, sways: true),
+        PropVariant(id: 'grass_dry', file: 'grass_dry.glb', weight: 0.4, scaleMin: 0.5, scaleMax: 0.75, sways: true),
       ],
     ),
     // Mountain without resource: 35 % of the tiles get one rock, 12 % a snow-covered spruce.

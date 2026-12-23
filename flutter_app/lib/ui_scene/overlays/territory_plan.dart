@@ -35,10 +35,11 @@ class TerritoryPlan extends OverlayPlan {
 
   @override
   Iterable<void> build(ShapeBuffer out, HeightFn h) sync* {
-    final shadow = OverlayStyle.c(OverlayStyle.shadow, 0.4);
+    final shadow = OverlayStyle.c(OverlayStyle.shadow, 0.3);
+    int tone(String owner) => OverlayStyle.muted(colors[owner] ?? OverlayStyle.ownColor);
     var n = 0;
     for (final (p, owner) in view.band) {
-      GroundShapes.tile(out, h, p.x, p.y, OverlayStyle.c(colors[owner] ?? OverlayStyle.ownColor, 0.13), lift: 0.02);
+      GroundShapes.tile(out, h, p.x, p.y, OverlayStyle.c(tone(owner), 0.06), lift: 0.02);
       if (++n % 200 == 0) yield null;
     }
     yield null;
@@ -51,15 +52,15 @@ class TerritoryPlan extends OverlayPlan {
       if (other != null) (inner[other] ??= []).add(seg);
     }
     for (final segs in byOwner.values) {
-      GroundShapes.edges(out, h, segs, 0.14, shadow, lift: 0.02);
+      GroundShapes.edges(out, h, segs, 0.075, shadow, lift: 0.02);
       yield null;
     }
     for (final entry in byOwner.entries) {
-      GroundShapes.edges(out, h, entry.value, 0.08, OverlayStyle.c(colors[entry.key] ?? OverlayStyle.ownColor, 1), lift: 0.03);
+      GroundShapes.edges(out, h, entry.value, 0.045, OverlayStyle.c(tone(entry.key), 0.85), lift: 0.03);
       yield null;
     }
     for (final entry in inner.entries) {
-      GroundShapes.edges(out, h, entry.value, 0.035, OverlayStyle.c(colors[entry.key] ?? OverlayStyle.ownColor, 1), lift: 0.04);
+      GroundShapes.edges(out, h, entry.value, 0.022, OverlayStyle.c(tone(entry.key), 0.85), lift: 0.04);
       yield null;
     }
   }
