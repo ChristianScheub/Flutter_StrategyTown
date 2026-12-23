@@ -500,6 +500,24 @@ class _ChunkPainter {
 
   Offset _at(int x, int y, double u, double v) => IsoProjection.toBase(x + u, y + v, _surface(x, y, u, v));
 
+  /// Where two sides of a water tile that meet are land, the ground reaches
+  /// round the corner: no hard diamonds, and coasts without sharp steps.
+  void _banks(int x, int y) {
+    for (var i = 0; i < 4; i++) {
+      final cu = i == 1 || i == 2 ? 1 : 0, cv = i >= 2 ? 1 : 0;
+      final du = cu == 0 ? 1 : -1, dv = cv == 0 ? 1 : -1;
+      if (d.isWater(x - du, y) || d.isWater(x, y - dv)) continue;
+      final r = PlaceNoise.unit(x + cu, y + cv, 61);
+      Offset at(double a, double b) => _at(x, y, cu + du * a, cv + dv * b);
+      final color = _c(d.landCorner(x + cu, y + cv), d.cornerSeen(x + cu, y + cv));
+      final corner = at(0, 0);
+      final one = at(0.5 + 0.2 * r, 0), two = at(0, 0.66 - 0.2 * r);
+      final bend = at(0.12 + 0.12 * r, 0.24 - 0.12 * r);
+      things.tri(corner, one, bend, color);
+      things.tri(corner, bend, two, color);
+    }
+  }
+
   /// [argb] as the player sees it ([seen] 0: unexplored).
   int _c(int argb, double seen) => d.fog ? ColorMath.fog(argb, seen) : argb;
 
@@ -528,7 +546,7 @@ class _ChunkPainter {
       case TileType.mountain:
         _mountain(x, y, seen, bare: t.resourceType == null);
       case TileType.water:
-        break;
+        _banks(x, y);
     }
     if (stage == 0) {
       // Used up, but the tile keeps its kind and what can be built there:
@@ -765,34 +783,44 @@ class _ChunkPainter {
     }
   }
 
-  /// A rugged peak: a jagged ridge with two shoulders, lit faces to the
-  /// left and shaded ones to the right, a gully and, when [snow], a ragged
-  /// cap.
+  /// A mountain seen from the front, in one of three shapes: a sharp peak,
+  /// a ridge of two summits or a blunt crag. Slopes that rise from the left
+  /// are lit, falling ones shaded; with [snow] the high summits are white.
   void _peak(Offset c, double w, double height, bool snow, double seen, math.Random r) {
-    final apex = c + Offset((r.nextDouble() - 0.5) * w * 0.5, -height);
-    final left = c + Offset(-w, 0), right = c + Offset(w, 0), front = c + Offset(w * 0.08, w * 0.45);
-    things.ellipse(c + Offset(w * 0.4, w * 0.25), w * 1.25, w * 0.45, 0x38000000, segments: 10);
-    Offset on(Offset to, double f, double dx, double dy) => Offset.lerp(apex, to, f)! + Offset(dx, dy);
-    final la = on(left, 0.45, -r.nextDouble() * w * 0.14, -height * 0.08 * r.nextDouble());
-    final ra = on(right, 0.5, w * 0.12 * r.nextDouble(), -height * 0.1 * r.nextDouble());
-    final ridge = on(front, 0.5, (r.nextDouble() - 0.5) * w * 0.3, 0);
+    Offset at(double dx, double dy) =>
+        c + Offset((dx + (r.nextDouble() - 0.5) * 0.14) * w, -(dy + (r.nextDouble() - 0.5) * 0.08) * height);
+    final shape = r.nextInt(3);
+    // the skyline from the left foot to the right one
+    final sky = [
+      c + Offset(-w, 0),
+      ...switch (shape) {
+        0 => [at(-0.55, 0.42), at(-0.05, 1.0), at(0.45, 0.48)],
+        1 => [at(-0.45, 0.9), at(-0.1, 0.56), at(0.3, 0.74), at(0.62, 0.34)],
+        _ => [at(-0.6, 0.55), at(-0.3, 0.78), at(0.22, 0.7), at(0.55, 0.45)],
+      },
+      c + Offset(w, 0),
+    ];
+    final front = c + Offset(w * 0.08, w * 0.45);
+    final inner = c + Offset((r.nextDouble() - 0.5) * w * 0.3, -height * 0.3);
+    things.ellipse(c + Offset(w * 0.4, w * 0.25), w * 1.25, w * 0.45, 0x38000000, segments: 8);
     final lit = _c(0xFF948B7E, seen), mid = _c(0xFF7F776C, seen);
     final shade = _c(0xFF5D574F, seen), deep = _c(0xFF4C4741, seen);
-    things.tri(apex, la, ridge, lit);
-    things.tri(la, left, ridge, mid);
-    things.tri(left, front, ridge, lit);
-    things.tri(apex, ridge, ra, shade);
-    things.tri(ra, ridge, front, deep);
-    things.tri(ra, front, right, shade);
-    things.line(on(left, 0.2, w * 0.2, 0), on(left, 0.6, w * 0.3, height * 0.05), 0.8, _c(0x66413A33, seen));
-    if (snow) {
-      final white = _c(0xFFE6E9EC, seen), blue = _c(0xFFADB7C4, seen);
-      final s0 = on(left, 0.3, 0, 0), s1 = on(left, 0.2, w * 0.22, height * 0.1);
-      final s2 = on(front, 0.2, 0, 0), s3 = on(right, 0.22, -w * 0.2, height * 0.12), s4 = on(right, 0.32, 0, 0);
-      things.tri(apex, s0, s1, white);
-      things.tri(apex, s1, s2, white);
-      things.tri(apex, s2, s3, blue);
-      things.tri(apex, s3, s4, blue);
+    for (var i = 0; i + 1 < sky.length; i++) {
+      final rising = sky[i + 1].dy < sky[i].dy;
+      things.tri(sky[i], sky[i + 1], inner, rising ? (i.isEven ? lit : mid) : (i.isEven ? shade : deep));
+    }
+    things.tri(sky.first, inner, front, lit);
+    things.tri(inner, sky.last, front, shade);
+    if (!snow) return;
+    final white = _c(0xFFE6E9EC, seen), blue = _c(0xFFADB7C4, seen);
+    for (var i = 1; i + 1 < sky.length; i++) {
+      final top = sky[i];
+      // only on a summit high enough
+      if (top.dy > sky[i - 1].dy || top.dy > sky[i + 1].dy || c.dy - top.dy < height * 0.68) continue;
+      final a = Offset.lerp(top, sky[i - 1], 0.38)!, b = Offset.lerp(top, sky[i + 1], 0.38)!;
+      final m = Offset.lerp(top, inner, 0.34)!;
+      things.tri(top, a, m, white);
+      things.tri(top, m, b, blue);
     }
   }
 
@@ -842,19 +870,26 @@ class _ChunkPainter {
     }
     for (var i = 0; i < rows; i++) {
       final u = a + (i + 0.5) * (b - a) / rows;
-      final standing = i >= rows - ripe;
-      for (var k = 0; k < 5; k++) {
-        // ears lean and vary, so the rows are grain and not pegs
-        final wave = ((i * 5 + k * 3 + x + y) % 4) - 1.5;
-        final v = a + (k + 0.5 + wave * 0.12) * (b - a) / 5;
-        final p = _at(x, y, u, v);
-        if (standing) {
-          final top = p + Offset(wave * 0.7, -4.4 - wave.abs() * 0.5);
-          things.tri(p + const Offset(-1.9, 0.5), top, p + const Offset(1.9, 0.5), k.isEven ? grain : grainDark);
-          things.line(Offset.lerp(p, top, 0.55)!, top + Offset(wave * 0.3, -1.2), 1.0, grainLight);
-        } else {
+      if (i < rows - ripe) {
+        // a harvested row: short stubble
+        for (var k = 0; k < 4; k++) {
+          final p = _at(x, y, u, a + (k + 0.5) * (b - a) / 4);
           things.line(p, p + const Offset(0, -1.4), 0.8, stubble);
         }
+        continue;
+      }
+      // standing grain: a solid band with a side that casts its shade and a
+      // ragged edge of ears
+      const half = (b - a) / rows * 0.36, rise = Offset(0, -3.6);
+      final p0 = _at(x, y, u - half, a), p1 = _at(x, y, u - half, b);
+      final q0 = _at(x, y, u + half, a), q1 = _at(x, y, u + half, b);
+      things.quad(q0, q1, q1 + rise, q0 + rise, grainDark);
+      things.quad(p1, q1, q1 + rise, p1 + rise, grainDark);
+      things.quad(p0 + rise, p1 + rise, q1 + rise, q0 + rise, grain);
+      for (var k = 0; k < 4; k++) {
+        final v = a + (k + 0.2 + 0.6 * ((i + k + x + y) % 3) / 3) * (b - a) / 4;
+        final ear = _at(x, y, u, v) + rise;
+        things.line(ear, ear + const Offset(0.6, -2.2), 1.1, grainLight);
       }
     }
     // A sheaf at the edge once the harvest has begun.
