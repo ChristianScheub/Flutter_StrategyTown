@@ -7,6 +7,12 @@ import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../widgets/upgrade_payback_view.dart';
 
+/// The text for [key]: from the context when there is one, else English from the
+/// translation file (the static helpers are also used without a widget, e.g. in tests).
+String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
+    ? context.t(key, count: count, args: args)
+    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+
 /// What one of my buildings does, in a line under its name, and for farms,
 /// lumber camps and mines what they bring each round.
 class BuildingInfo extends StatelessWidget {
@@ -16,76 +22,78 @@ class BuildingInfo extends StatelessWidget {
   const BuildingInfo({super.key, required this.state, required this.building});
 
   /// What [type] does for its owner, in a few words.
-  static String role(BuildingType type) => switch (type) {
-        BuildingType.cityCenter => 'The heart of your city: trains units',
-        BuildingType.farm => 'Brings food every round',
-        BuildingType.lumberCamp => 'Brings wood every round',
-        BuildingType.mine => 'Brings stone and iron every round',
-        BuildingType.barracks => 'Trains soldiers, cheaper with each level',
-        BuildingType.defensiveTower => 'Shoots at enemies in range each round',
-        BuildingType.flakTower => 'Shoots down aircraft in range',
-        BuildingType.fortress => 'Strong defence; trains troops',
-        BuildingType.wall => 'Blocks the way for enemies',
-        BuildingType.library => 'Keeps your research. Up to 3: it is lost only when the last one is gone',
-        BuildingType.university => 'Researches one technology at a time',
-        BuildingType.market => 'Trades one resource for another',
-        BuildingType.harbour => 'Builds boats',
-        BuildingType.airfield => 'Builds and refuels aircraft',
-        BuildingType.dam => 'Lets land units cross the water',
-        BuildingType.warehouse => 'Stores goods',
-        BuildingType.sawmill => 'Raises the wood your lumber camps bring',
-        BuildingType.mill => 'Raises the food your farms bring',
-        BuildingType.masonsLodge => 'Raises the stone and iron your mines bring',
-        BuildingType.housing => 'Homes: 3 people per level, 1 more next to other housing',
-        BuildingType.greatLibrary => 'Landmark: every research takes a round less',
-        BuildingType.arena => 'Landmark: units trained in this city get 10 % more health',
-        BuildingType.granary => 'Landmark: your units eat 10 % less',
-        BuildingType.lighthouse => 'Landmark: boats cost 20 % less',
-        BuildingType.laserDefence => 'Reduces drone and missile damage to your targets within 3 tiles',
-        BuildingType.missileSilo => 'Trains and launches missiles',
-        BuildingType.manhattanProject => 'Required to train nuclear warheads at a missile silo',
-        BuildingType.missileDefence => 'Reduces missile damage within six tiles',
-        BuildingType.spaceCentre => 'Reveals the map to its owner every 20 rounds',
-        BuildingType.dataCentre => 'Hacks the research of another player (needs Cyber warfare)',
+  static String role(BuildingType type, [BuildContext? context]) => switch (type) {
+        BuildingType.cityCenter => _tr(context, 'buildingCard:roleCityCenter'),
+        BuildingType.farm => _tr(context, 'buildingCard:roleFarm'),
+        BuildingType.lumberCamp => _tr(context, 'buildingCard:roleLumberCamp'),
+        BuildingType.mine => _tr(context, 'buildingCard:roleMine'),
+        BuildingType.barracks => _tr(context, 'buildingCard:roleBarracks'),
+        BuildingType.defensiveTower => _tr(context, 'buildingCard:roleDefensiveTower'),
+        BuildingType.flakTower => _tr(context, 'buildingCard:roleFlakTower'),
+        BuildingType.fortress => _tr(context, 'buildingCard:roleFortress'),
+        BuildingType.wall => _tr(context, 'buildingCard:roleWall'),
+        BuildingType.library => _tr(context, 'buildingCard:roleLibrary'),
+        BuildingType.university => _tr(context, 'buildingCard:roleUniversity'),
+        BuildingType.market => _tr(context, 'buildingCard:roleMarket'),
+        BuildingType.harbour => _tr(context, 'buildingCard:roleHarbour'),
+        BuildingType.airfield => _tr(context, 'buildingCard:roleAirfield'),
+        BuildingType.dam => _tr(context, 'buildingCard:roleDam'),
+        BuildingType.warehouse => _tr(context, 'buildingCard:roleWarehouse'),
+        BuildingType.sawmill => _tr(context, 'buildingCard:roleSawmill'),
+        BuildingType.mill => _tr(context, 'buildingCard:roleMill'),
+        BuildingType.masonsLodge => _tr(context, 'buildingCard:roleMasonsLodge'),
+        BuildingType.housing => _tr(context, 'buildingCard:roleHousing'),
+        BuildingType.greatLibrary => _tr(context, 'buildingCard:roleGreatLibrary'),
+        BuildingType.arena => _tr(context, 'buildingCard:roleArena'),
+        BuildingType.granary => _tr(context, 'buildingCard:roleGranary'),
+        BuildingType.lighthouse => _tr(context, 'buildingCard:roleLighthouse'),
+        BuildingType.laserDefence => _tr(context, 'buildingCard:roleLaserDefence'),
+        BuildingType.missileSilo => _tr(context, 'buildingCard:roleMissileSilo'),
+        BuildingType.manhattanProject => _tr(context, 'buildingCard:roleManhattanProject'),
+        BuildingType.missileDefence => _tr(context, 'buildingCard:roleMissileDefence'),
+        BuildingType.spaceCentre => _tr(context, 'buildingCard:roleSpaceCentre'),
+        BuildingType.dataCentre => _tr(context, 'buildingCard:roleDataCentre'),
       };
 
   /// What makes [b] better or different where it stands: its neighbours,
   /// and whether it is a legacy building (null: nothing to say).
-  static String? placeNote(GameState state, Building b) {
+  static String? placeNote(GameState state, Building b, [BuildContext? context]) {
     final me = b.ownerID;
     final area = CityArea.of(state);
     if (area.isLegacy(b)) {
       return CityArea.cityOnly.contains(b.type)
-          ? 'Legacy: off the city tiles. It keeps working, but is not built like this again.'
-          : 'Legacy: on city tiles. It keeps working, but is not built like this again.';
+          ? _tr(context, 'buildingCard:legacyOffCity')
+          : _tr(context, 'buildingCard:legacyOnCity');
     }
     switch (b.type) {
       case BuildingType.university:
         return ResearchRules.universityNeighbourhood(state, me, b)
-            ? 'Library and housing next to it: research a round faster'
-            : 'Next to a library and housing it researches a round faster';
+            ? _tr(context, 'buildingCard:universityNear')
+            : _tr(context, 'buildingCard:universityFar');
       case BuildingType.market:
         final n = TradeRules.neighboursOf(state, me, b);
         return n > 0
-            ? '+$n for every 10 bought (housing or harbour next to it)'
-            : 'Housing or a harbour next to it: +1 for every 10 bought each';
+            ? _tr(context, 'buildingCard:marketBonus', args: {'n': n})
+            : _tr(context, 'buildingCard:marketNeeds');
       case BuildingType.mill:
       case BuildingType.sawmill:
       case BuildingType.masonsLodge:
         return ResearchRules.workshopAtEdge(state, b)
-            ? 'At the edge of the city, near its source: +5 %'
-            : 'At the city edge with its source 2 tiles away: +5 %';
+            ? _tr(context, 'buildingCard:workshopEdge')
+            : _tr(context, 'buildingCard:workshopInland');
       case BuildingType.barracks:
         return CityArea.hasNeighbour(state, me, b.position, BuildingType.housing)
-            ? 'Housing next to it: training 10 % cheaper'
+            ? _tr(context, 'buildingCard:barracksHousing')
             : null;
       case BuildingType.farm:
       case BuildingType.lumberCamp:
       case BuildingType.mine:
         final c = area.countrysideCityOf(me, b.position);
-        if (c == null) return 'Outpost: no city near, no bonus';
+        if (c == null) return _tr(context, 'buildingCard:outpost');
         final bonus = (CityArea.countrysideBonusFor(c.level) * 100).round();
-        return bonus > 0 ? 'Countryside of ${area.nameOf(c.id)}: +$bonus %' : 'Countryside of ${area.nameOf(c.id)}';
+        return bonus > 0
+            ? _tr(context, 'buildingCard:countrysideBonus', args: {'city': area.nameOf(c.id), 'bonus': bonus})
+            : _tr(context, 'buildingCard:countryside', args: {'city': area.nameOf(c.id)});
       default:
         return null;
     }
@@ -132,9 +140,9 @@ class BuildingInfo extends StatelessWidget {
           child: building is CityCenter
               ? CityFacts(state: state, city: building as CityCenter)
               : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(role(building.type),
+                  Text(role(building.type, context),
                       style: const TextStyle(color: HudStyle.muted, fontSize: 12.5, height: 1.3)),
-                  if (placeNote(state, building) case final note?)
+                  if (placeNote(state, building, context) case final note?)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(note,
@@ -176,14 +184,14 @@ class CityFacts extends StatelessWidget {
   const CityFacts({super.key, required this.state, required this.city});
 
   /// The facts as short lines (also for tests).
-  static List<String> lines(GameState state, CityCenter city) {
+  static List<String> lines(GameState state, CityCenter city, [BuildContext? context]) {
     final area = CityArea.of(state);
     final free = area.freeSitesOf(state, city.id).length;
     final sites = area.sitesOf(city.id);
     final people = area.peopleOf(state, city.id);
     final out = <String>[
-      '${CityArea.rankIn(state, city)} · Lv ${city.level}',
-      'City tiles: $free free of $sites',
+      _tr(context, 'buildingCard:rankLevel', args: {'rank': CityArea.rankIn(state, city), 'level': city.level}),
+      _tr(context, 'buildingCard:cityTiles', args: {'free': free, 'sites': sites}),
     ];
     // The next rank that needs people (the top rank only for the capital).
     var next = city.level + 1;
@@ -194,21 +202,22 @@ class CityFacts extends StatelessWidget {
     final barred = next >= CityArea.capitalLevel && capital != null && capital.id != city.id;
     final need = CityArea.peopleNeededFor(next);
     out.add(need > people && !barred
-        ? 'People $people · ${CityArea.rankOf(next)} needs $need'
-        : 'People $people');
+        ? _tr(context, 'buildingCard:peopleNeeds', args: {'people': people, 'rank': CityArea.rankOf(next), 'need': need})
+        : _tr(context, 'buildingCard:people', args: {'people': people}));
     final bonus = (CityArea.countrysideBonusFor(city.level) * 100).round();
-    out.add('Countryside +$bonus % (max ${(CityArea.countrysideBonusCap * 100).round()} %)');
+    out.add(_tr(context, 'buildingCard:countrysideMax',
+        args: {'bonus': bonus, 'max': (CityArea.countrysideBonusCap * 100).round()}));
     final slots = CityArea.landmarkSlotsFor(city.level);
     if (slots > 0) {
       final have = area.buildingsIn(state, city.id).where((b) => landmarkTypes.contains(b.type)).length;
-      out.add('Landmarks $have of $slots');
+      out.add(_tr(context, 'buildingCard:landmarks', args: {'have': have, 'slots': slots}));
     }
     return out;
   }
 
   @override
   Widget build(BuildContext context) {
-    final l = lines(state, city);
+    final l = lines(state, city, context);
     return Wrap(spacing: 10, runSpacing: 2, children: [
       for (var i = 0; i < l.length; i++)
         Text(l[i],
