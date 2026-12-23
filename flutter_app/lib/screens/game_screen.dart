@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ui3d/input/picked_building.dart';
+import '../ui3d/widgets/map_still.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../providers/scenario_providers.dart';
 import '../widgets/mini_map.dart';
@@ -324,6 +325,46 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   BuildContext get _dialogContext {
     final hud = _hudContext;
     return hud != null && hud.mounted ? hud : context;
+  }
+
+  /// The map built last and what it was built for.
+  Widget? _heldMap;
+  Object? _heldFor;
+
+  /// Counts what was changed on this screen itself (see [setState]) or in what the map is made of beside the game.
+  int _mapRevision = 0;
+
+  @override
+  void setState(VoidCallback fn) {
+    _mapRevision++;
+    super.setState(fn);
+  }
+
+  /// The map. While rounds run on their own ("Run N rounds") it is drawn once per round: the very same widget stays until the
+  /// round turns, and none of its inputs is worked out in between. What the player does (a selection, a view switched, a jump)
+  /// makes it anew; so does the end of the run, a stop, a take-over and the end of the game.
+  Widget _mapWhileRounds(GameState gameState, ResolvedSelection selection) {
+    final run = ref.watch(modeRunnerProvider).running && !gameState.isGameOver;
+    final madeFor = (
+      ref.watch(gameGenerationProvider),
+      gameState.turn,
+      gameState.currentPlayerId,
+      gameState.cameraPosition,
+      ref.watch(selectionProvider),
+      ref.watch(territoryLayerProvider),
+      ref.watch(landTintProvider),
+      ref.watch(landNamesProvider),
+      ref.watch(mapStyleProvider),
+      _mapRevision,
+      GameHud3D.mapInsetsFor(context),
+    );
+    final held = _heldMap;
+    final map = run && held != null && _heldFor == madeFor
+        ? held
+        : _mapOf(_gameMap(gameState, selection), gameState, selection);
+    _heldMap = map;
+    _heldFor = madeFor;
+    return MapStill(still: run, child: map);
   }
 
   /// The map in the style the player chose (More > Settings): the classic 3D map
@@ -1107,7 +1148,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           return GameHud3D(
             gameState: gameState,
             selection: selection,
-            map: _mapOf(_gameMap(gameState, selection), gameState, selection),
+            map: _mapWhileRounds(gameState, selection),
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
             modeChip: const ModeChip(),
             showCombatOdds: troop == null,
@@ -2198,6 +2239,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(sendBuildDraftProvider);
     ref.watch(armyRemindersProvider);
     ref.watch(wallPlanProvider);
+    // What the player picks for the map counts as a change of it, also while rounds run.
+    ref.listen(travelPickProvider, (_, __) => _mapRevision++);
+    ref.listen(planSitePickProvider, (_, __) => _mapRevision++);
+    ref.listen(buildSitePickProvider, (_, __) => _mapRevision++);
+    ref.listen(sendBuildDraftProvider, (_, __) => _mapRevision++);
+    ref.listen(autoHarvestProvider, (_, __) => _mapRevision++);
+    ref.listen(wallPlanProvider, (_, __) => _mapRevision++);
 
     // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
     // states of the start, so the screen reads the finished game.)
