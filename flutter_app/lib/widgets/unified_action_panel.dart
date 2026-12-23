@@ -6,6 +6,7 @@ import 'demolish_confirm.dart';
 import 'market_panel.dart';
 import '../utils/amounts.dart';
 import '../l10n/app_texts.dart';
+import '../l10n/engine_labels.dart';
 
 class ActionPanel extends StatelessWidget {
   final GameState gameState;
@@ -209,7 +210,7 @@ class ActionPanel extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           child: Text(
             base != null
-                ? context.t('unifiedActionPanel:fuelAirbase', args: {'base': base.text, 'range': unit.spec.fuel, 'slack': slack})
+                ? context.t('unifiedActionPanel:fuelAirbase', args: {'base': airBaseText(base), 'range': unit.spec.fuel, 'slack': slack})
                 : away == null
                 ? context.t('unifiedActionPanel:fuelNoAirfield')
                 : context.t('unifiedActionPanel:fuelRange', args: {'range': unit.spec.fuel, 'away': away}) +

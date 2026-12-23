@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/engine_labels.dart';
+
 /// The difficulty a computer player plays on, for the diplomacy views.
 class AiLevelLabel {
   AiLevelLabel._();
@@ -17,7 +19,7 @@ class AiLevelLabel {
 
   /// The level as the name of a player kind: "Hard AI", "Medium AI", and
   /// "Adaptive AI" (whose label says it already) as it is.
-  static String kind(AiDifficulty level) => level.label.endsWith('AI') ? level.label : '${level.label} AI';
+  static String kind(AiDifficulty level) => aiKindText(level);
 
   /// A small chip "AI: Medium" ("Adaptive AI" as it is) with the level's description as tooltip, or
   /// nothing for a human player.
@@ -27,11 +29,11 @@ class AiLevelLabel {
     if (level == null) return null;
     return Tooltip(
       key: ValueKey('ai-level-$playerId'),
-      message: level.description,
+      message: aiDifficultyDescription(level),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(10)),
-        child: Text(level.label.endsWith('AI') ? level.label : 'AI: ${level.label}',
+        child: Text(aiChipText(level),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w600)),

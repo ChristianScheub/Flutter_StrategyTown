@@ -20,6 +20,7 @@ export 'game/diplomacy.dart';
 export 'game/diplomacy_factors.dart';
 export 'game/game_events.dart';
 export 'game/game_setup.dart';
+export 'game/text_ref.dart';
 export 'buildings/airfield.dart';
 export 'buildings/missile_silo.dart';
 export 'buildings/flak_tower.dart';
