@@ -67,6 +67,41 @@ void main() {
     });
   });
 
+  group('diagonals and towers', () {
+    const ne = WallPlan.northEast, sw = WallPlan.southWest;
+
+    test('a wall running across corners: a post and arms to the corners', () {
+      expect(show(ne | sw), 'post@0,arm@0d,arm@2d');
+      expect(WallPlan.piecesFor(ne).map((p) => p.reach).last, closeTo(0.7071, 1e-4));
+    });
+
+    test('an arm runs on into a tower', () {
+      final pieces = WallPlan.piecesFor(e | w, towers: e);
+      expect(pieces.join(','), 'post@0,arm@0,arm@2');
+      expect(pieces[1].reach, greaterThan(0.5));
+      expect(pieces[2].reach, 0.5);
+    });
+
+    test('a corner counts only if the sides beside it do not join', () {
+      final owned = {(4, 2): 'me', (4, 3): 'me', (2, 4): 'me'};
+      final mask = WallPlan.maskAt(3, 3, 'me', (x, y) => owned[(x, y)]);
+      expect(mask, WallPlan.east | WallPlan.southWest);
+    });
+
+    test('walls join the towers of their owner', () {
+      final wall = Building.create(BuildingType.wall, const Position(x: 5, y: 5), ownerID: 'me');
+      final tower = Building.create(BuildingType.defensiveTower, const Position(x: 6, y: 4), ownerID: 'me');
+      final tiles = WallPlan.select(
+        buildings: [wall, tower],
+        enemyBuildings: const [],
+        center: const Position(x: 5, y: 5),
+        radius: 5,
+      );
+      expect(tiles.single.mask, WallPlan.northEast);
+      expect(tiles.single.towers, WallPlan.northEast);
+    });
+  });
+
   group('maskAt', () {
     test('reads the four sides', () {
       final owned = {(3, 2): 'me', (4, 3): 'me', (3, 4): 'foe'};

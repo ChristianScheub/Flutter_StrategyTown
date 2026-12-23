@@ -116,7 +116,7 @@ class WallsLayer implements SceneLayer {
     for (final t in tiles) {
       final color = OwnerTint.tone(owners.of(t.ownerId, own: t.own), t.dimmed);
       _colors[t.id] = color;
-      _wanted[t.id] = '${t.mask}|${color.toArgb32()}|${t.dimmed}';
+      _wanted[t.id] = '${t.mask}|${t.towers}|${color.toArgb32()}|${t.dimmed}';
     }
     _pos = {for (final t in tiles) t.id: math.Point(t.x, t.y)};
   }
@@ -132,7 +132,9 @@ class WallsLayer implements SceneLayer {
     final root = Node();
     final color = _colors[id]!;
     var any = false;
-    for (final piece in WallPlan.piecesFor(tile.mask)) {
+    double ground(num x, num z) => TerrainHeight.at(tiles, x.toDouble(), z.toDouble());
+    final here = ground(tile.x, tile.y);
+    for (final (piece, rise, lift) in _fit(tile, ground, here)) {
       final entry = _entry(piece.kind);
       Node? model;
       try {
@@ -142,7 +144,7 @@ class WallsLayer implements SceneLayer {
       }
       if (model == null) continue;
       _ownerTint.apply(model, entry?.ownerMaterial, color);
-      root.add(Node(localTransform: vm.Matrix4.rotationY(piece.angle))..add(model));
+      root.add(Node(localTransform: pieceTransform(piece, rise: rise, lift: lift))..add(model));
       any = true;
     }
     _pending.remove(id);
@@ -164,6 +166,51 @@ class WallsLayer implements SceneLayer {
     scene.add(shown);
     _nodes[id] = shown;
     _keys[id] = key;
+  }
+
+  /// The pieces of [tile] with how much each climbs towards its far end and how
+  /// far it is raised, so that two walls meet at the same height on a slope.
+  List<(WallPiece, double, double)> _fit(WallTile tile, double Function(num x, num z) ground, double here) {
+    double endOf(int quarter, {bool diagonal = false, double reach = WallPiece.half}) {
+      final i = quarter + (diagonal ? 4 : 0);
+      final (dx, dy) = WallPlan.sides[i];
+      final distance = diagonal ? math.sqrt2 : 1.0;
+      return (ground(tile.x + dx, tile.y + dy) - here) * math.min(reach / distance, 1.0);
+    }
+
+    final out = <(WallPiece, double, double)>[];
+    for (final p in WallPlan.piecesFor(tile.mask, towers: tile.towers)) {
+      switch (p.kind) {
+        case WallPieceKind.arm:
+          out.add((p, endOf(p.quarterTurns, diagonal: p.diagonal, reach: p.reach), 0));
+        case WallPieceKind.straight:
+          final a = endOf(p.quarterTurns), b = endOf(p.quarterTurns + 2);
+          out.add((p, a - b, (a + b) / 2));
+        case WallPieceKind.end:
+          final rise = endOf(p.quarterTurns);
+          if (rise.abs() < 0.03) {
+            out.add((p, 0, 0));
+          } else {
+            out.add((const WallPiece(WallPieceKind.post), 0, 0));
+            out.add((WallPiece(WallPieceKind.arm, p.quarterTurns), rise, 0));
+          }
+        case WallPieceKind.post:
+        case WallPieceKind.gate:
+          out.add((p, 0, 0));
+      }
+    }
+    return out;
+  }
+
+  /// Where a piece sits on its tile: turned, stretched to its reach, sheared to
+  /// climb [rise] over its length (walls stay upright) and raised by [lift].
+  static vm.Matrix4 pieceTransform(WallPiece piece, {double rise = 0, double lift = 0}) {
+    final stretch = piece.reach / WallPiece.half;
+    final length = piece.kind == WallPieceKind.straight ? 1.0 : piece.reach;
+    final shear = vm.Matrix4.identity()
+      ..setEntry(1, 0, rise / length)
+      ..setEntry(1, 3, lift);
+    return vm.Matrix4.rotationY(piece.angle) * shear * vm.Matrix4.diagonal3Values(stretch, 1, 1);
   }
 
   /// A grey block for a wall whose models did not load.
