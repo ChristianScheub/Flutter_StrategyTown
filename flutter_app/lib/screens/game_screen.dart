@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../ui3d/input/picked_building.dart';
 import '../ui3d/widgets/map_still.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../providers/scenario_providers.dart';
@@ -379,12 +378,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         frame: _walls.frame,
         covered: _mapCover,
         defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
-            selected: selection.pickedBuilding,
+            selected: selection.selectedBuilding,
             all: _defenseView,
             unit: selection.selectedUnit,
             moves: map.validMovePositions),
         cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
-            unit: selection.selectedUnit, building: selection.pickedBuilding, pickFor: _sitePick(gameState)),
+            unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
         // The borders of the land the player knows: its perceived buildings, where it has been.
         territory: ref.watch(territoryLayerProvider)
             ? TerritoryView.of(_known(gameState), gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp)
@@ -1207,13 +1206,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
               onClose: controller.clearSelection,
               onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
-              onMoveCapital: () => _moveCapital(gameState, selection.pickedBuilding),
+              onMoveCapital: () => _moveCapital(gameState, selection.selectedBuilding),
               onCyber: () => CyberWindow.show(_dialogContext),
-              onPlan: selection.pickedBuilding is CityCenter && selection.pickedBuilding!.ownerID == gameState.currentPlayerId
-                  ? () => PlanWindow.show(_dialogContext, selection.pickedBuilding!.id)
+              onPlan: selection.selectedBuilding is CityCenter && selection.selectedBuilding!.ownerID == gameState.currentPlayerId
+                  ? () => PlanWindow.show(_dialogContext, selection.selectedBuilding!.id)
                   : null,
               onAutoRepair: (on) {
-                final b = selection.pickedBuilding;
+                final b = selection.selectedBuilding;
                 if (b != null) controller.dispatch(SetAutoRepair(gameState.currentPlayerId, b.id, on));
               },
               preview: _ghost,
@@ -1614,7 +1613,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// Every wall of the row the selected wall belongs to goes up one level.
   void _upgradeWallRow(GameState state, ResolvedSelection selection) {
-    final wall = selection.pickedBuilding;
+    final wall = selection.selectedBuilding;
     if (wall == null) return;
     final controller = ref.read(gameControllerProvider);
     final chain = WallChain.of(state, state.currentPlayerId, wall);
