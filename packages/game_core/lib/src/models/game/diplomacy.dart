@@ -226,6 +226,26 @@ class Incident extends Equatable {
   List<Object?> get props => [kind, actor, victim, turn, justified];
 }
 
+/// The pledge of [member] to stand with others against [target], a player who pulls ahead of everybody (see
+/// `CoalitionRules`). Public: everybody sees it.
+class CoalitionPledge extends Equatable {
+  final String member;
+  final String target;
+
+  /// The round it was given.
+  final int since;
+
+  const CoalitionPledge(this.member, this.target, this.since);
+
+  Map<String, dynamic> toJson() => {'member': member, 'target': target, 'since': since};
+
+  factory CoalitionPledge.fromJson(Map<String, dynamic> json) =>
+      CoalitionPledge(json['member'] as String, json['target'] as String, json['since'] as int? ?? 0);
+
+  @override
+  List<Object?> get props => [member, target, since];
+}
+
 /// Who stands how to whom, the open proposals, and who broke an alliance.
 class Diplomacy extends Equatable {
   /// Rounds a non-aggression pact lasts (then it becomes peace).
@@ -266,6 +286,9 @@ class Diplomacy extends Equatable {
   /// Technologies that changed hands lately, oldest first (see [TechTransfer]).
   final List<TechTransfer> techTransfers;
 
+  /// Who has pledged to stand against a leader, oldest first; at most one pledge per player.
+  final List<CoalitionPledge> pledges;
+
   const Diplomacy({
     this.defaultStatus = DiplomaticStatus.peace,
     this.relations = const {},
@@ -275,7 +298,16 @@ class Diplomacy extends Equatable {
     this.incidents = const [],
     this.deals = const [],
     this.techTransfers = const [],
+    this.pledges = const [],
   });
+
+  /// The pledge [member] has given, or null.
+  CoalitionPledge? pledgeOf(String member) {
+    for (final p in pledges) {
+      if (p.member == member) return p;
+    }
+    return null;
+  }
 
   static String key(String a, String b) =>
       (_keys[a] ??= {})[b] ??= a.compareTo(b) <= 0 ? '$a|$b' : '$b|$a';
@@ -347,6 +379,7 @@ class Diplomacy extends Equatable {
     List<Incident>? incidents,
     List<Deal>? deals,
     List<TechTransfer>? techTransfers,
+    List<CoalitionPledge>? pledges,
   }) =>
       Diplomacy(
         defaultStatus: defaultStatus ?? this.defaultStatus,
@@ -357,6 +390,7 @@ class Diplomacy extends Equatable {
         incidents: incidents ?? this.incidents,
         deals: deals ?? this.deals,
         techTransfers: techTransfers ?? this.techTransfers,
+        pledges: pledges ?? this.pledges,
       );
 
   Diplomacy withRelation(String a, String b, Relation r) =>
@@ -371,6 +405,7 @@ class Diplomacy extends Equatable {
         if (incidents.isNotEmpty) 'incidents': [for (final i in incidents) i.toJson()],
         if (deals.isNotEmpty) 'deals': [for (final d in deals) d.toJson()],
         if (techTransfers.isNotEmpty) 'techTransfers': [for (final t in techTransfers) t.toJson()],
+        if (pledges.isNotEmpty) 'pledges': [for (final p in pledges) p.toJson()],
       };
 
   factory Diplomacy.fromJson(Map<String, dynamic>? json) {
@@ -396,9 +431,13 @@ class Diplomacy extends Equatable {
       techTransfers: [
         for (final t in (json['techTransfers'] as List? ?? const [])) TechTransfer.fromJson(t as Map<String, dynamic>),
       ],
+      pledges: [
+        for (final p in (json['pledges'] as List? ?? const [])) CoalitionPledge.fromJson(p as Map<String, dynamic>),
+      ],
     );
   }
 
   @override
-  List<Object?> get props => [defaultStatus, relations, proposals, consent, traitors, incidents, deals, techTransfers];
+  List<Object?> get props =>
+      [defaultStatus, relations, proposals, consent, traitors, incidents, deals, techTransfers, pledges];
 }

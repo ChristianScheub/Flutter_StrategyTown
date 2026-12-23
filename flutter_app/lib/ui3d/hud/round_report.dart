@@ -184,6 +184,7 @@ class RoundReport {
     out.addAll(researchNews(before, after, me));
     out.addAll(rankNews(before, after, me));
     out.addAll(_diplomacyNews(before, after, me));
+    out.addAll(coalitionNews(before, after, me));
     out.addAll(borderNews(before, after, me, visible: visible));
     out.addAll(stealthNews(before, after, me, visible: visible));
     out.addAll(landNews(before, after, me));
@@ -405,6 +406,47 @@ class RoundReport {
       out.add(ReportEntry(ReportSection.needsYou, Icons.exit_to_app, HudStyle.gold,
           'The right of passage with $name ends in $left ${left == 1 ? 'round' : 'rounds'}: troops that stay are moved out',
           needs: true));
+    }
+    return out;
+  }
+
+  /// The coalition against a leader: who joined or left one, and who of it went to war on me. One against me needs the
+  /// player (it is the warning, so the report opens by itself), with the round from which war may follow. Only a display.
+  static List<ReportEntry> coalitionNews(GameState before, GameState after, String me) {
+    final was = before.diplomacy.pledges, now = after.diplomacy.pledges;
+    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    final out = <ReportEntry>[];
+    final joined = [
+      for (final p in now)
+        if (p.member != me && !was.contains(p)) p,
+    ];
+    for (final target in {for (final p in joined) p.target}) {
+      final fresh = joined.where((p) => p.target == target).toList();
+      final names = fresh.map((p) => name(p.member)).join(' and ');
+      if (target == me) {
+        final from = fresh.map((p) => p.since).reduce((a, b) => a < b ? a : b) + CoalitionRules.noticeRounds;
+        out.add(ReportEntry(ReportSection.needsYou, Icons.groups, HudStyle.bad,
+            '$names joined a coalition against you · war may follow from round $from', needs: true));
+      } else {
+        out.add(ReportEntry(
+            ReportSection.done, Icons.groups, HudStyle.gold, '$names joined a coalition against ${name(target)}'));
+      }
+    }
+    for (final p in was) {
+      if (p.member == me) continue;
+      if (now.contains(p)) {
+        if (p.target != me ||
+            before.diplomacy.status(me, p.member) == DiplomaticStatus.war ||
+            after.diplomacy.status(me, p.member) != DiplomaticStatus.war) {
+          continue;
+        }
+        out.add(ReportEntry(ReportSection.needsYou, Icons.groups, HudStyle.bad,
+            '${name(p.member)} of the coalition against you is now at war with you', needs: true));
+      } else if (!after.isEliminated(p.member) && !after.isEliminated(p.target)) {
+        final against = p.target == me ? 'you' : name(p.target);
+        out.add(ReportEntry(
+            ReportSection.done, Icons.group_off, HudStyle.good, '${name(p.member)} left the coalition against $against'));
+      }
     }
     return out;
   }

@@ -53,6 +53,20 @@ void main() {
     expect(told.last.citySpacing, CitySpacing.wide);
   });
 
+  testWidgets('the coalition against a leader is on, names the levels that join it and can be switched off',
+      (tester) async {
+    String help() => tester.widget<Text>(find.byKey(const ValueKey('coalitions-help'))).data!;
+    final told = await open(tester, const GameSetup());
+    expect(help(), contains('computer players on Hard'));
+    expect(help(), isNot(contains('Medium')));
+    await tester.tap(row('coalitions', 'Off'));
+    expect(told.single.coalitions, isFalse);
+    await open(tester, told.single);
+    expect(help(), startsWith('Off:'));
+    await open(tester, const GameSetup(), hidden: {SetupOption.coalitions});
+    expect(find.byKey(const ValueKey('coalitions-help')), findsNothing);
+  });
+
   testWidgets('has no row for an option that is hidden', (tester) async {
     await open(tester, const GameSetup(events: EventFrequency.normal), hidden: {SetupOption.worldStyle, SetupOption.sky});
     expect(find.byKey(const ValueKey('world-help')), findsNothing);

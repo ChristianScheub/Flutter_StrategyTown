@@ -17,6 +17,13 @@ Very hard has the head start plus one tile of sight; Medium has the head start w
 Levers that do nothing measurable: coordination and tactics. Levers that work: the ambition
 packages (strategic army from 0.5; land grab, tower extras, keep up, war aims at 0.8) and the head start.
 
+## Coalition against the leader
+
+On for Hard, Very hard and the Adaptive AI (`AiProfile.coalitions`), and only in a game with the match option
+`coalitions` (on by default for new games, off for saves made before it). Rules: `rules/coalition_rules.dart`;
+what the computer players do with them: `diplomacy_module.dart`. Why and how:
+[the decision note](../decisions/2026-12-23-coalition-against-the-leader.md).
+
 ## Styles (doctrines)
 
 Any rule level can play any style (menu), except the Adaptive AI which chooses itself. A chosen style

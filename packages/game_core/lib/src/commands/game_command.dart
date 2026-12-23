@@ -231,6 +231,14 @@ class Respond extends GameCommand {
   String get type => 'respond';
 }
 
+/// [playerId] pledges to stand against [target], a player who pulls ahead of everybody (see `CoalitionRules`).
+class JoinCoalition extends GameCommand {
+  final String target;
+  const JoinCoalition(super.playerId, this.target);
+  @override
+  String get type => 'joinCoalition';
+}
+
 /// [playerId] leaves its alliance (peace with the allies, not war).
 class LeaveAlliance extends GameCommand {
   const LeaveAlliance(super.playerId);

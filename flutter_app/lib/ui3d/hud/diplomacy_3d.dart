@@ -343,6 +343,7 @@ class Diplomacy3D extends ConsumerWidget {
                               HudStyle.bad,
                               'No city and no settler: ${state.roundsToTakeCity(me)} rounds left to take a city.',
                             ),
+                          ..._coalitions(state, me, name),
                           _reputation(state, me),
                           if (offers.isNotEmpty) ...[
                             _heading('Offers to you'),
@@ -389,6 +390,25 @@ class Diplomacy3D extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Who stands together against whom. One against me says from when war may follow.
+  List<Widget> _coalitions(GameState state, String me, String Function(String) name) {
+    final pledges = state.diplomacy.pledges;
+    return [
+      for (final target in {for (final p in pledges) p.target})
+        KeyedSubtree(
+          key: ValueKey('coalition-$target'),
+          child: () {
+            final members = pledges.where((p) => p.target == target).toList();
+            final names = members.map((p) => p.member == me ? 'you' : name(p.member)).join(' and ');
+            if (target != me) return _banner(Icons.groups, HudStyle.gold, 'Coalition against ${name(target)}: $names');
+            final from = members.map((p) => p.since).reduce(math.min) + CoalitionRules.noticeRounds;
+            final warning = state.turn < from ? ' · war may follow from round $from' : '';
+            return _banner(Icons.groups, HudStyle.bad, 'Coalition against you: $names$warning');
+          }(),
+        ),
+    ];
   }
 
   /// "Your reputation: trustworthy / -23".

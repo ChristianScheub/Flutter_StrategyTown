@@ -4,6 +4,7 @@ import '../models/game/game_events.dart' show Expulsion;
 import '../models/units/unit.dart';
 import '../models/game/game_state.dart';
 import 'action_result.dart';
+import 'coalition_rules.dart';
 import 'research_rules.dart';
 import 'diplomacy_deals.dart';
 import 'territory.dart';
@@ -402,7 +403,9 @@ class DiplomacyRules {
         if (_known(settled, d.a) && _known(settled, d.b)) ..._overstayOf(d, expelled, aged.turn),
     ];
     final quiet = passageEnded;
-    return _incidents(settled, {for (final e in expelled) e.unitId, ...covertMoved}, [...overstays, ...covertIncidents], quiet);
+    // Last: the pledges against a leader that is no longer one (cities may have changed hands this round).
+    return CoalitionRules.endOfRound(
+        _incidents(settled, {for (final e in expelled) e.unitId, ...covertMoved}, [...overstays, ...covertIncidents], quiet));
   }
 
   /// The offences of the end of the passage [deal]: for each side whose combat units (commanders excluded) were moved out of the

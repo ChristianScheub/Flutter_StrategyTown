@@ -93,6 +93,7 @@ ActionResult _apply(GameState state, GameCommand command) {
     ChooseEventOption c => EventRules.choose(state, c.playerId, c.eventKey, c.option),
     Respond c => DiplomacyRules.respond(state, c.playerId, c.from, c.accept),
     LeaveAlliance c => DiplomacyRules.leaveAlliance(state, c.playerId),
+    JoinCoalition c => CoalitionRules.join(state, c.playerId, c.target),
     StealTechnology c => EspionageRules.steal(state, c.playerId, c.spyId, c.techId),
     Hack c => CyberRules.hack(state, c.playerId, c.target),
   };

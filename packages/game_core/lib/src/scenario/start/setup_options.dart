@@ -21,6 +21,14 @@ abstract final class SetupOptions {
     return s.researchVictory == enabled ? s : s.copyWith(researchVictory: enabled);
   }
 
+  /// Coalitions against a leader on or off (off forgets the pledges given).
+  static GameState coalitions(GameState s, bool on) {
+    if (s.coalitions == on) return s;
+    return on
+        ? s.copyWith(coalitions: true)
+        : s.copyWith(coalitions: false, diplomacy: s.diplomacy.copyWith(pledges: const []));
+  }
+
   /// How often random events happen.
   static GameState eventFrequency(GameState s, EventFrequency f) => s.eventFrequency == f ? s : s.copyWith(eventFrequency: f);
 
@@ -35,6 +43,7 @@ abstract final class SetupOptions {
   static GameState applyTo(GameState s, StartOptions options) {
     var next = fogOfWar(s, options.fogOfWar);
     next = researchVictory(next, options.researchVictory);
+    next = coalitions(next, options.coalitions);
     next = cityGap(next, options.cityGap);
     next = eventFrequency(next, options.events);
     return skyFrequency(next, options.sky);
