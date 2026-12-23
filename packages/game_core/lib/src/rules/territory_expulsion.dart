@@ -36,13 +36,9 @@ abstract final class TerritoryExpulsion {
     // Who is aboard is only asked about the few units on closed land: every command that moves a border looks at all of them.
     Set<String>? aboard;
     final stranded = <int>[];
-    // Units of one owner stand together in the list: the last one's land is kept at hand.
-    String? owner;
-    var theirs = ClosedLand.none;
     for (var i = 0; i < state.units.length; i++) {
       final u = state.units[i];
-      if (!identical(u.ownerID, owner)) theirs = closed(owner = u.ownerID);
-      if (!theirs.closedAt(u.position.x, u.position.y)) continue;
+      if (!closed(u.ownerID).closedAt(u.position.x, u.position.y)) continue;
       if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
       if (u.spec.stealth != null && !passageEnded.contains(Diplomacy.key(u.ownerID, land.ownerIdAt(u.position.x, u.position.y)!))) continue;
       stranded.add(i);
