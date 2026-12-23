@@ -166,6 +166,17 @@ void main() {
       expect(DiplomacyRules.statusOf(next, 'a', 'd'), DiplomaticStatus.peace);
     });
 
+    test('it starts no war on another who trails the same leader', () {
+      final base = world(turn: 70, soldiers: {'a': 30, 'b': 10});
+      // b has taken cities of a: reason enough for a war on it, but for the runaway.
+      final hated = base.copyWith(
+          diplomacy: base.diplomacy.copyWith(
+              incidents: [for (var i = 0; i < 4; i++) const Incident(IncidentKind.cityTaken, 'b', 'a', 65)]));
+      final alone = play(hated, 'a', hard.copyWith(coalitions: false));
+      expect(DiplomacyRules.statusOf(alone, 'a', 'b'), DiplomaticStatus.war);
+      expect(DiplomacyRules.statusOf(play(hated, 'a', hard, memory: against()), 'a', 'b'), DiplomaticStatus.peace);
+    });
+
     test('two who trail it and are at war with each other make peace at once', () {
       var s = relation(world(turn: 56), 'a', 'b', DiplomaticStatus.war, 55);
       s = play(s, 'a', hard);

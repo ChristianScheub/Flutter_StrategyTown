@@ -984,7 +984,7 @@ class DiplomacyModule {
     final target = forLeader
         ? _coalitionWarTarget()
         : _allyWarTarget() ?? _planTarget() ?? _targetFromBoredom() ?? _revengeTarget() ?? targetWhenTheChanceComes();
-    if (target == null || atWar.contains(target)) return;
+    if (target == null || atWar.contains(target) || _standsWithMe(target) && !_hardlyCounts(target)) return;
     // No war on a friend, unless it is the last one left.
     if (_remembers && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {
       return;
