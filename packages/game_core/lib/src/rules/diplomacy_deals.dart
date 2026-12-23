@@ -1,9 +1,12 @@
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
+import '../models/map/tile_map.dart';
+import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
 import '../models/resource/resources_collection.dart';
 import 'tech_trade_rules.dart';
+import 'research_rules.dart';
 import 'upkeep_rules.dart';
 import 'action_result.dart';
 
@@ -47,9 +50,25 @@ class DealRules {
   }
 
   /// What [player] gets of [type] each round from its buildings (before upkeep).
-  static int roundYield(GameState state, String player, ResourceType type) => type == ResourceType.food
-      ? UpkeepRules.foodIncome(state, player)
-      : state.collectResourcesForPlayer(player, ResourcesCollection.empty()).getAmount(type);
+  static int roundYield(GameState state, String player, ResourceType type) =>
+      type == ResourceType.food ? UpkeepRules.foodIncome(state, player) : _materialsOf(state, player).getAmount(type);
+
+  /// The yield of [player] for every resource but food (every trade cap asks for it), kept per list of buildings, player,
+  /// map (the countryside of the cities) and yield multipliers. Food depends on the weather as well and is not read from it.
+  static ResourcesCollection _materialsOf(GameState state, String player) {
+    // All three are asked every time, in the order of the collection itself.
+    ResearchRules.yieldMultiplier(state, player, YieldKind.food);
+    final wood = ResearchRules.yieldMultiplier(state, player, YieldKind.wood);
+    final minerals = ResearchRules.yieldMultiplier(state, player, YieldKind.minerals);
+    final kept = _materials[state.buildings] ??= {};
+    final known = kept[player];
+    if (known != null && identical(known.$1, state.map) && known.$2 == wood && known.$3 == minerals) return known.$4;
+    final yields = state.collectResourcesForPlayer(player, ResourcesCollection.empty());
+    kept[player] = (state.map, wood, minerals, yields);
+    return yields;
+  }
+
+  static final Expando<Map<String, (TileMap, double, double, ResourcesCollection)>> _materials = Expando();
 
   /// The most of [type] that [giver] may move per round in a trade:
   /// [maxTradePerRound], or [tradeIncomeFactor] times its yield of [type] per
