@@ -163,6 +163,31 @@ void main() {
     });
   });
 
+  group('a building list that differs in nothing a detector reads keeps the scan', () {
+    GameState replaced(GameState s, Building b) {
+      final list = s.buildings.sublist(0)..[0] = b;
+      ListChanges.replaced(list, s.buildings, [0]);
+      return s.copyWith(buildings: list);
+    }
+
+    test('an upgraded or hit building: no new scan; another owner or tile: a new one', () {
+      final harbour = Building.create(BuildingType.harbour, pos(-12, 0), ownerID: me);
+      final real = sea(units: [unit(UnitType.destroyer, 0, 0, me), unit(UnitType.submarine, 9, 0, foe)], buildings: [harbour]);
+      final side = {me};
+      final before = StealthRules.concealedFrom(real, side);
+      expect(before, hasLength(1));
+      expect(Perception.perceptionScans, 1);
+      for (final b in [harbour.upgrade(), harbour.copyWith(currentHealth: 1)]) {
+        expect(identical(StealthRules.concealedFrom(replaced(real, b), side), before), isTrue);
+        expect(Perception.perceptionScans, 1);
+      }
+      StealthRules.concealedFrom(replaced(real, harbour.copyWith(ownerID: foe)), side);
+      expect(Perception.perceptionScans, 2);
+      StealthRules.concealedFrom(replaced(real, harbour.copyWith(position: pos(9, 1))), side);
+      expect(Perception.perceptionScans, 3);
+    });
+  });
+
   group('the tracker oracle over seeded random walks with submarines', () {
     // Both sides move ships and submarines at random on a sea with a harbour or two; every answer of the tracker is compared with
     // `Perception.of` (`PerceptionTracker.check`), the kept concealed set with one worked out from scratch (`StealthRules`), and the
