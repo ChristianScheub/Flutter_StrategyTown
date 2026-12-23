@@ -23,12 +23,4 @@ abstract final class ResourceLook {
       ResourceType.stone || ResourceType.food => 25,
     };
   }
-
-  /// What the player gets there, in words for numbers on the map.
-  static String name(ResourceType type) => switch (type) {
-        ResourceType.wood => 'wood',
-        ResourceType.stone => 'stone',
-        ResourceType.iron => 'iron',
-        ResourceType.food => 'food',
-      };
 }

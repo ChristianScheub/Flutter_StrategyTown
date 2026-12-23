@@ -16,6 +16,7 @@ import 'income_view.dart';
 import 'weather_report.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
 
 /// The statistics over the 3D map: the ranking with the score split into its
@@ -792,7 +793,6 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     ResourceType.food: Icons.grass,
   };
 
-  static String _resourceName(ResourceType r) => '${r.name[0].toUpperCase()}${r.name.substring(1)}';
 
   /// The buildings that bring in [r].
   static List<BuildingType> _producers(ResourceType r) => switch (r) {
@@ -815,7 +815,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
           Expanded(
             child: _pill(
               key: ValueKey('stats-resource-${t.name}'),
-              label: _resourceName(t),
+              label: t.nameIn(context),
               selected: t == r,
               compact: true,
               leading: Icon(_resourceIcons[t], size: 16, color: t == r ? const Color(0xFF241A08) : _resourceColors[t]),
@@ -839,7 +839,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
           r == ResourceType.food
               ? context.t('stats:foodNote')
               : context.t('stats:producersNote', args: {
-                  'producers': _producers(r).map((b) => BuildingSpecs.of(b).name.toLowerCase()).join(' and '),
+                  'producers': [for (final b in _producers(r)) inSentence(context, b.nameIn(context, count: 2))]
+                      .join(context.t('common:and')),
                 }),
           style: const TextStyle(color: HudStyle.muted, fontSize: 12, height: 1.35),
         ),
@@ -853,7 +854,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     String nameOf(String id) => _name(id);
     final wide = MediaQuery.sizeOf(context).width >= 900;
     return [
-      _heading(context.t('stats:incomeStatement', args: {'resource': _resourceName(r).toLowerCase()}), trailing: context.t('stats:perRound')),
+      _heading(context.t('stats:incomeStatement', args: {'resource': r.wordIn(context)}), trailing: context.t('stats:perRound')),
       _card(
         own: true,
         child: IncomeTable(
@@ -885,7 +886,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     return _card(
       own: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(context.t('stats:yourProduction', args: {'resource': _resourceName(r).toLowerCase()}),
+        Text(context.t('stats:yourProduction', args: {'resource': r.wordIn(context)}),
             style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         const SizedBox(height: 2),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -915,7 +916,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         ]),
         const SizedBox(height: 4),
         Text(
-          '${context.t('stats:producerCount', count: count, args: {'producers': producers.map((b) => BuildingSpecs.of(b).name.toLowerCase()).join('/')})}'
+          '${context.t('stats:producerCount', count: count, args: {'producers': [for (final b in producers) inSentence(context, b.nameIn(context, count: count))].join('/')})}'
           '${made == 0 ? context.t('stats:noProductionYet') : ''}'
           '${r == ResourceType.food ? context.t('stats:upkeepNet', args: {'upkeep': _fmt(s.upkeep), 'net': _signed(s.net(r))}) : ''}',
           style: const TextStyle(color: _soft, fontSize: 12),
@@ -1044,7 +1045,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     return [
       _heading(context.t('stats:yourUnitsByType')),
       Wrap(spacing: 6, runSpacing: 6, children: [
-        for (final e in types) _countChip(UnitSpecs.of(e.key).name, e.value),
+        for (final e in types) _countChip(e.key.nameIn(context), e.value),
       ]),
     ];
   }
@@ -1148,7 +1149,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
               for (final e
                   in (s.buildingsByType.entries.where((e) => buildingGroupOf(e.key) == g).toList()
                     ..sort((a, b) => b.value.compareTo(a.value))))
-                _countChip(BuildingSpecs.of(e.key).name, e.value),
+                _countChip(e.key.nameIn(context), e.value),
             ]),
           ),
         ],

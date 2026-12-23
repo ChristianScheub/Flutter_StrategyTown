@@ -10,6 +10,7 @@ import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The amber of "waiting for resources".
 const Color _amber = Color(0xFFE3A84E);
@@ -133,8 +134,8 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
     for (final o in options) {
       if (o.type == chosen) picked = o;
     }
-    final name = unit.spec.name;
-    final what = chosen == null ? null : SendBuild.nameOf(chosen);
+    final name = unit.type.nameIn(context);
+    final what = chosen?.nameIn(context);
     final tile = state.map.getTile(at);
     final double gap = big ? 8 : 10;
     return Container(
@@ -231,7 +232,7 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
                       key: ValueKey('sendBuild:${o.type.name}'),
                       big: big,
                       art: ModelIcon.building(o.type, size: 34),
-                      label: SendBuild.nameOf(o.type),
+                      label: o.type.nameIn(context),
                       footer: _footer(o),
                       selected: chosen == o.type,
                       tooltip: SendBuild.blockedText(o) ??
@@ -319,14 +320,14 @@ class _SendBuildSheetState extends State<SendBuildSheet> {
 
   /// One line on what happens there.
   Widget _info(GameState state, Unit unit, SendBuildOption? picked, String? what) {
-    final name = unit.spec.name;
+    final name = unit.type.nameIn(context);
     final (IconData icon, Color color, String text) = switch (picked) {
       null => (Icons.info_outline_rounded, HudStyle.muted, context.t('sendBuildSheet:walks', args: {'name': name})),
       final o when o.waits => (
           Icons.schedule_rounded,
           _amber,
           context.t('sendBuildSheet:waitsInfo', args: {
-            'resources': SendBuild.missing(state, unit.ownerID, o.type).keys.map((r) => r.name).join(' and '),
+            'resources': SendBuild.missing(state, unit.ownerID, o.type).keys.map((r) => r.wordIn(context)).join(context.t('common:and')),
             'name': name,
             'missing': SendBuild.missingText(state, unit.ownerID, o.type),
           }),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_texts.dart';
 import '../../services/first_steps/first_steps.dart';
 import '../../services/save_game_service.dart';
+import '../../ui3d/codex/codex_window.dart';
 import '../../ui3d/hud/hud_style.dart';
 import 'start_backdrop.dart';
 import 'start_flow.dart';
@@ -63,11 +64,8 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     return context.t('start:savedDaysAgo', count: d.inDays);
   }
 
-  void _howToPlay() => showDialog<void>(
-        context: context,
-        barrierColor: const Color(0xB3000000),
-        builder: (_) => Theme(data: HudStyle.theme(Theme.of(context)), child: const HowToPlayDialog()),
-      );
+  /// The encyclopedia on its start pages; there is no game to tell what is researched.
+  void _howToPlay() => CodexWindow.open(context);
 
   Future<void> _options() async {
     final steps = ref.read(firstStepsProvider);
@@ -272,87 +270,4 @@ class _CrestPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
-}
-
-/// How to play: four short steps with the game's own pictures, under the
-/// gold header of the game's dialogs.
-class HowToPlayDialog extends StatelessWidget {
-  /// Opens the list of first steps (in the game; null on the start screen).
-  final VoidCallback? onFirstSteps;
-
-  const HowToPlayDialog({super.key, this.onFirstSteps});
-
-  /// The steps: a picture and the name of its texts ("howToPlay:<name>.title" and ".text").
-  static const steps = [
-    (Icons.account_balance_rounded, 'foundCity'),
-    (Icons.agriculture_rounded, 'gather'),
-    (Icons.shield_rounded, 'grow'),
-    (Icons.touch_app_rounded, 'tap'),
-  ];
-
-  @override
-  Widget build(BuildContext context) => Dialog(
-        key: const ValueKey('howToPlay'),
-        backgroundColor: HudStyle.panelSolid,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16), side: const BorderSide(color: HudStyle.rim)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
-              child: Row(children: [
-                const Icon(Icons.menu_book_rounded, color: HudStyle.gold),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(context.t('howToPlay:title'),
-                      style: const TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w700)),
-                ),
-                IconButton(
-                  tooltip: context.t('common:close'),
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                  style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-                ),
-              ]),
-            ),
-            const Divider(height: 1, color: HudStyle.rim),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (final (icon, id) in steps)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Icon(icon, color: HudStyle.gold, size: 24),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(context.t('howToPlay:$id.title'),
-                                style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700, fontSize: 15)),
-                            const SizedBox(height: 2),
-                            Text(context.t('howToPlay:$id.text'), style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.35)),
-                          ]),
-                        ),
-                      ]),
-                    ),
-                  if (onFirstSteps != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: OutlinedButton.icon(
-                        key: const ValueKey('howToFirstSteps'),
-                        onPressed: onFirstSteps,
-                        icon: const Icon(Icons.flag_outlined),
-                        label: Text(context.t('howToPlay:firstSteps')),
-                      ),
-                    ),
-                  Text(context.t('howToPlay:autosave'),
-                      style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-                ]),
-              ),
-            ),
-          ]),
-        ),
-      );
 }

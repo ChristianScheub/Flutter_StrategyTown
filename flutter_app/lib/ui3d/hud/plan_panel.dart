@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
-import '../../services/auto_harvest/send_build.dart';
 import '../../services/autopilot/architect_runner.dart';
 import '../../services/autopilot/architect_provider.dart';
 import '../../services/autopilot/architect_settings.dart';
@@ -14,6 +13,7 @@ import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The place of a planned building is being picked on the map: the city, the
 /// building and (when a line gets another place) its id.
@@ -81,7 +81,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
           duration: const Duration(seconds: 4),
-          content: Text(context.t('planPanel:tapCityTile', args: {'name': SendBuild.nameOf(type)}))));
+          content: Text(context.t('planPanel:tapCityTile', args: {'name': type.nameIn(context)}))));
   }
 
   @override
@@ -105,7 +105,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           Row(children: [
             Expanded(
               child: Text(
-                SendBuild.nameOf(job.type),
+                job.type.nameIn(context),
                 style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ),
@@ -142,7 +142,6 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           total[e.key] = (total[e.key] ?? 0) + e.value;
         }
       }
-      String unitName(UnitType t) => UnitFactory.createUnit(t, const Position(x: 0, y: 0), ownerID: '').spec.name;
       return [
         const SizedBox(height: 14),
         Row(children: [
@@ -173,7 +172,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
               key: ValueKey('trainType-${type.name}'),
               accent: HudStyle.rim,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${unitName(type)} · ${SendBuild.nameOf(building.type)}',
+                Text('${type.nameIn(context)} · ${building.type.nameIn(context)}',
                     style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
                 costLine(state, me, ResearchRules.trainingCost(state, me, building as UnitTrainer, type)),
                 const SizedBox(height: 8),
@@ -214,8 +213,8 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                 Expanded(
                   child: Text(
                       lines[i].everyRound
-                          ? context.t('planPanel:trainLineEvery', args: {'n': lines[i].count, 'unit': unitName(lines[i].type)})
-                          : context.t('planPanel:trainLine', args: {'n': lines[i].count, 'unit': unitName(lines[i].type)}),
+                          ? context.t('planPanel:trainLineEvery', args: {'n': lines[i].count, 'unit': lines[i].type.nameIn(context)})
+                          : context.t('planPanel:trainLine', args: {'n': lines[i].count, 'unit': lines[i].type.nameIn(context)}),
                       style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
                 ),
                 _iconButton(ValueKey('trainUp-${lines[i].id}'), Icons.arrow_upward, context.t('planPanel:earlier'),
@@ -299,7 +298,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                 key: ValueKey('planType-${type.name}'),
                 accent: HudStyle.rim,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(SendBuild.nameOf(type), style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
+                  Text(type.nameIn(context), style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
                   costLine(state, me, ResearchRules.buildCost(state, me, type)),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [
@@ -375,14 +374,14 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
       );
 
   /// A cost as coloured text: a resource the store does not hold enough of is red.
-  static Widget costLine(GameState state, String me, Map<ResourceType, int> cost, {String prefix = ''}) {
+  static Widget costLine(GameState state, String me, Map<ResourceType, int> cost, {String prefix = '', BuildContext? context}) {
     final have = state.getPlayerResources(me);
     final spans = <InlineSpan>[];
     for (final e in cost.entries.where((e) => e.value > 0)) {
       if (spans.isNotEmpty) spans.add(const TextSpan(text: ', '));
       final short = have.getAmount(e.key) < e.value;
       spans.add(TextSpan(
-        text: '${shortCost(e.value)} ${e.key.name}',
+        text: '${shortCost(e.value)} ${e.key.wordIn(context)}',
         style: TextStyle(color: short ? HudStyle.bad : HudStyle.muted, fontWeight: short ? FontWeight.w700 : FontWeight.w400),
       ));
     }
@@ -393,6 +392,6 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
   }
 
   /// "60 stone, 30 wood" for a cost.
-  static String costText(Map<ResourceType, int> cost) =>
-      cost.entries.where((e) => e.value > 0).map((e) => '${shortCost(e.value)} ${e.key.name}').join(', ');
+  static String costText(Map<ResourceType, int> cost, {BuildContext? context}) =>
+      cost.entries.where((e) => e.value > 0).map((e) => '${shortCost(e.value)} ${e.key.wordIn(context)}').join(', ');
 }

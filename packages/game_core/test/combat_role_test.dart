@@ -71,7 +71,7 @@ void main() {
     });
 
     test('the default role of a spec is none', () {
-      const spec = UnitSpec(name: 'x', emoji: 'x', color: 0, foodCost: 0);
+      const spec = UnitSpec(textKey: 'x', name: 'x', emoji: 'x', color: 0, foodCost: 0);
       expect(spec.role, CombatRole.none);
     });
   });

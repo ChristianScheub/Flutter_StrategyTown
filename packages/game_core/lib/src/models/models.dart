@@ -68,3 +68,4 @@ export 'combat/combat_system.dart';
 export 'combat/combat_role.dart';
 export 'combat/counter_table.dart';
 export 'combat/unit_counter_info.dart';
+export 'codex/codex.dart';

@@ -9,6 +9,7 @@ import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'auto_travel_service.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Whether a unit is offered "Auto-explore".
 enum ExploreOffer {
@@ -151,7 +152,7 @@ class AutoExploreService {
       return UnitPlan(steps, notices, {unitId}, state);
     }
     if (!state.isHumanPlayer(playerId)) return UnitPlan(steps, notices, const {}, state);
-    final name = unit.spec.name;
+    final name = unit.type.nameIn(null);
     _reportCities(state, playerId, unit, memory, notices);
     if (!unit.canAct || state.isEmbarked(unitId)) return UnitPlan(steps, notices, const {}, state);
 
@@ -240,7 +241,7 @@ class AutoExploreService {
           unit.id,
           AutoNoticeKind.found,
           tr('autoExplore:cityFound',
-              args: {'name': unit.spec.name, 'owner': owner, 'at': '(${b.position.x}, ${b.position.y})'})));
+              args: {'name': unit.type.nameIn(null), 'owner': owner, 'at': '(${b.position.x}, ${b.position.y})'})));
     }
   }
 

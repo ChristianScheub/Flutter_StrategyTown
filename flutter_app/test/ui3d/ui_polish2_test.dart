@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
-import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/edge_fade.dart';
@@ -53,15 +52,6 @@ void main() {
       expect(SaveGameService.kindOf('${SaveGameService.autoSaveName} 3'), 'Autosave');
       expect(SaveGameService.kindOf('My base'), 'Saved');
     });
-  });
-
-  testWidgets('how to play: four steps under a gold header with a close button', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: HowToPlayDialog())));
-    expect(find.text('How to play'), findsOneWidget);
-    for (final title in ['Found a city', 'Gather & build', 'Grow & win', 'Tap to see more']) {
-      expect(find.text(title), findsOneWidget);
-    }
-    expect(find.byTooltip('Close'), findsOneWidget);
   });
 
   testWidgets('the chip strip fades out when there is more than fits', (tester) async {
