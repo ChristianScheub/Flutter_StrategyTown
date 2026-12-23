@@ -13,6 +13,8 @@ This file is the memory of the speed-up work: the goal, who works on what and wh
   not only the first rounds. The late game is the harder and primary mark.
 - **Which game:** the Europe 2020 game as the owner plays it - very many buildings, many units (mostly from rounds 2-3 on), many
   opponents (36 countries). Small games (one against one) do not count.
+- **The computer opponents are on `hard`** (owner, 12:25): `hardRules` on both sides is the case that counts, above all the late
+  game (rounds 80-130). `easy` opponents are a side value from now on.
 - **The run of the game must not change.** Same seed, same game: checksums per round, the determinism gate and the tests.
   The set-up (buildings, resources, units) stays.
 - The problem is felt on Android and iOS; web-only remedies (dart2wasm) are not wanted.
@@ -177,7 +179,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 83 | Recordings and the app's saves across versions (old game_core against current) | not covered by item 71; the owner's saves must stay valid | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done 10:41**: saves and recordings old <-> new identical (computers `easy` fog off/on, `hardRules` fog on, 100 rounds, save and load); not covered: device storage, IndexedDB, UI | - |
 | 84 | VM stubs and runtime entries of a late run | hidden costs found by item 81 (`identical()` on generic types) | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | PR 500 | **merged 11:05** (diff reviewed, CI green); more candidates of item 82 in a second PR | -6.18 % instructions late, -2.66 % early (session, counted) |
 | 85 | Hunt module (built set, kept land), `Tactics._enemiesAtWar`, `MilitaryModule._anyAt` | callgrind analysis (item 82) | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 506 | **merged 11:55** (diff reviewed, CI green); `_enemiesAtWar` and `_anyAt` left (no safe cut) | -0.69 % instructions late `hardRules` (counted); timed no difference |
-| 86 | `DoctrineChooser` strength of rivals, `TrainingModule._fighters` | callgrind analysis (item 82) | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | PR 510 | reviewed 12:12, merge when CI is green | -0.50 % instructions late `hardRules`, -0.21 % late `easy` (counted) |
+| 86 | `DoctrineChooser` strength of rivals, `TrainingModule._fighters` | callgrind analysis (item 82) | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | PR 510 | **merged 12:20** (diff reviewed, CI green) | -0.50 % instructions late `hardRules`, -0.21 % late `easy` (counted) |
 | 87 | Tile scan of the research and economy modules (`MapScan.nearestReachable`) | callgrind analysis (item 82) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | **closed 10:52**: `nearestReachable.check` without path calls is 1.4 %, no safe change of 0.3 % or more | none |
 | 88 | Allocation sites by bytes in rounds 81-100 | garbage collection is a large share of the run | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 11:07**: ~60 % of allocated bytes (late `hardRules`) are copies of the unit and building lists, no neutral fix known; rest handed out as items 92-94 | ~3-4 % of instructions in total for the rest (estimate) |
 | 89 | Old against current game again after the merges of the morning (PRs 492-497) | several speed changes since the last run | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done 12:02**: 10 setups identical per round, saves and recordings cross-read (main through PR 497 against `f44a67b8`) | - |
@@ -187,11 +189,15 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 93 | Path search buffers, double allocation in training, army strengths, diplomacy keys | item 88 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | building since 11:55 (ETA about 2-3 h) | 0.3-1 % (estimate) |
 | 94 | `ResearchRules.yieldMultiplier`/`canTrain`, `trainableUnits` list | item 88 | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | built, counting since 12:05 (ETA about 45 min) | 0.3-0.4 % each (estimates) |
 | 95 | Do not copy the whole unit/building list on every change | the owner asked | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 11:28**: a copy costs ~10 us per 8 600 entries, one per command; a chunked class changes in 0.25 us but random reads go 0.63 -> 2.46 ns | at most ~4 % of a late round (own test with one extra copy: median ~5 %, noisy) |
-| 96 | Full scans of the unit and building lists per command | follow-up of item 95 | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | resumed 11:52 (report only) | - |
-| 97 | Rebuild the unit and building lists so that a change copies only a small part | **owner decided** (11:32): every percent counts, late games have 200+ units per player and 40+ opponents | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | - | **trial done 11:50, not built**: chunked unit list was 0-7 % faster late `easy` but 20 % slower late `hardRules` (rounds 101-120, both runs) | none as tried; at most ~4 % with a large retyping of the hot code |
+| 96 | Full scans of the unit and building lists per command | follow-up of item 95 | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | resumed 11:52 (report only), after the cause search of item 97 | - |
+| 97 | Rebuild the unit and building lists so that a change copies only a small part | **owner decided** (11:32): every percent counts, late games have 200+ units per player and 40+ opponents | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | - | trial done 11:50, not built (20 % slower late `hardRules`); **12:26: the session looks for the cause** and what a design without it would take and gain (~1.5 h) | none as tried; at most ~4 % with a large retyping of the hot code |
 | 98 | Fresh callgrind ranking after the morning's merges (late and early, `easy` and `hardRules` computers) | the profile has moved | cloud `session_01R2eVWXYaePEET1n43qtZvr` | report | ordered 11:46 (ETA about 13:30) | - |
 | 99 | Counts by type follow single changes; the tracker answers a repeated state at once | callgrind | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | PR 509 | **merged 12:00** (diff reviewed, CI green) | -0.80 % instructions late `hardRules` (counted) |
 | 100 | City names kept, landmarks by table, `homeless` answered at once | item 84 follow-up | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | PR 508 | **merged 11:55** (diff reviewed, CI green); territory items dropped (under 0.5 % inclusive) | -1.9 % instructions late, -1.1 % rounds 1-40 (counted) |
+| 101 | Why rounds 101-120 on `hard` take about three times as long as 81-100 | the owner plays past round 100 against `hard` | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | - | ordered 12:18 | unknown |
+| 102 | Memory in rounds 101-130: share of garbage collection, allocation sites that grow | same window | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 12:26 | unknown |
+| 103 | Old against current game over 140 rounds `hardRules`, seeds 1/2, fog off/on | earlier checks ended at round 100 | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | ordered 12:26 | - |
+| 104 | War code of the AI (military, strike, siege, air, fleet, covert, hunt, defence, tactics) in rounds 101-130 | late games are full of war | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 12:26 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -321,3 +327,5 @@ accepted commands were logged and replayed without any computer logic (checksums
   89 and 91 closed. Timing of main through PR 504 against PR 497: within the VM's noise (rounds 1-20 `hardRules` looked
   10 % slower in 2 pairs, 6 pairs: no difference; instructions -1.4 %). Item 98 (fresh ranking) ordered; the next work for
   the free sessions comes from it.
+- **12:27** Owner: plays against `hard` computers; keep analysing and speeding up, late game first. Items 101-104 ordered, item 97
+  gets a cause search. PRs 510 and 511 merged. The hourly task's text names `hard` as the case that counts.
