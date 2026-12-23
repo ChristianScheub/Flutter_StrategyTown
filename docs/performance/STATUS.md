@@ -372,3 +372,10 @@ accepted commands were logged and replayed without any computer logic (checksums
   quarter faster than at 14:2x. Sessions: drawing (mini map), path search (profiling rounds 101-130; wall-detour idea
   counted and dropped), AI idle armies (by its own count late rounds 16 % slower with its change; nothing pushed yet, asked
   to push and to win the time back).
+- **16:46** Hourly round. PR 536 merged since (world picture); the drawing session is archived. New: AI speed session
+  (`session_01R2eVWVHvXnqx8fPLEBhWYe`, branch `claude/ai-speed`; behaviour may change there, not merged without the
+  owner). Its ranking of rounds 81-130: military 34 of 77 s (own VM), diplomacy 10, upgrades 10; it builds the war-target
+  planning change first. Owner decision on PR 540 (idle armies, late rounds 16-66 % slower): one round of work to win back
+  some of the time, **then merge**. The path search session has a commit ready, its equality runs had stalled. No change
+  to `game_core` on main since the 16:00 measurement, so it still holds.
+
