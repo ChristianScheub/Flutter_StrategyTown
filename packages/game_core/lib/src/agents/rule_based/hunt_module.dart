@@ -31,6 +31,7 @@ import 'land_set.dart';
 import 'map_scan.dart';
 import 'military_module.dart';
 import 'settle_water.dart';
+import 'unit_places.dart';
 
 /// The hunt for a rival that can only be reached over water ('overseas';
 /// every level plays it, see RuleBasedAgent). A game ends only when the last rival is beaten, and a rival
@@ -465,7 +466,7 @@ class HuntModule {
       }
     }
     if (spot == null) return false;
-    var walker = mem.huntWalker == null ? null : GameState.unitById(s.state.units, mem.huntWalker!);
+    var walker = mem.huntWalker == null ? null : UnitPlaces.find(s.state.units, mem.huntWalker!);
     if (walker == null || walker.ownerID != me) {
       final free = [
         for (final u in v.army)
@@ -569,7 +570,7 @@ class HuntModule {
       }
       final leg = MovementRules.legEnd(s.state, builder, route);
       if (leg != null) s.move(builder.id, leg);
-      builder = GameState.unitById(s.state.units, builder.id);
+      builder = UnitPlaces.find(s.state.units, builder.id);
       if (builder == null || builder.position != stand || !builder.canAct) return true;
     }
     final cost = ResearchRules.buildCost(s.state, me, BuildingType.dam);
@@ -814,7 +815,7 @@ class HuntModule {
       final leg = MovementRules.legEnd(s.state, builder, route, stopBeforeGoal: true);
       if (leg != null) s.move(builder.id, leg);
       if (!enough) return;
-      builder = GameState.unitById(s.state.units, builder.id);
+      builder = UnitPlaces.find(s.state.units, builder.id);
       if (builder == null || !builder.canAct) return;
     }
     if (BuildHelper.goAndBuild(s, builder, BuildingType.harbour, site)) mem.huntBuilder = null;
@@ -828,7 +829,7 @@ class HuntModule {
   /// [site], else one trained in a city near it, else the nearest free one
   /// anywhere, else one trained in the nearest city. Null while it comes.
   Unit? _architect(AiView v, Position site) {
-    final kept = mem.huntBuilder == null ? null : GameState.unitById(s.state.units, mem.huntBuilder!);
+    final kept = mem.huntBuilder == null ? null : UnitPlaces.find(s.state.units, mem.huntBuilder!);
     if (kept != null && kept.ownerID == me) return kept;
     final free = [
       for (final a in v.unitsOf(UnitType.architect))
@@ -927,7 +928,7 @@ class HuntModule {
     }
     final leg = MovementRules.legEnd(s.state, settler, route);
     if (leg != null && s.move(settler.id, leg) && leg == site) {
-      final arrived = GameState.unitById(s.state.units, settler.id);
+      final arrived = UnitPlaces.find(s.state.units, settler.id);
       if (arrived != null && arrived.canAct && s.foundCity(settler.id)) mem.huntSettler = null;
     }
   }
@@ -1010,7 +1011,7 @@ class HuntModule {
     }
     // Sail to the landing and put the soldiers ashore.
     for (final boat in boats) {
-      var b = GameState.unitById(s.state.units, boat.id);
+      var b = UnitPlaces.find(s.state.units, boat.id);
       if (b == null) continue;
       final cargo = NavalRules.cargoOf(s.state, b.id);
       if (cargo.isEmpty) {
@@ -1025,7 +1026,7 @@ class HuntModule {
         // Far out: to the landing; near it: to a spot with free shore beside it.
         final to = near ? (_dropPoint(v, b, goal, water) ?? landing.$1) : landing.$1;
         _sail(b, to, scan);
-        b = GameState.unitById(s.state.units, boat.id);
+        b = UnitPlaces.find(s.state.units, boat.id);
         if (b == null) continue;
       }
       // Ashore only by the rival's land, never back at the port.
@@ -1158,7 +1159,7 @@ class HuntModule {
         final pier = piers.reduce((a, b) => a.manhattanDistance(u.position) <= b.manhattanDistance(u.position) ? a : b);
         final step = scan.stepToward(u, pier, reserve: 1) ?? scan.stepToward(u, pier);
         if (step == null || step == u.position || !s.move(u.id, step)) continue;
-        final moved = GameState.unitById(s.state.units, u.id);
+        final moved = UnitPlaces.find(s.state.units, u.id);
         if (moved == null || !moved.canAct) continue;
         u = moved;
       }
