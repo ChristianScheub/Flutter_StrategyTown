@@ -576,9 +576,9 @@ class ResearchModule {
       if (!i.available) continue;
       final held = _holdings(v, i.line);
       if (held == 0 || (i.line == MasteryLine.fortification && held < MasteryRules.aiMinTowers)) continue;
-      final st = MasteryRules.status(s.state, s.playerId, i.line);
-      if (st.blocker != null && st.blocker != ActionError.notEnoughResources) continue;
-      final score = _weight(v, i.line) / (st.level + 1);
+      final blocker = MasteryRules.blockerOf(s.state, s.playerId, i.line);
+      if (blocker != null && blocker != ActionError.notEnoughResources) continue;
+      final score = _weight(v, i.line) / (r.levelOf(i.line) + 1);
       if (score > bestScore) {
         bestScore = score;
         best = i.line;
