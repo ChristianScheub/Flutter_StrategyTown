@@ -55,13 +55,9 @@ class ResearchRules {
 
   ResearchRules._();
 
-  static bool hasLibrary(GameState state, String playerId) {
-    final own = BuildingsByOwner.of(state.buildings, playerId);
-    return _libraries[own] ??= own.any((b) => b.type == BuildingType.library);
-  }
-
-  // By a player's own buildings (the computer players ask again and again): what others build keeps the group.
-  static final Expando<bool> _libraries = Expando();
+  static bool hasLibrary(GameState state, String playerId) =>
+      // The counts are carried from list to list (the computer players ask again and again).
+      TypeCounts.buildings(state.buildings, playerId, BuildingType.library) > 0;
 
   /// Extra attack of [type] units of [playerId] (e.g. 0.15 = +15%).
   static double attackBonus(GameState state, String playerId, UnitType type,

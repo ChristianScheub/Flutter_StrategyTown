@@ -2,7 +2,8 @@ import '../list_changes.dart';
 import 'building.dart';
 
 /// The buildings of each owner, in the order of their list: worked out once per list (a state's lists are never changed)
-/// and, where a list only replaced a few buildings of the list asked before (see [ListChanges]), from that one.
+/// and, where a list only replaced a few buildings of the list asked before (see [ListChanges]), put one up or lost one,
+/// from that one.
 ///
 /// A group whose buildings are the same objects as in the list asked before is **the same list object** as there, so an
 /// answer that depends on one player's buildings alone can be kept per group: what others build or lose leaves it.
@@ -20,7 +21,7 @@ class BuildingsByOwner {
       (_byOwner[buildings] ??= _fromLast(buildings))[owner] ?? _none;
 
   static Map<String, List<Building>> _fromLast(List<Building> buildings) {
-    final groups = _patched(buildings) ?? _grouped(buildings);
+    final groups = _patched(buildings) ?? _oneMoreOrLess(buildings) ?? _grouped(buildings);
     _last = buildings;
     return _lastGroups = groups;
   }
@@ -53,6 +54,47 @@ class BuildingsByOwner {
       group[at] = is_;
     }
     return out ?? _lastGroups;
+  }
+
+  /// The groups of the list asked before when [now] has one building more at the end (one put up) or one taken out, every
+  /// other one the same object in the same order: only that owner's group is made anew. Null otherwise.
+  static Map<String, List<Building>>? _oneMoreOrLess(List<Building> now) {
+    final before = _last;
+    if (before == null) return null;
+    final n = before.length;
+    if (now.length == n + 1) {
+      for (var i = 0; i < n; i++) {
+        if (!identical(before[i], now[i])) return null;
+      }
+      final added = now[n];
+      final out = Map.of(_lastGroups);
+      out[added.ownerID] = [...?out[added.ownerID], added];
+      return out;
+    }
+    if (now.length != n - 1) return null;
+    var gone = 0;
+    while (gone < now.length && identical(before[gone], now[gone])) {
+      gone++;
+    }
+    for (var i = gone; i < now.length; i++) {
+      if (!identical(before[i + 1], now[i])) return null;
+    }
+    final removed = before[gone];
+    final group = _lastGroups[removed.ownerID]!;
+    var at = -1;
+    for (var k = 0; k < group.length; k++) {
+      if (!identical(group[k], removed)) continue;
+      if (at >= 0) return null;
+      at = k;
+    }
+    if (at < 0) return null;
+    final out = Map.of(_lastGroups);
+    if (group.length == 1) {
+      out.remove(removed.ownerID);
+    } else {
+      out[removed.ownerID] = group.sublist(0)..removeAt(at);
+    }
+    return out;
   }
 
   static Map<String, List<Building>> _grouped(List<Building> buildings) {

@@ -56,5 +56,11 @@ void main() {
     final group = BuildingsByOwner.of(first, 'a');
     final second = <Building>[...first, Farm.create(const Position(x: 2, y: 0), ownerID: 'b')];
     expect(BuildingsByOwner.of(second, 'a'), same(group));
+    // One taken out: the last building of its owner, then one of several.
+    final third = <Building>[...second]..remove(mine);
+    expect(BuildingsByOwner.of(third, 'a'), isEmpty);
+    expect(BuildingsByOwner.of(third, 'b'), [second[1], second[2]]);
+    final fourth = <Building>[third[1]];
+    expect(BuildingsByOwner.of(fourth, 'b').single, same(second[2]));
   });
 }
