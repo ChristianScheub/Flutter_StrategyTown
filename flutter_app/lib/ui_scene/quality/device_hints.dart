@@ -45,12 +45,15 @@ class DeviceHints {
   }
 
   static final RegExp _software = RegExp(r'swiftshader|llvmpipe|softpipe|software|basic render', caseSensitive: false);
-  // Graphics cards of phones about five years old and older, and the cheapest current ones.
+  // Graphics cards of phones about five years old and older, and the cheapest current ones. The model numbers must end
+  // where the pattern ends: a Mali-G51 is weak, a Mali-G510 or G710 is not. Of PowerVR only the old series (SGX, Rogue);
+  // the current ones are in strong phones.
   static final RegExp _weakGpu = RegExp(
-      r'mali-(4\d\d|t\d|g31|g51|g52)|adreno \(tm\) [345]\d\d|adreno [345]\d\d|powervr|videocore|apple a([789])\b|gma \d',
+      r'mali-(4\d\d|t\d\d\d|g31|g51|g52)\b|adreno (\(tm\) )?[345]\d\d\b|powervr (sgx|rogue)|\bge8\d\d\d\b|videocore|'
+      r'apple a[789]\b|\bgma \d',
       caseSensitive: false);
   static final RegExp _middleGpu = RegExp(
-      r'mali-(g57|g68|g71|g72|g76)|adreno \(tm\) 6[012]\d|adreno 6[012]\d|hd graphics( [2345]\d\d\d)?\)?$|hd graphics [2345]\d\d\d',
+      r'mali-(g57|g68|g71|g72|g76|g310|g510)\b|adreno (\(tm\) )?6[012]\d\b|hd graphics( [2345]\d\d\d)?\)?$|hd graphics [2345]\d\d\d\b',
       caseSensitive: false);
 
   /// The level to start with.

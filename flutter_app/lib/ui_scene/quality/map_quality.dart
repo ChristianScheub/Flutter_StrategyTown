@@ -125,9 +125,20 @@ class MapQualityControl extends ChangeNotifier {
     return true;
   }
 
-  Future<void> markRunning() => _store((p) => p.setString(runningKey, tier.name));
+  /// Who is running something heavy now: the mark is there while anyone is.
+  final Set<Object> _running = {};
+  static const Object _anyone = 'anyone';
 
-  Future<void> markStable() => _store((p) => p.remove(runningKey));
+  Future<void> markRunning([Object owner = _anyone]) {
+    _running.add(owner);
+    return _store((p) => p.setString(runningKey, tier.name));
+  }
+
+  Future<void> markStable([Object owner = _anyone]) {
+    _running.remove(owner);
+    if (_running.isNotEmpty) return Future.value();
+    return _store((p) => p.remove(runningKey));
+  }
 
   Future<void> _store(Future<void> Function(SharedPreferences prefs) write) async {
     try {

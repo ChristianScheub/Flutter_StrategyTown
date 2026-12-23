@@ -12,8 +12,12 @@ class SceneGate extends StatefulWidget {
   final void Function(Object reason)? onFallback;
   final Widget loading;
 
+  /// A new value (the player chose another level) tries again after a failure.
+  final Object? retry;
+
   const SceneGate({
     super.key,
+    this.retry,
     required this.builder,
     required this.fallback,
     this.onFallback,
@@ -34,6 +38,19 @@ class _SceneGateState extends State<SceneGate> {
   @override
   void initState() {
     super.initState();
+    _start();
+  }
+
+  @override
+  void didUpdateWidget(SceneGate old) {
+    super.didUpdateWidget(old);
+    if (old.retry == widget.retry || _failure == null) return;
+    _failure = null;
+    _ready = false;
+    _start();
+  }
+
+  void _start() {
     SceneSupport.forMap().then((_) {
       if (mounted) setState(() => _ready = true);
     }, onError: (Object e) {

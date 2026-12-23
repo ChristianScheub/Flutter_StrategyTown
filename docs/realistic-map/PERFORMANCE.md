@@ -405,8 +405,9 @@ same picture, and only a failed engine start led back to the classic map.
   starts the next time in exactly the same way; a lost graphics context was not watched.
 
 **What was built** (`lib/ui_scene/quality/`): `QualityProfile` High / Medium / Low; "Auto" picks one from the device
-(memory, graphics card name, processors, screen) and steps down after slow frames (median over 50 ms), a lost context or
-a start the page did not survive; More > Settings > "Map detail" sets it by hand (`?quality=` while measuring). A device
+(memory, graphics card name, processors, screen) and steps down after two stretches of slow frames (median over 50 ms; frames
+right after a change of the game do not count), a second lost context or a start the page did not survive (also while the
+models load in the menus); More > Settings > "Map detail" sets it by hand (`?quality=` while measuring). A device
 without WebGL2 or float targets, or whose context does not come back, gets the classic map. **High is the look as before.**
 
 | | High | Medium | Low |

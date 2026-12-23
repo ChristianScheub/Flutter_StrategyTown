@@ -118,4 +118,29 @@ void main() {
     await tester.pump();
     expect(find.text('scene'), findsOneWidget);
   });
+
+  testWidgets('another level chosen after a failure tries the map again', (tester) async {
+    SceneSupport.starter = () async {};
+    SceneSupport.reset();
+    late BuildContext inside;
+    Widget at(int retry) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: SceneGate(
+            retry: retry,
+            builder: (context) => Builder(builder: (context) {
+              inside = context;
+              return const Text('scene');
+            }),
+            fallback: (_) => const Text('classic'),
+          ),
+        );
+    await tester.pumpWidget(at(0));
+    await tester.pump();
+    SceneGate.fail(inside, StateError('lost'));
+    await tester.pump();
+    expect(find.text('classic'), findsOneWidget);
+    await tester.pumpWidget(at(1));
+    await tester.pump();
+    expect(find.text('scene'), findsOneWidget);
+  });
 }

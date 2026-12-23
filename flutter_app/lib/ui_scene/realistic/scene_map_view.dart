@@ -66,6 +66,7 @@ class _SceneMapViewState extends State<SceneMapView> {
   late QualityProfile _profile = _quality.profile;
   late final LookApplier _look = LookApplier(LookPreset.day, quality: _profile);
   final FrameGovernor _governor = FrameGovernor();
+  double _gameChangedAt = -1e9;
   MapSessionWatch? _watch;
 
   // Gesture state.
@@ -165,6 +166,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     if (was != now) _camera.flyTo(now);
     if (!identical(old.input.map, widget.input.map)) {
       _pacer.noteChange(_now);
+      _gameChangedAt = _now;
       // A change shows at once, also on a map that stood still; not during fast rounds, which are
       // paced on purpose. The build that follows reads the new limit.
       if (!_pacer.fastRounds(_now)) {
@@ -313,6 +315,8 @@ class _SceneMapViewState extends State<SceneMapView> {
     if (steady &&
         !loading &&
         !_still &&
+        now - _gameChangedAt > FrameGovernor.changeSeconds &&
+        !_pacer.fastRounds(now) &&
         (shown == null || shown == AppLifecycleState.resumed) &&
         _quality.setting == MapQuality.auto &&
         _profile.tier != QualityTier.low) {

@@ -88,6 +88,19 @@ void main() {
       expect(tier(const DeviceHints(renderer: 'Intel(R) HD Graphics 4000', memoryGb: 8)), QualityTier.medium);
     });
 
+    test('a model number is not read as the start of a longer one', () {
+      for (final strong in ['Mali-G710 MC10', 'Mali-G715-Immortalis MC11', 'Mali-G720', 'Mali-G610 MC4',
+          'PowerVR D-Series DXT-48-1536', 'Adreno (TM) 730']) {
+        expect(tier(DeviceHints(mobile: true, renderer: strong, memoryGb: 8)), QualityTier.high, reason: strong);
+      }
+      for (final middle in ['Mali-G510', 'Mali-G310', 'Mali-G71', 'Mali-G76', 'Adreno (TM) 619']) {
+        expect(tier(DeviceHints(mobile: true, renderer: middle, memoryGb: 8)), QualityTier.medium, reason: middle);
+      }
+      for (final weak in ['Mali-G51', 'Mali-G52', 'Mali-T880', 'PowerVR Rogue GE8320', 'PowerVR SGX 544', 'Adreno (TM) 540']) {
+        expect(tier(DeviceHints(mobile: true, renderer: weak, memoryGb: 8)), QualityTier.low, reason: weak);
+      }
+    });
+
     test('what cannot be drawn at all', () {
       expect(const DeviceHints().unsupported, isNull);
       expect(const DeviceHints(webgl2: false).unsupported, isNotNull);
@@ -97,6 +110,8 @@ void main() {
   });
 
   group('frames', () {
+    const two = FrameGovernor.window * FrameGovernor.slowWindows;
+
     bool run(FrameGovernor g, double seconds, int frames, {bool busy = false}) {
       var lower = false;
       for (var i = 0; i < frames; i++) {
@@ -109,15 +124,23 @@ void main() {
       expect(run(FrameGovernor(), 0.033, 2000), isFalse);
     });
 
-    test('a slow one is lowered, once per window', () {
+    test('a slow one is lowered after two slow windows in a row', () {
       final g = FrameGovernor();
-      expect(run(g, 0.08, FrameGovernor.settleFrames + FrameGovernor.window - 1), isFalse);
+      expect(run(g, 0.08, FrameGovernor.settleFrames + two - 1), isFalse);
       expect(g.add(0.08, busy: false), isTrue);
-      expect(run(g, 0.08, FrameGovernor.settleFrames + FrameGovernor.window - 1), isFalse);
+      expect(run(g, 0.08, FrameGovernor.settleFrames + two - 1), isFalse);
+    });
+
+    test('one bad stretch between good ones says nothing', () {
+      final g = FrameGovernor();
+      for (var i = 0; i < 4; i++) {
+        expect(run(g, 0.08, FrameGovernor.window), isFalse);
+        expect(run(g, 0.02, FrameGovernor.window), isFalse);
+      }
     });
 
     test('a very slow one does not wait for 90 frames', () {
-      expect(run(FrameGovernor(), 0.6, FrameGovernor.settleFrames + 20), isTrue);
+      expect(run(FrameGovernor(), 0.6, FrameGovernor.settleFrames + 40), isTrue);
     });
 
     test('a few stalls, pauses and loading do not count', () {
