@@ -55,9 +55,7 @@ class ThreatModel {
     var commanderAlert = false;
     var why = 'no opponents';
     for (final o in owners) {
-      final fighters = v.visibleEnemyUnits
-          .where((u) => u.ownerID == o && u.isCombatUnit && u.type != UnitType.commander)
-          .toList();
+      final fighters = v.seenFightersOf(o);
       // The arsenal concept (stage 1, 6.5): from `basic` both strengths are weighed by how well the two armies' unit types meet
       // (`AiView.matchupPower`); at `ArsenalSkill.none` they are the plain sums, as before.
       final weight = profile.arsenal.counterWeight;
@@ -92,10 +90,8 @@ class ThreatModel {
       if (prox >= 0.6 && (ratio >= 0.35 || prox >= 0.85)) fightersClose = true;
       // Weak fighters standing nearby are less of a danger than strong ones.
       final proxWeight = ((ratio - 0.2) / 0.6).clamp(0.15, 1.0);
-      final barracks =
-          v.anyVisibleEnemyBuilding((b) => b.ownerID == o && b.type == BuildingType.barracks);
-      final commander =
-          v.enemyUnits.any((u) => u.ownerID == o && u.type == UnitType.commander);
+      final barracks = v.seesBarracksOf(o);
+      final commander = v.hasCommander(o);
       if (commander) commanderAlert = true;
       final cityDist = v.cityDistanceTo(o) ?? 40;
 

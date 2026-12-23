@@ -544,10 +544,10 @@ void main() {
       expect(added, lessThanOrEqualTo(europeNations.length * (StartIron.ironDeposits + 1)));
     });
 
-    test('applies the options of the set-up', () {
+    test('applies the options of the set-up, but no city spacing: the map places the cities', () {
       final (c2, s2) = _start(nation: 'DEU', setup: const GameSetup(levels: ['easy'], fogOfWar: true, citySpacing: CitySpacing.normal));
       expect(s2.fogOfWar, isTrue);
-      expect(s2.cityGap, CitySpacing.normal.gap);
+      expect(s2.cityGap, 0);
       expect(state.fogOfWar, isFalse);
       expect(state.cityGap, 0);
       c2.dispose();

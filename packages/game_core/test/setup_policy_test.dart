@@ -51,7 +51,8 @@ void main() {
       final scenario = withPolicy(const SetupPolicy(preset: GameSetup(fogOfWar: false), fixed: {SetupOption.fogOfWar}));
       final plan = scenario.resolve(wild, faction: 'FRA') as SitePlan;
       expect(plan.setup.fogOfWar, isFalse);
-      expect(plan.setup.citySpacing, CitySpacing.wide, reason: 'the others are the player\'s');
+      expect(plan.setup.events, wild.events, reason: 'the others are the player\'s');
+      expect(plan.setup.citySpacing, CitySpacing.close, reason: 'a start at sites has no city spacing');
       expect(plan.factionId, 'FRA');
     });
 
@@ -60,13 +61,13 @@ void main() {
       expect(europe2020.setup.fixed, isEmpty);
       expect(europe2020.setup.hidden, isEmpty);
       final plan = europe2020.resolve(wild, faction: 'POL') as SitePlan;
-      expect(plan.setup, wild);
+      expect(plan.setup, wild.copyWith(citySpacing: CitySpacing.close));
     });
 
     test('a start at sites hides what it cannot use, a circle start only what the policy hides', () {
-      expect(withPolicy(SetupPolicy.free).hiddenOptions, {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle});
+      expect(withPolicy(SetupPolicy.free).hiddenOptions, {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle, SetupOption.citySpacing});
       expect(withPolicy(const SetupPolicy(hidden: {SetupOption.events, SetupOption.sky})).hiddenOptions,
-          {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle, SetupOption.events, SetupOption.sky});
+          {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle, SetupOption.citySpacing, SetupOption.events, SetupOption.sky});
       expect(Scenario.free.hiddenOptions, isEmpty);
       expect(withPolicy(const SetupPolicy(hidden: {SetupOption.sky}), start: const CircleStart()).hiddenOptions, {SetupOption.sky});
     });
