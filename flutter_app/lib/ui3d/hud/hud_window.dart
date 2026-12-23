@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/app_texts.dart';
 import 'hud_nav.dart';
 import 'hud_style.dart';
 
@@ -63,7 +64,7 @@ class HudWindow extends StatelessWidget {
                         ),
                         IconButton(
                           key: const ValueKey('hudWindowClose'),
-                          tooltip: 'Close',
+                          tooltip: context.t('hudWindow:close'),
                           constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
                           icon: const Icon(Icons.close, color: HudStyle.muted),
                           onPressed: () => Navigator.of(context).pop(),
@@ -148,8 +149,8 @@ class HudCard extends StatelessWidget {
 /// A help text that stays folded until the player opens it ("How it works").
 class HudHelp extends StatelessWidget {
   final String text;
-  final String title;
-  const HudHelp({super.key, required this.text, this.title = 'How it works'});
+  final String? title;
+  const HudHelp({super.key, required this.text, this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +163,8 @@ class HudHelp extends StatelessWidget {
         maintainState: true,
         iconColor: HudStyle.gold,
         collapsedIconColor: HudStyle.muted,
-        title: Text(title, style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+        title: Text(title ?? context.t('hudWindow:howItWorks'),
+            style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [Align(alignment: Alignment.centerLeft, child: Text(text, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)))],
       ),

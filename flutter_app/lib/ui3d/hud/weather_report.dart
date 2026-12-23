@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 
@@ -216,22 +217,22 @@ class WeatherSection extends StatelessWidget {
         child: Row(children: [
           Icon(Icons.cloud_outlined, size: font + 1, color: HudStyle.gold),
           const SizedBox(width: 6),
-          Text('WEATHER · $total',
+          Text(context.t('weatherReport:title', args: {'total': total}),
               style: TextStyle(color: HudStyle.gold, fontSize: font - 2, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
         ]),
       ),
-      if (sword != null) _swordCard(sword),
-      for (final e in running) _runningCard(e),
-      for (final f in coming) _card(f),
+      if (sword != null) _swordCard(context, sword),
+      for (final e in running) _runningCard(context, e),
+      for (final f in coming) _card(context, f),
       if (total == 0)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Text('Calm weather ahead.', style: TextStyle(color: HudStyle.muted, fontSize: font)),
+          child: Text(context.t('weatherReport:calm'), style: TextStyle(color: HudStyle.muted, fontSize: font)),
         ),
     ]);
   }
 
-  Widget _swordCard(FindSite sword) {
+  Widget _swordCard(BuildContext context, FindSite sword) {
     final left = sword.until - state.turn + 1;
     final color = EventLook.color(EventKind.sword);
     final bearer = GameState.unitById(state.units, sword.carrier ?? '');
@@ -247,12 +248,12 @@ class WeatherSection extends StatelessWidget {
         Icon(EventLook.icon(EventKind.sword), size: font + 5, color: color),
         const SizedBox(width: 8),
         Expanded(
-          child: Text('Magic sword · $left ${left == 1 ? 'round' : 'rounds'} left · ×2 attack within ${EventRules.swordRadius} tiles of the commander',
+          child: Text(context.t('weatherReport:swordLeft', count: left, args: {'radius': EventRules.swordRadius}),
               style: TextStyle(color: HudStyle.text, fontSize: font, fontWeight: FontWeight.w600)),
         ),
         if (bearer != null)
           IconButton(
-            tooltip: 'Show me',
+            tooltip: context.t('weatherReport:showMe'),
             onPressed: () => onLookAt(bearer.position),
             icon: Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
             style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
@@ -261,15 +262,15 @@ class WeatherSection extends StatelessWidget {
     );
   }
 
-  Widget _runningCard(ActiveEffect e) {
+  Widget _runningCard(BuildContext context, ActiveEffect e) {
     final left = e.roundsLeft(state.turn);
     final detail = switch (e.kind) {
-      EventKind.drought => 'Food −${100 - e.value}%',
-      EventKind.richHarvest => 'Food +${e.value - 100}%',
-      EventKind.plague => 'No healing away from cities',
-      EventKind.flood => 'Water at ring ${TerrainEvents.floodLevel(e, state.turn)} of ${e.value}',
-      EventKind.rogueAi => 'Research savings −${e.value} rounds',
-      EventKind.fog => 'Sight ${e.value} tiles for everybody',
+      EventKind.drought => context.t('weatherReport:detailDrought', args: {'cut': 100 - e.value}),
+      EventKind.richHarvest => context.t('weatherReport:detailRichHarvest', args: {'bonus': e.value - 100}),
+      EventKind.plague => context.t('weatherReport:detailPlague'),
+      EventKind.flood => context.t('weatherReport:detailFlood', args: {'ring': TerrainEvents.floodLevel(e, state.turn), 'rings': e.value}),
+      EventKind.rogueAi => context.t('weatherReport:detailRogueAi', args: {'rounds': e.value}),
+      EventKind.fog => context.t('weatherReport:detailFog', args: {'tiles': e.value}),
       _ => '',
     };
     final color = EventLook.color(e.kind);
@@ -285,12 +286,15 @@ class WeatherSection extends StatelessWidget {
         Icon(EventLook.icon(e.kind), size: font + 5, color: color),
         const SizedBox(width: 8),
         Expanded(
-          child: Text('${EventLook.title(e.kind, mild: e.mild)} · now · $left ${left == 1 ? 'round' : 'rounds'} left'
-              '${detail.isEmpty ? '' : ' · $detail'}',
+          child: Text(
+              detail.isEmpty
+                  ? context.t('weatherReport:runningNow', count: left, args: {'title': EventLook.title(e.kind, mild: e.mild)})
+                  : context.t('weatherReport:runningNowDetail',
+                      count: left, args: {'title': EventLook.title(e.kind, mild: e.mild), 'detail': detail}),
               style: TextStyle(color: HudStyle.text, fontSize: font, fontWeight: FontWeight.w600)),
         ),
         IconButton(
-          tooltip: 'Show me',
+          tooltip: context.t('weatherReport:showMe'),
           onPressed: () => onLookAt(Position(x: e.x, y: e.y)),
           icon: Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
           style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
@@ -299,7 +303,7 @@ class WeatherSection extends StatelessWidget {
     );
   }
 
-  Widget _card(EventForecast f) {
+  Widget _card(BuildContext context, EventForecast f) {
     final color = EventLook.color(f.kind);
     final advice = f.calledOff || !f.affected ? const <EventAdvice>[] : EventRules.advice(state, me, f);
     final pending = EventRules.pendingDecision(state, me);
@@ -327,7 +331,7 @@ class WeatherSection extends StatelessWidget {
             key: ValueKey('weather-chance-${f.kind.name}'),
             style: TextStyle(color: EventLook.chanceColor(f), fontSize: font, fontWeight: FontWeight.w700)),
         if (!f.calledOff && !f.affected)
-          Text(f.why.isEmpty ? 'Not affecting you.' : 'Not affecting you: ${f.why}.',
+          Text(f.why.isEmpty ? context.t('weatherReport:notAffecting') : context.t('weatherReport:notAffectingWhy', args: {'why': f.why}),
               style: TextStyle(color: HudStyle.muted, fontSize: font))
         else if (!f.calledOff) ...[
           for (final n in EventLook.numbers(state, me, f))
@@ -339,10 +343,10 @@ class WeatherSection extends StatelessWidget {
         if (advice.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 2),
-            child: Text('WHAT YOU CAN DO',
+            child: Text(context.t('weatherReport:whatYouCanDo'),
                 style: TextStyle(color: HudStyle.muted, fontSize: font - 2.5, letterSpacing: 1.0, fontWeight: FontWeight.w700)),
           ),
-          for (final a in advice) _adviceRow(a),
+          for (final a in advice) _adviceRow(context, a),
         ],
         if (decide)
           Align(
@@ -351,14 +355,14 @@ class WeatherSection extends StatelessWidget {
               key: const ValueKey('weather-decide'),
               onPressed: onDecide,
               icon: const Icon(Icons.how_to_vote, size: 16),
-              label: const Text('Decide'),
+              label: Text(context.t('weatherReport:decide')),
             ),
           ),
       ]),
     );
   }
 
-  Widget _adviceRow(EventAdvice a) {
+  Widget _adviceRow(BuildContext context, EventAdvice a) {
     final ok = a.possible || a.done;
     final canBuild = ok && !a.done && a.building != null && a.at != null &&
         (a.kind == AdviceKind.buildGranary || a.kind == AdviceKind.buildHousing);
@@ -371,7 +375,7 @@ class WeatherSection extends StatelessWidget {
               size: font + 3, color: ok ? HudStyle.good : HudStyle.bad),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(ok ? a.text : '${a.text} (${a.reason})',
+            child: Text(ok ? a.text : context.t('weatherReport:adviceReason', args: {'text': a.text, 'reason': a.reason}),
                 style: TextStyle(color: ok ? HudStyle.text : HudStyle.muted, fontSize: font)),
           ),
         ]),
@@ -382,7 +386,7 @@ class WeatherSection extends StatelessWidget {
               key: ValueKey(canBuild ? 'advice-build-${a.kind.name}' : 'advice-show-${a.kind.name}'),
               onPressed: () => canBuild ? onBuild(a.building!, a.at!) : onLookAt(a.at!),
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 12)),
-              child: Text(canBuild ? 'Build' : 'Show me'),
+              child: Text(canBuild ? context.t('weatherReport:build') : context.t('weatherReport:showMe')),
             ),
           ),
       ]),
@@ -427,31 +431,39 @@ Future<String?> showDroughtDecision(BuildContext context, GameState state, Strin
         title: Row(children: [
           Icon(Icons.wb_sunny, color: EventLook.color(EventKind.drought)),
           const SizedBox(width: 8),
-          const Expanded(child: Text('A drought is coming')),
+          Expanded(child: Text(context.t('weatherReport:droughtTitle'))),
         ]),
         content: SizedBox(
           width: 440,
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
-                  'It begins ${f.start - state.turn <= 1 ? 'next round' : 'in ${f.start - state.turn} rounds'} and lasts ${f.rounds} rounds. '
-                  'Your farms near the capital yield 40% less: about −$lost food a round. '
-                  '${granary ? 'Your granary keeps the stock from spoiling.' : '${EventRules.spoilPercent}% of your stock would spoil: −${shortAmount(spoil)} food.'}',
+                  context.t('weatherReport:droughtComing', args: {
+                    'rounds': f.rounds,
+                    'when': f.start - state.turn <= 1
+                        ? context.t('weatherReport:whenNext')
+                        : context.t('weatherReport:whenIn', count: f.start - state.turn),
+                    'lost': lost,
+                    'spoil': granary
+                        ? context.t('weatherReport:droughtGranary')
+                        : context.t('weatherReport:droughtSpoil',
+                            args: {'percent': EventRules.spoilPercent, 'amount': shortAmount(spoil)}),
+                  }),
                   style: const TextStyle(fontSize: 13.5)),
               const SizedBox(height: 12),
-              option(const ValueKey('decide-buy'), Icons.storefront, 'Buy food at the market',
-                  'As it begins, trade the stock of your biggest resource for food: up to about ${shortAmount(lost * f.rounds)}, as far as the stock goes.', 'buyFood',
-                  enabled: market, why: 'Needs a market (the technology Trade).'),
-              option(const ValueKey('decide-build'), Icons.account_balance, 'Build the granary',
-                  granary ? 'You have it already.' : 'Needs a city of level 5. A granary keeps the whole stock from spoiling.', 'build',
+              option(const ValueKey('decide-buy'), Icons.storefront, context.t('weatherReport:buyFoodTitle'),
+                  context.t('weatherReport:buyFoodBody', args: {'amount': shortAmount(lost * f.rounds)}), 'buyFood',
+                  enabled: market, why: context.t('weatherReport:needsMarket')),
+              option(const ValueKey('decide-build'), Icons.account_balance, context.t('weatherReport:buildGranaryTitle'),
+                  granary ? context.t('weatherReport:haveGranary') : context.t('weatherReport:needsCityLevel5'), 'build',
                   enabled: !granary),
-              option(const ValueKey('decide-sit'), Icons.hourglass_bottom, 'Sit it out',
-                  'Nothing is done. The default if you do not choose.', 'sitOut'),
+              option(const ValueKey('decide-sit'), Icons.hourglass_bottom, context.t('weatherReport:sitOutTitle'),
+                  context.t('weatherReport:sitOutBody'), 'sitOut'),
             ]),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Decide later')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('weatherReport:decideLater'))),
         ],
       );
     },
@@ -488,11 +500,13 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
         return AlertDialog(
           key: const ValueKey('findDialog'),
           backgroundColor: HudStyle.panelSolid,
-          title: const Text('You found a ruin'),
-          content: Text(
-              'Nobody here could keep what it taught: a library is needed. You take the materials instead: '
-              '${150 * entry.amount} wood, ${100 * entry.amount} stone, ${50 * entry.amount} iron.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+          title: Text(context.t('weatherReport:ruinTitle')),
+          content: Text(context.t('weatherReport:ruinMaterials', args: {
+            'wood': 150 * entry.amount,
+            'stone': 100 * entry.amount,
+            'iron': 50 * entry.amount,
+          })),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('weatherReport:ok')))],
         );
       }
       final needs = tech.requires;
@@ -504,7 +518,7 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
         title: Row(children: [
           const Icon(Icons.search, color: HudStyle.gold),
           const SizedBox(width: 8),
-          Expanded(child: Text('You found: ${tech.name} (Era ${tech.era})')),
+          Expanded(child: Text(context.t('weatherReport:foundTech', args: {'name': tech.name, 'era': tech.era}))),
         ]),
         content: SizedBox(
           width: 460,
@@ -513,8 +527,9 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
               Text(tech.description, style: const TextStyle(fontSize: 13.5)),
               const SizedBox(height: 12),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                column('NEEDED BEFORE', [
-                  if (needs.isEmpty) const Text('Nothing', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+                column(context.t('weatherReport:neededBefore'), [
+                  if (needs.isEmpty)
+                    Text(context.t('weatherReport:nothing'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
                   for (final r in needs)
                     done.contains(r)
                         ? chip(tree.byId(r)?.name ?? r, HudStyle.good, icon: Icons.check)
@@ -523,8 +538,9 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
                 const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
                 Padding(padding: const EdgeInsets.only(top: 14), child: chip(tech.name, HudStyle.gold, icon: Icons.star)),
                 const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
-                column('OPENS UP', [
-                  if (next.isEmpty) const Text('Nothing yet', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+                column(context.t('weatherReport:opensUp'), [
+                  if (next.isEmpty)
+                    Text(context.t('weatherReport:nothingYet'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
                   for (final t in next) chip(t.name, HudStyle.muted),
                 ]),
               ]),
@@ -532,14 +548,16 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                      'A gap in your tree: ${missing.map((r) => tree.byId(r)?.name ?? r).join(', ')} '
-                      '${missing.length == 1 ? 'is' : 'are'} still missing, but ${tech.name} works already.',
+                      context.t('weatherReport:gap', count: missing.length, args: {
+                        'names': missing.map((r) => tree.byId(r)?.name ?? r).join(', '),
+                        'tech': tech.name,
+                      }),
                       style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 ),
             ]),
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('weatherReport:ok')))],
       );
     },
   );
@@ -555,9 +573,9 @@ class EventHistory extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!state.eventFrequency.isOn && state.events.log.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: Text('Random events are off in this game.', style: TextStyle(color: HudStyle.muted)),
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(context.t('weatherReport:eventsOff'), style: const TextStyle(color: HudStyle.muted)),
       );
     }
     final coming = EventRules.upcoming(state, me);
@@ -578,17 +596,23 @@ class EventHistory extends StatelessWidget {
           child: Text(t, style: const TextStyle(color: HudStyle.gold, fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      head('COMING'),
-      if (coming.isEmpty && running.isEmpty) const Text('Nothing announced.', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+      head(context.t('weatherReport:coming')),
+      if (coming.isEmpty && running.isEmpty)
+        Text(context.t('weatherReport:nothingAnnounced'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
       for (final e in running)
-        row(EventLook.icon(e.kind), EventLook.color(e.kind), '${EventLook.title(e.kind, mild: e.mild)} · running',
-            '${e.roundsLeft(state.turn)} left'),
+        row(EventLook.icon(e.kind), EventLook.color(e.kind),
+            context.t('weatherReport:historyRunning', args: {'title': EventLook.title(e.kind, mild: e.mild)}),
+            context.t('weatherReport:leftShort', count: e.roundsLeft(state.turn))),
       for (final f in coming)
-        row(EventLook.icon(f.kind), EventLook.color(f.kind), '${EventLook.title(f.kind, mild: f.mild)} · ${EventLook.chance(f)}',
-            'round ${f.start}'),
-      head('SO FAR'),
-      if (past.isEmpty) const Text('Nothing has happened yet.', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
-      for (final e in past) row(EventLook.icon(e.kind), EventLook.color(e.kind), EventLook.logText(state, e), 'round ${e.round}'),
+        row(EventLook.icon(f.kind), EventLook.color(f.kind),
+            context.t('weatherReport:historyComing', args: {'title': EventLook.title(f.kind, mild: f.mild), 'chance': EventLook.chance(f)}),
+            context.t('weatherReport:roundNumber', args: {'round': f.start})),
+      head(context.t('weatherReport:soFar')),
+      if (past.isEmpty)
+        Text(context.t('weatherReport:nothingHappened'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+      for (final e in past)
+        row(EventLook.icon(e.kind), EventLook.color(e.kind), EventLook.logText(state, e),
+            context.t('weatherReport:roundNumber', args: {'round': e.round})),
     ]);
   }
 }

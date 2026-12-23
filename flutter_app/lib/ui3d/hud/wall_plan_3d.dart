@@ -9,6 +9,7 @@ import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
 import '../../utils/amounts.dart';
+import '../../l10n/app_texts.dart';
 
 /// Laying out a wall plan for an architect: a ring around a city, a line
 /// drawn on the map, or tiles tapped one by one. Shown in place of the
@@ -49,7 +50,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                  dam ? (draft.changing ? 'Change dam plan' : 'Plan a dam') : (draft.changing ? 'Change wall plan' : 'Plan walls'),
+                  dam ? (draft.changing ? context.t('wallPlan:changeDamPlan') : context.t('wallPlan:planADam')) : (draft.changing ? context.t('wallPlan:changeWallPlan') : context.t('wallPlan:planWalls')),
                   style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: HudStyle.text)),
             ),
             if (big && !dam)
@@ -57,8 +58,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                 key: const ValueKey('planLegend'),
                 triggerMode: TooltipTriggerMode.tap,
                 showDuration: const Duration(seconds: 6),
-                message: 'Numbers: build order\n~  water or mountain closes the ring\n'
-                    'Gate: left open\n×  a building is in the way',
+                message: context.t('wallPlan:legendTip'),
                 child: const SizedBox(
                   width: HudStyle.touch,
                   height: HudStyle.touch,
@@ -66,7 +66,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                 ),
               ),
             IconButton(
-              tooltip: 'Cancel',
+              tooltip: context.t('common:cancel'),
               onPressed: onCancel,
               icon: const Icon(Icons.close),
             ),
@@ -79,20 +79,20 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
-                    child: draft.mode == PlanMode.ring && _ringNote(draft) != null
-                        ? Text('${_ringNote(draft)} Tap a planned wall to leave a gate.',
+                    child: draft.mode == PlanMode.ring && _ringNote(context, draft) != null
+                        ? Text(context.t('wallPlan:ringNoteTap', args: {'note': _ringNote(context, draft)!}),
                             key: const ValueKey('ringNote'),
                             style: const TextStyle(fontSize: 13, color: HudStyle.muted, height: 1.3))
-                        : Text(_hint(big), style: const TextStyle(fontSize: 13, color: HudStyle.muted, height: 1.3)),
+                        : Text(_hint(context, big), style: const TextStyle(fontSize: 13, color: HudStyle.muted, height: 1.3)),
                   ),
                   SizedBox(height: gap),
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: Row(children: [
                       for (final (mode, icon, label) in [
-                        (PlanMode.tap, Icons.touch_app, 'Tap tiles'),
-                        if (!dam) (PlanMode.ring, Icons.fort, 'Around city'),
-                        (PlanMode.line, Icons.timeline, 'Draw a line'),
+                        (PlanMode.tap, Icons.touch_app, context.t('wallPlan:modeTap')),
+                        if (!dam) (PlanMode.ring, Icons.fort, context.t('wallPlan:modeRing')),
+                        (PlanMode.line, Icons.timeline, context.t('wallPlan:modeLine')),
                       ]) ...[
                         if (mode != PlanMode.tap) const SizedBox(width: 8),
                         Expanded(
@@ -119,7 +119,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                               child: _Pill(
                                 key: ValueKey('radius-$r'),
                                 label: WallPlanner.aroundLabels[r - 1],
-                                sub: '${draft.wallsAt(r)} walls',
+                                sub: context.t('wallPlan:wallsAt', count: draft.wallsAt(r)),
                                 selected: draft.radius == r,
                                 onTap: () => draft.setRadius(r),
                               ),
@@ -137,7 +137,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                             key: const ValueKey('planUndo'),
                             onPressed: draft.canUndo ? draft.undo : null,
                             icon: const Icon(Icons.undo, size: 18),
-                            label: Text(draft.mode == PlanMode.line ? 'Undo corner' : 'Undo tile'),
+                            label: Text(draft.mode == PlanMode.line ? context.t('wallPlan:undoCorner') : context.t('wallPlan:undoTile')),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -145,7 +145,7 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
                           child: OutlinedButton(
                             key: const ValueKey('planClear'),
                             onPressed: draft.canUndo ? draft.clear : null,
-                            child: const Text('Clear'),
+                            child: Text(context.t('wallPlan:clear')),
                           ),
                         ),
                       ]),
@@ -177,14 +177,14 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: Row(children: [
-              OutlinedButton(onPressed: onCancel, child: const Text('Cancel')),
+              OutlinedButton(onPressed: onCancel, child: Text(context.t('common:cancel'))),
               const SizedBox(width: 8),
               Expanded(
                 child: FilledButton(
                   key: const ValueKey('startWallPlan'),
                   onPressed: plan == null || !researched ? null : () => onStart(plan),
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                  child: Text(draft.changing ? 'Go on with this plan' : (dam ? 'Start dam plan' : 'Start wall plan'),
+                  child: Text(draft.changing ? context.t('wallPlan:goOn') : (dam ? context.t('wallPlan:startDam') : context.t('wallPlan:startWall')),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ),
@@ -196,19 +196,15 @@ class WallPlanSheet extends StatelessWidget with ScrollsItself {
   }
 
   /// What to do on the map; shorter on a phone, where the map is small.
-  String _hint(bool short) => switch (draft.mode) {
-        PlanMode.line when draft.isDam =>
-          'Drag across the water from the bank; lift and drag again for a corner. The architect builds it stretch by stretch.',
-        PlanMode.tap when draft.isDam =>
-          'Tap the water tiles of the dam, starting at the bank. Tap again to take one out.',
-        PlanMode.ring when short => 'Tap a planned wall to leave a gate; tap again to close it.',
-        PlanMode.ring => 'The architect walks the plan by himself, one wall per round. '
-            'Tap a planned wall to leave it open as a gate (again to close it), or another city to wall that one.',
-        PlanMode.line when short => 'Drag with one finger; drag again for a corner. Two fingers move the map.',
-        PlanMode.line => 'Drag along the map with one finger; lift and drag again for a corner. '
-            'Two fingers still move the map.',
-        PlanMode.tap when short => 'Tap tiles in build order. Tap again to take one out.',
-        PlanMode.tap => 'Tap the tiles that should get a wall, in the order to build them. Tap again to take one out.',
+  String _hint(BuildContext context, bool short) => switch (draft.mode) {
+        PlanMode.line when draft.isDam => context.t('wallPlan:hintLineDam'),
+        PlanMode.tap when draft.isDam => context.t('wallPlan:hintTapDam'),
+        PlanMode.ring when short => context.t('wallPlan:hintRingShort'),
+        PlanMode.ring => context.t('wallPlan:hintRing'),
+        PlanMode.line when short => context.t('wallPlan:hintLineShort'),
+        PlanMode.line => context.t('wallPlan:hintLine'),
+        PlanMode.tap when short => context.t('wallPlan:hintTapShort'),
+        PlanMode.tap => context.t('wallPlan:hintTap'),
       };
 }
 
@@ -264,19 +260,19 @@ class _ModeButton extends StatelessWidget {
 
 /// Where the ring stands, and a warning while the city can still grow
 /// (its city tiles then reach a close ring).
-String? _ringNote(WallPlanDraft draft) {
+String? _ringNote(BuildContext context, WallPlanDraft draft) {
   final id = draft.cityId;
   if (id == null) return null;
   final city = draft.state.buildings.firstWhere((b) => b.id == id);
   final n = draft.radius;
   final where = n == WallPlanDraft.maxRadius
-      ? 'Around the farmland too.'
+      ? context.t('wallPlan:aroundFarmland')
       : n == 1
-          ? 'Right outside your city tiles.'
-          : '${n - 1} ${n == 2 ? 'tile' : 'tiles'} of room outside your city tiles.';
+          ? context.t('wallPlan:rightOutside')
+          : context.t('wallPlan:roomOutside', count: n - 1);
   if (city.level >= 5) return where;
-  final grows = city.level < 3 ? 'level 3 and 5' : 'level 5';
-  return n <= 2 ? '$where The city grows at $grows: its new city tiles reach a close ring.' : where;
+  final grows = city.level < 3 ? context.t('wallPlan:levels3and5') : context.t('wallPlan:level5');
+  return n <= 2 ? context.t('wallPlan:growsAt', args: {'where': where, 'grows': grows}) : where;
 }
 
 class _Pill extends StatelessWidget {
@@ -351,10 +347,10 @@ class _Legend extends StatelessWidget {
       spacing: 12,
       runSpacing: 6,
       children: [
-        item('1', const Color(0xFFE6EEFA), const Color(0xFF1A2230), 'Build order', outlined: false),
-        item('~', const Color(0xFF0F2A3A), const Color(0xFF9AD3F0), 'Water/mountain'),
-        item('Gate', const Color(0xFF131A24), HudStyle.gold, 'Left open'),
-        item('×', const Color(0xFF2A1512), HudStyle.bad, 'In the way'),
+        item('1', const Color(0xFFE6EEFA), const Color(0xFF1A2230), context.t('wallPlan:legendOrder'), outlined: false),
+        item('~', const Color(0xFF0F2A3A), const Color(0xFF9AD3F0), context.t('wallPlan:legendWater')),
+        item(context.t('wallPlan:legendGateMark'), const Color(0xFF131A24), HudStyle.gold, context.t('wallPlan:legendOpen')),
+        item('×', const Color(0xFF2A1512), HudStyle.bad, context.t('wallPlan:legendBlocked')),
       ],
     );
   }
@@ -386,24 +382,26 @@ class _Summary extends StatelessWidget {
     final stone = (cost[ResourceType.stone] ?? 0) * walls;
     final wood = (cost[ResourceType.wood] ?? 0) * walls;
     // A missing research stops the plan; short stone only slows it down.
-    final String? warning = researched ? null : '${dam ? 'Dams' : 'Walls'} are not researched yet.';
+    final String? warning = researched
+        ? null
+        : (dam ? context.t('wallPlan:damsNotResearched') : context.t('wallPlan:wallsNotResearched'));
     final String? note = !researched || walls == 0 || affordable >= walls
         ? null
         : affordable == 0
-            ? 'Not enough for a ${dam ? 'dam' : 'wall'} yet. The architect starts once you have it.'
-            : 'You can pay for $affordable now. The architect builds the rest when you have more.';
+            ? (dam ? context.t('wallPlan:notEnoughDam') : context.t('wallPlan:notEnoughWall'))
+            : context.t('wallPlan:canPayNow', args: {'n': affordable});
     final o = openings;
     final (String, Color, IconData)? closure = o == null || walls == 0
         ? null
         : o.$2 > 0
             ? (
-                'Not closed: ${o.$2} ${o.$2 == 1 ? 'tile is' : 'tiles are'} in the way',
+                context.t('wallPlan:notClosed', count: o.$2),
                 HudStyle.gold,
                 Icons.lock_open_rounded
               )
             : o.$1 > 0
-                ? ('Ring closed, ${o.$1} ${o.$1 == 1 ? 'gate' : 'gates'} left open', HudStyle.good, Icons.lock_outline)
-                : ('Ring closed', HudStyle.good, Icons.lock_outline);
+                ? (context.t('wallPlan:ringClosedGates', count: o.$1), HudStyle.good, Icons.lock_outline)
+                : (context.t('wallPlan:ringClosed'), HudStyle.good, Icons.lock_outline);
     Widget line(IconData icon, Color color, String text) => Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -420,11 +418,11 @@ class _Summary extends StatelessWidget {
         Row(children: [
           Text(
               dam
-                  ? (walls == 0 ? 'No water tiles yet' : '$walls ${walls == 1 ? 'stretch' : 'stretches'}')
-                  : (walls == 0 ? 'No walls yet' : '$walls ${walls == 1 ? 'wall' : 'walls'}'),
+                  ? (walls == 0 ? context.t('wallPlan:noWater') : context.t('wallPlan:stretchCount', count: walls))
+                  : (walls == 0 ? context.t('wallPlan:noWalls') : context.t('wallPlan:wallCount', count: walls)),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: HudStyle.text)),
           if (walls > 0)
-            Text('  ·  ~$rounds ${rounds == 1 ? 'round' : 'rounds'}',
+            Text(context.t('wallPlan:roundsCount', count: rounds),
                 style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
           if (walls > 0)
             Expanded(
@@ -497,14 +495,14 @@ class WallPlanCard extends StatelessWidget {
             key: const ValueKey('planWalls'),
             onPressed: onPlan,
             icon: const Icon(Icons.fort, size: 18),
-            label: const Text('Plan walls'),
+            label: Text(context.t('wallPlan:planWalls')),
           ),
           if (onPlanDam != null)
             OutlinedButton.icon(
               key: const ValueKey('planDam'),
               onPressed: onPlanDam,
               icon: const Icon(Icons.water_rounded, size: 18),
-              label: const Text('Plan dam'),
+              label: Text(context.t('wallPlan:planDam')),
             ),
         ]),
       );
@@ -512,14 +510,18 @@ class WallPlanCard extends StatelessWidget {
     final remaining = WallPlanner.remaining(gameState, unit.ownerID, p).length;
     final built = p.total - remaining;
     final status = p.paused
-        ? 'Paused. The architect does not work on the plan.'
+        ? context.t('wallPlan:paused')
         : switch (hold?.$1) {
-            PlanHold.resources => 'Waits for more stone and wood (${_costText()} a ${p.isDam ? 'dam' : 'wall'}), then goes on.',
-            PlanHold.noWay => 'Waits: no way to the next ${p.isDam ? 'stretch' : 'wall'} right now.',
-            PlanHold.notResearched => 'Waits: ${p.isDam ? 'dams' : 'walls'} are not researched yet.',
+            PlanHold.resources => p.isDam
+                ? context.t('wallPlan:waitsResourcesDam', args: {'cost': _costText()})
+                : context.t('wallPlan:waitsResourcesWall', args: {'cost': _costText()}),
+            PlanHold.noWay => p.isDam ? context.t('wallPlan:noWayDam') : context.t('wallPlan:noWayWall'),
+            PlanHold.notResearched => p.isDam
+                ? context.t('wallPlan:notResearchedDam')
+                : context.t('wallPlan:notResearchedWall'),
             null => p.isDam
-                ? 'Builds by himself: next is stretch ${built + 1} of ${p.total}.'
-                : 'Builds by himself each round: next is wall ${built + 1} of ${p.total}.',
+                ? context.t('wallPlan:builtDam', args: {'n': built + 1, 'total': p.total})
+                : context.t('wallPlan:builtWall', args: {'n': built + 1, 'total': p.total}),
           };
     return Container(
       key: const ValueKey('wallPlanCard'),
@@ -531,7 +533,9 @@ class WallPlanCard extends StatelessWidget {
           Icon(p.isDam ? Icons.water_rounded : Icons.fort, size: 18, color: HudStyle.gold),
           const SizedBox(width: 6),
           Expanded(
-            child: Text('${p.isDam ? 'Dam' : 'Wall'} plan $built/${p.total}',
+            child: Text(p.isDam
+                ? context.t('wallPlan:progressDam', args: {'built': built, 'total': p.total})
+                : context.t('wallPlan:progressWall', args: {'built': built, 'total': p.total}),
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: HudStyle.text)),
           ),
         ]),
@@ -555,11 +559,11 @@ class WallPlanCard extends StatelessWidget {
             (
               'planPause',
               p.paused ? Icons.play_arrow : Icons.pause,
-              p.paused ? 'Resume' : 'Pause',
+              p.paused ? context.t('wallPlan:resume') : context.t('wallPlan:pause'),
               () => onPause(!p.paused)
             ),
-            ('planEdit', Icons.edit, 'Change', onEdit),
-            ('planStop', Icons.close, 'Stop', onStop),
+            ('planEdit', Icons.edit, context.t('wallPlan:change'), onEdit),
+            ('planStop', Icons.close, context.t('wallPlan:stop'), onStop),
           ]) ...[
             if (key != 'planPause') const SizedBox(width: 8),
             Expanded(

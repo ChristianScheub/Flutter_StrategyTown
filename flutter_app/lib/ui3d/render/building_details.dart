@@ -26,31 +26,6 @@ extension _BuildingDetails on ModelPainter {
     _lines(canvas, path, const Color(0x2E241C14), 0.5);
   }
 
-  /// Small dark windows with a light sill, spread over both seen faces from
-  /// height [z]: [front] of them on the lit one, [side] on the shaded one.
-  void _windows(Canvas canvas, _Iso o, double ax, double ay, double z, {int front = 2, int side = 2, double tall = 3.6}) {
-    if (!_fine) return;
-    final panes = Path(), sills = Path();
-    void pane(Offset a, Offset b) {
-      panes.addPolygon([a, b, b.translate(0, -tall * o.s), a.translate(0, -tall * o.s)], true);
-      _segment(sills, a, b);
-    }
-
-    for (var i = 0; i < front; i++) {
-      final x = -ax + 2 * ax * (i + 0.5) / front;
-      pane(o.p(x - 0.022, ay + 0.002, z), o.p(x + 0.022, ay + 0.002, z));
-    }
-    for (var i = 0; i < side; i++) {
-      final y = -ay + 2 * ay * (i + 0.5) / side;
-      pane(o.p(ax + 0.002, y + 0.022, z), o.p(ax + 0.002, y - 0.022, z));
-    }
-    _p
-      ..style = PaintingStyle.fill
-      ..color = const Color(0xFF2E3336);
-    canvas.drawPath(panes, _p);
-    _lines(canvas, sills, const Color(0xB3E6DCC4), 0.7);
-  }
-
   /// Rows of tiles on a roof slope between its eaves [a]-[b] and its top
   /// [c]-[d] (the same point twice for a hip).
   void _tiles(Canvas canvas, Offset a, Offset b, Offset c, Offset d, {int rows = 3}) {

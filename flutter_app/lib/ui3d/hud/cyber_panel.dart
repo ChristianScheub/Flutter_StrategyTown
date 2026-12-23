@@ -3,9 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
+
+/// The translated text of this panel; without a context (tests, the round report) the English of the translations file.
+String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) =>
+    context != null
+        ? context.t(key, count: count, args: args)
+        : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
 
 /// What the research of one university of a hacked player is doing (arsenal concept 6.2.5 rule 3, "cyber espionage"): the technology,
 /// how far it has got and how many rounds it still has.
@@ -16,7 +23,11 @@ class CyberResearchLine {
   const CyberResearchLine(this.tech, this.percent, this.roundsLeft);
 
   /// "Hypersonics, 60 %" (the line of the panel, with the rounds left).
-  String get text => '$tech, $percent % · $roundsLeft ${roundsLeft == 1 ? 'round' : 'rounds'} left';
+  String get text => textIn(null);
+
+  /// [text] in the language of the app.
+  String textIn(BuildContext? context) =>
+      _tr(context, 'cyber:researchLine', count: roundsLeft, args: {'tech': tech, 'percent': percent, 'count': roundsLeft});
 }
 
 /// One player that can be hacked: has `networks`, so it shows in the list.
@@ -89,9 +100,10 @@ class CyberView {
   bool get canHack => hasDataCentre && knowsHack;
 
   /// "30 %" for a drag in per mille ("7.5 %" at 75).
-  static String percent(int permille) {
+  static String percent(int permille, {BuildContext? context}) {
     final tenths = permille / 10;
-    return tenths == tenths.roundToDouble() ? '${tenths.round()} %' : '${tenths.toStringAsFixed(1)} %';
+    final value = tenths == tenths.roundToDouble() ? '${tenths.round()}' : tenths.toStringAsFixed(1);
+    return _tr(context, 'cyber:percent', args: {'value': value});
   }
 
   static CyberView of(GameState state, String me, {TechTree tree = TechTree.standard}) {
@@ -150,21 +162,24 @@ class CyberView {
 
   /// The line of the research views and the round report for a player whose research is slowed, or null: "Research slowed 30 % for 6 more
   /// rounds, by Borealis" (the culprit only with `cryptography`).
-  static String? slowedLine(GameState state, String me, {TechTree tree = TechTree.standard}) {
+  static String? slowedLine(GameState state, String me, {TechTree tree = TechTree.standard, BuildContext? context}) {
     final v = of(state, me, tree: tree);
     if (v.drag <= 0) return null;
-    final by = v.hackedBy == null ? '' : ', by ${v.hackedBy}';
-    return 'Research slowed ${percent(v.drag)} for ${v.roundsLeft} more ${v.roundsLeft == 1 ? 'round' : 'rounds'}$by';
+    final line = _tr(context, 'cyber:slowed',
+        count: v.roundsLeft, args: {'percent': percent(v.drag, context: context), 'count': v.roundsLeft});
+    final by = v.hackedBy;
+    return by == null ? line : _tr(context, 'cyber:slowedBy', args: {'line': line, 'name': by});
   }
 
   /// Why [error] stops a hack, in a few words.
-  static String whyText(ActionError error, CyberTarget target) => switch (error) {
-        ActionError.hackUnavailable => 'Needs a data centre and Cyber warfare',
-        ActionError.hackTargetInvalid => 'An ally cannot be hacked',
-        ActionError.notOnline => 'Offline',
-        ActionError.hackCooldown => 'Again in ${target.cooldownLeft} ${target.cooldownLeft == 1 ? 'round' : 'rounds'}',
-        ActionError.notEnoughResources => 'Cannot pay',
-        _ => 'Not now',
+  static String whyText(ActionError error, CyberTarget target, {BuildContext? context}) => switch (error) {
+        ActionError.hackUnavailable => _tr(context, 'cyber:whyUnavailable'),
+        ActionError.hackTargetInvalid => _tr(context, 'cyber:whyAlly'),
+        ActionError.notOnline => _tr(context, 'cyber:whyOffline'),
+        ActionError.hackCooldown =>
+          _tr(context, 'cyber:whyCooldown', count: target.cooldownLeft, args: {'count': target.cooldownLeft}),
+        ActionError.notEnoughResources => _tr(context, 'cyber:whyCannotPay'),
+        _ => _tr(context, 'cyber:whyNotNow'),
       };
 }
 
@@ -201,14 +216,14 @@ class CyberWindow extends ConsumerWidget {
           key: const ValueKey('cyberOwn'),
           accent: HudStyle.bad,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(CyberView.slowedLine(state, me)!,
+            Text(CyberView.slowedLine(state, me, context: context)!,
                 key: const ValueKey('cyberSlowed'),
                 style: const TextStyle(color: HudStyle.bad, fontSize: 14, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(
               view.hackedBy != null
-                  ? 'Cryptography named the culprit.'
-                  : (view.resistant ? 'The culprit is not known.' : 'Research Cryptography to halve a hack and to see who did it.'),
+                  ? context.t('cyber:culpritNamed')
+                  : (view.resistant ? context.t('cyber:culpritUnknown') : context.t('cyber:researchCrypto')),
               style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
             ),
           ]),
@@ -218,8 +233,11 @@ class CyberWindow extends ConsumerWidget {
         key: const ValueKey('cyberOwn'),
         accent: HudStyle.good,
         child: Text(
-          'Your research runs at full speed. A hack on you would slow it by ${CyberView.percent(view.dragIfHacked)} for '
-          '${CyberRules.hackDuration} rounds${view.resistant ? '' : ' (Cryptography halves it)'}.',
+          context.t('cyber:fullSpeed', count: CyberRules.hackDuration, args: {
+            'percent': CyberView.percent(view.dragIfHacked, context: context),
+            'count': CyberRules.hackDuration,
+            'halves': view.resistant ? '' : context.t('cyber:cryptoHalves'),
+          }),
           key: const ValueKey('cyberFull'),
           style: const TextStyle(color: HudStyle.text, fontSize: 13),
         ),
@@ -244,18 +262,20 @@ class CyberWindow extends ConsumerWidget {
                       if (!result.ok) {
                         ScaffoldMessenger.maybeOf(context)
                           ?..hideCurrentSnackBar()
-                          ..showSnackBar(SnackBar(content: Text(CyberView.whyText(result.error!, t))));
+                          ..showSnackBar(SnackBar(content: Text(CyberView.whyText(result.error!, t, context: context))));
                       }
                     }
                   : null,
-              child: const Text('Hack'),
+              child: Text(context.t('cyber:hack')),
             ),
           ]),
           const SizedBox(height: 4),
           Text(
             t.hackLeft > 0
-                ? 'Hacked: its research is slowed for ${t.hackLeft} more ${t.hackLeft == 1 ? 'round' : 'rounds'}'
-                : (why == null ? 'Ready: ${CyberRules.hackDuration} rounds of slower research' : CyberView.whyText(why, t)),
+                ? context.t('cyber:hackedFor', count: t.hackLeft, args: {'count': t.hackLeft})
+                : (why == null
+                    ? context.t('cyber:ready', count: CyberRules.hackDuration, args: {'count': CyberRules.hackDuration})
+                    : CyberView.whyText(why, t, context: context)),
             key: ValueKey('cyberStatus-${t.id}'),
             style: TextStyle(color: t.hackLeft > 0 ? HudStyle.gold : (why == null ? HudStyle.good : HudStyle.muted), fontSize: 12.5),
           ),
@@ -266,7 +286,7 @@ class CyberWindow extends ConsumerWidget {
                 const Icon(Icons.science_outlined, size: 14, color: HudStyle.muted),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('Research of ${t.name}: ${line.text}',
+                  child: Text(context.t('cyber:researchOf', args: {'name': t.name, 'line': line.textIn(context)}),
                       key: ValueKey('cyberResearch-${t.id}-${line.tech}'), style: const TextStyle(color: HudStyle.text, fontSize: 12.5)),
                 ),
               ]),
@@ -276,7 +296,7 @@ class CyberWindow extends ConsumerWidget {
     }
 
     return HudWindow(
-      title: 'Cyber',
+      title: context.t('cyber:title'),
       icon: Icons.security,
       maxWidth: 560,
       child: ListView(
@@ -290,29 +310,32 @@ class CyberWindow extends ConsumerWidget {
               accent: HudStyle.gold,
               child: Text(
                 [
-                  if (!view.knowsHack) 'Research Cyber warfare to hack.',
-                  if (!view.hasDataCentre) 'Build a data centre (Computers) in one of your cities: a hack is made from it.',
+                  if (!view.knowsHack) context.t('cyber:needTech'),
+                  if (!view.hasDataCentre) context.t('cyber:needDataCentre'),
                 ].join(' '),
                 style: const TextStyle(color: HudStyle.text, fontSize: 13),
               ),
             )
           else ...[
-            const Text('Hack the research of', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+            Text(context.t('cyber:hackThe'), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
             const SizedBox(height: 2),
             Wrap(children: [
-              const Text('One hack costs ', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              Text(context.t('cyber:oneHackCosts'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               price(),
             ]),
             const SizedBox(height: 8),
             if (view.targets.isEmpty)
-              const Text('Nobody else is online: only a player with Networks can be hacked.',
-                  key: ValueKey('cyberNobody'), style: TextStyle(color: HudStyle.muted, fontSize: 12.5))
+              Text(context.t('cyber:nobody'),
+                  key: ValueKey('cyberNobody'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5))
             else
               for (final t in view.targets) target(t),
             const SizedBox(height: 6),
             Text(
-              'A hack slows the universities of its target by ${CyberView.percent(CyberRules.baseDragPermille)} for ${CyberRules.hackDuration} rounds '
-              '(half with Cryptography, less with Firewalls); the same player can be hacked again after ${CyberRules.hackCooldown} rounds, and hacks do not stack.',
+              context.t('cyber:footer', count: CyberRules.hackDuration, args: {
+                'percent': CyberView.percent(CyberRules.baseDragPermille, context: context),
+                'count': CyberRules.hackDuration,
+                'cooldown': CyberRules.hackCooldown,
+              }),
               style: const TextStyle(color: HudStyle.muted, fontSize: 12),
             ),
           ],

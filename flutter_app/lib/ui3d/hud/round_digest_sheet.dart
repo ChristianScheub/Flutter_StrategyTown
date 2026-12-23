@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../services/autopilot/hub_settings.dart';
 import '../../services/autopilot/mode_provider.dart';
 import '../../utils/amounts.dart';
@@ -24,7 +25,7 @@ class RoundDigestSheet extends ConsumerWidget {
     final lines = d?.lines() ?? const <(String, String)>[];
     void leave() => Navigator.of(context).maybePop();
     return HudWindow(
-      title: '${d?.title ?? 'Round'} · what was done',
+      title: context.t('roundDigest:title', args: {'title': d?.title ?? context.t('roundDigest:roundFallback')}),
       icon: Icons.assignment_outlined,
       child: Column(children: [
         Expanded(
@@ -33,18 +34,18 @@ class RoundDigestSheet extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             children: [
               if (d == null)
-                const Text('Nothing is waiting for you.', style: TextStyle(color: HudStyle.muted))
+                Text(context.t('roundDigest:nothingWaiting'), style: const TextStyle(color: HudStyle.muted))
               else ...[
                 if (d.rounds > 1)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: Text('The ${d.rounds} rounds that ran on their own, added up.',
+                    child: Text(context.t('roundDigest:summed', args: {'rounds': d.rounds}),
                         key: const ValueKey('digestSummed'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                   ),
                 if (lines.isEmpty)
-                  const HudCard(
-                    child: Text('The computer player did nothing this round.',
-                        style: TextStyle(color: HudStyle.text)),
+                  HudCard(
+                    child: Text(context.t('roundDigest:didNothing'),
+                        style: const TextStyle(color: HudStyle.text)),
                   ),
                 for (final (area, what) in lines)
                   HudCard(
@@ -59,7 +60,8 @@ class RoundDigestSheet extends ConsumerWidget {
                   HudCard(
                     accent: HudStyle.rim,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Resources', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 13)),
+                      Text(context.t('roundDigest:resources'),
+                          style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 13)),
                       const SizedBox(height: 2),
                       Wrap(spacing: 12, children: [
                         for (final e in d.resources.entries)
@@ -73,10 +75,11 @@ class RoundDigestSheet extends ConsumerWidget {
                     key: const ValueKey('digestThreats'),
                     accent: HudStyle.bad,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Threats', style: TextStyle(color: HudStyle.bad, fontWeight: FontWeight.w800, fontSize: 13)),
+                      Text(context.t('roundDigest:threats'),
+                          style: const TextStyle(color: HudStyle.bad, fontWeight: FontWeight.w800, fontSize: 13)),
                       const SizedBox(height: 2),
                       for (final e in d.threats.entries)
-                        Text('${e.value} ${e.value == 1 ? 'fighter' : 'fighters'} of ${e.key} near your cities',
+                        Text(context.t('roundDigest:fightersNear', count: e.value, args: {'owner': e.key}),
                             style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
                     ]),
                   ),
@@ -90,7 +93,7 @@ class RoundDigestSheet extends ConsumerWidget {
           child: Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, children: [
             HudPill(
               key: const ValueKey('digestTakeOver'),
-              label: 'Take over',
+              label: context.t('roundDigest:takeOver'),
               selected: false,
               onTap: () {
                 runner.takeOver(ControlMode.manual);
@@ -100,13 +103,13 @@ class RoundDigestSheet extends ConsumerWidget {
             if (runner.history.isNotEmpty)
               HudPill(
                 key: const ValueKey('digestHistory'),
-                label: 'History',
+                label: context.t('roundDigest:history'),
                 selected: false,
                 onTap: () => RoundHistorySheet.show(context),
               ),
             HudPill(
               key: const ValueKey('digestRun'),
-              label: 'Run ${runner.settings().full.askEvery} rounds',
+              label: context.t('roundDigest:runRounds', count: runner.settings().full.askEvery),
               selected: false,
               onTap: () {
                 runner.confirm(runRounds: runner.settings().full.askEvery);
@@ -115,7 +118,7 @@ class RoundDigestSheet extends ConsumerWidget {
             ),
             HudPill(
               key: const ValueKey('digestConfirm'),
-              label: 'Confirm & end round',
+              label: context.t('roundDigest:confirmEnd'),
               selected: true,
               onTap: () {
                 runner.confirm();
@@ -141,14 +144,14 @@ class RoundHistorySheet extends ConsumerWidget {
     final runner = ref.watch(modeRunnerProvider);
     final all = runner.history.reversed.toList();
     return HudWindow(
-      title: 'Rounds played for you',
+      title: context.t('roundDigest:historyTitle'),
       icon: Icons.history,
       child: ListView(
         key: const ValueKey('roundHistory'),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
         children: [
           if (all.isEmpty)
-            const Text('Nothing yet. The computer player has not played a round for you.', style: TextStyle(color: HudStyle.muted)),
+            Text(context.t('roundDigest:historyEmpty'), style: const TextStyle(color: HudStyle.muted)),
           for (final d in all)
             HudCard(
               key: ValueKey('history-${d.round}'),
@@ -157,7 +160,7 @@ class RoundHistorySheet extends ConsumerWidget {
                 Text(d.title, style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
                 const SizedBox(height: 4),
                 if (d.lines().isEmpty)
-                  const Text('Nothing happened.', style: TextStyle(color: HudStyle.muted, fontSize: 13))
+                  Text(context.t('roundDigest:nothingHappened'), style: const TextStyle(color: HudStyle.muted, fontSize: 13))
                 else
                   for (final (area, what) in d.lines())
                     Padding(
@@ -169,7 +172,8 @@ class RoundHistorySheet extends ConsumerWidget {
                     ),
                 if (d.threats.isNotEmpty)
                   Text(
-                      'Threats: ${d.threats.entries.map((e) => '${e.value} of ${e.key}').join(', ')}',
+                      context.t('roundDigest:threatsList',
+                          args: {'list': d.threats.entries.map((e) => '${e.value} of ${e.key}').join(', ')}),
                       style: const TextStyle(color: HudStyle.bad, fontSize: 13)),
               ]),
             ),
@@ -197,14 +201,14 @@ class AutoplayStrip extends ConsumerWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(width: 14, height: 14, child: LowRateSpinner(color: HudStyle.gold)),
           const SizedBox(width: 10),
-          Text('Playing for you · $left more ${left == 1 ? 'round' : 'rounds'}',
+          Text(context.t('roundDigest:playingFor', count: left),
               style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(width: 6),
           TextButton(
             key: const ValueKey('autoplayPause'),
             onPressed: runner.stopAfterRound,
             style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch), foregroundColor: HudStyle.gold),
-            child: const Text('Pause'),
+            child: Text(context.t('roundDigest:pause')),
           ),
         ]),
       ),
@@ -226,9 +230,8 @@ class HandBackDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AlertDialog(
         key: const ValueKey('handBackDialog'),
-        title: Text('Round $round: back to you'),
-        content: const Text('The computer player has handed your side back. You play by hand again. '
-            'You can hand over again or choose single areas in the Autopilot window.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+        title: Text(context.t('roundDigest:handBackTitle', args: {'round': round})),
+        content: Text(context.t('roundDigest:handBackBody')),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('roundDigest:ok')))],
       );
 }

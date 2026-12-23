@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'deal_tech.dart';
 import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
@@ -142,14 +143,14 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
   Widget _stepper(String key, int value, int step, int max, ValueChanged<int> onChanged, {int min = 0}) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _stepButton('$key-minus', Icons.remove_circle_outline, value > min ? () => setState(() => onChanged((value - step).clamp(min, max))) : null, 'Less'),
+          _stepButton('$key-minus', Icons.remove_circle_outline, value > min ? () => setState(() => onChanged((value - step).clamp(min, max))) : null, context.t('dealBuilder:less')),
           SizedBox(
               width: 52,
               child: Text('$value',
                   key: ValueKey('$key-value'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w700))),
-          _stepButton('$key-plus', Icons.add_circle_outline, value < max ? () => setState(() => onChanged((value + step).clamp(min, max))) : null, 'More'),
+          _stepButton('$key-plus', Icons.add_circle_outline, value < max ? () => setState(() => onChanged((value + step).clamp(min, max))) : null, context.t('dealBuilder:more')),
         ],
       );
 
@@ -187,7 +188,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         labelPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       );
 
-  String _nameOf(String id) => id == widget.me ? 'You' : widget.otherName;
+  String _nameOf(String id) => id == widget.me ? context.t('dealBuilder:you') : widget.otherName;
 
   Future<void> _pickTech(GameState state, {required bool give}) async {
     final pick = await TechPicker.show(context,
@@ -223,9 +224,11 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
       padding: const EdgeInsets.only(top: 6),
       child: DealTechRow(
         key: ValueKey(give ? 'deal-tech-give' : 'deal-tech-take'),
-        label: give ? 'You give: technology' : 'You take: technology',
+        label: give ? context.t('dealBuilder:giveTech') : context.t('dealBuilder:takeTech'),
         techId: id,
-        hint: other != null ? 'One technology per deal' : (give ? 'Tap to give one' : 'Tap to take one'),
+        hint: other != null
+            ? context.t('dealBuilder:onePerDeal')
+            : (give ? context.t('dealBuilder:tapToGive') : context.t('dealBuilder:tapToTake')),
         onTap: () => _pickTech(state, give: give),
       ),
     );
@@ -237,11 +240,11 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     final amount = give ? _give : _get;
     final k = give ? 'give' : 'get';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _row('Payment', [
+      _row(context.t('dealBuilder:payment'), [
         _type('$k-type', type, (t) => give ? _giveType = t : _getType = t),
         _stepper(k, amount, _step(cap), cap, (v) => give ? _give = v : _get = v),
       ]),
-      _limit('$k-limit', 'Up to $cap ${type.name} at once'),
+      _limit('$k-limit', context.t('dealBuilder:limitAtOnce', args: {'cap': cap, 'resource': type.name})),
     ]);
   }
 
@@ -256,7 +259,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     final tradeGetCap = DealRules.tradeCap(state, widget.other, _tradeGet);
     final terms = _terms;
     final err = terms.isEmpty ? ActionError.diplomacyInvalid : DealRules.check(state, widget.me, widget.other, widget.kind, terms);
-    final techReason = terms.hasTech ? TechTradeText.reason(state, widget.me, widget.other, terms, _nameOf) : null;
+    final techReason = terms.hasTech ? TechTradeText.reason(state, widget.me, widget.other, terms, _nameOf, context: context) : null;
     final wait = terms.hasTech ? TechTradeText.waitRounds(state, widget.me, widget.other, terms) : null;
     final forecast = err == null ? OfferForecast.of(ref, state, widget.me, widget.other, widget.kind, terms: terms) : null;
     final answer = forecast?.answer;
@@ -293,43 +296,43 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     String? gain;
     if (terms.techGet != null && TechTree.standard.byId(terms.techGet!) != null && techReason == null) {
       final tech = TechTree.standard.byId(terms.techGet!)!;
-      gain = 'Your gain: ${tech.name} at once instead of ${EraView.timeOf(state, widget.me, tech).now} R of research';
+      gain = context.t('dealBuilder:gain', args: {'tech': tech.name, 'rounds': '${EraView.timeOf(state, widget.me, tech).now}'});
     }
 
     final terms1 = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _heading('You give'),
+      _heading(context.t('dealBuilder:youGive')),
       if (!_atWar) _techBlock(state, give: true),
       _payment(true, giveCap, state),
       const SizedBox(height: 6),
       Wrap(spacing: 8, runSpacing: 4, children: [
         _quick('deal-quick-100', '+100', _give + 100 <= giveCap ? () => setState(() => _give = (_give + 100).clamp(0, giveCap)) : null),
         _quick('deal-quick-500', '+500', _give + 500 <= giveCap ? () => setState(() => _give = (_give + 500).clamp(0, giveCap)) : null),
-        _quick('deal-quick-max', 'Max', () {
+        _quick('deal-quick-max', context.t('dealBuilder:max'), () {
           final held = state.getPlayerResources(widget.me).getAmount(_giveType);
           setState(() => _give = giveCap < held ? giveCap : held);
         }),
         if (!_atWar)
-          _quick('deal-quick-sight', 'Map sight ${_sight ? _rounds : 10} R', () => setState(() {
+          _quick('deal-quick-sight', context.t('dealBuilder:mapSight', args: {'rounds': _sight ? _rounds : 10}), () => setState(() {
                 _sight = !_sight;
                 if (_sight) _passage = false;
                 if (_sight && _rounds < DealRules.minRounds) _rounds = 10;
               }), on: _sight),
       ]),
-      _heading('You take'),
+      _heading(context.t('dealBuilder:youTake')),
       if (!_atWar) _techBlock(state, give: false),
       _payment(false, getCap, state),
       if (!_atWar && windowLeft > 0 && !terms.hasTech)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('Technologies: next trade with ${widget.otherName} in $windowLeft ${windowLeft == 1 ? 'round' : 'rounds'}.',
+          child: Text(context.t('dealBuilder:windowNote', count: windowLeft, args: {'name': widget.otherName}),
               key: const ValueKey('deal-window-note'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
         ),
       if (!_atWar) ...[
-        _heading('Lasting terms'),
+        _heading(context.t('dealBuilder:lastingTerms')),
         Wrap(spacing: 8, runSpacing: 4, children: [
           FilterChip(
               key: const ValueKey('deal-chip-trade'),
-              label: const Text('Trade every round'),
+              label: Text(context.t('dealBuilder:chipTrade')),
               materialTapTargetSize: MaterialTapTargetSize.padded,
               selected: _trade,
               onSelected: (v) => setState(() {
@@ -338,7 +341,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
                   })),
           FilterChip(
               key: const ValueKey('deal-chip-sight'),
-              label: const Text('Share sight'),
+              label: Text(context.t('dealBuilder:chipSight')),
               materialTapTargetSize: MaterialTapTargetSize.padded,
               selected: _sight,
               onSelected: (v) => setState(() {
@@ -347,7 +350,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
                   })),
           FilterChip(
               key: const ValueKey('deal-chip-guarantee'),
-              label: const Text('Border guarantee'),
+              label: Text(context.t('dealBuilder:chipGuarantee')),
               materialTapTargetSize: MaterialTapTargetSize.padded,
               selected: _guarantee,
               onSelected: (v) => setState(() {
@@ -357,7 +360,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
           // A passage stands alone in its deal, lasts ten rounds, and is no use between allies (they cross freely).
           FilterChip(
               key: const ValueKey('deal-chip-passage'),
-              label: const Text('Right of passage'),
+              label: Text(context.t('dealBuilder:chipPassage')),
               materialTapTargetSize: MaterialTapTargetSize.padded,
               selected: _passage,
               onSelected: state.diplomacy.status(widget.me, widget.other) == DiplomaticStatus.alliance && !_passage
@@ -374,48 +377,49 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-                'Both may cross the other\'s land for ${DealRules.passageRounds} rounds. ${DealRules.passageWarning} rounds before the end a '
-                'warning comes, then troops that are still there are moved out; ${DiplomacyRules.borderTroops} or more that stay count as an '
-                'offence. A declaration of war ends it at once; ending it yourself costs a small mark against you.',
+                context.t('dealBuilder:passageNote', args: {
+                  'rounds': DealRules.passageRounds,
+                  'warning': DealRules.passageWarning,
+                  'troops': DiplomacyRules.borderTroops,
+                }),
                 key: const ValueKey('deal-passage-note'),
                 style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ),
         if (_trade) ...[
-          _row('You give each round', [
+          _row(context.t('dealBuilder:giveEachRound'), [
             _type('tgive-type', _tradeGive, (t) => _tradeGive = t),
             _stepper('tgive', _tradeGiveAmount, _step(tradeGiveCap) ~/ 10, tradeGiveCap, (v) => _tradeGiveAmount = v, min: 1),
           ]),
-          _limit('tgive-limit', 'Up to $tradeGiveCap ${_tradeGive.name} a round'),
-          _row('You get each round', [
+          _limit('tgive-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGiveCap, 'resource': _tradeGive.name})),
+          _row(context.t('dealBuilder:getEachRound'), [
             _type('tget-type', _tradeGet, (t) => _tradeGet = t),
             _stepper('tget', _tradeGetAmount, _step(tradeGetCap) ~/ 10, tradeGetCap, (v) => _tradeGetAmount = v, min: 1),
           ]),
-          _limit('tget-limit', 'Up to $tradeGetCap ${_tradeGet.name} a round'),
+          _limit('tget-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGetCap, 'resource': _tradeGet.name})),
         ],
         if (_trade || _sight || _guarantee) ...[
-          _row('Runs for', [
+          _row(context.t('dealBuilder:runsFor'), [
             _stepper('rounds', _rounds, 1, DealRules.maxRounds, (v) => _rounds = v, min: DealRules.minRounds),
-            const Text('rounds', style: TextStyle(color: HudStyle.muted)),
+            Text(context.t('dealBuilder:roundsWord'), style: const TextStyle(color: HudStyle.muted)),
           ]),
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
-                'Runs only in peace. A declaration of war breaks it and counts as a broken treaty; ending it yourself '
-                'costs a small mark against you.',
-                style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+                context.t('dealBuilder:runsOnlyInPeace'),
+                style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ),
         ],
         if (terms.hasTech)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text('Only technologies, no mastery levels. The same or a lower era. A bought technology cannot be sold on for 20 rounds.',
-                key: ValueKey('deal-tech-note'), style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(context.t('dealBuilder:techNote'),
+                key: const ValueKey('deal-tech-note'), style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ),
       ],
     ]);
 
     final answerPart = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _heading('Their answer'),
+      _heading(context.t('dealBuilder:theirAnswer')),
       const SizedBox(height: 6),
       if (techReason != null)
         Container(
@@ -431,7 +435,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
             if (wait != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(TechTradeText.windowRule(state, widget.me, widget.other),
+                child: Text(TechTradeText.windowRule(state, widget.me, widget.other, context: context),
                     style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
               ),
           ]),
@@ -439,25 +443,34 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
       else if (err != null)
         Text(
             terms.isEmpty
-                ? 'Choose something to offer.'
+                ? context.t('dealBuilder:chooseSomething')
                 : err == ActionError.notEnoughResources
-                    ? 'One side does not have that much.'
+                    ? context.t('dealBuilder:notEnough')
                     : err == ActionError.alreadyProposed
                         ? (terms.passage || terms.guarantee) && _excludesRunning(state, terms)
-                            ? 'A right of passage and a border guarantee exclude each other.'
-                            : 'A deal like this is running already.'
-                        : 'The rules do not allow these terms (limits now: up to $giveCap ${_giveType.name} you give and '
-                            '$getCap ${_getType.name} you get at once, $tradeGiveCap ${_tradeGive.name} and '
-                            '$tradeGetCap ${_tradeGet.name} a round, ${DealRules.minRounds}-${DealRules.maxRounds} rounds).',
+                            ? context.t('dealBuilder:excludes')
+                            : context.t('dealBuilder:alreadyRunning')
+                        : context.t('dealBuilder:rulesLimits', args: {
+                            'giveCap': giveCap,
+                            'giveType': _giveType.name,
+                            'getCap': getCap,
+                            'getType': _getType.name,
+                            'tradeGiveCap': tradeGiveCap,
+                            'tradeGiveType': _tradeGive.name,
+                            'tradeGetCap': tradeGetCap,
+                            'tradeGetType': _tradeGet.name,
+                            'minRounds': DealRules.minRounds,
+                            'maxRounds': DealRules.maxRounds,
+                          }),
             key: const ValueKey('deal-problem'),
             style: const TextStyle(color: HudStyle.bad, fontSize: 13))
       else if (answer == null)
-        Text(forecast?.why ?? 'They answer for themselves.',
+        Text(forecast?.why ?? context.t('dealBuilder:answerSelf'),
             key: const ValueKey('deal-unknown'), style: const TextStyle(color: HudStyle.muted, fontSize: 13))
       else ...[
         VerdictBar(answer: answer, name: widget.otherName),
         const SizedBox(height: 10),
-        FactorTable.answer('${widget.otherName} on this deal (threshold: +0)', answer),
+        FactorTable.answer(context.t('dealBuilder:onThisDeal', args: {'name': widget.otherName}), answer, context: context),
         if (gain != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -475,12 +488,12 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
             key: const ValueKey('deal-help'),
             padding: const EdgeInsets.only(top: 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('WHAT WOULD HELP?',
-                  style: TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+              Text(context.t('dealBuilder:whatWouldHelp'),
+                  style: const TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
               for (final h in help)
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
-                  child: Text('${h.label} \u00b7 ${h.hint}${h.makesYes ? ' \u2192 yes' : ''}',
+                  child: Text('${h.label} \u00b7 ${h.hint}${h.makesYes ? ' \u2192 ${context.t('dealBuilder:yes')}' : ''}',
                       style: TextStyle(color: h.makesYes ? HudStyle.good : HudStyle.muted, fontSize: 12.5)),
                 ),
             ]),
@@ -493,12 +506,12 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
       child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
         TextButton(
-            key: const ValueKey('deal-cancel'), onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+            key: const ValueKey('deal-cancel'), onPressed: () => Navigator.of(context).pop(), child: Text(context.t('common:cancel'))),
         const SizedBox(width: 8),
         FilledButton(
           key: const ValueKey('deal-send'),
           onPressed: err == null ? () => _send(context, terms) : null,
-          child: Text(blocked ? 'Blocked \u00b7 $wait R' : 'Send'),
+          child: Text(blocked ? context.t('dealBuilder:blocked', args: {'wait': wait}) : context.t('dealBuilder:send')),
         ),
       ]),
     );
@@ -512,22 +525,22 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_atWar ? 'Peace with ${widget.otherName}' : 'Deal with ${widget.otherName}',
+            Text(_atWar ? context.t('dealBuilder:peaceWith', args: {'name': widget.otherName}) : context.t('dealBuilder:dealWith', args: {'name': widget.otherName}),
                 style: const TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800)),
             // A phone held sideways has no room for the explanation.
             if (MediaQuery.sizeOf(context).height >= 480) ...[
               const SizedBox(height: 2),
               Text(
                   _atWar
-                      ? 'You are at war: only a payment can go with your offer of peace.'
-                      : 'Choose what each side gives. The answer is worked out the way the computer player works it out.',
+                      ? context.t('dealBuilder:atWarExplain')
+                      : context.t('dealBuilder:explain'),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ],
           ])),
             if (!_atWar)
               IconButton(
                 key: const ValueKey('deal-info'),
-                tooltip: 'The rules of technology deals',
+                tooltip: context.t('dealBuilder:techRulesTip'),
                 icon: const Icon(Icons.info_outline),
                 onPressed: () => _rules(context, state),
               ),
@@ -557,16 +570,15 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const ValueKey('deal-rules'),
-        title: const Text('Technology deals'),
+        title: Text(context.t('dealBuilder:rulesTitle')),
         content: SingleChildScrollView(
           child: Text(
-              'One technology per deal, only technologies (no mastery levels).\n'
-              'Of the receiver\'s era or an earlier one; the receiver needs a library.\n'
-              '${TechTradeText.windowRule(state, widget.me, widget.other)}\n'
-              'A technology that was bought cannot be sold on for ${EraRules.resaleBan} rounds.\n'
-              'The price is for the two of you to agree on with payments.'),
+              context.t('dealBuilder:rulesText', args: {
+                'window': TechTradeText.windowRule(state, widget.me, widget.other, context: context),
+                'resale': EraRules.resaleBan,
+              })),
         ),
-        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close'))],
+        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(context.t('common:close')))],
       ),
     );
   }
@@ -576,6 +588,8 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     Navigator.of(context).pop();
     messenger?.showSnackBar(SnackBar(
-        content: Text(result.ok ? 'Offer sent; the answer comes at the end of your round.' : 'Not possible: ${result.error?.name}')));
+        content: Text(result.ok
+            ? context.t('dealBuilder:offerSent')
+            : context.t('dealBuilder:notPossible', args: {'reason': '${result.error?.name}'}))));
   }
 }

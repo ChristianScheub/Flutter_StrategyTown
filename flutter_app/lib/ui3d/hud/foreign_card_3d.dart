@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../widgets/building_level_text.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import 'fire_stats.dart';
@@ -11,6 +13,12 @@ import 'stealth_lines.dart';
 import '../troops/troop.dart' show troopName;
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+
+/// A text of this card. With a [context] it is shown in the language of the app; without one (the static
+/// helpers the tests call) it is the English of the file.
+String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
+    ? context.t(key, count: count, args: args)
+    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
 
 /// What stands on a tile that is not mine: whose it is (name, colour as on
 /// the map, war or peace, the computer's level) and, for each building and
@@ -78,70 +86,70 @@ class ForeignCard3D extends StatelessWidget {
 
   /// "At war", "At peace", "Pact · 4 rounds", "Allied" between me and
   /// [other], with its colour, icon and what it means.
-  static (String, Color, IconData, String) relation(GameState state, String other) {
+  static (String, Color, IconData, String) relation(GameState state, String other, {BuildContext? context}) {
     final me = state.currentPlayerId;
     final status = DiplomacyRules.statusOf(state, me, other);
     final left = state.diplomacy.alliesOf(me).contains(other) && DiplomacyRules.canLeaveEarly(state, me)
         ? 0 : DiplomacyRules.roundsLeft(state, me, other);
     return switch (status) {
       DiplomaticStatus.war => (
-          'At war',
+          _tr(context, 'foreign:atWar'),
           HudStyle.bad,
           Icons.local_fire_department_rounded,
-          'At war: your units can attack theirs, and theirs yours.'
+          _tr(context, 'foreign:atWarTip'),
         ),
       DiplomaticStatus.peace => (
-          'At peace',
+          _tr(context, 'foreign:atPeace'),
           const Color(0xFF9DB6D6),
           Icons.handshake_outlined,
-          'At peace: nobody attacks. Declare war in Diplomacy to attack.'
+          _tr(context, 'foreign:atPeaceTip'),
         ),
       DiplomaticStatus.pact => (
-          left == null ? 'Pact' : 'Pact · $left ${left == 1 ? 'round' : 'rounds'}',
+          left == null ? _tr(context, 'foreign:pact') : _tr(context, 'foreign:pactRounds', count: left),
           const Color(0xFF8CB8F0),
           Icons.description_outlined,
-          'Non-aggression pact: peace that cannot be ended yet.'
+          _tr(context, 'foreign:pactTip'),
         ),
       DiplomaticStatus.alliance => (
-          'Allied',
+          _tr(context, 'foreign:allied'),
           HudStyle.good,
           Icons.favorite_rounded,
-          'Allied: you fight on the same side.'
+          _tr(context, 'foreign:alliedTip'),
         ),
     };
   }
 
   /// The kind of a unit, shown as its tag.
-  static String unitClass(Unit u) {
-    if (u.isAir) return 'Aircraft';
-    if (u.isNaval) return 'Ship';
+  static String unitClass(Unit u, {BuildContext? context}) {
+    if (u.isAir) return _tr(context, 'foreign:aircraft');
+    if (u.isNaval) return _tr(context, 'foreign:ship');
     final c = u.combatCapability;
-    if (c == null) return 'Civilian';
-    return c.attackRange > 1 ? 'Ranged' : 'Fighter';
+    if (c == null) return _tr(context, 'foreign:civilian');
+    return c.attackRange > 1 ? _tr(context, 'foreign:ranged') : _tr(context, 'foreign:fighter');
   }
 
   /// One line on what a unit does and how far it gets.
-  static String unitRole(Unit u) {
-    final moves = '${u.maxActions} ${u.maxActions == 1 ? 'action' : 'actions'}';
+  static String unitRole(Unit u, {BuildContext? context}) {
+    final moves = _tr(context, 'foreign:actions', count: u.maxActions);
     final c = u.combatCapability;
-    if (c != null) return 'Range ${c.attackRange} · $moves';
+    if (c != null) return _tr(context, 'foreign:range', args: {'range': c.attackRange, 'moves': moves});
     final what = switch (u.type) {
-      UnitType.settler => 'Founds a new city',
-      UnitType.farmer => 'Harvests food, builds farms',
-      UnitType.lumberjack => 'Harvests wood, builds camps',
-      UnitType.miner => 'Mines stone and iron',
-      UnitType.architect => 'Builds special buildings',
-      UnitType.fishingBoat => 'Catches fish',
+      UnitType.settler => _tr(context, 'foreign:roleSettler'),
+      UnitType.farmer => _tr(context, 'foreign:roleFarmer'),
+      UnitType.lumberjack => _tr(context, 'foreign:roleLumberjack'),
+      UnitType.miner => _tr(context, 'foreign:roleMiner'),
+      UnitType.architect => _tr(context, 'foreign:roleArchitect'),
+      UnitType.fishingBoat => _tr(context, 'foreign:roleFishingBoat'),
       _ => null,
     };
-    return what == null ? moves : '$what · $moves';
+    return what == null ? moves : _tr(context, 'foreign:roleMoves', args: {'what': what, 'moves': moves});
   }
 
   /// How [b], another player's city, is taken, by the real rules: units on
   /// its tile defend it; an empty city goes to the first melee unit that
   /// enters; rams and cannons bring it down to 1 health but never destroy it
   /// (null: not a city).
-  static String? cityRole(GameState state, Building b) {
+  static String? cityRole(GameState state, Building b, {BuildContext? context}) {
     if (b.type != BuildingType.cityCenter) return null;
     final defenders = [
       for (final u in state.units)
@@ -149,51 +157,51 @@ class ForeignCard3D extends StatelessWidget {
     ];
     final name = CityArea.of(state).nameOf(b.id);
     if (defenders.isEmpty) {
-      return '$name has no defenders. Hurt it until it is in breach, then a melee unit next to it takes it. It is never destroyed.';
+      return _tr(context, 'foreign:noDefenders', args: {'name': name});
     }
     final kinds = <UnitType, int>{};
     for (final u in defenders) {
       kinds[u.type] = (kinds[u.type] ?? 0) + 1;
     }
     final list = [for (final e in kinds.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', ');
-    return '$name is defended by $list: they are hit first. Then hurt the city until it is in breach and take it with a melee unit.';
+    return _tr(context, 'foreign:defendedBy', args: {'name': name, 'list': list});
   }
 
   /// One line on what a building does.
-  static String buildingRole(Building b) {
+  static String buildingRole(Building b, {BuildContext? context}) {
     final level = BuildingLevelText.now(b);
     if (level != null) return level;
     return switch (b.type) {
-      BuildingType.cityCenter => 'Bring it into breach, then take it with a melee unit',
-      BuildingType.farm => 'Produces food',
-      BuildingType.lumberCamp => 'Produces wood',
-      BuildingType.mine => 'Produces stone and iron',
-      BuildingType.barracks => 'Trains soldiers',
-      BuildingType.defensiveTower => 'Shoots at enemies nearby',
-      BuildingType.flakTower => 'Shoots down aircraft',
-      BuildingType.fortress => 'Strong defence, trains troops',
-      BuildingType.wall => 'Blocks the way',
-      BuildingType.library => 'Stores their research',
-      BuildingType.university => 'Researches technology',
-      BuildingType.market => 'Trades resources',
-      BuildingType.harbour => 'Builds boats',
-      BuildingType.airfield => 'Builds and refuels aircraft',
-      BuildingType.dam => 'Holds back water',
-      BuildingType.warehouse => 'Stores goods',
-      BuildingType.sawmill => 'More wood',
-      BuildingType.mill => 'More food',
-      BuildingType.masonsLodge => 'More stone and iron',
-      BuildingType.housing => 'Homes for the city',
-      BuildingType.greatLibrary => 'Landmark: faster research',
-      BuildingType.arena => 'Landmark: stronger recruits',
-      BuildingType.granary => 'Landmark: units eat less',
-      BuildingType.lighthouse => 'Landmark: cheaper boats',
-      BuildingType.laserDefence => 'Drone and missile defence within 3 tiles',
-      BuildingType.missileSilo => 'Launches missiles',
-      BuildingType.manhattanProject => 'Enables nuclear warhead training',
-      BuildingType.missileDefence => 'Intercepts missiles',
-      BuildingType.spaceCentre => 'Reveals the map to its owner every 20 rounds',
-      BuildingType.dataCentre => 'Hacks research',
+      BuildingType.cityCenter => _tr(context, 'foreign:roleCityCenter'),
+      BuildingType.farm => _tr(context, 'foreign:roleFarm'),
+      BuildingType.lumberCamp => _tr(context, 'foreign:roleLumberCamp'),
+      BuildingType.mine => _tr(context, 'foreign:roleMine'),
+      BuildingType.barracks => _tr(context, 'foreign:roleBarracks'),
+      BuildingType.defensiveTower => _tr(context, 'foreign:roleDefensiveTower'),
+      BuildingType.flakTower => _tr(context, 'foreign:roleFlakTower'),
+      BuildingType.fortress => _tr(context, 'foreign:roleFortress'),
+      BuildingType.wall => _tr(context, 'foreign:roleWall'),
+      BuildingType.library => _tr(context, 'foreign:roleLibrary'),
+      BuildingType.university => _tr(context, 'foreign:roleUniversity'),
+      BuildingType.market => _tr(context, 'foreign:roleMarket'),
+      BuildingType.harbour => _tr(context, 'foreign:roleHarbour'),
+      BuildingType.airfield => _tr(context, 'foreign:roleAirfield'),
+      BuildingType.dam => _tr(context, 'foreign:roleDam'),
+      BuildingType.warehouse => _tr(context, 'foreign:roleWarehouse'),
+      BuildingType.sawmill => _tr(context, 'foreign:roleSawmill'),
+      BuildingType.mill => _tr(context, 'foreign:roleMill'),
+      BuildingType.masonsLodge => _tr(context, 'foreign:roleMasonsLodge'),
+      BuildingType.housing => _tr(context, 'foreign:roleHousing'),
+      BuildingType.greatLibrary => _tr(context, 'foreign:roleGreatLibrary'),
+      BuildingType.arena => _tr(context, 'foreign:roleArena'),
+      BuildingType.granary => _tr(context, 'foreign:roleGranary'),
+      BuildingType.lighthouse => _tr(context, 'foreign:roleLighthouse'),
+      BuildingType.laserDefence => _tr(context, 'foreign:roleLaserDefence'),
+      BuildingType.missileSilo => _tr(context, 'foreign:roleMissileSilo'),
+      BuildingType.manhattanProject => _tr(context, 'foreign:roleManhattanProject'),
+      BuildingType.missileDefence => _tr(context, 'foreign:roleMissileDefence'),
+      BuildingType.spaceCentre => _tr(context, 'foreign:roleSpaceCentre'),
+      BuildingType.dataCentre => _tr(context, 'foreign:roleDataCentre'),
     };
   }
 
@@ -216,15 +224,15 @@ class ForeignCard3D extends StatelessWidget {
         children: [
           for (final (i, e) in groups.entries.indexed) ...[
             if (i > 0) const Divider(height: 16, thickness: 1, color: HudStyle.rim),
-            _owner(e.key, close: i == 0),
+            _owner(context, e.key, close: i == 0),
             const SizedBox(height: 6),
             for (final o in grouped[e.key]!.take(maxRows))
-              _row(o.$1, colorOf(state, e.key), group: o.$2, lastSeen: lastSeen(o.$1)),
+              _row(context, o.$1, colorOf(state, e.key), group: o.$2, lastSeen: lastSeen(o.$1)),
             if (grouped[e.key]!.length > maxRows)
               Padding(
                 padding: const EdgeInsets.only(left: 4, top: 2),
                 child: Text(
-                    '+ ${grouped[e.key]!.skip(maxRows).fold<int>(0, (n, o) => n + o.$2.length)} more here',
+                    context.t('foreign:moreHere', args: {'count': grouped[e.key]!.skip(maxRows).fold<int>(0, (n, o) => n + o.$2.length)}),
                     style: const TextStyle(color: HudStyle.text, fontSize: 13)),
               ),
           ],
@@ -237,10 +245,10 @@ class ForeignCard3D extends StatelessWidget {
     );
   }
 
-  Widget _owner(String id, {required bool close}) {
+  Widget _owner(BuildContext context, String id, {required bool close}) {
     final color = colorOf(state, id);
     final name = state.playerManager.getPlayer(id)?.name ?? id;
-    final (rel, relColor, relIcon, relTip) = relation(state, id);
+    final (rel, relColor, relIcon, relTip) = relation(state, id, context: context);
     final ai = aiLevelOf?.call(id);
     Widget chip(String text, Color c, {Key? key, String? tip, IconData? icon}) {
       final box = Container(
@@ -285,12 +293,13 @@ class ForeignCard3D extends StatelessWidget {
                 shadows: const [Shadow(color: Color(0x99000000), blurRadius: 2)],
               )),
           chip(rel, relColor, key: ValueKey('relation-$id'), tip: relTip, icon: relIcon),
-          if (ai != null) chip('AI: ${ai.label}', HudStyle.gold, key: ValueKey('ai-$id'), tip: ai.description),
+          if (ai != null)
+            chip(context.t('foreign:aiLevel', args: {'level': ai.nameIn(context)}), HudStyle.gold, key: ValueKey('ai-$id'), tip: ai.description),
         ]),
       ),
       if (close)
         IconButton(
-          tooltip: 'Close',
+          tooltip: context.t('common:close'),
           onPressed: onClose,
           icon: const Icon(Icons.close, color: HudStyle.text),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
@@ -320,7 +329,7 @@ class ForeignCard3D extends StatelessWidget {
   }
 
   /// [lastSeen]: a building out of sight, remembered from that round.
-  Widget _row(Object o, Color color, {List<Unit> group = const [], int? lastSeen}) {
+  Widget _row(BuildContext context, Object o, Color color, {List<Unit> group = const [], int? lastSeen}) {
     final b = o is Building ? o : null;
     final u = o is Unit ? o : null;
     final many = group.length > 1;
@@ -345,7 +354,7 @@ class ForeignCard3D extends StatelessWidget {
           ),
           child: u != null
               ? ModelIcon.unit(u.type, owner: color, size: portrait * 0.82)
-              : ModelIcon.building(b!.type, owner: color, size: portrait * 0.82),
+              : ModelIcon.building(b!.type, ownerId: b.ownerID, owner: color, size: portrait * 0.82),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -359,23 +368,23 @@ class ForeignCard3D extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               if (b != null) ...[
-                _Tag('Lv ${b.level}', HudStyle.gold),
-                if (lastSeen != null) ...[const SizedBox(width: 6), const _Tag('Remembered', soft)],
+                _Tag(context.t('foreign:level', args: {'level': b.level}), HudStyle.gold),
+                if (lastSeen != null) ...[const SizedBox(width: 6), _Tag(context.t('foreign:remembered'), soft)],
               ] else
-                _Tag(unitClass(u!), u.isCombatUnit ? HudStyle.bad : soft),
+                _Tag(unitClass(u!, context: context), u.isCombatUnit ? HudStyle.bad : soft),
             ]),
             const SizedBox(height: 4),
             if (lastSeen != null) ...[
               Text(
                   lastSeen == state.turn
-                      ? 'Last seen this round · it may have changed since'
-                      : 'Last seen in round $lastSeen · it may have changed since',
+                      ? context.t('foreign:lastSeenRound')
+                      : context.t('foreign:lastSeenIn', args: {'round': lastSeen}),
                   key: const ValueKey('lastSeen'),
                   maxLines: 2,
                   style: const TextStyle(color: soft, fontSize: 12.5)),
               const SizedBox(height: 2),
-              const Text('Troops there: unknown. Send a unit within 12 tiles to look again.',
-                  maxLines: 2, style: TextStyle(color: soft, fontSize: 12.5)),
+              Text(context.t('foreign:troopsUnknown'),
+                  maxLines: 2, style: const TextStyle(color: soft, fontSize: 12.5)),
             ] else ...[
             Row(children: [
               SizedBox(width: big ? 110 : 96, child: BreachBar(hp: hp, max: maxHp, falls: b != null && BuildingFall.applies(b))),
@@ -404,7 +413,7 @@ class ForeignCard3D extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                      'Sheltered in ${shelter.displayName}: +${GarrisonRules.bonus(state, u)} defence',
+                      context.t('foreign:sheltered', args: {'name': shelter.displayName, 'bonus': GarrisonRules.bonus(state, u)}),
                       key: const ValueKey('foreignGarrison'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -425,7 +434,7 @@ class ForeignCard3D extends StatelessWidget {
               Text(fire.targets, style: const TextStyle(color: soft, fontSize: 12.5)),
             ] else
               // How a city is taken reads in full (up to three lines).
-              Text(b != null ? (cityRole(state, b) ?? buildingRole(b)) : unitRole(u!),
+              Text(b != null ? (cityRole(state, b, context: context) ?? buildingRole(b, context: context)) : unitRole(u!, context: context),
                   key: const ValueKey('foreignRole'),
                   maxLines: b != null && cityRole(state, b) != null ? 3 : 1,
                   overflow: TextOverflow.ellipsis,

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 
 /// The stealth lines of the unit panel (arsenal concept, 6.4 "Unit panel", stage 2): the medium and the signature of a stealth unit, whether
@@ -31,7 +32,7 @@ class StealthLines extends StatelessWidget {
           TextSpan(children: [
             WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(Icons.visibility_off_outlined, size: 13, color: HudStyle.gold)),
             TextSpan(
-                text: ' Stealth: ${StealthInfo.mediumLabel(s.medium)}, signature ${s.signature}',
+                text: context.t('stealthLines:kind', args: {'medium': StealthInfo.mediumLabel(s.medium), 'signature': s.signature}),
                 style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
           ]),
           key: const ValueKey('stealthKind'),
@@ -45,23 +46,26 @@ class StealthLines extends StatelessWidget {
                   child: Icon(exposed ? Icons.visibility : Icons.visibility_off, size: 13, color: exposed ? HudStyle.bad : HudStyle.good)),
               TextSpan(
                   text: exposed
-                      ? ' Exposed for ${info.exposedRounds} more round${info.exposedRounds == 1 ? '' : 's'}: enemies see it'
-                      : ' Concealed: only a detector close enough finds it',
+                      ? context.t('stealthLines:exposed', count: info.exposedRounds)
+                      : context.t('stealthLines:concealed'),
                   style: TextStyle(color: exposed ? HudStyle.bad : HudStyle.good, fontWeight: FontWeight.w700)),
             ]),
             key: const ValueKey('stealthState'),
             style: style,
           ),
         Text(
-          'The best detector finds it from ${info.farthestFound} tile${info.farthestFound == 1 ? '' : 's'} (its range minus ${s.signature}, at least 1); '
-          'a unit next to it always does.',
+          context.t('stealthLines:range', count: info.farthestFound, args: {'signature': s.signature}),
           key: const ValueKey('stealthRange'),
           style: style,
         ),
       ],
       if (info.detects.isNotEmpty)
         Text(
-          'Detects: ${info.detects.map((d) => '${StealthInfo.mediumLabel(d.medium)} units within ${d.range} tiles').join(', ')}',
+          context.t('stealthLines:detects', args: {
+            'list': info.detects
+                .map((d) => context.t('stealthLines:detectEach', args: {'medium': StealthInfo.mediumLabel(d.medium), 'range': d.range}))
+                .join(', '),
+          }),
           key: const ValueKey('stealthDetects'),
           style: style,
         ),

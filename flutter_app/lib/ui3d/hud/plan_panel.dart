@@ -11,6 +11,7 @@ import '../../services/autopilot/training_provider.dart';
 import '../../services/autopilot/training_runner.dart';
 import '../../services/autopilot/training_settings.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
 
@@ -51,13 +52,13 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
     });
   }
 
-  static String statusText(JobState s) => switch (s) {
-        JobState.queued => 'Queued',
-        JobState.noArchitect => 'Needs an architect',
-        JobState.onTheWay => 'Architect on the way',
-        JobState.waitingForResources => 'Waiting for money',
-        JobState.noSite => 'No place found',
-        JobState.blocked => 'Cannot be built there',
+  static String statusText(BuildContext context, JobState s) => switch (s) {
+        JobState.queued => context.t('planPanel:statusQueued'),
+        JobState.noArchitect => context.t('planPanel:statusNoArchitect'),
+        JobState.onTheWay => context.t('planPanel:statusOnTheWay'),
+        JobState.waitingForResources => context.t('planPanel:statusWaiting'),
+        JobState.noSite => context.t('planPanel:statusNoSite'),
+        JobState.blocked => context.t('planPanel:statusBlocked'),
       };
 
   static Color statusColor(JobState s) => switch (s) {
@@ -80,7 +81,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
           duration: const Duration(seconds: 4),
-          content: Text('Tap a city tile with a hammer: the ${SendBuild.nameOf(type)} goes there.')));
+          content: Text(context.t('planPanel:tapCityTile', args: {'name': SendBuild.nameOf(type)}))));
   }
 
   @override
@@ -108,22 +109,22 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                 style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ),
-            Text(statusText(s), style: TextStyle(color: statusColor(s), fontSize: 12.5)),
+            Text(statusText(context, s), style: TextStyle(color: statusColor(s), fontSize: 12.5)),
           ]),
           const SizedBox(height: 4),
           costLine(state, me, cost,
               prefix: [
-                if (job.site != null) '(${job.site!.x}, ${job.site!.y})${job.chosen ? '' : ' auto'}',
+                if (job.site != null) '(${job.site!.x}, ${job.site!.y})${job.chosen ? '' : context.t('planPanel:auto')}',
                 if (job.source != 'player') job.source,
               ].join(' · ')),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            _iconButton(ValueKey('planUp-${job.id}'), Icons.arrow_upward, 'Earlier',
+            _iconButton(ValueKey('planUp-${job.id}'), Icons.arrow_upward, context.t('planPanel:earlier'),
                 index == 0 ? null : () => runner.move(widget.cityId, job.id, by: -1)),
-            _iconButton(ValueKey('planDown-${job.id}'), Icons.arrow_downward, 'Later',
+            _iconButton(ValueKey('planDown-${job.id}'), Icons.arrow_downward, context.t('planPanel:later'),
                 index == jobs.length - 1 ? null : () => runner.move(widget.cityId, job.id, by: 1)),
-            _iconButton(ValueKey('planPlace-${job.id}'), Icons.place_outlined, 'Choose another place',
+            _iconButton(ValueKey('planPlace-${job.id}'), Icons.place_outlined, context.t('planPanel:choosePlace'),
                 () => _pickOnMap(job.type, jobId: job.id)),
-            _iconButton(ValueKey('planRemove-${job.id}'), Icons.delete_outline, 'Remove',
+            _iconButton(ValueKey('planRemove-${job.id}'), Icons.delete_outline, context.t('planPanel:remove'),
                 () => runner.remove(widget.cityId, job.id)),
           ]),
         ]),
@@ -145,8 +146,8 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
       return [
         const SizedBox(height: 14),
         Row(children: [
-          const Expanded(
-            child: Text('Train', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+          Expanded(
+            child: Text(context.t('planPanel:train'), style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
           ),
         ]),
         const SizedBox(height: 8),
@@ -154,13 +155,13 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           HudCard(
             accent: HudStyle.gold,
             child: Row(children: [
-              const Expanded(
-                child: Text('Training is off: nothing is trained yet.',
+              Expanded(
+                child: Text(context.t('planPanel:trainingOff'),
                     style: TextStyle(color: HudStyle.text, fontSize: 13)),
               ),
               HudPill(
                 key: const ValueKey('planTurnOnTraining'),
-                label: 'Turn on',
+                label: context.t('planPanel:turnOn'),
                 selected: false,
                 onTap: () => train.setEnabled(true),
               ),
@@ -189,7 +190,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                     ),
                   HudPill(
                     key: ValueKey('trainEvery-${type.name}'),
-                    label: 'Every round',
+                    label: context.t('planPanel:everyRound'),
                     selected: false,
                     onTap: () {
                       train.add(widget.cityId, type, 1, everyRound: true);
@@ -200,9 +201,8 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
               ]),
             ),
         ] else if (lines.isEmpty)
-          const Text(
-            'No training lines. A line trains units in this city every round it can be paid: "3 ×" once, or '
-            '"Every round". Only units you have researched can be queued.',
+          Text(
+            context.t('planPanel:noTrainingLines'),
             style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
           )
         else ...[
@@ -214,19 +214,19 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                 Expanded(
                   child: Text(
                       lines[i].everyRound
-                          ? '${lines[i].count} × ${unitName(lines[i].type)} every round'
-                          : '${lines[i].count} × ${unitName(lines[i].type)}',
+                          ? context.t('planPanel:trainLineEvery', args: {'n': lines[i].count, 'unit': unitName(lines[i].type)})
+                          : context.t('planPanel:trainLine', args: {'n': lines[i].count, 'unit': unitName(lines[i].type)}),
                       style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700)),
                 ),
-                _iconButton(ValueKey('trainUp-${lines[i].id}'), Icons.arrow_upward, 'Earlier',
+                _iconButton(ValueKey('trainUp-${lines[i].id}'), Icons.arrow_upward, context.t('planPanel:earlier'),
                     i == 0 ? null : () => train.move(widget.cityId, lines[i].id, -1)),
-                _iconButton(ValueKey('trainDown-${lines[i].id}'), Icons.arrow_downward, 'Later',
+                _iconButton(ValueKey('trainDown-${lines[i].id}'), Icons.arrow_downward, context.t('planPanel:later'),
                     i == lines.length - 1 ? null : () => train.move(widget.cityId, lines[i].id, 1)),
-                _iconButton(ValueKey('trainRemove-${lines[i].id}'), Icons.delete_outline, 'Remove',
+                _iconButton(ValueKey('trainRemove-${lines[i].id}'), Icons.delete_outline, context.t('planPanel:remove'),
                     () => train.remove(widget.cityId, lines[i].id)),
               ]),
             ),
-          const Text('Train', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          Text(context.t('planPanel:train'), style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
           const SizedBox(height: 4),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final w in TrainWhen.values)
@@ -238,7 +238,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
               ),
           ]),
           const SizedBox(height: 8),
-          const Text('Keep in the store', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          Text(context.t('planPanel:keepInStore'), style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
           const SizedBox(height: 4),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final n in TrainRule.reserveChoices)
@@ -252,8 +252,8 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           const SizedBox(height: 8),
           Text(
             next.isEmpty
-                ? 'Next round: nothing is trained.'
-                : 'Next round: ${next.length} ${next.length == 1 ? 'unit' : 'units'} for ${costText(total)}.',
+                ? context.t('planPanel:nextRoundNothing')
+                : context.t('planPanel:nextRoundUnits', count: next.length, args: {'cost': costText(total)}),
             key: const ValueKey('trainNext'),
             style: const TextStyle(color: HudStyle.text, fontSize: 13),
           ),
@@ -262,7 +262,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
     }
 
     return HudWindow(
-      title: 'Plan · $name',
+      title: context.t('planPanel:title', args: {'name': name}),
       icon: Icons.architecture,
       maxWidth: 720,
       child: Column(children: [
@@ -275,21 +275,21 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
             HudCard(
               accent: HudStyle.gold,
               child: Row(children: [
-                const Expanded(
-                  child: Text('Architects are off: nothing is built yet.',
+                Expanded(
+                  child: Text(context.t('planPanel:architectsOff'),
                       style: TextStyle(color: HudStyle.text, fontSize: 13)),
                 ),
                 HudPill(
                   key: const ValueKey('planTurnOnArchitects'),
-                  label: 'Turn on',
+                  label: context.t('planPanel:turnOn'),
                   selected: false,
                   onTap: () => runner.update(runner.settings.copyWith(enabled: true)),
                 ),
               ]),
             ),
           Row(children: [
-            const Expanded(
-              child: Text('Build', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+            Expanded(
+              child: Text(context.t('planPanel:build'), style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
             ),
           ]),
           const SizedBox(height: 8),
@@ -305,7 +305,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     HudPill(
                       key: ValueKey('planAuto-${type.name}'),
-                      label: 'Auto place',
+                      label: context.t('planPanel:autoPlace'),
                       selected: false,
                       onTap: () {
                         runner.add(widget.cityId, type);
@@ -314,7 +314,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                     ),
                     HudPill(
                       key: ValueKey('planMap-${type.name}'),
-                      label: 'Pick on map',
+                      label: context.t('planPanel:pickOnMap'),
                       selected: false,
                       onTap: () => _pickOnMap(type),
                     ),
@@ -322,10 +322,8 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                 ]),
               ),
           ] else if (jobs.isEmpty)
-            const Text(
-              'Nothing planned. Add a job: it is built by a free architect, in the order of this list, '
-              'when you can pay for it. You can let the architect pick a place or choose it on the map; planned '
-              'buildings show see-through on the map.',
+            Text(
+              context.t('planPanel:nothingPlanned'),
               style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
             )
           else
@@ -342,7 +340,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
             Expanded(
               child: HudPill(
                 key: const ValueKey('planAdd'),
-                label: _adding ? 'Done' : '+ Add job',
+                label: _adding ? context.t('planPanel:done') : context.t('planPanel:addJob'),
                 selected: _adding,
                 onTap: () => setState(() {
                   _adding = !_adding;
@@ -354,7 +352,7 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
             Expanded(
               child: HudPill(
                 key: const ValueKey('trainAdd'),
-                label: _addingUnit ? 'Done' : '+ Add line',
+                label: _addingUnit ? context.t('planPanel:done') : context.t('planPanel:addLine'),
                 selected: _addingUnit,
                 onTap: () => setState(() {
                   _addingUnit = !_addingUnit;

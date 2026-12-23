@@ -5,6 +5,7 @@ import 'upgrade_payback_view.dart';
 import 'demolish_confirm.dart';
 import 'market_panel.dart';
 import '../utils/amounts.dart';
+import '../l10n/app_texts.dart';
 
 class ActionPanel extends StatelessWidget {
   final GameState gameState;
@@ -95,7 +96,7 @@ class ActionPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  _getActionPanelTitle(),
+                  _getActionPanelTitle(context),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -116,20 +117,20 @@ class ActionPanel extends StatelessWidget {
     );
   }
 
-  String _getActionPanelTitle() {
+  String _getActionPanelTitle(BuildContext context) {
     if (selection.selectedUnitId != null) {
       final unit = selection.selectedUnit!;
-      return 'Selected: ${unit.displayName} (Actions: ${unit.actionsLeft}/${unit.maxActions})';
+      return context.t('unifiedActionPanel:selectedUnit', args: {'name': unit.displayName, 'left': unit.actionsLeft, 'max': unit.maxActions});
     } else if (selection.selectedBuildingId != null) {
       final building = selection.selectedBuilding!;
-      return 'Selected: ${building.displayName} (Level ${building.level})';
+      return context.t('unifiedActionPanel:selectedBuilding', args: {'name': building.displayName, 'level': building.level});
     } else if (selection.selectedTilePosition != null) {
       final tile = selection.selectedTile!;
-      return 'Selected Tile: (${tile.position.x}, ${tile.position.y})';
+      return context.t('unifiedActionPanel:selectedTile', args: {'x': tile.position.x, 'y': tile.position.y});
     } else if (selection.buildingToBuild != null) {
-      return 'Building: ${BuildingSpecs.of(selection.buildingToBuild!).name}';
+      return context.t('unifiedActionPanel:building', args: {'name': BuildingSpecs.of(selection.buildingToBuild!).name});
     } else {
-      return 'Actions';
+      return context.t('unifiedActionPanel:actions');
     }
   }
 
@@ -155,7 +156,7 @@ class ActionPanel extends StatelessWidget {
     final upkeep = (unit.spec.upkeep *
             ResearchRules.upkeepFactor(gameState, unit.ownerID))
         .toStringAsFixed(unit.spec.upkeep == 0 ? 0 : 1);
-    actions.add(Text('Upkeep: $upkeep 🌾 per round',
+    actions.add(Text(context.t('unifiedActionPanel:upkeep', args: {'upkeep': upkeep}),
         style: TextStyle(fontSize: 12, color: Colors.grey.shade700)));
 
     // Display combat stats if the unit is a combat unit
@@ -168,7 +169,7 @@ class ActionPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Combat Stats', style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                Text(context.t('unifiedActionPanel:combatStats'), style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.bold
                 )),
                 const SizedBox(height: 4),
@@ -177,15 +178,15 @@ class ActionPanel extends StatelessWidget {
                   children: [
                     Icon(Icons.favorite, color: Colors.red, size: 16),
                     const SizedBox(width: 4),
-                    Text('HP: ${unit.currentHealth}/${unit.maxHealth}'),
+                    Text(context.t('unifiedActionPanel:hpValue', args: {'current': unit.currentHealth, 'max': unit.maxHealth})),
                     const SizedBox(width: 12),
                     Icon(Icons.local_fire_department, color: Colors.orange, size: 16),
                     const SizedBox(width: 4),
-                    Text('ATK: ${unit.attackValue}'),
+                    Text(context.t('unifiedActionPanel:atkValue', args: {'value': unit.attackValue})),
                     const SizedBox(width: 12),
                     Icon(Icons.shield, color: Colors.blue, size: 16),
                     const SizedBox(width: 4),
-                    Text('DEF: ${unit.defenseValue}'),
+                    Text(context.t('unifiedActionPanel:defValue', args: {'value': unit.defenseValue})),
                   ],
                 ),
               ],
@@ -208,11 +209,11 @@ class ActionPanel extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           child: Text(
             base != null
-                ? '⛽ Airbase: ${base.text}. Fuel range ${unit.spec.fuel}, $slack remaining.'
+                ? context.t('unifiedActionPanel:fuelAirbase', args: {'base': base.text, 'range': unit.spec.fuel, 'slack': slack})
                 : away == null
-                ? '⛽ No airfield: it loses half its health every round. Build an airfield.'
-                : '⛽ Fuel range ${unit.spec.fuel} (more around upgraded airfields). Airfield $away tiles away'
-                    '${ok ? ', $slack more ${slack == 1 ? 'tile' : 'tiles'} possible.' : ': out of range, it loses half its health at the end of the round.'}',
+                ? context.t('unifiedActionPanel:fuelNoAirfield')
+                : context.t('unifiedActionPanel:fuelRange', args: {'range': unit.spec.fuel, 'away': away}) +
+                    (ok ? context.t('unifiedActionPanel:fuelMore', count: slack) : context.t('unifiedActionPanel:fuelOut')),
             style: TextStyle(fontSize: 12, color: ok ? null : Colors.red.shade900),
           ),
         ),
@@ -225,8 +226,8 @@ class ActionPanel extends StatelessWidget {
       final onBoard = NavalRules.cargoOf(gameState, unit.id);
       if (unit.spec.runway) {
         actions.add(Text(NavalRules.runwayMissing(gameState, unit)
-            ? 'Needs an airfield. Only paratroopers can jump here.'
-            : 'Runway needed for boarding and ordinary unloading.'));
+            ? context.t('unifiedActionPanel:needsAirfield')
+            : context.t('unifiedActionPanel:runwayNeeded')));
       }
       actions.add(Card(
         child: Padding(
@@ -234,13 +235,12 @@ class ActionPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Cargo: ${onBoard.length}/$capacity',
+              Text(context.t('unifiedActionPanel:cargo', args: {'have': onBoard.length, 'max': capacity}),
                   style: Theme.of(context).textTheme.titleSmall),
               Text(
                 onBoard.isEmpty
-                    ? 'Move a land unit next to it and tap it to board.'
-                    : onBoard.map((u) => _getUnitName(u.type)).join(', ') +
-                        '. Tap a passenger, then free land beside the transport to unload (paratroopers jump up to 4 tiles).',
+                    ? context.t('unifiedActionPanel:boardHint')
+                    : context.t('unifiedActionPanel:unloadHint', args: {'units': onBoard.map((u) => _getUnitName(u.type)).join(', ')}),
                 style: const TextStyle(fontSize: 12),
               ),
             ],
@@ -256,7 +256,7 @@ class ActionPanel extends StatelessWidget {
     if (!embedded && demolish != null && target != null) {
       final why = DemolishConfirm.blocked(BuildRules.demolish(gameState, gameState.currentPlayerId, unit.id).error);
       actions.add(Tooltip(
-        message: why ?? 'Removes the building, nothing is paid back',
+        message: why ?? context.t('unifiedActionPanel:demolishTip'),
         child: ElevatedButton.icon(
           key: const ValueKey('demolish'),
           onPressed: why == null ? demolish : null,
@@ -273,7 +273,7 @@ class ActionPanel extends StatelessWidget {
         onPressed: unit.canAct ? onLayMine : null,
         icon: const Text('💥'),
         label: Text(
-            'Lay mine\n(${EngineeringRules.mineCost.entries.map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}').join(' ')})',
+            context.t('unifiedActionPanel:layMine', args: {'cost': EngineeringRules.mineCost.entries.map((e) => '${shortCost(e.value)} ${_getResourceEmoji(e.key)}').join(' ')}),
             textAlign: TextAlign.center),
       ));
     }
@@ -303,13 +303,15 @@ class ActionPanel extends StatelessWidget {
               ? () => onBuildOnWater(waterBuild, target)
               : null,
           child: Text(
-              '${waterBuild == BuildingType.dam ? 'Dam' : 'Sea barrier'} ${d.key}\n($cost)',
+              waterBuild == BuildingType.dam
+              ? context.t('unifiedActionPanel:damBuild', args: {'dir': d.key, 'cost': cost})
+              : context.t('unifiedActionPanel:seaBarrierBuild', args: {'dir': d.key, 'cost': cost}),
               textAlign: TextAlign.center),
         ));
       }
     }
     if (gameState.isEmbarked(unit.id)) {
-      actions.add(const Text('On board a boat. Tap the land beside the boat to step off.'));
+      actions.add(Text(context.t('unifiedActionPanel:onBoardBoat')));
     }
 
     // Settler action - found city
@@ -320,7 +322,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: onFoundCity,
             icon: const Text('🏛️'),
-            label: const Text('Found city'),
+            label: Text(context.t('unifiedActionPanel:foundCity')),
           ),
         );
       }
@@ -344,7 +346,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: hasEnoughResources ? onBuildFarm : null,
             icon: const Text('🌾'),
-            label: Text('Build Farm\n($costText)', textAlign: TextAlign.center),
+            label: Text(context.t('unifiedActionPanel:buildFarm', args: {'cost': costText}), textAlign: TextAlign.center),
           ),
         );
       }
@@ -368,7 +370,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: hasEnoughResources ? onBuildLumberCamp : null,
             icon: const Text('🪓'),
-            label: Text('Build Lumber Camp\n($costText)', textAlign: TextAlign.center),
+            label: Text(context.t('unifiedActionPanel:buildLumberCamp', args: {'cost': costText}), textAlign: TextAlign.center),
           ),
         );
       }
@@ -392,7 +394,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: hasEnoughResources ? onBuildMine : null,
             icon: const Text('⛏️'),
-            label: Text('Build Mine\n($costText)', textAlign: TextAlign.center),
+            label: Text(context.t('unifiedActionPanel:buildMine', args: {'cost': costText}), textAlign: TextAlign.center),
           ),
         );
       }
@@ -416,7 +418,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: hasEnoughResources ? onBuildBarracks : null,
             icon: const Text('🏰'),
-            label: Text('Build Barracks\n($costText)', textAlign: TextAlign.center),
+            label: Text(context.t('unifiedActionPanel:buildBarracks', args: {'cost': costText}), textAlign: TextAlign.center),
           ),
         );
       }
@@ -440,7 +442,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: hasEnoughResources ? onBuildDefensiveTower : null,
             icon: const Text('🗼'),
-            label: Text('Build Tower\n($costText)', textAlign: TextAlign.center),
+            label: Text(context.t('unifiedActionPanel:buildTower', args: {'cost': costText}), textAlign: TextAlign.center),
           ),
         );
       }
@@ -458,7 +460,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: hasEnoughResources ? onBuildWall : null,
             icon: const Text('🧱'),
-            label: Text('Build Wall\n($costText)', textAlign: TextAlign.center),
+            label: Text(context.t('unifiedActionPanel:buildWall', args: {'cost': costText}), textAlign: TextAlign.center),
           ),
         );
       }
@@ -488,7 +490,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: enough ? () => onBuildSpecial(type) : null,
             icon: Text(_getBuildingEmoji(type)),
-            label: Text('Build ${_getBuildingName(type)}\n($costText)', textAlign: TextAlign.center),
+            label: Text(context.t('unifiedActionPanel:buildNamed', args: {'name': _getBuildingName(type), 'cost': costText}), textAlign: TextAlign.center),
           ),
         );
       }
@@ -513,7 +515,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: onHarvest,
             icon: const Text('🧰'),
-            label: Text('Harvest ${_getResourceName(resourceType)} $resourceEmoji (${harvestAmount} units)'),
+            label: Text(context.t('unifiedActionPanel:harvest', args: {'resource': _getResourceName(resourceType), 'emoji': resourceEmoji, 'amount': harvestAmount})),
           ),
         );
       }
@@ -524,7 +526,7 @@ class ActionPanel extends StatelessWidget {
 
     if (actions.isEmpty) {
       actions.add(
-        const Text('No actions available for this unit'),
+        Text(context.t('unifiedActionPanel:noUnitActions')),
       );
     }
 
@@ -562,7 +564,7 @@ class ActionPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'City Center Level: ${building.level}',
+                context.t('unifiedActionPanel:cityCenterLevel', args: {'level': building.level}),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               _buildUpgradeButton(context, building),
@@ -573,7 +575,7 @@ class ActionPanel extends StatelessWidget {
           if (!embedded) ...[
             const SizedBox(height: 12),
             Text(
-              'Train Civilian Units:',
+              context.t('unifiedActionPanel:trainCivilian'),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 8),
@@ -603,7 +605,7 @@ class ActionPanel extends StatelessWidget {
                   onPressed: hasEnoughFood ? () => onTrain(unitType) : null,
                   icon: Text(_getUnitEmoji(unitType)),
                   label: Text(
-                    '${_getUnitName(unitType)}\n(${costLabel.isEmpty ? '$unitCost 🌾' : costLabel})',
+                    context.t('unifiedActionPanel:unitLabel', args: {'name': _getUnitName(unitType), 'cost': costLabel.isEmpty ? '$unitCost 🌾' : costLabel}),
                     textAlign: TextAlign.center,
                   ),
                 );
@@ -625,7 +627,7 @@ class ActionPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${_getBuildingName(building.type)} Level: ${building.level}',
+                context.t('unifiedActionPanel:buildingNameLevel', args: {'name': _getBuildingName(building.type), 'level': building.level}),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               _buildUpgradeButton(context, building),
@@ -634,7 +636,7 @@ class ActionPanel extends StatelessWidget {
           if (!embedded) ...[
             const SizedBox(height: 12),
             Text(
-              'Train Military Units:',
+              context.t('unifiedActionPanel:trainMilitary'),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 8),
@@ -661,7 +663,7 @@ class ActionPanel extends StatelessWidget {
                   onPressed: hasResources ? () => onTrain(unitType) : null,
                   icon: Text(_getUnitEmoji(unitType)),
                   label: Text(
-                    '${_getUnitName(unitType)}\n($costLabel)',
+                    context.t('unifiedActionPanel:unitLabel', args: {'name': _getUnitName(unitType), 'cost': costLabel}),
                     style: const TextStyle(fontSize: 12),
                     textAlign: TextAlign.center,
                   ),
@@ -680,7 +682,7 @@ class ActionPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Building Level: ${building.level}',
+                context.t('unifiedActionPanel:buildingLevel', args: {'level': building.level}),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               _buildUpgradeButton(context, building),
@@ -701,13 +703,13 @@ class ActionPanel extends StatelessWidget {
     final enemyUnit = _getEnemyUnitAt(position);
     if (enemyUnit != null) {
       // Show enemy unit details along with owner information
-      final owner = gameState.playerManager.getPlayer(enemyUnit.ownerID)?.name ?? 'Unknown';
+      final owner = gameState.playerManager.getPlayer(enemyUnit.ownerID)?.name ?? context.t('unifiedActionPanel:unknownOwner');
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildEnemyUnitDetails(enemyUnit),
+          _buildEnemyUnitDetails(context, enemyUnit),
           Text(
-            'Owner: $owner',
+            context.t('unifiedActionPanel:owner', args: {'owner': owner}),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
@@ -719,16 +721,16 @@ class ActionPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Resource: ${_getResourceName(tile.resourceType!)}',
+            context.t('unifiedActionPanel:resource', args: {'resource': _getResourceName(tile.resourceType!)}),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           Text(
-            'Amount: ${tile.resourceAmount}',
+            context.t('unifiedActionPanel:amount', args: {'amount': tile.resourceAmount}),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Select a unit and move it here to harvest',
+          Text(
+            context.t('unifiedActionPanel:selectUnitHarvest'),
             style: TextStyle(fontStyle: FontStyle.italic),
           ),
         ],
@@ -739,19 +741,19 @@ class ActionPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            'Buildable Terrain',
+            context.t('unifiedActionPanel:buildableTerrain'),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Move a specialist unit here to build:',
+          Text(
+            context.t('unifiedActionPanel:moveSpecialist'),
             textAlign: TextAlign.center,
           ),
         ],
       );
     } else {
       return Text(
-        'Terrain: ${tile.type.toString().split('.').last}',
+        context.t('unifiedActionPanel:terrain', args: {'type': tile.type.toString().split('.').last}),
         style: Theme.of(context).textTheme.bodyMedium,
       );
     }
@@ -765,12 +767,12 @@ class ActionPanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Select a tile to build a ${_getBuildingName(buildingType)}',
+          context.t('unifiedActionPanel:selectTileToBuild', args: {'name': _getBuildingName(buildingType)}),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 8),
         Text(
-          'Cost:',
+          context.t('unifiedActionPanel:cost'),
           style: Theme.of(context).textTheme.titleSmall,
         ),
         const SizedBox(height: 4),
@@ -809,7 +811,7 @@ class ActionPanel extends StatelessWidget {
                 ? () => onBuild(selection.selectedTilePosition!)
                 : null,
             icon: Text(_getBuildingEmoji(buildingType)),
-            label: const Text('Build Here'),
+            label: Text(context.t('unifiedActionPanel:buildHere')),
           ),
       ],
     );
@@ -827,15 +829,15 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: onJumpToFirstSettler,
             icon: const Text('🧭'),
-            label: const Text('Jump to Settler'),
+            label: Text(context.t('unifiedActionPanel:jumpToSettler')),
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
               minimumSize: const Size(double.infinity, 48),
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'You have no cities. Use your settler to found a city!',
+          Text(
+            context.t('unifiedActionPanel:noCities'),
             textAlign: TextAlign.center,
             style: TextStyle(fontStyle: FontStyle.italic),
           ),
@@ -844,8 +846,8 @@ class ActionPanel extends StatelessWidget {
     }
     
     // Default message when nothing is selected
-    return const Text(
-      'Select a unit, building, or tile to perform actions.',
+    return Text(
+      context.t('unifiedActionPanel:selectToAct'),
       textAlign: TextAlign.center,
     );
   }
@@ -868,12 +870,11 @@ class ActionPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('📚 Knowledge: ${r.completed.length} technologies researched',
+        Text(context.t('unifiedActionPanel:knowledge', args: {'n': r.completed.length}),
             style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 4),
-        const Text(
-          'The library keeps everything that was researched. If it falls, the '
-          'research tree starts from the beginning.',
+        Text(
+          context.t('unifiedActionPanel:libraryKeeps'),
           style: TextStyle(fontStyle: FontStyle.italic),
         ),
       ],
@@ -890,18 +891,18 @@ class ActionPanel extends StatelessWidget {
     final name = (String id) => TechTree.standard.byId(id)?.name ?? id;
 
     final children = <Widget>[
-      Text('🎓 University', style: Theme.of(context).textTheme.titleSmall),
+      Text(context.t('unifiedActionPanel:university'), style: Theme.of(context).textTheme.titleSmall),
       const SizedBox(height: 4),
     ];
     if (!hasLibrary) {
-      children.add(const Text('No library: build one to research (it stores the knowledge).'));
+      children.add(Text(context.t('unifiedActionPanel:noLibrary')));
     } else if (running != null) {
-      children.add(Text('Researching: ${name(running.techId)} (${running.turnsLeft} rounds left)'));
+      children.add(Text(context.t('unifiedActionPanel:researching', args: {'name': name(running.techId), 'turns': running.turnsLeft})));
     } else if (techs.isEmpty) {
-      children.add(const Text('Idle. There is nothing to research yet: the research tree is still empty.',
+      children.add(Text(context.t('unifiedActionPanel:idleEmpty'),
           style: TextStyle(fontStyle: FontStyle.italic)));
     } else if (isOwner) {
-      children.add(const Text('Idle. Choose a technology:'));
+      children.add(Text(context.t('unifiedActionPanel:idleChoose')));
       children.add(Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -913,7 +914,7 @@ class ActionPanel extends StatelessWidget {
                       .hasEnoughMultiple(t.cost)
                   ? () => onStartResearch(t.id)
                   : null,
-              child: Text('${t.name} (${t.turns} rounds)'),
+              child: Text(context.t('unifiedActionPanel:techRounds', args: {'name': t.name, 'turns': t.turns})),
             ),
         ],
       ));
@@ -923,7 +924,7 @@ class ActionPanel extends StatelessWidget {
 
   /// Health of a wall and, for the owner, a button to repair it.
   Widget _buildWallActions(BuildContext context, Wall wall) {
-    final health = 'Health: ${shortAmount(wall.currentHealth)}/${shortAmount(wall.maxHealth)}';
+    final health = context.t('unifiedActionPanel:health', args: {'current': shortAmount(wall.currentHealth), 'max': shortAmount(wall.maxHealth)});
     final isOwner = wall.ownerID == gameState.currentPlayerId;
     if (!isOwner) return Text(health, style: Theme.of(context).textTheme.titleSmall);
 
@@ -945,7 +946,7 @@ class ActionPanel extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              wall.needsRepair ? health : '$health (undamaged)',
+              wall.needsRepair ? health : context.t('unifiedActionPanel:healthUndamaged', args: {'health': health}),
               style: Theme.of(context).textTheme.titleSmall,
             ),
             _buildUpgradeButton(context, wall),
@@ -953,7 +954,7 @@ class ActionPanel extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: hasEnough ? onRepairWall : null,
                 icon: const Text('🔧'),
-                label: Text('Repair wall\n($costText)',
+                label: Text(context.t('unifiedActionPanel:repairWall', args: {'cost': costText}),
                     style: const TextStyle(fontSize: 12), textAlign: TextAlign.center),
               ),
           ],
@@ -1008,7 +1009,7 @@ class ActionPanel extends StatelessWidget {
         onPressed: hasEnoughResources ? onUpgradeBuilding : null,
         icon: const Text('⬆️'),
         label: Text(
-          'Upgrade to Level ${building.level + 1}\n($costText)${effect == null ? '' : '\n$effect'}',
+          context.t('unifiedActionPanel:upgradeTo', args: {'level': building.level + 1, 'cost': costText, 'effect': effect == null ? '' : '\n$effect'}),
           style: const TextStyle(fontSize: 12),
           textAlign: TextAlign.center,
         ),
@@ -1025,7 +1026,7 @@ class ActionPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Next upgrade: -10% training costs',
+            context.t('unifiedActionPanel:nextUpgradeTraining'),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1038,17 +1039,17 @@ class ActionPanel extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Production:', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+          Text(context.t('unifiedActionPanel:production'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
           Row(
             children: [
-              Text('${_getResourceEmoji(ResourceType.food)} Food: '),
-              Text('${shortAmount(building.foodPerTurn)} / turn', 
+              Text(context.t('unifiedActionPanel:foodLabel', args: {'emoji': _getResourceEmoji(ResourceType.food)})),
+              Text(context.t('unifiedActionPanel:perTurn', args: {'amount': shortAmount(building.foodPerTurn)}), 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +${EconomyRules.yieldPercentOfUpgrade(building.level)}% production (${shortAmount(nextFoodProduction)} / turn)',
+            context.t('unifiedActionPanel:nextUpgradeAmount', args: {'percent': EconomyRules.yieldPercentOfUpgrade(building.level), 'amount': shortAmount(nextFoodProduction)}),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1064,38 +1065,38 @@ class ActionPanel extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Production:', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+          Text(context.t('unifiedActionPanel:production'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
           Row(
             children: [
-              Text('${_getResourceEmoji(ResourceType.stone)} Stone: '),
-              Text('${shortAmount(building.stonePerTurn)} / turn', 
+              Text(context.t('unifiedActionPanel:stoneLabel', args: {'emoji': _getResourceEmoji(ResourceType.stone)})),
+              Text(context.t('unifiedActionPanel:perTurn', args: {'amount': shortAmount(building.stonePerTurn)}), 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           Row(
             children: [
-              Text('${_getResourceEmoji(ResourceType.iron)} Iron: '),
-              Text('${shortAmount(building.ironPerTurn)} / turn', 
+              Text(context.t('unifiedActionPanel:ironLabel', args: {'emoji': _getResourceEmoji(ResourceType.iron)})),
+              Text(context.t('unifiedActionPanel:perTurn', args: {'amount': shortAmount(building.ironPerTurn)}), 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +${EconomyRules.yieldPercentOfUpgrade(building.level)}% production',
+            context.t('unifiedActionPanel:nextUpgradeProduction', args: {'percent': EconomyRules.yieldPercentOfUpgrade(building.level)}),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
           Text(
-            '• Stone: ${shortAmount(nextStoneProduction)} / turn',
+            context.t('unifiedActionPanel:nextStone', args: {'amount': shortAmount(nextStoneProduction)}),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
           Text(
-            '• Iron: ${shortAmount(nextIronProduction)} / turn',
+            context.t('unifiedActionPanel:nextIron', args: {'amount': shortAmount(nextIronProduction)}),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1109,17 +1110,17 @@ class ActionPanel extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Production:', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+          Text(context.t('unifiedActionPanel:production'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
           Row(
             children: [
-              Text('${_getResourceEmoji(ResourceType.wood)} Wood: '),
-              Text('${shortAmount(building.woodPerTurn)} / turn', 
+              Text(context.t('unifiedActionPanel:woodLabel', args: {'emoji': _getResourceEmoji(ResourceType.wood)})),
+              Text(context.t('unifiedActionPanel:perTurn', args: {'amount': shortAmount(building.woodPerTurn)}), 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +${EconomyRules.yieldPercentOfUpgrade(building.level)}% production (${shortAmount(nextWoodProduction)} / turn)',
+            context.t('unifiedActionPanel:nextUpgradeAmount', args: {'percent': EconomyRules.yieldPercentOfUpgrade(building.level), 'amount': shortAmount(nextWoodProduction)}),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1135,12 +1136,12 @@ class ActionPanel extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Capacity:', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
-          Text('+${shortAmount(baseStorage)} Storage capacity', 
+          Text(context.t('unifiedActionPanel:capacity'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+          Text(context.t('unifiedActionPanel:storageCapacity', args: {'amount': shortAmount(baseStorage)}), 
             style: const TextStyle(fontWeight: FontWeight.w500)),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% capacity (+${shortAmount(nextStorageValue)})',
+            context.t('unifiedActionPanel:nextUpgradeCapacity', args: {'amount': shortAmount(nextStorageValue)}),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1155,45 +1156,45 @@ class ActionPanel extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Combat Stats:', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+          Text(context.t('unifiedActionPanel:combatStatsColon'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
           Row(
             children: [
-              const Text('⚔️ Attack: '),
+              Text(context.t('unifiedActionPanel:attackLabel')),
               Text(shortAmount(defensiveTower.attackValue), 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           Row(
             children: [
-              const Text('❤️ Health: '),
+              Text(context.t('unifiedActionPanel:healthLabel')),
               Text('${shortAmount(building.currentHealth)}/${shortAmount(building.maxHealth)}', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           Row(
             children: [
-              const Text('🎯 Range: '),
+              Text(context.t('unifiedActionPanel:rangeLabel')),
               Text('${defensiveTower.attackRange}', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade:',
+            context.t('unifiedActionPanel:nextUpgrade'),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
           Text(
-            '• Attack: $nextAttackValue (+20%)',
+            context.t('unifiedActionPanel:nextAttack', args: {'value': nextAttackValue}),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
           Text(
-            '• Health: ${shortAmount(nextHealth)} (+30%)',
+            context.t('unifiedActionPanel:nextHealth', args: {'value': shortAmount(nextHealth)}),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1206,17 +1207,17 @@ class ActionPanel extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Defense Stats:', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
+          Text(context.t('unifiedActionPanel:defenseStats'), style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
           Row(
             children: [
-              const Text('❤️ Health: '),
+              Text(context.t('unifiedActionPanel:healthLabel')),
               Text('${shortAmount(building.currentHealth)}/${shortAmount(building.maxHealth)}', 
                 style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
           const Divider(height: 16),
           Text(
-            'Next upgrade: +40% health (${shortAmount(nextHealth)})',
+            context.t('unifiedActionPanel:nextUpgradeHealth', args: {'value': shortAmount(nextHealth)}),
             style: TextStyle(
               fontStyle: FontStyle.italic,
               color: Theme.of(context).colorScheme.primary,
@@ -1231,7 +1232,7 @@ class ActionPanel extends StatelessWidget {
     ].contains(building.type)) {
       return _buildBonusBuildingInfo(context, building);
     } else {
-      return const Text('Building has no resource production.');
+      return Text(context.t('unifiedActionPanel:noProduction'));
     }
   }
 
@@ -1240,9 +1241,9 @@ class ActionPanel extends StatelessWidget {
   /// buildings of its kind.
   Widget _buildBonusBuildingInfo(BuildContext context, Building building) {
     final (kind, what, target) = switch (building.type) {
-      BuildingType.mill => (YieldKind.food, 'food', 'farms'),
-      BuildingType.sawmill => (YieldKind.wood, 'wood', 'lumber camps'),
-      _ => (YieldKind.minerals, 'stone and iron', 'mines'),
+      BuildingType.mill => (YieldKind.food, context.t('unifiedActionPanel:wordFood'), context.t('unifiedActionPanel:wordFarms')),
+      BuildingType.sawmill => (YieldKind.wood, context.t('unifiedActionPanel:wordWood'), context.t('unifiedActionPanel:wordLumberCamps')),
+      _ => (YieldKind.minerals, context.t('unifiedActionPanel:wordStoneIron'), context.t('unifiedActionPanel:wordMines')),
     };
     final owner = building.ownerID;
     final count = gameState.buildings
@@ -1254,13 +1255,12 @@ class ActionPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('+${15 + 5 * (building.effectiveLevel - 1)}% $what from all $target',
+        Text(context.t('unifiedActionPanel:bonusFrom', args: {'percent': 15 + 5 * (building.effectiveLevel - 1), 'what': what, 'target': target}),
             style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 4),
-        Text('15% at level 1, +5% at each of levels 2 and 3 (the highest).'),
-        Text('$name count: $count (the best 3 add their bonus, now $active)'),
-        Text('Output of your $target in total: +${((total - 1) * 100).round()}% '
-            '(including research)'),
+        Text(context.t('unifiedActionPanel:bonusLevels')),
+        Text(context.t('unifiedActionPanel:bonusCount', args: {'name': name, 'n': count, 'active': active})),
+        Text(context.t('unifiedActionPanel:bonusTotal', args: {'target': target, 'percent': ((total - 1) * 100).round()})),
       ],
     );
   }
@@ -1298,7 +1298,7 @@ class ActionPanel extends StatelessWidget {
   }
   
   // Build enemy unit details when a tile with enemy unit is selected
-  Widget _buildEnemyUnitDetails(Unit enemyUnit) {
+  Widget _buildEnemyUnitDetails(BuildContext context, Unit enemyUnit) {
     final isCombat = enemyUnit is CombatCapable;
     
     return Card(
@@ -1315,7 +1315,7 @@ class ActionPanel extends StatelessWidget {
                 const Icon(Icons.warning, color: Colors.red),
                 const SizedBox(width: 8),
                 Text(
-                  'ENEMY UNIT: ${enemyUnit.type.toString().split('.').last.toUpperCase()}',
+                  context.t('unifiedActionPanel:enemyUnit', args: {'type': enemyUnit.type.toString().split('.').last.toUpperCase()}),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Colors.red,
@@ -1349,7 +1349,7 @@ class ActionPanel extends StatelessWidget {
                         children: [
                           const Icon(Icons.favorite, color: Colors.red, size: 16),
                           const SizedBox(width: 4),
-                          Text('Health: ${enemyUnit.currentHealth}/${enemyUnit.maxHealth}'),
+                          Text(context.t('unifiedActionPanel:enemyHealth', args: {'current': enemyUnit.currentHealth, 'max': enemyUnit.maxHealth})),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -1360,7 +1360,7 @@ class ActionPanel extends StatelessWidget {
                           children: [
                             const Icon(Icons.shield, color: Colors.blue, size: 16),
                             const SizedBox(width: 4),
-                            Text('Attack: ${(enemyUnit as CombatCapable).attackValue}'),
+                            Text(context.t('unifiedActionPanel:enemyAttack', args: {'value': (enemyUnit as CombatCapable).attackValue})),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -1368,7 +1368,7 @@ class ActionPanel extends StatelessWidget {
                           children: [
                             const Icon(Icons.security, color: Colors.green, size: 16),
                             const SizedBox(width: 4),
-                            Text('Defense: ${(enemyUnit as CombatCapable).defenseValue}'),
+                            Text(context.t('unifiedActionPanel:enemyDefense', args: {'value': (enemyUnit as CombatCapable).defenseValue})),
                           ],
                         ),
                       ],
@@ -1380,27 +1380,27 @@ class ActionPanel extends StatelessWidget {
             
             // Abilities section
             const SizedBox(height: 12),
-            const Text(
-              'Unit Abilities:',
+            Text(
+              context.t('unifiedActionPanel:unitAbilities'),
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             Wrap(
               spacing: 8,
               children: [
                 if (enemyUnit is CombatCapable)
-                  _buildAbilityChip(Icons.shield, 'Combat', Colors.red),
+                  _buildAbilityChip(Icons.shield, context.t('unifiedActionPanel:abilityCombat'), Colors.red),
                 if (enemyUnit is BuilderUnit)
-                  _buildAbilityChip(Icons.build, 'Builder', Colors.amber),
+                  _buildAbilityChip(Icons.build, context.t('unifiedActionPanel:abilityBuilder'), Colors.amber),
                 if (enemyUnit is HarvesterUnit)
-                  _buildAbilityChip(Icons.eco, 'Harvester', Colors.green),
+                  _buildAbilityChip(Icons.eco, context.t('unifiedActionPanel:abilityHarvester'), Colors.green),
                 if (enemyUnit is SettlerCapable)
-                  _buildAbilityChip(Icons.home, 'Settler', Colors.blue),
+                  _buildAbilityChip(Icons.home, context.t('unifiedActionPanel:abilitySettler'), Colors.blue),
               ],
             ),
             
             const SizedBox(height: 12),
-            const Text(
-              'Strategy Tip: Use combat units to attack this enemy or defensive towers to protect your territory.',
+            Text(
+              context.t('unifiedActionPanel:strategyTip'),
               style: TextStyle(fontStyle: FontStyle.italic),
             ),
           ],
