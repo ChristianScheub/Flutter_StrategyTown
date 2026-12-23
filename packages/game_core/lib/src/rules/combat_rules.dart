@@ -350,7 +350,7 @@ class CombatRules {
   }
 
   static _TileLists _group(List<Building> buildings) {
-    final out = _TileLists();
+    final out = _TileLists(buildings.length);
     for (var i = 0; i < buildings.length; i++) {
       final p = buildings[i].position;
       out.ensure(p.x, p.y).add(i);
@@ -835,9 +835,21 @@ final class _TileIndex {
 /// look-up, and the buildings of a tile are asked for all the time). A tile
 /// keeps its list when it empties.
 final class _TileLists {
-  Int32List _xs = Int32List(64), _ys = Int32List(64);
-  List<List<int>?> _lists = List.filled(64, null);
+  Int32List _xs, _ys;
+  List<List<int>?> _lists;
   int _used = 0;
+
+  /// A table with room for [tiles] tiles, so that it need not grow while they
+  /// are entered.
+  factory _TileLists(int tiles) {
+    var size = 64;
+    while (size < 2 * (tiles + 1)) {
+      size *= 2;
+    }
+    return _TileLists._(Int32List(size), Int32List(size), List.filled(size, null));
+  }
+
+  _TileLists._(this._xs, this._ys, this._lists);
 
   static int _slot(int x, int y) => (x * 73856093) ^ (y * 19349663);
 
