@@ -201,9 +201,9 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 104 | War code of the AI (military, strike, siege, air, fleet, covert, hunt, defence, tactics) in rounds 101-130 | late games are full of war | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 513 | **done 13:49** (PRs 513, 520) | **-41 % of rounds 101-120** (timed, 2 pairs: 83.1 -> 49.4 s, 76.6 -> 45.0 s) |
 | 105 | `front_builder._wallSite` (6 % inclusive) and the flood in `ai_plan.landReachable` (2.6 %) | item 98 | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | flood **merged 14:26** (PR 524, -0.9 % instr to round 100); `_wallSite` needs `path_finder` (passed to the path session) | unknown |
 | 106 | `Tactics._enemiesAtWar`, `MilitaryModule._withinReach`, `UpgradeModule._buildingById`, `garrison_rules` | item 98 | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | **merged 14:2x** (PR 523, recovered from the session transcript and re-checked) | ~1-2 % each (ranking) |
-| 107 | Path search contexts rebuilt per move (`new _Context`), `_BuildingIndex._follow`, `_sameBlockers`, `Diplomacy.hasPassage` | items 98 and 104: ~13 % of rounds 101-120 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 12:35 (with item 93) | up to ~13 % (estimate) |
+| 107 | Path search contexts rebuilt per move (`new _Context`), `_BuildingIndex._follow`, `_sameBlockers`, `Diplomacy.hasPassage` | items 98 and 104: ~13 % of rounds 101-120 | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | PR 528 | **merged 15:20** (blocked tiles kept with stealth units on the map); now profiling rounds 101-130 | ~-20 % of rounds 101-120 (timed, 3 alternating pairs) |
 | 108 | Building tile index, upkeep sums, `game_state` name/id look-ups, `city_area` | item 98 | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | - | **merged** (PR 522) | ~1-3 % each (ranking) |
-| 109 | Drawing during an autopilot run on the web: raster, scene painter, border and mini map repaints | owner's Chrome profile: ~27 % of the run | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | in work (only item of the drawing session) | unknown |
+| 109 | Drawing during an autopilot run on the web: raster, scene painter, border and mini map repaints | owner's Chrome profile: ~27 % of the run | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PRs 526, 531 | **526 merged 15:06** (held map kept as one image), **531 merged 15:42**; now the world picture / mini map | web, software GL, 15 rounds: raster 25 -> 12 s, run 53 -> 41 s (526); ~20 ms a round (531) |
 | 110 | The recording's checksum at round end on the web, same values | owner's Chrome profile: ~80 ms a round, 5 % | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | **merged 13:48** (PR 518, same values; browser checksum ~10-30 % faster) | up to ~4 % of a web run (estimate) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
@@ -211,6 +211,11 @@ dart2wasm.
 
 ## Findings so far
 
+- **Main `d0074389` (16:0x, PRs through 531), own VM, `hardRules` both sides, one run:** rounds 81-100 36.9 s, 101-120 49.4 s,
+  121-130 33.7 s (14:2x: 39.5 / 67.0 / 45.2 s); rounds 1-20 5.0 s, 1-40 16.2 s. Same last checksums (rounds 40 and 130).
+- **Busy end turn button (PR 527, merged 15:39):** while the computers played, its gold pulse asked for a frame at every pump
+  (test), beside the spinner's 16 a second. No pulse while busy now; the spinner steps once a second (owner: may be ugly).
+  The effect on a round's time is not measured.
 - **Main with PRs 522 and 523 (14:2x, own VM, `hardRules` both sides, one run):** rounds 81-100 39.5 s, 101-120 67.0 s,
   121-130 45.2 s (13:50: 41.7 / 73.7 / 53.5 s), same last checksums (rounds 40 and 130).
 - **Lesson:** a stopped cloud session loses local commits (`unpushed_work: false` was wrong for two of them). Look at the
@@ -363,3 +368,7 @@ accepted commands were logged and replayed without any computer logic (checksums
 - **14:47** Sessions: drawing (109), path search (`new _Context`), AI idle armies (idle fighters 40 -> 28 % by its count, tests
   running, no PR yet). PRs 522-524 merged, none open. Six sessions archived at 13:57 while still running; the two changes they
   had not pushed were recovered into PR 523.
+- **15:45** Hourly round. PRs 526-528 and 531 merged, none open. Late game measured anew (above): rounds 101-130 about a
+  quarter faster than at 14:2x. Sessions: drawing (mini map), path search (profiling rounds 101-130; wall-detour idea
+  counted and dropped), AI idle armies (by its own count late rounds 16 % slower with its change; nothing pushed yet, asked
+  to push and to win the time back).
