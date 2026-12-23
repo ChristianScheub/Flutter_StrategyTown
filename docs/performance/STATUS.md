@@ -122,7 +122,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 41 | `closedOwners` cache, cheaper `settle`, `CityArea._reuse` by changed entries, shared built-tile set in the hunt module | upgrade commands are the biggest command cost: 4.8 s per 20 late `hardRules` rounds (item 47) | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | running, timing each item natively | ~6 % (estimate) |
 | 42 | What-if path of `FrontBuilder._wallSite` builds a whole territory | 3.3 % late `hardRules` in the profile | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | **dropped** 05:00: measured 1.3 %, at most 0.8 % to share, and a wall does change its own tile | - |
 | 43 | Fewer map look-ups and string comparisons at the biggest callers | SDK symbols: map look-up 4.5 %, `String.==` 4 % (late, perf) | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 474 | **merged 05:21** (diff reviewed, CI green) | `easy` 5.21 -> 5.03 s (4 AOT pairs, session); `hardRules` no clear gain |
-| 44 | Allocations counted by site (VM service), the biggest ones cut | GC + runtime 24-30 % of late rounds | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | running; a view cache was dropped (9 % hits), checks running | unknown |
+| 44 | Allocations counted by site (VM service), the biggest ones cut | GC + runtime 24-30 % of late rounds | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | PR 477 | **closed 06:02**: typed-array bytes -19 %, but no measurable AOT time (5 `easy`, 8 `hardRules` pairs); shared scratch buffers risky | none measured |
 | 45 | Compiler settings of the AOT build | never tried; behaviour-neutral by nature | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | running: 3-6 % so far in its variants, ~30 min left (05:46) | 3-6 % (its timing, not yet checked) |
 | 46 | Military module broken down and repeated work cut | the biggest block: 23 % of late `hardRules`, 28 % easy | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report | **done 05:05**: no repeated work large enough; about 40 % of the block (hard) and over half (easy) is applying commands | item 47 |
 | 47 | What one command costs: caches rebuilt from scratch after a move or attack follow the previous list | the lever behind item 46 | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 476 | **merged 05:53** (diff reviewed, CI green): tile index follows a removal, war memo 64 | `easy` -4 % (median of 14 AOT pairs, session); `hardRules` none. Per 20 late `hardRules` rounds: 11 654 upgrades 4.8 s, 57 448 moves 3.0 s |
@@ -130,6 +130,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 49 | What the app adds per command apart from drawing (recording, checksum, listeners) | the tool measures the game core only, the owner waits in the app | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 05:55 | unknown |
 | 50 | Upgrade, training and planning modules | 6.0 + 1.8 + 1.9 s of 38 s late `hardRules` | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 05:47 | unknown |
 | 51 | Inside the diplomacy module | 6.5 of 38 s late `hardRules`, 3.5 of 12.6 s easy | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 05:58 | unknown |
+| 52 | Tile index of buildings with flat arrays | 27 % of all list allocations (item 44) | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 06:02 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -188,3 +189,5 @@ dart2wasm.
   it (6.9 s, one run). Late `hardRules` ~42 s. Profiler and military sessions got items 49 and 48.
 - **05:58** Item 48: the list copy cannot be made cheaper, only fewer or smaller copies would help. The military session takes
   the diplomacy module (item 51).
+- **06:02** PR 477 closed (item 44): fewer allocations did not show as time. Its top sites were passed to the sessions that
+  own the files (items 41, 51, 52).
