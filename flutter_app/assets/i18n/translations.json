@@ -12,7 +12,15 @@
       "round": "Round {{number}}",
       "players": "{{count}} player",
       "players_plural": "{{count}} players",
-      "fogOfWar": "Fog of war"
+      "fogOfWar": "Fog of war",
+      "namesInSentence": "lower",
+      "and": " and ",
+      "or": " or ",
+      "nothing": "nothing",
+      "unitCount": "{{count}} unit",
+      "unitCount_plural": "{{count}} units",
+      "noUnits": "No units",
+      "moreUnits": "{{count}} more"
     },
     "start": {
       "title": "STRATEGY\nTOWN",
@@ -42,482 +50,608 @@
     "unit": {
       "settler": {
         "name": "Settler",
+        "name_plural": "Settlers",
         "description": "Founds a new city. It cannot fight."
       },
       "farmer": {
         "name": "Farmer",
+        "name_plural": "Farmers",
         "description": "Builds farms and gathers food from the land."
       },
       "lumberjack": {
         "name": "Lumberjack",
+        "name_plural": "Lumberjacks",
         "description": "Builds lumber camps and gathers wood."
       },
       "miner": {
         "name": "Miner",
+        "name_plural": "Miners",
         "description": "Builds mines and gathers stone and iron."
       },
       "commander": {
         "name": "Commander",
+        "name_plural": "Commanders",
         "description": "An early leader who can fight a little and raise barracks."
       },
       "knight": {
         "name": "Knight",
+        "name_plural": "Knights",
         "description": "Heavy mounted fighter that rides down siege engines and archers. Trained in a level 3 barracks or a fortress."
       },
       "soldierTroop": {
         "name": "Soldier Troop",
+        "name_plural": "Soldier Troops",
         "description": "Basic infantry for the front line, good against siege engines."
       },
       "archer": {
         "name": "Archer",
+        "name_plural": "Archers",
         "description": "Shoots from three tiles away, so it cannot take over buildings."
       },
       "rider": {
         "name": "Rider",
+        "name_plural": "Riders",
         "description": "Fast, light cavalry for early raids on archers and siege engines."
       },
       "mercenary": {
         "name": "Mercenary",
+        "name_plural": "Mercenaries",
         "description": "Tough infantry hired at the city centre and paid for in iron as well as food."
       },
       "ram": {
         "name": "Battering Ram",
+        "name_plural": "Battering Rams",
         "description": "A slow siege engine that batters walls and buildings."
       },
       "musketeer": {
         "name": "Musketeer",
+        "name_plural": "Musketeers",
         "description": "Gunpowder infantry that fires two tiles."
       },
       "dragoon": {
         "name": "Dragoon",
+        "name_plural": "Dragoons",
         "description": "A stronger mounted unit, the successor of the rider."
       },
       "cannon": {
         "name": "Cannon",
+        "name_plural": "Cannons",
         "description": "Long-range siege gun. It cracks towers and walls but is fragile when caught."
       },
       "tank": {
         "name": "Tank",
+        "name_plural": "Tanks",
         "description": "Armoured vehicle that rolls over infantry and guns. Keep it away from anti-armour weapons."
       },
       "scoutBoat": {
         "name": "Scout Boat",
+        "name_plural": "Scout Boats",
         "description": "An unarmed boat that carries land units across the water."
       },
       "fishingBoat": {
         "name": "Fishing Boat",
+        "name_plural": "Fishing Boats",
         "description": "Catches fish at sea, which become food."
       },
       "warship": {
         "name": "Warship",
+        "name_plural": "Warships",
         "description": "A gunship that shells targets three tiles away, ashore or at sea."
       },
       "cruiser": {
         "name": "Cruiser",
+        "name_plural": "Cruisers",
         "description": "A sturdy warship that also carries land units."
       },
       "minelayer": {
         "name": "Minelayer",
+        "name_plural": "Minelayers",
         "description": "Lays sea mines and builds sea barriers."
       },
       "minesweeper": {
         "name": "Minesweeper",
+        "name_plural": "Minesweepers",
         "description": "Finds its way through enemy mines and clears them safely."
       },
       "galleon": {
         "name": "Battleship",
+        "name_plural": "Battleships",
         "description": "A heavy warship with long, powerful guns."
       },
       "flakCruiser": {
         "name": "Flak Cruiser",
+        "name_plural": "Flak Cruisers",
         "description": "An escort ship that shoots down aircraft."
       },
       "scoutPlane": {
         "name": "Scout Plane",
+        "name_plural": "Scout Planes",
         "description": "An unarmed plane that sees far. It has to stay within reach of a base."
       },
       "fighter": {
         "name": "Propeller Fighter",
+        "name_plural": "Propeller Fighters",
         "description": "Hunts enemy aircraft and protects your bombers."
       },
       "bomber": {
         "name": "Propeller Bomber",
+        "name_plural": "Propeller Bombers",
         "description": "Bombs ships, troops and buildings. Fighters are its greatest danger."
       },
       "transportPlane": {
         "name": "Transport Plane",
+        "name_plural": "Transport Planes",
         "description": "Flies land units from airfield to airfield."
       },
       "patrolBomber": {
         "name": "Maritime Patrol Bomber",
+        "name_plural": "Maritime Patrol Bombers",
         "description": "Hunts ships from the air and finds submarines."
       },
       "paratrooper": {
         "name": "Paratrooper",
+        "name_plural": "Paratroopers",
         "description": "Infantry that can jump several tiles from its transport."
       },
       "architect": {
         "name": "Architect",
+        "name_plural": "Architects",
         "description": "Builds towers, walls, city buildings and wonders."
       },
       "virtualTower": {
-        "name": "Virtual Tower"
+        "name": "Virtual Tower",
+        "name_plural": "Virtual Towers"
       },
       "pikeman": {
         "name": "Pikeman",
+        "name_plural": "Pikemen",
         "description": "Spear infantry that holds off cavalry."
       },
       "machineGunTeam": {
         "name": "Machine-gun Team",
+        "name_plural": "Machine-gun Teams",
         "description": "Cuts down infantry and cavalry, but can do little against armour."
       },
       "antiTankGun": {
         "name": "Anti-tank Gun",
+        "name_plural": "Anti-tank Guns",
         "description": "Deadly against armour, but slow and fragile."
       },
       "tankDestroyer": {
         "name": "Tank Destroyer",
+        "name_plural": "Tank Destroyers",
         "description": "A mobile gun built to hunt tanks."
       },
       "mobileFlak": {
         "name": "Mobile Flak",
+        "name_plural": "Mobile Flaks",
         "description": "Moves with your army and shoots down aircraft."
       },
       "attackHelicopter": {
         "name": "Attack Helicopter",
+        "name_plural": "Attack Helicopters",
         "description": "Hunts armour from the air and can spot submarines."
       },
       "submarine": {
         "name": "Submarine",
+        "name_plural": "Submarines",
         "description": "Stays hidden under water and sinks big warships."
       },
       "destroyer": {
         "name": "Destroyer",
+        "name_plural": "Destroyers",
         "description": "Detects submarines and hunts them down."
       },
       "stealthFighter": {
         "name": "Stealth Fighter",
+        "name_plural": "Stealth Fighters",
         "description": "A fighter that stays hidden until a detector finds it."
       },
       "stealthBomber": {
         "name": "Stealth Bomber",
+        "name_plural": "Stealth Bombers",
         "description": "A hidden bomber that hits buildings hard."
       },
       "specialForces": {
         "name": "Special Forces",
+        "name_plural": "Special Forces",
         "description": "Slips unseen across closed borders and sabotages buildings."
       },
       "nuclearSubmarine": {
         "name": "Nuclear Submarine",
+        "name_plural": "Nuclear Submarines",
         "description": "A tough, hard-to-find submarine."
       },
       "awacs": {
         "name": "AWACS",
+        "name_plural": "AWACS",
         "description": "A flying radar that spots stealth aircraft from far away."
       },
       "mobileRadar": {
         "name": "Mobile Radar",
+        "name_plural": "Mobile Radars",
         "description": "A ground radar that finds stealth aircraft."
       },
       "heavyTank": {
         "name": "Heavy Tank",
+        "name_plural": "Heavy Tanks",
         "description": "Very tough and very slow, it breaks through the front."
       },
       "rocketLauncher": {
         "name": "Rocket Launcher",
+        "name_plural": "Rocket Launchers",
         "description": "Bombards an area from five tiles away. It is easy prey up close."
       },
       "lightTank": {
         "name": "Light Tank",
+        "name_plural": "Light Tanks",
         "description": "A very fast raiding tank that is weak when caught."
       },
       "mechanizedInfantry": {
         "name": "Mechanised Infantry",
+        "name_plural": "Mechanised Infantry",
         "description": "All-round troops that escort your tanks."
       },
       "selfPropelledGun": {
         "name": "Self-propelled Gun",
+        "name_plural": "Self-propelled Guns",
         "description": "Artillery on tracks that can move and fire in the same round."
       },
       "marines": {
         "name": "Marines",
+        "name_plural": "Marines",
         "description": "Naval infantry that lands from the sea and is still ready to act."
       },
       "carrier": {
         "name": "Aircraft Carrier",
+        "name_plural": "Aircraft Carriers",
         "description": "A floating airbase that keeps aircraft supplied far from home."
       },
       "legionary": {
         "name": "Legionary",
+        "name_plural": "Legionaries",
         "description": "Disciplined early infantry that needs plenty of iron."
       },
       "warElephant": {
         "name": "War Elephant",
+        "name_plural": "War Elephants",
         "description": "A huge, tough mount that is slow to move."
       },
       "catapult": {
         "name": "Catapult",
+        "name_plural": "Catapults",
         "description": "An early siege engine that lobs stones at buildings."
       },
       "galley": {
         "name": "Galley",
+        "name_plural": "Galleys",
         "description": "The first warship, which also ferries a few land units."
       },
       "partisan": {
         "name": "Partisan",
+        "name_plural": "Partisans",
         "description": "Cheap irregulars who cross closed borders unseen."
       },
       "motorizedInfantry": {
         "name": "Motorised Infantry",
+        "name_plural": "Motorised Infantry",
         "description": "Infantry on trucks, quick to reach the front."
       },
       "armouredCar": {
         "name": "Armoured Car",
+        "name_plural": "Armoured Cars",
         "description": "A fast armoured scout for raids and patrols."
       },
       "howitzer": {
         "name": "Howitzer",
+        "name_plural": "Howitzers",
         "description": "Heavy artillery that wrecks fortifications. In a round it either moves or fires."
       },
       "gasArtillery": {
         "name": "Gas Artillery",
+        "name_plural": "Gas Artillery",
         "description": "Gas shells hit every enemy near the target but leave buildings standing. Other players remember its use."
       },
       "airship": {
         "name": "Airship",
+        "name_plural": "Airships",
         "description": "An early, slow bomber that can raid far behind the lines."
       },
       "reconDrone": {
         "name": "Recon Drone",
+        "name_plural": "Recon Drones",
         "description": "A small, hidden scout with a very long reach."
       },
       "combatDrone": {
         "name": "Combat Drone",
+        "name_plural": "Combat Drones",
         "description": "A cheap, hidden attack drone."
       },
       "seaDrone": {
         "name": "Sea Drone",
+        "name_plural": "Sea Drones",
         "description": "A cheap unmanned gunboat."
       },
       "unmannedSubmarine": {
         "name": "Unmanned Submarine",
+        "name_plural": "Unmanned Submarines",
         "description": "A hidden drone submarine that also clears mines."
       },
       "droneSwarm": {
         "name": "Drone Swarm",
+        "name_plural": "Drone Swarms",
         "description": "A cloud of drones that strikes every enemy near the target."
       },
       "v2Rocket": {
         "name": "V2 Rocket",
+        "name_plural": "V2 Rockets",
         "description": "A single-use rocket fired from a missile silo at distant targets."
       },
       "cruiseMissile": {
         "name": "Cruise Missile",
+        "name_plural": "Cruise Missiles",
         "description": "A single-use, low-flying missile for precise strikes on distant targets."
       },
       "ballisticMissile": {
         "name": "Ballistic Missile",
+        "name_plural": "Ballistic Missiles",
         "description": "A single-use missile with a very long range and a heavy warhead."
       },
       "jetFighter": {
         "name": "Jet Fighter",
+        "name_plural": "Jet Fighters",
         "description": "A faster and stronger fighter for command of the sky."
       },
       "jetBomber": {
         "name": "Jet Bomber",
+        "name_plural": "Jet Bombers",
         "description": "A fast jet that bombs buildings and ships."
       },
       "heavyBomber": {
         "name": "Heavy Bomber",
+        "name_plural": "Heavy Bombers",
         "description": "A slow giant that flattens buildings."
       },
       "strikeFighter": {
         "name": "Strike Fighter",
+        "name_plural": "Strike Fighters",
         "description": "A quick jet for attacks on ground targets."
       },
       "aswHelicopter": {
         "name": "ASW Helicopter",
+        "name_plural": "ASW Helicopters",
         "description": "A helicopter that searches for submarines and attacks them."
       },
       "transportHelicopter": {
         "name": "Transport Helicopter",
+        "name_plural": "Transport Helicopters",
         "description": "Lifts a small number of land units where planes cannot."
       },
       "spy": {
         "name": "Spy",
+        "name_plural": "Spies",
         "description": "Sneaks into foreign land and steals a technology. The spy is lost in doing so."
       },
       "nuclearWarhead": {
         "name": "Nuclear Warhead",
+        "name_plural": "Nuclear Warheads",
         "description": "Devastates everything within two tiles of its target, friend or foe."
       },
       "icbm": {
         "name": "ICBM",
+        "name_plural": "ICBMs",
         "description": "The longest-ranged missile, with an enormous conventional warhead."
       },
       "missileSubmarine": {
         "name": "Missile Submarine",
+        "name_plural": "Missile Submarines",
         "description": "Stays hidden and strikes targets far inland with cruise missiles."
       },
       "mainBattleTank": {
         "name": "Main Battle Tank",
+        "name_plural": "Main Battle Tanks",
         "description": "The strongest tank: fast enough, very tough and very expensive."
       },
       "samLauncher": {
         "name": "SAM Launcher",
+        "name_plural": "SAM Launchers",
         "description": "Long-range air defence that is of little use against ground troops."
       }
     },
     "building": {
       "cityCenter": {
         "name": "City Center",
+        "name_plural": "City Centers",
         "description": "The heart of your city: trains units",
         "details": "A settler founds it. Its level sets how far the city reaches. To grow, a city needs {{town}} people for level 3, {{city}} for level 5 and {{capital}} for level {{capitalLevel}}, which only the capital reaches. A town holds two universities, a bigger city also landmarks."
       },
       "farm": {
         "name": "Farm",
+        "name_plural": "Farms",
         "description": "Brings food every round",
         "details": "A farmer builds it on grass and is used up. Every upgrade raises the food it brings, and mills raise it further."
       },
       "mine": {
         "name": "Mine",
+        "name_plural": "Mines",
         "description": "Brings stone and iron every round",
         "details": "A miner builds it on stone or iron and is used up. On a tile with iron it brings mostly iron, elsewhere mostly stone. Mason's lodges raise both."
       },
       "lumberCamp": {
         "name": "Lumber Camp",
+        "name_plural": "Lumber Camps",
         "description": "Brings wood every round",
         "details": "A lumberjack builds it in a forest and is used up. Every upgrade raises the wood it brings, and sawmills raise it further."
       },
       "warehouse": {
         "name": "Warehouse",
+        "name_plural": "Warehouses",
         "description": "Stores goods",
         "details": "A storehouse of your realm. For now no unit builds it, and it changes neither your stores nor any other rule."
       },
       "barracks": {
         "name": "Barracks",
+        "name_plural": "Barracks",
         "description": "Trains soldiers, cheaper with each level",
         "details": "Trains your land army. Every level takes more off the price, {{discount}} % at level {{level}}. Next to housing, training costs {{housing}} % less. Units inside are harder to hurt."
       },
       "defensiveTower": {
         "name": "Defensive Tower",
+        "name_plural": "Defensive Towers",
         "description": "Shoots at enemies in range each round",
         "details": "Fires by itself at the end of every round, {{range}} tiles far. Higher levels hit harder and later fire more than once. It has to touch land you hold."
       },
       "library": {
         "name": "Library",
+        "name_plural": "Libraries",
         "description": "Keeps your research. Up to 3: it is lost only when the last one is gone",
         "details": "Holds what you have researched: without one you cannot research. With the last one lost, research stops. You may have {{count}}."
       },
       "university": {
         "name": "University",
+        "name_plural": "Universities",
         "description": "Researches one technology at a time",
         "details": "Each university works on one technology at a time, so more of them research more at once. A village holds {{village}}, a town or bigger {{town}}. Next to both a library and housing, it needs a round less."
       },
       "sawmill": {
         "name": "Sawmill",
+        "name_plural": "Sawmills",
         "description": "Raises the wood your lumber camps bring",
         "details": "Raises the wood of all your lumber camps by {{share}} % (some technologies more), plus {{perLevel}} % per level above 1 and {{edge}} % when a lumber camp stands close by. Your best {{count}} count."
       },
       "mill": {
         "name": "Mill",
+        "name_plural": "Mills",
         "description": "Raises the food your farms bring",
         "details": "Raises the food of all your farms by {{share}} % (some technologies more), plus {{perLevel}} % per level above 1 and {{edge}} % when a farm stands close by. Your best {{count}} count."
       },
       "masonsLodge": {
         "name": "Mason's Lodge",
+        "name_plural": "Mason's Lodges",
         "description": "Raises the stone and iron your mines bring",
         "details": "Raises the stone and iron of all your mines by {{share}} % (some technologies more), plus {{perLevel}} % per level above 1 and {{edge}} % when a mine stands close by. Your best {{count}} count."
       },
       "market": {
         "name": "Market",
+        "name_plural": "Markets",
         "description": "Trades one resource for another",
         "details": "Swap one resource for another: you give {{rate}} and get 1."
       },
       "fortress": {
         "name": "Fortress",
+        "name_plural": "Fortresses",
         "description": "Strong defence; trains troops",
         "details": "A tower, a barracks and strong walls in one. It fires like a tower of its level and trains soldiers at the price of a level 3 barracks. It has to touch land you hold."
       },
       "harbour": {
         "name": "Harbour",
+        "name_plural": "Harbours",
         "description": "Builds boats",
         "details": "Stands on land next to the water. Boats appear on the water beside it. Every level makes them {{discount}} % cheaper."
       },
       "dam": {
         "name": "Dam",
+        "name_plural": "Dams",
         "description": "Lets land units cross the water",
         "details": "An architect on the shore builds it into the water. Land units walk across, boats cannot pass."
       },
       "wall": {
         "name": "Wall",
+        "name_plural": "Walls",
         "description": "Blocks the way for enemies",
         "details": "Enemies have to break it before they can pass. A minelayer can also set walls on water as sea barriers (Harbour defences)."
       },
       "airfield": {
         "name": "Airfield",
+        "name_plural": "Airfields",
         "description": "Builds and refuels aircraft",
         "details": "Aircraft are built, refuel and heal here, and must end their round within fuel range of one. Higher levels widen that range."
       },
       "flakTower": {
         "name": "Flak Tower",
+        "name_plural": "Flak Towers",
         "description": "Shoots down aircraft in range",
         "details": "Fires once at the end of every round at an enemy aircraft within {{range}} tiles. It ignores ground units, and also weakens cruise missiles."
       },
       "housing": {
         "name": "Housing",
+        "name_plural": "Housing",
         "description": "Homes: 3 people per level, 1 more next to other housing",
         "details": "Cities need people to grow, and housing gives them. It also makes training cheaper in a barracks next to it."
       },
       "greatLibrary": {
         "name": "Great Library",
+        "name_plural": "Great Libraries",
         "description": "Landmark: every research takes a round less",
         "details": "A landmark: one per player, in a city of level 5 or higher."
       },
       "arena": {
         "name": "Arena",
+        "name_plural": "Arenas",
         "description": "Landmark: units trained in this city get 10 % more health",
         "details": "A landmark: one per player, in a city of level 5 or higher. Units trained in its city start with {{percent}} % more health."
       },
       "granary": {
         "name": "Granary",
+        "name_plural": "Granaries",
         "description": "Landmark: your units eat 10 % less",
         "details": "A landmark: one per player, in a city of level 5 or higher. Your units eat {{percent}} % less, and droughts spoil none of your food."
       },
       "lighthouse": {
         "name": "Lighthouse",
+        "name_plural": "Lighthouses",
         "description": "Landmark: boats cost 20 % less",
         "details": "A landmark: one per player, on a city tile at the water of a city of level 5 or higher. Boats cost {{percent}} % less."
       },
       "dataCentre": {
         "name": "Data Centre",
+        "name_plural": "Data Centres",
         "description": "Hacks the research of another player (needs Cyber warfare)",
         "details": "From here you hack the research of another player (needs Cyber warfare): their universities work slower for {{rounds}} rounds."
       },
       "laserDefence": {
         "name": "Laser Defence",
+        "name_plural": "Laser Defences",
         "description": "Reduces drone and missile damage to your targets within 3 tiles",
         "details": "Protects your targets within {{radius}} tiles: cruise missiles do {{cruise}} % less damage, ballistic ones {{ballistic}} % less, drones {{drone}} % less."
       },
       "missileSilo": {
         "name": "Missile Silo",
+        "name_plural": "Missile Silos",
         "description": "Trains and launches missiles",
         "details": "Builds missiles and fires them from this tile. Each silo makes room for {{capacity}} missiles; a city holds {{perCity}} silos."
       },
       "missileDefence": {
         "name": "Missile Defence",
+        "name_plural": "Missile Defences",
         "description": "Reduces missile damage within six tiles",
         "details": "Weakens missiles aimed within {{radius}} tiles, cruise missiles by {{cruise}} % and ballistic ones by {{ballistic}} %. Several batteries add up."
       },
       "manhattanProject": {
         "name": "Manhattan Project",
+        "name_plural": "Manhattan Projects",
         "description": "Required to train nuclear warheads at a missile silo",
         "details": "A landmark: one per player. Without it no nuclear warhead can be built."
       },
       "spaceCentre": {
         "name": "Space Centre",
+        "name_plural": "Space Centres",
         "description": "Reveals the map to its owner every 20 rounds",
         "details": "A landmark: one per player, in a city of level 5 or higher. The reveal only matters with fog of war."
+      }
+    },
+    "resource": {
+      "wood": {
+        "name": "Wood"
+      },
+      "stone": {
+        "name": "Stone"
+      },
+      "iron": {
+        "name": "Iron"
+      },
+      "food": {
+        "name": "Food"
       }
     },
     "tech": {
@@ -2562,13 +2696,12 @@
       "productionPerRound": "Production per round",
       "stockNet": "stock · net",
       "foodNote": "Food: farms bring it in, every unit eats some each round (upkeep). Net is what the stock changes by.",
-      "producersNote": "What the {{producers}}s bring in each round, research included.",
+      "producersNote": "What the {{producers}} bring in each round, research included.",
       "incomeStatement": "Income statement · {{resource}}",
       "perRound": "per round",
       "allResources": "All resources",
       "yourProduction": "Your {{resource}} production",
       "producerCount": "{{count}} {{producers}}",
-      "producerCount_plural": "{{count}} {{producers}}s",
       "noProductionYet": " · no production yet",
       "upkeepNet": " · upkeep −{{upkeep}} · net {{net}}",
       "ofTotal": "of {{total}}",

@@ -6,6 +6,7 @@ import 'demolish_confirm.dart';
 import 'market_panel.dart';
 import '../utils/amounts.dart';
 import '../l10n/app_texts.dart';
+import '../l10n/engine_texts.dart';
 
 class ActionPanel extends StatelessWidget {
   final GameState gameState;
@@ -120,15 +121,15 @@ class ActionPanel extends StatelessWidget {
   String _getActionPanelTitle(BuildContext context) {
     if (selection.selectedUnitId != null) {
       final unit = selection.selectedUnit!;
-      return context.t('unifiedActionPanel:selectedUnit', args: {'name': unit.displayName, 'left': unit.actionsLeft, 'max': unit.maxActions});
+      return context.t('unifiedActionPanel:selectedUnit', args: {'name': unit.type.nameIn(context), 'left': unit.actionsLeft, 'max': unit.maxActions});
     } else if (selection.selectedBuildingId != null) {
       final building = selection.selectedBuilding!;
-      return context.t('unifiedActionPanel:selectedBuilding', args: {'name': building.displayName, 'level': building.level});
+      return context.t('unifiedActionPanel:selectedBuilding', args: {'name': building.type.nameIn(context), 'level': building.level});
     } else if (selection.selectedTilePosition != null) {
       final tile = selection.selectedTile!;
       return context.t('unifiedActionPanel:selectedTile', args: {'x': tile.position.x, 'y': tile.position.y});
     } else if (selection.buildingToBuild != null) {
-      return context.t('unifiedActionPanel:building', args: {'name': BuildingSpecs.of(selection.buildingToBuild!).name});
+      return context.t('unifiedActionPanel:building', args: {'name': selection.buildingToBuild!.nameIn(context)});
     } else {
       return context.t('unifiedActionPanel:actions');
     }
@@ -240,7 +241,7 @@ class ActionPanel extends StatelessWidget {
               Text(
                 onBoard.isEmpty
                     ? context.t('unifiedActionPanel:boardHint')
-                    : context.t('unifiedActionPanel:unloadHint', args: {'units': onBoard.map((u) => _getUnitName(u.type)).join(', ')}),
+                    : context.t('unifiedActionPanel:unloadHint', args: {'units': onBoard.map((u) => u.type.nameIn(context)).join(', ')}),
                 style: const TextStyle(fontSize: 12),
               ),
             ],
@@ -490,7 +491,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: enough ? () => onBuildSpecial(type) : null,
             icon: Text(_getBuildingEmoji(type)),
-            label: Text(context.t('unifiedActionPanel:buildNamed', args: {'name': _getBuildingName(type), 'cost': costText}), textAlign: TextAlign.center),
+            label: Text(context.t('unifiedActionPanel:buildNamed', args: {'name': type.nameIn(context), 'cost': costText}), textAlign: TextAlign.center),
           ),
         );
       }
@@ -605,7 +606,7 @@ class ActionPanel extends StatelessWidget {
                   onPressed: hasEnoughFood ? () => onTrain(unitType) : null,
                   icon: Text(_getUnitEmoji(unitType)),
                   label: Text(
-                    context.t('unifiedActionPanel:unitLabel', args: {'name': _getUnitName(unitType), 'cost': costLabel.isEmpty ? '$unitCost 🌾' : costLabel}),
+                    context.t('unifiedActionPanel:unitLabel', args: {'name': unitType.nameIn(context), 'cost': costLabel.isEmpty ? '$unitCost 🌾' : costLabel}),
                     textAlign: TextAlign.center,
                   ),
                 );
@@ -627,7 +628,7 @@ class ActionPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                context.t('unifiedActionPanel:buildingNameLevel', args: {'name': _getBuildingName(building.type), 'level': building.level}),
+                context.t('unifiedActionPanel:buildingNameLevel', args: {'name': building.type.nameIn(context), 'level': building.level}),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               _buildUpgradeButton(context, building),
@@ -663,7 +664,7 @@ class ActionPanel extends StatelessWidget {
                   onPressed: hasResources ? () => onTrain(unitType) : null,
                   icon: Text(_getUnitEmoji(unitType)),
                   label: Text(
-                    context.t('unifiedActionPanel:unitLabel', args: {'name': _getUnitName(unitType), 'cost': costLabel}),
+                    context.t('unifiedActionPanel:unitLabel', args: {'name': unitType.nameIn(context), 'cost': costLabel}),
                     style: const TextStyle(fontSize: 12),
                     textAlign: TextAlign.center,
                   ),
@@ -767,7 +768,7 @@ class ActionPanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          context.t('unifiedActionPanel:selectTileToBuild', args: {'name': _getBuildingName(buildingType)}),
+          context.t('unifiedActionPanel:selectTileToBuild', args: {'name': buildingType.nameIn(context)}),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 8),
@@ -888,7 +889,7 @@ class ActionPanel extends StatelessWidget {
     final hasLibrary = ResearchRules.hasLibrary(gameState, owner);
     final running = gameState.researchOf(owner).active[university.id];
     final techs = ResearchRules.available(gameState, owner);
-    final name = (String id) => TechTree.standard.byId(id)?.name ?? id;
+    final name = (String id) => techNameIn(context, id);
 
     final children = <Widget>[
       Text(context.t('unifiedActionPanel:university'), style: Theme.of(context).textTheme.titleSmall),
@@ -914,7 +915,7 @@ class ActionPanel extends StatelessWidget {
                       .hasEnoughMultiple(t.cost)
                   ? () => onStartResearch(t.id)
                   : null,
-              child: Text(context.t('unifiedActionPanel:techRounds', args: {'name': t.name, 'turns': t.turns})),
+              child: Text(context.t('unifiedActionPanel:techRounds', args: {'name': t.nameIn(context), 'turns': t.turns})),
             ),
         ],
       ));
@@ -1251,7 +1252,7 @@ class ActionPanel extends StatelessWidget {
         .length;
     final active = count > 3 ? 3 : count;
     final total = ResearchRules.yieldMultiplier(gameState, owner, kind);
-    final name = _getBuildingName(building.type);
+    final name = building.type.nameIn(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1282,11 +1283,9 @@ class ActionPanel extends StatelessWidget {
     return Resource.resourceIcons[type] ?? '';
   }
 
-  String _getUnitName(UnitType type) => UnitSpecs.of(type).name;
 
   String _getUnitEmoji(UnitType type) => UnitSpecs.of(type).panelEmoji ?? UnitSpecs.of(type).emoji;
 
-  String _getBuildingName(BuildingType type) => BuildingSpecs.of(type).name;
 
   String _getBuildingEmoji(BuildingType type) => BuildingSpecs.of(type).emoji;
 

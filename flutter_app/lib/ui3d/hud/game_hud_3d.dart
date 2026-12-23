@@ -22,6 +22,7 @@ import '../../utils/amounts.dart';
 import '../input/map_keys.dart';
 import 'keys_window.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -943,7 +944,7 @@ class _ResourceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = type.name[0].toUpperCase() + type.name.substring(1);
+    final name = type.nameIn(context);
     final delta = perRound;
     final deltaText = delta != null && delta != 0 ? (delta > 0 ? '+${shortAmount(delta)}' : '\u2212${shortAmount(-delta)}') : null;
     final deltaColor = (delta ?? 0) > 0 ? HudStyle.good : HudStyle.bad;

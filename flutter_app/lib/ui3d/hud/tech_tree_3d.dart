@@ -17,6 +17,7 @@ import '../../utils/amounts.dart';
 import '../../services/autopilot/research_planner.dart';
 import '../../services/autopilot/research_provider.dart';
 import '../../services/autopilot/research_runner.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The two tabs of the research screen.
 enum TechTreeTab { research, mastery }
@@ -592,7 +593,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           const Icon(Icons.star, size: 18, color: HudStyle.gold),
           const SizedBox(width: 8),
           Flexible(
-            child: Text(context.t('techTree:recommended', args: {'name': t?.name ?? id}),
+            child: Text(context.t('techTree:recommended', args: {'name': t?.nameIn(context) ?? id}),
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 14)),
           ),
         ]),
@@ -899,7 +900,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
   static String _needs(BuildContext context, Technology t, PlayerResearch research, {required bool eraClosed}) {
     final missing = [
       for (final r in t.requires)
-        if (!research.completed.contains(r)) TechTree.standard.byId(r)?.name ?? r,
+        if (!research.completed.contains(r)) techNameIn(context, r),
     ];
     if (missing.isEmpty) {
       return eraClosed
@@ -939,7 +940,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${t.name}, ${sub.replaceAll('→', 'to')}${star ? context.t('techTree:recommendedSuffix') : ''}',
+      label: '${t.nameIn(context)}, ${sub.replaceAll('→', 'to')}${star ? context.t('techTree:recommendedSuffix') : ''}',
       child: GestureDetector(
         key: ValueKey('tech-${t.id}'),
         onTap: () => setState(() {
@@ -988,7 +989,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                t.name,
+                                t.nameIn(context),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1091,7 +1092,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             const Icon(Icons.star, size: 16, color: HudStyle.gold),
             const SizedBox(width: 6),
             Expanded(
-                child: Text(context.t('techTree:recommended', args: {'name': '${TechTree.standard.byId(star)?.name}'}),
+                child: Text(context.t('techTree:recommended', args: {'name': '${TechTree.standard.byId(star)?.nameIn(context)}'}),
                     style: const TextStyle(color: HudStyle.text, fontSize: 13))),
           ]),
         ],
@@ -1145,7 +1146,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           ? context.t('techTree:blockerRequirements')
           : context.t('techTree:blockerEra', args: {
               'era': EraRules.romanOf(t.era),
-              'key': '${tree.byId(TechTree.eraKeys[t.era - 1] ?? '')?.name ?? '-'}',
+              'key': tree.byId(TechTree.eraKeys[t.era - 1] ?? '')?.nameIn(context) ?? '-',
             });
     } else if (!hasLibrary) {
       blocker = context.t('techTree:blockerLibrary');
@@ -1167,7 +1168,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         Icon(TechTree3D.iconOf(t.branch), color: color),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(t.name,
+          child: Text(t.nameIn(context),
               key: const ValueKey('techName'),
               style: const TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w700)),
         ),
@@ -1195,7 +1196,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         if (_wholeEra(t)) Text(context.t('techTree:wholeEra'), style: const TextStyle(color: HudStyle.text)),
       ],
       Text(t.id == ResearchRules.victoryTech && !state.researchVictory
-          ? context.t('techTree:victoryOff') : t.description, style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
+          ? context.t('techTree:victoryOff') : t.descriptionIn(context), style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.3)),
       const SizedBox(height: 10),
       _cost(t, resources),
       const SizedBox(height: 8),

@@ -10,6 +10,7 @@ import 'era_help.dart';
 import 'feel.dart';
 import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
+import '../../l10n/engine_texts.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
@@ -88,7 +89,7 @@ abstract final class MasteryView {
       case ActionError.notEnoughResources:
         final have = state.getPlayerResources(me);
         for (final c in s.nextCost.entries) {
-          if (have.getAmount(c.key) < c.value) return _tr(context, 'mastery:missing', args: {'resource': _cap(c.key.name)});
+          if (have.getAmount(c.key) < c.value) return _tr(context, 'mastery:missing', args: {'resource': c.key.nameIn(context)});
         }
         return _tr(context, 'mastery:notEnough');
       case ActionError.masteryCapReached:
@@ -111,8 +112,6 @@ abstract final class MasteryView {
         return s.reason ?? e.name;
     }
   }
-
-  static String _cap(String s) => s[0].toUpperCase() + s.substring(1);
 }
 
 /// The mastery of the lines: level, what it gives, what the next level

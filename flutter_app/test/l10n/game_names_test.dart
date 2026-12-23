@@ -6,7 +6,7 @@ import 'package:flutter_city_frontend/ui3d/codex/codex_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
-/// Every unit, building and technology has its texts in the translations file,
+/// Every unit, building, resource and technology has its texts in the translations file,
 /// with the English name the game itself uses. A new one fails here until its
 /// entry is there.
 void main() {
@@ -25,6 +25,7 @@ void main() {
       final spec = UnitSpecs.of(type);
       expect(text('unit', spec.textKey, 'name'), spec.name, reason: add('unit', spec.textKey, 'name'));
       expect(keys.add(spec.textKey), isTrue, reason: 'two units share the key ${spec.textKey}');
+      expect(text('unit', spec.textKey, 'name_plural'), isNotEmpty, reason: add('unit', spec.textKey, 'name_plural'));
     }
   });
 
@@ -43,6 +44,14 @@ void main() {
       expect(text('building', spec.textKey, 'description'), isNotEmpty,
           reason: add('building', spec.textKey, 'description'));
       expect(keys.add(spec.textKey), isTrue, reason: 'two buildings share the key ${spec.textKey}');
+      expect(text('building', spec.textKey, 'name_plural'), isNotEmpty,
+          reason: add('building', spec.textKey, 'name_plural'));
+    }
+  });
+
+  test('every resource has its name', () {
+    for (final type in ResourceType.values) {
+      expect(text('resource', type.name, 'name'), isNotEmpty, reason: add('resource', type.name, 'name'));
     }
   });
 

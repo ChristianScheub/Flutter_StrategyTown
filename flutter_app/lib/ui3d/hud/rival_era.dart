@@ -7,6 +7,7 @@ import 'era_chip.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
 import 'tech_tree_3d.dart' show TechStatus, TechTree3D;
+import '../../l10n/engine_texts.dart';
 
 /// Under a rival's card in the diplomacy window: how the two of you stand in
 /// eras, and the technologies the rival knows that you lack with the time
@@ -203,7 +204,7 @@ class RivalEraBlock extends StatelessWidget {
           });
     return Semantics(
       button: true,
-      label: '${tech.name}, $sub. ${canDeal ? context.t('rivalEra:makeOffer') : context.t('rivalEra:showTree')}',
+      label: '${tech.nameIn(context)}, $sub. ${canDeal ? context.t('rivalEra:makeOffer') : context.t('rivalEra:showTree')}',
       child: InkWell(
         key: ValueKey('catch-up-chip-${tech.id}'),
         borderRadius: BorderRadius.circular(12),
@@ -220,7 +221,7 @@ class RivalEraBlock extends StatelessWidget {
             const Icon(Icons.south_east, size: 18, color: HudStyle.good),
             const SizedBox(width: 8),
             Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tech.name, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(tech.nameIn(context), style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700)),
               Text(sub, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
             ]),
           ]),

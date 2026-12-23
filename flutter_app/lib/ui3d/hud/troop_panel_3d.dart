@@ -11,6 +11,7 @@ import 'model_icon.dart';
 import 'rank_widgets.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// A selected troop (all my units of one kind on one tile): how many there
 /// are and can still act, how many the next order goes to, and what tapping
@@ -59,7 +60,7 @@ class TroopPanel3D extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${troop.size} ${troopName(troop.type, troop.size)}',
+                Text('${troop.size} ${troop.type.nameIn(context, count: troop.size)}',
                     style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 17)),
                 const SizedBox(height: 2),
                 Text.rich(
@@ -211,7 +212,7 @@ class TroopAttackCard extends StatelessWidget {
             ? a.killed * 10 < a.unitsBefore && percent < 10
             : b != null && !a.buildingDestroyed && !a.buildingCaptured && (b.currentHealth - a.buildingHealthAfter) * 10 < b.maxHealth);
     String list(Map<UnitType, int> m) =>
-        m.isEmpty ? context.t('troopPanel:none') : [for (final e in m.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', ');
+        m.isEmpty ? context.t('troopPanel:none') : [for (final e in m.entries) '${e.value} ${e.key.nameIn(context, count: e.value)}'].join(', ');
     return HudPanel(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       child: Column(
@@ -222,7 +223,7 @@ class TroopAttackCard extends StatelessWidget {
             const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(helpers.any((h) => h.$2) ? context.t('troopPanel:attackWithNamed', args: {'name': a.attackerName}) : context.t('troopPanel:attackWith', args: {'used': used, 'troop': troopName(type, used)}),
+              child: Text(helpers.any((h) => h.$2) ? context.t('troopPanel:attackWithNamed', args: {'name': a.attackerNameIn(context)}) : context.t('troopPanel:attackWith', args: {'used': used, 'troop': type.nameIn(context, count: used)}),
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
             ),
           ]),
@@ -398,7 +399,7 @@ class TroopMoveCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final names = [for (final (t, n) in there) '$n ${troopName(t, n)}'].join(', ');
+    final names = [for (final (t, n) in there) '$n ${t.nameIn(context, count: n)}'].join(', ');
     return HudPanel(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       child: Column(
@@ -409,7 +410,7 @@ class TroopMoveCard extends StatelessWidget {
             const Icon(Icons.flag_outlined, size: 18, color: HudStyle.gold),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(context.t('troopPanel:moveHere', args: {'movers': movers, 'troop': troopName(type, movers)}),
+              child: Text(context.t('troopPanel:moveHere', args: {'movers': movers, 'troop': type.nameIn(context, count: movers)}),
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
             ),
           ]),
@@ -422,7 +423,7 @@ class TroopMoveCard extends StatelessWidget {
           if (building != null)
             Text(context.t('troopPanel:buildingThere', args: {'building': building ?? ''}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
           for (final u in displaced)
-            Text(context.t('troopPanel:seat', args: {'name': u.spec.name, 'x': u.position.x, 'y': u.position.y}),
+            Text(context.t('troopPanel:seat', args: {'name': u.type.nameIn(context), 'x': u.position.x, 'y': u.position.y}),
                 style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
           if (exposed)
             Text(context.t('troopPanel:nextToEnemy'),

@@ -1,7 +1,11 @@
+// The app still builds on Flutter releases before material_ui.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import 'auto_travel_service.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// "Send to…" for a builder unit, after the destination was tapped: the
 /// player still chooses what the unit builds there (or nothing) before it is
@@ -123,11 +127,11 @@ class SendBuild {
   }
 
   /// [missing] as text, e.g. "20 stone and 5 wood".
-  static String missingText(GameState state, String playerId, BuildingType type) {
-    final parts = [for (final e in missing(state, playerId, type).entries) '${shortCost(e.value)} ${e.key.name}'];
-    if (parts.isEmpty) return 'nothing';
+  static String missingText(GameState state, String playerId, BuildingType type, {BuildContext? context}) {
+    final parts = [for (final e in missing(state, playerId, type).entries) '${shortCost(e.value)} ${e.key.wordIn(context)}'];
+    if (parts.isEmpty) return namedText(context, 'common:nothing', 'nothing');
     if (parts.length == 1) return parts.first;
-    return '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
+    return '${parts.sublist(0, parts.length - 1).join(', ')}${namedText(context, 'common:and', ' and ')}${parts.last}';
   }
 
   /// Why a building could not be put up at [at], for a message.

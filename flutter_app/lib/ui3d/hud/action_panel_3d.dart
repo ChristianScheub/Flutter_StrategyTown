@@ -27,6 +27,7 @@ import '../theme/ui3d_theme.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
@@ -219,7 +220,7 @@ class ActionPanel3D extends StatefulWidget {
     final notHere = _why(ActionError.cannotBuildHere, context);
     if (builds.every((a) => short(a) || a.blocked == notHere) && builds.any(short)) {
       final a = builds.firstWhere(short);
-      final name = _pluralName(a.builds!);
+      final name = a.builds!.nameIn(context, count: 2);
       return a.actionsNeeded == 0
           ? _tr(context, 'actionCards:buildSoonAll', args: {'name': name})
           : _tr(context, 'actionCards:buildSoon', args: {'name': name, 'needed': a.actionsNeeded!});
@@ -234,7 +235,7 @@ class ActionPanel3D extends StatefulWidget {
             BuildingType.harbour => _tr(context, 'actionCards:harboursNeed'),
             BuildingType.cityCenter => _tr(context, 'actionCards:citiesNeed'),
             BuildingType.barracks => _tr(context, 'actionCards:barracksNeed'),
-            final t => _tr(context, 'actionCards:otherNeedGrass', args: {'name': _pluralName(t)}),
+            final t => _tr(context, 'actionCards:otherNeedGrass', args: {'name': t.nameIn(context, count: 2)}),
           }
         : _tr(context, 'actionCards:buildingsNeed');
     return _tr(context, 'actionCards:buildHint', args: {'need': need});
@@ -298,12 +299,6 @@ class ActionPanel3D extends StatefulWidget {
             _ => 'actionCards:landPassage',
           };
     return _tr(context, key, args: {'name': name});
-  }
-
-  /// The engine's name of [type] in the plural ("Defensive Towers"): the English plural, as the sentences need it.
-  static String _pluralName(BuildingType type) {
-    final name = BuildingSpecs.of(type).name;
-    return name.endsWith('s') ? name : '${name}s';
   }
 
   /// The actions for [selection], in the order they are shown.
@@ -398,7 +393,7 @@ class ActionPanel3D extends StatefulWidget {
         id: 'upgradeUnit',
         emoji: '⬆',
         art: ModelIcon.unit(next, size: 34),
-        label: _tr(context, 'actionCards:upgradeUnit', args: {'name': spec.name}),
+        label: _tr(context, 'actionCards:upgradeUnit', args: {'name': next.nameIn(context)}),
         cost: UnitUpgradeRules.price(unit.type, next),
         paid: true,
         help: _tr(context, 'actionCards:upgradeHelp', args: {
@@ -480,7 +475,7 @@ class ActionPanel3D extends StatefulWidget {
         emoji: spec.emoji,
         art: ModelIcon.building(type, size: 34),
         builds: type,
-        label: spec.name,
+        label: type.nameIn(context),
         cost: ResearchRules.buildCost(state, me, type),
         paid: true,
         blocked: away
@@ -572,7 +567,7 @@ class ActionPanel3D extends StatefulWidget {
     final tech = TechTree.standard.technologies.where((t) => t.unlocksUnits.contains(type)).firstOrNull;
     return tech == null
         ? _why(ActionError.notResearched, context)!
-        : _tr(context, 'actionCards:needsTech', args: {'tech': tech.name});
+        : _tr(context, 'actionCards:needsTech', args: {'tech': tech.nameIn(context)});
   }
 
   static List<PanelAction> _buildingActions(GameState state, Building b, ActionPanel3D cb, [BuildContext? context]) {
@@ -589,7 +584,7 @@ class ActionPanel3D extends StatefulWidget {
           id: 'train:${type.name}',
           emoji: spec.emoji,
           art: ModelIcon.unit(type, size: 34),
-          label: spec.name,
+          label: type.nameIn(context),
           cost: ResearchRules.trainingCost(state, me, trainer, type),
           paid: true,
           blocked: r.error == ActionError.notResearched ? _needsTechFor(type, context) : _why(r.error, context),
@@ -934,9 +929,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ? who.isEmpty
             ? context.t('actionPanel:nobodyHarvests')
             : context.t('actionPanel:bringToHarvest', args: {
-                'units': who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')})
+                'units': who.map((u) => u.nameIn(context)).join(context.t('common:or'))})
         : (type == ResourceType.stone || type == ResourceType.iron) && tile.canBuildMine()
-            ? context.t('actionPanel:allTaken', args: {'resource': ResourceLook.name(type!)})
+            ? context.t('actionPanel:allTaken', args: {'resource': type!.wordIn(context)})
             : type == ResourceType.food && tile.type != TileType.water && tile.canBuildFarm()
                 ? context.t('actionPanel:fieldHarvested')
                 : tile.type == TileType.forest
@@ -971,7 +966,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(
               type != null && amount > 0
-                  ? '${_tileName(context, tile.type)} · ${ResourceLook.name(type)}'
+                  ? '${_tileName(context, tile.type)} · ${type.wordIn(context)}'
                   : tile.type == TileType.forest
                       ? context.t('actionPanel:forestWithoutWood')
                       : _tileName(context, tile.type),
@@ -1038,8 +1033,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final mine = (unit?.ownerID ?? building!.ownerID) == widget.gameState.currentPlayerId;
     final emoji = unit?.emoji ?? building!.emoji;
     // A city goes by its name.
-    final name = unit?.spec.name ??
-        (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.displayName);
+    final name = unit?.type.nameIn(context) ??
+        (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.type.nameIn(context));
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;
     final ring = mine ? HudStyle.own : HudStyle.bad;

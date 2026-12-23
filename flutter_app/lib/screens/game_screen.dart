@@ -636,7 +636,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ..showSnackBar(SnackBar(
           duration: const Duration(seconds: 6),
           backgroundColor: Colors.green.shade700,
-          content: Text(context.t('gameScreen:researchComplete', args: {'name': tech.name, 'description': tech.description})),
+          content: Text(context.t('gameScreen:researchComplete', args: {'name': tech.nameIn(context), 'description': tech.descriptionIn(context)})),
           action: SnackBarAction(
             label: context.t('gameScreen:tree'),
             textColor: Colors.white,
@@ -908,7 +908,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (EraRules.eraOf(next, me) > EraRules.eraOf(previous, me)) return;
     if (ref.read(modeRunnerProvider).quiet) return;
     final done = next.researchOf(me).completed.difference(previous.researchOf(me).completed);
-    final names = [for (final id in done) if (TechTree.standard.byId(id) case final t?) t.name];
+    final names = [for (final id in done) if (TechTree.standard.byId(id) case final t?) t.nameIn(context)];
     if (names.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() => _doneText = names.join(', '));
@@ -1023,7 +1023,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// "Build" in the weather report: shows the city and says how.
   void _buildHint(BuildingType type, Position at) {
     _gameMapController.jumpToPosition?.call(at);
-    final name = BuildingSpecs.of(type).name;
+    final name = type.nameIn(context);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(context.t('gameScreen:takeArchitect', args: {'name': name}))));
   }
@@ -1665,6 +1665,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onUnit: (id) => ref.read(gameControllerProvider).selectUnit(id),
       onBuilding: (id) => ref.read(gameControllerProvider).selectBuilding(id),
       onKind: _selectTroop,
+      context: context,
     );
     if (items.isNotEmpty) return PanelWithStrip(strip: TileStrip3D(items: items), panel: panel);
     final hint = firstCityHint(state, selection);
@@ -1778,7 +1779,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       setState(() {
         _troopAttack = null;
         _troopMove = _PendingMove(position, movers.length, chosen.length, others,
-            building: building?.displayName, exposed: exposed, displaced: displaced);
+            building: building?.type.nameIn(context), exposed: exposed, displaced: displaced);
       });
       return true;
     }
@@ -1814,9 +1815,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final taken = _capturedAt(state, ref.read(gameStateProvider), to);
     if (taken != null) {
       _troopNotice(context.t('gameScreen:troopsCaptured', args: {
-        'moved': moved, 'troops': troopName(focus.type, moved), 'place': taken}), good: true);
+        'moved': moved, 'troops': focus.type.nameIn(context, count: moved), 'place': taken}), good: true);
     } else {
-      _troopNotice(context.t('gameScreen:troopsMoved', args: {'moved': moved, 'troops': troopName(focus.type, moved)}));
+      _troopNotice(context.t('gameScreen:troopsMoved', args: {'moved': moved, 'troops': focus.type.nameIn(context, count: moved)}));
     }
     return moved;
   }
@@ -1897,7 +1898,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final occupied = state.units.any((u) => u.position == position) ||
         state.buildings.any((b) => b.position == position);
     if (occupied) return false;
-    _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': troopName(troop.type, troop.size)}));
+    _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': troop.type.nameIn(context, count: troop.size)}));
     return true;
   }
 
@@ -1915,7 +1916,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return [
       for (final t in TroopAttack.helpers(state, target, ids))
         if (TroopAttack.reaching(state, t, target, ids).length case final n)
-          ('$n ${troopName(t.type, n)} · ${_away(t.at, focus.at)}', _joined.contains((t.at, t.type))),
+          ('$n ${t.type.nameIn(context, count: n)} · ${_away(t.at, focus.at)}', _joined.contains((t.at, t.type))),
     ];
   }
 
@@ -2039,7 +2040,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final state = ref.read(gameStateProvider);
     final runner = ref.read(architectAutopilotProvider);
     if (!ArchitectSites.allowed(state, state.currentPlayerId, pick.type, position)) {
-      _say(context.t('gameScreen:cannotGoThere', args: {'name': SendBuild.nameOf(pick.type)}));
+      _say(context.t('gameScreen:cannotGoThere', args: {'name': pick.type.nameIn(context)}));
       return true;
     }
     ref.read(planSitePickProvider.notifier).state = null;
@@ -2048,7 +2049,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     } else {
       runner.add(pick.cityId, pick.type, site: position);
     }
-    _say(context.t('gameScreen:planned', args: {'name': SendBuild.nameOf(pick.type), 'x': position.x, 'y': position.y}));
+    _say(context.t('gameScreen:planned', args: {'name': pick.type.nameIn(context), 'x': position.x, 'y': position.y}));
     PlanWindow.show(_dialogContext, pick.cityId);
     return true;
   }
@@ -2094,7 +2095,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (unit == null) return;
     ref.read(buildSitePickProvider.notifier).state = (unit.id, type);
     ref.read(travelPickProvider.notifier).state = unit.id;
-    _say(context.t('gameScreen:tapCityTile', args: {'name': SendBuild.nameOf(type)}));
+    _say(context.t('gameScreen:tapCityTile', args: {'name': type.nameIn(context)}));
   }
 
   /// While "Send to…" waits for a destination: sends the unit to [position]

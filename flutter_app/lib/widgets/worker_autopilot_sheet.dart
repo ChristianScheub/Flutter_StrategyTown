@@ -8,6 +8,7 @@ import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/worker_autopilot.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/hud_window.dart';
+import '../l10n/engine_texts.dart';
 
 /// The autopilot of the workers: for each worker type whether a worker
 /// without an order harvests by itself, builds the next free site, or waits
@@ -28,7 +29,7 @@ class WorkerAutopilotSheet extends ConsumerWidget {
         UnitType.farmer => context.t('workerAutopilot:farmers'),
         UnitType.lumberjack => context.t('workerAutopilot:lumberjacks'),
         UnitType.miner => context.t('workerAutopilot:miners'),
-        _ => type.name,
+        _ => type.nameIn(context, count: 2),
       };
 
   static String _builds(BuildContext context, UnitType type, String help) => switch (type) {

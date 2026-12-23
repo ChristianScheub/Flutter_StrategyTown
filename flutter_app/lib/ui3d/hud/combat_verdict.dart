@@ -183,8 +183,8 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
     final o = widget.odds[n];
     final same = widget.odds.where((x) => x.name == o.name && x.healthBefore == o.healthBefore).length > 1;
     return same
-        ? context.t('combatVerdict:labelAt', args: {'name': o.name, 'health': o.healthBefore, 'x': o.at.x, 'y': o.at.y})
-        : context.t('combatVerdict:label', args: {'name': o.name, 'health': o.healthBefore});
+        ? context.t('combatVerdict:labelAt', args: {'name': o.nameIn(context), 'health': o.healthBefore, 'x': o.at.x, 'y': o.at.y})
+        : context.t('combatVerdict:label', args: {'name': o.nameIn(context), 'health': o.healthBefore});
   }
 
   @override

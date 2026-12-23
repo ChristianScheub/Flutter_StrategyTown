@@ -10,7 +10,6 @@ import 'unit_counter_lines.dart';
 import 'building_fall.dart';
 import 'hud_style.dart';
 import 'stealth_lines.dart';
-import '../troops/troop.dart' show troopName;
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
 
@@ -163,7 +162,7 @@ class ForeignCard3D extends StatelessWidget {
     for (final u in defenders) {
       kinds[u.type] = (kinds[u.type] ?? 0) + 1;
     }
-    final list = [for (final e in kinds.entries) '${e.value} ${troopName(e.key, e.value)}'].join(', ');
+    final list = [for (final e in kinds.entries) '${e.value} ${e.key.nameIn(context, count: e.value)}'].join(', ');
     return _tr(context, 'foreign:defendedBy', args: {'name': name, 'list': list});
   }
 
@@ -333,7 +332,9 @@ class ForeignCard3D extends StatelessWidget {
     final b = o is Building ? o : null;
     final u = o is Unit ? o : null;
     final many = group.length > 1;
-    final name = many ? '${group.length} ${troopName(u!.type, group.length)}' : u?.spec.name ?? b!.displayName;
+    final name = many
+        ? '${group.length} ${u!.type.nameIn(context, count: group.length)}'
+        : u?.type.nameIn(context) ?? b!.type.nameIn(context);
     final hp = many ? group.fold<int>(0, (n, x) => n + x.currentHealth) : u?.currentHealth ?? b!.currentHealth;
     final maxHp = many ? group.fold<int>(0, (n, x) => n + x.maxHealth) : u?.maxHealth ?? b!.maxHealth;
     final portrait = big ? 52.0 : 46.0;
@@ -413,7 +414,7 @@ class ForeignCard3D extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                      context.t('foreign:sheltered', args: {'name': shelter.displayName, 'bonus': GarrisonRules.bonus(state, u)}),
+                      context.t('foreign:sheltered', args: {'name': shelter.type.nameIn(context), 'bonus': GarrisonRules.bonus(state, u)}),
                       key: const ValueKey('foreignGarrison'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

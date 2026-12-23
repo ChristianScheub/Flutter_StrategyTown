@@ -50,9 +50,9 @@ import '../plan/wall_plan_draft.dart' show WallPlanView;
 import '../render/terrain_layer_painter.dart';
 import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
-import '../troops/troop.dart' show troopName;
 import 'mini_map_3d.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The map drawn as a tilted 3D landscape.
 ///
@@ -1234,21 +1234,21 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type), b.displayName, context.t('tapDispatcher:building'), () => widget.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type), b.type.nameIn(context), context.t('tapDispatcher:building'), () => widget.onBuildingTap(b.id)),
               // The largest troops first.
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)
                   for (final u in list)
-                    row(context, ModelIcon.unit(u.type), u.spec.name, context.t('tapDispatcher:unit'), () => widget.onUnitTap(u.id))
+                    row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(u.id))
                 else if (list.length == 1)
-                  row(context, ModelIcon.unit(type), list.single.spec.name, context.t('tapDispatcher:unit'), () => widget.onUnitTap(list.single.id))
+                  row(context, ModelIcon.unit(type), type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(list.single.id))
                 else
-                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}', context.t('tapDispatcher:troop'),
+                  row(context, ModelIcon.unit(type), '${list.length} ${type.nameIn(context, count: list.length)}', context.t('tapDispatcher:troop'),
                       () => onTroop(position, type),
                       note: context.t('tapDispatcher:ready', args: {'ready': list.where((u) => u.canAct).length, 'total': list.length})),
               for (final u in aboard)
-                row(context, ModelIcon.unit(u.type), u.spec.name, context.t('tapDispatcher:onBoard'), () => widget.onUnitTap(u.id)),
+                row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:onBoard'), () => widget.onUnitTap(u.id)),
             ],
           ),
         ),

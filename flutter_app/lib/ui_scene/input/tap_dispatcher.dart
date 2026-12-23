@@ -7,11 +7,11 @@ import '../../l10n/app_texts.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/model_icon.dart';
 import '../../ui3d/input/tap_resolver.dart';
-import '../../ui3d/troops/troop.dart' show troopName;
 import '../camera/map_camera.dart';
 import '../map_render_input.dart';
 import 'object_picker.dart';
 import 'tap_logic.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Turns a tap on the realistic map into the calls the classic map makes
 /// (`onTileTap`, `onUnitTap`, `onBuildingTap`, `onTroopTap`) with the classic
@@ -126,20 +126,20 @@ class TapDispatcher {
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type), b.displayName, context.t('tapDispatcher:building'), () => m.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type), b.type.nameIn(context), context.t('tapDispatcher:building'), () => m.onBuildingTap(b.id)),
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)
                   for (final u in list)
-                    row(context, ModelIcon.unit(u.type), u.spec.name, context.t('tapDispatcher:unit'), () => m.onUnitTap(u.id))
+                    row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:unit'), () => m.onUnitTap(u.id))
                 else if (list.length == 1)
-                  row(context, ModelIcon.unit(type), list.single.spec.name, context.t('tapDispatcher:unit'), () => m.onUnitTap(list.single.id))
+                  row(context, ModelIcon.unit(type), type.nameIn(context), context.t('tapDispatcher:unit'), () => m.onUnitTap(list.single.id))
                 else
-                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}', context.t('tapDispatcher:troop'),
+                  row(context, ModelIcon.unit(type), '${list.length} ${type.nameIn(context, count: list.length)}', context.t('tapDispatcher:troop'),
                       () => onTroop(position, type),
                       note: context.t('tapDispatcher:ready', args: {'ready': list.where((u) => u.canAct).length, 'total': list.length})),
               for (final u in aboard)
-                row(context, ModelIcon.unit(u.type), u.spec.name, context.t('tapDispatcher:onBoard'), () => m.onUnitTap(u.id)),
+                row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:onBoard'), () => m.onUnitTap(u.id)),
             ],
           ),
         ),

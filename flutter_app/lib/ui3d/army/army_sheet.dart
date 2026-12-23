@@ -7,6 +7,7 @@ import '../../utils/unit_names.dart';
 import '../hud/hud_style.dart';
 import '../hud/rank_widgets.dart';
 import 'army_overview.dart';
+import '../../l10n/engine_texts.dart';
 
 /// A march as the overview lists it.
 class MarchRow {
@@ -329,7 +330,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
               _row(
                 key: ValueKey('place-${p.center}'),
                 title: p.label,
-                detail: armyName(p.units),
+                detail: armyName(p.units, context: context),
                 count: p.units.length,
                 onTap: () => widget.onPlace(p),
                 action: TextButton(
@@ -376,9 +377,9 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
         _row(
           key: ValueKey('harvest-${e.key.name}'),
           icon: Icons.agriculture_outlined,
-          title: context.t('armySheet:autoHarvest', args: {'resource': e.key.name}),
+          title: context.t('armySheet:autoHarvest', args: {'resource': e.key.wordIn(context)}),
           detail: context.t('armySheet:harvestUnits', count: e.value),
-          action: _cancel(context.t('armySheet:stopHarvesting', args: {'resource': e.key.name}), () => widget.onStopHarvest(e.key),
+          action: _cancel(context.t('armySheet:stopHarvesting', args: {'resource': e.key.wordIn(context)}), () => widget.onStopHarvest(e.key),
               ValueKey('stopHarvest-${e.key.name}')),
         ),
       if (walls.isNotEmpty || widget.sentToBuild > 0)

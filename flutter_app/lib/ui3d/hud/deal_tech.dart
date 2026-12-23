@@ -8,6 +8,7 @@ import 'diplomacy_details.dart';
 import 'era_chip.dart' show EraBadge;
 import 'hud_style.dart';
 import 'tech_tree_3d.dart' show TechTree3D;
+import '../../l10n/engine_texts.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
@@ -100,7 +101,7 @@ class DealTechRow extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: '$label: ${tech?.name ?? context.t('dealTech:noTechSemantic')}',
+      label: '$label: ${tech?.nameIn(context) ?? context.t('dealTech:noTechSemantic')}',
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: enabled ? onTap : null,
@@ -120,7 +121,7 @@ class DealTechRow extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(tech?.name ?? context.t('dealTech:noTech'),
+                Text(tech?.nameIn(context) ?? context.t('dealTech:noTech'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: tone, fontSize: 15, fontWeight: FontWeight.w700)),
@@ -310,7 +311,7 @@ class _TechPickerState extends State<TechPicker> {
         selected: selected,
         label: t == null
             ? context.t('dealTech:noTech')
-            : '${t.name}${blocked ? context.t('dealTech:notPossibleSuffix', args: {'why': why}) : ''}',
+            : '${t.nameIn(context)}${blocked ? context.t('dealTech:notPossibleSuffix', args: {'why': why}) : ''}',
         child: InkWell(
           key: ValueKey('tech-pick-${t?.id ?? 'none'}'),
           borderRadius: BorderRadius.circular(12),

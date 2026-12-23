@@ -7,6 +7,7 @@ import '../render/scene_painter.dart' show OwnerColors;
 import 'era_help.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The roman numeral of an era in a rounded box (gold when it is the player's
 /// own, outlined for the others), the mark used in the header, the players
@@ -74,7 +75,7 @@ class EraChip extends StatelessWidget {
     final active = state.researchOf(me).active.values.toList();
     final idle = active.isEmpty;
     final first = idle ? null : active.first;
-    final techName = first == null ? null : (TechTree.standard.byId(first.techId)?.name ?? first.techId);
+    final techName = first == null ? null : techNameIn(context, first.techId);
     final extra = active.length > 1 ? ' +${active.length - 1}' : '';
     final line1 = idle ? (compact ? context.t('eraChip:research') : context.t('eraChip:chooseResearch')) : '$techName$extra';
     final line2 = idle ? EraRules.nameOf(era) : context.t('eraChip:rLeft', args: {'count': first!.turnsLeft});

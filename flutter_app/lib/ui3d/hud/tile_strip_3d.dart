@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
-import '../troops/troop.dart' show troopName;
 import 'edge_fade.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
 import 'model_icon.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The chips for my other things on the tile of the selection: my building
 /// there, each kind of my units there (the selected kind with "1 / 2 ›" to
@@ -17,6 +17,7 @@ List<TileStripItem> tileStripItems(
   required void Function(String unitId) onUnit,
   required void Function(String buildingId) onBuilding,
   required void Function(Position at, UnitType type) onKind,
+  BuildContext? context,
 }) {
   final me = state.currentPlayerId;
   final unit = selection.selectedUnit;
@@ -39,7 +40,7 @@ List<TileStripItem> tileStripItems(
     items.add(TileStripItem(
       key: const ValueKey('strip-building'),
       icon: ModelIcon.building(mine.type, size: 30),
-      label: mine.displayName,
+      label: mine.type.nameIn(context),
       selected: building != null,
       onTap: building != null ? null : () => onBuilding(mine.id),
     ));
@@ -57,7 +58,7 @@ List<TileStripItem> tileStripItems(
       items.add(TileStripItem(
         key: ValueKey('strip-${type.name}'),
         icon: ModelIcon.unit(type, size: 30),
-        label: unit.spec.name,
+        label: unit.type.nameIn(context),
         count: ids.length > 1 ? '${i + 1} / ${ids.length}' : null,
         selected: true,
         onTap: ids.length > 1 ? () => onUnit(ids[(i + 1) % ids.length]) : null,
@@ -66,7 +67,7 @@ List<TileStripItem> tileStripItems(
       items.add(TileStripItem(
         key: ValueKey('strip-${type.name}'),
         icon: ModelIcon.unit(type, size: 30),
-        label: list.length == 1 ? list.single.spec.name : '${list.length} ${troopName(type, list.length)}',
+        label: list.length == 1 ? type.nameIn(context) : '${list.length} ${type.nameIn(context, count: list.length)}',
         onTap: () => onKind(at, type),
       ));
     }

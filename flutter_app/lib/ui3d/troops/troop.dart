@@ -1,7 +1,11 @@
+// The app still builds on Flutter releases before material_ui.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../utils/unit_names.dart';
 import '../hud/building_fall.dart';
+import '../../l10n/engine_texts.dart';
 
 export '../../utils/unit_names.dart' show troopName;
 
@@ -259,13 +263,20 @@ class TroopAttack {
   /// "2 Soldier Troops", or "2 units" when they are of different kinds.
   String get attackerName => _attackerName;
 
-  String get _attackerName {
+  /// [attackerName] in the language of the app.
+  String attackerNameIn(BuildContext context) => _attackers(context);
+
+  String get _attackerName => _attackers(null);
+
+  String _attackers(BuildContext? context) {
     final types = {
       for (final id in attackers) GameState.unitById(result.units, id)?.type,
     };
     final n = attackers.length;
     final type = types.length == 1 ? types.single : null;
-    return type == null ? '$n ${n == 1 ? 'unit' : 'units'}' : '$n ${troopName(type, n)}';
+    return type == null
+        ? namedText(context, 'common:unitCount', '$n ${n == 1 ? 'unit' : 'units'}', count: n)
+        : '$n ${type.nameIn(context, count: n)}';
   }
 
   /// "the Commander", "3 Archers", "2 units" or "the City Center".
