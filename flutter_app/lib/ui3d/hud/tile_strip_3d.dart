@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
-import '../input/picked_building.dart';
 import '../troops/troop.dart' show troopName;
 import 'edge_fade.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
@@ -21,7 +20,7 @@ List<TileStripItem> tileStripItems(
 }) {
   final me = state.currentPlayerId;
   final unit = selection.selectedUnit;
-  final building = unit == null ? selection.pickedBuilding : null;
+  final building = unit == null ? selection.selectedBuilding : null;
   final at = unit?.position ?? building?.position;
   if (at == null || (unit?.ownerID ?? building!.ownerID) != me || !state.isHumanPlayer(me)) return const [];
   if (unit != null && state.isEmbarked(unit.id)) return const [];
@@ -79,7 +78,7 @@ List<TileStripItem> tileStripItems(
 /// settler became the city): what to do next. Gone with the first unit.
 Widget? firstCityHint(GameState state, ResolvedSelection selection) {
   final me = state.currentPlayerId;
-  final b = selection.pickedBuilding;
+  final b = selection.selectedBuilding;
   if (b == null || b.ownerID != me || b.type != BuildingType.cityCenter || !state.isHumanPlayer(me)) return null;
   if (state.units.any((u) => u.ownerID == me)) return null;
   if (state.buildings.where((x) => x.ownerID == me && x.type == BuildingType.cityCenter).length != 1) return null;
