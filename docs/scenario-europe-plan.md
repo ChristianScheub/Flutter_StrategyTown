@@ -129,7 +129,7 @@ difficulty, the existing win rule.
 - `start_screen.dart`: label "New free game" (the key `new-game` stays), new button `scenario-game`.
 - `scenario_menu_screen.dart` (`ScenarioInfo`, the list of scenarios, only Europe), `europe_setup_screen.dart`
   (country list A to Z with the number of cities, Germany preselected; one difficulty for all as chips with
-  the level's one-line explanation; city spacing, starting zoom, fog of war, diplomacy, random events and sky
+  the level's one-line explanation; city spacing (removed later for scenarios), starting zoom, fog of war, diplomacy, random events and sky
   events as in the free game), `StartFlow.scenarioGame` (menu, then set-up; Back from the set-up returns to
   the menu, Back from the menu to the start screen). The set-up is remembered under its own key
   (`SettingsService.loadScenarioSetup` / `saveScenarioSetup`), so the free game's remembered set-up is never

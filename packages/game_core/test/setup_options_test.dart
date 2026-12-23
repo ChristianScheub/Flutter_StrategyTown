@@ -77,7 +77,8 @@ void main() {
 
       test('city spacing: $kind', () {
         for (final v in CitySpacing.values) {
-          expect(start(spacing: v).live.cityGap, v.gap, reason: v.name);
+          // A scenario has no city spacing: its map places the cities.
+          expect(start(spacing: v).live.cityGap, scenario ? 0 : v.gap, reason: v.name);
         }
       });
 
