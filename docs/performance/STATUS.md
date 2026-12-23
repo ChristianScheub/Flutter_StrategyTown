@@ -43,6 +43,9 @@ every game, the tool does not) and the drawing of the map.
 | 12-23 01:42 | rounds 1-20, easy, logs off as in the app | main `d2d7f697` (436, 439, 440, 441) | idle | 6.7 s | ~0.6 s | **~7.4 s** | 7 s |
 | 12-23 01:42 | rounds 1-40, easy | main `d2d7f697` | idle | 16.4 s | ~1.3 s | **~17.7 s** | 14 s |
 | 12-23 01:42 | rounds 81-100, easy | main `d2d7f697` | idle | 26.9 s | ~0.6 s | **~27.5 s** | 7 s |
+| 12-23 01:49 | rounds 1-20, easy | main `e58cd4bc` (through PR 448) | idle | 5.0 s | ~0.6 s | **~5.7 s: reached** | 7 s |
+| 12-23 01:49 | rounds 1-40, easy | main `e58cd4bc` | idle | 13.1 s | ~1.3 s | **~14.4 s: 0.4 s over** | 14 s |
+| 12-23 01:49 | rounds 81-100, easy | main `e58cd4bc` | idle | 21.4 s | ~0.6 s | **~22 s: ~3x over** | 7 s |
 | 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
 | 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
 
