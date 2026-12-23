@@ -87,7 +87,7 @@ class FactionTables {
 
 /// The factions of the running scenario as the display shows them: a colour and a name for each, and what the display
 /// says about each now (how many cities it holds, whether it is out). Null for every game without a scenario.
-/// The display modules (the overview, the mini map, the far view) are given one and know no scenario.
+/// The display modules (the overview, the mini map) are given one and know no scenario.
 class FactionView {
   const FactionView._(this.tables, this.own, this.players, this.cities, this.out, this.showCounts);
 

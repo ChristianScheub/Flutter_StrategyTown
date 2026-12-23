@@ -75,25 +75,20 @@ class IsoCamera {
   static const double worldMinZoom = 0.0002;
   static const double maxZoom = 4.0;
 
-  /// The far view: from this zoom down to [farEnd] the picture of the whole world fades in over
-  /// the terrain and the things standing on it fade out ([farAmount]).
-  static const double farStart = 0.22, farEnd = 0.15;
+  /// The far levels of the map: from [detailStart] down the same land is drawn with fewer points (no trees, stones or waves), fully
+  /// from [detailEnd] down ([coarseAmount]). A map that needs no lower zoom than [minZoom] is never drawn so.
+  static const double detailStart = 0.25, detailEnd = 0.2;
 
-  /// Below [flatStart] the world turns upright, like a map on a table, and is flat (north up,
-  /// square tiles, as the world overview shows it) at [flatEnd] ([flatten]).
-  static const double flatStart = 0.12, flatEnd = 0.06;
+  /// Below this zoom the things on the map are too small to be picked: a tap zooms in on the place.
+  static const double tapZoomsBelow = 0.15;
 
   static double _smooth(double t) {
     final c = t.clamp(0.0, 1.0);
     return c * c * (3 - 2 * c);
   }
 
-  /// How far the far view has faded in at [zoom]: 0 (not at all) to 1 (the terrain and what stands on
-  /// it are gone).
-  static double farAmountAt(double zoom) => _smooth((farStart - zoom) / (farStart - farEnd));
-
-  /// How far the world has turned upright at [zoom]: 0 (tilted, as always) to 1 (flat).
-  static double flattenAt(double zoom) => _smooth((flatStart - zoom) / (flatStart - flatEnd));
+  /// How far the far levels of the map have taken over at [zoom]: 0 (the near terrain alone) to 1 (the far levels alone).
+  static double coarseAmountAt(double zoom) => _smooth((detailStart - zoom) / (detailStart - detailEnd));
 
   /// The old 2D map's zoom 1 shows tiles of 60 x 60 pixels. A tile diamond
   /// of this map at zoom z covers 64 x 32 * z^2 / 2; this factor gives about
@@ -134,61 +129,26 @@ class IsoCamera {
   /// The tile in the middle of the screen.
   (int, int) get centerTile => (centerX.floor(), centerY.floor());
 
-  /// How far the far view has faded in at the camera's zoom (see [farAmountAt]).
-  double get farAmount => farAmountAt(zoom);
+  /// How far the far levels of the map have taken over at the camera's zoom (see [coarseAmountAt]).
+  double get coarseAmount => coarseAmountAt(zoom);
 
-  /// How far the world has turned upright at the camera's zoom (see [flattenAt]).
-  double get flatten => flattenAt(zoom);
+  /// The base pixels of the world distance ([dx], [dy]) on the ground (the projection is the same at every zoom: the map is one map,
+  /// zoomed out as far as the whole world it is turned and tilted as it is close up).
+  Offset worldVector(double dx, double dy) => IsoProjection.vector(dx, dy);
 
-  /// The map from world distances to base pixels at the flatten [f]: tilted (the isometric
-  /// projection) at 0, a square grid of the same tile area at 1, a straight blend between. As
-  /// (m00, m01, m10, m11): x' = m00 dx + m01 dy, y' = m10 dx + m11 dy.
-  static (double, double, double, double) matrixAt(double f) =>
-      (IsoProjection.halfW, -IsoProjection.halfW * (1 - f), IsoProjection.halfH * (1 - f), IsoProjection.halfH * (1 + f));
+  /// The world distance that is the base distance [v].
+  (double, double) worldFromVector(Offset v) => IsoProjection.toWorld(v);
 
-  /// The base pixels of the world distance ([dx], [dy]) at the camera's flatten.
-  Offset worldVector(double dx, double dy) {
-    final f = flatten;
-    if (f == 0) return IsoProjection.vector(dx, dy);
-    final (a, b, c, d) = matrixAt(f);
-    return Offset(a * dx + b * dy, c * dx + d * dy);
-  }
+  /// Screen point of a base point.
+  Offset baseToScreen(Offset base) => (base - centerBase) * zoom + screenCenter;
 
-  /// The world distance that is the base distance [v] at the camera's flatten.
-  (double, double) worldFromVector(Offset v) {
-    final f = flatten;
-    if (f == 0) return IsoProjection.toWorld(v);
-    final (a, b, c, d) = matrixAt(f);
-    final det = a * d - b * c;
-    return ((d * v.dx - b * v.dy) / det, (a * v.dy - c * v.dx) / det);
-  }
+  /// The base point at a screen point.
+  Offset screenToBase(Offset screen) => (screen - screenCenter) / zoom + centerBase;
 
-  /// Screen point of a base point. While the world is turned upright the heights are ignored and
-  /// the base point is taken for a point on the ground.
-  Offset baseToScreen(Offset base) {
-    if (flatten == 0) return (base - centerBase) * zoom + screenCenter;
-    final (wx, wy) = IsoProjection.toWorld(base);
-    return worldToScreen(wx, wy);
-  }
-
-  /// The base point (of the ground, while the world is upright) at a screen point.
-  Offset screenToBase(Offset screen) {
-    if (flatten == 0) return (screen - screenCenter) / zoom + centerBase;
-    final (wx, wy) = screenToGround(screen);
-    return IsoProjection.toBase(wx, wy);
-  }
-
-  Offset worldToScreen(double wx, double wy, [double z = 0]) {
-    if (flatten == 0) return baseToScreen(IsoProjection.toBase(wx, wy, z));
-    return screenCenter + worldVector(wx - centerX, wy - centerY) * zoom;
-  }
+  Offset worldToScreen(double wx, double wy, [double z = 0]) => baseToScreen(IsoProjection.toBase(wx, wy, z));
 
   /// Ground point (z = 0) below a screen point.
-  (double, double) screenToGround(Offset screen) {
-    if (flatten == 0) return IsoProjection.toWorld(screenToBase(screen));
-    final (dx, dy) = worldFromVector((screen - screenCenter) / zoom);
-    return (centerX + dx, centerY + dy);
-  }
+  (double, double) screenToGround(Offset screen) => IsoProjection.toWorld(screenToBase(screen));
 
   /// Moves the view by a screen distance (dragging the map by [delta] moves
   /// the world the same way).
@@ -208,21 +168,20 @@ class IsoCamera {
   }
 
   /// The lowest zoom at which the tiles [world] (x0, y0 .. x1, y1; the corner beyond the last tile
-  /// is x1, y1) fit the [viewport] (with a little room round them), taking the upright turn of
-  /// the far view into account; [minZoom] when they fit at it, so that a small world keeps the
-  /// zoom range it always had. At most as far as [worldMinZoom].
+  /// is x1, y1) fit the [viewport] (with a little room round them), in the tilted view of the map;
+  /// [minZoom] when they fit at it, so that a small world keeps the zoom range it always had. At
+  /// most as far as [worldMinZoom].
   double fitZoom(Rect world, {double fill = 0.94}) {
     if (viewport.isEmpty || world.isEmpty) return minZoom;
+    var minX = double.infinity, maxX = -double.infinity, minY = double.infinity, maxY = -double.infinity;
+    for (final (x, y) in [(world.left, world.top), (world.right, world.top), (world.left, world.bottom), (world.right, world.bottom)]) {
+      final v = worldVector(x, y);
+      minX = math.min(minX, v.dx);
+      maxX = math.max(maxX, v.dx);
+      minY = math.min(minY, v.dy);
+      maxY = math.max(maxY, v.dy);
+    }
     for (var z = minZoom; z > worldMinZoom; z *= 0.97) {
-      final (a, b, c, d) = matrixAt(flattenAt(z));
-      var minX = double.infinity, maxX = -double.infinity, minY = double.infinity, maxY = -double.infinity;
-      for (final (x, y) in [(world.left, world.top), (world.right, world.top), (world.left, world.bottom), (world.right, world.bottom)]) {
-        final px = a * x + b * y, py = c * x + d * y;
-        minX = math.min(minX, px);
-        maxX = math.max(maxX, px);
-        minY = math.min(minY, py);
-        maxY = math.max(maxY, py);
-      }
       if ((maxX - minX) * z <= viewport.width * fill && (maxY - minY) * z <= viewport.height * fill) return z;
     }
     return worldMinZoom;
@@ -230,7 +189,7 @@ class IsoCamera {
 
   /// Moves the view just far enough that no more than [slack] of the screen (a side of it) shows
   /// nothing of the tiles [world] on a side where the world is larger than the screen, and puts the
-  /// world in the middle on a side where it is smaller. For the far view, where the whole world
+  /// world in the middle on a side where it is smaller. For a map zoomed far out, where the whole world
   /// is on the screen and a drag must not lose it.
   void keepWorldInView(Rect world, {double slack = 0.15}) {
     if (viewport.isEmpty || world.isEmpty) return;

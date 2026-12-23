@@ -123,6 +123,9 @@ class SceneOverlay {
   final bool landTint;
   final List<LandSign> landSigns;
 
+  /// How strongly the land of the owners is drawn: less than 1 where the far levels of the terrain (which hold it themselves) take over.
+  final double territoryFade;
+
   /// Tower reach and enemy fire on the move tiles (null: none).
   final DefenseView? defense;
 
@@ -148,6 +151,7 @@ class SceneOverlay {
     this.territory,
     this.landTint = false,
     this.landSigns = const [],
+    this.territoryFade = 1,
     this.defense,
     this.events,
   });
@@ -687,7 +691,12 @@ class ScenePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.6);
     final territory = overlay.territory;
-    if (territory != null) _territory(canvas, territory);
+    if (territory != null && overlay.territoryFade > 0) {
+      final fade = overlay.territoryFade;
+      if (fade < 1) canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, fade));
+      _territory(canvas, territory);
+      if (fade < 1) canvas.restore();
+    }
     final zones = overlay.zones;
     if (zones != null) _cityZones(canvas, zones, pulse);
     final founding = overlay.founding;
@@ -1242,11 +1251,37 @@ class ScenePainter extends CustomPainter {
 
   /// The name signs of the pieces of land (design A): the owner's colour, the name and what the diplomacy says, with the sign
   /// of the status on the right. They keep their size on the screen at every zoom.
+  /// How much of the sign of a piece of land of [tiles] tiles shows at [zoom] when the map is far out: nothing where the piece is
+  /// only a speck beside the sign, all of it where it is a fifth of its size or more, smoothly between (which signs have room among each
+  /// other is decided where they are drawn, the larger pieces first). The player's own land counts as three times as large. Close up
+  /// every sign shows.
+  static double signVisibility(double zoom, int tiles, {required bool own}) {
+    if (zoom >= IsoCamera.detailStart) return 1;
+    // The room of the piece on the screen (a tile is a diamond of 64 x 32 base pixels) against that of a sign.
+    final area = tiles * (own ? 3 : 1) * 1024 * zoom * zoom;
+    const sign = 150.0 * 36;
+    final t = ((area - 0.05 * sign) / (0.15 * sign)).clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
+  }
+
+  /// The size of the signs: as ever close up, down to two thirds far out, so that they do not cover the land they name.
+  static double signScale(double zoom) => (zoom / 0.06).clamp(0.66, 1.0);
+
   void _landSigns(Canvas canvas) {
     final shows = camera.tilesMayShow();
-    final inv = 1 / camera.zoom;
-    for (final g in overlay.landSigns) {
+    final inv = signScale(camera.zoom) / camera.zoom;
+    final far = camera.zoom < IsoCamera.detailStart;
+    // Far out the signs of the large and own pieces come first and keep their room.
+    final signs = far
+        ? ([...overlay.landSigns]..sort((a, b) => (a.status == null) != (b.status == null)
+            ? (a.status == null ? -1 : 1)
+            : b.tiles.compareTo(a.tiles)))
+        : overlay.landSigns;
+    final taken = <Rect>[];
+    for (final g in signs) {
       if (!shows(g.at.x, g.at.y)) continue;
+      final visible = signVisibility(camera.zoom, g.tiles, own: g.status == null);
+      if (visible <= 0.02) continue;
       final look = StatusLook.of(g.status, passage: g.passage);
       final ring = look.color;
       final icon = look.icon;
@@ -1258,10 +1293,16 @@ class ScenePainter extends CustomPainter {
       const padX = 9.0, dot = 11.0, disc = 20.0, gap = 7.0;
       final w = padX + dot + gap + text + gap + disc + padX, h = 36.0;
       final ground = IsoProjection.toBase(g.at.x + 0.5, g.at.y + 0.5, field.standHeight(g.at.x, g.at.y));
+      if (far) {
+        final room = Rect.fromLTWH(ground.dx - w / 2 * inv, ground.dy - (22 + h) * inv, w * inv, h * inv);
+        if (taken.any(room.overlaps)) continue;
+        taken.add(room);
+      }
       canvas.save();
       canvas.translate(ground.dx, ground.dy - 22 * inv);
       canvas.scale(inv);
       final box = RRect.fromRectAndRadius(Rect.fromLTWH(-w / 2, -h, w, h), const Radius.circular(11));
+      if (visible < 1) canvas.saveLayer(box.outerRect.inflate(4), Paint()..color = Color.fromRGBO(0, 0, 0, visible));
       canvas.drawRRect(box.shift(const Offset(0, 2)), Paint()..color = const Color(0x66000000));
       canvas.drawRRect(box, Paint()..color = const Color(0xF2131A24));
       canvas.drawRRect(
@@ -1288,6 +1329,7 @@ class ScenePainter extends CustomPainter {
       canvas.drawCircle(dc, disc / 2, Paint()..color = ring);
       final ic = _signIcon(icon, 13);
       ic.paint(canvas, dc - Offset(ic.width / 2, ic.height / 2));
+      if (visible < 1) canvas.restore();
       canvas.restore();
     }
   }
