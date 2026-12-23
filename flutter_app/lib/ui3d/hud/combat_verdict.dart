@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'combat_3d.dart';
 import 'hud_style.dart';
@@ -59,23 +60,26 @@ class CombatVerdict {
     }
     final damage = b?.damage ?? odds.damage;
     final result = falls
-        ? (odds.captured ? '${odds.name} is taken over' : 'Target falls ($damage damage against ${odds.healthBefore} health)')
-        : 'Target survives with ${odds.healthAfter} of ${odds.maxHealth} health';
+        ? (odds.captured
+            ? tr('combatVerdictText:targetTakenOver', args: {'name': odds.name})
+            : tr('combatVerdictText:targetFalls', args: {'damage': damage, 'health': odds.healthBefore}))
+        : tr('combatVerdictText:targetSurvives', args: {'after': odds.healthAfter, 'max': odds.maxHealth});
     final shoots = odds.buildingType == BuildingType.defensiveTower ||
         odds.buildingType == BuildingType.fortress ||
         odds.buildingType == BuildingType.flakTower;
     final risk = falls
-        ? 'Risk: none'
+        ? tr('combatVerdictText:riskNone')
         : strike == null
-            ? (shoots ? 'Risk: it can shoot at your unit in its turn' : 'Risk: the target cannot hit your unit')
+            ? (shoots ? tr('combatVerdictText:riskShoots') : tr('combatVerdictText:riskCannotHit'))
             : lethal
-                ? 'Risk: your ${attacker.spec.name} could fall: the target hits it for $strike in its turn (${attacker.currentHealth} health)'
-                : 'Risk: the target hits you for $strike in its turn (you have ${attacker.currentHealth} health)';
+                ? tr('combatVerdictText:riskUnitCouldFall',
+                    args: {'unit': attacker.spec.name, 'strike': strike, 'health': attacker.currentHealth})
+                : tr('combatVerdictText:riskHitsYou', args: {'strike': strike, 'health': attacker.currentHealth});
     final head = switch (level) {
-      VerdictLevel.sure => 'Sure win',
-      VerdictLevel.probable => 'Probable win',
-      VerdictLevel.risky => 'Risky',
-      VerdictLevel.loss => 'Loss threatens',
+      VerdictLevel.sure => tr('combatVerdictText:headSure'),
+      VerdictLevel.probable => tr('combatVerdictText:headProbable'),
+      VerdictLevel.risky => tr('combatVerdictText:headRisky'),
+      VerdictLevel.loss => tr('combatVerdictText:headLoss'),
     };
     String pc(double f) => '${f >= 1 ? '+' : '−'}${((f - 1).abs() * 100).round()} %';
     final inf = <VerdictInfluence>[];
@@ -83,17 +87,18 @@ class CombatVerdict {
       for (final l in b.lines) {
         switch (l.key) {
           case 'tech':
-            inf.add(VerdictInfluence('Research and mastery ${pc(l.factor)}', true));
+            inf.add(VerdictInfluence(tr('combatVerdictText:researchMastery', args: {'percent': pc(l.factor)}), true));
           case 'rank':
-            inf.add(VerdictInfluence('Rank ${pc(l.factor)}', true));
+            inf.add(VerdictInfluence(tr('combatVerdictText:rank', args: {'percent': pc(l.factor)}), true));
           case 'kind':
-            inf.add(VerdictInfluence('Counter x${UnitCounterLines.factorText(l.factor)}', l.factor >= 1));
+            inf.add(VerdictInfluence(
+                tr('combatVerdictText:counter', args: {'factor': UnitCounterLines.factorText(l.factor)}), l.factor >= 1));
           case 'laser':
-            inf.add(VerdictInfluence('Laser defence ${pc(l.factor)}', false));
+            inf.add(VerdictInfluence(tr('combatVerdictText:laserDefence', args: {'percent': pc(l.factor)}), false));
           case 'garrison':
           case 'era':
           case 'defender_rank':
-            inf.add(VerdictInfluence('${l.label} −${l.points * 5} %', false));
+            inf.add(VerdictInfluence(tr('combatVerdictText:influenceMinus', args: {'label': l.label, 'points': l.points * 5}), false));
         }
       }
     }
@@ -103,19 +108,19 @@ class CombatVerdict {
         : CombatSystem.splashTargets(Perception.of(state, attacker.ownerID), attacker, target!).length;
     final notes = <String>[
       ...odds.facts,
-      if (knownSplash == 1) 'Also hits 1 unit',
-      if (knownSplash > 1) 'Also hits $knownSplash units',
+      if (knownSplash == 1) tr('combatVerdictText:alsoHits', count: knownSplash),
+      if (knownSplash > 1) tr('combatVerdictText:alsoHits', count: knownSplash),
       if (attacker.spec.role == CombatRole.gas)
-        'Chemical attack lowers opinion by 10 among non-allies, once per opponent each round.',
+        tr('combatVerdictText:chemicalAttack'),
       if (odds.breachBelow != null && !odds.captured && !odds.destroyed)
         if (odds.breachBefore && !odds.canTake)
-          'Already in breach: only a melee unit can take it'
+          tr('combatVerdictText:alreadyInBreach')
         else if (odds.breachBefore)
-          'In breach: a melee unit takes it with the next attack'
+          tr('combatVerdictText:inBreachTakes')
         else if (odds.breachAfter)
-          'This opens the breach: a melee unit can take it next'
+          tr('combatVerdictText:opensBreach')
         else
-          'Breach below ${shortAmount(odds.breachBelow!)} health: then a melee unit can take it',
+          tr('combatVerdictText:breachBelowThen', args: {'health': shortAmount(odds.breachBelow!)}),
     ];
     return CombatVerdict(level, head, result, risk, inf, b, notes: notes, captures: odds.captured);
   }
@@ -181,7 +186,9 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
   String _label(int n) {
     final o = widget.odds[n];
     final same = widget.odds.where((x) => x.name == o.name && x.healthBefore == o.healthBefore).length > 1;
-    return '${o.name} ${o.healthBefore}${same ? ' (${o.at.x}, ${o.at.y})' : ''}';
+    return same
+        ? context.t('combatVerdict:labelAt', args: {'name': o.name, 'health': o.healthBefore, 'x': o.at.x, 'y': o.at.y})
+        : context.t('combatVerdict:label', args: {'name': o.name, 'health': o.healthBefore});
   }
 
   @override
@@ -207,7 +214,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
       icon: Icon(v.captures ? Icons.flag_rounded : Icons.gps_fixed, size: 20),
       label: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(v.captures ? 'Capture' : (v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack'), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800))),
+          child: Text(_attackLabel(context, v), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800))),
     );
     final whyButton = OutlinedButton(
       key: const ValueKey('whyButton'),
@@ -222,7 +229,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Why?', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(context.t('combatVerdict:why'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Icon(_why && !slim ? Icons.expand_less : Icons.expand_more),
         ]),
       ),
@@ -231,7 +238,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
         ? null
         : PopupMenuButton<int>(
             key: const ValueKey('targetMenu'),
-            tooltip: 'Choose the target',
+            tooltip: context.t('combatVerdict:chooseTarget'),
             onSelected: (n) {
               setState(() => _target = n);
               widget.onLookAt?.call(odds[n].at);
@@ -357,6 +364,12 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
     );
   }
 
+  static String _attackLabel(BuildContext context, CombatVerdict v) => v.captures
+      ? context.t('combatVerdict:capture')
+      : v.level == VerdictLevel.loss
+          ? context.t('combatVerdict:attackAnyway')
+          : context.t('combatVerdict:attack');
+
   /// The calculation apart (slim bar): its own dialog, the buttons below it.
   void _showWhy(BuildContext context, CombatVerdict v, CombatOdds o, {required Widget attack}) {
     showDialog<void>(
@@ -372,7 +385,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
               child: Row(children: [
                 Icon(v.icon, color: v.color),
                 const SizedBox(width: 8),
-                Expanded(child: Text('${v.headline}: ${o.name}', style: TextStyle(color: v.color, fontSize: 18, fontWeight: FontWeight.w800))),
+                Expanded(child: Text(context.t('combatVerdict:whyTitle', args: {'headline': v.headline, 'name': o.name}), style: TextStyle(color: v.color, fontSize: 18, fontWeight: FontWeight.w800))),
               ]),
             ),
             Flexible(
@@ -392,7 +405,10 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                TextButton(key: const ValueKey('whyClose'), onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
+                TextButton(
+                    key: const ValueKey('whyClose'),
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: Text(context.t('common:close'))),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
@@ -408,7 +424,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
                           widget.onAttack!(o.at);
                         },
                   icon: Icon(v.captures ? Icons.flag_rounded : Icons.gps_fixed, size: 20),
-                  label: Text(v.captures ? 'Capture' : (v.level == VerdictLevel.loss ? 'Attack anyway' : 'Attack'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  label: Text(_attackLabel(context, v), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ]),
             ),
@@ -449,22 +465,24 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final l in b.lines)
           switch (l.key) {
-            'base' => row('${l.label} (base value)', '${l.value}', bold: true),
-            'defence' => row('${l.label} of the target', '${l.points} points'),
-            'garrison' || 'era' || 'defender_rank' => row(l.label, '+${l.points} defence', color: HudStyle.bad),
+            'base' => row(context.t('combatVerdict:baseValue', args: {'label': l.label}), '${l.value}', bold: true),
+            'defence' => row(context.t('combatVerdict:ofTarget', args: {'label': l.label}),
+                context.t('combatVerdict:points', args: {'points': l.points})),
+            'garrison' || 'era' || 'defender_rank' => row(l.label, context.t('combatVerdict:defence', args: {'points': l.points}), color: HudStyle.bad),
             'cap' => row(l.label, '', color: HudStyle.muted),
-            'tech' => row('Research and mastery', pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
-            'kind' => row('Counter', 'x${UnitCounterLines.factorText(l.factor)}', color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'tech' => row(context.t('combatVerdict:researchMastery'), pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
+            'kind' => row(context.t('combatVerdict:counter'), 'x${UnitCounterLines.factorText(l.factor)}',
+                color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
             'rank' || 'sword' => row(l.label, pc(l.factor), color: l.factor >= 1 ? HudStyle.good : HudStyle.bad),
             'defender_tech' => row(l.label, pc(l.factor), color: HudStyle.bad),
             _ => row(l.label, ''),
           },
         const Divider(height: 10, color: HudStyle.rim),
-        row('Damage', '${b.damage}', bold: true),
-        const Padding(
-          padding: EdgeInsets.only(top: 2),
-          child: Text('Each point of defence takes 5 % off, at most 80 %. Rank and technology multiply.',
-              style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+        row(context.t('combatVerdict:damage'), '${b.damage}', bold: true),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(context.t('combatVerdict:calcNote'),
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         ),
         if (b.attackerRank != UnitRank.recruit || b.defenderRank != UnitRank.recruit)
           Padding(
@@ -472,11 +490,13 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             child: Row(children: [
               RankMark(b.attackerRank, size: 18, showRecruit: true),
               const SizedBox(width: 4),
-              Text('You: ${b.attackerRank.label}', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              Text(context.t('combatVerdict:youRank', args: {'rank': b.attackerRank.label}),
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               const SizedBox(width: 14),
               RankMark(b.defenderRank, size: 18, showRecruit: true),
               const SizedBox(width: 4),
-              Text('Target: ${b.defenderRank.label}', style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              Text(context.t('combatVerdict:targetRank', args: {'rank': b.defenderRank.label}),
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ]),
           ),
       ]),

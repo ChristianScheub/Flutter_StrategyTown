@@ -1,5 +1,8 @@
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
+
 /// How a unit explores on its own (see `AutoExploreService`).
 enum ExploreMode {
   /// Always to the nearest edge of the known world, fanning out from home.
@@ -11,9 +14,11 @@ enum ExploreMode {
   /// Along the shore: boats keep to the coast and its islands.
   coast('Follow the coast', 'Keeps to the shore and its islands. For boats.');
 
-  final String label;
-  final String help;
-  const ExploreMode(this.label, this.help);
+  final String _label, _help;
+  const ExploreMode(this._label, this._help);
+
+  String get label => tr('exploreMode:$name.title', fallback: _label);
+  String get help => tr('exploreMode:$name.help', fallback: _help);
 }
 
 /// A standing order for one unit of the human player. Either

@@ -6,7 +6,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/start/playstyles.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/worker_autopilot.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/repair_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/research_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/training_settings.dart';
+import 'package:flutter_city_frontend/services/first_steps/first_steps.dart';
+import 'package:flutter_city_frontend/ui_scene/map_style.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
+import 'package:flutter_city_frontend/ui3d/hud/keys_window.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -41,15 +50,57 @@ void main() {
 
   test('every key the code asks for is in the English block', () {
     final key = RegExp(r"'([a-z][A-Za-z]*:[a-z][A-Za-z0-9_.]*)'");
+    // The names of widgets (ValueKey('sendBuild:none')) look like keys of texts and are none.
+    final widgetName = RegExp(r"Key(<\w+>)?\('[^']*'\)");
     final asked = <String>{};
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
       if (!f.path.endsWith('.dart')) continue;
       final text = f.readAsStringSync();
       if (!text.contains("l10n/app_texts.dart';") && !text.contains("l10n/engine_texts.dart';")) continue;
-      asked.addAll(key.allMatches(text).map((m) => m[1]!).where((k) => !k.startsWith('dart:') && !k.startsWith('package:')));
+      asked.addAll(key.allMatches(text.replaceAll(widgetName, '')).map((m) => m[1]!).where((k) => !k.startsWith('dart:') && !k.startsWith('package:')));
     }
     expect(asked.length, greaterThan(100), reason: 'the scan finds the keys');
     expect(asked.difference(english.keys.toSet()), isEmpty);
+  });
+
+  test('tr follows the language the app has loaded', () async {
+    addTearDown(() => AppTexts.use(source));
+    AppTexts.use('{"en":{"x":{"hi":"Hello {{name}}"}},"de":{"x":{"hi":"Hallo {{name}}"}}}');
+    final delegate = AppTexts.delegates.first;
+    await delegate.load(const Locale('de'));
+    expect(tr('x:hi', args: {'name': 'Ada'}), 'Hallo Ada');
+    await delegate.load(const Locale('en'));
+    expect(tr('x:hi', args: {'name': 'Ada'}), 'Hello Ada');
+  });
+
+  test('the choices that are named after their enum value have their texts', () {
+    final keys = <String>{
+      for (final m in ExploreMode.values) ...['exploreMode:${m.name}.title', 'exploreMode:${m.name}.help'],
+      for (final m in WorkerMode.values) ...['workerMode:${m.name}.title', 'workerMode:${m.name}.help', 'workerMode:${m.name}.inSentence'],
+      for (final m in ControlMode.values) ...['controlMode:${m.name}.title', 'controlMode:${m.name}.help'],
+      for (final a in AutopilotArea.values) 'autopilotArea:${a.name}.title',
+      for (final g in ResearchGoal.values) ...['researchGoal:${g.name}.title', 'researchGoal:${g.name}.help'],
+      for (final p in ResearchPreference.values) 'researchPreference:${p.name}.title',
+      for (final s in RepairScope.values) ...['repairScope:${s.name}.title', 'repairScope:${s.name}.help', 'repairScope:${s.name}.inSentence'],
+      for (final w in TrainWhen.values) 'trainWhen:${w.name}.title',
+      for (final f in FirstStep.values) ...['firstSteps:${f.name}.title', 'firstSteps:${f.name}.hint'],
+      for (final s in MapStyle.values) 'mapStyle:${s.name}',
+    };
+    expect(keys.difference(english.keys.toSet()), isEmpty);
+  });
+
+  test('keys the code puts together have their texts', () {
+    for (final group in KeysWindow.groups.entries) {
+      expect(english, contains('keysWindow:${group.key}'));
+      for (final line in group.value) {
+        expect(english, contains('keysWindow:${line.$2}'));
+      }
+    }
+    // Sentences about deals and incidents are asked for by their name alone (t_('termSight'), s('incidentCyber')).
+    final details = File('lib/ui3d/hud/diplomacy_details.dart').readAsStringSync();
+    final names = RegExp(r"\b(?:t_|s)\('(\w+)'").allMatches(details).map((m) => 'diplomacyDetails:${m[1]}').toSet();
+    expect(names.length, greaterThan(20), reason: 'the scan finds the names');
+    expect(names.difference(english.keys.toSet()), isEmpty);
   });
 
   test('what the engine names has a text, the same as its English name', () {

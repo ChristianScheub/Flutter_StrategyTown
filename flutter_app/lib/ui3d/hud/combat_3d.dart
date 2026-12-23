@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'building_fall.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
@@ -175,7 +176,7 @@ class CombatPreviewCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '${attacker.spec.name} can attack',
+                  context.t('combatPreview:canAttack', args: {'name': attacker.spec.name}),
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 12.5),
                 ),
               ),
@@ -184,16 +185,16 @@ class CombatPreviewCard extends StatelessWidget {
                     style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
             ]),
             if (attacker.spec.expendable)
-              Text('Range ${combat!.attackRange} tiles · Missile is consumed on launch.',
+              Text(context.t('combatPreview:range', args: {'range': combat!.attackRange}),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 10.5)),
             if (odds.any((o) => o.interception < 1.0))
-              const Text('A shield marks targets covered by missile defence.',
+              Text(context.t('combatPreview:shield'),
                   style: TextStyle(color: HudStyle.muted, fontSize: 10.5)),
             const SizedBox(height: 4),
-            for (final o in odds) _row(o),
-            const Padding(
-              padding: EdgeInsets.only(top: 2),
-              child: Text('Tap a red marked target on the map to attack.',
+            for (final o in odds) _row(context, o),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(context.t('combatPreview:tapHint'),
                   style: TextStyle(color: HudStyle.muted, fontSize: 10.5)),
             ),
           ],
@@ -202,11 +203,11 @@ class CombatPreviewCard extends StatelessWidget {
     );
   }
 
-  Widget _row(CombatOdds o) {
+  Widget _row(BuildContext context, CombatOdds o) {
     final outcome = o.destroyed
-        ? 'Destroyed'
+        ? context.t('combatPreview:destroyed')
         : o.captured
-            ? 'Captured'
+            ? context.t('combatPreview:captured')
             : '−${o.damage}';
     final outcomeColor = o.destroyed || o.captured ? HudStyle.gold : HudStyle.bad;
     return InkWell(
@@ -223,7 +224,7 @@ class CombatPreviewCard extends StatelessWidget {
           ),
           if (o.interception < 1.0)
             Tooltip(
-              message: '${((1 - o.interception) * 100).round()}% less damage from interception',
+              message: context.t('combatPreview:interception', args: {'percent': ((1 - o.interception) * 100).round()}),
               child: const Icon(Icons.shield, size: 14, color: HudStyle.muted),
             ),
           Expanded(child: HealthForecast(odds: o)),
@@ -403,9 +404,9 @@ class _ClashBannerState extends State<ClashBanner> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final c = widget.clash;
     final result = c.destroyed
-        ? 'DESTROYED'
+        ? context.t('combatPreview:destroyedBig')
         : c.captured
-            ? 'CAPTURED'
+            ? context.t('combatPreview:capturedBig')
             : '−${c.damage}';
     return AnimatedBuilder(
       animation: _c,

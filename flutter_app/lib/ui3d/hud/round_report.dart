@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../utils/unit_names.dart';
 import '../render/defense_view.dart';
@@ -77,7 +78,7 @@ class RoundReport {
     final area = CityArea.of(after);
     String placeOf(Position p) {
       final city = area.countrysideCityOf(me, p) ?? area.cityAt(p);
-      return 'Near ${city == null ? nearestCityName(after, me, p) : area.nameOf(city.id)}';
+      return tr('roundReportNews:near', args: {'place': city == null ? nearestCityName(after, me, p) : area.nameOf(city.id)});
     }
 
     final enemiesAfter = [
@@ -91,12 +92,16 @@ class RoundReport {
         if (!e.isCombatUnit || e.position.manhattanDistance(p) > 1) continue;
         near ??= e;
       }
-      if (near != null) return past ? 'enemy ${near.spec.name} near its place' : 'enemy ${near.spec.name} next to them';
-      if (towers.any((t) => !t.$2.airOnly && t.$1.position.manhattanDistance(p) <= t.$2.range)) {
-        return 'in reach of an enemy tower';
+      if (near != null) {
+        return past
+            ? tr('roundReportNews:enemyNearPlace', args: {'unit': near.spec.name})
+            : tr('roundReportNews:enemyNextToThem', args: {'unit': near.spec.name});
       }
-      if (after.getPlayerResources(me).getAmount(ResourceType.food) == 0) return 'no food';
-      return 'cause unknown';
+      if (towers.any((t) => !t.$2.airOnly && t.$1.position.manhattanDistance(p) <= t.$2.range)) {
+        return tr('roundReportNews:inReachTower');
+      }
+      if (after.getPlayerResources(me).getAmount(ResourceType.food) == 0) return tr('roundReportNews:noFood');
+      return tr('roundReportNews:causeUnknown');
     }
 
     // My units: lost, or hurt on balance (grouped by tile and kind).
@@ -117,14 +122,15 @@ class RoundReport {
     for (final e in gone.entries) {
       final (p, type) = e.key;
       out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad,
-          'Lost: ${e.value} ${troopName(type, e.value)} · ${why(p, past: true)}',
+          tr('roundReportNews:lostUnits',
+              args: {'count': e.value, 'troop': troopName(type, e.value), 'why': why(p, past: true)}),
           at: p, place: placeOf(p), lost: true));
     }
     for (final e in hurt.entries) {
       final (p, type) = e.key;
       final (n, d) = e.value;
       out.add(ReportEntry(ReportSection.underAttack, Icons.sports_martial_arts, HudStyle.bad,
-          '$n ${troopName(type, n)} −$d hp · ${why(p)}',
+          tr('roundReportNews:hurtUnits', args: {'count': n, 'troop': troopName(type, n), 'damage': d, 'why': why(p)}),
           at: p, place: placeOf(p), hit: true));
     }
 
@@ -148,16 +154,17 @@ class RoundReport {
       if (now != null && now.ownerID != me && fallenIds.contains(area.cityAt(b.position)?.id)) continue;
       final name = BuildingSpecs.of(b.type).name;
       if (now == null) {
-        out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, 'Lost: $name destroyed',
+        out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, tr('roundReportNews:buildingDestroyed', args: {'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.ownerID != me) {
         final who = after.playerManager.getPlayer(now.ownerID)?.name ?? now.ownerID;
-        out.add(ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad, '$who took your $name',
+        out.add(ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad, tr('roundReportNews:buildingTaken', args: {'who': who, 'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.currentHealth < b.currentHealth) {
-        final repaired = after.autoRepair.contains(b.id) ? ' (net, after self-repair)' : '';
+        final repaired = after.autoRepair.contains(b.id);
         out.add(ReportEntry(ReportSection.underAttack, Icons.shield_outlined, const Color(0xFFE8A54B),
-            '$name −${b.currentHealth - now.currentHealth} hp$repaired',
+            tr(repaired ? 'roundReportNews:buildingHurtRepaired' : 'roundReportNews:buildingHurt',
+                args: {'name': name, 'damage': b.currentHealth - now.currentHealth}),
             at: b.position, place: placeOf(b.position), hit: true));
       }
     }
@@ -176,7 +183,7 @@ class RoundReport {
         if (visible != null && !visible(e.position)) continue;
         if (!myTowers.any((t) => t.at.manhattanDistance(e.position) <= t.range)) continue;
         out.add(ReportEntry(ReportSection.underAttack, Icons.castle_rounded, HudStyle.good,
-            'Enemy ${e.spec.name} −${old.currentHealth - e.currentHealth} hp · in reach of your tower',
+            tr('roundReportNews:enemyHurtByTower', args: {'unit': e.spec.name, 'damage': old.currentHealth - e.currentHealth}),
             at: e.position, place: placeOf(e.position)));
       }
     }
@@ -205,11 +212,12 @@ class RoundReport {
 
     final before0 = tilesOf(was), after0 = tilesOf(now);
     final gained = after0.difference(before0).length, lost = before0.difference(after0).length;
-    String tiles(int n) => '$n ${n == 1 ? 'tile' : 'tiles'}';
     // Neutral words: the states are what the player knows, so a rival's land that is discovered can take tiles that were thought free.
     return [
-      if (gained > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.good, 'Your land grew by ${tiles(gained)}'),
-      if (lost > 0) ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.gold, 'Your land shrank by ${tiles(lost)}'),
+      if (gained > 0)
+        ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.good, tr('roundReportNews:landGrew', count: gained)),
+      if (lost > 0)
+        ReportEntry(ReportSection.done, Icons.flag_outlined, HudStyle.gold, tr('roundReportNews:landShrank', count: lost)),
     ];
   }
 
@@ -229,11 +237,11 @@ class RoundReport {
         if (old == null || !StealthRules.isExposed(after, u) || StealthRules.isExposed(before, old)) continue;
         final rounds = (u.combatCapability?.exposedRound ?? 0) - after.turn;
         out.add(ReportEntry(ReportSection.done, Icons.visibility, HudStyle.gold,
-            'Exposed: your ${u.spec.name} is seen for $rounds more round${rounds == 1 ? '' : 's'}',
+            tr('roundReportNews:exposed', count: rounds, args: {'unit': u.spec.name}),
             at: u.position));
       } else if (old == null && (visible == null || visible(u.position))) {
         out.add(ReportEntry(ReportSection.needsYou, Icons.visibility, HudStyle.gold,
-            'Spotted: a ${u.spec.name} of ${name(u.ownerID)}',
+            tr('roundReportNews:spotted', args: {'unit': u.spec.name, 'player': name(u.ownerID)}),
             at: u.position, needs: true));
       }
     }
@@ -241,7 +249,7 @@ class RoundReport {
     for (final i in after.diplomacy.incidents) {
       if (i.kind != IncidentKind.covertIntrusion || i.victim != me || known.contains(i)) continue;
       out.add(ReportEntry(ReportSection.needsYou, Icons.travel_explore, HudStyle.gold,
-          'A covert intruder of ${name(i.actor)} was found on your land',
+          tr('roundReportNews:covertIntruder', args: {'player': name(i.actor)}),
           needs: true));
     }
     return out;
@@ -256,23 +264,22 @@ class RoundReport {
         if (!before.events.expulsions.contains(e)) e,
     ];
     String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
-    String units(int n) => '$n ${n == 1 ? 'unit' : 'units'}';
     final out = <ReportEntry>[];
     for (final byLand in _groupBy(fresh.where((e) => e.owner == me && e.to != null), (e) => e.landOwner).entries) {
       out.add(ReportEntry(ReportSection.done, Icons.exit_to_app, HudStyle.gold,
-          '${units(byLand.value.length)} of yours had to leave the land of ${name(byLand.key)}',
-          at: byLand.value.first.to, place: 'At the border of ${name(byLand.key)}'));
+          tr('roundReportNews:unitsLeaveLand', count: byLand.value.length, args: {'land': name(byLand.key)}),
+          at: byLand.value.first.to, place: tr('roundReportNews:atBorderOf', args: {'land': name(byLand.key)})));
     }
     for (final byLand in _groupBy(fresh.where((e) => e.owner == me && e.to == null), (e) => e.landOwner).entries) {
       out.add(ReportEntry(ReportSection.underAttack, Icons.warning_amber_rounded, HudStyle.bad,
-          '${units(byLand.value.length)} of yours cannot leave the land of ${name(byLand.key)}',
-          at: byLand.value.first.from, place: 'In the land of ${name(byLand.key)}'));
+          tr('roundReportNews:unitsCannotLeave', count: byLand.value.length, args: {'land': name(byLand.key)}),
+          at: byLand.value.first.from, place: tr('roundReportNews:inLandOf', args: {'land': name(byLand.key)})));
     }
     final theirs = fresh.where((e) => e.landOwner == me && e.to != null && (visible == null || visible(e.from)));
     for (final byOwner in _groupBy(theirs, (e) => e.owner).entries) {
       out.add(ReportEntry(ReportSection.done, Icons.exit_to_app, HudStyle.good,
-          '${units(byOwner.value.length)} of ${name(byOwner.key)} had to leave your land',
-          at: byOwner.value.first.from, place: 'At your border'));
+          tr('roundReportNews:unitsLeaveYourLand', count: byOwner.value.length, args: {'player': name(byOwner.key)}),
+          at: byOwner.value.first.from, place: tr('roundReportNews:atYourBorder')));
     }
     return out;
   }
@@ -291,13 +298,14 @@ class RoundReport {
     final who = state.playerManager.getPlayer(c.taker)?.name ?? c.taker;
     final loot = BuildingFall.lootText(c.loot);
     final parts = [
-      'now level ${c.newLevel}',
-      if (c.gained > 0) '${c.gained} ${c.gained == 1 ? 'building' : 'buildings'} went with it',
-      if (loot != null) 'looted: $loot',
+      tr('roundReportNews:nowLevel', args: {'level': c.newLevel}),
+      if (c.gained > 0) tr('roundReportNews:wentWithIt', count: c.gained),
+      if (loot != null) tr('roundReportNews:looted', args: {'loot': loot}),
     ];
     return ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad,
-        '$who took ${c.cityName} (level ${c.oldLevel}) · ${parts.join(' · ')}',
-        at: Position(x: c.x, y: c.y), place: 'Near ${c.cityName}', lost: true);
+        tr('roundReportNews:cityTaken',
+            args: {'who': who, 'city': c.cityName, 'oldLevel': c.oldLevel, 'details': parts.join(' · ')}),
+        at: Position(x: c.x, y: c.y), place: tr('roundReportNews:near', args: {'place': c.cityName}), lost: true);
   }
 
   /// Promotions of my units in the round, and the era gift that waits for a
@@ -316,14 +324,19 @@ class RoundReport {
           ReportSection.done,
           Icons.military_tech,
           rankColor(elites > 0 ? UnitRank.elite : UnitRank.veteran),
-          'Promotions: ${[if (vets > 0) '$vets to Veteran', if (elites > 0) '$elites to Elite'].join(', ')}',
+          tr('roundReportNews:promotions', args: {
+            'list': [
+              if (vets > 0) tr('roundReportNews:promoVeterans', args: {'count': vets}),
+              if (elites > 0) tr('roundReportNews:promoElites', args: {'count': elites}),
+            ].join(', ')
+          }),
           at: Position(x: first.x, y: first.y)));
     }
     final gifts = after.researchOf(me).giftsPending;
     if (gifts > 0) {
       out.add(ReportEntry(ReportSection.needsYou, Icons.card_giftcard, HudStyle.gold,
-          'Era gift waiting: $gifts free mastery ${gifts == 1 ? 'level' : 'levels'}',
-          needs: true, actLabel: 'Choose', act: 'gift'));
+          tr('roundReportNews:giftWaiting', count: gifts),
+          needs: true, actLabel: tr('roundReportNews:choose'), act: 'gift'));
     }
     return out;
   }
@@ -337,7 +350,7 @@ class RoundReport {
     final era = EraRules.eraOf(after, me);
     if (era > EraRules.eraOf(before, me)) {
       out.add(ReportEntry(ReportSection.done, Icons.flag, HudStyle.gold,
-          'Era reached: ${EraRules.romanOf(era)} ${EraRules.nameOf(era)}'));
+          tr('roundReportNews:eraReached', args: {'roman': EraRules.romanOf(era), 'name': EraRules.nameOf(era)})));
     }
     final got = <String>{
       for (final t in after.diplomacy.techTransfers)
@@ -347,29 +360,33 @@ class RoundReport {
       final tech = TechTree.standard.byId(id);
       if (tech == null || got.contains(id)) continue;
       // The discount a rival or an ally that knew it gave (as it stood when the round began).
-      final help = switch (EraRules.catchUpOf(before, me, id)) {
-        CatchUp.none => '',
-        CatchUp.rival => ' \u00b7 caught up: a rival knew it',
-        CatchUp.ally => ' \u00b7 caught up: an ally knew it',
+      final key = switch (EraRules.catchUpOf(before, me, id)) {
+        CatchUp.none => 'roundReportNews:researchDone',
+        CatchUp.rival => 'roundReportNews:researchDoneRival',
+        CatchUp.ally => 'roundReportNews:researchDoneAlly',
       };
-      out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, 'Research done: ${tech.name}$help'));
+      out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, tr(key, args: {'tech': tech.name})));
     }
     // A hack on the player's research (stage 4): it began, or was renewed, since the round before.
     if (after.researchOf(me).hackedUntil > before.researchOf(me).hackedUntil) {
       final slowed = CyberView.slowedLine(after, me);
       if (slowed != null) {
         out.add(ReportEntry(ReportSection.underAttack, Icons.security, HudStyle.bad,
-            '$slowed${after.researchOf(me).completed.contains(CyberRules.attributionTech) ? '' : ' (Cryptography halves it and names the culprit)'}',
-            place: 'Your research'));
+            after.researchOf(me).completed.contains(CyberRules.attributionTech)
+                ? slowed
+                : tr('roundReportNews:slowedCrypto', args: {'slowed': slowed}),
+            place: tr('roundReportNews:yourResearch')));
       }
     }
     for (final t in after.diplomacy.techTransfers) {
       if (before.diplomacy.techTransfers.contains(t)) continue;
       final tech = TechTree.standard.byId(t.techId)?.name ?? t.techId;
       if (t.to == me) {
-        out.add(ReportEntry(ReportSection.done, Icons.swap_horiz, HudStyle.good, 'Technology traded: $tech from ${name(t.from)}'));
+        out.add(ReportEntry(ReportSection.done, Icons.swap_horiz, HudStyle.good,
+            tr('roundReportNews:techTradedFrom', args: {'tech': tech, 'player': name(t.from)})));
       } else if (t.from == me) {
-        out.add(ReportEntry(ReportSection.done, Icons.swap_horiz, HudStyle.good, 'Technology traded: $tech to ${name(t.to)}'));
+        out.add(ReportEntry(ReportSection.done, Icons.swap_horiz, HudStyle.good,
+            tr('roundReportNews:techTradedTo', args: {'tech': tech, 'player': name(t.to)})));
       }
     }
     return out;
@@ -385,12 +402,12 @@ class RoundReport {
       final name = after.playerManager.getPlayer(other)?.name ?? other;
       if (was == DiplomaticStatus.pact && now == DiplomaticStatus.peace) {
         out.add(ReportEntry(ReportSection.needsYou, Icons.handshake_outlined, HudStyle.gold,
-            'The pact with $name has ended', needs: true));
+            tr('roundReportNews:pactEnded', args: {'player': name}), needs: true));
       } else if (was == DiplomaticStatus.alliance && now == DiplomaticStatus.alliance) {
         final wasLeft = DiplomacyRules.roundsLeft(before, me, other), nowLeft = DiplomacyRules.roundsLeft(after, me, other);
         if (wasLeft != null && wasLeft > 0 && nowLeft == 0) {
           out.add(ReportEntry(ReportSection.done, Icons.handshake_outlined, HudStyle.good,
-              'The alliance with $name can be left now'));
+              tr('roundReportNews:allianceLeavable', args: {'player': name})));
         }
       }
     }
@@ -403,7 +420,7 @@ class RoundReport {
       if (after.diplomacy.status(me, d.otherOf(me)) == DiplomaticStatus.alliance) continue;
       final name = after.playerManager.getPlayer(d.otherOf(me))?.name ?? d.otherOf(me);
       out.add(ReportEntry(ReportSection.needsYou, Icons.exit_to_app, HudStyle.gold,
-          'The right of passage with $name ends in $left ${left == 1 ? 'round' : 'rounds'}: troops that stay are moved out',
+          tr('roundReportNews:passageEnds', count: left, args: {'player': name}),
           needs: true));
     }
     return out;
@@ -433,7 +450,7 @@ class RoundReport {
     // worker autopilot's window counts the waiting ones.
     notices = [
       for (final n in notices)
-        if (!(n.kind == AutoNoticeKind.waiting && n.text.contains('has its workers'))) n,
+        if (!n.everyFieldTaken) n,
     ];
     final counts = <String, int>{};
     for (final n in notices) {
@@ -445,7 +462,7 @@ class RoundReport {
       final key = '${n.kind.name}|${n.text}';
       if (!seen.add(key)) continue;
       final count = counts[key]!;
-      merged.add(count == 1 ? n : AutoNotice(n.unitId, n.kind, '${n.text} (\u00d7$count)'));
+      merged.add(count == 1 ? n : AutoNotice(n.unitId, n.kind, tr('roundReportNews:repeated', args: {'text': n.text, 'times': count})));
     }
     for (final n in merged) {
       final at = GameState.unitById(state.units, n.unitId)?.position;
@@ -513,15 +530,22 @@ class ReportChips extends StatelessWidget {
         );
     final r = report;
     if (r.hits + r.losses + r.needs == 0) {
-      final quiet = chip(Icons.history, r.done == 0 ? 'Quiet round' : 'Quiet round · ${r.done} done', HudStyle.muted);
+      final quiet = chip(
+          Icons.history,
+          r.done == 0 ? context.t('roundReport:quietRound') : context.t('roundReport:quietRoundDone', args: {'done': r.done}),
+          HudStyle.muted);
       if (weather == 0) return quiet;
-      return Wrap(spacing: 6, runSpacing: 4, children: [quiet, chip(Icons.cloud_outlined, '$weather weather', HudStyle.gold)]);
+      return Wrap(spacing: 6, runSpacing: 4, children: [
+        quiet,
+        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
+      ]);
     }
     return Wrap(spacing: 6, runSpacing: 4, children: [
-      if (weather > 0) chip(Icons.cloud_outlined, '$weather weather', HudStyle.gold),
-      if (r.hits > 0) chip(Icons.sports_martial_arts, '${r.hits} ${r.hits == 1 ? 'hit' : 'hits'}', HudStyle.bad),
-      if (r.losses > 0) chip(Icons.close, '${r.losses} lost', HudStyle.bad),
-      if (r.needs > 0) chip(Icons.pause_circle_outline, '${r.needs} need you', HudStyle.gold),
+      if (weather > 0)
+        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
+      if (r.hits > 0) chip(Icons.sports_martial_arts, context.t('roundReport:hits', count: r.hits), HudStyle.bad),
+      if (r.losses > 0) chip(Icons.close, context.t('roundReport:lostChip', args: {'count': r.losses}), HudStyle.bad),
+      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', args: {'count': r.needs}), HudStyle.gold),
     ]);
   }
 }
@@ -576,7 +600,7 @@ class _RoundReportViewState extends State<RoundReportView> {
     final attack = r.of(ReportSection.underAttack);
     final places = <String, List<ReportEntry>>{};
     for (final e in attack) {
-      (places[e.place ?? 'Elsewhere'] ??= []).add(e);
+      (places[e.place ?? context.t('roundReportView:elsewhere')] ??= []).add(e);
     }
     final needs = r.of(ReportSection.needsYou);
     final done = r.of(ReportSection.done);
@@ -609,7 +633,7 @@ class _RoundReportViewState extends State<RoundReportView> {
                   key: ValueKey('report-act-${e.act}'),
                   style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
                   onPressed: () => widget.onAct!(e),
-                  child: Text(e.actLabel ?? 'Open', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+                  child: Text(e.actLabel ?? context.t('roundReport:open'), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
                 ),
               if (e.at != null) Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
             ]),
@@ -623,15 +647,16 @@ class _RoundReportViewState extends State<RoundReportView> {
         Expanded(
           child: Text.rich(TextSpan(children: [
             TextSpan(
-                text: _back == 0 ? 'While you waited' : 'Earlier round',
+                text: _back == 0 ? context.t('roundReport:whileWaited') : context.t('roundReport:earlierRound'),
                 style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: font + 1.5)),
             TextSpan(
-                text: '  round ${r.turn - 1} → ${r.turn}', style: TextStyle(color: HudStyle.muted, fontSize: font - 1.5)),
+                text: context.t('roundReport:roundRange', args: {'from': r.turn - 1, 'to': r.turn}),
+                style: TextStyle(color: HudStyle.muted, fontSize: font - 1.5)),
           ])),
         ),
         IconButton(
           key: const ValueKey('reportClose'),
-          tooltip: 'Close',
+          tooltip: context.t('common:close'),
           onPressed: widget.onClose,
           icon: const Icon(Icons.close, color: HudStyle.muted),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
@@ -643,11 +668,15 @@ class _RoundReportViewState extends State<RoundReportView> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (_back == 0 && widget.weather != null) widget.weather!,
             if (needs.isNotEmpty) ...[
-              section(Icons.pause_circle_outline, 'NEEDS YOU · ${needs.length}', HudStyle.gold),
+              section(Icons.pause_circle_outline, context.t('roundReport:needsYou', args: {'count': needs.length}), HudStyle.gold),
               for (final e in needs) line(e),
             ],
             if (attack.isNotEmpty) ...[
-              section(Icons.sports_martial_arts, '${r.hits + r.losses > 0 ? 'UNDER ATTACK' : 'FIGHTING'} · ${places.length} ${places.length == 1 ? 'place' : 'places'}',
+              section(
+                  Icons.sports_martial_arts,
+                  r.hits + r.losses > 0
+                      ? context.t('roundReport:underAttackPlaces', count: places.length)
+                      : context.t('roundReport:fightingPlaces', count: places.length),
                   HudStyle.bad),
               for (final p in places.entries) ...[
                 Padding(
@@ -658,14 +687,14 @@ class _RoundReportViewState extends State<RoundReportView> {
               ],
             ],
             if (done.isNotEmpty) ...[
-              section(Icons.check_circle_outline, 'DONE · ${done.length}', HudStyle.good,
+              section(Icons.check_circle_outline, context.t('roundReport:done', args: {'count': done.length}), HudStyle.good,
                   open: _doneOpen, onTap: () => setState(() => _doneOpen = !_doneOpen)),
               if (_doneOpen) for (final e in done) line(e),
             ],
             if (r.isEmpty && (_back != 0 || widget.weather == null))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text('Nothing happened to you.', style: TextStyle(color: HudStyle.muted, fontSize: font)),
+                child: Text(context.t('roundReport:nothingHappened'), style: TextStyle(color: HudStyle.muted, fontSize: font)),
               ),
           ]),
         ),
@@ -677,7 +706,7 @@ class _RoundReportViewState extends State<RoundReportView> {
             key: const ValueKey('reportShowFirst'),
             onPressed: () => widget.onLookAt(first.at!),
             icon: const Icon(Icons.my_location, size: 16),
-            label: const Text('Show first'),
+            label: Text(context.t('roundReport:showFirst')),
             style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
           ),
         const Spacer(),
@@ -686,7 +715,7 @@ class _RoundReportViewState extends State<RoundReportView> {
             key: const ValueKey('reportEarlier'),
             onPressed: () => setState(() => _back = (_back + 1) % (widget.earlier.length + 1)),
             icon: const Icon(Icons.history, size: 16),
-            label: Text(_back < widget.earlier.length ? 'Earlier round' : 'Latest'),
+            label: Text(_back < widget.earlier.length ? context.t('roundReport:earlierRound') : context.t('roundReport:latest')),
             style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch), foregroundColor: HudStyle.muted),
           ),
       ]),

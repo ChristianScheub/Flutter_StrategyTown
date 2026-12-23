@@ -7,6 +7,7 @@ import '../../ui3d/render/scene_painter.dart' show PlacementGhost, plannedGhosts
 import '../auto_harvest/auto_harvest_service.dart';
 import 'architect_settings.dart';
 import 'architect_sites.dart';
+import '../../l10n/app_texts.dart';
 
 /// What a job of the plan is doing, for the list.
 enum JobState { queued, noArchitect, onTheWay, waitingForResources, noSite, blocked }
@@ -250,7 +251,7 @@ class ArchitectRunner extends ChangeNotifier {
     last = lines;
     _changed();
     if (lines.isNotEmpty) {
-      onNotices?.call([AutoNotice('', AutoNoticeKind.architect, 'Architects: ${lines.join(', ')}')]);
+      onNotices?.call([AutoNotice('', AutoNoticeKind.architect, tr('architectRunner:notice', args: {'parts': lines.join(', ')}))]);
     }
   }
 
@@ -268,7 +269,7 @@ class ArchitectRunner extends ChangeNotifier {
         final standing = site != null &&
             state.buildings.any((b) => b.ownerID == me && b.type == j.type && b.position == site);
         if (standing) {
-          lines.add('${BuildingSpecs.of(j.type).name} built');
+          lines.add(tr('architectRunner:built', args: {'name': BuildingSpecs.of(j.type).name}));
           continue;
         }
         // An architect that is gone or was taken over no longer works on it.
@@ -367,7 +368,7 @@ class ArchitectRunner extends ChangeNotifier {
           final centre = state.buildings.where((b) => b.id == cityId).firstOrNull;
           if (centre != null && dispatch(TrainUnit(me, centre.id, UnitType.architect)).ok) {
             trained = true;
-            lines.add('an architect trained');
+            lines.add(tr('architectRunner:trained'));
           }
         }
         continue;
@@ -378,7 +379,7 @@ class ArchitectRunner extends ChangeNotifier {
       for (final e in cost.entries) {
         budget[e.key] = (budget[e.key] ?? 0) - e.value;
       }
-      lines.add('${BuildingSpecs.of(job.type).name} started');
+      lines.add(tr('architectRunner:started', args: {'name': BuildingSpecs.of(job.type).name}));
     }
   }
 

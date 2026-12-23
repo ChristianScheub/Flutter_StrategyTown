@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/unit_names.dart';
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
@@ -64,19 +65,19 @@ class MarchCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('March $name',
+              Text(context.t('marchCards:march', args: {'name': name}),
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16.5)),
               const SizedBox(height: 2),
               Text.rich(
                 TextSpan(children: [
-                  TextSpan(text: 'To ${tileText(goal)} · '),
+                  TextSpan(text: context.t('marchCards:toTile', args: {'tile': tileText(goal)})),
                   if (t == null)
-                    const TextSpan(text: 'no known route, heading that way')
+                    TextSpan(text: context.t('marchCards:noRoute'))
                   else ...[
                     TextSpan(
-                        text: '$t ${t == 1 ? 'turn' : 'turns'}',
+                        text: context.t('marchCards:turns', count: t),
                         style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w600)),
-                    if (arrives != null) TextSpan(text: ' · arrives in round $arrives'),
+                    if (arrives != null) TextSpan(text: context.t('marchCards:arrivesRound', args: {'round': arrives!})),
                   ],
                 ]),
                 style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
@@ -84,10 +85,9 @@ class MarchCard extends StatelessWidget {
             ]),
           ),
         ]),
-        if (staging)
-          const _Line(Icons.flag_outlined, 'An enemy building stands there: they stop on the free tile next to it.'),
+        if (staging) _Line(Icons.flag_outlined, context.t('marchCards:staging')),
         if (borders != null)
-          _Line(Icons.gpp_maybe, 'The way leads over the land of $borders (at peace with you): marching starts with the question of a war.'),
+          _Line(Icons.gpp_maybe, context.t('marchCards:borders', args: {'borders': borders!})),
         if (others != null)
           Container(
             margin: const EdgeInsets.only(top: 8),
@@ -100,27 +100,26 @@ class MarchCard extends StatelessWidget {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Whole tile marches together',
-                      style: TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
-                  Text('+ $others · keeps the pace of the slowest',
+                  Text(context.t('marchCards:wholeTile'),
+                      style: const TextStyle(color: HudStyle.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  Text(context.t('marchCards:withOthers', args: {'others': others!}),
                       style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
                 ]),
               ),
               Switch(key: const Key('marchTogether'), value: together, onChanged: onTogether),
             ]),
           ),
-        const _Line(Icons.front_hand_outlined,
-            'On the way they stop and ask you when an enemy comes in reach. They never attack by themselves.'),
+        _Line(Icons.front_hand_outlined, context.t('marchCards:onTheWay')),
         const SizedBox(height: 10),
         Row(children: [
-          Expanded(child: OutlinedButton(onPressed: onCancel, child: const Text('Cancel'))),
+          Expanded(child: OutlinedButton(onPressed: onCancel, child: Text(context.t('common:cancel')))),
           const SizedBox(width: 8),
           Expanded(
             child: FilledButton.icon(
               key: const Key('marchGo'),
               onPressed: onMarch,
               icon: const Icon(Icons.east, size: 18),
-              label: Text('March ($units)'),
+              label: Text(context.t('marchCards:marchUnits', args: {'units': units})),
             ),
           ),
         ]),
@@ -180,7 +179,7 @@ class MarchPanel extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(why == null ? name : 'March stopped · $name',
+              Text(why == null ? name : context.t('marchCards:marchStopped', args: {'name': name}),
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16.5)),
               const SizedBox(height: 2),
               Text.rich(
@@ -188,11 +187,13 @@ class MarchPanel extends StatelessWidget {
                   if (why != null)
                     TextSpan(text: why, style: const TextStyle(color: HudStyle.bad))
                   else ...[
-                    const TextSpan(
-                        text: 'Marching', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w600)),
                     TextSpan(
-                        text: ' to ${tileText(goal)}'
-                            '${left == null ? '' : ' · $left ${left == 1 ? 'turn' : 'turns'} left'}'),
+                        text: context.t('marchCards:marching'),
+                        style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w600)),
+                    TextSpan(
+                        text: left == null
+                            ? context.t('marchCards:marchingTo', args: {'tile': tileText(goal)})
+                            : context.t('marchCards:marchingToLeft', count: left, args: {'tile': tileText(goal)})),
                   ],
                 ]),
                 style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
@@ -200,15 +201,13 @@ class MarchPanel extends StatelessWidget {
             ]),
           ),
           IconButton(
-            tooltip: 'Close',
+            tooltip: context.t('common:close'),
             onPressed: onClose,
             icon: const Icon(Icons.close, color: HudStyle.muted),
           ),
         ]),
         if (why == null && pace != null) _Line(Icons.speed, pace!),
-        if (why != null)
-          const _Line(Icons.info_outline,
-              'Go on: they march on and ask again only for other enemies. Stay: the march ends here.'),
+        if (why != null) _Line(Icons.info_outline, context.t('marchCards:goOnHint')),
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.only(right: 4),
@@ -216,11 +215,13 @@ class MarchPanel extends StatelessWidget {
               ? Row(children: [
                   Expanded(
                       child: OutlinedButton(
-                          key: const Key('marchStop'), onPressed: onStop, child: const Text('Stop march'))),
+                          key: const Key('marchStop'), onPressed: onStop, child: Text(context.t('marchCards:stopMarch')))),
                   const SizedBox(width: 8),
                   Expanded(
                       child: OutlinedButton(
-                          key: const Key('marchNewTarget'), onPressed: onNewTarget, child: const Text('New target'))),
+                          key: const Key('marchNewTarget'),
+                          onPressed: onNewTarget,
+                          child: Text(context.t('marchCards:newTarget')))),
                 ])
               : Row(children: [
                   Expanded(
@@ -230,18 +231,19 @@ class MarchPanel extends StatelessWidget {
                       style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFFB23A46), foregroundColor: Colors.white),
                       onPressed: onPlanAttack,
-                      child: const Text('Plan attack'),
+                      child: Text(context.t('marchCards:planAttack')),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                       flex: 3,
-                      child:
-                          OutlinedButton(key: const Key('marchGoOn'), onPressed: onGoOn, child: const Text('Go on'))),
+                      child: OutlinedButton(
+                          key: const Key('marchGoOn'), onPressed: onGoOn, child: Text(context.t('marchCards:goOn')))),
                   const SizedBox(width: 6),
                   Expanded(
                       flex: 3,
-                      child: OutlinedButton(key: const Key('marchStay'), onPressed: onStop, child: const Text('Stay'))),
+                      child: OutlinedButton(
+                          key: const Key('marchStay'), onPressed: onStop, child: Text(context.t('marchCards:stay')))),
                 ]),
         ),
       ]),
@@ -311,15 +313,16 @@ class NeedStrip extends StatelessWidget {
                   style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
             ]),
           ),
-          Text('${index + 1} of $count', style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+          Text(context.t('marchCards:indexOfCount', args: {'index': index + 1, 'count': count}),
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           IconButton(
             key: const Key('needNext'),
-            tooltip: 'Next (N)',
+            tooltip: context.t('marchCards:next'),
             onPressed: count > 1 ? onNext : null,
             icon: const Icon(Icons.chevron_right),
           ),
           IconButton(
-            tooltip: 'Close',
+            tooltip: context.t('common:close'),
             onPressed: onClose,
             icon: const Icon(Icons.close, size: 18, color: HudStyle.muted),
           ),

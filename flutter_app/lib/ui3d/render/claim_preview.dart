@@ -1,5 +1,7 @@
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+
 /// What a tower or a fortress on a tile would do to the land (design A): the tiles it takes, the ones that are the player's already and
 /// the ones that stay with someone else. Worked out with the real territory rules (the building is put into the state and the territory
 /// built again), so what the picture shows is what the game does: a tower claims before the outposts do, so it also takes the tiles
@@ -27,15 +29,24 @@ final class ClaimPreview {
   }
 
   /// "+10 tiles": what the chip on the map says first.
-  String get gain => '+${fresh.length} tiles';
+  String get gain => tr('claimPreview:gain', args: {'count': fresh.length});
 
   /// " · 3 stay with Rival 1" (empty when nothing is kept by another).
-  String get keptNote => kept.isEmpty ? '' : ' \u00b7 ${kept.length} stay with ${keeperName ?? 'others'}';
+  String get keptNote => kept.isEmpty
+      ? ''
+      : tr('claimPreview:keptNote', args: {'count': kept.length, 'keeper': keeperName ?? tr('claimPreview:others')});
 
   /// The line of the action panel while the building is previewed.
   String get line {
-    final took = fresh.isEmpty ? 'Takes no new land' : 'Takes ${fresh.length} new tiles';
-    return kept.isEmpty ? took : '$took; ${kept.length} stay with ${keeperName ?? 'others'}';
+    final keeper = keeperName ?? tr('claimPreview:others');
+    if (fresh.isEmpty) {
+      return kept.isEmpty
+          ? tr('claimPreview:takesNoLand')
+          : tr('claimPreview:takesNoLandKept', args: {'kept': kept.length, 'keeper': keeper});
+    }
+    return kept.isEmpty
+        ? tr('claimPreview:takesLand', args: {'fresh': fresh.length})
+        : tr('claimPreview:takesLandKept', args: {'fresh': fresh.length, 'kept': kept.length, 'keeper': keeper});
   }
 
   static ({WeakReference<GameState> state, BuildingType type, Position at, String me, ClaimPreview? value})? _last;

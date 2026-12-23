@@ -9,6 +9,7 @@ import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../services/auto_harvest/auto_order.dart';
 import '../../services/auto_harvest/march_service.dart';
 import '../../utils/unit_names.dart';
+import '../../l10n/app_texts.dart';
 
 /// What the player wants to be reminded of (the switches of the overview).
 /// Units in danger and stopped marches are always told.
@@ -291,16 +292,17 @@ class ArmyOverview {
       ..._fronts(state, danger, enemies),
       for (final e in stops.entries)
         if (_march(state, e.key, marches[e.key] ?? const [], e.value) case final need?) need,
-      if (idle.isNotEmpty) _group(ArmyNeedKind.idleWorkers, idle, _idleTitle(idle), '${armyName(idle)} · no order'),
+      if (idle.isNotEmpty) _group(ArmyNeedKind.idleWorkers, idle, _idleTitle(idle), tr('armyOverview:noOrder', args: {'units': armyName(idle)})),
       if (fresh.isNotEmpty)
         _group(
-            ArmyNeedKind.newTroops, fresh, '${fresh.length} new this round', '${armyName(fresh)} · trained this round'),
+            ArmyNeedKind.newTroops, fresh, tr('armyOverview:newThisRound', args: {'count': fresh.length}),
+            tr('armyOverview:trainedThisRound', args: {'units': armyName(fresh)})),
       for (final group in _upgradeGroups(upgradeable)) _upgradeable(group),
     ];
     final ready = _places(field);
     if (reminders.readyField && field.isNotEmpty) {
-      needs.add(_group(ArmyNeedKind.readyField, field, '${field.length} ready in the field',
-          '${armyName(field)} · no task, no enemy near'));
+      needs.add(_group(ArmyNeedKind.readyField, field, tr('armyOverview:readyInField', args: {'count': field.length}),
+          tr('armyOverview:noTaskNoEnemy', args: {'units': armyName(field)})));
     }
     return ArmyOverview(
       needs: needs,
@@ -320,10 +322,15 @@ class ArmyOverview {
   static ArmyNeed _upgradeable(List<Unit> units) {
     final next = UnitSpecs.of(units.first.type).successor!;
     final costs = UnitUpgradeRules.price(units.first.type, next);
-    final costText = costs.entries.map((e) => '${e.value * units.length} ${e.key.name}').join(' and ');
+    final costText = costs.entries.map((e) => '${e.value * units.length} ${e.key.name}').join(tr('armyOverview:costAnd'));
     return _group(ArmyNeedKind.upgradeable, units,
-        '${units.length} ${troopName(units.first.type, units.length)} can become ${troopName(next, units.length)} for $costText',
-        '${armyName(units)} · upgrade available');
+        tr('armyOverview:upgradeable', args: {
+          'count': units.length,
+          'from': troopName(units.first.type, units.length),
+          'to': troopName(next, units.length),
+          'cost': costText,
+        }),
+        tr('armyOverview:upgradeAvailable', args: {'units': armyName(units)}));
   }
 
   static List<List<Unit>> _upgradeGroups(List<Unit> units) {
@@ -385,8 +392,8 @@ class ArmyOverview {
           : ((route.length - MovementRules.reachBudget(state, guard)) / MovementRules.fullReach(state, guard)).ceil().clamp(0, route.length);
       out.add(ArmyNeed(
         ArmyNeedKind.cityEmpty,
-        '${area.nameOf(c.id)} has no defenders · ${threat.spec.name} $d ${d == 1 ? 'tile' : 'tiles'} away',
-        'The first enemy melee unit that enters takes the city.',
+        tr('armyOverview:cityEmpty', count: d, args: {'city': area.nameOf(c.id), 'threat': threat.spec.name}),
+        tr('armyOverview:cityEmptyDetail'),
         c.position,
         UnitType.soldierTroop,
         const [],
@@ -423,11 +430,11 @@ class ArmyOverview {
       out.add(ArmyNeed(
         strength: (mine.round(), theirs.round(), towers),
         ArmyNeedKind.front,
-        'Front near ${nearestCityName(state, state.currentPlayerId, focus)}: ${c.length} ${c.length == 1 ? 'unit' : 'units'} in danger',
+        tr('armyOverview:front', count: c.length, args: {'city': nearestCityName(state, state.currentPlayerId, focus)}),
         [
           armyName(c),
-          if (stacks.isNotEmpty) '${stacks.length} enemy ${stacks.length == 1 ? 'stack can' : 'stacks can'} hit them next turn',
-          if (towers > 0) '$towers enemy ${towers == 1 ? 'tower reaches' : 'towers reach'} them',
+          if (stacks.isNotEmpty) tr('armyOverview:frontStacks', count: stacks.length),
+          if (towers > 0) tr('armyOverview:frontTowers', count: towers),
         ].join(' · '),
         focus,
         type,
@@ -444,7 +451,7 @@ class ArmyOverview {
     ];
     if (units.isEmpty) return null;
     final (focus, type) = _focus(units);
-    return ArmyNeed(ArmyNeedKind.march, 'March stopped: ${armyName(units)}', stop.reason, focus, type,
+    return ArmyNeed(ArmyNeedKind.march, tr('armyOverview:marchStopped', args: {'units': armyName(units)}), stop.reason, focus, type,
         [for (final u in units) u.id],
         group: group);
   }
@@ -452,8 +459,8 @@ class ArmyOverview {
   static String _idleTitle(List<Unit> idle) {
     final kinds = {for (final u in idle) u.type};
     return kinds.length == 1
-        ? '${idle.length} ${troopName(kinds.first, idle.length)} idle'
-        : '${idle.length} workers idle';
+        ? tr('armyOverview:unitIdle', args: {'count': idle.length, 'unit': troopName(kinds.first, idle.length)})
+        : tr('armyOverview:workersIdle', args: {'count': idle.length});
   }
 
   static ArmyNeed _group(ArmyNeedKind kind, List<Unit> units, String title, String detail) {
@@ -518,11 +525,11 @@ class ArmyOverview {
     final out = <ArmyPlace>[];
     for (final c in _cluster(land, placeRange)) {
       final (focus, _) = _focus(c);
-      out.add(ArmyPlace('Near ${tileText(focus)}', focus, c));
+      out.add(ArmyPlace(tr('armyOverview:near', args: {'tile': tileText(focus)}), focus, c));
     }
     if (other.isNotEmpty) {
       final (focus, _) = _focus(other);
-      out.add(ArmyPlace('At sea and in the air', focus, other));
+      out.add(ArmyPlace(tr('armyOverview:seaAir'), focus, other));
     }
     return out;
   }

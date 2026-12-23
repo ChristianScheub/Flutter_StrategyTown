@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:game_core/game_core.dart';
 
 import '../services/auto_harvest/auto_travel_service.dart';
+import '../ui3d/render/building_eras.dart';
 import '../ui3d/render/event_marks.dart';
 import 'explore_marks.dart';
 import 'explored_area.dart';
@@ -59,7 +60,11 @@ class MapDescription {
   /// Ruins, the sword's reach and a plague (random events; null: none).
   final EventMarks? eventMarks;
 
+  /// The eras the buildings are drawn in (each owner's).
+  final BuildingEras eras;
+
   const MapDescription({
+    this.eras = BuildingEras.none,
     this.controller,
     required this.map,
     required this.units,

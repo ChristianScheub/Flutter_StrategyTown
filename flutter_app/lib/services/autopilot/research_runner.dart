@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import '../auto_harvest/auto_harvest_service.dart';
 import 'research_planner.dart';
 import 'research_settings.dart';
+import '../../l10n/app_texts.dart';
 
 /// Starts research for the human player at the start of each of their turns
 /// (app only): every free university gets the next technology of the goal.
@@ -98,7 +99,7 @@ class ResearchRunner extends ChangeNotifier {
     last = lines;
     notifyListeners();
     if (lines.isNotEmpty) {
-      onNotices?.call([AutoNotice('', AutoNoticeKind.research, 'Research autopilot: ${lines.join(', ')}')]);
+      onNotices?.call([AutoNotice('', AutoNoticeKind.research, tr('researchRunner:notice', args: {'parts': lines.join(', ')}))]);
     }
   }
 }

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../utils/amounts.dart';
 
 /// Words and colours for [UpgradePayback]: what an upgrade of a farm, lumber
@@ -22,29 +23,29 @@ class UpgradePaybackText {
     final parts = [
       for (final e in p.gain.entries) '+${shortAmount(e.value)} ${_names[e.key]}',
     ];
-    return '${parts.join(', ')} per round';
+    return tr('paybackText:perRound', args: {'gains': parts.join(', ')});
   }
 
   /// "pays back in 9 rounds", "pays back in 1 round", or
   /// "pays back in more than 60 rounds".
   static String when(UpgradePayback p) {
     final n = p.shownRounds;
-    if (n == null) return 'pays back in more than ${UpgradePayback.shownUpTo} rounds';
-    return 'pays back in $n ${n == 1 ? 'round' : 'rounds'}';
+    if (n == null) return tr('paybackText:moreThan', args: {'max': UpgradePayback.shownUpTo});
+    return tr('paybackText:paysBack', count: n);
   }
 
   /// The hint on how good it is.
   static String toneWord(PaybackTone t) => switch (t) {
-        PaybackTone.good => 'good',
-        PaybackTone.ok => 'ok',
-        PaybackTone.slow => 'slow',
+        PaybackTone.good => tr('paybackText:toneGood'),
+        PaybackTone.ok => tr('paybackText:toneOk'),
+        PaybackTone.slow => tr('paybackText:toneSlow'),
       };
 
   /// A short form for a small tile: "back in 9 rounds".
   static String tile(UpgradePayback p) {
     final n = p.shownRounds;
-    if (n == null) return 'back in ${UpgradePayback.shownUpTo}+ rounds';
-    return 'back in $n ${n == 1 ? 'round' : 'rounds'}';
+    if (n == null) return tr('paybackText:tileMoreThan', args: {'max': UpgradePayback.shownUpTo});
+    return tr('paybackText:tileBackIn', count: n);
   }
 
   /// The colour of the hint on the dark 3D panel and on the light 2D panel.
@@ -77,9 +78,9 @@ class UpgradePaybackLine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Upgrade: ${UpgradePaybackText.gain(p)}',
+        Text(context.t('upgradePaybackView:upgrade', args: {'gain': UpgradePaybackText.gain(p)}),
             key: const ValueKey('upgradeGain'), style: TextStyle(color: base, fontSize: 12.5, height: 1.3)),
-        Text('${UpgradePaybackText.when(p)} · ${UpgradePaybackText.toneWord(p.tone)}',
+        Text(context.t('upgradePaybackView:whenTone', args: {'when': UpgradePaybackText.when(p), 'tone': UpgradePaybackText.toneWord(p.tone)}),
             key: const ValueKey('upgradeWhen'),
             style: TextStyle(color: color, fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w700)),
       ],

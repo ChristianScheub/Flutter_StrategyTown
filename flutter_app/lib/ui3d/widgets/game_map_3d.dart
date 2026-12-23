@@ -26,6 +26,7 @@ import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/building_eras.dart';
 import '../render/by_identity.dart';
 import '../render/land_signs.dart';
 import '../render/territory_view.dart';
@@ -52,6 +53,7 @@ import '../render/terrain_renderer.dart';
 import '../render/water_fx.dart';
 import '../troops/troop.dart' show troopName;
 import 'mini_map_3d.dart';
+import '../../l10n/app_texts.dart';
 
 /// The map drawn as a tilted 3D landscape.
 ///
@@ -165,6 +167,9 @@ class GameMap3D extends StatefulWidget {
   /// The factions of the scenario (the colours of their land on the mini map); null: none.
   final FactionView? factions;
 
+  /// The eras the buildings are drawn in (each owner's).
+  final BuildingEras eras;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -213,6 +218,7 @@ class GameMap3D extends StatefulWidget {
     this.defense,
     this.eventMarks,
     this.factions,
+    this.eras = BuildingEras.none,
   });
 
   /// The 3D map with everything [map] was given.
@@ -288,6 +294,7 @@ class GameMap3D extends StatefulWidget {
         defense: defense,
         eventMarks: eventMarks ?? map.eventMarks,
         factions: factions,
+        eras: map.eras,
       );
 
   @override
@@ -1226,28 +1233,28 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('What do you want to select?'),
+        title: Text(context.t('tapDispatcher:title')),
         content: SizedBox(
           width: 340,
           child: ListView(
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type), b.displayName, 'Building', () => widget.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.displayName, context.t('tapDispatcher:building'), () => widget.onBuildingTap(b.id)),
               // The largest troops first.
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)
                   for (final u in list)
-                    row(context, ModelIcon.unit(u.type), u.spec.name, 'Unit', () => widget.onUnitTap(u.id))
+                    row(context, ModelIcon.unit(u.type), u.spec.name, context.t('tapDispatcher:unit'), () => widget.onUnitTap(u.id))
                 else if (list.length == 1)
-                  row(context, ModelIcon.unit(type), list.single.spec.name, 'Unit', () => widget.onUnitTap(list.single.id))
+                  row(context, ModelIcon.unit(type), list.single.spec.name, context.t('tapDispatcher:unit'), () => widget.onUnitTap(list.single.id))
                 else
-                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}', 'Troop',
+                  row(context, ModelIcon.unit(type), '${list.length} ${troopName(type, list.length)}', context.t('tapDispatcher:troop'),
                       () => onTroop(position, type),
-                      note: '${list.where((u) => u.canAct).length} of ${list.length} ready'),
+                      note: context.t('tapDispatcher:ready', args: {'ready': list.where((u) => u.canAct).length, 'total': list.length})),
               for (final u in aboard)
-                row(context, ModelIcon.unit(u.type), u.spec.name, 'On board', () => widget.onUnitTap(u.id)),
+                row(context, ModelIcon.unit(u.type), u.spec.name, context.t('tapDispatcher:onBoard'), () => widget.onUnitTap(u.id)),
             ],
           ),
         ),
@@ -1259,12 +1266,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               Navigator.of(context).pop();
               widget.onTileTap(position);
             },
-            child: const Text('Just the tile'),
+            child: Text(context.t('tapDispatcher:justTile')),
           ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(minimumSize: const Size(96, HudStyle.touch)),
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(context.t('common:cancel')),
           ),
         ],
       ),
@@ -1344,12 +1351,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (_failure != null) {
-      return const ColoredBox(
+      return ColoredBox(
         color: Colors.black,
         child: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
-            child: Text('This device cannot show the 3D map.',
+            child: Text(context.t('gameMap3d:noWebgl'),
                 textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
           ),
         ),
@@ -1549,6 +1556,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                             ),
                             colors: ownerColors,
                             models: _models,
+                            eras: widget.eras,
                             clock: _clock,
                             devicePixelRatio: dpr,
                             water: water,
@@ -1583,7 +1591,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        'Position: (${_camera.centerTile.$1}, ${_camera.centerTile.$2})',
+                        context.t('sceneMapControls:position', args: {'x': _camera.centerTile.$1, 'y': _camera.centerTile.$2}),
                         style: const TextStyle(color: Colors.white),
                       ),
                     ),
@@ -1606,9 +1614,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _zoomButton(Icons.add, 'Zoom in', 1.25),
+                          _zoomButton(Icons.add, context.t('sceneMapControls:zoomIn'), 1.25),
                           const SizedBox(height: 8),
-                          _zoomButton(Icons.remove, 'Zoom out', 0.8),
+                          _zoomButton(Icons.remove, context.t('sceneMapControls:zoomOut'), 0.8),
                         ],
                       ),
                     ),

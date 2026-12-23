@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../services/auto_harvest/auto_harvest_provider.dart';
 import '../../services/auto_upgrade/auto_upgrade_provider.dart';
@@ -98,36 +99,48 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           AutopilotArea.rotation => rotation.enabled,
           AutopilotArea.combat => combatOn,
         };
-    String status(AutopilotArea a) {
-      if (!AutopilotHub.available(a)) return 'Coming soon';
-      if (!isOn(a)) return 'Off';
-      return s.paused ? 'Paused' : 'On';
+    // The status word and whether it is "On" (the area works now), kept apart so that no text is compared.
+    ({String text, bool on}) status(AutopilotArea a) {
+      if (!AutopilotHub.available(a)) return (text: context.t('autopilotHub:comingSoon'), on: false);
+      if (!isOn(a)) return (text: context.t('autopilotHub:off'), on: false);
+      return s.paused ? (text: context.t('autopilotHub:paused'), on: false) : (text: context.t('autopilotHub:on'), on: true);
     }
 
     String summary(AutopilotArea a) {
       switch (a) {
         case AutopilotArea.workers:
           final parts = [
-            for (final e in {'Farmers': UnitType.farmer, 'Lumberjacks': UnitType.lumberjack, 'Miners': UnitType.miner}.entries)
-              if (workers.modeOf(e.value) != WorkerMode.off) '${e.key}: ${workers.modeOf(e.value).label.toLowerCase()}',
+            for (final e in {
+              context.t('autopilotHub:farmers'): UnitType.farmer,
+              context.t('autopilotHub:lumberjacks'): UnitType.lumberjack,
+              context.t('autopilotHub:miners'): UnitType.miner,
+            }.entries)
+              if (workers.modeOf(e.value) != WorkerMode.off)
+                context.t('autopilotHub:workerMode', args: {'kind': e.key, 'mode': context.t('workerMode:${workers.modeOf(e.value).name}.inSentence')}),
           ];
-          return parts.isEmpty ? 'Nothing on yet. Start here.' : parts.join(' · ');
+          return parts.isEmpty ? context.t('autopilotHub:nothingOn') : parts.join(' · ');
         case AutopilotArea.research:
-          return research.enabled ? research.goal.label : 'Every free university researches by itself';
+          return research.enabled ? research.goal.label : context.t('autopilotHub:researchSelf');
         case AutopilotArea.architects:
           final n = ref.watch(architectAutopilotProvider).jobCount;
-          return n == 0 ? 'Plan buildings per city' : '$n planned ${n == 1 ? 'job' : 'jobs'}';
+          return n == 0 ? context.t('autopilotHub:architectsNone') : context.t('autopilotHub:plannedJobs', count: n);
         case AutopilotArea.training:
           final n = training.lineCount;
-          return n == 0 ? 'Queue units per city' : '$n training ${n == 1 ? 'line' : 'lines'}';
+          return n == 0 ? context.t('autopilotHub:trainingNone') : context.t('autopilotHub:trainingLines', count: n);
         case AutopilotArea.combat:
-          return combatOn ? combat.report ?? 'Hard tactics at turn start' : 'Move and fight with Hard tactics';
+          return combatOn ? combat.report ?? context.t('autopilotHub:combatHard') : context.t('autopilotHub:combatOff');
         case AutopilotArea.rotation:
-          return rotation.enabled ? 'Retreat below ${rotation.retreatBelow} %' : 'Wounded fighters heal in the city';
+          return rotation.enabled
+              ? context.t('autopilotHub:retreatBelow', args: {'percent': rotation.retreatBelow})
+              : context.t('autopilotHub:rotationOff');
         case AutopilotArea.repair:
-          return repair.enabled ? 'Repairs itself: ${repair.scope.label.toLowerCase()}' : 'Buildings repair themselves';
+          return repair.enabled
+              ? context.t('autopilotHub:repairsItself', args: {'scope': context.t('repairScope:${repair.scope.name}.inSentence')})
+              : context.t('autopilotHub:repairOff');
         case AutopilotArea.upgrades:
-          return upgrades.isOn ? '${upgrades.types.length} building types, back in ${upgrades.maxPayback} rounds' : 'Raise farms, mines and camps';
+          return upgrades.isOn
+              ? context.t('autopilotHub:upgradesBack', args: {'types': upgrades.types.length, 'rounds': upgrades.maxPayback})
+              : context.t('autopilotHub:upgradesOff');
       }
     }
 
@@ -159,20 +172,21 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
             child: Row(children: [
               Expanded(
                 child: Text(
-                  s.paused ? 'Everything is paused.' : 'The autopilot acts for you on your turn.',
+                  s.paused ? context.t('autopilotHub:pausedAll') : context.t('autopilotHub:actsForYou'),
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700),
                 ),
               ),
               HudPill(
                 key: const ValueKey('hubStopAll'),
-                label: s.paused ? 'Resume all' : 'Stop all',
+                label: s.paused ? context.t('autopilotHub:resumeAll') : context.t('autopilotHub:stopAll'),
                 selected: s.paused,
                 onTap: () => hub.update(s.withPaused(!s.paused)),
               ),
             ]),
           ),
           const SizedBox(height: 4),
-          const Text('Areas', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+          Text(context.t('autopilotHub:areas'),
+              style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
           const SizedBox(height: 6),
           for (final a in AutopilotArea.values)
             InkWell(
@@ -193,13 +207,13 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: status(a) == 'On' ? const Color(0x33E3C27E) : Colors.transparent,
+                      color: status(a).on ? const Color(0x33E3C27E) : Colors.transparent,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: status(a) == 'On' ? HudStyle.gold : HudStyle.rim),
+                      border: Border.all(color: status(a).on ? HudStyle.gold : HudStyle.rim),
                     ),
-                    child: Text(status(a).toUpperCase(),
+                    child: Text(status(a).text.toUpperCase(),
                         style: TextStyle(
-                            color: status(a) == 'On' ? HudStyle.gold : HudStyle.muted,
+                            color: status(a).on ? HudStyle.gold : HudStyle.muted,
                             fontSize: 12,
                             fontWeight: FontWeight.w800)),
                   ),
@@ -209,12 +223,12 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
               ),
             ),
           const SizedBox(height: 8),
-          const Text('Who gets the money first',
-              style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
+          Text(context.t('autopilotHub:moneyFirst'),
+              style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
           const SizedBox(height: 4),
-          const Text(
-            'When there is not enough for everything, the areas are served from the top. Move one up or down.',
-            style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
+          Text(
+            context.t('autopilotHub:moneyHint'),
+            style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
           ),
           const SizedBox(height: 8),
           for (final a in s.order)
@@ -230,14 +244,14 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
                 Expanded(child: Text(a.label, style: const TextStyle(color: HudStyle.text))),
                 IconButton(
                   key: ValueKey('hubUp-${a.name}'),
-                  tooltip: 'Earlier',
+                  tooltip: context.t('autopilotHub:earlier'),
                   constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
                   icon: const Icon(Icons.arrow_upward, size: 20),
                   onPressed: s.rankOf(a) == 0 ? null : () => hub.update(s.moved(a, -1)),
                 ),
                 IconButton(
                   key: ValueKey('hubDown-${a.name}'),
-                  tooltip: 'Later',
+                  tooltip: context.t('autopilotHub:later'),
                   constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
                   icon: const Icon(Icons.arrow_downward, size: 20),
                   onPressed: s.rankOf(a) == s.order.length - 1 ? null : () => hub.update(s.moved(a, 1)),
@@ -248,7 +262,7 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
 
     final shownFull = s.mode == ControlMode.full || _draftFull;
     return HudWindow(
-      title: 'Autopilot',
+      title: context.t('autopilotHub:title'),
       child: ListView(
         key: const ValueKey('autopilotHub'),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
@@ -258,13 +272,12 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
               key: const ValueKey('hubHint'),
               accent: HudStyle.gold,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Three ways to play', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 15)),
+                Text(context.t('autopilotHub:threeWays'),
+                    style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 15)),
                 const SizedBox(height: 6),
-                const Text(
-                  'Manual: everything by hand.\n'
-                  'Selective: you switch single areas on (workers, research, building, training, …); the rest stays yours.\n'
-                  'Full: the game\'s computer player plays your side and tells you what it did, every few rounds.',
-                  style: TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.4),
+                Text(
+                  context.t('autopilotHub:waysText'),
+                  style: const TextStyle(color: HudStyle.text, fontSize: 13.5, height: 1.4),
                 ),
                 const SizedBox(height: 6),
                 Align(
@@ -275,7 +288,7 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
                       SettingsService.saveCoachSeen('autopilot');
                       setState(() => _hint = false);
                     },
-                    child: const Text('Understood'),
+                    child: Text(context.t('autopilotHub:understood')),
                   ),
                 ),
               ]),
@@ -301,8 +314,7 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
         return;
       }
       if (s.mode == ControlMode.selective && m == ControlMode.manual && areasOn(ref) > 0) {
-        final ok = await _confirm('Stop all areas?',
-            'Everything is by hand again. Your areas stay as you set them, paused; choose Selective to bring them back.');
+        final ok = await _confirm(context.t('autopilotHub:stopAreasTitle'), context.t('autopilotHub:stopAreasBody'));
         if (ok != true) return;
         hub.update(s.withMode(m));
         setState(() => _draftFull = false);
@@ -310,10 +322,10 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
       }
       if (s.mode == ControlMode.full) {
         final ok = await _confirm(
-            'Take over?',
+            context.t('autopilotHub:takeOverTitle'),
             m == ControlMode.manual
-                ? 'The computer player stops playing your side. Everything is by hand again; your areas stay as they were, paused.'
-                : 'The computer player stops playing your side. The areas you switched on work again.');
+                ? context.t('autopilotHub:takeOverManualBody')
+                : context.t('autopilotHub:takeOverSelectiveBody'));
         if (ok != true) return;
         modeRunner.takeOver(m);
       } else {
@@ -343,20 +355,22 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
             title: Text(title),
             content: Text(text),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-              FilledButton(key: const ValueKey('hubConfirmYes'), onPressed: () => Navigator.pop(context, true), child: const Text('Yes')),
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.t('common:cancel'))),
+              FilledButton(
+                  key: const ValueKey('hubConfirmYes'),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(context.t('autopilotHub:yes'))),
             ],
           ),
         ),
       );
 
   List<Widget> _manualPanel() => [
-        const HudCard(
+        HudCard(
           accent: HudStyle.muted,
           child: Text(
-            'You play by hand. Nothing happens by itself and all autopilot areas are paused. '
-            'Choose Selective to hand single jobs to the autopilot, or Full to let the game\'s computer player play your side.',
-            key: ValueKey('hubManualText'),
+            context.t('autopilotHub:manualText'),
+            key: const ValueKey('hubManualText'),
             style: TextStyle(color: HudStyle.text, fontSize: 13),
           ),
         ),
@@ -377,15 +391,12 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
       HudCard(
         accent: playing ? HudStyle.good : HudStyle.gold,
         child: Text(
-          playing
-              ? 'The computer player is playing your side. You read what it did each round and confirm it, or take over.'
-              : 'The game\'s own computer player plays your side, with the logic of the computer opponents. '
-                  'It plays until you take over. Choose its level and style, then hand over.',
+          playing ? context.t('autopilotHub:fullPlaying') : context.t('autopilotHub:fullNotPlaying'),
           key: const ValueKey('hubFullText'),
           style: const TextStyle(color: HudStyle.text, fontSize: 13),
         ),
       ),
-      heading('Level'),
+      heading(context.t('autopilotHub:level')),
       for (final i in levels)
         InkWell(
           key: ValueKey('fullLevel-${i.level.name}'),
@@ -407,10 +418,10 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
             ]),
           ),
         ),
-      heading('Character'),
+      heading(context.t('autopilotHub:character')),
       if (!allowsStyle)
-        const Text('The Adaptive AI adapts its style by itself.',
-            key: ValueKey('fullNoStyle'), style: TextStyle(color: HudStyle.muted, fontSize: 12.5))
+        Text(context.t('autopilotHub:adaptiveStyle'),
+            key: const ValueKey('fullNoStyle'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5))
       else
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final st in PlayStyle.all)
@@ -423,11 +434,13 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
                   : full.copyWith(doctrine: st.doctrine))),
             ),
         ]),
-      heading('Hand back'),
+      heading(context.t('autopilotHub:handBack')),
       Row(children: [
         Expanded(
           child: Text(
-            full.handBack == null ? 'Never: it plays until you take over.' : 'You play again from round ${full.handBack}.',
+            full.handBack == null
+                ? context.t('autopilotHub:handBackNever')
+                : context.t('autopilotHub:handBackRound', args: {'round': full.handBack!}),
             key: const ValueKey('fullHandBackText'),
             style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
           ),
@@ -453,26 +466,26 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           },
         ),
       ]),
-      heading('Ask me again every'),
+      heading(context.t('autopilotHub:askEvery')),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final n in FullSettings.askChoices)
           HudPill(
             key: ValueKey('fullAsk-$n'),
-            label: '$n rounds',
+            label: context.t('autopilotHub:askRounds', count: n),
             selected: full.askEvery == n,
             onTap: () => hub.update(s.withFull(full.copyWith(askEvery: n))),
           ),
       ]),
-      const Padding(
-        padding: EdgeInsets.only(top: 6),
-        child: Text('When you let rounds run, they play without notices; after this many you read what happened.',
-            key: ValueKey('fullAskText'), style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(context.t('autopilotHub:askText'),
+            key: const ValueKey('fullAskText'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
       ),
       if (modeRunner.history.isNotEmpty) ...[
         const SizedBox(height: 10),
         HudPill(
           key: const ValueKey('fullHistory'),
-          label: 'History of the rounds played for you',
+          label: context.t('autopilotHub:history'),
           selected: false,
           onTap: () => RoundHistorySheet.show(context),
         ),
@@ -481,11 +494,10 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
       if (!playing)
         HudPill(
           key: const ValueKey('fullHandOver'),
-          label: 'Hand over',
+          label: context.t('autopilotHub:handOver'),
           selected: true,
           onTap: () async {
-            final ok = await _confirm('Hand over your side?',
-                'The computer player plays your side from now on, until you take over. Your areas rest meanwhile and come back in Selective.');
+            final ok = await _confirm(context.t('autopilotHub:handOverTitle'), context.t('autopilotHub:handOverBody'));
             if (ok != true) return;
             modeRunner.handOver(full);
             setState(() => _draftFull = false);
@@ -495,19 +507,19 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
       else
         HudPill(
           key: const ValueKey('fullTakeOver'),
-          label: 'Take over',
+          label: context.t('autopilotHub:takeOver'),
           selected: false,
           onTap: () async {
-            final ok = await _confirm('Take over?', 'The computer player stops playing your side. You play by hand again.');
+            final ok = await _confirm(context.t('autopilotHub:takeOverTitle'), context.t('autopilotHub:takeOverBody'));
             if (ok != true) return;
             modeRunner.takeOver(ControlMode.manual);
             setState(() => _draftFull = false);
           },
         ),
       const SizedBox(height: 6),
-      const Text(
-        'Your areas are paused while the computer player plays; they come back when you switch to Selective.',
-        style: TextStyle(color: HudStyle.muted, fontSize: 12.5),
+      Text(
+        context.t('autopilotHub:pausedWhilePlaying'),
+        style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
       ),
     ];
   }

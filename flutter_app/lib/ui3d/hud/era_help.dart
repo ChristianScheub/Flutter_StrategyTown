@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 
 /// A first-time hint: "Tip", a title, a text, and "Understood". It stays until
@@ -25,7 +26,7 @@ class CoachCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(color: HudStyle.gold, borderRadius: BorderRadius.circular(12)),
-                child: const Text('Tip', style: TextStyle(color: Color(0xFF241A08), fontSize: 13, fontWeight: FontWeight.w800)),
+                child: Text(context.t('eraHelp:tip'), style: const TextStyle(color: Color(0xFF241A08), fontSize: 13, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 10),
               Flexible(child: Text(title, style: const TextStyle(color: HudStyle.text, fontSize: 17, fontWeight: FontWeight.w800))),
@@ -34,8 +35,8 @@ class CoachCard extends StatelessWidget {
             Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 14, height: 1.3)),
             const SizedBox(height: 8),
             Row(children: [
-              const Expanded(
-                  child: Text('Stays until you tap. The words are explained under ?.',
+              Expanded(
+                  child: Text(context.t('eraHelp:stays'),
                       style: TextStyle(color: HudStyle.muted, fontSize: 12))),
               const SizedBox(width: 8),
               FilledButton(
@@ -46,7 +47,7 @@ class CoachCard extends StatelessWidget {
                     minimumSize: const Size(0, HudStyle.touch),
                     shape: const StadiumBorder()),
                 onPressed: onUnderstood,
-                child: const Text('Understood', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: Text(context.t('eraHelp:understood'), style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ]),
           ]),
@@ -63,9 +64,8 @@ class EraCoach extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CoachCard(
-        title: 'Your era',
-        text: '$roman is your era, and next to it your research runs. A tap opens the research tree, '
-            'the arrow \u25be compares eras with the rivals and opens military mastery.',
+        title: context.t('eraHelp:coachTitle'),
+        text: context.t('eraHelp:coachText', args: {'roman': roman}),
         onUnderstood: onUnderstood,
       );
 }
@@ -84,25 +84,38 @@ abstract final class EraHelp {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 6, 0),
                 child: Row(children: [
-                  const Expanded(
-                      child: Text('What the words mean',
+                  Expanded(
+                      child: Text(context.t('eraHelp:title'),
                           style: TextStyle(color: HudStyle.text, fontSize: 20, fontWeight: FontWeight.w800))),
-                  IconButton(icon: const Icon(Icons.close), tooltip: 'Close', onPressed: () => Navigator.of(dialogContext).pop()),
+                  IconButton(icon: const Icon(Icons.close), tooltip: context.t('common:close'), onPressed: () => Navigator.of(dialogContext).pop()),
                 ]),
               ),
               Flexible(
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), shrinkWrap: true, children: [
-                  _item('Era',
-                      '${EraRules.eras.length} eras: ${EraRules.eras.map((e) => '${e.roman} ${e.name}').join(', ')}. Your era is the highest one that is open to you. A later era takes longer to research. One technology of the ${EraRules.eras.last.name} costs less than one of the ${EraRules.info(EraRules.eras.last.number - 1).name}, but the era holds many more of them.'),
-                  _item('Gate',
-                      'The next era opens when ${(TechTree.eraProgress * 100).round()} % of the technologies of your era are researched and its key technology too.'),
-                  _item('Catch-up (seen: −30 %)',
-                      'A technology that a rival you can see already knows takes ${(EraRules.rivalShare * 100).round()} % less time, one an ally knows ${(EraRules.allyShare * 100).round()} % less, but never less than ${EraRules.minTurns} rounds. The cost stays.'),
-                  _item('Era gap',
-                      'In your own city you defend better against an attacker from a later era: one defence point per era, up to ${EraRules.gapDefenceMax}.'),
-                  _item('Trading a technology',
-                      'One technology per deal, of your era or an earlier one, and the receiver needs a library. Between a person and a computer player one trade in ${EraRules.humanWindow} rounds, between two computer players one in ${EraRules.aiWindow}. A bought technology cannot be sold on for ${EraRules.resaleBan} rounds.'),
-                  _item('R', 'Rounds.'),
+                  _item(context.t('eraHelp:itemEra'),
+                      context.t('eraHelp:eraText', args: {
+                        'count': EraRules.eras.length,
+                        'list': EraRules.eras.map((e) => '${e.roman} ${e.name}').join(', '),
+                        'last': EraRules.eras.last.name,
+                        'prev': EraRules.info(EraRules.eras.last.number - 1).name,
+                      })),
+                  _item(context.t('eraHelp:itemGate'),
+                      context.t('eraHelp:gateText', args: {'percent': (TechTree.eraProgress * 100).round()})),
+                  _item(context.t('eraHelp:itemCatchUp'),
+                      context.t('eraHelp:catchUpText', count: EraRules.minTurns, args: {
+                        'rival': (EraRules.rivalShare * 100).round(),
+                        'ally': (EraRules.allyShare * 100).round(),
+                        'count': EraRules.minTurns,
+                      })),
+                  _item(context.t('eraHelp:itemGap'),
+                      context.t('eraHelp:gapText', args: {'max': EraRules.gapDefenceMax})),
+                  _item(context.t('eraHelp:itemTrade'),
+                      context.t('eraHelp:tradeText', args: {
+                        'human': EraRules.humanWindow,
+                        'ai': EraRules.aiWindow,
+                        'resale': EraRules.resaleBan,
+                      })),
+                  _item(context.t('eraHelp:itemRound'), context.t('eraHelp:roundText')),
                 ]),
               ),
             ]),

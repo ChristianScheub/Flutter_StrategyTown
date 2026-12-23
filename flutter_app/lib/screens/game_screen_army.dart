@@ -164,36 +164,40 @@ extension _ArmyCommand on _GameScreenState {
                   final city = CityArea.of(state).cityAt(need.focus);
                   final cityName = city == null ? tileText(need.focus) : CityArea.of(state).nameOf(city.id);
                   final when = need.guardRounds == 0
-                      ? 'It gets there this turn.'
+                      ? context.t('gameScreenArmy:guardThisTurn')
                       : need.guardRounds == 1
-                          ? 'It walks part of the way now and gets there next turn.'
-                          : 'It walks part of the way now and gets there in about ${need.guardRounds} turns.';
+                          ? context.t('gameScreenArmy:guardNextTurn')
+                          : context.t('gameScreenArmy:guardTurns', args: {'count': '${need.guardRounds}'});
                   // The enemy moves before the guard's next turn.
                   final late = need.guardRounds != 0;
                   final yes = await showDialog<bool>(
                     context: _dialogContext,
                     builder: (c) => AlertDialog(
                       key: const ValueKey('guard-dialog'),
-                      title: Text('Send ${unit.spec.name} to $cityName?'),
+                      title: Text(c.t('gameScreenArmy:guardTitle', args: {'name': unit.spec.name, 'city': cityName})),
                       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('The nearest ${unit.spec.name} is ${unit.position.manhattanDistance(need.focus)} tiles away. $when'),
+                        Text(c.t('gameScreenArmy:guardBody', args: {
+                          'name': unit.spec.name,
+                          'distance': unit.position.manhattanDistance(need.focus),
+                          'when': when,
+                        })),
                         if (late) ...[
                           const SizedBox(height: 12),
-                          const Row(children: [
+                          Row(children: [
                             Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFFFB020)),
                             SizedBox(width: 6),
                             Expanded(
-                                child: Text('The enemy may get there first.',
+                                child: Text(c.t('gameScreenArmy:enemyFirst'),
                                     style: TextStyle(color: Color(0xFFFFB020), fontWeight: FontWeight.w700))),
                           ]),
                         ],
                       ]),
                       actions: [
-                        TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+                        TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(c.t('common:cancel'))),
                         FilledButton(
                             key: const ValueKey('guard-confirm'),
                             onPressed: () => Navigator.of(c).pop(true),
-                            child: const Text('Send')),
+                            child: Text(c.t('gameScreenArmy:send'))),
                       ],
                     ),
                   );
@@ -313,10 +317,11 @@ extension _ArmyCommand on _GameScreenState {
           const Icon(Icons.water_rounded, size: 18, color: HudStyle.gold),
           const SizedBox(width: 8),
           Flexible(
-            child: Text('Tap a lit water tile for the ${water.$2 == BuildingType.dam ? 'dam' : 'sea barrier'}',
+            child: Text(context.t('gameScreenArmy:tapWaterTile', args: {
+                  'what': water.$2 == BuildingType.dam ? context.t('gameScreenArmy:dam') : context.t('gameScreenArmy:seaBarrier')}),
                 style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
           ),
-          TextButton(onPressed: () => _update(() => _waterPick = null), child: const Text('Cancel')),
+          TextButton(onPressed: () => _update(() => _waterPick = null), child: Text(context.t('common:cancel'))),
         ]),
       );
     }
@@ -329,10 +334,10 @@ extension _ArmyCommand on _GameScreenState {
           const Icon(Icons.east, size: 18, color: HudStyle.gold),
           const SizedBox(width: 8),
           Flexible(
-            child: Text('Tap where ${pick.length} ${pick.length == 1 ? 'unit marches' : 'units march'}',
+            child: Text(context.t('gameScreenArmy:tapWhere', count: pick.length),
                 style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
           ),
-          TextButton(onPressed: () => _update(() => _marchPick = null), child: const Text('Cancel')),
+          TextButton(onPressed: () => _update(() => _marchPick = null), child: Text(context.t('common:cancel'))),
         ]),
       );
     }
@@ -414,7 +419,7 @@ extension _ArmyCommand on _GameScreenState {
     final lead = MarchService.pacer(units, state: state) ?? units.firstOrNull;
     final goal = lead == null ? null : MarchService.destinationFor(state, lead, position, lead.position);
     if (goal == null) {
-      _say(lead == null ? 'These units are gone.' : 'They cannot march onto that tile.');
+      _say(lead == null ? context.t('gameScreenArmy:unitsGone') : context.t('gameScreenArmy:cannotMarchTile'));
       if (lead == null) _update(() => _marchPick = null);
       return true;
     }
@@ -449,16 +454,16 @@ extension _ArmyCommand on _GameScreenState {
     final now = ref.read(gameStateProvider);
     final me = asked.currentPlayerId;
     if (now.currentPlayerId != me || now.turn != asked.turn) {
-      _say('The situation changed: nothing was offered.');
+      _say(context.t('gameScreenArmy:situationNothingOffered'));
       return;
     }
     final name = now.playerManager.getPlayer(owner)?.name ?? owner;
     final result = ref.read(gameControllerProvider).dispatch(Propose(me, owner, ProposalKind.deal, BorderPrompt.passageTerms));
     _say(result.ok
-        ? 'You offered $name a right of passage: ${DealRules.passageRounds} rounds, for both. No war was declared.'
+        ? context.t('gameScreenArmy:passageOffered', args: {'name': name, 'rounds': DealRules.passageRounds})
         : result.error == ActionError.alreadyProposed
-            ? 'Your offer to $name is still open.'
-            : 'The offer could not be made.');
+            ? context.t('gameScreenArmy:offerOpen', args: {'name': name})
+            : context.t('gameScreenArmy:offerFailed'));
   }
 
   /// The covert move of the units [chosen] to [position] (the answer "Go covert" of the border question): `MoveUnit(covert: true)` for each, no war.
@@ -468,7 +473,7 @@ extension _ArmyCommand on _GameScreenState {
     final now = ref.read(gameStateProvider);
     final me = asked.currentPlayerId;
     if (now.currentPlayerId != me || now.turn != asked.turn) {
-      _say('The situation changed: nothing was sent.');
+      _say(context.t('gameScreenArmy:situationNothingSent'));
       return;
     }
     var moved = 0;
@@ -476,10 +481,10 @@ extension _ArmyCommand on _GameScreenState {
       if (ref.read(gameControllerProvider).dispatch(MoveUnit(me, u.id, position, covert: true)).ok) moved++;
     }
     _say(moved == chosen.length
-        ? 'Covert move: no war was declared.'
+        ? context.t('gameScreenArmy:covertNoWar')
         : moved == 0
-            ? 'The covert move was refused.'
-            : '$moved of ${chosen.length} units went covert.');
+            ? context.t('gameScreenArmy:covertRefused')
+            : context.t('gameScreenArmy:covertSome', args: {'moved': moved, 'total': chosen.length}));
   }
 
   /// The question, then the wars and the move. After the answer the game is looked at again: when it moved on while the dialog
@@ -494,7 +499,7 @@ extension _ArmyCommand on _GameScreenState {
         needs: (now) => BorderPrompt.orderFor(now, [for (final u in chosen) ?GameState.unitById(now.units, u.id)], position)?.owners ?? const {});
     if (!declared || !mounted) return;
     if (asTroop) {
-      if (_moveTroop(position) == 0) _say('War is declared, but the troop did not get there.');
+      if (_moveTroop(position) == 0) _say(context.t('gameScreenArmy:warTroopNotThere'));
     } else {
       // The ordinary tap: attack, board or move, as the rules allow it now.
       ref.read(gameControllerProvider).selectTile(position);
@@ -539,7 +544,7 @@ extension _ArmyCommand on _GameScreenState {
       final me = asked.currentPlayerId;
       final again = now.currentPlayerId == me && now.turn == asked.turn ? needs(now) : const <String>{};
       if (again.length != owners.length || !again.containsAll(owners)) {
-        _say('The situation changed: nothing was declared.');
+        _say(context.t('gameScreenArmy:situationNothingDeclared'));
         return false;
       }
       String name(String id) => now.playerManager.getPlayer(id)?.name ?? id;
@@ -547,8 +552,10 @@ extension _ArmyCommand on _GameScreenState {
       final failed = result.failed;
       if (failed == null) return true;
       _say(result.declared.isEmpty
-          ? 'The war on ${name(failed)} could not be declared.'
-          : 'War declared on ${result.declared.map(name).join(' and ')}, but not on ${name(failed)}.');
+          ? context.t('gameScreenArmy:warFailed', args: {'name': name(failed)})
+          : context.t('gameScreenArmy:warPartly', args: {
+              'declared': result.declared.map(name).join(context.t('gameScreenArmy:and')),
+              'failed': name(failed)}));
       return false;
     } finally {
       _asking = false;
@@ -563,7 +570,7 @@ extension _ArmyCommand on _GameScreenState {
         ref.read(travelPickProvider) == unit.id || ref.read(sendBuildDraftProvider)?.unitId == unit.id;
     final declared = await _declareForOrder(asked, owners, goal,
         units: 1,
-        onNo: 'No war declared. Tap another destination, or cancel.',
+        onNo: context.t('gameScreenArmy:noWarTapAnother'),
         needs: (now) => stillWaiting() && GameState.unitById(now.units, unit.id) != null
             ? AutoTravelService.warOwners(now, [GameState.unitById(now.units, unit.id)!], goal)
             : const {});
@@ -656,7 +663,7 @@ extension _ArmyCommand on _GameScreenState {
 
   /// The names of [owners], "Rival 1 and Rival 2".
   String _namesOf(GameState state, Set<String> owners) =>
-      ([...owners]..sort()).map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
+      ([...owners]..sort()).map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(context.t('gameScreenArmy:and'));
 
   /// Gives the march: the units start at once with the actions they have. A way over the land of players at peace starts with the war
   /// question (the card stays while it is asked, and when it is answered with no).
@@ -676,7 +683,7 @@ extension _ArmyCommand on _GameScreenState {
         if (!declared || !mounted) return;
         state = ref.read(gameStateProvider);
         plan = _marchPlan(state, draft);
-        if (plan == null) _say('War is declared, but the march could not start.');
+        if (plan == null) _say(context.t('gameScreenArmy:warMarchNotStart'));
       }
     }
     _update(() => _march = null);
@@ -689,22 +696,28 @@ extension _ArmyCommand on _GameScreenState {
     final name = armyName(units);
     if (group == null) {
       _troopNotice(result.refused == null
-          ? 'They cannot march there.'
+          ? context.t('gameScreenArmy:cannotMarchThere')
           : TravelButton.refusalText(name, result.refused!));
       return;
     }
     final now = ref.read(gameStateProvider);
     final members = runner.marches[group] ?? const <String>[];
     final goal = result.destination!;
-    final left = result.units < units.length ? ' (${units.length - result.units} cannot go)' : '';
+    final left = result.units < units.length
+        ? context.t('gameScreenArmy:someCannotGo', args: {'count': units.length - result.units})
+        : '';
     if (members.isEmpty) {
-      _troopNotice('$name arrived at ${tileText(goal)}$left.');
+      _troopNotice(context.t('gameScreenArmy:arrivedAt', args: {'name': name, 'place': tileText(goal), 'left': left}));
     } else if (runner.stopOf(group) case final stop?) {
-      _troopNotice('${stop.text}$left');
+      _troopNotice(context.t('gameScreenArmy:stopped', args: {'text': stop.text, 'left': left}));
     } else {
       final turns = runner.marchRoute(now, group)?.turns;
-      _troopNotice('$name march to ${tileText(goal)}'
-          '${turns == null ? '' : ', about $turns ${turns == 1 ? 'turn' : 'turns'}'}$left.');
+      _troopNotice(context.t('gameScreenArmy:marchTo', args: {
+        'name': name,
+        'place': tileText(goal),
+        'about': turns == null ? '' : context.t('gameScreenArmy:aboutTurns', count: turns),
+        'left': left,
+      }));
     }
     // The troop stays selected where it went.
     final first = GameState.unitById(now.units, members.firstOrNull ?? units.first.id);
@@ -755,12 +768,12 @@ extension _ArmyCommand on _GameScreenState {
       goal: goal,
       turnsLeft: runner.marchRoute(state, group)?.turns,
       pace: kinds.length > 1 && pacer != null
-          ? 'Pace of the ${troopName(pacer.type, 2)}: ${pacer.maxActions} ${pacer.maxActions == 1 ? 'tile' : 'tiles'} a turn'
+          ? context.t('gameScreenArmy:pace', count: pacer.maxActions, args: {'troop': troopName(pacer.type, 2)})
           : null,
       stopped: runner.stopOf(group)?.reason,
       onStop: () {
         runner.cancelMarch(group);
-        _troopNotice('March ended: they stay here.');
+        _troopNotice(context.t('gameScreenArmy:marchEnded'));
       },
       onNewTarget: () => _startMarchPick([for (final u in members) u.id]),
       onPlanAttack: () => _update(() {
@@ -770,7 +783,7 @@ extension _ArmyCommand on _GameScreenState {
       onGoOn: () {
         runner.goOn(group);
         final stop = runner.stopOf(group);
-        _troopNotice(stop != null ? stop.text : 'They march on.');
+        _troopNotice(stop != null ? stop.text : context.t('gameScreenArmy:marchOn'));
       },
       onClose: () {
         _update(() => _troop = null);

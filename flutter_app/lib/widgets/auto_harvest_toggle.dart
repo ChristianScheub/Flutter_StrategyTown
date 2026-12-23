@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../ui3d/hud/hud_style.dart';
 
 import '../services/auto_harvest/auto_harvest_provider.dart';
@@ -32,12 +33,20 @@ class AutoHarvestToggle extends ConsumerStatefulWidget {
 class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
   ResourceType? _choice;
 
-  static const _names = {
-    ResourceType.wood: 'Wood',
-    ResourceType.stone: 'Stone',
-    ResourceType.iron: 'Iron',
-    ResourceType.food: 'Food',
-  };
+  static String _name(BuildContext context, ResourceType type) => switch (type) {
+        ResourceType.wood => context.t('autoHarvest:wood'),
+        ResourceType.stone => context.t('autoHarvest:stone'),
+        ResourceType.iron => context.t('autoHarvest:iron'),
+        ResourceType.food => context.t('autoHarvest:food'),
+      };
+
+  /// The resource as written inside a sentence (a language that keeps nouns capital says so in its texts).
+  static String _inSentence(BuildContext context, ResourceType type) => switch (type) {
+        ResourceType.wood => context.t('autoHarvest:inSentence.wood'),
+        ResourceType.stone => context.t('autoHarvest:inSentence.stone'),
+        ResourceType.iron => context.t('autoHarvest:inSentence.iron'),
+        ResourceType.food => context.t('autoHarvest:inSentence.food'),
+      };
 
   Widget _modeChip(BuildContext context, Unit unit) => _modeChipBody(context, ref, unit);
 
@@ -59,12 +68,12 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
         FilterChip(
           key: const ValueKey('auto-harvest'),
           avatar: Icon(Icons.autorenew, size: 18, color: on ? Colors.green.shade700 : null),
-          label: Text(on ? 'Auto-harvest on' : 'Auto-harvest'),
+          label: Text(on ? context.t('autoHarvest:chipOn') : context.t('autoHarvest:chipOff')),
           tooltip: HudStyle.hoverTip(
               context,
               on
-                  ? 'Harvests ${_names[chosen]!.toLowerCase()} by itself every turn. Tap to stop.'
-                  : 'Harvest ${_names[chosen]!.toLowerCase()} by itself every turn, walking on when a tile is empty'),
+                  ? context.t('autoHarvest:tipOn', args: {'resource': _inSentence(context, chosen)})
+                  : context.t('autoHarvest:tipOff', args: {'resource': _inSentence(context, chosen)})),
           selected: on,
           onSelected: (value) {
             if (value) {
@@ -79,7 +88,7 @@ class _AutoHarvestToggleState extends ConsumerState<AutoHarvestToggle> {
           for (final type in types)
             ChoiceChip(
               key: ValueKey('auto-harvest:${type.name}'),
-              label: Text('${Resource.resourceIcons[type] ?? ''} ${_names[type]}'),
+              label: Text('${Resource.resourceIcons[type] ?? ''} ${_name(context, type)}'),
               selected: chosen == type,
               onSelected: (_) {
                 setState(() => _choice = type);
@@ -97,9 +106,9 @@ Widget _modeChipBody(BuildContext context, WidgetRef ref, Unit unit) {
   final runner = ref.read(autoHarvestProvider);
   final mode = runner.unitMode(unit);
   final label = switch (mode) {
-    WorkerMode.harvest => 'Harvest',
-    WorkerMode.build => 'Build',
-    WorkerMode.off => 'By hand',
+    WorkerMode.harvest => context.t('autoHarvest:modeHarvest'),
+    WorkerMode.build => context.t('autoHarvest:modeBuild'),
+    WorkerMode.off => context.t('autoHarvest:modeByHand'),
   };
   final next = switch (mode) {
     WorkerMode.harvest => WorkerMode.build,
@@ -109,14 +118,19 @@ Widget _modeChipBody(BuildContext context, WidgetRef ref, Unit unit) {
   return ActionChip(
     key: const ValueKey('unit-autopilot'),
     avatar: Icon(Icons.engineering_outlined, size: 18, color: mode == WorkerMode.off ? null : Colors.green.shade700),
-    label: Text('Autopilot: $label${runner.orderOf(unit.id)?.auto == true ? ' · auto' : ''}'),
-    tooltip: HudStyle.hoverTip(context, 'Only this worker. Tap for: ${next == WorkerMode.off ? 'by hand' : next.label.toLowerCase()}'),
+    label: Text(context.t('autoHarvest:autopilotChip', args: {'mode': label}) +
+        (runner.orderOf(unit.id)?.auto == true ? context.t('autoHarvest:autoSuffix') : '')),
+    tooltip: HudStyle.hoverTip(
+        context,
+        context.t('autoHarvest:tipWorker', args: {
+          'next': next == WorkerMode.off ? context.t('autoHarvest:byHandInSentence') : context.t('workerMode:${next.name}.inSentence'),
+        })),
     onPressed: () {
       if (!runner.setUnitMode(unit.id, next)) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
             SnackBar(content: Text(ResearchRules.canBuild(runner.read(), unit.ownerID, WorkerAutopilot.buildingFor(unit.type)!)
-                ? 'No safe, free build site reachable on explored land within ${AutoHarvestService.searchRadii.last} steps.'
-                : 'Research this building first.')));
+                ? context.t('autoHarvest:noSite', args: {'steps': AutoHarvestService.searchRadii.last})
+                : context.t('autoHarvest:researchFirst'))));
       }
     },
   );

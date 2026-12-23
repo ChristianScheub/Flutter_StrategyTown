@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'era_chip.dart';
 import 'era_view.dart';
 import 'feel.dart';
@@ -31,12 +32,12 @@ class EraMoment {
     final ahead = rows.where((r) => r.era! > era);
     final level = rows.where((r) => r.era! == era);
     final text = ahead.isNotEmpty
-        ? '${names(ahead)} ${ahead.length == 1 ? 'is' : 'are'} ahead of you'
+        ? tr('eraMomentText:aheadOfYou', count: ahead.length, args: {'names': names(ahead)})
         : level.isNotEmpty
-            ? '${names(level)} ${level.length == 1 ? 'is' : 'are'} level'
+            ? tr('eraMomentText:isLevel', count: level.length, args: {'names': names(level)})
             : rows.isEmpty
-                ? 'Nobody else is in sight'
-                : 'You are the first';
+                ? tr('eraMomentText:nobodyInSight')
+                : tr('eraMomentText:youAreFirst');
     return EraMoment(era, state.turn, text);
   }
 }
@@ -102,7 +103,7 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
                   );
                 },
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('NEW ERA REACHED',
+                  Text(context.t('eraMoment:newEra'),
                       style: TextStyle(color: HudStyle.muted, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 2)),
                   const SizedBox(height: 14),
                   SizedBox(width: 130, height: 110, child: PopIn(duration: const Duration(milliseconds: 900), child: EraBadge(m.roman, size: 96, key: const ValueKey('eraStampNumeral')))),
@@ -111,10 +112,10 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: HudStyle.text, fontSize: 34, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
-                  Text('Round ${m.round} · ${m.standing}',
+                  Text(context.t('eraMoment:roundStanding', args: {'round': m.round, 'standing': m.standing}),
                       textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.muted, fontSize: 16)),
                   const SizedBox(height: 28),
-                  const Text('Tap to skip', style: TextStyle(color: HudStyle.muted, fontSize: 14)),
+                  Text(context.t('eraMoment:tapToSkip'), style: TextStyle(color: HudStyle.muted, fontSize: 14)),
                 ]),
               ),
             ),
@@ -195,9 +196,9 @@ class _EraBannerState extends State<EraBanner> {
           const SizedBox(width: 10),
           Flexible(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${m.name} reached',
+              Text(context.t('eraMoment:reached', args: {'name': m.name}),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
-              Text('Round ${m.round} · ${m.standing}',
+              Text(context.t('eraMoment:roundStanding', args: {'round': m.round, 'standing': m.standing}),
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ]),
           ),
@@ -210,17 +211,17 @@ class _EraBannerState extends State<EraBanner> {
                   minimumSize: const Size(0, HudStyle.touch),
                   shape: const StadiumBorder()),
               onPressed: widget.onGift,
-              child: const Text('Choose', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(context.t('eraMoment:choose'), style: TextStyle(fontWeight: FontWeight.w700)),
             )
           else if (widget.onReport != null)
             TextButton(
               key: const ValueKey('eraBannerReport'),
               onPressed: widget.onReport,
-              child: const Text('Round report', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+              child: Text(context.t('eraMoment:roundReport'), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
             ),
           IconButton(
             key: const ValueKey('eraBannerClose'),
-            tooltip: 'Close',
+            tooltip: context.t('common:close'),
             icon: const Icon(Icons.close, size: 20),
             onPressed: widget.onClose,
           ),
@@ -299,15 +300,15 @@ class _NoticeBannerState extends State<NoticeBanner> {
                 key: const ValueKey('noticeBannerShow'),
                 style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch)),
                 onPressed: widget.onShow,
-                child: const Text('Show', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+                child: Text(context.t('eraMoment:show'), style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
               ),
             if (widget.onReport != null)
               TextButton(
                 key: const ValueKey('noticeBannerReport'),
                 onPressed: widget.onReport,
-                child: const Text('Round report', style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+                child: Text(context.t('eraMoment:roundReport'), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
               ),
-            IconButton(tooltip: 'Close', icon: const Icon(Icons.close, size: 20), onPressed: widget.onClose),
+            IconButton(tooltip: context.t('common:close'), icon: const Icon(Icons.close, size: 20), onPressed: widget.onClose),
           ]),
         ),
       );

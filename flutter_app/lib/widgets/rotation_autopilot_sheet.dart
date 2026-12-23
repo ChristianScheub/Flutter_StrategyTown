@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_texts.dart';
 import '../services/autopilot/rotation_provider.dart';
 import '../services/autopilot/rotation_settings.dart';
 import '../ui3d/hud/hud_style.dart';
@@ -22,7 +23,7 @@ class RotationAutopilotSheet extends ConsumerWidget {
           child: Text(t, style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
         );
     return HudWindow(
-      title: 'Rotation',
+      title: context.t('rotation:title'),
       icon: Icons.healing_outlined,
       child: ListView(
         key: const ValueKey('rotationAutopilotSheet'),
@@ -33,40 +34,41 @@ class RotationAutopilotSheet extends ConsumerWidget {
             child: SwitchListTile(
               key: const ValueKey('rotationOn'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('Rotation autopilot', style: TextStyle(color: HudStyle.text)),
+              title: Text(context.t('rotation:autopilot'), style: const TextStyle(color: HudStyle.text)),
               subtitle: Text(
                   s.enabled
-                      ? '${runner.sent.length} ${runner.sent.length == 1 ? 'fighter is' : 'fighters are'} healing or on the way back.'
-                      : 'Wounded fighters walk to a city to heal and go back when they are well.',
+                      ? context.t('rotation:healing', count: runner.sent.length)
+                      : context.t('rotation:intro'),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               value: s.enabled,
               onChanged: (v) => runner.update(s.copyWith(enabled: v)),
             ),
           ),
           if (!s.enabled)
-            const Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Text('Switched off – your settings are kept.', style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(context.t('rotation:switchedOff'),
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ),
           Opacity(
             opacity: s.enabled ? 1 : 0.5,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              heading('Retreat below'),
+              heading(context.t('rotation:retreatBelow')),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final n in RotationSettings.retreatChoices)
                   HudPill(
                     key: ValueKey('rotationRetreat-$n'),
-                    label: '$n % health',
+                    label: context.t('rotation:percentHealth', args: {'n': n}),
                     selected: s.retreatBelow == n,
                     onTap: () => runner.update(s.copyWith(retreatBelow: n)),
                   ),
               ]),
-              heading('Go back at'),
+              heading(context.t('rotation:goBackAt')),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final n in RotationSettings.returnChoices)
                   HudPill(
                     key: ValueKey('rotationReturn-$n'),
-                    label: '$n % health',
+                    label: context.t('rotation:percentHealth', args: {'n': n}),
                     selected: s.returnAt == n,
                     onTap: () => runner.update(s.copyWith(returnAt: n)),
                   ),
@@ -74,15 +76,7 @@ class RotationAutopilotSheet extends ConsumerWidget {
             ]),
           ),
           const SizedBox(height: 8),
-          const HudHelp(
-            text: '• Fighters recover a fifth of their health a round in or next to one of your cities (soldiers also at a '
-                'barracks), half of that on the rest of a city\'s land, a quarter on your other land and nothing on the land of '
-                'another player, so a wounded fighter in the field is best brought back.\n'
-                '• The rotation sends a wounded fighter to the nearest city and sends it back to where it was when it is well.\n'
-                '• Your orders always win: a fighter with an order of yours, or one you move yourself, is left alone and '
-                'forgotten by the rotation.\n'
-                '• Commanders and workers are not part of it. What it did is in the round report.',
-          ),
+          HudHelp(text: context.t('rotation:help')),
         ],
       ),
     );

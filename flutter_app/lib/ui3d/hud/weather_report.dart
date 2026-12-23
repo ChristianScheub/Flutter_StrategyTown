@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 
@@ -33,23 +34,24 @@ abstract final class EventLook {
       };
 
   static String title(EventKind k, {bool mild = false}) => switch (k) {
-        EventKind.drought when mild => 'Mild drought',
-        EventKind.flood when mild => 'Storm surge',
-        EventKind.fog => 'Fog',
-        EventKind.rogueAi => 'Rogue AI',
+        EventKind.drought when mild => tr('weatherEvents:mildDrought'),
+        EventKind.flood when mild => tr('weatherEvents:stormSurge'),
+        EventKind.fog => tr('weatherEvents:fog'),
+        EventKind.rogueAi => tr('weatherEvents:rogueAi'),
         _ => k.label,
       };
 
   /// "Next round", "In 3 rounds".
-  static String when(int rounds) => rounds <= 1 ? 'Next round' : 'In $rounds rounds';
+  static String when(int rounds) =>
+      rounds <= 1 ? tr('weatherEvents:nextRound') : tr('weatherEvents:inRounds', args: {'rounds': rounds});
 
   /// The chance as the report words it: a high chance, not a promise.
   static String chance(EventForecast f) {
-    if (f.calledOff) return 'All clear: it will not come';
-    if (f.certain) return 'It is coming';
-    if (f.chance >= 0.6) return 'High chance';
-    if (f.chance >= 0.4) return 'Fair chance';
-    return 'Possible';
+    if (f.calledOff) return tr('weatherEvents:allClear');
+    if (f.certain) return tr('weatherEvents:itIsComing');
+    if (f.chance >= 0.6) return tr('weatherEvents:highChance');
+    if (f.chance >= 0.4) return tr('weatherEvents:fairChance');
+    return tr('weatherEvents:possible');
   }
 
   static Color chanceColor(EventForecast f) {
@@ -63,55 +65,58 @@ abstract final class EventLook {
     switch (f.kind) {
       case EventKind.drought:
         final cut = 100 - f.value;
-        final out = ['Food −$cut% for ${f.rounds} rounds on the farms near your capital'];
+        final out = [tr('weatherEventNumbers:droughtFood', args: {'cut': cut, 'rounds': f.rounds})];
         if (f.mild) {
-          out.add('Only a mild one: nothing spoils');
+          out.add(tr('weatherEventNumbers:mildNothingSpoils'));
         } else if (ResearchRules.hasLandmark(state, me, BuildingType.granary)) {
-          out.add('Your granary keeps the stock from spoiling');
+          out.add(tr('weatherEventNumbers:granaryKeeps'));
         } else {
           final spoil = EventRules.spoilEstimate(state, me);
-          out.add('${EventRules.spoilPercent}% of the food stock spoils: −${shortAmount(spoil)} food');
+          out.add(tr('weatherEventNumbers:droughtSpoil',
+              args: {'percent': EventRules.spoilPercent, 'amount': shortAmount(spoil)}));
         }
         if (!f.mild) {
-          out.add('The water along coasts and rivers falls back ${TerrainEvents.dryRounds} rounds: land bridges and fords appear, '
-              'boats on the seabed cannot sail until the water is back');
+          out.add(tr('weatherEventNumbers:waterFallsBack', args: {'rounds': TerrainEvents.dryRounds}));
         }
         return out;
       case EventKind.richHarvest:
-        return ['Food +${f.value - 100}% for ${f.rounds} rounds on the farms near your capital'];
+        return [tr('weatherEventNumbers:richHarvest', args: {'bonus': f.value - 100, 'rounds': f.rounds})];
       case EventKind.plague:
         return [
-          'Units round your biggest group lose ${f.value}% of their health once',
-          'No healing away from cities for ${f.rounds} rounds, cities do not grow',
+          tr('weatherEventNumbers:plagueHealth', args: {'percent': f.value}),
+          tr('weatherEventNumbers:plagueNoHealing', args: {'rounds': f.rounds}),
         ];
       case EventKind.flood:
         final plan = TerrainEvents.planFor(state, me, f.start);
         final impact = TerrainEvents.impactOf(state, me, plan);
         return [
-          '${f.mild ? 'The sea' : 'The rivers'} near your capital rise ${f.value} rings, one ring a round, then fall back: ${f.rounds} rounds in all',
-          '${plan.tiles.length} tiles of land go under water: boats may sail there, farms there yield nothing',
-          'Buildings in the water lose half their health, units caught are moved to dry land and lose half their health',
+          tr(f.mild ? 'weatherEventNumbers:floodSea' : 'weatherEventNumbers:floodRivers',
+              args: {'rings': f.value, 'rounds': f.rounds}),
+          tr('weatherEventNumbers:floodTiles', args: {'tiles': plan.tiles.length}),
+          tr('weatherEventNumbers:floodBuildings'),
           'Yours in the way: ${impact.farms} ${impact.farms == 1 ? 'farm' : 'farms'}, ${impact.buildings} '
               '${impact.buildings == 1 ? 'building' : 'buildings'}, ${impact.units} ${impact.units == 1 ? 'unit' : 'units'}',
-          'Afterwards fertile mud: +${((TerrainEvents.mudFactor - 1) * 100).round()}% food on drowned farmland for ${TerrainEvents.mudRounds} rounds',
+          tr('weatherEventNumbers:floodMud',
+              args: {'percent': ((TerrainEvents.mudFactor - 1) * 100).round(), 'rounds': TerrainEvents.mudRounds}),
         ];
       case EventKind.meteor:
         final strikes = [for (final e in TerrainEvents.coming(state)) if (e.start == f.start) e];
         final impact = EventRules.meteorImpact(state, me, strikes);
         return [
-          '${f.value} rings are marked on the map: the strike comes in ${f.start - state.turn} ${f.start - state.turn == 1 ? 'round' : 'rounds'}',
-          'Units in a ring lose ${TerrainEvents.strikeUnitLoss}% of their health (one stays), buildings ${TerrainEvents.strikeBuildingLoss}%',
+          tr('weatherEventNumbers:meteorMarked', count: f.start - state.turn, args: {'rings': f.value}),
+          tr('weatherEventNumbers:meteorUnits',
+              args: {'unitLoss': TerrainEvents.strikeUnitLoss, 'buildingLoss': TerrainEvents.strikeBuildingLoss}),
           'In the rings: ${impact.units} of your ${impact.units == 1 ? 'unit' : 'units'}, ${impact.buildings} of your ${impact.buildings == 1 ? 'building' : 'buildings'}',
-          'Each crater holds ${TerrainEvents.craterIron} iron that a miner can dig out',
+          tr('weatherEventNumbers:craterIron', args: {'iron': TerrainEvents.craterIron}),
         ];
       case EventKind.rogueAi:
-        return ['Unprotected data centres lose up to ${f.value} rounds of research savings for ${f.rounds} rounds'];
+        return [tr('weatherEventNumbers:rogueAi', args: {'value': f.value, 'rounds': f.rounds})];
       case EventKind.fog:
-        return ['Everybody, you and your rivals, sees only ${f.value} tiles instead of ${Vision.sight} for ${f.rounds} rounds'];
+        return [tr('weatherEventNumbers:fog', args: {'tiles': f.value, 'sight': Vision.sight, 'rounds': f.rounds})];
       case EventKind.find:
-        return ['A ruin lies ${EventRules.ruinMin} to ${EventRules.ruinMax} tiles from your capital: whoever steps on it finds a technology'];
+        return [tr('weatherEventNumbers:find', args: {'min': EventRules.ruinMin, 'max': EventRules.ruinMax})];
       case EventKind.sword:
-        return ['A ruin hides a magic sword: only a commander can take it. ×2 attack within ${EventRules.swordRadius} tiles for ${EventRules.swordRounds} rounds'];
+        return [tr('weatherEventNumbers:sword', args: {'radius': EventRules.swordRadius, 'rounds': EventRules.swordRounds})];
     }
   }
 
@@ -120,46 +125,60 @@ abstract final class EventLook {
     String tech(String id) => TechTree.standard.byId(id)?.name ?? id;
     switch (e.kind) {
       case EventKind.drought:
-        if (e.phase == 'ended') return 'The drought ended';
+        if (e.phase == 'ended') return tr('weatherEventLog:droughtEnded');
         if (e.phase == 'receded') {
-          return 'The water fell back: ${e.amount} tiles dry'
-              '${e.detail.startsWith('stranded:') && e.detail != 'stranded:0' ? ', ${e.detail.substring(9)} boats stranded' : ''}';
+          final boats = e.detail.startsWith('stranded:') && e.detail != 'stranded:0' ? e.detail.substring(9) : null;
+          return boats == null
+              ? tr('weatherEventLog:waterFellBack', args: {'tiles': e.amount})
+              : tr('weatherEventLog:waterFellBackBoats', args: {'tiles': e.amount, 'boats': boats});
         }
-        if (e.detail == 'mild') return 'A mild drought began: food −25%';
-        final bits = ['A drought began: food −40%'];
-        if (e.detail == 'granary') bits.add('the granary saved the stock');
-        if (e.amount > 0) bits.add('${shortAmount(e.amount)} food spoiled');
-        if (e.detail.startsWith('bought:')) bits.add('${e.detail.substring(7)} food bought');
+        if (e.detail == 'mild') return tr('weatherEventLog:mildDroughtBegan');
+        final bits = [tr('weatherEventLog:droughtBegan')];
+        if (e.detail == 'granary') bits.add(tr('weatherEventLog:granarySaved'));
+        if (e.amount > 0) bits.add(tr('weatherEventLog:foodSpoiled', args: {'amount': shortAmount(e.amount)}));
+        if (e.detail.startsWith('bought:')) bits.add(tr('weatherEventLog:foodBought', args: {'amount': e.detail.substring(7)}));
         return bits.join(' · ');
       case EventKind.richHarvest:
-        return e.phase == 'ended' ? 'The rich harvest ended' : 'A rich harvest began: food +30%';
+        return e.phase == 'ended'
+            ? tr('weatherEventLog:richHarvestEnded')
+            : tr('weatherEventLog:richHarvestBegan');
       case EventKind.plague:
         return e.phase == 'ended'
-            ? 'The plague ended'
-            : 'A plague broke out: ${e.amount} ${e.amount == 1 ? 'unit' : 'units'} fell ill';
+            ? tr('weatherEventLog:plagueEnded')
+            : tr('weatherEventLog:plagueBroke', count: e.amount);
       case EventKind.find:
-        if (e.phase == 'started') return 'A ruin appeared on the map';
-        return e.detail == 'resources' ? 'A ruin gave materials' : 'You found: ${tech(e.detail)} (Era ${e.amount})';
+        if (e.phase == 'started') return tr('weatherEventLog:ruinAppeared');
+        return e.detail == 'resources'
+            ? tr('weatherEventLog:ruinMaterials')
+            : tr('weatherEventLog:foundTech', args: {'name': tech(e.detail), 'era': e.amount});
       case EventKind.flood:
         return switch (e.phase) {
-          'ended' => 'The flood has fallen back',
-          'hit' => 'The water moved ${e.detail.replaceFirst('moved:', '')} ${e.detail == 'moved:1' ? 'unit' : 'units'}'
-              '${e.amount > 0 ? ' and damaged ${e.amount} ${e.amount == 1 ? 'building' : 'buildings'}' : ''}',
-          _ => '${e.detail == 'surge' ? 'A storm surge' : 'A flood'} began: ${e.amount} tiles of land go under water',
+          'ended' => tr('weatherEventLog:floodFellBack'),
+          'hit' => tr('weatherEventLog:waterMoved', count: int.tryParse(e.detail.replaceFirst('moved:', '')) ?? 0) +
+              (e.amount > 0 ? tr('weatherEventLog:waterDamaged', count: e.amount) : ''),
+          _ => e.detail == 'surge'
+              ? tr('weatherEventLog:stormSurgeBegan', args: {'tiles': e.amount})
+              : tr('weatherEventLog:floodBegan', args: {'tiles': e.amount}),
         };
       case EventKind.meteor:
-        return 'Meteorites struck: ${e.amount} ${e.amount == 1 ? 'unit' : 'units'} hurt'
-            '${e.detail.startsWith('buildings:') && e.detail != 'buildings:0' ? ', ${e.detail.substring(10)} buildings hit' : ''}';
+        final hit = e.detail.startsWith('buildings:') && e.detail != 'buildings:0' ? e.detail.substring(10) : null;
+        return hit == null
+            ? tr('weatherEventLog:meteorStruck', count: e.amount)
+            : tr('weatherEventLog:meteorStruckBuildings', count: e.amount, args: {'buildings': hit});
       case EventKind.rogueAi:
-        return e.phase == 'ended' ? 'Research savings recovered' : 'Rogue AI disrupted research savings';
+        return e.phase == 'ended'
+            ? tr('weatherEventLog:researchRecovered')
+            : tr('weatherEventLog:rogueAiDisrupted');
       case EventKind.fog:
-        return e.phase == 'ended' ? 'The fog lifted' : 'Fog: sight halved for ${TerrainEvents.fogRounds} rounds';
+        return e.phase == 'ended'
+            ? tr('weatherEventLog:fogLifted')
+            : tr('weatherEventLog:fogHalved', args: {'rounds': TerrainEvents.fogRounds});
       case EventKind.sword:
         return switch (e.phase) {
-          'started' => 'A ruin with a magic sword appeared',
-          'taken' => 'A commander took the magic sword',
-          'dropped' => 'The commander fell: the sword lies there, ${e.amount} rounds left',
-          _ => 'The magic sword lost its power',
+          'started' => tr('weatherEventLog:swordAppeared'),
+          'taken' => tr('weatherEventLog:swordTaken'),
+          'dropped' => tr('weatherEventLog:swordDropped', args: {'rounds': e.amount}),
+          _ => tr('weatherEventLog:swordLost'),
         };
     }
   }
@@ -216,22 +235,22 @@ class WeatherSection extends StatelessWidget {
         child: Row(children: [
           Icon(Icons.cloud_outlined, size: font + 1, color: HudStyle.gold),
           const SizedBox(width: 6),
-          Text('WEATHER · $total',
+          Text(context.t('weatherReport:title', args: {'total': total}),
               style: TextStyle(color: HudStyle.gold, fontSize: font - 2, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
         ]),
       ),
-      if (sword != null) _swordCard(sword),
-      for (final e in running) _runningCard(e),
-      for (final f in coming) _card(f),
+      if (sword != null) _swordCard(context, sword),
+      for (final e in running) _runningCard(context, e),
+      for (final f in coming) _card(context, f),
       if (total == 0)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Text('Calm weather ahead.', style: TextStyle(color: HudStyle.muted, fontSize: font)),
+          child: Text(context.t('weatherReport:calm'), style: TextStyle(color: HudStyle.muted, fontSize: font)),
         ),
     ]);
   }
 
-  Widget _swordCard(FindSite sword) {
+  Widget _swordCard(BuildContext context, FindSite sword) {
     final left = sword.until - state.turn + 1;
     final color = EventLook.color(EventKind.sword);
     final bearer = GameState.unitById(state.units, sword.carrier ?? '');
@@ -247,12 +266,12 @@ class WeatherSection extends StatelessWidget {
         Icon(EventLook.icon(EventKind.sword), size: font + 5, color: color),
         const SizedBox(width: 8),
         Expanded(
-          child: Text('Magic sword · $left ${left == 1 ? 'round' : 'rounds'} left · ×2 attack within ${EventRules.swordRadius} tiles of the commander',
+          child: Text(context.t('weatherReport:swordLeft', count: left, args: {'radius': EventRules.swordRadius}),
               style: TextStyle(color: HudStyle.text, fontSize: font, fontWeight: FontWeight.w600)),
         ),
         if (bearer != null)
           IconButton(
-            tooltip: 'Show me',
+            tooltip: context.t('weatherReport:showMe'),
             onPressed: () => onLookAt(bearer.position),
             icon: Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
             style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
@@ -261,15 +280,15 @@ class WeatherSection extends StatelessWidget {
     );
   }
 
-  Widget _runningCard(ActiveEffect e) {
+  Widget _runningCard(BuildContext context, ActiveEffect e) {
     final left = e.roundsLeft(state.turn);
     final detail = switch (e.kind) {
-      EventKind.drought => 'Food −${100 - e.value}%',
-      EventKind.richHarvest => 'Food +${e.value - 100}%',
-      EventKind.plague => 'No healing away from cities',
-      EventKind.flood => 'Water at ring ${TerrainEvents.floodLevel(e, state.turn)} of ${e.value}',
-      EventKind.rogueAi => 'Research savings −${e.value} rounds',
-      EventKind.fog => 'Sight ${e.value} tiles for everybody',
+      EventKind.drought => context.t('weatherReport:detailDrought', args: {'cut': 100 - e.value}),
+      EventKind.richHarvest => context.t('weatherReport:detailRichHarvest', args: {'bonus': e.value - 100}),
+      EventKind.plague => context.t('weatherReport:detailPlague'),
+      EventKind.flood => context.t('weatherReport:detailFlood', args: {'ring': TerrainEvents.floodLevel(e, state.turn), 'rings': e.value}),
+      EventKind.rogueAi => context.t('weatherReport:detailRogueAi', args: {'rounds': e.value}),
+      EventKind.fog => context.t('weatherReport:detailFog', args: {'tiles': e.value}),
       _ => '',
     };
     final color = EventLook.color(e.kind);
@@ -285,12 +304,15 @@ class WeatherSection extends StatelessWidget {
         Icon(EventLook.icon(e.kind), size: font + 5, color: color),
         const SizedBox(width: 8),
         Expanded(
-          child: Text('${EventLook.title(e.kind, mild: e.mild)} · now · $left ${left == 1 ? 'round' : 'rounds'} left'
-              '${detail.isEmpty ? '' : ' · $detail'}',
+          child: Text(
+              detail.isEmpty
+                  ? context.t('weatherReport:runningNow', count: left, args: {'title': EventLook.title(e.kind, mild: e.mild)})
+                  : context.t('weatherReport:runningNowDetail',
+                      count: left, args: {'title': EventLook.title(e.kind, mild: e.mild), 'detail': detail}),
               style: TextStyle(color: HudStyle.text, fontSize: font, fontWeight: FontWeight.w600)),
         ),
         IconButton(
-          tooltip: 'Show me',
+          tooltip: context.t('weatherReport:showMe'),
           onPressed: () => onLookAt(Position(x: e.x, y: e.y)),
           icon: Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
           style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
@@ -299,7 +321,7 @@ class WeatherSection extends StatelessWidget {
     );
   }
 
-  Widget _card(EventForecast f) {
+  Widget _card(BuildContext context, EventForecast f) {
     final color = EventLook.color(f.kind);
     final advice = f.calledOff || !f.affected ? const <EventAdvice>[] : EventRules.advice(state, me, f);
     final pending = EventRules.pendingDecision(state, me);
@@ -327,7 +349,7 @@ class WeatherSection extends StatelessWidget {
             key: ValueKey('weather-chance-${f.kind.name}'),
             style: TextStyle(color: EventLook.chanceColor(f), fontSize: font, fontWeight: FontWeight.w700)),
         if (!f.calledOff && !f.affected)
-          Text(f.why.isEmpty ? 'Not affecting you.' : 'Not affecting you: ${f.why}.',
+          Text(f.why.isEmpty ? context.t('weatherReport:notAffecting') : context.t('weatherReport:notAffectingWhy', args: {'why': f.why}),
               style: TextStyle(color: HudStyle.muted, fontSize: font))
         else if (!f.calledOff) ...[
           for (final n in EventLook.numbers(state, me, f))
@@ -339,10 +361,10 @@ class WeatherSection extends StatelessWidget {
         if (advice.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 2),
-            child: Text('WHAT YOU CAN DO',
+            child: Text(context.t('weatherReport:whatYouCanDo'),
                 style: TextStyle(color: HudStyle.muted, fontSize: font - 2.5, letterSpacing: 1.0, fontWeight: FontWeight.w700)),
           ),
-          for (final a in advice) _adviceRow(a),
+          for (final a in advice) _adviceRow(context, a),
         ],
         if (decide)
           Align(
@@ -351,14 +373,14 @@ class WeatherSection extends StatelessWidget {
               key: const ValueKey('weather-decide'),
               onPressed: onDecide,
               icon: const Icon(Icons.how_to_vote, size: 16),
-              label: const Text('Decide'),
+              label: Text(context.t('weatherReport:decide')),
             ),
           ),
       ]),
     );
   }
 
-  Widget _adviceRow(EventAdvice a) {
+  Widget _adviceRow(BuildContext context, EventAdvice a) {
     final ok = a.possible || a.done;
     final canBuild = ok && !a.done && a.building != null && a.at != null &&
         (a.kind == AdviceKind.buildGranary || a.kind == AdviceKind.buildHousing);
@@ -371,7 +393,7 @@ class WeatherSection extends StatelessWidget {
               size: font + 3, color: ok ? HudStyle.good : HudStyle.bad),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(ok ? a.text : '${a.text} (${a.reason})',
+            child: Text(ok ? a.text : context.t('weatherReport:adviceReason', args: {'text': a.text, 'reason': a.reason}),
                 style: TextStyle(color: ok ? HudStyle.text : HudStyle.muted, fontSize: font)),
           ),
         ]),
@@ -382,7 +404,7 @@ class WeatherSection extends StatelessWidget {
               key: ValueKey(canBuild ? 'advice-build-${a.kind.name}' : 'advice-show-${a.kind.name}'),
               onPressed: () => canBuild ? onBuild(a.building!, a.at!) : onLookAt(a.at!),
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 12)),
-              child: Text(canBuild ? 'Build' : 'Show me'),
+              child: Text(canBuild ? context.t('weatherReport:build') : context.t('weatherReport:showMe')),
             ),
           ),
       ]),
@@ -427,31 +449,39 @@ Future<String?> showDroughtDecision(BuildContext context, GameState state, Strin
         title: Row(children: [
           Icon(Icons.wb_sunny, color: EventLook.color(EventKind.drought)),
           const SizedBox(width: 8),
-          const Expanded(child: Text('A drought is coming')),
+          Expanded(child: Text(context.t('weatherReport:droughtTitle'))),
         ]),
         content: SizedBox(
           width: 440,
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
-                  'It begins ${f.start - state.turn <= 1 ? 'next round' : 'in ${f.start - state.turn} rounds'} and lasts ${f.rounds} rounds. '
-                  'Your farms near the capital yield 40% less: about −$lost food a round. '
-                  '${granary ? 'Your granary keeps the stock from spoiling.' : '${EventRules.spoilPercent}% of your stock would spoil: −${shortAmount(spoil)} food.'}',
+                  context.t('weatherReport:droughtComing', args: {
+                    'rounds': f.rounds,
+                    'when': f.start - state.turn <= 1
+                        ? context.t('weatherReport:whenNext')
+                        : context.t('weatherReport:whenIn', count: f.start - state.turn),
+                    'lost': lost,
+                    'spoil': granary
+                        ? context.t('weatherReport:droughtGranary')
+                        : context.t('weatherReport:droughtSpoil',
+                            args: {'percent': EventRules.spoilPercent, 'amount': shortAmount(spoil)}),
+                  }),
                   style: const TextStyle(fontSize: 13.5)),
               const SizedBox(height: 12),
-              option(const ValueKey('decide-buy'), Icons.storefront, 'Buy food at the market',
-                  'As it begins, trade the stock of your biggest resource for food: up to about ${shortAmount(lost * f.rounds)}, as far as the stock goes.', 'buyFood',
-                  enabled: market, why: 'Needs a market (the technology Trade).'),
-              option(const ValueKey('decide-build'), Icons.account_balance, 'Build the granary',
-                  granary ? 'You have it already.' : 'Needs a city of level 5. A granary keeps the whole stock from spoiling.', 'build',
+              option(const ValueKey('decide-buy'), Icons.storefront, context.t('weatherReport:buyFoodTitle'),
+                  context.t('weatherReport:buyFoodBody', args: {'amount': shortAmount(lost * f.rounds)}), 'buyFood',
+                  enabled: market, why: context.t('weatherReport:needsMarket')),
+              option(const ValueKey('decide-build'), Icons.account_balance, context.t('weatherReport:buildGranaryTitle'),
+                  granary ? context.t('weatherReport:haveGranary') : context.t('weatherReport:needsCityLevel5'), 'build',
                   enabled: !granary),
-              option(const ValueKey('decide-sit'), Icons.hourglass_bottom, 'Sit it out',
-                  'Nothing is done. The default if you do not choose.', 'sitOut'),
+              option(const ValueKey('decide-sit'), Icons.hourglass_bottom, context.t('weatherReport:sitOutTitle'),
+                  context.t('weatherReport:sitOutBody'), 'sitOut'),
             ]),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Decide later')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('weatherReport:decideLater'))),
         ],
       );
     },
@@ -488,11 +518,13 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
         return AlertDialog(
           key: const ValueKey('findDialog'),
           backgroundColor: HudStyle.panelSolid,
-          title: const Text('You found a ruin'),
-          content: Text(
-              'Nobody here could keep what it taught: a library is needed. You take the materials instead: '
-              '${150 * entry.amount} wood, ${100 * entry.amount} stone, ${50 * entry.amount} iron.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+          title: Text(context.t('weatherReport:ruinTitle')),
+          content: Text(context.t('weatherReport:ruinMaterials', args: {
+            'wood': 150 * entry.amount,
+            'stone': 100 * entry.amount,
+            'iron': 50 * entry.amount,
+          })),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('weatherReport:ok')))],
         );
       }
       final needs = tech.requires;
@@ -504,7 +536,7 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
         title: Row(children: [
           const Icon(Icons.search, color: HudStyle.gold),
           const SizedBox(width: 8),
-          Expanded(child: Text('You found: ${tech.name} (Era ${tech.era})')),
+          Expanded(child: Text(context.t('weatherReport:foundTech', args: {'name': tech.name, 'era': tech.era}))),
         ]),
         content: SizedBox(
           width: 460,
@@ -513,8 +545,9 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
               Text(tech.description, style: const TextStyle(fontSize: 13.5)),
               const SizedBox(height: 12),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                column('NEEDED BEFORE', [
-                  if (needs.isEmpty) const Text('Nothing', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+                column(context.t('weatherReport:neededBefore'), [
+                  if (needs.isEmpty)
+                    Text(context.t('weatherReport:nothing'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
                   for (final r in needs)
                     done.contains(r)
                         ? chip(tree.byId(r)?.name ?? r, HudStyle.good, icon: Icons.check)
@@ -523,8 +556,9 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
                 const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
                 Padding(padding: const EdgeInsets.only(top: 14), child: chip(tech.name, HudStyle.gold, icon: Icons.star)),
                 const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
-                column('OPENS UP', [
-                  if (next.isEmpty) const Text('Nothing yet', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+                column(context.t('weatherReport:opensUp'), [
+                  if (next.isEmpty)
+                    Text(context.t('weatherReport:nothingYet'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
                   for (final t in next) chip(t.name, HudStyle.muted),
                 ]),
               ]),
@@ -532,14 +566,16 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                      'A gap in your tree: ${missing.map((r) => tree.byId(r)?.name ?? r).join(', ')} '
-                      '${missing.length == 1 ? 'is' : 'are'} still missing, but ${tech.name} works already.',
+                      context.t('weatherReport:gap', count: missing.length, args: {
+                        'names': missing.map((r) => tree.byId(r)?.name ?? r).join(', '),
+                        'tech': tech.name,
+                      }),
                       style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 ),
             ]),
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('weatherReport:ok')))],
       );
     },
   );
@@ -555,9 +591,9 @@ class EventHistory extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!state.eventFrequency.isOn && state.events.log.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: Text('Random events are off in this game.', style: TextStyle(color: HudStyle.muted)),
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(context.t('weatherReport:eventsOff'), style: const TextStyle(color: HudStyle.muted)),
       );
     }
     final coming = EventRules.upcoming(state, me);
@@ -578,17 +614,23 @@ class EventHistory extends StatelessWidget {
           child: Text(t, style: const TextStyle(color: HudStyle.gold, fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      head('COMING'),
-      if (coming.isEmpty && running.isEmpty) const Text('Nothing announced.', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
+      head(context.t('weatherReport:coming')),
+      if (coming.isEmpty && running.isEmpty)
+        Text(context.t('weatherReport:nothingAnnounced'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
       for (final e in running)
-        row(EventLook.icon(e.kind), EventLook.color(e.kind), '${EventLook.title(e.kind, mild: e.mild)} · running',
-            '${e.roundsLeft(state.turn)} left'),
+        row(EventLook.icon(e.kind), EventLook.color(e.kind),
+            context.t('weatherReport:historyRunning', args: {'title': EventLook.title(e.kind, mild: e.mild)}),
+            context.t('weatherReport:leftShort', count: e.roundsLeft(state.turn))),
       for (final f in coming)
-        row(EventLook.icon(f.kind), EventLook.color(f.kind), '${EventLook.title(f.kind, mild: f.mild)} · ${EventLook.chance(f)}',
-            'round ${f.start}'),
-      head('SO FAR'),
-      if (past.isEmpty) const Text('Nothing has happened yet.', style: TextStyle(color: HudStyle.muted, fontSize: 13)),
-      for (final e in past) row(EventLook.icon(e.kind), EventLook.color(e.kind), EventLook.logText(state, e), 'round ${e.round}'),
+        row(EventLook.icon(f.kind), EventLook.color(f.kind),
+            context.t('weatherReport:historyComing', args: {'title': EventLook.title(f.kind, mild: f.mild), 'chance': EventLook.chance(f)}),
+            context.t('weatherReport:roundNumber', args: {'round': f.start})),
+      head(context.t('weatherReport:soFar')),
+      if (past.isEmpty)
+        Text(context.t('weatherReport:nothingHappened'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+      for (final e in past)
+        row(EventLook.icon(e.kind), EventLook.color(e.kind), EventLook.logText(state, e),
+            context.t('weatherReport:roundNumber', args: {'round': e.round})),
     ]);
   }
 }

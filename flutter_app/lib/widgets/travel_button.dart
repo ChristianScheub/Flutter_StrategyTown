@@ -9,6 +9,7 @@ import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/model_icon.dart';
+import '../l10n/app_texts.dart';
 
 /// "Send to…" for a selected unit of the human player: after a tap on it,
 /// the next tap on the map is the unit's destination, which it then walks to
@@ -37,7 +38,7 @@ class TravelButton extends ConsumerWidget {
       final build = order!.build;
       final turns = runner.travelTurns(gameState, unit);
       final where = '(${goal.x}, ${goal.y})';
-      final when = turns == null ? '' : ' · ~$turns ${turns == 1 ? 'turn' : 'turns'}';
+      final when = turns == null ? '' : context.t('travelButton:when', count: turns);
       // At the destination with a building to put up: waiting for the
       // resources (or for its actions, next turn).
       final short = build != null && unit.position == goal ? SendBuild.missing(gameState, unit.ownerID, build) : null;
@@ -50,18 +51,18 @@ class TravelButton extends ConsumerWidget {
       final enemy = runner.travelWaitsFor(gameState, unit);
       if (build == null) {
         // The goal is shown on the map (flag and path); a coordinate says little.
-        label = 'On the way$when';
-        tooltip = 'Walking to $where by itself, turn by turn';
+        label = context.t('travelButton:onTheWay', args: {'when': when});
+        tooltip = context.t('travelButton:walkingTo', args: {'where': where});
       } else if (short == null) {
         label = SendBuild.nameOf(build);
         second = '$where$when';
-        tooltip = 'Walking there by itself, then builds the ${SendBuild.nameOf(build)}';
+        tooltip = context.t('travelButton:walkingThere', args: {'name': SendBuild.nameOf(build)});
       } else if (waiting) {
-        label = 'Waiting to build ${SendBuild.nameOf(build)}: needs ${SendBuild.missingText(gameState, unit.ownerID, build)}';
-        tooltip = 'Builds it as soon as you have the resources';
+        label = context.t('travelButton:waitingBuild', args: {'name': SendBuild.nameOf(build), 'missing': SendBuild.missingText(gameState, unit.ownerID, build)});
+        tooltip = context.t('travelButton:buildsSoon');
       } else {
-        label = 'Builds ${SendBuild.nameOf(build)} next turn';
-        tooltip = 'At the destination: builds it with its next actions';
+        label = context.t('travelButton:buildsNextTurn', args: {'name': SendBuild.nameOf(build)});
+        tooltip = context.t('travelButton:atDestination');
       }
       const amber = Color(0xFFE3A84E);
       final row = Row(mainAxisSize: MainAxisSize.min, children: [
@@ -101,7 +102,7 @@ class TravelButton extends ConsumerWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
           icon: const Icon(Icons.stop_rounded, size: 18),
-          label: const Text('Stop'),
+          label: Text(context.t('travelButton:stop')),
           onPressed: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
         ),
       ]);
@@ -114,7 +115,7 @@ class TravelButton extends ConsumerWidget {
           const Icon(Icons.warning_amber_rounded, size: 18, color: amber),
           const SizedBox(width: 6),
           Flexible(
-            child: Text('Waits: enemy ${enemy.spec.name} in reach',
+            child: Text(context.t('travelButton:waits', args: {'name': enemy.spec.name}),
                 key: const ValueKey('travel-waits'), style: const TextStyle(fontSize: 13, color: amber)),
           ),
           const SizedBox(width: 8),
@@ -126,7 +127,7 @@ class TravelButton extends ConsumerWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () => ref.read(autoHarvestProvider).goAnyway(unit.id),
-            child: const Text('Go anyway'),
+            child: Text(context.t('travelButton:goAnyway')),
           ),
         ]),
       ]);
@@ -134,12 +135,12 @@ class TravelButton extends ConsumerWidget {
     return ActionChip(
       key: const ValueKey('travel'),
       avatar: Icon(picking ? Icons.touch_app : Icons.flag_outlined, size: 18),
-      label: Text(picking ? 'Tap the destination… (cancel)' : 'Send to…'),
+      label: Text(picking ? context.t('travelButton:pickingLabel') : context.t('travelButton:sendTo')),
       tooltip: HudStyle.hoverTip(
           context,
           picking
-              ? 'Tap a tile on the map; tap here to cancel'
-              : 'Choose a far tile: the unit walks there by itself, turn by turn'),
+              ? context.t('travelButton:pickingTip')
+              : context.t('travelButton:sendTip')),
       backgroundColor: picking ? Theme.of(context).colorScheme.primaryContainer : null,
       onPressed: () {
         ref.read(travelPickProvider.notifier).state = picking ? null : unit.id;
@@ -151,9 +152,9 @@ class TravelButton extends ConsumerWidget {
           messenger?.showSnackBar(SnackBar(
             key: const ValueKey('travel-hint'),
             duration: const Duration(seconds: 10),
-            content: const Text('Tap the destination on the map (up to ${AutoTravelService.maxDistance} tiles away)'),
+            content: Text(context.t('travelButton:tapDestination', args: {'max': AutoTravelService.maxDistance})),
             action: SnackBarAction(
-              label: 'Cancel',
+              label: context.t('common:cancel'),
               onPressed: () {
                 if (pick.state == unit.id) pick.state = null;
               },
@@ -166,12 +167,12 @@ class TravelButton extends ConsumerWidget {
 
   /// What to tell the player about a refused destination.
   static String refusalText(String name, TravelRefusal refusal) => switch (refusal) {
-        TravelRefusal.notYours => 'Only your own units can be sent',
-        TravelRefusal.notSupported => '$name cannot be sent this way',
-        TravelRefusal.cannotEnter => '$name cannot go onto that tile',
-        TravelRefusal.closedLand => 'That land is closed to you (peace or a pact), and a war would not open a way there now',
-        TravelRefusal.tooFar => 'Too far: at most ${AutoTravelService.maxDistance} tiles',
-        TravelRefusal.alreadyThere => '$name is already there',
+        TravelRefusal.notYours => tr('travelOrders:refusalNotYours'),
+        TravelRefusal.notSupported => tr('travelOrders:refusalNotSupported', args: {'name': name}),
+        TravelRefusal.cannotEnter => tr('travelOrders:refusalCannotEnter', args: {'name': name}),
+        TravelRefusal.closedLand => tr('travelOrders:refusalClosedLand'),
+        TravelRefusal.tooFar => tr('travelOrders:refusalTooFar', args: {'max': AutoTravelService.maxDistance}),
+        TravelRefusal.alreadyThere => tr('travelOrders:refusalAlreadyThere', args: {'name': name}),
       };
 
   /// A tap on the map at [position] while "Send to…" waits ([pick] holds the
@@ -198,25 +199,33 @@ class TravelButton extends ConsumerWidget {
     final what = build == null ? null : SendBuild.nameOf(build);
     final now = runner.read();
     if (!runner.hasOrder(unitId)) {
-      if (what == null) return '$name arrived at $at';
+      if (what == null) return tr('travelOrders:arrived', args: {'name': name, 'at': at});
       final built = now.getBuildingAt(position);
       return built != null && built.type == build && built.ownerID == unit.ownerID
-          ? '$name built ${SendBuild.withArticle(what)} at $at'
-          : "$name couldn't build $what at $at";
+          ? tr('travelOrders:built', args: {'name': name, 'building': SendBuild.withArticle(what), 'at': at})
+          : tr('travelOrders:couldntBuild', args: {'name': name, 'building': what, 'at': at});
     }
     // After its first steps, counted as the chip counts.
     final moved = GameState.unitById(now.units, unitId) ?? unit;
     if (what != null && moved.position == position) {
       final short = SendBuild.missing(now, unit.ownerID, build!);
       return short.isEmpty
-          ? '$name is at $at: builds the $what next turn'
-          : '$name is waiting at $at: needs ${SendBuild.missingText(now, unit.ownerID, build)} to build $what';
+          ? tr('travelOrders:atBuildsNextTurn', args: {'name': name, 'at': at, 'building': what})
+          : tr('travelOrders:waitingToBuild', args: {
+              'name': name,
+              'at': at,
+              'missing': SendBuild.missingText(now, unit.ownerID, build),
+              'building': what,
+            });
     }
     final turns = runner.travelTurns(now, moved);
-    final purpose = what == null ? '' : ' to build $what';
-    if (turns == null) return '$name: no known route to $at, heading that way$purpose';
+    if (turns == null) {
+      return what == null
+          ? tr('travelOrders:noRoute', args: {'name': name, 'at': at})
+          : tr('travelOrders:noRouteBuild', args: {'name': name, 'at': at, 'building': what});
+    }
     return what == null
-        ? '$name is on the way, about $turns ${turns == 1 ? 'turn' : 'turns'}.'
-        : '$name: heading to $at$purpose, about $turns ${turns == 1 ? 'turn' : 'turns'}';
+        ? tr('travelOrders:onTheWayDone', count: turns, args: {'name': name})
+        : tr('travelOrders:headingBuild', count: turns, args: {'name': name, 'at': at, 'building': what});
   }
 }

@@ -8,6 +8,7 @@ import '../camera/iso_camera.dart' show TileRect;
 import '../hud/hud_style.dart';
 import '../hud/wall_plan_3d.dart';
 import '../widgets/game_map_3d.dart' show MapTileInput;
+import '../../l10n/app_texts.dart';
 import 'wall_plan.dart';
 import 'wall_plan_draft.dart';
 import 'wall_plan_runner.dart';
@@ -146,14 +147,14 @@ class WallPlanUi extends ChangeNotifier {
         final ok = runner.start(plan);
         close();
         onMessage(!ok
-            ? 'The plan could not start'
+            ? tr('wallPlanMessages:couldNotStart')
             : d.isDam
                 ? (d.changing
-                    ? 'Dam plan changed: ${plan.total} stretches'
-                    : 'Dam plan started: the architect builds it by himself, a stretch each round')
+                    ? tr('wallPlanMessages:damChanged', args: {'total': plan.total})
+                    : tr('wallPlanMessages:damStarted'))
                 : (d.changing
-                    ? 'Wall plan changed: ${plan.total} walls'
-                    : 'Wall plan started: the architect builds a wall each round by himself'));
+                    ? tr('wallPlanMessages:wallChanged', args: {'total': plan.total})
+                    : tr('wallPlanMessages:wallStarted')));
       },
     );
   }

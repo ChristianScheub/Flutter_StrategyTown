@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import 'hud_style.dart';
 
 /// A computer player whose level can be set on its own.
@@ -94,14 +96,14 @@ class _Difficulty3DState extends State<Difficulty3D> {
               child: Wrap(spacing: 6, runSpacing: 6, children: [
                 ChoiceChip(
                   key: const ValueKey('difficulty-for:all'),
-                  label: const Text('All'),
+                  label: Text(context.t('difficultyDialog:all')),
                   selected: _target == null,
                   onSelected: (_) => setState(() => _target = null),
                 ),
                 for (final o in widget.opponents)
                   ChoiceChip(
                     key: ValueKey('difficulty-for:${o.id}'),
-                    label: Text('${o.name} · ${AiDifficulty.byName(_levels[o.id]!)?.label ?? _levels[o.id]}'),
+                    label: Text('${o.name} · ${AiDifficulty.byName(_levels[o.id]!)?.nameIn(context) ?? _levels[o.id]}'),
                     selected: _target == o.id,
                     onSelected: (_) => setState(() => _target = o.id),
                   ),
@@ -134,7 +136,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const Text('AI difficulty',
+                            Text(context.t('difficultyDialog:title'),
                                 style: TextStyle(
                                     color: HudStyle.gold,
                                     fontSize: 20,
@@ -142,13 +144,15 @@ class _Difficulty3DState extends State<Difficulty3D> {
                                     letterSpacing: 0.5)),
                             Text(
                                 _target == null
-                                    ? 'For all computer players'
-                                    : 'For ${widget.opponents.firstWhere((o) => o.id == _target).name} only',
+                                    ? context.t('difficultyDialog:forAll')
+                                    : context.t('difficultyDialog:forOne', args: {
+                                        'name': widget.opponents.firstWhere((o) => o.id == _target).name,
+                                      }),
                                 style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                           ]),
                         ),
                         IconButton(
-                          tooltip: HudStyle.withKey(context, 'Close', 'Esc'),
+                          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
                           icon: const Icon(Icons.close),
                           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
                           onPressed: () => Navigator.of(context).pop(),
@@ -216,7 +220,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
                         ],
                         if (!ok) ...[
                           const SizedBox(width: 8),
-                          const Text('not ready yet', style: TextStyle(color: HudStyle.muted, fontSize: 12)),
+                          Text(context.t('difficultyDialog:notReady'), style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
                         ],
                       ]),
                       const SizedBox(height: 2),
@@ -234,7 +238,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
                   ),
                   IconButton(
                     key: ValueKey('more:${level.name}'),
-                    tooltip: open ? 'Less' : 'More',
+                    tooltip: open ? context.t('difficultyDialog:less') : context.t('difficultyDialog:more'),
                     icon: AnimatedRotation(
                       turns: open ? 0.5 : 0,
                       duration: const Duration(milliseconds: 160),

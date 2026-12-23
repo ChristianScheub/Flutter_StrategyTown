@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 
 /// One line of the list: the keys that do it (any of them) and what they do.
@@ -13,26 +14,26 @@ class KeysWindow extends StatelessWidget {
   const KeysWindow({super.key});
 
   static const Map<String, List<KeyHelp>> groups = {
-    'Map': [
-      (['←', '↑', '↓', '→'], 'Move (faster with Shift)'),
-      (['+', '−'], 'Zoom'),
-      (['M'], 'World map'),
-      (['C'], 'First city'),
-      (['T'], 'Tower reach'),
+    'map': [
+      (['←', '↑', '↓', '→'], 'move'),
+      (['+', '−'], 'zoom'),
+      (['M'], 'worldMap'),
+      (['C'], 'firstCity'),
+      (['T'], 'towerReach'),
     ],
-    'Turn and units': [
-      (['Enter'], 'End turn'),
-      (['Space'], 'Next idle unit'),
-      (['N'], 'Next thing that needs you'),
-      (['B'], 'Found a city'),
-      (['Esc', 'Right click'], 'Cancel, close, deselect'),
+    'turnAndUnits': [
+      (['Enter'], 'endTurn'),
+      (['Space'], 'nextIdle'),
+      (['N'], 'nextNeedsYou'),
+      (['B'], 'foundCity'),
+      (['Esc', 'Right click'], 'cancelClose'),
     ],
-    'Windows': [
-      (['R'], 'Research'),
-      (['D'], 'Diplomacy'),
-      (['S'], 'Statistics'),
-      (['A'], 'Army'),
-      (['?'], 'This list'),
+    'windows': [
+      (['R'], 'research'),
+      (['D'], 'diplomacy'),
+      (['S'], 'statistics'),
+      (['A'], 'army'),
+      (['?'], 'thisList'),
     ],
   };
 
@@ -54,7 +55,7 @@ class KeysWindow extends StatelessWidget {
     Widget column(Iterable<String> titles) => SizedBox(
           width: _columnWidth,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            for (final title in titles) _group(title, groups[title]!),
+            for (final title in titles) _group(context, title, groups[title]!),
           ]),
         );
     return CallbackShortcuts(
@@ -74,11 +75,11 @@ class KeysWindow extends StatelessWidget {
                 child: Row(children: [
                   const Icon(Icons.keyboard, color: HudStyle.gold, size: 22),
                   const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text('Keys', style: TextStyle(color: HudStyle.gold, fontSize: 19, fontWeight: FontWeight.w800)),
+                  Expanded(
+                    child: Text(context.t('keysWindow:title'), style: TextStyle(color: HudStyle.gold, fontSize: 19, fontWeight: FontWeight.w800)),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: context.t('common:close'),
                     constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
                     icon: const Icon(Icons.close, color: HudStyle.muted),
                     onPressed: () => Navigator.of(context).pop(),
@@ -91,9 +92,9 @@ class KeysWindow extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
                   child: two
                       ? Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          column(['Map', 'Windows']),
+                          column(['map', 'windows']),
                           const SizedBox(width: _gap),
-                          column(['Turn and units']),
+                          column(['turnAndUnits']),
                         ])
                       : column(groups.keys),
                 ),
@@ -105,19 +106,23 @@ class KeysWindow extends StatelessWidget {
     );
   }
 
-  Widget _group(String title, List<KeyHelp> lines) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _group(BuildContext context, String title, List<KeyHelp> lines) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 6),
-          child: Text(title.toUpperCase(),
+          child: Text(context.t('keysWindow:$title').toUpperCase(),
               style: const TextStyle(color: HudStyle.gold, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
         ),
         for (final (keys, what) in lines)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(children: [
-              SizedBox(width: 132, child: Wrap(spacing: 4, runSpacing: 4, children: [for (final k in keys) _cap(k)])),
+              SizedBox(
+                  width: 132,
+                  child: Wrap(spacing: 4, runSpacing: 4, children: [
+                    for (final k in keys) _cap(k == 'Right click' ? context.t('keyCaps:rightClick') : k),
+                  ])),
               const SizedBox(width: 10),
-              Expanded(child: Text(what, style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
+              Expanded(child: Text(context.t('keysWindow:$what'), style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
             ]),
           ),
       ]);

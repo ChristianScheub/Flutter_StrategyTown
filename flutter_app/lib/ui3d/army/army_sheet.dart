@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../utils/unit_names.dart';
 import '../hud/hud_style.dart';
 import '../hud/rank_widgets.dart';
@@ -62,7 +63,10 @@ class StrengthBar extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 2),
-      Text('Strength: yours $mine · theirs nearby $theirs${towers > 0 ? ' + $towers ${towers == 1 ? 'tower' : 'towers'}' : ''}',
+      Text(
+          towers > 0
+              ? context.t('armySheet:strengthTowers', count: towers, args: {'mine': mine, 'theirs': theirs})
+              : context.t('armySheet:strength', args: {'mine': mine, 'theirs': theirs}),
           style: const TextStyle(color: HudStyle.text, fontSize: 11.5)),
     ]);
   }
@@ -167,25 +171,27 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Army overview',
-                  style: TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text(context.t('armySheet:title'),
+                  style: const TextStyle(color: HudStyle.text, fontSize: 18, fontWeight: FontWeight.w700)),
               Text(
-                  'Round ${widget.round} · ${o.total} ${o.total == 1 ? 'unit' : 'units'}'
-                  '${o.atWar ? '' : ' · peace'}',
+                  o.atWar
+                      ? context.t('armySheet:roundUnits', count: o.total, args: {'round': widget.round})
+                      : context.t('armySheet:roundUnitsPeace', count: o.total, args: {'round': widget.round}),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
             ]),
           ),
-          IconButton(tooltip: 'Close', onPressed: widget.onClose, icon: const Icon(Icons.close, color: HudStyle.muted)),
+          IconButton(
+              tooltip: context.t('common:close'), onPressed: widget.onClose, icon: const Icon(Icons.close, color: HudStyle.muted)),
         ]),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.only(right: 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _section('Needs you · ${needs.length}'),
+              _section(context.t('armySheet:needsYou', args: {'count': needs.length})),
               if (needs.isEmpty)
                 _box(
                   border: HudStyle.good.withValues(alpha: 0.5),
-                  child: const Text('Nothing needs you. End the turn whenever you like.',
+                  child: Text(context.t('armySheet:nothingNeedsYou'),
                       key: Key('nothingNeedsYou'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: HudStyle.good, fontSize: 13.5)),
@@ -217,21 +223,22 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                               padding: const EdgeInsets.symmetric(horizontal: 14),
                             ),
                             icon: const Icon(Icons.shield, size: 18),
-                            label: const Text('Send guard', style: TextStyle(fontWeight: FontWeight.w700))))
+                            label: Text(context.t('armySheet:sendGuard'), style: const TextStyle(fontWeight: FontWeight.w700))))
                         : null,
                     onTap: () => widget.onNeed(i),
                   ),
-              _section('All fine · $fine', trailing: 'no action needed'),
+              _section(context.t('armySheet:allFine', args: {'count': fine}),
+                  trailing: context.t('armySheet:noActionNeeded')),
               // No "Garrison 0" under All fine: an empty city is a need above.
               if (o.garrison.isNotEmpty)
               _row(
                 key: const ValueKey('garrison'),
                 icon: Icons.shield_outlined,
-                title: 'Garrison',
+                title: context.t('armySheet:garrison'),
                 detail: [
-                  'In or within ${ArmyOverview.garrisonRange} tiles of your cities',
-                  if (o.garrisonNew > 0) '${o.garrisonNew} new this round',
-                  if (o.garrisonShips > 0) '${o.garrisonShips} ${o.garrisonShips == 1 ? 'ship' : 'ships'} in port',
+                  context.t('armySheet:garrisonRange', args: {'range': ArmyOverview.garrisonRange}),
+                  if (o.garrisonNew > 0) context.t('armySheet:garrisonNew', args: {'count': o.garrisonNew}),
+                  if (o.garrisonShips > 0) context.t('armySheet:garrisonShips', count: o.garrisonShips),
                 ].join(' · '),
                 count: o.garrison.length,
                 onTap: widget.onGarrison,
@@ -239,10 +246,11 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
               _row(
                 key: const ValueKey('busy'),
                 icon: Icons.settings_outlined,
-                title: 'Busy',
+                title: context.t('armySheet:busy'),
                 detail: o.busy == 0
-                    ? 'No standing orders'
-                    : '${o.harvesting} harvesting · ${o.building} building · ${o.marching} marching',
+                    ? context.t('armySheet:noStandingOrders')
+                    : context.t('armySheet:busyDetail',
+                        args: {'harvesting': o.harvesting, 'building': o.building, 'marching': o.marching}),
                 count: o.busy,
                 // Marches are listed inside even when no unit counts as busy.
                 inert: o.busy == 0 && widget.marches.isEmpty,
@@ -252,8 +260,8 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
               if (_open == _Open.busy) _busyDetail(),
               if (!o.readyIsNeed) ready,
               if (widget.ranks case final ranks? when ranks.total.total > 0) ...[
-                _section('Ranks'),
-                RankSummary(title: 'Your army', counts: ranks.total),
+                _section(context.t('armySheet:ranks')),
+                RankSummary(title: context.t('armySheet:yourArmy'), counts: ranks.total),
                 for (final g in ArmyGroup.values)
                   if ((ranks.byGroup[g]?.total ?? 0) > 0)
                     Padding(
@@ -273,12 +281,12 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                       key: const ValueKey('armyMastery'),
                       onPressed: widget.onMastery,
                       icon: const Icon(Icons.shield, size: 18, color: HudStyle.gold),
-                      label: const Text('Military mastery'),
+                      label: Text(context.t('armySheet:militaryMastery')),
                       style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
                     ),
                   ),
               ],
-              _section('Remind me about'),
+              _section(context.t('armySheet:remindMe')),
               _reminders(),
             ]),
           ),
@@ -287,14 +295,14 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: Row(children: [
-            Expanded(child: OutlinedButton(onPressed: widget.onClose, child: const Text('Close'))),
+            Expanded(child: OutlinedButton(onPressed: widget.onClose, child: Text(context.t('common:close')))),
             if (needs.isNotEmpty) ...[
               const SizedBox(width: 8),
               Expanded(
                 child: FilledButton(
                   key: const Key('goToFirstNeed'),
                   onPressed: () => widget.onNeed(0),
-                  child: Text('Go to first (1 of ${needs.length})'),
+                  child: Text(context.t('armySheet:goToFirst', args: {'total': needs.length})),
                 ),
               ),
             ],
@@ -309,8 +317,8 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
           key: const ValueKey('ready'),
           icon: Icons.pause_circle_outline,
           tone: o.readyIsNeed ? _Tone.attention : _Tone.plain,
-          title: 'Ready, no task',
-          detail: o.readyCount == 0 ? 'None in the field' : 'In the field, no enemy near',
+          title: context.t('armySheet:readyNoTask'),
+          detail: o.readyCount == 0 ? context.t('armySheet:noneInField') : context.t('armySheet:inFieldNoEnemy'),
           count: o.readyCount,
           open: _open == _Open.ready,
           onTap: o.ready.isEmpty ? null : () => _toggle(_Open.ready),
@@ -327,7 +335,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                 action: TextButton(
                   key: ValueKey('send-${p.center}'),
                   onPressed: p.units.any((u) => !u.isAir) ? () => widget.onSendPlace(p) : null,
-                  child: const Text('Send to…'),
+                  child: Text(context.t('armySheet:sendTo')),
                 ),
               ),
           ]),
@@ -338,16 +346,16 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
     final walls = widget.walls;
     final harvest = widget.harvest.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value - a.value);
     return _indent([
-      _section('Marching · ${marches.length} ${marches.length == 1 ? 'order' : 'orders'}',
+      _section(context.t('armySheet:marching', count: marches.length),
           action: marches.isEmpty
               ? null
               : TextButton(
                   key: const Key('stopAllMarches'),
                   onPressed: _confirmStopAll,
                   style: TextButton.styleFrom(foregroundColor: HudStyle.bad),
-                  child: const Text('Stop all marches…', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: Text(context.t('armySheet:stopAllMarches'), maxLines: 1, overflow: TextOverflow.ellipsis),
                 )),
-      if (marches.isEmpty) _hint('No marches. Select a troop and tap a tile beyond its reach.'),
+      if (marches.isEmpty) _hint(context.t('armySheet:noMarches')),
       for (final m in marches)
         _row(
           key: ValueKey('march-${m.group}'),
@@ -355,35 +363,46 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
           tone: m.stopped != null ? _Tone.bad : _Tone.plain,
           title: m.name,
           detail: m.stopped != null
-              ? 'Stopped: ${m.stopped} · waits for you'
-              : 'To ${tileText(m.goal)}${m.turnsLeft == null ? '' : ' · ${_turns(m.turnsLeft!)} left'}',
+              ? context.t('armySheet:stoppedWaits', args: {'reason': m.stopped!})
+              : m.turnsLeft == null
+                  ? context.t('armySheet:marchTo', args: {'tile': tileText(m.goal)})
+                  : context.t('armySheet:marchToTurnsLeft', count: m.turnsLeft!, args: {'tile': tileText(m.goal)}),
           onTap: () => widget.onMarch(m),
-          action: _cancel('Stop this march', () => widget.onCancelMarch(m.group), ValueKey('cancel-${m.group}')),
+          action: _cancel(context.t('armySheet:stopThisMarch'), () => widget.onCancelMarch(m.group), ValueKey('cancel-${m.group}')),
         ),
-      if (harvest.isNotEmpty) _section('Harvesting · ${harvest.fold<int>(0, (n, e) => n + e.value)}'),
+      if (harvest.isNotEmpty)
+        _section(context.t('armySheet:harvesting', args: {'count': harvest.fold<int>(0, (n, e) => n + e.value)})),
       for (final e in harvest)
         _row(
           key: ValueKey('harvest-${e.key.name}'),
           icon: Icons.agriculture_outlined,
-          title: 'Auto harvest ${e.key.name}',
-          detail: '${e.value} ${e.value == 1 ? 'unit' : 'units'}',
-          action: _cancel('Stop harvesting ${e.key.name}', () => widget.onStopHarvest(e.key),
+          title: context.t('armySheet:autoHarvest', args: {'resource': e.key.name}),
+          detail: context.t('armySheet:harvestUnits', count: e.value),
+          action: _cancel(context.t('armySheet:stopHarvesting', args: {'resource': e.key.name}), () => widget.onStopHarvest(e.key),
               ValueKey('stopHarvest-${e.key.name}')),
         ),
-      if (walls.isNotEmpty || widget.sentToBuild > 0) _section('Building · ${walls.length + widget.sentToBuild}'),
+      if (walls.isNotEmpty || widget.sentToBuild > 0)
+        _section(context.t('armySheet:building', args: {'count': walls.length + widget.sentToBuild})),
       for (final w in walls)
         _row(
           key: ValueKey('wall-${w.unitId}'),
           icon: Icons.fort_outlined,
-          title: '${w.dam ? 'Dam' : 'Wall'} plan near ${tileText(w.at)}',
-          detail: '${w.built} of ${w.total} ${w.dam ? 'stretches' : 'walls'} built',
-          action: _cancel('Stop this ${w.dam ? 'dam' : 'wall'} plan', () => widget.onStopWall(w.unitId), ValueKey('stopWall-${w.unitId}')),
+          title: w.dam
+              ? context.t('armySheet:damPlan', args: {'tile': tileText(w.at)})
+              : context.t('armySheet:wallPlan', args: {'tile': tileText(w.at)}),
+          detail: w.dam
+              ? context.t('armySheet:damBuilt', args: {'built': w.built, 'total': w.total})
+              : context.t('armySheet:wallBuilt', args: {'built': w.built, 'total': w.total}),
+          action: _cancel(
+              w.dam ? context.t('armySheet:stopDamPlan') : context.t('armySheet:stopWallPlan'),
+              () => widget.onStopWall(w.unitId),
+              ValueKey('stopWall-${w.unitId}')),
         ),
       if (widget.sentToBuild > 0)
         _row(
           icon: Icons.construction_outlined,
-          title: 'On the way to build',
-          detail: '${widget.sentToBuild} ${widget.sentToBuild == 1 ? 'unit' : 'units'} · change them in their panel',
+          title: context.t('armySheet:onTheWay'),
+          detail: context.t('armySheet:onTheWayDetail', count: widget.sentToBuild),
         ),
     ]);
   }
@@ -392,16 +411,15 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Stop all marches?'),
-        content: Text('${widget.marches.length} ${widget.marches.length == 1 ? 'march stops' : 'marches stop'}. '
-            'The units stay where they are.'),
+        title: Text(context.t('armySheet:stopAllTitle')),
+        content: Text(context.t('armySheet:stopAllBody', count: widget.marches.length)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep marching')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.t('armySheet:keepMarching'))),
           TextButton(
             key: const Key('confirmStopAll'),
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: HudStyle.bad),
-            child: const Text('Stop all'),
+            child: Text(context.t('armySheet:stopAll')),
           ),
         ],
       ),
@@ -421,17 +439,18 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
           ]),
         );
     final items = [
-      sw('Idle workers', r.idleWorkers, (v) => widget.onReminders(r.copyWith(idleWorkers: v)),
+      sw(context.t('armySheet:remindIdleWorkers'), r.idleWorkers, (v) => widget.onReminders(r.copyWith(idleWorkers: v)),
           const Key('remindIdleWorkers')),
-      sw('New troops', r.newTroops, (v) => widget.onReminders(r.copyWith(newTroops: v)), const Key('remindNewTroops')),
-      sw('Ready units in the field', r.readyField, (v) => widget.onReminders(r.copyWith(readyField: v)),
+      sw(context.t('armySheet:remindNewTroops'), r.newTroops, (v) => widget.onReminders(r.copyWith(newTroops: v)),
+          const Key('remindNewTroops')),
+      sw(context.t('armySheet:remindReadyField'), r.readyField, (v) => widget.onReminders(r.copyWith(readyField: v)),
           const Key('remindReadyField')),
-      sw('Upgradeable units', r.upgradeable, (v) => widget.onReminders(r.copyWith(upgradeable: v)),
+      sw(context.t('armySheet:remindUpgradeable'), r.upgradeable, (v) => widget.onReminders(r.copyWith(upgradeable: v)),
           const Key('remindUpgradeable')),
       // Always on: a march never waits unseen.
       Tooltip(
-          message: 'Always on: a stopped march waits for you',
-          child: sw('Stopped marches', true, null, const Key('remindStoppedMarches'))),
+          message: context.t('armySheet:alwaysOn'),
+          child: sw(context.t('armySheet:remindStoppedMarches'), true, null, const Key('remindStoppedMarches'))),
     ];
     return LayoutBuilder(builder: (context, c) {
       if (c.maxWidth < 300) return Column(children: items);
@@ -444,8 +463,6 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
   }
 
   // Pieces --------------------------------------------------------------------
-
-  static String _turns(int n) => '$n ${n == 1 ? 'turn' : 'turns'}';
 
   static IconData _needIcon(ArmyNeedKind kind) => switch (kind) {
         ArmyNeedKind.cityEmpty => Icons.location_city,

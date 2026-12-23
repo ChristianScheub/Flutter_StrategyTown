@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 
 /// What the end of [state] means for the people at the screen.
@@ -21,20 +22,24 @@ class GameOverText {
     final names = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
     switch (state.victoryKind) {
       case VictoryKind.research:
-        return GameOverText(humanWon, humanWon ? 'Research victory' : 'Defeat',
-            'Research victory for $names. AGI II was completed in round ${state.turn}. Allies do not share the victory.');
+        return GameOverText(
+            humanWon,
+            humanWon ? tr('gameOverText:researchVictory') : tr('gameOverText:defeat'),
+            tr('gameOverText:researchVictoryFor', args: {'names': names, 'turn': state.turn}));
       case VictoryKind.conquest:
       case null:
         break;
     }
-    final title = humanWon ? 'Victory!' : (winners.isEmpty ? 'Game over' : 'Defeat');
+    final title = humanWon
+        ? tr('gameOverText:victory')
+        : (winners.isEmpty ? tr('gameOverText:gameOver') : tr('gameOverText:defeat'));
     final text = humanWon
         ? (winners.length > 1
-            ? 'Your alliance is the last one standing. You won together in round\u00a0${state.turn}.'
-            : 'All opponents are eliminated. You won in round\u00a0${state.turn}.')
+            ? tr('gameOverText:allianceWon', args: {'turn': state.turn})
+            : tr('gameOverText:soloWon', args: {'turn': state.turn}))
         : (winners.isNotEmpty
-            ? '$names ${winners.length > 1 ? 'have' : 'has'} taken over. You have no city and no settler left.'
-            : 'No human player is left in the game.');
+            ? tr('gameOverText:takenOver', count: winners.length, args: {'names': names})
+            : tr('gameOverText:noHumanLeft'));
     return GameOverText(humanWon, title, text);
   }
 }
@@ -222,7 +227,7 @@ class _GameOver3DState extends State<GameOver3D> with SingleTickerProviderStateM
                 onPressed: widget.onClose,
                 style:
                     TextButton.styleFrom(foregroundColor: HudStyle.muted, minimumSize: const Size(96, HudStyle.touch)),
-                child: const Text('Close'),
+                child: Text(context.t('common:close')),
               ),
               if (widget.onStats != null)
                 OutlinedButton.icon(
@@ -230,13 +235,13 @@ class _GameOver3DState extends State<GameOver3D> with SingleTickerProviderStateM
                   onPressed: widget.onStats,
                   style: OutlinedButton.styleFrom(minimumSize: const Size(120, HudStyle.touch)),
                   icon: const Icon(Icons.bar_chart),
-                  label: const Text('Statistics'),
+                  label: Text(context.t('gameOver3d:statistics')),
                 ),
               FilledButton.icon(
                 onPressed: widget.onNewGame,
                 style: FilledButton.styleFrom(minimumSize: const Size(140, HudStyle.touch)),
                 icon: const Icon(Icons.replay),
-                label: const Text('New game'),
+                label: Text(context.t('gameOver3d:newGame')),
               ),
             ]),
           ]),

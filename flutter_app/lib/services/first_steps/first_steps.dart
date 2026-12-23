@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../settings_service.dart';
+import '../../l10n/app_texts.dart';
 
 /// The goals of a new player, in the order they are suggested.
 enum FirstStep {
@@ -14,8 +15,11 @@ enum FirstStep {
   buildTower('Build a defensive tower', 'protects the city'),
   tryAutopilot('Try the Autopilot', 'Manual · Selective · Full');
 
-  final String title, hint;
-  const FirstStep(this.title, this.hint);
+  final String _title, _hint;
+  const FirstStep(this._title, this._hint);
+
+  String get title => tr('firstSteps:$name.title', fallback: _title);
+  String get hint => tr('firstSteps:$name.hint', fallback: _hint);
 }
 
 /// How the list shows on the map.

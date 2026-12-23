@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
+
 /// Tearing down a building with an architect: the panels show the button,
 /// this asks first whether the building should really go.
 class DemolishConfirm {
   DemolishConfirm._();
 
   /// The label of the button for [b] ("Tear down Mill").
-  static String label(Building b) => 'Tear down ${BuildingSpecs.of(b.type).name}';
+  static String label(Building b) => tr('buildingDemolish:tearDown', args: {'name': BuildingSpecs.of(b.type).name});
 
   /// Why the button cannot be used now (null: it can).
   static String? blocked(ActionError? e) => switch (e) {
         null => null,
-        ActionError.cannotDemolish => 'The city centre stays',
-        ActionError.cannotAct => 'No actions left',
-        _ => 'Not possible here',
+        ActionError.cannotDemolish => tr('buildingDemolish:cityCentreStays'),
+        ActionError.cannotAct => tr('buildingDemolish:noActionsLeft'),
+        _ => tr('buildingDemolish:notPossibleHere'),
       };
 
   /// What goes with the building besides itself, as a warning in the dialog.
@@ -23,17 +25,16 @@ class DemolishConfirm {
       final cities = state.buildings.where((x) => x.ownerID == b.ownerID && x.type == BuildingType.cityCenter).length;
       final settler = state.units.any((u) => u.ownerID == b.ownerID && u.type == UnitType.settler);
       if (cities == 1 && !settler) {
-        return 'This is your last city and you have no settler: you have ${GameState.homelessLimit} rounds '
-            'to take a city, or you lose.';
+        return tr('buildingDemolish:lastCity', args: {'rounds': GameState.homelessLimit});
       }
-      return 'The city is gone: it no longer trains units.';
+      return tr('buildingDemolish:cityGone');
     }
     if (b.type == BuildingType.library &&
         state.buildings.where((x) => x.ownerID == b.ownerID && x.type == BuildingType.library).length == 1) {
-      return 'This is your last library: all research will be forgotten.';
+      return tr('buildingDemolish:lastLibrary');
     }
     if (b.type == BuildingType.university && state.researchOf(b.ownerID).busy(b.id)) {
-      return 'The research running here is lost.';
+      return tr('buildingDemolish:researchLost');
     }
     return null;
   }
@@ -46,13 +47,12 @@ class DemolishConfirm {
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('demolish-dialog'),
-        title: Text('Tear down the ${spec.name}?'),
+        title: Text(context.t('demolishConfirm:title', args: {'name': spec.name})),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${spec.emoji} ${spec.name} (level ${b.level}) is removed for good. '
-                'Nothing is paid back and the architect\'s turn ends.'),
+            Text(context.t('demolishConfirm:removed', args: {'emoji': spec.emoji, 'name': spec.name, 'level': b.level})),
             if (warn != null) ...[
               const SizedBox(height: 8),
               Text(warn,
@@ -65,14 +65,14 @@ class DemolishConfirm {
           TextButton(
             key: const ValueKey('demolish-cancel'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.t('common:cancel')),
           ),
           FilledButton.icon(
             key: const ValueKey('demolish-confirm'),
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.delete_forever),
-            label: const Text('Tear down'),
+            label: Text(context.t('demolishConfirm:tearDown')),
           ),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 
 /// What a building that shoots by itself at the end of every round does:
@@ -42,10 +43,10 @@ class TowerFire {
     );
   }
 
-  String get shotsText => '$shots ${shots == 1 ? 'shot' : 'shots'} per round';
+  String get shotsText => tr('fireStatsText:shotsPerRound', count: shots);
 
   /// What it aims at.
-  String get targets => airOnly ? 'Hits aircraft only' : 'Hits units, then buildings';
+  String get targets => airOnly ? tr('fireStatsText:hitsAircraftOnly') : tr('fireStatsText:hitsUnitsThenBuildings');
 }
 
 /// A row of small stats: attack, defence, range, shots per round.
@@ -82,7 +83,7 @@ class FireStats extends StatelessWidget {
         attack: u.attackValue,
         defence: u.defenseValue,
         range: u.combatCapability?.attackRange,
-        trailing: moves ? '${u.maxActions} ${u.maxActions == 1 ? 'move' : 'moves'}' : null,
+        trailing: moves ? tr('fireStatsText:movesCount', count: u.maxActions) : null,
         color: color,
         size: size,
       );
@@ -95,7 +96,7 @@ class FireStats extends StatelessWidget {
       attack: units.fold<int>(0, (n, x) => n + x.attackValue),
       defence: units.fold<int>(0, (n, x) => n + x.defenseValue),
       range: u.combatCapability?.attackRange,
-      trailing: moves ? '${u.maxActions} ${u.maxActions == 1 ? 'move' : 'moves'}' : null,
+      trailing: moves ? tr('fireStatsText:movesCount', count: u.maxActions) : null,
       of: units.length,
       color: color,
       size: size,
@@ -107,7 +108,9 @@ class FireStats extends StatelessWidget {
         attack: f.damage,
         range: f.range,
         shots: f.shots,
-        shotsTip: f.nextShotAt == null ? null : '${f.shots + 1} shots per round from level ${f.nextShotAt}',
+        shotsTip: f.nextShotAt == null
+            ? null
+            : tr('fireStatsText:shotsFromLevel', args: {'shots': f.shots + 1, 'level': f.nextShotAt!}),
         color: color,
         size: size,
       );
@@ -126,11 +129,11 @@ class FireStats extends StatelessWidget {
     return Wrap(spacing: 10, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (attack != null)
         item(Icons.flash_on_rounded, shortAmount(attack!),
-            of > 1 ? 'Attack of all $of together' : 'Attack (damage per shot)', 'attack'),
+            of > 1 ? context.t('fireStats:attackAll', args: {'count': of}) : context.t('fireStats:attack'), 'attack'),
       if (defence != null)
-        item(Icons.shield_outlined, shortAmount(defence!), of > 1 ? 'Defence of all $of together' : 'Defence', 'defence'),
-      if (range != null) item(Icons.gps_fixed_rounded, '$range', 'Range: tiles it can hit', 'range'),
-      if (shots != null) item(Icons.repeat_rounded, '$shots/round', shotsTip ?? 'Shots per round', 'shots'),
+        item(Icons.shield_outlined, shortAmount(defence!), of > 1 ? context.t('fireStats:defenceAll', args: {'count': of}) : context.t('fireStats:defence'), 'defence'),
+      if (range != null) item(Icons.gps_fixed_rounded, '$range', context.t('fireStats:range'), 'range'),
+      if (shots != null) item(Icons.repeat_rounded, '$shots/round', shotsTip ?? context.t('fireStats:shotsPerRound'), 'shots'),
       if (trailing != null) Text(trailing!, style: style),
     ]);
   }

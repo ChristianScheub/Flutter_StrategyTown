@@ -13,7 +13,6 @@ extension _SpecialModels on ModelPainter {
   static const Color _black = Color(0xFF1F2224);
   static const Color _grey = Color(0xFF9AA0A4);
   static const Color _glass = Color(0xFF26333D);
-  static const Color _rust = Color(0xFF86594A);
 
   // Shapes -----------------------------------------------------------------
 
@@ -411,7 +410,8 @@ extension _SpecialModels on ModelPainter {
 
   /// An open shaft with the nose of a missile rising out of it, its lid
   /// tipped back.
-  double _missileSilo(Canvas canvas, _Iso o, Color owner, double t) {
+  double _missileSilo(Canvas canvas, _Iso o, int era, Color owner, double t) {
+    if (era > 5) return _digitalSilo(canvas, o, owner, t);
     _pad(canvas, o, 0.4);
     // The lid stands open behind the shaft.
     final lid = _Iso(o.p(-0.2, -0.12), o.s);
@@ -426,12 +426,40 @@ extension _SpecialModels on ModelPainter {
     return 40;
   }
 
+  /// The silo of the digital age: a shaft under open composite petals with a
+  /// ring of light.
+  double _digitalSilo(Canvas canvas, _Iso o, Color owner, double t) {
+    _groundShadow(canvas, o, 0.4, 0.4, 3);
+    _drum(canvas, o, 0.46, 0.44, 0, 3, _concrete);
+    void petal(double deg) {
+      Offset at(double r, double d, double z) =>
+          o.p(r * math.cos(d * math.pi / 180), r * math.sin(d * math.pi / 180), z);
+      _fill(canvas, [at(0.26, deg - 28, 4), at(0.26, deg + 28, 4), at(0.38, deg + 12, 17), at(0.38, deg - 12, 17)],
+          const Color(0xFFD9DCD9));
+      _stroke(canvas, at(0.38, deg - 12, 17), at(0.38, deg + 12, 17), const Color(0xFF6D8796), 2);
+    }
+
+    petal(180);
+    petal(270);
+    petal(225);
+    _drum(canvas, o, 0.24, 0.24, 3, 7, ModelPainter._steel, top: _black);
+    _lines(canvas, Path()..addPolygon(_ring(o, 0.2, 7), true), const Color(0xFFBFE3D2), 1.4);
+    _drum(canvas, o, 0.085, 0.085, 6, 26, _white);
+    _drum(canvas, o, 0.087, 0.087, 17, 19, const Color(0xFF6D8796));
+    _drum(canvas, o, 0.085, 0.005, 26, 37, _white);
+    petal(90);
+    petal(0);
+    _flag(canvas, o.p(0.34, -0.3, 3), owner, t, height: 16);
+    return 42;
+  }
+
   /// A cooling tower with its steam, the dome of a reactor and the sign.
   double _manhattanProject(Canvas canvas, _Iso o, Color owner, double t) {
     _groundShadow(canvas, o, 0.38, 0.3, 24);
     final stack = _Iso(o.p(-0.14, -0.16), o.s);
-    _drum(canvas, stack, 0.21, 0.13, 0, 24, _concrete);
-    _drum(canvas, stack, 0.13, 0.16, 24, 34, _concrete, top: const Color(0xFF55585A));
+    _drum(canvas, stack, 0.21, 0.13, 0, 24, const Color(0xFFDCDEDA));
+    _drum(canvas, stack, 0.13, 0.16, 24, 34, const Color(0xFFDCDEDA), top: const Color(0xFF55585A));
+    _lines(canvas, Path()..addPolygon([stack.p(-0.092, 0.092, 24), stack.p(0.092, 0.092, 24), stack.p(0.092, -0.092, 24)], false), const Color(0xFFBFE3D2), 1.2);
     _steam(canvas, stack.p(0, 0, 36), o.s, t);
     final dome = _Iso(o.p(0.17, 0.12), o.s);
     _drum(canvas, dome, 0.17, 0.17, 0, 9, const Color(0xFFDAD6CC));
@@ -458,7 +486,8 @@ extension _SpecialModels on ModelPainter {
   double _missileDefence(Canvas canvas, _Iso o, Color owner, double t) {
     _pad(canvas, o, 0.38);
     final foot = _Iso(o.p(-0.14, -0.14), o.s);
-    _drum(canvas, foot, 0.11, 0.07, 3, 17, ModelPainter._steel);
+    _drum(canvas, foot, 0.11, 0.07, 3, 17, const Color(0xFFD2D6D4));
+    _lines(canvas, Path()..addPolygon([foot.p(-0.064, 0.064, 11), foot.p(0.064, 0.064, 11), foot.p(0.064, -0.064, 11)], false), const Color(0xFFBFE3D2), 1.3);
     // The dish looks up and to the left.
     final c = foot.p(0, 0, 25);
     final w = 24 * o.s, h = 20 * o.s;
@@ -483,16 +512,18 @@ extension _SpecialModels on ModelPainter {
   /// A white rocket on the pad beside its red launch tower.
   double _spaceCentre(Canvas canvas, _Iso o, Color owner, double t) {
     _pad(canvas, o, 0.4);
+    _glow(canvas, o.p(-0.4, 0.4, 2), o.p(0.4, 0.4, 2));
+    _solar(canvas, o, -0.36, -0.14, 0.18, 0.36, 4, 8);
     // The lattice tower, behind and left of the rocket.
     final tower = _Iso(o.p(-0.2, 0.02), o.s);
     for (final (x, y) in const [(-0.07, -0.07), (0.07, -0.07), (-0.07, 0.07), (0.07, 0.07)]) {
-      _stroke(canvas, tower.p(x, y, 3), tower.p(x, y, 36), _rust, 1.1);
+      _stroke(canvas, tower.p(x, y, 3), tower.p(x, y, 36), _white, 1.1);
     }
     for (var z = 3.0; z < 32; z += 8) {
-      _stroke(canvas, tower.p(-0.07, 0.07, z), tower.p(0.07, 0.07, z + 8), _rust, 0.8);
-      _stroke(canvas, tower.p(0.07, 0.07, z), tower.p(0.07, -0.07, z + 8), _rust, 0.8);
+      _stroke(canvas, tower.p(-0.07, 0.07, z), tower.p(0.07, 0.07, z + 8), _grey, 0.8);
+      _stroke(canvas, tower.p(0.07, 0.07, z), tower.p(0.07, -0.07, z + 8), _grey, 0.8);
     }
-    _box(canvas, tower, 0.08, 0.08, 2, _rust, z0: 36);
+    _box(canvas, tower, 0.08, 0.08, 2, _grey, z0: 36);
     _stroke(canvas, tower.p(0, 0, 38), tower.p(0, 0, 43), _black, 0.9);
     final ship = _Iso(o.p(0.07, -0.02), o.s);
     _stroke(canvas, tower.p(0.07, 0, 24), ship.p(0, 0, 24), _black, 1.4);

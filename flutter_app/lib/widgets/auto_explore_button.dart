@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../services/auto_harvest/auto_explore_service.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_harvest/auto_order.dart';
@@ -29,16 +30,16 @@ class AutoExploreButton extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('explore-ask'),
-        content: const Text(askText),
+        content: Text(context.t('autoExploreButton:ask', fallback: askText)),
         actions: [
           TextButton(
               key: const ValueKey('explore-ask-no'),
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep with the army')),
+              child: Text(context.t('autoExploreButton:keep'))),
           FilledButton(
               key: const ValueKey('explore-ask-yes'),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Explore')),
+              child: Text(context.t('autoExploreButton:explore'))),
         ],
       ),
     );
@@ -56,7 +57,7 @@ class AutoExploreButton extends ConsumerWidget {
           child: Chip(
             key: const ValueKey('explore'),
             avatar: Icon(Icons.explore, size: 18, color: Colors.green.shade700),
-            label: Text('Exploring: ${mode.label}', overflow: TextOverflow.ellipsis),
+            label: Text(context.t('autoExploreButton:exploring', args: {'mode': context.t('exploreMode:${mode.name}.title', fallback: mode.label)}), overflow: TextOverflow.ellipsis),
           ),
         ),
         const SizedBox(width: 6),
@@ -68,7 +69,7 @@ class AutoExploreButton extends ConsumerWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
           icon: const Icon(Icons.stop_rounded, size: 18),
-          label: const Text('Stop'),
+          label: Text(context.t('autoExploreButton:stop')),
           onPressed: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
         ),
       ]);
@@ -77,8 +78,8 @@ class AutoExploreButton extends ConsumerWidget {
       builder: (chipContext) => ActionChip(
         key: const ValueKey('explore'),
         avatar: const Icon(Icons.explore_outlined, size: 18),
-        label: const Text('Auto-explore'),
-        tooltip: HudStyle.hoverTip(context, 'Uncover the map by itself, turn by turn'),
+        label: Text(context.t('autoExploreButton:chip')),
+        tooltip: HudStyle.hoverTip(context, context.t('autoExploreButton:tip')),
         onPressed: () async {
           final box = chipContext.findRenderObject() as RenderBox;
           final overlay = Overlay.of(chipContext).context.findRenderObject() as RenderBox;
@@ -97,8 +98,8 @@ class AutoExploreButton extends ConsumerWidget {
                   key: ValueKey('explore:${m.name}'),
                   value: m,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(m.label),
-                    Text(m.help, style: TextStyle(fontSize: 12, color: Theme.of(chipContext).hintColor)),
+                    Text(chipContext.t('exploreMode:${m.name}.title', fallback: m.label)),
+                    Text(chipContext.t('exploreMode:${m.name}.help', fallback: m.help), style: TextStyle(fontSize: 12, color: Theme.of(chipContext).hintColor)),
                   ]),
                 ),
             ],
