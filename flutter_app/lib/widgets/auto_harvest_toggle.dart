@@ -121,23 +121,3 @@ Widget _modeChipBody(BuildContext context, WidgetRef ref, Unit unit) {
     },
   );
 }
-
-/// The small mark on a unit that has an order (auto-harvest or travel).
-class AutoHarvestBadge extends StatelessWidget {
-  final double size;
-  final IconData icon;
-
-  const AutoHarvestBadge({super.key, required this.size, this.icon = Icons.autorenew});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        key: ValueKey(icon == Icons.flag ? 'travel-badge' : 'auto-harvest-badge'),
-        padding: const EdgeInsets.all(1),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.7),
-          shape: BoxShape.circle,
-        ),
-        // The flag of a trip in the route's yellow, as on the map.
-        child: Icon(icon, size: size, color: icon == Icons.flag ? const Color(0xFFFFD54F) : Colors.lightGreenAccent),
-      );
-}

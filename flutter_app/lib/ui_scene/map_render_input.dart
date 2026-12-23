@@ -12,7 +12,7 @@ import '../ui3d/render/territory_view.dart';
 import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
 import '../ui3d/widgets/game_map_3d.dart' show MapTileInput;
-import '../widgets/game_map.dart' show GameMap;
+import '../widgets/map_description.dart';
 
 /// Everything a map renderer is given to draw the map and to report taps back.
 ///
@@ -22,7 +22,7 @@ import '../widgets/game_map.dart' show GameMap;
 /// callbacks for taps; the other fields are the overlays and layout hints the
 /// screen adds on top.
 class MapRenderInput {
-  final GameMap map;
+  final MapDescription map;
   final ValueListenable<PlacementGhost?>? ghost;
   final ValueListenable<WallPlanView?>? wallPlan;
   final MapTileInput? planInput;

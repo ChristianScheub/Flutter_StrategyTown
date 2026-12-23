@@ -215,7 +215,7 @@ Analysis (code, not a running game): there are two separate things.
 
 1. **The rule** `GameState.fogOfWar`: what a player and the computer players may know (sight 12 tiles,
    `Vision`, `Perception`).
-2. **The screen's "explored" area** `ExploredArea` (`flutter_app/lib/widgets/mini_map.dart`, never read by
+2. **The screen's "explored" area** `ExploredArea` (`flutter_app/lib/widgets/explored_area.dart`, never read by
    `game_core` or the computer players): every tile within 12 of an own building or unit, ever. It was applied
    **whatever the fog setting**: unexplored terrain was drawn dark, the mini map and the world overview framed
    only the explored land, and the overview showed rival cities only inside it. The free game's own help text

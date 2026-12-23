@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
-import 'package:flutter_city_frontend/widgets/game_map.dart';
 import 'package:flutter_city_frontend/widgets/travel_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,30 +115,5 @@ void main() {
       await pumpButton(tester, c, id);
       expect(find.byKey(const ValueKey('travel')), findsNothing, reason: id);
     }
-  });
-
-  testWidgets('the 2D map marks the destination with a flag and the unit with a small flag', (tester) async {
-    final unit = unitAt(UnitType.knight, 0, 0, id: 'k');
-    Widget map({bool on = false}) => MaterialApp(
-          home: Scaffold(
-            body: GameMap(
-              map: testMap(),
-              units: [unit],
-              buildings: const [],
-              cameraPosition: const Position(x: 0, y: 0),
-              onTileTap: (_) {},
-              onUnitTap: (_) {},
-              onBuildingTap: (_) {},
-              travellingUnitIds: on ? {'k'} : const {},
-              travelDestinations: on ? const [Position(x: 2, y: 1)] : const [],
-            ),
-          ),
-        );
-    await tester.pumpWidget(map());
-    expect(find.byKey(const ValueKey('travel-flag-2-1')), findsNothing);
-    expect(find.byKey(const ValueKey('travel-badge')), findsNothing);
-    await tester.pumpWidget(map(on: true));
-    expect(find.byKey(const ValueKey('travel-flag-2-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('travel-badge')), findsOneWidget);
   });
 }

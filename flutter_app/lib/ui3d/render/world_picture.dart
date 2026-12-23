@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:game_core/game_core.dart';
 
-import '../../widgets/mini_map.dart' show ExploredArea;
+import '../../widgets/explored_area.dart' show ExploredArea;
 import '../hud/faction_view.dart';
 import 'scene_painter.dart' show OwnerColors;
 import 'territory_view.dart';
