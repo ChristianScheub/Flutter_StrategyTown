@@ -300,19 +300,20 @@ class PathFinder {
   static int _key(int x, int y) => (x + _shift) * _span + (y + _shift);
 
   static List<Position>? _path(GameState state, Unit unit, Position target, int maxNodes, bool covert) {
-    // One heap is used again from search to search (its lists keep their
-    // size); a search started while another runs gets its own.
-    if (_heapBusy) return _pathWith(state, unit, target, maxNodes, covert, _KeyHeap());
-    _heapBusy = true;
+    // The heaps are used again from search to search (their lists keep their
+    // size): one per depth, as a search for a city starts others while it runs.
+    final depth = _heapDepth;
+    if (depth == _heaps.length) _heaps.add(_KeyHeap());
+    _heapDepth = depth + 1;
     try {
-      return _pathWith(state, unit, target, maxNodes, covert, _heap.._n = 0);
+      return _pathWith(state, unit, target, maxNodes, covert, _heaps[depth].._n = 0);
     } finally {
-      _heapBusy = false;
+      _heapDepth = depth;
     }
   }
 
-  static final _KeyHeap _heap = _KeyHeap();
-  static bool _heapBusy = false;
+  static final List<_KeyHeap> _heaps = [];
+  static int _heapDepth = 0;
 
   /// Set by a search for a hostile city centre before it looks for a way to a
   /// tile next to it: only a way shorter than this is of use to it, so that

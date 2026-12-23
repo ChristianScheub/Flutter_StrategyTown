@@ -383,8 +383,14 @@ class Tactics {
     if (!identical(unit, _damageUnit) || !identical(near, _damageNear)) {
       _damageUnit = unit;
       _damageNear = near;
-      _damages = Float64List(count);
-      _damageKnown = Uint8List(count);
+      // The arrays of the last unit serve again (what was not worked out for
+      // this one is never read).
+      if (_damages.length < count) {
+        _damages = Float64List(count * 2);
+        _damageKnown = Uint8List(count * 2);
+      } else {
+        _damageKnown.fillRange(0, count, 0);
+      }
       _candSeen = 0;
       _candCount = -1;
     }

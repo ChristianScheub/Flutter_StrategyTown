@@ -546,6 +546,8 @@ class AiView {
     return tiles[dx * _tilesH + dy] & 1 != 0;
   }
 
+  static Uint8List _marks = Uint8List(0);
+
   static List<Position> _distinct(List<Position> ps) {
     if (ps.isEmpty) return [];
     var x0 = ps[0].x, x1 = x0, y0 = ps[0].y, y1 = y0;
@@ -566,7 +568,10 @@ class AiView {
     }
     // The tiles marked in an array over the box around them (the first
     // position on each tile kept, in order).
-    final marks = Uint8List((x1 - x0 + 1) * h), out = <Position>[];
+    final box = (x1 - x0 + 1) * h;
+    if (_marks.length < box) _marks = Uint8List(box * 2);
+    final marks = _marks..fillRange(0, box, 0);
+    final out = <Position>[];
     for (var i = 0; i < ps.length; i++) {
       final p = ps[i];
       final at = (p.x - x0) * h + (p.y - y0);
@@ -2239,7 +2244,8 @@ class _NearGrid {
     // Counted per cell, then placed (the order within a cell does not matter:
     // the questions ask whether any is near, or how near the nearest is).
     final n = positions.length;
-    final cellOf = Int32List(n);
+    if (_cellOf.length < n) _cellOf = Int32List(n * 2);
+    final cellOf = _cellOf;
     final start = Int32List(width * height + 1);
     for (var i = 0; i < n; i++) {
       final p = positions[i];
@@ -2250,7 +2256,8 @@ class _NearGrid {
     for (var c = 0; c < width * height; c++) {
       start[c + 1] += start[c];
     }
-    final fill = Int32List.fromList(start);
+    if (_fill.length < start.length) _fill = Int32List(start.length * 2);
+    final fill = _fill..setRange(0, start.length, start);
     final xs = Int32List(n), ys = Int32List(n);
     for (var i = 0; i < n; i++) {
       final at = fill[cellOf[i]]++;
@@ -2259,6 +2266,9 @@ class _NearGrid {
     }
     return _NearGrid._(s, start, xs, ys, null, x0, y0, width, height);
   }
+
+  // Used while a grid is made only.
+  static Int32List _cellOf = Int32List(256), _fill = Int32List(256);
 
   _NearGrid._(this._size, this._start, this._xs, this._ys, this._far, this._x0, this._y0, this._width,
       this._height);
@@ -2431,17 +2441,21 @@ class _IndexGrid {
 
   _IndexGrid._(this._size, this._index, this._xs, this._ys);
 
+  static Uint8List _skip = Uint8List(0);
+
   /// The places of the [units] that pass [test].
   factory _IndexGrid(List<Unit> units, int size, bool Function(int) test) {
     final s = size < 1 ? 1 : size;
     final n = units.length;
     final xs = Int32List(n), ys = Int32List(n);
-    final skip = Uint8List(n);
+    // Read by the index while it is made only.
+    if (_skip.length < n) _skip = Uint8List(n * 2);
+    final skip = _skip;
     for (var i = 0; i < n; i++) {
-      if (!test(i)) {
-        skip[i] = 1;
-        continue;
-      }
+      // Written for every place, after the question (which may make another grid).
+      final kept = test(i);
+      skip[i] = kept ? 0 : 1;
+      if (!kept) continue;
       final p = units[i].position;
       xs[i] = p.x;
       ys[i] = p.y;

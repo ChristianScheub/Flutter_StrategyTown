@@ -21,6 +21,8 @@ final class CellIndex {
 
   static final Int32List _none = Int32List(0);
   static Int32List _cxs = Int32List(256), _cys = Int32List(256);
+  // Used while an index is made only.
+  static Int32List _slotOf = Int32List(256), _fill = Int32List(256);
 
   static int cellOf(int v, int size) => v >= 0 ? v ~/ size : -((-v - 1) ~/ size) - 1;
   static int _key(int cx, int cy) => (cx + 16384) * 32768 + (cy + 16384);
@@ -55,7 +57,8 @@ final class CellIndex {
     final dense = width * height <= 4096 + 4 * kept;
     final ids = dense ? null : <int, int>{};
     // The number of each place's cell (-1: left out), counted per cell.
-    final slotOf = Int32List(n);
+    if (_slotOf.length < n) _slotOf = Int32List(n * 2);
+    final slotOf = _slotOf;
     var cells = width * height;
     if (!dense) {
       for (var i = 0; i < n; i++) {
@@ -80,7 +83,8 @@ final class CellIndex {
     for (var c = 0; c < cells; c++) {
       start[c + 1] += start[c];
     }
-    final fill = Int32List.fromList(start);
+    if (_fill.length < start.length) _fill = Int32List(start.length * 2);
+    final fill = _fill..setRange(0, start.length, start);
     final items = Int32List(kept);
     for (var i = 0; i < n; i++) {
       final c = slotOf[i];
