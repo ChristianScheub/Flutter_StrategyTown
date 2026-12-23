@@ -126,9 +126,10 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 45 | Compiler settings of the AOT build | never tried; behaviour-neutral by nature | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | running: 3-6 % so far in its variants, ~30 min left (05:46) | 3-6 % (its timing, not yet checked) |
 | 46 | Military module broken down and repeated work cut | the biggest block: 23 % of late `hardRules`, 28 % easy | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | report | **done 05:05**: no repeated work large enough; about 40 % of the block (hard) and over half (easy) is applying commands | item 47 |
 | 47 | What one command costs: caches rebuilt from scratch after a move or attack follow the previous list | the lever behind item 46 | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 476 | **merged 05:53** (diff reviewed, CI green): tile index follows a removal, war memo 64 | `easy` -4 % (median of 14 AOT pairs, session); `hardRules` none. Per 20 late `hardRules` rounds: 11 654 upgrades 4.8 s, 57 448 moves 3.0 s |
-| 48 | Fastest way to copy the unit and building lists | `sublist` is 4.5 % under moves and 3.3 % under upgrades (late `hardRules`) | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 05:55 | unknown, at most ~4 % |
+| 48 | Fastest way to copy the unit and building lists | `sublist` is 4.5 % under moves and 3.3 % under upgrades | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | **dropped 05:56**: nothing beats `sublist(0)` (AOT microbenchmark, 8k-20k) | none |
 | 49 | What the app adds per command apart from drawing (recording, checksum, listeners) | the tool measures the game core only, the owner waits in the app | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 05:55 | unknown |
 | 50 | Upgrade, training and planning modules | 6.0 + 1.8 + 1.9 s of 38 s late `hardRules` | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 05:47 | unknown |
+| 51 | Inside the diplomacy module | 6.5 of 38 s late `hardRules`, 3.5 of 12.6 s easy | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 05:58 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -185,3 +186,5 @@ dart2wasm.
 - **05:21** PR 474 merged (item 43).
 - **05:55** Hourly round. PRs 475 and 476 merged. Early rounds: `easy` within the goal, `hardRules` rounds 1-20 just within
   it (6.9 s, one run). Late `hardRules` ~42 s. Profiler and military sessions got items 49 and 48.
+- **05:58** Item 48: the list copy cannot be made cheaper, only fewer or smaller copies would help. The military session takes
+  the diplomacy module (item 51).
