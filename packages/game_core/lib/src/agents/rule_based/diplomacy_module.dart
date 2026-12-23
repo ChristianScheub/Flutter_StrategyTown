@@ -6,6 +6,7 @@ import '../../models/game/deal.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/diplomacy_factors.dart';
 import '../../models/game/game_state.dart';
+import '../../models/game/text_ref.dart';
 import '../../models/game/type_counts.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/army_strengths.dart';
@@ -251,10 +252,10 @@ class DiplomacyModule {
     final mine = _mine;
     final factors = <DiplomacyFactor>[];
 
-    DiplomacyAnswer veto(String why, [String? hint]) =>
-        DiplomacyAnswer(yes: false, why: why, factors: factors, vetoes: [DiplomacyVeto(why, hint)]);
+    DiplomacyAnswer veto(String why, TextRef? whyRef, [String? hint, TextRef? hintRef]) => DiplomacyAnswer(
+        yes: false, why: why, whyRef: whyRef, factors: factors, vetoes: [DiplomacyVeto(why, hint, whyRef, hintRef)]);
 
-    DiplomacyAnswer conclude(String yesWhy, String noWhy) {
+    DiplomacyAnswer conclude(String yesWhy, TextRef? yesRef, String noWhy, TextRef? noRef) {
       // What the offer carries (payment, trade, sight, guarantee) in points.
       if (terms != null) {
         factors.addAll(
@@ -264,44 +265,60 @@ class DiplomacyModule {
       // a war with it, as a person would (paying can be cheaper than fighting).
       if (terms != null && _remembers && terms.getTotal > terms.giveTotal && theirs > DealWeights.fearFrom * mine) {
         final fear = min(DealWeights.fearMax, (theirs / max(mine, 1.0) - 1) * DealWeights.fearPoints);
-        factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you'));
+        factors.add(DiplomacyFactor('Your army is stronger', fear, 'paying is cheaper than a war with you',
+            const TextRef('diplomacyFactor:strongerArmy'), const TextRef('diplomacyFactor:strongerArmyHint')));
       }
       final base = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
       if (_remembers) {
         // What the AI thinks of the one who asks is one more
         // summand (the hard reasons above stay what they are).
         final opinion = _opinion(other);
-        factors.add(DiplomacyFactor('Opinion of you', opinion.value * opinionWeight,
-            '${opinion.value.round()} (${opinion.word}) x $opinionWeight'));
+        factors.add(DiplomacyFactor(
+            'Opinion of you',
+            opinion.value * opinionWeight,
+            '${opinion.value.round()} (${opinion.word}) x $opinionWeight',
+            const TextRef('diplomacyFactor:opinionOfYou'),
+            TextRef(_opinionHintKey(opinion.word), {'opinion': opinion.value.round(), 'weight': opinionWeight})));
       }
       final yes = factors.fold(0.0, (a, f) => a + f.value) > DiplomacyAnswer.threshold;
       final why = yes == base ? (yes ? yesWhy : noWhy) : (yes ? 'they think well of you' : 'they think badly of you');
+      final whyRef = yes == base
+          ? (yes ? yesRef : noRef)
+          : TextRef(yes ? 'diplomacyWhy:thinkWell' : 'diplomacyWhy:thinkBadly');
       // A no that a payment would turn into a yes says how much (only for AIs that take payments).
       final shortfall = -factors.fold(0.0, (a, f) => a + f.value);
       final units = !yes && _remembers && profile.dealPolicy.acceptsPayments
           ? DealWeights.paymentFor(shortfall, scale: _paymentScale)
           : null;
-      return DiplomacyAnswer(yes: yes, why: why, factors: factors, paymentUnits: units);
+      return DiplomacyAnswer(yes: yes, why: why, whyRef: whyRef, factors: factors, paymentUnits: units);
     }
 
     // Terms: which AIs take them at all, and whether it could pay what is asked.
     if (terms != null) {
-      if (!profile.dealPolicy.acceptsPayments) return veto('this AI makes no deals');
-      if (terms.lasts && !profile.dealPolicy.acceptsLasting) return veto('this AI only takes simple payments');
+      if (!profile.dealPolicy.acceptsPayments) {
+        return veto('this AI makes no deals', const TextRef('diplomacyWhy:noDeals'));
+      }
+      if (terms.lasts && !profile.dealPolicy.acceptsLasting) {
+        return veto('this AI only takes simple payments', const TextRef('diplomacyWhy:simplePaymentsOnly'));
+      }
       if (terms.hasTech) {
-        if (!profile.dealPolicy.acceptsLasting) return veto('this computer player does not trade technologies');
+        if (!profile.dealPolicy.acceptsLasting) {
+          return veto('this computer player does not trade technologies', const TextRef('diplomacyWhy:noTechTrade'));
+        }
         // The rules for a technology (read from the side of the one who asks).
         final problem = TechTradeRules.problem(s.state, other, me, terms);
-        if (problem != null) return veto(problem.reason);
+        if (problem != null) return veto(problem.reason, problem.reasonRef);
       }
       final available = _stock();
-      if (terms.get.entries.any((e) => e.value > (available[e.key] ?? 0))) return veto('they cannot pay that');
+      if (terms.get.entries.any((e) => e.value > (available[e.key] ?? 0))) {
+        return veto('they cannot pay that', const TextRef('diplomacyWhy:cannotPay'));
+      }
       final stock = s.state.getPlayerResources(me);
       if (!stock.hasEnoughMultiple({
         for (final e in terms.get.entries)
           if (e.value > 0) e.key: e.value
       })) {
-        return veto('they cannot pay that');
+        return veto('they cannot pay that', const TextRef('diplomacyWhy:cannotPay'));
       }
     }
 
@@ -311,82 +328,126 @@ class DiplomacyModule {
         final age = s.state.turn - since;
         if (age < 8) {
           // a war is not over after a few rounds
-          return veto('the war is only $age rounds old', 'peace is possible from round ${since + 8}');
+          return veto('the war is only $age rounds old', TextRef('diplomacyWhy:warTooYoung', {'age': age}),
+              'peace is possible from round ${since + 8}', TextRef('diplomacyWhy:peaceFromRound', {'round': since + 8}));
         }
-        factors.add(DiplomacyFactor('War age', 0, '$age rounds, old enough'));
+        factors.add(DiplomacyFactor('War age', 0, '$age rounds, old enough', const TextRef('diplomacyFactor:warAge'),
+            TextRef('diplomacyFactor:warAgeHint', {'age': age})));
         // Losing, or fighting on two fronts: peace is welcome. Winning: not yet.
         final fronts = _warWith(me).length;
         if (fronts >= 2) {
-          factors.add(DiplomacyFactor('Two-front war', twoFrontsWeight, 'they fight $fronts wars at once'));
-          return conclude('they fight on two fronts', '');
+          factors.add(DiplomacyFactor('Two-front war', twoFrontsWeight, 'they fight $fronts wars at once',
+              const TextRef('diplomacyFactor:twoFrontWar'), TextRef('diplomacyFactor:twoFrontWarHint', {'wars': fronts})));
+          return conclude('they fight on two fronts', const TextRef('diplomacyWhy:twoFronts'), '', null);
         }
-        factors.add(const DiplomacyFactor('Two-front war', 0, 'one war only'));
-        if (_aheadInLand(other) && mine >= _landHold * theirs) return veto('they hold more cities');
+        factors.add(const DiplomacyFactor('Two-front war', 0, 'one war only', TextRef('diplomacyFactor:twoFrontWar'),
+            TextRef('diplomacyFactor:oneWarOnly')));
+        if (_aheadInLand(other) && mine >= _landHold * theirs) {
+          return veto('they hold more cities', const TextRef('diplomacyWhy:moreCities'));
+        }
         if (_lastFoe(other)) {
           // Against the last rival a peace is only for the clearly weaker.
-          if (mine >= lastFoePeaceRatio * theirs) return veto('you are their last rival');
-          factors.add(DiplomacyFactor(
-              'Last rival', _margin(lastFoePeaceRatio * theirs - mine, mine, theirs), 'they are losing'));
-          return conclude('they are losing', '');
+          if (mine >= lastFoePeaceRatio * theirs) {
+            return veto('you are their last rival', const TextRef('diplomacyWhy:lastRival'));
+          }
+          factors.add(DiplomacyFactor('Last rival', _margin(lastFoePeaceRatio * theirs - mine, mine, theirs),
+              'they are losing', const TextRef('diplomacyFactor:lastRival'), const TextRef('diplomacyFactor:losing')));
+          return conclude('they are losing', const TextRef('diplomacyWhy:losing'), '', null);
         }
-        factors.add(const DiplomacyFactor('Last rival', 0, 'not the last one'));
+        factors.add(const DiplomacyFactor('Last rival', 0, 'not the last one', TextRef('diplomacyFactor:lastRival'),
+            TextRef('diplomacyFactor:notLastRival')));
         final lead = 1.1 * theirs - mine;
-        factors.add(DiplomacyFactor('Strength: you ${_ratio(theirs, mine)}', _margin(lead, mine, theirs),
-            lead > 0 ? 'they are not winning' : 'they are winning'));
-        return conclude('they are not winning', 'they are winning');
+        factors.add(DiplomacyFactor(
+            'Strength: you ${_ratio(theirs, mine)}',
+            _margin(lead, mine, theirs),
+            lead > 0 ? 'they are not winning' : 'they are winning',
+            _ratioRef(theirs, mine),
+            TextRef(lead > 0 ? 'diplomacyFactor:notWinning' : 'diplomacyFactor:winning')));
+        return conclude('they are not winning', const TextRef('diplomacyWhy:notWinning'), 'they are winning',
+            const TextRef('diplomacyWhy:winning'));
       case ProposalKind.pact:
-        if (!_full) return veto('this AI makes no pacts');
-        if (_traitor(other)) return veto('you left an alliance');
-        if (!mem.knobs.likesPacts) return veto('their plan avoids pacts');
-        if (_fightsMyAlly(other)) return veto('you fight their ally');
+        if (!_full) return veto('this AI makes no pacts', const TextRef('diplomacyWhy:noPacts'));
+        if (_traitor(other)) return veto('you left an alliance', const TextRef('diplomacyWhy:leftAlliance'));
+        if (!mem.knobs.likesPacts) return veto('their plan avoids pacts', const TextRef('diplomacyWhy:planAvoidsPacts'));
+        if (_fightsMyAlly(other)) return veto('you fight their ally', const TextRef('diplomacyWhy:fightAlly'));
         // A pact would only keep me from winning.
-        if (_wantsWarWith(other)) return veto('they mean to fight you');
+        if (_wantsWarWith(other)) return veto('they mean to fight you', const TextRef('diplomacyWhy:meanToFight'));
         // Not with the one it is about to attack (checked in _declareWar), and
         // not from a much weaker neighbour it could simply take.
-        if (_smart && theirs < 0.5 * mine && profile.aggressiveness > 0.5) return veto('you are much weaker');
-        factors.add(const DiplomacyFactor('Calm borders', calmBordersWeight, 'no hard reason against'));
-        return conclude('they want calm borders', '');
+        if (_smart && theirs < 0.5 * mine && profile.aggressiveness > 0.5) {
+          return veto('you are much weaker', const TextRef('diplomacyWhy:muchWeaker'));
+        }
+        factors.add(const DiplomacyFactor('Calm borders', calmBordersWeight, 'no hard reason against',
+            TextRef('diplomacyFactor:calmBorders'), TextRef('diplomacyFactor:noHardReason')));
+        return conclude('they want calm borders', const TextRef('diplomacyWhy:calmBorders'), '', null);
       case ProposalKind.alliance:
-        if (!_full) return veto('this AI makes no alliances');
+        if (!_full) return veto('this AI makes no alliances', const TextRef('diplomacyWhy:noAlliances'));
         if (profile.arsenal.watchesResearchRace && _researchLeader(other)) {
-          return veto('they are in the research race');
+          return veto('they are in the research race', const TextRef('diplomacyWhy:researchRace'));
         }
-        if (_traitor(other)) return veto('you left an alliance');
-        if (!mem.knobs.likesAlliances) return veto('their plan avoids alliances');
-        if (_wantsWarWith(other)) return veto('they mean to fight you');
+        if (_traitor(other)) return veto('you left an alliance', const TextRef('diplomacyWhy:leftAlliance'));
+        if (!mem.knobs.likesAlliances) {
+          return veto('their plan avoids alliances', const TextRef('diplomacyWhy:planAvoidsAlliances'));
+        }
+        if (_wantsWarWith(other)) return veto('they mean to fight you', const TextRef('diplomacyWhy:meanToFight'));
         if (_sharedEnemy(me, other)) {
-          factors.add(const DiplomacyFactor('Shared enemy', sharedEnemyWeight, 'you fight the same player'));
-          return conclude('you share an enemy', '');
+          factors.add(const DiplomacyFactor('Shared enemy', sharedEnemyWeight, 'you fight the same player',
+              TextRef('diplomacyFactor:sharedEnemy'), TextRef('diplomacyFactor:sharedEnemyHint')));
+          return conclude('you share an enemy', const TextRef('diplomacyWhy:sharedEnemy'), '', null);
         }
-        factors.add(const DiplomacyFactor('Shared enemy', 0, 'none'));
+        factors.add(const DiplomacyFactor('Shared enemy', 0, 'none', TextRef('diplomacyFactor:sharedEnemy'),
+            TextRef('diplomacyFactor:noSharedEnemy')));
         // Without a common enemy: only with someone clearly stronger.
         final lead = theirs - 1.2 * mine;
-        factors.add(DiplomacyFactor('Strength: you ${_ratio(theirs, mine)}', _margin(lead, mine, theirs),
-            lead > 0 ? 'you are clearly stronger' : 'not clearly stronger'));
-        return conclude('you are clearly stronger', 'no shared enemy, and you are not clearly stronger');
+        factors.add(DiplomacyFactor(
+            'Strength: you ${_ratio(theirs, mine)}',
+            _margin(lead, mine, theirs),
+            lead > 0 ? 'you are clearly stronger' : 'not clearly stronger',
+            _ratioRef(theirs, mine),
+            TextRef(lead > 0 ? 'diplomacyFactor:clearlyStronger' : 'diplomacyFactor:notClearlyStronger')));
+        return conclude('you are clearly stronger', const TextRef('diplomacyWhy:clearlyStronger'),
+            'no shared enemy, and you are not clearly stronger', const TextRef('diplomacyWhy:noSharedEnemyNotStronger'));
       case ProposalKind.deal:
         // A deal stands on what it carries and on what they think of you; a
         // traitor or somebody they mean to fight gets none.
-        if (_traitor(other)) return veto('you left an alliance');
-        if (_wantsWarWith(other)) return veto('they mean to fight you');
+        if (_traitor(other)) return veto('you left an alliance', const TextRef('diplomacyWhy:leftAlliance'));
+        if (_wantsWarWith(other)) return veto('they mean to fight you', const TextRef('diplomacyWhy:meanToFight'));
         // A guarantee keeps the troops two tiles off the border: the staging of this AI does not know that yet (it would break its
         // own promise and give the other side a cause for war).
-        if (terms != null && terms.guarantee) return veto('they cannot yet keep their troops off your border');
+        if (terms != null && terms.guarantee) {
+          return veto('they cannot yet keep their troops off your border', const TextRef('diplomacyWhy:noGuarantee'));
+        }
         // Improved logic: no technology for a rival that is stronger already or
         // runs away with the game; an edge is not for sale to them.
         if (terms != null && terms.techGet != null && _remembers && (theirs > techGuardRatio * mine || _runaway(other))) {
-          return veto('they will not arm a stronger rival');
+          return veto('they will not arm a stronger rival', const TextRef('diplomacyWhy:noArming'));
         }
         return conclude(
             'the deal is worth it to them',
+            const TextRef('diplomacyWhy:dealWorthIt'),
             terms != null && terms.hasTech
                 ? 'price too low: the technology is worth more to them'
-                : 'the deal is not worth it to them');
+                : 'the deal is not worth it to them',
+            TextRef(terms != null && terms.hasTech ? 'diplomacyWhy:techPriceTooLow' : 'diplomacyWhy:dealNotWorthIt'));
     }
   }
 
   /// "1.4x" of the asker's strength [theirs] to the AI's [mine], for a label.
   static String _ratio(double asker, double ai) => ai > 0 ? '${(asker / ai).toStringAsFixed(1)}x' : 'unarmed';
+
+  /// The key and values of the label "Strength: you ${_ratio(asker, ai)}".
+  static TextRef _ratioRef(double asker, double ai) => ai > 0
+      ? TextRef('diplomacyFactor:strengthRatio', {'ratio': (asker / ai).toStringAsFixed(1)})
+      : const TextRef('diplomacyFactor:strengthUnarmed');
+
+  /// The key of the hint "Opinion of you", one for each [DiplomacyOpinion.word].
+  static String _opinionHintKey(String word) => switch (word) {
+        'hostile' => 'diplomacyFactor:opinionHostile',
+        'unfriendly' => 'diplomacyFactor:opinionUnfriendly',
+        'neutral' => 'diplomacyFactor:opinionNeutral',
+        'friendly' => 'diplomacyFactor:opinionFriendly',
+        _ => 'diplomacyFactor:opinionDevoted',
+      };
 
   /// What the AI [ai] would answer if [from] offered [kind] now: the same
   /// decision it makes at the end of the round (it does not use chance), with

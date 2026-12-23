@@ -11,6 +11,7 @@ import 'model_icon.dart';
 import 'rank_widgets.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_labels.dart';
 
 /// A selected troop (all my units of one kind on one tile): how many there
 /// are and can still act, how many the next order goes to, and what tapping
@@ -476,9 +477,9 @@ class _MasteryLink extends StatelessWidget {
     final next = status.nextLevel;
     final text = next == null || !status.canBuy
         ? (status.reason == null
-            ? context.t('troopPanel:masteryLevel', args: {'name': status.name, 'level': status.level})
-            : context.t('troopPanel:masteryLevelReason', args: {'name': status.name, 'level': status.level, 'reason': status.reason ?? ''}))
-        : context.t('troopPanel:masteryBuy', args: {'name': status.name, 'level': status.level, 'next': next});
+            ? context.t('troopPanel:masteryLevel', args: {'name': masteryLineName(status.line), 'level': status.level})
+            : context.t('troopPanel:masteryLevelReason', args: {'name': masteryLineName(status.line), 'level': status.level, 'reason': masteryReason(status) ?? ''}))
+        : context.t('troopPanel:masteryBuy', args: {'name': masteryLineName(status.line), 'level': status.level, 'next': next});
     return InkWell(
       key: const ValueKey('troopMasteryLink'),
       borderRadius: BorderRadius.circular(10),

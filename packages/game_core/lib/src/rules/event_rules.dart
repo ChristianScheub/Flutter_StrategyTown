@@ -4,6 +4,7 @@ import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_events.dart';
 import '../models/game/game_state.dart';
+import '../models/game/text_ref.dart';
 import '../models/map/position.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
@@ -54,6 +55,9 @@ class EventForecast {
   /// Why it does not touch the player (empty when it does).
   final String why;
 
+  /// [why] as a key and values, for other languages; null when [why] is empty.
+  final TextRef? whyRef;
+
   /// The player's cities in the region.
   final List<String> cityIds;
 
@@ -69,6 +73,7 @@ class EventForecast {
     required this.affected,
     required this.cityIds,
     this.why = '',
+    this.whyRef,
   });
 
   /// The key a choice for this event is saved under.
@@ -99,6 +104,9 @@ class EventAdvice {
   /// What to do, in a short sentence.
   final String text;
 
+  /// [text] as a key and values, for other languages.
+  final TextRef? textRef;
+
   /// Whether it can be done now. If not, [reason] says what is missing.
   final bool possible;
 
@@ -106,12 +114,21 @@ class EventAdvice {
   final bool done;
   final String reason;
 
+  /// [reason] as a key and values, for other languages; null when [reason] is empty.
+  final TextRef? reasonRef;
+
   /// Where to look (a city, the market ...), if there is a place.
   final Position? at;
   final BuildingType? building;
 
   const EventAdvice(this.kind, this.text,
-      {this.possible = true, this.done = false, this.reason = '', this.at, this.building});
+      {this.textRef,
+      this.possible = true,
+      this.done = false,
+      this.reason = '',
+      this.reasonRef,
+      this.at,
+      this.building});
 }
 
 /// One event that is planned: what, when, with what chance, and whether the
@@ -522,6 +539,7 @@ class EventRules {
       affected: affected,
       cityIds: const [],
       why: affected ? '' : 'None of the rings is near anything of yours',
+      whyRef: affected ? null : const TextRef('eventForecast:noRingNearYou'),
     );
   }
 
@@ -586,11 +604,15 @@ class EventRules {
         break;
     }
     var why = '';
+    TextRef? whyRef;
     if (p.kind == EventKind.flood) {
       if (!remediesOpenAt(state, player, p.round)) {
         why = 'It cannot reach you before round $fullFromRound or era ${EraRules.romanOf(EraRules.remediesEra)}';
+        whyRef = TextRef('eventForecast:floodNotBefore',
+            {'round': fullFromRound, 'era': EraRules.romanOf(EraRules.remediesEra)});
       } else if (TerrainEvents.planFor(state, player, p.round).isEmpty) {
         why = 'No river or coast within ${TerrainEvents.scanRadius} tiles of your capital';
+        whyRef = const TextRef('eventForecast:noWaterNear', {'tiles': TerrainEvents.scanRadius});
       }
     }
     final inRegion = <String>[];
@@ -621,6 +643,7 @@ class EventRules {
       affected: affected,
       cityIds: inRegion,
       why: why,
+      whyRef: whyRef,
     );
   }
 
@@ -676,51 +699,60 @@ class EventRules {
         final granary = own(BuildingType.granary);
         if (granary != null) {
           all.add(EventAdvice(AdviceKind.buildGranary, 'Your granary keeps the stock from spoiling',
-              done: true, at: granary.position));
+              textRef: const TextRef('eventAdvice:granaryKeepsStock'), done: true, at: granary.position));
         } else {
           final slots = best == null ? 0 : CityArea.landmarkSlotsFor(best.level);
           final ok = best != null && slots > 0;
           all.add(EventAdvice(AdviceKind.buildGranary, 'Build the granary: the stock will not spoil',
+              textRef: const TextRef('eventAdvice:buildGranary'),
               possible: ok,
               reason: best == null ? 'You have no city' : 'Needs a city of level 5',
+              reasonRef: TextRef(best == null ? 'eventAdvice:noCity' : 'eventAdvice:needsCityLevel5'),
               at: best?.position,
               building: BuildingType.granary));
         }
         final market = own(BuildingType.market);
         all.add(EventAdvice(AdviceKind.useMarket, 'Trade for food at the market',
+            textRef: const TextRef('eventAdvice:tradeForFood'),
             possible: market != null,
             reason: research.contains('trade') ? 'Build a market first' : 'Needs the technology Trade',
+            reasonRef:
+                TextRef(research.contains('trade') ? 'eventAdvice:buildMarketFirst' : 'eventAdvice:needsTrade'),
             at: market?.position,
             building: BuildingType.market));
         final barracks = own(BuildingType.barracks);
         if (barracks != null && spoilEstimate(state, player) > 0) {
           all.add(EventAdvice(AdviceKind.spendStock, 'Spend food on units before it spoils',
-              at: barracks.position));
+              textRef: const TextRef('eventAdvice:spendBeforeSpoiling'), at: barracks.position));
         }
       case EventKind.richHarvest:
         final market = own(BuildingType.market);
         if (market != null) {
-          all.add(EventAdvice(AdviceKind.useMarket, 'Trade the surplus at the market', at: market.position));
+          all.add(EventAdvice(AdviceKind.useMarket, 'Trade the surplus at the market',
+              textRef: const TextRef('eventAdvice:tradeSurplus'), at: market.position));
         }
         final barracks = own(BuildingType.barracks);
         if (barracks != null) {
-          all.add(EventAdvice(AdviceKind.spendStock, 'Train units: the food will carry them', at: barracks.position));
+          all.add(EventAdvice(AdviceKind.spendStock, 'Train units: the food will carry them',
+              textRef: const TextRef('eventAdvice:trainUnits'), at: barracks.position));
         }
       case EventKind.plague:
         if (best != null) {
           all.add(EventAdvice(AdviceKind.bringHome, 'Bring wounded units into a city: they heal there',
-              at: best.position));
+              textRef: const TextRef('eventAdvice:bringWoundedHome'), at: best.position));
         }
         final housing = own(BuildingType.housing);
         all.add(EventAdvice(AdviceKind.buildHousing, 'Housing in a city speeds up healing',
+            textRef: const TextRef('eventAdvice:housingHeals'),
             possible: best != null,
             done: housing != null,
             reason: 'You have no city',
+            reasonRef: const TextRef('eventAdvice:noCity'),
             at: housing?.position ?? best?.position,
             building: BuildingType.housing));
         if (!research.contains('medicine')) {
           all.add(const EventAdvice(AdviceKind.researchMedicine, 'Research Medicine: the plague hurts less',
-              possible: true));
+              textRef: TextRef('eventAdvice:researchMedicine'), possible: true));
         }
       case EventKind.flood:
         final plan = TerrainEvents.planFor(state, player, f.start);
@@ -729,17 +761,22 @@ class EventRules {
         final at = impact.firstBuilding ?? impact.firstUnit ?? (plan.sources.isEmpty ? null : plan.sources.first);
         if (dam != null) {
           all.add(EventAdvice(AdviceKind.buildDam, 'Your dam holds the water back within ${TerrainEvents.damReach} tiles',
-              done: true, at: dam.position));
+              textRef: const TextRef('eventAdvice:damHolds', {'tiles': TerrainEvents.damReach}),
+              done: true,
+              at: dam.position));
         } else {
           all.add(EventAdvice(AdviceKind.buildDam,
               'Build a dam on the water beside the land you want to keep dry: it holds the flood back within ${TerrainEvents.damReach} tiles',
+              textRef: const TextRef('eventAdvice:buildDam', {'tiles': TerrainEvents.damReach}),
               possible: research.contains('hydraulics'),
               reason: 'Needs the technology Hydraulics',
+              reasonRef: const TextRef('eventAdvice:needsHydraulics'),
               at: at));
         }
         if (impact.units > 0) {
           all.add(EventAdvice(AdviceKind.moveUnits,
               'Move your ${impact.units} ${impact.units == 1 ? 'unit' : 'units'} off the land that will flood: they would lose half their health',
+              textRef: TextRef('eventAdvice:moveOffFlood', const {}, impact.units),
               at: impact.firstUnit));
         }
       case EventKind.meteor:
@@ -748,19 +785,25 @@ class EventRules {
         if (impact.units > 0) {
           all.add(EventAdvice(AdviceKind.moveUnits,
               'Move your ${impact.units} ${impact.units == 1 ? 'unit' : 'units'} out of the rings: they would lose most of their health',
+              textRef: TextRef('eventAdvice:moveOutOfRings', const {}, impact.units),
               at: impact.firstUnit));
         } else {
-          all.add(EventAdvice(AdviceKind.moveUnits, 'None of your units stands in a ring', done: true, at: impact.firstBuilding));
+          all.add(EventAdvice(AdviceKind.moveUnits, 'None of your units stands in a ring',
+              textRef: const TextRef('eventAdvice:noUnitInRing'), done: true, at: impact.firstBuilding));
         }
       case EventKind.fog:
         all.add(const EventAdvice(AdviceKind.keepWatch,
-            'Keep your army close to home and your scouts safe: you see only half as far'));
+            'Keep your army close to home and your scouts safe: you see only half as far',
+            textRef: TextRef('eventAdvice:stayCloseInFog')));
       case EventKind.rogueAi:
-        all.add(const EventAdvice(AdviceKind.keepWatch, 'Research firewalls to protect your data centres'));
+        all.add(const EventAdvice(AdviceKind.keepWatch, 'Research firewalls to protect your data centres',
+            textRef: TextRef('eventAdvice:researchFirewalls')));
       case EventKind.find:
-        all.add(const EventAdvice(AdviceKind.explore, 'Send units exploring: a ruin will lie 14 to 24 tiles out'));
+        all.add(const EventAdvice(AdviceKind.explore, 'Send units exploring: a ruin will lie 14 to 24 tiles out',
+            textRef: TextRef('eventAdvice:exploreForRuin')));
       case EventKind.sword:
-        all.add(const EventAdvice(AdviceKind.sendCommander, 'Explore with a commander: only he can take the sword'));
+        all.add(const EventAdvice(AdviceKind.sendCommander, 'Explore with a commander: only he can take the sword',
+            textRef: TextRef('eventAdvice:sendCommander')));
     }
     final possible = [for (final a in all) if (a.possible || a.done) a];
     return possible.isNotEmpty ? possible : all;
