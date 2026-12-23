@@ -16,6 +16,9 @@ This file is the memory of the speed-up work: the goal, who works on what and wh
 - **The run of the game must not change.** Same seed, same game: checksums per round, the determinism gate and the tests.
   The set-up (buildings, resources, units) stays.
 - The problem is felt on Android and iOS; web-only remedies (dart2wasm) are not wanted.
+- **Every 1 % counts** (owner, 09:36): several of them add up. A gain too small to time is proven by the instruction count
+  (`packages/game_core/tool/europe_instructions.sh`, repeats to about 0.001 %): from about 0.3 % of the instructions it is worth a
+  pull request, if the code stays simple, the game is unchanged and alternated timed runs are not slower.
 - Pull requests may be merged by the coordinating session after reading the diff, with green CI and equality evidence.
 - New tasks go to a free cloud session or a new one (Sonnet). No two workers on the same files.
 
@@ -156,10 +159,13 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 71 | Old against current main again (after PRs 482-489) | "without behaviour change" has to hold | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | ordered 09:19 | - |
 | 72 | Redraw only what changed: keep the border paths, rebuild only the parts of the screen whose data changed | owner's question 09:25; the whole `GameScreen` rebuilds on every state change (about 27 ms build/layout against 6 ms paint, debug proxy) | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | ordered 09:30 | unknown; to be measured in an AOT build |
 | 73 | False invalidations: caches keyed on a whole list that rebuild the same value after a move or upgrade | 57k moves and 11.6k upgrades per 20 late rounds throw caches away | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 09:30 | unknown; counted first |
-| 74 | Lazy planning pass: keep every memory write, compute the pure parts only when read | the war-target pass is ~6 % of a `hardRules` run (items 66, 67) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 09:30 | unknown |
+| 74 | Lazy planning pass: keep every memory write, compute the pure parts only when read (reported 09:34: only `netFood` is pure and unread, 0.8 % late, 1.8 % early) | the war-target pass is ~6 % of a `hardRules` run (items 66, 67) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 09:30 | unknown |
 | 75 | What the human's own side costs late, and what of it is avoidable | one country that may be far larger than the others | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 09:30 | unknown |
 | 76 | Top callers of `String.==` | ~3.6 % of a late run | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 09:30, list first | ~1 % (estimate) |
 | 77 | During "Run N rounds" draw the map once per round; no animations meanwhile | **owner decided** (visible change approved; game unchanged) | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | ordered 09:35, before item 72 | at most 1/6-1/4 of the app's time in a debug proxy, probably less in release |
+| 79 | Count instructions instead of timing (valgrind, `dartaotruntime --deterministic`) | VM timings vary 15-20 %, so gains of 1 % were dropped as noise | coordinator | branch `claude/nice-dijkstra-r30eou` | built 09:40; rounds 1-5: 11 051.95-11 052.26 million in five runs | none itself; lets small gains be kept |
+| 80 | Build the small savings dropped as noise: `netFood` only when read (item 74), offer sorting and opinions (67), research race (65, PR 484), weakest neighbour and food balance (62) | owner: every 1 % counts | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 09:42 | ~0.3-1.8 % each (earlier profile shares) |
+| 81 | The same for: inlining hints (38), allocations (44, PR 477), `PerceptionTracker` (20, PR 459), building look-up (35, PR 469) | owner: every 1 % counts | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | - | ordered 09:42 | ~0.3-1.6 % each (earlier profile shares) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -268,3 +274,5 @@ accepted commands were logged and replayed without any computer logic (checksums
   redrawing once a round (item 36) comes from a debug widget test and is probably too high for a release app. Item 72 ordered.
 - **09:30** Owner: wait for the redraw measurement and go on. PR 490 merged (item 70). Items 73-76 ordered with separate files.
 - **09:35** Owner: with the autopilot running, draw the map once per round (answers the question of item 36). Item 77 ordered.
+- **09:36** Owner: even 1 % counts. Instruction counting built (item 79); dropped small savings are taken up again (items 80, 81).
+  Item 74 reported (not worth it then), item 76 reported (list first), item 78 ordered (inner loops of path search).
