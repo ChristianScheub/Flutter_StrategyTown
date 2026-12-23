@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../utils/unit_names.dart';
 import '../render/defense_view.dart';
@@ -513,15 +514,22 @@ class ReportChips extends StatelessWidget {
         );
     final r = report;
     if (r.hits + r.losses + r.needs == 0) {
-      final quiet = chip(Icons.history, r.done == 0 ? 'Quiet round' : 'Quiet round · ${r.done} done', HudStyle.muted);
+      final quiet = chip(
+          Icons.history,
+          r.done == 0 ? context.t('roundReport:quietRound') : context.t('roundReport:quietRoundDone', args: {'done': r.done}),
+          HudStyle.muted);
       if (weather == 0) return quiet;
-      return Wrap(spacing: 6, runSpacing: 4, children: [quiet, chip(Icons.cloud_outlined, '$weather weather', HudStyle.gold)]);
+      return Wrap(spacing: 6, runSpacing: 4, children: [
+        quiet,
+        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
+      ]);
     }
     return Wrap(spacing: 6, runSpacing: 4, children: [
-      if (weather > 0) chip(Icons.cloud_outlined, '$weather weather', HudStyle.gold),
-      if (r.hits > 0) chip(Icons.sports_martial_arts, '${r.hits} ${r.hits == 1 ? 'hit' : 'hits'}', HudStyle.bad),
-      if (r.losses > 0) chip(Icons.close, '${r.losses} lost', HudStyle.bad),
-      if (r.needs > 0) chip(Icons.pause_circle_outline, '${r.needs} need you', HudStyle.gold),
+      if (weather > 0)
+        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
+      if (r.hits > 0) chip(Icons.sports_martial_arts, context.t('roundReport:hits', count: r.hits), HudStyle.bad),
+      if (r.losses > 0) chip(Icons.close, context.t('roundReport:lostChip', args: {'count': r.losses}), HudStyle.bad),
+      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', args: {'count': r.needs}), HudStyle.gold),
     ]);
   }
 }
@@ -609,7 +617,7 @@ class _RoundReportViewState extends State<RoundReportView> {
                   key: ValueKey('report-act-${e.act}'),
                   style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
                   onPressed: () => widget.onAct!(e),
-                  child: Text(e.actLabel ?? 'Open', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
+                  child: Text(e.actLabel ?? context.t('roundReport:open'), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
                 ),
               if (e.at != null) Icon(Icons.my_location, size: font + 3, color: HudStyle.gold),
             ]),
@@ -623,15 +631,16 @@ class _RoundReportViewState extends State<RoundReportView> {
         Expanded(
           child: Text.rich(TextSpan(children: [
             TextSpan(
-                text: _back == 0 ? 'While you waited' : 'Earlier round',
+                text: _back == 0 ? context.t('roundReport:whileWaited') : context.t('roundReport:earlierRound'),
                 style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: font + 1.5)),
             TextSpan(
-                text: '  round ${r.turn - 1} → ${r.turn}', style: TextStyle(color: HudStyle.muted, fontSize: font - 1.5)),
+                text: context.t('roundReport:roundRange', args: {'from': r.turn - 1, 'to': r.turn}),
+                style: TextStyle(color: HudStyle.muted, fontSize: font - 1.5)),
           ])),
         ),
         IconButton(
           key: const ValueKey('reportClose'),
-          tooltip: 'Close',
+          tooltip: context.t('common:close'),
           onPressed: widget.onClose,
           icon: const Icon(Icons.close, color: HudStyle.muted),
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
@@ -643,11 +652,15 @@ class _RoundReportViewState extends State<RoundReportView> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (_back == 0 && widget.weather != null) widget.weather!,
             if (needs.isNotEmpty) ...[
-              section(Icons.pause_circle_outline, 'NEEDS YOU · ${needs.length}', HudStyle.gold),
+              section(Icons.pause_circle_outline, context.t('roundReport:needsYou', args: {'count': needs.length}), HudStyle.gold),
               for (final e in needs) line(e),
             ],
             if (attack.isNotEmpty) ...[
-              section(Icons.sports_martial_arts, '${r.hits + r.losses > 0 ? 'UNDER ATTACK' : 'FIGHTING'} · ${places.length} ${places.length == 1 ? 'place' : 'places'}',
+              section(
+                  Icons.sports_martial_arts,
+                  r.hits + r.losses > 0
+                      ? context.t('roundReport:underAttackPlaces', count: places.length)
+                      : context.t('roundReport:fightingPlaces', count: places.length),
                   HudStyle.bad),
               for (final p in places.entries) ...[
                 Padding(
@@ -658,14 +671,14 @@ class _RoundReportViewState extends State<RoundReportView> {
               ],
             ],
             if (done.isNotEmpty) ...[
-              section(Icons.check_circle_outline, 'DONE · ${done.length}', HudStyle.good,
+              section(Icons.check_circle_outline, context.t('roundReport:done', args: {'count': done.length}), HudStyle.good,
                   open: _doneOpen, onTap: () => setState(() => _doneOpen = !_doneOpen)),
               if (_doneOpen) for (final e in done) line(e),
             ],
             if (r.isEmpty && (_back != 0 || widget.weather == null))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text('Nothing happened to you.', style: TextStyle(color: HudStyle.muted, fontSize: font)),
+                child: Text(context.t('roundReport:nothingHappened'), style: TextStyle(color: HudStyle.muted, fontSize: font)),
               ),
           ]),
         ),
@@ -677,7 +690,7 @@ class _RoundReportViewState extends State<RoundReportView> {
             key: const ValueKey('reportShowFirst'),
             onPressed: () => widget.onLookAt(first.at!),
             icon: const Icon(Icons.my_location, size: 16),
-            label: const Text('Show first'),
+            label: Text(context.t('roundReport:showFirst')),
             style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
           ),
         const Spacer(),
@@ -686,7 +699,7 @@ class _RoundReportViewState extends State<RoundReportView> {
             key: const ValueKey('reportEarlier'),
             onPressed: () => setState(() => _back = (_back + 1) % (widget.earlier.length + 1)),
             icon: const Icon(Icons.history, size: 16),
-            label: Text(_back < widget.earlier.length ? 'Earlier round' : 'Latest'),
+            label: Text(_back < widget.earlier.length ? context.t('roundReport:earlierRound') : context.t('roundReport:latest')),
             style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch), foregroundColor: HudStyle.muted),
           ),
       ]),

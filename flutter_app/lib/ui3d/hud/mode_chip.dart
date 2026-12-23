@@ -18,6 +18,8 @@ import '../../services/first_steps/first_steps.dart';
 import 'autopilot_hub.dart';
 import 'hud_style.dart';
 import 'round_digest_sheet.dart';
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// How many autopilot areas are switched on (the player's choices).
 int areasOn(WidgetRef ref) =>
@@ -44,13 +46,13 @@ class ModeChip extends ConsumerWidget {
     final runner = ref.watch(modeRunnerProvider);
     final n = areasOn(ref);
     final (label, color) = switch (hub.mode) {
-      ControlMode.manual => ('Manual', HudStyle.muted),
-      ControlMode.selective => (n == 0 ? 'Selective' : 'Selective · $n on', HudStyle.gold),
-      ControlMode.full => ('Full · ${AiDifficulty.byName(hub.full.level)?.label ?? ''}', HudStyle.good),
+      ControlMode.manual => (context.t('modeChip:manual'), HudStyle.muted),
+      ControlMode.selective => (n == 0 ? context.t('modeChip:selective') : context.t('modeChip:selectiveOn', args: {'n': n}), HudStyle.gold),
+      ControlMode.full => (context.t('modeChip:full', args: {'level': AiDifficulty.byName(hub.full.level)?.nameIn(context) ?? ''}), HudStyle.good),
     };
     return PopupMenuButton<String>(
       key: const ValueKey('modeChip'),
-      tooltip: 'Control mode',
+      tooltip: context.t('modeChip:tooltip'),
       color: const Color(0xFF131A24),
       onSelected: (v) {
         switch (v) {
@@ -66,12 +68,12 @@ class ModeChip extends ConsumerWidget {
         }
       },
       itemBuilder: (_) => [
-        const PopupMenuItem(value: 'open', child: Text('Autopilot settings…', style: TextStyle(color: HudStyle.text))),
+        PopupMenuItem(value: 'open', child: Text(context.t('modeChip:autopilotSettings'), style: TextStyle(color: HudStyle.text))),
         if (hub.mode == ControlMode.full && runner.pending != null)
-          const PopupMenuItem(value: 'digest', child: Text('Show what was done', style: TextStyle(color: HudStyle.text))),
+          PopupMenuItem(value: 'digest', child: Text(context.t('modeChip:showDone'), style: TextStyle(color: HudStyle.text))),
         if (hub.mode == ControlMode.full) ...[
-          const PopupMenuItem(value: 'manual', child: Text('Take over: play by hand', style: TextStyle(color: HudStyle.text))),
-          const PopupMenuItem(value: 'selective', child: Text('Take over: choose areas', style: TextStyle(color: HudStyle.text))),
+          PopupMenuItem(value: 'manual', child: Text(context.t('modeChip:takeOverManual'), style: TextStyle(color: HudStyle.text))),
+          PopupMenuItem(value: 'selective', child: Text(context.t('modeChip:takeOverSelective'), style: TextStyle(color: HudStyle.text))),
         ],
       ],
       child: Container(

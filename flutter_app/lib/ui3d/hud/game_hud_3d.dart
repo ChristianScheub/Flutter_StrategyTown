@@ -21,6 +21,7 @@ import 'model_icon.dart';
 import '../../utils/amounts.dart';
 import '../input/map_keys.dart';
 import 'keys_window.dart';
+import '../../l10n/app_texts.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -292,7 +293,7 @@ class _GameHud3DState extends State<GameHud3D> {
         if (id == _state.currentPlayerId || !ResearchRules.runningFinal(_state, id) || ResearchRules.runningFinal(before, id)) continue;
         final name = _state.playerManager.getPlayer(id)?.name ?? id;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('$name started AGI II.')));
+          if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.t('gameHud:startedAgi', args: {'name': name}))));
         });
       }
     }
@@ -471,8 +472,8 @@ class _GameHud3DState extends State<GameHud3D> {
                     HudToolPill(
                       key: const ValueKey('defenseView'),
                       icon: widget.defenseView ? Icons.shield : Icons.shield_outlined,
-                      label: compact ? null : 'Defence',
-                      tooltip: widget.defenseView ? 'Hide tower reach (T)' : 'Show the reach of your towers (T)',
+                      label: compact ? null : context.t('gameHud:defence'),
+                      tooltip: widget.defenseView ? context.t('gameHud:hideTowerReach') : context.t('gameHud:showTowerReach'),
                       on: widget.defenseView,
                       onTap: widget.onDefenseView,
                     ),
@@ -660,9 +661,9 @@ class _GameHud3DState extends State<GameHud3D> {
                           nameOf: (id) => _state.playerManager.getPlayer(id)?.name ?? id,
                           onFull: widget.onStats == null ? null : () => Stats3D.show(context, tab: StatsTab.economy, resource: type)),
                       detail: type == ResourceType.food
-                          ? '+${shortAmount(income)} income, −${shortAmount(upkeep)} upkeep per round'
+                          ? context.t('gameHud:foodDetail', args: {'income': shortAmount(income), 'upkeep': shortAmount(upkeep)})
                           : (perRound[type] ?? 0) > 0
-                              ? '+${shortAmount(perRound[type]!)} per round from your buildings'
+                              ? context.t('gameHud:perRoundDetail', args: {'n': shortAmount(perRound[type]!)})
                               : null,
                     ),
                 ],
@@ -693,7 +694,9 @@ class _GameHud3DState extends State<GameHud3D> {
     final player = _state.playerManager.getPlayer(me);
     final human = _state.isCurrentPlayerHuman;
     return _chip(
-      tooltip: 'Playing: ${player?.name ?? me}${_state.playerManager.playerCount > 1 ? ' (tap to switch)' : ''}',
+      tooltip: _state.playerManager.playerCount > 1
+          ? context.t('gameHud:playingSwitch', args: {'name': player?.name ?? me})
+          : context.t('gameHud:playing', args: {'name': player?.name ?? me}),
       onTap: widget.onSwitchPlayer,
       leading: human ? Icons.person : Icons.computer,
       child: compact
@@ -878,8 +881,8 @@ class _GameHud3DState extends State<GameHud3D> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Flexible(
-              child: Text('Found your first city with your settler.', style: TextStyle(color: HudStyle.text)),
+            Flexible(
+              child: Text(context.t('gameHud:foundFirstCity'), style: const TextStyle(color: HudStyle.text)),
             ),
             const SizedBox(width: 10),
             // The one thing to do now: a filled gold button.
@@ -892,7 +895,7 @@ class _GameHud3DState extends State<GameHud3D> {
                 shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.explore, size: 18),
-              label: const Text('Find settler', style: TextStyle(fontWeight: FontWeight.w700)),
+              label: Text(context.t('gameHud:findSettler'), style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -1072,7 +1075,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
     final over = widget.over;
     final k = widget.size / 82;
     final button = Tooltip(
-      message: over ? 'Results of the game' : 'End round ${widget.turn} (Enter)',
+      message: over ? context.t('gameHud:resultsOfGame') : context.t('gameHud:endRound', args: {'turn': widget.turn}),
       child: AnimatedBuilder(
         animation: _pulse,
         builder: (context, child) {
@@ -1137,7 +1140,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                             height: 24 * k,
                             child: LowRateSpinner(color: HudStyle.gold)),
                         SizedBox(height: 4),
-                        Text('PLAYING…',
+                        Text(context.t('gameHud:playingBusy'),
                             style: TextStyle(
                                 color: HudStyle.text, fontSize: 10.5 * k, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
                       ],
@@ -1148,7 +1151,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.emoji_events, color: const Color(0xFF241A08), size: 28 * k),
-                        Text('RESULTS',
+                        Text(context.t('gameHud:results'),
                             style: TextStyle(
                                 color: const Color(0xFF241A08), fontSize: 12 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
                       ],
@@ -1157,10 +1160,10 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28 * k),
-                        Text('END TURN',
+                        Text(context.t('gameHud:endTurn'),
                             style: TextStyle(
                                 color: HudStyle.text, fontSize: 11 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6 * k)),
-                        Text('Round ${widget.turn}',
+                        Text(context.t('gameHud:roundTurn', args: {'turn': widget.turn}),
                             style: TextStyle(
                                 color: const Color(0xFFB8C0CC), fontSize: 10.5 * k, fontWeight: FontWeight.w600)),
                       ],
@@ -1180,9 +1183,8 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
         top: 0,
         child: Tooltip(
           message: widget.needs
-              ? '${widget.idle} ${widget.idle == 1 ? 'thing needs' : 'things need'} you (tap: army overview, N: next)'
-              : '${widget.idle} ${widget.idle == 1 ? 'unit has' : 'units have'} not moved yet'
-                  '${widget.onIdle != null ? ' (tap or N: next)' : ''}',
+              ? context.t('gameHud:needsYou', count: widget.idle)
+              : context.t(widget.onIdle != null ? 'gameHud:unitsNotMovedTap' : 'gameHud:unitsNotMoved', count: widget.idle),
           child: GestureDetector(
             key: Key(widget.needs ? 'needsYou' : 'idleUnits'),
             onTap: widget.onIdle,
@@ -1262,7 +1264,7 @@ class _RoundBannerState extends State<_RoundBanner> with SingleTickerProviderSta
           border: Border.symmetric(horizontal: BorderSide(color: HudStyle.gold.withValues(alpha: 0.55))),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('ROUND ${widget.round}',
+          Text(context.t('gameHud:roundBanner', args: {'round': widget.round}),
               style:
                   const TextStyle(color: HudStyle.gold, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 3)),
           Row(mainAxisSize: MainAxisSize.min, children: [

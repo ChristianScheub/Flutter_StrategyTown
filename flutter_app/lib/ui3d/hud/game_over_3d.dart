@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 
 /// What the end of [state] means for the people at the screen.
@@ -222,7 +223,7 @@ class _GameOver3DState extends State<GameOver3D> with SingleTickerProviderStateM
                 onPressed: widget.onClose,
                 style:
                     TextButton.styleFrom(foregroundColor: HudStyle.muted, minimumSize: const Size(96, HudStyle.touch)),
-                child: const Text('Close'),
+                child: Text(context.t('common:close')),
               ),
               if (widget.onStats != null)
                 OutlinedButton.icon(
@@ -230,13 +231,13 @@ class _GameOver3DState extends State<GameOver3D> with SingleTickerProviderStateM
                   onPressed: widget.onStats,
                   style: OutlinedButton.styleFrom(minimumSize: const Size(120, HudStyle.touch)),
                   icon: const Icon(Icons.bar_chart),
-                  label: const Text('Statistics'),
+                  label: Text(context.t('gameOver3d:statistics')),
                 ),
               FilledButton.icon(
                 onPressed: widget.onNewGame,
                 style: FilledButton.styleFrom(minimumSize: const Size(140, HudStyle.touch)),
                 icon: const Icon(Icons.replay),
-                label: const Text('New game'),
+                label: Text(context.t('gameOver3d:newGame')),
               ),
             ]),
           ]),

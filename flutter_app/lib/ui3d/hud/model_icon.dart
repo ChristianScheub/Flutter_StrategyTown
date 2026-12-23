@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../render/building_eras.dart';
 import '../render/models.dart';
 import '../theme/ui3d_theme.dart';
 
@@ -14,11 +15,16 @@ class ModelIcon extends StatelessWidget {
   final Color owner;
   final double size;
 
+  /// Whose building it is, for its era (empty: the player who looks).
+  final String ownerId;
+
   const ModelIcon.unit(UnitType type, {super.key, this.owner = Ui3dTheme.ownColor, this.size = 40})
       : unitType = type,
-        buildingType = null;
+        buildingType = null,
+        ownerId = '';
 
-  const ModelIcon.building(BuildingType type, {super.key, this.owner = Ui3dTheme.ownColor, this.size = 40})
+  const ModelIcon.building(BuildingType type,
+      {super.key, this.owner = Ui3dTheme.ownColor, this.size = 40, this.ownerId = ''})
       : buildingType = type,
         unitType = null;
 
@@ -28,21 +34,27 @@ class ModelIcon extends StatelessWidget {
         // Its own layer, marked complex and still: the engine keeps it as a
         // raster instead of drawing the model's paths again every frame.
         child: RepaintBoundary(
-          child: CustomPaint(isComplex: true, painter: _ModelIconPainter(unitType, buildingType, owner)),
+          child: CustomPaint(
+              isComplex: true,
+              painter: _ModelIconPainter(unitType, buildingType, owner,
+                  buildingType == null ? 0 : BuildingEras.current.styleFor(buildingType!, ownerId))),
         ),
       );
 }
 
 @visibleForTesting
-void debugDrawModelIcon(Canvas canvas, Size size, {UnitType? unit, BuildingType? building}) =>
-    _ModelIconPainter.draw(canvas, size, unit, building, const Color(0xFF3B82F6));
+void debugDrawModelIcon(Canvas canvas, Size size, {UnitType? unit, BuildingType? building, int? era}) =>
+    _ModelIconPainter.draw(canvas, size, unit, building, const Color(0xFF3B82F6), era);
 
 class _ModelIconPainter extends CustomPainter {
   final UnitType? unitType;
   final BuildingType? buildingType;
   final Color owner;
 
-  _ModelIconPainter(this.unitType, this.buildingType, this.owner);
+  /// The era of the building drawn (0 for a unit).
+  final int era;
+
+  _ModelIconPainter(this.unitType, this.buildingType, this.owner, this.era);
 
   // Render-only caches: one model painter and one default model per type,
   // never tied to a game (bounded by the enums).
@@ -57,7 +69,7 @@ class _ModelIconPainter extends CustomPainter {
     final key = unitType ?? buildingType;
     if (_broken.contains(key)) return;
     try {
-      draw(canvas, size, unitType, buildingType, owner);
+      draw(canvas, size, unitType, buildingType, owner, era);
     } catch (_) {
       // A model that cannot be made out of context (such as the virtual
       // tower units): the icon stays empty and is not tried again.
@@ -67,7 +79,7 @@ class _ModelIconPainter extends CustomPainter {
 
   /// Draws the icon, throwing if the model cannot be made (the widget
   /// swallows that; tests call this directly to see every type draws).
-  static void draw(Canvas canvas, Size size, UnitType? u, BuildingType? b, Color owner) {
+  static void draw(Canvas canvas, Size size, UnitType? u, BuildingType? b, Color owner, [int? era]) {
     // Model sizes in base pixels (see SceneLayout): units stand about 30
     // high, buildings about 60 wide and high.
     final unit = u == null ? null : _units[u] ??= UnitFactory.createUnit(u, _at, ownerID: '');
@@ -82,7 +94,7 @@ class _ModelIconPainter extends CustomPainter {
         _models.unit(canvas, unit, Offset.zero, 0, owner, 0, marks: false);
       } else if (b != null) {
         final building = _buildings[b] ??= Building.create(b, _at, ownerID: '');
-        _models.building(canvas, building, Offset.zero, owner, 0);
+        _models.building(canvas, building, Offset.zero, owner, 0, era: era);
       }
     } finally {
       canvas.restore();
@@ -91,7 +103,7 @@ class _ModelIconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ModelIconPainter old) =>
-      old.unitType != unitType || old.buildingType != buildingType || old.owner != owner;
+      old.unitType != unitType || old.buildingType != buildingType || old.owner != owner || old.era != era;
 }
 
 /// Wood, stone, iron and food as small drawings in the look of the map.

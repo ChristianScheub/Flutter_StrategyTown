@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 
 /// The role of a unit and what the counter table says of it (arsenal concept, 6.4 "Unit panel", stage 1): a badge with the role
@@ -41,20 +42,20 @@ class UnitCounterLines extends StatelessWidget {
       Text.rich(
         TextSpan(children: [
           const WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(Icons.shield_outlined, size: 13, color: HudStyle.gold)),
-          TextSpan(text: ' Role: ${info.roleLabel}', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
-          if (info.hitsAir) const TextSpan(text: ' · shoots at aircraft'),
+          TextSpan(text: context.t('unitCounterLines:role', args: {'role': info.roleLabel}), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
+          if (info.hitsAir) TextSpan(text: context.t('unitCounterLines:shootsAir')),
         ]),
         key: const ValueKey('unitRole'),
         style: TextStyle(color: color, fontSize: size, height: 1.25),
       ),
       if (spec.successor != null)
-        Text('Successor: ${UnitSpecs.of(spec.successor!).name}', style: TextStyle(color: color, fontSize: size)),
+        Text(context.t('unitCounterLines:successor', args: {'name': UnitSpecs.of(spec.successor!).name}), style: TextStyle(color: color, fontSize: size)),
       if (previous != null)
-        Text('Replaces: ${UnitSpecs.of(previous).name}', style: TextStyle(color: color, fontSize: size)),
+        Text(context.t('unitCounterLines:replaces', args: {'name': UnitSpecs.of(previous).name}), style: TextStyle(color: color, fontSize: size)),
       if (spec.role == CombatRole.gas)
-        Text('Hits enemy units only. Cannot damage buildings.', style: TextStyle(color: color, fontSize: size)),
-      if (info.strongAgainst.isNotEmpty) line(const ValueKey('strongAgainst'), 'Strong against', info.strongAgainst, HudStyle.good),
-      if (info.weakAgainst.isNotEmpty) line(const ValueKey('weakAgainst'), 'Weak against', info.weakAgainst, HudStyle.bad),
+        Text(context.t('unitCounterLines:gasOnly'), style: TextStyle(color: color, fontSize: size)),
+      if (info.strongAgainst.isNotEmpty) line(const ValueKey('strongAgainst'), context.t('unitCounterLines:strong'), info.strongAgainst, HudStyle.good),
+      if (info.weakAgainst.isNotEmpty) line(const ValueKey('weakAgainst'), context.t('unitCounterLines:weak'), info.weakAgainst, HudStyle.bad),
     ]);
   }
 }

@@ -124,9 +124,6 @@ class PropsLayer implements SceneLayer, BusyLayer {
   static const Set<String> smallVariants = {
     'grass_tall',
     'grass_dry',
-    'reed',
-    'flowers_white',
-    'flowers_pink',
     'fern',
   };
 

@@ -2,7 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import 'diplomacy_3d.dart';
+
+String _tr(BuildContext? context, String key, {Map<String, Object> args = const {}}) => context != null
+    ? context.t(key, args: args)
+    : AppTexts.forLocale(const Locale('en')).t(key, variables: {...args});
 
 /// The question before a unit crosses the land of a player it is at peace with (concept ConceptBorder.md, D-23): their land is
 /// closed to it, and the way over leads through a declaration of war. `MoveUnit` never declares a war by itself; the player says
@@ -51,16 +56,17 @@ abstract final class BorderPrompt {
   }
 
   /// The words of the question for [owner] ([others]: the other owners in the way; [units]: how many units go).
-  static String question(GameState state, String owner, Set<String> others, int units) {
+  static String question(GameState state, String owner, Set<String> others, int units, [BuildContext? context]) {
     String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
     final rest = (others.toList()..sort()).where((id) => id != owner).map(name).toList();
-    final way = units == 1 ? 'The way' : 'The way for these $units units';
-    final over = rest.isEmpty ? '' : ' (and over the land of ${rest.join(' and ')})';
+    final over = rest.isEmpty ? '' : _tr(context, 'borderPrompt:over', args: {'names': rest.join(_tr(context, 'borderPrompt:and'))});
     final broken = DiplomacyRules.breaksTreaty(state, state.currentPlayerId, owner)
-        ? ' It breaks your recent peace treaty with ${name(owner)}.'
+        ? _tr(context, 'borderPrompt:broken', args: {'name': name(owner)})
         : '';
-    return '$way leads over the land of ${name(owner)}$over. You are at peace with them, so their land is closed to you: '
-        'going there means war.$broken';
+    final args = {'name': name(owner), 'over': over, 'broken': broken};
+    return units == 1
+        ? _tr(context, 'borderPrompt:question', args: args)
+        : _tr(context, 'borderPrompt:questionUnits', args: {...args, 'units': units});
   }
 
   /// The terms of the offer "let me cross your land": a right of passage (ten rounds, alone in its deal).
@@ -82,14 +88,14 @@ abstract final class BorderPrompt {
     for (final id in owners.toList()..sort()) {
       if (!context.mounted) return false;
       final yes = await Diplomacy3D.confirmWar(context, name(id),
-          intro: question(state, id, owners, units),
+          intro: question(state, id, owners, units, context),
           facts: Diplomacy3D.warFacts(state, me, id),
           nameOf: name,
           outlook: Diplomacy3D.warOutlook(ref, state, me, id),
-          confirmLabel: 'Declare war and go',
+          confirmLabel: context.t('borderPrompt:declareAndGo'),
           anchor: anchor,
           alternative: onOffer != null && owners.length == 1 && canOfferPassage(state, me, id)
-              ? (label: 'Propose right of passage', onPressed: () => onOffer(id))
+              ? (label: context.t('borderPrompt:passage'), onPressed: () => onOffer(id))
               : null,
           covert: covert != null && onCovert != null ? (label: covert.label, hint: covert.hint, onPressed: onCovert) : null);
       if (!yes) return false;

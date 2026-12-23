@@ -9,6 +9,7 @@ import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/model_icon.dart';
+import '../l10n/app_texts.dart';
 
 /// "Send to…" for a selected unit of the human player: after a tap on it,
 /// the next tap on the map is the unit's destination, which it then walks to
@@ -37,7 +38,7 @@ class TravelButton extends ConsumerWidget {
       final build = order!.build;
       final turns = runner.travelTurns(gameState, unit);
       final where = '(${goal.x}, ${goal.y})';
-      final when = turns == null ? '' : ' · ~$turns ${turns == 1 ? 'turn' : 'turns'}';
+      final when = turns == null ? '' : context.t('travelButton:when', count: turns);
       // At the destination with a building to put up: waiting for the
       // resources (or for its actions, next turn).
       final short = build != null && unit.position == goal ? SendBuild.missing(gameState, unit.ownerID, build) : null;
@@ -50,18 +51,18 @@ class TravelButton extends ConsumerWidget {
       final enemy = runner.travelWaitsFor(gameState, unit);
       if (build == null) {
         // The goal is shown on the map (flag and path); a coordinate says little.
-        label = 'On the way$when';
-        tooltip = 'Walking to $where by itself, turn by turn';
+        label = context.t('travelButton:onTheWay', args: {'when': when});
+        tooltip = context.t('travelButton:walkingTo', args: {'where': where});
       } else if (short == null) {
         label = SendBuild.nameOf(build);
         second = '$where$when';
-        tooltip = 'Walking there by itself, then builds the ${SendBuild.nameOf(build)}';
+        tooltip = context.t('travelButton:walkingThere', args: {'name': SendBuild.nameOf(build)});
       } else if (waiting) {
-        label = 'Waiting to build ${SendBuild.nameOf(build)}: needs ${SendBuild.missingText(gameState, unit.ownerID, build)}';
-        tooltip = 'Builds it as soon as you have the resources';
+        label = context.t('travelButton:waitingBuild', args: {'name': SendBuild.nameOf(build), 'missing': SendBuild.missingText(gameState, unit.ownerID, build)});
+        tooltip = context.t('travelButton:buildsSoon');
       } else {
-        label = 'Builds ${SendBuild.nameOf(build)} next turn';
-        tooltip = 'At the destination: builds it with its next actions';
+        label = context.t('travelButton:buildsNextTurn', args: {'name': SendBuild.nameOf(build)});
+        tooltip = context.t('travelButton:atDestination');
       }
       const amber = Color(0xFFE3A84E);
       final row = Row(mainAxisSize: MainAxisSize.min, children: [
@@ -101,7 +102,7 @@ class TravelButton extends ConsumerWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
           icon: const Icon(Icons.stop_rounded, size: 18),
-          label: const Text('Stop'),
+          label: Text(context.t('travelButton:stop')),
           onPressed: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
         ),
       ]);
@@ -114,7 +115,7 @@ class TravelButton extends ConsumerWidget {
           const Icon(Icons.warning_amber_rounded, size: 18, color: amber),
           const SizedBox(width: 6),
           Flexible(
-            child: Text('Waits: enemy ${enemy.spec.name} in reach',
+            child: Text(context.t('travelButton:waits', args: {'name': enemy.spec.name}),
                 key: const ValueKey('travel-waits'), style: const TextStyle(fontSize: 13, color: amber)),
           ),
           const SizedBox(width: 8),
@@ -126,7 +127,7 @@ class TravelButton extends ConsumerWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () => ref.read(autoHarvestProvider).goAnyway(unit.id),
-            child: const Text('Go anyway'),
+            child: Text(context.t('travelButton:goAnyway')),
           ),
         ]),
       ]);
@@ -134,12 +135,12 @@ class TravelButton extends ConsumerWidget {
     return ActionChip(
       key: const ValueKey('travel'),
       avatar: Icon(picking ? Icons.touch_app : Icons.flag_outlined, size: 18),
-      label: Text(picking ? 'Tap the destination… (cancel)' : 'Send to…'),
+      label: Text(picking ? context.t('travelButton:pickingLabel') : context.t('travelButton:sendTo')),
       tooltip: HudStyle.hoverTip(
           context,
           picking
-              ? 'Tap a tile on the map; tap here to cancel'
-              : 'Choose a far tile: the unit walks there by itself, turn by turn'),
+              ? context.t('travelButton:pickingTip')
+              : context.t('travelButton:sendTip')),
       backgroundColor: picking ? Theme.of(context).colorScheme.primaryContainer : null,
       onPressed: () {
         ref.read(travelPickProvider.notifier).state = picking ? null : unit.id;
@@ -151,9 +152,9 @@ class TravelButton extends ConsumerWidget {
           messenger?.showSnackBar(SnackBar(
             key: const ValueKey('travel-hint'),
             duration: const Duration(seconds: 10),
-            content: const Text('Tap the destination on the map (up to ${AutoTravelService.maxDistance} tiles away)'),
+            content: Text(context.t('travelButton:tapDestination', args: {'max': AutoTravelService.maxDistance})),
             action: SnackBarAction(
-              label: 'Cancel',
+              label: context.t('common:cancel'),
               onPressed: () {
                 if (pick.state == unit.id) pick.state = null;
               },

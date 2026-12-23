@@ -128,7 +128,7 @@ void main() {
     expect(PropPlacer.place(map, key, VegetationTable.standard, blocked: {for (var x = 0; x < 16; x++) for (var y = 0; y < 16; y++) Position(x: x, y: y)}), isEmpty);
   });
 
-  test('grass tiles: about 22 % carry two bushes, on a real map', () {
+  test('grass tiles: about 12 % carry one or two bushes, on a real map', () {
     final map = TileMap(seed: 42);
     final bushIds = _ids('grass_bush');
     var grass = 0;
@@ -140,13 +140,13 @@ void main() {
           for (var x = cx * 16; x < cx * 16 + 16; x++) {
             if (map.getTileAt(x, y).type != TileType.grass) continue;
             grass++;
-            if (props.where((p) => p.tileX == x && p.tileY == y && bushIds.contains(p.kind)).length == 2) bushTiles++;
+            if (props.where((p) => p.tileX == x && p.tileY == y && bushIds.contains(p.kind)).isNotEmpty) bushTiles++;
           }
         }
       }
     }
     expect(grass, greaterThan(50));
-    expect(bushTiles / grass, closeTo(0.22, 0.08));
+    expect(bushTiles / grass, closeTo(0.12, 0.06));
   });
 
   test('chunks far apart differ, and negative chunks work', () {
