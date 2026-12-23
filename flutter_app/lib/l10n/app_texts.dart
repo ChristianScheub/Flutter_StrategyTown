@@ -24,7 +24,8 @@ abstract final class AppTexts {
 
   /// The texts in the language the app shows now, for code without a BuildContext (see [tr]). English until the app has
   /// found its language, and in tests that have no [delegates].
-  static I18Next get current => forLocale(_current);
+  static I18Next get current => _currentTexts ??= forLocale(_current);
+  static I18Next? _currentTexts;
 
   /// The languages of the file, English first: Flutter takes the first for a device whose language is not there.
   static List<Locale> get locales => _locales;
@@ -40,6 +41,7 @@ abstract final class AppTexts {
       store.addLocale(Locale(code), sections as Map<String, dynamic>);
     }
     _store = store;
+    _currentTexts = null;
     _locales = [_english, for (final code in languages.keys) if (code != _english.languageCode) Locale(code)];
   }
 
@@ -60,6 +62,7 @@ class _Delegate extends LocalizationsDelegate<I18Next> {
   @override
   Future<I18Next> load(Locale locale) {
     AppTexts._current = locale;
+    AppTexts._currentTexts = null;
     return SynchronousFuture(AppTexts.forLocale(locale));
   }
 

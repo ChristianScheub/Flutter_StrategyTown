@@ -88,7 +88,7 @@ void main() {
         AutoNotice('f', AutoNoticeKind.waiting, 'Farmer: no food in reach, waiting'),
         AutoNotice('g', AutoNoticeKind.waiting, 'Farmer: no food in reach, waiting'),
         AutoNotice('h', AutoNoticeKind.waiting, 'Farmer: no food in reach, waiting'),
-        AutoNotice('i', AutoNoticeKind.waiting, 'Farmer: every field within 40 steps has its workers, waiting'),
+        AutoNotice('i', AutoNoticeKind.waiting, 'Farmer: every field within 40 steps has its workers, waiting', everyFieldTaken: true),
       ]);
       expect(e.map((x) => x.text), ['Farmer: no food in reach, waiting (\u00d73)']);
     });

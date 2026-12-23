@@ -6,6 +6,7 @@ import 'package:game_core/src/agents/rule_based/map_scan.dart';
 import '../../utils/unit_names.dart';
 import 'auto_harvest_service.dart';
 import 'auto_travel_service.dart';
+import '../../l10n/app_texts.dart';
 
 /// Why a march waits for the player: enemies came in reach on the way.
 class MarchStop {
@@ -143,7 +144,7 @@ abstract final class MarchService {
       return MarchTurn(const [], state,
           gone: gone,
           arrived: {for (final u in members) u.id},
-          notice: AutoNotice(members.first.id, AutoNoticeKind.arrived, '$name arrived at $at'));
+          notice: AutoNotice(members.first.id, AutoNoticeKind.arrived, tr('autoTravel:arrived', args: {'name': name, 'at': at})));
     }
 
     final enemies = [
@@ -194,7 +195,7 @@ abstract final class MarchService {
           gone: gone,
           arrived: arrived,
           blocked: true,
-          notice: AutoNotice(lead.id, AutoNoticeKind.blocked, '$name: the way to $at is blocked, waiting'));
+          notice: AutoNotice(lead.id, AutoNoticeKind.blocked, tr('autoTravel:wayBlocked', args: {'name': name, 'at': at})));
     }
 
     // The pacer first, then the others to the tile it reached.
@@ -222,7 +223,7 @@ abstract final class MarchService {
         gone: gone,
         arrived: done,
         blocked: steps.isEmpty,
-        notice: all ? AutoNotice(members.first.id, AutoNoticeKind.arrived, '$name arrived at $at') : null);
+        notice: all ? AutoNotice(members.first.id, AutoNoticeKind.arrived, tr('autoTravel:arrived', args: {'name': name, 'at': at})) : null);
   }
 
   static MarchStop _stop(GameState state, String name, Set<Unit> near, List<Unit> moving) {
@@ -244,8 +245,8 @@ abstract final class MarchService {
         if (e.position == at && e.ownerID == closest.ownerID) e,
     ];
     final others = near.where((e) => e.position != at).length;
-    final reason = '${armyName(there)} came in reach at ${tileText(at)}'
-        '${others > 0 ? ' (and $others more nearby)' : ''}';
-    return MarchStop({for (final e in near) e.id}, at, 'March stopped: $name · $reason', reason);
+    final reason = tr('march:came', args: {'name': armyName(there), 'at': tileText(at)}) +
+        (others > 0 ? tr('march:andMore', args: {'count': others}) : '');
+    return MarchStop({for (final e in near) e.id}, at, tr('march:stopped', args: {'name': name, 'reason': reason}), reason);
   }
 }

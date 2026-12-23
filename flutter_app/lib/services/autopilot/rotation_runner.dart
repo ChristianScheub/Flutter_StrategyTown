@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_service.dart';
 import 'rotation_settings.dart';
+import '../../l10n/app_texts.dart';
 
 /// The rotation of the fighters (app only): at the start of the player's turn
 /// a wounded fighter that is not where it would heal walks to the nearest own
@@ -175,13 +176,13 @@ class RotationRunner extends ChangeNotifier {
       }
     }
     final parts = [
-      if (retreating.isNotEmpty) '${retreating.length} ${retreating.length == 1 ? 'fighter retreats' : 'fighters retreat'} to heal',
-      if (returning.isNotEmpty) '${returning.length} ${returning.length == 1 ? 'returns' : 'return'} healed',
+      if (retreating.isNotEmpty) tr('rotationRunner:retreats', count: retreating.length),
+      if (returning.isNotEmpty) tr('rotationRunner:healed', count: returning.length),
     ];
     last = parts;
     notifyListeners();
     if (parts.isNotEmpty) {
-      onNotices?.call([AutoNotice('', AutoNoticeKind.rotation, 'Rotation: ${parts.join(', ')}')]);
+      onNotices?.call([AutoNotice('', AutoNoticeKind.rotation, tr('rotationRunner:notice', args: {'parts': parts.join(', ')}))]);
     }
   }
 }

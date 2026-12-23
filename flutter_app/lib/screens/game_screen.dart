@@ -1830,8 +1830,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (was == null) return null;
     final now = after.buildings.where((b) => b.id == was.id).firstOrNull;
     if (now == null || now.ownerID != me) return null;
-    final owner = before.playerManager.getPlayer(was.ownerID)?.name ?? 'the enemy';
-    return "$owner's city";
+    final owner = before.playerManager.getPlayer(was.ownerID)?.name ?? tr('gameScreenExtra:theEnemy');
+    return tr('gameScreenExtra:cityOf', args: {'owner': owner});
   }
 
   /// Gives the attack that is shown. If the game changed since it was worked
@@ -1904,9 +1904,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// "2 Archers from (−4, 19)" for each troop that could join, and whether it does.
   /// How far a helper stands from the attacking troop, in words.
   static String _away(Position a, Position b) => switch ((a.x - b.x).abs() + (a.y - b.y).abs()) {
-        0 => 'same tile',
-        1 => 'next tile',
-        final d => '$d tiles away',
+        0 => tr('gameScreenExtra:sameTile'),
+        1 => tr('gameScreenExtra:nextTile'),
+        final d => tr('gameScreenExtra:tilesAway', args: {'count': d}),
       };
 
   List<(String, bool)> _helperRows(GameState state, _TroopFocus focus, Position target) {
@@ -1915,7 +1915,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return [
       for (final t in TroopAttack.helpers(state, target, ids))
         if (TroopAttack.reaching(state, t, target, ids).length case final n)
-          ('$n ${troopName(t.type, n)} · ${_away(t.at, focus.at)}', _joined.contains((t.at, t.type))),
+          (tr('gameScreenExtra:troopAway', args: {'count': n, 'name': troopName(t.type, n), 'away': _away(t.at, focus.at)}),
+              _joined.contains((t.at, t.type))),
     ];
   }
 

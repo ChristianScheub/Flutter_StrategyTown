@@ -23,29 +23,29 @@ class UpgradePaybackText {
     final parts = [
       for (final e in p.gain.entries) '+${shortAmount(e.value)} ${_names[e.key]}',
     ];
-    return '${parts.join(', ')} per round';
+    return tr('paybackText:perRound', args: {'gains': parts.join(', ')});
   }
 
   /// "pays back in 9 rounds", "pays back in 1 round", or
   /// "pays back in more than 60 rounds".
   static String when(UpgradePayback p) {
     final n = p.shownRounds;
-    if (n == null) return 'pays back in more than ${UpgradePayback.shownUpTo} rounds';
-    return 'pays back in $n ${n == 1 ? 'round' : 'rounds'}';
+    if (n == null) return tr('paybackText:moreThan', args: {'max': UpgradePayback.shownUpTo});
+    return tr('paybackText:paysBack', count: n);
   }
 
   /// The hint on how good it is.
   static String toneWord(PaybackTone t) => switch (t) {
-        PaybackTone.good => 'good',
-        PaybackTone.ok => 'ok',
-        PaybackTone.slow => 'slow',
+        PaybackTone.good => tr('paybackText:toneGood'),
+        PaybackTone.ok => tr('paybackText:toneOk'),
+        PaybackTone.slow => tr('paybackText:toneSlow'),
       };
 
   /// A short form for a small tile: "back in 9 rounds".
   static String tile(UpgradePayback p) {
     final n = p.shownRounds;
-    if (n == null) return 'back in ${UpgradePayback.shownUpTo}+ rounds';
-    return 'back in $n ${n == 1 ? 'round' : 'rounds'}';
+    if (n == null) return tr('paybackText:tileMoreThan', args: {'max': UpgradePayback.shownUpTo});
+    return tr('paybackText:tileBackIn', count: n);
   }
 
   /// The colour of the hint on the dark 3D panel and on the light 2D panel.
