@@ -139,7 +139,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 56 | Time of applying commands against deciding them (replay), and whether any behaviour-neutral way gives 2x | the small items no longer get there | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | **done 06:55**, see the finding below | no behaviour-neutral 2x found |
 | 57 | VM garbage-collector settings | GC + runtime 24-30 % | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | report | ordered 06:47 | unknown |
 | 58 | Applying MoveUnit and UpgradeBuilding | 3.4 + 2.8 s of the 30 s late `hardRules` on the analysis machine | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 07:18 | unknown |
-| 59 | The planning pass (`findBreach`, land flood, threat model) | largest block on the deciding side | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 07:18 | unknown |
+| 59 | The planning pass (`findBreach`, land flood, threat model) | largest block on the deciding side | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 482 | **merged**: breach search window 256 -> 512 (static arrays 3 -> 13 MB of memory; 384 would be about half) | ~3 % `easy` late (14 AOT pairs, faster in 9; findBreach 7.2 -> 4.3 % by profile); `hardRules` no difference (session) |
 | 60 | Applying Attack, and the round end | 1.2 + 1.2 s | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 07:18 | unknown |
 | 61 | Old against current main again, with save and load | "without behaviour change" has to hold for everything merged | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | ordered 07:18 | - |
 
