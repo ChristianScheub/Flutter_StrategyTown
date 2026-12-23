@@ -19,14 +19,18 @@ abstract final class UnitCatalog {
     if (spec.domain == UnitDomain.water) return UnitGroup.navy;
     if (spec.domain == UnitDomain.air) return UnitGroup.air;
     if (type == UnitType.commander) return UnitGroup.infantry;
+    // Every role is named: a new one does not compile until it has a group.
     return switch (spec.role) {
       CombatRole.footman || CombatRole.pikeman => UnitGroup.infantry,
       CombatRole.ranged || CombatRole.machineGun || CombatRole.antiArmour => UnitGroup.ranged,
       CombatRole.cavalry => UnitGroup.cavalry,
       CombatRole.siege || CombatRole.gas => UnitGroup.siege,
       CombatRole.armour => UnitGroup.armour,
+      CombatRole.helicopter || CombatRole.fighter || CombatRole.bomber || CombatRole.drone => UnitGroup.air,
+      CombatRole.warship || CombatRole.escort || CombatRole.submarine => UnitGroup.navy,
       CombatRole.infiltrator => UnitGroup.covert,
-      _ => UnitGroup.civilian,
+      CombatRole.missile => UnitGroup.missiles,
+      CombatRole.none => UnitGroup.civilian,
     };
   }
 
