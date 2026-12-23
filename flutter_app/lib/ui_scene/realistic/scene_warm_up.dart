@@ -5,6 +5,8 @@ import '../map_style.dart';
 import '../models/model_library.dart';
 import '../models/model_manifest_asset.dart';
 import '../models/model_table.dart';
+import '../quality/map_quality.dart';
+import '../quality/session_watch.dart';
 import '../props/props_layer.dart';
 import 'scene_debug.dart';
 import 'scene_support.dart';
@@ -51,14 +53,27 @@ class SceneWarmUp {
 
   static Future<void> _run() async {
     final sw = Stopwatch()..start();
+    LifeMark? mark;
     try {
+      final quality = MapQualityControl.instance;
+      await quality.ensureLoaded();
       await SceneSupport.ensure();
+      // Loading everything is when a page runs out of memory: a death here must lower the level too.
+      mark = LifeMark(quality);
+      await mark.started;
       final kit = await SceneWarmUp.kit();
-      // Buildings and units first (what the player sees first), then the plants.
-      await kit.library.preload([for (final e in kit.table.entries) e.id], pause: _pause);
+      // Buildings and units first (what the player sees first), then the plants. A weak device loads only what the map
+      // shows: every model kept costs memory it does not have.
+      // Models of one era only are loaded when the map first shows them: with a set per era, all of them at once would be
+      // hundreds of megabytes.
+      if (quality.profile.preloadModels) {
+        await kit.library.preload([for (final e in kit.table.entries) if (e.era == null) e.id], pause: _pause);
+      }
       await PropsLayer.warmUp(pause: _pause);
     } catch (_) {
       // The map loads what it needs itself.
+    } finally {
+      mark?.dispose();
     }
     // ignore: avoid_print
     if (SceneDebug.showFps) print('startup warm-up done after ${sw.elapsedMilliseconds} ms');

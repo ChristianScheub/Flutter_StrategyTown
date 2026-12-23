@@ -315,11 +315,13 @@ class StealthRules {
 
   /// The scan of [state] taken from a kept one whose unit list [state]'s is noted as a copy of (see [ListChanges]), when
   /// no replaced unit can change what was found: none is or was a stealth unit, and each either stands where it stood
-  /// with the same owner and type, or neither was nor is within reach of any candidate. Null otherwise.
+  /// with the same owner and type, or neither was nor is within reach of any candidate. The building list may be a
+  /// noted copy too, as long as every replaced building keeps what a detector reads of it (see [_sameDetectors]).
+  /// Null otherwise.
   static _Scan? _followedScan(GameState state) {
     for (var k = 0; k < _scans.length; k++) {
       final kept = _scans[k];
-      if (!kept.sameBesidesUnits(state)) continue;
+      if (!kept.sameBesidesLists(state) || !_sameDetectors(kept.buildings, state.buildings)) continue;
       final before = kept.units, now = state.units;
       final changed = ListChanges.between(before, now);
       if (changed == null || changed.length > 64) continue;
@@ -342,6 +344,20 @@ class StealthRules {
       return scan;
     }
     return null;
+  }
+
+  /// Whether [now] is [before] as far as detection goes: the same list, or a noted copy of it in which every replaced
+  /// building keeps its type, owner and tile (an upgrade, a repair, a hit). Its level and health find nothing.
+  static bool _sameDetectors(List<Building> before, List<Building> now) {
+    if (identical(before, now)) return true;
+    final changed = ListChanges.between(before, now);
+    if (changed == null || changed.length > 64) return false;
+    for (final i in changed) {
+      final a = before[i], b = now[i];
+      if (identical(a, b)) continue;
+      if (a.type != b.type || a.ownerID != b.ownerID || a.position != b.position) return false;
+    }
+    return true;
   }
 
   static String _keyOf(Set<String> side) {
@@ -412,7 +428,8 @@ class StealthRules {
 /// One scan of a state and what it was worked out from: the stealth units that are not exposed and the players that found each.
 class _Scan {
   final List<Unit> units;
-  final Object buildings, research, diplomacy;
+  final List<Building> buildings;
+  final Object research, diplomacy;
   final int turn;
   final List<Unit> candidates;
 
@@ -440,8 +457,7 @@ class _Scan {
     return false;
   }
 
-  bool sameBesidesUnits(GameState state) =>
-      identical(buildings, state.buildings) &&
+  bool sameBesidesLists(GameState state) =>
       identical(research, state.research) &&
       identical(diplomacy, state.diplomacy) &&
       turn == state.turn;

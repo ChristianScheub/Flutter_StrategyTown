@@ -81,7 +81,9 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   final int coarseSize;
 
   /// Chunks closer than this (tiles, to the view centre) get a detail texture.
-  static const double fineRadius = 20;
+  final double fineRadius;
+
+  static const double defaultFineRadius = 20;
 
   /// Chunks farther than this get a coarse texture of half the size (they are a few pixels wide).
   static const double farTextureDistance = 70;
@@ -95,7 +97,8 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// A margin on the limit keeps a chunk on the border from flipping. The size does not depend on the
   /// zoom: a tile in the middle of the screen is 45 device pixels wide even zoomed out to the limit,
   /// so a chunk there needs all its 1024 pixels.
-  static int wantedSide(double distance, {required int shown, int fine = 1024, int coarse = 256}) {
+  static int wantedSide(double distance,
+      {required int shown, int fine = 1024, int coarse = 256, double fineRadius = defaultFineRadius}) {
     if (SceneDebug.off('notiers')) return distance <= fineRadius ? fine : coarse;
     if (distance <= fineRadius * (shown >= fine ? 1.2 : 1.0)) return fine;
     return distance > farTextureDistance ? coarse ~/ 2 : coarse;
@@ -162,7 +165,7 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// last, at most [cacheBytes] of graphics memory. They are used again when the view comes
   /// back, instead of baking (342 ms for 1024 px) and uploading again.
   final Map<ChunkKey, _TexSet> _cache = {};
-  static const int cacheBytes = 48 * 1024 * 1024;
+  final int cacheBytes;
   int _cachedBytes = 0;
   double _lastRadius = 0, _radiusChangedAt = -1e9, _tierRadius = 0;
   Scene? _scene;
@@ -181,6 +184,8 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     required this.baker,
     this.textureSize = 1024,
     this.coarseSize = 256,
+    this.fineRadius = defaultFineRadius,
+    this.cacheBytes = 48 * 1024 * 1024,
     this.meshBudgetMicros = 2500,
     this.bakeBudgetMicros = 2500,
     int maxChunks = 170,
@@ -388,7 +393,8 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
         nextSide = chunk.bake!.size;
         break;
       }
-      final want = wantedSide(d, shown: chunk.shown?.side ?? 0, fine: textureSize, coarse: coarseSize);
+      final want =
+          wantedSide(d, shown: chunk.shown?.side ?? 0, fine: textureSize, coarse: coarseSize, fineRadius: fineRadius);
       if (_useStored(chunk, want)) continue;
       final shown = chunk.shown?.side ?? 0;
       final mine = shown == 0 ? 1 : (shown < math.min(want, coarseSize) ? 2 : 3);

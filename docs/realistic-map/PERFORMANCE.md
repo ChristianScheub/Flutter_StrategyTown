@@ -391,6 +391,62 @@ idle, +60 % in pan), not as a lower load. A lower load needs a lower idle rate (
 What is left without a visible change needs models or the engine: a third tree level (trees carry the zoomed-out frame),
 keeping the plants out of the ambient-occlusion depth pass (needs a material that opts out), and the engine's own per-frame work.
 
+## Quality levels for weaker devices (2026-12-23)
+
+Report: the realistic map does not run on many devices. Everything so far had been tuned on one M1; every device got the
+same picture, and only a failed engine start led back to the classic map.
+
+**Causes found** (from the code, the engine's sources and the earlier measurements):
+
+- One level for all: pixel ratio up to 2.25, ambient occlusion, depth of field, bloom, 3 shadow cascades, 1024 px ground
+  textures with a 48 MB cache, all models loaded in advance; on Android and iOS the engine adds 4x MSAA (on the web it
+  picks FXAA itself). Render targets are about half of the graphics memory and grow with the square of the ratio.
+- No safety net: without `EXT_color_buffer_float` the engine starts and draws nothing; a page killed for lack of memory
+  starts the next time in exactly the same way; a lost graphics context was not watched.
+
+**What was built** (`lib/ui_scene/quality/`): `QualityProfile` High / Medium / Low; "Auto" picks one from the device
+(memory, graphics card name, processors, screen) and steps down after two stretches of slow frames (median over 50 ms; frames
+right after a change of the game do not count), a second lost context or a start the page did not survive (also while the
+models load in the menus); More > Settings > "Map detail" sets it by hand (`?quality=` while measuring). A device
+without WebGL2 or float targets, or whose context does not come back, gets the classic map. **High is the look as before.**
+
+| | High | Medium | Low |
+|---|---|---|---|
+| Pixel ratio cap / pixel budget | 2.25 / none | 1.5 / 2.2 M | 1 / 0.9 M (not under 0.75) |
+| Lower ratio while moving | 75 % | no (saves a second set of targets) | no |
+| Anti-aliasing | platform's (MSAA on phones) | FXAA | FXAA |
+| AO, depth of field | on | off | off |
+| Bloom, vignette | on | on | off |
+| Shadows: cascades, reach | 3, 110 | 2, 80 | 1, 48; none from plants and units |
+| Ground: near / far texture, cache | 1024 / 256, 48 MB | 512 / 256, 12 MB | 512 / 128, none |
+| Far tree models from | 40 tiles | 28 | everywhere |
+| Small plants / bushes kept | all | 60 % / 75 % | 30 % / 55 % |
+| Still map, frames per second | 10 | 10 | 6 |
+| All models loaded in the menus | yes | yes | no |
+
+**Numbers.** Headless Chromium with SwiftShader (no graphics card), an emulated phone (412 x 915 at ratio 2.625), release
+web build, round 81 save of seed 7. Memory, draws and triangles are counted from the GL calls (`glprobe.js`) and carry
+over to real devices; the frame times are those of a software renderer and only compare the levels.
+
+| Default zoom | before | High | Medium | Low |
+|---|---|---|---|---|
+| Graphics memory, MB | 396 | 379 (as before*) | 257 (-35 %) | 164 (-59 %) |
+| Draw calls of a frame | 152 | 152 | 108 | 57 |
+| Triangles of a frame, thousands | 1284 | 1284 | 857 | 350 |
+| Seconds per frame (software) | 2.1 | 2.6** | 1.0 | 0.5 |
+
+| Zoomed out by 6 notches | before | Medium | Low |
+|---|---|---|---|
+| Graphics memory, MB | 513 | 269 (-47 %) | 172 (-66 %) |
+| Draw calls / triangles, thousands | 168 / 1594 | 123 / 995 | 65 / 495 |
+| Seconds per frame (software) | 1.6 | 1.5** | 0.8 |
+
+\* the difference is the number of sharp ground textures that had arrived; the picture differs by 0.14 of 255.
+\** single runs, partly with other work on the machine; software frame times vary by some tenths from run to run.
+
+Not measured: any real phone or weak laptop, the Android and iOS builds (where MSAA and its memory go away at Medium and
+Low), load times, the frame-time limit of the automatic step down on real hardware.
+
 ## Accepted
 
 | PR | Change | Effect |

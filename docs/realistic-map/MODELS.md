@@ -247,6 +247,31 @@ not fit). Run end to end with `bpy` 5.3.1 on Python 3.13: `build_land.py`, `prev
 all rebuilt). With this version a rebuild is not byte identical (the triangle order, and for some older
 scripts also vertex data, differ between runs), so compare pictures, not files.
 
+## Budget for building models
+
+For the sets of up to 180 building models per era. A weak phone is the measure: one vertex costs 72 bytes of graphics
+memory (the engine's fixed layout), and the model library keeps every model it has loaded.
+`test/ui_scene/models/model_budget_test.dart` checks the hard limits.
+
+| Per model | Aim | Hard limit |
+|---|---|---|
+| Ordinary building: triangles / vertices | 1,500 / 3,000 (about 220 KB) | 3,500 / 7,000 |
+| Landmark (city centre, fortress, wonders; at most 12 per era): triangles / vertices | 4,000 / 8,000 | 6,000 / 12,500 (900 KB) |
+| Wall piece: triangles / vertices | 900 / 1,800 | 1,800 / 3,600 |
+| Materials (one draw call each, again in every shadow cascade) | 1 atlas | 2 (atlas + `owner_cloth`) |
+| Textures inside the model | none | none |
+| Source `.glb` / cooked `.fsceneb` | 100 KB | 250 KB (landmark 600 KB) |
+
+| Per era set | Limit |
+|---|---|
+| Shared atlases (colour 512 px + normal 256 px = 1.7 MB of graphics memory per pair) | 2 pairs, 3.5 MB |
+| Average vertices per building | 3,600 aim, 5,000 hard: 180 models are then 47 to 65 MB |
+
+Share atlases between eras where the material is the same (stone, timber). Build no 1024 px textures. Vertices are
+what costs: keep flat shading and UV seams (which split vertices) to the edges that need them, and bake ambient
+occlusion and dirt into vertex colours instead of adding geometry or textures. Models with an era in the manifest are
+not preloaded; the map loads them when it first shows them.
+
 ## Adding a new unit
 
 A new unit gets its model the same way as the existing ones. In order:

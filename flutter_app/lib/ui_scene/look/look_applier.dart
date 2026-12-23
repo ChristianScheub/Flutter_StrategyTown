@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../quality/quality_profile.dart';
 import '../realistic/scene_debug.dart';
 import 'look_preset.dart';
 
@@ -15,9 +16,12 @@ import 'look_preset.dart';
 class LookApplier {
   final LookPreset preset;
 
+  /// Which parts of the preset the device draws, and how finely its shadows are (see [QualityProfile]).
+  QualityProfile quality;
+
   GradientSkySource? _sky;
 
-  LookApplier(this.preset);
+  LookApplier(this.preset, {this.quality = QualityProfile.high});
 
   /// Sets everything on [scene]. Call once, after the engine runs.
   void apply(Scene scene) {
@@ -42,13 +46,13 @@ class LookApplier {
       fogDensity: f.densityFor(30),
       fogMaxOpacity: f.maxOpacity,
       fogSunInScatter: f.sunInScatter,
-      ambientOcclusionEnabled: ao.enabled && !SceneDebug.off('noao'),
+      ambientOcclusionEnabled: ao.enabled && quality.ambientOcclusion && !SceneDebug.off('noao'),
       ambientOcclusionMethod: ao.groundTruth ? AmbientOcclusionMethod.groundTruth : AmbientOcclusionMethod.obscurance,
       ambientOcclusionRadius: ao.radius,
       ambientOcclusionIntensity: ao.intensity,
       ambientOcclusionPower: ao.power,
       ambientOcclusionHalfResolution: ao.halfResolution,
-      bloomEnabled: bl.enabled && !SceneDebug.off('nobloom'),
+      bloomEnabled: bl.enabled && quality.bloom && !SceneDebug.off('nobloom'),
       bloomThreshold: bl.threshold,
       bloomIntensity: bl.intensity,
       bloomScatter: bl.scatter,
@@ -58,11 +62,11 @@ class LookApplier {
       saturation: gr.saturation,
       temperature: gr.temperature,
       tint: gr.tint,
-      vignetteEnabled: vg.enabled && !SceneDebug.off('novig'),
+      vignetteEnabled: vg.enabled && quality.vignette && !SceneDebug.off('novig'),
       vignetteIntensity: vg.intensity,
       vignetteRadius: vg.radius,
       vignetteSmoothness: vg.smoothness,
-      depthOfFieldEnabled: fo.enabled && !SceneDebug.off('nofocus'),
+      depthOfFieldEnabled: fo.enabled && quality.depthOfField && !SceneDebug.off('nofocus'),
       depthOfFieldFStop: fo.fStop,
       depthOfFieldBlurScale: fo.blurScale,
       depthOfFieldMaxBackgroundBlur: fo.maxBackgroundBlur,
@@ -76,6 +80,15 @@ class LookApplier {
     if (SceneDebug.aoDetail != null) aoSettings.detail = SceneDebug.aoDetail!;
     if (SceneDebug.aoDirect != null) aoSettings.directLightAffect = SceneDebug.aoDirect!;
     if (SceneDebug.aoMethod == 'groundtruth') aoSettings.method = AmbientOcclusionMethod.groundTruth;
+
+    // Below the high level the engine's own automatic choices go down too (the high one is the platform's default).
+    scene.renderQuality.tier = switch (quality.tier) {
+      QualityTier.high => null,
+      QualityTier.medium => RenderQualityTier.medium,
+      QualityTier.low => RenderQualityTier.low,
+    };
+    // FXAA instead of MSAA: four samples per pixel of a floating point picture are the largest render target on a phone.
+    scene.antiAliasingMode = quality.fxaaOnly ? AntiAliasingMode.fxaa : AntiAliasingMode.auto;
 
     final toSun = s.toSun;
     final sky = GradientSkySource(
@@ -96,10 +109,10 @@ class LookApplier {
       intensity: s.intensity,
       castsShadow: s.castsShadows && !SceneDebug.off('noshadow'),
       shadowStrength: s.shadowStrength,
-      shadowCascadeCount: SceneDebug.cascades ?? s.shadowCascades,
-      shadowMapResolution: SceneDebug.shadowRes ?? s.shadowMapResolution,
+      shadowCascadeCount: SceneDebug.cascades ?? math.min(s.shadowCascades, quality.shadowCascades),
+      shadowMapResolution: SceneDebug.shadowRes ?? math.min(s.shadowMapResolution, quality.shadowResolution),
       shadowSoftness: s.shadowSoftness,
-      shadowMaxDistance: s.shadowMaxDistance,
+      shadowMaxDistance: math.min(s.shadowMaxDistance, quality.shadowDistance),
       shadowDepthBias: s.shadowDepthBias,
       shadowNormalBias: s.shadowNormalBias,
       shadowAmbientStrength: s.shadowAmbientStrength,
@@ -123,15 +136,15 @@ class LookApplier {
   void updateFocus(Scene scene, double cameraDistance) {
     final sun = scene.directionalLight;
     if (sun != null && preset.sun.castsShadows) {
-      sun.shadowMaxDistance = shadowDistance(cameraDistance, preset.sun.shadowMaxDistance);
+      sun.shadowMaxDistance = shadowDistance(cameraDistance, math.min(preset.sun.shadowMaxDistance, quality.shadowDistance));
       if (SceneDebug.cascades == null) {
-        _cascades = cascadeCount(cameraDistance, preset.sun.shadowCascades, was: _cascades);
+        _cascades = cascadeCount(cameraDistance, math.min(preset.sun.shadowCascades, quality.shadowCascades), was: _cascades);
         sun.shadowCascadeCount = _cascades;
       }
     }
     if (preset.fog.enabled) scene.fog.density = preset.fog.densityFor(cameraDistance);
     final dof = scene.depthOfField;
-    if (!preset.focus.enabled) return;
+    if (!preset.focus.enabled || !quality.depthOfField) return;
     dof.focusDistance = preset.focus.focusDistance(cameraDistance);
     dof.focusRange = preset.focus.focusRange(cameraDistance);
   }

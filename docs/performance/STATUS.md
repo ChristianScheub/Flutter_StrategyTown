@@ -399,4 +399,15 @@ accepted commands were logged and replayed without any computer logic (checksums
   In work: unit index, conceal and the path context in the engine (path session); the largest computer module over several
   seeds and the grouping of units by owner in AiView (AI speed session); the time PR 540's own code costs (former idle
   army session). Not measured as a whole since these merges; last at f864e99a (20:00).
+- **21:46** PR 588 merged (the stealth detection is kept across upgrades and repairs; same games; seed 4 about -2 %; the
+  unit index cost little once PR 584 was in). PR 589 in review (land reach of the idle army, about 2-12 % of the
+  computer countries' late time, same games; one repeated pass over all buildings to be removed first). That wins back
+  only a small part of what PR 540 costs; the rest is armies marching and fighting. In work: conceal and the path context
+  (path session), the computer's module ranking (AI speed session). No new totals since f864e99a (20:00).
+- **22:46** Merged, all with the same games: PR 591 (the unit tile index is no longer handed back and forth between the
+  real and the seen unit list; late rounds seed 3 -7 %, seed 2 -5 %), PR 589 (idle army, about 2-12 %), PR 592 (a
+  computer's lists with one entry fewer, about 1 %). Totals measured by the AI speed session at 65f18f0d (seed 1, one
+  run): rounds 1-20 2.9 s, 1-40 10.9 s, 81-100 31.1 s, 101-120 45.2 s, 121-130 29.3 s: early goals met, late rounds 4 to
+  8 times the goal. The former idle army session is finished and archived. In work: conceal and the path context (path
+  session, pushed, checks running), unusually slow rounds over seeds 5-10 (AI speed session).
 
