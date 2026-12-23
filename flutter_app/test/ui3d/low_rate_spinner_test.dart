@@ -6,7 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_city_frontend/ui3d/hud/low_rate_spinner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The ring that shows "busy" must not keep the screen at the full rate of its
+/// The spinner that shows "busy" must not keep the screen at the full rate of its
 /// frames: every frame repaints the whole map.
 void main() {
   Widget host(Widget child) => MaterialApp(home: Scaffold(body: Center(child: SizedBox(width: 40, height: 40, child: child))));
@@ -28,10 +28,10 @@ void main() {
     expect(await frames(tester, 0.5), greaterThan(100));
   });
 
-  testWidgets('the ring in steps draws about 16 frames a second', (tester) async {
+  testWidgets('the spinner draws about one frame a second', (tester) async {
     await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
-    final n = await frames(tester, 1);
-    expect(n, inInclusiveRange(12, 20));
+    final n = await frames(tester, 3);
+    expect(n, inInclusiveRange(2, 4));
   });
 
   testWidgets('it does not keep a frame scheduled between its steps', (tester) async {
@@ -54,11 +54,36 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('it draws an arc of the ring in its colour', (tester) async {
-    await tester.pumpWidget(host(const LowRateSpinner(color: Color(0xFFFFC107), strokeWidth: 3)));
-    await tester.pump(const Duration(milliseconds: 200));
+  /// Where the bright dot is drawn.
+  double brightDot(WidgetTester tester) {
+    double? x;
     final paint = find.descendant(of: find.byType(LowRateSpinner), matching: find.byType(CustomPaint));
-    expect(tester.renderObject(paint.first), paints..arc(color: const Color(0xFFFFC107), strokeWidth: 3));
+    expect(
+        tester.renderObject(paint.first),
+        paints
+          ..something((method, args) {
+            if (method != #drawCircle || (args[2] as Paint).color.a < 0.99) return false;
+            x = (args[0] as Offset).dx;
+            return true;
+          }));
+    return x!;
+  }
+
+  testWidgets('it draws three dots, and the bright one moves on once a second', (tester) async {
+    await tester.pumpWidget(host(const LowRateSpinner(color: Color(0xFFFFC107))));
+    final paint = find.descendant(of: find.byType(LowRateSpinner), matching: find.byType(CustomPaint));
+    expect(tester.renderObject(paint.first), paintsExactlyCountTimes(#drawCircle, LowRateSpinner.dots));
+    final first = brightDot(tester);
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(brightDot(tester), isNot(first));
+  });
+
+  testWidgets('one shown again moves on, however briefly the one before was there', (tester) async {
+    await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
+    final first = brightDot(tester);
+    await tester.pumpWidget(host(const SizedBox()));
+    await tester.pumpWidget(host(const LowRateSpinner(color: Colors.amber)));
+    expect(brightDot(tester), isNot(first));
   });
 
   testWidgets('it has the size of its box, 36 without one', (tester) async {
@@ -81,7 +106,7 @@ void main() {
     final away = await frames(tester, 1, gapMs: 20);
     expect(away, lessThanOrEqualTo(1));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final back = await frames(tester, 1);
-    expect(back, inInclusiveRange(12, 20));
+    final back = await frames(tester, 3);
+    expect(back, inInclusiveRange(2, 4));
   });
 }

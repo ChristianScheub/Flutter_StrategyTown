@@ -5,31 +5,33 @@ import 'dart:ui' show SemanticsRole;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-/// A spinner that goes round in steps of about 16 a second.
+/// Three dots, one of them bright; the bright one moves on once a second.
 ///
-/// The ring of Material (`CircularProgressIndicator`) moves at every frame of
-/// the screen, 60 or 120 a second, for as long as it shows. On this screen
-/// every frame replays the whole map on the GPU, so a small ring in the
-/// corner kept the phone busy at the full rate of the screen (the map itself
-/// repaints only 30 times a second when it is zoomed out, and not at all when
-/// nothing on it moves). A ring of 16 steps a second reads as turning just as
-/// well at this size and lets the screen rest in between.
+/// It only has to say that something is still going on. Every change of it
+/// draws the whole screen anew, on the thread the computer players think on, so
+/// it changes as rarely as still reads as "busy". (The ring of Material,
+/// `CircularProgressIndicator`, changes at every frame of the screen, 60 or 120
+/// a second.)
 class LowRateSpinner extends StatefulWidget {
   final Color color;
-  final double strokeWidth;
 
   /// Steps a second.
-  static const int rate = 16;
+  static const int rate = 1;
 
-  const LowRateSpinner({super.key, required this.color, this.strokeWidth = 3});
+  static const int dots = 3;
+
+  const LowRateSpinner({super.key, required this.color});
 
   @override
   State<LowRateSpinner> createState() => _LowRateSpinnerState();
 }
 
 class _LowRateSpinnerState extends State<LowRateSpinner> with WidgetsBindingObserver {
-  final Stopwatch _watch = Stopwatch()..start();
-  final ValueNotifier<int> _step = ValueNotifier(0);
+  /// Which dot is bright, over all spinners: one that comes and goes faster than it steps (the button between two rounds)
+  /// still moves on each time it is shown.
+  static int _head = 0;
+
+  final ValueNotifier<int> _tick = ValueNotifier(0);
   Timer? _timer;
   bool _shown = true;
   bool _foreground = true;
@@ -37,6 +39,7 @@ class _LowRateSpinnerState extends State<LowRateSpinner> with WidgetsBindingObse
   @override
   void initState() {
     super.initState();
+    _head++;
     WidgetsBinding.instance.addObserver(this);
     _foreground = WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused &&
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.hidden &&
@@ -58,11 +61,14 @@ class _LowRateSpinnerState extends State<LowRateSpinner> with WidgetsBindingObse
     _sync();
   }
 
-  /// Runs the steps while the ring is on a screen that is shown.
+  /// Runs the steps while the spinner is on a screen that is shown.
   void _sync() {
     final run = _shown && _foreground;
     if (run && _timer == null) {
-      _timer = Timer.periodic(Duration(microseconds: 1000000 ~/ LowRateSpinner.rate), (_) => _step.value++);
+      _timer = Timer.periodic(Duration(microseconds: 1000000 ~/ LowRateSpinner.rate), (_) {
+        _head++;
+        _tick.value++;
+      });
     } else if (!run) {
       _timer?.cancel();
       _timer = null;
@@ -73,7 +79,7 @@ class _LowRateSpinnerState extends State<LowRateSpinner> with WidgetsBindingObse
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
-    _step.dispose();
+    _tick.dispose();
     super.dispose();
   }
 
@@ -84,44 +90,29 @@ class _LowRateSpinnerState extends State<LowRateSpinner> with WidgetsBindingObse
           child: CustomPaint(
             // What the Material ring has when nothing sets its size.
             size: const Size.square(36),
-            painter: _RingPainter(_step, _watch, widget.color, widget.strokeWidth),
+            painter: _DotsPainter(_tick, widget.color),
           ),
         ),
       );
 }
 
-class _RingPainter extends CustomPainter {
-  final Stopwatch watch;
+class _DotsPainter extends CustomPainter {
   final Color color;
-  final double strokeWidth;
 
-  _RingPainter(ValueNotifier<int> step, this.watch, this.color, this.strokeWidth) : super(repaint: step);
-
-  /// Seconds for a turn of the ring, and for the arc to grow and shrink once.
-  static const double _turn = 1.1, _breath = 1.5;
+  _DotsPainter(ValueNotifier<int> tick, this.color) : super(repaint: tick);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = watch.elapsedMicroseconds / 1e6;
+    final bright = Paint()..color = color;
+    final dim = Paint()..color = color.withValues(alpha: color.a * 0.3);
     final side = math.min(size.width, size.height);
-    final rect = Rect.fromCenter(center: size.center(Offset.zero), width: side - strokeWidth, height: side - strokeWidth);
-    // An arc between a sixth and four fifths of the ring, going round.
-    final grow = 0.5 - 0.5 * math.cos(t * 2 * math.pi / _breath);
-    final sweep = (0.16 + 0.64 * grow) * 2 * math.pi;
-    final start = t * 2 * math.pi / _turn - math.pi / 2;
-    canvas.drawArc(
-      rect,
-      start,
-      sweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.square
-        ..color = color,
-    );
+    final head = _LowRateSpinnerState._head % LowRateSpinner.dots;
+    for (var i = 0; i < LowRateSpinner.dots; i++) {
+      final at = size.center(Offset((i - (LowRateSpinner.dots - 1) / 2) * side / LowRateSpinner.dots, 0));
+      canvas.drawCircle(at, side / 8, i == head ? bright : dim);
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _RingPainter old) => old.color != color || old.strokeWidth != strokeWidth;
+  bool shouldRepaint(covariant _DotsPainter old) => old.color != color;
 }
