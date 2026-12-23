@@ -15,14 +15,28 @@ class SceneFrame {
   /// within about this far and may drop the rest).
   final double viewRadius;
 
-  /// Seconds since the layer was attached (for things that move).
+  /// Seconds since the layer was attached (for the work done over frames).
   final double time;
+
+  /// The time of what moves by itself (waves, turning parts, pulsing marks, walking units): [time], but standing while the map
+  /// stands [still].
+  final double motionTime;
+
+  /// The map stands still (rounds run on their own): everything is shown where it ends up.
+  final bool still;
 
   /// The camera zoom (1 = default distance, 2 = twice as close).
   final double zoom;
 
   const SceneFrame(
-      {required this.input, required this.center, required this.viewRadius, required this.time, this.zoom = 1});
+      {required this.input,
+      required this.center,
+      required this.viewRadius,
+      required this.time,
+      this.zoom = 1,
+      double? motionTime,
+      this.still = false})
+      : motionTime = motionTime ?? time;
 }
 
 /// One part of the realistic map: terrain, water, plants, buildings and so on.

@@ -23,6 +23,7 @@ import '../map_render_input.dart';
 import '../models/objects_layer.dart';
 import '../props/props_layer.dart';
 import '../walls/walls_layer.dart';
+import '../../ui3d/widgets/map_still.dart';
 import '../scene_layer.dart';
 import '../terrain/terrain_layer.dart';
 import '../terrain/terrain_height.dart';
@@ -178,6 +179,25 @@ class _SceneMapViewState extends State<SceneMapView> {
     }
   }
 
+  /// The map stands still while rounds run on their own (see [MapStill]): what moves by itself is frozen, and the
+  /// [FramePacer] then treats it as the still picture it is. Frames go on at that low rate: parts of the scene are built a
+  /// slice per frame.
+  bool _still = false;
+
+  /// The time what moves stands at while the map is still.
+  double? _stillAt;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MapStill.of(context);
+    if (still == _still) return;
+    _still = still;
+    _stillAt = null;
+    // (moving again, or standing from the next frame on: either way a frame is due now)
+    _wake();
+  }
+
   /// The device's pixel ratio, but at most [SceneDebug.maxPixelRatio]: a phone at 3x
   /// draws 2.25x fewer pixels at 2.25, which is hardly seen under the fog, bloom and
   /// focus blur, and the graphics card is the limit there.
@@ -201,7 +221,7 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   void _updatePace() {
     final busy = _layers.any((l) => !_ready.contains(l) || (l is BusyLayer && (l as BusyLayer).busy));
-    final animating = _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating);
+    final animating = !_still && _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating);
     final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy, animating: animating, frameSeconds: _fullFrameSeconds);
     final factor = _motionScale.factorAt(_now, flying: _camera.moving);
     if ((cap != _frameCap || factor != _motionFactor) && mounted) {
@@ -271,7 +291,9 @@ class _SceneMapViewState extends State<SceneMapView> {
         center: _camera.centerTile,
         viewRadius: _camera.viewRadius,
         time: _time,
-        zoom: _camera.zoom);
+        zoom: _camera.zoom,
+        motionTime: _still ? _stillAt ??= _time : _time,
+        still: _still);
     for (final layer in _layers) {
       if (_ready.contains(layer)) layer.update(frame);
     }
