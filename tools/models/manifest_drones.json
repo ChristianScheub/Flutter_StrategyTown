@@ -1,0 +1,54 @@
+[
+  {
+    "id": "combat_drone",
+    "file": "combat_drone.glb",
+    "kind": "combatDrone",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "recon_drone",
+    "file": "recon_drone.glb",
+    "kind": "reconDrone",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "drone_swarm",
+    "file": "drone_swarm.glb",
+    "kind": "droneSwarm",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  },
+  {
+    "id": "airship",
+    "file": "airship.glb",
+    "kind": "airship",
+    "era": "*",
+    "tier": 1,
+    "scale": 1.0,
+    "groundOffset": 0,
+    "yawDegrees": 0,
+    "ownerMaterial": "owner_cloth",
+    "attachments": {},
+    "status": "draft"
+  }
+]

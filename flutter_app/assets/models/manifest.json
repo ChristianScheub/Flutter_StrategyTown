@@ -406,11 +406,11 @@
     },
     {
       "id": "recon_drone",
-      "file": "scout_plane.glb",
+      "file": "recon_drone.glb",
       "kind": "reconDrone",
       "era": "*",
       "tier": 1,
-      "scale": 0.55,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -419,11 +419,11 @@
     },
     {
       "id": "combat_drone",
-      "file": "fighter.glb",
+      "file": "combat_drone.glb",
       "kind": "combatDrone",
       "era": "*",
       "tier": 1,
-      "scale": 0.6,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -458,11 +458,11 @@
     },
     {
       "id": "drone_swarm",
-      "file": "fighter.glb",
+      "file": "drone_swarm.glb",
       "kind": "droneSwarm",
       "era": "*",
       "tier": 1,
-      "scale": 0.48,
+      "scale": 1.0,
       "groundOffset": 0,
       "yawDegrees": 0,
       "ownerMaterial": "owner_cloth",
@@ -562,7 +562,7 @@
     },
     {
       "id": "airship",
-      "file": "bomber.glb",
+      "file": "airship.glb",
       "kind": "airship",
       "era": "*",
       "tier": 1,
@@ -1521,6 +1521,12 @@
         "normal": "42afcb4746"
       }
     },
+    "airship.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "anti_tank_gun.glb": {
       "land_atlas": {
         "base": "897a6ee053"
@@ -1654,6 +1660,12 @@
         "normal": "b354b3e49e"
       }
     },
+    "combat_drone.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
+      }
+    },
     "commander.glb": {
       "cloth_navy": {
         "base": "db56934f8e",
@@ -1711,6 +1723,12 @@
       "wood": {
         "base": "74ccda8d9d",
         "normal": "e1a99e9ca8"
+      }
+    },
+    "drone_swarm.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "farm.glb": {
@@ -2330,6 +2348,12 @@
       "leather": {
         "base": "fc4de0e15b",
         "normal": "42a1250392"
+      }
+    },
+    "recon_drone.glb": {
+      "airframe": {
+        "base": "1fed0ca780",
+        "normal": "1c0a0c9fe8"
       }
     },
     "rider.glb": {
