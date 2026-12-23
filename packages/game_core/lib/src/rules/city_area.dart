@@ -6,6 +6,7 @@ import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
 import 'package:game_world/game_world.dart' show RegionLayer;
+import '../models/list_changes.dart';
 import '../models/map/position.dart';
 import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
@@ -217,6 +218,14 @@ class CityArea {
   /// so on, are the new ones). Null when anything of that differs.
   static CityArea? _reuse(CityArea last, List<Building> buildings) {
     final old = last.cities, was = last._from, at = last._at;
+    // A list noted as a copy of the last one differs only where the note says:
+    // with no city there, before or after, the cities are the very same.
+    if (was.length == buildings.length) {
+      final changed = ListChanges.between(was, buildings);
+      if (changed != null && !changed.any((i) => was[i] is CityCenter || buildings[i] is CityCenter)) {
+        return CityArea._(old, last._owner, last._cores, last._sites, last._names, buildings, at);
+      }
+    }
     final fresh = <CityCenter>[];
     final freshAt = <int>[];
     var i = 0, next = 0;
