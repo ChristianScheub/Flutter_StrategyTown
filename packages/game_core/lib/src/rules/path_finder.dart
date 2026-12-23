@@ -1042,7 +1042,7 @@ class _Context {
     var concealed = const <String>{};
     if (StealthRules.anyStealth(state.units)) {
       final air = unit.isAir;
-      for (final u in _stealthUnits(state.units)) {
+      for (final u in StealthRules.stealthUnits(state.units)) {
         if (u.isAir == air && atWar(u.ownerID)) {
           concealed = StealthRules.concealedFrom(state, Vision.sideOf(state, unit.ownerID));
           break;
@@ -1145,25 +1145,6 @@ class _Context {
   /// The units that are concealed from the side of the unit (empty without
   /// stealth units).
   Set<String> _concealed = const {};
-
-  /// The units with a stealth of the list asked last: kept while no entry that
-  /// a list noted as its copy replaced has one, before or after.
-  static List<Unit> _stealthUnits(List<Unit> units) {
-    final last = _stealthOf;
-    if (identical(units, last)) return _stealth;
-    _stealthOf = units;
-    if (last != null) {
-      final changed = ListChanges.between(last, units);
-      if (changed != null && !changed.any((i) => last[i].spec.stealth != null || units[i].spec.stealth != null)) return _stealth;
-    }
-    return _stealth = [
-      for (var i = 0; i < units.length; i++)
-        if (StealthRules.isStealthType(units[i].type)) units[i],
-    ];
-  }
-
-  static List<Unit>? _stealthOf;
-  static List<Unit> _stealth = const [];
 
   /// The blocking units of [previous] when they are the same here: a command
   /// replaces a few units in the list (the one that moved), and where each
