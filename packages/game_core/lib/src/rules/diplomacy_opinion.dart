@@ -1,10 +1,9 @@
-import '../agents/rule_based/ai_view.dart';
 import '../models/buildings/building.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/diplomacy_factors.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
-import '../models/units/unit.dart';
+import 'army_strengths.dart';
 import 'diplomacy_rules.dart';
 
 /// What a player takes into account when it forms an opinion: which kinds of
@@ -224,17 +223,7 @@ class DiplomacyOpinion {
   /// The strength of [id]'s army (the same measure the AI uses), worked out
   /// once per list of units.
   static double strengthOf(GameState state, String id) =>
-      (_strengths[state.units] ??= _strengthsOf(state))[id] ?? 0.0;
-
-  static Map<String, double> _strengthsOf(GameState state) {
-    final sums = <String, double>{};
-    for (final u in state.units) {
-      if (u.isCombatUnit && u.type != UnitType.commander) {
-        sums[u.ownerID] = (sums[u.ownerID] ?? 0.0) + AiView.powerOf(state, u);
-      }
-    }
-    return sums;
-  }
+      (_strengths[state.units] ??= ArmyStrengths.of(state))[id] ?? 0.0;
 
   static final Expando<Map<String, double>> _strengths = Expando();
 }

@@ -7,8 +7,8 @@ import '../../models/game/diplomacy.dart';
 import '../../models/game/diplomacy_factors.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/type_counts.dart';
-import '../../models/units/unit.dart';
 import '../../models/resource/resource.dart';
+import '../../rules/army_strengths.dart';
 import '../../rules/diplomacy_deals.dart';
 import '../../rules/diplomacy_opinion.dart';
 import '../../models/research/technology.dart';
@@ -49,7 +49,7 @@ class DiplomacyModule {
   // ---- strengths ------------------------------------------------------------------
 
   double _strengthOf(String id) {
-    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state))[id] ?? 0.0;
+    final seen = (_strengths[s.state.units] ??= ArmyStrengths.of(s.state))[id] ?? 0.0;
     if (id == me || !s.state.fogOfWar) return seen;
     return _guessed(id, seen);
   }
@@ -70,7 +70,7 @@ class DiplomacyModule {
   /// The strength of [id] as seen or remembered,
   /// without the guess that it is at least mine.
   double _seenStrength(String id) {
-    final seen = (_strengths[s.state.units] ??= _strengthsOf(s.state))[id] ?? 0.0;
+    final seen = (_strengths[s.state.units] ??= ArmyStrengths.of(s.state))[id] ?? 0.0;
     final last = mem.seenStrength[id];
     final remembered = last == null ? 0.0 : last.$2 * pow(strengthFade, s.state.turn - last.$1);
     return max(seen, remembered);
@@ -82,18 +82,7 @@ class DiplomacyModule {
   /// How fast (per round) a strength seen with fog of war fades from memory.
   static const double strengthFade = 0.99;
 
-  /// The strength of every owner, summed in list order as before; worked out
-  /// once per unit list instead of once per question.
-  static Map<String, double> _strengthsOf(GameState state) {
-    final sums = <String, double>{};
-    for (final u in state.units) {
-      if (u.isCombatUnit && u.type != UnitType.commander) {
-        sums[u.ownerID] = (sums[u.ownerID] ?? 0.0) + AiView.powerOf(state, u);
-      }
-    }
-    return sums;
-  }
-
+  /// The strength of every owner, worked out once per unit list.
   static final Expando<Map<String, double>> _strengths = Expando();
 
   double get _mine => _strengthOf(me);
