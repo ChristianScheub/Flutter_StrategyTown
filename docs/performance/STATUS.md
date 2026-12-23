@@ -74,6 +74,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 16 | More redraw work per state change and frame (motion, land hash, tint index, visible objects, HUD) | left over after PR 448 | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | `claude/perf-redraw2` | ordered 01:48 | unmeasured |
 | 17 | Diplomacy pact/alliance pass and opinions | 19 % of the hard side, more in countries | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | `claude/perf-diplomacy` | ordered 01:48 | unmeasured |
 | 18 | Allocations and garbage collection | GC + runtime ~30 % of the late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | `claude/perf-alloc` | ordered 01:48 (after PR 449) | unmeasured |
+| 19 | Remaining memory (0.7-1 GB at round 101) | phones; garbage collector work | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | `claude/perf-memory2` | ordered 01:53 | unmeasured |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
