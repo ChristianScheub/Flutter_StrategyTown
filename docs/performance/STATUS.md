@@ -131,6 +131,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 50 | Upgrade, training and planning modules | 6.0 + 1.8 + 1.9 s of 38 s late `hardRules` | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 05:47 | unknown |
 | 51 | Inside the diplomacy module | 6.5 of 38 s late `hardRules`, 3.5 of 12.6 s easy | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 05:58 | unknown |
 | 52 | Tile index of buildings with flat arrays | 27 % of all list allocations (item 44) | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | **dropped 06:03**: the regroup costs ~0.25 % of a late `hardRules` round (3.4 of 1 400 ms) | none |
+| 53 | Overall equality check: current main against `f44a67b8` (before the speed-ups), long games | many merged PRs since the last full check | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | ordered 06:04 | (safety, no speed) |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
