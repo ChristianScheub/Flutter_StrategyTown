@@ -290,13 +290,21 @@ class Diplomacy extends Equatable {
     if (!identical(this, _askedLast)) {
       _askedPairs = _pairsKept[this] ??= {};
       _askedLast = this;
+      _askedFirst = null;
     }
-    return (_askedPairs[a] ??= {})[b] ??= relations[key(a, b)] ?? Relation(defaultStatus);
+    // Most questions come in a row for one player: its row is at hand.
+    if (!identical(a, _askedFirst)) {
+      _askedRow = _askedPairs[a] ??= {};
+      _askedFirst = a;
+    }
+    return _askedRow[b] ??= relations[key(a, b)] ?? Relation(defaultStatus);
   }
 
   static final Expando<Map<String, Map<String, Relation>>> _pairsKept = Expando();
   static Diplomacy? _askedLast;
   static Map<String, Map<String, Relation>> _askedPairs = {};
+  static String? _askedFirst;
+  static Map<String, Relation> _askedRow = {};
 
   DiplomaticStatus status(String a, String b) => relation(a, b).status;
 
