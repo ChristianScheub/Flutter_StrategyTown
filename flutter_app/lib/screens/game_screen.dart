@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../ui3d/input/picked_building.dart';
+import '../ui3d/widgets/map_still.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../providers/scenario_providers.dart';
 import '../widgets/mini_map.dart';
@@ -325,6 +327,46 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return hud != null && hud.mounted ? hud : context;
   }
 
+  /// The map built last and what it was built for.
+  Widget? _heldMap;
+  Object? _heldFor;
+
+  /// Counts what was changed on this screen itself (see [setState]) or in what the map is made of beside the game.
+  int _mapRevision = 0;
+
+  @override
+  void setState(VoidCallback fn) {
+    _mapRevision++;
+    super.setState(fn);
+  }
+
+  /// The map. While rounds run on their own ("Run N rounds") it is drawn once per round: the very same widget stays until the
+  /// round turns, and none of its inputs is worked out in between. What the player does (a selection, a view switched, a jump)
+  /// makes it anew; so does the end of the run, a stop, a take-over and the end of the game.
+  Widget _mapWhileRounds(GameState gameState, ResolvedSelection selection) {
+    final run = ref.watch(modeRunnerProvider).running && !gameState.isGameOver;
+    final madeFor = (
+      ref.watch(gameGenerationProvider),
+      gameState.turn,
+      gameState.currentPlayerId,
+      gameState.cameraPosition,
+      ref.watch(selectionProvider),
+      ref.watch(territoryLayerProvider),
+      ref.watch(landTintProvider),
+      ref.watch(landNamesProvider),
+      ref.watch(mapStyleProvider),
+      _mapRevision,
+      GameHud3D.mapInsetsFor(context),
+    );
+    final held = _heldMap;
+    final map = run && held != null && _heldFor == madeFor
+        ? held
+        : _mapOf(_gameMap(gameState, selection), gameState, selection);
+    _heldMap = map;
+    _heldFor = madeFor;
+    return MapStill(still: run, child: map);
+  }
+
   /// The map in the style the player chose (More > Settings): the classic 3D map
   /// or the realistic one. Both are made from the flat map's description, and
   /// the realistic one shows the classic map if it cannot start.
@@ -337,12 +379,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         frame: _walls.frame,
         covered: _mapCover,
         defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
-            selected: selection.selectedBuilding,
+            selected: selection.pickedBuilding,
             all: _defenseView,
             unit: selection.selectedUnit,
             moves: map.validMovePositions),
         cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
-            unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
+            unit: selection.selectedUnit, building: selection.pickedBuilding, pickFor: _sitePick(gameState)),
         // The borders of the land the player knows: its perceived buildings, where it has been.
         territory: ref.watch(territoryLayerProvider)
             ? TerritoryView.of(_known(gameState), gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp)
@@ -1106,7 +1148,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           return GameHud3D(
             gameState: gameState,
             selection: selection,
-            map: _mapOf(_gameMap(gameState, selection), gameState, selection),
+            map: _mapWhileRounds(gameState, selection),
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
             modeChip: const ModeChip(),
             showCombatOdds: troop == null,
@@ -1165,13 +1207,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
               onClose: controller.clearSelection,
               onPickSpot: (type) => _pickSpot(selection.selectedUnit, type),
-              onMoveCapital: () => _moveCapital(gameState, selection.selectedBuilding),
+              onMoveCapital: () => _moveCapital(gameState, selection.pickedBuilding),
               onCyber: () => CyberWindow.show(_dialogContext),
-              onPlan: selection.selectedBuilding is CityCenter && selection.selectedBuilding!.ownerID == gameState.currentPlayerId
-                  ? () => PlanWindow.show(_dialogContext, selection.selectedBuilding!.id)
+              onPlan: selection.pickedBuilding is CityCenter && selection.pickedBuilding!.ownerID == gameState.currentPlayerId
+                  ? () => PlanWindow.show(_dialogContext, selection.pickedBuilding!.id)
                   : null,
               onAutoRepair: (on) {
-                final b = selection.selectedBuilding;
+                final b = selection.pickedBuilding;
                 if (b != null) controller.dispatch(SetAutoRepair(gameState.currentPlayerId, b.id, on));
               },
               preview: _ghost,
@@ -1572,7 +1614,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// Every wall of the row the selected wall belongs to goes up one level.
   void _upgradeWallRow(GameState state, ResolvedSelection selection) {
-    final wall = selection.selectedBuilding;
+    final wall = selection.pickedBuilding;
     if (wall == null) return;
     final controller = ref.read(gameControllerProvider);
     final chain = WallChain.of(state, state.currentPlayerId, wall);
@@ -2197,6 +2239,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(sendBuildDraftProvider);
     ref.watch(armyRemindersProvider);
     ref.watch(wallPlanProvider);
+    // What the player picks for the map counts as a change of it, also while rounds run.
+    ref.listen(travelPickProvider, (_, __) => _mapRevision++);
+    ref.listen(planSitePickProvider, (_, __) => _mapRevision++);
+    ref.listen(buildSitePickProvider, (_, __) => _mapRevision++);
+    ref.listen(sendBuildDraftProvider, (_, __) => _mapRevision++);
+    ref.listen(autoHarvestProvider, (_, __) => _mapRevision++);
+    ref.listen(wallPlanProvider, (_, __) => _mapRevision++);
 
     // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
     // states of the start, so the screen reads the finished game.)

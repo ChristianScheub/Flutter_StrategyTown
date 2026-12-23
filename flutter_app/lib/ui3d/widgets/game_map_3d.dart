@@ -40,6 +40,7 @@ import '../render/defense_view.dart';
 import '../render/event_marks.dart';
 import '../render/terrain_coarse.dart';
 import '../render/world_picture.dart';
+import 'map_still.dart';
 import '../render/scene_painter.dart';
 import '../render/terrain_chunk.dart' show SeenLookup;
 import '../render/terrain_field.dart';
@@ -990,6 +991,20 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   @visibleForTesting
   int get motionFrames => _motionFrame.value;
 
+  /// Whether the map stood still at its last build.
+  bool _wasStill = false;
+
+  /// Stops what [_syncMotion] started.
+  void _stopMotion() {
+    if (_motionTicker.isActive) _motionTicker.stop();
+    _paceTimer?.cancel();
+    _paceTimer = null;
+    if (_paceFrame != null) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(_paceFrame!);
+      _paceFrame = null;
+    }
+  }
+
   /// Starts what repaints the map while something glides, grows or flashes
   /// (and switches between the ticker and the paced timer when the zoom
   /// crosses [_pacedZoom]).
@@ -1337,8 +1352,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         );
         _layoutInputs = inputs;
       }
-      _motion.prune(_now);
-      _syncMotion(TickerMode.valuesOf(context).enabled);
+      // While rounds run on their own the map stands still (see [MapStill]): each new state is shown as it ends up.
+      final still = MapStill.of(context);
+      if (still) {
+        if (changed || !_wasStill) _motion.settle();
+        _stopMotion();
+      } else {
+        _motion.prune(_now);
+        _syncMotion(TickerMode.valuesOf(context).enabled);
+      }
+      _wasStill = still;
       // (the further out the less of the things on the map is shown, see [SceneDetail]; the selected unit and building stay)
       _scene = SceneLayout.visible(_layout, _camera,
           detail: _camera.zoom, keep: {if (widget.selectedUnitId != null) widget.selectedUnitId!, if (widget.selectedBuildingId != null) widget.selectedBuildingId!});
@@ -1356,6 +1379,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _clock.interval = _clockSlow ? _clockFar : _clockNear;
       // Tick only while something on the screen moves.
       _clock.running = TickerMode.valuesOf(context).enabled &&
+          !still &&
           !_mapHidden &&
           (widget.selectedTilePosition != null ||
               widget.selectedUnitId != null ||

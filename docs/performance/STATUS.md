@@ -16,6 +16,9 @@ This file is the memory of the speed-up work: the goal, who works on what and wh
 - **The run of the game must not change.** Same seed, same game: checksums per round, the determinism gate and the tests.
   The set-up (buildings, resources, units) stays.
 - The problem is felt on Android and iOS; web-only remedies (dart2wasm) are not wanted.
+- **Every 1 % counts** (owner, 09:36): several of them add up. A gain too small to time is proven by the instruction count
+  (`packages/game_core/tool/europe_instructions.sh`, repeats to about 0.001 %): from about 0.3 % of the instructions it is worth a
+  pull request, if the code stays simple, the game is unchanged and alternated timed runs are not slower.
 - Pull requests may be merged by the coordinating session after reading the diff, with green CI and equality evidence.
 - New tasks go to a free cloud session or a new one (Sonnet). No two workers on the same files.
 
@@ -73,6 +76,8 @@ every game, the tool does not) and the drawing of the map.
 | 12-23 06:55 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` | main through PR 479; before: main + PR 475 | same | 7.3 / 24.5 / 48.8 s (before, same hour: 7.4 / 24.5 / 50.2) | 0.6 / 1.3 / 0.6 s | **~7.9 / ~26 / ~49 s: ~1.1x / ~1.8x / ~7x over** | 7 / 14 / 7 s |
 | 12-23 07:58 | rounds 1-20 / 1-40 / 81-100, opponents `easy` (1 run each, alternated with the older build) | main `4021523e` (through PR 483); before: through PR 479 | own runs only | 3.3 / 7.9 / 13.5 s (before, same hour: 3.4 / 8.0 / 13.7) | 0.6 / 1.3 / 0.6 s | **~3.9 / ~9.2 / ~14 s: reached / reached / ~2x over** | 7 / 14 / 7 s |
 | 12-23 07:58 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` (2 alternating runs each) | main `4021523e`; before: through PR 479 | own runs only | 5.3 / 16.8-17.2 / 36.0-36.1 s (before: 5.5-6.3 / 17.9-19.9 / 42.1-42.4) | 0.6 / 1.3 / 0.6 s | **~5.9 / ~18 / ~37 s: reached / ~1.3x / ~5x over** | 7 / 14 / 7 s |
+| 12-23 09:59 | rounds 1-20 / 1-40 / 81-100, opponents `easy` (2 alternating runs each) | main `17edf43a` (through PR 490); before: `4021523e` | own runs only, load 1.0-1.5 | 3.0-3.3 / 7.3-7.9 / 12.8-13.5 s (before, same hour: 3.1-3.2 / 7.4-7.7 / 13.6-13.7) | 0.6 / 1.3 / 0.6 s | **~3.8 / ~8.9 / ~14 s: reached / reached / ~2x over** | 7 / 14 / 7 s |
+| 12-23 09:59 | rounds 1-20 / 1-40 / 81-100, opponents `hardRules` (2 alternating runs each) | main `17edf43a`; before: `4021523e` | same; the VM slowed in the second late run (both builds) | 5.0-5.6 / 17.2-18.9 / 36.8-43.8 s (before: 5.3-6.0 / 17.7-19.5 / 38.6-43.5) | 0.6 / 1.3 / 0.6 s | **~5.9 / ~19 / ~41 s: reached / ~1.4x / ~6x over** | 7 / 14 / 7 s |
 | 12-22 | rounds 1-20, side `hardRules`, opponents `easy`, before PR 436 | main `5a5fcde1` | idle | ~10 s | 23.8 s | ~34 s | |
 | 12-22 | rounds 1-20, side and opponents `hardRules`, before PR 436 | main `5a5fcde1` | idle | ~27.5 s | 23.8 s | ~51 s | |
 
@@ -150,9 +155,22 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 65 | Keeping the research race | follow-up of item 51 | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 484 | **closed without merge** 07:55: no measured gain | none |
 | 66 | Rounds 21-40 with `hardRules` computers | the nearest miss: rounds 1-40 ~18 s, goal 14 s | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | **done** 08:01: 1-40 `hardRules` 14.8 s of computing on the session's machine; no PR. Found: `_allyFirst` runs a whole planning pass per country without an ally (7 % of rounds 21-40), passed to item 67; training choices at most ~1.5 % | see item 67 |
 | 67 | Offering pacts, alliances and deals (`_offerPactsAndAlliances` 8.4 %, `_offerDeals` 1.8 % of 100 `hardRules` rounds) | the largest single block found since item 51 | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | **dropped** 08:02: 5.7 of the 8.1 % are the planning pass for the war target, which writes the computer's memory (cannot be cut to the target alone); sorting and opinions are already kept per call | ~1 % removable, below the noise |
-| 68 | Strike module guard without missiles; `_opponentsOnly` kept; building by id without a linear search | 2.4 % + ~1.2 % + ~0.5 % late | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 08:26 (the analysis session prototyped the guard: identical checksums) | ~1 s + ~0.3 s + ~0.15 s of 30 s (estimate) |
-| 69 | Keeping the dam crossing of the hunt module | 261 calls for 15 (country, goal) pairs, 2.5 % of `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | ordered 08:25 | ~0.5 s (estimate) |
-| 70 | The recording's checksum at every round end | ~14 ms a round in the app (item 49), not seen by the tool | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 08:47 | at most ~0.2 s per 20 rounds (estimate) |
+| 68 | Strike module guard without missiles; `_opponentsOnly` kept; building by id without a linear search | 2.4 % + ~1.2 % + ~0.5 % late | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 489 | **merged 09:18**: strike module stops early without missile and silo, opponents' picks kept, building by id | strike 3.1 -> 0.3 % and picks 1.3 -> 0.6 % of a late `hardRules` profile; no visible change in 8+8 timed runs (noise) |
+| 69 | Keeping the dam crossing of the hunt module | 261 calls for 15 (country, goal) pairs, 2.5 % of `hardRules` | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 488 | **merged 09:18** (one of two apk runs failed on a Gradle download, the other passed): 32 kept fills instead of 8; up to ~8 MB more memory | hunt 1.75 -> 1.30 s of ~35 s (3 alternated AOT runs, session) |
+| 70 | The recording's checksum at every round end | ~14 ms a round in the app (item 49), not seen by the tool | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | PR 490 | **merged 09:29** (diff reviewed, CI green; same values) | round end in the app, rounds 81-100: ~15 -> ~12 ms easy, ~21.5 -> ~18.5 hardRules, ~71 -> ~22 with fog (session, AOT, 3 alternated runs); the tool does not see it |
+| 71 | Old against current main again (after PRs 482-489) | "without behaviour change" has to hold | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done 09:50: identical** in all 100 rounds of 10 setups (`f44a67b8` against `0fe181e`; computers `easy`/`hardRules`, fog off/on, seeds 1 and 2, save and load with fog) | - |
+| 72 | Redraw only what changed: keep the border paths, rebuild only the parts of the screen whose data changed | owner's question 09:25; the whole `GameScreen` rebuilds on every state change (about 27 ms build/layout against 6 ms paint, debug proxy) | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR 492 | **merged 10:07** (diff reviewed, CI green). Rebuilding fewer widgets would not pay (see findings) | UI-thread time of 20 rounds 2.06-2.12 -> 1.79-1.89 s (session, AOT Linux profile build, 3 alternated runs); wall time unchanged within noise |
+| 73 | False invalidations: caches keyed on a whole list that rebuild the same value after a move or upgrade | 57k moves and 11.6k upgrades per 20 late rounds throw caches away | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | ordered 09:30 | unknown; counted first |
+| 74 | Lazy planning pass: keep every memory write, compute the pure parts only when read (reported 09:34: only `netFood` is pure and unread, 0.8 % late, 1.8 % early) | the war-target pass is ~6 % of a `hardRules` run (items 66, 67) | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 09:30 | unknown |
+| 75 | What the human's own side costs late, and what of it is avoidable | one country that may be far larger than the others | cloud `session_01R2eVWXYaePEET1n43qtZvr` | - | **closed 09:36**: the side is 1.4-1.5 % of a late run with `hardRules` computers, 5.5-6 % with `easy`; nothing worth cutting | none |
+| 76 | Top callers of `String.==` | ~3.6 % of a late run | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | built in `ai_view.dart`; instruction count and PR pending | `String.==` from AiView 1.92 -> 0.41 % (`easy`), 0.97 -> 0.29 % (`hardRules`) in perf (session) |
+| 77 | During "Run N rounds" draw the map once per round; no animations meanwhile | **owner decided** (visible change approved; game unchanged) | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | ordered 09:35, before item 72 | at most 1/6-1/4 of the app's time in a debug proxy, probably less in release |
+| 78 | Inner loops of path search and land floods | under the biggest self times | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | one change built (tower cover written once into the breach window), counting instructions | under 1 % (estimate) |
+| 79 | Count instructions instead of timing (valgrind, `dartaotruntime --deterministic`) | VM timings vary 15-20 %, so gains of 1 % were dropped as noise | coordinator | branch `claude/nice-dijkstra-r30eou` | built 09:40; rounds 1-5: 11 051.95-11 052.26 million in five runs | none itself; lets small gains be kept |
+| 80 | Build the small savings dropped as noise: `netFood` only when read (item 74), offer sorting and opinions (67), research race (65, PR 484), weakest neighbour and food balance (62) | owner: every 1 % counts | cloud `session_01R2eVWWJ5yro3kpZYUPCvJE` | - | ordered 09:42 | ~0.3-1.8 % each (earlier profile shares) |
+| 81 | The same for: inlining hints (38), allocations (44, PR 477), `PerceptionTracker` (20, PR 459), building look-up (35, PR 469) | owner: every 1 % counts | cloud `session_01R2eVWUnePtkbLg9edPdVjv` | - | **done 10:05, nothing to build**: inlining, allocation arrays and `PerceptionTracker` all under 0.3 % of instructions or worse; found ~0.7 % in `identical()` on generic types (passed to items 73, 76) | none itself |
+| 82 | Every candidate of at least 0.3 % of the instructions (callgrind), report only | the next round of small gains | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 09:46 | - |
+| 83 | Recordings and the app's saves across versions (old game_core against current) | not covered by item 71; the owner's saves must stay valid | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | ordered 09:52 | - |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
@@ -179,6 +197,9 @@ dart2wasm.
   `action_panel_3d.dart:183` and `:898`, `model_icon.dart:73`), some of them while building the screen. The two part at the end of
   round 1; with `UnitSpecs.of(type).name` in the round digest the checksums are identical (session). Changing it changes which
   game a seed gives in today's app, so **the owner is asked**.
+- **Drawing is not in the table above** (item 72, AOT Linux profile build): 20 rounds cost about 2 s of UI-thread time on the VM.
+  The widget framework is only ~1 ms per state change; the rest of the build is working out what to show (territory view ~30 %,
+  yields, ranking and territory questions ~30 %, scene layout ~17 %). Drawing once a round (item 77) halves those too.
 - Pre-existing quirk (session, PR 479 work): whether a unit stranded outside a command (event, elimination) is moved by a
   later command depends on which territories are cached, so it can differ after a load or with fog of war. Not changed.
 
@@ -256,3 +277,13 @@ accepted commands were logged and replayed without any computer logic (checksums
 - **08:47** Hourly round. PR 486 merged (~1 %). Item 68 built, its PR follows. The returns are small now: the late
   profile has nothing of its own above about 7 % (moving units, which is mostly the list copy), and the last five merges
   gave 1-2 % each.
+- **09:30** Owner asked why the map is redrawn regularly. Answer: two screen updates per round (the player's turn, then the computers)
+  plus animations; painting is the smaller part, rebuilding the screen the larger one. The estimate of 1/6-1/4 for
+  redrawing once a round (item 36) comes from a debug widget test and is probably too high for a release app. Item 72 ordered.
+- **09:30** Owner: wait for the redraw measurement and go on. PR 490 merged (item 70). Items 73-76 ordered with separate files.
+- **09:35** Owner: with the autopilot running, draw the map once per round (answers the question of item 36). Item 77 ordered.
+- **09:36** Owner: even 1 % counts. Instruction counting built (item 79); dropped small savings are taken up again (items 80, 81).
+  Item 74 reported (not worth it then), item 76 reported (list first), item 78 ordered (inner loops of path search).
+- **09:46** Hourly round. PRs 490 and 491 merged. Measured through PR 490 against PR 483: `easy` late about -4 %, `hardRules`
+  late -2 % (within the VM's noise), checksums identical. Items 71 (identical) and 75 (nothing there) finished; PR 492 open.
+  New: items 82 and 83.

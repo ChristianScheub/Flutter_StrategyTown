@@ -237,8 +237,8 @@ void main() {
     final models = ModelPainter();
     final clock = AmbientClock();
     addTearDown(clock.dispose);
-    Future<List<int>> paint(GameState state, Object? terrain) async {
-      final camera = IsoCamera(centerX: 30, centerY: 30, zoom: 0.4)..viewport = const ui.Size(800, 600);
+    Future<List<int>> paint(GameState state, Object? terrain, {double centre = 30}) async {
+      final camera = IsoCamera(centerX: centre, centerY: 30, zoom: 0.4)..viewport = const ui.Size(800, 600);
       final recorder = ui.PictureRecorder();
       ScenePainter(
         camera: camera,
@@ -261,6 +261,17 @@ void main() {
     expect(taken, isNot(first));
     await paint(randomWorld(7), null);
     expect(await paint(changed, null), taken);
+
+    // The outlines of the borders are kept while land and camera stay, and made again when either moves: each time the
+    // picture is the one a painter that keeps nothing (no ground named) makes.
+    expect(await paint(changed, 'ground'), taken);
+    expect(await paint(changed, 'ground'), taken, reason: 'painted from the kept outlines');
+    final moved = await paint(changed, 'ground', centre: 36);
+    expect(moved, isNot(taken));
+    expect(await paint(changed, null, centre: 36), moved);
+    expect(await paint(changed, 'ground'), taken);
+    final other = await paint(s, 'ground');
+    expect(other, first);
   });
 
   test('what the bar shows is what the rules count, also when it is asked again', () {
