@@ -1158,7 +1158,7 @@ class _Context {
     }
     return _stealth = [
       for (var i = 0; i < units.length; i++)
-        if (units[i].spec.stealth != null) units[i],
+        if (StealthRules.isStealthType(units[i].type)) units[i],
     ];
   }
 

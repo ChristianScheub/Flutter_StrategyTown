@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:math' as math;
 
 import '../models/buildings/building.dart';
@@ -59,11 +60,20 @@ class StealthRules {
   }
 
   static bool _anyIn(List<Unit> units) {
-    for (var i = 0; i < units.length; i++) {
-      if (units[i].spec.stealth != null) return true;
+    final types = _stealthTypes;
+    for (var i = 0, n = units.length; i < n; i++) {
+      if (types[units[i].type.index] != 0) return true;
     }
     return false;
   }
+
+  /// Whether a unit of [type] has a stealth, as a table by type: whole lists
+  /// of units are gone through for it, and the table costs a fraction of the
+  /// way through the unit's specification.
+  static bool isStealthType(UnitType type) => _stealthTypes[type.index] != 0;
+
+  static final Uint8List _stealthTypes =
+      Uint8List.fromList([for (final t in UnitType.values) UnitSpecs.of(t).stealth == null ? 0 : 1]);
 
   /// The answer for [units] from that of the list asked last, when [units] is noted as a copy of it: true when a replaced entry has a
   /// stealth; else the answer of before, unless it was true and a replaced entry had one (the last of them may be gone). Null when that
@@ -322,8 +332,9 @@ class StealthRules {
     int mostBonus(StealthMedium m) => bonus[m.index] ??= state.research.keys.fold<int>(0, (a, p) => math.max(a, bonusOf(state, p, m)));
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
-      final stealth = u.spec.stealth;
-      if (stealth == null || isExposed(state, u)) continue;
+      if (!isStealthType(u.type)) continue;
+      final stealth = u.spec.stealth!;
+      if (isExposed(state, u)) continue;
       candidates.add(u);
       final reach = rangeOf(maxBase(stealth.medium), mostBonus(stealth.medium), stealth.signature);
       foundBy[u.id] = _detectors(state, u, stealth, reach);
