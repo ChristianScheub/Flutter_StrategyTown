@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/models/list_changes.dart';
 import 'package:test/test.dart';
 
 /// The concealment layer of the perception (arsenal concept 6.2.2 rule 7, stage 2, PR 2.2): `Perception.of` and `PerceptionTracker.of`
@@ -94,6 +95,23 @@ void main() {
       final tracker = PerceptionTracker(me);
       expect(identical(tracker.of(real), tracker.of(real)), isTrue);
       expect(identical(tracker.of(real).units, first.units), isTrue, reason: 'the filtered list of one side is one list');
+    });
+  });
+
+  group('after a move the filtered list is patched, not filtered again', () {
+    test('the moved unit is replaced in a copy noted as one, the others are the same objects, the concealed one stays out', () {
+      final ship = unit(UnitType.warship, 0, 0, me), other = unit(UnitType.destroyer, -9, 0, me);
+      final hidden = unit(UnitType.submarine, 9, 0, foe);
+      final real = sea(units: [hidden, ship, other]);
+      final tracker = PerceptionTracker(me);
+      final first = tracker.of(real);
+      final moved = MovementRules.moveUnit(real, me, ship.id, pos(1, 0));
+      expect(moved.ok, isTrue);
+      final second = tracker.of(moved.state);
+      expect(second.units.map((u) => u.id), [ship.id, other.id]);
+      expect(second.units.first.position, pos(1, 0));
+      expect(identical(second.units.last, first.units.last), isTrue);
+      expect(ListChanges.between(first.units, second.units), [0]);
     });
   });
 
