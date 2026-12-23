@@ -142,12 +142,27 @@ class MilitaryModule {
     ];
     if (raiders.isEmpty) return;
     final byId = {for (final u in view.myUnits) u.id: u};
-    final standing = {for (final u in s.state.units) u.position: u};
+    // Who stands where as the units are now (before the towers are garrisoned), the last of a tile; looked up per city
+    // that needs it, with the moves made here laid over it (a map of every unit cost more than the few questions).
+    final units = s.state.units;
+    final moved = <Position, Unit>{};
+    Unit? standingOn(Position p) {
+      final over = moved[p];
+      if (over != null) return over;
+      final places = CombatRules.unitPlacesAt(units, p.x, p.y);
+      if (places == null) return null;
+      var last = -1;
+      for (final i in places) {
+        if (i > last) last = i;
+      }
+      return last < 0 ? null : units[last];
+    }
+
     if (AiExperiment.on('towerGarrison')) _garrisonTowers(view, ids, raiders, byId);
     for (final city in view.myCities) {
       final home = city.position;
       if (!raiders.any((e) => e.position.manhattanDistance(home) <= garrisonRadius)) continue;
-      final on = standing[home];
+      final on = standingOn(home);
       String? guard;
       if (on != null) {
         if (on.ownerID != s.playerId || !ids.contains(on.id)) continue; // held by a unit of its own
@@ -175,16 +190,16 @@ class MilitaryModule {
           }
           if (s.move(u.id, home)) {
             guard = u.id;
-            standing[home] = _unit(u.id)!;
+            moved[home] = _unit(u.id)!;
             break;
           }
         }
         // None gets there this turn: the nearest sets out and is there next.
         if (guard == null && onWay != null && onWay.actionsLeft > 0) {
           final step = MovementRules.legEnd(s.state, onWay, onWayPath!)!;
-          if (!standing.containsKey(step) && s.move(onWay.id, step)) {
+          if (standingOn(step) == null && s.move(onWay.id, step)) {
             ids.remove(onWay.id);
-            standing[step] = _unit(onWay.id)!;
+            moved[step] = _unit(onWay.id)!;
             _strikeFromPlace(onWay.id);
           }
           continue;
@@ -727,7 +742,7 @@ class MilitaryModule {
     final campaign = plan.campaignTarget;
     final target = owner == null
         ? null
-        : (campaign != null && _anyAt(v.enemyBuildings, campaign, owner))
+        : (campaign != null && _campaignStands(v.enemyBuildings, campaign, owner))
             ? campaign
             : v.attackTargetOf(owner, unit.position);
     // With a wall in the way the whole army works on one breach instead of
@@ -817,6 +832,17 @@ class MilitaryModule {
     final step = scan.stepToAttack(unit, goal, range);
     if (step != null && step != unit.position) s.move(unit.id, step);
   }
+
+  /// [_anyAt] for the campaign target, which every unit asks: kept for the last list, place and owner.
+  bool _campaignStands(List<Building> buildings, Position p, String owner) {
+    final last = _campaign;
+    if (last != null && identical(last.$1, buildings) && last.$2 == p && last.$3 == owner) return last.$4;
+    final stands = _anyAt(buildings, p, owner);
+    _campaign = (buildings, p, owner, stands);
+    return stands;
+  }
+
+  (List<Building>, Position, String, bool)? _campaign;
 
   /// Whether a building of [owner] stands on [p] (a plain loop over the
   /// coordinates: comparing positions as values cost more than the loop).
