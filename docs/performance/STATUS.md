@@ -144,10 +144,11 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 59 | The planning pass (`findBreach`, land flood, threat model) | largest block on the deciding side | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 482 | **merged**: breach search window 256 -> 512 (static arrays 3 -> 13 MB of memory; 384 would be about half) | ~3 % `easy` late (14 AOT pairs, faster in 9; findBreach 7.2 -> 4.3 % by profile); `hardRules` no difference (session) |
 | 60 | Applying Attack, and the round end | 1.2 + 1.2 s | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | PR 483 | **merged 07:47**: tower fire asks only the tiles in range; applying Attack: nothing worth cutting | round ends 1.31 -> 0.57 s over rounds 81-100 (4/4 pairs, session); whole run within noise |
 | 61 | Old against current main again, with save and load | "without behaviour change" has to hold for everything merged | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | report | **done** 07:45: `f44a67b8` against main through PR 481 identical in every round (side `hardRules`; computers `easy` and `hardRules`, fog off and on, two seeds, 100 rounds each; save and load after round 50 with fog) | not covered: the app's `SaveCodec` storage, recordings, UI |
-| 62 | Threat model, weakest neighbour, food balance | 3.6 + 1.9 + 1.2 % of an `easy` late run | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 07:59 | unknown |
+| 62 | Threat model, weakest neighbour, food balance | 3.6 + 1.9 + 1.2 % of an `easy` late run | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | **dropped** 08:00: together at most ~1 % of an `easy` late run, below what alternated runs can show. Side finding: `String.==` is 3.6 % of the run (owner ids compared in many loops) | none |
 | 63 | Fresh late-game profile: what is still repeated work | the old list is used up | cloud `session_01R2eVWToPmGExZVHnPG8LWW` | report | ordered 07:59 | (finds items) |
 | 64 | Applying the diplomacy commands | propose ~0.5 s of the late rounds | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 07:59 | unknown |
 | 65 | Keeping the research race | follow-up of item 51 | cloud `session_01R2eVWXYaePEET1n43qtZvr` | PR 484 | **closed without merge** 07:55: no measured gain | none |
+| 66 | Rounds 21-40 with `hardRules` computers | the nearest miss: rounds 1-40 ~18 s, goal 14 s | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | - | ordered 08:00 | unknown |
 
 Not allowed by the rules (change the run or not wanted): running the countries in parallel, dropping the diplomacy module's planning pass,
 dart2wasm.
