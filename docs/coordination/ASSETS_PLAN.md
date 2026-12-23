@@ -6,7 +6,7 @@ Freigegeben von Christian. Der Koordinator prüft und merged die PRs.
 |---|---------|--------|
 | 1 | Classic-3D: Landeinheiten, Panzer, SAM | offen |
 | 2 | Classic-3D: Luft, Raketen, U-Boote, Träger, 5 Gebäude | offen |
-| 3 | 2D-Flachkarte ausbauen (Code, tote Teile, Tests, Texte); knappe Meldung, wenn die 3D-Karte nicht geht | offen |
+| 3 | 2D-Flachkarte ausbauen (Code, tote Teile, Tests, Texte); knappe Meldung, wenn die 3D-Karte nicht geht | PR offen |
 | 4 | Blender: Landeinheiten | offen |
 | 5 | Blender: Schiffe, U-Boote | offen |
 | 6 | Blender: Luft, Raketen | offen |
