@@ -6,7 +6,7 @@ part of 'models.dart';
 /// light as the rest of [ModelPainter]; all face +x (down right) like the
 /// planes and ships.
 extension _SpecialModels on ModelPainter {
-  static const Color _concrete = Color(0xFFC3C0B8);
+  static const Color _concrete = Color(0xFFB3B0A7);
   static const Color _white = Color(0xFFEDEFF0);
   static const Color _red = Color(0xFF8F4B40);
   static const Color _yellow = Color(0xFFBFA14E);
@@ -402,28 +402,22 @@ extension _SpecialModels on ModelPainter {
 
   // Buildings ---------------------------------------------------------------
 
-  /// A concrete pad with a band of yellow and black along the front.
-  void _pad(Canvas canvas, _Iso o, double a, Color owner) {
+  /// A concrete pad with a darker kerb.
+  void _pad(Canvas canvas, _Iso o, double a) {
     _groundShadow(canvas, o, a, a, 3);
     _box(canvas, o, a, a, 3, _concrete);
-    final n = (a / 0.06).floor();
-    for (var i = 0; i < n; i++) {
-      final x = -a + i * 2 * a / n;
-      _door(canvas, o, a, x, x + a / n, 0, 3, _yellow);
-      _door(canvas, o, a, x + a / n, x + 2 * a / n, 0, 3, _black);
-    }
-    _stroke(canvas, o.p(a, -a, 3), o.p(a, a, 3), owner, 1.6);
+    _door(canvas, o, a, -a, a, 0, 1.4, const Color(0xFF8D897F));
   }
 
   /// An open shaft with the nose of a missile rising out of it, its lid
   /// tipped back.
   double _missileSilo(Canvas canvas, _Iso o, Color owner, double t) {
-    _pad(canvas, o, 0.4, owner);
+    _pad(canvas, o, 0.4);
     // The lid stands open behind the shaft.
     final lid = _Iso(o.p(-0.2, -0.12), o.s);
     _fill(canvas, [lid.p(0, -0.17, 3), lid.p(0, 0.17, 3), lid.p(-0.1, 0.15, 20), lid.p(-0.1, -0.15, 20)],
         const Color(0xFF6D7479));
-    _stroke(canvas, lid.p(-0.02, -0.14, 8), lid.p(-0.02, 0.14, 8), _yellow, 2);
+    _stroke(canvas, lid.p(-0.02, -0.14, 8), lid.p(-0.02, 0.14, 8), _black, 1.2);
     _drum(canvas, o, 0.24, 0.24, 3, 7, ModelPainter._steel, top: _black);
     _drum(canvas, o, 0.09, 0.09, 6, 23, const Color(0xFFB4B8BA));
     _drum(canvas, o, 0.092, 0.092, 16, 19, _red);
@@ -446,23 +440,23 @@ extension _SpecialModels on ModelPainter {
     _p.color = const Color(0xFFE9E6DE);
     canvas.drawArc(Rect.fromCenter(center: c, width: w, height: w * 0.9), math.pi, math.pi, true, _p);
     _stroke(canvas, dome.p(-0.12, 0.12, 1.5), dome.p(0.12, -0.12, 1.5), owner, 1.6);
-    _radiation(canvas, dome.p(0.12, 0.12, 6), 2.3 * o.s);
+    _radiation(canvas, dome.p(0.12, 0.12, 6), 1.8 * o.s);
     _flag(canvas, c.translate(0, -w * 0.45), owner, t, height: 8);
     return 44;
   }
 
   void _steam(Canvas canvas, Offset from, double s, double t) {
     if (_recording(canvas, t, (c, t) => _steam(c, from, s, t))) return;
-    for (var i = 0; i < 3; i++) {
-      final k = (t * 0.35 + i / 3) % 1;
-      _dot(canvas, from.translate(k * 9 * s, -k * 12 * s), (3 + k * 3.5) * s,
-          Color.fromARGB((200 * (1 - k)).round(), 245, 247, 248));
+    for (var i = 0; i < 2; i++) {
+      final k = (t * 0.35 + i / 2) % 1;
+      _oval(canvas, from.translate(k * 9 * s, -k * 8 * s), (7 + k * 6) * s, (4 + k * 3) * s,
+          Color.fromARGB((120 * (1 - k)).round(), 225, 227, 228));
     }
   }
 
   /// A big radar dish on its pedestal and a launcher of interceptors.
   double _missileDefence(Canvas canvas, _Iso o, Color owner, double t) {
-    _pad(canvas, o, 0.38, owner);
+    _pad(canvas, o, 0.38);
     final foot = _Iso(o.p(-0.14, -0.14), o.s);
     _drum(canvas, foot, 0.11, 0.07, 3, 17, ModelPainter._steel);
     // The dish looks up and to the left.
@@ -488,29 +482,29 @@ extension _SpecialModels on ModelPainter {
 
   /// A white rocket on the pad beside its red launch tower.
   double _spaceCentre(Canvas canvas, _Iso o, Color owner, double t) {
-    _pad(canvas, o, 0.4, owner);
+    _pad(canvas, o, 0.4);
     // The lattice tower, behind and left of the rocket.
     final tower = _Iso(o.p(-0.2, 0.02), o.s);
     for (final (x, y) in const [(-0.07, -0.07), (0.07, -0.07), (-0.07, 0.07), (0.07, 0.07)]) {
-      _stroke(canvas, tower.p(x, y, 3), tower.p(x, y, 46), _rust, 1.1);
+      _stroke(canvas, tower.p(x, y, 3), tower.p(x, y, 36), _rust, 1.1);
     }
-    for (var z = 3.0; z < 42; z += 8) {
+    for (var z = 3.0; z < 32; z += 8) {
       _stroke(canvas, tower.p(-0.07, 0.07, z), tower.p(0.07, 0.07, z + 8), _rust, 0.8);
       _stroke(canvas, tower.p(0.07, 0.07, z), tower.p(0.07, -0.07, z + 8), _rust, 0.8);
     }
-    _box(canvas, tower, 0.08, 0.08, 2, _rust, z0: 46);
-    _stroke(canvas, tower.p(0, 0, 48), tower.p(0, 0, 55), _black, 0.9);
+    _box(canvas, tower, 0.08, 0.08, 2, _rust, z0: 36);
+    _stroke(canvas, tower.p(0, 0, 38), tower.p(0, 0, 43), _black, 0.9);
     final ship = _Iso(o.p(0.07, -0.02), o.s);
-    _stroke(canvas, tower.p(0.07, 0, 32), ship.p(0, 0, 32), _black, 1.4);
+    _stroke(canvas, tower.p(0.07, 0, 24), ship.p(0, 0, 24), _black, 1.4);
     for (final y in const [-0.12, 0.12]) {
       final booster = _Iso(ship.p(-0.02 * y.sign, y), o.s);
-      _drum(canvas, booster, 0.045, 0.045, 4, 24, _grey);
-      _drum(canvas, booster, 0.045, 0.004, 24, 30, _white);
+      _drum(canvas, booster, 0.045, 0.045, 4, 19, _grey);
+      _drum(canvas, booster, 0.045, 0.004, 19, 24, _white);
     }
-    _drum(canvas, ship, 0.09, 0.09, 6, 36, _white);
-    _drum(canvas, ship, 0.092, 0.092, 26, 29, owner);
-    _drum(canvas, ship, 0.09, 0.004, 36, 49, _white);
+    _drum(canvas, ship, 0.09, 0.09, 6, 29, _white);
+    _drum(canvas, ship, 0.092, 0.092, 21, 23, _black);
+    _drum(canvas, ship, 0.09, 0.004, 29, 40, _white);
     _flag(canvas, o.p(0.33, -0.33, 3), owner, t, height: 14);
-    return 56;
+    return 46;
   }
 }
