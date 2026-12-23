@@ -8,9 +8,12 @@ part of 'models.dart';
 extension _SpecialModels on ModelPainter {
   static const Color _concrete = Color(0xFFC3C0B8);
   static const Color _white = Color(0xFFEDEFF0);
-  static const Color _red = Color(0xFFD13B2E);
-  static const Color _yellow = Color(0xFFF2C230);
+  static const Color _red = Color(0xFF8F4B40);
+  static const Color _yellow = Color(0xFFBFA14E);
   static const Color _black = Color(0xFF1F2224);
+  static const Color _grey = Color(0xFF9AA0A4);
+  static const Color _glass = Color(0xFF26333D);
+  static const Color _rust = Color(0xFF86594A);
 
   // Shapes -----------------------------------------------------------------
 
@@ -88,7 +91,7 @@ extension _SpecialModels on ModelPainter {
         return lift + 14;
       case UnitType.airship:
         if (lift > 0) _oval(canvas, g.translate(lift * 0.5, 0), 28, 9, const Color(0x33000000));
-        _airship(canvas, at, owner, t);
+        _airship(canvas, at, owner);
         return lift + 14;
       case UnitType.v2Rocket:
       case UnitType.ballisticMissile:
@@ -111,83 +114,101 @@ extension _SpecialModels on ModelPainter {
   void _helicopter(Canvas canvas, UnitType type, _Iso o, Color owner, double t) {
     final transport = type == UnitType.transportHelicopter;
     final body = switch (type) {
-      UnitType.aswHelicopter => const Color(0xFF8E9DAA),
-      UnitType.transportHelicopter => const Color(0xFF6E8250),
-      _ => const Color(0xFF65783E),
+      UnitType.aswHelicopter => const Color(0xFF4A5864),
+      UnitType.transportHelicopter => const Color(0xFF4F5A3C),
+      _ => const Color(0xFF38422A),
     };
+    final dark = ModelPainter._shade(body, 0.65), light = ModelPainter._shade(body, 1.3);
     // Skids.
     for (final y in const [0.09, -0.09]) {
-      _stroke(canvas, o.p(-0.1, y, -5), o.p(0.14, y, -5), _black, 1.1);
+      _stroke(canvas, o.p(-0.1, y, -5), o.p(0.16, y, -5), _black, 1.1);
       _stroke(canvas, o.p(0.02, y * 0.5, 0), o.p(0.02, y, -5), _black, 0.9);
     }
     if (transport) {
-      // A long box of a cabin with a rotor at each end.
-      _box(canvas, o, 0.2, 0.07, 8, body, z0: -2);
-      _door(canvas, o, 0.07, -0.15, 0.1, 1, 4, const Color(0xFFBFE3F2));
-      _doorRight(canvas, o, 0.2, -0.05, 0.05, 1, 5, const Color(0xFFBFE3F2));
-      _door(canvas, o, 0.07, -0.19, 0.19, -1.5, 0, owner);
-      _box(canvas, _Iso(o.p(-0.19, 0)), 0.035, 0.04, 6, body, z0: 6);
-      _box(canvas, _Iso(o.p(0.17, 0)), 0.035, 0.04, 2, body, z0: 6);
+      // A long rounded cabin with a rotor at each end.
+      _path(canvas, _spindle(o, -0.27, 0.27, 0.1, -1), dark);
+      _path(canvas, _spindle(o, -0.27, 0.27, 0.1, 2), body);
+      _path(canvas, _spindle(o, -0.24, 0.24, 0.07, 6), light);
+      for (var i = 0; i < 4; i++) {
+        _dot(canvas, o.p(-0.13 + i * 0.08, 0.1, 2), 1.1, _glass);
+      }
+      _path(canvas, _spindle(o, 0.16, 0.26, 0.04, 5), _glass);
+      _stroke(canvas, o.p(-0.14, 0.09, -0.5), o.p(0.14, 0.09, -0.5), owner, 1.4);
+      _stroke(canvas, o.p(-0.2, 0, 5), o.p(-0.21, 0, 13), dark, 4);
+      _stroke(canvas, o.p(0.19, 0, 6), o.p(0.19, 0, 10), dark, 2.4);
       _rotor(canvas, o.p(-0.21, 0, 14), 12, t);
-      _rotor(canvas, o.p(0.19, 0, 10), 12, t + 0.25);
+      _rotor(canvas, o.p(0.19, 0, 11), 12, t + 0.25);
       return;
     }
-    // Tail boom, fin and tail rotor.
-    _stroke(canvas, o.p(-0.04, 0, 3), o.p(-0.33, 0, 4), ModelPainter._shade(body, 0.85), 2.6);
-    _fill(canvas, [o.p(-0.29, 0, 4), o.p(-0.36, 0, 11), o.p(-0.34, 0, 3)], owner);
-    _dot(canvas, o.p(-0.35, 0.02, 5), 3.4, const Color(0x55FFFFFF));
-    _stroke(canvas, o.p(-0.35, 0.02, 5).translate(-2.4, -2.4), o.p(-0.35, 0.02, 5).translate(2.4, 2.4), _black, 0.8);
+    // A long tail boom with its fin and tail rotor.
+    _stroke(canvas, o.p(-0.04, 0, 3), o.p(-0.45, 0, 5), body, 3);
+    _fill(canvas, [o.p(-0.39, 0, 5), o.p(-0.49, 0, 13), o.p(-0.47, 0, 4)], owner);
+    _stroke(canvas, o.p(-0.47, 0.02, 6).translate(-2, -2), o.p(-0.47, 0.02, 6).translate(2, 2), _black, 0.9);
     if (type == UnitType.attackHelicopter) {
       // Slim, stub wings with rocket pods, a gun under the nose.
-      _path(canvas, _spindle(o, -0.12, 0.25, 0.055, 0), ModelPainter._shade(body, 0.7));
-      _path(canvas, _spindle(o, -0.11, 0.24, 0.05, 4), body);
-      _stroke(canvas, o.p(0.02, -0.17, 2), o.p(0.02, 0.17, 2), ModelPainter._shade(body, 0.8), 2);
-      for (final y in const [-0.17, 0.17]) {
-        _stroke(canvas, o.p(-0.02, y, 0), o.p(0.09, y, 0), _black, 2.4);
+      _path(canvas, _spindle(o, -0.13, 0.33, 0.06, 0), dark);
+      _path(canvas, _spindle(o, -0.12, 0.31, 0.055, 4), body);
+      _stroke(canvas, o.p(0.02, -0.18, 2), o.p(0.02, 0.18, 2), dark, 2);
+      for (final y in const [-0.18, 0.18]) {
+        _stroke(canvas, o.p(-0.02, y, 0), o.p(0.1, y, 0), _black, 2.4);
       }
-      _stroke(canvas, o.p(0.2, 0, 0), o.p(0.33, 0, -2), _black, 1.2);
-      _oval(canvas, o.p(0.12, 0, 7), 7, 5, const Color(0xFFBFE3F2));
+      _stroke(canvas, o.p(0.24, 0, -1), o.p(0.38, 0, -3), _black, 1.2);
+      _path(canvas, _spindle(o, 0.1, 0.24, 0.03, 6), _glass);
     } else {
-      // Round cabin; the sonar hangs from it on a line.
-      _oval(canvas, o.p(0.04, 0, 1), 17, 11, ModelPainter._shade(body, 0.75));
-      _oval(canvas, o.p(0.03, 0, 2.5), 16, 9, body);
-      _oval(canvas, o.p(0.14, 0, 4), 7, 6, const Color(0xFFBFE3F2));
-      _stroke(canvas, o.p(-0.08, 0, 1), o.p(0.08, 0, -1), owner, 1.6);
-      _stroke(canvas, o.p(0, 0, -3), o.p(0, 0, -13), _black, 0.6);
-      _oval(canvas, o.p(0, 0, -14), 5, 4, _yellow);
+      // A longer, fuller cabin; the sonar hangs from it on a line.
+      _path(canvas, _spindle(o, -0.17, 0.27, 0.09, -1), dark);
+      _path(canvas, _spindle(o, -0.16, 0.26, 0.085, 3), body);
+      _path(canvas, _spindle(o, -0.11, 0.18, 0.045, 6), light);
+      _path(canvas, _spindle(o, 0.14, 0.25, 0.04, 5), _glass);
+      _stroke(canvas, o.p(-0.1, 0.08, 1), o.p(0.1, 0.08, 1), owner, 1.4);
+      _stroke(canvas, o.p(0, 0, -3), o.p(0, 0, -12), _black, 0.7);
+      _box(canvas, _Iso(o.p(0, 0, -15)), 0.028, 0.028, 4, const Color(0xFF33393D));
     }
     _stroke(canvas, o.p(0.02, 0, 6), o.p(0.02, 0, 11), _black, 1.4);
-    _rotor(canvas, o.p(0.02, 0, 11), 16, t);
+    _rotor(canvas, o.p(0.02, 0, 11), 14, t);
   }
 
   /// A turning rotor: the flat blur of its disc and two blades.
   void _rotor(Canvas canvas, Offset hub, double r, double t) {
     if (_recording(canvas, t, (c, t) => _rotor(c, hub, r, t))) return;
-    _oval(canvas, hub, r * 2, r * 0.9, const Color(0x40FFFFFF));
+    _oval(canvas, hub, r * 2, r * 0.9, const Color(0x1CFFFFFF));
     final a = t * 9 + 0.5;
     for (var i = 0; i < 2; i++) {
       final d = Offset(math.cos(a + i * math.pi / 2) * r, math.sin(a + i * math.pi / 2) * r * 0.45);
-      _stroke(canvas, hub - d, hub + d, _black, 1.1);
+      _stroke(canvas, hub - d, hub + d, const Color(0xB31F2224), 0.8);
     }
     _dot(canvas, hub, 1.3, _black);
   }
 
-  void _airship(Canvas canvas, Offset at, Color owner, double t) {
-    final o = _Iso(at);
-    const hull = Color(0xFFC9C4B4);
-    // Tail fins behind the envelope.
-    for (final (y, z) in const [(0.16, 3.0), (0.0, 16.0), (-0.16, 3.0)]) {
-      _fill(canvas, [o.p(-0.22, 0, 4), o.p(-0.38, y, z), o.p(-0.36, 0, 4)], ModelPainter._shade(owner, 0.85));
+  void _airship(Canvas canvas, Offset at, Color owner) {
+    const hull = Color(0xFFAFAC9F);
+    // Along its course on the screen, about four times as long as thick.
+    const dir = Offset(0.894, 0.447), side = Offset(-0.447, 0.894);
+    final middle = at.translate(0, -5);
+    Offset p(double along, double across) => middle + dir * along + side * across;
+    Path cigar(double half, double thick, double shift) {
+      Offset q(double a, double b) => p(a, b + shift);
+      final nose = q(half, 0), tail = q(-half, 0);
+      return Path()
+        ..moveTo(tail.dx, tail.dy)
+        ..cubicTo(q(-half * 0.5, -thick).dx, q(-half * 0.5, -thick).dy, q(half, -thick * 1.5).dx,
+            q(half, -thick * 1.5).dy, nose.dx, nose.dy)
+        ..cubicTo(q(half, thick * 1.5).dx, q(half, thick * 1.5).dy, q(-half * 0.5, thick).dx,
+            q(-half * 0.5, thick).dy, tail.dx, tail.dy)
+        ..close();
     }
-    _path(canvas, _spindle(o, -0.34, 0.34, 0.21, 2), ModelPainter._shade(hull, 0.7));
-    _path(canvas, _spindle(o, -0.33, 0.33, 0.18, 5), hull);
-    _path(canvas, _spindle(o, -0.23, 0.23, 0.08, 9), const Color(0xFFE9E5D8));
-    // A band in the owner's colour round the middle, and the gondola below.
-    _stroke(canvas, o.p(0.02, -0.16, 7), o.p(0.02, 0.18, 4), owner, 3);
-    _stroke(canvas, o.p(-0.03, 0.04, -1), o.p(-0.03, 0.04, -4), _black, 0.7);
-    _stroke(canvas, o.p(0.09, 0.04, -1), o.p(0.09, 0.04, -4), _black, 0.7);
-    _box(canvas, _Iso(o.p(0.03, 0.04, -8)), 0.09, 0.035, 4, const Color(0xFF6B4528));
-    _dot(canvas, o.p(-0.08, 0.04, -6), 2, Color.fromARGB((90 + 50 * math.sin(t * 20)).round().clamp(0, 255), 255, 255, 255));
+
+    // Gondola, right under the hull.
+    _fill(canvas, [p(-3, 3.5), p(7, 3.5), p(6, 7.5), p(-2, 7.5)], const Color(0xFF4C4238));
+    _stroke(canvas, p(-1.5, 5.3), p(5.5, 5.3), _glass, 1);
+    // Tail fins.
+    for (final y in const [-8.0, 8.0]) {
+      _fill(canvas, [p(-10, y * 0.2), p(-18, y), p(-18, y * 0.1)], ModelPainter._shade(owner, y < 0 ? 0.95 : 0.7));
+    }
+    _path(canvas, cigar(18, 5.6, 0), ModelPainter._shade(hull, 0.72));
+    _path(canvas, cigar(17, 4, -1.1), hull);
+    _path(canvas, cigar(12, 1.6, -2.4), const Color(0xFFC9C6BA));
+    _stroke(canvas, p(-9, 1.6), p(11, 1.6), owner, 1.2);
   }
 
   /// An upright rocket standing on its flame; its height above [at].
@@ -203,7 +224,7 @@ extension _SpecialModels on ModelPainter {
     final body = switch (type) {
       UnitType.v2Rocket => const Color(0xFF6F7C4E),
       UnitType.ballisticMissile => const Color(0xFFD8DADC),
-      _ => ModelPainter._plaster,
+      _ => const Color(0xFFD3D5D6),
     };
     void fin(double side, double h) => _fill(
         canvas,
@@ -220,15 +241,15 @@ extension _SpecialModels on ModelPainter {
     band(0, len, body);
     final tipColor = switch (type) {
       UnitType.ballisticMissile => _red,
-      UnitType.icbm => ModelPainter._steel,
+      UnitType.icbm => _grey,
       _ => ModelPainter._shade(body, 0.95),
     };
     _path(
         canvas,
         Path()
           ..moveTo(foot.dx - w, foot.dy - len)
-          ..quadraticBezierTo(foot.dx - w * 0.8, foot.dy - len - nose * 0.7, foot.dx, foot.dy - len - nose)
-          ..quadraticBezierTo(foot.dx + w * 0.8, foot.dy - len - nose * 0.7, foot.dx + w, foot.dy - len)
+          ..quadraticBezierTo(foot.dx - w, foot.dy - len - nose * 0.5, foot.dx, foot.dy - len - nose)
+          ..quadraticBezierTo(foot.dx + w, foot.dy - len - nose * 0.5, foot.dx + w, foot.dy - len)
           ..close(),
         tipColor);
     switch (type) {
@@ -240,8 +261,9 @@ extension _SpecialModels on ModelPainter {
       case UnitType.ballisticMissile:
         band(8, 10, _black);
       default:
-        band(7, 9, _red);
-        band(13, 15, _red);
+        // Dark rings where the stages part.
+        band(7, 8.6, const Color(0xFF45494D));
+        band(13.5, 15.1, const Color(0xFF45494D));
     }
     _stroke(canvas, foot.translate(0, -1), foot.translate(0, -6), ModelPainter._shade(owner, 0.85), 1.4);
     return len + nose + 6;
@@ -253,8 +275,8 @@ extension _SpecialModels on ModelPainter {
     final side = Offset(-to.dy, to.dx);
     void tongue(double half, double long, Color c) =>
         _fill(canvas, [at + side * half, at + to * long * k, at - side * half], c);
-    tongue(w, 9, const Color(0xFFF2782A));
-    tongue(w * 0.55, 5.5, const Color(0xFFFFE27A));
+    tongue(w, 9, const Color(0xFFC47A45));
+    tongue(w * 0.55, 5.5, const Color(0xFFE6CF96));
   }
 
   /// A thin flying bomb: a tube with stubby wings and a jet at the back.
@@ -266,7 +288,7 @@ extension _SpecialModels on ModelPainter {
     _stroke(canvas, back, o.p(0.26, 0, 0), const Color(0xFF9AA3AA), 4.6);
     _stroke(canvas, back.translate(0, -1), o.p(0.26, 0, 1), _white, 2.6);
     _fill(canvas, [o.p(-0.22, 0, 2), o.p(-0.32, 0, 10), o.p(-0.3, 0, 1)], owner);
-    _dot(canvas, o.p(0.28, 0, 0), 2.4, _red);
+    _fill(canvas, [o.p(0.25, 0.06, 0), o.p(0.36, 0, 0), o.p(0.25, -0.06, 0), o.p(0.26, 0, 2)], const Color(0xFF6E767C));
     _stroke(canvas, o.p(-0.02, 0, -1), o.p(-0.02, 0, 2), owner, 3);
   }
 
@@ -280,7 +302,7 @@ extension _SpecialModels on ModelPainter {
     _oval(canvas, at.translate(0, -6), 14, 17, ModelPainter._shade(case_, 0.75));
     _oval(canvas, at.translate(-1.2, -6.5), 11, 15, case_);
     _stroke(canvas, at.translate(-4, -12), at.translate(4, -12), _yellow, 1.4);
-    _radiation(canvas, at.translate(0, -5.5), 4.4);
+    _radiation(canvas, at.translate(0, -5.5), 2.4);
   }
 
   // Ships -------------------------------------------------------------------
@@ -302,31 +324,31 @@ extension _SpecialModels on ModelPainter {
     final o = _Iso(g);
     final drone = type == UnitType.unmannedSubmarine;
     final (tail, nose, half) = switch (type) {
-      UnitType.nuclearSubmarine => (-0.36, 0.4, 0.09),
+      UnitType.nuclearSubmarine => (-0.48, 0.5, 0.085),
       UnitType.missileSubmarine => (-0.4, 0.42, 0.11),
-      UnitType.unmannedSubmarine => (-0.22, 0.26, 0.06),
+      UnitType.unmannedSubmarine => (-0.2, 0.25, 0.045),
       _ => (-0.3, 0.34, 0.08),
     };
     // The water round it, the hull half under.
     _path(canvas, _spindle(o, tail - 0.1, nose + 0.06, half * 1.8, -1), const Color(0x66FFFFFF));
     _path(canvas, _spindle(o, tail, nose, half, 0), const Color(0xFF15191C));
-    final hull = drone ? const Color(0xFF46545C) : const Color(0xFF30383E);
+    final hull = drone ? const Color(0xFF66717A) : const Color(0xFF30383E);
     _path(canvas, _spindle(o, tail * 0.95, nose * 0.95, half * 0.75, 3), hull);
     _stroke(canvas, o.p(tail * 0.7, 0, 3.5), o.p(nose * 0.7, 0, 3.5), const Color(0xFF66737B), 1);
     // Tail rudder.
     _fill(canvas, [o.p(tail * 0.75, 0, 3), o.p(tail * 0.95, 0, 10), o.p(tail * 1.02, 0, 2)], owner);
     if (drone) {
-      // No tower: an orange band and a mast with a blinking light.
-      _stroke(canvas, o.p(0.02, -0.04, 4), o.p(0.02, 0.04, 3), const Color(0xFFF2902F), 4);
-      _stroke(canvas, o.p(-0.06, 0, 4), o.p(-0.06, 0, 12), _black, 1);
-      _dot(canvas, o.p(-0.06, 0, 13), 1.8, math.sin(t * 5) > 0 ? _yellow : _black);
-      return 15;
+      // No tower, only a short sensor mast.
+      _stroke(canvas, o.p(-0.04, 0, 3), o.p(-0.04, 0, 9), _black, 1.2);
+      _box(canvas, _Iso(o.p(-0.04, 0)), 0.018, 0.018, 2.5, const Color(0xFF454D53), z0: 9);
+      return 13;
     }
     if (type == UnitType.missileSubmarine) {
       // The hump with its row of missile hatches behind the tower.
       _box(canvas, _Iso(o.p(-0.11, 0)), 0.15, 0.05, 3, hull, z0: 3);
       for (var i = 0; i < 4; i++) {
-        _oval(canvas, o.p(-0.22 + i * 0.075, 0, 6), 3.4, 2, _red);
+        _oval(canvas, o.p(-0.22 + i * 0.075, 0, 6), 3.6, 2.2, const Color(0xFF6B747A));
+        _oval(canvas, o.p(-0.22 + i * 0.075, 0, 6), 2.4, 1.4, const Color(0xFF454D53));
       }
     }
     final x = type == UnitType.missileSubmarine ? 0.14 : 0.03;
@@ -335,9 +357,8 @@ extension _SpecialModels on ModelPainter {
     _box(canvas, tower, 0.065, 0.04, high, const Color(0xFF3B444B), z0: 3);
     _door(canvas, tower, 0.04, -0.065, 0.065, high - 1, high + 1, owner);
     if (type == UnitType.nuclearSubmarine) {
-      // Planes on the tower, and the sign of its drive.
+      // Planes on the tower; the long hull tells it apart.
       _stroke(canvas, tower.p(0, -0.13, 9), tower.p(0, 0.13, 9), _black, 2);
-      _radiation(canvas, o.p(-0.16, 0, 5), 2.6);
     } else {
       // Periscope; the plain submarine carries a deck gun.
       _stroke(canvas, tower.p(0, 0, high + 3), tower.p(0, 0, high + 9), _black, 1);
@@ -404,9 +425,9 @@ extension _SpecialModels on ModelPainter {
         const Color(0xFF6D7479));
     _stroke(canvas, lid.p(-0.02, -0.14, 8), lid.p(-0.02, 0.14, 8), _yellow, 2);
     _drum(canvas, o, 0.24, 0.24, 3, 7, ModelPainter._steel, top: _black);
-    _drum(canvas, o, 0.09, 0.09, 6, 23, _white);
+    _drum(canvas, o, 0.09, 0.09, 6, 23, const Color(0xFFB4B8BA));
     _drum(canvas, o, 0.092, 0.092, 16, 19, _red);
-    _drum(canvas, o, 0.09, 0.005, 23, 35, _red);
+    _drum(canvas, o, 0.09, 0.005, 23, 35, const Color(0xFF80878C));
     _flag(canvas, o.p(0.32, -0.3, 3), owner, t, height: 16);
     return 40;
   }
@@ -424,8 +445,8 @@ extension _SpecialModels on ModelPainter {
     final w = 0.17 * 2 * math.sqrt2 * IsoProjection.halfW * o.s;
     _p.color = const Color(0xFFE9E6DE);
     canvas.drawArc(Rect.fromCenter(center: c, width: w, height: w * 0.9), math.pi, math.pi, true, _p);
-    _stroke(canvas, dome.p(-0.12, 0.12, 4), dome.p(0.12, -0.12, 4), owner, 2);
-    _radiation(canvas, o.p(-0.14, 0.2, 9), 5.5 * o.s);
+    _stroke(canvas, dome.p(-0.12, 0.12, 1.5), dome.p(0.12, -0.12, 1.5), owner, 1.6);
+    _radiation(canvas, dome.p(0.12, 0.12, 6), 2.3 * o.s);
     _flag(canvas, c.translate(0, -w * 0.45), owner, t, height: 8);
     return 44;
   }
@@ -452,7 +473,7 @@ extension _SpecialModels on ModelPainter {
     _oval(canvas, c.translate(-1 * o.s, -1 * o.s), w * 0.62, h * 0.62, const Color(0xFFC5CDD2));
     final horn = c.translate(-9 * o.s, -9 * o.s);
     _stroke(canvas, c, horn, _black, 1.1);
-    _dot(canvas, horn, 2.2 * o.s, _red);
+    _dot(canvas, horn, 1.5 * o.s, _black);
     // Three tubes, pointing up and forward.
     final box = _Iso(o.p(0.18, 0.14), o.s);
     _box(canvas, box, 0.12, 0.12, 6, const Color(0xFF5E6B47), z0: 3);
@@ -471,19 +492,19 @@ extension _SpecialModels on ModelPainter {
     // The lattice tower, behind and left of the rocket.
     final tower = _Iso(o.p(-0.2, 0.02), o.s);
     for (final (x, y) in const [(-0.07, -0.07), (0.07, -0.07), (-0.07, 0.07), (0.07, 0.07)]) {
-      _stroke(canvas, tower.p(x, y, 3), tower.p(x, y, 46), _red, 1.1);
+      _stroke(canvas, tower.p(x, y, 3), tower.p(x, y, 46), _rust, 1.1);
     }
     for (var z = 3.0; z < 42; z += 8) {
-      _stroke(canvas, tower.p(-0.07, 0.07, z), tower.p(0.07, 0.07, z + 8), _red, 0.8);
-      _stroke(canvas, tower.p(0.07, 0.07, z), tower.p(0.07, -0.07, z + 8), _red, 0.8);
+      _stroke(canvas, tower.p(-0.07, 0.07, z), tower.p(0.07, 0.07, z + 8), _rust, 0.8);
+      _stroke(canvas, tower.p(0.07, 0.07, z), tower.p(0.07, -0.07, z + 8), _rust, 0.8);
     }
-    _box(canvas, tower, 0.08, 0.08, 2, _red, z0: 46);
+    _box(canvas, tower, 0.08, 0.08, 2, _rust, z0: 46);
     _stroke(canvas, tower.p(0, 0, 48), tower.p(0, 0, 55), _black, 0.9);
     final ship = _Iso(o.p(0.07, -0.02), o.s);
     _stroke(canvas, tower.p(0.07, 0, 32), ship.p(0, 0, 32), _black, 1.4);
     for (final y in const [-0.12, 0.12]) {
       final booster = _Iso(ship.p(-0.02 * y.sign, y), o.s);
-      _drum(canvas, booster, 0.045, 0.045, 4, 24, const Color(0xFFD9822B));
+      _drum(canvas, booster, 0.045, 0.045, 4, 24, _grey);
       _drum(canvas, booster, 0.045, 0.004, 24, 30, _white);
     }
     _drum(canvas, ship, 0.09, 0.09, 6, 36, _white);
