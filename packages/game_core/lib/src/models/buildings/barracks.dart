@@ -224,8 +224,11 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     return maxTrainingDiscount * (effectiveLevel - 1) / (max - 1);
   }
 
+  /// One of two constant lists (to be read only): it is asked for every order to train.
   @override
-  List<UnitType> get trainableUnits => [
+  List<UnitType> get trainableUnits => level >= 3 ? _trainableWithKnight : _trainable;
+
+  static const List<UnitType> _trainable = [
     UnitType.archer,
     UnitType.soldierTroop,
     UnitType.rider, // needs horseback riding
@@ -257,8 +260,10 @@ class Barracks extends Building implements UnitTrainer, DefensiveStructure {
     UnitType.mechanizedInfantry, // needs armoured warfare
     UnitType.selfPropelledGun, // needs armoured warfare
     UnitType.marines, // needs amphibious warfare
-    if (level >= 3) UnitType.knight, // Unlock knight at level 3
   ];
+
+  // The knight is unlocked at level 3.
+  static const List<UnitType> _trainableWithKnight = [..._trainable, UnitType.knight];
 
   // DefensiveStructure implementation
   @override
