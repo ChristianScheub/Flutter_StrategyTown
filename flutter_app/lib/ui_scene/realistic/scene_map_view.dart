@@ -20,6 +20,7 @@ import '../input/tap_dispatcher.dart';
 import '../look/look_applier.dart';
 import '../look/look_preset.dart';
 import '../map_render_input.dart';
+import '../models/objects/badge_plan.dart';
 import '../models/objects_layer.dart';
 import '../props/props_layer.dart';
 import '../walls/walls_layer.dart';
@@ -30,6 +31,7 @@ import '../terrain/terrain_height.dart';
 import 'frame_pacer.dart';
 import 'scene_debug.dart';
 import 'scene_layers.dart';
+import 'unit_badges_painter.dart';
 
 /// The map in the 3D engine: the layers (terrain, plants, buildings and units)
 /// seen through a camera the player moves (drag, pinch, wheel, glide), with taps
@@ -46,6 +48,7 @@ class SceneMapView extends StatefulWidget {
 class _SceneMapViewState extends State<SceneMapView> {
   final Scene _scene = Scene();
   late final SceneMapCamera _camera;
+  final ValueNotifier<List<PlacedBadge>> _badges = ValueNotifier(const []);
   CameraHandover? _handover;
   List<SceneLayer> _layers = const [];
   bool _disposed = false;
@@ -70,6 +73,10 @@ class _SceneMapViewState extends State<SceneMapView> {
       // Water is drawn at level 0, a tap on it is a tap on the surface.
       heightAt: (x, z) => math.max(TerrainHeight.waterLevel, TerrainHeight.at(widget.input.map.map, x, z)),
     );
+    // The badges follow the camera at once: a map at a low frame rate draws the 3D picture along.
+    _camera.addListener(() {
+      if (_frameCap != null) _viewController.requestFrame(settleFrames: 1);
+    });
     final controller = widget.input.map.controller;
     if (controller != null) _handover = CameraHandover(controller, _camera);
     // A big plane far below the terrain: what shows at the edge of the world.
@@ -91,7 +98,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     ..setBaseColor(const Rgba(0.38, 0.54, 0.26));
 
   Future<void> _attachLayers() async {
-    final layers = await buildSceneLayers();
+    final layers = await buildSceneLayers(badges: _badges);
     if (_disposed) {
       for (final layer in layers) {
         layer.dispose();
@@ -313,6 +320,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     }
     _scene.dispose();
     _camera.dispose();
+    _badges.dispose();
     super.dispose();
   }
 
@@ -446,6 +454,13 @@ class _SceneMapViewState extends State<SceneMapView> {
                 renderMode: _frameCap == null ? SceneRenderMode.continuous : SceneRenderMode.onDemand,
                 settleFrames: 1,
                 pixelRatio: _pixelRatio(context),
+              ),
+              IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                      key: const ValueKey('unit-badges'),
+                      painter: UnitBadgesPainter(camera: _camera, badges: _badges)),
+                ),
               ),
               SceneMapControls(input: widget.input, camera: _camera),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
