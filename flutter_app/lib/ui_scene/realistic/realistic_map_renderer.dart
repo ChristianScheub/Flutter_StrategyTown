@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../map_render_input.dart';
 import '../map_renderer.dart';
+import '../quality/map_quality.dart';
 import 'scene_gate.dart';
 import 'scene_map_view.dart';
 
@@ -15,6 +16,10 @@ class RealisticMapRenderer implements MapRenderer {
         key: key,
         onFallback: input.onFallback,
         fallback: (_) => const ClassicMapRenderer().build(input),
-        builder: (_) => SceneMapView(input: input),
+        // Another level chosen by the player: the map is built again from scratch.
+        builder: (_) => ListenableBuilder(
+          listenable: MapQualityControl.instance,
+          builder: (_, __) => SceneMapView(key: ValueKey(MapQualityControl.instance.epoch), input: input),
+        ),
       );
 }

@@ -5,6 +5,7 @@ import '../map_style.dart';
 import '../models/model_library.dart';
 import '../models/model_manifest_asset.dart';
 import '../models/model_table.dart';
+import '../quality/map_quality.dart';
 import '../props/props_layer.dart';
 import 'scene_debug.dart';
 import 'scene_support.dart';
@@ -52,10 +53,17 @@ class SceneWarmUp {
   static Future<void> _run() async {
     final sw = Stopwatch()..start();
     try {
+      final quality = MapQualityControl.instance;
+      await quality.ensureLoaded();
       await SceneSupport.ensure();
       final kit = await SceneWarmUp.kit();
-      // Buildings and units first (what the player sees first), then the plants.
-      await kit.library.preload([for (final e in kit.table.entries) e.id], pause: _pause);
+      // Buildings and units first (what the player sees first), then the plants. A weak device loads only what the map
+      // shows: every model kept costs memory it does not have.
+      // Models of one era only are loaded when the map first shows them: with a set per era, all of them at once would be
+      // hundreds of megabytes.
+      if (quality.profile.preloadModels) {
+        await kit.library.preload([for (final e in kit.table.entries) if (e.era == null) e.id], pause: _pause);
+      }
       await PropsLayer.warmUp(pause: _pause);
     } catch (_) {
       // The map loads what it needs itself.

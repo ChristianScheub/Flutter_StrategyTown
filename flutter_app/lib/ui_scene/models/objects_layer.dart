@@ -42,7 +42,16 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// The owner badges over the units, at their places (see `UnitBadgesPainter`); null: none are wanted.
   final ValueNotifier<List<PlacedBadge>>? badges;
 
-  ObjectsLayer({required this.library, required this.table, this.maxPending = 6, this.perFrame = 12, this.badges});
+  ObjectsLayer(
+      {required this.library,
+      required this.table,
+      this.maxPending = 6,
+      this.perFrame = 12,
+      this.badges,
+      this.unitShadows = true});
+
+  /// Whether units throw shadows at all (close up; far away they never do).
+  final bool unitShadows;
 
   List<BadgeGroup> _groups = const [];
   String? _selectedUnit;
@@ -386,7 +395,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   /// Whether units cast shadows: not when zoomed out, where a unit is a few pixels
   /// and each one would be drawn again (all its parts) into every shadow cascade.
-  bool _unitShadows = true;
+  late bool _unitShadows = unitShadows;
 
   /// Camera distance beyond which units cast no shadow (back at 10 % less).
   static const double unitShadowDistance = 30;
@@ -396,7 +405,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       cameraDistance <= (was ? unitShadowDistance * 1.1 : unitShadowDistance);
 
   void _updateUnitShadows(double cameraDistance, Iterable<Node> units) {
-    final on = unitShadowsAt(cameraDistance, was: _unitShadows);
+    final on = unitShadows && unitShadowsAt(cameraDistance, was: _unitShadows);
     if (on == _unitShadows) return;
     _unitShadows = on;
     for (final n in units) {

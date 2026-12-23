@@ -20,6 +20,9 @@ class SceneGate extends StatefulWidget {
     this.loading = const ColoredBox(color: Color(0xFF0B1016), child: SizedBox.expand()),
   });
 
+  /// The running engine below [context]'s gate failed for good ([reason]): the gate shows its fallback instead.
+  static void fail(BuildContext context, Object reason) => context.findAncestorStateOfType<_SceneGateState>()?._fail(reason);
+
   @override
   State<SceneGate> createState() => _SceneGateState();
 }
@@ -31,13 +34,17 @@ class _SceneGateState extends State<SceneGate> {
   @override
   void initState() {
     super.initState();
-    SceneSupport.ensure().then((_) {
+    SceneSupport.forMap().then((_) {
       if (mounted) setState(() => _ready = true);
     }, onError: (Object e) {
-      if (!mounted) return;
-      setState(() => _failure = e);
-      widget.onFallback?.call(e);
+      _fail(e);
     });
+  }
+
+  void _fail(Object reason) {
+    if (!mounted || _failure != null) return;
+    setState(() => _failure = reason);
+    widget.onFallback?.call(reason);
   }
 
   @override

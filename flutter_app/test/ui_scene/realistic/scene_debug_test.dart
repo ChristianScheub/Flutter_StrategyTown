@@ -12,7 +12,9 @@ void main() {
     expect(SceneDebug.off('noshadow'), isFalse);
     expect(SceneDebug.showFps, isFalse);
     expect(SceneDebug.staticShadows, isTrue);
-    expect(SceneDebug.idleFps, 10);
-    expect(SceneDebug.staticFps, 3);
+    // The frame rates of a still map come from the quality level unless the address says otherwise.
+    expect(SceneDebug.idleFps, isNull);
+    expect(SceneDebug.staticFps, isNull);
+    expect(SceneDebug.quality, isNull);
   });
 }
