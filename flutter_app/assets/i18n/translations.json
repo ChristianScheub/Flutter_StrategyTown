@@ -2077,6 +2077,174 @@
       "closed": "Land closed to your troops",
       "openAttack": "Land open, you may attack",
       "openUntil": "Open until the deal ends"
+    },
+    "firstStepsView": {
+      "title": "First steps",
+      "callout": "New: your first steps",
+      "progress": "{{done}} of {{total}}",
+      "allDone": "All done. You know the basics.",
+      "howToPlay": "How to play",
+      "hideGoals": "Hide goals",
+      "go": "Go ›",
+      "hideTitle": "Hide the goals?",
+      "hideBody": "They leave the map in this and every new game. You find them again under Menu → First steps, or switch them back on in the Options.",
+      "keep": "Keep",
+      "hide": "Hide"
+    },
+    "eraMoment": {
+      "newEra": "NEW ERA REACHED",
+      "roundStanding": "Round {{round}} · {{standing}}",
+      "tapToSkip": "Tap to skip",
+      "reached": "{{name}} reached",
+      "choose": "Choose",
+      "roundReport": "Round report",
+      "show": "Show"
+    },
+    "combatAutopilotSheet": {
+      "title": "Combat AI",
+      "hardTactics": "Hard combat tactics",
+      "hardTacticsHelp": "Automatically move and fight every turn without confirmation. Your orders and wounded rotation take priority.",
+      "includes": "Includes land, sea, air, transports and conventional missiles. You control spending, diplomacy, gas, nuclear weapons and ending the turn.",
+      "runNow": "Run now",
+      "paused": "Autopilot paused",
+      "keepManual": "Keep under manual control · {{count}} of {{total}}",
+      "noUnits": "No military units available.",
+      "search": "Search unit, position or ID",
+      "hp": "{{current}}/{{max}} HP · {{id}}"
+    },
+    "trainingAutopilotSheet": {
+      "title": "Training",
+      "autopilot": "Training autopilot",
+      "summary": "{{lines}} · next round {{units}}. Each city trains its lines on your turn.",
+      "lineCount": "{{count}} line",
+      "lineCount_plural": "{{count}} lines",
+      "nextUnits": "{{count}} unit",
+      "nextUnits_plural": "{{count}} units",
+      "cities": "Cities",
+      "noCity": "You have no city yet.",
+      "cityLines": "{{n}} training lines",
+      "help": "• A line says how many units to train: \"3 ×\" once, or \"Every round\". There are no stock targets.\n• Lines are worked in the order of the list. A line that cannot be paid yet makes the next ones of that city wait: the store saves up for it.\n• Each city can train always or only at war, and leaves a share of the store alone.\n• Only units you have researched can be queued. Open a city's plan from its panel (\"Plan\") or from here."
+    },
+    "autoExploreButton": {
+      "ask": "This unit is worth more with the army. Explore anyway?",
+      "keep": "Keep with the army",
+      "explore": "Explore",
+      "stop": "Stop",
+      "chip": "Auto-explore",
+      "tip": "Uncover the map by itself, turn by turn",
+      "exploring": "Exploring: {{mode}}"
+    },
+    "combatPreview": {
+      "canAttack": "{{name}} can attack",
+      "range": "Range {{range}} tiles · Missile is consumed on launch.",
+      "shield": "A shield marks targets covered by missile defence.",
+      "tapHint": "Tap a red marked target on the map to attack.",
+      "destroyed": "Destroyed",
+      "captured": "Captured",
+      "destroyedBig": "DESTROYED",
+      "capturedBig": "CAPTURED",
+      "interception": "{{percent}}% less damage from interception"
+    },
+    "repairAutopilotSheet": {
+      "title": "Repairs",
+      "autopilot": "Repair autopilot",
+      "counts": "{{on}} of {{all}} buildings in scope repair themselves.",
+      "intro": "Sets the self-repair of your buildings for you, also for every one you build later.",
+      "switchedOff": "Switched off – your settings are kept.",
+      "which": "Which buildings",
+      "help": "• It uses the self-repair that every building has: a damaged building gets a tenth of its health back at the end of each round, for half its cost, if you can pay.\n• The autopilot only switches that on for you, for every building in the chosen group, and for new ones as soon as they stand. It pays nothing itself and keeps no reserve.\n• Switching the autopilot off leaves the buildings as they are; you can still switch a building by hand.\n• A building you switch off by hand stays off: your choice always wins over the autopilot."
+    },
+    "capitalConfirm": {
+      "becomes": "{{name}} becomes your capital: only the capital grows to level {{level}} (with {{people}} people) and gets a second landmark place.",
+      "fallsBack": "{{name}} falls back to level {{level}}. Its landmarks stay.",
+      "canMove": "The capital can move again after {{rounds}} rounds.",
+      "title": "Make {{name}} the capital?",
+      "costs": "Costs {{cost}}.",
+      "makeCapital": "Make capital"
+    },
+    "nuclearLaunchDialog": {
+      "title": "Launch nuclear warhead?",
+      "body": "Target ({{x}}, {{y}}). The blast hits every side within two tiles, including your own. Units keep 10% of their health and buildings keep 20%.\n\nEvery rival will condemn the launch. Players caught in the blast will hold an additional grievance.",
+      "launch": "Launch warhead"
+    },
+    "marketPanel": {
+      "header": "⚖️ Market: give {{give}}, get {{get}}",
+      "notYours": "Not your market."
+    },
+    "tapDispatcher": {
+      "title": "What do you want to select?",
+      "building": "Building",
+      "unit": "Unit",
+      "troop": "Troop",
+      "onBoard": "On board",
+      "ready": "{{ready}} of {{total}} ready",
+      "justTile": "Just the tile"
+    },
+    "sceneMapControls": {
+      "position": "Position: ({{x}}, {{y}})",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
+    },
+    "unitCounterLines": {
+      "role": " Role: {{role}}",
+      "shootsAir": " · shoots at aircraft",
+      "successor": "Successor: {{name}}",
+      "replaces": "Replaces: {{name}}",
+      "gasOnly": "Hits enemy units only. Cannot damage buildings.",
+      "strong": "Strong against",
+      "weak": "Weak against"
+    },
+    "gameOver3d": {
+      "statistics": "Statistics",
+      "newGame": "New game"
+    },
+    "upgradePaybackView": {
+      "upgrade": "Upgrade: {{gain}}",
+      "whenTone": "{{when}} · {{tone}}"
+    },
+    "foundingGoButton": {
+      "label": "Go to nearest site",
+      "tip": "Walks to the nearest free tile where a city may be founded",
+      "noSite": "No free site for a city nearby"
+    },
+    "stealthLines": {
+      "kind": " Stealth: {{medium}}, signature {{signature}}",
+      "exposed": " Exposed for {{count}} more round: enemies see it",
+      "exposed_plural": " Exposed for {{count}} more rounds: enemies see it",
+      "concealed": " Concealed: only a detector close enough finds it",
+      "range": "The best detector finds it from {{count}} tile (its range minus {{signature}}, at least 1); a unit next to it always does.",
+      "range_plural": "The best detector finds it from {{count}} tiles (its range minus {{signature}}, at least 1); a unit next to it always does.",
+      "detects": "Detects: {{list}}",
+      "detectEach": "{{medium}} units within {{range}} tiles"
+    },
+    "borderPrompt": {
+      "over": " (and over the land of {{names}})",
+      "broken": " It breaks your recent peace treaty with {{name}}.",
+      "question": "The way leads over the land of {{name}}{{over}}. You are at peace with them, so their land is closed to you: going there means war.{{broken}}",
+      "questionUnits": "The way for these {{units}} units leads over the land of {{name}}{{over}}. You are at peace with them, so their land is closed to you: going there means war.{{broken}}",
+      "declareAndGo": "Declare war and go",
+      "passage": "Propose right of passage",
+      "and": " and "
+    },
+    "hudWindow": {
+      "close": "Close",
+      "howItWorks": "How it works"
+    },
+    "fireStats": {
+      "attack": "Attack (damage per shot)",
+      "attackAll": "Attack of all {{count}} together",
+      "defence": "Defence",
+      "defenceAll": "Defence of all {{count}} together",
+      "range": "Range: tiles it can hit",
+      "shotsPerRound": "Shots per round"
+    },
+    "buildingFall": {
+      "health": "Health {{hp}} of {{max}}",
+      "healthInBreach": "Health {{hp}} of {{max}}, in breach",
+      "healthBelowQuarter": "Health {{hp}} of {{max}}, breach below a quarter"
+    },
+    "gameMap3d": {
+      "noWebgl": "This device cannot show the 3D map."
     }
   }
 }

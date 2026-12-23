@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/app_texts.dart';
 import '../utils/amounts.dart';
 
 /// The market of the action panel: exchange resources, two given for one
@@ -32,11 +33,11 @@ class _MarketPanelState extends State<MarketPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('⚖️ Market: give ${shortAmount(give)}, get ${shortAmount(get)}',
+        Text(context.t('marketPanel:header', args: {'give': shortAmount(give), 'get': shortAmount(get)}),
             style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 6),
         if (!isOwner)
-          const Text('Not your market.')
+          Text(context.t('marketPanel:notYours'))
         else ...[
           Wrap(
             spacing: 6,
