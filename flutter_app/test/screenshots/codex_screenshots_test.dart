@@ -18,12 +18,15 @@ const _enabled = bool.fromEnvironment('SCREENSHOTS');
 /// The encyclopedia on a desktop and on a phone.
 void main() {
   final shots = <(String, Size, CodexRef?)>[
+    // The start pages as from the start screen, without a game.
+    ('codex-start-desktop', desktop, const CodexRef(CodexTab.start, 'welcome')),
+    ('codex-start-phone', phone, const CodexRef(CodexTab.start, 'firstRounds')),
     ('codex-units-desktop', desktop, CodexRef.unit(UnitType.cannon)),
-    ('codex-units-phone', phone, null),
+    ('codex-units-phone', phone, CodexRef.unit(UnitType.settler)),
     ('codex-unit-page-phone', phone, CodexRef.unit(UnitType.cannon)),
-    ('codex-buildings-desktop', desktop, CodexRef.building(BuildingType.harbour)),
-    // An empty technology id: the research tab, no entry chosen.
-    ('codex-research-phone', phone, const CodexRef.tech('')),
+    ('codex-buildings-desktop', desktop, CodexRef.building(BuildingType.barracks)),
+    ('codex-rules-desktop', desktop, const CodexRef.rule('combat')),
+    ('codex-scenarios-desktop', desktop, const CodexRef.scenario('europe_2020')),
   ];
   for (final (name, size, ref) in shots) {
     testWidgets(name, (tester) async {
@@ -45,7 +48,7 @@ void main() {
         // The window over a plain ground, as over the map.
         home: ColoredBox(
           color: const Color(0xFF34482F),
-          child: CodexWindow(state: eraWorld(), initial: ref),
+          child: CodexWindow(state: ref?.tab == CodexTab.start ? null : eraWorld(), initial: ref),
         ),
       )));
       await settle(tester, frames: 3);
