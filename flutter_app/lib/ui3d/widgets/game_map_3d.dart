@@ -26,6 +26,7 @@ import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/building_eras.dart';
 import '../render/by_identity.dart';
 import '../render/land_signs.dart';
 import '../render/territory_view.dart';
@@ -165,6 +166,9 @@ class GameMap3D extends StatefulWidget {
   /// The factions of the scenario (the colours of their land on the mini map); null: none.
   final FactionView? factions;
 
+  /// The eras the buildings are drawn in (each owner's).
+  final BuildingEras eras;
+
   const GameMap3D({
     super.key,
     this.controller,
@@ -213,6 +217,7 @@ class GameMap3D extends StatefulWidget {
     this.defense,
     this.eventMarks,
     this.factions,
+    this.eras = BuildingEras.none,
   });
 
   /// The 3D map with everything [map] was given.
@@ -288,6 +293,7 @@ class GameMap3D extends StatefulWidget {
         defense: defense,
         eventMarks: eventMarks ?? map.eventMarks,
         factions: factions,
+        eras: map.eras,
       );
 
   @override
@@ -1233,7 +1239,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type), b.displayName, 'Building', () => widget.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.displayName, 'Building', () => widget.onBuildingTap(b.id)),
               // The largest troops first.
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
@@ -1549,6 +1555,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                             ),
                             colors: ownerColors,
                             models: _models,
+                            eras: widget.eras,
                             clock: _clock,
                             devicePixelRatio: dpr,
                             water: water,
