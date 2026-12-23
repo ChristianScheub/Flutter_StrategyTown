@@ -38,8 +38,8 @@ class TerrainLayerPainter extends CustomPainter {
   final RepaintTick tick;
   final void Function(Object error, StackTrace stack) onError;
 
-  /// What the chunks that are not made yet show (null: a plain patch).
-  final TerrainBackdrop? backdrop;
+  /// What the chunks that are not made yet show (null: a plain patch): the land at its far level.
+  final ChunkStandIn? standIn;
 
   TerrainLayerPainter({
     required this.renderer,
@@ -51,7 +51,7 @@ class TerrainLayerPainter extends CustomPainter {
     required this.seenVersion,
     required this.tick,
     required this.onError,
-    this.backdrop,
+    this.standIn,
   }) : super(repaint: tick);
 
   @override
@@ -94,7 +94,7 @@ class TerrainLayerPainter extends CustomPainter {
       seen: seen,
       mapVersion: mapVersion,
       seenVersion: seenVersion,
-      backdrop: backdrop,
+      standIn: standIn,
     );
     canvas.restore();
   }
@@ -107,7 +107,6 @@ class TerrainLayerPainter extends CustomPainter {
       old.mapVersion != mapVersion ||
       old.seenVersion != seenVersion ||
       old.devicePixelRatio != devicePixelRatio ||
-      !identical(old.backdrop?.image, backdrop?.image) ||
       old.renderer != renderer;
 }
 

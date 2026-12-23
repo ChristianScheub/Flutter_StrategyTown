@@ -64,6 +64,9 @@ class TerrainChunk {
     return h;
   }
 
+  /// Brightness of ground rising by [gx] per tile towards +x and [gy] towards +y (1: as bright as flat ground), as the terrain lights it.
+  static double slopeLight(double gx, double gy) => _ChunkData.slopeLight(gx, gy);
+
   /// Draws the chunk into a picture whose (0, 0) is [bounds].topLeft.
   static ui.Picture record(int cx, int cy, TileLookup tileAt, SeenLookup? seen) {
     final data = _ChunkData(cx, cy, tileAt, seen);

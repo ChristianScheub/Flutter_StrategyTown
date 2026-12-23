@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 
 import '../camera/iso_camera.dart';
 import '../input/tap_resolver.dart';
+import 'scene_detail.dart';
 import 'terrain_field.dart';
 
 enum SceneKind { building, unit, mine }
@@ -151,12 +152,17 @@ class SceneLayout {
   /// What of [layout] can show for [camera] (all of it if null), in drawing
   /// order. The same as laying out only what shows: an object's place does
   /// not depend on the tiles off the screen.
-  static List<SceneObject> visible(List<SceneObject> all, IsoCamera? camera) {
+  ///
+  /// With [detail] (a zoom), only what shows at that zoom (see [SceneDetail]; the ids in [keep] are shown whatever the zoom: the
+  /// selected unit and building).
+  static List<SceneObject> visible(List<SceneObject> all, IsoCamera? camera, {double? detail, Set<String> keep = const {}}) {
     final out = camera == null
         ? [...all]
         : [
             for (final o in all)
-              if (camera.tileMayShow(o.position.x, o.position.y, maxZ: TerrainField.maxHeight, above: 80)) o,
+              if (camera.tileMayShow(o.position.x, o.position.y, maxZ: TerrainField.maxHeight, above: 80) &&
+                  (detail == null || keep.contains(o.id) || SceneDetail.shows(o, detail)))
+                o,
           ];
     out.sort((a, b) => a.order.compareTo(b.order));
     return out;
