@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../codex_art.dart';
 import '../codex_section.dart';
+import 'places_building_page.dart';
 
 /// The buildings tab.
 class BuildingsSection extends CodexSection {
@@ -36,4 +37,8 @@ class BuildingsSection extends CodexSection {
         }(),
     ];
   }
+
+  @override
+  Widget page(CodexContext c, CodexEntry entry) =>
+      BuildingPage(key: ValueKey(entry.ref), codex: c, entry: entry, type: BuildingType.values.byName(entry.ref.id));
 }

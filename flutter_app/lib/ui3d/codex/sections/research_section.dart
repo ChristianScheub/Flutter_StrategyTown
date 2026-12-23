@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../hud/hud_style.dart';
 import '../codex_section.dart';
+import 'places_research_page.dart';
 
 /// The research tab: every technology, by era.
 class ResearchSection extends CodexSection {
@@ -37,4 +38,8 @@ class ResearchSection extends CodexSection {
           ),
     ];
   }
+
+  @override
+  Widget page(CodexContext c, CodexEntry entry) =>
+      ResearchPage(key: ValueKey(entry.ref), codex: c, entry: entry, tech: TechTree.standard.byId(entry.ref.id)!);
 }

@@ -4,6 +4,7 @@ import 'package:game_scenarios/game_scenarios.dart';
 
 import '../../hud/hud_style.dart';
 import '../codex_section.dart';
+import 'places_scenario_page.dart';
 
 /// The scenarios tab.
 class ScenariosSection extends CodexSection {
@@ -26,4 +27,8 @@ class ScenariosSection extends CodexSection {
             art: (size) => Icon(Icons.map_outlined, color: HudStyle.gold, size: size * 0.66),
           ),
       ];
+
+  @override
+  Widget page(CodexContext c, CodexEntry entry) =>
+      ScenarioPage(key: ValueKey(entry.ref), codex: c, entry: entry, scenario: ScenarioCatalog.byId(entry.ref.id)!);
 }
