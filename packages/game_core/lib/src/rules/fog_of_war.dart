@@ -272,17 +272,68 @@ class Perception {
     if (kept != null && identical(kept.real, real) && identical(kept.base, base) && identical(kept.concealed, concealed)) return kept.result;
     // The filtered list of a side is the same list while the base list and the concealed set are (the caches downstream, keyed by the
     // identity of a unit list, keep hitting).
+    // Every command makes a new state and with it a new set of the concealed, mostly with the same ids in it.
     final List<Unit> units;
     final same = _concealedUnits[player];
-    if (same != null && identical(same.baseUnits, base.units) && identical(same.concealed, concealed)) {
+    final sameHidden = same != null &&
+        (identical(same.concealed, concealed) ||
+            same.concealed.length == concealed.length && same.concealed.containsAll(concealed));
+    if (sameHidden && identical(same.baseUnits, base.units)) {
       units = same.units;
     } else {
-      units = [for (final u in base.units) if (!concealed.contains(u.id)) u];
-      _concealedUnits[player] = _ConcealedUnits(base.units, concealed, units);
+      units = (sameHidden ? _patchedUnits(same, base.units) : null) ?? _withoutHidden(base.units, concealed);
+      _concealedUnits[player] = _ConcealedUnits(base.units, concealed, units, _placesHidden(base.units, concealed));
     }
     final result = real.fogOfWar ? base.copyWith(units: units) : base.copyWith(units: units, playersIn: _playersIn(real));
     _concealedKept[player] = _ConcealedKept(real, base, concealed, result);
     return result;
+  }
+
+  /// The places in [units] of the ids in [concealed], ascending.
+  static List<int> _placesHidden(List<Unit> units, Set<String> concealed) =>
+      [for (final id in concealed) ...GameState.placesOf(units, id)]..sort();
+
+  /// [units] without those of [concealed], in order: the hidden ones are few, so the runs between them are copied
+  /// whole instead of asking every unit.
+  static List<Unit> _withoutHidden(List<Unit> units, Set<String> concealed) {
+    final hidden = _placesHidden(units, concealed);
+    final out = units.sublist(0);
+    if (hidden.isEmpty) return out;
+    var at = hidden.first;
+    for (var k = 0; k < hidden.length; k++) {
+      final from = hidden[k] + 1;
+      final to = k + 1 < hidden.length ? hidden[k + 1] : units.length;
+      out.setRange(at, at + to - from, units, from);
+      at += to - from;
+    }
+    out.length = at;
+    return out;
+  }
+
+  /// The list of [last] with the units replaced that [units] replaced in the list it was made from (the same ids hidden),
+  /// noted as such (see [ListChanges]) so that what follows the list looks at these only. Null when the lists differ in
+  /// another way, or an entry became hidden or stopped being so.
+  static List<Unit>? _patchedUnits(_ConcealedUnits last, List<Unit> units) {
+    final changed = ListChanges.between(last.baseUnits, units);
+    if (changed == null) return null;
+    final hidden = last.hidden;
+    final out = last.units.sublist(0);
+    final places = <int>[];
+    var before = 0; // hidden places before the entry at hand (both lists of places ascend)
+    for (final i in changed) {
+      final was = last.baseUnits[i], now = units[i];
+      if (identical(was, now)) continue;
+      while (before < hidden.length && hidden[before] < i) {
+        before++;
+      }
+      final isHidden = before < hidden.length && hidden[before] == i;
+      if (was.id != now.id) return null;
+      if (isHidden) continue;
+      out[i - before] = now;
+      places.add(i - before);
+    }
+    ListChanges.replaced(out, last.units, places);
+    return out;
   }
 
   static final Map<String, _ConcealedKept> _concealedKept = {};
@@ -419,7 +470,10 @@ final class _ConcealedKept {
 final class _ConcealedUnits {
   final List<Unit> baseUnits, units;
   final Set<String> concealed;
-  const _ConcealedUnits(this.baseUnits, this.concealed, this.units);
+  const _ConcealedUnits(this.baseUnits, this.concealed, this.units, this.hidden);
+
+  /// The places in [baseUnits] of the hidden ones, ascending.
+  final List<int> hidden;
 }
 
 /// [Perception.of] for one player through a run of commands (a computer
@@ -485,8 +539,20 @@ class PerceptionTracker {
   /// replaces buildings by ones of the same id).
   Set<String>? _knownIds;
 
+  /// The last game asked about and the answer: the same game (states never
+  /// change) has the same answer, and a turn reads it again and again.
+  GameState? _lastReal, _lastOut;
+
   GameState of(GameState real) {
-    if (seesAll.contains(player) || Vision.agiSight(real, player)) return real;
+    if (seesAll.contains(player)) return real;
+    if (identical(real, _lastReal)) return _lastOut!;
+    final out = _answer(real);
+    _lastReal = real;
+    return _lastOut = out;
+  }
+
+  GameState _answer(GameState real) {
+    if (Vision.agiSight(real, player)) return real;
     // Without fog of war there is nothing to follow: the game itself, less the units concealed from the side (6.2.2 rule 7).
     if (!real.fogOfWar) {
       final out = Perception.conceal(real, player, real);
