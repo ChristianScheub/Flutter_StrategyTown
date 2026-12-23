@@ -1572,7 +1572,9 @@ class AiView {
     }
     final gen = _breachGen;
     const size = _breachSize;
-    final ox = sx - size ~/ 2, oy = sy - size ~/ 2;
+    // The arrays lie around the start, shifted towards the target (the start stays well inside): the search goes that
+    // way, and a tile outside them costs look-ups in maps.
+    final ox = sx - size ~/ 2 + ((tx - sx) ~/ 2).clamp(-96, 96), oy = sy - size ~/ 2 + ((ty - sy) ~/ 2).clamp(-96, 96);
     int slot(int x, int y) {
       final ix = x - ox, iy = y - oy;
       return ix >= 0 && ix < size && iy >= 0 && iy < size ? ix * size + iy : -1;
