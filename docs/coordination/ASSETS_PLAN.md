@@ -6,7 +6,7 @@ Freigegeben von Christian. Der Koordinator prüft und merged die PRs.
 |---|---------|--------|
 | 1 | Classic-3D: Landeinheiten, Panzer, SAM | offen |
 | 2 | Classic-3D: Luft, Raketen, U-Boote, Träger, 5 Gebäude | offen |
-| 3 | 2D-Flachkarte ausbauen (Code, tote Teile, Tests, Texte); knappe Meldung, wenn die 3D-Karte nicht geht | PR offen |
+| 3 | 2D-Flachkarte ausbauen (Code, tote Teile, Tests, Texte); knappe Meldung, wenn die 3D-Karte nicht geht | gemergt |
 | 4 | Blender: Landeinheiten | offen |
 | 5 | Blender: Schiffe, U-Boote | offen |
 | 6 | Blender: Luft, Raketen | offen |
@@ -16,6 +16,16 @@ Freigegeben von Christian. Der Koordinator prüft und merged die PRs.
 | 10 | Realistic map: Besitzer-Schild über den Einheiten (wie die Truppenschilder in Classic-3D), Freigabe durch den UX-Experten | PR offen |
 
 Danach: Classic-3D auf vergessene Einheiten und Gebäude prüfen.
+
+## Abschlussphase
+
+Erst wenn alle neuen Assets gemergt sind (noch nicht beginnen): alte Assets und das Terrain der Realistic map prüfen und auf denselben Stil bringen. Reihenfolge:
+
+1. Bestandsaufnahme durch die UX-Experten
+2. Terrain
+3. Alte Modelle
+
+Die Performance darf nicht schlechter werden.
 
 Nicht Teil des Plans: eigene Optik je Epoche.
 

@@ -11,6 +11,9 @@ void main() {
       expect(AnimationPlan.partsFor('mill'), ['sails']);
       expect(AnimationPlan.partsFor('bomber'), AnimationPlan.propellerParts);
       expect(AnimationPlan.partsFor('fighter'), AnimationPlan.propellerParts);
+      for (final id in ['attack_helicopter', 'transport_helicopter', 'asw_helicopter']) {
+        expect(AnimationPlan.partsFor(id), AnimationPlan.propellerParts);
+      }
       expect(AnimationPlan.partsFor('farm'), isEmpty);
     });
 
