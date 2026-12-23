@@ -97,7 +97,7 @@ class AiMemory {
   final Map<int, int> airExtra = {};
 
   /// The war target of the diplomacy's planning pass, and the round it was
-  /// worked out in (see `DiplomacyModule.warPlanRounds`).
+  /// worked out in (see `DiplomacyModule._planTarget`).
   String? warPlanTarget;
   int? warPlanTurn;
 

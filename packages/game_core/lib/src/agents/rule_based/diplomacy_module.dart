@@ -763,27 +763,20 @@ class DiplomacyModule {
     _planTargetKnown = true;
     final turn = s.state.turn;
     // The pass is a whole plan over every possible opponent, and its target
-    // seldom changes from one round to the next: it is kept for a few rounds.
-    // The players take turns by their place, so the passes do not all fall in
-    // the same round.
-    final keep = !AiExperiment.eachRound.contains(me) && AiExperiment.on('keepWarPlan');
-    final made = mem.warPlanTurn;
-    if (keep &&
-        made != null &&
-        turn >= made &&
-        turn - made < warPlanRounds &&
-        (turn == made || (turn + s.state.playerManager.playerIds.indexOf(me)) % warPlanRounds != 0)) {
-      return _planTargetCache = mem.warPlanTarget;
-    }
+    // seldom changes from one round to the next. It is worked out anew in every
+    // round in which [_declareWar] looks (the even ones), and the round after
+    // goes by that answer.
+    // The pass also writes into the memory the country's own plan reads (the
+    // threat level, the reaction times, the phase, the campaign, the strengths
+    // seen), so in the rounds it is left out that plan goes without it.
+    final keep = turn.isOdd && !AiExperiment.eachRound.contains(me) && AiExperiment.on('keepWarPlan');
+    if (keep && mem.warPlanTurn == turn - 1) return _planTargetCache = mem.warPlanTarget;
     final plan = AiPlan.decide(AiView(s.state, me, planning: true), mem, profile);
     _planTargetCache = plan.phase == AiPhase.attack ? plan.targetOwner : null;
     mem.warPlanTurn = turn;
     mem.warPlanTarget = _planTargetCache;
     return _planTargetCache;
   }
-
-  /// For how many rounds at most the target of [_planTarget] is kept.
-  static const int warPlanRounds = 4;
 
   void _declareWar() {
     // The plan is dear to work out: look at it every other round.

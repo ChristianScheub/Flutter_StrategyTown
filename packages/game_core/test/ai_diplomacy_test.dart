@@ -55,12 +55,12 @@ void main() {
       return mem.warPlanTurn;
     }
 
-    test('is kept for a few rounds and worked out anew after them', () {
+    test('is worked out in an even round and goes on into the odd one after, no further', () {
       final mem = AiMemory();
       expect(madeIn(mem, 40), 40);
-      final next = [for (var turn = 41; turn <= 40 + DiplomacyModule.warPlanRounds; turn++) madeIn(mem, turn)!];
-      expect(next.first, 40);
-      expect(next.last, greaterThan(40));
+      expect(madeIn(mem, 41), 40);
+      expect(madeIn(mem, 42), 42);
+      expect(madeIn(mem, 45), 45);
     });
 
     test('a question of the player leaves what the AI keeps as it was', () {
