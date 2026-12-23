@@ -42,9 +42,19 @@ abstract final class TerritoryRules {
   /// was sent with the flag, 6.2.3 rule 1) only the tiles that hold a building of a land owner are closed: a covert unit may pass
   /// beside a city but never stand on it. Never decided by detection: the answer is a function of the owner and the flag.
   static ClosedLand closedLand(GameState state, String player, {bool covert = false}) {
-    final owners = closedOwners(state, player);
-    return owners.isEmpty ? ClosedLand.none : ClosedLand._(owners, Territory.of(state), covert);
+    final land = Territory.of(state);
+    // Every context of a search asks: the owners (which nobody changes here)
+    // are kept at the territory while the diplomacy and the round are the same.
+    final ofLand = _closed[land] ??= {};
+    var kept = ofLand[player];
+    if (kept == null || !identical(kept.$1, state.diplomacy) || kept.$2 != state.turn) {
+      kept = ofLand[player] = (state.diplomacy, state.turn, closedOwners(state, player));
+    }
+    final owners = kept.$3;
+    return owners.isEmpty ? ClosedLand.none : ClosedLand._(owners, land, covert);
   }
+
+  static final Expando<Map<String, (Diplomacy, int, Set<String>)>> _closed = Expando();
 
   /// Whether the land of [owner] is closed to [player]: they are at peace or in a pact, and no right of passage runs between them.
   static bool isClosed(GameState state, String player, String owner) {

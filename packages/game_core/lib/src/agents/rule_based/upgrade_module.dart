@@ -163,12 +163,15 @@ class UpgradeModule {
             (walls && b.type == BuildingType.wall))
         .toList();
     if (towers.isEmpty) return;
-    double rank(Building t) {
+    // Each tower's rank once, not at every comparison of the sort.
+    final ranks = Map<Building, double>.identity();
+    double rankOf(Building t) {
       if (library != null && t.position.manhattanDistance(library.position) <= 2) return -1000.0 + t.level;
       final city = v.nearestCity(t.position);
       return (city == null ? 50 : v.citySafety(city)).toDouble() + t.level;
     }
 
+    double rank(Building t) => ranks[t] ??= rankOf(t);
     towers.sort((a, b) => rank(a).compareTo(rank(b)));
     var done = 0;
     for (final t in towers) {
