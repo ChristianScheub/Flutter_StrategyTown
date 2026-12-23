@@ -60,35 +60,9 @@ class TypeCounts {
 
   static _Counts _counted(List<Object?> list, _Counts? last, int types, String Function(Object?) owner,
       int Function(Object?) type) {
-    if (last != null && last.list.length == list.length) {
-      final before = last.list;
-      final hint = ListChanges.between(before, list);
-      if (hint != null && hint.length <= 32) {
-        // Counts are never changed once made: the rows no entry moved in or out
-        // of are shared with [last] (most changes, a move or a hit, keep all).
-        Map<String, Int32List>? changed;
-        void add(String owner, int type, int n) {
-          final next = changed ??= {...last.byOwner};
-          var row = next[owner];
-          if (row == null) {
-            row = next[owner] = Int32List(types);
-          } else if (identical(row, last.byOwner[owner])) {
-            row = next[owner] = Int32List.fromList(row);
-          }
-          row[type] += n;
-        }
-
-        for (final i in hint) {
-          final a = before[i], b = list[i];
-          if (identical(a, b)) continue;
-          final ownerA = owner(a), ownerB = owner(b);
-          final typeA = type(a), typeB = type(b);
-          if (ownerA == ownerB && typeA == typeB) continue;
-          add(ownerA, typeA, -1);
-          add(ownerB, typeB, 1);
-        }
-        return _Counts(list, types, changed ?? last.byOwner);
-      }
+    if (last != null) {
+      final followed = _followed(list, last, types, owner, type);
+      if (followed != null) return followed;
     }
     final counts = _Counts(list, types, {});
     String? lastOwner;
@@ -103,6 +77,62 @@ class TypeCounts {
       row![type(e)]++;
     }
     return counts;
+  }
+
+  /// The counts of [list] worked out from those of [last]: when it replaces
+  /// entries of that list, or has one more at its end, or one taken out (a
+  /// unit trained or fallen, a building put up); null when it differs
+  /// otherwise. Counts are never changed once made: the rows no entry moved in
+  /// or out of are shared with [last] (most changes, a move or a hit, keep all).
+  static _Counts? _followed(List<Object?> list, _Counts last, int types, String Function(Object?) owner,
+      int Function(Object?) type) {
+    final before = last.list;
+    final n = before.length, length = list.length;
+    if (length < n - 1 || length > n + 1) return null;
+    Map<String, Int32List>? changed;
+    void add(String owner, int type, int by) {
+      final next = changed ??= {...last.byOwner};
+      var row = next[owner];
+      if (row == null) {
+        row = next[owner] = Int32List(types);
+      } else if (identical(row, last.byOwner[owner])) {
+        row = next[owner] = Int32List.fromList(row);
+      }
+      row[type] += by;
+    }
+
+    if (length == n) {
+      final hint = ListChanges.between(before, list);
+      var replaced = 0;
+      for (var k = 0, count = hint?.length ?? n; k < count; k++) {
+        final i = hint == null ? k : hint[k];
+        final a = before[i], b = list[i];
+        if (identical(a, b)) continue;
+        // A list made another way: counted afresh.
+        if (++replaced > 64) return null;
+        final ownerA = owner(a), ownerB = owner(b);
+        final typeA = type(a), typeB = type(b);
+        if (ownerA == ownerB && typeA == typeB) continue;
+        add(ownerA, typeA, -1);
+        add(ownerB, typeB, 1);
+      }
+    } else if (length == n + 1) {
+      for (var i = 0; i < n; i++) {
+        if (!identical(before[i], list[i])) return null;
+      }
+      final added = list[n];
+      add(owner(added), type(added), 1);
+    } else {
+      var gone = 0;
+      while (gone < length && identical(before[gone], list[gone])) {
+        gone++;
+      }
+      for (var i = gone; i < length; i++) {
+        if (!identical(before[i + 1], list[i])) return null;
+      }
+      add(owner(before[gone]), type(before[gone]), -1);
+    }
+    return _Counts(list, types, changed ?? last.byOwner);
   }
 }
 
