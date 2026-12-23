@@ -159,23 +159,24 @@ class IdleArmy {
     final reach = reachOf(v, mem);
     final from = v.army.firstOrNull?.position;
     if (!reach.complete || from == null || v.threatsNear(radius: 7).isNotEmpty) return const [];
+    // The dams are the same for every enemy: listed once, when the first one is asked about.
+    late final dams = [
+      for (final b in v.state.buildings)
+        if (b.type == BuildingType.dam) _key(b.position.x, b.position.y),
+    ].join(',');
     return [
       for (final id in v.opponents.toList()..sort())
         if (!reach.wars.contains(id))
           if (v.citiesOf(id).firstOrNull case final city?)
-            if (_byTerrain(v, mem, from, id, city.position)) id,
+            if (_byTerrain(v, mem, from, id, city.position, dams)) id,
     ];
   }
 
   /// Whether [city] of [id] can be walked to from [from] over the terrain alone ([AiPlan.landReachable], which holds too
   /// few answers for every country to find its own again): kept in [mem] while the start, the goal, the dams and the tiles
   /// that can be walked on stay the same, which is all the answer is made of.
-  static bool _byTerrain(AiView v, AiMemory mem, Position from, String id, Position city) {
+  static bool _byTerrain(AiView v, AiMemory mem, Position from, String id, Position city, String dams) {
     final map = v.state.map;
-    final dams = [
-      for (final b in v.state.buildings)
-        if (b.type == BuildingType.dam) _key(b.position.x, b.position.y),
-    ].join(',');
     final last = mem.terrainReach[id];
     if (last != null && last.$2 == from && last.$3 == city && last.$4 == dams && (identical(last.$1, map) || TileMap.sameLand(last.$1, map))) {
       return last.$5;
