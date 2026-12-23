@@ -82,16 +82,8 @@ class WorldPicture extends ChangeNotifier {
   /// What [image] shows: the colour (ARGB) of each of its pixels, row by row, 0 where nothing is drawn.
   Uint32List? _pixels;
 
-  /// The last picture that was painted as a whole, and what it shows: the pictures after it are it with the pixels that differ
-  /// painted over (never one over the other, so that no chain of pictures grows). [image] is this one or such a patched one.
-  ui.Image? _base;
-  Uint32List? _basePixels;
-
-  /// How many pictures were painted as a whole and how many as the changes of one (for tests).
-  int wholePaints = 0, patchPaints = 0;
-
-  /// A picture is patched while at most one pixel in this many differs from the last whole one.
-  static const _patchShare = 16;
+  /// How many images were made (for tests).
+  int made = 0;
 
   /// The kind of the tile of each pixel (the index of the [TileType] plus 1; 0: not asked yet), kept from picture to picture
   /// while the frame and the kinds of the map stay: the land changes with the game, the ground does not.
@@ -173,7 +165,11 @@ class WorldPicture extends ChangeNotifier {
       if (_disposed || _job != job) return;
       try {
         if (job.step(slice)) {
-          if (_finish(job)) notifyListeners();
+          if (_unchanged(job)) {
+            _take(job);
+          } else {
+            _decode(job);
+          }
         } else {
           _schedule(job);
         }
@@ -186,33 +182,63 @@ class WorldPicture extends ChangeNotifier {
   /// Takes over what [job] worked out. Returns whether there is another image: none is made when every pixel is as it was (the
   /// land changes with most rounds, but not where the picture shows it, or not at all).
   bool _finish(_Job job) {
-    final pixels = job.pixels;
-    final last = _pixels;
-    final sameFrame = image != null && image!.width == job.w && image!.height == job.h && originX == job.x0 && originY == job.y0 && tilesPerPixel == job.n;
-    var changed = true;
-    if (sameFrame && last != null && _equal(last, pixels)) {
-      changed = false;
-    } else {
-      final under = sameFrame && _patchable(_basePixels!, pixels) ? _base : null;
-      final made = _paint(job.w, job.h, pixels, under, under == null ? null : _basePixels);
-      if (!identical(image, _base)) image?.dispose();
-      if (under == null) {
-        _base?.dispose();
-        _base = made;
-        _basePixels = pixels;
-        wholePaints++;
-      } else {
-        patchPaints++;
-      }
-      image = made;
+    final changed = !_unchanged(job);
+    if (changed) {
+      final painted = _paint(job.w, job.h, job.pixels);
+      image?.dispose();
+      image = painted;
+      made++;
     }
+    _take(job);
+    return changed;
+  }
+
+  bool _sameFrame(_Job job) =>
+      image != null && image!.width == job.w && image!.height == job.h && originX == job.x0 && originY == job.y0 && tilesPerPixel == job.n;
+
+  /// Whether every pixel of [job] is as [image] shows it already.
+  bool _unchanged(_Job job) {
+    final last = _pixels;
+    return _sameFrame(job) && last != null && _equal(last, job.pixels);
+  }
+
+  /// [image] now shows what [job] worked out.
+  void _take(_Job job) {
+    final pixels = job.pixels;
     _pixels = pixels;
     originX = job.x0;
     originY = job.y0;
     tilesPerPixel = job.n;
     _key = job.key;
     _job = null;
-    return changed;
+  }
+
+  /// The image of a job made in the background, straight from its pixels: nothing is painted and nothing read back (a browser
+  /// pays dearly for reading a picture back). It comes a moment later, and the listeners are told then.
+  void _decode(_Job job) {
+    final pixels = job.pixels;
+    final bytes = Uint8List(pixels.length * 4);
+    for (var i = 0; i < pixels.length; i++) {
+      final colour = pixels[i];
+      if (colour == 0) continue;
+      final at = i * 4;
+      bytes[at] = colour >> 16;
+      bytes[at + 1] = colour >> 8;
+      bytes[at + 2] = colour;
+      bytes[at + 3] = colour >>> 24;
+    }
+    ui.decodeImageFromPixels(bytes, job.w, job.h, ui.PixelFormat.rgba8888, (decoded) {
+      // (another job, or none any more: this picture is too late)
+      if (_disposed || _job != job) {
+        decoded.dispose();
+        return;
+      }
+      image?.dispose();
+      image = decoded;
+      made++;
+      _take(job);
+      notifyListeners();
+    });
   }
 
   static bool _equal(Uint32List a, Uint32List b) {
@@ -222,31 +248,19 @@ class WorldPicture extends ChangeNotifier {
     return true;
   }
 
-  /// Whether [now] can be painted over the picture of [base]: few pixels differ, and every one of them is opaque (so it hides
-  /// what is below).
-  static bool _patchable(Uint32List base, Uint32List now) {
-    var left = now.length ~/ _patchShare;
-    for (var i = 0; i < now.length; i++) {
-      if (now[i] == base[i]) continue;
-      if (now[i] >>> 24 != 0xFF || --left < 0) return false;
-    }
-    return true;
-  }
-
-  /// The image of [pixels] ([w] wide and [h] high): all of them, or those that differ from [skip] over [under].
-  static ui.Image _paint(int w, int h, Uint32List pixels, ui.Image? under, Uint32List? skip) {
+  /// The image of [pixels] ([w] wide and [h] high), made on the spot.
+  static ui.Image _paint(int w, int h, Uint32List pixels) {
     // One pixel for each tile: a square point on its pixel. The pixels of one colour in one call, a call for every tile would
     // cost more than all the rest. (Counted first, so that the points go straight into their arrays.)
-    bool draws(int i) => pixels[i] != 0 && (skip == null || pixels[i] != skip[i]);
     final counts = <int, int>{};
     for (var i = 0; i < pixels.length; i++) {
-      if (draws(i)) counts[pixels[i]] = (counts[pixels[i]] ?? 0) + 1;
+      if (pixels[i] != 0) counts[pixels[i]] = (counts[pixels[i]] ?? 0) + 1;
     }
     final points = {for (final e in counts.entries) e.key: Float32List(e.value * 2)};
     final filled = <int, int>{};
     for (var i = 0; i < pixels.length; i++) {
-      if (!draws(i)) continue;
       final colour = pixels[i];
+      if (colour == 0) continue;
       final at = filled[colour] ?? 0;
       points[colour]!
         ..[at] = i % w + 0.5
@@ -255,7 +269,6 @@ class WorldPicture extends ChangeNotifier {
     }
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
-    if (under != null) canvas.drawImage(under, ui.Offset.zero, ui.Paint()..filterQuality = ui.FilterQuality.none);
     final paint = ui.Paint()
       ..strokeWidth = 1
       ..strokeCap = ui.StrokeCap.square;
@@ -278,10 +291,9 @@ class WorldPicture extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _cancel();
-    if (!identical(image, _base)) image?.dispose();
-    _base?.dispose();
-    image = _base = null;
-    _pixels = _basePixels = null;
+    image?.dispose();
+    image = null;
+    _pixels = null;
     _key = null;
     super.dispose();
   }
@@ -311,6 +323,19 @@ class _Job {
   /// The colour of each pixel, row by row (0: nothing drawn there).
   late final Uint32List pixels = Uint32List(w * h);
   final List<int> _colours = [];
+
+  /// The owner of each pixel, where every owned tile is known at once (a picture of a tile a pixel, nothing hidden): the
+  /// land has a third of the tiles of the picture, and asking the territory about every one of them costs more.
+  late final List<String?>? _owned = () {
+    final view = land?.view;
+    if (view == null || view.isMasked || n != 1) return null;
+    final out = List<String?>.filled(w * h, null);
+    for (final (p, owner) in view.land) {
+      final px = p.x - x0, py = p.y - y0;
+      if (px >= 0 && py >= 0 && px < w && py < h) out[py * w + px] = owner;
+    }
+    return out;
+  }();
 
   /// See [WorldPicture._types].
   late final Uint8List types;
@@ -363,7 +388,9 @@ class _Job {
     final land = this.land;
     if (land != null) {
       final view = land.view;
-      final owner = view.ownerAt(x, y);
+      final owned = _owned;
+      // (the pixel stands for its tile; at the edge of the frame it may stand for one inside it)
+      final owner = owned != null && x == x0 + px && y == y0 + py ? owned[at] : view.ownerAt(x, y);
       var i = -1;
       var border = false;
       if (owner != null) {
