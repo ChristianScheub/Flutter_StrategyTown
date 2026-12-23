@@ -9,7 +9,8 @@ import 'package:riverpod/riverpod.dart';
 /// (no tile at all can be walked to from where they stand, e.g. a tile of their own enclosed by a neighbour at peace). Played as `europe_prof.dart` plays it.
 ///
 ///   SEED (1), ROUNDS (130), FROM (60), EVERY (10), IDLE (10), LEVEL (hardRules), SIDE (hardRules), FOG (false),
-///   FACTION (DEU), DETAIL (false: a line per country too)
+///   FACTION (DEU), DETAIL (false: a line per country too), OFF (parts of `AiExperiment` to switch off, joined by '+').
+///   The line `agent time` sums the computer turns of the rounds 81-130.
 const _seed = int.fromEnvironment('SEED', defaultValue: 1);
 const _rounds = int.fromEnvironment('ROUNDS', defaultValue: 130);
 const _from = int.fromEnvironment('FROM', defaultValue: 60);
@@ -20,6 +21,7 @@ const _side = String.fromEnvironment('SIDE', defaultValue: 'hardRules');
 const _fog = bool.fromEnvironment('FOG', defaultValue: false);
 const _faction = String.fromEnvironment('FACTION', defaultValue: 'DEU');
 const _detail = bool.fromEnvironment('DETAIL', defaultValue: false);
+const _off = String.fromEnvironment('OFF');
 
 final _root = Zone.root;
 void _out(String text) => _root.print(text);
@@ -32,6 +34,7 @@ Future<void> main() async {
 bool _fighter(Unit u) => u.isCombatUnit && u.type != UnitType.commander;
 
 Future<void> _run() async {
+  AiExperiment.off.addAll(_off.split('+').where((p) => p.isNotEmpty));
   TurnOrchestrator.verbose = false;
   GameEventLog.enabled = false;
   GameRng.seed(_seed);
@@ -44,6 +47,7 @@ Future<void> _run() async {
   final profile = _side.isEmpty ? null : AiSeat.resolve(_side);
   final orch = TurnOrchestrator();
   final lastActive = <String, int>{};
+  final watch = Stopwatch();
   _out('Europe 2020, seed $_seed, computers $_level, human side ${_side.isEmpty ? 'idle' : _side}, fog $_fog, '
       'idle = no move and no attack for $_idle rounds');
   _out('round countries atWar pactsOrAllies fighters idle idle% idleAtPeace% maxStack stacks>=20 wars declared boxedIn');
@@ -72,10 +76,12 @@ Future<void> _run() async {
       look(s);
     }
     var last = s;
+    if (t > 80) watch.start();
     for (final step in orch.runAiPlayersSteps(s)) {
       last = step;
       look(step);
     }
+    watch.stop();
     final next = TurnService.finishRound(last, recordRound: true);
     notifier.updateState(next);
     await Future<void>.delayed(Duration.zero);
@@ -133,5 +139,6 @@ Future<void> _run() async {
         '${'$top'.padLeft(6)} ${'${stacks.values.where((v) => v >= 20).length}'.padLeft(5)} ${'$wars'.padLeft(4)} ${'$declared'.padLeft(5)} $boxed');
     if (_detail) lines.forEach(_out);
   }
+  _out('agent time of the computer countries, rounds 81-130: ${watch.elapsed.inSeconds} s');
   _out('checksum ${GameRecorder.checksum(c.read(gameStateProvider))} agent errors ${TurnOrchestrator.agentErrors}');
 }

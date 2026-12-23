@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_threat.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/idle_army.dart';
@@ -153,6 +152,46 @@ void main() {
 
     test('more while the enemy can be walked to', () {
       expect(enough(world(mine: 40, withB: DiplomaticStatus.war)), isFalse);
+    });
+  });
+
+  group('a third country between the army and its war', () {
+    /// One row of land: 'a' in the west, 'b' (at peace) across the whole way, 'c' (at war) behind it; with [sea] the
+    /// row is cut by water behind 'b' instead.
+    GameState corridor({bool sea = false}) {
+      final s = world(mine: 0, theirs: 0);
+      final map = TileMap(seed: 1).withTiles([
+        for (var x = -21; x <= 21; x++)
+          for (var y = -3; y <= 3; y++)
+            Tile(position: pos(x, y), type: y == 0 && x.abs() <= 20 && !(sea && x == 8) ? TileType.grass : TileType.water),
+      ]);
+      return s.copyWith(
+        map: map,
+        buildings: [
+          Building.create(BuildingType.cityCenter, pos(-15, 0), ownerID: 'a'),
+          Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'b'),
+          Building.create(BuildingType.cityCenter, pos(15, 0), ownerID: 'c'),
+        ],
+        // 'b' is as strong, so no war on it is the way out.
+        units: [for (var i = 0; i < 20; i++) ...[soldier(-14, 0), soldier(1, 0, owner: 'b')]],
+      );
+    }
+
+    test('it asks that country for the right of passage and offers the enemy peace', () {
+      final view = AiView(corridor(), 'a');
+      expect(IdleArmy.passageFrom(view, AiMemory(), hard), 'b');
+      expect(IdleArmy.shutByPeace(view, AiMemory(), hard), ['c']);
+      final session = AgentSession(corridor(), 'a');
+      DiplomacyModule(session, AiMemory(), hard).run();
+      final sent = session.state.diplomacy.proposals.where((p) => p.from == 'a').toList();
+      expect(sent.any((p) => p.to == 'b' && (p.terms?.passage ?? false)), isTrue);
+      expect(sent.any((p) => p.to == 'c' && p.kind == ProposalKind.peace), isTrue);
+    });
+
+    test('neither when the sea is in the way', () {
+      final view = AiView(corridor(sea: true), 'a');
+      expect(IdleArmy.passageFrom(view, AiMemory(), hard), isNull);
+      expect(IdleArmy.shutByPeace(view, AiMemory(), hard), isEmpty);
     });
   });
 }

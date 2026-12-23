@@ -208,6 +208,7 @@ class DiplomacyModule {
       }
     }
     _makePeace();
+    _freeTheArmy();
     if (_smart) _betrayIfWinning();
     // War before pacts: whoever it wants to fight is not offered a pact.
     _declareWar();
@@ -468,6 +469,21 @@ class DiplomacyModule {
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace,
           terms: _tribute(), cooldown: !(losing && duration >= 8) ? stalemateCooldown : _cooldown);
+    }
+  }
+
+  /// An army that a third country shuts off from its war: asks that country for the right of passage, or else offers
+  /// the enemy peace (see [IdleArmy]).
+  void _freeTheArmy() {
+    if (s.state.turn < 40) return;
+    final view = AiView(s.state, me);
+    final through = IdleArmy.passageFrom(view, mem, profile);
+    if (through != null) {
+      _propose(through, ProposalKind.deal,
+          terms: const DealTerms(passage: true, rounds: DealRules.passageRounds), cooldown: DealRules.passageRounds + 2);
+    }
+    for (final enemy in IdleArmy.shutByPeace(view, mem, profile)) {
+      _propose(enemy, ProposalKind.peace, terms: _tribute(), cooldown: stalemateCooldown);
     }
   }
 
