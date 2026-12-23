@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
@@ -11,7 +13,27 @@ import '../camera/iso_camera.dart';
 import '../render/profile.dart';
 import '../render/world_picture.dart';
 
-/// The mini map of the 3D map: the known world turned like the main view
+/// What the main view shows, as the mini map draws it: the tile coordinates
+/// of its middle and of the corners of its outline (empty before it has a size).
+class MiniMapView {
+  final Offset centre;
+  final List<Offset> corners;
+  const MiniMapView(this.centre, this.corners);
+
+  /// The view of the classic map.
+  factory MiniMapView.iso(IsoCamera camera) {
+    final v = camera.viewport;
+    Offset corner(double sx, double sy) {
+      final (x, y) = IsoProjection.toWorld(camera.screenToBase(Offset(sx, sy)));
+      return Offset(x, y);
+    }
+
+    return MiniMapView(Offset(camera.centerX, camera.centerY),
+        v.width > 0 ? [corner(0, 0), corner(v.width, 0), corner(v.width, v.height), corner(0, v.height)] : const []);
+  }
+}
+
+/// The mini map of the maps: the known world turned like the main view
 /// (a diamond), the part the main view shows as an outline, cities and
 /// units as dots. Tap or drag to look somewhere else.
 ///
@@ -23,7 +45,7 @@ class MiniMap3D extends StatefulWidget {
   final List<Building> myBuildings;
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
-  final IsoCamera camera;
+  final MiniMapView view;
   final Size size;
   final void Function(Position p) onJump;
 
@@ -37,7 +59,7 @@ class MiniMap3D extends StatefulWidget {
     required this.myBuildings,
     required this.myUnits,
     required this.enemyBuildings,
-    required this.camera,
+    required this.view,
     required this.onJump,
     this.size = const Size(184, 112),
     this.land,
@@ -114,8 +136,8 @@ class _MiniMap3DState extends State<MiniMap3D> {
 
   MiniMapFit _fit() {
     final e = widget.explored;
-    final c = widget.camera;
-    var x0 = c.centerX - 12, x1 = c.centerX + 12, y0 = c.centerY - 12, y1 = c.centerY + 12;
+    final c = widget.view.centre;
+    var x0 = c.dx - 12, x1 = c.dx + 12, y0 = c.dy - 12, y1 = c.dy + 12;
     if (e.count > 0) {
       x0 = x0 < e.frameMinX ? x0 : e.frameMinX.toDouble();
       y0 = y0 < e.frameMinY ? y0 : e.frameMinY.toDouble();
@@ -145,8 +167,13 @@ class _MiniMap3DState extends State<MiniMap3D> {
       decoration: BoxDecoration(
         color: const Color(0xD9131A24),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0x59E3C27E)),
         boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 3))],
+      ),
+      // Drawn over the child: a border in the decoration would inset the child
+      // by its width and shift the taps by a pixel.
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0x59E3C27E)),
       ),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -161,7 +188,7 @@ class _MiniMap3DState extends State<MiniMap3D> {
               iy0: _picture.originY,
               tilesPerPixel: _picture.tilesPerPixel,
               fit: fit,
-              camera: widget.camera.copy(),
+              view: widget.view,
               myBuildings: widget.myBuildings,
               myUnits: widget.myUnits,
               enemyBuildings: widget.enemyBuildings,
@@ -183,7 +210,7 @@ class _MiniMap3DPainter extends CustomPainter {
   /// How many tiles a pixel of [image] stands for on each side (more than one for a world wider than the picture).
   final int tilesPerPixel;
   final MiniMapFit fit;
-  final IsoCamera camera;
+  final MiniMapView view;
   final List<Building> myBuildings;
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
@@ -198,7 +225,7 @@ class _MiniMap3DPainter extends CustomPainter {
     required this.iy0,
     required this.tilesPerPixel,
     required this.fit,
-    required this.camera,
+    required this.view,
     required this.myBuildings,
     required this.myUnits,
     required this.enemyBuildings,
@@ -224,17 +251,9 @@ class _MiniMap3DPainter extends CustomPainter {
     // only when one of them moved.
     dots.paint(canvas, size, devicePixelRatio, _dotList(), fit);
     // What the main view shows.
-    final v = camera.viewport;
-    if (v.width > 0) {
-      Offset corner(double sx, double sy) {
-        final (x, y) = IsoProjection.toWorld(camera.screenToBase(Offset(sx, sy)));
-        return fit.toBox(x, y);
-      }
-
-      final path = Path()
-        ..addPolygon([corner(0, 0), corner(v.width, 0), corner(v.width, v.height), corner(0, v.height)], true);
+    if (view.corners.isNotEmpty) {
       canvas.drawPath(
-        path,
+        Path()..addPolygon([for (final c in view.corners) fit.toBox(c.dx, c.dy)], true),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4
@@ -277,10 +296,8 @@ class _MiniMap3DPainter extends CustomPainter {
   bool shouldRepaint(covariant _MiniMap3DPainter old) =>
       old.image != image ||
       old.tilesPerPixel != tilesPerPixel ||
-      old.camera.centerX != camera.centerX ||
-      old.camera.centerY != camera.centerY ||
-      old.camera.zoom != camera.zoom ||
-      old.camera.viewport != camera.viewport ||
+      old.view.centre != view.centre ||
+      !listEquals(old.view.corners, view.corners) ||
       old.devicePixelRatio != devicePixelRatio ||
       old.myUnits != myUnits ||
       old.myBuildings != myBuildings ||

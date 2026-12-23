@@ -55,7 +55,7 @@ class FogLayer implements SceneLayer {
     if (scene == null || material == null) return;
     final map = frame.input.map;
     final explored = map.explored;
-    final rules = FogQuestions(explored: explored?.contains, inSight: map.inSight);
+    final rules = FogQuestions(explored: explored == null || explored.showAll ? null : explored.contains, inSight: map.inSight);
     if (rules.isOff) {
       _clearAll();
       _signature = null;

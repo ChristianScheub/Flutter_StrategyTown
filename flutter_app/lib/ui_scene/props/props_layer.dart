@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../ui3d/render/event_marks.dart' show RuinMark;
+import '../../widgets/explored_area.dart' show ExploredArea;
 import '../scene_layer.dart';
 import '../terrain/chunk_key.dart';
 import '../realistic/scene_debug.dart';
@@ -283,6 +284,54 @@ class PropsLayer implements SceneLayer, BusyLayer {
 
   Set<Position> _finds = {};
 
+  /// Whether a tile has been explored (null: the whole world is shown). Plants of
+  /// unexplored tiles are not drawn: they would stand bright above the fog.
+  bool Function(int x, int y)? _explored;
+
+  /// What [_explored] last answered, as a stamp of the explored area and, per
+  /// built chunk, of its tiles.
+  Object? _exploredStamp;
+  final Map<ChunkKey, int> _hidden = {};
+
+  /// A number that changes when another of the tiles of [key] is explored
+  /// (0 when all of them are, or nothing is hidden).
+  static int hiddenStamp(ChunkKey key, bool Function(int x, int y)? explored) {
+    if (explored == null) return 0;
+    var hidden = 0;
+    for (var j = 0; j < ChunkKey.size; j++) {
+      for (var i = 0; i < ChunkKey.size; i++) {
+        if (!explored(key.cx * ChunkKey.size + i, key.cz * ChunkKey.size + j)) hidden++;
+      }
+    }
+    return hidden;
+  }
+
+  /// Whether the plant placed by [placed] stands on an explored tile.
+  static bool stands(vm.Matrix4 placed, bool Function(int x, int y)? explored) {
+    if (explored == null) return true;
+    final t = placed.getTranslation();
+    return explored(t.x.round(), t.z.round());
+  }
+
+  /// Takes over the explored area of the frame; true when a chunk must be drawn again.
+  bool _followExplored(ExploredArea? area) {
+    final mask = area?.mask;
+    final stamp = area == null || mask == null ? null : (area, area.count, area.minX, area.maxX, area.minY, area.maxY);
+    _explored = mask;
+    if (stamp == _exploredStamp) return false;
+    _exploredStamp = stamp;
+    var changed = false;
+    for (final key in _data.keys) {
+      final hidden = hiddenStamp(key, mask);
+      if (_hidden[key] == hidden) continue;
+      _hidden[key] = hidden;
+      _dirty.add(_GroupId.of(key, small: false));
+      _dirty.add(_GroupId.of(key, small: true));
+      changed = true;
+    }
+    return changed;
+  }
+
   @override
   void update(SceneFrame frame) {
     final s = _scene;
@@ -292,6 +341,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
 
     for (final key in _book.release(centre, radius)) {
       _data.remove(key);
+      _hidden.remove(key);
       _detail.remove(key);
       _dirty.add(_GroupId.of(key, small: false));
       _dirty.add(_GroupId.of(key, small: true));
@@ -302,7 +352,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
     // Nothing grows where a building or a find (ruin, sword) stands.
     final finds = {for (final r in frame.input.map.eventMarks?.ruins ?? const <RuinMark>[]) r.at};
     final blocked = {for (final b in frame.input.map.buildings) b.position, ...finds};
-    var building = false;
+    var building = _followExplored(frame.input.map.explored);
     // A find appeared or is gone: its chunk, if built, is placed again.
     final changed = {...finds.difference(_finds), ..._finds.difference(finds)};
     _finds = finds;
@@ -320,6 +370,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
     for (final key in _book.wanted(centre, radius, perFrame: _settled ? chunksPerFrame : 16)) {
       if (_isFarChunk(key, frame, cameraDistance, wasFar: false)) _farChunks.add(key);
       _data[key] = _place(key, map, blocked);
+      _hidden[key] = hiddenStamp(key, _explored);
       _dirty.add(_GroupId.of(key, small: false));
       _book.markBuilt(key);
       building = true;
@@ -405,6 +456,8 @@ class PropsLayer implements SceneLayer, BusyLayer {
     }
     _groupNodes.clear();
     _data.clear();
+    _hidden.clear();
+    _exploredStamp = null;
     _detail.clear();
     _dirty.clear();
     _farChunks.clear();
@@ -459,7 +512,9 @@ class PropsLayer implements SceneLayer, BusyLayer {
         final far = !id.small && _farChunks.contains(key);
         for (final e in (id.small ? data.small : data.large).entries) {
           final keep = id.small ? smallKeep[_thin] : (bushVariants.contains(e.key) ? bushKeep[_thin] : 1.0);
-          instances.putIfAbsent((e.key, far), () => []).addAll(keep >= 1 ? e.value : e.value.where((m) => keeps(m, keep)));
+          final shown = keep >= 1 ? e.value : e.value.where((m) => keeps(m, keep));
+          final explored = _explored;
+          instances.putIfAbsent((e.key, far), () => []).addAll(explored == null ? shown : shown.where((m) => stands(m, explored)));
         }
       }
     }
