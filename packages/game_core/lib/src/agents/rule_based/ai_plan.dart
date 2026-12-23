@@ -246,9 +246,10 @@ class AiPlan {
     if (siegeTarget != null && probe != null) {
       final key = '${siegeTarget.x},${siegeTarget.y}';
       final cached = mem.breachCache[key];
-      final stillThere = cached?.$2 == null || v.enemyBuildings.any((b) => b.id == cached!.$2);
+      final wall = cached?.$2 == null ? null : v.enemyBuildingById(cached!.$2!);
+      final stillThere = cached?.$2 == null || wall != null;
       if (cached != null && v.turn - cached.$1 < 3 && stillThere) {
-        breach = cached.$2 == null ? null : v.enemyBuildings.firstWhere((b) => b.id == cached.$2);
+        breach = wall;
       } else {
         breach = v.findBreach(probe, siegeTarget);
         mem.breachCache[key] = (v.turn, breach?.id);
@@ -670,8 +671,8 @@ class AiPlan {
     // The library holds all of the owner's research: taking it costs them
     // every technology. Worth a longer march than the nearest city.
     if (AiExperiment.on('library') && AiExperiment.on('libraryTarget')) {
-      for (final b in v.enemyBuildings) {
-        if (b.ownerID != owner || b.type != BuildingType.library) continue;
+      for (final b in v.enemyLibraries) {
+        if (b.ownerID != owner) continue;
         final towers = v.knownEnemyTowers
             .where((t) => t.ownerID == owner && t.position.manhattanDistance(b.position) <= 6)
             .fold(0.0, (sum, t) => sum + 1 + v.towerKills(t));
@@ -727,12 +728,12 @@ class AiPlan {
   static Position? _reachableBuilding(AiView v, AiMemory mem, String owner, Position from) {
     if (v.turn - mem.landOtherTurn < landReachEvery && mem.landOtherFrom != null &&
         mem.landOtherFrom!.manhattanDistance(from) <= 12 &&
-        (mem.landOther == null || v.enemyBuildings.any((b) => b.position == mem.landOther && b.ownerID == owner))) {
+        (mem.landOther == null || v.enemyBuildingsOf(owner).any((b) => b.position == mem.landOther))) {
       return mem.landOther;
     }
     final others = [
-      for (final b in v.enemyBuildings)
-        if (b.ownerID == owner && b.type != BuildingType.cityCenter) b.position,
+      for (final b in v.enemyBuildingsOf(owner))
+        if (b.type != BuildingType.cityCenter) b.position,
     ]..sort((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
     final near = others.take(landReachOthers).toList();
     final reach = landReachable(v, from, near);

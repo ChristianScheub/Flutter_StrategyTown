@@ -551,12 +551,25 @@ class ResearchRules {
     return state.copyWith(units: units);
   }
 
+  /// The ids of the universities of every owner, in the order of [buildings].
+  static Map<String, Set<String>> _universitiesByOwner(List<Building> buildings) {
+    final out = <String, Set<String>>{};
+    for (final b in buildings) {
+      if (b.type == BuildingType.university) (out[b.ownerID] ??= <String>{}).add(b.id);
+    }
+    return out;
+  }
+
   /// End of a round: forget everything without a library, otherwise let every
   /// running research move on and finish what is done.
   static GameState advance(GameState state, {TechTree tree = TechTree.standard}) {
     if (state.research.isEmpty) return state;
     final out = <String, PlayerResearch>{};
     final players = <String>[];
+    // Every player's universities, from one pass over the buildings and only when somebody asks. Nothing below builds,
+    // takes or removes a building, so it holds for the whole round.
+    Map<String, Set<String>>? universitiesByOwner;
+    Set<String> universitiesOf(String owner) => (universitiesByOwner ??= _universitiesByOwner(state.buildings))[owner] ?? const {};
     for (final e in state.research.entries.toList()) {
       final playerId = e.key;
       var r = e.value;
@@ -567,10 +580,7 @@ class ResearchRules {
         r = PlayerResearch(
             mastery: r.mastery, giftEra: r.giftEra, giftsPending: r.giftsPending, hackedUntil: r.hackedUntil, hackedBy: r.hackedBy);
       } else {
-        final universities = state.buildings
-            .where((b) => b.ownerID == playerId && b.type == BuildingType.university)
-            .map((b) => b.id)
-            .toSet();
+        final universities = universitiesOf(playerId);
         final completed = {...r.completed};
         final active = <String, ActiveResearch>{};
         // A hacked player skips some of the ticks of every university, by the integer pattern of [CyberRules.skipsTick] (the round is
@@ -603,11 +613,7 @@ class ResearchRules {
     state = state.copyWith(research: out);
     // Mastery levels that finished, and the free level of every era entered.
     for (final id in players) {
-      final universities = {
-        for (final b in state.buildings)
-          if (b.ownerID == id && b.type == BuildingType.university) b.id,
-      };
-      state = MasteryRules.advance(state, id, universities);
+      state = MasteryRules.advance(state, id, universitiesOf(id));
     }
     for (final id in state.research.keys.toList()) {
       state = MasteryRules.settleGifts(state, id, tree: tree);
