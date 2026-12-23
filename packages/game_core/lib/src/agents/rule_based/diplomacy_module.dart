@@ -6,6 +6,7 @@ import '../../models/game/deal.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/diplomacy_factors.dart';
 import '../../models/game/game_state.dart';
+import '../../models/game/type_counts.dart';
 import '../../models/units/unit.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/diplomacy_deals.dart';
@@ -378,19 +379,15 @@ class DiplomacyModule {
   /// war only if I am losing it ([landHoldRatio]).
   bool _aheadInLand(String other) {
     if (!profile.has(AiLevels.playsToWin) || !AiExperiment.on('holdLead')) return false;
-    int cities(String id) =>
-        s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
-    return cities(me) >= landLeadRatio * cities(other) && cities(me) >= cities(other) + 3;
+    return _cityCount(me) >= landLeadRatio * _cityCount(other) && _cityCount(me) >= _cityCount(other) + 3;
   }
 
   /// [other] holds the most cities of all and clearly more than this AI:
   /// it runs away with the game.
   bool _runaway(String other) {
-    int cities(String id) =>
-        s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
-    final theirs = cities(other), mine = cities(me);
+    final theirs = _cityCount(other), mine = _cityCount(me);
     if (theirs < landLeadRatio * mine || theirs < mine + 3) return false;
-    return s.state.activePlayerIds.every((id) => id == other || cities(id) <= theirs);
+    return s.state.activePlayerIds.every((id) => id == other || _cityCount(id) <= theirs);
   }
 
   /// No technology is sold to a player whose army is
@@ -930,8 +927,8 @@ class DiplomacyModule {
     return _seenStrength(id);
   }
 
-  int _cityCount(String id) =>
-      s.state.buildings.where((b) => b.ownerID == id && b.type == BuildingType.cityCenter).length;
+  /// Counted once per list of buildings (see [TypeCounts]), not by a look through it for each player.
+  int _cityCount(String id) => TypeCounts.buildings(s.state.buildings, id, BuildingType.cityCenter);
 
   bool _hasOpenCity(AiView v, String id) {
     if (v.army.length < strikeForce) return false;

@@ -104,11 +104,21 @@ final class Scenario {
   final SetupPolicy setup;
 
   /// The options a screen does not offer: the ones the kind of start cannot use (a start at sites has no rivals to choose, no
-  /// start distance and no generated world; the level of the computer players is the one `levels[0]`) and those the policy hides.
+  /// start distance and no generated world; the level of the computer players is the one `levels[0]`; its cities stand where
+  /// the map puts them, so there is no city spacing) and those the policy hides.
   Set<SetupOption> get hiddenOptions => {
         ...setup.hidden,
-        if (start is SiteStart) ...const {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle},
+        if (start is SiteStart) ...const {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle, SetupOption.citySpacing},
       };
+
+  /// [setup] as a start of this scenario takes it: what the policy fixes has the preset's value, and a start at sites has no
+  /// city spacing (a remembered set-up may still name one).
+  GameSetup enforce(GameSetup setup) {
+    final enforced = this.setup.enforce(setup);
+    // Copied only when there is something to take out: `copyWith` also fills an empty list of levels with one.
+    if (start is! SiteStart || enforced.citySpacing == CitySpacing.close) return enforced;
+    return enforced.copyWith(citySpacing: CitySpacing.close);
+  }
 
   /// The faction played when the set-up names none (or one that is not there); null for a start without factions.
   String? get defaultFaction => switch (start) {
@@ -123,7 +133,7 @@ final class Scenario {
   /// default; Easy if not given).
   StartPlan resolve(GameSetup setup, {String? faction, AiProfile? defaultProfile}) {
     final profile = defaultProfile ?? AiDifficulty.easy.profile;
-    final enforced = this.setup.enforce(setup);
+    final enforced = enforce(setup);
     return switch (start) {
       SiteStart() => SitePlan(scenario: this, factionId: faction, setup: enforced, defaultProfile: profile),
       CircleStart() => CirclePlan.free(enforced, defaultProfile: profile),

@@ -216,8 +216,7 @@ class AiView {
   static String _keyed(Map<String, String> keys, String prefix, String id) =>
       keys[id] ??= '$prefix\n$id';
 
-  static final Map<String, String> _mineKeys = {}, _workerKeys = {}, _ofKeys = {};
-  static final List<String> _kindKeys = [for (final k in BuildingType.values) 'kind\n${k.name}'];
+  static final Map<String, String> _mineKeys = {}, _workerKeys = {};
 
   /// Whether [owner] is in [opponents], the answer for the last owner asked
   /// kept (lists hold the entries of one owner after another).
@@ -347,6 +346,88 @@ class AiView {
       return test(added) ? [...part, added] : part;
     }
     return null;
+  }
+
+  // ---- by owner -----------------------------------------------------------------------------------------------------
+  //
+  // "What does this player have?" is asked once per other player (a planning view of a big map has dozens of them), and
+  // each of those questions used to look through every enemy building or unit. The lists are grouped by owner once
+  // instead, every group in the order of its list, so a first match, a sum or a tie comes out as with the whole list.
+
+  /// [enemyBuildings] by owner, the owners in order of first appearance: grouped once per list of them (views of the
+  /// same state share it).
+  late final Map<String, _Holding> _holdings =
+      (_holdingsFor[enemyBuildings] ??= _Holdings(_holdingsOf(enemyBuildings))).byOwner;
+
+  static final Expando<_Holdings> _holdingsFor = Expando();
+
+  static Map<String, _Holding> _holdingsOf(List<Building> buildings) {
+    final out = <String, _Holding>{};
+    String? owner;
+    _Holding? holding;
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      // Entries of one owner mostly stand together.
+      if (!identical(b.ownerID, owner)) holding = out[owner = b.ownerID] ??= _Holding();
+      final type = b.type;
+      if (type == BuildingType.cityCenter) {
+        holding!.cities.add(b);
+      } else if (type == BuildingType.barracks) {
+        holding!.barracks.add(b);
+      }
+    }
+    return out;
+  }
+
+  /// Every building of [owner] in [enemyBuildings], in order: asked only of a player without city or barracks, so
+  /// looked for when asked (and kept).
+  List<Building> _allOf(_Holding holding, String owner) =>
+      holding.all ??= _filtered(enemyBuildings, (b) => b.ownerID == owner);
+
+  /// [enemyUnits] by owner.
+  late final Map<String, List<Unit>> _enemyUnitsByOwner = _unitsByOwner(enemyUnits);
+
+  /// [visibleEnemyUnits] by owner.
+  late final Map<String, List<Unit>> _seenByOwner =
+      identical(visibleEnemyUnits, enemyUnits) ? _enemyUnitsByOwner : _unitsByOwner(visibleEnemyUnits);
+
+  static Map<String, List<Unit>> _unitsByOwner(List<Unit> units) {
+    final out = <String, List<Unit>>{};
+    String? owner;
+    List<Unit>? group;
+    for (var i = 0; i < units.length; i++) {
+      final u = units[i];
+      if (!identical(u.ownerID, owner)) group = out[owner = u.ownerID] ??= [];
+      group!.add(u);
+    }
+    return out;
+  }
+
+  /// The fighters of [owner] in sight, commanders left out, in the order of [visibleEnemyUnits] (a new list).
+  List<Unit> seenFightersOf(String owner) => [
+        for (final u in _seenByOwner[owner] ?? const <Unit>[])
+          if (u.isCombatUnit && u.type != UnitType.commander) u,
+      ];
+
+  /// Whether a barracks of [owner] is known and in sight (what [anyVisibleEnemyBuilding] would answer for it: a
+  /// barracks is no city, so it must be seen).
+  bool seesBarracksOf(String owner) {
+    final barracks = _holdings[owner]?.barracks;
+    if (barracks == null) return false;
+    for (var i = 0; i < barracks.length; i++) {
+      if (visible(barracks[i].position)) return true;
+    }
+    return false;
+  }
+
+  /// Whether [owner] has a commander (known wherever it is).
+  bool hasCommander(String owner) {
+    final units = _enemyUnitsByOwner[owner];
+    if (units == null) return false;
+    for (var i = 0; i < units.length; i++) {
+      if (units[i].type == UnitType.commander) return true;
+    }
+    return false;
   }
 
   /// How far the AI sees around its own buildings and units.
@@ -732,7 +813,7 @@ class AiView {
   /// The owners of enemy buildings, then of enemy units, each once in the
   /// order of first appearance.
   List<String> get enemyOwners {
-    final out = <String>[];
+    final out = <String>[..._holdings.keys];
     String? last;
     void add(String o) {
       if (identical(o, last)) return;
@@ -743,10 +824,6 @@ class AiView {
       out.add(o);
     }
 
-    final buildings = enemyBuildings;
-    for (var i = 0; i < buildings.length; i++) {
-      add(buildings[i].ownerID);
-    }
     final units = enemyUnits;
     for (var i = 0; i < units.length; i++) {
       add(units[i].ownerID);
@@ -768,16 +845,20 @@ class AiView {
   /// larger than [limit] (only the near ones are looked at, by grid cell).
   int distToNearestOwnUpTo(Position p, int limit) => _eyeGrid.nearestWithin(p, limit);
 
-  /// Distance between my nearest city and the nearest city of [owner].
+  /// Distance between my nearest city and the nearest city of [owner] (null for a player that is no opponent).
   int? cityDistanceTo(String owner) {
     final mine = _part(myBuildings, 'cities', _isCity);
-    if (mine.isEmpty) return null;
-    final theirs = citiesOf(owner);
+    if (mine.isEmpty || !_isOpponent(owner)) return null;
+    // All cities of the state (filtered once per list), not those among [enemyBuildings]: a planning view that is asked
+    // for distances only (a pact offer) need not filter the buildings of all its opponents for them.
+    final theirs = _part(state.buildings, 'anyCity', _isCity);
     int? best;
-    for (var i = 0; i < mine.length; i++) {
-      final p = mine[i].position;
-      for (var j = 0; j < theirs.length; j++) {
-        final d = p.manhattanDistance(theirs[j].position);
+    for (var j = 0; j < theirs.length; j++) {
+      final city = theirs[j];
+      if (city.ownerID != owner) continue;
+      final q = city.position;
+      for (var i = 0; i < mine.length; i++) {
+        final d = mine[i].position.manhattanDistance(q);
         if (best == null || d < best) best = d;
       }
     }
@@ -1187,7 +1268,7 @@ class AiView {
   /// The owners of enemy buildings, then of enemy fighters, each once in the
   /// order of first appearance (a look through the few found so far).
   List<String> get enemyOwnersWithCities {
-    final out = <String>[];
+    final out = <String>[..._holdings.keys];
     String? last;
     void add(String o) {
       if (identical(o, last)) return;
@@ -1198,10 +1279,6 @@ class AiView {
       out.add(o);
     }
 
-    final buildings = enemyBuildings;
-    for (var i = 0; i < buildings.length; i++) {
-      add(buildings[i].ownerID);
-    }
     final units = enemyUnits;
     for (var i = 0; i < units.length; i++) {
       if (units[i].isCombatUnit) add(units[i].ownerID);
@@ -1212,48 +1289,58 @@ class AiView {
   /// Where to hit [owner] next: a city first, then a barracks, then any other
   /// building, then fighters. Nearest to [from] within each kind.
   Position? attackTargetOf(String owner, Position from) {
-    final buildings = _part(enemyBuildings, _keyed(_ofKeys, 'of', owner), (Building b) => b.ownerID == owner);
-    for (final kind in [BuildingType.cityCenter, BuildingType.barracks]) {
-      final of = _part(buildings, _kindKeys[kind.index], (Building b) => b.type == kind);
-      if (of.isNotEmpty) return _nearest(of.map((b) => b.position), from);
+    final holding = _holdings[owner];
+    if (holding != null) {
+      final of = holding.cities.isNotEmpty
+          ? holding.cities
+          : (holding.barracks.isNotEmpty ? holding.barracks : _allOf(holding, owner));
+      var best = of[0].position;
+      var bestDistance = best.manhattanDistance(from);
+      for (var i = 1; i < of.length; i++) {
+        final p = of[i].position;
+        final d = p.manhattanDistance(from);
+        if (d < bestDistance) {
+          bestDistance = d;
+          best = p;
+        }
+      }
+      return best;
     }
-    if (buildings.isNotEmpty) return _nearest(buildings.map((b) => b.position), from);
-    final fighters = enemyUnits.where((u) => u.ownerID == owner && u.isCombatUnit);
-    return fighters.isEmpty ? null : _nearest(fighters.map((u) => u.position), from);
-  }
-
-  Position _nearest(Iterable<Position> ps, Position from) {
-    var best = ps.first;
-    for (final p in ps) {
-      if (p.manhattanDistance(from) < best.manhattanDistance(from)) best = p;
+    // No building: the nearest fighter.
+    final units = _enemyUnitsByOwner[owner];
+    if (units == null) return null;
+    Position? best;
+    var bestDistance = 0;
+    for (var i = 0; i < units.length; i++) {
+      if (!units[i].isCombatUnit) continue;
+      final p = units[i].position;
+      final d = p.manhattanDistance(from);
+      if (best == null || d < bestDistance) {
+        bestDistance = d;
+        best = p;
+      }
     }
     return best;
   }
 
-  List<Building> citiesOf(String owner) {
-    final cities = _part(enemyBuildings, 'cities', _isCity), out = <Building>[];
-    for (var i = 0; i < cities.length; i++) {
-      if (cities[i].ownerID == owner) out.add(cities[i]);
-    }
-    return out;
-  }
+  /// The enemy cities of [owner] (a new list).
+  List<Building> citiesOf(String owner) => [...?_holdings[owner]?.cities];
 
   double armyStrengthOf(String owner) {
-    final units = visibleEnemyUnits;
+    final units = _seenByOwner[owner] ?? const <Unit>[];
     var s = 0.0;
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
-      if (u.ownerID == owner && u.isCombatUnit) s = s + powerOf(state, u);
+      if (u.isCombatUnit) s = s + powerOf(state, u);
     }
     return s;
   }
 
   int armySizeOf(String owner) {
-    final units = visibleEnemyUnits;
+    final units = _seenByOwner[owner] ?? const <Unit>[];
     var n = 0;
     for (var i = 0; i < units.length; i++) {
-      final u = units[i];
-      if (u.ownerID == owner && u.isCombatUnit) n++;
+      if (units[i].isCombatUnit) n++;
     }
     return n;
   }
@@ -1805,9 +1892,11 @@ class AiView {
   String? weakestNeighbour({double distanceWeight = 0.8, double busyDiscount = 1}) {
     String? best;
     var bestScore = double.infinity;
+    final cities = myCities;
+    List<String>? active;
     for (final owner in enemyOwnersWithCities) {
       var nearest = 1 << 30;
-      for (final mine in myCities) {
+      for (final mine in cities) {
         final target = attackTargetOf(owner, mine.position);
         if (target == null) continue;
         final d = mine.position.manhattanDistance(target);
@@ -1816,7 +1905,8 @@ class AiView {
       if (nearest == 1 << 30) continue;
       var defence = defenceOf(owner);
       if (busyDiscount < 1 &&
-          state.activePlayerIds.any((o) => o != me && o != owner && DiplomacyRules.atWar(state, owner, o))) {
+          (active ??= state.activePlayerIds)
+              .any((o) => o != me && o != owner && DiplomacyRules.atWar(state, owner, o))) {
         defence *= busyDiscount;
       }
       final score = defence + distanceWeight * nearest;
@@ -2367,4 +2457,16 @@ final class _LastPart {
 
 final class _Parts {
   final Map<String, List<Object?>> byKey = {};
+}
+
+/// What one owner holds in a list of enemy buildings: the cities and the barracks, each in the order of that list, and
+/// [all] of its buildings once somebody asked (see [AiView._holdings]).
+final class _Holding {
+  final List<Building> cities = [], barracks = [];
+  List<Building>? all;
+}
+
+final class _Holdings {
+  final Map<String, _Holding> byOwner;
+  _Holdings(this.byOwner);
 }
