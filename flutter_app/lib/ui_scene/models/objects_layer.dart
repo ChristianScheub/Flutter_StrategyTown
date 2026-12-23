@@ -145,6 +145,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     for (final u in _uViews.values) {
       _motion.observe(u.id, u.x, u.y, time);
     }
+    if (frame.still) _motion.settle();
 
     final center = math.Point(frame.center.x, frame.center.y);
     final tiles = map.map;
@@ -204,10 +205,10 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _placeRings(tiles, time, map.selectedUnitId, map.selectedBuildingId);
     // Only shown objects with moving parts are in these maps; the rest cost nothing.
     for (final r in _bAnim.values) {
-      r.apply(time);
+      r.apply(frame.motionTime);
     }
     for (final r in _uAnim.values) {
-      r.apply(time);
+      r.apply(frame.motionTime);
     }
     _animating = _bAnim.isNotEmpty || _uAnim.isNotEmpty || _motion.anyGliding(time);
   }
