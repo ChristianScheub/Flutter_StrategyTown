@@ -577,6 +577,39 @@ class HuntModule {
     return true;
   }
 
+  /// The walkable land connected to [goal] (at most some 20 000 tiles), in the order found: two lists of numbers, read
+  /// only. It depends on the goal and on where the map can be walked on, so the last few answers are kept for as long as
+  /// that stays so (see [TileMap.sameLand]).
+  static (List<int>, List<int>) _landAt(TileMap map, Position goal) {
+    for (final m in _lands) {
+      if (m != null && m.$2 == goal.x && m.$3 == goal.y && TileMap.sameLand(m.$1, map)) return (m.$4, m.$5);
+    }
+    final found = <int>{Position.hashKey(goal.x, goal.y)};
+    final xs = <int>[goal.x], ys = <int>[goal.y];
+    for (var i = 0; i < xs.length && found.length < 20000; i++) {
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final x = xs[i] + d.$1, y = ys[i] + d.$2;
+        final k = Position.hashKey(x, y);
+        if (found.contains(k) || !map.isWalkableAt(x, y)) continue;
+        found.add(k);
+        xs.add(x);
+        ys.add(y);
+      }
+    }
+    _lands[_landsNext] = (map, goal.x, goal.y, xs, ys);
+    _landsNext = (_landsNext + 1) % _lands.length;
+    return (xs, ys);
+  }
+
+  static final List<(TileMap, int, int, List<int>, List<int>)?> _lands = List.filled(8, null);
+  static int _landsNext = 0;
+
+  /// The tiles with a building, per list of buildings (every country that looks for a crossing asks the same). Read only.
+  static Set<int> _builtOn(List<Building> buildings) =>
+      _built[buildings] ??= {for (final b in buildings) Position.hashKey(b.position.x, b.position.y)};
+
+  static final Expando<Set<int>> _built = Expando();
+
   /// The narrowest water between my land and the land of [goal] (at most
   /// [bridgeMax] tiles, the nearest to [goal] of those): the water tiles from
   /// my side over, each with the tile a builder stands on to build it (my
@@ -586,20 +619,8 @@ class HuntModule {
     final map = state.map;
     final land = mem.huntLand;
     // The rival's land round the goal.
-    final theirs = <int>{Position.hashKey(goal.x, goal.y)};
-    // The tiles found, in the order found (two lists of numbers: no object per tile).
-    final xs = <int>[goal.x], ys = <int>[goal.y];
-    for (var i = 0; i < xs.length && theirs.length < 20000; i++) {
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final x = xs[i] + d.$1, y = ys[i] + d.$2;
-        final k = Position.hashKey(x, y);
-        if (theirs.contains(k) || !map.isWalkableAt(x, y)) continue;
-        theirs.add(k);
-        xs.add(x);
-        ys.add(y);
-      }
-    }
-    final built = {for (final b in state.buildings) Position.hashKey(b.position.x, b.position.y)};
+    final (xs, ys) = _landAt(map, goal);
+    final built = _builtOn(state.buildings);
     // Over the water from their shore, nearest the goal first, until my shore.
     final shore = <Position>[];
     final parent = <int, Position?>{};
