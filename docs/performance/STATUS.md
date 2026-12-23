@@ -107,7 +107,7 @@ three times the goal) and the compute about halved for 20 rounds, about 2.5 time
 | 30 | `countrysideCityOf`: cities grouped by owner once per area | every farm, mine and camp looked through all 304 cities | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | PR 461 | **merged 03:27** | 20 rounds: work -9 %, round end 400 -> 165 ms in all (AOT, side `hard`, 3 alternating runs, session) |
 | 31 | Incomes and workshop bonuses kept per owner across builds and upgrades | ~17 % of a late `hardRules` run | cloud `session_01R2eVWXYaePEET1n43qtZvr` | on top of PR 466 | started 03:57, ETA ~06:00 | prototype: 81-100 -21 %, 1-40 -10 % (`hardRules`) |
 | 32 | String keys in `Diplomacy.relation`, sets rebuilt in the hunt module, views/casts in hot paths | late profile | cloud `session_01R2eVWUwRjfBDVHs2osFKm9` | - | ordered 03:55 | ~1-3 % (estimate) |
-| 33 | `DiplomacyOpinion` strength sums; reach probe without copying the state | late profile | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | - | ordered 03:55 | ~1-2 % (estimate) |
+| 33 | `DiplomacyOpinion` strength sums; reach probe without copying the state | late profile | cloud `session_01R2eVWWvaCmjzmWZmykAkyV` | PR 468 | **merged 04:28** (diff reviewed) | computer countries -2.5 % late (AOT, 4 alternating pairs, session) |
 | 34 | `TerritoryExpulsion.settle` after every border-affecting command | 3.6 % of late `hardRules` | cloud `session_01R2eVWTbsyaaREDdt1biC5F` | - | after PR 459 | up to ~3 % (estimate) |
 | 35 | Linear building look-up in the upgrade command | 1.6 % of late `hardRules` | cloud `session_01R2eVWW3Lxtc3eDLxAAZXdy` | PR 469 | **closed** 04:20: no measurable gain | - |
 | 36 | What the app adds while "Run N rounds" plays | the phone | cloud `session_01R2eVWXYiLB8AxCaqDQ26Rj` | - | **measured** (widget-test proxy); no redundant redraws; more needs a visible change, **owner asked** | A: redraw once a round, ~1/6-1/4 of total in the proxy |
@@ -155,3 +155,4 @@ dart2wasm.
   owner is asked about redrawing once a round (item 36).
 - **04:16** PR 459 closed: no native gain. Territory session goes on with item 34.
 - **04:20** PR 469 closed (no gain); the profiler session goes on with item 37.
+- **04:28** PR 468 merged (item 33).
