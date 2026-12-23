@@ -450,7 +450,10 @@ class ScenePainter extends CustomPainter {
 
   /// The edge of tile [p] towards its neighbour in direction ([dx], [dy]),
   /// along the ground.
-  Path _edge(Position p, int dx, int dy) {
+  Path _edge(Position p, int dx, int dy) => Path()..addPolygon(_edgeLine(p, dx, dy), false);
+
+  /// The points of the line along the side ([dx], [dy]) of tile [p], on the ground.
+  List<Offset> _edgeLine(Position p, int dx, int dy) {
     final s = field.surface(p.x, p.y);
     final x = p.x.toDouble(), y = p.y.toDouble();
     Offset at(double u, double v) => IsoProjection.toBase(x + u, y + v, s.heightAt(x + u, y + v) + 0.02);
@@ -460,14 +463,10 @@ class ScenePainter extends CustomPainter {
       (0, 1) => (1.0, 1.0, 0.0, 1.0),
       _ => (0.0, 1.0, 0.0, 0.0),
     };
-    final a = at(u0, v0);
-    final path = Path()..moveTo(a.dx, a.dy);
-    for (var i = 1; i <= 4; i++) {
-      final f = i / 4;
-      final q = at(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f);
-      path.lineTo(q.dx, q.dy);
-    }
-    return path;
+    return [
+      at(u0, v0),
+      for (var i = 1; i <= 4; i++) at(u0 + (u1 - u0) * (i / 4), v0 + (v1 - v0) * (i / 4)),
+    ];
   }
 
   /// The outer edges of [tiles] (the edges to a tile not in [tiles]).
@@ -545,16 +544,17 @@ class ScenePainter extends CustomPainter {
     final shows = camera.tilesMayShow();
     final tint = <String, Path>{};
     for (final (p, owner) in v.band) {
-      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+      // (the points go straight into the owner's path: a path for each tile, copied over, costs twice as much in a browser)
+      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPolygon(_outlineLoop(p, 0), true);
     }
     final byOwner = <String, Path>{};
     final inner = <String, Path>{};
     for (final e in v.edges) {
       if (!shows(e.x, e.y)) continue;
-      final path = _edge(Position(x: e.x, y: e.y), e.dx, e.dy);
-      (byOwner[e.owner] ??= Path()).addPath(path, Offset.zero);
+      final line = _edgeLine(Position(x: e.x, y: e.y), e.dx, e.dy);
+      (byOwner[e.owner] ??= Path()).addPolygon(line, false);
       final other = e.other;
-      if (other != null) (inner[other] ??= Path()).addPath(path, Offset.zero);
+      if (other != null) (inner[other] ??= Path()).addPolygon(line, false);
     }
     final paths = (tint: tint, byOwner: byOwner, inner: inner);
     if (key != null) _borders = (key, paths);
@@ -593,7 +593,7 @@ class ScenePainter extends CustomPainter {
           if (old != null && _sameTiles(kept.beforeIndex[key]!, tiles)) return old;
           final byOwner = <String, Path>{};
           for (final (p, owner) in tiles) {
-            (byOwner[owner] ??= Path()).addPath(_outline(p, inset: 0), Offset.zero);
+            (byOwner[owner] ??= Path()).addPolygon(_outlineLoop(p, 0), true);
           }
           return byOwner;
         }();
