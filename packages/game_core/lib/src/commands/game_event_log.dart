@@ -60,7 +60,7 @@ class GameEventLog {
         final terms = c.terms;
         lines.add('$who propose ${c.kind.name} -> ${c.other}${terms == null || terms.isEmpty ? '' : ' ${terms.toJson()}'}');
       case Respond c:
-        lines.add('$who respond ${c.accept ? 'yes' : 'no'} <- ${c.from}');
+        lines.add('$who respond ${c.accept ? 'yes' : 'no'} <- ${c.from}${c.kind == null ? '' : ' ${c.kind!.name}'}');
       case DeclareWar c:
         lines.add('$who declareWar -> ${c.other}');
       case EndDeal c:

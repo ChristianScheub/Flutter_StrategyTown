@@ -439,4 +439,10 @@ accepted commands were logged and replayed without any computer logic (checksums
   games: wins equal (38:37 before the last merge of main, 20:21 after), losses to tower fire +3 % (noise), cities taken
   394/326, lost 333/387. Fewer-commands work is finished; its third idea (hold surplus units) was left out (at most about
   4 %, risk of weaker defence). Still working: non-military modules (training 1.5 %, identical games, in test).
+- **04:55** Owner: keep optimizing and send out finder sessions regularly. Merged, same games: PR 643 (a loaded game
+  shares equal strings, so it plays its computer turns as fast as a fresh one: 2.79/3.15 -> 2.31/2.34 s per round in the
+  app build at round 101) and PR 644 (harbour search reads the tile byte, about 1-3 %, within noise). Waiting for checks:
+  PR 636 (training reads the enemy once a turn; upgrades of a turn with one list copy, about 5-15 % of late rounds by
+  the session's runs). Three sessions at work: computer modules, app side during autoplay, new costs on current main.
+  Today's rule changes on main were measured and added no large cost.
 
