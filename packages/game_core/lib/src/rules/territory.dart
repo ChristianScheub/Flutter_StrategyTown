@@ -225,14 +225,15 @@ final class Territory {
     final added = [for (var k = kept; k < buildings.length; k++) TerritorySource.of(buildings[k])];
     if (added.any((s) => s.tier == SourceTier.city)) return null;
 
-    final next = was.sublist(0); // one bulk copy; [next] becomes [sources] as it is, which nothing changes afterwards
+    // One bulk copy; [next] becomes [sources] as it is, which nothing changes afterwards. The new sources come with the
+    // copy: growing a copy of this size afterwards costs more than ten times the copy.
+    final next = added.isEmpty ? was.sublist(0) : was + added;
     for (var r = removed.length - 1; r >= 0; r--) {
       next.removeAt(removed[r]);
     }
     for (var c = 0; c < changed.length; c++) {
       next[changed[c]] = changedInto[c];
     }
-    next.addAll(added);
 
     final reaching = [...changedInto, ...added];
     final claims = _claims.copy(reaching, removed);
