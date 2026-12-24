@@ -126,7 +126,7 @@ class EconomyModule {
       // Events: the mud of a flood, the iron of a crater.
       final special = mud
           ? scan.nearestReachable(unit, city.position, 9,
-              (t) => t.canBuildFarm() && t.resourceType == null && EventResponse.mud(s.state, t) && free(t))
+              (t) => t.canBuildFarm() && EventResponse.mud(s.state, t) && free(t))
           : crater
               ? scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildMine() && EventResponse.crater(t) && free(t))
               : null;
@@ -134,9 +134,10 @@ class EconomyModule {
       final Position? site;
       switch (type) {
         case BuildingType.farm:
-          site = scan.nearestReachable(unit, city.position, 9,
-              (t) => t.canBuildFarm() && t.resourceType == null && free(t),
-              minRadius: 2);
+          // Wheat is no building site of a city, so the fields next to the
+          // centre count too.
+          site = scan.nearestReachable(
+              unit, city.position, 9, (t) => t.canBuildFarm() && free(t));
         case BuildingType.lumberCamp:
           site = scan.nearestReachable(
               unit, city.position, 14, (t) => t.canBuildLumberCamp() && free(t));

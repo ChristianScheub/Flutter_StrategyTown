@@ -8,6 +8,7 @@ import '../../utils/unit_names.dart';
 import '../hud/hud_style.dart';
 import '../hud/rank_widgets.dart';
 import 'army_overview.dart';
+import '../../l10n/engine_texts.dart';
 
 /// A march as the overview lists it.
 class MarchRow {
@@ -111,6 +112,9 @@ class ArmyOverviewSheet extends StatefulWidget {
   final VoidCallback? onGarrison;
   final VoidCallback onClose;
 
+  /// Ends the round with things still needing the player (null: not offered, as when it is not their turn).
+  final VoidCallback? onEndTurn;
+
   /// The army by rank (null: not shown) and the way to the mastery panel.
   final ArmyRanks? ranks;
   final VoidCallback? onMastery;
@@ -134,6 +138,7 @@ class ArmyOverviewSheet extends StatefulWidget {
     required this.onStopHarvest,
     required this.onStopWall,
     required this.onClose,
+    this.onEndTurn,
     this.onGarrison,
     this.onGuard,
     this.ranks,
@@ -296,7 +301,15 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: Row(children: [
-            Expanded(child: OutlinedButton(onPressed: widget.onClose, child: Text(context.t('common:close')))),
+            Expanded(
+              // With things still waiting, the other way out is to end the round all the same (the cross closes).
+              child: needs.isNotEmpty && widget.onEndTurn != null
+                  ? OutlinedButton(
+                      key: const ValueKey('armyEndTurn'),
+                      onPressed: widget.onEndTurn,
+                      child: Text(context.t('armySheet:endTurnAnyway')))
+                  : OutlinedButton(onPressed: widget.onClose, child: Text(context.t('common:close'))),
+            ),
             if (needs.isNotEmpty) ...[
               const SizedBox(width: 8),
               Expanded(
@@ -377,9 +390,9 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
         _row(
           key: ValueKey('harvest-${e.key.name}'),
           icon: Icons.agriculture_outlined,
-          title: context.t('armySheet:autoHarvest', args: {'resource': e.key.name}),
+          title: context.t('armySheet:autoHarvest', args: {'resource': e.key.wordIn(context)}),
           detail: context.t('armySheet:harvestUnits', count: e.value),
-          action: _cancel(context.t('armySheet:stopHarvesting', args: {'resource': e.key.name}), () => widget.onStopHarvest(e.key),
+          action: _cancel(context.t('armySheet:stopHarvesting', args: {'resource': e.key.wordIn(context)}), () => widget.onStopHarvest(e.key),
               ValueKey('stopHarvest-${e.key.name}')),
         ),
       if (walls.isNotEmpty || widget.sentToBuild > 0)

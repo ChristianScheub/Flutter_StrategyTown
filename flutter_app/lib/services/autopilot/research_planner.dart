@@ -4,7 +4,9 @@ import '../../ui3d/hud/era_view.dart';
 import '../../ui3d/hud/mastery_panel.dart' show MasteryView;
 import '../../ui3d/hud/era_gift.dart' show EraGiftDialog;
 import 'research_settings.dart';
+import 'savings.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_labels.dart';
 
 /// One technology the autopilot would start, and why.
@@ -91,7 +93,7 @@ class ResearchPlanner {
                       ? tr('researchPlanner:catchUp')
                       : s.goal == ResearchGoal.tech
                           ? tr('researchPlanner:onTheWay',
-                              args: {'name': tree.byId(s.techId!)?.name ?? tr('researchPlanner:theGoal')})
+                              args: {'name': tree.byId(s.techId!)?.nameIn(null) ?? tr('researchPlanner:theGoal')})
                           : tr('researchPlanner:fitsGoal'),
         ),
     ];
@@ -110,7 +112,8 @@ class ResearchPlanner {
   /// step is paid from [state] as the steps before it left it; the technology
   /// list stops at the first one that cannot be paid (the autopilot saves up
   /// for it instead of spending on smaller ones).
-  static List<(GameCommand, String)> steps(GameState state, String me, ResearchSettings s) {
+  static List<(GameCommand, String)> steps(GameState state, String me, ResearchSettings s,
+      {Map<ResourceType, int> held = const {}}) {
     final out = <(GameCommand, String)>[];
     if (s.pickGift && state.researchOf(me).giftsPending > 0) {
       final line = EraGiftDialog.recommended(state, me);
@@ -118,7 +121,7 @@ class ResearchPlanner {
     }
     final free = freeUniversities(state, me);
     final picks = ranked(state, me, s);
-    var have = state.getPlayerResources(me);
+    var have = Savings.without(state.getPlayerResources(me), held);
     var i = 0;
     var used = 0;
     for (final u in free) {
@@ -126,7 +129,7 @@ class ResearchPlanner {
       final p = picks[i];
       if (!have.hasEnoughMultiple(p.tech.cost)) break;
       have = have.subtractMultiple(p.tech.cost);
-      out.add((StartResearch(me, u.id, p.tech.id), tr('researchPlanner:pick', args: {'name': p.tech.name, 'reason': p.reason})));
+      out.add((StartResearch(me, u.id, p.tech.id), tr('researchPlanner:pick', args: {'name': p.tech.nameIn(null), 'reason': p.reason})));
       i++;
       used++;
     }
@@ -137,6 +140,7 @@ class ResearchPlanner {
       ]..sort((a, b) => MasteryView.unitsInLine(state, me, b).compareTo(MasteryView.unitsInLine(state, me, a)));
       // The runner tries them in this order and stops at the first that works.
       for (final line in lines) {
+        if (held.isNotEmpty && !have.hasEnoughMultiple(MasteryRules.costOf(line, state.researchOf(me).levelOf(line) + 1))) continue;
         out.add((BuyMastery(me, line.name), tr('researchPlanner:mastery', args: {'name': masteryLineName(line)})));
       }
     }

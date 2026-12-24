@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
 
 /// The dialog lists only technologies known by the owner of the occupied land.
@@ -33,9 +34,9 @@ class SpyAction extends ConsumerWidget {
                 Builder(builder: (_) {
                   final reason = EspionageRules.problem(state, spy.ownerID, target, tech.id);
                   return ListTile(
-                    title: Text(tech.name),
+                    title: Text(tech.nameIn(context)),
                     subtitle: Text(reason == null
-                        ? tech.description
+                        ? tech.descriptionIn(context)
                         : sentence(EspionageRules.problemRef(state, spy.ownerID, target, tech.id), reason)),
                     enabled: reason == null,
                     onTap: reason != null ? null : () => Navigator.pop(dialog, tech),
@@ -48,7 +49,7 @@ class SpyAction extends ConsumerWidget {
         final accept = await showDialog<bool>(
           context: context,
           builder: (dialog) => AlertDialog(
-            title: Text(context.t('spy:confirmTitle', args: {'name': selected.name})),
+            title: Text(context.t('spy:confirmTitle', args: {'name': selected.nameIn(context)})),
             content: Text(context.t('spy:confirmBody')),
             actions: [
               TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.t('common:cancel'))),

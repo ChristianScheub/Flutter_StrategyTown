@@ -81,7 +81,8 @@ void main() {
   testWidgets('the overview ranks everyone and splits your score into its parts', (tester) async {
     final state = start();
     await open(tester, state);
-    expect(find.text('Statistics'), findsOneWidget);
+    expect(find.text('Empire'), findsOneWidget);
+    expect(find.text('Statistics · Round ${state.turn}'), findsOneWidget);
     expect(find.text('RANKING · TOTAL SCORE'), findsOneWidget);
     expect(find.text('change since round 4'), findsOneWidget);
     final me = StatsService.of(state, 'player');

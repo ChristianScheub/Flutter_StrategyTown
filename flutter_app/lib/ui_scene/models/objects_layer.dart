@@ -26,6 +26,26 @@ abstract interface class ModelLookup {
   ModelEntry? lookup(String kind, {int? era, int tier});
 }
 
+/// The model of [entry]; if that is the model of one era and it cannot be loaded, the base model of [kind] instead. The
+/// second value is the entry of the model that was returned.
+Future<(Node?, ModelEntry?)> instantiateWithBase(
+    ModelLibrary library, ModelLookup table, String kind, int tier, ModelEntry? entry) async {
+  Future<Node?> load(ModelEntry e) async {
+    try {
+      return await library.instantiate(e.id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  if (entry == null) return (null, null);
+  final model = await load(entry);
+  if (model != null) return (model, entry);
+  final base = entry.era == null ? null : table.lookup(kind, tier: tier);
+  if (base == null) return (null, null);
+  return (await load(base), base);
+}
+
 /// Buildings and units of the realistic map. Buildings are models from the
 /// [ModelLibrary] (a grey block where a kind has none); units are simple
 /// placeholders until unit models exist. The pure decisions (what is shown, what
@@ -247,6 +267,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       radius: frame.viewRadius,
       inSight: map.inSight,
       explored: map.explored == null ? null : (p) => map.explored!.shows(p),
+      eraOf: map.eras.styleOf,
     );
     final owners = OwnerColors.of({
       for (final b in map.enemyBuildings ?? const <Building>[]) b.ownerID,
@@ -259,7 +280,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _bEntries = {};
     for (final v in sel.buildings) {
       final tier = tierForLevel(v.level);
-      final entry = _lookups.putIfAbsent('${v.kind}#$tier', () => table.lookup(v.kind, tier: tier));
+      final entry = _lookups.putIfAbsent('${v.kind}#$tier#${v.era}', () => table.lookup(v.kind, era: v.era, tier: tier));
       final color = owners.of(v.ownerId, own: v.own);
       _colors[v.id] = color;
       _bEntries[v.id] = entry;
@@ -319,12 +340,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     if (view == null || key == null) return;
     final entry = _bEntries[id];
     _pending.add(id);
-    Node? model;
-    try {
-      if (entry != null) model = await library.instantiate(entry.id);
-    } catch (_) {
-      model = null;
-    }
+    final (model, used) = await instantiateWithBase(library, table, view.kind, tierForLevel(view.level), entry);
     _pending.remove(id);
     // Gone, changed or the layer is disposed while it loaded: drop the result;
     // the next frame decides again.
@@ -334,10 +350,10 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     if (model == null) {
       root.add(_blockNode(color));
     } else {
-      _tint(model, entry?.ownerMaterial, color);
-      final rig = entry == null
+      _tint(model, used?.ownerMaterial, color);
+      final rig = used == null
           ? null
-          : AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
+          : AnimationRig.attach(objectId: id, modelId: used.id, model: model);
       if (rig != null) {
         // Moving parts: this one is drawn as its own node.
         root.add(model);

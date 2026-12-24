@@ -124,15 +124,15 @@ class TechTradeRules {
     }
     final wait = windowLeft(state, giver, receiver);
     if (wait > 0) {
-      return TechTradeProblem(TechTradeRule.window, 'time window not over yet ($wait more rounds)',
-          TextRef('tradeReason:window', {'rounds': wait}));
+      return TechTradeProblem(TechTradeRule.window, 'time window not over yet ($wait more ${wait == 1 ? 'round' : 'rounds'})',
+          TextRef('tradeReason:window', const {}, wait));
     }
     final resale = resaleLeft(state, giver, id);
     if (resale > 0) {
       return TechTradeProblem(
           TechTradeRule.resale,
-          '${tech.name} was bought lately and cannot be sold on for $resale more rounds',
-          TextRef('tradeReason:resale', {'techId': id, 'rounds': resale}));
+          '${tech.name} was bought lately and cannot be sold on for $resale more ${resale == 1 ? 'round' : 'rounds'}',
+          TextRef('tradeReason:resale', {'techId': id}, resale));
     }
     return null;
   }

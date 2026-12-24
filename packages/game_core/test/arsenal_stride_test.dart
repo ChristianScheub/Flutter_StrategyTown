@@ -272,8 +272,13 @@ void main() {
         () {
       GameRng.seed(79);
       final worker = unit(UnitType.farmer, -17, 0);
-      final state =
+      final open =
           world(units: [worker], done: {if (stride == 2) 'exoskeletons'});
+      // The farm needs its field.
+      final state = open.copyWith(
+          map: open.map.withTile(open.map
+              .getTile(pos(-2, 0))
+              .copyWith(resourceType: ResourceType.food)));
       final session = AgentSession(state, me);
       final agent = RuleBasedAgent(profile: AiDifficulty.hardRules.profile);
       agent.memory.builders.add(worker.id);

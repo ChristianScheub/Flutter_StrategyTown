@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../utils/unit_names.dart';
 import '../hud/building_fall.dart';
+import '../../l10n/engine_texts.dart';
 
 export '../../utils/unit_names.dart' show troopName;
 
@@ -254,8 +255,8 @@ class TroopAttack {
         }),
       if (killed == 0 && healthBefore > healthAfter)
         tr('troopAttack:healthLoss', args: {'loss': healthBefore - healthAfter, 'after': healthAfter, 'max': maxHealthBefore}),
-      if (buildingDestroyed) tr('troopAttack:destroyedBuilding', args: {'building': building!.displayName}),
-      if (buildingCaptured) tr('troopAttack:capturedBuilding', args: {'building': building!.displayName}),
+      if (buildingDestroyed) tr('troopAttack:destroyedBuilding', args: {'building': building!.type.nameIn(null)}),
+      if (buildingCaptured) tr('troopAttack:capturedBuilding', args: {'building': building!.type.nameIn(null)}),
     ];
     return tr('troopAttack:summary', args: {
       'who': who,
@@ -283,7 +284,7 @@ class TroopAttack {
     if (unitsBefore == 0) {
       return building == null
           ? tr('troopAttack:theTile')
-          : tr('troopAttack:theBuilding', args: {'building': building!.displayName});
+          : tr('troopAttack:theBuilding', args: {'building': building!.type.nameIn(null)});
     }
     if (unitsBefore == 1) return tr('troopAttack:theUnit', args: {'name': troopName(before.keys.single, 1)});
     if (before.length == 1) {

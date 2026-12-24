@@ -10,6 +10,7 @@ import 'building_fall.dart';
 import 'cyber_panel.dart' show CyberView;
 import 'hud_style.dart';
 import 'rank_widgets.dart' show rankColor;
+import '../../l10n/engine_texts.dart';
 
 /// The sections of the round report, in the order shown.
 enum ReportSection { underAttack, needsYou, done }
@@ -94,8 +95,8 @@ class RoundReport {
       }
       if (near != null) {
         return past
-            ? tr('roundReportNews:enemyNearPlace', args: {'unit': near.spec.name})
-            : tr('roundReportNews:enemyNextToThem', args: {'unit': near.spec.name});
+            ? tr('roundReportNews:enemyNearPlace', args: {'unit': near.type.nameIn(null)})
+            : tr('roundReportNews:enemyNextToThem', args: {'unit': near.type.nameIn(null)});
       }
       if (towers.any((t) => !t.$2.airOnly && t.$1.position.manhattanDistance(p) <= t.$2.range)) {
         return tr('roundReportNews:inReachTower');
@@ -152,7 +153,7 @@ class RoundReport {
       if (fallenIds.contains(b.id)) continue;
       final now = bNow[b.id];
       if (now != null && now.ownerID != me && fallenIds.contains(area.cityAt(b.position)?.id)) continue;
-      final name = BuildingSpecs.of(b.type).name;
+      final name = b.type.nameIn(null);
       if (now == null) {
         out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, tr('roundReportNews:buildingDestroyed', args: {'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
@@ -183,7 +184,7 @@ class RoundReport {
         if (visible != null && !visible(e.position)) continue;
         if (!myTowers.any((t) => t.at.manhattanDistance(e.position) <= t.range)) continue;
         out.add(ReportEntry(ReportSection.underAttack, Icons.castle_rounded, HudStyle.good,
-            tr('roundReportNews:enemyHurtByTower', args: {'unit': e.spec.name, 'damage': old.currentHealth - e.currentHealth}),
+            tr('roundReportNews:enemyHurtByTower', args: {'unit': e.type.nameIn(null), 'damage': old.currentHealth - e.currentHealth}),
             at: e.position, place: placeOf(e.position)));
       }
     }
@@ -237,11 +238,11 @@ class RoundReport {
         if (old == null || !StealthRules.isExposed(after, u) || StealthRules.isExposed(before, old)) continue;
         final rounds = (u.combatCapability?.exposedRound ?? 0) - after.turn;
         out.add(ReportEntry(ReportSection.done, Icons.visibility, HudStyle.gold,
-            tr('roundReportNews:exposed', count: rounds, args: {'unit': u.spec.name}),
+            tr('roundReportNews:exposed', count: rounds, args: {'unit': u.type.nameIn(null)}),
             at: u.position));
       } else if (old == null && (visible == null || visible(u.position))) {
         out.add(ReportEntry(ReportSection.needsYou, Icons.visibility, HudStyle.gold,
-            tr('roundReportNews:spotted', args: {'unit': u.spec.name, 'player': name(u.ownerID)}),
+            tr('roundReportNews:spotted', args: {'unit': u.type.nameIn(null), 'player': name(u.ownerID)}),
             at: u.position, needs: true));
       }
     }
@@ -308,6 +309,15 @@ class RoundReport {
         at: Position(x: c.x, y: c.y), place: tr('roundReportNews:near', args: {'place': c.cityName}), lost: true);
   }
 
+  /// For a player whose Combat AI only defends: each city lost in the round says that the AI leaves it lost.
+  static List<ReportEntry> notRetakenNews(GameState before, GameState after, String me) => [
+        for (final c in after.events.captures)
+          if (c.victim == me && !before.events.captures.contains(c))
+            ReportEntry(ReportSection.underAttack, Icons.shield_outlined, HudStyle.bad,
+                tr('roundReportNews:notRetaken', args: {'city': c.cityName}),
+                at: Position(x: c.x, y: c.y), place: tr('roundReportNews:near', args: {'place': c.cityName})),
+      ];
+
   /// Promotions of my units in the round, and the era gift that waits for a
   /// choice. Only a display.
   static List<ReportEntry> rankNews(GameState before, GameState after, String me) {
@@ -350,7 +360,7 @@ class RoundReport {
     final era = EraRules.eraOf(after, me);
     if (era > EraRules.eraOf(before, me)) {
       out.add(ReportEntry(ReportSection.done, Icons.flag, HudStyle.gold,
-          tr('roundReportNews:eraReached', args: {'roman': EraRules.romanOf(era), 'name': EraRules.nameOf(era)})));
+          tr('roundReportNews:eraReached', args: {'roman': EraRules.romanOf(era), 'name': eraNameIn(null, era)})));
     }
     final got = <String>{
       for (final t in after.diplomacy.techTransfers)
@@ -365,7 +375,7 @@ class RoundReport {
         CatchUp.rival => 'roundReportNews:researchDoneRival',
         CatchUp.ally => 'roundReportNews:researchDoneAlly',
       };
-      out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, tr(key, args: {'tech': tech.name})));
+      out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, tr(key, args: {'tech': tech.nameIn(null)})));
     }
     // A hack on the player's research (stage 4): it began, or was renewed, since the round before.
     if (after.researchOf(me).hackedUntil > before.researchOf(me).hackedUntil) {
@@ -380,7 +390,7 @@ class RoundReport {
     }
     for (final t in after.diplomacy.techTransfers) {
       if (before.diplomacy.techTransfers.contains(t)) continue;
-      final tech = TechTree.standard.byId(t.techId)?.name ?? t.techId;
+      final tech = techNameIn(null, t.techId);
       if (t.to == me) {
         out.add(ReportEntry(ReportSection.done, Icons.swap_horiz, HudStyle.good,
             tr('roundReportNews:techTradedFrom', args: {'tech': tech, 'player': name(t.from)})));
@@ -545,7 +555,7 @@ class ReportChips extends StatelessWidget {
         chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
       if (r.hits > 0) chip(Icons.sports_martial_arts, context.t('roundReport:hits', count: r.hits), HudStyle.bad),
       if (r.losses > 0) chip(Icons.close, context.t('roundReport:lostChip', args: {'count': r.losses}), HudStyle.bad),
-      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', args: {'count': r.needs}), HudStyle.gold),
+      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', count: r.needs), HudStyle.gold),
     ]);
   }
 }

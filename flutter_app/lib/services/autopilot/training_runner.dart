@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_service.dart';
+import 'savings.dart';
 import 'training_settings.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// One planned training step of the next round, for the preview and the run.
 class TrainStep {
@@ -39,6 +41,9 @@ class TrainingRunner extends ChangeNotifier {
 
   /// "Stop all" of the hub.
   bool paused = false;
+
+  /// What saving areas above keep from the training (set by the hub).
+  Map<ResourceType, int> Function(GameState state, String me)? held;
 
   /// The autopilot conductor starts the turn (see the hub's money order).
   bool deferTurn = false;
@@ -187,12 +192,50 @@ class TrainingRunner extends ChangeNotifier {
     return out;
   }
 
+  /// The next unit the queues ask for, for saving up.
+  SavingTarget? savingTarget(GameState state, String me) {
+    if (!_enabled) return null;
+    final atWar = _atWar(state, me);
+    final cities = _cities(state, me);
+    for (final cityId in _lines.keys.toList()..sort()) {
+      if (ruleOf(cityId).when == TrainWhen.atWar && !atWar) continue;
+      for (final line in _lines[cityId]!) {
+        if (line.count <= 0 || (line.untilCities != null && cities >= line.untilCities!)) continue;
+        final trainer = trainerFor(state, me, cityId, line.type);
+        if (trainer == null || !ResearchRules.canTrain(state, me, line.type) || !_hasRoom(state, me, trainer, line.type)) {
+          continue;
+        }
+        return SavingTarget(
+            tr('savings:inCity', args: {'name': line.type.nameIn(null), 'city': CityArea.of(state).nameOf(cityId)}),
+            ResearchRules.trainingCost(state, me, trainer as UnitTrainer, line.type),
+            reserve: ruleOf(cityId).reserve);
+      }
+    }
+    return null;
+  }
+
+  /// Whether the unit could be trained if it were paid for: the other things the engine refuses (without trying it, which
+  /// would draw an id).
+  static bool _hasRoom(GameState state, String me, Building trainer, UnitType type) {
+    final spec = UnitSpecs.of(type);
+    if (spec.nuclearBlast && !ResearchRules.hasLandmark(state, me, BuildingType.manhattanProject)) return false;
+    if (trainer is MissileSilo && !TrainingRules.hasMissileCapacity(state, me)) return false;
+    return spec.domain != UnitDomain.water || NavalRules.spawnTile(state, trainer.position, me) != null;
+  }
+
+  static bool _atWar(GameState state, String me) =>
+      state.activePlayerIds.any((p) => p != me && state.diplomacy.status(me, p) == DiplomaticStatus.war);
+
+  static int _cities(GameState state, String me) =>
+      state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).length;
+
   /// What the next round would train: the steps in order, as far as the store
   /// (less the reserve) pays. The run and the window's preview use it.
   List<TrainStep> plan(GameState state, String me) {
     final stock = state.getPlayerResources(me);
-    final atWar = state.activePlayerIds.any((p) => p != me && state.diplomacy.status(me, p) == DiplomaticStatus.war);
-    final cities = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).length;
+    final atWar = _atWar(state, me);
+    final cities = _cities(state, me);
+    final kept = held?.call(state, me) ?? const <ResourceType, int>{};
     final steps = <TrainStep>[];
     final budget = <ResourceType, int>{};
     final ids = _lines.keys.toList()..sort();
@@ -201,7 +244,7 @@ class TrainingRunner extends ChangeNotifier {
       final rule = ruleOf(cityId);
       if (rule.when == TrainWhen.atWar && !atWar) continue;
       for (final t in ResourceType.values) {
-        budget[t] = stock.getAmount(t) - (stock.getAmount(t) * rule.reserve / 100).floor();
+        budget[t] = stock.getAmount(t) - (stock.getAmount(t) * rule.reserve / 100).floor() - (kept[t] ?? 0);
       }
       // Take away what earlier cities' steps already use.
       for (final s in steps) {
@@ -278,7 +321,7 @@ class TrainingRunner extends ChangeNotifier {
     last = [
       for (final e in trained.entries)
         tr('trainingRunner:line',
-            args: {'count': e.value, 'name': UnitFactory.createUnit(e.key, const Position(x: 0, y: 0), ownerID: '').spec.name})
+            args: {'count': e.value, 'name': e.key.nameIn(null)})
     ];
     _changed();
     if (last.isNotEmpty) {

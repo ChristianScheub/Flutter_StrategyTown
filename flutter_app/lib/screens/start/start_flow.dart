@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../services/save_game_service.dart';
 import '../game_screen.dart';
+import 'campaign_screen.dart';
 import 'load_game_screen.dart';
 import 'game_setup_screen.dart';
 import 'scenario_menu_screen.dart';
@@ -58,6 +59,25 @@ class StartFlow {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GameScreen(startSetup: setup)));
       return;
     }
+  }
+
+  /// The chapters and missions; the chosen one is briefed and started.
+  static Future<void> campaign(BuildContext context, WidgetRef ref) async {
+    final mission = await Navigator.of(context).push<Scenario>(MaterialPageRoute(builder: (_) => const CampaignScreen()));
+    if (mission == null || !context.mounted) return;
+    if (!await startMission(context, ref, mission) || !context.mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GameScreen()));
+  }
+
+  /// Puts the game of [mission] in place; false (and a message) when it cannot.
+  static Future<bool> startMission(BuildContext context, WidgetRef ref, Scenario mission) async {
+    final outcome = await ref.read(gameStarterProvider).start(mission, mission.setup.preset);
+    if (outcome is GameStarted) return true;
+    if (outcome is StartFailed) debugPrint('The mission could not be started: ${outcome.error}\n${outcome.trace}');
+    if (outcome is! StartBusy && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:scenarioNotStarted'))));
+    }
+    return false;
   }
 
   /// Loads the save with [key] and opens the game; false if it could not be loaded.

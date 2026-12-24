@@ -213,10 +213,8 @@ flowchart TB
 7. **Stars.** Read when the mission is won.
 8. **Hints.** A hint is a condition, a text key and an optional place. The app shows the first hint whose condition
    holds. Hints are not saved and can be switched off.
-9. **Unlocking.** A mission opens when the one before it in its chapter is won. The first mission of chapter 1 is
-   open; the first mission of chapter 2 opens when mission 6 is won (proposal), so a player who knows the basics is
-   not held back by the later lessons. The price: chapter 1 may still be unfinished, so each chapter card and each
-   chapter end has its own framing text (6.3).
+9. **No unlocking.** Every mission of every chapter can be started at any time. The order is a recommendation (the
+   lessons build on each other), so each chapter card and each chapter end has its own framing text (6.3).
 10. **Rounds.** "hold to round N" is a goal that holds from the start of round N. "hold N rounds" holds when N rounds
     have passed since the stage began and the thing to hold is still so. "by round N" as a star means the win comes
     before round N ends. "round N" in the column Defeat is a limit: the end of round N without a win is a defeat (a
@@ -239,7 +237,7 @@ meets its rival, the house of Varn.
 | 2 | Full Stores | upkeep, mine, city level, housing | village, little food | none | city level 3; food balance not negative | round 40 | nobody starved; 12 people (proposal) |
 | 3 | Smoke in the East | wall, tower, soldiers | town without army, a pass to the east | assault | hold to round 18 | city lost | no building lost; Marshal Ida survives (a commander) |
 | 4 | The Right Weapon | counters: pike, horse, bow | barracks, fixed stock | guards in three camps | beat camp 1; camp 2; camp 3 | no army and cannot train | lose at most 2 units; by round 15 |
-| 5 | The Scholars | library, university, research | grown town | assault (small) | research 4 technologies | last library lost | by round 35; two universities busy at the same time once |
+| 5 | The Scholars | library, university, research | grown town | assault (small) | research 8 technologies (4 were done within 7 rounds when built) | last library lost | by round 35; two universities busy at the same time once |
 | 6 | The Robbers' Keep | attack, ram, taking a tower | town with barracks | guards in a walled camp | the robbers no longer hold the keep | home city lost; round 40 | capture the keep instead of razing it; the ram survives |
 | 7 | Three Neighbours | diplomacy | own town between three, clearly stronger than the first neighbour | AI easy/turtle, AI easy/balanced, AI medium/rusher | ally with one neighbour; the strong one at peace | home city lost | an alliance by round 20; never declared war on anyone |
 | 8 | Across the Water | harbour, galley, exploring | coast town with library and harbour, two isles, fog, a ruin placed on the far isle | guards on the far isle | find the ruin; found a city on the far isle | no settler and cannot train | no ship lost; by round 30 |
@@ -303,7 +301,7 @@ siege engineering) and close everything later.
 
 ### 6.4 User interface and interaction
 
-Start screen gets "Campaign". Then: chapter cards, mission list (stars, locks), briefing (story, goals, star goals),
+Start screen gets "Campaign". Then: chapter cards, mission list (stars), briefing (story, goals, star goals),
 game. In the game a goal panel lists the stage's goals with a tick each, and one hint line below it. The end screen
 shows stars, "next mission" and "again". All texts by key: `campaign:<missionId>.title|brief|goal.<id>|hint.<id>`.
 Closed things are not offered (the UI asks `canBuild`/`canTrain`).

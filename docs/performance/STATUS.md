@@ -410,4 +410,27 @@ accepted commands were logged and replayed without any computer logic (checksums
   run): rounds 1-20 2.9 s, 1-40 10.9 s, 81-100 31.1 s, 101-120 45.2 s, 121-130 29.3 s: early goals met, late rounds 4 to
   8 times the goal. The former idle army session is finished and archived. In work: conceal and the path context (path
   session, pushed, checks running), unusually slow rounds over seeds 5-10 (AI speed session).
+- **23:46** Owner's rule from now on: work and merge on its own, without waiting; a speedup that changes how the computer
+  players act may be merged only when it is shown that they play as well or better (old against new over several seeds)
+  and that time is saved; otherwise results stay identical. PR 595 merged (stealth units are followed on from the last
+  four unit lists; same games; that function 4.0 -> 1.3 s of about 135 s on seed 4, the whole run within noise). The AI
+  speed session is finished and archived (no second unusually slow case over seeds 5-10). A fresh analysis session
+  (app side included) was started and has not reported yet.
+- **00:46** Engine session finished, nothing merged: route search is only 6-10 % of the late rounds (no route idea above
+  about 2 %, so no behaviour change built); a move command is mostly the copy of the unit list (11 s of 95 s, 260k moves),
+  and no other way of copying beats `sublist`. Analysis session: caches of the computer players keep old unit and building
+  lists alive (peak memory over 130 rounds 1046 -> 570 MB with them released, same checksum; being built), the app's game
+  recording grows to 94 MB of text (next). Main also has PR 606 now (computers stand together against a leader, the
+  owner's other work), so late-round times are not comparable with earlier ones.
+- **01:46** Merged, same games: PR 613 (computer players forget the lists of earlier turns; peak memory over 130 rounds
+  about 1075 -> 590 MB) and PR 616 (the app packs finished rounds of the recording; 89 -> 14.4 MB after 130 rounds, the
+  text unchanged; at autosave about 2.5 ms instead of about 125 ms on the main isolate; VM, not tried on a phone). Time:
+  no result-identical item of real size left (engine session finished and archived). In work: armies that march in stacks
+  decide once (behaviour change, to be merged only with old-against-new proof; about 10-15 % at most with moving a stack
+  in one step), and one small cache release. The 7 s goal for late rounds is not reachable with this many units by what
+  was measured so far.
+- **02:46** PR 621 (armies march as stacks; rounds 81-130 about 9 % faster, old against new 38:37 wins) is not merged yet:
+  conflict with main in a test, and the owner asked about towers, so losses to tower fire and towers and cities taken are
+  counted old against new first. Analysis session finished and archived. New session: the non-military modules of the
+  computer players (diplomacy, upgrade, training, economy), same or better play only.
 

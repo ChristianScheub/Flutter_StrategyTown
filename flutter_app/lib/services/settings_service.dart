@@ -60,6 +60,26 @@ class SettingsService {
         _setupKey(scenario), jsonEncode({...choice.setup.toJson(), if (choice.faction != null) 'faction': choice.faction}));
   }
 
+  static const _campaignKey = 'setting_campaign_stars';
+
+  /// The best stars of every mission that was won (mission id to 1..3).
+  static Future<Map<String, int>> loadCampaignStars() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      return {...(jsonDecode(prefs.getString(_campaignKey) ?? '{}') as Map<String, dynamic>).cast<String, int>()};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> saveMissionStars(String mission, int stars) async {
+    final all = await loadCampaignStars();
+    if ((all[mission] ?? 0) >= stars) return;
+    all[mission] = stars;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_campaignKey, jsonEncode(all));
+  }
+
   static const _eraStampKey = 'setting_era_stamp_seen';
 
   /// Whether the full-screen moment of a new era was shown before (the first

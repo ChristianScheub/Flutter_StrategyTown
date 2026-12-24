@@ -29,12 +29,12 @@ abstract final class CityBuilder {
       if (b.type == BuildingType.cityCenter) firstOf.putIfAbsent(b.ownerID, () => b.id);
     }
     int target(Building b) => firstOf[b.ownerID] == b.id ? presetOf(b.ownerID).capitalLevel : presetOf(b.ownerID).cityLevel;
-    GameState leveled(Set<String> small) => state.copyWith(buildings: [
+    GameState levelled(Set<String> small) => state.copyWith(buildings: [
           for (final b in state.buildings)
-            if (b.type == BuildingType.cityCenter) _leveled(b, small.contains(b.id) ? 2 : target(b)) else b,
+            if (b.type == BuildingType.cityCenter) leveled(b, small.contains(b.id) ? 2 : target(b)) else b,
         ]);
     // A city whose core has no room for its housing stays a village (level 2 needs no people).
-    final first = leveled(const {});
+    final first = levelled(const {});
     final small = <String>{};
     {
       final area = CityArea.of(first);
@@ -46,7 +46,7 @@ abstract final class CityBuilder {
         if (free < (firstOf[city.ownerID] == city.id ? preset.capitalHousing : preset.housing)) small.add(city.id);
       }
     }
-    state = small.isEmpty ? first : leveled(small);
+    state = small.isEmpty ? first : levelled(small);
     final area = CityArea.of(state);
     var map = state.map;
     final used = <Position>{for (final b in state.buildings) b.position};
@@ -56,7 +56,7 @@ abstract final class CityBuilder {
     void place(Building b, Tile t) {
       added.add(b);
       used.add(b.position);
-      changed.add(t.copyWith(hasBuilding: true));
+      changed.add((b.type == BuildingType.farm ? t.ploughed : t).copyWith(hasBuilding: true));
     }
 
     // The place of every city among its owner's, the capital first: what stands beside the housing goes to the first ones.
@@ -208,11 +208,11 @@ abstract final class CityBuilder {
       }
 
       // The mines on the stone and iron first (a farm must not take their tile), then the camps on wood
-      // (forest with wood before the bare), then the farms on grass without a resource or with food.
+      // (forest with wood before the bare), then the farms on fields, ploughing plain grass where needed.
       take(preset.mines, (t) => t.canBuildMine(), (p, t) => Mine.create(p, isIronMine: t.resourceType == ResourceType.iron, ownerID: city.ownerID));
       final onWood = take(preset.lumberCamps, (t) => t.canBuildLumberCamp() && t.resourceType == ResourceType.wood, (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
       take(preset.lumberCamps - onWood, (t) => t.canBuildLumberCamp(), (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
-      take(preset.farms, (t) => t.canBuildFarm() && (t.resourceType == null || t.resourceType == ResourceType.food), (p, t) => Farm.create(p, ownerID: city.ownerID));
+      take(preset.farms, (t) => t.canPlough, (p, t) => Farm.create(p, ownerID: city.ownerID));
     }
     if (added.isEmpty) return state;
     return state.copyWith(buildings: [...state.buildings, ...added], map: map.withTiles(changed));
@@ -266,7 +266,8 @@ abstract final class CityBuilder {
   /// The four tiles right next to a tile.
   static const List<(int, int)> _around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
-  static Building _leveled(Building b, int level) {
+  /// [b] upgraded to [level].
+  static Building leveled(Building b, int level) {
     var x = b;
     while (x.level < level) {
       x = x.upgrade();

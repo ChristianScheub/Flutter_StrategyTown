@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 
 import 'auto_order.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What happened to an order, for a short message to the player.
 enum AutoNoticeKind {
@@ -228,7 +229,7 @@ class AutoHarvestService {
     if (!resourcesOf(start).contains(resource)) {
       return UnitPlan(steps, notices, {unitId}, state);
     }
-    final name = start.spec.name;
+    final name = start.type.nameIn(null);
     if (!start.canAct || state.isEmbarked(unitId)) return UnitPlan(steps, notices, const {}, state);
     if (_enemyWithin(state, playerId, start.position, dangerRadius)) {
       notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoHarvestNotes:enemyStays', args: {'name': name})));
@@ -262,7 +263,7 @@ class AutoHarvestService {
                   target.full
                       ? tr('autoHarvestNotes:waitingEvery',
                           args: {'name': name, 'place': _place(resource), 'steps': searchRadii.last})
-                      : tr('autoHarvestNotes:waitingNone', args: {'name': name, 'resource': resource.name}),
+                      : tr('autoHarvestNotes:waitingNone', args: {'name': name, 'resource': resource.wordIn(null)}),
                   everyFieldTaken: target.full));
         }
         break;

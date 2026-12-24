@@ -7,6 +7,7 @@ import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'send_build.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Why a destination cannot be given to a unit.
 enum TravelRefusal {
@@ -254,7 +255,7 @@ class AutoTravelService {
     if (goal == null) return UnitPlan(steps, notices, const {}, state);
     if (unit == null || unit.ownerID != playerId) return UnitPlan(steps, notices, {unitId}, state);
     if (!state.isHumanPlayer(playerId)) return UnitPlan(steps, notices, const {}, state);
-    final name = unit.spec.name;
+    final name = unit.type.nameIn(null);
     // A changed border can invalidate construction even if passage remains
     // open. Drop the automated trip so its planner can choose another site.
     if (order.auto && order.build != null) {
@@ -341,7 +342,7 @@ class AutoTravelService {
       GameState state, String playerId, Unit unit, AutoOrder order, List<AutoStep> steps, List<AutoNotice> notices) {
     final goal = order.destination!;
     final type = order.build;
-    final name = unit.spec.name;
+    final name = unit.type.nameIn(null);
     final at = '(${goal.x}, ${goal.y})';
     if (type == null) {
       notices.add(AutoNotice(unit.id, AutoNoticeKind.arrived, tr('autoTravel:arrived', args: {'name': name, 'at': at})));

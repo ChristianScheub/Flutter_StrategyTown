@@ -1,3 +1,4 @@
+import '../../rules/objectives/objective_rules.dart';
 import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
@@ -101,7 +102,8 @@ class TurnService extends BaseGameService {
     final afterTowers = next;
     // For the event log only: the units that desert for want of food are told
     // as such, not as kills (the state is the same with or without the log).
-    final deserters = GameEventLog.enabled ? <String>{} : null;
+    final mission = state.scenario?.objectives != null;
+    final deserters = GameEventLog.enabled || mission ? <String>{} : null;
     UpkeepRules.deserterLog = deserters;
     try {
       next = next.nextTurn().withoutEliminatedAssets();
@@ -109,6 +111,7 @@ class TurnService extends BaseGameService {
       UpkeepRules.deserterLog = null;
     }
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)', starved: deserters);
+    if (mission) next = ObjectiveRules.endOfRound(state, next, starved: deserters!);
     // With fog of war every player remembers what it sees at the round's end.
     return withRoundStats(FogRules.endOfRound(next, round: state.turn), state.turn);
   }

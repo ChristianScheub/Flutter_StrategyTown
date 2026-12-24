@@ -1,0 +1,33 @@
+// Init script for the APK build in CI (release-android.yml copies it to ~/.gradle/init.d/).
+//
+// Maven Central answers GitHub's shared runners with "429 Too Many Requests", and the build then fails while Gradle
+// loads the plugins of Flutter's own Gradle build (flutter_tools/gradle). Google hosts a copy of Maven Central; ask
+// that one instead. An init script is needed because the Flutter build is not ours to edit.
+
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def useMirror = { repositories ->
+    repositories.configureEach {
+        if (it instanceof MavenArtifactRepository && it.url.toString().startsWith('https://repo.maven.apache.org/')) {
+            it.url = mirror
+        }
+    }
+}
+
+beforeSettings { settings ->
+    // Plugins: before the plugin portal, which sends what it does not host itself on to Maven Central. google() comes
+    // first, so that Android plugins are not looked for there either.
+    settings.pluginManagement.repositories {
+        google()
+        maven { url = mirror }
+        gradlePluginPortal()
+    }
+    useMirror(settings.pluginManagement.repositories)
+    useMirror(settings.dependencyResolutionManagement.repositories)
+}
+
+// mavenCentral() in the build files, ours and those of the Flutter plugins.
+allprojects {
+    useMirror(buildscript.repositories)
+    useMirror(repositories)
+}

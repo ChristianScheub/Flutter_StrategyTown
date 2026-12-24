@@ -1,9 +1,9 @@
 import 'package:game_core/game_core.dart';
 
-
 import 'auto_travel_service.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// "Send to…" for a builder unit, after the destination was tapped: the
 /// player still chooses what the unit builds there (or nothing) before it is
@@ -109,7 +109,7 @@ class SendBuild {
   }
 
   /// The name of [type] for the player.
-  static String nameOf(BuildingType type) => BuildingSpecs.of(type).name;
+  static String nameOf(BuildingType type) => type.nameIn(null);
 
   /// [name] with "a" or "an" in front.
   static String withArticle(String name) =>
@@ -129,7 +129,7 @@ class SendBuild {
   static String missingText(GameState state, String playerId, BuildingType type) {
     final parts = [
       for (final e in missing(state, playerId, type).entries)
-        tr('sendBuild:missingPart', args: {'amount': shortCost(e.value), 'resource': e.key.name})
+        tr('sendBuild:missingPart', args: {'amount': shortCost(e.value), 'resource': e.key.wordIn(null)})
     ];
     if (parts.isEmpty) return tr('sendBuild:nothing');
     if (parts.length == 1) return parts.first;

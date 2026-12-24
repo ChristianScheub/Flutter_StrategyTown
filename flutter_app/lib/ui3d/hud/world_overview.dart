@@ -14,6 +14,7 @@ import '../render/territory_view.dart';
 import '../render/world_picture.dart';
 import 'hud_style.dart';
 import 'faction_view.dart';
+import '../../l10n/engine_texts.dart';
 
 /// A city on the world overview.
 class OverviewCity {
@@ -338,7 +339,7 @@ class WorldOverview extends StatelessWidget {
         for (final t in WorldOverviewData.marchers)
           Text(
               context.t('worldOverview:aboutRounds',
-                  args: {'unit': UnitSpecs.of(t).name, 'rounds': _rounds(context, nearest.turnsFor(t))}),
+                  args: {'unit': t.nameIn(context), 'rounds': _rounds(context, nearest.turnsFor(t))}),
               style: style),
       ],
     ]);
@@ -532,7 +533,7 @@ class _MapViewState extends State<_MapView> {
       put(
           ValueKey('world-link-${l.to.id}'),
           '${context.t('worldOverview:linkLabel', args: {'owner': l.to.ownerName, 'tiles': WorldOverview._tiles(context, l.distance)})}\n'
-          '${[for (final t in WorldOverviewData.marchers) context.t('worldOverview:marchShort', args: {'unit': UnitSpecs.of(t).name, 'n': l.turnsFor(t)})].join(' · ')}',
+          '${[for (final t in WorldOverviewData.marchers) context.t('worldOverview:marchShort', args: {'unit': t.nameIn(context), 'n': l.turnsFor(t)})].join(' · ')}',
           p,
           11,
           WorldOverview._line,

@@ -3,6 +3,11 @@ import 'package:game_world/game_world.dart' show Maps;
 import '../agents/rule_based/ai_profile.dart';
 import '../models/game_rng.dart';
 import '../rules/era_rules.dart';
+import '../rules/research_rules.dart';
+import '../models/buildings/building.dart';
+import '../models/game/game_events.dart';
+import '../models/game/objective_state.dart';
+import '../models/map/tile.dart';
 import '../rules/start/settler_circle.dart';
 import '../models/game/game_state.dart';
 import '../models/game/diplomacy.dart';
@@ -26,6 +31,7 @@ import 'start/land_filler.dart';
 import 'start/player_ids.dart';
 import 'start/setup_options.dart';
 import 'start/start_iron.dart';
+import 'start/start_options.dart';
 import 'started_game.dart';
 
 /// The one entry that turns a resolved [StartPlan] into a game that is ready to be played (see [StartedGame]). Pure: it
@@ -43,6 +49,8 @@ abstract final class ScenarioStart {
   static StartedGame build(StartPlan plan, {required int worldSeed}) => switch (plan) {
         SitePlan() => _siteStart(plan, plan.start, worldSeed),
         CirclePlan() => _circleStart(plan, worldSeed),
+        // A mission is the same map at every start.
+        PlacedPlan() => _placedStart(plan, plan.start),
       };
 
   /// A generated world and one settler per player on a circle (the free game and the games of the tools).
@@ -156,7 +164,7 @@ abstract final class ScenarioStart {
     // alliances and wars of the scenario stand from the first round.
     for (final f in factions) {
       final era = profileOf(f).eraOrFirst;
-      if (era > 1) state = _seedResearch(state, playerOf[f.id]!, era);
+      if (era > 1) state = _seedResearch(state, playerOf[f.id]!, EraPresets.techsFor(era));
     }
     state = _relate(state, plan.scenario, playerOf);
 
@@ -181,13 +189,104 @@ abstract final class ScenarioStart {
     return StartedGame(state: state, profiles: profiles, focus: focus);
   }
 
-  /// [owner] knows the technologies of a start in [era] (see [EraPresets]); the free mastery levels of the era it starts in are
+  /// [owner] knows [techs] (for a start in an era: see [EraPresets]); the free mastery levels of the era it starts in are
   /// not given again at the end of the first round (`giftEra`). Only units without a fight value exist yet (the settlers), so
   /// there is nothing to shape: the units made later are shaped by `ResearchRules.shapeNewUnit` as ever.
-  static GameState _seedResearch(GameState state, String owner, int era) {
-    final seeded = state.copyWith(research: {...state.research, owner: PlayerResearch(completed: EraPresets.techsFor(era))});
+  static GameState _seedResearch(GameState state, String owner, Set<String> techs) {
+    final seeded = state.copyWith(research: {...state.research, owner: PlayerResearch(completed: techs)});
     final stands = EraRules.eraOf(seeded, owner);
     return seeded.copyWith(research: {...seeded.research, owner: seeded.researchOf(owner).copyWith(giftEra: stands)});
+  }
+
+  /// A sketched map with every building and unit of every side placed by hand.
+  static StartedGame _placedStart(PlacedPlan plan, PlacedStart start) {
+    final scenario = plan.scenario;
+    var state = GameState.empty().copyWith(map: TileMap.fixed(start.mapId, seed: start.worldSeed));
+
+    var players = state.playerManager;
+    final playerOf = <String, String>{}; // side id -> player id
+    final profiles = <String, AiProfile>{};
+    var human = 0, ai = 0;
+    for (final side in start.sides) {
+      final seat = side.seat;
+      final id = seat.isAi ? PlayerIds.ai(++ai) : (human++ == 0 ? humanId : throw StateError('${scenario.id}: one human side only'));
+      players = seat.isAi ? players.addAIPlayer(name: seat.name, id: id) : players.addHumanPlayer(name: seat.name, id: id);
+      playerOf[seat.id ?? id] = id;
+      final profile = seat.isAi ? AiSeat.resolve(seat.level, style: seat.style) : null;
+      if (profile != null) profiles[id] = profile;
+    }
+    state = AiSeat.recordIn(state.copyWith(playerManager: players), profiles);
+    state = state.switchToPlayer(humanId);
+
+    Position? focus;
+    final tags = <String, List<String>>{};
+    final seats = <String, SeatRole>{};
+    var i = 0;
+    for (final side in start.sides) {
+      final owner = playerOf.values.elementAt(i++);
+      if (side.role != null) seats[owner] = side.role!;
+      if (side.techs.isNotEmpty) {
+        if (!side.pieces.any((p) => p.building == BuildingType.library)) {
+          throw StateError('${scenario.id}: ${side.seat.name} has technologies but no library');
+        }
+        state = _seedResearch(state, owner, side.techs);
+      }
+      final stock = side.stock;
+      if (stock != null) {
+        final base = state.getPlayerResources(owner);
+        state = state.updatePlayerResources(
+            owner, ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: stock[t] ?? base.getAmount(t))}));
+      }
+      for (final piece in side.pieces) {
+        final at = piece.position;
+        final tile = state.map.getTile(at);
+        if (piece.building case final type?) {
+          if (tile.type == TileType.water || tile.hasBuilding) {
+            throw StateError('${scenario.id}: no ${type.name} can stand at ${piece.x},${piece.y}');
+          }
+          final building = CityBuilder.leveled(state.createBuilding(type, at, ownerID: owner), piece.level);
+          // A farm placed by hand on plain grass stands on a field, as every farm does.
+          final placed = (type == BuildingType.farm ? tile.ploughed : tile).copyWith(hasBuilding: true);
+          state = state.copyWith(map: state.map.withTile(placed), buildings: [...state.buildings, building]);
+        } else {
+          final made = UnitFactory.createUnit(piece.unit!, at, ownerID: owner, currentTurn: state.turn);
+          if (made.isNaval ? tile.type != TileType.water : !tile.isWalkable) {
+            throw StateError('${scenario.id}: no ${made.type.name} can stand at ${piece.x},${piece.y}');
+          }
+          final unit = ResearchRules.shapeNewUnit(state, owner, made);
+          state = state.copyWith(units: [...state.units, unit]);
+          if (piece.tag != null) (tags[piece.tag!] ??= []).add(unit.id);
+        }
+        if (owner == humanId) focus ??= at;
+      }
+    }
+    state = _relate(state, scenario, playerOf);
+
+    // The head start of the level, as in every game.
+    for (final e in profiles.entries) {
+      if (!e.value.handicap.isNone) state = AiHandicap.applyAtStart(state, e.key, e.value.handicap);
+    }
+
+    if (start.ruins.isNotEmpty) {
+      state = state.copyWith(
+          events: state.events.copyWith(sites: [
+        for (final (x, y) in start.ruins)
+          FindSite(id: 'ruin@$x,$y', kind: EventKind.find, player: humanId, x: x, y: y),
+      ]));
+    }
+
+    final objectives = scenario.objectives;
+    state = state.copyWith(
+      cameraPosition: focus ?? state.cameraPosition,
+      scenario: ScenarioState(
+        id: scenario.id,
+        factionOf: {for (final e in playerOf.entries) e.value: e.key},
+        seats: seats,
+        objectives: objectives == null ? null : ObjectiveState(side: humanId, stage: objectives.stages.first.id, tags: tags),
+      ),
+    );
+    state = SetupOptions.applyTo(state, StartOptions(fogOfWar: start.fogOfWar, researchVictory: false));
+    return StartedGame(state: state, profiles: profiles, focus: focus);
   }
 
   /// The start alliances and wars of [scenario], written for every pair of their members (wars first: a pair named in both an

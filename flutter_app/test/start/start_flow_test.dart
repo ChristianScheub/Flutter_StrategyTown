@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/ui3d/codex/codex_window.dart';
 import 'package:flutter_city_frontend/screens/start/load_game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_backdrop.dart';
@@ -62,12 +63,13 @@ void main() {
       });
     }
 
-    testWidgets('how to play and options open', (tester) async {
+    testWidgets('how to play opens the encyclopedia, options their dialog', (tester) async {
       useSize(tester, wide);
       await tester.pumpWidget(app(const StartScreen()));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('how-to-play')));
       await tester.pumpAndSettle();
+      expect(find.byType(CodexWindow), findsOneWidget, reason: 'the encyclopedia took the place of the popup');
       expect(find.text('How to play'), findsWidgets);
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();

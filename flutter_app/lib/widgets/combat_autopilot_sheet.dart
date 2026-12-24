@@ -5,9 +5,11 @@ import 'package:game_core/game_core.dart';
 
 import '../l10n/app_texts.dart';
 import '../services/autopilot/combat_provider.dart';
+import '../services/autopilot/combat_runner.dart';
 import '../services/autopilot/hub_provider.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/hud_window.dart';
+import '../l10n/engine_texts.dart';
 
 class CombatAutopilotSheet extends ConsumerStatefulWidget {
   const CombatAutopilotSheet({super.key});
@@ -35,56 +37,59 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
     String location(Unit u) => '${u.position.x}, ${u.position.y}';
     final shown = units
         .where(
-          (u) => '${u.spec.name} ${location(u)} ${u.id}'.toLowerCase().contains(
+          (u) => '${u.type.nameIn(context)} ${location(u)} ${u.id}'.toLowerCase().contains(
             query,
           ),
         )
         .toList();
     final count = units.where((u) => runner.excluded(u.id)).length;
+    final stance = runner.stance;
+    final manual = stance == CombatStance.manual;
     return HudWindow(
       title: context.t('combatAutopilotSheet:title'),
       icon: Icons.shield_outlined,
       child: ListView.builder(
         key: const ValueKey('combatSheet'),
         padding: const EdgeInsets.all(14),
-        itemCount: shown.length + 1,
+        // Whoever moves the troops alone needs no button and no list of units kept back from the AI.
+        itemCount: manual ? 1 : shown.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SwitchListTile(
-                  key: const ValueKey('combatOn'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    context.t('combatAutopilotSheet:hardTactics'),
-                    style: TextStyle(color: HudStyle.text),
-                  ),
-                  subtitle: Text(
-                    context.t('combatAutopilotSheet:hardTacticsHelp'),
-                    style: TextStyle(color: HudStyle.muted),
-                  ),
-                  value: runner.enabled,
-                  onChanged: ready ? runner.enable : null,
-                ),
                 Text(
-                  context.t('combatAutopilotSheet:includes'),
-                  style: TextStyle(color: HudStyle.muted),
+                  context.t('combatAutopilotSheet:who'),
+                  style: const TextStyle(color: HudStyle.text, fontSize: 16),
                 ),
-                const SizedBox(height: 10),
-                FilledButton.icon(
-                  key: const ValueKey('combatRun'),
-                  onPressed: !paused && runner.enabled && ready
-                      ? () => runner.startTurn(me)
-                      : null,
-                  icon: const Icon(Icons.play_arrow),
-                  label: Text(context.t('combatAutopilotSheet:runNow')),
+                const SizedBox(height: 8),
+                HudSegments<CombatStance>(
+                  values: CombatStance.values,
+                  selected: stance,
+                  label: (v) => context.t('combatAutopilotSheet:stance.${v.name}'),
+                  keyOf: (v) => ValueKey('combatStance-${v.name}'),
+                  onChanged: ready ? runner.choose : null,
                 ),
-                if (paused || runner.report != null)
+                const SizedBox(height: 8),
+                Text(
+                  context.t('combatAutopilotSheet:stanceHelp.${stance.name}'),
+                  key: const ValueKey('combatStanceHelp'),
+                  style: const TextStyle(color: HudStyle.muted),
+                ),
+                HudHelp(text: '${context.t('combatAutopilotSheet:includes')}\n\n${context.t('combatAutopilotSheet:rules')}'),
+                if (!manual)
+                  FilledButton.icon(
+                    key: const ValueKey('combatRun'),
+                    onPressed: !paused && ready ? () => runner.startTurn(me) : null,
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(context.t('combatAutopilotSheet:runNow')),
+                  ),
+                if (!manual && (paused || runner.report != null))
                   Text(
                     paused ? context.t('combatAutopilotSheet:paused') : runner.report!,
                     style: const TextStyle(color: HudStyle.gold),
                   ),
+                if (!manual) ...[
                 const SizedBox(height: 16),
                 Text(
                   context.t('combatAutopilotSheet:keepManual', args: {'count': count, 'total': units.length}),
@@ -108,6 +113,7 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
                     onChanged: (s) =>
                         setState(() => query = s.trim().toLowerCase()),
                   ),
+                ],
               ],
             );
           }
@@ -116,11 +122,11 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
             key: ValueKey('combatExclude-${u.id}'),
             contentPadding: EdgeInsets.zero,
             title: Text(
-              '${u.spec.name} · ${location(u)}',
+              '${u.type.nameIn(context)} · ${location(u)}',
               style: const TextStyle(color: HudStyle.text),
             ),
             subtitle: Text(
-              context.t('combatAutopilotSheet:hp', args: {'current': u.currentHealth, 'max': u.maxHealth, 'id': u.id}),
+              context.t('combatAutopilotSheet:hp', args: {'current': u.currentHealth, 'max': u.maxHealth}),
               style: const TextStyle(color: HudStyle.muted),
             ),
             value: runner.excluded(u.id),

@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton, kTouchSlop;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
@@ -22,6 +23,7 @@ import '../../utils/amounts.dart';
 import '../input/map_keys.dart';
 import 'keys_window.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -473,7 +475,8 @@ class _GameHud3DState extends State<GameHud3D> {
                       key: const ValueKey('defenseView'),
                       icon: widget.defenseView ? Icons.shield : Icons.shield_outlined,
                       label: compact ? null : context.t('gameHud:defence'),
-                      tooltip: widget.defenseView ? context.t('gameHud:hideTowerReach') : context.t('gameHud:showTowerReach'),
+                      tooltip: HudStyle.withKey(
+                          context, widget.defenseView ? context.t('gameHud:hideTowerReach') : context.t('gameHud:showTowerReach'), 'T'),
                       on: widget.defenseView,
                       onTap: widget.onDefenseView,
                     ),
@@ -779,6 +782,8 @@ class _GameHud3DState extends State<GameHud3D> {
   VoidCallback? _door(HudDoor door, VoidCallback? action, HudDoor? active) {
     if (action == null) return null;
     return () {
+      // More on one of its pages: its door leads to the start of the window.
+      if (door == HudDoor.more && active == door && MoreWindow.backToStart()) return;
       _closePages();
       if (active != door) action();
     };
@@ -943,7 +948,7 @@ class _ResourceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = type.name[0].toUpperCase() + type.name.substring(1);
+    final name = type.nameIn(context);
     final delta = perRound;
     final deltaText = delta != null && delta != 0 ? (delta > 0 ? '+${shortAmount(delta)}' : '\u2212${shortAmount(-delta)}') : null;
     final deltaColor = (delta ?? 0) > 0 ? HudStyle.good : HudStyle.bad;
@@ -1074,8 +1079,10 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
     // they were cut off at its square bounds.
     final over = widget.over;
     final k = widget.size / 82;
-    final button = Tooltip(
-      message: over ? context.t('gameHud:resultsOfGame') : context.t('gameHud:endRound', args: {'turn': widget.turn}),
+    final button = HudTooltip(
+      message: over
+          ? context.t('gameHud:resultsOfGame')
+          : HudStyle.withKey(context, context.t('gameHud:endRound', args: {'turn': widget.turn}), 'Enter'),
       child: AnimatedBuilder(
         animation: _pulse,
         builder: (context, child) {
@@ -1174,39 +1181,52 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
         ),
       ),
     );
-    // The badge sits on the rim, inside the area that takes taps.
-    if (widget.idle == 0) return Padding(padding: const EdgeInsets.only(left: 8, top: 8), child: button);
+    // The badge sits on the rim, up and left of the button. Its area that takes taps ends at the rim: the whole circle
+    // ends the turn.
+    final placed = Padding(padding: const EdgeInsets.only(left: _left, top: _top, right: 8), child: button);
+    if (widget.idle == 0) return placed;
+    final radius = widget.size / 2;
+    final touch = HudStyle.isTouch(context) ? 'touch' : null;
     return Stack(children: [
-      Padding(padding: const EdgeInsets.only(left: 8, top: 8), child: button),
+      placed,
       Positioned(
         left: 0,
         top: 0,
-        child: Tooltip(
-          message: widget.needs
-              ? context.t('gameHud:needsYou', count: widget.idle)
-              : context.t(widget.onIdle != null ? 'gameHud:unitsNotMovedTap' : 'gameHud:unitsNotMoved', count: widget.idle),
-          child: GestureDetector(
-            key: Key(widget.needs ? 'needsYou' : 'idleUnits'),
-            onTap: widget.onIdle,
-            behavior: HitTestBehavior.opaque,
-            // A finger-sized area: the small badge and a margin toward the button.
-            child: Padding(
-              padding: const EdgeInsets.only(right: 10, bottom: 10),
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2A3546),
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: HudStyle.gold, width: 1.5),
-                  boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6)],
+        child: _OutsideCircle(
+          center: Offset(_left + radius, _top + radius),
+          radius: radius,
+          child: HudTooltip(
+            message: widget.needs
+                ? context.t('gameHud:needsYou', count: widget.idle, context: touch)
+                : widget.onIdle != null
+                    ? context.t('gameHud:unitsNotMovedTap', count: widget.idle, context: touch)
+                    : context.t('gameHud:unitsNotMoved', count: widget.idle),
+            child: GestureDetector(
+              key: Key(widget.needs ? 'needsYou' : 'idleUnits'),
+              onTap: widget.onIdle,
+              behavior: HitTestBehavior.opaque,
+              // A finger-sized area: the small badge and what is free of the button next to it.
+              child: SizedBox(
+                width: HudStyle.touch,
+                height: HudStyle.touch,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 30, minHeight: 30, maxHeight: 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2A3546),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: HudStyle.gold, width: 1.5),
+                      boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6)],
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(widget.needs ? Icons.priority_high : Icons.directions_walk, size: 13, color: HudStyle.gold),
+                      Text('${widget.idle}',
+                          style: const TextStyle(color: HudStyle.text, fontSize: 12, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
                 ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(widget.needs ? Icons.priority_high : Icons.directions_walk, size: 13, color: HudStyle.gold),
-                  Text('${widget.idle}',
-                      style: const TextStyle(color: HudStyle.text, fontSize: 12, fontWeight: FontWeight.w700)),
-                ]),
               ),
             ),
           ),
@@ -1214,6 +1234,38 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
       ),
     ]);
   }
+
+  /// How far the button stands from the corner the badge sits in: more to the side than down, the bar is only so high.
+  static const double _left = 18;
+  static const double _top = 10;
+}
+
+/// Lets taps and the mouse through to what lies below wherever they fall inside the circle of [radius] around
+/// [center] (in the child's own coordinates).
+class _OutsideCircle extends SingleChildRenderObjectWidget {
+  final Offset center;
+  final double radius;
+
+  const _OutsideCircle({required this.center, required this.radius, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderOutsideCircle(center, radius);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderOutsideCircle renderObject) => renderObject
+    ..center = center
+    ..radius = radius;
+}
+
+class _RenderOutsideCircle extends RenderProxyBox {
+  Offset center;
+  double radius;
+
+  _RenderOutsideCircle(this.center, this.radius);
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      (position - center).distance > radius && super.hitTest(result, position: position);
 }
 
 /// "Round 12 · Anna" sliding in under the top bar when a round or the

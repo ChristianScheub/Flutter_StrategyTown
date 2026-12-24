@@ -17,6 +17,10 @@ abstract final class Maps {
   static final Map<String, WorldSource> _builtIn = {europe: EuropeWorld.instance};
   static final RegionLayer _europeModern = buildEuropeModernLayer(europeModern, europe);
 
+  /// Adds a world made in code (the sketched maps of the missions); from then on it counts as built in, so nothing
+  /// is loaded for it.
+  static void register(String mapId, WorldSource world) => _builtIn[mapId] = world;
+
   /// Whether [mapId] names a built-in map.
   static bool isBuiltIn(String mapId) => _builtIn.containsKey(mapId);
 

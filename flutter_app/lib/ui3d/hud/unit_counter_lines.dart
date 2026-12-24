@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The role of a unit and what the counter table says of it (arsenal concept, 6.4 "Unit panel", stage 1): a badge with the role
 /// ("Role: Pikeman"), "Strong against" with the roles and the factor of one strike, "Weak against" the same, and what an aircraft
@@ -33,7 +34,10 @@ class UnitCounterLines extends StatelessWidget {
     Widget line(Key key, String head, List<CounterEntry> entries, Color tone) => Text.rich(
           TextSpan(children: [
             TextSpan(text: '$head: ', style: TextStyle(color: tone, fontWeight: FontWeight.w700)),
-            TextSpan(text: entries.map((e) => e.text).join(', ')),
+            TextSpan(
+              text: entries
+                  .map((e) => context.t('unitCounterLines:entry', args: {'role': e.role.nameIn(context), 'factor': factorText(e.factor)}))
+                  .join(', ')),
           ]),
           key: key,
           style: TextStyle(color: color, fontSize: size, height: 1.25),
@@ -42,16 +46,16 @@ class UnitCounterLines extends StatelessWidget {
       Text.rich(
         TextSpan(children: [
           const WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(Icons.shield_outlined, size: 13, color: HudStyle.gold)),
-          TextSpan(text: context.t('unitCounterLines:role', args: {'role': info.roleLabel}), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
+          TextSpan(text: context.t('unitCounterLines:role', args: {'role': info.role.nameIn(context)}), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
           if (info.hitsAir) TextSpan(text: context.t('unitCounterLines:shootsAir')),
         ]),
         key: const ValueKey('unitRole'),
         style: TextStyle(color: color, fontSize: size, height: 1.25),
       ),
       if (spec.successor != null)
-        Text(context.t('unitCounterLines:successor', args: {'name': UnitSpecs.of(spec.successor!).name}), style: TextStyle(color: color, fontSize: size)),
+        Text(context.t('unitCounterLines:successor', args: {'name': spec.successor!.nameIn(context)}), style: TextStyle(color: color, fontSize: size)),
       if (previous != null)
-        Text(context.t('unitCounterLines:replaces', args: {'name': UnitSpecs.of(previous).name}), style: TextStyle(color: color, fontSize: size)),
+        Text(context.t('unitCounterLines:replaces', args: {'name': previous.nameIn(context)}), style: TextStyle(color: color, fontSize: size)),
       if (spec.role == CombatRole.gas)
         Text(context.t('unitCounterLines:gasOnly'), style: TextStyle(color: color, fontSize: size)),
       if (info.strongAgainst.isNotEmpty) line(const ValueKey('strongAgainst'), context.t('unitCounterLines:strong'), info.strongAgainst, HudStyle.good),

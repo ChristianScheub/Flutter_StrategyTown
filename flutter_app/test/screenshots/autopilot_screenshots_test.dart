@@ -13,6 +13,8 @@ import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/mode_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/architect_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/architect_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/combat_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/combat_runner.dart';
 import 'package:flutter_city_frontend/services/autopilot/research_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/research_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/training_provider.dart';
@@ -218,6 +220,71 @@ void main() {
       await shoot(tester, '08-worker-chip-$label');
     });
   }
+
+  // Saving up in the money order, and who commands the troops.
+  for (final (label, size) in all) {
+    shotTest('save up $label', (tester) async {
+      final low = base.updatePlayerResources(
+          me, ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: 45)}));
+      final c = await open(tester, low, size: size, at: capital);
+      c.read(autoHarvestProvider).restoreWorkers({
+        'modes': {'lumberjack': 'harvest', 'farmer': 'harvest'},
+      });
+      c.read(researchAutopilotProvider).update(const ResearchSettings(enabled: true));
+      final city = low.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+      c.read(trainingAutopilotProvider)
+        ..add(city.id, UnitType.farmer, 3)
+        ..setEnabled(true);
+      final hub = c.read(autopilotHubProvider);
+      hub.update(hub.settings.withSaving(AutopilotArea.research, true));
+      await openMenuTo(tester, 'hub');
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('hubOrder-repair')), 120,
+          scrollable: find.descendant(of: find.byKey(const ValueKey('autopilotHub')), matching: find.byType(Scrollable)).first);
+      await settle(tester, frames: 4);
+      await shoot(tester, '16-save-up-$label');
+    });
+
+    shotTest('combat stance $label', (tester) async {
+      final c = await open(tester, base, size: size, at: capital);
+      c.read(combatAutopilotProvider).choose(CombatStance.defend);
+      await openMenuTo(tester, 'combat');
+      await settle(tester, frames: 4);
+      await shoot(tester, '17-combat-stance-$label');
+    });
+  }
+
+  // The same on a narrow phone with large text, with two areas saving for the same resources.
+  shotTest('narrow large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final low = base.updatePlayerResources(
+        me, ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: 75)}));
+    final c = await open(tester, low, size: const Size(360, 800), at: capital);
+    c.read(researchAutopilotProvider).update(const ResearchSettings(enabled: true));
+    final city = low.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+    c.read(architectAutopilotProvider)
+      ..add(city.id, BuildingType.defensiveTower)
+      ..update(const ArchitectSettings(enabled: true, trainArchitect: false, reserve: 0));
+    c.read(trainingAutopilotProvider)
+      ..add(city.id, UnitType.farmer, 3)
+      ..setEnabled(true);
+    final hub = c.read(autopilotHubProvider);
+    hub.update(hub.settings.withSaving(AutopilotArea.research, true).withSaving(AutopilotArea.architects, true));
+    // The notices of the areas go away before the picture.
+    await settle(tester, frames: 80, realMs: 5);
+    await openMenuTo(tester, 'hub');
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('hubOrder-repair')), 120,
+        scrollable: find.descendant(of: find.byKey(const ValueKey('autopilotHub')), matching: find.byType(Scrollable)).first);
+    await settle(tester, frames: 4);
+    await shoot(tester, '16-save-up-narrow-large-text');
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('hubArea-combat')), -120,
+        scrollable: find.descendant(of: find.byKey(const ValueKey('autopilotHub')), matching: find.byType(Scrollable)).first);
+    await settle(tester, frames: 4);
+    c.read(combatAutopilotProvider).choose(CombatStance.defend);
+    await tester.tap(find.byKey(const ValueKey('hubArea-combat')));
+    await settle(tester, frames: 6);
+    await shoot(tester, '17-combat-stance-narrow-large-text');
+  });
 
   // The control modes: the hub in each mode, the chip, the digest of a round.
   for (final (label, size) in all) {

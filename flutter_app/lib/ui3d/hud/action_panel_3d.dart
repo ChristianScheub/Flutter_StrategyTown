@@ -27,13 +27,14 @@ import '../theme/ui3d_theme.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_labels.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// One thing the selection can do, worked out by asking the game's own rule
 /// on the current state (the rules return a new state and change nothing),
@@ -220,7 +221,7 @@ class ActionPanel3D extends StatefulWidget {
     final notHere = _why(ActionError.cannotBuildHere, context);
     if (builds.every((a) => short(a) || a.blocked == notHere) && builds.any(short)) {
       final a = builds.firstWhere(short);
-      final name = _pluralName(a.builds!);
+      final name = a.builds!.nameIn(context, count: 2);
       return a.actionsNeeded == 0
           ? _tr(context, 'actionCards:buildSoonAll', args: {'name': name})
           : _tr(context, 'actionCards:buildSoon', args: {'name': name, 'needed': a.actionsNeeded!});
@@ -235,7 +236,7 @@ class ActionPanel3D extends StatefulWidget {
             BuildingType.harbour => _tr(context, 'actionCards:harboursNeed'),
             BuildingType.cityCenter => _tr(context, 'actionCards:citiesNeed'),
             BuildingType.barracks => _tr(context, 'actionCards:barracksNeed'),
-            final t => _tr(context, 'actionCards:otherNeedGrass', args: {'name': _pluralName(t)}),
+            final t => _tr(context, 'actionCards:otherNeedGrass', args: {'name': t.nameIn(context, count: 2)}),
           }
         : _tr(context, 'actionCards:buildingsNeed');
     return _tr(context, 'actionCards:buildHint', args: {'need': need});
@@ -299,12 +300,6 @@ class ActionPanel3D extends StatefulWidget {
             _ => 'actionCards:landPassage',
           };
     return _tr(context, key, args: {'name': name});
-  }
-
-  /// The engine's name of [type] in the plural ("Defensive Towers"): the English plural, as the sentences need it.
-  static String _pluralName(BuildingType type) {
-    final name = BuildingSpecs.of(type).name;
-    return name.endsWith('s') ? name : '${name}s';
   }
 
   /// The actions for [selection], in the order they are shown.
@@ -399,7 +394,7 @@ class ActionPanel3D extends StatefulWidget {
         id: 'upgradeUnit',
         emoji: '⬆',
         art: ModelIcon.unit(next, size: 34),
-        label: _tr(context, 'actionCards:upgradeUnit', args: {'name': spec.name}),
+        label: _tr(context, 'actionCards:upgradeUnit', args: {'name': next.nameIn(context)}),
         cost: UnitUpgradeRules.price(unit.type, next),
         paid: true,
         help: _tr(context, 'actionCards:upgradeHelp', args: {
@@ -481,7 +476,7 @@ class ActionPanel3D extends StatefulWidget {
         emoji: spec.emoji,
         art: ModelIcon.building(type, size: 34),
         builds: type,
-        label: spec.name,
+        label: type.nameIn(context),
         cost: ResearchRules.buildCost(state, me, type),
         paid: true,
         blocked: away
@@ -573,7 +568,7 @@ class ActionPanel3D extends StatefulWidget {
     final tech = TechTree.standard.technologies.where((t) => t.unlocksUnits.contains(type)).firstOrNull;
     return tech == null
         ? _why(ActionError.notResearched, context)!
-        : _tr(context, 'actionCards:needsTech', args: {'tech': tech.name});
+        : _tr(context, 'actionCards:needsTech', args: {'tech': tech.nameIn(context)});
   }
 
   static List<PanelAction> _buildingActions(GameState state, Building b, ActionPanel3D cb, [BuildContext? context]) {
@@ -590,7 +585,7 @@ class ActionPanel3D extends StatefulWidget {
           id: 'train:${type.name}',
           emoji: spec.emoji,
           art: ModelIcon.unit(type, size: 34),
-          label: spec.name,
+          label: type.nameIn(context),
           cost: ResearchRules.trainingCost(state, me, trainer, type),
           paid: true,
           blocked: r.error == ActionError.notResearched ? _needsTechFor(type, context) : _why(r.error, context),
@@ -676,7 +671,7 @@ class ActionPanel3D extends StatefulWidget {
         cost: e == ActionError.isCapital ? const {} : CityArea.moveCapitalCost,
         paid: e != ActionError.isCapital,
         blocked: e == ActionError.capitalPause && since != null
-            ? _tr(context, 'actionCards:capitalAgain', args: {'rounds': CityArea.moveCapitalPause - (state.turn - since)})
+            ? _tr(context, 'actionCards:capitalAgain', count: CityArea.moveCapitalPause - (state.turn - since))
             : _why(e, context),
         onPressed: moveCapital,
       ));
@@ -873,6 +868,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                       : _ActionTile(
                       key: ValueKey(actions[i].id),
                       action: actions[i],
+                      stock: widget.gameState.getPlayerResources(widget.gameState.currentPlayerId),
                       big: big,
                       ghost: _ghostFor(actions[i]),
                       preview: widget.preview),
@@ -935,9 +931,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ? who.isEmpty
             ? context.t('actionPanel:nobodyHarvests')
             : context.t('actionPanel:bringToHarvest', args: {
-                'units': who.map((u) => UnitFactory.createUnit(u, tile.position, ownerID: '').spec.name).join(' or ')})
+                'units': who.map((u) => u.nameIn(context)).join(context.t('common:or'))})
         : (type == ResourceType.stone || type == ResourceType.iron) && tile.canBuildMine()
-            ? context.t('actionPanel:allTaken', args: {'resource': ResourceLook.name(type!)})
+            ? context.t('actionPanel:allTaken', args: {'resource': type!.wordIn(context)})
             : type == ResourceType.food && tile.type != TileType.water && tile.canBuildFarm()
                 ? context.t('actionPanel:fieldHarvested')
                 : tile.type == TileType.forest
@@ -972,7 +968,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(
               type != null && amount > 0
-                  ? '${_tileName(context, tile.type)} · ${ResourceLook.name(type)}'
+                  ? '${_tileName(context, tile.type)} · ${type.wordIn(context)}'
                   : tile.type == TileType.forest
                       ? context.t('actionPanel:forestWithoutWood')
                       : _tileName(context, tile.type),
@@ -1039,8 +1035,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final mine = (unit?.ownerID ?? building!.ownerID) == widget.gameState.currentPlayerId;
     final emoji = unit?.emoji ?? building!.emoji;
     // A city goes by its name.
-    final name = unit?.spec.name ??
-        (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.displayName);
+    final name = unit?.type.nameIn(context) ??
+        (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.type.nameIn(context));
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;
     final ring = mine ? HudStyle.own : HudStyle.bad;
@@ -1204,11 +1200,14 @@ class _ActionTile extends StatefulWidget {
   final PanelAction action;
   final bool big;
 
+  /// What the player has: a price is red only in the resources that are short.
+  final ResourcesCollection stock;
+
   /// The building to show on the map while pressed or hovered, and where.
   final PlacementGhost? ghost;
   final ValueNotifier<PlacementGhost?>? preview;
 
-  const _ActionTile({super.key, required this.action, required this.big, this.ghost, this.preview});
+  const _ActionTile({super.key, required this.action, required this.stock, required this.big, this.ghost, this.preview});
 
   @override
   State<_ActionTile> createState() => _ActionTileState();
@@ -1321,7 +1320,7 @@ class _ActionTileState extends State<_ActionTile> {
                               style: TextStyle(color: a.fix != null ? HudStyle.gold : HudStyle.bad, fontSize: 10)),
                         )
                       else if (a.paid)
-                        _Cost(cost: a.cost, short: a.blocked != null)
+                        _Cost(cost: a.cost, stock: widget.stock)
                       else
                         const SizedBox(height: 12),
                     ],
@@ -1416,9 +1415,9 @@ class _LevelBadge extends StatelessWidget {
 
 class _Cost extends StatelessWidget {
   final Map<ResourceType, int> cost;
-  final bool short;
+  final ResourcesCollection stock;
 
-  const _Cost({required this.cost, required this.short});
+  const _Cost({required this.cost, required this.stock});
 
   @override
   Widget build(BuildContext context) {
@@ -1427,13 +1426,14 @@ class _Cost extends StatelessWidget {
         if (e.value > 0) e
     ];
     if (parts.isEmpty) return Text(context.t('actionPanel:free'), style: const TextStyle(color: HudStyle.good, fontSize: 12));
-    final style = TextStyle(color: short ? const Color(0xFFF08A80) : const Color(0xFFC9D0DC), fontSize: 12);
+    TextStyle style(MapEntry<ResourceType, int> e) =>
+        TextStyle(color: stock.hasEnough(e.key, e.value) ? const Color(0xFFC9D0DC) : const Color(0xFFF08A80), fontSize: 12);
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < parts.length; i++) ...[
           if (i > 0) const SizedBox(width: 4),
-          Text(shortCost(parts[i].value), style: style),
+          Text(shortCost(parts[i].value), style: style(parts[i])),
           const SizedBox(width: 1),
           ResourceIcon(parts[i].key, size: 13),
         ],

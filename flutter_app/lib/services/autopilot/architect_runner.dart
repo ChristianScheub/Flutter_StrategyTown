@@ -7,7 +7,9 @@ import '../../ui3d/render/scene_painter.dart' show PlacementGhost, plannedGhosts
 import '../auto_harvest/auto_harvest_service.dart';
 import 'architect_settings.dart';
 import 'architect_sites.dart';
+import 'savings.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What a job of the plan is doing, for the list.
 enum JobState { queued, noArchitect, onTheWay, waitingForResources, noSite, blocked }
@@ -56,6 +58,41 @@ class ArchitectRunner extends ChangeNotifier {
 
   /// "Stop all" of the hub.
   bool paused = false;
+
+  /// What saving areas above keep from the architects (set by the hub).
+  Map<ResourceType, int> Function(GameState state, String me)? held;
+
+  /// The [BuildJob.source] of a building the goal "Research buildings" asked for. Saved with the job, so it stays
+  /// English; the planning window shows it in the app's language.
+  static const researchSource = 'Research buildings';
+
+  /// The next building the plans pay for: one an architect is on the way to, else the line that would be started next.
+  SavingTarget? savingTarget(GameState state, String me) {
+    if (!_settings.enabled) return null;
+    SavingTarget target(String cityId, BuildJob job) => SavingTarget(
+        tr('savings:inCity', args: {'name': job.type.nameIn(null), 'city': CityArea.of(state).nameOf(cityId)}),
+        ResearchRules.buildCost(state, me, job.type),
+        reserve: _settings.reserve);
+    for (final cityId in _plans.keys.toList()..sort()) {
+      for (final job in _plans[cityId]!) {
+        // A line that is built, or whose architect was taken over, is only cleared on the architects' next run.
+        final u = job.unitId;
+        if (u == null || GameState.unitById(state.units, u) == null || isHandsOff(u) || !hasOrder(u)) continue;
+        if (!_stands(state, me, job)) return target(cityId, job);
+      }
+    }
+    // With no architect and none to be trained, nothing is going to be built.
+    if (!_settings.trainArchitect && !state.units.any((u) => u.ownerID == me && u.type == UnitType.architect)) return null;
+    for (final (cityId, job) in _heads(state, me)) {
+      if (!ResearchRules.canBuild(state, me, job.type)) continue;
+      if (job.site == null || !ArchitectSites.allowed(state, me, job.type, job.site!)) continue;
+      return target(cityId, job);
+    }
+    return null;
+  }
+
+  static bool _stands(GameState state, String me, BuildJob job) =>
+      job.site != null && state.buildings.any((b) => b.ownerID == me && b.type == job.type && b.position == job.site);
 
   /// The autopilot conductor starts the turn (see the hub's money order).
   bool deferTurn = false;
@@ -199,7 +236,8 @@ class ArchitectRunner extends ChangeNotifier {
       final u = GameState.unitById(state.units, job.unitId!);
       if (u != null) {
         final cost = ResearchRules.buildCost(state, me, job.type);
-        return state.getPlayerResources(me).hasEnoughMultiple(cost) ? JobState.onTheWay : JobState.waitingForResources;
+        final free = Savings.without(state.getPlayerResources(me), held?.call(state, me) ?? const {});
+        return free.hasEnoughMultiple(cost) ? JobState.onTheWay : JobState.waitingForResources;
       }
     }
     if (!ResearchRules.canBuild(state, me, job.type)) return JobState.blocked;
@@ -265,11 +303,8 @@ class ArchitectRunner extends ChangeNotifier {
     for (final list in _plans.values) {
       final kept = <BuildJob>[];
       for (final j in list) {
-        final site = j.site;
-        final standing = site != null &&
-            state.buildings.any((b) => b.ownerID == me && b.type == j.type && b.position == site);
-        if (standing) {
-          lines.add(tr('architectRunner:built', args: {'name': BuildingSpecs.of(j.type).name}));
+        if (_stands(state, me, j)) {
+          lines.add(tr('architectRunner:built', args: {'name': j.type.nameIn(null)}));
           continue;
         }
         // An architect that is gone or was taken over no longer works on it.
@@ -296,7 +331,7 @@ class ArchitectRunner extends ChangeNotifier {
     int have(BuildingType t) => state.buildings.where((b) => b.ownerID == me && b.type == t).length;
     bool planned(BuildingType t) => _plans.values.any((l) => l.any((j) => j.type == t));
     if (have(BuildingType.library) < 3 && !planned(BuildingType.library) && ResearchRules.canBuild(state, me, BuildingType.library)) {
-      add(city, BuildingType.library, source: 'Research buildings');
+      add(city, BuildingType.library, source: researchSource);
     }
     final area = CityArea.of(state);
     for (final c in area.cities) {
@@ -307,7 +342,7 @@ class ArchitectRunner extends ChangeNotifier {
           here < cap &&
           !planned(BuildingType.university) &&
           ResearchRules.canBuild(state, me, BuildingType.university)) {
-        add(c.id, BuildingType.university, source: 'Research buildings');
+        add(c.id, BuildingType.university, source: researchSource);
         break;
       }
     }
@@ -328,26 +363,15 @@ class ArchitectRunner extends ChangeNotifier {
     final keep = {
       for (final t in ResourceType.values) t: (stock.getAmount(t) * _settings.reserve / 100).floor(),
     };
-    var budget = {for (final t in ResourceType.values) t: stock.getAmount(t) - keep[t]!};
+    final kept = held?.call(state, me) ?? const <ResourceType, int>{};
+    var budget = {for (final t in ResourceType.values) t: stock.getAmount(t) - keep[t]! - (kept[t] ?? 0)};
     final taken = <Position>{
       for (final l in _plans.values)
         for (final j in l)
           if (j.site != null) j.site!,
     };
     assignSitesFor(state, me, taken);
-    final atWar = state.activePlayerIds.any((p) => p != me && state.diplomacy.status(me, p) == DiplomaticStatus.war);
-    bool defence(BuildingType t) => t == BuildingType.defensiveTower || t == BuildingType.wall || t == BuildingType.flakTower;
-    // The heads of the plans: in war, defence first; then by city id.
-    final heads = <(String, BuildJob)>[
-      for (final e in _plans.entries)
-        if (!_settings.offCities.contains(e.key) && e.value.isNotEmpty) (e.key, e.value.first),
-    ]..sort((a, b) {
-        if (_settings.defenceFirst && atWar) {
-          final d = (defence(a.$2.type) ? 0 : 1).compareTo(defence(b.$2.type) ? 0 : 1);
-          if (d != 0) return d;
-        }
-        return a.$1.compareTo(b.$1);
-      });
+    final heads = _heads(state, me);
     final busy = <String>{
       for (final l in _plans.values)
         for (final j in l)
@@ -366,7 +390,7 @@ class ArchitectRunner extends ChangeNotifier {
       if (architect == null) {
         if (!hasIdle && _settings.trainArchitect && !trained) {
           final centre = state.buildings.where((b) => b.id == cityId).firstOrNull;
-          if (centre != null && dispatch(TrainUnit(me, centre.id, UnitType.architect)).ok) {
+          if (centre != null && _leavesHeld(me, centre, kept) && dispatch(TrainUnit(me, centre.id, UnitType.architect)).ok) {
             trained = true;
             lines.add(tr('architectRunner:trained'));
           }
@@ -379,8 +403,32 @@ class ArchitectRunner extends ChangeNotifier {
       for (final e in cost.entries) {
         budget[e.key] = (budget[e.key] ?? 0) - e.value;
       }
-      lines.add(tr('architectRunner:started', args: {'name': BuildingSpecs.of(job.type).name}));
+      lines.add(tr('architectRunner:started', args: {'name': job.type.nameIn(null)}));
     }
+  }
+
+  /// The first line of every city's plan that the architects work on: in war, defence first; then by city id.
+  List<(String, BuildJob)> _heads(GameState state, String me) {
+    final atWar = state.activePlayerIds.any((p) => p != me && state.diplomacy.status(me, p) == DiplomaticStatus.war);
+    bool defence(BuildingType t) => t == BuildingType.defensiveTower || t == BuildingType.wall || t == BuildingType.flakTower;
+    return [
+      for (final e in _plans.entries)
+        if (!_settings.offCities.contains(e.key) && e.value.isNotEmpty) (e.key, e.value.first),
+    ]..sort((a, b) {
+        if (_settings.defenceFirst && atWar) {
+          final d = (defence(a.$2.type) ? 0 : 1).compareTo(defence(b.$2.type) ? 0 : 1);
+          if (d != 0) return d;
+        }
+        return a.$1.compareTo(b.$1);
+      });
+  }
+
+  /// Whether training an architect at [centre] leaves what is saved up untouched.
+  bool _leavesHeld(String me, Building centre, Map<ResourceType, int> kept) {
+    if (kept.isEmpty || centre is! UnitTrainer) return true;
+    final state = read();
+    final cost = ResearchRules.trainingCost(state, me, centre as UnitTrainer, UnitType.architect);
+    return Savings.without(state.getPlayerResources(me), kept).hasEnoughMultiple(cost);
   }
 
   // Distinguish an unreachable job from a shortage of architects.

@@ -2,8 +2,14 @@ import 'package:game_world/game_world.dart' show RegionLayer;
 
 import '../agents/rule_based/ai_difficulty.dart';
 import '../agents/rule_based/ai_profile.dart';
+import '../models/buildings/building.dart';
 import '../models/game/game_setup.dart';
+import '../models/game/objective_state.dart';
+import '../models/map/position.dart';
+import '../models/resource/resource.dart';
+import '../models/units/unit.dart';
 import '../models/map/world_style.dart';
+import '../rules/objectives/objectives.dart';
 import 'city_count.dart';
 import 'faction.dart';
 import 'start/player_ids.dart';
@@ -12,6 +18,9 @@ import 'relations.dart';
 import 'setup_option.dart';
 import 'setup_policy.dart';
 import 'start/start_options.dart';
+
+part 'placed_start.dart';
+
 
 /// How a game starts: the first axis of a scenario. Sealed, so that every place that starts a game must say what it does
 /// for each kind.
@@ -65,7 +74,8 @@ final class Scenario {
       this.profile = const StartProfile(),
       this.alliances = const [],
       this.wars = const [],
-      this.allianceLimit});
+      this.allianceLimit,
+      this.objectives});
 
   /// The free game: a circle of settlers on a generated world. It is never in the catalog and never in a `ScenarioState`
   /// (a free game has no scenario), so its saves and checksums do not move.
@@ -100,6 +110,9 @@ final class Scenario {
   /// it; the AI's own logic never compares with it.
   final int? allianceLimit;
 
+  /// The goals of a mission (null: the game ends as the free game does).
+  final Objectives? objectives;
+
   /// What the player may choose of the set-up (see [SetupPolicy]); the free game and most scenarios leave it all free.
   final SetupPolicy setup;
 
@@ -108,6 +121,7 @@ final class Scenario {
   /// the map puts them, so there is no city spacing) and those the policy hides.
   Set<SetupOption> get hiddenOptions => {
         ...setup.hidden,
+        if (start is PlacedStart) ...SetupOption.values,
         if (start is SiteStart) ...const {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle, SetupOption.citySpacing},
       };
 
@@ -123,7 +137,7 @@ final class Scenario {
   /// The faction played when the set-up names none (or one that is not there); null for a start without factions.
   String? get defaultFaction => switch (start) {
         SiteStart s => s.defaultFaction,
-        CircleStart() => null,
+        CircleStart() || PlacedStart() => null,
       };
 
   /// What a start of this scenario does with the choices of [setup] (the AI level `setup.levels[0]`, the options; for the free
@@ -137,6 +151,7 @@ final class Scenario {
     return switch (start) {
       SiteStart() => SitePlan(scenario: this, factionId: faction, setup: enforced, defaultProfile: profile),
       CircleStart() => CirclePlan.free(enforced, defaultProfile: profile),
+      PlacedStart() => PlacedPlan(scenario: this, defaultProfile: profile),
     };
   }
 }

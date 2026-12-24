@@ -1,6 +1,7 @@
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/app_texts.dart';
@@ -13,6 +14,7 @@ import 'ui3d/widgets/game_3d_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppTexts.load();
+  Campaign.install();
   runApp(ProviderScope(overrides: appOverrides, child: const StrategyTown3DApp()));
 }
 

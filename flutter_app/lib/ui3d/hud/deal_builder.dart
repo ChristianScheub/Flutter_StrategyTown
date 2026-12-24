@@ -9,6 +9,7 @@ import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// "Make a deal": what you give and what you get, for how
 /// long, and what the other player would answer, with the numbers behind it.
@@ -160,7 +161,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         value: value,
         dropdownColor: HudStyle.panelSolid,
         itemHeight: 48,
-        items: [for (final t in ResourceType.values) DropdownMenuItem(value: t, child: Text(t.name))],
+        items: [for (final t in ResourceType.values) DropdownMenuItem(value: t, child: Text(t.wordIn(context)))],
         onChanged: (t) => setState(() => onChanged(t ?? value)),
       );
 
@@ -245,7 +246,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         _type('$k-type', type, (t) => give ? _giveType = t : _getType = t),
         _stepper(k, amount, _step(cap), cap, (v) => give ? _give = v : _get = v),
       ]),
-      _limit('$k-limit', context.t('dealBuilder:limitAtOnce', args: {'cap': cap, 'resource': type.name})),
+      _limit('$k-limit', context.t('dealBuilder:limitAtOnce', args: {'cap': cap, 'resource': type.wordIn(context)})),
     ]);
   }
 
@@ -297,7 +298,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     String? gain;
     if (terms.techGet != null && TechTree.standard.byId(terms.techGet!) != null && techReason == null) {
       final tech = TechTree.standard.byId(terms.techGet!)!;
-      gain = context.t('dealBuilder:gain', args: {'tech': tech.name, 'rounds': '${EraView.timeOf(state, widget.me, tech).now}'});
+      gain = context.t('dealBuilder:gain', args: {'tech': tech.nameIn(context), 'rounds': '${EraView.timeOf(state, widget.me, tech).now}'});
     }
 
     final terms1 = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -391,12 +392,12 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
             _type('tgive-type', _tradeGive, (t) => _tradeGive = t),
             _stepper('tgive', _tradeGiveAmount, _step(tradeGiveCap) ~/ 10, tradeGiveCap, (v) => _tradeGiveAmount = v, min: 1),
           ]),
-          _limit('tgive-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGiveCap, 'resource': _tradeGive.name})),
+          _limit('tgive-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGiveCap, 'resource': _tradeGive.wordIn(context)})),
           _row(context.t('dealBuilder:getEachRound'), [
             _type('tget-type', _tradeGet, (t) => _tradeGet = t),
             _stepper('tget', _tradeGetAmount, _step(tradeGetCap) ~/ 10, tradeGetCap, (v) => _tradeGetAmount = v, min: 1),
           ]),
-          _limit('tget-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGetCap, 'resource': _tradeGet.name})),
+          _limit('tget-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGetCap, 'resource': _tradeGet.wordIn(context)})),
         ],
         if (_trade || _sight || _guarantee) ...[
           _row(context.t('dealBuilder:runsFor'), [
@@ -453,13 +454,13 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
                             : context.t('dealBuilder:alreadyRunning')
                         : context.t('dealBuilder:rulesLimits', args: {
                             'giveCap': giveCap,
-                            'giveType': _giveType.name,
+                            'giveType': _giveType.wordIn(context),
                             'getCap': getCap,
-                            'getType': _getType.name,
+                            'getType': _getType.wordIn(context),
                             'tradeGiveCap': tradeGiveCap,
-                            'tradeGiveType': _tradeGive.name,
+                            'tradeGiveType': _tradeGive.wordIn(context),
                             'tradeGetCap': tradeGetCap,
-                            'tradeGetType': _tradeGet.name,
+                            'tradeGetType': _tradeGet.wordIn(context),
                             'minRounds': DealRules.minRounds,
                             'maxRounds': DealRules.maxRounds,
                           }),

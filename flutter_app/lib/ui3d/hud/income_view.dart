@@ -6,13 +6,13 @@ import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'model_icon.dart';
+import '../../l10n/engine_texts.dart';
 
 const _tabular = [FontFeature.tabularFigures()];
 
 /// "+12", "−3" or "±0" (an amount that rises, falls or stays).
 String signedAmount(int v) => v > 0 ? '+${shortAmount(v)}' : (v < 0 ? shortAmount(v) : '±0');
 
-String resourceTitle(ResourceType r) => '${r.name[0].toUpperCase()}${r.name.substring(1)}';
 
 Color _tone(int v) => v > 0 ? HudStyle.good : (v < 0 ? HudStyle.bad : HudStyle.muted);
 
@@ -231,7 +231,7 @@ Future<void> showIncomePopover(
                       ResourceIcon(type, size: 20),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text(resourceTitle(type),
+                        child: Text(type.nameIn(context),
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: HudStyle.gold, fontSize: 17, fontWeight: FontWeight.w800)),
                       ),
@@ -243,7 +243,7 @@ Future<void> showIncomePopover(
                     IncomeTable(
                       statement: statement,
                       nameOf: nameOf,
-                      emptyHint: context.t('income:emptyBuild', args: {'what': _hint(context, type), 'resource': type.name}),
+                      emptyHint: context.t('income:emptyBuild', args: {'what': _hint(context, type), 'resource': type.wordIn(context)}),
                     ),
                     const SizedBox(height: 10),
                     Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -277,4 +277,4 @@ String _hint(BuildContext context, ResourceType t) => switch (t) {
 
 /// The hint of the empty statement in the statistics.
 String incomeEmptyHint(ResourceType t, BuildContext context) =>
-    context.t('income:emptyBuild', args: {'what': _hint(context, t), 'resource': t.name});
+    context.t('income:emptyBuild', args: {'what': _hint(context, t), 'resource': t.wordIn(context)});

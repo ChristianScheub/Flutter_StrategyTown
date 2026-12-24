@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 
 import 'tech_tree_3d.dart' show TechStatus, TechTree3D;
+import '../../l10n/app_texts.dart';
 
 /// What the era and research screens show, worked out from the game state
 /// only (nothing here changes the game): the gate to the next era, the
@@ -58,8 +59,8 @@ abstract final class EraView {
   /// (a rival you see knows it) or "ally: -50%".
   static String? catchUpLabel(CatchUp c) => switch (c) {
         CatchUp.none => null,
-        CatchUp.rival => 'seen: −${(EraRules.rivalShare * 100).round()}%',
-        CatchUp.ally => 'ally: −${(EraRules.allyShare * 100).round()}%',
+        CatchUp.rival => tr('eraView:catchUpSeen', args: {'percent': (EraRules.rivalShare * 100).round()}),
+        CatchUp.ally => tr('eraView:catchUpAlly', args: {'percent': (EraRules.allyShare * 100).round()}),
       };
 
   /// The visible rivals that already know [techId], by name.

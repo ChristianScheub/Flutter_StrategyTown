@@ -5,6 +5,7 @@ import '../auto_harvest/auto_harvest_provider.dart';
 import '../auto_harvest/auto_harvest_save.dart';
 import '../auto_upgrade/auto_upgrade_provider.dart';
 import 'hub_settings.dart';
+import 'savings.dart';
 import 'architect_provider.dart';
 import 'repair_provider.dart';
 import 'research_provider.dart';
@@ -17,6 +18,9 @@ import 'training_provider.dart';
 class AutopilotHubState extends ChangeNotifier {
   HubSettings _settings = HubSettings.standard;
   void Function(bool paused)? onPaused;
+
+  /// What the saving areas keep back (set by the provider, which knows the areas).
+  late final Savings savings;
 
   HubSettings get settings => _settings;
   bool get paused => _settings.areasPaused;
@@ -59,6 +63,19 @@ final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
     rotation.paused = paused;
     combat.paused = paused;
   };
+  final savings = Savings(settings: () => hub.settings, targets: {
+    AutopilotArea.workers: harvest.savingTarget,
+    AutopilotArea.research: research.savingTarget,
+    AutopilotArea.architects: architects.savingTarget,
+    AutopilotArea.training: training.savingTarget,
+    AutopilotArea.upgrades: upgrade.savingTarget,
+  });
+  hub.savings = savings;
+  harvest.held = savings.heldFrom;
+  research.held = (state, me) => savings.heldFrom(AutopilotArea.research, state, me);
+  architects.held = (state, me) => savings.heldFrom(AutopilotArea.architects, state, me);
+  training.held = (state, me) => savings.heldFrom(AutopilotArea.training, state, me);
+  upgrade.held = (state, me) => savings.heldFrom(AutopilotArea.upgrades, state, me);
   AutoHarvestSave.hubToSave = () => hub.settings;
   // A game starts by hand: the areas rest until the player chooses Selective.
   hub.onPaused?.call(hub.settings.areasPaused);

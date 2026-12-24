@@ -6,12 +6,13 @@ import '../../l10n/app_texts.dart';
 import '../../l10n/engine_sentences.dart';
 import 'diplomacy_forecast.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the helpers below are also used without a widget, e.g. in tests).
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// "+8", "-46" (a real minus sign), "+0": a factor as a signed whole number.
 String signed(double v) {
@@ -163,7 +164,7 @@ class OpinionBar extends StatelessWidget {
 /// [giver] gives, [taker] gets.
 List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they', BuildContext? context}) {
   String bundle(Map<ResourceType, int> m) =>
-      [for (final e in m.entries) if (e.value > 0) '${e.value} ${e.key.name}'].join(', ');
+      [for (final e in m.entries) if (e.value > 0) '${e.value} ${e.key.wordIn(context)}'].join(', ');
   // 'You' and 'they' are the sentinels for the speaker and the other side; the
   // sentence shape depends on them, the words shown come from the translations.
   final giverIsYou = giver == 'You';
@@ -180,32 +181,35 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
     if (t.get.values.any((v) => v > 0))
       takerIsThey
           ? t_('termTheyPay', args: {'bundle': bundle(t.get)})
+          : takerIsYou
+          ? t_('termYouPay', args: {'bundle': bundle(t.get)})
           : t_('termNamePays', args: {'who': takerWho, 'bundle': bundle(t.get)}),
     if (t.hasTrade)
       t_('tradeLine', args: {
         'rounds': t.rounds,
         'giveFrom': giverIsYou ? t_('termYouGive') : t_('termNameGives', args: {'who': giver}),
         'giveAmt': t.tradeGiveAmount,
-        'giveRes': t.tradeGive!.name,
-        'getFrom': takerIsThey ? t_('termTheyGive') : t_('termNameGives', args: {'who': takerIsYou ? t_('youLower') : taker}),
+        'giveRes': t.tradeGive!.wordIn(context),
+        'getFrom': takerIsThey ? t_('termTheyGive') : takerIsYou ? t_('termYouGiveLower') : t_('termNameGives', args: {'who': taker}),
         'getAmt': t.tradeGetAmount,
-        'getRes': t.tradeGet!.name,
+        'getRes': t.tradeGet!.wordIn(context),
       }),
     if (t.techGive != null)
       giverIsYou
-          ? t_('termYouGiveTech', args: {'tech': _techName(t.techGive!)})
-          : t_('termNameGivesTech', args: {'who': giverWho, 'tech': _techName(t.techGive!)}),
+          ? t_('termYouGiveTech', args: {'tech': techNameIn(context, t.techGive!)})
+          : t_('termNameGivesTech', args: {'who': giverWho, 'tech': techNameIn(context, t.techGive!)}),
     if (t.techGet != null)
       takerIsThey
-          ? t_('termTheyGiveTech', args: {'tech': _techName(t.techGet!)})
-          : t_('termNameGivesTech', args: {'who': takerWho, 'tech': _techName(t.techGet!)}),
+          ? t_('termTheyGiveTech', args: {'tech': techNameIn(context, t.techGet!)})
+          : takerIsYou
+          ? t_('termYouGiveTech', args: {'tech': techNameIn(context, t.techGet!)})
+          : t_('termNameGivesTech', args: {'who': takerWho, 'tech': techNameIn(context, t.techGet!)}),
     if (t.sight) t_('termSight', args: {'rounds': t.rounds}),
     if (t.guarantee) t_('termGuarantee', args: {'rounds': t.rounds}),
     if (t.passage) t_('termPassage', args: {'rounds': t.rounds}),
   ];
 }
 
-String _techName(String id) => TechTree.standard.byId(id)?.name ?? id;
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 

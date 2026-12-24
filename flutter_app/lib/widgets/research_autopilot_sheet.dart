@@ -9,6 +9,7 @@ import '../services/autopilot/research_provider.dart';
 import '../services/autopilot/research_settings.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/hud_window.dart';
+import '../l10n/engine_texts.dart';
 
 /// The window of the research autopilot: what to research, how ties are
 /// broken, the era gift and mastery, and a preview of what comes next.
@@ -106,7 +107,7 @@ class ResearchAutopilotSheet extends ConsumerWidget {
                   DropdownMenuItem(
                       value: t.id,
                       child: Text(context.t('researchAutopilot:techEra',
-                          args: {'name': t.name, 'era': EraRules.romanOf(t.era)}))),
+                          args: {'name': t.nameIn(context), 'era': EraRules.romanOf(t.era)}))),
               ],
               onChanged: (id) => set(s.copyWith(techId: id)),
             ),
@@ -151,7 +152,7 @@ class ResearchAutopilotSheet extends ConsumerWidget {
                 Text(context.t('researchAutopilot:nextUp'),
                     style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 for (final p in next)
-                  Text('• ${p.tech.name} – ${p.reason}', style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+                  Text('• ${p.tech.nameIn(context)} – ${p.reason}', style: const TextStyle(color: HudStyle.text, fontSize: 13)),
               ],
             ]),
           ),

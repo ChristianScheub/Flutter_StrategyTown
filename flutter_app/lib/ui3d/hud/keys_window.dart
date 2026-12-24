@@ -119,7 +119,7 @@ class KeysWindow extends StatelessWidget {
               SizedBox(
                   width: 132,
                   child: Wrap(spacing: 4, runSpacing: 4, children: [
-                    for (final k in keys) _cap(k == 'Right click' ? context.t('keyCaps:rightClick') : k),
+                    for (final k in keys) _cap(_keyName(context, k)),
                   ])),
               const SizedBox(width: 10),
               Expanded(child: Text(context.t('keysWindow:$what'), style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
@@ -128,6 +128,14 @@ class KeysWindow extends StatelessWidget {
       ]);
 
   /// A key as it looks on a keyboard.
+  /// A key as it is written on its cap: letters and Esc as they are, the named ones in the app's language.
+  static String _keyName(BuildContext context, String key) => switch (key) {
+        'Right click' => context.t('keyCaps:rightClick'),
+        'Enter' => context.t('keyCaps:enter'),
+        'Space' => context.t('keyCaps:space'),
+        _ => key,
+      };
+
   Widget _cap(String label) => Container(
         constraints: const BoxConstraints(minWidth: 28, minHeight: 26),
         padding: const EdgeInsets.symmetric(horizontal: 7),

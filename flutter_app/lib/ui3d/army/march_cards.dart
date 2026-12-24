@@ -317,7 +317,7 @@ class NeedStrip extends StatelessWidget {
               style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           IconButton(
             key: const Key('needNext'),
-            tooltip: context.t('marchCards:next'),
+            tooltip: HudStyle.withKey(context, context.t('marchCards:next'), 'N'),
             onPressed: count > 1 ? onNext : null,
             icon: const Icon(Icons.chevron_right),
           ),

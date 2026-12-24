@@ -12,6 +12,7 @@ import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/fog_of_war.dart';
+import '../../rules/territory.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/type_counts.dart';
@@ -309,6 +310,13 @@ class AiView {
   /// The list each part (by kind of entry and key) was last filtered from,
   /// with the part.
   static final Map<(Type, String), _LastPart> _lastPart = {};
+
+  /// Forgets the lists the parts were last filtered from (called at the start
+  /// of each turn). An entry holds a whole list of units or buildings, and
+  /// with it what is kept per list (the territory, indexes): hundreds of
+  /// entries no later turn could follow from kept half a gigabyte alive late
+  /// in a large game. The parts are the same with or without them.
+  static void forgetLists() => _lastPart.clear();
 
   /// The part of [items] worked out from the part of the list it was last
   /// filtered from, when that list differs in a few entries only (a command
@@ -2203,6 +2211,32 @@ class AiView {
       _part(state.units, _keyed(_workerKeys, 'workers', me), (Unit u) => u.ownerID == me && !u.isCombatUnit);
 
   final Map<int, List<Unit>> _threats = {};
+
+  final Map<int, List<Unit>> _homeThreats = {};
+
+  /// The threats of "AI defends": enemy fighters in sight on my land, or within [radius] of my buildings or of my civilians
+  /// on my land. A spy or settler far from home does not count (with it the army marched to it), nor does a garrison that
+  /// stays in its own city or tower.
+  List<Unit> homeThreats(int radius) => _homeThreats[radius] ??= () {
+        final land = Territory.of(state);
+        final anchors = <Position>{
+          for (final b in myBuildings) b.position,
+          for (final u in _myWorkers)
+            if (land.claimedBy(me, u.position)) u.position,
+        };
+        final threats = <(int, Unit)>[];
+        for (final e in visibleEnemyUnits) {
+          if (!e.isCombatUnit) continue;
+          final p = e.position;
+          if (!land.claimedBy(me, p) &&
+              (CombatRules.hostileBuildingAt(state, me, p) != null || !anchors.any((a) => a.manhattanDistance(p) <= radius))) {
+            continue;
+          }
+          threats.add((_distToNearestOwn(p), e));
+        }
+        threats.sort((a, b) => a.$1.compareTo(b.$1));
+        return [for (final t in threats) t.$2];
+      }();
 
   List<Unit> _threatsNear(int radius) {
     final bs = myBuildings, ws = _myWorkers;

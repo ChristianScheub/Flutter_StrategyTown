@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'agent_session.dart';
 import 'erratic_agent.dart';
+import 'scripted/scripted_agents.dart';
 import 'player_agent.dart';
 import 'rule_based/ai_difficulty.dart';
 import 'rule_based/ai_profile.dart';
@@ -136,8 +137,10 @@ class TurnOrchestrator {
     for (var i = 0; i < ids.length; i++) {
       final id = ids[(start + i) % ids.length];
       final session = AgentSession(current, id);
+      // A scripted side of a mission has no memory: it is not kept among the agents.
+      final role = current.scenario?.seats[id];
       try {
-        _agents.putIfAbsent(id, () => _agentFactory(id)).playTurn(session);
+        (role != null ? scriptedAgentFor(role) : _agents.putIfAbsent(id, () => _agentFactory(id))).playTurn(session);
       } catch (e, st) {
         // A broken agent must never block the round for everyone else.
         agentErrors++;

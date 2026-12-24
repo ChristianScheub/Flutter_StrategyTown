@@ -103,6 +103,12 @@ extension _ArmyCommand on _GameScreenState {
               final overview = _armyOverview(state);
               void close() => Navigator.of(sheetContext).pop();
               return ArmyOverviewSheet(
+                onEndTurn: state.isCurrentPlayerHuman && !state.isGameOver && !ref.watch(turnRunningProvider)
+                    ? () {
+                        close();
+                        _endTurn(state);
+                      }
+                    : null,
                 ranks: state.isCurrentPlayerHuman ? VeteranRules.armyRanks(state, state.currentPlayerId) : null,
                 onMastery: () {
                   close();
@@ -174,10 +180,10 @@ extension _ArmyCommand on _GameScreenState {
                     context: _dialogContext,
                     builder: (c) => AlertDialog(
                       key: const ValueKey('guard-dialog'),
-                      title: Text(c.t('gameScreenArmy:guardTitle', args: {'name': unit.spec.name, 'city': cityName})),
+                      title: Text(c.t('gameScreenArmy:guardTitle', args: {'name': unit.type.nameIn(c), 'city': cityName})),
                       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(c.t('gameScreenArmy:guardBody', args: {
-                          'name': unit.spec.name,
+                          'name': unit.type.nameIn(c),
                           'distance': unit.position.manhattanDistance(need.focus),
                           'when': when,
                         })),
@@ -768,7 +774,7 @@ extension _ArmyCommand on _GameScreenState {
       goal: goal,
       turnsLeft: runner.marchRoute(state, group)?.turns,
       pace: kinds.length > 1 && pacer != null
-          ? context.t('gameScreenArmy:pace', count: pacer.maxActions, args: {'troop': troopName(pacer.type, 2)})
+          ? context.t('gameScreenArmy:pace', count: pacer.maxActions, args: {'troop': pacer.type.nameIn(context, count: 2)})
           : null,
       stopped: runner.stopOf(group)?.reason,
       onStop: () {

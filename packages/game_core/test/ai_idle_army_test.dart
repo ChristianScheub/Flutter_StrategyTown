@@ -107,6 +107,28 @@ void main() {
     });
   });
 
+  group('with a runaway to stand against (see coalition_test.dart)', () {
+    // c, on its island, has six cities to one of a and of b.
+    GameState behindTheLeader() {
+      final s = world(more: [for (var i = 0; i < 10; i++) soldier(island, 1, owner: 'c')]);
+      return s.copyWith(buildings: [
+        ...s.buildings,
+        for (final p in [pos(39, -1), pos(39, 1), pos(40, -1), pos(41, -1), pos(41, 1)])
+          Building.create(BuildingType.cityCenter, p, ownerID: 'c'),
+      ]);
+    }
+
+    test('the idle army is not sent against one who trails the same leader', () {
+      expect(afterTurn(behindTheLeader()), DiplomaticStatus.peace);
+    });
+
+    test('and is not refused a pact as the next one to be attacked', () {
+      final answer = DiplomacyModule.prognosis(behindTheLeader(), 'a', 'b', ProposalKind.pact,
+          profile: hard, memory: AiMemory()..standsAgainst = ('c', 45));
+      expect(answer.yes, isTrue, reason: answer.why);
+    });
+  });
+
   group('a war for the idle army', () {
     test('with no enemy in reach a clearly weaker neighbour is attacked', () {
       expect(afterTurn(world()), DiplomaticStatus.war);

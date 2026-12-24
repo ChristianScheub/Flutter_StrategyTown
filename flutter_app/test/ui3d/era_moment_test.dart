@@ -130,11 +130,11 @@ void main() {
     var done = 0;
     await tester.pumpWidget(MaterialApp(
       theme: HudStyle.theme(ThemeData()),
-      home: Scaffold(body: EraCoach(roman: 'III', onUnderstood: () => done++)),
+      home: Scaffold(body: EraCoach(era: 3, onUnderstood: () => done++)),
     ));
     await tester.pump(const Duration(seconds: 60));
     expect(find.byKey(const ValueKey('eraCoach')), findsOneWidget);
-    expect(find.textContaining('III is your era'), findsOneWidget);
+    expect(find.textContaining('Your era: Gunpowder Age (III). Your research runs next to it.'), findsOneWidget);
     expect(tester.getSize(find.byKey(const ValueKey('eraCoachDone'))).height, greaterThanOrEqualTo(HudStyle.touch));
     await tester.tap(find.byKey(const ValueKey('eraCoachDone')));
     expect(done, 1);

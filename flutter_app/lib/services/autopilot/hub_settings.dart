@@ -106,7 +106,15 @@ class HubSettings {
   /// The settings of the full mode.
   final FullSettings full;
 
-  const HubSettings({this.paused = false, this.order = defaultOrder, this.mode = ControlMode.manual, this.full = const FullSettings()});
+  /// The areas that save up: the price of their next purchase is kept from the areas below them.
+  final Set<AutopilotArea> saving;
+
+  const HubSettings(
+      {this.paused = false,
+      this.order = defaultOrder,
+      this.mode = ControlMode.manual,
+      this.full = const FullSettings(),
+      this.saving = const {}});
 
   /// Whether the areas rest: "Stop all", or a mode in which the player or the
   /// computer logic plays everything.
@@ -125,16 +133,40 @@ class HubSettings {
   /// (healing in the city is free); they always run first.
   static const Set<AutopilotArea> free = {AutopilotArea.rotation, AutopilotArea.combat};
 
+  /// The areas that spend money, so the ones that can save up (repairs cost nothing).
+  static const Set<AutopilotArea> paying = {
+    AutopilotArea.workers,
+    AutopilotArea.research,
+    AutopilotArea.architects,
+    AutopilotArea.training,
+    AutopilotArea.upgrades,
+  };
+
   static const HubSettings standard = HubSettings();
 
   /// Where [area] stands in the money order (0: first).
   int rankOf(AutopilotArea area) => order.indexOf(area);
 
-  HubSettings withPaused(bool value) => HubSettings(paused: value, order: order, mode: mode, full: full);
+  HubSettings _copy({bool? paused, List<AutopilotArea>? order, ControlMode? mode, FullSettings? full, Set<AutopilotArea>? saving}) =>
+      HubSettings(
+        paused: paused ?? this.paused,
+        order: order ?? this.order,
+        mode: mode ?? this.mode,
+        full: full ?? this.full,
+        saving: saving ?? this.saving,
+      );
 
-  HubSettings withMode(ControlMode value) => HubSettings(paused: paused, order: order, mode: value, full: full);
+  HubSettings withPaused(bool value) => _copy(paused: value);
 
-  HubSettings withFull(FullSettings value) => HubSettings(paused: paused, order: order, mode: mode, full: value);
+  HubSettings withMode(ControlMode value) => _copy(mode: value);
+
+  HubSettings withFull(FullSettings value) => _copy(full: value);
+
+  /// [area] saves up, or not. Areas that cost nothing never do.
+  HubSettings withSaving(AutopilotArea area, bool value) {
+    if (!paying.contains(area) || saving.contains(area) == value) return this;
+    return _copy(saving: value ? {...saving, area} : ({...saving}..remove(area)));
+  }
 
   /// Moves [area] one place up (-1) or down (+1); at the ends nothing changes.
   HubSettings moved(AutopilotArea area, int by) {
@@ -143,16 +175,18 @@ class HubSettings {
     if (from < 0 || to < 0 || to >= order.length) return this;
     final next = [...order]..removeAt(from);
     next.insert(to, area);
-    return HubSettings(paused: paused, order: next, mode: mode, full: full);
+    return _copy(order: next);
   }
 
-  bool get isDefault => !paused && _sameOrder(order, defaultOrder) && mode == ControlMode.manual && full == const FullSettings();
+  bool get isDefault =>
+      !paused && _sameOrder(order, defaultOrder) && mode == ControlMode.manual && full == const FullSettings() && saving.isEmpty;
 
   Map<String, dynamic> toJson() => {
         'paused': paused,
         'order': [for (final a in order) a.name],
         'mode': mode.name,
         'full': full.toJson(),
+        if (saving.isNotEmpty) 'saving': [for (final a in order) if (saving.contains(a)) a.name],
       };
 
   /// Reads what [toJson] gave; anything unreadable gives the standard.
@@ -173,7 +207,18 @@ class HubSettings {
     }
     // A save from before the modes keeps working as it did: areas by choice.
     final mode = ControlMode.values.where((m) => m.name == json['mode']).firstOrNull ?? ControlMode.selective;
-    return HubSettings(paused: json['paused'] == true, order: order, mode: mode, full: FullSettings.fromJson(json['full']));
+    final saved = json['saving'];
+    return HubSettings(
+      paused: json['paused'] == true,
+      order: order,
+      mode: mode,
+      full: FullSettings.fromJson(json['full']),
+      saving: {
+        if (saved is List)
+          for (final a in paying)
+            if (saved.contains(a.name)) a,
+      },
+    );
   }
 
   static bool _sameOrder(List<AutopilotArea> a, List<AutopilotArea> b) {
@@ -186,8 +231,14 @@ class HubSettings {
 
   @override
   bool operator ==(Object other) =>
-      other is HubSettings && other.paused == paused && _sameOrder(other.order, order) && other.mode == mode && other.full == full;
+      other is HubSettings &&
+      other.paused == paused &&
+      _sameOrder(other.order, order) &&
+      other.mode == mode &&
+      other.full == full &&
+      other.saving.length == saving.length &&
+      other.saving.containsAll(saving);
 
   @override
-  int get hashCode => Object.hash(paused, Object.hashAll(order), mode, full);
+  int get hashCode => Object.hash(paused, Object.hashAll(order), mode, full, Object.hashAllUnordered(saving));
 }

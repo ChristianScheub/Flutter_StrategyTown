@@ -1,6 +1,7 @@
 # Levels and styles
 
-Design: [../ai_levels.md](../ai_levels.md). All values: `lib/src/agents/rule_based/ai_levels.dart`.
+Every switch and its value per level: [../ai_levels.md](../ai_levels.md). The values themselves live in
+`lib/src/agents/rule_based/ai_levels.dart`.
 
 ## Measured gaps between levels (fog, share of the stronger level)
 
@@ -16,6 +17,12 @@ Design: [../ai_levels.md](../ai_levels.md). All values: `lib/src/agents/rule_bas
 Very hard has the head start plus one tile of sight; Medium has the head start without sight.
 Levers that do nothing measurable: coordination and tactics. Levers that work: the ambition
 packages (strategic army from 0.5; land grab, tower extras, keep up, war aims at 0.8) and the head start.
+
+## Coalition against the leader
+
+On for Hard, Very hard and the Adaptive AI (`AiProfile.coalitions`); switched off level by level in
+`ai_levels.dart`. All of it is the computer players' own play, in `diplomacy_module.dart`. Why and how:
+[the decision note](../decisions/2026-12-23-coalition-against-the-leader.md).
 
 ## Styles (doctrines)
 

@@ -6,6 +6,7 @@ import '../../l10n/app_texts.dart';
 import '../../l10n/engine_sentences.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Words and looks of the random events (kept in one place for the weather
 /// report, the decision window, the find dialog and the statistics).
@@ -129,7 +130,7 @@ abstract final class EventLook {
 
   /// A line of the history for the statistics.
   static String logText(GameState state, EventLogEntry e) {
-    String tech(String id) => TechTree.standard.byId(id)?.name ?? id;
+    String tech(String id) => techNameIn(null, id);
     switch (e.kind) {
       case EventKind.drought:
         if (e.phase == 'ended') return tr('weatherEventLog:droughtEnded');
@@ -184,7 +185,7 @@ abstract final class EventLook {
         return switch (e.phase) {
           'started' => tr('weatherEventLog:swordAppeared'),
           'taken' => tr('weatherEventLog:swordTaken'),
-          'dropped' => tr('weatherEventLog:swordDropped', args: {'rounds': e.amount}),
+          'dropped' => tr('weatherEventLog:swordDropped', count: e.amount),
           _ => tr('weatherEventLog:swordLost'),
         };
     }
@@ -547,13 +548,13 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
         title: Row(children: [
           const Icon(Icons.search, color: HudStyle.gold),
           const SizedBox(width: 8),
-          Expanded(child: Text(context.t('weatherReport:foundTech', args: {'name': tech.name, 'era': tech.era}))),
+          Expanded(child: Text(context.t('weatherReport:foundTech', args: {'name': tech.nameIn(context), 'era': tech.era}))),
         ]),
         content: SizedBox(
           width: 460,
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tech.description, style: const TextStyle(fontSize: 13.5)),
+              Text(tech.descriptionIn(context), style: const TextStyle(fontSize: 13.5)),
               const SizedBox(height: 12),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 column(context.t('weatherReport:neededBefore'), [
@@ -561,16 +562,16 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
                     Text(context.t('weatherReport:nothing'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
                   for (final r in needs)
                     done.contains(r)
-                        ? chip(tree.byId(r)?.name ?? r, HudStyle.good, icon: Icons.check)
-                        : chip(tree.byId(r)?.name ?? r, HudStyle.muted, dashed: true),
+                        ? chip(techNameIn(context, r), HudStyle.good, icon: Icons.check)
+                        : chip(techNameIn(context, r), HudStyle.muted, dashed: true),
                 ]),
                 const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
-                Padding(padding: const EdgeInsets.only(top: 14), child: chip(tech.name, HudStyle.gold, icon: Icons.star)),
+                Padding(padding: const EdgeInsets.only(top: 14), child: chip(tech.nameIn(context), HudStyle.gold, icon: Icons.star)),
                 const Padding(padding: EdgeInsets.only(top: 6, left: 6, right: 6), child: Icon(Icons.arrow_forward, color: HudStyle.muted)),
                 column(context.t('weatherReport:opensUp'), [
                   if (next.isEmpty)
                     Text(context.t('weatherReport:nothingYet'), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
-                  for (final t in next) chip(t.name, HudStyle.muted),
+                  for (final t in next) chip(t.nameIn(context), HudStyle.muted),
                 ]),
               ]),
               if (missing.isNotEmpty)
@@ -578,8 +579,8 @@ Future<void> showFindDialog(BuildContext context, GameState state, String me, Ev
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
                       context.t('weatherReport:gap', count: missing.length, args: {
-                        'names': missing.map((r) => tree.byId(r)?.name ?? r).join(', '),
-                        'tech': tech.name,
+                        'names': missing.map((r) => techNameIn(context, r)).join(', '),
+                        'tech': tech.nameIn(context),
                       }),
                       style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                 ),

@@ -10,6 +10,7 @@ import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Laying out a wall plan for an architect: a ring around a city, a line
 /// drawn on the map, or tiles tapped one by one. Shown in place of the
@@ -513,8 +514,8 @@ class WallPlanCard extends StatelessWidget {
         ? context.t('wallPlan:paused')
         : switch (hold?.$1) {
             PlanHold.resources => p.isDam
-                ? context.t('wallPlan:waitsResourcesDam', args: {'cost': _costText()})
-                : context.t('wallPlan:waitsResourcesWall', args: {'cost': _costText()}),
+                ? context.t('wallPlan:waitsResourcesDam', args: {'cost': _costText(context)})
+                : context.t('wallPlan:waitsResourcesWall', args: {'cost': _costText(context)}),
             PlanHold.noWay => p.isDam ? context.t('wallPlan:noWayDam') : context.t('wallPlan:noWayWall'),
             PlanHold.notResearched => p.isDam
                 ? context.t('wallPlan:notResearchedDam')
@@ -581,11 +582,11 @@ class WallPlanCard extends StatelessWidget {
     );
   }
 
-  String _costText() {
+  String _costText(BuildContext context) {
     final cost = WallPlanner.costOf(gameState, unit.ownerID, type: plan?.type ?? BuildingType.wall);
     return [
       for (final e in cost.entries)
-        if (e.value > 0) '${shortCost(e.value)} ${e.key.name}'
+        if (e.value > 0) '${shortCost(e.value)} ${e.key.wordIn(context)}'
     ].join(' + ');
   }
 }
