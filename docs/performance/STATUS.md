@@ -503,3 +503,8 @@ accepted commands were logged and replayed without any computer logic (checksums
   Growth: from rounds 31-50 to 111-130 the military turns grow far faster than the number of units (about 8 times at
   twice the units, one seed). Computer players: several mechanics are used by no level in the first trial games
   (upgrades, hacking, mines, submarines, carriers among them); work on it has begun.
+- **16:50** Merged: PR 688 (a new game and a load wait less: set-up about 550 -> 375 ms, first picture 150-300 ms
+  sooner; VM). In review: PR 691 (saves in files instead of the preferences: saving a late game with its recording
+  about 2 s instead of 8-15 s on the Linux VM; it moves the saved games, so it is checked for data loss first). Computer
+  players: PR 690 (a rich hard computer trains its strongest units) shows more cities and larger armies but not more
+  wins (61 against 63 in 62 paired games); it waits for a clean measurement and the step very hard against hard.
