@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show compute, debugPrint, kIsWeb;
 import 'package:game_core/game_core.dart';
 
+import '../storage/sliced_json.dart';
 import 'recording_codec.dart';
 
 /// A stretch of recording text that does not change any more, held as it is or, once [pack] is through, as gzip
@@ -66,13 +68,25 @@ class RecordingSession {
       part.pack();
     }
     _done.clear();
-    current = GameRecorder.start(state, notes: {'source': 'app', 'rulesVersion': rulesVersion});
+    final recorder = GameRecorder.start(state, notes: {'source': 'app', 'rulesVersion': rulesVersion}, deferState: true);
+    current = recorder;
+    unawaited(_writeStart(recorder, state));
+  }
+
+  /// Writes the start line of [recorder] in slices: in one go the whole state of a late game held up the first picture
+  /// of the game. (Who asks for the lines before it is through gets them at once, see [GameRecorder.completeStart].)
+  static Future<void> _writeStart(GameRecorder recorder, GameState state) async {
+    try {
+      recorder.completeStart(await encodeGameInSlices(state));
+    } catch (e) {
+      debugPrint('Error writing the start of the recording: $e');
+    }
   }
 
   /// Takes the lines recorded so far out of the running recorder and packs them, when they are many: a long game
   /// records hundreds of thousands of lines. To be called between rounds; the text stays the same.
   static Future<void> pack() async {
-    final lines = current?.lines;
+    final lines = current?.linesSoFar;
     if (kIsWeb || lines == null || lines.length < 2) return;
     var length = 0;
     for (var i = 1; i < lines.length; i++) {
@@ -133,7 +147,7 @@ class RecordingSession {
     }
     final now = current;
     if (now != null) {
-      n += now.lines.length - 1;
+      n += now.linesSoFar.length - 1;
       for (final chunk in _done) {
         n += chunk.lines;
       }
