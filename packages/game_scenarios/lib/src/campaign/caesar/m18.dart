@@ -66,11 +66,11 @@ final avaricum = mission(
         ])]))),
       ], triggers: [
         // A sally every third round, by turns from the north and the east gate, while that gate's tower stands.
-        for (var i = 0; i < 19; i++) _sally(i),
+        for (var i = 0; i < 23; i++) _sally(i),
       ]),
     ],
     defeat: const [Not(Units(min: 3))],
-    roundLimit: 60,
+    roundLimit: 70,
     stars: const [
       Goal('few', LostAtMost(4, units: {UnitType.legionary, UnitType.archer, UnitType.commander})),
       Goal('gate', AnyOf([Not(HeldPlace(16, 8, side: 'town')), Not(HeldPlace(20, 11, side: 'town'))])),

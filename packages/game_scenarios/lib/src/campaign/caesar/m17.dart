@@ -60,7 +60,7 @@ final winterCamp = mission(
       ]),
     ],
     defeat: const [Not(HeldPlace(25, 11, side: 'cicero'))],
-    roundLimit: 45,
+    roundLimit: 60,
     stars: const [Goal('walls', LostAtMost(3, buildings: {BuildingType.wall}, side: 'cicero')), Goal('fast', ByRound(20))],
     locks: antiquity,
     hints: const [Hint('paths', Not(RoundReached(5)))],

@@ -55,7 +55,7 @@ final sabis = mission(
       ]),
     ],
     defeat: const [Not(HeldPlace(7, 10))],
-    roundLimit: 50,
+    roundLimit: 60,
     stars: const [
       Goal('few', LostAtMost(3, units: {UnitType.legionary, UnitType.archer, UnitType.commander})),
       Goal('baggage', HeldPlace(4, 6)),

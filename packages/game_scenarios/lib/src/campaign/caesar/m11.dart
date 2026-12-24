@@ -48,7 +48,7 @@ final bibracte = mission(
       ]),
     ],
     defeat: const [Not(Units(types: {UnitType.farmer}, min: 3))],
-    roundLimit: 60,
+    roundLimit: 80,
     stars: const [Goal('all', LostAtMost(0, units: {UnitType.farmer})), Goal('fast', ByRound(26))],
     locks: antiquity,
     hints: const [Hint('road', Not(Units(types: {UnitType.farmer}, area: Area(9, 9, 22, 13))))],

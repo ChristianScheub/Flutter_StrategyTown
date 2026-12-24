@@ -51,7 +51,7 @@ final gergovia = mission(
       ]),
     ],
     defeat: const [Not(HeldPlace(4, 10)), Not(Units(min: 6))],
-    roundLimit: 55,
+    roundLimit: 60,
     stars: const [Goal('army', Units(min: 10)), Goal('commander', LostAtMost(0, units: {UnitType.commander}))],
     locks: antiquity,
     hints: const [Hint('ways', Not(HeldPlace(22, 10, side: 'heights')))],

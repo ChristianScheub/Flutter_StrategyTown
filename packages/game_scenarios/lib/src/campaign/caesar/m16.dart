@@ -58,7 +58,7 @@ final acrossTheOcean = mission(
       AllOf([Not(Units(types: {UnitType.galley})), Not(Units(area: Area(10, 1, 32, 20)))]),
       Not(Units(types: {UnitType.commander})),
     ],
-    roundLimit: 60,
+    roundLimit: 70,
     stars: const [Goal('ships', LostAtMost(0, units: {UnitType.galley})), Goal('friend', RelationIs('hills', DiplomaticStatus.alliance))],
     locks: antiquity,
     hints: const [Hint('envoy', Not(RelationIs('hills', DiplomaticStatus.alliance)))],

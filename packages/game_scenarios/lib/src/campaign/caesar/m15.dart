@@ -53,7 +53,7 @@ final rhineCrossing = mission(
       Stage('back', [Goal('home', AllOf([Units(min: 6, area: Area(1, 1, 11, 16)), Not(Units(area: Area(16, 1, 28, 16)))]))]),
     ],
     defeat: const [Not(Units(min: 6))],
-    roundLimit: 55,
+    roundLimit: 60,
     stars: const [Goal('legions', LostAtMost(0, units: {UnitType.legionary})), Goal('fast', ByRound(22))],
     locks: antiquity,
     hints: const [Hint('posts', Not(RoundReached(5)))],

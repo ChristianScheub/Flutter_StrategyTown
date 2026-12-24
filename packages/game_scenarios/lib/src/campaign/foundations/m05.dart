@@ -40,7 +40,7 @@ final scholars = mission(
       ]),
     ],
     defeat: [Not(Buildings(BuildingType.library))],
-    roundLimit: 60,
+    roundLimit: 120,
     stars: [Goal('fast', ByRound(35)), Goal('busy', Happened(Counter.twoUniversitiesBusy))],
     // The first hint that holds is shown: the warning comes before the lesson.
     hints: [Hint('north', AllOf([RoundReached(9), Not(RoundReached(16))])), Hint('library', Researched(0))],

@@ -54,7 +54,7 @@ final veneti = mission(
       ]),
     ],
     defeat: const [Not(Buildings(BuildingType.harbour)), Not(Units(types: {UnitType.galley}))],
-    roundLimit: 70,
+    roundLimit: 90,
     stars: const [Goal('ships', LostAtMost(1, units: {UnitType.galley})), Goal('fast', ByRound(32))],
     locks: antiquity,
     hints: const [Hint('inlets', Not(RoundReached(6)))],

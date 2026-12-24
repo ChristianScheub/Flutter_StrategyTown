@@ -66,7 +66,7 @@ final alesia = mission(
       ]),
     ],
     defeat: const [Not(HeldPlace(9, 12))],
-    roundLimit: 65,
+    roundLimit: 80,
     stars: const [Goal('walls', LostAtMost(0, buildings: {BuildingType.wall})), Goal('fast', ByRound(28))],
     locks: antiquity,
     hints: const [Hint('ring', AnyOf([Not(HeldPlace(18, 11)), Not(HeldPlace(18, 12))]))],
