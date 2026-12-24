@@ -633,14 +633,14 @@ class GameState extends Equatable {
     }
     if (last != null && last.$1.length == units.length) {
       final before = last.$1;
-      var same = true, changed = 0;
+      var same = true;
       final hint = ListChanges.between(before, units);
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
         final a = before[i], b = units[i];
         if (sameEntry(a, b)) continue;
-        if (++changed > 8 ||
-            a.ownerID != b.ownerID ||
+        // However many changed (a stack that moved): the same owner and kind place by place give the same owners.
+        if (a.ownerID != b.ownerID ||
             _isFighter(a) != _isFighter(b) ||
             (a.type == UnitType.settler) != (b.type == UnitType.settler)) {
           same = false;

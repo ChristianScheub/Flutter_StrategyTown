@@ -32,11 +32,14 @@ class GameSetupScreen extends StatefulWidget {
   /// the screen says it ends. Null from the start screen.
   final int? runningRound;
 
+  /// False when nothing was remembered yet: there is no "Last setup" to take, and the free game starts on "First game".
+  final bool hasLast;
+
   /// False when the player has no game yet and must answer: no Back, and the system's back does nothing.
   final bool cancellable;
 
   const GameSetupScreen(
-      {super.key, this.scenario = Scenario.free, required this.initial, this.initialFaction, this.runningRound, this.cancellable = true});
+      {super.key, this.scenario = Scenario.free, required this.initial, this.initialFaction, this.runningRound, this.cancellable = true, this.hasLast = true});
 
   /// The set-up of the last visit made fit for [scenario]: what it fixes has the preset's value, and a scenario with
   /// sites has one level that can be played (Easy when the one chosen earlier cannot).
@@ -56,7 +59,8 @@ class GameSetupScreen extends StatefulWidget {
   /// Asks how [scenario] should be played on this screen: what was chosen last time is the start, and what is chosen is
   /// remembered. Null when the player went back (or the context is gone).
   static Future<SetupChoice?> ask(BuildContext context, Scenario scenario, {int? runningRound, bool cancellable = true}) async {
-    final saved = await SettingsService.loadSetup(scenario);
+    final remembered = await SettingsService.savedSetup(scenario);
+    final saved = remembered ?? await SettingsService.loadSetup(scenario);
     if (!context.mounted) return null;
     final choice = await Navigator.of(context).push<SetupChoice>(MaterialPageRoute(
         builder: (_) => GameSetupScreen(
@@ -64,7 +68,8 @@ class GameSetupScreen extends StatefulWidget {
             initial: saved.setup,
             initialFaction: saved.faction,
             runningRound: runningRound,
-            cancellable: cancellable)));
+            cancellable: cancellable,
+            hasLast: remembered != null)));
     if (choice == null) return null;
     await SettingsService.saveSetup(scenario, choice);
     return choice;
@@ -102,6 +107,15 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     levels: ['hardRules', 'hardRules', 'mediumEnhanced', 'medium', 'easy', 'hard'],
     styles: [null, 'turtle', 'rusher', 'boomer', null, null],
   );
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.hasLast && widget.scenario == Scenario.free) {
+      _preset = 'first';
+      _draft(_setup.copyWith(levels: _first.levels, styles: _first.styles));
+    }
+  }
 
   /// The draft as the start will take it: what the scenario fixes has the preset's value, whatever the controls say.
   void _draft(GameSetup next) => _setup = GameSetupScreen.normalize(widget.scenario, next);
@@ -270,7 +284,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       Wrap(spacing: 8, runSpacing: 4, children: [
         _presetChip('first', context.t('setup:presetFirst'), _first),
         _presetChip('mixed', context.t('setup:presetMixed'), _mixed),
-        _presetChip('last', context.t('setup:presetLast'), widget.initial),
+        _presetChip('last', context.t('setup:presetLast'), widget.hasLast ? widget.initial : null),
         ChoiceChip(key: const ValueKey('preset-custom'), label: Text(context.t('setup:presetCustom')), selected: _preset == 'custom', onSelected: null),
       ]),
       const SizedBox(height: 10),
