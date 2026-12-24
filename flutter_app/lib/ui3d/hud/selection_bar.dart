@@ -21,6 +21,9 @@ class SelectionBar extends StatelessWidget {
   final List<Widget> Function(bool narrow) buttons;
   final VoidCallback onClose;
 
+  /// About how wide the [buttons] are, given whether the line is narrow.
+  final double Function(bool narrow)? buttonsWidth;
+
   const SelectionBar({
     super.key,
     this.portrait,
@@ -29,6 +32,7 @@ class SelectionBar extends StatelessWidget {
     this.middle,
     required this.buttons,
     required this.onClose,
+    this.buttonsWidth,
   });
 
   Widget _nameText(int lines) => Text(name,
@@ -49,31 +53,47 @@ class SelectionBar extends StatelessWidget {
             FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _nameText(1)),
           if (under != null) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: under),
         ]);
+        final close = IconButton(
+          key: const ValueKey('barClose'),
+          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
+          onPressed: onClose,
+          icon: const Icon(Icons.close),
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+        );
+        // What the buttons leave for the name: when it is too little, first the model goes, then the name gets the
+        // line above the buttons.
+        final room = box.maxWidth - 14 - (buttonsWidth?.call(narrow) ?? 150) - HudStyle.touch - 4;
+        final need = large ? 84.0 : 68.0;
+        final picture = portrait != null && !(middle != null && box.maxWidth < 640) && room - 46 >= need;
+        final stacked = middle == null && !picture && room < need;
         return Container(
           key: const ValueKey('selectionBar'),
           constraints: const BoxConstraints(minHeight: 56),
           decoration: HudStyle.box(color: HudStyle.panelSolid),
           padding: const EdgeInsets.fromLTRB(8, 4, 2, 4),
-          child: Row(children: [
-            if (portrait != null && !(narrow && (large || box.maxWidth < 370)) && !(middle != null && box.maxWidth < 640)) ...[portrait!, const SizedBox(width: 8)],
-            if (middle == null)
-              Expanded(child: title)
-            else ...[
-              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 110), child: title),
-              const SizedBox(width: 8),
-              Expanded(child: middle!),
-            ],
-            const SizedBox(width: 4),
-            ...buttons(narrow),
-            IconButton(
-              key: const ValueKey('barClose'),
-              tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
-              onPressed: onClose,
-              icon: const Icon(Icons.close),
-              padding: EdgeInsets.zero,
-              style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-            ),
-          ]),
+          child: stacked
+              ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    if (portrait != null) ...[portrait!, const SizedBox(width: 8)],
+                    Expanded(child: title),
+                    close,
+                  ]),
+                  Row(mainAxisAlignment: MainAxisAlignment.end, children: [...buttons(narrow), const SizedBox(width: 6)]),
+                ])
+              : Row(children: [
+                  if (picture) ...[portrait!, const SizedBox(width: 8)],
+                  if (middle == null)
+                    Expanded(child: title)
+                  else ...[
+                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 110), child: title),
+                    const SizedBox(width: 8),
+                    Expanded(child: middle!),
+                  ],
+                  const SizedBox(width: 4),
+                  ...buttons(narrow),
+                  close,
+                ]),
         );
       });
 }

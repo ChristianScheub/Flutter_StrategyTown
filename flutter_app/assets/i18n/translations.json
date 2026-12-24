@@ -3691,6 +3691,7 @@
       "targets": "{{count}} target",
       "targets_plural": "{{count}} targets",
       "outcomeLeft": "Attacked: {{name}} has {{health}} of {{max}} left.",
+      "outcomeCaptured": "Attacked: {{name}} is yours now.",
       "outcomeGone": "{{name}} is gone.",
       "noActions": "No actions left.",
       "why": "Why?",

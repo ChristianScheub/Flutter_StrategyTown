@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,15 +21,19 @@ const foeAt = Position(x: 12, y: 12);
 const barracksAt = Position(x: 13, y: 9);
 
 void main() {
-  GameState start({int foes = 1}) => world(testMap(size: 24), [
-        unitAt(UnitType.soldierTroop, soldierAt.x, soldierAt.y, id: 'a'),
-        unitAt(UnitType.soldierTroop, foeAt.x, foeAt.y, owner: 'ai_player', id: 'foe'),
-        if (foes > 1) unitAt(UnitType.soldierTroop, soldierAt.x, soldierAt.y + 1, owner: 'ai_player', id: 'foe2'),
-      ], buildings: [
-        Building.create(BuildingType.cityCenter, const Position(x: 10, y: 10), ownerID: 'player'),
-        Building.create(BuildingType.barracks, barracksAt, ownerID: 'player').copyWith(id: 'barracks'),
-      ], war: true)
-          .copyWith(cameraPosition: soldierAt);
+  GameState start({int foes = 1}) => world(
+    testMap(size: 24),
+    [
+      unitAt(UnitType.soldierTroop, soldierAt.x, soldierAt.y, id: 'a'),
+      unitAt(UnitType.soldierTroop, foeAt.x, foeAt.y, owner: 'ai_player', id: 'foe'),
+      if (foes > 1) unitAt(UnitType.soldierTroop, soldierAt.x, soldierAt.y + 1, owner: 'ai_player', id: 'foe2'),
+    ],
+    buildings: [
+      Building.create(BuildingType.cityCenter, const Position(x: 10, y: 10), ownerID: 'player'),
+      Building.create(BuildingType.barracks, barracksAt, ownerID: 'player').copyWith(id: 'barracks'),
+    ],
+    war: true,
+  ).copyWith(cameraPosition: soldierAt);
 
   Future<void> frames(WidgetTester tester, [int n = 10]) async {
     for (var i = 0; i < n; i++) {
@@ -47,8 +52,12 @@ void main() {
   ]) {
     Future<ProviderContainer> open(WidgetTester tester, {int foes = 1}) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      SharedPreferences.setMockInitialValues(
-          {'setting_coach_slot': true, 'setting_coach_rank': true, 'setting_coach_victory': true, 'setting_era_coach_seen': true});
+      SharedPreferences.setMockInitialValues({
+        'setting_coach_slot': true,
+        'setting_coach_rank': true,
+        'setting_coach_victory': true,
+        'setting_era_coach_seen': true,
+      });
       final c = ProviderContainer();
       addTearDown(c.dispose);
       c.read(gameStateProvider.notifier).loadGameState(start(foes: foes));
@@ -57,8 +66,12 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await tester.pumpWidget(UncontrolledProviderScope(
-          container: c, child: MaterialApp(theme: AppTheme.lightTheme, home: const GameScreen())));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(theme: AppTheme.lightTheme, home: const GameScreen()),
+        ),
+      );
       await frames(tester, 20);
       for (var i = 0; i < 3 && find.text('Understood').evaluate().isNotEmpty; i++) {
         await tester.tap(find.text('Understood').first);
@@ -102,7 +115,13 @@ void main() {
       expectStacked(tester);
 
       await tap(tester, chip);
+      await frames(tester, 10);
       expect(find.byKey(card), findsOneWidget);
+      // Neither the unit nor its target lies under the card.
+      final map = c.read(gameMapControllerProvider)!;
+      for (final tile in [soldierAt, foeAt]) {
+        expect(tester.getRect(find.byKey(card)).inflate(12).contains(map.screenOf!(tile)!), isFalse, reason: '$tile');
+      }
       expect(tester.getSize(find.byKey(const ValueKey('attackButton'))).height, greaterThanOrEqualTo(44));
       expectStacked(tester);
       // The close button is in a corner of the card, not on "Attack".
@@ -130,8 +149,9 @@ void main() {
       await done(tester);
     });
 
-    testWidgets('a tap on the enemy opens its card, a second one looks at it; the attack says what it did ($label)',
-        (tester) async {
+    testWidgets('a tap on the enemy opens its card, a second one does not attack; the button does ($label)', (
+      tester,
+    ) async {
       final c = await open(tester);
       c.read(gameControllerProvider).selectUnit('a');
       await frames(tester);
@@ -145,10 +165,54 @@ void main() {
       expectStacked(tester);
 
       final before = GameState.unitById(c.read(gameStateProvider).units, 'foe')!.currentHealth;
+      map.flyToView!(foeAt, zoom: 1, lift: size.height * 0.3);
+      await frames(tester, 8);
+      await tester.tapAt(map.screenOf!(foeAt)!);
+      await frames(tester, 8);
+      expect(GameState.unitById(c.read(gameStateProvider).units, 'foe')!.currentHealth, before);
+      expect(find.byKey(card), findsOneWidget);
       await tap(tester, const ValueKey('attackButton'));
       expect(GameState.unitById(c.read(gameStateProvider).units, 'foe')!.currentHealth, lessThan(before));
       expect(find.byKey(const ValueKey('attackOutcome')), findsOneWidget);
       expect(find.textContaining('Attacked: Soldier Troop'), findsOneWidget);
+      expectStacked(tester);
+      // With the outcome line there, "Info" still fits.
+      await tap(tester, const ValueKey('info'));
+      expectStacked(tester);
+      await done(tester);
+    });
+
+    testWidgets('under way with an upgrade to buy, the name and a whole tile still have room ($label)', (tester) async {
+      final c = await open(tester);
+      final s = c.read(gameStateProvider);
+      c
+          .read(gameStateProvider.notifier)
+          .updateState(
+            s.copyWith(
+              units: [
+                ...s.units,
+                unitAt(UnitType.rider, 9, 13, id: 'r'),
+                unitAt(UnitType.soldierTroop, 10, 14, owner: 'ai_player', id: 'foe3'),
+              ],
+              buildings: [
+                ...s.buildings,
+                Building.create(BuildingType.barracks, const Position(x: 9, y: 13), ownerID: 'player'),
+              ],
+              research: {
+                ...s.research,
+                'player': const PlayerResearch(completed: {'horseback_riding', 'cavalry_tactics'}),
+              },
+            ),
+          );
+      c.read(autoHarvestProvider).setTravel('r', const Position(x: 3, y: 3));
+      c.read(gameControllerProvider).selectUnit('r');
+      await frames(tester);
+      await tester.pump(const Duration(seconds: 12));
+      await frames(tester, 3);
+      expect(find.byKey(const ValueKey('travel-stop')), findsOneWidget);
+      expect(tester.getSize(find.byKey(const ValueKey('barName'))).width, greaterThan(60));
+      final tile = find.byKey(const ValueKey('action:upgradeUnit'));
+      expect(tile.hitTestable(), findsOneWidget);
       expectStacked(tester);
       await done(tester);
     });

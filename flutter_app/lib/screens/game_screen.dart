@@ -1910,13 +1910,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     );
   }
 
-  /// A tap on something the selected unit can attack opens the card of that attack. A second tap (the card is open)
-  /// is an ordinary tap again: it shows what stands there.
+  /// A tap on something the selected unit can attack opens the card of that attack; only the card's button attacks
+  /// (a tap twice on the same target keeps the card).
   bool _openVerdict(Position position) {
     final state = ref.read(gameStateProvider);
     final unit = ref.read(resolvedSelectionProvider).selectedUnit;
-    if (unit == null || unit.ownerID != state.currentPlayerId || position == _verdictAt.value) return false;
-    if (!CombatPreview.of(state, unit).any((o) => o.at == position)) return false;
+    if (unit == null || unit.ownerID != state.currentPlayerId || unit.spec.nuclearBlast) return false;
+    if (!CombatPreview.targets(state, unit).contains(position)) return false;
+    // (a march that still asks is taken back: the card would not show beside it)
+    if (_march != null) {
+      setState(() => _march = null);
+      _draftRoutes.clear();
+    }
     _verdictAt.value = position;
     return true;
   }

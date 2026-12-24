@@ -851,7 +851,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final cardOpen = HudVerdict.of(context)?.open ?? false;
     final showTiles = actions.isNotEmpty && !_folded && !cardOpen;
     // Sideways on a phone the tiles stand in the bar's own line: there is no height for a row over it.
-    final inline = showTiles && size.height < 560 && size.width >= 600;
+    // How many places the bar's buttons take; the tiles stand in its line only if they leave a tile and a half.
+    final slots = (mine && unit != null && HudVerdict.of(context)?.chip != null ? 2 : 0) +
+        (mine && unit != null && widget.travelButtons.isNotEmpty ? (widget.travelStatus != null ? 2 : 1) : 0) +
+        (mine && building != null && widget.buildingExtra != null ? 1 : 0) +
+        1 +
+        (foldable ? 1 : 0);
+    final inline = showTiles && size.height < 560 && size.width >= 600 && slots <= 4;
     final threat = unit != null && mine ? DefenseView.threatAt(widget.known ?? widget.gameState, unit, unit.position) : 0;
     final breach = building == null ? null : BuildingFall.note(building, mine: mine);
     Widget line(Widget child) => Container(
@@ -880,24 +886,33 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (mine && unit != null && widget.travelStatus != null) widget.travelStatus!,
       if (extra != null && !_folded && !inline) line(extra),
     ];
+    final rows = <Widget>[
+      ...above,
+      if (showTiles && !inline)
+        line(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _claimLine(actions),
+          _tiles(actions, hint, big),
+        ])),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // What is unfolded scrolls; the tiles and the bar keep their place.
-        if (above.isNotEmpty)
+        // Everything over the bar scrolls where the height is short (the tiles, at its end, stay in view until
+        // "Info" is opened); the bar keeps its place.
+        if (rows.isNotEmpty)
           Flexible(
             child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: above),
+              key: ValueKey('over-$_info'),
+              reverse: !_info,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
             ),
           ),
-        if (showTiles && !inline)
-          line(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _claimLine(actions),
-            _tiles(actions, hint, big),
-          ])),
         if (inline) _claimLine(actions),
-        _bar(unit, building, mine, foldable: foldable, middle: inline ? _tiles(actions, hint, false, trail: _folded ? null : extra) : null),
+        _bar(unit, building, mine,
+            foldable: foldable,
+            slots: slots,
+            middle: inline ? _tiles(actions, hint, false, trail: _folded ? null : extra) : null),
       ],
     );
   }
@@ -954,7 +969,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       unit?.type.nameIn(context) ??
       (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.type.nameIn(context));
 
-  Widget _bar(Unit? unit, Building? building, bool mine, {required bool foldable, Widget? middle}) {
+  Widget _bar(Unit? unit, Building? building, bool mine, {required bool foldable, required int slots, Widget? middle}) {
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;
     final owner = mine ? HudStyle.own : HudStyle.bad;
@@ -984,6 +999,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         if (mine && unit != null) ...[const SizedBox(width: 6), _ActionPips(left: unit.actionsLeft, max: unit.maxActions)],
       ]),
       middle: middle,
+      // (a button is 50 wide, the verdict's chip 64 in a narrow line)
+      buttonsWidth: (narrow) =>
+          (slots - (chip != null ? 2 : 0)) * 50.0 + (chip != null ? (narrow ? 64 : 112) : 0),
       buttons: (narrow) => [
         if (chip != null) chip(narrow),
         if (mine && unit != null) ...widget.travelButtons,

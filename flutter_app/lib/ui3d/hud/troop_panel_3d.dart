@@ -192,6 +192,8 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
                   ? context.t('troopPanel:noneReady')
                   : context.t('troopPanel:readyShort', args: {'ready': ready, 'percent': health_}),
               style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontSize: 11.5)),
+          buttonsWidth: (narrow) =>
+              (widget.targets > 0 ? (narrow ? 64 : 112) : 0) + (ready > 0 ? 100 : 50),
           buttons: (narrow) => [
             if (widget.targets > 0 && widget.onTargets != null)
               BarChip(

@@ -250,14 +250,28 @@ class _GameHud3DState extends State<GameHud3D> {
 
   void _closeVerdict() => _verdictAt.value = null;
 
-  /// The attack just given from the card: who attacked, what and where.
-  ({String unitId, Position at, String name})? _ordered;
+  /// The attack just given from the card: who attacked, what and where, and the target's health then.
+  ({String unitId, Position at, String targetId, String name, num health})? _ordered;
 
   /// What it did, said over the bar until something else happens.
   ({String unitId, String text})? _outcome;
 
-  void _attack(String unitId, Position at, String name) {
-    _ordered = (unitId: unitId, at: at, name: name);
+  void _attack(Unit attacker, Position at, String name) {
+    // (a nuclear launch asks first and says itself what happened)
+    if (!attacker.spec.nuclearBlast) {
+      final unit = CombatRules.targetAt(_state, attacker, at);
+      final building = unit == null ? CombatRules.hostileBuildingAt(_state, attacker.ownerID, at) : null;
+      final targetId = unit?.id ?? building?.id;
+      if (targetId != null) {
+        _ordered = (
+          unitId: attacker.id,
+          at: at,
+          targetId: targetId,
+          name: name,
+          health: unit?.currentHealth ?? building!.currentHealth
+        );
+      }
+    }
     widget.onAttack?.call(at);
   }
 
@@ -267,18 +281,23 @@ class _GameHud3DState extends State<GameHud3D> {
     if (ordered == null) return;
     _ordered = null;
     final unit = GameState.unitById(_state.units, ordered.unitId);
-    final target = unit == null ? null : CombatRules.targetAt(_state, unit, ordered.at);
-    final building = _state.buildings.where((b) => b.position == ordered.at && b.ownerID != _state.currentPlayerId).firstOrNull;
-    final (hp, max) = target != null
-        ? (target.currentHealth, target.maxHealth)
-        : (building?.currentHealth ?? 0, building?.maxHealth ?? 0);
+    final target = GameState.unitById(_state.units, ordered.targetId);
+    final building = _state.buildings.where((b) => b.id == ordered.targetId).firstOrNull;
+    final captured = building != null && building.ownerID == _state.currentPlayerId;
+    final health = target?.currentHealth ?? building?.currentHealth;
+    // Nothing happened to the target: the attack was refused.
+    if (unit == null || (!captured && health == ordered.health)) return;
+    final max = target?.maxHealth ?? building?.maxHealth ?? 0;
     final text = [
-      hp > 0
-          ? context.t('combatVerdict:outcomeLeft', args: {'name': ordered.name, 'health': shortAmount(hp), 'max': shortAmount(max)})
-          : context.t('combatVerdict:outcomeGone', args: {'name': ordered.name}),
-      if (unit != null && !unit.canAct) context.t('combatVerdict:noActions'),
+      captured
+          ? context.t('combatVerdict:outcomeCaptured', args: {'name': ordered.name})
+          : health != null && health > 0
+              ? context.t('combatVerdict:outcomeLeft',
+                  args: {'name': ordered.name, 'health': shortAmount(health), 'max': shortAmount(max)})
+              : context.t('combatVerdict:outcomeGone', args: {'name': ordered.name}),
+      if (!unit.canAct) context.t('combatVerdict:noActions'),
     ].join(' ');
-    _outcome = unit == null ? null : (unitId: unit.id, text: text);
+    _outcome = (unitId: unit.id, text: text);
   }
 
   /// Narrower than this: the phone layout.
@@ -381,9 +400,20 @@ class _GameHud3DState extends State<GameHud3D> {
         old.showCombatOdds != widget.showCombatOdds) {
       _odds = null;
     }
+    if (old.selection.selectedUnitId != _sel.selectedUnitId) {
+      _outcome = null;
+      _ordered = null;
+    }
     if (!identical(before, _state)) {
       _outcome = null;
       _tellOutcome();
+      // A card whose target is gone or out of reach, or of the round or player before, is closed for good.
+      final another = before.turn != _state.turn || before.currentPlayerId != _state.currentPlayerId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _verdictAt.value != null && (another || !_combatOdds.any((o) => o.at == _verdictAt.value))) {
+          _closeVerdict();
+        }
+      });
     }
     final clash = Clash.between(before, _state, old.selection.selectedUnitId);
     if (clash != null) {
@@ -402,7 +432,8 @@ class _GameHud3DState extends State<GameHud3D> {
 
   List<CombatOdds> get _combatOdds {
     final unit = _sel.selectedUnit;
-    return _odds ??= unit == null || !widget.showCombatOdds ? const [] : CombatPreview.of(_state, unit);
+    // (every target the map marks, so that each has its card)
+    return _odds ??= unit == null || !widget.showCombatOdds ? const [] : CombatPreview.of(_state, unit, limit: 40);
   }
 
   /// The target of the open attack card (null: no card).
@@ -1011,7 +1042,7 @@ class _GameHud3DState extends State<GameHud3D> {
                       onLookAt: widget.onLookAt,
                       onAttack: widget.onAttack == null
                           ? null
-                          : (at) => _attack(unit.id, at, odds.firstWhere((o) => o.at == at).nameIn(context)),
+                          : (at) => _attack(unit, at, odds.firstWhere((o) => o.at == at).nameIn(context)),
                       onTarget: widget.onTarget),
                 ),
               ),
@@ -1033,7 +1064,8 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
           // A panel without a bar of its own has the chip over it.
           if (!bar && !open && odds.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 4), child: chip(false)),
-          panel,
+          // (with its card open a panel with a bar is that bar alone)
+          if (open && bar) panel else Flexible(child: panel),
         ],
       );
     } else if (_needsFirstCity) {

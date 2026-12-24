@@ -5,9 +5,10 @@ What the player sees for a selected unit, troop or building (design drafts and t
 
 - **One bar** above the bar of the game (which always stays): model, name, health and actions, then the buttons that act
   at once, then the close button (`SelectionBar`, `ui3d/hud/selection_bar.dart`).
-- **Attack:** the bar shows the verdict as a chip ("Risky", or "2 targets"). The chip, or a tap on the target on the
-  map, opens the card with the only "Attack" button; its close button, Esc or another selection closes it. A second tap
-  on the same target selects what stands there. After the attack a line says what it did.
+- **Attack:** the bar shows the verdict as a chip ("Risky", or "2 targets"). The chip, or a tap on a target on the
+  map, opens the card with the only "Attack" button: a tap on the map never attacks by itself (a nuclear launch asks in
+  its own dialog). Its close button, Esc or another selection closes it, and so do a new round and a target out of
+  reach. After the attack a line says what it did.
 - **Info** unfolds everything else above the bar (figures, counter table, ranks, "Details"). For someone else's unit it
   is open from the start.
 - **Building and training** tiles stand over the bar (a phone held sideways: in the bar's own line); "Fold" hides them.

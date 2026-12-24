@@ -515,6 +515,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _failure = null;
       _failedDraws = 0;
     }
+    // The card of an attack opened: the unit and its target come out from under it.
+    if (widget.focusTarget != null && widget.focusTarget != oldWidget.focusTarget) {
+      _clearFor = widget.selectedUnitId;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _keepTargetsClear());
+    }
     if (oldWidget.covered != widget.covered) {
       oldWidget.covered?.removeListener(_keepTargetsClear);
       widget.covered?.addListener(_keepTargetsClear);
@@ -550,7 +555,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final unit = widget.units.where((u) => u.id == id).firstOrNull;
     if (unit == null) return;
     Offset screenOf(Position p) => _camera.baseToScreen(IsoProjection.toBase(p.x + 0.5, p.y + 0.5));
-    final tiles = {...widget.validMovePositions, ..._targets()};
+    final target = widget.focusTarget;
+    // (held sideways the card of an attack stands beside the unit)
+    if (target != null && box.size.height < 560) return;
+    final tiles = target != null ? {unit.position, target} : {...widget.validMovePositions, ..._targets()};
     final shift = keepClearShift([for (final p in tiles) screenOf(p)],
         [for (final r in covered) Rect.fromPoints(box.globalToLocal(r.topLeft), box.globalToLocal(r.bottomRight))],
         screenOf(unit.position), box.size);
@@ -572,7 +580,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final zone = Rect.fromLTRB(r.left - _clearance, r.top - _clearance, r.right + _clearance, r.bottom);
       for (final t in tiles) {
         if (!zone.contains(t)) continue;
-        if (r.width >= r.height) {
+        // (a tall card over most of a narrow screen is a panel at the bottom too)
+        if (r.width >= r.height || r.width > view.width / 2) {
           dy = math.max(dy, t.dy - zone.top);
         } else {
           dx = math.max(dx, t.dx - zone.left);
