@@ -140,7 +140,7 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
                       Container(
                         key: ValueKey('eraNew-${t.id}'),
                         // Side by side in a low window, else one under the other.
-                        width: low ? 220 : 340,
+                        width: low ? 200 : 340,
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
@@ -171,8 +171,11 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
                       child: Text(context.t('eraMoment:seeNew'), style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ],
-                  SizedBox(height: low ? 8 : 28),
-                  Text(context.t('eraMoment:tapToSkip'), style: TextStyle(color: HudStyle.muted, fontSize: 14)),
+                  // A low window has no room for the hint.
+                  if (!low) ...[
+                    const SizedBox(height: 28),
+                    Text(context.t('eraMoment:tapToSkip'), style: TextStyle(color: HudStyle.muted, fontSize: 14)),
+                  ],
                 ]),
               ),
             ),

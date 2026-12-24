@@ -6,6 +6,7 @@ import 'package:flutter_city_frontend/services/autopilot/research_settings.dart'
 import 'package:flutter_city_frontend/services/research_news.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_moment.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_view.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/hud/research_tree_model.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
@@ -439,7 +440,7 @@ void main() {
     testWidgets('a low window shows the button of a new era without scrolling', (tester) async {
       final s = eraWorld(research: {'h': upToEra(3)});
       final brought = [for (final t in tree.technologies) if (t.era == 4 && TechTree3D.statusOf(s, 'h', t) == TechStatus.available) t];
-      tester.view.physicalSize = const Size(844, 390);
+      tester.view.physicalSize = const Size(667, 375);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
@@ -447,11 +448,45 @@ void main() {
         home: EraStamp(moment: const EraMoment(4, 7, 'You are the first'), brought: brought, onSee: () {}, onDone: () {}),
       ));
       await tester.pump(const Duration(seconds: 1));
-      expect(tester.getRect(find.byKey(const ValueKey('eraStampSee'))).bottom, lessThanOrEqualTo(390));
+      expect(tester.getRect(find.byKey(const ValueKey('eraStampSee'))).bottom, lessThanOrEqualTo(375));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
   });
+
+  // Under the view stand its margin and the bottom bar; with the keyboard up the system inset is no padding any more.
+  for (final (name, size, inset) in [
+    ('upright, home bar', portrait, 34.0),
+    ('upright, three buttons', portrait, 48.0),
+    ('sideways, home bar', const Size(844, 390), 21.0),
+  ]) {
+    testWidgets('the keyboard does not cover the search with the bottom bar and a system inset ($name)', (tester) async {
+      HudNavHost.instance.attach(tester, bar: (_, _) => const SizedBox(height: HudBar.height), closePages: () {});
+      addTearDown(() => HudNavHost.instance.detach(tester));
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.viewPadding = FakeViewPadding(bottom: inset);
+      tester.view.padding = FakeViewPadding(bottom: inset);
+      addTearDown(tester.view.reset);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(gameStateProvider.notifier).loadGameState(third());
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(theme: HudStyle.theme(ThemeData()), home: const HudPageFrame(child: TechTree3D())),
+      ));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'searchButton');
+      final keyboard = size.height * 0.4;
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      tester.view.padding = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('searchField')), 'fighters');
+      await tester.pumpAndSettle();
+      final sheet = tester.getRect(find.byKey(const ValueKey('techSheet')));
+      expect(sheet.bottom, moreOrLessEquals(size.height - keyboard, epsilon: 2));
+    });
+  }
 
   for (final (name, size) in [('390', portrait), ('360', const Size(360, 740)), ('sideways', const Size(740, 360))]) {
     testWidgets('nothing overflows at text scale 1.3 in any window ($name)', (tester) async {

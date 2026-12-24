@@ -190,10 +190,23 @@ abstract final class ResearchTree {
       final key = TechTree.eraKeys[era];
       if (key != null) walk(key);
     }
-    return [
+    final completed = state.researchOf(me).completed;
+    final out = {
       for (final id in running)
-        if (seen.contains(id) || closed.contains(tree.byId(id)?.era)) id,
-    ];
+        if (seen.contains(id)) id,
+    };
+    for (final era in closed) {
+      final ofEra = [
+        for (final t in tree.technologies)
+          if (t.era == era) t.id,
+      ];
+      // As many of the others as the share that opens the next era still lacks.
+      final lacking =
+          (ofEra.length * TechTree.eraProgress).ceil() -
+          ofEra.where((id) => completed.contains(id) || needed.contains(id) || out.contains(id)).length;
+      if (lacking > 0) out.addAll(ofEra.where((id) => running.contains(id) && !out.contains(id)).take(lacking));
+    }
+    return out;
   }
 
   /// The step the autopilot takes next towards [target] (null: nothing can be

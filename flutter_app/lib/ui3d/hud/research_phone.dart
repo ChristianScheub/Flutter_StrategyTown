@@ -1349,7 +1349,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     final below =
         8 +
         (HudNavHost.instance.bar == null || HudBar.useRail(context) ? 0 : HudBar.height) +
-        MediaQueryData.fromView(View.of(context)).viewPadding.bottom;
+        MediaQueryData.fromView(View.of(context)).padding.bottom;
     final lift = (MediaQuery.viewInsetsOf(context).bottom - below).clamp(0.0, box.maxHeight * 0.75);
     final content = Column(
       mainAxisSize: widget.split ? MainAxisSize.max : MainAxisSize.min,
