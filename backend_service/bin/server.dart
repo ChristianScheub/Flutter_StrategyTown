@@ -5,7 +5,7 @@ import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart';
 import 'package:shelf_router/shelf_router.dart';
 
-import '../lib/game_api_service.dart';
+import 'package:backend_service/game_api_service.dart';
 
 
 shelf.Middleware customLogMiddleware() {
@@ -57,7 +57,7 @@ void main(List<String> args) async {
   
   // Configure routes
   final router = Router()
-    ..mount('/api', gameService.router)
+    ..mount('/api', gameService.router.call)
     // Serve dashboard
     ..get('/', _serveIndex)
     ..get('/dashboard', _serveIndex)
@@ -68,7 +68,7 @@ void main(List<String> args) async {
   final handler = Pipeline()
       .addMiddleware(customLogMiddleware()) // Log requests
       .addMiddleware(_corsHeaders()) // Handle CORS
-      .addHandler(router);
+      .addHandler(router.call);
 
   // Start server
   print('Starting HTTP server on port $port...');

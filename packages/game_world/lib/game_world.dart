@@ -2,7 +2,7 @@
 ///
 /// Imports nothing of the engine (no `Tile`, no `Position`, no rules): the engine's `TileMap` asks a
 /// [WorldSource] for the kind of a tile. See `docs/concept/scenario_engine/ConceptScenarioEngine.md`.
-library game_world;
+library;
 
 export 'src/maps/europe/europe_data.dart';
 export 'src/maps/europe/europe_nation.dart';

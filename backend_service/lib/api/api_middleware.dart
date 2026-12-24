@@ -1,3 +1,4 @@
+import 'dart:io' show stdout;
 import 'dart:convert';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
@@ -32,24 +33,24 @@ class ApiMiddleware {
       
       final timestamp = DateTime.now().toIso8601String();
       
-      print('=== API CALL LOG ===');
-      print('Timestamp: $timestamp');
-      print('Method: $method');
-      print('Path: $path');
-      print('Triggered by Player: $playerInfo');
-      print('Turn: ${gameState.turn}');
+      stdout.writeln('=== API CALL LOG ===');
+      stdout.writeln('Timestamp: $timestamp');
+      stdout.writeln('Method: $method');
+      stdout.writeln('Path: $path');
+      stdout.writeln('Triggered by Player: $playerInfo');
+      stdout.writeln('Turn: ${gameState.turn}');
       
       if (pathParams.isNotEmpty) {
-        print('Path Params: $pathParams');
+        stdout.writeln('Path Params: $pathParams');
       }
       
       if (bodyParams != null && bodyParams.isNotEmpty) {
-        print('Body Params: $bodyParams');
+        stdout.writeln('Body Params: $bodyParams');
       }
       
-      print('==================');
+      stdout.writeln('==================');
     } catch (e) {
-      print('Error logging API call: $e');
+      stdout.writeln('Error logging API call: $e');
     }
   }
 
@@ -61,7 +62,6 @@ class ApiMiddleware {
       
       // Extract path parameters
       final pathParams = <String, String>{};
-      final pathSegments = request.url.pathSegments;
       
       // Extract body parameters if present
       Map<String, dynamic>? bodyParams;

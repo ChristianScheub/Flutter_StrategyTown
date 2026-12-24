@@ -259,7 +259,7 @@ void main() {
     final area = CityArea.of(s);
     final territory = FactionTerritory(layer, factions);
     final index = {for (var i = 0; i < factions.length; i++) factions[i].id: i};
-    final allies = [for (final a in europeMedieval.alliances) for (final m in a.members) m].toSet();
+    final allies = {for (final a in europeMedieval.alliances) for (final m in a.members) m};
     final at = {for (final b in s.buildings) b.position: b};
     final f = layer.frame;
     // Per pair of neighbours: the free walkable border tiles (iron and cores left out as the filler leaves them) and how many are built.
@@ -348,7 +348,7 @@ void main() {
         notifier.nextTurn();
       }
       // ignore: avoid_print
-      print('Europe, Middle Ages: start ${started} ms, ten rounds ${watch.elapsedMilliseconds} ms');
+      print('Europe, Middle Ages: start $started ms, ten rounds ${watch.elapsedMilliseconds} ms');
       final s = c.read(gameStateProvider);
       expect(s.turn, 11);
       return jsonEncode(s.toJson(withMap: false));
