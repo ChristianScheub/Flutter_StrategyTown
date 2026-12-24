@@ -26,7 +26,7 @@ const _amber = Color(0xFFE8C25A);
 const _attackRed = Color(0xFFB8454F);
 
 /// What a picture shows.
-enum Step { select, preview, attacked, pick, waits, closed, extra }
+enum Step { select, preview, attacked, pick, waits, closed, extra, tile, troop, civil, building, targets }
 
 late CombatVerdict _verdict;
 
@@ -364,149 +364,425 @@ List<Widget> flowA(Step step, bool land) {
 
 // Flow B: map first -----------------------------------------------------------
 
-Widget _barAction(IconData icon, String label, {Color? fill, Color color = HudStyle.text}) => Container(
-  width: 56,
+const _cardKey = ValueKey('targetCard');
+const _barKey = ValueKey('actionBar');
+
+Widget _barAction(IconData icon, String label, {bool lit = false}) => Container(
+  width: 48,
   constraints: const BoxConstraints(minHeight: 48),
-  decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(10)),
+  decoration: BoxDecoration(color: lit ? const Color(0x33E3C27E) : null, borderRadius: BorderRadius.circular(10)),
   padding: const EdgeInsets.symmetric(horizontal: 2),
   child: Column(
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Icon(icon, size: 20, color: color),
+      Icon(icon, size: 20, color: lit ? HudStyle.gold : HudStyle.text),
       FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
           label,
           maxLines: 1,
-          style: TextStyle(fontSize: 11.5, color: color, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 11.5, color: lit ? HudStyle.gold : HudStyle.text, fontWeight: FontWeight.w700),
         ),
       ),
     ],
   ),
 );
 
-Widget _barB(Step step, bool land) {
-  final waits = step == Step.waits;
-  final row = Row(
+/// The verdict in the bar: it opens the card with the one red Attack button.
+Widget _barVerdict({bool short = false, bool open = false}) {
+  final icon = Icon(_verdict.icon, size: short ? 20 : 18, color: _verdict.color);
+  final chevron = Icon(Icons.chevron_right, size: 16, color: _verdict.color);
+  final word = _text(_verdict.headline, size: short ? 11.5 : 13.5, color: _verdict.color, weight: FontWeight.w800);
+  return Container(
+    constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+    padding: EdgeInsets.symmetric(horizontal: short ? 4 : 8),
+    margin: const EdgeInsets.only(right: 2),
+    decoration: BoxDecoration(
+      color: _verdict.color.withValues(alpha: open ? 0.3 : 0.14),
+      borderRadius: BorderRadius.circular(short ? 12 : 24),
+      border: Border.all(color: _verdict.color.withValues(alpha: 0.7)),
+    ),
+    child: short
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [icon, chevron]),
+              word,
+            ],
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [icon, const SizedBox(width: 4), word, chevron],
+          ),
+  );
+}
+
+/// The one line: who, then what it can do, then close.
+Widget _actionBar({Widget? picture, required String name, Widget? under, List<Widget> actions = const []}) => HudPanel(
+  key: _barKey,
+  padding: const EdgeInsets.fromLTRB(8, 4, 2, 4),
+  child: Row(
     children: [
-      if (land || !waits) ...[_portrait(34), const SizedBox(width: 8)],
+      if (picture != null) ...[picture, const SizedBox(width: 8)],
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            _text('Legionary', size: 14, weight: FontWeight.w800, lines: 1),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: _health(used: step == Step.attacked, width: land ? 70 : 34),
-            ),
+            _text(name, size: 14, weight: FontWeight.w800, lines: 1),
+            if (under != null) FittedBox(fit: BoxFit.scaleDown, child: under),
           ],
         ),
       ),
-      if (waits) ...[
-        _barAction(Icons.directions_walk, 'Go anyway', color: _amber),
-        _barAction(Icons.stop_rounded, 'Stop'),
-      ] else if (step != Step.attacked)
-        _barAction(Icons.gps_fixed, 'Attack', fill: _attackRed, color: Colors.white),
+      ...actions,
+      _iconButton(Icons.close, tip: 'Deselect', size: 40),
+    ],
+  ),
+);
+
+Widget _legionaryBar(Step step, bool land, bool big, {bool cardOpen = false, bool infoOpen = false}) {
+  final waits = step == Step.waits;
+  return _actionBar(
+    picture: land || !big ? _portrait(34) : null,
+    name: 'Legionary',
+    under: _health(used: step == Step.attacked, width: land ? 70 : 34),
+    actions: [
+      if (step != Step.attacked) _barVerdict(short: !land && (waits || big), open: cardOpen),
+      if (waits) _barAction(Icons.stop_rounded, 'Stop'),
       _barAction(Icons.flag_outlined, 'Send to'),
-      _barAction(Icons.info_outline, 'Info'),
-      _iconButton(Icons.close, tip: 'Deselect'),
+      _barAction(Icons.info_outline, 'Info', lit: infoOpen),
     ],
   );
+}
+
+/// A line over the bar: a result, or why the unit waits (with its own button).
+Widget _noteLine(String text, {Color color = HudStyle.text, IconData? icon, Widget? button}) => HudPanel(
+  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+  child: Row(
+    children: [
+      if (icon != null) ...[Icon(icon, size: 18, color: color), const SizedBox(width: 8)],
+      Expanded(
+        child: _text(text, size: 13, color: color, weight: FontWeight.w600),
+      ),
+      if (button != null) ...[const SizedBox(width: 8), button] else const SizedBox(height: 30),
+    ],
+  ),
+);
+
+/// The card of the chosen target: the only red Attack button. Flat beside the unit when held sideways.
+Widget _targetCard(bool land) {
+  final words = Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _headline(),
+      _text(land ? '71 of 80 left' : 'Soldier Troop: 71 of 80 left', size: 13),
+      _text('Hits back for 6', size: 13, color: _verdict.color, weight: FontWeight.w600),
+    ],
+  );
+  final attack = _button('Attack', kind: Kind.attack, height: 44);
+  final why = _button('Why?', height: 44);
+  final close = _iconButton(Icons.close, tip: 'Close preview', size: 36, color: HudStyle.muted);
   return HudPanel(
-    padding: const EdgeInsets.fromLTRB(8, 4, 2, 4),
+    key: _cardKey,
+    padding: const EdgeInsets.fromLTRB(10, 4, 4, 6),
+    child: land
+        ? Row(
+            children: [
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: words),
+                    close,
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: 88,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [attack, const SizedBox(height: 4), why],
+                ),
+              ),
+            ],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: words),
+                  close,
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(child: attack),
+                  const SizedBox(width: 6),
+                  why,
+                ],
+              ),
+            ],
+          ),
+  );
+}
+
+/// The figures, over the bar; the Info button in the bar folds them away again.
+Widget _infoPanel(bool land) {
+  Widget line(String s, [Color color = HudStyle.text]) => _text(s, size: 13, color: color);
+  final first = [
+    line('Attack 10 · Defence 8 · Range 1'),
+    line('Footman · later Musketeer', HudStyle.muted),
+    line('Recruit · XP 0, Veteran at 8', HudStyle.muted),
+  ];
+  final second = [
+    line('Strong: Anti-armour x1.3, Siege x1.3', HudStyle.good),
+    line('Weak: Machine gun x0.7, Armour x0.8', HudStyle.bad),
+  ];
+  Widget column(List<Widget> c) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: c);
+  return HudPanel(
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+    child: land
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: column(first)),
+              const SizedBox(width: 12),
+              Expanded(child: column(second)),
+            ],
+          )
+        : SizedBox(width: double.infinity, child: column([...first, ...second])),
+  );
+}
+
+/// My things on the tile, over the bar.
+Widget _chips(int selected) {
+  Widget chip(int n, Widget icon, String label) => Container(
+    constraints: const BoxConstraints(minHeight: 44),
+    padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
+
+    decoration: BoxDecoration(
+      color: n == selected ? const Color(0xF0352E1C) : HudStyle.panelSolid,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: n == selected ? HudStyle.gold : HudStyle.rim, width: n == selected ? 1.5 : 1),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(width: 30, height: 30, child: icon),
+        const SizedBox(width: 6),
+        _text(label, weight: FontWeight.w700),
+      ],
+    ),
+  );
+  return Wrap(
+    spacing: 6,
+    runSpacing: 4,
+    children: [
+      chip(0, ModelIcon.building(BuildingType.barracks, size: 30), 'Barracks'),
+      chip(1, ModelIcon.unit(UnitType.legionary, size: 30), 'Legionary'),
+      chip(2, ModelIcon.unit(UnitType.soldierTroop, size: 30), '3 Soldier Troops'),
+    ],
+  );
+}
+
+/// A build or training tile: picture, name, cost or why not.
+Widget _tile(Widget art, String name, String note, {bool off = false}) => Opacity(
+  opacity: off ? 0.55 : 1,
+  child: Container(
+    width: 92,
+    constraints: const BoxConstraints(minHeight: 64),
+    margin: const EdgeInsets.only(right: 6),
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(
+      color: const Color(0x14FFFFFF),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: HudStyle.rim),
+    ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (waits)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, left: 2),
-            child: _text('Waits: enemy Soldier Troop in reach · ~4 turns', size: 12.5, color: _amber, lines: 2),
+        SizedBox(width: 26, height: 26, child: art),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            name,
+            maxLines: 1,
+            style: const TextStyle(fontSize: 12, color: HudStyle.text, fontWeight: FontWeight.w700),
           ),
-        row,
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(note, maxLines: 1, style: const TextStyle(fontSize: 11, color: HudStyle.muted)),
+        ),
+      ],
+    ),
+  ),
+);
+
+List<Widget> get _buildTiles => [
+  _tile(ModelIcon.building(BuildingType.defensiveTower, size: 26), 'Tower', '60 st 30 wd 20 fe'),
+  _tile(ModelIcon.building(BuildingType.wall, size: 26), 'Wall', '40 st 10 wd'),
+  _tile(ModelIcon.building(BuildingType.library, size: 26), 'Library', 'pick a spot'),
+  _tile(ModelIcon.building(BuildingType.university, size: 26), 'University', 'pick a spot'),
+];
+
+List<Widget> get _trainTiles => [
+  _tile(ModelIcon.unit(UnitType.archer, size: 26), 'Archer', '120 food 20 iron'),
+  _tile(ModelIcon.unit(UnitType.soldierTroop, size: 26), 'Soldier Troop', '100 food 30 iron'),
+  _tile(ModelIcon.unit(UnitType.rider, size: 26), 'Rider', 'needs research', off: true),
+];
+
+/// Something that builds or trains. Sideways its tiles and its bar are one line; upright the tiles stand over the bar.
+Widget _maker({
+  required bool land,
+  required Widget picture,
+  required String name,
+  required List<Widget> tiles,
+  required List<Widget> actions,
+}) {
+  final scroller = SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(children: tiles),
+  );
+  if (!land) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HudPanel(padding: const EdgeInsets.fromLTRB(8, 6, 2, 6), child: scroller),
+        const SizedBox(height: 4),
+        _actionBar(picture: picture, name: name, actions: actions),
+      ],
+    );
+  }
+  return HudPanel(
+    key: _barKey,
+    padding: const EdgeInsets.fromLTRB(8, 4, 2, 4),
+    child: Row(
+      children: [
+        picture,
+        const SizedBox(width: 6),
+        SizedBox(width: 74, child: _text(name, size: 13, weight: FontWeight.w800, lines: 1)),
+        Expanded(child: scroller),
+        ...actions,
+        _iconButton(Icons.close, tip: 'Deselect', size: 40),
       ],
     ),
   );
 }
 
-/// The small card beside the target.
-Widget _targetCard() => HudPanel(
-  padding: const EdgeInsets.fromLTRB(10, 0, 4, 8),
-  child: Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(
-            child: Align(alignment: Alignment.centerLeft, child: _headline()),
-          ),
-          _iconButton(Icons.close, tip: 'Close preview', size: 36, color: HudStyle.muted),
-        ],
-      ),
-      _text('Soldier Troop: 71 of 80 left', size: 13),
-      _text('It hits back for 6', size: 13, color: _verdict.color, weight: FontWeight.w600),
-      const SizedBox(height: 6),
-      Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: Row(
-          children: [
-            Expanded(child: _button('Attack', kind: Kind.attack, height: 40)),
-            const SizedBox(width: 6),
-            _button('Why?', height: 40),
-          ],
-        ),
-      ),
-    ],
-  ),
-);
-
-List<Widget> flowB(Step step, bool land, Offset enemy) {
+List<Widget> flowB(Step step, bool land, bool big) {
   if (step == Step.closed) return const [];
-  if (step == Step.pick) {
+  if (step == Step.pick || step == Step.targets) {
     return [
       Positioned(
         left: land ? 120 : 8,
         right: land ? 120 : 8,
         bottom: 8,
-        child: pickBar('Tap where the Legionary should go'),
+        child: pickBar(step == Step.targets ? 'Tap the enemy to attack' : 'Tap where the Legionary should go'),
       ),
     ];
   }
-  return [
-    if (step != Step.extra)
-      Positioned(left: land ? 120 : 6, right: land ? 120 : 6, bottom: 80, child: _barB(step, land)),
-    if (step == Step.preview)
-      land
-          ? Positioned(left: enemy.dx + 34, top: 62, width: 208, child: _targetCard())
-          : Positioned(left: 150, top: enemy.dy + 34, width: 218, child: _targetCard()),
-    if (step == Step.extra)
-      Positioned(
-        left: land ? 120 : 6,
-        right: land ? 120 : 6,
-        bottom: 80,
-        child: HudPanel(
-          padding: const EdgeInsets.fromLTRB(12, 4, 6, 10),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  _portrait(34),
-                  const SizedBox(width: 8),
-                  Expanded(child: _text('Legionary', size: 15, weight: FontWeight.w800)),
-                  _iconButton(Icons.close, tip: 'Close info'),
+  Widget picture(Widget icon) => SizedBox(width: 34, height: 34, child: icon);
+  final Widget content = switch (step) {
+    Step.tile || Step.troop => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _chips(step == Step.tile ? 1 : 2),
+        const SizedBox(height: 4),
+        step == Step.tile
+            ? _legionaryBar(Step.select, land, big)
+            : _actionBar(
+                picture: land ? picture(ModelIcon.unit(UnitType.soldierTroop, size: 34)) : null,
+                name: 'Soldier Troop',
+                under: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.remove_circle_outline, size: 22, color: HudStyle.muted, semanticLabel: 'One less'),
+                    const SizedBox(width: 6),
+                    _text('3 of 3', weight: FontWeight.w700),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.add_circle_outline, size: 22, color: HudStyle.rim, semanticLabel: 'One more'),
+                  ],
+                ),
+                actions: [
+                  _barVerdict(short: !land),
+                  _barAction(Icons.open_with, 'Move'),
+                  _barAction(Icons.flag_outlined, 'Send to'),
+                  _barAction(Icons.info_outline, 'Info'),
                 ],
               ),
-              _stats(),
-            ],
+      ],
+    ),
+    Step.civil => _maker(
+      land: land,
+      picture: picture(ModelIcon.unit(UnitType.architect, size: 34)),
+      name: 'Architect',
+      tiles: _buildTiles,
+      actions: [
+        _barAction(Icons.fort, 'Walls'),
+        _barAction(Icons.flag_outlined, 'Send to'),
+        _barAction(Icons.expand_more, 'Fold'),
+      ],
+    ),
+    Step.building => _maker(
+      land: land,
+      picture: picture(ModelIcon.building(BuildingType.barracks, size: 34)),
+      name: 'Barracks',
+      tiles: _trainTiles,
+      actions: [_barAction(Icons.info_outline, 'Info'), _barAction(Icons.expand_more, 'Fold')],
+    ),
+    _ => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (step == Step.preview) ...[
+          Align(
+            alignment: land ? Alignment.centerLeft : Alignment.centerRight,
+            child: SizedBox(width: land ? 264 : 236, child: _targetCard(land)),
           ),
-        ),
-      ),
-  ];
+          const SizedBox(height: 6),
+        ],
+        if (step == Step.extra) ...[
+          // Sideways it ends left of the "Manual" pill.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(width: land ? 420 : null, child: _infoPanel(land)),
+          ),
+          const SizedBox(height: 4),
+        ],
+        if (step == Step.attacked) ...[
+          _noteLine('Attacked: 71 of 80 left. No actions left.', icon: Icons.check),
+          const SizedBox(height: 4),
+        ],
+        if (step == Step.waits) ...[
+          _noteLine(
+            'Waits: enemy Soldier Troop in reach · ~4 turns',
+            color: _amber,
+            icon: Icons.warning_amber_rounded,
+            button: _button('Go anyway', height: 44),
+          ),
+          const SizedBox(height: 4),
+        ],
+        _legionaryBar(step, land, big, cardOpen: step == Step.preview, infoOpen: step == Step.extra),
+      ],
+    ),
+  };
+  // Sideways the wide lines of builders keep clear of the round buttons at the left and of a phone's notch.
+  final side = !land ? 6.0 : (step == Step.civil || step == Step.building ? 104.0 : 120.0);
+  return [Positioned(left: side, right: side, bottom: 80, child: content)];
 }
 
 // Flow C: one sheet with three stages -----------------------------------------
@@ -670,6 +946,12 @@ void main() {
     Step.waits: '5-waits',
     Step.closed: '6-closed',
     Step.extra: '7-extra',
+    // Only flow B: more kinds of selection.
+    Step.tile: '8-tile',
+    Step.troop: '9-troop',
+    Step.civil: '10-architect',
+    Step.building: '11-barracks',
+    Step.targets: '12-targets',
   };
 
   for (final flow in ['a', 'b', 'c']) {
@@ -680,7 +962,7 @@ void main() {
           final size = land ? landscape : portrait;
           useSize(tester, size);
           final suffix = scale > 1 ? '13' : '';
-          for (final step in steps.entries) {
+          for (final step in steps.entries.where((e) => flow == 'b' || e.key.index <= Step.extra.index)) {
             // Which real picture is behind, and how wide it is.
             var prefix = land ? 'l' : 'p';
             var width = size.width;
@@ -688,9 +970,13 @@ void main() {
               prefix = step.key == Step.extra ? 'ltab' : 'lcol';
               width = step.key == Step.extra ? 752 : 552;
             }
-            final kind = step.key == Step.pick ? 'nobar' : 'bar';
+            final kind = step.key == Step.pick || step.key == Step.targets ? 'nobar' : 'bar';
             final what = switch (step.key) {
               Step.pick => 'pick',
+              Step.targets => 'targets',
+              Step.tile || Step.troop => 'multi',
+              Step.civil => 'civil',
+              Step.building => 'building',
               Step.closed => 'map',
               Step.attacked => 'after',
               Step.waits => 'travel',
@@ -700,8 +986,6 @@ void main() {
             final file = File('$_plates/$prefix$suffix-$kind-$what.png');
             final places =
                 jsonDecode(File('$_plates/$prefix$suffix-$kind.json').readAsStringSync()) as Map<String, dynamic>;
-            final e = (places['$what-enemy'] as List).cast<num>();
-            final enemy = Offset(e[0].toDouble(), e[1].toDouble());
             final bytes = file.readAsBytesSync();
             final image = MemoryImage(bytes);
             GameRng.seed(5);
@@ -712,7 +996,7 @@ void main() {
             );
             final children = switch (flow) {
               'a' => flowA(step.key, land),
-              'b' => flowB(step.key, land, enemy),
+              'b' => flowB(step.key, land, scale > 1),
               _ => flowC(step.key, land),
             };
             await tester.pumpWidget(
@@ -748,6 +1032,20 @@ void main() {
             );
             await tester.runAsync(() => precacheImage(image, tester.element(find.byType(Stack).first)));
             await settle(tester, frames: 4);
+            if (flow == 'b' && step.key == Step.preview) {
+              // The card never lies on the bar, on the unit or on its target.
+              Offset tile(String who) {
+                final p = (places['$what-$who'] as List).cast<num>();
+                return Offset(p[0].toDouble(), p[1].toDouble());
+              }
+
+              final card = tester.getRect(find.byKey(_cardKey));
+              expect(card.overlaps(tester.getRect(find.byKey(_barKey))), isFalse);
+              for (final who in ['unit', 'enemy']) {
+                expect(card.overlaps(Rect.fromCenter(center: tile(who), width: 30, height: 30)), isFalse, reason: who);
+              }
+              expect(card.top, greaterThanOrEqualTo(56), reason: 'under the top bar');
+            }
             await shoot(tester, '$flow-$name-${step.value}', ratio: 2);
           }
         } finally {

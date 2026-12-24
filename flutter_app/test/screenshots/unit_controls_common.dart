@@ -67,6 +67,74 @@ ThemeData shotTheme() {
   );
 }
 
+const barracksId = 'video-barracks';
+
+/// The scene with more on the Legionary's tile: a barracks and three Soldier Troops of the player.
+VideoScene multiScene(VideoScene v) => VideoScene(
+  v.state.copyWith(
+    units: [
+      ...v.state.units,
+      for (var i = 0; i < 3; i++)
+        UnitFactory.createUnit(UnitType.soldierTroop, v.unit, ownerID: 'ai_player_1').copyWith(id: 'video-troop-$i'),
+    ],
+    buildings: [
+      ...v.state.buildings,
+      Building.create(BuildingType.barracks, v.unit, ownerID: 'ai_player_1').copyWith(id: barracksId),
+    ],
+  ),
+  v.unit,
+  v.enemy,
+  v.goal,
+);
+
+/// An architect where the Legionary stood, and nobody to fight.
+VideoScene civilScene(VideoScene v) => VideoScene(
+  v.state.copyWith(
+    units: [
+      for (final u in v.state.units)
+        if (u.id != unitId && u.position != v.enemy) u,
+      UnitFactory.createUnit(UnitType.architect, v.unit, ownerID: 'ai_player_1').copyWith(id: unitId),
+    ],
+  ),
+  v.unit,
+  v.enemy,
+  v.goal,
+);
+
+/// A barracks of the player on that tile, alone.
+VideoScene buildingScene(VideoScene v) => VideoScene(
+  v.state.copyWith(
+    units: [
+      for (final u in v.state.units)
+        if (u.id != unitId && u.position != v.enemy) u,
+    ],
+    buildings: [
+      ...v.state.buildings,
+      Building.create(BuildingType.barracks, v.unit, ownerID: 'ai_player_1').copyWith(id: barracksId),
+    ],
+  ),
+  v.unit,
+  v.enemy,
+  v.goal,
+);
+
+/// A second enemy next to the Legionary: two targets to choose from.
+VideoScene targetsScene(VideoScene v) => VideoScene(
+  v.state.copyWith(
+    units: [
+      ...v.state.units,
+      UnitFactory.createUnit(
+        UnitType.soldierTroop,
+        Position(x: v.unit.x, y: v.unit.y + 1),
+        ownerID: 'ai_player_2',
+      ),
+    ],
+  ),
+  v.unit,
+  v.enemy,
+  v.goal,
+);
+
 /// The real game screen on [scene]; [travel] sends the Legionary off first (it then waits for the enemy).
 Future<ProviderContainer> openGame(
   WidgetTester tester,
@@ -76,6 +144,7 @@ Future<ProviderContainer> openGame(
   double zoom = 0.5,
   bool travel = false,
   bool select = true,
+  String? buildingId,
 }) async {
   SharedPreferences.setMockInitialValues({
     'setting_coach_rank': true,
@@ -108,7 +177,11 @@ Future<ProviderContainer> openGame(
   }
   addTearDown(() async => tester.pumpWidget(const SizedBox()));
   if (travel) c.read(autoHarvestProvider).setTravel(unitId, scene.goal);
-  if (select) c.read(gameControllerProvider).selectUnit(unitId);
+  if (buildingId != null) {
+    c.read(gameControllerProvider).selectBuilding(buildingId);
+  } else if (select) {
+    c.read(gameControllerProvider).selectUnit(unitId);
+  }
   await settle(tester, frames: 10);
   return c;
 }

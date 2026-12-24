@@ -36,10 +36,18 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.linux;
         try {
           final at = <String, Object>{};
-          Future<void> take(String what, {bool travel = false, bool select = true, bool attack = false}) async {
+          Future<void> take(
+            String what, {
+            bool travel = false,
+            bool select = true,
+            bool attack = false,
+            VideoScene? of,
+            String? building,
+          }) async {
             final c = await openGame(
               tester,
-              scene,
+              of ?? scene,
+              buildingId: building,
               size: size.value,
               scale: scale,
               zoom: 0.75,
@@ -54,7 +62,12 @@ void main() {
             // Notices of the order go away by themselves.
             await tester.pump(const Duration(seconds: 12));
             await settle(tester, frames: 6);
-            c.read(gameMapControllerProvider)!.jumpToPosition?.call(scene.unit);
+            // Sideways the game keeps the chosen tile clear of the panels (GameHud3D.cover): look a tile further south.
+            final low = size.key == 'l' ? 1 : 0;
+            c
+                .read(gameMapControllerProvider)!
+                .jumpToPosition
+                ?.call(Position(x: scene.unit.x + low, y: scene.unit.y + low));
             await settle(tester, frames: 8);
             for (final (key, Position p) in [('unit', scene.unit), ('enemy', scene.enemy), ('goal', scene.goal)]) {
               final o = tileOnScreen(tester, p);
@@ -63,13 +76,20 @@ void main() {
             await shoot(tester, '$name-$_plate-$what', ratio: 2);
           }
 
+          final more = size.key == 'l' || size.key == 'p';
           if (_plate == 'bar') {
             await take('map', select: false);
             await take('selected');
             await take('after', attack: true);
             await take('travel', travel: true);
+            if (more) {
+              await take('multi', of: multiScene(scene));
+              await take('civil', of: civilScene(scene));
+              await take('building', of: buildingScene(scene), building: barracksId);
+            }
           } else {
             await take('pick');
+            if (more) await take('targets', of: targetsScene(scene));
           }
           File('$outDir/$name-$_plate.json').writeAsStringSync(jsonEncode(at));
         } finally {
