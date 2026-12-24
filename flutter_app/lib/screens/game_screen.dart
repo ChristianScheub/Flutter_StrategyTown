@@ -175,6 +175,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     cityPlan: CityPlanAccess(jobs: _cityJobs, take: _takeCityJob),
   )
     ..onMessage = _say
+    // An autosave taken while drawing still holds what "X" threw away: written anew.
+    ..onStaleSave = (() => unawaited(_autoSaver.tick(force: true)))
     ..onSwitch = (id) {
       // The selection follows first: the mode ends when another unit is selected.
       final state = ref.read(gameStateProvider);
@@ -201,9 +203,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final runner = ref.read(architectAutopilotProvider);
     final old = runner.jobsOf(job.cityId).where((j) => j.id == job.jobId).firstOrNull;
     if (old?.unitId case final id?) ref.read(autoHarvestProvider).dropOrder(id);
+    final at = runner.indexOf(job.cityId, job.jobId);
     runner.remove(job.cityId, job.jobId);
     return () {
-      if (old != null) runner.add(job.cityId, old.type, site: old.chosen ? old.site : null, source: old.source);
+      if (old != null) runner.putBack(job.cityId, old, at);
     };
   }
 
@@ -574,7 +577,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // A row still being drawn belongs to the save.
     final blueprints = ref.read(blueprintProvider);
     _blueprints = blueprints;
-    blueprints.beforeSave = _blueprint.keepRow;
+    blueprints.beforeSave = _blueprint.beforeSave;
     ref.read(blueprintProvider).onNotices = (notices) {
       if (!mounted) return;
       final entries = RoundReport.fromPlanNotices(ref.read(gameStateProvider),
@@ -694,7 +697,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // This screen's `ref` must not be asked any more.
     SaveGameService.levelSummary = null;
     _ghost.dispose();
-    if (_blueprints?.beforeSave == _blueprint.keepRow) _blueprints!.beforeSave = null;
+    if (_blueprints?.beforeSave == _blueprint.beforeSave) _blueprints!.beforeSave = null;
     _blueprint.dispose();
     _mapCover.dispose();
     super.dispose();

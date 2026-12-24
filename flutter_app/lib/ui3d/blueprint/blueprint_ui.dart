@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
@@ -101,7 +103,16 @@ class BlueprintUi extends ChangeNotifier {
   final List<VoidCallback> _undo = [];
 
   /// Something was drawn or changed since the mode was opened: Done starts building.
-  bool get changed => _undo.isNotEmpty || draftTiles.isNotEmpty;
+  bool get changed => _undo.isNotEmpty || _draftChanges;
+
+  /// Whether putting the row being drawn away would change anything: a row
+  /// only opened to be looked at does not.
+  bool get _draftChanges {
+    if (draft == null) return false;
+    if (_redrawing == null) return draftTiles.isNotEmpty;
+    final own = steps.where((s) => s.id == _redrawing).firstOrNull;
+    return own == null || !listEquals(draftTiles, BlueprintRules.open(_state!, _me, own));
+  }
 
   /// Whether the blueprint was paused when the mode was opened ([abort] puts that back).
   bool _pausedAtOpen = false;
@@ -158,12 +169,25 @@ class BlueprintUi extends ChangeNotifier {
     if (_unitId != null) _leave(run: changed, announce: changed);
     _unitId = unitId;
     _pausedAtOpen = runner().planOf(unitId)?.paused ?? false;
+    _savedWhileOpen = false;
     _state = state;
     openOrphan = null;
     runner().editing = unitId;
     _framed = null;
     _refresh();
     notifyListeners();
+  }
+
+  /// Something was saved while the mode was open ([abort] then has it saved again).
+  bool _savedWhileOpen = false;
+
+  /// Called when what was saved last no longer holds (set by the screen).
+  VoidCallback? onStaleSave;
+
+  /// The game is about to be saved: the row being drawn goes into it.
+  void beforeSave() {
+    if (_unitId != null) _savedWhileOpen = true;
+    keepRow();
   }
 
   /// Ends the mode; what was drawn goes to the architect, who begins at once.
@@ -191,6 +215,7 @@ class BlueprintUi extends ChangeNotifier {
     if (r.editing == id) r.editing = null;
     _refresh();
     notifyListeners();
+    if (_savedWhileOpen) onStaleSave?.call();
   }
 
   void _leave({required bool run, bool announce = false}) {
@@ -200,7 +225,10 @@ class BlueprintUi extends ChangeNotifier {
     _forget();
     final r = runner();
     if (r.editing == id) r.editing = null;
-    if (run) r.runNow(id, announce: announce);
+    if (run) {
+      r.take(id);
+      r.runNow(id, announce: announce);
+    }
   }
 
   /// The next architect of the player to draw for (null: only one).
@@ -292,6 +320,11 @@ class BlueprintUi extends ChangeNotifier {
   void commitDraft() {
     final d = draft;
     if (d == null || _unitId == null) return;
+    if (!_draftChanges) {
+      _redrawing = null;
+      _dropDraft();
+      return;
+    }
     final tiles = draftTiles;
     final redrawing = _redrawing;
     _redrawing = null;
@@ -528,7 +561,7 @@ class BlueprintUi extends ChangeNotifier {
         if (r.editing == id) r.editing = null;
         // What was drawn is kept, as Done would; the runner may not be changed while the screen builds.
         final d = draft;
-        final tiles = d == null || u == null ? null : draftTiles;
+        final tiles = d == null || u == null || !_draftChanges ? null : draftTiles;
         final type = d?.type;
         final redrawing = _redrawing;
         _dropDraft();
@@ -537,7 +570,10 @@ class BlueprintUi extends ChangeNotifier {
         Future.microtask(() {
           if (r.generation != generation) return;
           if (tiles != null) _putRow(r, id, type!, tiles, redrawing);
-          if (run) r.runNow(id, announce: true);
+          if (run) {
+            r.take(id);
+            r.runNow(id, announce: true);
+          }
         });
       } else {
         draft?.updateState(state);

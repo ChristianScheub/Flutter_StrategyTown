@@ -44,28 +44,42 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
       decoration: HudStyle.box(color: HudStyle.panelSolid),
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          const Icon(Icons.edit_location_alt_outlined, color: HudStyle.gold, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-            // The title shrinks rather than losing whom one plans for.
-            child: FittedBox(
-              alignment: Alignment.centerLeft,
-              fit: BoxFit.scaleDown,
-              child: Text(context.t('blueprint:title', args: {'n': runner.numberOf(unit)}),
-                  maxLines: 1, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: HudStyle.text)),
+        LayoutBuilder(builder: (context, box) {
+          final title = context.t('blueprint:title', args: {'n': runner.numberOf(unit)});
+          final long = other == null ? '' : context.t('blueprint:switchTo', args: {'n': runner.numberOf(other)});
+          // The long button gives way where it would shrink the title: icon and gap, the button's
+          // own padding and icon, and the X stand beside the two texts.
+          final short = other != null &&
+              28 + _textWidth(context, title, _titleStyle) + 54 +
+                      _textWidth(context, long, Theme.of(context).textTheme.labelLarge) + HudStyle.touch >
+                  box.maxWidth;
+          return Row(children: [
+            const Icon(Icons.edit_location_alt_outlined, color: HudStyle.gold, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              // The title shrinks rather than losing whom one plans for.
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Text(title, maxLines: 1, style: _titleStyle),
+              ),
             ),
-          ),
-          if (other != null)
-            TextButton.icon(
-              key: const ValueKey('blueprintSwitch'),
-              onPressed: () => _switchTo(context, other),
-              style: TextButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-              icon: const Icon(Icons.swap_horiz, size: 18),
-              label: Text(context.t('blueprint:switchTo', args: {'n': runner.numberOf(other)})),
-            ),
-          _abortButton(context),
-        ]),
+            if (other != null)
+              Tooltip(
+                message: short ? long : '',
+                child: TextButton.icon(
+                  key: const ValueKey('blueprintSwitch'),
+                  onPressed: () => _switchTo(context, other),
+                  style: TextButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+                  icon: const Icon(Icons.swap_horiz, size: 18),
+                  label: short
+                      ? Text(context.t('blueprint:tag', args: {'n': runner.numberOf(other)}), semanticsLabel: long)
+                      : Text(long),
+                ),
+              ),
+            _abortButton(context),
+          ]);
+        }),
         Flexible(
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -327,6 +341,19 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
         ),
       ]),
     );
+  }
+
+  static const TextStyle _titleStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: HudStyle.text);
+
+  static double _textWidth(BuildContext context, String text, TextStyle? style) {
+    final painter = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context))
+      ..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
 
   /// Out of the mode without building: asks first if something was changed.

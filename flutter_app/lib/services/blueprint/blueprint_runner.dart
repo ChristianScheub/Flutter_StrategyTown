@@ -146,9 +146,15 @@ class BlueprintRunner extends ChangeNotifier {
     } else {
       numberOf(unit);
       _plans[unitId] = (_plans[unitId] ?? Blueprint(unitId: unitId, owner: unit.ownerID)).copyWith(steps: List.of(steps));
-      onTaken?.call(unitId);
+      // While it is drawn nothing is ended yet: "X" leaves every other order as it was.
+      if (editing != unitId) onTaken?.call(unitId);
     }
     notifyListeners();
+  }
+
+  /// The drawn blueprint of [unitId] is kept: the architect has this work now.
+  void take(String unitId) {
+    if (has(unitId)) onTaken?.call(unitId);
   }
 
   /// Adds a building or a row at the end. [first]: before everything else
@@ -380,10 +386,15 @@ class BlueprintRunner extends ChangeNotifier {
       for (final id in ids) {
         if (only != null && id != only) continue;
         final plan = _plans[id];
-        if (plan == null || plan.paused || editing == id || hasOrder(id)) continue;
+        if (plan == null || plan.paused || editing == id) continue;
+        // (a game saved while drawing may still hold a trip the blueprint ends)
+        onTaken?.call(id);
+        if (hasOrder(id)) continue;
         if (GameState.unitById(read().units, id) == null || read().isEmbarked(id)) continue;
-        if (announce) notices.add(BlueprintNotice(id, tr('blueprint:starts', args: {'n': _numbers[id] ?? 1})));
         final turn = BlueprintRules.turn(read(), playerId, id, plan.steps);
+        if (announce && turn.commands.isNotEmpty) {
+          notices.add(BlueprintNotice(id, tr('blueprint:starts', args: {'n': _numbers[id] ?? 1})));
+        }
         for (final c in turn.commands) {
           final r = dispatch(c);
           if (!r.ok) break;

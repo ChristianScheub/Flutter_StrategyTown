@@ -672,4 +672,80 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a row only opened by "Change" is no change: Close, and X asks nothing', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    await draw(tester);
+    await press(tester, 'blueprintDone');
+    final blueprints = c.read(blueprintProvider)..setPaused('a', true);
+    await frames(tester);
+    final before = rows(c, 'a');
+    final wall = blueprints.stepsOf('a').firstWhere((s) => s.type == BuildingType.wall);
+    for (final leave in ['blueprintKeepRow', 'blueprintAbort']) {
+      await press(tester, 'blueprintEdit');
+      await press(tester, 'step-${wall.id}');
+      await press(tester, 'stepMove');
+      expect(find.text('Close'), findsOneWidget);
+      if (leave == 'blueprintKeepRow') await press(tester, leave);
+      await press(tester, 'blueprintAbort');
+      expect(find.byKey(const ValueKey('blueprintConfirm')), findsNothing, reason: leave);
+      expect(rows(c, 'a'), before);
+    }
+  });
+
+  testWidgets('the switch button is short only where the title would shrink', (tester) async {
+    Future<void> check(Size size, double scale, String label) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true, 'victory_coach_seen': true});
+      final c = await open(tester, cityWorld(units: [architect(13, 8, id: 'a'), architect(2, 2, id: 'b')]), size: size);
+      await select(tester, c, 'a');
+      await press(tester, 'openBlueprint');
+      expect(find.descendant(of: find.byKey(const ValueKey('blueprintSwitch')), matching: find.text(label)), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await check(const Size(600, 800), 1, 'Switch to A2');
+    await check(const Size(360, 740), 1.3, 'A2');
+  });
+
+  testWidgets('X puts a taken over city job back at its place and leaves a rally order alone', (tester) async {
+    final c = await open(tester, start());
+    final state = c.read(gameStateProvider);
+    final cityId = state.buildings.firstWhere((b) => b.type == BuildingType.cityCenter && b.ownerID == me).id;
+    final city = c.read(architectAutopilotProvider);
+    city.add(cityId, BuildingType.defensiveTower, site: const Position(x: 10, y: 6));
+    city.add(cityId, BuildingType.farm);
+    final jobs = [for (final j in city.jobsOf(cityId)) (j.id, j.type, j.site)];
+    expect(c.read(autoHarvestProvider).sendToRally('a', const Position(x: 6, y: 6), 'city'), isNull);
+    await frames(tester);
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    tapMap(tester, const Position(x: 10, y: 6));
+    await frames(tester, 3);
+    await press(tester, 'blueprintTakeOver');
+    await press(tester, 'blueprintAbort');
+    await press(tester, 'blueprintConfirm');
+    expect([for (final j in city.jobsOf(cityId)) (j.id, j.type, j.site)], jobs);
+    expect(c.read(autoHarvestProvider).onRally('a'), isTrue);
+  });
+
+  testWidgets('X after a save taken while drawing has the game saved again', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    await draw(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await frames(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await frames(tester);
+    await press(tester, 'blueprintExpand');
+    await press(tester, 'blueprintAbort');
+    await press(tester, 'blueprintConfirm');
+    await frames(tester);
+    final saves = (await tester.runAsync(() => SaveGameService.getSaveList()))!;
+    final loaded = (await tester.runAsync(() => SaveGameService.loadGame(saves.first['key'] as String)))!;
+    final c2 = await open(tester, loaded);
+    expect(c2.read(blueprintProvider).plans, isEmpty);
+  });
 }

@@ -158,6 +158,18 @@ class ArchitectRunner extends ChangeNotifier {
     _changed();
   }
 
+  /// Where the line [jobId] stands in [cityId]'s plan (-1: not there).
+  int indexOf(String cityId, int jobId) => _plans[cityId]?.indexWhere((j) => j.id == jobId) ?? -1;
+
+  /// Puts a line that was taken out back where it was, with its place. Its
+  /// architect is assigned anew.
+  void putBack(String cityId, BuildJob job, int index) {
+    final list = _plans[cityId] ??= [];
+    final back = BuildJob(job.id, job.type, site: job.site, chosen: job.chosen, source: job.source);
+    list.insert(index.clamp(0, list.length), back);
+    _changed();
+  }
+
   /// Moves a line by [by] places (-1 up, +1 down); [toTop] puts it first.
   void move(String cityId, int jobId, {int by = 0, bool toTop = false}) {
     final list = _plans[cityId];
