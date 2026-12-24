@@ -1,0 +1,19 @@
+diff --git a/flutter_app/lib/ui3d/hud/game_hud_3d.dart b/flutter_app/lib/ui3d/hud/game_hud_3d.dart
+index e1a600c..3ff45b1 100644
+--- a/flutter_app/lib/ui3d/hud/game_hud_3d.dart
++++ b/flutter_app/lib/ui3d/hud/game_hud_3d.dart
+@@ -568,10 +568,12 @@ class _GameHud3DState extends State<GameHud3D> {
+                             (64 + MediaQuery.paddingOf(context).top) -
+                             ((rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom))),
+                 child: Align(
+-                    alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
++                    alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: const String.fromEnvironment('PLATE') != '' ? const SizedBox.shrink() : _bottom(size))),
+               ),
+             ),
+-            if (rail)
++            if (const String.fromEnvironment('PLATE') == 'nobar')
++              const SizedBox.shrink()
++            else if (rail)
+               Positioned(left: 0, top: HudBar.railTop(context), bottom: 0, child: _bar())
+             else
+               Positioned(left: 0, right: 0, bottom: 0, child: _bar()),
