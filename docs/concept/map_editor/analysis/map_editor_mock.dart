@@ -789,3 +789,106 @@ class TouchUpBack extends StatelessWidget {
                 )))),
       ]);
 }
+
+/// ---- the owner's additions: endless world, export and import ----
+Widget endlessRow(bool on) => Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      constraints: const BoxConstraints(minHeight: 56),
+      decoration: HudStyle.box(),
+      child: Row(children: [
+        const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Endless world', style: TextStyle(fontSize: 15, color: HudStyle.text)),
+          Text('The land goes on beyond your map.', style: TextStyle(fontSize: 13, color: HudStyle.muted)),
+        ])),
+        Switch(value: on, onChanged: (_) {}),
+      ]),
+    );
+
+class MyMapsIo extends StatelessWidget {
+  const MyMapsIo({super.key, required this.rows, this.menu = false});
+  final List<String> rows;
+  final bool menu;
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        backdrop(Column(children: [
+          head('My maps'),
+          Expanded(
+              child: ListView(padding: const EdgeInsets.all(12), children: [
+            Row(children: [
+              Expanded(child: primary('New map', icon: Icons.add)),
+              const SizedBox(width: 8),
+              secondary('Import', icon: Icons.download),
+            ]),
+            const SizedBox(height: 12),
+            MyMaps(rows: rows).card('Two valleys', '48 × 48 · 2 starts · today', rows),
+            MyMaps(rows: rows).card('Lake duel', '64 × 64 · 2 starts · yesterday', lakes()),
+          ])),
+        ])),
+        if (menu) ...[
+          Positioned.fill(child: Container(color: const Color(0x99000000))),
+          Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: themed(Material(
+                  color: Colors.transparent,
+                  child: sheet([
+                    const Text('Two valleys', style: TextStyle(fontSize: 17, color: HudStyle.gold)),
+                    const SizedBox(height: 8),
+                    secondary('Export', icon: Icons.upload),
+                    const SizedBox(height: 8),
+                    secondary('Rename', icon: Icons.edit),
+                    const SizedBox(height: 8),
+                    secondary('Copy', icon: Icons.copy),
+                    const SizedBox(height: 16),
+                    secondary('Delete', icon: Icons.delete_outline),
+                    const SizedBox(height: 34),
+                  ])))),
+        ],
+      ]);
+}
+
+Widget _codeBox(String text, {int lines = 8}) => Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: const Color(0x33000000), border: Border.all(color: HudStyle.rim), borderRadius: BorderRadius.circular(8)),
+      child: Text(text, maxLines: lines, overflow: TextOverflow.fade, style: const TextStyle(fontSize: 12, color: HudStyle.muted, fontFamily: 'DejaVuSans')),
+    );
+
+const _sample = '{"v":1,"name":"Two valleys","w":48,"h":48,"rows":["~~~~~~~~~~~~~~~~","~~....ff....^^..","~.....ffI...^^..","~...w......s....","~..........^^...","~.....hh....ff.."],"starts":[[-11,-13],[10,12]]}';
+
+class MapTextDialog extends StatelessWidget {
+  const MapTextDialog({super.key, required this.rows, this.import = false, this.error = false});
+  final List<String> rows;
+  final bool import, error;
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        MyMapsIo(rows: rows),
+        Positioned.fill(child: Container(color: const Color(0xAA000000))),
+        Center(
+            child: themed(Material(
+                color: Colors.transparent,
+                child: Container(
+                  margin: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(14),
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  decoration: HudStyle.box(color: HudStyle.panelSolid),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(import ? 'Import a map' : 'Export "Two valleys"', style: const TextStyle(fontSize: 18, color: HudStyle.gold)),
+                    const SizedBox(height: 6),
+                    Text(import ? 'Paste the text of a map.' : 'Send this text to a friend. They import it under My maps.', style: const TextStyle(fontSize: 14, color: HudStyle.text)),
+                    const SizedBox(height: 8),
+                    _codeBox(error ? 'Hello, this is my map: {"v":1,"name":"Two val' : (import ? 'Paste here' : _sample), lines: MediaQuery.sizeOf(context).height < 500 ? 3 : 8),
+                    if (error) issue(true, 'This is not a complete map text. Copy all of it and paste again.'),
+                    const SizedBox(height: 12),
+                    Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      secondary(import ? 'Cancel' : 'Close'),
+                      const SizedBox(width: 8),
+                      if (import) ...[secondary('Paste', icon: Icons.paste), const SizedBox(width: 8), primary('Import', on: !error)] else primary('Copy text', icon: Icons.copy),
+                    ]),
+                  ]),
+                )))),
+      ]);
+}
