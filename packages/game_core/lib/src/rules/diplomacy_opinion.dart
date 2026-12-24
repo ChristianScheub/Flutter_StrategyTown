@@ -247,10 +247,12 @@ class DiplomacyOpinion {
     return sum;
   }
 
-  static Set<String> _wars(GameState state, String id) => {
-        for (final other in state.playerManager.playerIds)
-          if (other != id && DiplomacyRules.atWar(state, id, other) && !state.isEliminated(other)) other,
-      };
+  static Set<String> _wars(GameState state, String id) => state.diplomacy.hasNoWar(id)
+      ? const {}
+      : {
+          for (final other in state.playerManager.playerIds)
+            if (other != id && DiplomacyRules.atWar(state, id, other) && !state.isEliminated(other)) other,
+        };
 
   /// [_wars] of the one whose opinions are asked for, kept for the last state: the same for its view of every other.
   static Set<String> _warsOfHolder(GameState state, String id) {

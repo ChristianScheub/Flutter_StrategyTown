@@ -94,10 +94,12 @@ class DiplomacyModule {
   /// The players still in that [id] is at war with, worked out once per state and player (to be read only).
   Set<String> _warWith(String id) {
     final state = _sync();
-    return _wars[id] ??= {
-      for (final other in state.playerManager.playerIds)
-        if (other != id && !state.isEliminated(other) && DiplomacyRules.atWar(state, id, other)) other,
-    };
+    return _wars[id] ??= state.diplomacy.hasNoWar(id)
+        ? const {}
+        : {
+            for (final other in state.playerManager.playerIds)
+              if (other != id && !state.isEliminated(other) && DiplomacyRules.atWar(state, id, other)) other,
+          };
   }
 
   /// The game as the player knows it now; what was worked out for an earlier state is dropped.
