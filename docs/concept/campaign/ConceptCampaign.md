@@ -301,7 +301,8 @@ siege engineering) and close everything later.
 ### 6.3a Missions after the redesign (supersedes the Caesar rows of the mission tables)
 
 Every map is its own drawing (rivers with fords, ridges, coves, a plateau) and every Caesar mission has its own task.
-Missions with a fixed army lock all training (`noRecruits`). New in the engine: the condition `Lasting` (holds N rounds
+Training and building are never locked (only what comes after antiquity, `antiquity`): the player may
+buy their way through. New in the engine: the condition `Lasting` (holds N rounds
 in a row, counter in the mission state and on the mission panel), `Spawn` on the nearest free tile of the unit's
 domain, and the assault script taking the next target when the nearest has no way to it.
 
@@ -754,7 +755,9 @@ Learned from playing and reviewing the first two chapters. Go through it for eve
 - A small twist or decision (ambush, ally changing sides, second front).
 
 **No shortcuts, no traps**
-- Training is instant: where the army is the point, lock recruiting.
+- Do not lock training, research or buildings to force a solution: the player may buy their way through. Plan the
+  enemy strength with that in mind.
+- Round limits are generous: they end a stalled game, they do not push a careful player. Speed is what stars are for.
 - "Get back" goals also require that nobody is left behind.
 - A briefing that promises pressure has it: a player who only waits loses before the round limit.
 - Every bonus star can really be earned (goals are checked after every command).

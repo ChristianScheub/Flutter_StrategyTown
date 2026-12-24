@@ -15,7 +15,7 @@ final sabis = mission(
     '~......................fffff.~',
     '~................~~....fffff.~',
     '~.................~~.........~',
-    '~.................~~.........~',
+    '~..www............~~.........~',
     '~..w..............~~.........~',
     '~..w...............~~........~',
     '~..w.......ff.....~~.........~',
@@ -55,12 +55,12 @@ final sabis = mission(
       ]),
     ],
     defeat: const [Not(HeldPlace(7, 10))],
-    roundLimit: 30,
+    roundLimit: 50,
     stars: const [
       Goal('few', LostAtMost(3, units: {UnitType.legionary, UnitType.archer, UnitType.commander})),
       Goal('baggage', HeldPlace(4, 6)),
     ],
-    locks: noRecruits,
+    locks: antiquity,
     hints: const [Hint('gather', Not(RoundReached(5)))],
   ),
 );

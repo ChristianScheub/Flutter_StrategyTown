@@ -55,12 +55,12 @@ final ariovistus = mission(
       Stage('strike', [Goal('camp', GroupBeaten('camp'))]),
     ],
     defeat: const [Not(HeldPlace(5, 10))],
-    roundLimit: 45,
+    roundLimit: 80,
     stars: const [
       Goal('riders', LostAtMost(0, units: {UnitType.rider})),
       Goal('few', LostAtMost(3, units: {UnitType.legionary, UnitType.archer, UnitType.commander})),
     ],
-    locks: noRecruits,
+    locks: antiquity,
     hints: const [Hint('valleys', Not(Units(area: Area(30, 15, 42, 20))))],
   ),
 );
