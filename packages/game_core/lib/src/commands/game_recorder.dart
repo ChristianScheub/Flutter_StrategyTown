@@ -57,8 +57,9 @@ class GameRecorder {
   void completeStart([String? stateJson]) {
     final state = _startState;
     if (state == null) return;
-    _startState = null;
     _lines[0] = '$_startHead,"state":${stateJson ?? jsonEncode(state.toJson())}}';
+    // Only now: should writing it fail, the next asker tries again.
+    _startState = null;
   }
 
   /// Starts a recording at [state] (and makes it the active one).

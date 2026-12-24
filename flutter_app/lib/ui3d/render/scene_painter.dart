@@ -654,7 +654,7 @@ class ScenePainter extends CustomPainter {
           if (old != null && _sameTiles(kept.beforeIndex[key]!, tiles)) return old;
           final byOwner = <String, Path>{};
           for (final (p, owner) in tiles) {
-            (byOwner[owner] ??= Path()).addPolygon(_tileLoop(p), true);
+            (byOwner[owner] ??= Path()).addPolygon(_outlineLoop(p, 0), true);
           }
           return byOwner;
         }();
