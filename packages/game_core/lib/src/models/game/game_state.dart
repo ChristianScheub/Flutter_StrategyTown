@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../same_entry.dart';
 import 'fog_memory.dart';
 import 'scenario_state.dart';
 import '../../rules/objectives/objective_library.dart';
@@ -635,7 +636,7 @@ class GameState extends Equatable {
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
         final a = before[i], b = units[i];
-        if (identical(a, b)) continue;
+        if (sameEntry(a, b)) continue;
         if (++changed > 8 ||
             a.ownerID != b.ownerID ||
             _isFighter(a) != _isFighter(b) ||
@@ -674,7 +675,7 @@ class GameState extends Equatable {
     final Unit unit;
     if (now.length == before.length + 1) {
       for (var i = 0, n = before.length; i < n; i++) {
-        if (!identical(before[i], now[i])) return null;
+        if (!sameEntry(before[i], now[i])) return null;
       }
       unit = now[before.length];
       if (!_isFighter(unit)) return owners;
@@ -725,7 +726,7 @@ class GameState extends Equatable {
       final hint = ListChanges.between(before, units);
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
-        if (identical(before[i], units[i])) continue;
+        if (sameEntry(before[i], units[i])) continue;
         if (before[i].id != units[i].id) {
           same = false;
           break;
@@ -772,7 +773,7 @@ class GameState extends Equatable {
     final Unit odd;
     if (now.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], now[i])) return false;
+        if (!sameEntry(before[i], now[i])) return false;
       }
       odd = now[before.length];
     } else if (now.length + 1 == before.length) {
@@ -780,11 +781,11 @@ class GameState extends Equatable {
       var k = removedAt(now, before);
       if (k < 0) {
         k = 0;
-        while (k < now.length && identical(before[k], now[k])) {
+        while (k < now.length && sameEntry(before[k], now[k])) {
           k++;
         }
         for (var i = k; i < now.length; i++) {
-          if (!identical(before[i + 1], now[i])) return false;
+          if (!sameEntry(before[i + 1], now[i])) return false;
         }
       }
       odd = before[k];
@@ -859,7 +860,7 @@ class GameState extends Equatable {
       final hint = ListChanges.between(before, units);
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
-        if (identical(before[i], units[i])) continue;
+        if (sameEntry(before[i], units[i])) continue;
         if (before[i].id != units[i].id) {
           ids = null;
           break;
@@ -873,7 +874,7 @@ class GameState extends Equatable {
       if (from.unique && from.steps.length < 32) {
         var same = true;
         for (var i = 0; i < before.length; i++) {
-          if (!identical(before[i], units[i]) && before[i].id != units[i].id) {
+          if (!sameEntry(before[i], units[i]) && before[i].id != units[i].id) {
             same = false;
             break;
           }
@@ -972,7 +973,7 @@ class GameState extends Equatable {
   static bool _sameBaseOwners(List<Building> before, List<Building> now, Set<String> found) {
     if (now.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], now[i])) return false;
+        if (!sameEntry(before[i], now[i])) return false;
       }
       final added = now[before.length];
       return !_isBase(added) || found.contains(added.ownerID);
@@ -982,7 +983,7 @@ class GameState extends Equatable {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final base = _isBase(a);
       if (base != _isBase(b) || base && a.ownerID != b.ownerID) return false;
     }
