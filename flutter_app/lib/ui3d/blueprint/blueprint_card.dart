@@ -46,17 +46,13 @@ class BlueprintCard extends StatelessWidget with ScrollsItself {
       required this.onResumeAll,
       required this.onEdit,
       this.row = false,
-      this.strip = true,
-      this.stacked = false});
+      this.strip = true});
 
   /// A phone held sideways: the status and its buttons in one line.
   final bool row;
 
   /// The steps are shown (a small phone has them under "Info"). With [row] they stand beside the buttons.
   final bool strip;
-
-  /// The status over the buttons, as narrow and tall as the line of the tiles allows.
-  final bool stacked;
 
   Future<void> _clear(BuildContext context, int steps) async {
     if (await confirmBlueprint(context, context.t('blueprint:clearTitle'),
@@ -118,15 +114,6 @@ class BlueprintCard extends StatelessWidget with ScrollsItself {
         icon('blueprintEdit', Icons.edit, context.t('blueprint:edit'), () => onEdit()),
         icon('blueprintClear', Icons.delete_outline, context.t('blueprint:clear'), () => _clear(context, steps.length)),
       ];
-      if (stacked) {
-        return SingleChildScrollView(
-          key: const ValueKey('blueprintCard'),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            status,
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: buttons),
-          ]),
-        );
-      }
       return Container(
         key: const ValueKey('blueprintCard'),
         decoration: HudStyle.box(color: HudStyle.panelSolid),

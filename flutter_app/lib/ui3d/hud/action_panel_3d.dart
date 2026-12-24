@@ -166,9 +166,6 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict {
   /// Stands over the bar as long as the unit is selected, folded or not (the running blueprint).
   final Widget? card;
 
-  /// [card] for the line of the bar, as tall as a tile: the tiles of a very flat screen stand there.
-  final Widget? cardInLine;
-
   /// [card] while "Info" is open (null: the same).
   final Widget? infoCard;
 
@@ -229,7 +226,6 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict {
     this.quietTiles = false,
     this.unitTitle,
     this.card,
-    this.cardInLine,
     this.infoCard,
     this.infoExtra,
     this.travelButtonsExtra = 0,
@@ -907,9 +903,14 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         (slots - (chipShown ? 2 : 0)) * BarButton.widthOf(context) -
         (chipShown ? BarChip.widthOf(context, false) : 0);
     final inline = showTiles && size.height < 560 && size.width >= 600 && forTiles >= 150;
-    // A very flat screen has no height for a line over the tiles: the card stands before them, in the bar.
-    final cardInLine = inline && size.height < 360 && !_info && widget.cardInLine != null;
-    final card = _info ? widget.infoCard ?? widget.card : widget.card;
+    // A very flat screen has no height for both: open tiles take the card's place until "Fold", and under "Info" the
+    // card scrolls with the rest.
+    final veryFlat = size.height < 360;
+    final card = unit == null || cardOpen || (veryFlat && showTiles && !_info)
+        ? null
+        : _info
+            ? widget.infoCard ?? widget.card
+            : widget.card;
     final threat = unit != null && mine ? DefenseView.threatAt(widget.known ?? widget.gameState, unit, unit.position) : 0;
     final breach = building == null ? null : BuildingFall.note(building, mine: mine);
     Widget line(Widget child) => Container(
@@ -939,6 +940,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (extra != null && !_folded && !inline) line(extra),
     ];
     final rows = <Widget>[
+      if (veryFlat && _info && card != null) card,
       ...above,
       if (showTiles && !inline)
         line(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -967,15 +969,14 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
                   ),
           ),
-        if (card != null && unit != null && !cardOpen && !cardInLine) card,
+        if (card != null && !(veryFlat && _info)) card,
         if (inline) _claimLine(actions),
         _bar(unit, building, mine,
             foldable: foldable,
             slots: slots,
             middle: inline
                 ? _tiles(actions, hint, false,
-                    lead: _tilesAway ? null : (cardInLine ? widget.cardInLine : widget.leadExtra),
-                    trail: _tilesAway ? null : widget.trailExtra)
+                    lead: _tilesAway ? null : widget.leadExtra, trail: _tilesAway ? null : widget.trailExtra)
                 : null),
       ],
     );

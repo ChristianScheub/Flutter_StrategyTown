@@ -689,7 +689,7 @@ class BlueprintUi extends ChangeNotifier {
 
   /// The blueprint being carried out, or the button that starts one. [row]: a phone held sideways; [strip]: with the steps.
   Widget? cardFor(GameState s, Unit? unit,
-      {required bool stopped, required VoidCallback onResumeAll, bool row = false, bool strip = true, bool stacked = false}) {
+      {required bool stopped, required VoidCallback onResumeAll, bool row = false, bool strip = true}) {
     if (unit == null || !BlueprintCard.offeredFor(s, unit)) return null;
     if (!runner().has(unit.id)) {
       return BlueprintButton(key: ValueKey('blueprintButton-${unit.id}'), onPressed: () => open(unit.id, s));
@@ -703,7 +703,6 @@ class BlueprintUi extends ChangeNotifier {
         onResumeAll: onResumeAll,
         row: row,
         strip: strip,
-        stacked: stacked,
         onEdit: ([int? step]) => _edit(unit.id, s, step));
   }
 

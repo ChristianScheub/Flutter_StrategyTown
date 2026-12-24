@@ -1406,7 +1406,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               buildingExtra: _rallyRow(gameState, selection.selectedBuilding),
               // (the running blueprint; "Blueprint" itself is a button of the bar, see [_blueprintButtons])
               card: _blueprintCard(gameState, selection.selectedUnit, plans),
-              cardInLine: _blueprintCard(gameState, selection.selectedUnit, plans, stacked: true),
               infoCard: _blueprintCard(gameState, selection.selectedUnit, plans, info: true),
               infoExtra: _blueprintSteps(gameState, selection.selectedUnit, plans),
               travelButtonsExtra: _blueprintButtons(gameState, selection.selectedUnit, plans).isEmpty
@@ -2424,14 +2423,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       MediaQuery.sizeOf(context).height / (MediaQuery.textScalerOf(context).scale(10) / 10) >= 600;
 
   /// The running blueprint of [unit] over the bar (null: it has none).
-  Widget? _blueprintCard(GameState state, Unit? unit, BlueprintRunner blueprints, {bool stacked = false, bool info = false}) {
+  Widget? _blueprintCard(GameState state, Unit? unit, BlueprintRunner blueprints, {bool info = false}) {
     if (unit == null || !BlueprintCard.offeredFor(state, unit) || !blueprints.has(unit.id)) return null;
     final size = MediaQuery.sizeOf(context);
     return _blueprint.cardFor(state, unit,
         stopped: ref.watch(autopilotHubProvider).settings.paused,
         onResumeAll: _resumeAll,
-        row: stacked || size.height < 500,
-        stacked: stacked,
+        row: size.height < 500,
         // Sideways the steps stand beside the buttons while "Info" is open.
         strip: size.height < 500 ? info : _stepsFit(context));
   }

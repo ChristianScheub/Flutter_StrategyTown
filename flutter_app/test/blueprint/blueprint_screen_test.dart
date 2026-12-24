@@ -748,4 +748,27 @@ void main() {
     final c2 = await open(tester, loaded);
     expect(c2.read(blueprintProvider).plans, isEmpty);
   });
+
+  testWidgets('a very flat phone: open tiles take the card\'s place, "Fold" brings it back', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true, 'victory_coach_seen': true});
+    final c = await open(tester, start(), size: const Size(800, 330));
+    final hub = c.read(autopilotHubProvider);
+    hub.update(hub.settings.withPaused(true));
+    c.read(blueprintProvider).add('a', BuildingType.defensiveTower, [towerAt]);
+    await select(tester, c, 'a');
+    final card = find.byKey(const ValueKey('blueprintCard'));
+    final tiles = find.byKey(const ValueKey('actionTiles'));
+    expect(card, findsOneWidget);
+    expect(tiles, findsNothing);
+    await press(tester, 'panelFold');
+    expect(tiles, findsOneWidget);
+    expect(card, findsNothing);
+    await press(tester, 'panelFold');
+    expect(card, findsOneWidget);
+    await press(tester, 'info');
+    expect(find.descendant(of: find.byKey(const ValueKey('over-info')), matching: card), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
