@@ -466,7 +466,10 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
         RingGeometry(innerRadius: teamRingOuter, outerRadius: teamRingOuter + teamRimWidth),
       ];
       for (final rim in _rimGeometry!) {
-        ring.add(Node(mesh: Mesh(rim, _rimMaterial!))..shadowCastingMode = ShadowCastingMode.off);
+        // (a little lower than the band, so that where the rings of units on one tile overlap the bands lie on top)
+        ring.add(Node(mesh: Mesh(rim, _rimMaterial!))
+          ..shadowCastingMode = ShadowCastingMode.off
+          ..position = vm.Vector3(0, -0.006, 0));
       }
     }
     _teamRings[id] = ring;

@@ -67,6 +67,42 @@ void main() {
     expect(clearing.follow({const Position(x: 11, y: 21)}, 1, plantsNear: near), isEmpty);
   });
 
+  test('the drawn size is right however slow the frames are', () {
+    // What is drawn changes only when the layer is told to draw a place anew.
+    final clearing = PlantClearing();
+    final plants = [for (var i = 0; i < 400; i++) (i % 40 * 0.55 + 0.1, i ~/ 40 * 0.55 + 0.1)];
+    final drawn = {for (final p in plants) p: 1.0};
+    Iterable<(double, double)> near(Set<Position> _) => plants;
+    var time = 0.0;
+    void frame(Set<Position>? units) {
+      for (final p in units == null ? const <(double, double)>[] : clearing.follow(units, time, plantsNear: near)) {
+        drawn[p] = clearing.factor(p.$1, p.$2, time);
+      }
+      for (final p in clearing.step(time)) {
+        drawn[p] = clearing.factor(p.$1, p.$2, time);
+      }
+    }
+
+    // A unit walks, with a frame only every 0.4 s: longer than a plant takes to change.
+    for (var x = 0; x < 20; x++) {
+      time += 0.4;
+      frame({Position(x: x, y: 2), Position(x: (x + 5) % 20, y: 4)});
+    }
+    for (var i = 0; i < 3; i++) {
+      time += 0.4;
+      frame(null);
+    }
+    for (final p in plants) {
+      expect(drawn[p], PropPlacer.coverScale(p.$1, p.$2, clearing.units), reason: '$p');
+    }
+  });
+
+  test('a tree lowered for a building is not lowered again for a unit', () {
+    expect(0.4 * PropsLayer.extraScale(0.4, PropPlacer.unitScale), closeTo(PropPlacer.unitScale, 1e-9));
+    expect(PropsLayer.extraScale(0.4, PropPlacer.unitFarScale), 1);
+    expect(PropsLayer.extraScale(1, PropPlacer.unitScale), PropPlacer.unitScale);
+  });
+
   test('only units the player sees clear their place: nothing under the fog shows itself', () {
     final tiles = PropsLayer.unitTiles(
       units: [unit(1, 1)],
@@ -74,14 +110,15 @@ void main() {
       inSight: (p) => p.x < 7,
     );
     expect(tiles, {const Position(x: 1, y: 1), const Position(x: 5, y: 5)});
-    // Aircraft fly above the woods.
-    expect(PropsLayer.unitTiles(units: [unit(1, 1, type: UnitType.fighter)], enemyUnits: const []), isEmpty);
+    // Aircraft fly lower than the trees are high: they count too.
+    expect(PropsLayer.unitTiles(units: [unit(1, 1, type: UnitType.fighter)], enemyUnits: const []), hasLength(1));
   });
 
   test('the owner ring: wider, lighter than the owner colour, inside the selection ring', () {
     expect(ObjectsLayer.teamRingOuter + ObjectsLayer.teamRimWidth, lessThan(0.38));
     expect(ObjectsLayer.teamRingOuter - ObjectsLayer.teamRingInner, greaterThan(0.08));
-    expect(teamRingMid, closeTo((ObjectsLayer.teamRingInner + ObjectsLayer.teamRingOuter) / 2, 0.001));
+    // A crowd of twelve keeps its one ring about where it was (0.5 of the tile).
+    expect(crowdRadius(12) / teamRingMid * (ObjectsLayer.teamRingOuter + ObjectsLayer.teamRimWidth), lessThan(0.55));
     // Contrast against the dark rim and a mid-green ground, for the darkest owner colours used.
     for (final Color own in [Colors.blue.shade800, Colors.red.shade800, Colors.purple.shade800]) {
       final ring = ObjectsLayer.teamRingColor(own).computeLuminance();

@@ -472,16 +472,16 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   }
 
   /// The tiles of the units the player sees: own ones, and others only in sight (so that nothing under the fog shows).
+  /// Aircraft count too: their models fly lower than the trees are high.
   static Set<Position> unitTiles({
     required Iterable<Unit> units,
     required Iterable<Unit> enemyUnits,
     bool Function(Position p)? inSight,
   }) =>
       {
-        for (final u in units)
-          if (!u.isAir) u.position,
+        for (final u in units) u.position,
         for (final u in enemyUnits)
-          if (!u.isAir && (inSight == null || inSight(u.position))) u.position,
+          if (inSight == null || inSight(u.position)) u.position,
       };
 
   /// Shrinks the plants in front of units and lets those of the places the units left grow back.
@@ -496,7 +496,7 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
         plantsNear: _plantsNear,
         jump: frame.still,
       );
-      if (frame.still) _resize(changed.toSet());
+      _resize(changed.toSet());
     }
     final moving = _clearing.step(frame.time);
     if (moving.isNotEmpty) _resize(moving.toSet());
@@ -540,10 +540,17 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     }
   }
 
+  /// How much a tree was already lowered for a building when it was placed.
+  final Expando<double> _lowered = Expando<double>();
+
+  /// What is left to scale a plant already lowered to [building] so that a unit's [unit] size holds: the smaller of the
+  /// two counts, not both (a tree lowered twice would look like a stump).
+  static double extraScale(double building, double unit) => unit >= building ? 1 : unit / building;
+
   /// [placed] at the size the units around leave it.
   vm.Matrix4 _sized(vm.Matrix4 placed) {
     final t = placed.getTranslation();
-    final f = _clearing.factor(t.x, t.z, _time);
+    final f = extraScale(_lowered[placed] ?? 1, _clearing.factor(t.x, t.z, _time));
     return f == 1 ? placed : (placed.clone()..scaleByDouble(f, f, f, 1));
   }
 
@@ -614,11 +621,13 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     for (final p in PropPlacer.place(map, key, table, blocked: blocked)) {
       final y = TerrainHeight.at(map, p.x, p.z);
       final tall = treeKinds.contains(p.kind);
+      final lowered = tall ? PropPlacer.treeScale(p.x, p.z, _screens) : 1.0;
       final placed = vm.Matrix4.compose(
         vm.Vector3(p.x, y, p.z),
         vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), p.yawRadians),
-        vm.Vector3.all(tall ? p.scale * PropPlacer.treeScale(p.x, p.z, _screens) : p.scale),
+        vm.Vector3.all(p.scale * lowered),
       );
+      if (lowered != 1) _lowered[placed] = lowered;
       final target = smallVariants.contains(p.kind) ? out.small : out.large;
       target.putIfAbsent(p.kind, () => []).add(placed);
     }
@@ -673,15 +682,17 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       // Plants of near chunks throw their shadow with the far model, those of far chunks with the third level.
       final proxies = id.small || !shadows ? null : (far ? (SceneDebug.off('nofar2') ? null : _far2Parts[variant.file]) : _farParts[variant.file]);
       final useProxy = proxies != null && proxies.length == parts.length;
+      // Worked out once per plant: every part and the shadow proxy are drawn at the same size.
+      final sized = id.small ? entry.value : [for (final placed in entry.value) _sized(placed)];
       for (var i = 0; i < parts.length; i++) {
         final part = parts[i];
         // Culling checks every instance in the Dart code each frame (and once more per shadow
         // pass); for tens of thousands of grass tufts that costs more than the graphics card
         // needs to draw them, so only the big plants are culled one by one.
         final mesh = InstancedMesh(geometry: part.geometry, material: part.material, cullInstances: !id.small);
-        for (final placed in entry.value) {
-          final index = mesh.addInstance((id.small ? placed : _sized(placed)) * part.offset);
-          if (!id.small) _slot(id, placed, mesh, index, part.offset);
+        for (var n = 0; n < sized.length; n++) {
+          final index = mesh.addInstance(sized[n] * part.offset);
+          if (!id.small) _slot(id, entry.value[n], mesh, index, part.offset);
         }
         // The plants of a group never move once placed (a changed group is built again; only those in front of a unit
         // change their size, which tells the engine), so the engine keeps their shadow tiles between frames instead of
@@ -698,9 +709,9 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
         nodes.add(node);
         if (useProxy) {
           final proxyMesh = InstancedMesh(geometry: proxies[i].geometry, material: part.material, cullInstances: true);
-          for (final placed in entry.value) {
-            final index = proxyMesh.addInstance(_sized(placed) * proxies[i].offset);
-            _slot(id, placed, proxyMesh, index, proxies[i].offset);
+          for (var n = 0; n < sized.length; n++) {
+            final index = proxyMesh.addInstance(sized[n] * proxies[i].offset);
+            _slot(id, entry.value[n], proxyMesh, index, proxies[i].offset);
           }
           final proxy = Node(name: 'props shadow ${id.gx},${id.gz} $kind')
             ..addComponent(InstancedMeshComponent(proxyMesh))
