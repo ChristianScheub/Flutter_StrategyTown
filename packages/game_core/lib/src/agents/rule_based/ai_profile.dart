@@ -431,6 +431,10 @@ class AiExperiment {
   /// 'noStepBack', to compare both ways in one game. Empty in play.
   static final Set<String> stepBack = {};
 
+  /// Simulations: computer players that decide for every unit on its own, as
+  /// before 'stackMarch', to compare both ways in one game. Empty in play.
+  static final Set<String> eachUnit = {};
+
   /// The most soldiers 'massArmy' adds to a round. A variable so that
   /// simulations can try other numbers.
   static int maxExtraRecruits = 12;

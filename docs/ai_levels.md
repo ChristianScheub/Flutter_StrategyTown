@@ -182,6 +182,8 @@ Not columns of the table; they are set on a copy of the `hard` row.
 - `aggressiveness` follows from `ambition`; `caution` is 0.6 on every level (`AiLevels.caution`).
 - `noise` and `fixedDoctrine` on `AiProfile` are for test opponents and the player's style choice.
 - `AiExperiment` switches single parts of the logic off in tournaments, to measure them. In play all are on.
+- Units of one kind on one tile march as one (`stackMarch`): what the first of a stack decided to do with its order
+  (go there, or stay) the others do without deciding again; a strike, or a weak unit, is decided one by one.
 
 ## Changing a level
 
