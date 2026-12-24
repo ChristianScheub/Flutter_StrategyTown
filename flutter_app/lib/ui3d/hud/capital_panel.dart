@@ -18,7 +18,10 @@ class CapitalPanel extends StatefulWidget {
   /// Takes the view to a city.
   final void Function(Position) onLookAt;
 
-  const CapitalPanel({super.key, required this.state, required this.me, required this.onLookAt});
+  /// Opens the ways out of the own countdown, giving up among them; null: there is none to offer.
+  final VoidCallback? onOptions;
+
+  const CapitalPanel({super.key, required this.state, required this.me, required this.onLookAt, this.onOptions});
 
   /// The countdowns that concern [me]: the own one first.
   static List<CapitalClaim> claimsOf(GameState state, String me) => [
@@ -109,9 +112,9 @@ class _CapitalPanelState extends State<CapitalPanel> {
       key: const ValueKey('capital-countdown'),
       width: 260,
       padding: const EdgeInsets.fromLTRB(12, 6, 6, 8),
-      decoration: HudStyle.box(),
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * (widget.onOptions == null ? 0.4 : 0.5)),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Icon(Icons.workspace_premium_rounded, color: color, size: 18),
@@ -131,6 +134,20 @@ class _CapitalPanelState extends State<CapitalPanel> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final c in claims) entry(c)]),
             ),
           ),
+          if (lost && widget.onOptions != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, right: 6),
+              child: OutlinedButton(
+                key: const ValueKey('capital-options'),
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, HudStyle.touch),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    foregroundColor: HudStyle.text,
+                    side: const BorderSide(color: HudStyle.rim)),
+                onPressed: widget.onOptions,
+                child: Text(context.t('giveUp:options'), textAlign: TextAlign.center),
+              ),
+            ),
         ]),
       ),
     );

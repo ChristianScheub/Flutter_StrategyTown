@@ -586,6 +586,7 @@ class RuleDoc {
           _t('codexRules:victory.lose2'),
           _t('codexRules:victory.lose4'),
           _t('codexRules:victory.lose3'),
+          _t('codexRules:victory.lose5'),
         ]));
   }
 

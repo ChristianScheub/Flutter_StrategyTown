@@ -71,6 +71,7 @@ import '../ui3d/hud/mode_chip.dart';
 import '../ui3d/hud/round_digest_sheet.dart';
 import '../services/autopilot/round_digest.dart';
 import '../services/autopilot/mode_provider.dart';
+import '../services/autopilot/hub_settings.dart' show ControlMode;
 import '../services/autopilot/architect_sites.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
@@ -84,6 +85,7 @@ import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
 import '../widgets/capital_confirm.dart';
 import '../ui3d/hud/capital_panel.dart';
+import '../ui3d/hud/give_up.dart';
 import '../widgets/demolish_confirm.dart';
 import '../widgets/ai_level_label.dart';
 import '../services/auto_harvest/auto_harvest_runner.dart';
@@ -107,6 +109,7 @@ import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
 import '../l10n/engine_texts.dart';
 
 part 'game_screen_army.dart';
+part 'game_screen_give_up.dart';
 
 /// The extras of a selected unit in the 3D panel: "Send to…" and
 /// auto-harvest, and the wall plan of an architect. Both are shown; while no
@@ -558,6 +561,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _autoSaver.reset();
     if (!game.isGameOver) RecordingSession.start(game, previous: loadedRecording);
     _explored.clear();
+    // Another game: there is no give-up of this one to take back.
+    ref.read(giveUpUndoProvider.notifier).state = null;
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
@@ -754,6 +759,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               loadedRound: loaded ? state.turn : null,
               primaryLabel: label,
               onFlight: _flyHome,
+              onUndo: ref.read(giveUpUndoProvider) == null ? null : _undoGiveUp,
               onPrimary: (route) => _leaveEnd(route,
                   newGame: true, then: next == null ? _newGame : () => _playMission(next!)),
               onStats: (route) {
@@ -1331,7 +1337,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                     ? CapitalPanel(
                         state: gameState,
                         me: gameState.currentPlayerId,
-                        onLookAt: (p) => _gameMapController.jumpToPosition?.call(p))
+                        onLookAt: (p) => _gameMapController.jumpToPosition?.call(p),
+                        onOptions: SurrenderRules.canGiveUp(gameState, gameState.currentPlayerId) ? _giveUpOptions : null)
                     : null,
             calm: ref.watch(modeRunnerProvider).quiet,
             autoplay: const AutoplayStrip(),
@@ -1449,6 +1456,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       reportCount: reportCount,
       onNeeds: _openArmyOverview,
       needs: needs,
+      onGiveUp: gameState.isCurrentPlayerHuman && SurrenderRules.canGiveUp(gameState, me) ? _giveUp : null,
     );
   }
 

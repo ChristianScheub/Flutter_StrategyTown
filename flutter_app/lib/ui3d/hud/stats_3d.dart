@@ -11,6 +11,7 @@ import 'era_gift.dart';
 import 'era_view.dart';
 import 'hud_nav.dart';
 import 'tech_tree_3d.dart';
+import 'give_up.dart';
 import 'hud_style.dart';
 import 'income_view.dart';
 import 'share_chart.dart';
@@ -130,7 +131,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
   /// With fog of war, while the game runs, the others' armies are not known
   /// (their points and economy are); after the game everything is shown.
-  bool get _armiesHidden => _state.fogOfWar && !_state.isGameOver && !Vision.agiSight(_state, _me);
+  /// (An end that can still be taken back reveals nothing.)
+  bool get _armiesHidden =>
+      _state.fogOfWar && (!_state.isGameOver || ref.read(giveUpUndoProvider) != null) && !Vision.agiSight(_state, _me);
   bool _armyKnown(String id) => !_armiesHidden || Vision.sideOf(_state, _me).contains(id);
 
   String _level(String id) {
