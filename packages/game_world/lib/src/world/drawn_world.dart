@@ -14,8 +14,7 @@ final class DrawnWorld extends WorldSource {
   final WorldFrame frame;
 
   @override
-  GroundKind groundAt(int x, int y) =>
-      frame.contains(x, y) ? DrawnMap.legend[map.rows[y - frame.originY][x - frame.originX]]! : GroundKind.water;
+  GroundKind groundAt(int x, int y) => map.groundAt(x, y);
 
   @override
   int kindAt(int x, int y) {

@@ -52,7 +52,7 @@ final class DrawnMap {
   int get height => rows.length;
 
   /// Centred on the tile (0, 0).
-  WorldFrame get frame => WorldFrame(originX: -(width ~/ 2), originY: -(height ~/ 2), width: width, height: height);
+  late final WorldFrame frame = WorldFrame(originX: -(width ~/ 2), originY: -(height ~/ 2), width: width, height: height);
 
   /// The ground of the tile ([x], [y]); water outside the frame.
   GroundKind groundAt(int x, int y) {
