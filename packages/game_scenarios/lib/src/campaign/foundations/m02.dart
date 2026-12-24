@@ -30,7 +30,7 @@ final fullStores = mission(
     stages: [
       Stage('grow', [Goal('level3', Buildings(BuildingType.cityCenter, minLevel: 3)), Goal('balance', FoodBalanced())]),
     ],
-    roundLimit: 40,
+    roundLimit: 80,
     stars: [Goal('fed', Not(Happened(Counter.unitStarved))), Goal('people', People(12))],
     hints: [Hint('housing', Not(Buildings(BuildingType.cityCenter, minLevel: 3)))],
   ),
