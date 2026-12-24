@@ -19,7 +19,7 @@ index e4596d8..325aced 100644
              modeChip: const ModeChip(),
              showCombatOdds: troop == null,
 diff --git a/flutter_app/lib/ui3d/hud/action_panel_3d.dart b/flutter_app/lib/ui3d/hud/action_panel_3d.dart
-index 201be92..f23c0aa 100644
+index 201be92..7fb70e3 100644
 --- a/flutter_app/lib/ui3d/hud/action_panel_3d.dart
 +++ b/flutter_app/lib/ui3d/hud/action_panel_3d.dart
 @@ -22,6 +22,7 @@ import 'spy_action.dart';
@@ -30,7 +30,16 @@ index 201be92..f23c0aa 100644
  import 'rank_widgets.dart';
  import '../theme/ui3d_theme.dart';
  import 'model_icon.dart';
-@@ -831,6 +832,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
+@@ -808,6 +809,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
+         mainAxisSize: MainAxisSize.min,
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+         children: [
++          if (unit != null && mockUnitBlock != null)
++            if (mockUnitBlock!(context, unit) case final w?) ...[w, const SizedBox(height: 8)],
+           _header(unit, building, big),
+           // What my building does (and brings each round).
+           if (building != null && building.ownerID == widget.gameState.currentPlayerId) ...[
+@@ -831,6 +834,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
              const SizedBox(height: 6),
              widget.extra!,
            ],
@@ -41,10 +50,10 @@ index 201be92..f23c0aa 100644
                child: InkWell(
 diff --git a/flutter_app/lib/ui3d/rally_mock.dart b/flutter_app/lib/ui3d/rally_mock.dart
 new file mode 100644
-index 0000000..cd3583d
+index 0000000..4cc4b22
 --- /dev/null
 +++ b/flutter_app/lib/ui3d/rally_mock.dart
-@@ -0,0 +1,7 @@
+@@ -0,0 +1,8 @@
 +// MOCK ONLY (design of the rally point): never part of the app.
 +// ignore: deprecated_member_use
 +import 'package:flutter/material.dart';
@@ -52,3 +61,4 @@ index 0000000..cd3583d
 +
 +final mockMapLayer = ValueNotifier<Widget?>(null);
 +Widget? Function(BuildContext context, Building building)? mockPanelBlock;
++Widget? Function(BuildContext context, Unit unit)? mockUnitBlock;
