@@ -212,6 +212,25 @@ class _Chip extends StatelessWidget {
   }
 }
 
+/// A screen this low (dp) has no height for the chips and the open tiles of a panel at once.
+const double veryFlatHeight = 360;
+
+/// A panel that places the chips of its tile itself on a very flat screen: there its tiles start folded and take the
+/// chips' place when asked for.
+mixin PlacesStrip on Widget {}
+
+/// The chips of the tile, handed to the panel under it to place (see [PlacesStrip]).
+class PanelStrip extends InheritedWidget {
+  final Widget strip;
+
+  const PanelStrip({super.key, required this.strip, required super.child});
+
+  static Widget? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PanelStrip>()?.strip;
+
+  @override
+  bool updateShouldNotify(PanelStrip old) => true;
+}
+
 /// The panel with the strip over it; only the panel scrolls.
 class PanelWithStrip extends StatelessWidget with ScrollsItself, TakesVerdict {
   final Widget strip;
@@ -223,7 +242,14 @@ class PanelWithStrip extends StatelessWidget with ScrollsItself, TakesVerdict {
   bool get takesVerdict => switch (panel) { final TakesVerdict p => p.takesVerdict, _ => false };
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).height <= veryFlatHeight && strip is TileStrip3D && panel is PlacesStrip) {
+      return PanelStrip(strip: strip, child: panel);
+    }
+    return _stacked(context);
+  }
+
+  Widget _stacked(BuildContext context) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -17,6 +17,7 @@ import 'building_info.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'scroll_hint.dart';
 import 'selection_bar.dart';
+import 'tile_strip_3d.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'unit_counter_lines.dart';
@@ -95,7 +96,7 @@ class PanelAction {
 /// hit with a finger), each with its cost and, when it cannot be done, the
 /// reason. Buildings are built from here only; everything the classic panel
 /// shows besides (markets, research, details) is one tap away under "Details".
-class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict {
+class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, PlacesStrip {
   final GameState gameState;
 
   /// The game as the player knows it (with fog of war: others out of sight
@@ -818,7 +819,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   /// The tiles wait for "Actions": a blueprint runs, or there is no height for them beside the map (set by [build]).
   bool _quiet = false;
 
-  bool get _tilesAway => _folded || (_quiet && !_opened);
+  /// A very flat screen with more than one thing on the tile (set by [build]): the tiles start folded, whatever
+  /// "Fold" said elsewhere, and opening them leaves that choice alone.
+  bool _crowded = false;
+
+  bool get _tilesAway => _crowded ? !_opened : _folded || (_quiet && !_opened);
 
   /// The height of a row of tiles with the line around it.
   double _tileRowHeight(BuildContext context) =>
@@ -928,11 +933,14 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       startAway = map < 96;
     }
     _quiet = widget.quietTiles || startAway;
+    // The chips of the tile, where this panel places them.
+    final strip = PanelStrip.of(context);
+    _crowded = strip != null && actions.isNotEmpty;
     final showTiles = actions.isNotEmpty && !_tilesAway && !cardOpen;
     final inline = showTiles && fits;
     // A very flat screen has no height for both: open tiles take the card's place until "Fold". On a flat one the card
     // scrolls with what "Info" says.
-    final veryFlat = size.height <= 360;
+    final veryFlat = size.height <= veryFlatHeight;
     final infoScrolls = _info && size.height < 500;
     final card = unit == null || cardOpen || (veryFlat && showTiles && !_info)
         ? null
@@ -980,6 +988,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The chips of the tile stand where the open tiles would.
+        if (strip != null && !showTiles && !cardOpen) ...[strip, const SizedBox(height: 4)],
         // Everything over the bar scrolls where the height is short (the tiles, at its end, stay in view until
         // "Info" is opened); the bar keeps its place.
         if (rows.isNotEmpty)
@@ -1129,7 +1139,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             tooltip: context.t(_tilesAway ? 'actionPanel:showActions' : 'actionPanel:hideActions'),
             onTap: () => setState(() {
               // (the button does what its word says, also after a "Fold" on another selection)
-              if (_tilesAway) {
+              if (_crowded) {
+                _opened = !_opened;
+              } else if (_tilesAway) {
                 _folded = false;
                 _opened = true;
               } else if (_quiet) {

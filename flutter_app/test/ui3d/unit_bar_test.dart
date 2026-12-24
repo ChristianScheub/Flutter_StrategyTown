@@ -211,6 +211,8 @@ void main() {
       await frames(tester, 3);
       expect(find.byKey(const ValueKey('travel-stop')), findsOneWidget);
       expect(tester.getSize(find.byKey(const ValueKey('barName'))).width, greaterThan(60));
+      // (very flat and on its barracks: the tiles wait for "Actions", see flat_tile_strip_test.dart)
+      if (size.height <= 360) await tap(tester, const ValueKey('panelFold'));
       final tile = find.byKey(const ValueKey('action:upgradeUnit'));
       expect(tile.hitTestable(), findsOneWidget);
       expectStacked(tester);
