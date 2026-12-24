@@ -36,6 +36,13 @@ class SettlerRunner extends ChangeNotifier {
 
   SettlerReport? reportOf(String unitId) => _last[unitId];
 
+  /// Whether the autopilot is bringing [unit] to a site right now (not paused, not the player's, nothing in the way).
+  bool isLookingAfter(Unit unit) =>
+      !paused &&
+      enabledFor(unit.ownerID) &&
+      !isByHand(unit.id) &&
+      !const {SettlerOutcome.waitsForEnemy, SettlerOutcome.noSite, SettlerOutcome.blocked}.contains(_last[unit.id]?.outcome);
+
   /// The planned way of [unit] to the site the autopilot takes it to.
   TravelRoute? routeOf(GameState state, Unit unit) {
     final goal = goalOf(unit);
@@ -150,11 +157,13 @@ class SettlerRunner extends ChangeNotifier {
       }
     }
     _running = true;
+    final before = <String, SettlerOutcome?>{};
     final List<SettlerReport> reports;
     try {
       reports = pilot.run(state, me, dispatch: dispatch, held: held, taken: taken);
       final after = read();
       for (final r in reports) {
+        before[r.unitId] = _last[r.unitId]?.outcome;
         _last[r.unitId] = r;
         final u = GameState.unitById(after.units, r.unitId);
         if (u != null) _expected[r.unitId] = (u.position, u.actionsLeft);
@@ -164,32 +173,75 @@ class SettlerRunner extends ChangeNotifier {
     }
     notifyListeners();
     final after = read();
-    final notices = [for (final r in reports) _notice(after, me, r)];
+    final notices = _notices(after, me, reports, before);
     if (notices.isNotEmpty) onNotices?.call(notices);
   }
 
-  AutoNotice _notice(GameState state, String me, SettlerReport r) {
-    final area = CityArea.of(state);
-    final text = switch (r.outcome) {
-      SettlerOutcome.founded =>
-        tr('settlerRunner:founded', args: {'name': area.nameOf(state.getBuildingAt(r.at)?.id ?? '')}),
-      SettlerOutcome.walking || SettlerOutcome.arrived => _onTheWay(r, nearestCity(state, me, r.goal ?? r.at)),
-      SettlerOutcome.waitsForEnemy => tr('settlerRunner:waitsForEnemy'),
-      SettlerOutcome.noSite => tr('settlerRunner:noSite'),
-      SettlerOutcome.blocked => tr('settlerRunner:blocked'),
-    };
-    final kind = r.outcome == SettlerOutcome.waitsForEnemy ? AutoNoticeKind.settlerWaits : AutoNoticeKind.settling;
-    return AutoNotice(r.unitId, kind, text, at: r.at);
+  /// What the round report says. Settlers that are just walking share one
+  /// line; a founding and an arrival have their own; a problem is told once, not
+  /// every round it lasts.
+  List<AutoNotice> _notices(
+      GameState state, String me, List<SettlerReport> reports, Map<String, SettlerOutcome?> before) {
+    final out = <AutoNotice>[];
+    final walking = <SettlerReport>[];
+    for (final r in reports) {
+      final arrived = r.outcome == SettlerOutcome.arrived ||
+          (r.outcome == SettlerOutcome.walking && r.goal == r.at);
+      if (arrived) {
+        final city = nearestCity(state, me, r.at);
+        out.add(AutoNotice(r.unitId, AutoNoticeKind.settlerWaits,
+            city.isEmpty ? tr('settlerRunner:arrivedFirst') : tr('settlerRunner:arrived', args: {'city': city}),
+            at: r.at));
+        continue;
+      }
+      if (r.outcome == SettlerOutcome.walking) {
+        walking.add(r);
+        continue;
+      }
+      if (r.outcome == SettlerOutcome.founded) {
+        final name = CityArea.of(state).nameOf(state.getBuildingAt(r.at)?.id ?? '');
+        out.add(AutoNotice(r.unitId, AutoNoticeKind.settling, tr('settlerRunner:founded', args: {'name': name}), at: r.at));
+        continue;
+      }
+      if (before[r.unitId] == r.outcome) continue;
+      final key = switch (r.outcome) {
+        SettlerOutcome.waitsForEnemy => 'settlerRunner:waitsForEnemy',
+        SettlerOutcome.noSite => 'settlerRunner:noSite',
+        _ => 'settlerRunner:blocked',
+      };
+      out.add(AutoNotice(r.unitId, AutoNoticeKind.settlerWaits, tr(key), at: r.at));
+    }
+    if (walking.length == 1) {
+      final r = walking.single;
+      final left = r.goal!.manhattanDistance(r.at);
+      final city = nearestCity(state, me, r.goal!);
+      out.add(AutoNotice(
+          r.unitId,
+          AutoNoticeKind.settling,
+          city.isEmpty
+              ? tr('settlerRunner:walkingFirst', count: left)
+              : tr('settlerRunner:walking', count: left, args: {'city': city}),
+          at: r.at));
+    } else if (walking.length > 1) {
+      final tiles = [for (final r in walking) r.goal!.manhattanDistance(r.at)]..sort();
+      final list = tiles.length == 2
+          ? tr('settlerRunner:and', args: {'first': tiles.first, 'last': tiles.last})
+          : tiles.join(', ');
+      out.add(AutoNotice(walking.first.unitId, AutoNoticeKind.settling,
+          tr('settlerRunner:walkingMany', args: {'count': walking.length, 'tiles': list}),
+          at: walking.first.at));
+    }
+    return out;
   }
 
-  String _onTheWay(SettlerReport r, String city) {
-    final left = r.goal!.manhattanDistance(r.at);
-    if (left == 0) {
-      return city.isEmpty ? tr('settlerRunner:arrivedFirst') : tr('settlerRunner:arrived', args: {'city': city});
-    }
-    return city.isEmpty
-        ? tr('settlerRunner:walkingFirst', count: left)
-        : tr('settlerRunner:walking', count: left, args: {'city': city});
+  /// "1", "2", … when the player has more than one settler (else null): the
+  /// window and the map call them by it.
+  static int? numberOf(GameState state, Unit unit) {
+    final own = [
+      for (final u in state.units)
+        if (u.ownerID == unit.ownerID && u.type == UnitType.settler) u.id,
+    ];
+    return own.length < 2 ? null : own.indexOf(unit.id) + 1;
   }
 
   void clearAll() {

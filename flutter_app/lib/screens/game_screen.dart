@@ -53,6 +53,7 @@ import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_upgrade/auto_upgrade_provider.dart';
 import '../ui3d/hud/autopilot_hub.dart';
 import '../services/autopilot/settler_provider.dart';
+import '../services/autopilot/settler_runner.dart';
 import '../widgets/settler_chip.dart';
 import '../services/autopilot/hub_provider.dart';
 import '../services/autopilot/autopilot_areas.dart';
@@ -1142,6 +1143,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 if (b != null) controller.dispatch(SetAutoRepair(gameState.currentPlayerId, b.id, on));
               },
               preview: _ghost,
+              buildNote: _settlerNote(gameState, selection.selectedUnit),
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
@@ -1359,14 +1361,27 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The encyclopedia on its start pages.
   void _howToPlay() => CodexWindow.open(_dialogContext, state: ref.read(gameStateProvider));
 
-  /// Where the settler autopilot takes the current player's settlers.
-  List<Position> _settlerGoals(GameState state) {
+  /// Where the settler autopilot takes the current player's settlers, for the map.
+  List<SettlerSite> _settlerSites(GameState state) {
     final settlers = ref.watch(settlerAutopilotProvider);
     return [
       for (final u in state.units)
         if (u.ownerID == state.currentPlayerId && u.type == UnitType.settler)
-          if (settlers.goalOf(u) case final goal?) goal,
+          if (settlers.goalOf(u) case final goal?)
+            SettlerSite(
+                goal,
+                switch (SettlerRunner.numberOf(state, u)) {
+                  final n? => context.t('settlerAutopilot:mapSiteNumbered', args: {'number': n}),
+                  null => context.t('settlerAutopilot:mapSite'),
+                }),
     ];
+  }
+
+  /// Instead of "use Send to…" on a settler the autopilot walks: that would take it away from it.
+  String? _settlerNote(GameState state, Unit? unit) {
+    if (unit == null || unit.type != UnitType.settler) return null;
+    final settlers = ref.watch(settlerAutopilotProvider);
+    return settlers.isLookingAfter(unit) && unit.ownerID == state.currentPlayerId ? context.t('settlerAutopilot:panelNote') : null;
   }
 
   /// What the map shows and where its taps go.
@@ -1387,7 +1402,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         for (final e in ref.read(autoHarvestProvider).orders.entries)
           if (e.value.isTravel && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
             e.value.destination!,
-        ..._settlerGoals(gameState),
         if (_draftRoute(gameState) case final route?) route.goal,
         if (_marchDraftRoute(gameState) case final route?) route.goal,
       ],
@@ -1412,6 +1426,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       validMovePositions: moves,
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
       exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
+      settlerSites: _settlerSites(gameState),
       eventMarks: EventMarks.of(gameState, gameState.currentPlayerId),
       territoryOn: ref.watch(territoryLayerProvider),
       onTerritory: () => ref.read(territoryLayerProvider.notifier).update((on) => !on),
@@ -1882,10 +1897,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final travel = TravelButton.offeredFor(gameState, unit);
     final harvest = AutoHarvestToggle.offeredFor(gameState, unit);
     final explore = AutoExploreButton.offeredFor(gameState, unit);
-    final site = FoundingGoButton.offeredFor(gameState, _known(gameState), unit);
+    // (no "go to the nearest site" while the autopilot does just that: it would take the settler from it)
+    final site = FoundingGoButton.offeredFor(gameState, _known(gameState), unit) &&
+        !ref.watch(settlerAutopilotProvider).isLookingAfter(unit);
     final settle = SettlerChip.offeredFor(gameState, ref.watch(settlerAutopilotProvider), unit);
     if (!travel && !harvest && !explore && !site && !settle) return null;
     return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (settle) SettlerStatusLine(key: ValueKey('settler-status-${unit.id}'), gameState: gameState, unit: unit),
       if (settle) SettlerChip(key: ValueKey('settler-chip-${unit.id}'), gameState: gameState, unit: unit),
       if (site)
         FoundingGoButton(

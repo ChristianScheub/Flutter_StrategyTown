@@ -100,6 +100,9 @@ class GameMap3D extends StatefulWidget {
   /// Where own exploring units are heading (a flag and a dashed line each).
   final List<ExploreMark> exploreMarks;
 
+  /// The sites of the autopilot's settlers.
+  final List<SettlerSite> settlerSites;
+
   /// While a settler is selected in a game with a city gap: the zones round
   /// the cities and the free sites (null: none).
   final FoundingView? founding;
@@ -195,6 +198,7 @@ class GameMap3D extends StatefulWidget {
     this.travelDestinations = const [],
     this.travelRoutes = const [],
     this.exploreMarks = const [],
+    this.settlerSites = const [],
     this.founding,
     this.onOverview,
     this.territoryOn = true,
@@ -271,6 +275,7 @@ class GameMap3D extends StatefulWidget {
         travelDestinations: map.travelDestinations,
         travelRoutes: map.travelRoutes,
         exploreMarks: map.exploreMarks,
+        settlerSites: map.settlerSites,
         founding: map.founding,
         onOverview: map.onOverview,
         territoryOn: map.territoryOn,
@@ -1558,6 +1563,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                               goals: widget.travelDestinations,
                               exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
                               founding: widget.founding,
+                              settlerSites: widget.settlerSites,
                               zones: widget.cityZones,
                               // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
                               territory: coarseAmount < 1 ? widget.territory : null,

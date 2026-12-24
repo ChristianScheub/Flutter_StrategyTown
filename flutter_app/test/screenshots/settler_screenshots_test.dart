@@ -115,6 +115,109 @@ void main() {
     await settle(tester, frames: 3);
   }
 
+  // The states that need a setting of their own.
+  for (final (label, size, scale) in const [('phone', phone, 1.0), ('narrow-large-text', Size(360, 740), 1.3)]) {
+    Future<ProviderContainer> start(WidgetTester tester, GameState Function(GameState) change) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final c = await open(tester, size: size);
+      c.read(gameStateProvider.notifier).loadGameState(change(c.read(gameStateProvider)));
+      await settle(tester, frames: 10);
+      return c;
+    }
+
+    Future<void> select(WidgetTester tester, ProviderContainer c, String name) async {
+      await settle(tester, frames: 80, realMs: 5);
+      c.read(gameControllerProvider).selectUnit('s1');
+      await settle(tester, frames: 20);
+      await shoot(tester, '$name-$label', ratio: 2);
+      debugPrint('status $name: ${c.read(settlerAutopilotProvider).reportOf('s1')?.outcome}');
+    }
+
+    shotTest('waits for enemy $label', (tester) async {
+      final c = await start(tester, (s) {
+        final at = GameState.unitById(s.units, 's1')!.position;
+        // Enemy riders on every side: no way out of their reach.
+        final foes = [
+          for (final (dx, dy) in const [(3, 0), (-3, 0), (0, 3), (0, -3)])
+            UnitFactory.createUnit(UnitType.knight, Position(x: at.x + dx, y: at.y + dy), ownerID: 'ai_player_2'),
+        ];
+        return s.copyWith(units: [...s.units, ...foes]).withEveryoneAtWar();
+      });
+      c.read(settlerAutopilotProvider).setEnabled(true);
+      await select(tester, c, '10-waits-enemy');
+    });
+
+    shotTest('paused $label', (tester) async {
+      final c = await start(tester, (s) => s);
+      c.read(settlerAutopilotProvider).setEnabled(true);
+      final hub = c.read(autopilotHubProvider);
+      hub.update(hub.settings.withPaused(true));
+      await select(tester, c, '11-paused');
+    });
+
+    shotTest('way closed $label', (tester) async {
+      final c = await start(tester, (s) {
+        // Water all round the settler: no way to any site.
+        final at = GameState.unitById(s.units, 's1')!.position;
+        var map = s.map;
+        for (var dx = -3; dx <= 3; dx++) {
+          for (var dy = -3; dy <= 3; dy++) {
+            final d = dx.abs() + dy.abs();
+            if (d == 0 || d > 3) continue;
+            final p = Position(x: at.x + dx, y: at.y + dy);
+            map = map.withTile(Tile(position: p, type: TileType.water));
+          }
+        }
+        return s.copyWith(map: map);
+      });
+      c.read(settlerAutopilotProvider).setEnabled(true);
+      await select(tester, c, '12-no-way');
+    });
+
+    shotTest('founds next turn $label', (tester) async {
+      final c = await start(tester, (s) => s);
+      final runner = c.read(settlerAutopilotProvider);
+      runner.setEnabled(true);
+      await settle(tester, frames: 80, realMs: 5);
+      // Set down three tiles short of its site and switched on anew: it walks two now and arrives with the next round.
+      final s = c.read(gameStateProvider);
+      final goal = runner.goalOf(GameState.unitById(s.units, 's1')!)!;
+      runner.clearAll();
+      c.read(gameStateProvider.notifier).loadGameState(s.copyWith(units: [
+        for (final u in s.units)
+          if (u.id == 's1') u.copyWith(position: Position(x: goal.x - 3, y: goal.y), actionsLeft: u.maxActions) else u
+      ]));
+      await settle(tester, frames: 10);
+      runner.setEnabled(true);
+      await settle(tester, frames: 80, realMs: 5);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester, frames: 60);
+      final chip = find.byKey(const ValueKey('roundReportChip'));
+      if (chip.evaluate().isNotEmpty) {
+        await tester.tap(chip);
+        await settle(tester, frames: 10);
+      }
+      for (final head in ['NEEDS YOU', 'DONE']) {
+        final line = find.textContaining(head);
+        if (line.evaluate().isNotEmpty && find.textContaining('founds a city next turn').evaluate().isEmpty) {
+          await tester.tap(line.first);
+          await settle(tester, frames: 8);
+        }
+      }
+      await shoot(tester, '13-arrived-report-$label', ratio: 2);
+      debugPrint('arrival in report: ${find.textContaining('founds a city next turn').evaluate().length}');
+      final close = find.byIcon(Icons.close);
+      if (close.evaluate().isNotEmpty) {
+        await tester.tap(close.first);
+        await settle(tester, frames: 8);
+      }
+      c.read(gameControllerProvider).selectUnit('s1');
+      await settle(tester, frames: 20);
+      await shoot(tester, '14-arrived-selected-$label', ratio: 2);
+    });
+  }
+
   for (final (label, size, scale) in const [('phone', phone, 1.0), ('narrow-large-text', Size(360, 740), 1.3)]) {
     shotTest('windows $label', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;

@@ -173,6 +173,32 @@ void main() {
     expect(entry.section, ReportSection.needsYou);
   });
 
+  test('settlers on the way share one line of the report', () {
+    final rig = game(units: [unitAt(UnitType.settler, 9, 9, id: 'two')]);
+    rig.settlers.setEnabled(true);
+    expect(rig.notices.single.text, startsWith('2 settlers on the way'));
+    expect(SettlerRunner.numberOf(rig.state, rig.unit(settler)), isNotNull);
+  });
+
+  test('a problem is told once, not every round', () {
+    final rig = game(units: [unitAt(UnitType.knight, 13, 13, owner: 'ai_player', id: 'e')], war: true);
+    rig.settlers.setEnabled(true);
+    rig.newRound();
+    rig.newRound();
+    expect(rig.notices, hasLength(1));
+  });
+
+  test('the arrival is told on its own and asks for the player: the last moment to take over', () {
+    final rig = game();
+    rig.settlers.setEnabled(true);
+    for (var i = 0; i < 20 && rig.cities == 1; i++) {
+      rig.newRound();
+    }
+    final arrival = rig.notices.where((n) => n.text.contains('founds a city next turn'));
+    expect(arrival, hasLength(1));
+    expect(arrival.single.kind, AutoNoticeKind.settlerWaits);
+  });
+
   test('saved and loaded: the switch, the settlers by hand and where they are going', () {
     final rig = game(units: [unitAt(UnitType.settler, 9, 9, id: 'mine')]);
     rig.settlers.takeOver('mine');
