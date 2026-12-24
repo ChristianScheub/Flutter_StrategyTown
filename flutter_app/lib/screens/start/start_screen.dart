@@ -184,7 +184,11 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                       : _Scrollable(
                           // Very large text needs the room above the title, so that the way on stays in view.
                           padding: EdgeInsets.fromLTRB(24, MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 12 : 36, 24, 28),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [title, _menu(double.infinity)]),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                            title,
+                            // Keeps the menu off the tagline once there is no room left between them.
+                            Padding(padding: const EdgeInsets.only(top: 8), child: _menu(double.infinity)),
+                          ]),
                         ),
             ),
           ]);
@@ -221,7 +225,12 @@ class _Primary extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 68),
         child: FilledButton(
           onPressed: onTap,
-          style: FilledButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
+          style: FilledButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            // The round ends of the 68 high button, also when it grows: a pill would cut into the text.
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(34))),
+          ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 18)),
             if (subtitle.isNotEmpty) Text(subtitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)),

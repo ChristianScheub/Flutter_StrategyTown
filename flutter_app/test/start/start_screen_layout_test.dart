@@ -61,6 +61,13 @@ void main() {
           // The way on needs no scrolling.
           expectVisible(tester, saved ? 'continue' : 'campaign', size, safe);
 
+          // The menu keeps off the tagline.
+          if (size.height > size.width) {
+            final tagline = tester.getRect(find.text('Found cities. Shape a world.'));
+            final first = tester.getRect(find.byKey(ValueKey(saved ? 'continue' : 'new-here')));
+            expect(first.top - tagline.bottom, greaterThanOrEqualTo(8));
+          }
+
           // Where something lies below, the screen says so.
           final hint = find.byKey(const ValueKey('scrollHint'));
           final below = tester.getRect(find.byKey(const ValueKey('how-to-play'))).bottom > size.height - safe.bottom;
@@ -84,6 +91,14 @@ void main() {
       }
     }
   }
+
+  testWidgets('a large window stays one column', (tester) async {
+    await show(tester, const Size(1280, 800), EdgeInsets.zero, saved: true, textScale: 1);
+    final title = tester.getRect(find.text('STRATEGY\nTOWN'));
+    final menu = tester.getRect(find.byKey(const ValueKey('continue')));
+    expect(menu.left, title.left);
+    expect(menu.top, greaterThan(title.bottom));
+  });
 
   testWidgets('a phone on its side: the title left of the menu', (tester) async {
     await show(tester, const Size(844, 390), EdgeInsets.zero, saved: false, textScale: 1);
