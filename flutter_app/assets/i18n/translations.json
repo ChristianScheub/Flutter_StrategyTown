@@ -3558,6 +3558,7 @@
       "militaryMastery": "Military mastery",
       "remindMe": "Remind me about",
       "goToFirst": "Go to first (1 of {{total}})",
+      "endTurnAnyway": "End turn anyway",
       "readyNoTask": "Ready, no task",
       "noneInField": "None in the field",
       "inFieldNoEnemy": "In the field, no enemy near",

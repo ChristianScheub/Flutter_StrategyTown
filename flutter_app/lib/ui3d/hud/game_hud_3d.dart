@@ -1190,10 +1190,9 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
             key: Key(widget.needs ? 'needsYou' : 'idleUnits'),
             onTap: widget.onIdle,
             behavior: HitTestBehavior.opaque,
-            // A finger-sized area: the small badge and a margin toward the button.
-            child: Padding(
-              padding: const EdgeInsets.only(right: 10, bottom: 10),
-              child: Container(
+            // Only the badge itself takes the tap: with a margin toward the button it covered the button's middle, and
+            // a tap on "End turn" opened the overview instead.
+            child: Container(
                 constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 alignment: Alignment.center,
@@ -1209,7 +1208,6 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                       style: const TextStyle(color: HudStyle.text, fontSize: 12, fontWeight: FontWeight.w700)),
                 ]),
               ),
-            ),
           ),
         ),
       ),
