@@ -182,6 +182,45 @@ void main() {
     expect(way.length, lessThanOrEqualTo(SettlerPilot.longestWay(walker.position.manhattanDistance(goal))));
   });
 
+  test('a way that becomes a huge detour on the road is given up', () {
+    final game = Game(land([unit(UnitType.settler, 6, 5, 's')]));
+    final goal = game.run().single.goal!;
+    game.newRound();
+    // Something closes between the settler and its goal (here water, in the game also a border): the only gap is far away.
+    final walker = GameState.unitById(game.state.units, 's')!;
+    final dx = goal.x - walker.position.x, dy = goal.y - walker.position.y;
+    var map = game.state.map;
+    if (dx.abs() >= dy.abs()) {
+      final x = walker.position.x + (dx ~/ 2 == 0 ? dx.sign : dx ~/ 2);
+      for (var y = -30; y <= 45; y++) {
+        map = map.withTile(Tile(position: pos(x, y), type: TileType.water));
+      }
+    } else {
+      final y = walker.position.y + (dy ~/ 2 == 0 ? dy.sign : dy ~/ 2);
+      for (var x = -30; x <= 45; x++) {
+        map = map.withTile(Tile(position: pos(x, y), type: TileType.water));
+      }
+    }
+    game.state = game.state.copyWith(map: map);
+    final way = PathFinder.path(game.state, walker, goal, maxNodes: 20000);
+    expect(way == null || way.length > SettlerPilot.longestWay(walker.position.manhattanDistance(goal)), isTrue);
+    final report = game.run().single;
+    expect(report.goal, isNot(goal));
+    expect(game.pilot.goals['s'], isNot(goal));
+  });
+
+  test('a goal whose way stays as it was is kept to the end', () {
+    final game = Game(land([unit(UnitType.settler, 6, 5, 's')]));
+    final goal = game.run().single.goal!;
+    for (var i = 0; i < 20; i++) {
+      game.newRound();
+      for (final r in game.run()) {
+        expect(r.goal, goal);
+      }
+    }
+    expect(game.cities.map((c) => c.position), contains(goal));
+  });
+
   test('not on another player\'s turn', () {
     final game = Game(land([unit(UnitType.settler, 6, 6, 's')]).copyWith(currentPlayerId: foe));
     expect(game.run(), isEmpty);

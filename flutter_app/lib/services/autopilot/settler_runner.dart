@@ -53,7 +53,8 @@ class SettlerRunner extends ChangeNotifier {
     if (goal == null) return null;
     if (goal == unit.position) return 0;
     final route = routeOf(state, unit);
-    return route == null ? unit.position.manhattanDistance(goal) : route.tiles.length - 1;
+    // (the route's tiles start after the unit's own)
+    return route == null ? unit.position.manhattanDistance(goal) : route.tiles.length;
   }
 
   /// The planned way of [unit] to the site the autopilot takes it to.
@@ -194,6 +195,8 @@ class SettlerRunner extends ChangeNotifier {
       reports = pilot.run(state, me, dispatch: dispatch, held: held, taken: taken);
       final after = read();
       for (final r in reports) {
+        // The way is looked at anew each turn: borders close and open.
+        _routes.forget(r.unitId);
         before[r.unitId] = _last[r.unitId]?.outcome;
         _last[r.unitId] = r;
         final u = GameState.unitById(after.units, r.unitId);

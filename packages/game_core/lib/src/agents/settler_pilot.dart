@@ -6,6 +6,7 @@ import '../rules/action_result.dart';
 import '../rules/diplomacy_rules.dart';
 import '../rules/era_rules.dart';
 import '../rules/movement_rules.dart';
+import '../rules/path_finder.dart';
 import 'agent_session.dart';
 import 'rule_based/ai_memory.dart';
 import 'rule_based/ai_view.dart';
@@ -74,6 +75,16 @@ class SettlerPilot {
   /// ... and leaves that land alone for so many rounds.
   static const avoidRounds = 12;
 
+  /// The shortest the way to a goal has been since it was chosen, by unit id.
+  final _best = <String, ({Position goal, int way})>{};
+
+  /// How many runs in a row no way to the goal was found.
+  final _lost = <String, int>{};
+
+  /// A goal is given up on the road when its way is over [longestWay] and this much longer than it was (a border closed):
+  /// without the slack a settler going round a lake would change its mind back and forth.
+  static const slack = 10;
+
   /// A way longer than this is not worth it: detours round water or closed land.
   static int longestWay(int distance) => 2 * distance + 10;
 
@@ -82,6 +93,8 @@ class SettlerPilot {
     _memory.settleTargets
       ..clear()
       ..addAll(goals);
+    _best.clear();
+    _lost.clear();
   }
 
   /// Forgets where [unitId] wanted to go (the player has it now).
@@ -89,6 +102,29 @@ class SettlerPilot {
     _memory.settleTargets.remove(unitId);
     _avoid.remove(unitId);
     _waited.remove(unitId);
+    _best.remove(unitId);
+    _lost.remove(unitId);
+  }
+
+  /// Gives up the goal [unit] is walking to when the way there has become much longer than it was, or is gone for good.
+  void _checkWay(GameState known, Unit unit) {
+    final goal = _memory.settleTargets[unit.id];
+    if (goal == null || goal == unit.position) return;
+    final way = PathFinder.path(known, unit, goal, maxNodes: 20000)?.length;
+    final before = _best[unit.id]?.goal == goal ? _best[unit.id]!.way : null;
+    final bool give;
+    if (way == null) {
+      give = (_lost[unit.id] = (_lost[unit.id] ?? 0) + 1) >= patience;
+    } else {
+      _lost.remove(unit.id);
+      give = before != null && way > longestWay(unit.position.manhattanDistance(goal)) && way > before + slack;
+      if (!give && (before == null || way < before)) _best[unit.id] = (goal: goal, way: way);
+    }
+    if (!give) return;
+    _leave(unit.id, goal, 3, known.turn + avoidRounds);
+    _memory.settleTargets.remove(unit.id);
+    _best.remove(unit.id);
+    _lost.remove(unit.id);
   }
 
   /// An enemy this near is a danger whatever its reach.
@@ -156,7 +192,9 @@ class SettlerPilot {
     final goals = <String, Position>{};
     // One settler at a time: each has its own land to leave alone.
     for (final unit in free) {
+      _checkWay(session.state, unit);
       final off = _avoid[unit.id] ?? const [];
+      final chosen = <Position, int>{};
       _memory.settleHeld
         ..clear()
         ..addAll(settlers.keys.where((id) => id != unit.id));
@@ -164,7 +202,15 @@ class SettlerPilot {
           danger: danger,
           onGoal: (id, p) => goals[id] = p,
           avoid: (p) => off.any((a) => a.until >= real.turn && a.at.manhattanDistance(p) <= a.radius),
-          routeOk: (u, site, route) => route.length <= longestWay(u.position.manhattanDistance(site))).run();
+          routeOk: (u, site, route) {
+            chosen[site] = route.length;
+            return route.length <= longestWay(u.position.manhattanDistance(site));
+          }).run();
+      // A new goal: remember how long its way was when it was chosen (measured from where the settler set out).
+      final goal = goals[unit.id];
+      if (goal != null && chosen[goal] != null && _best[unit.id]?.goal != goal) {
+        _best[unit.id] = (goal: goal, way: chosen[goal]!);
+      }
     }
     _memory.settleTargets.removeWhere((id, _) => claims.containsKey(id));
 

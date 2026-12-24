@@ -7,6 +7,7 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_service
 import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/settler_runner.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
+import 'package:flutter_city_frontend/widgets/settler_chip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -306,6 +307,25 @@ void main() {
         .blocked;
     expect(blocked(null), isNotNull);
     expect(blocked('Next turn'), 'Next turn');
+  });
+
+  test('the distance shown is the length of the way, and "founds next turn" only on the site', () {
+    final rig = game();
+    void aim(int x, int y) => rig.settlers.restore({
+          'players': [me],
+          'goals': {
+            me: {settler: {'x': x, 'y': y}},
+          },
+        });
+    for (final (x, y) in const [(11, 12), (11, 13), (16, 14)]) {
+      aim(x, y);
+      final way = PathFinder.path(rig.state, rig.unit(settler), Position(x: x, y: y))!;
+      expect(rig.settlers.distanceToGoal(rig.state, rig.unit(settler)), way.length);
+    }
+    aim(11, 12);
+    expect(SettlerChip.statusText(rig.state, rig.settlers, rig.unit(settler)), 'New city site: 1 tile away');
+    aim(11, 11);
+    expect(SettlerChip.statusText(rig.state, rig.settlers, rig.unit(settler)), 'Founds next turn');
   });
 
   test('founding costs nothing, so the area takes no part in the order of the money', () {
