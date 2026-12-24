@@ -13,13 +13,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUpAll(Campaign.install);
 
-  testWidgets('the chapter shows stars and locks, the briefing names the goals', (tester) async {
+  testWidgets('the chapter shows stars, every mission is open, the briefing names the goals', (tester) async {
     SharedPreferences.setMockInitialValues({'setting_campaign_stars': '{"foundations_01":2}'});
     await tester.pumpWidget(const MaterialApp(home: CampaignScreen()));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('2 of 30 stars'), findsOneWidget);
-    expect(find.byIcon(Icons.lock_outline), findsWidgets);
-    expect(tester.widget<ListTile>(find.byKey(const ValueKey('mission-foundations_02'))).enabled, isTrue);
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
+    expect(tester.widget<ListTile>(find.byKey(const ValueKey('mission-foundations_03'))).enabled, isTrue);
     await tester.tap(find.byKey(const ValueKey('mission-foundations_02')));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('• Grow the city to level 3'), findsOneWidget);
