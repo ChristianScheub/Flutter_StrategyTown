@@ -327,8 +327,43 @@ class ScenePainter extends CustomPainter {
     for (final p in tiles) {
       if (camera.tileMayShow(p.x, p.y)) yield markBox(p, field.standHeight(p.x, p.y));
     }
+    yield* _movingLines();
     for (final (x, y, _) in water) {
       yield markBox(Position(x: x, y: y), 0);
+    }
+  }
+
+  /// Where the planned way, the exploring lines and their flags are drawn (as [_route] and [_exploring] draw them): they
+  /// lie on the ground, so what stands there is drawn over them, in the moving layer as they are.
+  Iterable<Rect> _movingLines() sync* {
+    final visible = camera.visibleBase.inflate(64);
+    Iterable<Rect> line(Position a, Position b) sync* {
+      final from = _groundOf(a), to = _groundOf(b);
+      // (small boxes along it: one box round a long slanting line would take in half the map)
+      final steps = math.max(1, ((to - from).distance / 24).ceil());
+      for (var i = 0; i <= steps; i++) {
+        final box = Rect.fromCircle(center: Offset.lerp(from, to, i / steps)!, radius: 14);
+        if (box.overlaps(visible)) yield box;
+      }
+    }
+
+    Rect flag(Position p) {
+      final base = _groundOf(p);
+      return Rect.fromLTRB(base.dx - 2, base.dy - 23, base.dx + 12, base.dy + 1);
+    }
+
+    for (var i = 1; i < overlay.route.length; i++) {
+      yield* line(overlay.route[i - 1], overlay.route[i]);
+    }
+    for (final (from, to) in overlay.exploring) {
+      yield* line(from, to);
+      yield flag(to);
+    }
+    yield* overlay.goals.map(flag);
+    // The numbered stops keep their size on the screen.
+    final k = math.max(1.0, 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom));
+    for (final p in overlay.routeStops) {
+      yield Rect.fromCircle(center: _groundOf(p).translate(5 * k, -3 * k), radius: 15 * k);
     }
   }
 

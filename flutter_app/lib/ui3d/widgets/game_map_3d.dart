@@ -1157,8 +1157,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   (double, double, double, Size)? _builtView;
   Timer? _settleTimer;
 
-  /// How long the camera must rest before the map is split.
-  static const Duration _settle = Duration(milliseconds: 200);
+  /// How long the camera must rest before the map is split: longer than the models wait before they make their sprites
+  /// ([ModelPainter.spriteSettleMs]), so that the still image is made with them.
+  static const Duration _settle = Duration(milliseconds: 300);
 
   /// Whether the camera is where the last build saw it; if not, looks again once it has rested.
   bool _rested(Size size) {

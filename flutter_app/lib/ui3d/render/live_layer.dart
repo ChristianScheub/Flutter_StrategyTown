@@ -55,7 +55,10 @@ Set<SceneObject> liveObjects(List<SceneObject> scene,
   final live = Set<SceneObject>.identity();
   for (final o in scene) {
     // (a model reaches a little beyond the box a finger hits: shadow, flag, level badge, the arrow over the selected one)
-    final box = Rect.fromLTRB(o.hitBox.left - 16, o.hitBox.top - 26, o.hitBox.right + 16, o.hitBox.bottom + 18);
+    // (a mine has no box to hit: it floats round its place on the water)
+    final box = o.kind == SceneKind.mine
+        ? Rect.fromCenter(center: o.ground, width: 32, height: 24)
+        : Rect.fromLTRB(o.hitBox.left - 16, o.hitBox.top - 26, o.hitBox.right + 16, o.hitBox.bottom + 18);
     if (moves(o) || cells(box).any((k) => grid[k]?.any(box.overlaps) ?? false)) {
       live.add(o);
       add(box);

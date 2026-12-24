@@ -125,6 +125,45 @@ void main() {
     }
   }
 
+  testWidgets('the two layers look the same with a planned way, exploring lines, flags and a mine far out', (tester) async {
+    await tester.runAsync(() async {
+      final scene = SceneLayout.build(
+          field: ground.field, units: units, buildings: buildings, mines: const [Position(x: 12, y: 12)]);
+      for (final zoom in [0.5, 1.0, 1.8]) {
+        final camera = IsoCamera.atTile(10, 10, zoom: zoom, viewport: size);
+        final models = ModelPainter();
+        ScenePainter painter(double t) => ScenePainter(
+              camera: camera,
+              scene: scene,
+              field: ground.field,
+              // (every line runs behind buildings and units)
+              overlay: const SceneOverlay(
+                route: [Position(x: 6, y: 8), Position(x: 7, y: 9), Position(x: 8, y: 10), Position(x: 9, y: 11)],
+                routeStops: [Position(x: 7, y: 9), Position(x: 9, y: 11)],
+                goals: [Position(x: 9, y: 11)],
+                exploring: [(Position(x: 6, y: 11), Position(x: 12, y: 9))],
+              ),
+              colors: OwnerColors.of(const []),
+              models: models,
+              clock: _At(t),
+              onError: (e, s) => throw e,
+            );
+        final whole = await pixels((c) => painter(1.7).paint(c, size));
+        final split = SceneSplit();
+        final layers = await pixels((c) {
+          painter(4.6).layer(ScenePass.still, split).paint(c, size);
+          painter(1.7).layer(ScenePass.moving, split).paint(c, size);
+        });
+        var differing = 0;
+        for (var i = 0; i < whole.length; i++) {
+          if ((whole[i] - layers[i]).abs() > 2) differing++;
+        }
+        expect(differing, 0, reason: 'zoom $zoom');
+        models.dispose();
+      }
+    });
+  });
+
   Widget host(TileMap map, {String? selected, List<Unit> units = const [], GameMapController? controller}) => MaterialApp(
         home: Scaffold(
           body: SizedBox(
@@ -169,7 +208,7 @@ void main() {
     controller.panBy!(const Offset(40, 0));
     await tester.pump();
     expect(find.byKey(const ValueKey('moving-layer')), findsNothing);
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.byKey(const ValueKey('moving-layer')), findsOneWidget);
   });
 
