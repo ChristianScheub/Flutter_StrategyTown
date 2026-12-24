@@ -147,6 +147,28 @@ void main() {
       expect(s.units.where((u) => u.position == to), hasLength(3));
       expect(s.units.where((u) => u.position == here), hasLength(1), reason: 'the one not chosen stays');
     });
+
+    test('"Move N" counts exactly the units that move: one with only half a point left stays', () {
+      // On my own land, where half a point would pay for the step.
+      const from = Position(x: 1, y: 0), to = Position(x: 2, y: 0);
+      final three = [for (var i = 0; i < 3; i++) make(UnitType.soldierTroop, 1, 0, 'player')];
+      final half = three[2].copyWith(actionsLeft: 0, halfPoint: true);
+      final state = atWar([...three.take(2), half]);
+      expect(Territory.of(state).ownerAt(to), 'player');
+      expect(MovementRules.isValidMove(state, half, to), isTrue);
+      final troop = Troop.of(state, from, UnitType.soldierTroop, 'player');
+      var s = state;
+      final movers = TroopMove.movers(state, troop.chosen(null), to);
+      final moved = TroopMove.execute(state, movers, to, (command) {
+        final r = executeCommand(s, command);
+        if (r.ok) s = r.state;
+        return r;
+      });
+      expect(troop.units, hasLength(3));
+      expect(movers, hasLength(2));
+      expect(moved, movers.length);
+      expect(GameState.unitById(s.units, half.id)!.position, from);
+    });
   });
 
   group('on the map', () {
