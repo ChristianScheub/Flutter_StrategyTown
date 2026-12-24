@@ -98,6 +98,9 @@ class ResearchModule {
     _research(AiView(s.state, s.playerId));
   }
 
+  /// Food in store from which a player that plays to win builds for the research race.
+  static const _racingFood = 20000;
+
   // ---- buildings --------------------------------------------------------------
 
   /// The next building of the research side, or null when nothing is missing.
@@ -115,7 +118,7 @@ class ResearchModule {
     final racing = plan.playsToWin &&
         v.state.researchVictory &&
         AiExperiment.trial(s.playerId, 'raceUni') &&
-        v.amount(ResourceType.food) >= 20000;
+        v.amount(ResourceType.food) >= _racingFood;
     if (racing) universities = v.myCities.length.clamp(universities, 14);
     final earlyUniversities = racing ? universities : (universities < 2 ? universities : 2);
     if (v.buildingCount(BuildingType.university) < earlyUniversities && _universityRoom(v, earlyUniversities)) {
