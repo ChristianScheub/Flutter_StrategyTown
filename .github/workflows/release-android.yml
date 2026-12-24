@@ -27,6 +27,7 @@ on:
       - 'packages/game_scenarios/**'
       - '.github/workflows/release-android.yml'
       - '.github/scripts/**'
+      - '.github/gradle/**'
   workflow_dispatch:
 
 permissions:
@@ -50,6 +51,13 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+
+      # GitHub's runners are often refused by Maven Central (429). Not in flutter_app/android, because the plugin
+      # build of Flutter itself is affected, and only an init script reaches that.
+      - name: Use a Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cp .github/gradle/maven-central-mirror.gradle "$HOME/.gradle/init.d/"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
@@ -83,10 +91,22 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        # Up to three attempts, but only if a download failed; any other error ends the step at once.
         run: |
-          flutter build apk --release \
-            --build-name "$VERSION_NAME" \
-            --build-number "$BUILD_NUMBER"
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --release \
+              --build-name "$VERSION_NAME" \
+              --build-number "$BUILD_NUMBER" 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+              exit 0
+            fi
+            if ! grep -qE 'downloading artifacts from the network|Server returned HTTP response code: (429|50[0-9])' \
+              "$RUNNER_TEMP/build.log" || [ "$attempt" = 3 ]; then
+              exit 1
+            fi
+            echo "::warning::A download failed (attempt $attempt of 3). Trying again in $((attempt * 60)) seconds."
+            sleep $((attempt * 60))
+          done
 
       - name: Verify signature
         run: |
