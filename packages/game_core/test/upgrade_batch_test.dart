@@ -36,18 +36,24 @@ GameState world() {
 void main() {
   setUp(() => GameRng.seed(1));
 
-  for (final (name, times, pushed) in [('no border is crossed', 3, false), ('a soldier is pushed out', 6, true)]) {
+  for (final (name, times, pushed, fog) in [
+    ('no border is crossed', 3, false, false),
+    ('a soldier is pushed out', 6, true, false),
+    ('no border is crossed, fog of war', 3, false, true),
+    ('a soldier is pushed out, fog of war', 6, true, true),
+  ]) {
     test('upgrades at once are the same game and recording as one by one: $name', () {
-      final start = world();
+      final start = world().copyWith(fogOfWar: fog);
       final tower = start.buildings[0].id, farm = start.buildings[1].id;
       final ids = [for (var i = 0; i < times; i++) tower, farm];
 
-      (GameState, List<String>, Map<String, int>) play(void Function(AgentSession) run) {
+      (GameState, List<String>, Map<String, int>, List<String>) play(void Function(AgentSession) run) {
         final recorder = GameRecorder.start(start);
         final session = AgentSession(start, me);
         run(session);
         recorder.stop();
-        return (session.real, recorder.lines.sublist(1), session.accepted);
+        final known = session.state.buildings.map((b) => '${b.id}:${b.level}').toList();
+        return (session.real, recorder.lines.sublist(1), session.accepted, known);
       }
 
       final single = play((s) {
@@ -68,6 +74,7 @@ void main() {
       expect(GameRecorder.checksum(batched.$1), GameRecorder.checksum(single.$1));
       expect(batched.$2, single.$2);
       expect(batched.$3, single.$3);
+      expect(batched.$4, single.$4);
     });
   }
 }
