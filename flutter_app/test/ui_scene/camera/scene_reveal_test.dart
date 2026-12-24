@@ -1,0 +1,170 @@
+// The realistic map keeps what is selected free of the panels, by the rules of the classic one.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/free_view.dart';
+import 'package:flutter_city_frontend/ui_scene/camera/camera_handover.dart';
+import 'package:flutter_city_frontend/ui_scene/camera/map_camera.dart';
+import 'package:flutter_city_frontend/ui_scene/camera/scene_reveal.dart';
+import 'package:flutter_city_frontend/ui_scene/map_render_input.dart';
+import 'package:flutter_city_frontend/widgets/map_controller.dart';
+import 'package:flutter_city_frontend/widgets/map_description.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../auto_harvest/test_world.dart';
+
+const at = Position(x: 20, y: 20);
+
+void main() {
+  for (final (label, size, top, sheet) in const [
+    ('upright 390x844', Size(390, 844), 110.0, 420.0),
+    ('sideways 844x390', Size(844, 390), 70.0, 180.0),
+  ]) {
+    group(label, () {
+      final unit = unitAt(UnitType.farmer, at.x, at.y, id: 'f');
+      final covered = ValueNotifier<List<Rect>>([Rect.fromLTRB(8, sheet, size.width - 8, size.height)]);
+      final hold = ValueNotifier(false);
+      late SceneMapCamera cam;
+      late SceneReveal reveal;
+      String? selected;
+      var woken = 0;
+
+      List<Rect> blocked() => [Rect.fromLTRB(0, 0, size.width, top), ...covered.value];
+
+      MapRenderInput input() => MapRenderInput(
+          map: MapDescription(
+              map: testMap(size: 40),
+              units: [unit],
+              buildings: const [],
+              cameraPosition: at,
+              selectedUnitId: selected,
+              onTileTap: (_) {},
+              onUnitTap: (_) {},
+              onBuildingTap: (_) {}),
+          covered: covered,
+          holdView: hold,
+          blocked: BlockedAreas()..measure = blocked);
+
+      setUp(() {
+        covered.value = [Rect.fromLTRB(8, sheet, size.width - 8, size.height)];
+        hold.value = false;
+        selected = null;
+        woken = 0;
+        cam = SceneMapCamera(start: at)
+          ..setView(size, EdgeInsets.zero)
+          ..setControllerZoom(1);
+        reveal = SceneReveal(camera: cam, input: input, wake: () => woken++);
+      });
+
+      /// Lets the panels "slide in" and the flight end.
+      Future<void> settle(WidgetTester tester) async {
+        await tester.pump(const Duration(milliseconds: 250));
+        for (var i = 0; i < 60; i++) {
+          cam.tick(1 / 60);
+        }
+      }
+
+      void select(WidgetTester tester) {
+        selected = 'f';
+        reveal.selectionChanged();
+      }
+
+      void expectFree() {
+        final ground = cam.heightAt?.call(at.x.toDouble(), at.y.toDouble()) ?? 0;
+        final foot = cam.screenOf(const Offset(20, 20), ground, at: cam.center)!;
+        final head = cam.screenOf(const Offset(20, 20), ground + 0.62, at: cam.center)!;
+        for (final r in blocked()) {
+          expect(Rect.fromLTRB(foot.dx - 10, head.dy - 18, foot.dx + 10, foot.dy).overlaps(r), isFalse,
+              reason: 'figure from ${head.dy} to ${foot.dy} under $r');
+        }
+        expect((Offset.zero & size).contains(foot), isTrue);
+      }
+
+      for (final (where, height) in const [('flat ground', 0.0), ('a mountain', 2.5)]) {
+        testWidgets('a covered unit on $where comes into free view, once', (tester) async {
+          cam.heightAt = (_, _) => height;
+          // Stand so that the unit lies under the sheet.
+          final foot = cam.screenOf(const Offset(20, 20), height, at: cam.center)!;
+          cam.center = cam.movedBy(cam.center, foot, Offset(0, sheet + 40 - foot.dy), height);
+          select(tester);
+          expect(cam.moving, isFalse, reason: 'the panels are measured first');
+          await tester.pump(const Duration(milliseconds: 250));
+          expect(cam.moving, isTrue);
+          expect(woken, 1);
+          await settle(tester);
+          expectFree();
+          reveal.dispose();
+        });
+      }
+
+      testWidgets('a free unit does not move the view', (tester) async {
+        final foot = cam.screenOf(const Offset(20, 20), 0, at: cam.center)!;
+        cam.center = cam.movedBy(cam.center, foot, Offset(0, (top + sheet) / 2 + 20 - foot.dy));
+        final before = cam.center;
+        select(tester);
+        await settle(tester);
+        expect(cam.center, before);
+        reveal.dispose();
+      });
+
+      testWidgets('the player\'s own move is not taken back, and a resting finger holds the view', (tester) async {
+        cam.center = const Offset(2, 2);
+        select(tester);
+        reveal.playerMoved();
+        await settle(tester);
+        expect(cam.center, const Offset(2, 2));
+
+        select(tester);
+        reveal.queue.pointerDown(1);
+        await settle(tester);
+        expect(cam.center, const Offset(2, 2), reason: 'still under the finger');
+        reveal.queue.pointerGone(1);
+        await settle(tester);
+        expectFree();
+
+        // Panned away: a changed panel does not bring it back; choosing a tile holds the view anyway.
+        cam.center = const Offset(2, 2);
+        covered.value = [Rect.fromLTRB(8, sheet - 10, size.width - 8, size.height)];
+        reveal.coveredChanged();
+        await settle(tester);
+        expect(cam.center, const Offset(2, 2));
+        reveal.dispose();
+      });
+
+      testWidgets('a jump flies once, from where the view was, when the panels are there', (tester) async {
+        final controller = GameMapController();
+        CameraHandover(controller, cam, reveal: reveal);
+        cam.center = const Offset(10, 10);
+        selected = 'f';
+        controller.show!(at);
+        // The screen sends the view there as well: the jump that waits does it.
+        controller.jumpToPosition!(at);
+        expect(cam.center, const Offset(10, 10));
+        await tester.pump(const Duration(milliseconds: 250));
+        var last = cam.center;
+        final steps = <double>[];
+        for (var i = 0; i < 40; i++) {
+          cam.tick(1 / 60);
+          steps.add((cam.center - last).distance);
+          last = cam.center;
+        }
+        final end = steps.lastIndexWhere((s) => s > 0);
+        expect(steps.sublist(2, end - 2).every((s) => s > 0.01), isTrue, reason: '$steps');
+        expectFree();
+        reveal.dispose();
+      });
+
+      testWidgets('with reduced motion there is no flight', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        cam.center = const Offset(2, 2);
+        select(tester);
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(cam.moving, isFalse);
+        expectFree();
+        reveal.dispose();
+      });
+    });
+  }
+}

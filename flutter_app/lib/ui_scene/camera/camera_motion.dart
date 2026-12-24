@@ -61,6 +61,17 @@ class Flight {
 
   bool get done => _elapsed >= seconds;
 
+  /// How far along the eased way it is (0 to 1).
+  double get progress => curve.transform(_elapsed / seconds);
+
+  /// The same flight with another end: where it is now ([current]) and its clock stay, so the view goes on without a
+  /// stop. Null when it has all but arrived.
+  Flight? bentTo(Offset current, Offset end) {
+    final t = progress;
+    if (t > 0.9) return null;
+    return Flight((current - end * t) / (1 - t), end, curve: curve).._elapsed = _elapsed;
+  }
+
   /// Advances by [dt] seconds and returns the new centre.
   Offset step(double dt) {
     _elapsed = math.min(seconds, _elapsed + math.max(0, dt));

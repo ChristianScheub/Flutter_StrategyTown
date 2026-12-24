@@ -12,6 +12,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
 import 'free_view.dart';
+import 'reveal_queue.dart';
 import '../../widgets/map_controller.dart';
 import '../../widgets/map_description.dart';
 import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
@@ -332,16 +333,6 @@ class GameMap3D extends StatefulWidget {
   State<GameMap3D> createState() => GameMap3DState();
 }
 
-/// Runs [then] once the panels a selection opens are laid out and have told where they are (the frame after the next).
-void afterPanels(VoidCallback then) {
-  final binding = WidgetsBinding.instance;
-  binding.addPostFrameCallback((_) {
-    binding.addPostFrameCallback((_) => then());
-    binding.scheduleFrame();
-  });
-  binding.ensureVisualUpdate();
-}
-
 /// Taps and one-finger drags on tiles, for laying out a plan on the map.
 class MapTileInput {
   final void Function(Position tile) onTap;
@@ -554,8 +545,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (newUnit || (widget.selectedBuildingId != null && widget.selectedBuildingId != oldWidget.selectedBuildingId)) {
       // (a map still gliding would leave the new selection where it happens to be)
       _stopGlide();
-      _newSelection = true;
-      _scheduleReveal();
+      _queue.selected();
     }
   }
 
@@ -565,46 +555,14 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _keepTargetsClear();
     } else if (!(widget.holdView?.value ?? false) &&
         (widget.selectedUnitId != null || widget.selectedBuildingId != null)) {
-      _scheduleReveal();
+      _queue.ask();
     }
   }
 
-  /// The map is moved this long after the last ask: the panel of a selection slides in (the HUD measures it in its
-  /// place only then), and a burst of asks moves the map once.
-  static const Duration _revealDelay = Duration(milliseconds: 200);
-  Timer? _revealTimer;
-
-  /// The next [_reveal] is for something newly selected (it is brought into view from anywhere), not only for a panel
-  /// that changed its size (that leaves a figure the player has moved off the screen where it is).
-  bool _newSelection = false;
-
-  /// Pointers that rest on the map (the map is not moved under them), and an ask that waits for them to leave.
-  final Set<int> _pointers = {};
-  bool _revealWaits = false;
-
-  void _scheduleReveal() {
-    _revealTimer?.cancel();
-    _revealTimer = Timer(_revealDelay, () {
-      if (mounted) _reveal();
-    });
-  }
-
-  /// The player moves the map (drag, pinch, keys, wheel, mini map): what waited to move it is dropped.
-  void _playerMoved() {
-    _revealTimer?.cancel();
-    _revealWaits = false;
-    _newSelection = false;
-    _showing = null;
-    _focus = null;
-  }
-
-  void _onPointerGone(int pointer) {
-    _pointers.remove(pointer);
-    if (_pointers.isEmpty && _revealWaits) {
-      _revealWaits = false;
-      _scheduleReveal();
-    }
-  }
+  /// When the map moves by itself (see [RevealQueue] and [_reveal]).
+  late final RevealQueue _queue = RevealQueue((ask) {
+    if (mounted) _reveal(ask);
+  });
 
   /// A finger or the mouse drags or zooms the map; it is not moved under it.
   bool _gesturing = false;
@@ -620,17 +578,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// Moves the map, at most once, so that what was just selected (or the target of a jump) stands free of all panels; with
   /// a newly selected unit, first so far that its move tiles come out from under the panel at the bottom. A figure that is
   /// free already stays where it is.
-  void _reveal() {
-    if (_pointers.isNotEmpty) {
-      _revealWaits = true;
-      return;
-    }
-    final jump = _showing;
-    _showing = null;
-    final focus = _focus;
-    _focus = null;
-    final newSelection = _newSelection;
-    _newSelection = false;
+  void _reveal(RevealAsk ask) {
+    final (:jump, :focus, :newSelection) = ask;
     if (_gesturing || _glide.isActive) return;
     final (x, y) = jump != null
         ? (jump.x + 0.5, jump.y + 0.5)
@@ -773,19 +722,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return Offset(dx, dy);
   }
 
-  /// The target of a jump whose panels are not laid out yet.
-  Position? _showing;
-
-  /// The tile asked into free view ([GameMapController.reveal]) that waits for the panels.
-  Position? _focus;
-
   /// "Next unit" and the like: the selection may or may not change, and the map moves only if [p] does not stand free.
   void _revealAt(Position p) {
     if (!mounted) return;
     _stopGlide();
-    _focus = p;
-    _newSelection = true;
-    _scheduleReveal();
+    _queue.reveal(p);
   }
 
   /// A jump of the engine ("Find settler", "Go to city"): once the panels of what it selected are there, flies to [p]
@@ -794,8 +735,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (!mounted) return;
     _flight.stop();
     _stopGlide();
-    _showing = p;
-    _scheduleReveal();
+    _queue.show(p);
   }
 
   /// Where tile [p] is on the screen (its middle, on the ground), or null while the map has no place yet.
@@ -826,7 +766,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   void _panByKeys(Offset delta) {
     if (!mounted) return;
-    _playerMoved();
+    _queue.playerMoved();
     _flight.stop();
     _stopGlide();
     setState(() {
@@ -837,7 +777,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   void _zoomByKeys(double factor) {
     if (!mounted) return;
-    _playerMoved();
+    _queue.playerMoved();
     _flight.stop();
     _stopGlide();
     _zoomBy(factor);
@@ -853,7 +793,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void dispose() {
     _noteTimer?.cancel();
     _zoomTimer?.cancel();
-    _revealTimer?.cancel();
+    _queue.dispose();
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     // The controller must not keep a closure over this camera (tear-offs of the same method compare equal).
     if (widget.controller?.screenOf == _screenOfTile) widget.controller!.screenOf = null;
@@ -905,13 +845,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// Moves the view smoothly so that tile [p] is in the middle.
   void flyTo(Position p) {
-    if (p != _focus) _focus = null;
-    final waiting = _showing;
-    if (waiting != null) {
-      // The same place as a jump that waits for its panels: that one flies there. Another one replaces it.
-      if (p == waiting) return;
-      _playerMoved();
-    }
+    // (the same place as a jump that waits for its panels: that one flies there)
+    if (_queue.waitsFor(p)) return;
     _flyToWorld(p.x + 0.5, p.y + 0.5);
   }
 
@@ -1133,7 +1068,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   void _onScaleStart(ScaleStartDetails d) {
     _gesturing = true;
-    _playerMoved();
+    _queue.playerMoved();
     _flight.stop();
     _stopGlide();
     _lastFocal = d.localFocalPoint;
@@ -1224,7 +1159,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     GestureBinding.instance.pointerSignalResolver.register(e, (event) {
       _flight.stop();
       _stopGlide();
-      _playerMoved();
+      _queue.playerMoved();
       setState(() {
         if (event is PointerScaleEvent) {
           _camera.zoomAt(event.localPosition, event.scale);
@@ -1869,10 +1804,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final shared = SceneSplit();
       return Listener(
         onPointerSignal: _onPointerSignal,
-        onPointerUp: (e) => _onPointerGone(e.pointer),
-        onPointerCancel: (e) => _onPointerGone(e.pointer),
+        onPointerUp: (e) => _queue.pointerGone(e.pointer),
+        onPointerCancel: (e) => _queue.pointerGone(e.pointer),
         onPointerDown: (e) {
-          _pointers.add(e.pointer);
+          _queue.pointerDown(e.pointer);
           _stopGlide();
           _swallowTap = _autoFlight && _flight.isActive;
           if (_swallowTap) _flight.stop();
@@ -2052,7 +1987,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           view: MiniMapView.iso(_camera),
           size: size,
           onJump: (p) {
-            _playerMoved();
+            _queue.playerMoved();
             flyTo(p);
           },
           land: _worldLand(_ownerColorsNow),

@@ -88,6 +88,34 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
 
   /// Where the view will stand: the end of the flight under way, else where it is.
   Offset get destination => _flight?.to ?? _center;
+
+  /// Where the world point over tile place [tile] at height [y] is on the screen with the view standing at [at] (null
+  /// behind the camera or before the view has a size).
+  Offset? screenOf(Offset tile, double y, {required Offset at}) {
+    if (!hasView) return null;
+    final look = at + ViewGeometry.aimOffset(_size, _insets, _zoom);
+    return ViewGeometry.project(vm.Vector3(tile.dx, y, tile.dy), _size, look.dx, look.dy, _zoom);
+  }
+
+  /// The place the view must stand at so that what is at [screen] (a point at height [y]) with the view at [at] moves
+  /// by [move] on the screen.
+  Offset movedBy(Offset at, Offset screen, Offset move, [double y = 0]) {
+    final a = ViewGeometry.onPlane(screen, _size, 0, 0, _zoom, y);
+    final b = ViewGeometry.onPlane(screen + move, _size, 0, 0, _zoom, y);
+    return a == null || b == null ? at : at - (b - a);
+  }
+
+  /// Gives the flight under way another end without starting it anew; false when there is none to bend.
+  bool bendTo(Offset to) {
+    final bent = _flight?.bentTo(_center, to);
+    if (bent == null) return false;
+    _flight = bent;
+    return true;
+  }
+
+  bool get gliding => _glide != null;
+
+  void stopGlide() => _glide = null;
   EdgeInsets get insets => _insets;
   bool get hasView => _size.width > 1 && _size.height > 1;
 
