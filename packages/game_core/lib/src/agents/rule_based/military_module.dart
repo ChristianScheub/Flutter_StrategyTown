@@ -62,6 +62,7 @@ class MilitaryModule {
     _breakable.clear();
     _anyway.clear();
     _gathered.clear();
+    _stack.clear();
     FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
@@ -597,7 +598,43 @@ class MilitaryModule {
 
   // ---- army behaviour --------------------------------------------------------
 
-  void _defend(String id, {Position? goalAt}) {
+  // ---- stacks -----------------------------------------------------------------
+
+  /// Armies march in stacks: units of one kind on one tile. What the first of
+  /// a stack did with the same order (march there, or stay) the others do
+  /// too, without deciding again ('stackMarch'). Where each went, by what its
+  /// decision is made of; its own tile: it stayed.
+  final _stack = <(int, int, int, int, int, int, bool, Position?), Position>{};
+
+  /// Set by a strike: what was decided before no longer holds.
+  bool _struck = false;
+
+  void _asTheStack(String id, bool attack, Position? goal, void Function() decide) {
+    final unit = _unit(id);
+    if (unit == null || !unit.canAct) return;
+    final cap = unit.combatCapability;
+    // A weak unit retreats, so it decides for itself and is not copied.
+    if (cap == null ||
+        cap.currentHealth <= cap.maxHealth * retreatBelow ||
+        !AiExperiment.on('stackMarch') ||
+        AiExperiment.eachUnit.contains(s.playerId)) {
+      decide();
+      return;
+    }
+    final from = unit.position;
+    final key = (from.x, from.y, unit.type.index, unit.actionsLeft, MovementRules.reachBudget(s.state, unit), cap.attackRange,
+        attack, goal);
+    final to = _stack[key];
+    if (to != null && (to == from || s.move(id, to))) return;
+    _struck = false;
+    decide();
+    final after = _unit(id);
+    if (!_struck && after != null) _stack[key] = after.position;
+  }
+
+  void _defend(String id, {Position? goalAt}) => _asTheStack(id, false, goalAt, () => _defendAlone(id, goalAt));
+
+  void _defendAlone(String id, Position? goalAt) {
     var unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = _view();
@@ -742,7 +779,9 @@ class MilitaryModule {
     return s.move(unit.id, best!);
   }
 
-  void _attack(String id) {
+  void _attack(String id) => _asTheStack(id, true, null, () => _attackAlone(id));
+
+  void _attackAlone(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = _view();
@@ -1019,9 +1058,12 @@ class MilitaryModule {
     _stayNearCity(unit, v);
   }
 
+  /// Below this share of its health a unit goes back to a city.
+  static const retreatBelow = 0.35;
+
   bool _retreatIfWeak(Unit unit, AiView v) {
     final cap = unit.combatCapability;
-    if (cap == null || cap.currentHealth > cap.maxHealth * 0.35) return false;
+    if (cap == null || cap.currentHealth > cap.maxHealth * retreatBelow) return false;
     final city = v.nearestCity(unit.position);
     if (city == null) return false;
     final step = MapScan(s.state).stepToward(unit, city.position);
@@ -1142,6 +1184,8 @@ class MilitaryModule {
         : scan.tileToAttackFrom(unit, target, cap.attackRange);
     if (stand == null) return false;
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
+    _struck = true;
+    _stack.clear();
     return s.attack(unit.id, target);
   }
 

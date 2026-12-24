@@ -209,6 +209,8 @@ void main(List<String> args) {
       if (opt('each-round', '').split(',').contains('${i + 1}')) AiExperiment.eachRound.add(ids[i]);
       // `--step-back 1,3`: these seats may step back by land (AiExperiment.stepBack).
       if (opt('step-back', '').split(',').contains('${i + 1}')) AiExperiment.stepBack.add(ids[i]);
+      // `--each-unit 1,3`: these seats decide for every unit on its own (AiExperiment.eachUnit).
+      if (opt('each-unit', '').split(',').contains('${i + 1}')) AiExperiment.eachUnit.add(ids[i]);
       // `--old-war 2`: this seat plays without the parts of AiExperiment.oldWar.
       if (opt('old-war', '').split(',').contains('${i + 1}')) AiExperiment.oldWar.add(ids[i]);
       if (!profile.handicap.isNone) {
