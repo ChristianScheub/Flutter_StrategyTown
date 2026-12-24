@@ -200,15 +200,11 @@ class SaveGameService {
 
       if (stored == null) return null;
 
-      // The recording is unpacked beside the game (see [RecordingSave.readParts]).
-      final recording = RecordingSave.readParts(await store.read(RecordingSave.keyFor(saveKey)));
-
       final Map<String, dynamic> gameStateJson = decodeSharingStrings(SaveCodec.unpack(stored));
       final explored = (gameStateJson['explored'] as List?)?.cast<int>();
       final loaded = GameState.fromJson(gameStateJson);
       await AutoHarvestSave.loadFor(store, saveKey);
-      final parts = await recording;
-      RecordingSave.pending = parts;
+      await RecordingSave.loadFor(store, saveKey);
       // Only a save that was read whole hands its explored area over (a damaged one must not leak into the next game).
       pendingExplored = explored;
       return loaded;
