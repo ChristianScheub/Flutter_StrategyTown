@@ -13,6 +13,8 @@
 | **Scope** | `packages/game_core` (world seam, start, state, kit), `flutter_app` (start screens, providers, display), `tool/` (map pipeline), CI. **Not** `packages/game_core/lib/src/agents/`. |
 | **Related** | [`docs/scenario-europe-plan.md`](../../scenario-europe-plan.md) (the Europe scenario that exists today), [Territory and borders](../borders/ConceptBorder.md), [`docs/city-fall.md`](../../city-fall.md), [`docs/era-research.md`](../../era-research.md), [`concept_template.md`](../concept_template.md) |
 
+> **Update 2026-12-24:** the "Classic" world style was removed (no `WorldStyle`, no `TileMap.style`, no `SetupOption.worldStyle`, no `setWorldStyle`). Where the text of this concept names them, it records what was decided or built at the time.
+
 ## Table of contents
 
 1. [Summary](#1-summary)
@@ -259,7 +261,7 @@ that is passed in (diagram in 12.1):
 
 | | a) Scenario (for example Europe 2020) | b) Free game (endless) |
 |---|---|---|
-| World | a fixed map, loaded by id (`mapId`, `regions`) | generated from the random world seed (`WorldStyle` from the setup) |
+| World | a fixed map, loaded by id (`mapId`, `regions`) | generated from the random world seed |
 | Players | one per faction; the player picks a faction, the rest are AI | the human plus n rivals from the setup (level and play style per rival) |
 | Placement | cities and buildings at the region layer's start sites (`SiteStart`) | one settler per player on a circle (`CircleStart`) |
 | Setup screen | fixed options read-only, hidden ones not shown | nothing fixed or hidden (`SetupPolicy.free`) |
@@ -285,7 +287,7 @@ final europeMedieval = Scenario(
   setup: SetupPolicy(                                // GameSetup stays THE value carrier; the file only constrains it
     preset: GameSetup(citySpacing: CitySpacing.normal, events: EventFrequency.low),
     fixed: {SetupOption.fog, SetupOption.diplomacy}, // value is set, shown read-only
-  ),                                                 // opponents / distance / world style are hidden by the SiteStart itself
+  ),                                                 // opponents / distance are hidden by the SiteStart itself
   profile: StartProfile(era: 2, cities: CityPreset.medieval, resourcesPerExtraCity: 0.5),  // defaults; a faction's profile merges over it
   alliances: [Alliance(['FRA', 'ESP', 'PRT'])],      // any number of members
   wars: [],
@@ -322,7 +324,7 @@ allies, not transitive). `Diplomacy.maxAlliance = 3` is enforced only when a pac
 The **alliance limit** defaults to 3 (`Diplomacy.maxAlliance`, read only by the two proposal checks and one HUD text; the AI never reads it) and each scenario file can set its own (`allianceLimit`, stored in `ScenarioState`, D-63); the free game keeps 3. Nothing else is validated or limited (6.6 lists the two caveats the author should know).
 
 **6.2.4 Fixed, default and hidden setup options.** `SetupPolicy` = `preset` (a `GameSetup`) + `fixed` (value set, shown read-only) + `hidden` (not shown) sets over the setup options (fog of war, city
-spacing, diplomacy mode, events, sky, AI level, start zoom, opponents, distance, world style). **Not-applicable options are derived** from the start kind: a `SiteStart` hides opponents,
+spacing, diplomacy mode, events, sky, AI level, start zoom, opponents, distance). **Not-applicable options are derived** from the start kind: a `SiteStart` hides opponents,
 distance and world style by itself, so a scenario author never repeats them. `SetupOption` is an enhanced enum that carries the function that copies the option from one `GameSetup` to another,
 so the `SetupOption` side of a new option is one enum line and one panel row. (The full cost today is about nine places: the `GameSetup` field, constructor, `copyWith`, `toJson`, `fromJson` and `props` in `game_setup.dart`, the `GameState` field, the notifier setter, the apply step and the panel row; the concept removes the duplicated apply code, see 6.11.) **`Scenario.resolve(setup)`, which every scenario start goes through, calls `policy.enforce(setup)` as its first line** (tools, tests and a stale remembered setup bypass the screen).
 Two remappings of today's `GameSetup` stay: the AI level of a scenario is `levels[0]` for all computer players, and "start zoom" is the relabelled `mapSize`.

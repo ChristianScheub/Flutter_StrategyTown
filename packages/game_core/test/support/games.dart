@@ -60,7 +60,6 @@ Game startAiOnly({
   StartDistance distance = StartDistance.near,
   int? radius,
   int cityGap = 0,
-  WorldStyle worldStyle = WorldStyle.realistic,
   int seed = 1,
   ProviderContainer? into,
 }) {
@@ -70,7 +69,7 @@ Game startAiOnly({
       c,
       c
           .read(initGameForGuiServiceProvider)
-          .initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, cityGap: cityGap, worldStyle: worldStyle));
+          .initAITestGame(aiPlayerCount: players, distance: distance, radius: radius, cityGap: cityGap));
 }
 
 /// A game from a list of players (`initCustomGame`: the screenshot tools and the backend).

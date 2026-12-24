@@ -132,12 +132,12 @@ final Map<String, Policy Function()> solutions = {
         }
         bot.strike();
       },
-  // The computer player runs the economy; the army waits until it is large and then marches as one.
+  // The computer player runs the economy; the army marches early, before the rival's is large, as one.
   'foundations_10': () {
     var charging = false;
     return (bot) {
       final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
-      charging = army.length >= 40 || (charging && army.length >= 13);
+      charging = army.length >= 15 || (charging && army.length >= 6);
       if (charging) {
         bot.assault(army, at(26, 11));
         for (final b in bot.built(BuildingType.barracks)) {

@@ -14,7 +14,7 @@ GameState field() {
       for (var y = 0; y < 20; y++) Tile(position: pos(x, y), type: TileType.grass),
   ];
   return GameState.empty().withEveryoneAtWar().copyWith(
-        map: TileMap.generated(seed: 1, style: WorldStyle.classic).withTiles(tiles),
+        map: TileMap.generated(seed: 1).withTiles(tiles),
         units: [UnitFactory.createUnit(UnitType.soldierTroop, pos(10, 10), ownerID: 'a')],
         playerManager: PlayerManager.withDefaultPlayersAndAI(),
         currentPlayerId: 'a',

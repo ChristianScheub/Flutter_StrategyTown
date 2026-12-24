@@ -753,6 +753,13 @@ Branch `scenarios-impl-2`, packages 3 and 4 of `docs/design/review/scenarios/SCE
 
 ## World generation (realistic world, the new default)
 
+> **2026-12-24:** the "Classic" world is gone; every generated map is the realistic one. `WorldStyle`, `GameSetup.worldStyle`, `TileMap.style`,
+> the "World" row of the new game screen and the `--classic` switches of the tools no longer exist, and `determinism_check` has three sets
+> instead of four. The same seed gives the same map as before (compared tile by tile; the pinned fingerprints did not move). A save or recording
+> of a Classic world is refused with a message (`UnsupportedWorldException`) and is neither deleted nor pushed out by later autosaves.
+> Saves from before the realistic world existed name no style and cannot be told apart: they load as realistic, as they already did.
+> The text below is how it was built.
+
 Branch `map-generation`. Water is no longer small ponds: a map has seas with coasts, bays and islands, a few lakes, and long rivers with fords. Mountains, forests, grass and the resources on them are the classic terrain, unchanged.
 
 - **Option**: `WorldStyle { realistic (default), classic }` (`GameSetup.worldStyle`, JSON only when classic; new game screen and dialog: "World"). The style is part of the map (`TileMap.style`, saved only when classic; a save without it loads as realistic, so an old save may show another map). The notifier's `setWorldStyle` replaces the fresh map before anybody is placed (`initGame`, `initAITestGame(worldStyle: ...)`). `--classic` in the tools (`tournament`, `ai_duel`, `determinism_check`, `acceptance_sim`, `erratic_tour`, `play`, `ai_sim`, `ai_units`).

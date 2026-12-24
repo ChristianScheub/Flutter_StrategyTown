@@ -56,7 +56,7 @@ abstract final class ScenarioStart {
   /// A generated world and one settler per player on a circle (the free game and the games of the tools).
   static StartedGame _circleStart(CirclePlan plan, int worldSeed) {
     var state = GameState.empty();
-    state = state.copyWith(map: TileMap.generated(seed: worldSeed, style: plan.worldStyle));
+    state = state.copyWith(map: TileMap.generated(seed: worldSeed));
 
     // The players in order, each computer player with the profile of its level and play style.
     var players = state.playerManager;

@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
-import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart' show WorldOverviewButton;
@@ -28,14 +27,10 @@ const seaView = Position(x: -96, y: -114); // a sea with its coast, a bay, a lak
 
 void main() {
   late GameState played;
-  late GameState realFresh;
-  late GameState classicFresh;
 
   setUpAll(() async {
     await loadFonts();
     played = withHuman(playedGame(seed: 5, rounds: 30), 'ai_player_1');
-    realFresh = freshGame(seed: 5, style: WorldStyle.realistic);
-    classicFresh = freshGame(seed: 5, style: WorldStyle.classic);
   });
 
   void shotTest(String name, Future<void> Function(WidgetTester tester) body) {
@@ -117,42 +112,6 @@ void main() {
     await open(tester, played, zoom: 0.3, at: city.position);
     await shoot(tester, 'home-land-3d-desktop');
   });
-
-  // Classic and realistic, the same seed, the same place.
-  for (final (name, at, zoom) in [
-    ('sea', seaView, 0.35),
-    ('home', homeView, 0.3),
-  ]) {
-    for (final style in ['classic', 'realistic']) {
-      shotTest('compare $name $style (3d)', (tester) async {
-        await open(tester, style == 'classic' ? classicFresh : realFresh, zoom: zoom, at: at);
-        await shoot(tester, 'compare-$name-$style-3d');
-      });
-    }
-  }
-
-  for (final (name, size) in [('desktop', desktop), ('phone', phone)]) {
-    shotTest('new game: the world setting ($name)', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      useSize(tester, size);
-      await tester.pumpWidget(shootable(MaterialApp(
-        theme: theme(),
-        home: const GameSetupScreen(initial: GameSetup(levels: ['medium', 'medium'])),
-        debugShowCheckedModeBanner: false,
-      )));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const ValueKey('world-Realistic')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('world-help')), findsOneWidget);
-      await shoot(tester, 'new-game-world-$name');
-      await tester.tap(find.byKey(const ValueKey('world-Classic')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const ValueKey('world-Realistic')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Classic: many small lakes'), findsOneWidget);
-      await shoot(tester, 'new-game-world-classic-$name');
-    });
-  }
 
   shotTest('world overview with the sea and the rivers', (tester) async {
     final c = await open(tester, played, zoom: 0.4, at: homeView);

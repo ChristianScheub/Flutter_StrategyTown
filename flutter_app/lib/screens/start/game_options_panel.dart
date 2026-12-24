@@ -82,20 +82,6 @@ class GameOptionsPanel extends StatelessWidget {
                 : context.t('gameOptions:fogOff', context: noun, args: {'rival': rival}),
             key: const ValueKey('fog-help')),
       ],
-      if (_shows(SetupOption.worldStyle)) ...[
-        OptionLabel(context.t('gameOptions:world')),
-        OptionSeg<WorldStyle>(
-          keyPrefix: 'world',
-          values: WorldStyle.values,
-          id: (m) => m.label,
-          label: (m) => m.nameIn(context),
-          value: setup.worldStyle,
-          onChanged: _guard(SetupOption.worldStyle, (m) => onChanged(setup.copyWith(worldStyle: m))),
-        ),
-        optionHelp(
-            context.t(setup.worldStyle == WorldStyle.realistic ? 'gameOptions:worldRealistic' : 'gameOptions:worldClassic'),
-            key: const ValueKey('world-help')),
-      ],
       if (_shows(SetupOption.events)) ...[
         OptionLabel(context.t('gameOptions:randomEvents')),
         OptionSeg<EventFrequency>(

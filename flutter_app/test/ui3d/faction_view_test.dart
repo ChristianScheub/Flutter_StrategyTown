@@ -40,7 +40,7 @@ void main() {
   group('the countries', () {
     test('are nothing in a game without a scenario', () {
       expect(FactionView.of(GameState.empty(), tables), isNull);
-      expect(FactionView.of(GameState.empty().copyWith(map: TileMap(seed: 3, style: WorldStyle.classic)), tables), isNull);
+      expect(FactionView.of(GameState.empty().copyWith(map: TileMap(seed: 3)), tables), isNull);
     });
 
     test('know their players, the player\'s own country and how many cities each holds', () {

@@ -48,7 +48,6 @@ class GameSpec {
   final List<String> levels;
   final int turns;
   final bool fog;
-  final bool classic;
   final EventFrequency events;
   final EventFrequency sky;
 
@@ -73,7 +72,6 @@ class GameSpec {
     required this.turns,
     this.distance = StartDistance.medium,
     this.fog = false,
-    this.classic = false,
     this.events = EventFrequency.off,
     this.sky = EventFrequency.off,
     this.eventLog = false,
@@ -84,7 +82,7 @@ class GameSpec {
 
   /// Everything that decides the game, as text (what [hash] covers).
   String get description => 'seed=$seed players=$players distance=${distance.name} levels=${levels.join(',')} '
-      'turns=$turns fog=$fog classic=$classic events=${events.name} sky=${sky.name} '
+      'turns=$turns fog=$fog events=${events.name} sky=${sky.name} '
       'evlog=$eventLog save=${save ?? '-'} human=$humanSeat'
       '${stripTech == null ? '' : ' stripTech=$stripTech'}';
 
@@ -149,7 +147,6 @@ SimGame setup(GameSpec spec) {
   c.read(initGameForGuiServiceProvider).initAITestGame(
         aiPlayerCount: spec.players,
         distance: spec.distance,
-        worldStyle: spec.classic ? WorldStyle.classic : WorldStyle.realistic,
       );
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);

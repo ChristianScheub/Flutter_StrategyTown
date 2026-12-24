@@ -37,23 +37,16 @@ void main() {
 
   group('the generated worlds', () {
     // The box round the start: where the free game is played.
-    int box(int seed, WorldStyle style) => worldFingerprint(TileMap(seed: seed, style: style), minX: -80, minY: -80, maxX: 80, maxY: 80);
+    int box(int seed) => worldFingerprint(TileMap(seed: seed), minX: -80, minY: -80, maxX: 80, maxY: 80);
 
-    test('realistic: the same seed gives the same world', () {
-      expect(box(1, WorldStyle.realistic), 3991449828);
-      expect(box(7, WorldStyle.realistic), 1202889638);
-      expect(box(52, WorldStyle.realistic), 246834487);
+    test('the same seed gives the same world', () {
+      expect(box(1), 3991449828);
+      expect(box(7), 1202889638);
+      expect(box(52), 246834487);
     });
 
-    test('classic: the same seed gives the same world', () {
-      expect(box(1, WorldStyle.classic), 4260639714);
-      expect(box(7, WorldStyle.classic), 128172737);
-      expect(box(52, WorldStyle.classic), 944014636);
-    });
-
-    test('another seed or another style gives another world', () {
-      expect(box(1, WorldStyle.realistic), isNot(box(2, WorldStyle.realistic)));
-      expect(box(1, WorldStyle.realistic), isNot(box(1, WorldStyle.classic)));
+    test('another seed gives another world', () {
+      expect(box(1), isNot(box(2)));
     });
   });
 

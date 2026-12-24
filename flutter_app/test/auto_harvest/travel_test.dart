@@ -225,9 +225,9 @@ void main() {
   });
 
   test('trips of about 400 tiles on generated maps arrive, in about the estimated turns', () {
-    for (final seed in [1, 2, 3]) {
-      // The classic world: in the realistic one a sea can lie between start and goal (no route on foot).
-      final map = TileMap(seed: seed, style: WorldStyle.classic);
+    // Seeds with a way on foot between the two places: in others (2, 3) a sea lies between them.
+    for (final seed in [1, 4, 8]) {
+      final map = TileMap(seed: seed);
       Position walkableNear(Position p) {
         for (var r = 0; r < 40; r++) {
           for (var dx = -r; dx <= r; dx++) {

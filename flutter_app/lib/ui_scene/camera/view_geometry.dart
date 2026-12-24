@@ -24,12 +24,23 @@ class MapRay {
 /// The geometry of the map view (pure, no engine): a perspective camera that
 /// looks down at a point of the ground with a fixed pitch and yaw. World: one
 /// tile is one unit, tile (x, y) has its centre at x = x, z = y, +y is up. The
-/// camera stands at +z of the point it looks at.
+/// camera stands toward +x and +z of the point it looks at, so the map lies as
+/// on the classic map: tile +x goes to the lower right of the screen, +y to the
+/// lower left.
 class ViewGeometry {
   ViewGeometry._();
 
   /// How steep the camera looks down (radians), as in stage 1.
   static const double pitch = 42 * math.pi / 180;
+
+  /// The turn of the camera round the up axis (radians), as the classic map.
+  static const double yaw = 45 * math.pi / 180;
+
+  /// The camera's axes in the world: where it looks, screen right and screen up.
+  static vm.Vector3 get forward =>
+      vm.Vector3(-math.sin(yaw) * math.cos(pitch), -math.sin(pitch), -math.cos(yaw) * math.cos(pitch));
+  static vm.Vector3 get right => vm.Vector3(math.cos(yaw), 0, -math.sin(yaw));
+  static vm.Vector3 get up => vm.Vector3(-math.sin(yaw) * math.sin(pitch), math.cos(pitch), -math.cos(yaw) * math.sin(pitch));
 
   /// Vertical field of view (radians).
   static const double fovY = 32 * math.pi / 180;
@@ -48,6 +59,17 @@ class ViewGeometry {
   /// Lower than any ground (the sea bed).
   static const double minGround = -1.0;
 
+  /// Screen pixels per tile (across the screen) of the classic map at the controller's zoom 1: a tile diamond is
+  /// 64 base pixels wide, a tile edge lies at 45 degrees, and the classic camera draws 1.8 screen pixels per base pixel.
+  static const double classicPixelsPerTile = 32 * math.sqrt2 * 1.8;
+
+  /// The camera zoom that shows the ground in the middle at the size the classic map has at [controllerZoom], in a view [height] high.
+  static double zoomForController(double controllerZoom, double height) =>
+      controllerZoom * classicPixelsPerTile * 2 * baseDistance * math.tan(fovY / 2) / height;
+
+  /// The other way round from [zoomForController].
+  static double controllerZoomFor(double zoom, double height) => zoom / zoomForController(1, height);
+
   static double clampZoom(double zoom) {
     if (zoom.isNaN) return 1;
     return zoom.clamp(minZoom, maxZoom).toDouble();
@@ -60,7 +82,7 @@ class ViewGeometry {
 
   static vm.Vector3 eye(double lookX, double lookZ, double zoom) {
     final d = distanceFor(zoom);
-    return vm.Vector3(lookX, math.sin(pitch) * d, lookZ + math.cos(pitch) * d);
+    return vm.Vector3(lookX, 0, lookZ) - forward * d;
   }
 
   /// The ray through [screen] (pixels in a view of [size]) for a camera that
@@ -70,9 +92,6 @@ class ViewGeometry {
     final ny = 1 - (screen.dy / size.height) * 2;
     final tanH = math.tan(fovY / 2);
     final aspect = size.width / size.height;
-    final forward = vm.Vector3(0, -math.sin(pitch), -math.cos(pitch));
-    final right = vm.Vector3(1, 0, 0);
-    final up = vm.Vector3(0, math.cos(pitch), -math.sin(pitch));
     final dir = (forward + right * (nx * tanH * aspect) + up * (ny * tanH))..normalize();
     return MapRay(eye(lookX, lookZ, zoom), dir);
   }
@@ -80,11 +99,11 @@ class ViewGeometry {
   /// Where the world point [p] is on a screen of [size], the other way round from [ray]; null behind the camera.
   static Offset? project(vm.Vector3 p, Size size, double lookX, double lookZ, double zoom) {
     final v = p - eye(lookX, lookZ, zoom);
-    final depth = -v.y * math.sin(pitch) - v.z * math.cos(pitch);
+    final depth = v.dot(forward);
     if (depth <= 0.1) return null;
     final tanH = math.tan(fovY / 2);
-    final nx = v.x / (depth * tanH * size.width / size.height);
-    final ny = (v.y * math.cos(pitch) - v.z * math.sin(pitch)) / (depth * tanH);
+    final nx = v.dot(right) / (depth * tanH * size.width / size.height);
+    final ny = v.dot(up) / (depth * tanH);
     return Offset((nx + 1) / 2 * size.width, (1 - ny) / 2 * size.height);
   }
 
