@@ -24,6 +24,7 @@ import 'stealth_lines.dart';
 import 'spy_action.dart';
 import 'foreign_card_3d.dart';
 import 'building_fall.dart';
+import 'hud_nav.dart' show HudBar;
 import 'hud_style.dart';
 import 'rank_widgets.dart';
 import '../theme/ui3d_theme.dart';
@@ -157,6 +158,24 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict {
   /// More for a selected unit, under the header (the auto-harvest switch).
   final Widget? extra;
 
+  /// The action tiles stay away until asked for (a blueprint runs).
+  final bool quietTiles;
+
+  /// The name in the bar instead of the unit's kind ("Architect 2").
+  final String? unitTitle;
+
+  /// Stands over the bar as long as the unit is selected, folded or not (the running blueprint).
+  final Widget? card;
+
+  /// [card] while "Info" is open (null: the same).
+  final Widget? infoCard;
+
+  /// More under "Info", at its top (the steps of a blueprint where [card] has no room for them).
+  final Widget? infoExtra;
+
+  /// How much wider than a usual bar button the [travelButtons] are together.
+  final double travelButtonsExtra;
+
   /// Over everything else of an own unit (it waits at a rally point).
   final Widget? topBanner;
 
@@ -205,6 +224,12 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict {
     this.aiLevelOf,
     this.preview,
     this.extra,
+    this.quietTiles = false,
+    this.unitTitle,
+    this.card,
+    this.infoCard,
+    this.infoExtra,
+    this.travelButtonsExtra = 0,
     this.topBanner,
     this.buildingExtra,
     this.leadExtra,
@@ -786,6 +811,18 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
 
   /// The chips and action tiles folded away, so the map is free to see.
   bool _folded = false;
+
+  /// The tiles of a quiet panel were asked for.
+  bool _opened = false;
+
+  /// The tiles wait for "Actions": a blueprint runs, or there is no height for them beside the map (set by [build]).
+  bool _quiet = false;
+
+  bool get _tilesAway => _folded || (_quiet && !_opened);
+
+  /// The height of a row of tiles with the line around it.
+  double _tileRowHeight(BuildContext context) =>
+      94 + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2 + 16;
   List<PanelAction>? _actions;
 
   @override
@@ -800,6 +837,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         old.selection.selectedBuildingId != widget.selection.selectedBuildingId) {
       _infoChosen = null;
       _details = false;
+      _opened = false;
     }
   }
 
@@ -856,7 +894,6 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final foldable = actions.isNotEmpty || extra != null;
     // With the card of an attack open only the bar stands under it.
     final cardOpen = HudVerdict.of(context)?.open ?? false;
-    final showTiles = actions.isNotEmpty && !_folded && !cardOpen;
     // Sideways on a phone the tiles stand in the bar's own line: there is no height for a row over it.
     // How many places the bar's buttons take; the tiles stand in its line only if they leave a tile and a half.
     final slots = (mine && unit != null && HudVerdict.of(context)?.chip != null ? 2 : 0) +
@@ -871,8 +908,37 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         HudStyle.touch -
         24 -
         (slots - (chipShown ? 2 : 0)) * BarButton.widthOf(context) -
-        (chipShown ? BarChip.widthOf(context, false) : 0);
-    final inline = showTiles && size.height < 560 && size.width >= 600 && forTiles >= 150;
+        (chipShown ? BarChip.widthOf(context, false) : 0) -
+        // ("Blueprint" and "Actions" are as wide as their words)
+        widget.travelButtonsExtra -
+        // (only beside "Blueprint": every other selection lays its tiles out as ever)
+        (foldable && widget.travelButtonsExtra > 0
+            ? BarButton.wholeWidthOf(context, context.t('actionPanel:unfold')) - BarButton.widthOf(context)
+            : 0);
+    final fits = size.height < 560 && size.width >= 600 && forTiles >= 150;
+    // "Blueprint" may push the tiles out of the line: a row of their own only while enough of the map stays.
+    var startAway = false;
+    if (size.height < 560 && !fits && widget.travelButtonsExtra > 0 && actions.isNotEmpty) {
+      final padding = MediaQuery.paddingOf(context);
+      final map = size.height -
+          (64 + padding.top) -
+          ((HudBar.useRail(context) ? 0 : HudBar.height) + 8 + padding.bottom) -
+          64 -
+          _tileRowHeight(context);
+      startAway = map < 96;
+    }
+    _quiet = widget.quietTiles || startAway;
+    final showTiles = actions.isNotEmpty && !_tilesAway && !cardOpen;
+    final inline = showTiles && fits;
+    // A very flat screen has no height for both: open tiles take the card's place until "Fold". On a flat one the card
+    // scrolls with what "Info" says.
+    final veryFlat = size.height <= 360;
+    final infoScrolls = _info && size.height < 500;
+    final card = unit == null || cardOpen || (veryFlat && showTiles && !_info)
+        ? null
+        : _info
+            ? widget.infoCard ?? widget.card
+            : widget.card;
     final threat = unit != null && mine ? DefenseView.threatAt(widget.known ?? widget.gameState, unit, unit.position) : 0;
     final breach = building == null ? null : BuildingFall.note(building, mine: mine);
     Widget line(Widget child) => Container(
@@ -902,6 +968,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (extra != null && !_folded && !inline) line(extra),
     ];
     final rows = <Widget>[
+      if (infoScrolls && card != null) card,
       ...above,
       if (showTiles && !inline)
         line(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -930,13 +997,14 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
                   ),
           ),
+        if (card != null && !infoScrolls) card,
         if (inline) _claimLine(actions),
         _bar(unit, building, mine,
             foldable: foldable,
             slots: slots,
             middle: inline
                 ? _tiles(actions, hint, false,
-                    lead: _folded ? null : widget.leadExtra, trail: _folded ? null : widget.trailExtra)
+                    lead: _tilesAway ? null : widget.leadExtra, trail: _tilesAway ? null : widget.trailExtra)
                 : null),
       ],
     );
@@ -995,7 +1063,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
 
   /// A city goes by its name.
   String _nameOf(Unit? unit, Building? building) =>
-      unit?.type.nameIn(context) ??
+      (unit == null ? null : widget.unitTitle ?? unit.type.nameIn(context)) ??
       (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.type.nameIn(context));
 
   Widget _bar(Unit? unit, Building? building, bool mine, {required bool foldable, required int slots, Widget? middle}) {
@@ -1031,6 +1099,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       // (a button is 50 wide, the verdict's chip 64 in a narrow line)
       buttonsWidth: (narrow) =>
           (slots - (chip != null ? 2 : 0)) * BarButton.widthOf(context) +
+          widget.travelButtonsExtra +
+          (foldable
+              ? BarButton.wholeWidthOf(context, context.t(_tilesAway ? 'actionPanel:unfold' : 'actionPanel:fold')) -
+                  BarButton.widthOf(context)
+              : 0) +
           (chip != null ? BarChip.widthOf(context, narrow) : 0),
       buttons: (narrow) => [
         if (chip != null) chip(narrow),
@@ -1050,10 +1123,21 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         if (foldable)
           BarButton(
             key: const ValueKey('panelFold'),
-            icon: _folded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-            label: context.t(_folded ? 'actionPanel:unfold' : 'actionPanel:fold'),
-            tooltip: context.t(_folded ? 'actionPanel:showActions' : 'actionPanel:hideActions'),
-            onTap: () => setState(() => _folded = !_folded),
+            whole: true,
+            icon: _tilesAway ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            label: context.t(_tilesAway ? 'actionPanel:unfold' : 'actionPanel:fold'),
+            tooltip: context.t(_tilesAway ? 'actionPanel:showActions' : 'actionPanel:hideActions'),
+            onTap: () => setState(() {
+              // (the button does what its word says, also after a "Fold" on another selection)
+              if (_tilesAway) {
+                _folded = false;
+                _opened = true;
+              } else if (_quiet) {
+                _opened = false;
+              } else {
+                _folded = true;
+              }
+            }),
           ),
       ],
       onClose: widget.onClose,
@@ -1067,6 +1151,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(unit, building, big),
+          if (widget.infoExtra != null && unit != null) ...[const SizedBox(height: 8), widget.infoExtra!],
           // What my building does (and brings each round).
           if (building != null && mine) ...[
             const SizedBox(height: 8),
@@ -1247,7 +1332,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final mine = (unit?.ownerID ?? building!.ownerID) == widget.gameState.currentPlayerId;
     final emoji = unit?.emoji ?? building!.emoji;
     // A city goes by its name.
-    final name = unit?.type.nameIn(context) ??
+    final name = (unit == null ? null : widget.unitTitle ?? unit.type.nameIn(context)) ??
         (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.type.nameIn(context));
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;

@@ -723,6 +723,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// Brings [widget.frame] into the upper half of the view, which a bottom
   /// sheet leaves free, zooming out if it does not fit there.
   void _onFrame() {
+    // After the frame: the panel that asks for this has its new height then.
+    SchedulerBinding.instance.addPostFrameCallback((_) => _showFrame());
+    SchedulerBinding.instance.scheduleFrame();
+  }
+
+  void _showFrame() {
+    if (!mounted) return;
     final r = widget.frame?.value;
     final view = _camera.viewport;
     if (r == null || !mounted || view.isEmpty) return;
@@ -737,7 +744,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         .fold(Rect.fromPoints(corners[0], corners[0]), (b, c) => b.expandToInclude(Rect.fromPoints(c, c)));
     // Walls and badges stand above their tiles.
     final shown = Rect.fromLTRB(box.left, box.top - 2 * IsoProjection.heightPx, box.right, box.bottom);
-    const top = 0.1, bottom = 0.52;
+    // Down to the panel that covers the lower part, so that nothing of the frame lies under it.
+    const top = 0.1;
+    var bottom = 0.52;
+    for (final c in widget.covered?.value ?? const <Rect>[]) {
+      if (c.width > view.width / 2 && c.top / view.height < bottom) bottom = math.max(0.3, c.top / view.height);
+    }
     final fit = math.min(view.width * 0.8 / shown.width, view.height * (bottom - top) / shown.height);
     if (fit < _camera.zoom) setState(() => _camera.zoom = math.max(IsoCamera.minZoom, fit));
     // The middle of the frame goes to the middle of the free part.
@@ -1741,7 +1753,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                 ),
               // Nothing known yet (before the first game starts): no mini map,
               // else only its view frame would stand there, like a broken sign.
-              if (explored != null && explored.count > 0 && !widget.ending) _miniMap(explored),
+              // While a plan is drawn on the map, the mini map and its buttons give it their room.
+              if (explored != null && explored.count > 0 && !widget.ending && widget.planInput == null) _miniMap(explored),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
             ],
           ),

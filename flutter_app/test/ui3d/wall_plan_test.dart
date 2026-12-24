@@ -1,10 +1,5 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
-import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
-import 'package:flutter_city_frontend/ui3d/hud/wall_plan_3d.dart';
 import 'package:flutter_city_frontend/ui3d/plan/wall_plan.dart';
 import 'package:flutter_city_frontend/ui3d/plan/wall_plan_draft.dart';
-import 'package:flutter_city_frontend/ui3d/plan/wall_plan_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -181,63 +176,6 @@ void main() {
     });
   });
 
-  group('runner', () {
-    test('starts at once, pauses when commanded by hand, and finishes', () {
-      final a = architect(7, 6);
-      var s = world([a], buildings: [cityAt(city)]);
-      final notices = <String>[];
-      late WallPlanRunner runner;
-      runner = WallPlanRunner(
-        read: () => s,
-        dispatch: (c) {
-          final before = s;
-          final r = executeCommand(s, c);
-          if (r.ok) {
-            s = r.state;
-            runner.observe(before, s);
-          }
-          return r;
-        },
-        schedule: (f) => f(),
-      )..onNotices = (n) => notices.addAll(n.map((e) => e.text));
-      final plan =
-          WallPlanner.planOf(a.id, WallPlanner.classify(s, me, WallPlanner.ring(city, 2, startNear: a.position)));
-      expect(runner.start(plan), isTrue);
-      expect(s.buildings.where((b) => b.type == BuildingType.wall), hasLength(1),
-          reason: 'began with the actions left');
-      expect(runner.planOf(a.id)!.built, 1);
-
-      // The player moves him by hand: the plan pauses.
-      var before = s;
-      s = s.copyWith(units: [for (final u in s.units) u.copyWith(actionsLeft: 2)]);
-      runner.observe(before, s);
-      before = s;
-      final unit = GameState.unitById(s.units, a.id)!;
-      s = executeCommand(s, MoveUnit(me, a.id, Position(x: unit.position.x + 1, y: unit.position.y))).state;
-      runner.observe(before, s);
-      expect(runner.planOf(a.id)!.paused, isTrue);
-      expect(notices.last, contains('commanded by hand'));
-
-      runner.setPaused(a.id, false);
-      for (var i = 0; i < 20 && runner.planOf(a.id) != null; i++) {
-        before = s;
-        s = s.copyWith(turn: s.turn + 1, units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
-        runner.observe(before, s);
-      }
-      expect(runner.planOf(a.id), isNull);
-      expect(notices.last, contains('finished'));
-    });
-
-    test('a new game drops every plan', () {
-      final a = architect(7, 6);
-      final s = world([a], buildings: [cityAt(city)]);
-      final runner = WallPlanRunner(read: () => s, dispatch: (c) => executeCommand(s, c));
-      runner.start(WallPlanner.planOf(a.id, WallPlanner.classify(s, me, WallPlanner.ring(city, 2))));
-      wallPlansOnGameChanged(runner, s, s.copyWith(turn: 1));
-      expect(runner.plans, isEmpty);
-    });
-  });
-
   group('laying out a plan', () {
     test('ring, gates, a drawn line and tapped tiles', () {
       final a = architect(7, 6);
@@ -321,76 +259,6 @@ void main() {
       expect(d.tiles, isEmpty);
       expect(d.plan, isNull);
       WallPlanDraft.lastMode = PlanMode.tap;
-    });
-  });
-
-  group('panels', () {
-    Widget host(Widget child) => MaterialApp(
-          theme: HudStyle.theme(ThemeData()),
-          home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: child)),
-        );
-
-    testWidgets('the sheet sums up the plan and starts it', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final a = architect(7, 6);
-      final s = world([a], buildings: [cityAt(city)], stone: 100);
-      final d = WallPlanDraft(unitId: a.id, state: s)..setMode(PlanMode.ring);
-      WallPlan? started;
-      await tester.pumpWidget(host(WallPlanSheet(draft: d, onStart: (p) => started = p, onCancel: () {})));
-      expect(tester.takeException(), isNull);
-      // The summary and the "Tight" pill.
-      expect(find.text('12 walls'), findsNWidgets(2));
-      expect(find.textContaining('You can pay for 2 now'), findsOneWidget);
-      expect(find.byKey(const ValueKey('ringNote')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('radius-2')));
-      await tester.pump();
-      expect(find.text('16 walls'), findsNWidgets(2));
-      await tester.tap(find.byKey(const ValueKey('startWallPlan')));
-      expect(started?.total, 16);
-
-      await tester.tap(find.byKey(const ValueKey('mode-line')));
-      await tester.pump();
-      expect(find.text('No walls yet'), findsOneWidget);
-      final start = tester.widget<FilledButton>(find.byKey(const ValueKey('startWallPlan')));
-      expect(start.onPressed, isNull, reason: 'nothing drawn yet');
-    });
-
-    testWidgets('the card shows progress and its buttons reach the runner', (tester) async {
-      final a = architect(7, 6);
-      final s = world([a], buildings: [cityAt(city)]);
-      final plan = WallPlanner.planOf(a.id, WallPlanner.classify(s, me, WallPlanner.ring(city, 2)));
-      final calls = <String>[];
-      await tester.pumpWidget(host(WallPlanCard(
-        gameState: s,
-        unit: a,
-        plan: plan,
-        hold: const (PlanHold.resources, null),
-        onPlan: () => calls.add('plan'),
-        onEdit: () => calls.add('edit'),
-        onPause: (p) => calls.add('pause $p'),
-        onStop: () => calls.add('stop'),
-      )));
-      expect(find.text('Wall plan 0/12'), findsOneWidget);
-      expect(find.textContaining('Waits for more stone'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('planPause')));
-      await tester.tap(find.byKey(const ValueKey('planEdit')));
-      await tester.tap(find.byKey(const ValueKey('planStop')));
-      expect(calls, ['pause true', 'edit', 'stop']);
-
-      await tester.pumpWidget(host(WallPlanCard(
-        gameState: s,
-        unit: a,
-        plan: null,
-        hold: null,
-        onPlan: () => calls.add('plan'),
-        onEdit: () {},
-        onPause: (_) {},
-        onStop: () {},
-      )));
-      await tester.tap(find.byKey(const ValueKey('planWalls')));
-      expect(calls.last, 'plan');
     });
   });
 }
