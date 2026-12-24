@@ -499,4 +499,24 @@ void main() {
       expect(v.roleCount(CombatRole.none), 0, reason: 'a settler is no fighting unit');
     });
   });
+
+  test('a player that plays to win and is rich takes the strongest units, not the cheapest for their strength', () {
+    GameState at(int resources) => world(
+          units: [unit(UnitType.knight, -2, 0, enemy), ...soldiers(4)],
+          done: {...base, ...landTech},
+          resources: resources,
+        );
+    const candidates = [UnitType.tank, UnitType.pikeman];
+    List<UnitType> picked(AiDifficulty level, int resources) => CounterPicker.rank(
+          AiView(at(resources), me),
+          level.profile,
+          candidates,
+          strengthOf: (t) => t == UnitType.tank ? 100 : 30,
+          costOf: (t) => t == UnitType.tank ? 200 : 40,
+        );
+    expect(picked(AiDifficulty.hardRules, 500).first, UnitType.pikeman, reason: 'a full store buys by price');
+    expect(picked(AiDifficulty.hardRules, 100000).first, UnitType.tank, reason: 'far more than it can spend');
+    expect(picked(AiDifficulty.medium, 100000).first, UnitType.pikeman, reason: 'Medium does not play to win');
+  });
+
 }

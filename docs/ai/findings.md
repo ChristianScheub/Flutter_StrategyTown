@@ -7,6 +7,7 @@ SE = standard error. All fog, 1000 rounds unless noted.
 
 | Change | Evidence |
 |---|---|
+| Rich players that play to win pick the strongest unit, not the cheapest for its strength (richArmy) | trial on against off, seats swapped, fog: 4 players hard 24 games wins 20 : 14, army +31 %; 6 players very hard 16 games wins 12 : 5, cities 51.4 +/- 2.0 % |
 | Coast tools, event cost tool, airborne fixes (reach campaign), deals with deep diplomacy | airborne PR first hurt against the network (fog 9.9 % vs 53.9 %) until the step was kept on a failed path; fixed |
 | Pickets and garrison at war | +1.7 +/- 2.0 points at 1000 rounds, no degradation |
 | Mastery by line strength | measured with the research work |
