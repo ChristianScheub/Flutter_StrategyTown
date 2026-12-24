@@ -7,7 +7,7 @@ import '../sketch.dart';
 final veneti = mission(
   id: 'caesar_14',
   title: 'The Veneti',
-  rows: (Sketch(30, 18)..water(11, 1, 19, 16)..grass(11, 1, 19, 2)..mountain(11, 1, 19, 1)..forest(2, 2, 5, 4)..forest(24, 13, 27, 15)..stone(2, 13, 3, 14)..iron(27, 2, 28, 3)).rows,
+  rows: (Sketch(30, 18)..water(11, 1, 19, 16)..grass(11, 1, 19, 2)..mountain(11, 1, 19, 1)..forest(2, 2, 5, 4)..forest(24, 13, 27, 15)..stone(2, 13, 3, 14)..iron(27, 2, 28, 3)..food(4, 7, 4, 9)..food(23, 7, 23, 9)).rows,
   sides: [
     player([
       city(8, 8, level: 4), library(7, 8), farm(5, 7), farm(5, 8), farm(5, 9), farm(6, 10), harbour(10, 8), harbour(10, 11), barracks(8, 10),
