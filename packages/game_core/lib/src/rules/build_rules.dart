@@ -652,7 +652,7 @@ class BuildRules {
     final forbidden = CapitalRules.demolishError(state, playerId, building);
     if (forbidden != null) return ActionResult.fail(state, forbidden);
     final gone = StrikeRules.onBuildingLost(state.withoutBuilding(building), building);
-    final units = gone.units.map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u).toList();
+    final units = gone.units.map((u) => u.id == unit.id ? u.spent() : u).toList();
     return ActionResult.ok(gone.copyWith(units: units));
   }
 }

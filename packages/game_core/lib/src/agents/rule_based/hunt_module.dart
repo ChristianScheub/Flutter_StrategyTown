@@ -1101,7 +1101,7 @@ class HuntModule {
         ? scan.stepToward(boat, to)
         : route.isEmpty
             ? null
-            : route[min(boat.actionsLeft, route.length) - 1];
+            : MovementRules.legEnd(s.state, boat, route);
     if (step != null && step != boat.position) s.move(boat.id, step);
   }
 

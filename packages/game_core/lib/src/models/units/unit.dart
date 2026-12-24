@@ -98,6 +98,11 @@ abstract class Unit extends Equatable {
   final Position position;
   final int maxActions;
   final int actionsLeft;
+
+  /// Half an action point left beside the [actionsLeft] whole ones: what a move
+  /// over own land (half the cost per tile) leaves. Only moving spends it;
+  /// everything else needs a whole point.
+  final bool halfPoint;
   final bool isSelected;
   
   // Unit capabilities
@@ -144,6 +149,7 @@ abstract class Unit extends Equatable {
     required this.position,
     required this.maxActions,
     required this.actionsLeft,
+    this.halfPoint = false,
     this.isSelected = false,
     this.combatCapability,
     this.harvestingCapability,
@@ -159,6 +165,7 @@ abstract class Unit extends Equatable {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     CombatCapability? combatCapability,
     HarvestingCapability? harvestingCapability,
@@ -173,6 +180,7 @@ abstract class Unit extends Equatable {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     CombatCapability? combatCapability,
     HarvestingCapability? harvestingCapability,
@@ -185,6 +193,7 @@ abstract class Unit extends Equatable {
       'id': id ?? this.id,
       'position': position ?? this.position,
       'actionsLeft': actionsLeft ?? this.actionsLeft,
+      'halfPoint': halfPoint ?? this.halfPoint,
       'isSelected': isSelected ?? this.isSelected,
       'combatCapability': combatCapability ?? this.combatCapability,
       'harvestingCapability': harvestingCapability ?? this.harvestingCapability,
@@ -207,7 +216,7 @@ abstract class Unit extends Equatable {
   }
 
   Unit resetActions() {
-    return copyWith(actionsLeft: maxActions);
+    return copyWith(actionsLeft: maxActions, halfPoint: false);
   }
 
   Unit spendAction() {
@@ -224,6 +233,16 @@ abstract class Unit extends Equatable {
 
   bool get canAct => actionsLeft > 0;
 
+  /// What is left to move with, in half action points.
+  int get moveHalves => actionsLeft * 2 + (halfPoint ? 1 : 0);
+
+  /// Whether there is anything left to move with (half a point is enough for a
+  /// tile of own land; [canAct] asks for a whole one).
+  bool get canMove => moveHalves > 0;
+
+  /// The unit with its turn used up.
+  Unit spent() => copyWith(actionsLeft: 0, halfPoint: false);
+
   String get name => type.name;
 
   String get displayName => '${name[0].toUpperCase()}${name.substring(1)}';
@@ -235,6 +254,7 @@ abstract class Unit extends Equatable {
         position,
         maxActions,
         actionsLeft,
+        halfPoint,
         isSelected,
         attackValue,
         defenseValue,
@@ -273,6 +293,7 @@ abstract class Unit extends Equatable {
       if ((combatCapability?.guardRound ?? 0) > 0) 'guardRound': combatCapability!.guardRound,
       // Only written for a stealth unit that is or was exposed (arsenal concept 6.2.2 rule 6).
       if ((combatCapability?.exposedRound ?? 0) > 0) 'exposedRound': combatCapability!.exposedRound,
+      if (halfPoint) 'halfPoint': true,
     };
   }
   
@@ -283,6 +304,7 @@ abstract class Unit extends Equatable {
       'position': Position.fromJson(json['position']),
       'maxActions': json['maxActions'],
       'actionsLeft': json['actionsLeft'],
+      'halfPoint': json['halfPoint'] == true,
       'isSelected': json['isSelected'],
       'attackValue': json['attackValue'],
       'defenseValue': json['defenseValue'],
