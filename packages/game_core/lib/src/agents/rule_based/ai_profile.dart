@@ -435,6 +435,11 @@ class AiExperiment {
   /// before 'stackMarch', to compare both ways in one game. Empty in play.
   static final Set<String> eachUnit = {};
 
+  /// Simulations: computer players that rank the units they train by price
+  /// also when rich, as before 'richArmy', to compare both ways in one game.
+  /// Empty in play.
+  static final Set<String> priceRanked = {};
+
   /// The most soldiers 'massArmy' adds to a round. A variable so that
   /// simulations can try other numbers.
   static int maxExtraRecruits = 12;

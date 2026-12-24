@@ -29,6 +29,8 @@ import 'overseas_layout.dart';
 /// `--events off|rare|normal|wild` the random events (off by default), and
 /// `--sky off|rare|normal|wild` the meteors among them.
 ///
+/// `--price-ranked` names slots (1-based) that train by price also when rich,
+/// as before 'richArmy' (AiExperiment.priceRanked).
 /// `--trial` names slots (1-based) that play with the improvement on trial
 /// under fog of war (see AiExperiment.fogTrial); the others play without it.
 /// `--seesall` names slots (1-based) whose computer players see the whole
@@ -80,6 +82,8 @@ void main(List<String> args) {
   _island = int.tryParse(opt('island', '')) ?? 0;
   _inner = int.parse(opt('inner', '28'));
   _water = int.parse(opt('water', '20'));
+  // `--price-ranked 1,3`: these slots play without 'richArmy' (AiExperiment.priceRanked).
+  _priceRanked = [for (final s in opt('price-ranked', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   _boost = [for (final s in opt('boost', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   _rich = [for (final s in opt('rich', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
 
@@ -120,7 +124,7 @@ void main(List<String> args) {
 /// `--boost` and `--rich` (0-based slots).
 var _layout = '';
 var _island = 0, _inner = 28, _water = 20;
-var _boost = <int>[], _rich = <int>[];
+var _boost = <int>[], _rich = <int>[], _priceRanked = <int>[];
 
 /// Every how many rounds `--trace` writes (0: never).
 var _trace = 0;
@@ -366,6 +370,9 @@ Map<String, Object?> _play({
   PerceptionTracker.seesAll
     ..clear()
     ..addAll([for (final i in seesAll) ids[i]]);
+  AiExperiment.priceRanked
+    ..clear()
+    ..addAll([for (final i in _priceRanked) ids[i]]);
   AiExperiment.fogTrial
     ..clear()
     ..addAll([for (final i in trial) ids[i]]);
@@ -505,6 +512,7 @@ Map<String, Object?> _play({
     if (_boost.isNotEmpty) 'boost': _boost,
     if (_rich.isNotEmpty) 'rich': _rich,
     'trial': trial,
+    if (_priceRanked.isNotEmpty) 'priceRanked': _priceRanked,
     'end': end.turn,
     'winners': [for (final w in winners) ids.indexOf(w)],
     'seconds': (watch.elapsedMilliseconds / 1000).round(),
