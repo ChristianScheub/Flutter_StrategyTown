@@ -133,7 +133,7 @@ class FireStats extends StatelessWidget {
       if (defence != null)
         item(Icons.shield_outlined, shortAmount(defence!), of > 1 ? context.t('fireStats:defenceAll', args: {'count': of}) : context.t('fireStats:defence'), 'defence'),
       if (range != null) item(Icons.gps_fixed_rounded, '$range', context.t('fireStats:range'), 'range'),
-      if (shots != null) item(Icons.repeat_rounded, '$shots/round', shotsTip ?? context.t('fireStats:shotsPerRound'), 'shots'),
+      if (shots != null) item(Icons.repeat_rounded, context.t('fireStats:perRoundShort', args: {'shots': shots!}), shotsTip ?? context.t('fireStats:shotsPerRound'), 'shots'),
       if (trailing != null) Text(trailing!, style: style),
     ]);
   }

@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../l10n/app_texts.dart';
 import '../utils/amounts.dart';
+import '../l10n/engine_texts.dart';
 
 /// Words and colours for [UpgradePayback]: what an upgrade of a farm, lumber
 /// camp or mine brings each round and when it pays itself back. The same
@@ -11,17 +12,10 @@ import '../utils/amounts.dart';
 class UpgradePaybackText {
   UpgradePaybackText._();
 
-  static const _names = {
-    ResourceType.food: 'food',
-    ResourceType.wood: 'wood',
-    ResourceType.stone: 'stone',
-    ResourceType.iron: 'iron',
-  };
-
   /// "+12 wood per round" (several: "+30 stone, +11 iron per round").
   static String gain(UpgradePayback p) {
     final parts = [
-      for (final e in p.gain.entries) '+${shortAmount(e.value)} ${_names[e.key]}',
+      for (final e in p.gain.entries) '+${shortAmount(e.value)} ${e.key.wordIn(null)}',
     ];
     return tr('paybackText:perRound', args: {'gains': parts.join(', ')});
   }

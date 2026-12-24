@@ -13,7 +13,7 @@ import '../../l10n/engine_texts.dart';
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) =>
     context != null
         ? context.t(key, count: count, args: args)
-        : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+        : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// What the research of one university of a hacked player is doing (arsenal concept 6.2.5 rule 3, "cyber espionage"): the technology,
 /// how far it has got and how many rounds it still has.

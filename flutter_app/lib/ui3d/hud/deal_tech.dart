@@ -14,7 +14,7 @@ import '../../l10n/engine_texts.dart';
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// The words for what the rules of a technology deal say ([TechTradeRules]),
 /// for the screens (the rule texts of the game are written for the computer
