@@ -482,7 +482,7 @@ void main() {
     await tester.runAsync(() => SaveGameService.saveGame(c.read(gameStateProvider), name: 'trip'));
     await tester.pumpWidget(const SizedBox());
     final key = (await tester.runAsync(() => SaveGameService.getSaveList()))!.single['key'] as String;
-    final c2 = await open(tester, (await tester.runAsync(() => SaveGameService.loadGame(key)))!);
+    final c2 = await open(tester, (await tester.runAsync<GameState?>(() => SaveGameService.loadGame(key)))!);
     await select(tester, c2, 'a');
     await draw(tester);
     await press(tester, 'blueprintDone');
