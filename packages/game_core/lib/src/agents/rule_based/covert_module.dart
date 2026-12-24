@@ -141,9 +141,8 @@ class CovertModule {
   /// that this player suffered (it has a detector at work, and the intruder was found).
   void note() {
     final state = s.state;
-    for (final u in state.units) {
-      if (u.spec.stealth != null &&
-          u.ownerID != s.playerId &&
+    for (final u in StealthRules.stealthUnits(state.units)) {
+      if (u.ownerID != s.playerId &&
           !Vision.sideOf(state, s.playerId).contains(u.ownerID)) {
         mem.stealthSeen = state.turn;
         return;
