@@ -511,7 +511,7 @@ The owner's additions of 2026-12-24 (switch for an endless world, import and exp
 | D-24 | 2026-12-24 | On a drawn map only city spacings up to the smallest distance between the used starts are offered | A wider spacing would stop a rival from founding on its place | Proposed |
 | D-25 | 2026-12-24 | An "Endless world" switch, off by default; on, the map sits in a generated world (the sea of D-22 applies when off) | The owner's wish | Decided |
 | D-26 | 2026-12-24 | Export and import of maps in version 1, as a text to copy and paste | The owner's wish; no new package, works on web and phone | Decided (form proposed) |
-| D-27 | 2026-12-24 | Up to 9 start places on every size as far as they fit; no cap by size | The owner: the player chooses how many and where | Proposed |
+| D-27 | 2026-12-24 | Up to 9 start places on every offered size; the generator makes room for them | The owner: the player chooses how many and where | Proposed |
 | D-28 | 2026-12-24 | An imported map with rule problems is kept as a draft; only unreadable text is refused. Changes that part of D-26 | UX expert's condition | Proposed |
 | D-29 | 2026-12-24 | The export text is versioned, run-length coded and base64url, not raw JSON | Chat apps eat `~`; message limits | Proposed |
 
@@ -806,7 +806,8 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 - UI checks: screenshots of the new screens (phone portrait and landscape), pseudo-language screen test, tap targets.
 - AI games include an endless island map and nine starts on 48; the generator tests nine starts on every size.
 - Endless world: the tiles inside the frame are the map's, outside they repeat for the same seed; switch off is as before.
-- Import: too long, not JSON, wrong version, wrong sizes, bad characters, unplayable map: each refused with its message.
+- Import: too long, not JSON, wrong version, wrong sizes, bad characters: each refused with its message; a readable map
+  that cannot be played becomes a draft.
 - Acceptance criteria: on a phone, from the start screen to a running game on an own map with two players in under
   five minutes by a first-time user (proposal).
 
