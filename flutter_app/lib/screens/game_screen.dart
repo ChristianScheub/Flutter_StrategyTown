@@ -39,6 +39,7 @@ import '../ui3d/hud/stats_3d.dart';
 import '../ui3d/hud/victory_hint.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../services/research_news.dart';
+import '../ui3d/hud/selection_bar.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
 import '../ui3d/hud/round_report.dart';
 import '../ui3d/hud/weather_report.dart';
@@ -250,6 +251,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The target the fight verdict is about (the map rings it).
   Position? _focusTarget;
+
+  /// The target whose attack card is open (see [GameHud3D.verdictAt]).
+  final ValueNotifier<Position?> _verdictAt = ValueNotifier(null);
 
   /// A short banner for promotions of my units (null: none).
   String? _promoText;
@@ -638,6 +642,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   
   @override
   void dispose() {
+    _verdictAt.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _autoSaveTimer?.cancel();
     _heldTimer?.cancel();
@@ -1280,6 +1285,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             selection: selection,
             map: _mapWhileRounds(gameState, selection),
             picking: pickBar != null,
+            verdictAt: _verdictAt,
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
             modeChip: const ModeChip(),
             showCombatOdds: troop == null && !choosing,
@@ -1359,12 +1365,30 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               foundNote: _settlerFoundNote(selection.selectedUnit),
               topBanner: _rallyBanner(gameState, selection.selectedUnit),
               buildingExtra: _rallyRow(gameState, selection.selectedBuilding),
+              // (a running plan's card; "Plan walls" itself is a button of the bar, see [_wallButtons])
+              leadExtra: _wallCard(gameState, selection.selectedUnit, plans),
+              trailExtra: _autoHarvestToggle(gameState, selection.selectedUnit),
+              // (only while it is under way: an idle unit has no trip to tell of, and no "Stop" in its bar)
+              travelStatus: _travels(gameState, selection.selectedUnit) &&
+                      ref.watch(autoHarvestProvider).orderOf(selection.selectedUnit!.id)?.destination != null
+                  ? TravelButton(
+                      key: ValueKey('travel-${selection.selectedUnit!.id}'),
+                      gameState: gameState,
+                      unit: selection.selectedUnit!)
+                  : null,
+              travelButtons: [
+                ..._wallButtons(gameState, selection.selectedUnit, plans),
+                if (_travels(gameState, selection.selectedUnit)) TravelBarButtons(unit: selection.selectedUnit!),
+              ],
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
-                  _walls.cardFor(gameState, selection.selectedUnit, plans)),
+                  _wallCard(gameState, selection.selectedUnit, plans)),
             )),
             onTarget: (p) => WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _focusTarget != p) setState(() => _focusTarget = p);
+              if (!mounted || _focusTarget == p) return;
+              setState(() => _focusTarget = p);
+              // The card of an attack covers part of the map: the unit and its target come out from under it.
+              if (p != null) _gameMapController.keepClear?.call(p);
             }),
             onAttack: (at) {
               if (selection.selectedUnit?.spec.nuclearBlast ?? false) {
@@ -1870,18 +1894,21 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         if (_crossBorderTapped(position)) return;
         if (_orderTroop(position)) return;
         if (_keepTroopOnMiss(position)) return;
+        if (_openVerdict(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {
         final at = GameState.unitById(gameState.units, unitId)?.position;
         if (at != null && _rallyTapped(at)) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
+        if (at != null && _openVerdict(at)) return;
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
         if (at != null && _rallyTapped(at)) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
+        if (at != null && _openVerdict(at)) return;
         ref.read(gameControllerProvider).selectBuilding(buildingId);
       },
       // Everything that belongs to another player is drawn as an opponent
@@ -1891,6 +1918,22 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       enemyBuildings: _known(gameState).buildings.where((b) => b.ownerID != gameState.currentPlayerId).toList(),
       inSight: _inSight(gameState),
     );
+  }
+
+  /// A tap on something the selected unit can attack opens the card of that attack; only the card's button attacks
+  /// (a tap twice on the same target keeps the card).
+  bool _openVerdict(Position position) {
+    final state = ref.read(gameStateProvider);
+    final unit = ref.read(resolvedSelectionProvider).selectedUnit;
+    if (unit == null || unit.ownerID != state.currentPlayerId || unit.spec.nuclearBlast) return false;
+    if (!CombatPreview.targets(state, unit).contains(position)) return false;
+    // (a march that still asks is taken back: the card would not show beside it)
+    if (_march != null) {
+      setState(() => _march = null);
+      _draftRoutes.clear();
+    }
+    _verdictAt.value = position;
+    return true;
   }
 
   bool _offerNuclearLaunch(Position target) {
@@ -2293,8 +2336,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     if (_marchPanel(state, troop) case final marching?) return marching;
     final chips = _rallyChips(state, focus.at);
+    final targets = _troopTargets(state, troop, focus);
     final card = TroopPanel3D(
       key: ValueKey('troop-${focus.at}-${focus.type}'),
+      targets: targets.length,
+      onTargets: targets.isEmpty ? null : () => _orderTroop(targets.first),
       troop: troop,
       count: focus.count,
       onCount: (count) => setState(() => _troop = focus.withCount(count)),
@@ -2308,6 +2354,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     );
     return chips.isEmpty ? card : PanelWithStrip(strip: TileStrip3D(items: chips), panel: card);
   }
+
+  /// What the chosen units of the troop can attack now, the nearest first.
+  List<Position> _troopTargets(GameState state, Troop troop, _TroopFocus focus) => {
+        for (final u in troop.chosen(focus.count)) ...CombatPreview.targets(state, u),
+      }.toList()
+        ..sort((a, b) => a.manhattanDistance(focus.at).compareTo(b.manhattanDistance(focus.at)));
 
   /// The mastery of the line [type] belongs to (null: no line, or not a 3D game).
   MasteryStatus? _masteryOf(GameState state, UnitType type) {
@@ -2323,25 +2375,48 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           if (b.ownerID != state.currentPlayerId) b.ownerID,
       });
 
-  /// The standing orders for [unit] ("Send to…" and the auto-harvest
-  /// switch, auto-explore), if any is offered for it.
+  /// The card of the running wall plan of [unit] (null: it has none; "Plan walls" stands in the bar).
+  Widget? _wallCard(GameState state, Unit? unit, WallPlanRunner plans) {
+    final card = _walls.cardFor(state, unit, plans);
+    return card is WallPlanCard && card.plan == null ? null : card;
+  }
+
+  /// "Plan walls" (and "Plan dam") for an architect without a plan.
+  List<Widget> _wallButtons(GameState state, Unit? unit, WallPlanRunner plans) {
+    final card = _walls.cardFor(state, unit, plans);
+    if (card is! WallPlanCard || card.plan != null) return const [];
+    return [
+      BarButton(
+          key: const ValueKey('planWalls'), icon: Icons.fort, label: context.t('wallPlan:planWalls'), onTap: card.onPlan),
+      if (card.onPlanDam != null)
+        BarButton(
+            key: const ValueKey('planDam'),
+            icon: Icons.water_rounded,
+            label: context.t('wallPlan:planDam'),
+            onTap: card.onPlanDam),
+    ];
+  }
+
+  /// Whether "Send to…" is offered for [unit].
+  bool _travels(GameState state, Unit? unit) => unit != null && TravelButton.offeredFor(state, unit);
+
+  /// The standing orders for [unit] (the auto-harvest switch, auto-explore),
+  /// if any is offered for it. ("Send to…" stands in the bar.)
   Widget? _autoHarvestToggle(GameState gameState, Unit? unit) {
     if (unit == null) return null;
-    final travel = TravelButton.offeredFor(gameState, unit);
     final harvest = AutoHarvestToggle.offeredFor(gameState, unit);
     final explore = AutoExploreButton.offeredFor(gameState, unit);
     // (no "go to the nearest site" while the autopilot does just that: it would take the settler from it)
     final site = FoundingGoButton.offeredFor(gameState, _known(gameState), unit) &&
         !ref.watch(settlerAutopilotProvider).isLookingAfter(unit);
     final settle = SettlerChip.offeredFor(gameState, ref.watch(settlerAutopilotProvider), unit);
-    if (!travel && !harvest && !explore && !site && !settle) return null;
+    if (!harvest && !explore && !site && !settle) return null;
     return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (settle) SettlerStatusLine(key: ValueKey('settler-status-${unit.id}'), gameState: gameState, unit: unit),
       if (settle) SettlerChip(key: ValueKey('settler-chip-${unit.id}'), gameState: gameState, unit: unit),
       if (site)
         FoundingGoButton(
             key: ValueKey('founding-go-${unit.id}'), gameState: gameState, known: _known(gameState), unit: unit),
-      if (travel) TravelButton(key: ValueKey('travel-${unit.id}'), gameState: gameState, unit: unit),
       if (explore) AutoExploreButton(key: ValueKey('auto-explore-${unit.id}'), gameState: gameState, unit: unit),
       if (harvest) AutoHarvestToggle(key: ValueKey('auto-harvest-${unit.id}'), gameState: gameState, unit: unit),
     ]);

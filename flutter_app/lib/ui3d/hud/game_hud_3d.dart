@@ -14,6 +14,7 @@ import 'combat_3d.dart';
 import 'combat_verdict.dart';
 import 'era_chip.dart';
 import 'hud_style.dart';
+import 'selection_bar.dart';
 import 'hud_nav.dart';
 import 'income_view.dart';
 import 'low_rate_spinner.dart';
@@ -64,6 +65,10 @@ class GameHud3D extends StatefulWidget {
   /// The player is choosing a tile on the map: [actions] is the narrow bar that says so (shown with or without a
   /// selection), and the combat preview stays away.
   final bool picking;
+
+  /// The target whose attack card is open (null inside: closed). The screen holds it, so that a tap on a target on
+  /// the map opens the card; without it the HUD keeps its own.
+  final ValueNotifier<Position?>? verdictAt;
 
   final VoidCallback onEndTurn;
 
@@ -178,6 +183,7 @@ class GameHud3D extends StatefulWidget {
     this.moreMenu,
     required this.actions,
     this.picking = false,
+    this.verdictAt,
     required this.onEndTurn,
     this.turnBusy = false,
     this.modeChip,
@@ -234,6 +240,66 @@ class _GameHud3DState extends State<GameHud3D> {
   /// The comparison of eras under the era chip is open.
   bool _compareOpen = false;
 
+  ValueNotifier<Position?>? _ownVerdictAt;
+
+  ValueNotifier<Position?> get _verdictAt => widget.verdictAt ?? (_ownVerdictAt ??= ValueNotifier(null));
+
+  void _verdictChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _closeVerdict() => _verdictAt.value = null;
+
+  /// The attack just given from the card: who attacked, what and where, and the target's health then.
+  ({String unitId, Position at, String targetId, String name, num health})? _ordered;
+
+  /// What it did, said over the bar until something else happens.
+  ({String unitId, String text})? _outcome;
+
+  void _attack(Unit attacker, Position at, String name) {
+    // (a nuclear launch asks first and says itself what happened)
+    if (!attacker.spec.nuclearBlast) {
+      final unit = CombatRules.targetAt(_state, attacker, at);
+      final building = unit == null ? CombatRules.hostileBuildingAt(_state, attacker.ownerID, at) : null;
+      final targetId = unit?.id ?? building?.id;
+      if (targetId != null) {
+        _ordered = (
+          unitId: attacker.id,
+          at: at,
+          targetId: targetId,
+          name: name,
+          health: unit?.currentHealth ?? building!.currentHealth
+        );
+      }
+    }
+    widget.onAttack?.call(at);
+  }
+
+  /// The line of [_ordered], once the game has changed.
+  void _tellOutcome() {
+    final ordered = _ordered;
+    if (ordered == null) return;
+    _ordered = null;
+    final unit = GameState.unitById(_state.units, ordered.unitId);
+    final target = GameState.unitById(_state.units, ordered.targetId);
+    final building = _state.buildings.where((b) => b.id == ordered.targetId).firstOrNull;
+    final captured = building != null && building.ownerID == _state.currentPlayerId;
+    final health = target?.currentHealth ?? building?.currentHealth;
+    // Nothing happened to the target: the attack was refused.
+    if (unit == null || (!captured && health == ordered.health)) return;
+    final max = target?.maxHealth ?? building?.maxHealth ?? 0;
+    final text = [
+      captured
+          ? context.t('combatVerdict:outcomeCaptured', args: {'name': ordered.name})
+          : health != null && health > 0
+              ? context.t('combatVerdict:outcomeLeft',
+                  args: {'name': ordered.name, 'health': shortAmount(health), 'max': shortAmount(max)})
+              : context.t('combatVerdict:outcomeGone', args: {'name': ordered.name}),
+      if (!unit.canAct) context.t('combatVerdict:noActions'),
+    ].join(' ');
+    _outcome = (unitId: unit.id, text: text);
+  }
+
   /// Narrower than this: the phone layout.
   static const double _compactWidth = 720;
 
@@ -264,6 +330,7 @@ class _GameHud3DState extends State<GameHud3D> {
     super.initState();
     // The right button cancels on the map: the browser's own menu must not come up over it.
     if (kIsWeb) BrowserContextMenu.disableContextMenu();
+    _verdictAt.addListener(_verdictChanged);
     HudNavHost.instance.attach(this, bar: (context, active) => _bar(active: active, copy: true), closePages: _closePages);
   }
 
@@ -283,6 +350,8 @@ class _GameHud3DState extends State<GameHud3D> {
   @override
   void dispose() {
     HudNavHost.instance.detach(this);
+    _verdictAt.removeListener(_verdictChanged);
+    _ownVerdictAt?.dispose();
     if (kIsWeb) BrowserContextMenu.enableContextMenu();
     _clashTimer?.cancel();
     super.dispose();
@@ -291,6 +360,16 @@ class _GameHud3DState extends State<GameHud3D> {
   @override
   void didUpdateWidget(GameHud3D old) {
     super.didUpdateWidget(old);
+    if (old.verdictAt != widget.verdictAt) {
+      (old.verdictAt ?? _ownVerdictAt)?.removeListener(_verdictChanged);
+      _verdictAt.addListener(_verdictChanged);
+    }
+    // Another selection: the card of the one before is closed. (After the build: the screen listens too.)
+    if (old.selection.selectedUnitId != widget.selection.selectedUnitId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _closeVerdict();
+      });
+    }
     // The windows over the map show the bar too: they refresh it (badges, the round).
     if (!identical(old.gameState, widget.gameState) ||
         old.turnBusy != widget.turnBusy ||
@@ -321,6 +400,21 @@ class _GameHud3DState extends State<GameHud3D> {
         old.showCombatOdds != widget.showCombatOdds) {
       _odds = null;
     }
+    if (old.selection.selectedUnitId != _sel.selectedUnitId) {
+      _outcome = null;
+      _ordered = null;
+    }
+    if (!identical(before, _state)) {
+      _outcome = null;
+      _tellOutcome();
+      // A card whose target is gone or out of reach, or of the round or player before, is closed for good.
+      final another = before.turn != _state.turn || before.currentPlayerId != _state.currentPlayerId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _verdictAt.value != null && (another || !_combatOdds.any((o) => o.at == _verdictAt.value))) {
+          _closeVerdict();
+        }
+      });
+    }
     final clash = Clash.between(before, _state, old.selection.selectedUnitId);
     if (clash != null) {
       _clash = clash;
@@ -338,7 +432,15 @@ class _GameHud3DState extends State<GameHud3D> {
 
   List<CombatOdds> get _combatOdds {
     final unit = _sel.selectedUnit;
-    return _odds ??= unit == null || !widget.showCombatOdds ? const [] : CombatPreview.of(_state, unit);
+    // (every target the map marks, so that each has its card)
+    return _odds ??= unit == null || !widget.showCombatOdds ? const [] : CombatPreview.of(_state, unit, limit: 40);
+  }
+
+  /// The target of the open attack card (null: no card).
+  CombatOdds? get _openOdds {
+    final at = _verdictAt.value;
+    if (at == null || widget.picking) return null;
+    return _combatOdds.where((o) => o.at == at).firstOrNull;
   }
 
   /// Own units that have not done anything yet this round, in a stable
@@ -360,6 +462,7 @@ class _GameHud3DState extends State<GameHud3D> {
   /// One step per press: a pick first, then what is open, then the selection.
   void _escape() {
     if (widget.onCancelPick?.call() ?? false) return;
+    if (_openOdds != null) return _closeVerdict();
     if (_compareOpen) return setState(() => _compareOpen = false);
     if (widget.onCloseOverlay?.call() ?? false) return;
     widget.onClearSelection();
@@ -873,32 +976,99 @@ class _GameHud3DState extends State<GameHud3D> {
     } else if (_hasSelection) {
       final unit = _sel.selectedUnit;
       final odds = _combatOdds;
-      final actions = ConstrainedBox(
+      final shown = _openOdds;
+      final open = shown != null;
+      final low = size.height < 560;
+      // What stands between the top bar and the bar of the game.
+      final room = math.max(
+          0.0,
+          size.height -
+              (64 + MediaQuery.paddingOf(context).top) -
+              ((HudBar.useRail(context) ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom));
+      final bar = switch (widget.actions) { final TakesVerdict p => p.takesVerdict, _ => false };
+      Widget? chip(bool narrow) {
+        if (odds.isEmpty) return null;
+        final v = CombatVerdict.of(_state, unit!, shown ?? odds.first);
+        return BarChip(
+          key: const ValueKey('verdictChip'),
+          icon: v.icon,
+          label: odds.length > 1 ? context.t('combatVerdict:targets', count: odds.length) : v.headline,
+          color: v.color,
+          narrow: narrow,
+          open: open,
+          onTap: () => _verdictAt.value = open ? null : odds.first.at,
+        );
+      }
+
+      final panel = ConstrainedBox(
         key: const ValueKey('actions'),
-        // A panel that keeps its buttons in view may take a little more: the
-        // map shows what it lays out above it.
+        // A panel that keeps its buttons in view may take more: the map shows what it lays out above it.
         constraints: BoxConstraints(
             maxWidth: 760,
-            // While a verdict is shown on a phone held sideways the unit's panel is short
-            // (it scrolls) so that the map stays in view above both.
-            maxHeight: odds.isNotEmpty && MediaQuery.sizeOf(context).height < 560
-                ? MediaQuery.sizeOf(context).height * 0.27
-                : widget.actions is ScrollsItself
-                    ? MediaQuery.sizeOf(context).height * 0.46
-                    : size.height * 0.5),
-        child: widget.actions is ScrollsItself ? widget.actions : SingleChildScrollView(child: widget.actions),
+            maxHeight: low
+                ? room
+                : bar
+                    ? size.height * 0.6
+                    : widget.actions is ScrollsItself
+                        ? size.height * 0.46
+                        : size.height * 0.5),
+        child: HudVerdict(
+          chip: bar && odds.isNotEmpty ? (narrow) => chip(narrow)! : null,
+          open: open,
+          close: _closeVerdict,
+          child: widget.actions is ScrollsItself ? widget.actions : SingleChildScrollView(child: widget.actions),
+        ),
       );
-      child = odds.isEmpty
-          ? actions
-          : Column(
-              key: const ValueKey('combat'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CombatVerdictCard(state: _state, attacker: unit!, odds: odds, onLookAt: widget.onLookAt, onAttack: widget.onAttack, onTarget: widget.onTarget),
-                const SizedBox(height: 8),
-                actions,
-              ],
-            );
+      child = Column(
+        key: const ValueKey('selection'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (open)
+            Flexible(
+              child: Align(
+                // Sideways it stands left of the unit in the middle of the map.
+                alignment: low ? Alignment.bottomLeft : Alignment.bottomCenter,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: low ? 260 : 760),
+                  child: CombatVerdictCard(
+                      key: ValueKey('verdict-${unit!.id}'),
+                      state: _state,
+                      attacker: unit,
+                      odds: odds,
+                      target: shown.at,
+                      onTargetChosen: (p) => _verdictAt.value = p,
+                      onClose: _closeVerdict,
+                      onLookAt: widget.onLookAt,
+                      onAttack: widget.onAttack == null
+                          ? null
+                          : (at) => _attack(unit, at, odds.firstWhere((o) => o.at == at).nameIn(context)),
+                      onTarget: widget.onTarget),
+                ),
+              ),
+            ),
+          if (open) const SizedBox(height: 4),
+          if (!open && _outcome != null && _outcome!.unitId == unit?.id)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: HudPanel(
+                key: const ValueKey('attackOutcome'),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                color: HudStyle.panelSolid,
+                child: Row(children: [
+                  const Icon(Icons.check, size: 18, color: HudStyle.gold),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_outcome!.text, style: const TextStyle(color: HudStyle.text, fontSize: 13))),
+                ]),
+              ),
+            ),
+          // A panel without a bar of its own has the chip over it.
+          if (!bar && !open && odds.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 4), child: chip(false)),
+          // (with its card open a panel with a bar is that bar alone)
+          // (sideways there is no height for a panel without a bar beside the card: it waits behind it)
+          if (open && bar) panel else if (!(open && low)) Flexible(child: panel),
+        ],
+      );
     } else if (_needsFirstCity) {
       child = HudPanel(
         key: const ValueKey('hint'),
