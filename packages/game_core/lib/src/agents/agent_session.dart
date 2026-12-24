@@ -1,4 +1,5 @@
 import '../commands/commands.dart';
+import '../models/game_rng.dart';
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
@@ -23,6 +24,9 @@ class AgentSession {
 
   AgentSession(this.real, this.playerId);
 
+  /// PROTOTYPE (parallel study): told every accepted command and the ids drawn before it.
+  static void Function(GameCommand, int)? observer;
+
   late final PerceptionTracker _known = PerceptionTracker(playerId);
 
   /// The game as [playerId] knows it: without fog of war the game itself.
@@ -43,8 +47,10 @@ class AgentSession {
     if (allowsPurchase?.call(command, _trainingTarget) == false) {
       return ActionResult.fail(real, ActionError.notEnoughResources);
     }
+    final idsBefore = GameRng.idCalls;
     final result = executeCommand(real, command);
     if (result.ok) {
+      observer?.call(command, idsBefore);
       real = result.state;
       accepted[command.type] = (accepted[command.type] ?? 0) + 1;
     } else {
