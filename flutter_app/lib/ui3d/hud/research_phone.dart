@@ -793,8 +793,6 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     );
   }
 
-  /// The branches of a large era that are open before the player touched them:
-  /// that of the marked, the next or the recommended technology, else the first.
   /// What is open when an era is shown for the first time: every branch with something that can be researched now or
   /// runs, and the branches of the era's key (the goal the footer names), of the marked technology and of the next step.
   /// Where there is none of these, the first branch.
