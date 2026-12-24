@@ -148,4 +148,25 @@ void main() {
       expect(dry, greaterThan(0));
     });
   });
+
+  test('the cells of a water mesh cover its water and nothing else', () {
+    final map = TileMap(seed: 7);
+    var cells = 0;
+    for (var cz = -3; cz <= 3; cz++) {
+      for (var cx = -3; cx <= 3; cx++) {
+        final job = WaterChunkJob(map, ChunkKey(cx, cz));
+        while (!job.isDone) {
+          job.step(10000);
+        }
+        final found = job.waterCells;
+        cells += found.length;
+        expect(found.isEmpty, !job.hasWater);
+        for (final v in job.indices) {
+          final x = job.positions[v * 3], z = job.positions[v * 3 + 2];
+          expect(found.any((c) => (c.$1 - x).abs() <= 2 && (c.$2 - z).abs() <= 2), isTrue);
+        }
+      }
+    }
+    expect(cells, greaterThan(0));
+  });
 }

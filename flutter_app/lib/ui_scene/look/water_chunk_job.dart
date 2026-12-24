@@ -52,6 +52,26 @@ class WaterChunkJob {
   /// Whether the chunk has any water to draw; valid when [isDone].
   bool get hasWater => _indices!.isNotEmpty;
 
+  /// Tiles along one side of a cell of [waterCells].
+  static const int cellTiles = 4;
+
+  /// Radius of the circle around a cell of [waterCells] that covers it.
+  static const double cellRadius = cellTiles * 0.7072;
+
+  /// The middles (world x, z) of the cells of [cellTiles] x [cellTiles] tiles that have water; valid when [isDone].
+  List<(double, double)> get waterCells {
+    const cellQuads = cellTiles * waterSubdivisions, perSide = waterQuads ~/ cellQuads;
+    final wet = <int>{};
+    // The first index of a triangle is a corner of its quad.
+    for (var t = 0; t < indices.length; t += 6) {
+      final a = indices[t];
+      wet.add((a ~/ waterSide) ~/ cellQuads * perSide + (a % waterSide) ~/ cellQuads);
+    }
+    return [
+      for (final c in wet) (_baseX + (c % perSide + 0.5) * cellTiles, _baseZ + (c ~/ perSide + 0.5) * cellTiles),
+    ];
+  }
+
   /// Water depth at grid vertex (i, j); valid for vertices already built.
   double depthAt(int i, int j) => _depth[j * waterSide + i];
 

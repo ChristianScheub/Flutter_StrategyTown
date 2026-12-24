@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../camera/view_volume.dart';
 import '../scene_layer.dart';
 import '../terrain/chunk_book.dart';
 import '../terrain/chunk_key.dart';
+import '../terrain/terrain_height.dart';
 import 'look_preset.dart';
 import 'water_chunk_job.dart';
 
@@ -15,6 +17,7 @@ class _WaterChunk {
   final ChunkKey key;
   final WaterChunkJob job;
   Node? node;
+  List<(double, double)> cells = const [];
 
   _WaterChunk(this.key, this.job);
 }
@@ -46,10 +49,20 @@ class WaterSurface {
 
   double _viewX = 0, _viewZ = 0, _viewRadius = 0;
 
-  /// Whether water is in view: its waves move with the time.
+  ViewVolume? _view;
+
+  /// Whether water is on the screen: its waves move with the time.
   bool get animating {
+    final view = _view;
     for (final key in _book.keys) {
-      if (_book[key]?.node != null && ChunkBook.distanceTo(key, _viewX, _viewZ) <= _viewRadius) return true;
+      final chunk = _book[key];
+      if (chunk?.node == null) continue;
+      if (view == null) {
+        if (ChunkBook.distanceTo(key, _viewX, _viewZ) <= _viewRadius) return true;
+      } else if (chunk!.cells
+          .any((c) => view.sees(c.$1, TerrainHeight.waterLevel, c.$2, WaterChunkJob.cellRadius))) {
+        return true;
+      }
     }
     return false;
   }
@@ -104,6 +117,7 @@ class WaterSurface {
     _viewX = cx;
     _viewZ = cz;
     _viewRadius = frame.viewRadius;
+    _view = frame.view;
 
     for (final e in _book.prune(cx, cz, frame.viewRadius)) {
       _free(scene, e.value);
@@ -147,6 +161,7 @@ class WaterSurface {
     final node = Node(mesh: Mesh(geometry, material))..shadowCastingMode = ShadowCastingMode.off;
     scene.add(node);
     chunk.node = node;
+    chunk.cells = job.waterCells;
   }
 
   void _free(Scene scene, _WaterChunk chunk) {

@@ -97,6 +97,9 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   bool _animating = false;
 
+  /// Radius around a model's foot that holds all of it: a mill's sails, a carrier, an aircraft at its height.
+  static const double _movingRadius = 3;
+
   /// Turning parts (a mill), boats and planes, and units on their way between tiles move.
   @override
   bool get animating => _animating;
@@ -252,7 +255,17 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     for (final r in _uAnim.values) {
       r.apply(frame.motionTime);
     }
-    _animating = _bAnim.isNotEmpty || _uAnim.isNotEmpty || _motion.anyGliding(time);
+    // A unit on its way counts wherever it is (it may glide into the view); looping parts only on the screen.
+    final view = frame.view;
+    bool seen(Node? node) {
+      if (node == null || view == null) return true;
+      final p = node.position;
+      return view.sees(p.x, p.y, p.z, _movingRadius);
+    }
+
+    _animating = _bAnim.keys.any((id) => seen(_bNodes[id])) ||
+        _uAnim.keys.any((id) => seen(_uNodes[id])) ||
+        _motion.anyGliding(time);
   }
 
   void _select(SceneFrame frame) {
