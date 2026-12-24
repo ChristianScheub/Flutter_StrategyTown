@@ -490,25 +490,24 @@ Widget _targetCard(bool land) {
     key: _cardKey,
     padding: const EdgeInsets.fromLTRB(10, 4, 4, 6),
     child: land
-        ? Row(
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: words),
-                    close,
-                  ],
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: words),
+                  close,
+                ],
               ),
-              const SizedBox(width: 6),
-              SizedBox(
-                width: 88,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [attack, const SizedBox(height: 4), why],
-                ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(child: attack),
+                  const SizedBox(width: 6),
+                  why,
+                ],
               ),
             ],
           )
@@ -596,51 +595,80 @@ Widget _chips(int selected) {
   );
 }
 
-/// A build or training tile: picture, name, cost or why not.
-Widget _tile(Widget art, String name, String note, {bool off = false}) => Opacity(
-  opacity: off ? 0.55 : 1,
-  child: Container(
-    width: 92,
-    constraints: const BoxConstraints(minHeight: 64),
-    margin: const EdgeInsets.only(right: 6),
-    padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(
-      color: const Color(0x14FFFFFF),
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: HudStyle.rim),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(width: 26, height: 26, child: art),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            name,
-            maxLines: 1,
-            style: const TextStyle(fontSize: 12, color: HudStyle.text, fontWeight: FontWeight.w700),
-          ),
-        ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(note, maxLines: 1, style: const TextStyle(fontSize: 11, color: HudStyle.muted)),
-        ),
-      ],
-    ),
-  ),
+/// How many of the troop: two buttons of 44 px and the number between them.
+Widget _stepper() => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    _iconButton(Icons.remove_circle_outline, tip: 'One less'),
+    _text('3 of 3', weight: FontWeight.w700),
+    _iconButton(Icons.add_circle_outline, tip: 'One more', color: HudStyle.muted),
+    const SizedBox(width: 6),
+  ],
 );
 
+/// A build or training tile: picture, name, cost or why not.
+Widget _tile(Widget art, String name, {Map<ResourceType, int> cost = const {}, String? note, bool off = false}) =>
+    Opacity(
+      opacity: off ? 0.55 : 1,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 64, minWidth: 92),
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: const Color(0x14FFFFFF),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: HudStyle.rim),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(width: 26, height: 26, child: art),
+            _text(name, size: 12.5, weight: FontWeight.w700),
+            if (note != null) _text(note, size: 12.5, color: HudStyle.muted),
+            if (cost.isNotEmpty)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final c in cost.entries) ...[
+                    ResourceIcon(c.key, size: 14),
+                    const SizedBox(width: 1),
+                    _text('${c.value}', size: 12.5, color: HudStyle.muted),
+                    const SizedBox(width: 4),
+                  ],
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+
 List<Widget> get _buildTiles => [
-  _tile(ModelIcon.building(BuildingType.defensiveTower, size: 26), 'Tower', '60 st 30 wd 20 fe'),
-  _tile(ModelIcon.building(BuildingType.wall, size: 26), 'Wall', '40 st 10 wd'),
-  _tile(ModelIcon.building(BuildingType.library, size: 26), 'Library', 'pick a spot'),
-  _tile(ModelIcon.building(BuildingType.university, size: 26), 'University', 'pick a spot'),
+  _tile(
+    ModelIcon.building(BuildingType.defensiveTower, size: 26),
+    'Tower',
+    cost: const {ResourceType.stone: 60, ResourceType.wood: 30, ResourceType.iron: 20},
+  ),
+  _tile(
+    ModelIcon.building(BuildingType.wall, size: 26),
+    'Wall',
+    cost: const {ResourceType.stone: 40, ResourceType.wood: 10},
+  ),
+  _tile(ModelIcon.building(BuildingType.library, size: 26), 'Library', note: 'pick a spot'),
+  _tile(ModelIcon.building(BuildingType.university, size: 26), 'University', note: 'pick a spot'),
 ];
 
 List<Widget> get _trainTiles => [
-  _tile(ModelIcon.unit(UnitType.archer, size: 26), 'Archer', '120 food 20 iron'),
-  _tile(ModelIcon.unit(UnitType.soldierTroop, size: 26), 'Soldier Troop', '100 food 30 iron'),
-  _tile(ModelIcon.unit(UnitType.rider, size: 26), 'Rider', 'needs research', off: true),
+  _tile(
+    ModelIcon.unit(UnitType.archer, size: 26),
+    'Archer',
+    cost: const {ResourceType.food: 120, ResourceType.iron: 20},
+  ),
+  _tile(
+    ModelIcon.unit(UnitType.soldierTroop, size: 26),
+    'Soldier Troop',
+    cost: const {ResourceType.food: 100, ResourceType.iron: 30},
+  ),
+  _tile(ModelIcon.unit(UnitType.rider, size: 26), 'Rider', note: 'needs research', off: true),
 ];
 
 /// Something that builds or trains. Sideways its tiles and its bar are one line; upright the tiles stand over the bar.
@@ -702,22 +730,25 @@ List<Widget> flowB(Step step, bool land, bool big) {
       children: [
         _chips(step == Step.tile ? 1 : 2),
         const SizedBox(height: 4),
+        if (step == Step.troop && !land) ...[
+          HudPanel(
+            padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
+            child: Row(
+              children: [
+                Expanded(child: _text('Units', weight: FontWeight.w700)),
+                _stepper(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+        ],
         step == Step.tile
             ? _legionaryBar(Step.select, land, big)
             : _actionBar(
                 picture: land ? picture(ModelIcon.unit(UnitType.soldierTroop, size: 34)) : null,
                 name: 'Soldier Troop',
-                under: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.remove_circle_outline, size: 22, color: HudStyle.muted, semanticLabel: 'One less'),
-                    const SizedBox(width: 6),
-                    _text('3 of 3', weight: FontWeight.w700),
-                    const SizedBox(width: 6),
-                    const Icon(Icons.add_circle_outline, size: 22, color: HudStyle.rim, semanticLabel: 'One more'),
-                  ],
-                ),
                 actions: [
+                  if (land) _stepper(),
                   _barVerdict(short: !land),
                   _barAction(Icons.open_with, 'Move'),
                   _barAction(Icons.flag_outlined, 'Send to'),
