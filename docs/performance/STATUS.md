@@ -484,3 +484,11 @@ accepted commands were logged and replayed without any computer logic (checksums
   per 20 rounds (measured on an older main, not on a phone), so 40 rounds are about 16-17 s in the app against 14.
   The late goal is far off. At work: pauses and drawing during autoplay; further small items of rounds 1-40; late
   units that never do anything.
+- **12:45** Merged, same games: PR 665 (a long list is copied with its new entry already in it), PR 666 (one of the two
+  frame pauses of a round in a run removed, 0.32 s per 20 rounds), PR 669 (hunt module, 2.4 % fewer instructions in
+  rounds 1-40), PR 670 (visible: during a run the map is redrawn at most once a second, about 0.7 s per 40 rounds).
+  With it 40 rounds are about 13.8-14.2 s, at the 14 s goal without margin (VM; a sum of separate measurements: compute
+  11.3-11.7 s, pauses 0.64 s, UI thread 1.9 s; raster and phones not measured). Late rounds remain several times over.
+  Measured and not built: holding the rest of the screen during a run too (0.2-0.3 s per 40 rounds). Units that never do
+  anything are 15-48 % of the late units but 5-10 % of a late round, and training less does not lower the late number.
+  At work: cost by kind of low-level Dart work; work that the computer players compute and then throw away.
