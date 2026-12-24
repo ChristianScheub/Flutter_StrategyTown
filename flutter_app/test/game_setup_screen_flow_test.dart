@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
+import 'package:flutter_city_frontend/services/settings_service.dart';
 import 'package:flutter_city_frontend/services/setup_choice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The set-up screen as the game asks for it from the menu (a game runs: it warns) and as the first start asks (no game
 /// yet: it must be answered), on a desktop and on a phone.
@@ -29,6 +31,54 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
+
+  bool selected(WidgetTester tester, String key) => tester.widget<ChoiceChip>(find.byKey(ValueKey('preset-$key'))).selected;
+
+  Future<void> ask(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(builder: (context) => TextButton(onPressed: () => GameSetupScreen.ask(context, Scenario.free), child: const Text('open'))),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('before any game was started "First game" is preselected and applied, "Last setup" cannot be picked', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await ask(tester);
+    expect(selected(tester, 'first'), isTrue);
+    expect(selected(tester, 'last'), isFalse);
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('preset-last'))).onSelected, isNull);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('rival-count'))).data, '3');
+
+    // What was started is the last setup from then on.
+    await tester.tap(find.byKey(const ValueKey('start-game')));
+    await tester.pumpAndSettle();
+    final saved = await SettingsService.savedSetup(Scenario.free);
+    expect(saved!.setup.levels, ['easy', 'easy', 'easy']);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(selected(tester, 'last'), isTrue);
+    expect(selected(tester, 'first'), isFalse);
+  });
+
+  testWidgets('with a remembered setup "Last setup" stays preselected', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await SettingsService.saveSetup(Scenario.free, const SetupChoice(GameSetup(levels: ['hard', 'hard'])));
+    await ask(tester);
+    expect(selected(tester, 'last'), isTrue);
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('preset-last'))).onSelected, isNotNull);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('rival-count'))).data, '2');
+  });
+
+  testWidgets('the difficulty note promises the extra sight for Very hard only', (tester) async {
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('rival-0')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bonus start: a second settler and double start resources. Very hard also gets one tile more sight.'), findsOneWidget);
+  });
 
   testWidgets('only free games expose the research victory switch and retain an opt-out', (tester) async {
     const scenario = Scenario(id: 'fixture', title: 'Fixture', start: CircleStart());
