@@ -405,9 +405,9 @@ class TerrainEvents {
     for (final (p, ring) in plan.tiles) {
       if (taken.contains(key(p.x, p.y))) continue;
       final t = state.map.getTile(p);
-      final farmland = t.type == TileType.grass &&
-          t.resourceType == null &&
-          (!t.hasBuilding || farms.contains(key(p.x, p.y))) &&
+      // Where a farm stands (an old save may have one on plain grass) or may
+      // be built.
+      final farmland = (farms.contains(key(p.x, p.y)) || t.canBuildFarm()) &&
           area.cityAt(p) == null;
       changes.add(TerrainChange(
           x: p.x,

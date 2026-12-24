@@ -11,6 +11,15 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  test('every farm a mission starts with stands on farmland', () {
+    for (final m in Campaign.missions) {
+      final state = startOf(m);
+      for (final b in state.buildings.whereType<Farm>()) {
+        expect(state.map.getTile(b.position).isFarmland, isTrue, reason: '${m.id} at ${b.position.x},${b.position.y}');
+      }
+    }
+  });
+
   for (final m in Campaign.missions) {
     test('${m.id} starts, plays on while the player waits, and survives saving', () {
       var state = startOf(m);

@@ -466,7 +466,7 @@
         "name": "Farm",
         "name_plural": "Farms",
         "description": "Brings food every round",
-        "details": "A farmer builds it on grass and is used up. Every upgrade raises the food it brings, and mills raise it further."
+        "details": "A farmer builds it on a wheat field and is used up. Every upgrade raises the food it brings, and mills raise it further."
       },
       "mine": {
         "name": "Mine",
@@ -3967,7 +3967,7 @@
     },
     "actionCards": {
       "buildSoon": "{{name}} need {{needed}} actions. It can build next round.",
-      "farmsNeed": "Farms need free grassland.",
+      "farmsNeed": "Farms need a wheat field.",
       "lumberCampsNeed": "Lumber camps need a forest.",
       "minesNeed": "Mines need stone or iron.",
       "harboursNeed": "Harbours need free land by open water (a sea or a lake).",
