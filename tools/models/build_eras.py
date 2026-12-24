@@ -862,10 +862,11 @@ def wall_tower(M, e, half):
         B(M, 0, 0, .41, w + .02, w + .02, .028, 'comp_wall_d')
         B(M, 0, 0, .438, w - .02, w - .02, .006, 'light', bevel=0)
         B(M, 0, 0, .444, w + .01, w + .01, .03, 'comp_wall')
-        B(M, -.04, .03, .474, .07, .07, .035, 'comp_wall_d')
-        cyl(M, (-.04, .03, .509), .006, .08, M_('steel'), 5)
-        cyl(M, (.055, -.045, .474), .022, .025, M_('dark'), 8)
-        ball(M, .055, -.045, .499, .022, 'dark', seg=8, rings=2)
+        B(M, -.07, .07, .474, .06, .06, .035, 'comp_wall_d')
+        cyl(M, (-.07, .07, .509), .006, .08, M_('steel'), 5)
+        cyl(M, (.045, -.04, .474), .05, .03, M_('comp_wall_d'), 10)
+        cyl(M, (.045, -.04, .504), .044, .008, M_('light'), 10)
+        ball(M, .045, -.04, .512, .046, 'composite', seg=10, rings=3)
 
 
 def build_wall(piece, e, M):
@@ -891,20 +892,27 @@ BASE['barracks'] = ('barracks', 1, build_barracks, True)
 for piece, kind in (('wall_straight', 'wall'), ('wall_arm', 'wallArm'), ('wall_post', 'wallPost'), ('wall_end', 'wallEnd')):
     BASE[piece] = (kind, 1, lambda e, M, p=piece: build_wall(p, e, M), False)
 
-entries = []
-args = sys.argv[sys.argv.index('--') + 1:]
-for base, (kind, tier, builder, owner) in BASE.items():
-    for e in ERAS:
-        name = f'{base}_e{e}'
-        entries.append(dict(id=name, file=f'{name}.glb', kind=kind, era=e, tier=tier, scale=1.0, groundOffset=0, yawDegrees=0,
-                            ownerMaterial='owner_cloth' if owner else None, attachments={}, status='draft'))
-        if len(args) > 1 and name not in args[1:] and base not in args[1:]:
-            continue
-        reset(); MATS.clear()
-        M = Mesh(name)
-        builder(e, M)
-        export(M.finish(), name)
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manifest_eras.json'), 'w') as f:
-    json.dump(entries, f, indent=2)
-    f.write('\n')
-print('done')
+def run(models, manifest_file, eras_of=lambda base: ERAS):
+    """builds `id -> (kind, tier, builder, owner)` in the eras of each and writes the manifest fragment; ids given after the
+    out dir build only those (the fragment is always whole)"""
+    entries = []
+    args = sys.argv[sys.argv.index('--') + 1:]
+    for base, (kind, tier, builder, owner) in models.items():
+        for e in eras_of(base):
+            name = f'{base}_e{e}'
+            entries.append(dict(id=name, file=f'{name}.glb', kind=kind, era=e, tier=tier, scale=1.0, groundOffset=0,
+                                yawDegrees=0, ownerMaterial='owner_cloth' if owner else None, attachments={}, status='draft'))
+            if len(args) > 1 and name not in args[1:] and base not in args[1:]:
+                continue
+            reset(); MATS.clear()
+            M = Mesh(name)
+            extra = builder(e, M) or []                       # further objects (the sails of a mill)
+            export_objects([M.finish()] + [x.finish_at() for x in extra], name)
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), manifest_file), 'w') as f:
+        json.dump(entries, f, indent=2)
+        f.write('\n')
+    print('done')
+
+
+if __name__ == '__main__':
+    run(BASE, 'manifest_eras.json')

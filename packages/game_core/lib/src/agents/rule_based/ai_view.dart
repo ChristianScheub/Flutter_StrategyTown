@@ -311,6 +311,13 @@ class AiView {
   /// with the part.
   static final Map<(Type, String), _LastPart> _lastPart = {};
 
+  /// Forgets the lists the parts were last filtered from (called at the start
+  /// of each turn). An entry holds a whole list of units or buildings, and
+  /// with it what is kept per list (the territory, indexes): hundreds of
+  /// entries no later turn could follow from kept half a gigabyte alive late
+  /// in a large game. The parts are the same with or without them.
+  static void forgetLists() => _lastPart.clear();
+
   /// The part of [items] worked out from the part of the list it was last
   /// filtered from, when that list differs in a few entries only (a command
   /// replaces the unit it moved). Entries that are the same object pass the
