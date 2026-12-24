@@ -1,4 +1,6 @@
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:game_core/game_core.dart';
 
 import '../l10n/app_texts.dart';
@@ -157,7 +159,7 @@ class SaveGameService {
 
       if (stored == null) return null;
 
-      final Map<String, dynamic> gameStateJson = jsonDecode(SaveCodec.unpack(stored));
+      final Map<String, dynamic> gameStateJson = decodeSharingStrings(SaveCodec.unpack(stored));
       final explored = (gameStateJson['explored'] as List?)?.cast<int>();
       final loaded = GameState.fromJson(gameStateJson);
       await AutoHarvestSave.loadFor(store, saveKey);
@@ -172,6 +174,16 @@ class SaveGameService {
     }
   }
   
+  /// [jsonDecode], with one `String` for all equal values. The decoder makes a new one for every occurrence, so the
+  /// owner of each unit and building was a string of its own, and telling two owners apart meant reading them letter
+  /// by letter: a loaded Europe 2020 game played its computer turns about a fifth slower than the same game never
+  /// saved. In a browser the values are JavaScript strings, which this would not change.
+  static dynamic decodeSharingStrings(String text) {
+    if (kIsWeb) return jsonDecode(text);
+    final seen = <String, String>{};
+    return jsonDecode(text, reviver: (_, value) => value is String ? seen[value] ??= value : value);
+  }
+
   /// Deletes a saved game by its key
   /// Returns true if successful, false otherwise
   static Future<bool> deleteSave(String saveKey) async {

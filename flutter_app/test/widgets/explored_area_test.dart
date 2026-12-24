@@ -86,6 +86,29 @@ void main() {
       expect(e.contains(const Position(x: 5, y: 5)), isFalse);
     });
 
+    test('looked at after every order: the same as looking through everything each time', () {
+      final first = _with([const Position(x: 0, y: 0)]);
+      final moved = first.copyWith(units: [UnitFactory.createUnit(UnitType.settler, const Position(x: 40, y: 0), ownerID: 'p')]);
+      final built = moved.copyWith(buildings: [
+        ...moved.buildings,
+        Building.create(BuildingType.cityCenter, const Position(x: 0, y: 40), ownerID: 'p'),
+      ]);
+      final e = ExploredArea();
+      for (final state in [first, first, moved, built]) {
+        e.see(state, 'p');
+      }
+      expect(e.contains(const Position(x: 40, y: 0)), isTrue);
+      expect(e.contains(const Position(x: 0, y: 40)), isTrue);
+      final afresh = ExploredArea()..see(built, 'p');
+      expect(e.count, afresh.count);
+      // Another player's picture, and the same lists again after a clear.
+      e.see(built, 'q');
+      expect(e.count, afresh.count);
+      e.clear();
+      e.see(built, 'p');
+      expect(e.count, afresh.count);
+    });
+
     test('a tile far away costs a block, not a table of the world', () {
       final e = ExploredArea()..see(_with([const Position(x: 16000, y: -16000)]), 'p');
       expect(e.count, 2 * 12 * 13 + 1);
