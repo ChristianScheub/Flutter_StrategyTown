@@ -252,9 +252,9 @@ class DiplomacyRules {
   }
 
   /// [player] answers the proposal made by [from].
-  static ActionResult respond(GameState state, String player, String from, bool accept) {
+  static ActionResult respond(GameState state, String player, String from, bool accept, {ProposalKind? kind}) {
     final d = state.diplomacy;
-    final proposal = d.proposals.where((p) => p.from == from && p.to == player).firstOrNull;
+    final proposal = d.proposals.where((p) => p.from == from && p.to == player && (kind == null || p.kind == kind)).firstOrNull;
     if (proposal == null) return ActionResult.fail(state, ActionError.noProposal);
     if (!_known(state, from)) return ActionResult.fail(state, ActionError.diplomacyInvalid);
 

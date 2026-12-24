@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
 import 'era_world.dart';
+import '../diplomacy_window.dart';
 
 void main() {
   // The player ('h', era III) and Rival 3 ('c', era IV with more technologies, an ally);
@@ -243,6 +244,7 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    await about(tester, 'c', 'era');
     expect(find.byKey(const ValueKey('rival-era-c')), findsOneWidget);
     expect(find.text('ERA COMPARISON'), findsWidgets);
     expect(find.textContaining('seen: −50 % time (ally)'), findsOneWidget);
@@ -281,10 +283,14 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     // Rival 3 is an ally (research is shared): seen. Rival 1 and 2 are out of sight.
+    await about(tester, 'c', 'era');
     expect(find.byKey(const ValueKey('catch-up-c')), findsOneWidget);
-    expect(find.textContaining('You do not see the research of Rival 1'), findsOneWidget);
-    expect(find.textContaining('You do not see the research of Rival 2'), findsOneWidget);
-    expect(find.byKey(const ValueKey('catch-up-a')), findsNothing);
-    expect(find.text('ERA COMPARISON'), findsOneWidget, reason: 'only the ally\'s card has one');
+    expect(find.text('ERA COMPARISON'), findsOneWidget);
+    for (final (id, rival) in [('a', 'Rival 1'), ('b', 'Rival 2')]) {
+      await about(tester, id, 'era');
+      expect(find.textContaining('You do not see the research of $rival'), findsOneWidget);
+      expect(find.byKey(ValueKey('catch-up-$id')), findsNothing);
+      expect(find.text('ERA COMPARISON'), findsNothing);
+    }
   });
 }
