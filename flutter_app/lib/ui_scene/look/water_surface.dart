@@ -51,6 +51,9 @@ class WaterSurface {
 
   ViewVolume? _view;
 
+  /// Water meshes are still to be built: the map stays at the full rate until they are there.
+  bool get building => _building.isNotEmpty;
+
   /// Whether water is on the screen: its waves move with the time.
   bool get animating {
     final view = _view;

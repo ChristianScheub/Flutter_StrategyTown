@@ -274,7 +274,10 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   void _updatePace() {
     final busy = _layers.any((l) => !_ready.contains(l) || (l is BusyLayer && (l as BusyLayer).busy));
-    final animating = !_still && _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating);
+    // Fast rounds keep at least the idle rate (as far as `FramePacer` allows): a change there does not wake the map, so
+    // the next frame of the rate is when a unit that set off is seen.
+    final animating = !_still &&
+        (_pacer.fastRounds(_now) || _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating));
     final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy, animating: animating, frameSeconds: _fullFrameSeconds);
     final factor = _motionScale.factorAt(_now, flying: _camera.moving);
     if ((cap != _frameCap || factor != _motionFactor) && mounted) {

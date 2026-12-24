@@ -97,8 +97,9 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   bool _animating = false;
 
-  /// Radius around a model's foot that holds all of it: a mill's sails, a carrier, an aircraft at its height.
-  static const double _movingRadius = 3;
+  /// Radius around a model's foot that holds all of it (a mill's sails, a carrier, an aircraft at its height) and its
+  /// moving shadow, also on ground that falls away by a mountain's height.
+  static const double _movingRadius = 6;
 
   /// Turning parts (a mill), boats and planes, and units on their way between tiles move.
   @override
