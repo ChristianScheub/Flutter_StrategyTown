@@ -1,33 +1,81 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
-/// 18. Avaricum, 52 BC: bring up the engines and take the town.
+const _north = Area(8, 5, 10, 7), _east = Area(22, 5, 24, 7), _south = Area(15, 17, 17, 19);
+const _allHeld = AllOf([Units(area: _north), Units(area: _east), Units(area: _south)]);
+
+Trigger _sally(int i) {
+  final round = 4 + 3 * i;
+  final (gateX, gateY) = i.isEven ? (16, 8) : (20, 11);
+  final spots = i.isEven ? const [(15, 7), (16, 7), (17, 7)] : const [(21, 11), (21, 10), (21, 12)];
+  final strength = round < 19 ? 1 : (round < 31 ? 2 : 3);
+  return Trigger('sally$round', AllOf([RoundReached(round), HeldPlace(gateX, gateY, side: 'town')]), [
+    Spawn('sally', [for (final (x, y) in spots.take(strength)) (UnitType.soldierTroop, x, y)], tag: 'sally'),
+  ]);
+}
+
+/// 18. Avaricum, 52 BC: take the grain fields around the town and hold them for ten rounds.
 final avaricum = mission(
   id: 'caesar_18',
-  title: 'Avaricum',
-  rows: (Sketch(30, 18)..water(17, 1, 18, 6)..water(17, 11, 18, 16)..forest(2, 2, 5, 4)..stone(2, 13, 3, 14)..iron(8, 1, 9, 1)..food(24, 13, 26, 14)..food(2, 7, 2, 9)).rows,
+  title: 'The Granaries',
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~....~..~~.....................~',
+    '~.~.~~~~.......................~',
+    '~~~~..........~~~~~.......ffff.~',
+    '~...............~...........f..~',
+    '~.......www...........www......~',
+    '~.......www...........www......~',
+    '~.......www...........www......~',
+    '~..............................~',
+    '~..............................~',
+    '~..............................~',
+    '~..............................~',
+    '~..............................~',
+    '~..............................~',
+    '~........~~....................~',
+    '~.....~~~~~~........~~~~~~.....~',
+    '~........~.....................~',
+    '~..............www.............~',
+    '~.ffff.........www.........fff.~',
+    '~..f...........www..........f..~',
+    '~..............................~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
-      city(6, 8, level: 4), library(5, 8), farm(3, 7), farm(3, 8), farm(3, 9), farm(4, 10), barracks(8, 7), barracks(8, 9),
-      legion(10, 7), legion(10, 8), legion(10, 9), legion(9, 8), bowman(9, 7), bowman(9, 9),
-      unit(UnitType.ram, 9, 10), unit(UnitType.catapult, 8, 8), unit(UnitType.commander, 7, 8),
-    ], techs: {...romanTechs, 'siege_engineering', 'siege_crews'}, stock: stock(wood: 900, stone: 500, iron: 600, food: 1200)),
-    rival('bituriges', 'Bituriges', 'medium', [
-      city(23, 8, level: 3), library(24, 8), farm(26, 7), farm(26, 8), farm(26, 9), barracks(23, 10),
-      wall(21, 7), wall(21, 8), wall(21, 9), tower(22, 6), troop(22, 8), bowman(22, 9),
-    ], style: 'turtle', techs: {'quarrying', 'masonry'}),
+      legion(3, 9), legion(3, 10), legion(3, 11), legion(3, 12), legion(4, 9), legion(4, 10), legion(4, 11), legion(4, 12),
+      legion(5, 10), legion(5, 11), bowman(2, 10), bowman(2, 11), bowman(2, 12), unit(UnitType.commander, 3, 8),
+    ], stock: stock(wood: 200, stone: 100, iron: 200, food: 1800)),
+    scripted('town', 'Avaricum', SeatRole.guard, [
+      city(16, 11, level: 3), wall(14, 8), wall(15, 8), wall(17, 8), wall(18, 8), wall(12, 10), wall(12, 11), wall(12, 12),
+      wall(14, 14), wall(15, 14), wall(16, 14), wall(17, 14), wall(18, 14), wall(20, 10), wall(20, 12),
+      tower(16, 8), tower(20, 11), bowman(15, 11), bowman(17, 11),
+    ]),
+    scripted('sally', 'Sally from the town', SeatRole.assault),
   ],
-  wars: warWith(['bituriges']),
+  wars: warWith(['town', 'sally']),
+  alliances: const [Alliance(['town', 'sally'])],
   objectives: Objectives(
-    stages: const [
-      Stage('siege', [Goal('town', Not(HeldPlace(23, 8, side: 'bituriges')))]),
+    stages: [
+      Stage('grain', [
+        const Goal('hold', Lasting('grain', 10, _allHeld, paused: AllOf([_allHeld, AnyOf([
+          Units(side: 'sally', area: _north), Units(side: 'sally', area: _east), Units(side: 'sally', area: _south),
+          Units(side: 'town', area: _north), Units(side: 'town', area: _east), Units(side: 'town', area: _south),
+        ])]))),
+      ], triggers: [
+        // A sally every third round, by turns from the north and the east gate, while that gate's tower stands.
+        for (var i = 0; i < 11; i++) _sally(i),
+      ]),
     ],
-    defeat: const [Not(HeldPlace(6, 8))],
-    roundLimit: 50,
-    stars: const [Goal('fast', ByRound(40)), Goal('granaries', LostAtMost(0, buildings: {BuildingType.farm}))],
-    locks: Locks(techs: laterTechs),
-    hints: const [Hint('engines', HeldPlace(21, 8, side: 'bituriges'))],
+    defeat: const [Not(Units(min: 3))],
+    roundLimit: 35,
+    stars: const [
+      Goal('few', LostAtMost(4, units: {UnitType.legionary, UnitType.archer, UnitType.commander})),
+      Goal('gate', AnyOf([Not(HeldPlace(16, 8, side: 'town')), Not(HeldPlace(20, 11, side: 'town'))])),
+    ],
+    locks: noRecruits,
+    hints: const [Hint('grain', Not(RoundReached(8)))],
   ),
 );

@@ -298,6 +298,26 @@ Caesar crossed on a bridge; the game has no bridge building, so mission 15 uses 
 Chapter 2 is Era I and II content: missions preset the needed technologies (legions, horseback riding, seafaring,
 siege engineering) and close everything later.
 
+### 6.3a Missions after the redesign (supersedes the Caesar rows of the mission tables)
+
+Every map is its own drawing (rivers with fords, ridges, coves, a plateau) and every Caesar mission has its own task.
+Missions with a fixed army lock all training (`noRecruits`). New in the engine: the condition `Lasting` (holds N rounds
+in a row, counter in the mission state and on the mission panel), `Spawn` on the nearest free tile of the unit's
+domain, and the assault script taking the next target when the nearest has no way to it.
+
+| # | Title | Task |
+|---|---|---|
+| 11 | The Grain Road | escort carts over a ford and round a ridge |
+| 12 | Into the Unknown | scout three valleys in the fog, then strike |
+| 13 | The Sabis | gather a scattered army against two fords |
+| 14 | Sails of the Veneti | hunt squadrons in the inlets |
+| 15 | Across the Rhine | raid three watch posts and get back |
+| 16 | The White Cliffs | land through a gap and win a tribe over |
+| 17 | Cicero's Camp | relieve a besieged camp by the short or the safe road |
+| 18 | The Granaries | hold three grain fields ten rounds in a row |
+| 19 | Gergovia | take the outwork and get down while the ally turns |
+| 20 | Alesia | close the ring, then beat the relief army |
+
 ### 6.4 User interface and interaction
 
 Start screen gets "Campaign". Then: chapter cards, mission list (stars), briefing (story, goals, star goals),

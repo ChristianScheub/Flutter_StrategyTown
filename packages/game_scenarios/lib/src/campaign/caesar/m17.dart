@@ -1,44 +1,68 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
-/// 17. The winter camp, 54 BC: four waves against the wall.
+/// 17. Cicero's camp, 54 BC: reach the besieged legion before its camp falls.
 final winterCamp = mission(
   id: 'caesar_17',
-  title: 'The Winter Camp',
-  rows: (Sketch(28, 18)..forest(2, 1, 8, 3)..forest(2, 14, 8, 16)..forest(20, 1, 26, 3)..forest(20, 14, 26, 16)..stone(2, 8, 2, 9)..food(8, 4, 10, 4)).rows,
+  title: 'Cicero\'s Camp',
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~...........^^...............~',
+    '~..........^^^...............~',
+    '~............^^.....f........~',
+    '~..................fff.......~',
+    '~.....ffff...................~',
+    '~.............^^.............~',
+    '~..........^^^^^^^^..........~',
+    '~.w.........^^.^.............~',
+    '~.w.....^.^^^^^^^^...........~',
+    '~.w....^^^^^^^^^^^^^.........~',
+    '~......^^^^^^^^^^^^^^........~',
+    '~.......^^^^^^^^^^^^.........~',
+    '~........^^^^^^^^^^..........~',
+    '~............^..^............~',
+    '~............................~',
+    '~......ff....................~',
+    '~....ffffff........f.........~',
+    '~........f...^...ffff........~',
+    '~...........^................~',
+    '~...........^................~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
-      city(9, 8, level: 4), library(8, 8), farm(7, 7), farm(7, 8), farm(7, 9), barracks(9, 10),
-      wall(13, 5), wall(13, 6), wall(13, 7), wall(13, 8), wall(13, 9), wall(13, 10), wall(13, 11),
-      wall(9, 5), wall(10, 5), wall(11, 5), wall(12, 5), wall(9, 11), wall(10, 11), wall(11, 11), wall(12, 11),
-      tower(12, 7), tower(12, 9), legion(11, 7), legion(11, 9), bowman(12, 6), bowman(12, 8), bowman(12, 10),
-      unit(UnitType.commander, 10, 8), unit(UnitType.architect, 10, 7),
-    ], techs: {...romanTechs, 'quarrying', 'masonry'}, stock: stock(wood: 700, stone: 700, iron: 400, food: 1000)),
-    scripted('eburones', 'Eburones', SeatRole.assault),
+      legion(3, 9), legion(3, 10), legion(3, 11), legion(3, 12), legion(4, 9), legion(4, 10), legion(4, 11), legion(4, 12),
+      bowman(2, 11), bowman(2, 12), unit(UnitType.rider, 5, 10), unit(UnitType.rider, 5, 11), unit(UnitType.commander, 3, 13),
+    ], stock: stock(wood: 200, stone: 100, iron: 200, food: 1200)),
+    scripted('cicero', 'Cicero', SeatRole.guard, [
+      city(25, 11, level: 3), wall(23, 9), wall(23, 10), wall(23, 11), wall(23, 12), wall(23, 13),
+      wall(24, 9), wall(25, 9), wall(26, 9), wall(27, 9), wall(24, 13), wall(25, 13), wall(26, 13), wall(27, 13),
+      legion(24, 10), legion(24, 12), bowman(24, 11), bowman(26, 10),
+    ]),
+    scripted('eburones', 'Eburones', SeatRole.assault, [
+      troop(21, 9, 'siege'), troop(21, 11, 'siege'), troop(21, 13, 'siege'), troop(22, 10, 'siege'), troop(22, 12, 'siege'),
+      unit(UnitType.ram, 22, 11, 'siege'), unit(UnitType.ram, 22, 9, 'siege'), troop(22, 13, 'siege'), troop(21, 10, 'siege'),
+      troop(21, 12, 'siege'), troop(22, 8, 'siege'), troop(22, 14, 'siege'),
+    ]),
   ],
-  wars: warWith(['eburones']),
+  wars: warWith(['eburones']) + [const War(['cicero', 'eburones'])],
+  alliances: const [Alliance([you, 'cicero'])],
   objectives: Objectives(
     stages: const [
-      Stage('winter', [Goal('hold', RoundReached(24))], triggers: [
-        Trigger('w1', RoundReached(3), [
-          Spawn('eburones', [(UnitType.soldierTroop, 18, 8), (UnitType.soldierTroop, 18, 9), (UnitType.soldierTroop, 18, 7)], tag: 'w1')
+      Stage('relief', [Goal('siege', GroupBeaten('siege')), Goal('second', GroupBeaten('second'))], triggers: [
+        Trigger('ambush', Units(area: Area(8, 1, 16, 5)), [
+          Spawn('eburones', [(UnitType.soldierTroop, 18, 2), (UnitType.soldierTroop, 18, 3), (UnitType.soldierTroop, 19, 3)], tag: 'ambush'),
         ]),
-        Trigger('w2', RoundReached(7), [
-          Spawn('eburones', [(UnitType.soldierTroop, 18, 7), (UnitType.soldierTroop, 18, 8), (UnitType.soldierTroop, 18, 9), (UnitType.ram, 19, 8), (UnitType.archer, 19, 9)], tag: 'w2')
-        ]),
-        Trigger('w3', RoundReached(11), [
-          Spawn('eburones', [(UnitType.soldierTroop, 18, 6), (UnitType.soldierTroop, 18, 8), (UnitType.soldierTroop, 18, 10), (UnitType.soldierTroop, 19, 7), (UnitType.ram, 19, 8), (UnitType.ram, 19, 9), (UnitType.archer, 19, 6), (UnitType.archer, 19, 10)], tag: 'w3')
-        ]),
-        Trigger('w4', RoundReached(15), [
-          Spawn('eburones', [(UnitType.soldierTroop, 18, 6), (UnitType.soldierTroop, 18, 7), (UnitType.soldierTroop, 18, 9), (UnitType.soldierTroop, 18, 10), (UnitType.soldierTroop, 19, 6), (UnitType.soldierTroop, 19, 10), (UnitType.ram, 19, 8), (UnitType.catapult, 20, 8), (UnitType.archer, 19, 7), (UnitType.archer, 19, 9)], tag: 'w4')
+        Trigger('wave', RoundReached(7), [
+          Spawn('eburones', [(UnitType.soldierTroop, 26, 19), (UnitType.soldierTroop, 27, 19), (UnitType.soldierTroop, 28, 19), (UnitType.soldierTroop, 27, 18), (UnitType.ram, 26, 18)], tag: 'second'),
         ]),
       ]),
     ],
-    defeat: const [Not(HeldPlace(9, 8))],
-    stars: const [Goal('wall', LostAtMost(0, buildings: {BuildingType.wall})), Goal('commander', Units(types: {UnitType.commander}))],
-    locks: Locks(techs: laterTechs),
-    hints: const [Hint('repair', Not(RoundReached(7)))],
+    defeat: const [Not(HeldPlace(25, 11, side: 'cicero'))],
+    roundLimit: 30,
+    stars: const [Goal('walls', LostAtMost(3, buildings: {BuildingType.wall}, side: 'cicero')), Goal('fast', ByRound(20))],
+    locks: noRecruits,
+    hints: const [Hint('paths', Not(RoundReached(5)))],
   ),
 );

@@ -34,6 +34,7 @@ final class ObjectiveState extends Equatable {
     this.done = const {},
     this.fired = const {},
     this.tags = const {},
+    this.streaks = const {},
     this.verdict,
   });
 
@@ -53,6 +54,9 @@ final class ObjectiveState extends Equatable {
 
   /// Named groups of units: name -> unit ids.
   final Map<String, List<String>> tags;
+
+  /// Rounds in a row a lasting condition has held: its id -> count.
+  final Map<String, int> streaks;
   final Verdict? verdict;
 
   ObjectiveState copyWith({
@@ -62,6 +66,7 @@ final class ObjectiveState extends Equatable {
     Set<Counter>? done,
     Set<String>? fired,
     Map<String, List<String>>? tags,
+    Map<String, int>? streaks,
     Verdict? verdict,
   }) =>
       ObjectiveState(
@@ -72,6 +77,7 @@ final class ObjectiveState extends Equatable {
         done: done ?? this.done,
         fired: fired ?? this.fired,
         tags: tags ?? this.tags,
+        streaks: streaks ?? this.streaks,
         verdict: verdict ?? this.verdict,
       );
 
@@ -85,6 +91,7 @@ final class ObjectiveState extends Equatable {
         if (done.isNotEmpty) 'done': [for (final c in Counter.values) if (done.contains(c)) c.name],
         if (fired.isNotEmpty) 'fired': fired.toList()..sort(),
         if (tags.isNotEmpty) 'tags': _sorted(tags),
+        if (streaks.isNotEmpty) 'streaks': _sorted(streaks),
         if (verdict != null) 'verdict': verdict!.toJson(),
       };
 
@@ -102,9 +109,10 @@ final class ObjectiveState extends Equatable {
           for (final e in (json['tags'] as Map<String, dynamic>? ?? const {}).entries)
             e.key: (e.value as List).cast<String>(),
         },
+        streaks: {for (final e in (json['streaks'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as int},
         verdict: json['verdict'] == null ? null : Verdict.fromJson(json['verdict'] as Map<String, dynamic>),
       );
 
   @override
-  List<Object?> get props => [side, stage, since, lost, done, fired, tags, verdict];
+  List<Object?> get props => [side, stage, since, lost, done, fired, tags, streaks, verdict];
 }

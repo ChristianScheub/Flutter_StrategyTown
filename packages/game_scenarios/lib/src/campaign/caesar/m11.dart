@@ -1,34 +1,54 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
-/// 11. Bibracte, 58 BC: hold the hill against two columns.
+/// 11. The grain road, 58 BC: bring the carts over the river and round the ridge to the camp.
 final bibracte = mission(
   id: 'caesar_11',
-  title: 'Bibracte',
-  rows: (Sketch(26, 16)..mountain(3, 2, 5, 3)..mountain(3, 12, 5, 13)..forest(12, 2, 15, 3)..forest(12, 12, 15, 13)..food(1, 6, 1, 8)).rows,
+  title: 'The Grain Road',
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~............~.........~',
+    '~............~.........~',
+    '~.ss...................~',
+    '~..s...................~',
+    '~............~.........~',
+    '~......^..^..~.........~',
+    '~^^^^^^^^^^^^..^.......~',
+    '~^^^^^^^^^^^^^^^.......~',
+    '~...........^^^^.......~',
+    '~......................~',
+    '~......................~',
+    '~........ffff..........~',
+    '~......................~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
-      city(5, 7, level: 3), library(4, 7), farm(3, 6), farm(3, 7), farm(3, 8), barracks(5, 9), wall(9, 5), wall(9, 9),
-      tower(8, 7), legion(8, 5), legion(8, 6), legion(8, 8), legion(8, 9), bowman(7, 6), bowman(7, 8),
-      unit(UnitType.commander, 7, 7),
-    ], techs: romanTechs, stock: stock(wood: 500, stone: 300, iron: 300, food: 700)),
-    scripted('helvetii', 'Helvetii', SeatRole.assault, [
-      troop(22, 4, 'north'), troop(22, 5, 'north'), troop(23, 4, 'north'), troop(23, 5, 'north'),
-      troop(22, 10, 'south'), troop(22, 11, 'south'), troop(23, 10, 'south'), troop(23, 11, 'south'), bowman(23, 9, 'south'),
-    ]),
+      unit(UnitType.farmer, 2, 11), unit(UnitType.farmer, 2, 12), unit(UnitType.farmer, 3, 11), unit(UnitType.farmer, 3, 12),
+      legion(5, 11), legion(5, 12), legion(6, 11), legion(6, 12), legion(4, 10), bowman(4, 11), bowman(4, 12),
+      unit(UnitType.commander, 5, 10),
+    ], stock: stock(wood: 200, stone: 100, iron: 100, food: 1500)),
+    scripted('helvetii', 'Helvetii', SeatRole.assault),
+    scripted('blockade', 'Helvetian blockade', SeatRole.guard, [troop(15, 3), troop(15, 4), bowman(16, 2)]),
   ],
-  wars: warWith(['helvetii']),
+  wars: warWith(['helvetii', 'blockade']),
+  alliances: const [Alliance(['helvetii', 'blockade'])],
   objectives: Objectives(
     stages: const [
-      Stage('hold', [Goal('hold', RoundReached(14))]),
-      Stage('break', [Goal('north', GroupBeaten('north')), Goal('south', GroupBeaten('south'))]),
+      Stage('road', [Goal('camp', Units(types: {UnitType.farmer}, min: 3, area: Area(3, 1, 9, 5)))], triggers: [
+        Trigger('rear', Units(types: {UnitType.farmer}, area: Area(9, 9, 22, 13)), [
+          Spawn('helvetii', [(UnitType.soldierTroop, 2, 10), (UnitType.soldierTroop, 2, 13)], tag: 'rear'),
+        ]),
+        Trigger('flank', Units(types: {UnitType.farmer}, area: Area(16, 1, 22, 9)), [
+          Spawn('helvetii', [(UnitType.soldierTroop, 21, 2), (UnitType.soldierTroop, 22, 2)], tag: 'flank'),
+        ]),
+      ]),
     ],
-    defeat: const [Not(HeldPlace(5, 7))],
+    defeat: const [Not(Units(types: {UnitType.farmer}, min: 3))],
     roundLimit: 40,
-    stars: const [Goal('legions', LostAtMost(0, units: {UnitType.legionary})), Goal('fast', ByRound(20))],
-    locks: Locks(techs: laterTechs),
-    hints: const [Hint('hill', Not(RoundReached(8)))],
+    stars: const [Goal('all', LostAtMost(0, units: {UnitType.farmer})), Goal('fast', ByRound(26))],
+    locks: noRecruits,
+    hints: const [Hint('road', Not(Units(types: {UnitType.farmer}, area: Area(9, 9, 22, 13))))],
   ),
 );

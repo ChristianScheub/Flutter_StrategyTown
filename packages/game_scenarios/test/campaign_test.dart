@@ -21,8 +21,8 @@ void main() {
   });
 
   // A farm is built on wheat only: every mission offers the player a field for one, free, not on a city's tiles or
-  // foreign land, near a city or settler of the player and walkable from it. "The Right Weapon" is a battle without
-  // cities, settlers or workers.
+  // foreign land, near a city or settler of the player and walkable from it. "The Right Weapon" and the missions whose
+  // army is fixed (no farmer can be trained) have no economy.
   test('every mission with an economy offers the player a field for a farm', () {
     for (final m in Campaign.missions) {
       final state = startOf(m);
@@ -33,8 +33,8 @@ void main() {
         for (final u in state.units)
           if (u.ownerID == me && u.type == UnitType.settler) u.position,
       ];
-      if (m.id == 'foundations_04') {
-        expect(homes, isEmpty);
+      if (m.id == 'foundations_04' || m.objectives!.locks.units.contains(UnitType.farmer)) {
+        if (m.id == 'foundations_04') expect(homes, isEmpty);
         continue;
       }
       final farmer = UnitFactory.createUnit(UnitType.farmer, homes.first, ownerID: me);
@@ -70,6 +70,42 @@ void main() {
       expect(verdict?.won ?? false, isFalse, reason: 'doing nothing must not win');
     });
   }
+
+  test('Alesia is not won by closing the ring and then sitting still', () {
+    var state = startOf(Campaign.byId('caesar_20')!);
+    state = state.copyWith(buildings: [
+      ...state.buildings,
+      for (final y in const [11, 12])
+        Building.create(BuildingType.wall, Position(x: 18, y: y), ownerID: ScenarioStart.humanId),
+    ]);
+    final orchestrator = TurnOrchestrator();
+    while (!state.isGameOver && state.turn < 45) {
+      state = TurnService.finishRound(orchestrator.runAiPlayers(state));
+    }
+    expect(state.scenario!.objectives!.verdict?.won ?? false, isFalse);
+  });
+
+  test('the closed ring of Alesia lets nobody out to the west', () {
+    var state = startOf(Campaign.byId('caesar_20')!);
+    state = state.copyWith(buildings: [
+      ...state.buildings,
+      for (final y in const [11, 12])
+        Building.create(BuildingType.wall, Position(x: 18, y: y), ownerID: ScenarioStart.humanId),
+    ]);
+    final sally = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 22, y: 12),
+        ownerID: state.units.firstWhere((u) => u.ownerID != ScenarioStart.humanId).ownerID);
+    state = state.copyWith(units: [...state.units, sally]);
+    expect(PathFinder.path(state, sally, const Position(x: 14, y: 12)), isNull);
+  });
+
+  test("Cicero's camp falls when nobody comes", () {
+    var state = startOf(Campaign.byId('caesar_17')!);
+    final orchestrator = TurnOrchestrator();
+    while (!state.isGameOver && state.turn < 30) {
+      state = TurnService.finishRound(orchestrator.runAiPlayers(state));
+    }
+    expect(state.scenario!.objectives!.verdict!.round, lessThan(24));
+  });
 
   for (final m in Campaign.missions.where((m) => m.objectives!.defeat.isNotEmpty)) {
     test('${m.id} is lost when everything of the player is gone', () {
