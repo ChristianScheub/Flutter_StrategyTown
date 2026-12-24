@@ -398,7 +398,7 @@ class AutoHarvestService {
       final p = route[i];
       final cost = reach[p];
       if (cost == null || cost > unit.actionsLeft) continue;
-      if (unit.position.manhattanDistance(p) > MovementRules.reachBudget(s, unit)) continue;
+      if (unit.position.manhattanDistance(p) > MovementRules.maxReach(s, unit)) continue;
       if (PathFinder.blocked(s, unit, p)) continue;
       if (!s.map.getTile(p).isWalkable && !s.hasDamAt(p)) continue;
       return p;

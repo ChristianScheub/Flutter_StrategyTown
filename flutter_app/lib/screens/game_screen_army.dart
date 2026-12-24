@@ -217,11 +217,11 @@ extension _ArmyCommand on _GameScreenState {
                   } else {
                     // Walk as far as it can now, the rest as a march.
                     final route = PathFinder.path(now, unit, need.focus, maxNodes: 3000);
-                    final budget = MovementRules.reachBudget(now, unit);
-                    if (route != null && budget > 0 && route.length > budget) {
-                      ref
-                          .read(gameControllerProvider)
-                          .dispatch(MoveUnit(now.currentPlayerId, unit.id, route[budget - 1]));
+                    final end = route == null || MovementRules.fitsNow(now, unit, route)
+                        ? null
+                        : MovementRules.legEnd(now, unit, route);
+                    if (end != null) {
+                      ref.read(gameControllerProvider).dispatch(MoveUnit(now.currentPlayerId, unit.id, end));
                     }
                     final text =
                         TravelButton.sendTo(ref.read(autoHarvestProvider), ref.read(gameStateProvider), unit.id, need.focus);
@@ -608,7 +608,7 @@ extension _ArmyCommand on _GameScreenState {
       goal: goal,
       staging: goal != draft.target,
       turns: turns,
-      arrives: turns == null ? null : state.turn + turns - (lead.actionsLeft > 0 ? 1 : 0),
+      arrives: turns == null ? null : state.turn + turns - (lead.canMove ? 1 : 0),
       others: others.isEmpty ? null : armyName(others),
       together: draft.together,
       onTogether: (on) => _update(() {

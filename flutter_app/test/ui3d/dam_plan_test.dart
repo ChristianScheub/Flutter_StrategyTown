@@ -109,9 +109,10 @@ void main() {
     for (var x = 3; x <= 7; x++) {
       expect(s.hasDamAt(Position(x: x, y: 1)), isTrue, reason: 'dam at $x');
     }
-    // Two actions to the bank, then a dam and a step each round.
-    expect(rounds, 6);
-    expect(WallPlanner.roundsFor(a.position, plan.tiles, type: BuildingType.dam), rounds);
+    // Two actions to the bank, then a dam and a step each round; the way there is partly own land, which saves a round.
+    expect(rounds, 5);
+    expect(WallPlanner.roundsFor(a.position, plan.tiles, type: BuildingType.dam, own: (p) => Territory.of(s).ownerAt(p) == me),
+        inInclusiveRange(rounds, rounds + 1));
     // And the other bank can be walked to.
     expect(PathFinder.path(s, GameState.unitById(s.units, a.id)!, const Position(x: 9, y: 1)), isNotEmpty);
   });

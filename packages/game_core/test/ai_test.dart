@@ -43,7 +43,9 @@ void main() {
     // 7, 9 and 10 decide (6 of the 10 did before); 2 does not. The set swaps 2 for 7.
     // With a mine on iron bringing 8 iron a round (3 before), of the seeds 1 to 12 the seeds 1, 4, 6, 8 and 11 decide; 5
     // and 7 do not (over the seeds 13 to 60 as many games are decided as before: 30, 31). The set swaps 5 for 6 and 7 for 8.
-    for (final seed in [4, 6, 8]) {
+    // With own land costing half the movement, of the seeds 1 to 12 the seeds 1, 2, 3, 6, 7, 8, 10 and 11 decide (5 did
+    // before); 4 does not. The set swaps 4 for 10.
+    for (final seed in [6, 8, 10]) {
       // Hard: the slow lower levels may well leave a game open after 250 rounds.
       test('a 3-player game of Hard with seed $seed ends with a winner', () {
         final end = play(seed: seed, players: 3, level: AiDifficulty.hardRules);

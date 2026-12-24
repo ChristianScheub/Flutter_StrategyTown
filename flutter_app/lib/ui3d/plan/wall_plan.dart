@@ -319,22 +319,25 @@ abstract final class WallPlanner {
   }
 
   /// About how many rounds an architect at [from] needs for [walls] (in
-  /// order): a step and a wall both take one of his two actions.
-  static int roundsFor(Position? from, List<Position> walls, {BuildingType type = wall}) {
+  /// order): a step and a wall both take one of his two actions, a step onto
+  /// [own] land half of one.
+  static int roundsFor(Position? from, List<Position> walls, {BuildingType type = wall, bool Function(Position)? own}) {
+    // The way to a tile, in half actions, counted as on the land it ends on.
+    int way(Position a, Position b) => a.manhattanDistance(b) * (own != null && own(b) ? 1 : 2);
     if (walls.isEmpty) return 0;
     // A dam is built from beside it: an action to build each, one to step
     // onto it for the next, after the walk to the first.
     if (type == BuildingType.dam) {
-      final way = from == null ? 0 : from.manhattanDistance(walls.first) - 1;
-      return (math.max(way, 0) + 2 * walls.length) ~/ 2;
+      final first = from == null ? 0 : way(from, walls.first) - (own != null && own(walls.first) ? 1 : 2);
+      return (math.max(first, 0) + 4 * walls.length) ~/ 4;
     }
-    var actions = walls.length;
+    var halves = 2 * walls.length;
     var at = from ?? walls.first;
     for (final p in walls) {
-      actions += p.manhattanDistance(at);
+      halves += way(at, p);
       at = p;
     }
-    return (actions + 1) ~/ 2;
+    return (halves + 3) ~/ 4;
   }
 
   /// What one wall costs [playerId].

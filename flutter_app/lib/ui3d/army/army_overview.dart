@@ -1,3 +1,4 @@
+import '../../services/auto_harvest/auto_travel_service.dart';
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
@@ -394,7 +395,12 @@ class ArmyOverview {
       final route = guard == null ? null : PathFinder.path(state, guard, c.position, maxNodes: 3000);
       final rounds = guard == null || route == null
           ? null
-          : ((route.length - MovementRules.reachBudget(state, guard)) / MovementRules.fullReach(state, guard)).ceil().clamp(0, route.length);
+          // The turns after this one.
+          : (AutoTravelService.estimateFor(guard, route.length,
+                          stride: MovementRules.strideOf(state, guard), costs: AutoTravelService.stepCosts(state, guard, route))
+                      .turns! -
+                  (guard.canMove ? 1 : 0))
+              .clamp(0, route.length);
       out.add(ArmyNeed(
         ArmyNeedKind.cityEmpty,
         tr('armyOverview:cityEmpty', count: d, args: {'city': area.nameOf(c.id), 'threat': threat.type.nameIn(null)}),

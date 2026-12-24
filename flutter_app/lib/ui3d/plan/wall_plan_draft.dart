@@ -197,7 +197,8 @@ class WallPlanDraft extends ChangeNotifier {
         for (final t in classified)
           if (t.spot == PlanSpot.wall) t.at
       ],
-      type: type);
+      type: type,
+      own: (p) => Territory.of(_state).ownerAt(p) == _player);
 
   /// The gates and the tiles with a building in the way.
   (int, int) get openings {
