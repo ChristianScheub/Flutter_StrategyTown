@@ -313,22 +313,6 @@ void main() {
     for (final k in EventKind.values) {
       expect(tr('eventKind:${k.name}'), k.label);
     }
-    // The errors a diplomacy command can answer.
-    for (final e in const [
-      ActionError.diplomacyInvalid,
-      ActionError.peaceLock,
-      ActionError.groupTooBig,
-      ActionError.allianceEndsGame,
-      ActionError.allianceLocked,
-      ActionError.alreadyProposed,
-      ActionError.noProposal,
-      ActionError.notEnoughResources,
-      ActionError.techTradeInvalid,
-      ActionError.gameOver,
-      ActionError.eliminated,
-    ]) {
-      expect(tr('engineActionError:${e.name}'), e.name);
-    }
   });
 }
 

@@ -19,7 +19,7 @@ class GameOverText {
   factory GameOverText.of(GameState state) {
     final winners = state.winnerIds;
     final humanWon = winners.any(state.playerManager.isHumanPlayer);
-    final names = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(' and ');
+    final names = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(tr('common:listAnd'));
     switch (state.victoryKind) {
       case VictoryKind.research:
         return GameOverText(
