@@ -119,7 +119,7 @@ void main() {
   test('goal: a technology behind a closed era keeps researching once its chain is done', () {
     final tree = TechTree.standard;
     final target = tree.byId('fighters')!;
-    // Era III: eras I and II are open, five of era III and the whole chain up to it are known.
+    // Era III: eras I and II are open, and of era III the four of the chain are known.
     final three = [for (final t in tree.technologies) if (t.era < 3) t.id];
     final chain = [for (final id in chainOf(target.id)) if (tree.byId(id)!.era == 3) id];
     final s = knowing(withLab(), [...three, ...chain]);
