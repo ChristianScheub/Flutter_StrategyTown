@@ -1,3 +1,4 @@
+import '../same_entry.dart';
 import '../list_changes.dart';
 import 'building.dart';
 
@@ -37,7 +38,7 @@ class BuildingsByOwner {
     final copied = <String>{};
     for (final i in changed) {
       final was = before[i], is_ = now[i];
-      if (identical(was, is_)) continue;
+      if (sameEntry(was, is_)) continue;
       final owner = was.ownerID;
       if (is_.ownerID != owner) return null;
       out ??= Map.of(_lastGroups);
@@ -46,7 +47,7 @@ class BuildingsByOwner {
       // By identity (buildings compare by value).
       var at = -1;
       for (var k = 0; k < group.length; k++) {
-        if (!identical(group[k], was)) continue;
+        if (!sameEntry(group[k], was)) continue;
         if (at >= 0) return null;
         at = k;
       }
@@ -64,7 +65,7 @@ class BuildingsByOwner {
     final n = before.length;
     if (now.length == n + 1) {
       for (var i = 0; i < n; i++) {
-        if (!identical(before[i], now[i])) return null;
+        if (!sameEntry(before[i], now[i])) return null;
       }
       final added = now[n];
       final out = Map.of(_lastGroups);
@@ -73,17 +74,17 @@ class BuildingsByOwner {
     }
     if (now.length != n - 1) return null;
     var gone = 0;
-    while (gone < now.length && identical(before[gone], now[gone])) {
+    while (gone < now.length && sameEntry(before[gone], now[gone])) {
       gone++;
     }
     for (var i = gone; i < now.length; i++) {
-      if (!identical(before[i + 1], now[i])) return null;
+      if (!sameEntry(before[i + 1], now[i])) return null;
     }
     final removed = before[gone];
     final group = _lastGroups[removed.ownerID]!;
     var at = -1;
     for (var k = 0; k < group.length; k++) {
-      if (!identical(group[k], removed)) continue;
+      if (!sameEntry(group[k], removed)) continue;
       if (at >= 0) return null;
       at = k;
     }
@@ -118,7 +119,7 @@ class BuildingsByOwner {
   static bool _same(List<Building> a, List<Building> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      if (!identical(a[i], b[i])) return false;
+      if (!sameEntry(a[i], b[i])) return false;
     }
     return true;
   }
