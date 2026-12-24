@@ -8,9 +8,14 @@ class Mine extends Building {
   final int stonePerTurn;
   final int ironPerTurn;
 
-  /// Built on a tile with iron: such a mine pays little stone (see [Mine.create]). The yield depends on where the
+  /// Built on a tile with iron: such a mine pays mostly iron ([ironTileIron], little stone [ironTileStone]; on stone
+  /// it is the other way round, see [baseProductionValues]). The yield depends on where the
   /// mine was built, not on its type and level alone, so a save keeps this flag (see [toJson]).
   final bool ironMine;
+
+  /// What a level 1 mine on a tile with iron brings each round.
+  static const int ironTileIron = 8;
+  static const int ironTileStone = 3;
 
   Mine({
     required super.id,
@@ -31,10 +36,10 @@ class Mine extends Building {
     final defaultIron = baseProductionValues[BuildingType.mine]?[ResourceType.iron] ?? 3;
     final stone = productionValues != null && productionValues.containsKey(ResourceType.stone)
         ? productionValues[ResourceType.stone]!
-        : (isIronMine ? 3 : defaultStone);
+        : (isIronMine ? ironTileStone : defaultStone);
     final iron = productionValues != null && productionValues.containsKey(ResourceType.iron)
         ? productionValues[ResourceType.iron]!
-        : (isIronMine ? defaultIron : 3);
+        : (isIronMine ? ironTileIron : defaultIron);
     return Mine(
       id: GameRng.nextId(),
       position: position,

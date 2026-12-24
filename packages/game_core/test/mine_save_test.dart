@@ -1,6 +1,6 @@
 // A mine pays what the tile it stands on makes it pay, and a save keeps that (concept K-31, D-85).
 //
-// A mine built on iron yields little stone (3, against 8 on stone). That depends on where it was built, not on its type
+// A mine built on iron yields little stone (3, against 8 on stone) and much iron (8, against 3). That depends on where it was built, not on its type
 // and level, and the loader used to build every mine as a mine on stone: a Europe game that was saved and loaded gave
 // the human 73 stone in the first round instead of 67, and the recording of a Europe game drifted from the first round.
 import 'dart:convert';
@@ -21,18 +21,20 @@ GameState _roundTrip(GameState state) =>
 
 void main() {
   group('a building saved and loaded pays what it paid', () {
-    test('a mine on iron pays little stone, and still does after a save', () {
+    test('a mine on iron pays 8 iron and 3 stone, and still does after a save', () {
       final live = Mine.create(_where, isIronMine: true, ownerID: 'p');
       expect(live.stonePerTurn, 3, reason: 'little stone on iron');
+      expect(live.ironPerTurn, 8, reason: 'much iron on iron');
       final back = _saved(live);
       expect(back.ironMine, isTrue);
       expect(back.stonePerTurn, live.stonePerTurn);
       expect(back.ironPerTurn, live.ironPerTurn);
     });
 
-    test('a mine on stone pays what it paid, and its JSON is as it was (no new key)', () {
+    test('a mine on stone pays 8 stone and 3 iron, and its JSON is as it was (no new key)', () {
       final live = Mine.create(_where, ownerID: 'p');
       expect(live.stonePerTurn, 8);
+      expect(live.ironPerTurn, 3);
       expect(_json(live).containsKey('ironMine'), isFalse, reason: 'the JSON of a mine on stone does not change');
       final back = _saved(live);
       expect(back.ironMine, isFalse);
@@ -106,7 +108,7 @@ void main() {
           id: 'm1',
           position: const Position(x: 6, y: 9),
           stonePerTurn: 3,
-          ironPerTurn: 3,
+          ironPerTurn: 8,
           ironMine: iron,
           ownerID: 'p',
         );

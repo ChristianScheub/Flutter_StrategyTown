@@ -141,7 +141,7 @@ final Map<String, Policy Function()> solutions = {
         bot.strike();
       },
   // The computer player runs the economy and every barracks adds a soldier a round; the fighters gather at home and,
-  // once sixteen, march as one and hit the town first.
+  // once twenty, march as one and hit the town first (sixteen were enough while a mine on iron brought 3 iron a round).
   'foundations_10': () {
     var marching = false;
     return (bot) {
@@ -149,7 +149,7 @@ final Map<String, Policy Function()> solutions = {
         bot.run(TrainUnit(bot.me, b.id, UnitType.soldierTroop));
       }
       final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
-      marching = marching || army.length >= 16;
+      marching = marching || army.length >= 20;
       if (marching) {
         final town = at(26, 11);
         void hitTown() {
