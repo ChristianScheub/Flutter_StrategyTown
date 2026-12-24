@@ -256,7 +256,12 @@ class AiPlan {
         : null;
     // Whoever holds its captured capital is the one to fight, while they are at war.
     final claim = CapitalRules.claimOf(v.state, v.me);
-    final retake = claim != null && DiplomacyRules.atWar(v.state, v.me, claim.holder) ? claim : null;
+    // Not across the water while another enemy can be walked to: the countdown would be spent at the shore.
+    final retake = claim != null &&
+            DiplomacyRules.atWar(v.state, v.me, claim.holder) &&
+            IdleArmy.preferReachable(v, mem, profile, claim.holder) == claim.holder
+        ? claim
+        : null;
     // A war enemy the army can walk to goes before one it cannot.
     final targetOwnerEarly = retake?.holder ??
         leader ??

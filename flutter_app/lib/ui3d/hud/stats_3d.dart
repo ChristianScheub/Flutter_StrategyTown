@@ -692,7 +692,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       padding: const EdgeInsets.only(top: 6),
       child: Text(text,
           key: ValueKey('standing-$id'),
-          style: TextStyle(color: left != null || claim != null || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 12)),
+          style: TextStyle(color: left != null || (claim != null && !hidden) || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 12)),
     );
   }
 

@@ -225,6 +225,10 @@ before it falls.
   offers nor accepts peace or a pact with the holder while the claim runs.
 - When choosing a campaign city, an enemy capital counts as closer than it is (a bonus, like the library today).
 - This applies to every computer level.
+- A holder the army cannot walk to is not marched on while another enemy can be (D-29).
+- The player's autopilots keep the price back from their purchases under the same condition as a computer player, and
+  the money order says so (D-27). A purchase by hand is never held back, and buildings on
+  self-repair are still paid at the end of the round.
 
 ### 6.6 Special cases and edge cases
 
@@ -240,6 +244,8 @@ before it falls.
   claims it contains, and a change of holder gives 5 more rounds. If C is A's ally, A's capital goes back to A instead
   (rule 5).
 - **A game that is won** before a claim ends is over; nothing more passes.
+- **A realm that passes to an ally of another loser** gives that loser its old capital back with every building of the
+  passing realm on its core, also ones the holder built itself.
 - **Duplicate landmarks** after a transfer stay (as after a capture today).
 
 ### 6.7 Comparison matrix
@@ -310,6 +316,9 @@ No mockups were made. The built screens (from `flutter_app/test/screenshots/capi
 | D-24 | 2026-12-24 | The holder cannot name the old capital of a running claim as its own. | one city would be in two claims | Decided (implementer) |
 | D-25 | 2026-12-24 | Every capture of a capital counts for the doubling, also when retaken. | the literal reading of "every further lost capital" | Decided (implementer) |
 | D-26 | 2026-12-24 | The old capital goes back also when a realm passing on brings it to the loser or its ally. | otherwise an ally inherits its friend through a chain | Decided (implementer) |
+| D-27 | 2026-12-24 | The autopilots of a player keep the price of a new capital back from their purchases, not from repairs. | otherwise they spend what the one escape needs | Decided (implementer) |
+| D-28 | 2026-12-24 | Nothing is held back with no city to name and no settler. | the price cannot be used | Decided (implementer) |
+| D-29 | 2026-12-24 | A computer player leaves a holder it cannot walk to while it can fight another enemy. | the army would stand at the shore for the whole countdown | Decided (implementer) |
 
 ## 10. Alternatives considered
 
@@ -413,7 +422,7 @@ flowchart TD
 |---|---|---|
 | Game rules (`packages/game_core`) | new rule, price, elimination | `capital_rules.dart`, capture, round end |
 | Computer players / AI | new behaviour in both directions | module and target bonus, tests |
-| Saves and migration | two new fields | serialization; no migration |
+| Saves and migration | three new fields | serialization; no migration |
 | Replays, commands, determinism | games differ | re-record the replay fixture; `determinism` red by design |
 | Backend / multiplayer | none known | the engine is compiled by the backend check |
 | UI and rendering | banner, dialog, city panel, messages, codex | translations |
@@ -472,6 +481,7 @@ Feature flags and compatibility: none (D-11). Rollback: revert the pull request.
 | 2026-12-24 | AI design review (large model), round 2 | changed parts | MUST: the old capital could still reach an ally by a realm passing on. Notes: running trades of a loser, the test for a living ally, the era in scenario starts, a player whose only city is a claimed capital | Accepted (rules 1, 5, 7, 8, D-26); with these the reviewer passed the concept |
 | 2026-12-24 | AI proofreading (small model) | whole document | 19 points: wording, the elimination row, homeless loser vs. rule 7, price resources and multiplier, mission term, measurement figures, rule 8 not yet decided | Accepted (2.1, 6, 9, 10, 17, 21); the `determinism` exception stays, it is the owner's decision (D-14) |
 | 2026-12-24 | AI code review (large model) of the implementation | rules 1 to 9 against the code, ways around them | A computer player could fail to move its capital although it could pay; an offer made before a capture gave resources away after it; an ally without a capital that won one back could never get one; the holder was not told that the countdown was over. Minor: a claimed capital could grow into the holder's, the folded panel, "Eliminated" in the statistics, allies counted as threats | All fixed, with tests |
+| 2026-12-24 | AI final review (large model) of both pull requests, with 46 computer games | the merged rule against the owner's intent, autopilots, parallel features, tests | No rule bug, no way around and no stuck state (105 capitals taken, 65 realms passed on, 32 new capitals, 8 retaken). Gaps: autopilots spent the price; "kept your capital" also for a player wiped out at once; a price held with no city to name; tests that did not prove their names; a hidden rival's row turned red; the neural input of the homeless count; a holder out of reach as the only goal | Fixed in a follow-up pull request (D-27 to D-29) |
 
 ## 19. History
 
@@ -479,6 +489,7 @@ Feature flags and compatibility: none (D-11). Rollback: revert the pull request.
 |---|---|
 | 2026-12-24 | Document created from the discussion with the owner. |
 | 2026-12-24 | Implemented; capture preview added to 6.4; measurements in 21.3. |
+| 2026-12-24 | After the final review: D-27 to D-29, the end screen names a kept capital only when the countdown ran out. |
 
 ## 20. References
 
@@ -512,6 +523,9 @@ Share of measured (player, round) samples that could pay the price of section 6.
 | IV | 30,000 | 41 % | 62 % |
 | V | 60,000 | not reached | 40 % |
 | VI | 400,000 | not reached | 11 % |
+
+These stores were taken before any capture. The capture of a capital loots its share of them (half of every store for a
+player with two cities), so small realms can pay less often than the table says.
 
 ### 21.3 Measured after implementation
 

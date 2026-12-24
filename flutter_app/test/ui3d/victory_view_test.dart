@@ -95,6 +95,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a countdown between others is told only without fog of war', (tester) async {
+    for (final fog in [false, true]) {
+      var state = world(rivals: 3, mine: 1);
+      final theirs = state.buildings.lastWhere((x) => x.ownerID == 'ai_2');
+      // A settler keeps the loser in the game, and so in the ranking.
+      state = state.copyWith(
+          capitals: {'ai_2': theirs.id},
+          units: [UnitFactory.createUnit(UnitType.settler, const Position(x: 40, y: 40), ownerID: 'ai_2')]);
+      state = CombatRules.captureBuilding(state, theirs, 'ai_player').copyWith(fogOfWar: fog);
+      // Tall enough for the box and every row.
+      await open(tester, state, size: const Size(390, 1400));
+      expect(find.textContaining('holds the capital of Rival 2'), fog ? findsNothing : findsOneWidget);
+      expect(find.textContaining('capital lost'), fog ? findsNothing : findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('a filter shows only those at war, and me', (tester) async {
     var state = world(rivals: 3);
     state = state.copyWith(diplomacy: state.diplomacy.copyWith(defaultStatus: DiplomaticStatus.war));

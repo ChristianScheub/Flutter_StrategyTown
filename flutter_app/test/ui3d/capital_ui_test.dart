@@ -1,8 +1,11 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/savings.dart';
 import 'package:flutter_city_frontend/ui3d/hud/building_fall.dart';
 import 'package:flutter_city_frontend/ui3d/hud/capital_panel.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_end_view.dart';
+import 'package:flutter_city_frontend/ui3d/hud/money_order.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -23,13 +26,14 @@ void main() {
 
   GameState taken(GameState s, int index, String taker) => CombatRules.captureBuilding(s, s.buildings[index], taker);
 
-  Future<List<Position>> pumpPanel(WidgetTester tester, GameState state, {Size size = const Size(1200, 900)}) async {
+  Future<List<Position>> pumpPanel(WidgetTester tester, GameState state,
+      {Size size = const Size(1200, 900), String me = 'player'}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final looked = <Position>[];
     await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: Center(child: CapitalPanel(state: state, me: 'player', onLookAt: looked.add))),
+      home: Scaffold(body: Center(child: CapitalPanel(state: state, me: me, onLookAt: looked.add))),
     ));
     await tester.pumpAndSettle();
     return looked;
@@ -81,6 +85,43 @@ void main() {
     expect(find.byKey(const ValueKey('capital-countdown-player')), findsOneWidget);
   });
 
+  testWidgets('at one screen every player sees their own side of a countdown', (tester) async {
+    final state = taken(start(), 0, 'ai_player');
+    await pumpPanel(tester, state);
+    expect(find.textContaining('your capital'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('capital-countdown-close')));
+    await tester.pumpAndSettle();
+    // The other player takes the seat: theirs is open (on a big screen), and says they hold it.
+    await pumpPanel(tester, state, me: 'ai_player');
+    expect(find.textContaining('You hold'), findsOneWidget);
+    expect(find.textContaining('your capital'), findsNothing);
+  });
+
+  testWidgets('the money order says what is kept from the autopilots', (tester) async {
+    Future<void> pump(GameState state) async {
+      const settings = HubSettings(mode: ControlMode.selective);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: MoneyOrder(
+                settings: settings,
+                savings: Savings(settings: () => settings, targets: const {}, first: CapitalRules.reserve),
+                state: state,
+                isOn: (_) => true,
+                onChanged: (_) {}),
+          ),
+        ),
+      ));
+    }
+
+    await pump(start());
+    expect(find.byKey(const ValueKey('hubMoneyCapital')), findsNothing);
+    final lost = taken(start(), 0, 'ai_player');
+    await pump(lost.updatePlayerResources('player',
+        ResourcesCollection.empty().add(ResourceType.wood, 900).add(ResourceType.stone, 900).add(ResourceType.iron, 900)));
+    expect(find.textContaining('for a new capital: 500'), findsOneWidget);
+  });
+
   group('the preview of a capture', () {
     test('names the capital, and the city that brings the own one home', () {
       final before = start();
@@ -93,18 +134,34 @@ void main() {
     });
   });
 
-  test('the end of the game says why, and looks at the old capital', () {
-    var s = start();
-    // The only other city is gone, so that the countdown ends the game for the player.
-    s = s.copyWith(buildings: [s.buildings[0], s.buildings[2], s.buildings[3]], units: const []);
-    s = taken(s, 0, 'ai_player');
-    expect(endPosition(s, 'player'), const Position(x: 4, y: 4));
-    s = TurnService.finishRound(s);
-    expect(s.isEliminated('player'), isTrue);
-    final end = GameEndData.of(s);
-    expect(end.victory, isFalse);
-    expect(end.why, contains('kept your capital'));
-    expect(endPosition(s, 'player'), const Position(x: 4, y: 4));
+  group('the end of the game', () {
+    GameState rounds(GameState s, int n) {
+      for (var i = 0; i < n; i++) {
+        s = TurnService.finishRound(s);
+      }
+      return s;
+    }
+
+    test('says that the capital was kept when the countdown ran out, and looks at it', () {
+      var s = taken(start(), 0, 'ai_player');
+      expect(endPosition(s, 'player'), const Position(x: 4, y: 4));
+      s = rounds(s, 15);
+      expect(s.isEliminated('player'), isFalse);
+      s = rounds(s, 1);
+      expect(s.isEliminated('player'), isTrue);
+      final end = GameEndData.of(s);
+      expect(end.victory, isFalse);
+      expect(end.why, contains('kept your capital'));
+      expect(endPosition(s, 'player'), const Position(x: 4, y: 4));
+    });
+
+    test('does not say so of a player with nothing left, out at once', () {
+      var s = start();
+      s = s.copyWith(buildings: [s.buildings[0], s.buildings[2], s.buildings[3]], units: const []);
+      s = rounds(taken(s, 0, 'ai_player'), 1);
+      expect(s.isEliminated('player'), isTrue);
+      expect(GameEndData.of(s).why, isNot(contains('kept your capital')));
+    });
   });
 
   group('the news of the round', () {

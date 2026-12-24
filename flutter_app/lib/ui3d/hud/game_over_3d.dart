@@ -53,7 +53,8 @@ class GameOverText {
   /// only theirs.
   static String? realmFell(GameState state, [String? player]) {
     for (final n in state.events.capitalNews.reversed) {
-      if (n.kind != CapitalNewsKind.fell || n.round < state.turn - 1) continue;
+      // Only a countdown that ran out: a realm with nothing left was wiped out, not outlasted.
+      if (n.kind != CapitalNewsKind.fell || n.round < state.turn - 1 || n.round < n.lastRound) continue;
       if (player != null ? n.loser != player : !state.playerManager.isHumanPlayer(n.loser)) continue;
       return tr('gameEnd:capitalFell',
           args: {'holder': state.playerManager.getPlayer(n.holder)?.name ?? n.holder, 'turn': state.turn});

@@ -1,6 +1,7 @@
 import 'capital_module.dart';
 import '../combat_session.dart';
 import '../../commands/game_command.dart';
+import '../../rules/capital_rules.dart';
 import '../../rules/event_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
@@ -167,7 +168,7 @@ class RuleBasedAgent implements PlayerAgent {
     // All training, construction and building upgrades pass through the session,
     // including the modules which normally decide using only a food floor.
     final capitalReserve =
-        combat == null ? CapitalModule.reserve(session.state, session.playerId) : const <ResourceType, int>{};
+        combat == null ? CapitalRules.reserve(session.state, session.playerId) : const <ResourceType, int>{};
     if (combat == null &&
         (capitalReserve.isNotEmpty || AiPlan.agiReserve(AiView(session.state, session.playerId), effective).isNotEmpty)) {
       var reported = false;
