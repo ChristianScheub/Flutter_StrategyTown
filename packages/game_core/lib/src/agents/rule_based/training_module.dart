@@ -24,6 +24,7 @@ import 'fortify_module.dart';
 import 'idle_army.dart';
 import 'event_response.dart';
 import 'farm_work.dart';
+import '../../models/same_sort.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
 /// the safest, least built-up city; soldiers from a barracks.
@@ -276,7 +277,7 @@ class TrainingModule {
         options[t] = facts.strength;
       }
     }
-    final byStrength = options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!));
+    final byStrength = options.keys.toList()..sortSame((a, b) => options[b]!.compareTo(options[a]!));
     // The arsenal concept (stage 1, 6.5): the picker orders the candidates of this class by how well they meet the enemy army that
     // is in sight; at `ArsenalSkill.none` (Very easy and Easy) it returns the list as it is, strongest first, as before.
     return CounterPicker.rankLand(v, plan.profile, byStrength,

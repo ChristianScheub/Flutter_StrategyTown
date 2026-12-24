@@ -258,12 +258,18 @@ class SaveGameService {
   /// tried once more. True if the game was saved.
   static Future<bool> autoSave(GameState gameState) async {
     const name = autoSaveName;
-    var ok = await saveGame(gameState, name: name);
-    if (!ok) {
-      await _pruneAutoSaves(keep: 1);
+    var ok = false;
+    try {
       ok = await saveGame(gameState, name: name);
+      if (!ok) {
+        await _pruneAutoSaves(keep: 1);
+        ok = await saveGame(gameState, name: name);
+      }
+      if (ok) await _pruneAutoSaves(keep: autoSavesKept);
+    } catch (e) {
+      // The list of saves cannot be read or written. Whoever saves on the way out must get an answer, not an error.
+      debugPrint('Error autosaving: $e');
     }
-    if (ok) await _pruneAutoSaves(keep: autoSavesKept);
     return ok;
   }
 

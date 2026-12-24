@@ -3,7 +3,7 @@ import 'dart:ui' show Offset;
 import 'package:game_core/game_core.dart';
 
 /// Lets the screen move the map that is on the screen.
-class GameMapController {
+class GameMapController extends MapJumpTarget {
   void Function(Position)? jumpToPosition;
 
   /// Flies there and zooms (zoom as for [setZoom]), with the tile [lift] screen pixels above the middle; without a
@@ -15,6 +15,9 @@ class GameMapController {
 
   /// Where a tile is on the screen (its middle, on the ground), or null when the map cannot say.
   Offset? Function(Position)? screenOf;
+
+  /// Moves the view so that the selected unit and [Position] do not lie under a panel (null: the map cannot).
+  void Function(Position target)? keepClear;
 
   /// Moves the view by a screen distance, as a drag by that distance would.
   void Function(Offset)? panBy;

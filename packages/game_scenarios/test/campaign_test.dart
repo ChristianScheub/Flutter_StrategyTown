@@ -21,8 +21,8 @@ void main() {
   });
 
   // A farm is built on wheat only: every mission offers the player a field for one, free, not on a city's tiles or
-  // foreign land, near a city or settler of the player and walkable from it. "The Right Weapon" and the missions whose
-  // army is fixed (no farmer can be trained) have no economy.
+  // foreign land, near a city or settler of the player and walkable from it. "The Right Weapon" and the battles
+  // without a city or settler have no economy.
   test('every mission with an economy offers the player a field for a farm', () {
     for (final m in Campaign.missions) {
       final state = startOf(m);
@@ -33,8 +33,8 @@ void main() {
         for (final u in state.units)
           if (u.ownerID == me && u.type == UnitType.settler) u.position,
       ];
-      if (m.id == 'foundations_04' || m.objectives!.locks.units.contains(UnitType.farmer)) {
-        if (m.id == 'foundations_04') expect(homes, isEmpty);
+      if (homes.isEmpty) {
+        expect(const ['foundations_04', 'caesar_11', 'caesar_17', 'caesar_18'], contains(m.id));
         continue;
       }
       final farmer = UnitFactory.createUnit(UnitType.farmer, homes.first, ownerID: me);
@@ -83,6 +83,14 @@ void main() {
       state = TurnService.finishRound(orchestrator.runAiPlayers(state));
     }
     expect(state.scenario!.objectives!.verdict?.won ?? false, isFalse);
+  });
+
+  test('a Caesar battle with a city lets the player recruit more men', () {
+    final state = startOf(Campaign.byId('caesar_12')!);
+    final city = state.buildings
+        .firstWhere((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.cityCenter);
+    final result = executeCommand(state, TrainUnit(ScenarioStart.humanId, city.id, UnitType.farmer));
+    expect(result.ok, isTrue, reason: '${result.error}');
   });
 
   test('the closed ring of Alesia lets nobody out to the west', () {

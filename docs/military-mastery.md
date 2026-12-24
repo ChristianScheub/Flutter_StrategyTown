@@ -122,7 +122,9 @@ has your mastery).
    unless no technology can be started at all (tree finished or waiting for an era): then all may. The line is
    the one with the highest `units / (level + 1)` (lines take turns, weighted by their units); a line without
    units is never bought, fortification takes part from **4 towers and fortresses**; levels of the tail are
-   bought like the others (no era cap). It pays only with **1.5 times** the price in stock plus the usual
+   bought like the others (no era cap). **Exception:** Hard and Very hard (ambition from 0.8) in a game with
+   research victory buy none in era VI while a technology is open (even if it cannot be paid yet): the universities race to the
+   victory research. It pays only with **1.5 times** the price in stock plus the usual
    reserve and the plan's spending check, so training and building go on.
 3. The strength estimates of the computer players include mastery: `AiView.powerOf(state, unit)` = raw
    strength with the attack of the line's mastery (technologies are not in it, as before), used for

@@ -71,7 +71,7 @@ Checked in the code on 2026-12-20 (paths relative to `packages/game_core/lib/src
 | Region layer | `packages/game_world/lib/src/maps/europe/` | Raster of regions (tile to region), region table, start sites (capital, ordered sites, spares). `FactionTerritory` maps a region to its faction (several regions per faction in the Middle Ages). |
 | Start order | `docs/concept/scenario_engine/ConceptScenarioEngine.md` (6.6) | The order of the start steps is load-bearing: it shifts ids and the `GameRng` misc stream, and is pinned by tests. |
 | Relations at start | `models/game/diplomacy.dart`, scenario `alliances`, `wars` | Everybody starts at peace unless the scenario sets alliances and wars. |
-| Producer yield | `models/buildings/farm.dart`, `lumber_camp.dart`, `mine.dart`, `rules/economy_rules.dart` | A farm yields 10 food, a lumber camp 12 wood, a mine 8 stone (3 iron on an iron mine) per round at level 1. Yield x1.4 per level up to level 7, x1.2 after. Income is automatic every round. The factories take `productionValues`. |
+| Producer yield | `models/buildings/farm.dart`, `lumber_camp.dart`, `mine.dart`, `rules/economy_rules.dart` | A farm yields 10 food, a lumber camp 12 wood, a mine 8 stone and 3 iron (on an iron deposit 8 iron and 3 stone) per round at level 1. Yield x1.4 per level up to level 7, x1.2 after. Income is automatic every round. The factories take `productionValues`. |
 | Placement | `models/map/tile.dart` | A farm stands on grass, a lumber camp on forest, a mine on a stone or iron tile. Forests and resources come from the game seed, the raster only knows land, water and mountain ranges. |
 
 ### 2.2 Problem

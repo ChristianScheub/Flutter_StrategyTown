@@ -56,7 +56,7 @@ class ArchitectSites {
         (front != null ? p.manhattanDistance(front) : p.manhattanDistance(city.position)) +
         (!outsideType && !core.contains(p) ? 1000 : 0);
     final gains = {if (fort) for (final p in out) p: TerritoryRules.neutralGain(state, type, p)};
-    out.sort((a, b) {
+    out.sortSame((a, b) {
       final c = key(a).compareTo(key(b));
       if (fort && (front == null || c == 0)) {
         final gain = gains[b]!.compareTo(gains[a]!);

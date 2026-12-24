@@ -22,6 +22,7 @@ import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'farm_work.dart';
 import 'idle_army.dart';
+import '../../models/same_sort.dart';
 
 /// What the AI is mainly trying to do this turn. Economy upkeep happens in
 /// every phase; the phase decides what extra effort goes where.
@@ -595,7 +596,7 @@ class AiPlan {
   static List<Building> researchSites(AiView v, String owner, Position from) {
     final sites = v.enemyBuildings.where((b) => b.ownerID == owner &&
         (b.type == BuildingType.library || b.type == BuildingType.university)).toList();
-    sites.sort((a, b) {
+    sites.sortSame((a, b) {
       final cost = a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from));
       return cost == 0 ? a.id.compareTo(b.id) : cost;
     });
@@ -819,7 +820,7 @@ class AiPlan {
     final others = [
       for (final b in v.enemyBuildingsOf(owner))
         if (b.type != BuildingType.cityCenter) b.position,
-    ]..sort((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
+    ]..sortSame((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
     final near = others.take(landReachOthers).toList();
     final reach = landReachable(v, from, near);
     mem.landOtherTurn = v.turn;

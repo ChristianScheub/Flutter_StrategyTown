@@ -369,7 +369,7 @@ class AutoHarvestService {
     if (candidates.isEmpty) return (position: null, threatened: threatened, full: full);
     // A unit keeps the tile it chose as long as it is still good.
     if (keptOk != null) return (position: keptOk, threatened: false, full: false);
-    candidates.sort((a, b) {
+    candidates.sortSame((a, b) {
       final byScore = a.$1.compareTo(b.$1);
       if (byScore != 0) return byScore;
       final byY = a.$2.compareTo(b.$2);

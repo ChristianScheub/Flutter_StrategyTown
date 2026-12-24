@@ -13,6 +13,7 @@ import '../models/map/position.dart';
 import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
+import '../models/same_sort.dart';
 
 /// The land of the cities: every city owns the tiles of its core (its
 /// "city tiles"), and around the core lies its countryside.
@@ -40,7 +41,7 @@ class CityArea {
   final Map<int, int> _owner;
   final List<List<Position>> _cores;
   final List<int> _sites;
-  final List<String> _names;
+  final _CityNames _names;
 
   /// The list of buildings this area is for, and the places of the [cities] in it: an entry of a later list that is the very
   /// object at its place here need not be asked what it is (see [_reuse]).
@@ -322,7 +323,7 @@ class CityArea {
             }
           }
         }
-        extra.sort((a, b) {
+        extra.sortSame((a, b) {
           final d = a.manhattanDistance(c.position).compareTo(b.manhattanDistance(c.position));
           if (d != 0) return d;
           return a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
@@ -368,7 +369,7 @@ class CityArea {
       }
       sites.add(n);
     }
-    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _nameAll(cities, state.regionLayer), state.buildings, at);
+    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _CityNames(cities, state.regionLayer), state.buildings, at);
   }
 
   // ---- questions -------------------------------------------------------------
@@ -418,7 +419,7 @@ class CityArea {
   /// The name of [cityId] (fixed by its position).
   String nameOf(String cityId) {
     final i = _indexOf(cityId);
-    return i < 0 ? 'City' : _names[i];
+    return i < 0 ? 'City' : _names.all[i];
   }
 
   /// Whether [p] is a city tile at the edge of its core: a tile next to it
@@ -621,7 +622,7 @@ class CityArea {
         if (d <= _siteReach) pairs.add((d, i, j));
       }
     }
-    pairs.sort((a, b) {
+    pairs.sortSame((a, b) {
       if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
       return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
     });
@@ -684,4 +685,15 @@ class CityArea {
     }
     return List.unmodifiable(out);
   }
+}
+
+/// The names of the cities of one land, worked out when the first of them is asked: a game being set up founds hundreds
+/// of cities, each making a new area, and nobody asks for names in between. Areas taken over from one another share it.
+class _CityNames {
+  _CityNames(this.cities, this.layer);
+
+  final List<CityCenter> cities;
+  final RegionLayer? layer;
+
+  late final List<String> all = CityArea._nameAll(cities, layer);
 }

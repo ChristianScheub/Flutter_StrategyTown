@@ -39,6 +39,7 @@ import 'ruin_module.dart';
 import 'siege_module.dart';
 import 'trade_module.dart';
 import 'training_module.dart';
+import '../../models/same_sort.dart';
 
 /// The built-in AI. It plays by the same rules and commands as a human.
 ///
@@ -297,7 +298,7 @@ class RuleBasedAgent implements PlayerAgent {
     final candidates = v.myBuildings
         .where((b) => types.contains(b.type) && b.level < 3)
         .toList()
-      ..sort((a, b) => a.level != b.level
+      ..sortSame((a, b) => a.level != b.level
           ? a.level.compareTo(b.level)
           : types.indexOf(a.type).compareTo(types.indexOf(b.type)));
     var upgraded = 0;

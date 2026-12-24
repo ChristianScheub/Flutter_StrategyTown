@@ -328,7 +328,7 @@ class AutoTravelService {
     final plan = planUnit(SendBuild.rested(state, unit), unit.ownerID, unit.id, order, routes: routes);
     if (plan.steps.isNotEmpty || !plan.notices.any((n) => n.kind == AutoNoticeKind.enemyNear)) return null;
     final enemies = AutoHarvestService.enemiesOf(state, unit.ownerID);
-    enemies.sort((a, b) =>
+    enemies.sortSame((a, b) =>
         a.position.manhattanDistance(unit.position).compareTo(b.position.manhattanDistance(unit.position)));
     return enemies.firstOrNull;
   }

@@ -250,3 +250,4 @@ Phone 390x800; the `-full` pictures are tall to show the whole list.
 | `15`, `16` | Phone held sideways |
 | `17`–`19` | Text size 1.3, also at 360 wide |
 | `20`–`22` | A new era with what it brings, the list after it, "Choose next research" in the round report |
+| `23`–`27` | Branches in an open and a locked era with safe areas: upright, sideways, and at 360 × 640 with text size 1.3 |

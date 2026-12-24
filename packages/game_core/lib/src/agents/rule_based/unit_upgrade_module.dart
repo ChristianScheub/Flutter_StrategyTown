@@ -9,6 +9,7 @@ import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// Spend the surplus after recruitment. A galley keeps its ferry role.
 class UnitUpgradeModule {
@@ -28,7 +29,7 @@ class UnitUpgradeModule {
     final candidates = state.units.where((u) => u.ownerID == me && u.spec.successor != null &&
         u.spec.capacity <= UnitSpecs.of(u.spec.successor!).capacity &&
         UnitUpgradeRules.canUpgrade(state, me, u.id)).toList()
-      ..sort((a, b) {
+      ..sortSame((a, b) {
         final rank = VeteranRules.rankOf(b).index.compareTo(VeteranRules.rankOf(a).index);
         if (rank != 0) return rank;
         final gain = _gain(b).compareTo(_gain(a));

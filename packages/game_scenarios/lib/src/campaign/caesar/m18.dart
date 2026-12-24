@@ -47,7 +47,7 @@ final avaricum = mission(
     player([
       legion(3, 9), legion(3, 10), legion(3, 11), legion(3, 12), legion(4, 9), legion(4, 10), legion(4, 11), legion(4, 12),
       legion(5, 10), legion(5, 11), bowman(2, 10), bowman(2, 11), bowman(2, 12), unit(UnitType.commander, 3, 8),
-    ], stock: stock(wood: 200, stone: 100, iron: 200, food: 1800)),
+    ], stock: stock(wood: 200, stone: 100, iron: 200, food: 3200)),
     scripted('town', 'Avaricum', SeatRole.guard, [
       city(16, 11, level: 3), wall(14, 8), wall(15, 8), wall(17, 8), wall(18, 8), wall(12, 10), wall(12, 11), wall(12, 12),
       wall(14, 14), wall(15, 14), wall(16, 14), wall(17, 14), wall(18, 14), wall(20, 10), wall(20, 12),
@@ -66,16 +66,16 @@ final avaricum = mission(
         ])]))),
       ], triggers: [
         // A sally every third round, by turns from the north and the east gate, while that gate's tower stands.
-        for (var i = 0; i < 11; i++) _sally(i),
+        for (var i = 0; i < 23; i++) _sally(i),
       ]),
     ],
     defeat: const [Not(Units(min: 3))],
-    roundLimit: 35,
+    roundLimit: 70,
     stars: const [
       Goal('few', LostAtMost(4, units: {UnitType.legionary, UnitType.archer, UnitType.commander})),
       Goal('gate', AnyOf([Not(HeldPlace(16, 8, side: 'town')), Not(HeldPlace(20, 11, side: 'town'))])),
     ],
-    locks: noRecruits,
+    locks: antiquity,
     hints: const [Hint('grain', Not(RoundReached(8)))],
   ),
 );

@@ -42,15 +42,19 @@ class SettingsService {
   /// A scenario keeps its own, so it never changes what the free game remembers; on a first visit, or when what was stored
   /// cannot be read, it is the scenario's preset and default faction. What the scenario fixes is enforced on what was stored.
   static Future<SetupChoice> loadSetup(Scenario scenario) async {
-    final fresh = SetupChoice(scenario.setup.preset, scenario.defaultFaction);
+    return await savedSetup(scenario) ?? SetupChoice(scenario.setup.preset, scenario.defaultFaction);
+  }
+
+  /// What was remembered for [scenario]; null when no game of it was started yet, or what was stored cannot be read.
+  static Future<SetupChoice?> savedSetup(Scenario scenario) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_setupKey(scenario));
-    if (raw == null) return fresh;
+    if (raw == null) return null;
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
       return SetupChoice(scenario.setup.enforce(GameSetup.fromJson(json)), json['faction'] as String? ?? scenario.defaultFaction);
     } catch (_) {
-      return fresh;
+      return null;
     }
   }
 

@@ -21,7 +21,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'tool/sdk_versions.env', 'analysis_options.yaml', '.github/workflows/**']
+    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'tool/check.sh', 'tool/sdk_versions.env', 'analysis_options.yaml', '.github/workflows/**']
 
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
           code=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
-            grep -qE '^(packages/|flutter_app/|backend_service/|tool/arch/|tool/sdk_versions\.env|analysis_options\.yaml|\.github/workflows/)' \
+            grep -qE '^(packages/|flutter_app/|backend_service/|tool/arch/|tool/check\.sh|tool/sdk_versions\.env|analysis_options\.yaml|\.github/workflows/)' \
               <<<"$files" || code=false
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
@@ -75,6 +75,11 @@ jobs:
       - name: Tests
         working-directory: packages/game_core
         run: dart test
+      # Compiled to JavaScript numbers behave differently (a shifted negative number comes out unsigned): the looks that skip
+      # parts of the map are run that way too.
+      - name: Tests that also run as JavaScript
+        working-directory: packages/game_core
+        run: dart test -p node test/fog_culling_test.dart test/fog_of_war_test.dart test/same_sort_test.dart
 
   game-world:
     needs: changes

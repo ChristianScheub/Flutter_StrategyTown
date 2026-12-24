@@ -5,19 +5,17 @@ import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
 import 'package:game_core/src/models/engine_log.dart';
+import '../../models/same_sort.dart';
 
-// Create a controller typedef to avoid dependencies on app code
-typedef JumpToPositionCallback = void Function(Position position);
-
-// GameMapController interface
-class GameMapController {
-  final JumpToPositionCallback? jumpToPosition;
-  
-  GameMapController({this.jumpToPosition});
+/// What the engine can ask of the map on the screen. The UI's map controller extends it and is put into
+/// [mapJumpTargetProvider]; this is the only place the map is held.
+class MapJumpTarget {
+  /// Brings a tile into free view (null: no map on the screen).
+  void Function(Position position)? show;
 }
 
-// Provider to access the controller
-final gameMapControllerProvider = StateProvider<GameMapController?>((ref) => null);
+/// The map on the screen, set by the screen that shows it.
+final mapJumpTargetProvider = StateProvider<MapJumpTarget?>((ref) => null);
 
 class CameraService extends BaseGameService {
   final Ref _ref;
@@ -93,7 +91,7 @@ class CameraService extends BaseGameService {
         .where((b) => b.type == BuildingType.cityCenter && b.ownerID != state.currentPlayerId)
         .toList();
     if (enemyCities.isEmpty) return;
-    enemyCities.sort((a, b) =>
+    enemyCities.sortSame((a, b) =>
         a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from)));
     final target = enemyCities.first.position;
     moveCamera(target);
@@ -106,12 +104,11 @@ class CameraService extends BaseGameService {
   void _selectUnit(String unitId) => setSelection(Selection.none.withUnit(unitId));
 
   void _jumpCameraToPosition(Position position) {
-    final controller = _ref.read(gameMapControllerProvider);
-    final jump = controller?.jumpToPosition;
-    if (jump != null) {
-      jump(position);
+    final show = _ref.read(mapJumpTargetProvider)?.show;
+    if (show != null) {
+      show(position);
     } else {
-      engineLog('GameMap controller not initialized or jumpToPosition is null');
+      engineLog('No map on the screen to jump to $position');
     }
   }
 }

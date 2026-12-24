@@ -497,3 +497,38 @@ accepted commands were logged and replayed without any computer logic (checksums
   asked for more: three sessions on speed (work computed and thrown away; what grows too fast late and the slowest
   turns; the whole flow a player waits for) and one on the computer players as opponents (all levels, use of every
   mechanic, proven better before a merge).
+- **15:50** Merged: PR 687 (map borders on the hills are kept between frames; scrolling and zooming far out late in a
+  game, UI thread per frame about 32 -> 19 ms on the VM, same pixels). In review: PR 688 (new game and load shorter).
+  Waits by hand, late Europe game, VM, one run: end of turn 1.6-2.3 s, save 1.3-2.3 s, new game 1.15 s, load 0.85 s.
+  Growth: from rounds 31-50 to 111-130 the military turns grow far faster than the number of units (about 8 times at
+  twice the units, one seed). Computer players: several mechanics are used by no level in the first trial games
+  (upgrades, hacking, mines, submarines, carriers among them); work on it has begun.
+- **16:50** Merged: PR 688 (a new game and a load wait less: set-up about 550 -> 375 ms, first picture 150-300 ms
+  sooner; VM). In review: PR 691 (saves in files instead of the preferences: saving a late game with its recording
+  about 2 s instead of 8-15 s on the Linux VM; it moves the saved games, so it is checked for data loss first). Computer
+  players: PR 690 (a rich hard computer trains its strongest units) shows more cities and larger armies but not more
+  wins (61 against 63 in 62 paired games); it waits for a clean measurement and the step very hard against hard.
+- **17:46** Merged: PR 693 (computer players skip searches whose result was thrown away, about 2 % in rounds 81-130,
+  games identical), PR 694 (index of the buildings regrouped less often; one outlier turn about 400 -> 150 ms, whole
+  run unchanged), PR 695 (a save no longer re-packs the packed pieces of the recording: 1.4 s -> 85 ms at 61 MB of
+  recording; VM). In review: PR 691 (the four data-loss gaps of the first review are closed; one rare case where
+  "main menu" would do nothing is being fixed). Now looked at: what the app does around the computer turns in auto
+  pilot, fog of war on and other maps, the rest of the flow, and the computer players (PR 690 still being measured).
+- **18:46** Merged: PR 690 (computers on hard and very hard with full stores field stronger armies, about +33 %; wins
+  not clearly more), PR 691 (saves in files on phones: saving a late game about 2 s instead of 8-15 s on the Linux VM;
+  Android and iOS builds on main green), PR 698 (fog of war: Europe 2020 computer turns 20-30 % less time on the VM; a
+  web-only bug found in review was fixed first). In review: PR 699 (late load about half; a damaged recording must not
+  swallow later turns). Found: the web build sorts equal entries differently from the phones, so the computers play
+  another game there (fix being tried). Result-identical gains in the app itself are used up; now tried: fewer
+  decisions per computer turn without playing weaker, and less garbage from the list copies.
+- **20:12** Merged: PR 699 (a late game loads in about 0.5 s instead of 0.8-1.3 s; VM), PR 701 (the web build now
+  sorts equal entries as the phones do, so the computers play the same game there). The list copies per command
+  cannot be removed with identical results (measured: 6-11 % at most, no safe way; items 22, 48, 95). In work: fewer
+  diplomacy and military computations per computer turn without playing weaker, app start, and the computer players
+  (PR 706: hard and very hard race for the research victory in era VI, in review).
+- **21:46** Merged since the last entry: PR 710 (a marching stack no longer rebuilds the owner sets, about 1 % late,
+  same games), PR 715 (a large map opens about 0.1 s sooner; the mini map's land appears a moment later, agreed by the
+  UX session), PR 706 (hard and very hard race for the research victory in era VI: wins 88 against 69), PR 717 (notes
+  on computer-player levers measured and dropped). Military: no behaviour change found that is faster and as strong.
+  In work: fewer diplomacy computations (no fog only), harvesting when the stores are full, the cost of one attack or
+  move command, and the computer players' early game.

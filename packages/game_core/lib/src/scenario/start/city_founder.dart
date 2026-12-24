@@ -5,6 +5,7 @@ import '../../models/units/unit_factory.dart';
 import '../../rules/build_rules.dart';
 import 'package:game_world/game_world.dart' show RegionSite;
 import '../faction.dart';
+import '../../models/same_sort.dart';
 
 /// Founds the start cities of a faction on the land that is its own (moved from the Europe start, unchanged).
 abstract final class CityFounder {
@@ -21,7 +22,7 @@ abstract final class CityFounder {
         for (var dx = -capitalReach; dx <= capitalReach; dx++)
           if (dx.abs() + dy.abs() <= capitalReach) (dx, dy),
     ];
-    all.sort((a, b) {
+    all.sortSame((a, b) {
       final d = (a.$1.abs() + a.$2.abs()).compareTo(b.$1.abs() + b.$2.abs());
       return d != 0 ? d : (a.$2 * 64 + a.$1).compareTo(b.$2 * 64 + b.$1);
     });
