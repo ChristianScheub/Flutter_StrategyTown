@@ -48,6 +48,9 @@ import '../../l10n/engine_texts.dart';
 /// and scrolls the rest itself, instead of being scrolled as a whole.
 mixin ScrollsItself on Widget {}
 
+/// A panel with rows of tools of its own: it may take a little more of the screen.
+mixin TallPanel on ScrollsItself {}
+
 class GameHud3D extends StatefulWidget {
   final GameState gameState;
   final ResolvedSelection selection;
@@ -61,6 +64,9 @@ class GameHud3D extends StatefulWidget {
 
   /// What can be done with the selection (the action panel of the game).
   final Widget actions;
+
+  /// [actions] is shown although nothing is selected (a blueprint that needs the player).
+  final bool pinned;
 
   /// The player is choosing a tile on the map: [actions] is the narrow bar that says so (shown with or without a
   /// selection), and the combat preview stays away.
@@ -182,6 +188,7 @@ class GameHud3D extends StatefulWidget {
     required this.map,
     this.moreMenu,
     required this.actions,
+    this.pinned = false,
     this.picking = false,
     this.verdictAt,
     required this.onEndTurn,
@@ -973,7 +980,7 @@ class _GameHud3DState extends State<GameHud3D> {
           key: const ValueKey('picking'),
           constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.45),
           child: widget.actions);
-    } else if (_hasSelection) {
+    } else if (_hasSelection || widget.pinned) {
       final unit = _sel.selectedUnit;
       final odds = _combatOdds;
       final shown = _openOdds;
@@ -1010,7 +1017,7 @@ class _GameHud3DState extends State<GameHud3D> {
                 : bar
                     ? size.height * 0.6
                     : widget.actions is ScrollsItself
-                        ? size.height * 0.46
+                        ? size.height * (widget.actions is TallPanel ? 0.53 : 0.46)
                         : size.height * 0.5),
         child: HudVerdict(
           chip: bar && odds.isNotEmpty ? (narrow) => chip(narrow)! : null,
