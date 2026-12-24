@@ -169,11 +169,7 @@ class AutoUpgradeResult {
     required this.cap,
   });
 
-  static String _name(BuildingType t, int n) => switch (t) {
-        BuildingType.farm => n == 1 ? 'farm' : 'farms',
-        BuildingType.mine => n == 1 ? 'mine' : 'mines',
-        _ => n == 1 ? 'lumber camp' : 'lumber camps',
-      };
+  static String _name(BuildingType t, int n) => inSentence(null, t.nameIn(null, count: n));
 
   /// One line for the round report: "Auto-upgrade: 3 mines to level 12, 2
   /// lumber camps to level 9", or why nothing happened. Null when there was

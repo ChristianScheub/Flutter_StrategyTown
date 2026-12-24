@@ -12,7 +12,7 @@ starting a measurement or an idea; most cheap ideas have already been tried.
 | [covert-module.md](covert-module.md) | what the computer players do with stealth units and detectors: the covert move at `advanced`, the destroyer wish and the research wishes from `basic` |
 | [open-questions.md](open-questions.md) | known issues and ideas not yet tried |
 | [log-combat.md](log-combat.md), [log-research.md](log-research.md) | running logs of the combat and research levers: lever, test, result, decision |
-| [../ai_levels.md](../ai_levels.md) | design of the ladder and the central dial file |
+| [../ai_levels.md](../ai_levels.md) | every level switch of `ai_levels.dart`: what it does and its value per level |
 
 ## Rules of the project
 

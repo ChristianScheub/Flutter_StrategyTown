@@ -29,7 +29,7 @@ class EraMoment {
   /// The moment of [me] standing in [era] in [state].
   static EraMoment of(GameState state, String me, int era) {
     final rows = [for (final r in EraView.standings(state, me)) if (r.id != me && r.seen) r];
-    String names(Iterable<EraStanding> r) => r.map((e) => e.name).join(' and ');
+    String names(Iterable<EraStanding> r) => r.map((e) => e.name).join(tr('common:listAnd'));
     final ahead = rows.where((r) => r.era! > era);
     final level = rows.where((r) => r.era! == era);
     final text = ahead.isNotEmpty

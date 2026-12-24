@@ -9,13 +9,22 @@ name: tests
 #                    byte-identical results (a refactoring must not move the game); four sets
 #                    (the default world, the classic generator, the options and, since the arsenal
 #                    concept, a late-era set that starts in era V and plays into era VI);
-#  - backend-service: the HTTP backend compiles against the engine (nothing else tests it).
+#  - backend-service: the HTTP backend compiles against the engine (nothing else tests it);
+#  - architecture:    the rules of the pure Dart packages (`tool/arch`): no Flutter, package and layer
+#                     boundaries, nothing nondeterministic in the engine, the barrels compile to JavaScript.
+# Every job that builds a package also runs `dart analyze` on it: errors fail everywhere, `game_scenarios` fails on
+# warnings too, and `game_world` (which has the recommended lints) on hints as well. The other packages still have
+# warnings; tighten them as they are cleaned up. The SDK is `stable`, not pinned: a new Dart release with a new
+# warning or hint can turn an analyze step red without any change of the code.
 on:
   pull_request:
-    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', '.github/workflows/**']
+    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'analysis_options.yaml', '.github/workflows/**']
   push:
     branches: [main]
-    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', '.github/workflows/**']
+    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'analysis_options.yaml', '.github/workflows/**']
+
+permissions:
+  contents: read
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -26,13 +35,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
           sdk: stable
       - name: Install dependencies
         working-directory: packages/game_core
         run: dart pub get
+      - name: Analyze
+        working-directory: packages/game_core
+        run: dart analyze --no-fatal-warnings
       - name: Tests
         working-directory: packages/game_core
         run: dart test
@@ -41,13 +53,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
           sdk: stable
       - name: Install dependencies
         working-directory: packages/game_world
         run: dart pub get
+      - name: Analyze
+        working-directory: packages/game_world
+        run: dart analyze --fatal-infos
       - name: Tests
         working-directory: packages/game_world
         run: dart test
@@ -56,13 +71,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
           sdk: stable
       - name: Install dependencies
         working-directory: packages/game_scenarios
         run: dart pub get
+      - name: Analyze
+        working-directory: packages/game_scenarios
+        run: dart analyze
       - name: Tests (the catalog smoke test)
         working-directory: packages/game_scenarios
         run: dart test
@@ -71,20 +89,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
       - name: Install dependencies
         working-directory: flutter_app
         run: flutter pub get
+      - name: Analyze
+        working-directory: flutter_app
+        run: dart analyze --no-fatal-warnings
       # The screenshot suites (tag `screenshots`) draw pictures for pull requests and load fonts from a
       # fixed path of one machine (`test/screenshots/shot_tools.dart`): they are run by
       # `tool/pr_screenshots.sh`, not here.
       - name: Tests
         working-directory: flutter_app
         run: flutter test --concurrency=2 --exclude-tags screenshots
+
+  architecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
+        with:
+          sdk: stable
+      - name: Install dependencies
+        working-directory: tool/arch
+        run: dart pub get
+      - name: Analyze
+        working-directory: tool/arch
+        run: dart analyze --fatal-infos
+      - name: Rules
+        working-directory: tool/arch
+        run: dart test
 
   determinism:
     # Only a pull request has a base to compare with.
@@ -94,10 +133,10 @@ jobs:
     # the time and stays; a set that brings the job near half of it is cut in turns before the limit is raised.
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: dart-lang/setup-dart@v1
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
           sdk: stable
       - name: Base against head
@@ -106,7 +145,7 @@ jobs:
       # request attaches them (section 16 of docs/concept/arsenal/ConceptArsenal.md). Uploaded when the check is red too.
       - name: Difference reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: determinism-diffs
           path: ${{ runner.temp }}/determinism_check/out/diff.*.txt
@@ -116,13 +155,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
           sdk: stable
       - name: Install dependencies
         working-directory: backend_service
         run: dart pub get
+      - name: Analyze
+        working-directory: backend_service
+        run: dart analyze --no-fatal-warnings
       - name: Compile the server
         working-directory: backend_service
         run: dart compile kernel bin/server.dart -o "${RUNNER_TEMP}/server.dill"

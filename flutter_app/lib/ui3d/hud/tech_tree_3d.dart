@@ -1248,7 +1248,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
               Icon(research.completed.contains(r.id) ? Icons.check_circle : Icons.radio_button_unchecked,
                   size: 18, color: research.completed.contains(r.id) ? HudStyle.gold : HudStyle.muted),
               const SizedBox(width: 8),
-              Expanded(child: Text(r.name, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(r.nameIn(context), style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600))),
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
