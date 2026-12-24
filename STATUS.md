@@ -1183,3 +1183,9 @@ App and engine; the computer opponents play as before.
 - **Never stuck** (only on this path): a way longer than twice the distance plus 10 is not chosen (the nearest sites are searched then), and one that grows past that by more than 10 tiles on the road (a border closed) is given up; a founding the game refuses (something unseen) gives that land up; after 3 rounds behind a standing enemy the settler looks elsewhere for 12 rounds. The distances shown are the length of the way. The computer player's moves in Full mode do not count as the player's.
 - Saved with the game (`settlers` in the areas' save: switch, settlers by hand, goals).
 - Not done: settlers do not take ships to land over the water (the computer players' sea lift is not used); a settler that already stands in an enemy's reach waits, it does not flee.
+
+## Rally point
+
+New units of a training building (city centre, barracks, fortress, harbour) walk to a point the player set and wait there.
+App only (`services/rally`, the order runner, `widgets/rally_ui.dart`); the engine and the computer players are unchanged.
+See [docs/rally-point.md](docs/rally-point.md). Left for later: following a troop, a point for aircraft.
