@@ -94,7 +94,7 @@ class StartFlow {
     if (latest == null || !context.mounted) return;
     final ok = await open(context, ref, latest['key'] as String);
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:saveNotLoaded'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SaveGameService.loadMessage(context.t('start:saveNotLoaded')))));
     }
   }
 
@@ -103,7 +103,7 @@ class StartFlow {
     if (key == null || !context.mounted) return;
     final ok = await open(context, ref, key);
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:saveNotLoaded'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SaveGameService.loadMessage(context.t('start:saveNotLoaded')))));
     }
   }
 }

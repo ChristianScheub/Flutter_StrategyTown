@@ -45,7 +45,7 @@ void main(List<String> args) {
     final c = ProviderContainer();
     try {
       GameRng.seed(seed);
-      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, distance: StartDistance.medium, worldStyle: WorldStyle.realistic);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, distance: StartDistance.medium);
       final notifier = c.read(gameStateProvider.notifier);
       final controller = c.read(gameControllerProvider);
       for (final id in c.read(gameStateProvider).playerManager.playerIds) {

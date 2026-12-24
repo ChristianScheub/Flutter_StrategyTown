@@ -155,8 +155,8 @@ class BuildRules {
   BuildRules._();
 
   /// Whether [position] has open water right next to it (up, down, left,
-  /// right): in the realistic world a sea or a lake, not a river of one or two
-  /// tiles (see `TileMap.isOpenWater`); in the classic world any water.
+  /// right): a sea or a lake, not a river of one or two tiles (see
+  /// `TileMap.isOpenWater`).
   static bool touchesWater(GameState state, Position position) {
     for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
       if (state.map.isOpenWater(position.x + d.$1, position.y + d.$2)) return true;

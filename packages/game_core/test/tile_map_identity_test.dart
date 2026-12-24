@@ -5,18 +5,15 @@ import 'package:test/test.dart';
 
 void main() {
   group('a generated map', () {
-    test('has no map id and no scenario, in any style', () {
-      for (final style in WorldStyle.values) {
-        final m = TileMap.generated(seed: 5, style: style);
-        expect(m.mapId, isNull);
-        expect(m.scenario, isNull);
-        expect(m.nationIndexAt(0, 0), -1);
-      }
+    test('has no map id and no scenario', () {
+      final m = TileMap.generated(seed: 5);
+      expect(m.mapId, isNull);
+      expect(m.scenario, isNull);
+      expect(m.nationIndexAt(0, 0), -1);
     });
 
     test('is the same map as the older constructor makes', () {
       expect(TileMap.generated(seed: 5), TileMap(seed: 5));
-      expect(TileMap.generated(seed: 5, style: WorldStyle.classic), TileMap(seed: 5, style: WorldStyle.classic));
       expect(TileMap.generated(seed: 5).toJson(), TileMap(seed: 5).toJson());
     });
 
@@ -59,7 +56,6 @@ void main() {
   group('pristine', () {
     for (final (name, make) in <(String, TileMap Function())>[
       ('a generated map', () => TileMap.generated(seed: 3)),
-      ('a classic map', () => TileMap.generated(seed: 3, style: WorldStyle.classic)),
       ('the Europe map', () => TileMap.fixed('europe', seed: 3)),
     ]) {
       test('keeps the identity and drops every change of play: $name', () {
@@ -69,7 +65,7 @@ void main() {
         final fresh = changed.pristine();
         expect(fresh, map);
         expect(fresh.changedTiles, isEmpty);
-        expect((fresh.seed, fresh.style, fresh.mapId), (map.seed, map.style, map.mapId));
+        expect((fresh.seed, fresh.mapId), (map.seed, map.mapId));
         expect(fresh.getTileAt(2, 2), map.getTileAt(2, 2));
       });
     }
