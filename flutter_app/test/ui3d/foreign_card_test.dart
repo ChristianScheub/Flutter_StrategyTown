@@ -240,6 +240,12 @@ void main() {
         ),
       ));
       expect(tester.takeException(), isNull);
+      // (my own selection says them under "Info")
+      final info = find.byKey(const ValueKey('info'));
+      if (info.evaluate().isNotEmpty) {
+        await tester.tap(info);
+        await tester.pump();
+      }
       expect(find.byKey(const ValueKey('stat-range')), findsOneWidget);
       expect(find.byKey(const ValueKey('stat-shots')), findsOneWidget);
       expect(find.text(' 1/round'), findsOneWidget);

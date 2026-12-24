@@ -5,6 +5,7 @@ import '../../l10n/app_texts.dart';
 import 'edge_fade.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
+import 'selection_bar.dart';
 import 'model_icon.dart';
 import '../../l10n/engine_texts.dart';
 
@@ -212,20 +213,23 @@ class _Chip extends StatelessWidget {
 }
 
 /// The panel with the strip over it; only the panel scrolls.
-class PanelWithStrip extends StatelessWidget with ScrollsItself {
+class PanelWithStrip extends StatelessWidget with ScrollsItself, TakesVerdict {
   final Widget strip;
   final Widget panel;
 
   const PanelWithStrip({super.key, required this.strip, required this.panel});
 
   @override
+  bool get takesVerdict => switch (panel) { final TakesVerdict p => p.takesVerdict, _ => false };
+
+  @override
   Widget build(BuildContext context) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          strip,
-          const SizedBox(height: 8),
-          Flexible(child: SingleChildScrollView(child: panel)),
+          // (with the card of an attack open there is no height for the chips)
+          if (!(HudVerdict.of(context)?.open ?? false)) ...[strip, const SizedBox(height: 4)],
+          Flexible(child: panel is ScrollsItself ? panel : SingleChildScrollView(child: panel)),
         ],
       );
 }

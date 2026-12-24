@@ -280,6 +280,16 @@ class CombatRules {
       _otherIndex = index;
       return _askedIndex = otherIndex!;
     }
+    // A list with every building where one of the two had it takes that index over as it is. Only then is an index
+    // changed: changing the one of the older list first, while the newer one could have been taken over, made a caller
+    // that goes back and forth between an older state and the current one group all buildings at every turn of it.
+    final n = buildings.length;
+    if (last != null && last.length == n && _samePlaces(last, buildings)) return index!;
+    if (other != null && other.length == n && _samePlaces(other, buildings)) {
+      _otherList = last;
+      _otherIndex = index;
+      return _askedIndex = otherIndex!;
+    }
     if (last != null && index != null && _follow(last, index, buildings)) return index;
     if (other != null && otherIndex != null && _follow(other, otherIndex, buildings)) {
       _otherList = last;
@@ -297,15 +307,21 @@ class CombatRules {
   static _TileLists? _askedIndex, _otherIndex;
 
   /// Changes [index] (that of [from]) into that of [buildings] if that is
-  /// quick: a list whose buildings stand where those of [from] stood takes
-  /// the index over, one with a building more at the end (a building put up,
-  /// a what-if wall) or one taken away changes it in place.
+  /// quick: one with a building more at the end (a building put up, a what-if
+  /// wall), one whose last building stands elsewhere (the next what-if wall)
+  /// or one taken away changes it in place. (A list whose buildings
+  /// stand where those of [from] stood needs no change, see [_buildingsAt].)
   static bool _follow(List<Building> from, _TileLists index, List<Building> buildings) {
     final n = from.length;
-    if (buildings.length == n && _samePlaces(from, buildings)) return true;
     if (buildings.length == n + 1 && _samePrefix(from, buildings, n)) {
       final p = buildings[n].position;
       index.ensure(p.x, p.y).add(n);
+      return true;
+    }
+    if (buildings.length == n && n > 0 && _samePrefix(from, buildings, n - 1)) {
+      final was = from[n - 1].position, now = buildings[n - 1].position;
+      index.at(was.x, was.y)!.remove(n - 1);
+      index.ensure(now.x, now.y).add(n - 1);
       return true;
     }
     if (buildings.length + 1 == n) {
