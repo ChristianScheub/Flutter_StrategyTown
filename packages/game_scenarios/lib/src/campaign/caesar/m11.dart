@@ -38,7 +38,7 @@ final bibracte = mission(
   alliances: const [Alliance(['helvetii', 'blockade'])],
   objectives: Objectives(
     stages: const [
-      Stage('road', [Goal('camp', Units(types: {UnitType.farmer}, min: 3, area: Area(3, 1, 9, 5)))], triggers: [
+      Stage('road', [Goal('camp', Units(types: {UnitType.farmer}, min: 3, area: Area(6, 2, 8, 4)))], triggers: [
         Trigger('rear', Units(types: {UnitType.farmer}, area: Area(9, 9, 22, 13)), [
           Spawn('helvetii', [(UnitType.soldierTroop, 2, 10), (UnitType.soldierTroop, 2, 13)], tag: 'rear'),
         ]),

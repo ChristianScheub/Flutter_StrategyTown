@@ -742,7 +742,10 @@ Learned from playing and reviewing the first two chapters. Go through it for eve
 **The player knows what to do**
 - A place to reach is visible on the map: a building that fits the story (fortress, camp, town, harbour), not an
   invisible area.
-- Briefing or hint say where it is (direction) and why one has to go there.
+- Briefing or hint say where it is and why one has to go there.
+- No compass words (north, east ...): the map lies at an angle on the screen. Name what one sees ("beyond the
+  mountains", "over the ford", "the right post": map north is up right on screen, map east down right).
+- The goal area sits tightly around its building, so arriving means arriving there.
 - The text names things as the player sees them ("carts, your four farmers"), and says what loses the mission.
 - A hidden goal is fine only where searching is the task, and the text says so.
 
