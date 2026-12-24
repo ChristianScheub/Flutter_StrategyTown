@@ -34,7 +34,7 @@ final winterCamp = mission(
     player([
       legion(3, 9), legion(3, 10), legion(3, 11), legion(3, 12), legion(4, 9), legion(4, 10), legion(4, 11), legion(4, 12),
       bowman(2, 11), bowman(2, 12), unit(UnitType.rider, 5, 10), unit(UnitType.rider, 5, 11), unit(UnitType.commander, 3, 13),
-    ], stock: stock(wood: 200, stone: 100, iron: 200, food: 1200)),
+    ], stock: stock(wood: 200, stone: 100, iron: 200, food: 2600)),
     scripted('cicero', 'Cicero', SeatRole.guard, [
       city(25, 11, level: 3), wall(23, 9), wall(23, 10), wall(23, 11), wall(23, 12), wall(23, 13),
       wall(24, 9), wall(25, 9), wall(26, 9), wall(27, 9), wall(24, 13), wall(25, 13), wall(26, 13), wall(27, 13),
@@ -60,9 +60,9 @@ final winterCamp = mission(
       ]),
     ],
     defeat: const [Not(HeldPlace(25, 11, side: 'cicero'))],
-    roundLimit: 30,
+    roundLimit: 60,
     stars: const [Goal('walls', LostAtMost(3, buildings: {BuildingType.wall}, side: 'cicero')), Goal('fast', ByRound(20))],
-    locks: noRecruits,
+    locks: antiquity,
     hints: const [Hint('paths', Not(RoundReached(5)))],
   ),
 );

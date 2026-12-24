@@ -346,6 +346,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.needsCoast => _tr(context, 'actionCards:needsOpenWater'),
         ActionError.alreadyBuilt => _tr(context, 'actionCards:limitReached'),
         ActionError.notResearched => _tr(context, 'actionCards:researchNeeded'),
+        ActionError.missionLocked => _tr(context, 'actionCards:notInMission'),
         ActionError.noSpawnTile => _tr(context, 'actionCards:noFreeTile'),
         ActionError.nothingToRepair => _tr(context, 'actionCards:undamaged'),
         ActionError.repairedThisRound => _tr(context, 'actionCards:repairedThisRound'),

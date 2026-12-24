@@ -49,7 +49,7 @@ final brokenRealm = mission(
       Not(Buildings(BuildingType.cityCenter, min: 3)),
       AllOf([RoundReached(11), Not(FoodAtLeast(1))]),
     ],
-    roundLimit: 40,
+    roundLimit: 80,
     stars: [Goal('fed', Not(Happened(Counter.unitStarved))), Goal('fast', ByRound(35))],
     hints: [Hint('autopilot', Not(RoundReached(4))), Hint('food', Not(FoodBalanced()))],
   ),

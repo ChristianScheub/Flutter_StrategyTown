@@ -4182,6 +4182,7 @@
       "needsOpenWater": "Needs open water",
       "limitReached": "Limit reached",
       "researchNeeded": "Research needed",
+      "notInMission": "Not in this mission",
       "noFreeTile": "No free tile",
       "undamaged": "Undamaged",
       "repairedThisRound": "Repaired this round",
@@ -5862,7 +5863,7 @@
           "peaceful": "Never declare war"
         },
         "hint": {
-          "talk": "Gifts and trade calm a neighbour."
+          "talk": "Open Diplomacy: offer the Millers or the Traders an alliance and the Wolves peace, and look at their offers. An offer waits one round."
         }
       },
       "foundations_08": {
@@ -5921,8 +5922,8 @@
         "title": "Into the Unknown",
         "brief": "Three valleys, and Ariovistus camps in one of them. Nobody knows which. Send the riders ahead.",
         "goal": {
-          "find": "Find the camp of the Suebi",
-          "camp": "Destroy the camp guard",
+          "find": "Find the camp of the Suebi, then destroy it",
+          "camp": "Beat the warriors of the camp",
           "riders": "Lose no rider",
           "few": "Lose at most 3 other fighters"
         },
@@ -5982,7 +5983,7 @@
           "friend": "Make the hill tribe your ally"
         },
         "hint": {
-          "envoy": "Lead your commander to the hill village on the far right to make an ally; losing him loses the mission. British boats come in round 8."
+          "envoy": "Lead your commander to the hill village on the far right to make an ally; losing your last commander loses the mission. British boats come in round 8."
         }
       },
       "caesar_17": {
