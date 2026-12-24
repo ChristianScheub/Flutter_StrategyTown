@@ -40,6 +40,9 @@ class MapRenderInput {
 
   /// The name signs of the pieces of land (empty: none).
   final List<LandSign> landSigns;
+
+  /// The own borders shine in gold (the end of a game).
+  final bool goldBorders;
   final Position? focusTarget;
   final Set<Position>? attackTargets;
   final void Function(Position at, UnitType type)? onTroopTap;
@@ -64,6 +67,7 @@ class MapRenderInput {
     this.defense,
     this.cityZones,
     this.territory,
+    this.goldBorders = false,
     this.landTint = false,
     this.landNames = false,
     this.landSigns = const [],

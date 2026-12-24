@@ -6,6 +6,10 @@ import 'package:game_core/game_core.dart';
 class GameMapController {
   void Function(Position)? jumpToPosition;
 
+  /// Flies there and zooms (zoom as for [setZoom]), with the tile [lift] screen pixels above the middle; without a
+  /// [duration] the view is there at once. Only the 3D map has this.
+  void Function(Position, {required double zoom, double lift, Duration? duration})? flyToView;
+
   /// Sets the zoom (1 = default, smaller = further away).
   void Function(double)? setZoom;
 

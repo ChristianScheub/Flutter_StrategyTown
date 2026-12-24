@@ -13,6 +13,7 @@ import 'hud_nav.dart';
 import 'tech_tree_3d.dart';
 import 'hud_style.dart';
 import 'income_view.dart';
+import 'share_chart.dart';
 import 'weather_report.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
@@ -24,22 +25,25 @@ import '../../l10n/engine_sentences.dart';
 /// research and the timeline (share of every player over the rounds). On a
 /// wide screen the ranking stays on the left and the tabs sit beside it.
 class Stats3D extends ConsumerStatefulWidget {
-  const Stats3D({super.key, this.initialTab = StatsTab.overview, this.initialResource = ResourceType.wood});
+  const Stats3D({super.key, this.initialTab = StatsTab.overview, this.initialResource = ResourceType.wood, this.onLeave});
 
   final StatsTab initialTab;
 
   /// The resource the economy tab opens with.
   final ResourceType initialResource;
 
+  /// Opened from the end of a game: "‹" goes back there, "✕" leaves both (called after this window closed).
+  final VoidCallback? onLeave;
+
   static Future<void> show(BuildContext context,
-      {StatsTab tab = StatsTab.overview, ResourceType resource = ResourceType.wood}) {
+      {StatsTab tab = StatsTab.overview, ResourceType resource = ResourceType.wood, VoidCallback? onLeave}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.empire, child: Stats3D(initialTab: tab, initialResource: resource))),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.empire, child: Stats3D(initialTab: tab, initialResource: resource, onLeave: onLeave))),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
@@ -189,6 +193,13 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
       child: Row(children: [
+        if (widget.onLeave != null)
+          IconButton(
+            key: const ValueKey('stats-back'),
+            tooltip: context.t('common:back'),
+            icon: const Icon(Icons.chevron_left, color: HudStyle.text),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         const Icon(Icons.emoji_events_outlined, color: HudStyle.gold, size: 26),
         const SizedBox(width: 10),
         Expanded(
@@ -201,7 +212,10 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         IconButton(
           tooltip: context.t('common:close'),
           icon: const Icon(Icons.close, color: HudStyle.text),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            Navigator.of(context).pop();
+            widget.onLeave?.call();
+          },
         ),
       ]),
     );
@@ -1302,10 +1316,11 @@ class _Stats3DState extends ConsumerState<Stats3D> {
                 Semantics(
                   label: context.t('stats:shareSemantic', args: {'metric': _metricLabel(shown).toLowerCase()}),
                   child: CustomPaint(
-                    painter: _SharePainter(
+                    painter: SharePainter(
                       history: history,
                       ids: ids,
                       colors: {for (final id in ids) id: _color(id)},
+                      value: (p) => _metricOf(p, shown),
                       metric: shown,
                       own: _me,
                     ),
@@ -1375,73 +1390,3 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   }
 }
 
-/// Stacked shares of every player over the rounds (each round adds up to
-/// the full height); the own player is outlined.
-class _SharePainter extends CustomPainter {
-  _SharePainter({
-    required this.history,
-    required this.ids,
-    required this.colors,
-    required this.metric,
-    required this.own,
-  });
-
-  final List<RoundStats> history;
-  final List<String> ids;
-  final Map<String, Color> colors;
-  final TimelineMetric metric;
-  final String own;
-
-  int value(PlayerRoundStats p) => _Stats3DState._metricOf(p, metric);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final n = history.length;
-    if (n < 2 || size.width <= 0) return;
-    // Bottom edge of each player's band per round, from the top player down.
-    final tops = List.generate(ids.length + 1, (_) => List<double>.filled(n, 0));
-    for (var r = 0; r < n; r++) {
-      final players = history[r].players;
-      final total = players.values.fold(0, (a, p) => a + value(p));
-      var acc = 0.0;
-      for (var i = 0; i < ids.length; i++) {
-        tops[i][r] = acc;
-        final p = players[ids[i]];
-        if (total > 0 && p != null) acc += value(p) / total;
-      }
-      tops[ids.length][r] = total > 0 ? acc : 1;
-    }
-    double x(int r) => size.width * r / (n - 1);
-    for (var i = 0; i < ids.length; i++) {
-      final path = Path()..moveTo(x(0), tops[i][0] * size.height);
-      for (var r = 1; r < n; r++) {
-        path.lineTo(x(r), tops[i][r] * size.height);
-      }
-      for (var r = n - 1; r >= 0; r--) {
-        path.lineTo(x(r), tops[i + 1][r] * size.height);
-      }
-      path.close();
-      canvas.drawPath(path, Paint()..color = colors[ids[i]]!.withValues(alpha: ids[i] == own ? 0.95 : 0.78));
-      if (ids[i] == own) {
-        canvas.drawPath(
-            path,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.5
-              ..color = const Color(0xFFEFE8DA));
-      }
-    }
-    // Faint lines every quarter.
-    final grid = Paint()
-      ..color = const Color(0x33EFE8DA)
-      ..strokeWidth = 1;
-    for (var q = 1; q < 4; q++) {
-      final y = size.height * q / 4;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SharePainter old) =>
-      !identical(old.history, history) || old.metric != metric || old.own != own || old.ids.length != ids.length;
-}

@@ -3918,6 +3918,31 @@
       "weak": "Weak against",
       "entry": "{{role}} x{{factor}}"
     },
+    "gameEnd": {
+      "youWon": "You won",
+      "youWonTogether": "You won together",
+      "youLost": "You lost",
+      "missionWon": "Mission won",
+      "missionFailed": "Mission failed",
+      "tapToSkip": "Tap to skip",
+      "realm": "Your realm · 1 city",
+      "realm_plural": "Your realm · {{count}} cities",
+      "fightOn": "1 country fights on without you",
+      "fightOn_plural": "{{count}} countries fight on without you",
+      "outInRound": "You are out in round {{turn}}.",
+      "loaded": "Loaded game · ended in round {{turn}}",
+      "rounds": "Rounds",
+      "cities": "Cities",
+      "mostCities": "Most cities",
+      "destroyed": "Destroyed",
+      "lost": "Units lost",
+      "you": "You",
+      "shares": "Share of score · round {{from}} to {{to}}",
+      "lookAtMap": "Look at the map",
+      "notSavedTitle": "Start a new game?",
+      "notSaved": "This finished game is not saved automatically.",
+      "saveFirst": "Save first"
+    },
     "gameOver3d": {
       "statistics": "Statistics",
       "newGame": "New game"
@@ -4190,12 +4215,11 @@
       "defeat": "Defeat",
       "researchVictoryFor": "Research victory for {{names}}. AGI II was completed in round {{turn}}. Allies do not share the victory.",
       "victory": "Victory!",
-      "gameOver": "Game over",
       "allianceWon": "Your alliance is the last one standing. You won together in round {{turn}}.",
       "soloWon": "All opponents are eliminated. You won in round {{turn}}.",
       "takenOver": "{{names}} has taken over. You have no city and no settler left.",
       "takenOver_plural": "{{names}} have taken over. You have no city and no settler left.",
-      "noHumanLeft": "No human player is left in the game."
+      "noHumanLeft": "You are out in round {{turn}}."
     },
     "sendBuildText": {
       "grassland": "Grassland",
