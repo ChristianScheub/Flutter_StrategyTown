@@ -488,8 +488,10 @@ class AirModule {
   void airlift() {
     final v = AiView(s.state, s.playerId);
     _judgeDrop(v);
-    final aim = _airTarget(v);
-    for (final plane in v.unitsOf(UnitType.transportPlane)) {
+    final planes = v.unitsOf(UnitType.transportPlane).toList();
+    // Only a loaded plane asks where to drop: with none the search for a city is not made.
+    final aim = planes.any((p) => NavalRules.cargoOf(s.state, p.id).isNotEmpty) ? _airTarget(v) : null;
+    for (final plane in planes) {
       var p = _unit(plane.id);
       if (p == null || !p.canAct) continue;
       final cargo = NavalRules.cargoOf(s.state, p.id);
