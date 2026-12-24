@@ -87,7 +87,7 @@ void main() {
 
     test('a save stores the game and the recording as they were when it was asked for', () async {
       var recorded = long;
-      RecordingSave.textToSave = () => recorded;
+      RecordingSave.textToSave = () => [recorded];
       final expected = SaveCodec.pack(jsonEncode(game.toJson()));
       final saving = SaveGameService.saveGame(game, name: 'x');
       recorded = 'later';

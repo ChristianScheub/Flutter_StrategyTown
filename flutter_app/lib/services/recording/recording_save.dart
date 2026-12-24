@@ -13,8 +13,9 @@ class RecordingSave {
   /// Where the recording of the save [saveKey] is kept.
   static String keyFor(String saveKey) => '$keyPrefix$saveKey';
 
-  /// The whole recording of the game to save with it (set by the game screen).
-  static String Function()? textToSave;
+  /// The whole recording of the game to save with it, in pieces (see [RecordingCodec.encodeChunksInBackground];
+  /// set by the game screen).
+  static List<Object> Function()? textToSave;
 
   /// The parts of the recording of the game loaded last (an empty list for a
   /// save without any), until the game screen takes them over. None: no game
@@ -22,9 +23,9 @@ class RecordingSave {
   static List<String>? pending;
 
   /// The recording as it is now ([textToSave]), or null when it cannot be read.
-  static String? snapshot() {
+  static List<Object>? snapshot() {
     try {
-      return textToSave?.call() ?? '';
+      return textToSave?.call() ?? const [];
     } catch (e) {
       print('Error saving the recording: $e');
       return null;
@@ -33,14 +34,14 @@ class RecordingSave {
 
   /// Saves [text] (a [snapshot]) as the recording for [saveKey], whole, however long it is. False if there
   /// was one and it could not be kept.
-  static Future<bool> saveFor(SaveStore store, String saveKey, String? text) async {
+  static Future<bool> saveFor(SaveStore store, String saveKey, List<Object>? text) async {
     if (text == null) return false;
     try {
       if (text.isEmpty) {
         await store.remove(keyFor(saveKey));
         return true;
       }
-      await store.write(keyFor(saveKey), await RecordingCodec.encodeInBackground(text));
+      await store.write(keyFor(saveKey), await RecordingCodec.encodeChunksInBackground(text));
       return true;
     } catch (e) {
       print('Error saving the recording: $e');

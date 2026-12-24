@@ -431,7 +431,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void didChangeDependencies() {
     super.didChangeDependencies();
     SaveGameService.exploredToSave = _explored;
-    RecordingSave.textToSave = () => RecordingSession.text;
+    RecordingSave.textToSave = () => RecordingSession.chunks;
     SaveGameService.levelSummary = () {
       final notifier = ref.read(gameStateProvider.notifier);
       final state = ref.read(gameStateProvider);
@@ -681,8 +681,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       );
       return;
     }
-    final text = RecordingSession.text;
-    final kb = (text.length / 1024).round();
+    final kb = (RecordingSession.length / 1024).round();
     final parts = RecordingSession.parts;
     showDialog(
       context: _dialogContext,
@@ -697,7 +696,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         actions: [
           TextButton(
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: text));
+              await Clipboard.setData(ClipboardData(text: RecordingSession.text));
               if (dialogContext.mounted) Navigator.pop(dialogContext);
               if (mounted) {
                 ScaffoldMessenger.of(context)
@@ -2369,6 +2368,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         _showGameOver(next);
       }
       _trackExplored(previous, next);
+      // The rounds recorded so far are packed, so that a long game does not fill the memory with them.
+      if (previous != null && next.turn != previous.turn) unawaited(RecordingSession.pack());
       _trackRound(previous, next);
       _trackReport(previous, next);
       _trackEra(previous, next);
