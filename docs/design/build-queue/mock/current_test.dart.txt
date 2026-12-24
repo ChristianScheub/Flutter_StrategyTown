@@ -41,8 +41,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('planWalls')));
     await settle(tester, frames: 20);
     await shoot(tester, 'now-2-wallplanner', ratio: 2);
+    await tester.tap(find.byKey(const ValueKey('mode-ring')));
+    await settle(tester, frames: 20);
     await tester.tap(find.byKey(const ValueKey('startWallPlan')));
     await settle(tester, frames: 60);
+    ScaffoldMessenger.of(tester.element(find.byType(Scaffold).last)).clearSnackBars();
+    for (final m in tester.stateList<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))) {
+      m.clearSnackBars();
+    }
+    await settle(tester, frames: 15);
     await shoot(tester, 'now-3-wall-running', ratio: 2);
     c.read(gameControllerProvider).clearSelection();
     final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
