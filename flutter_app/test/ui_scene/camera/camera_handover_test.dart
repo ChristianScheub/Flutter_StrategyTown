@@ -45,6 +45,27 @@ void main() {
     expect(cam.moving, isTrue);
   });
 
+  for (final still in [false, true]) {
+    testWidgets('a jump of the engine brings the tile out from under a panel${still ? ', without a flight' : ''}',
+        (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: still);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final controller = GameMapController();
+      final cam = _camera();
+      // A panel over the lower 450 of 800 pixels: the middle of the view lies under it.
+      CameraHandover(controller, cam, covered: () => const [Rect.fromLTWH(0, 350, 400, 450)]);
+      const target = Position(x: 20, y: 20);
+      controller.show!(target);
+      await tester.pump();
+      await tester.pump();
+      if (still) expect(cam.moving, isFalse);
+      cam.tick(5);
+      // The middle of the view is now below the tile: the tile stands above it.
+      expect(cam.center, isNot(const Offset(20, 20)));
+      expect((cam.center - const Offset(20, 20)).distance, lessThan(12));
+    });
+  }
+
   test('releasing clears the callbacks when nobody took over', () {
     final controller = GameMapController();
     final link = CameraHandover(controller, _camera());
@@ -52,6 +73,7 @@ void main() {
     expect(controller.jumpToPosition, isNull);
     expect(controller.setZoom, isNull);
     expect(controller.flyToView, isNull);
+    expect(controller.show, isNull);
   });
 
   test('releasing hands the place and zoom to the map that took over', () {
