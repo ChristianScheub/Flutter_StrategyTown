@@ -40,11 +40,17 @@ class TemplateChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final pills = [
       for (final t in [null, ...CityTemplate.values])
-        HudPill(
-          key: ValueKey('$keyPrefix-${t?.name ?? 'none'}'),
-          label: inUse != null && inUse!.$1 == t ? '✓ ${templateName(context, t)}' : templateName(context, t),
-          selected: selected == t,
-          onTap: () => onChanged(t),
+        Builder(
+          builder: (context) => HudPill(
+            key: ValueKey('$keyPrefix-${t?.name ?? 'none'}'),
+            label: inUse != null && inUse!.$1 == t ? '✓ ${templateName(context, t)}' : templateName(context, t),
+            selected: selected == t,
+            onTap: () {
+              // In one row a pill tapped half off the end comes into view.
+              if (oneRow) Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200));
+              onChanged(t);
+            },
+          ),
         ),
     ];
     if (!oneRow) return Wrap(spacing: 8, runSpacing: 8, children: pills);
@@ -338,8 +344,8 @@ class _CityTemplateWindowState extends ConsumerState<CityTemplateWindow> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
             children: [
               if (template != null) ...[
-                _legend(context, lines),
-                const SizedBox(height: 8),
+                // Under "Now" nothing of it is on the map.
+                if (_showTemplate) ...[_legend(context, lines), const SizedBox(height: 8)],
                 Text(context.t('cityTemplate:previewOnly'),
                     key: const ValueKey('templatePreviewOnly'),
                     style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
