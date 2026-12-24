@@ -255,6 +255,15 @@ are in section 7. Texts are new keys under `editor:` in `translations.json`, sho
 - Landscape: tools in a side panel, the map keeps the full height; checked at 844 x 390 and 800 x 330 with safe areas,
   and at 360 x 640 with text at 1.3.
 
+**Conditions of the UX expert for the implementation** (2026-12-24, on the pictures of commit 3999265; the pictures
+do not show them yet):
+
+- At 360 x 640 with text at 1.3 nothing is cut off ("Mountain", the map name, "saved"), and flow 3's top bar does not
+  take two lines that cover half the height.
+- The question when leaving "Touch up" makes the safe choice the strong button ("Keep stamps"); the other is "Discard
+  stamps", not "Go back".
+- Every implementation step is shown to the UX expert again, with real screens.
+
 **Flow 1 "Paint"** (top-down editor). New map -> size and template -> paint with a palette (8 ground kinds, start,
 fill, mirror, brush 1/3/5) -> "Done" runs the check -> back to the set-up -> Start game. 6 taps to the first real game,
 painting not counted.
@@ -672,7 +681,7 @@ flowchart TD
 | Q-01 | Which screen flow? | 1, 2, 3 (6.4) | 2, later with painting from 1 | Go | Open |
 | Q-02 | Islands without a land bridge (sea-only starts)? | block / warn | block in version 1 | stage 2 | Open |
 | Q-03 | Sharing maps as text in version 1? | yes / later | later | stage 3 | Open |
-| Q-04 | Does the UX expert agree to the pictures of the chosen flow (and to any change before code)? | agreed / conditions / rejected | see section 18 | stage 3 | Open |
+| Q-04 | Does the UX expert agree to the pictures? | agreed / conditions / rejected | agreed with conditions (6.4, section 18); asked again before code | stage 3 | Answered 2026-12-24 for the concept |
 
 ## 16. Implementation plan
 
@@ -764,11 +773,13 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 | | | | App loads through `SaveGameService`, not `GameStarter` | Accepted: 2.1, 11.1, 11.2 |
 | | | | Fish `kindAt`, flood plan cache, 3D rebuild in flow 3 | Accepted: 6.6, 11.1, 11.4 |
 | 2026-12-24 | Opus, pass 2 | the changes of pass 1 | Start check in the wrong place; remembered map by content id; drafts in flow 2 and Edit unclear; little-land rule measured the wrong land | All accepted (11.3, 6.6, principle 3, 6.4, 6.2). Verdict: satisfied with these in |
+| 2026-12-24 | UX expert, the finished pictures (commit 3999265) | all three flows | **Agreed with conditions**: all three may go to the owner; ten earlier points done, size choice in flow 2 fine. Conditions: no cut texts at 360 x 640 / 1.3; safe button strong when leaving stamps; ask again with real screens. The globe button under the notch is noted as an existing fault | Recorded in 6.4; Q-04 |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | UX expert agreed with conditions to the pictures (6.4, 18). |
 | 2026-12-24 | Opus pass 2: four corrections; Opus and author agree. |
 | 2026-12-24 | Opus review: D-22 to D-24, start chain, load path, flow 2 specified, pictures corrected. |
 | 2026-12-24 | Challenge round 3 and UX feedback on the first pictures: D-17 to D-21, pictures redrawn. |
