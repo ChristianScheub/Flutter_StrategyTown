@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_save.dart';
+import '../blueprint/blueprint_runner.dart';
 import 'architect_provider.dart';
 import 'conductor_provider.dart';
 import 'repair_provider.dart';
@@ -14,6 +15,13 @@ import 'settler_provider.dart';
 import 'rotation_runner.dart';
 import 'training_provider.dart';
 import 'research_settings.dart';
+
+/// Takes over the blueprints a loaded game brought, once: the screen does so as
+/// soon as the game is there, so that they show (and nothing clears them) before
+/// the first change of the game.
+void takeBlueprints(BlueprintRunner runner, Map<String, Object?> loaded) {
+  if (loaded.containsKey('blueprint')) runner.restore(loaded.remove('blueprint'));
+}
 
 /// What the game screen calls on every change of the game state for the new
 /// autopilot areas (research, later architects and training): a loaded game
@@ -30,8 +38,12 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final settlers = ref.read(settlerAutopilotProvider);
   final conductor = ref.read(autopilotConductorProvider);
   final mode = ref.read(modeRunnerProvider);
+  final blueprints = ref.read(blueprintProvider);
   if (loaded != null) {
     AutoHarvestSave.pendingAreas = null;
+    // The screen took the blueprints over when it opened on this game: this change is already one of its turns.
+    if (!loaded.containsKey('blueprint') && before != null) blueprints.observe(before, next);
+    takeBlueprints(blueprints, loaded);
     research.restore(ResearchSettings.fromJson(loaded['research']));
     architects.restore(loaded['architects']);
     training.restore(loaded['training']);
@@ -57,8 +69,11 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     settlers.clearAll();
     conductor.clear();
     mode.clearAll();
+    blueprints.clearAll();
     return;
   }
+  // Before the areas: they leave the architects with a blueprint alone, and its money.
+  blueprints.observe(before, next);
   // The areas start their turn together, in the order of the hub's money order.
   research.observe(before, next);
   architects.observe(before, next);

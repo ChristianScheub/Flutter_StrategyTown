@@ -529,6 +529,13 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// player is told once, not every turn.
   final Set<String> _waiting = {};
 
+  /// Drops the order of [unitId] without taking the unit over: another order of the player's (a blueprint) replaces it.
+  void dropOrder(String unitId) {
+    final handed = _handsOff.contains(unitId);
+    clearOrder(unitId);
+    if (!handed) _handsOff.remove(unitId);
+  }
+
   /// Switches the order of [unitId] off.
   void clearOrder(String unitId) {
     _routes.forget(unitId);

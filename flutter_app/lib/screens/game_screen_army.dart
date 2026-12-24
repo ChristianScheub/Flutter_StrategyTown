@@ -31,7 +31,7 @@ extension _ArmyCommand on _GameScreenState {
   ArmyOverview _armyOverview(GameState state) {
     if (_roundKey == null) _trackRound(null, state);
     final runner = ref.read(autoHarvestProvider);
-    final plans = ref.read(wallPlanProvider).plans;
+    final plans = ref.read(blueprintProvider).plans;
     final reminders = ref.read(armyRemindersProvider);
     final orders = runner.orders;
     final stops = runner.stops;
@@ -98,7 +98,7 @@ extension _ArmyCommand on _GameScreenState {
             child: Consumer(builder: (context, ref, _) {
               final state = ref.watch(gameStateProvider);
               final runner = ref.watch(autoHarvestProvider);
-              final plans = ref.watch(wallPlanProvider);
+              final plans = ref.watch(blueprintProvider);
               final reminders = ref.watch(armyRemindersProvider);
               final overview = _armyOverview(state);
               void close() => Navigator.of(sheetContext).pop();
@@ -124,7 +124,7 @@ extension _ArmyCommand on _GameScreenState {
                 walls: [
                   for (final p in plans.plans.values)
                     if (GameState.unitById(state.units, p.unitId) case final u?)
-                      WallRow(p.unitId, p.built, p.total, p.tiles.isEmpty ? u.position : p.tiles.first, dam: p.isDam),
+                      BlueprintRow(p.unitId, plans.numberOf(u), p.steps.length, p.steps.first.site),
                 ],
                 sentToBuild: runner.orders.values.where((o) => o.isTravel && o.build != null).length,
                 reminders: reminders,
@@ -156,7 +156,7 @@ extension _ArmyCommand on _GameScreenState {
                 onCancelMarch: runner.cancelMarch,
                 onCancelAllMarches: runner.cancelAllMarches,
                 onStopHarvest: runner.clearHarvest,
-                onStopWall: (id) => plans.stop(id),
+                onStopWall: (id) => plans.clear(id),
                 onGarrison: overview.garrison.isEmpty
                     ? null
                     : () {
@@ -381,7 +381,7 @@ extension _ArmyCommand on _GameScreenState {
     if (refused != null && AutoTravelService.warOwnersAfter(refused, state, marching, goal).isEmpty) return false;
     // Only idle fighters go along: workers and units with an order stay.
     final runner = ref.read(autoHarvestProvider);
-    final plans = ref.read(wallPlanProvider).plans;
+    final plans = ref.read(blueprintProvider).plans;
     final others = [
       for (final t in Troop.allAt(state, troop.at, state.currentPlayerId))
         if (t.type != troop.type)

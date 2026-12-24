@@ -154,6 +154,9 @@ class ActionPanel3D extends StatefulWidget {
   /// More for a selected unit, under the header (the auto-harvest switch).
   final Widget? extra;
 
+  /// The name in the header instead of the unit's kind ("Architect 2").
+  final String? unitTitle;
+
   /// Shown instead of the hint of where a grey building could be put up (null: the hint).
   final String? buildNote;
 
@@ -186,6 +189,7 @@ class ActionPanel3D extends StatefulWidget {
     this.aiLevelOf,
     this.preview,
     this.extra,
+    this.unitTitle,
     this.buildNote,
     this.foundNote,
   });
@@ -1046,7 +1050,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final mine = (unit?.ownerID ?? building!.ownerID) == widget.gameState.currentPlayerId;
     final emoji = unit?.emoji ?? building!.emoji;
     // A city goes by its name.
-    final name = unit?.type.nameIn(context) ??
+    final name = (unit == null ? null : widget.unitTitle ?? unit.type.nameIn(context)) ??
         (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.type.nameIn(context));
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;

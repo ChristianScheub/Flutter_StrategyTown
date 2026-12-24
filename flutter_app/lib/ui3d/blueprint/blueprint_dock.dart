@@ -1,0 +1,384 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
+import '../../services/blueprint/blueprint.dart';
+import '../../services/blueprint/blueprint_rules.dart';
+import '../../utils/amounts.dart';
+import '../hud/game_hud_3d.dart' show ScrollsItself, TallPanel;
+import '../hud/hud_style.dart';
+import '../hud/model_icon.dart';
+import '../plan/wall_plan.dart';
+import '../plan/wall_plan_draft.dart';
+import 'blueprint_ui.dart';
+import 'step_strip.dart';
+
+/// The panel of the blueprint mode, in place of the action panel: the steps,
+/// what can be done with the chosen one or with the brush, the brushes, and
+/// Undo and Done within the thumb's reach. The map stays free above it.
+class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
+  final BlueprintUi ui;
+  const BlueprintDock({super.key, required this.ui});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: Listenable.merge([ui, ui.runner()]), builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
+    final unit = ui.unit;
+    if (unit == null) return const SizedBox.shrink();
+    final state = ui.state;
+    final me = unit.ownerID;
+    final runner = ui.runner();
+    final steps = runner.stepsOf(unit.id);
+    final other = ui.otherArchitect;
+    final d = ui.draft;
+    final total = BlueprintRules.totalCost(state, me, steps);
+    return Container(
+      key: const ValueKey('blueprintDock'),
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.edit_location_alt_outlined, color: HudStyle.gold, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(context.t('blueprint:title', args: {'n': runner.numberOf(unit)}),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: HudStyle.text)),
+          ),
+          if (other != null)
+            TextButton.icon(
+              key: const ValueKey('blueprintSwitch'),
+              onPressed: () => _switchTo(context, other),
+              style: TextButton.styleFrom(minimumSize: const Size(HudStyle.touch, 36)),
+              icon: const Icon(Icons.swap_horiz, size: 18),
+              label: Text(context.t('blueprint:tag', args: {'n': runner.numberOf(other)})),
+            ),
+        ]),
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              StepStrip(
+                state: state,
+                unit: unit,
+                steps: steps,
+                noWay: runner.noWayOf(unit.id),
+                selected: ui.selectedStep,
+                drawn: ui.draftTiles.length,
+                drawnType: d?.type,
+                onTap: (id) => ui.select(id == ui.selectedStep ? null : id),
+              ),
+              const SizedBox(height: 6),
+              _context(context, state, unit, steps, total),
+            ]),
+          ),
+        ),
+        // A chosen step or city job takes the brushes' place (tap the step again to get them back): fewer rows over the map.
+        if (ui.selectedStep == null && ui.pickedCityJob == null) ...[
+          const SizedBox(height: 6),
+          _Brushes(ui: ui),
+        ],
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            flex: 2,
+            child: OutlinedButton.icon(
+              key: const ValueKey('blueprintUndo'),
+              onPressed: ui.canUndo ? ui.undo : null,
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+              icon: const Icon(Icons.undo, size: 18),
+              label: Text(context.t('blueprint:undo'), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 3,
+            child: FilledButton(
+              key: const ValueKey('blueprintDone'),
+              onPressed: ui.done,
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+              child: Text(context.t('blueprint:done'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  /// Draws for the other architect; the screen's selection follows.
+  void _switchTo(BuildContext context, Unit other) => ui.onSwitch?.call(other.id);
+
+  Widget _context(BuildContext context, GameState state, Unit unit, List<BuildStep> steps, Map<ResourceType, int> total) {
+    final me = unit.ownerID;
+    final job = ui.pickedCityJob;
+    if (job != null) {
+      return _box([
+        Text(context.t('blueprint:cityJob', args: {'name': job.type.nameIn(context)}), style: _bold),
+        const SizedBox(height: 6),
+        FilledButton(
+          key: const ValueKey('blueprintTakeOver'),
+          onPressed: () => ui.takeOver(job),
+          child: Text(context.t('blueprint:takeOver')),
+        ),
+      ]);
+    }
+    final i = steps.indexWhere((s) => s.id == ui.selectedStep);
+    if (i >= 0) {
+      final step = steps[i];
+      final waits = stepWaits(context, state, me, unit, step, noWay: ui.runner().noWayOf(unit.id).contains(step.id));
+      final moving = ui.movingStep == step.id;
+      return _box([
+        Text('${i + 1} · ${stepName(context, state, me, step)}', style: _bold),
+        const SizedBox(height: 2),
+        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text(moving ? context.t('blueprint:tapNewTile') : waits?.$1 ?? context.t('blueprint:ready'),
+              key: const ValueKey('blueprintStepStatus'),
+              style: TextStyle(fontSize: 12.5, color: moving ? HudStyle.gold : waits?.$3 ?? HudStyle.muted)),
+          CostRow(BlueprintRules.totalCost(state, me, [step])),
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          for (final (key, icon, label, onTap) in [
+            ('stepEarlier', Icons.arrow_back, context.t('blueprint:earlier'), i == 0 ? null : () => ui.moveStep(step.id, -1)),
+            ('stepLater', Icons.arrow_forward, context.t('blueprint:later'), i == steps.length - 1 ? null : () => ui.moveStep(step.id, 1)),
+            ('stepMove', step.isRow ? Icons.edit : Icons.open_with, context.t(step.isRow ? 'blueprint:change' : 'blueprint:move'), () => ui.change(step)),
+            ('stepRemove', Icons.delete_outline, context.t('blueprint:remove'), () => ui.removeStep(step.id)),
+          ])
+            Expanded(
+              child: InkWell(
+                key: ValueKey(key),
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(10),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: HudStyle.touch),
+                  child: Opacity(
+                    opacity: onTap == null ? 0.35 : 1,
+                    child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(icon, size: 19, color: key == 'stepRemove' ? HudStyle.bad : HudStyle.text),
+                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: HudStyle.text)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      ]);
+    }
+    final d = ui.draft;
+    if (d != null) return _rowTools(context, state, me, d);
+    final brush = ui.brush;
+    if (brush != null) {
+      return _box([
+        Text(context.t('blueprint:tapToPlace', args: {'name': brush.nameIn(context)}), style: _bold),
+        const SizedBox(height: 4),
+        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          if (!ResearchRules.canBuild(state, me, brush))
+            Text(context.t('blueprint:waitsResearch'), style: const TextStyle(fontSize: 12.5, color: blueprintAmber)),
+          CostRow(ResearchRules.buildCost(state, me, brush)),
+        ]),
+      ]);
+    }
+    return _box([
+      Text(steps.isEmpty ? context.t('blueprint:pickBrush') : context.t('blueprint:tapStep'),
+          style: const TextStyle(fontSize: 12.5, color: HudStyle.muted, height: 1.3)),
+      if (steps.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text(
+              context.t('blueprint:roundsCount',
+                  count: BlueprintRules.rounds(state, me, unit.position, steps)),
+              style: const TextStyle(fontSize: 12.5, color: HudStyle.text)),
+          CostRow(total, state: state, me: me),
+        ]),
+      ],
+    ]);
+  }
+
+  Widget _rowTools(BuildContext context, GameState state, String me, WallPlanDraft d) {
+    final tiles = ui.draftTiles;
+    final cost = ResearchRules.buildCost(state, me, d.type);
+    Widget chip(Key key, IconData? icon, String label, bool selected, VoidCallback? onTap) => Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: ChoiceChip(
+            key: key,
+            avatar: icon == null ? null : Icon(icon, size: 16, color: selected ? HudStyle.gold : HudStyle.muted),
+            label: Text(label),
+            selected: selected,
+            showCheckmark: false,
+            onSelected: onTap == null ? null : (_) => onTap(),
+          ),
+        );
+    final (gates, blocked) = d.openings;
+    return _box([
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          chip(const ValueKey('mode-tap'), Icons.touch_app, context.t('blueprint:tap'), d.mode == PlanMode.tap && !d.gateTool, () {
+            d.setGateTool(false);
+            d.setMode(PlanMode.tap);
+          }),
+          chip(const ValueKey('mode-line'), Icons.timeline, context.t('blueprint:draw'), d.mode == PlanMode.line && !d.gateTool, () {
+            d.setGateTool(false);
+            d.setMode(PlanMode.line);
+          }),
+          if (!d.isDam) ...[
+            chip(const ValueKey('mode-ring'), Icons.fort, context.t('blueprint:ring'), d.mode == PlanMode.ring, d.center == null ? null : () {
+              d.setGateTool(false);
+              d.setMode(PlanMode.ring);
+            }),
+            chip(const ValueKey('mode-gate'), Icons.door_front_door_outlined, context.t('blueprint:gate'), d.gateTool,
+                () => d.setGateTool(!d.gateTool)),
+          ],
+        ]),
+      ),
+      if (d.mode == PlanMode.ring && !d.isDam)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (var r = 1; r <= WallPlanDraft.maxRadius; r++)
+              chip(ValueKey('radius-$r'), null, WallPlanner.aroundLabels[r - 1], d.radius == r, () => d.setRadius(r)),
+          ]),
+        ),
+      const SizedBox(height: 2),
+      Text(
+          d.gateTool
+              ? context.t('blueprint:hintGate')
+              : context.t(switch (d.mode) {
+                  PlanMode.tap => d.isDam ? 'blueprint:hintTapDam' : 'blueprint:hintTap',
+                  PlanMode.line => d.isDam ? 'blueprint:hintDrawDam' : 'blueprint:hintDraw',
+                  PlanMode.ring => 'blueprint:hintRing',
+                }),
+          style: const TextStyle(fontSize: 12, color: HudStyle.muted, height: 1.3)),
+      if (tiles.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text(context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles.length),
+              key: const ValueKey('blueprintDrawn'), style: _bold),
+          CostRow({for (final e in cost.entries) e.key: e.value * tiles.length}, state: state, me: me),
+        ]),
+      ],
+      if (d.mode == PlanMode.ring && blocked > 0)
+        Text(context.t('blueprint:notClosed', count: blocked), style: const TextStyle(fontSize: 12, color: HudStyle.gold))
+      else if (d.mode == PlanMode.ring && gates > 0)
+        Text(context.t('blueprint:gates', count: gates), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
+      if (!ResearchRules.canBuild(state, me, d.type))
+        Text(context.t('blueprint:waitsResearch'), style: const TextStyle(fontSize: 12, color: blueprintAmber)),
+    ]);
+  }
+
+  static const TextStyle _bold = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: HudStyle.text);
+
+  static Widget _box(List<Widget> children) => Container(
+        padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+        decoration: BoxDecoration(color: const Color(0xFF1A2433), borderRadius: BorderRadius.circular(12)),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
+}
+
+/// A cost with the resource icons; with [state], what the store lacks is red.
+class CostRow extends StatelessWidget {
+  final Map<ResourceType, int> cost;
+  final GameState? state;
+  final String? me;
+  const CostRow(this.cost, {super.key, this.state, this.me});
+
+  @override
+  Widget build(BuildContext context) {
+    final have = state?.getPlayerResources(me!);
+    return Wrap(spacing: 8, children: [
+      for (final e in cost.entries)
+        if (e.value > 0)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(shortCost(e.value),
+                style: TextStyle(
+                    fontSize: 12.5, color: have != null && have.getAmount(e.key) < e.value ? HudStyle.bad : HudStyle.text)),
+            const SizedBox(width: 2),
+            ResourceIcon(e.key, size: 13),
+          ]),
+    ]);
+  }
+}
+
+/// The brushes: walls and dams, the architect's buildings (locked ones can be
+/// planned ahead), and the barracks, which only a commander builds.
+class _Brushes extends StatelessWidget {
+  final BlueprintUi ui;
+  const _Brushes({required this.ui});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ui.state;
+    final me = ui.unit!.ownerID;
+    final unit = ui.unit!;
+    // What an architect builds, asked of the unit itself (rested, on open land).
+    final rested = unit.copyWith(actionsLeft: unit.maxActions);
+    final land = Tile(position: unit.position, type: TileType.grass);
+    final can = [
+      BuildingType.wall,
+      BuildingType.dam,
+      if (rested is BuilderUnit)
+        for (final t in BuildRules.unitBuildableTypes)
+          if (t != BuildingType.wall && t != BuildingType.dam && (rested as BuilderUnit).canBuild(t, land)) t,
+    ];
+    bool known(BuildingType t) => ResearchRules.canBuild(state, me, t);
+    final types = [
+      for (final t in can)
+        if (t == BuildingType.wall || t == BuildingType.dam || known(t)) t,
+      BuildingType.barracks,
+      for (final t in can)
+        if (t != BuildingType.wall && t != BuildingType.dam && !known(t)) t,
+    ];
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    return SizedBox(
+      height: 44 + 16 * scale,
+      child: ListView(
+        key: const ValueKey('blueprintBrushes'),
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final t in types)
+            () {
+              final barracks = t == BuildingType.barracks;
+              final chosen = ui.brush == t;
+              final locked = !barracks && !known(t);
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Opacity(
+                  opacity: barracks ? 0.45 : 1,
+                  child: Material(
+                    color: chosen ? const Color(0xFF3A2F17) : const Color(0xFF1E2836),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: chosen ? HudStyle.gold : const Color(0x24FFFFFF), width: chosen ? 2 : 1)),
+                    child: InkWell(
+                      key: ValueKey('brush-${t.name}'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => barracks ? ui.onMessage?.call(context.t('blueprint:commanderOnly')) : ui.chooseBrush(t),
+                      child: SizedBox(
+                        width: 66,
+                        child: Stack(children: [
+                          if (locked) const Positioned(right: 4, top: 4, child: Icon(Icons.lock_outline, size: 13, color: blueprintAmber)),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(3, 4, 3, 3),
+                            child: Column(children: [
+                              Expanded(child: Center(child: FittedBox(child: ModelIcon.building(t, size: 30)))),
+                              Text(t.nameIn(context),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 10, color: HudStyle.text, fontWeight: FontWeight.w600)),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }(),
+        ],
+      ),
+    );
+  }
+}

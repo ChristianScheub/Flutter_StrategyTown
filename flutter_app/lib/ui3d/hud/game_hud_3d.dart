@@ -47,6 +47,9 @@ import '../../l10n/engine_texts.dart';
 /// and scrolls the rest itself, instead of being scrolled as a whole.
 mixin ScrollsItself on Widget {}
 
+/// A panel with rows of tools of its own: it may take a little more of the screen.
+mixin TallPanel on ScrollsItself {}
+
 class GameHud3D extends StatefulWidget {
   final GameState gameState;
   final ResolvedSelection selection;
@@ -60,6 +63,9 @@ class GameHud3D extends StatefulWidget {
 
   /// What can be done with the selection (the action panel of the game).
   final Widget actions;
+
+  /// [actions] is shown although nothing is selected (a blueprint that needs the player).
+  final bool pinned;
 
   final VoidCallback onEndTurn;
 
@@ -173,6 +179,7 @@ class GameHud3D extends StatefulWidget {
     required this.map,
     this.moreMenu,
     required this.actions,
+    this.pinned = false,
     required this.onEndTurn,
     this.turnBusy = false,
     this.modeChip,
@@ -856,7 +863,7 @@ class _GameHud3DState extends State<GameHud3D> {
 
   Widget _bottom(Size size) {
     final Widget child;
-    if (_hasSelection) {
+    if (_hasSelection || widget.pinned) {
       final unit = _sel.selectedUnit;
       final odds = _combatOdds;
       final actions = ConstrainedBox(
@@ -870,7 +877,7 @@ class _GameHud3DState extends State<GameHud3D> {
             maxHeight: odds.isNotEmpty && MediaQuery.sizeOf(context).height < 560
                 ? MediaQuery.sizeOf(context).height * 0.27
                 : widget.actions is ScrollsItself
-                    ? MediaQuery.sizeOf(context).height * 0.46
+                    ? MediaQuery.sizeOf(context).height * (widget.actions is TallPanel ? 0.53 : 0.46)
                     : size.height * 0.5),
         child: widget.actions is ScrollsItself ? widget.actions : SingleChildScrollView(child: widget.actions),
       );

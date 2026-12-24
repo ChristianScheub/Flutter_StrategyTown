@@ -18,9 +18,9 @@ import '../widgets/map_controller.dart';
 import '../widgets/map_description.dart';
 import '../ui3d/hud/action_panel_3d.dart';
 import '../ui3d/hud/border_prompt.dart';
-import '../ui3d/plan/wall_plan_runner.dart';
-import '../ui3d/plan/wall_plan_ui.dart';
-import '../ui3d/hud/wall_plan_3d.dart';
+import '../services/blueprint/blueprint_runner.dart';
+import '../ui3d/blueprint/blueprint_card.dart';
+import '../ui3d/blueprint/blueprint_ui.dart';
 import '../ui3d/hud/combat_3d.dart' show CombatPreview;
 import '../ui3d/hud/nuclear_launch_dialog.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
@@ -109,22 +109,22 @@ import '../l10n/engine_texts.dart';
 part 'game_screen_army.dart';
 
 /// The extras of a selected unit in the 3D panel: "Send to…" and
-/// auto-harvest, and the wall plan of an architect. Both are shown; while no
-/// plan runs, "Plan walls" is one button on the right of the same row, a
-/// running plan's card goes below. Null when there is neither.
-Widget? unitPanelExtras(Widget? travel, Widget? walls) {
-  if (travel == null || walls == null) return travel ?? walls;
-  if (walls is WallPlanCard && walls.plan == null) {
+/// auto-harvest, and the blueprint of an architect. Both are shown; while
+/// nothing is planned, "Blueprint" is one button on the right of the same row,
+/// a blueprint's card goes below. Null when there is neither.
+Widget? unitPanelExtras(Widget? travel, Widget? blueprint) {
+  if (travel == null || blueprint == null) return travel ?? blueprint;
+  if (blueprint is BlueprintButton) {
     return Row(
       key: const ValueKey('unitExtrasRow'),
       crossAxisAlignment: CrossAxisAlignment.center,
-      children: [Expanded(child: travel), const SizedBox(width: 8), walls],
+      children: [Expanded(child: travel), const SizedBox(width: 8), blueprint],
     );
   }
   return Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [travel, const SizedBox(height: 6), walls],
+    children: [travel, const SizedBox(height: 6), blueprint],
   );
 }
 
@@ -161,8 +161,43 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   RoundDigest? _shownDigest;
   int? _shownBack;
 
-  /// 3D: the wall plan being laid out and what the map shows of plans.
-  final WallPlanUi _walls = WallPlanUi();
+  /// 3D: the blueprint mode and what the map shows of blueprints.
+  late final BlueprintUi _blueprint = BlueprintUi(
+    runner: () => ref.read(blueprintProvider),
+    cityPlan: CityPlanAccess(jobs: _cityJobs, take: _takeCityJob),
+  )
+    ..onMessage = _say
+    ..onSwitch = (id) {
+      // The selection follows first: the mode ends when another unit is selected.
+      final state = ref.read(gameStateProvider);
+      final unit = GameState.unitById(state.units, id);
+      if (unit == null) return;
+      _blueprint.done();
+      ref.read(gameControllerProvider).selectUnit(id);
+      _gameMapController.jumpToPosition?.call(unit.position);
+      _blueprint.open(id, ref.read(gameStateProvider));
+    };
+
+  /// The city plan's jobs with a place, for the blueprint mode.
+  List<CityJob> _cityJobs() {
+    final runner = ref.read(architectAutopilotProvider);
+    return [
+      for (final e in runner.plans.entries)
+        for (final j in e.value)
+          if (j.site case final site?) (cityId: e.key, jobId: j.id, type: j.type, site: site),
+    ];
+  }
+
+  /// Takes a job out of the city plan; the result puts it back.
+  VoidCallback _takeCityJob(CityJob job) {
+    final runner = ref.read(architectAutopilotProvider);
+    final old = runner.jobsOf(job.cityId).where((j) => j.id == job.jobId).firstOrNull;
+    if (old?.unitId case final id?) ref.read(autoHarvestProvider).dropOrder(id);
+    runner.remove(job.cityId, job.jobId);
+    return () {
+      if (old != null) runner.add(job.cityId, old.type, site: old.chosen ? old.site : null, source: old.source);
+    };
+  }
 
   /// Where the 3D HUD's panels cover the map (the map keeps targets clear).
   final ValueNotifier<List<Rect>> _mapCover = ValueNotifier(const []);
@@ -402,9 +437,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final input = MapRenderInput(
         map: map,
         ghost: _ghost,
-        wallPlan: _walls.view,
-        planInput: _walls.input,
-        frame: _walls.frame,
+        wallPlan: _blueprint.view,
+        planInput: _blueprint.input,
+        frame: _blueprint.frame,
         covered: _mapCover,
         defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
             selected: selection.selectedBuilding,
@@ -515,13 +550,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _mapControllerHolder = ref.read(gameMapControllerProvider.notifier);
     WidgetsBinding.instance.addObserver(this);
     _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
-    _walls.addListener(_onWalls);
-    ref.read(wallPlanProvider).onNotices = (notices) {
+    _blueprint.addListener(_onBlueprint);
+    ref.read(blueprintProvider).onNotices = (notices) {
       if (!mounted) return;
       final entries = RoundReport.fromPlanNotices(ref.read(gameStateProvider),
           [for (final n in notices) (unitId: n.unitId, text: n.text, warning: n.warning)]);
       if (_intoReport(entries)) return;
-      showWallPlanNotices(_dialogContext, notices);
+      showBlueprintNotices(_dialogContext, notices);
     };
     SettingsService.loadCoachSeen('rank').then((seen) => _rankTipSeen = seen);
     SettingsService.loadCoachSeen('victory').then((seen) {
@@ -561,8 +596,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
-    // Wall plans are not saved: every game begins without them (also a load that looks like the same game).
-    ref.read(wallPlanProvider).clearAll();
+    // The blueprints of a loaded game are taken over at once, so that they show before the first change of the game.
+    if (AutoHarvestSave.pendingAreas case final areas?) takeBlueprints(ref.read(blueprintProvider), areas);
     _seeNow(game);
     _loadedFinished = _finishedSaved = game.isGameOver;
     // A finished game shows its end at once.
@@ -600,6 +635,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (choice == null || !mounted) return;
     final setup = choice.setup;
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+    ref.read(blueprintProvider).clearAll();
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
     _gameMapController.setZoom?.call(1.0); // the close view, as a game opened from the start screen has it
@@ -620,7 +656,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // This screen's `ref` must not be asked any more.
     SaveGameService.levelSummary = null;
     _ghost.dispose();
-    _walls.dispose();
+    _blueprint.dispose();
     _mapCover.dispose();
     super.dispose();
   }
@@ -654,11 +690,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // The app goes to the background (it may be closed there): save now.
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      // A row still being drawn belongs to the save.
+      _blueprint.commitDraft();
       _autoSaver.tick();
     }
   }
 
-  void _onWalls() {
+  void _onBlueprint() {
     if (mounted) setState(() {});
   }
 
@@ -850,6 +888,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _showGameOver(gameState, instant: true);
       return;
     }
+    // What is being drawn goes to the architect before the round ends.
+    _blueprint.done();
     if (gameState.isCurrentPlayerHuman) _reportBase = gameState;
     _reportOpen = false;
     ref.read(gameControllerProvider).endTurnAsync();
@@ -1207,11 +1247,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// panels float over it (see [GameHud3D]).
   Widget _build3d(GameState gameState, ResolvedSelection selection) {
     final controller = ref.read(gameControllerProvider);
-    final plans = ref.watch(wallPlanProvider);
+    final plans = ref.watch(blueprintProvider);
     _focusStart(gameState);
-    _walls.sync(gameState, selection.selectedUnitId, plans);
-    final planSheet = _walls.sheet(plans,
-        onMessage: (text) => showWallPlanNotices(_dialogContext, [PlanNotice('', text)]));
+    _blueprint.sync(gameState, selection.selectedUnitId);
+    final planSheet = _blueprint.dock();
+    final orphanPanel = gameState.isCurrentPlayerHuman && !gameState.isGameOver
+        ? _blueprint.orphanPanel(gameState,
+            nothingSelected: selection.selectedUnit == null && selection.selectedBuilding == null && selection.selectedTilePosition == null)
+        : null;
     final enemyCity = _knowsEnemyCity(gameState);
     final troop = _activeTroop(gameState, selection);
     final army = gameState.isCurrentPlayerHuman ? _armyOverview(gameState) : null;
@@ -1233,7 +1276,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onNeeds: _openArmyOverview,
             cover: _mapCover,
             onNextNeed: _nextNeed,
-            // Not while a wall plan is laid out: it would cover the plan's numbers.
+            // Not while a blueprint is drawn: it would cover its numbers.
             banner: planSheet == null ? _armyBanner(gameState) : null,
             report: _reportWidget(gameState),
             eraBanner: _eraBanner(gameState),
@@ -1264,8 +1307,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 : _victoryHint && gameState.isCurrentPlayerHuman && !gameState.isGameOver && gameState.turn > 1
                 ? VictoryHint(onOpen: _showEmpire, onClose: _victoryHintSeen)
                 : null,
+            pinned: orphanPanel != null,
             actions: planSheet ??
                 _sendBuildSheet(gameState) ??
+                orphanPanel ??
                 _marchCard(gameState) ??
                 _troopPanel(gameState, troop) ??
                 _unitMarchPanel(gameState, troop == null ? selection.selectedUnit : null) ??
@@ -1300,9 +1345,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               preview: _ghost,
               buildNote: _settlerNote(gameState, selection.selectedUnit),
               foundNote: _settlerFoundNote(selection.selectedUnit),
+              unitTitle: _architectName(gameState, selection.selectedUnit, plans),
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
-                  _walls.cardFor(gameState, selection.selectedUnit, plans)),
+                  _blueprint.cardFor(gameState, selection.selectedUnit,
+                      stopped: ref.watch(autopilotHubProvider).settings.paused, onResumeAll: _resumeAll)),
             )),
             onTarget: (p) => WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted && _focusTarget != p) setState(() => _focusTarget = p);
@@ -1342,7 +1389,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onFoundCity: _foundCityByKey,
             onWorldMap: _openWorldMap,
             onArmy: _openArmyOverview,
-            hasOrder: (id) => ref.read(autoHarvestProvider).hasOrder(id) || plans.planOf(id) != null,
+            hasOrder: (id) => ref.read(autoHarvestProvider).hasOrder(id) || plans.has(id),
             onPanMap: (delta) => _gameMapController.panBy?.call(delta),
             onZoomMap: (factor) => _gameMapController.zoomBy?.call(factor),
             onFocusUnit: (unit) {
@@ -1360,8 +1407,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// order that still asks. False when there is nothing of the kind.
   /// [hasTroop]: the card of a selected troop is on the screen.
   bool _cancelPick(bool hasTroop) {
-    if (_walls.planning) {
-      _walls.cancel(ref.read(wallPlanProvider));
+    if (_blueprint.planning) {
+      _blueprint.done();
       return true;
     }
     if (_waterPick != null) {
@@ -1615,6 +1662,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .toList(),
       onTileTap: (position) {
         if (_planSiteTapped(position)) return;
+        if (_orphanTapped(position)) return;
         if (_buildOnPickedWater(position)) return;
         if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
@@ -2111,6 +2159,33 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (r.ok) _say(context.t('gameScreen:isYourCapital', args: {'name': CityArea.of(r.state).nameOf(city.id)}));
   }
 
+  /// A tap on a grey tile of an orphaned blueprint (nothing else on it) asks what happens to it.
+  bool _orphanTapped(Position position) {
+    final state = ref.read(gameStateProvider);
+    if (state.units.any((u) => u.position == position) || state.getBuildingAt(position) != null) return false;
+    final orphan = _blueprint.orphanAt(state, position);
+    if (orphan == null) return false;
+    ref.read(gameControllerProvider).clearSelection();
+    _blueprint.showOrphan(orphan);
+    return true;
+  }
+
+  /// "Architect 2" for one of the player's architects (null: not one).
+  String? _architectName(GameState state, Unit? unit, BlueprintRunner blueprints) =>
+      unit != null && unit.type == UnitType.architect && unit.ownerID == state.currentPlayerId
+          ? context.t('blueprint:architectName', args: {'n': blueprints.numberOf(unit)})
+          : null;
+
+  /// "Stop all" is taken back from the blueprint's card.
+  void _resumeAll() {
+    final hub = ref.read(autopilotHubProvider);
+    hub.update(hub.settings.withPaused(false));
+    final blueprints = ref.read(blueprintProvider);
+    for (final id in blueprints.plans.keys.toList()) {
+      blueprints.runNow(id);
+    }
+  }
+
   /// While the place of a planned building is picked: a tap on a free city
   /// tile puts the line there (or says why not). False when nothing is picked.
   bool _planSiteTapped(Position position) {
@@ -2277,6 +2352,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onSend: () {
         ctl.state = null;
         _draftRoutes.clear();
+        // "Send to… and build" of an architect is the first step of the blueprint.
+        final unit = GameState.unitById(ref.read(gameStateProvider).units, draft.unitId);
+        final build = draft.build;
+        if (unit != null && unit.type == UnitType.architect && build != null) {
+          ref.read(autoHarvestProvider).dropOrder(unit.id);
+          final blueprints = ref.read(blueprintProvider);
+          blueprints.add(unit.id, build, [draft.destination], first: true);
+          blueprints.runNow(unit.id);
+          _say(context.t('blueprint:sentFirst', args: {'n': blueprints.numberOf(unit), 'name': build.nameIn(context)}));
+          return;
+        }
         final text = TravelButton.sendTo(ref.read(autoHarvestProvider), ref.read(gameStateProvider), draft.unitId,
             draft.destination,
             build: draft.build);
@@ -2395,14 +2481,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(buildSitePickProvider);
     ref.watch(sendBuildDraftProvider);
     ref.watch(armyRemindersProvider);
-    ref.watch(wallPlanProvider);
+    ref.watch(blueprintProvider);
+    ref.watch(autopilotHubProvider);
     // What the player picks for the map counts as a change of it, also while rounds run.
     ref.listen(travelPickProvider, (_, _) => _mapRevision++);
     ref.listen(planSitePickProvider, (_, _) => _mapRevision++);
     ref.listen(buildSitePickProvider, (_, _) => _mapRevision++);
     ref.listen(sendBuildDraftProvider, (_, _) => _mapRevision++);
     ref.listen(autoHarvestProvider, (_, _) => _mapRevision++);
-    ref.listen(wallPlanProvider, (_, _) => _mapRevision++);
+    ref.listen(blueprintProvider, (_, _) => _mapRevision++);
 
     // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
     // states of the start, so the screen reads the finished game.)
@@ -2428,7 +2515,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               next.map.seed != previous.map.seed ||
               next.playerManager.playerIds.length != previous.playerManager.playerIds.length);
       autopilotAreasOnGameChanged(ref, previous, next);
-      wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
     return _build3d(gameState, selection);
   }

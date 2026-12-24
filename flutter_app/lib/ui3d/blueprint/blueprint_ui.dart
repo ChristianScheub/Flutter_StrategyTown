@@ -1,0 +1,588 @@
+import 'dart:math' as math;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
+import '../../services/blueprint/blueprint.dart';
+import '../../services/blueprint/blueprint_rules.dart';
+import '../../services/blueprint/blueprint_runner.dart';
+import '../camera/iso_camera.dart' show TileRect;
+import '../hud/hud_style.dart';
+import '../plan/wall_plan.dart';
+import '../plan/wall_plan_draft.dart';
+import '../widgets/game_map_3d.dart' show MapTileInput;
+import 'blueprint_card.dart';
+import 'blueprint_dock.dart';
+import 'orphan_panel.dart';
+
+/// A building the city's build plan (the autopilot's) has a place for.
+typedef CityJob = ({String cityId, int jobId, BuildingType type, Position site});
+
+/// The city plan as the blueprint mode sees it.
+class CityPlanAccess {
+  /// The jobs that have a place.
+  final List<CityJob> Function() jobs;
+
+  /// Takes the job out of the city plan; the result puts it back.
+  final VoidCallback Function(CityJob job) take;
+
+  const CityPlanAccess({required this.jobs, required this.take});
+
+  static final CityPlanAccess none = CityPlanAccess(jobs: () => const [], take: (_) => () {});
+}
+
+/// The blueprint mode of a game screen: which architect is drawn, the brush,
+/// what the map shows of blueprints, how map taps reach them, and the panels.
+/// The screen owns one of these for as long as it lives.
+class BlueprintUi extends ChangeNotifier {
+  BlueprintUi({required this.runner, CityPlanAccess? cityPlan}) : cityPlan = cityPlan ?? CityPlanAccess.none;
+
+  final BlueprintRunner Function() runner;
+  final CityPlanAccess cityPlan;
+
+  /// What the map draws of blueprints.
+  final ValueNotifier<WallPlanView?> view = ValueNotifier(null);
+
+  /// The tiles the map should bring into view (a new ring).
+  final ValueNotifier<TileRect?> frame = ValueNotifier(null);
+  (Position, int)? _framed;
+
+  /// Says something to the player (set by the screen).
+  void Function(String text)? onMessage;
+
+  /// Selects another architect on the screen (set by the screen).
+  void Function(String unitId)? onSwitch;
+
+  String? _unitId;
+  GameState? _state;
+
+  /// The brush: what a tap puts on the map (null: a tap picks a step).
+  BuildingType? brush;
+
+  /// The row being drawn with the wall or dam brush.
+  WallPlanDraft? draft;
+
+  /// The row step whose tiles [draft] replaces.
+  int? _redrawing;
+
+  int? selectedStep;
+
+  /// The step that waits for a tap on its new tile.
+  int? movingStep;
+
+  CityJob? pickedCityJob;
+
+  final List<VoidCallback> _undo = [];
+
+  /// An orphaned blueprint looked at.
+  OrphanBlueprint? openOrphan;
+
+  String? get unitId => _unitId;
+  bool get planning => _unitId != null;
+  GameState get state => _state!;
+  Unit? get unit => _unitId == null || _state == null ? null : GameState.unitById(_state!.units, _unitId!);
+  String get _me => unit?.ownerID ?? _state!.currentPlayerId;
+  List<BuildStep> get steps => runner().stepsOf(_unitId!);
+  bool get canUndo => (draft?.canUndo ?? false) || _undo.isNotEmpty;
+
+  // ---- the mode -------------------------------------------------------------
+
+  /// Starts drawing the blueprint of [unitId].
+  void open(String unitId, GameState state) {
+    if (_unitId != null) _leave(run: true);
+    _unitId = unitId;
+    _state = state;
+    openOrphan = null;
+    runner().editing = unitId;
+    _framed = null;
+    _refresh();
+    notifyListeners();
+  }
+
+  /// Ends the mode; what was drawn goes to the architect, who begins at once.
+  void done() {
+    if (_unitId == null) return;
+    _leave(run: true);
+    _refresh();
+    notifyListeners();
+  }
+
+  void _leave({required bool run}) {
+    final id = _unitId;
+    if (id == null) return;
+    commitDraft();
+    _unitId = null;
+    brush = null;
+    selectedStep = null;
+    movingStep = null;
+    pickedCityJob = null;
+    _redrawing = null;
+    _undo.clear();
+    final r = runner();
+    if (r.editing == id) r.editing = null;
+    if (run) r.runNow(id);
+  }
+
+  /// The next architect of the player to draw for (null: only one).
+  Unit? get otherArchitect {
+    final u = unit;
+    if (u == null) return null;
+    final all = [
+      for (final a in _state!.units)
+        if (a.ownerID == u.ownerID && a.type == UnitType.architect) a
+    ]..sort((a, b) => runner().numberOf(a).compareTo(runner().numberOf(b)));
+    if (all.length < 2) return null;
+    return all[(all.indexWhere((a) => a.id == u.id) + 1) % all.length];
+  }
+
+  // ---- brushes and steps ----------------------------------------------------
+
+  void chooseBrush(BuildingType? type) {
+    commitDraft();
+    brush = type == brush ? null : type;
+    selectedStep = null;
+    movingStep = null;
+    pickedCityJob = null;
+    if (brush != null && BuildStep.isRowType(brush!)) _newDraft(brush!);
+    _refresh();
+    notifyListeners();
+  }
+
+  void _newDraft(BuildingType type, {List<Position>? tiles}) {
+    _dropDraft();
+    final d = WallPlanDraft(unitId: _unitId!, state: _state!, type: type);
+    if (tiles != null) {
+      d.mode = PlanMode.tap;
+      d.picked.addAll(tiles);
+      d.changing = true;
+    }
+    d.addListener(_onDraft);
+    draft = d;
+    _framed = null;
+    _frame(d);
+  }
+
+  void _dropDraft() {
+    draft?.removeListener(_onDraft);
+    draft?.dispose();
+    draft = null;
+  }
+
+  void _onDraft() {
+    final d = draft;
+    if (d != null) _frame(d);
+    _refresh();
+    notifyListeners();
+  }
+
+  void _frame(WallPlanDraft d) {
+    final c = d.center;
+    if (d.mode != PlanMode.ring || c == null) return;
+    final key = (c, d.radius);
+    if (key == _framed) return;
+    _framed = key;
+    final t = d.tiles;
+    if (t.isEmpty) return;
+    final xs = t.map((p) => p.x), ys = t.map((p) => p.y);
+    frame.value = TileRect(xs.reduce(math.min), ys.reduce(math.min), xs.reduce(math.max), ys.reduce(math.max));
+  }
+
+  /// The tiles the drawn row would take (walls still to build, not taken by another step).
+  List<Position> get draftTiles {
+    final d = draft;
+    final plan = d?.plan;
+    if (d == null || plan == null) return const [];
+    final taken = {
+      for (final (_, t) in runner().reservedSites(_me)) t,
+    };
+    final own = _redrawing == null ? null : steps.where((s) => s.id == _redrawing).firstOrNull;
+    if (own != null) taken.removeAll(own.tiles);
+    return [for (final t in WallPlanner.remaining(_state!, _me, plan)) if (!taken.contains(t)) t];
+  }
+
+  /// Puts the drawn row into the blueprint.
+  void commitDraft() {
+    final d = draft;
+    if (d == null || _unitId == null) return;
+    final tiles = draftTiles;
+    final redrawing = _redrawing;
+    _redrawing = null;
+    final before = steps;
+    if (redrawing != null) {
+      _keep(before);
+      runner().setSteps(_unitId!, [
+        for (final s in before)
+          if (s.id != redrawing) s else if (tiles.isNotEmpty) s.withTiles(tiles)
+      ]);
+    } else if (tiles.isNotEmpty) {
+      _keep(before);
+      runner().add(_unitId!, d.type, tiles);
+    }
+    _dropDraft();
+  }
+
+  void _keep(List<BuildStep> before) {
+    final id = _unitId!;
+    _undo.add(() => runner().setSteps(id, before));
+  }
+
+  void undo() {
+    final d = draft;
+    if (d != null && d.canUndo) {
+      d.undo();
+      return;
+    }
+    if (_undo.isEmpty) return;
+    _undo.removeLast()();
+    selectedStep = null;
+    movingStep = null;
+    _refresh();
+    notifyListeners();
+  }
+
+  void select(int? stepId) {
+    commitDraft();
+    brush = null;
+    pickedCityJob = null;
+    movingStep = null;
+    selectedStep = stepId;
+    _refresh();
+    notifyListeners();
+  }
+
+  /// Moves the step [id] by [by] places (-1 earlier, +1 later).
+  void moveStep(int id, int by) {
+    final before = steps;
+    final list = [...before];
+    final i = list.indexWhere((s) => s.id == id);
+    final to = i + by;
+    if (i < 0 || to < 0 || to >= list.length) return;
+    list.insert(to, list.removeAt(i));
+    _keep(before);
+    runner().setSteps(_unitId!, list);
+    _refresh();
+    notifyListeners();
+  }
+
+  void removeStep(int id) {
+    final before = steps;
+    _keep(before);
+    runner().setSteps(_unitId!, [for (final s in before) if (s.id != id) s]);
+    selectedStep = null;
+    movingStep = null;
+    _refresh();
+    notifyListeners();
+  }
+
+  /// A row is drawn anew from its tiles; a building waits for a tap on its new tile.
+  void change(BuildStep step) {
+    if (step.isRow) {
+      commitDraft();
+      brush = step.type;
+      _redrawing = step.id;
+      selectedStep = null;
+      _newDraft(step.type, tiles: BlueprintRules.open(_state!, _me, step));
+    } else {
+      movingStep = step.id;
+    }
+    _refresh();
+    notifyListeners();
+  }
+
+  /// Takes the city plan's job into this blueprint.
+  void takeOver(CityJob job) {
+    final before = steps;
+    final putBack = cityPlan.take(job);
+    runner().add(_unitId!, job.type, [job.site]);
+    final id = _unitId!;
+    _undo.add(() {
+      runner().setSteps(id, before);
+      putBack();
+    });
+    pickedCityJob = null;
+    _refresh();
+    notifyListeners();
+  }
+
+  /// Whether a building can be planned at [p]; the text says why not.
+  String? refusal(BuildingType type, Position p, {int? moving}) {
+    final s = _state!;
+    final name = type.nameIn(null);
+    if (!s.map.isValidPosition(p)) return tr('blueprint:notThere', args: {'name': name});
+    final tile = s.map.getTile(p);
+    final ground = Tile.isDefence(type) ? tile.canBuildDefenceOn : tile.type != TileType.water && tile.type != TileType.mountain;
+    if (!ground || (type == BuildingType.harbour && !BuildRules.touchesWater(s, p))) {
+      return tr('blueprint:notThere', args: {'name': name});
+    }
+    if (s.getBuildingAt(p) != null) return tr('blueprint:tileTaken');
+    final own = moving == null ? null : steps.where((e) => e.id == moving).firstOrNull;
+    final reserved = [
+      for (final r in runner().reservedSites(_me))
+        if (own == null || !own.tiles.contains(r.$2)) r
+    ];
+    if (reserved.any((r) => r.$2 == p)) return tr('blueprint:tilePlanned');
+    final max = BuildRules.maxPerPlayer[type];
+    if (max != null && s.buildings.where((b) => b.ownerID == _me && b.type == type).length + reserved.where((r) => r.$1 == type).length >= max) {
+      return tr('blueprint:limit', args: {'name': name});
+    }
+    return null;
+  }
+
+  /// A tap on the map in the mode.
+  void tapTile(Position p) {
+    final s = _state;
+    if (s == null || _unitId == null) return;
+    final moving = movingStep;
+    if (moving != null) {
+      final step = steps.where((e) => e.id == moving).firstOrNull;
+      if (step == null) return;
+      final no = refusal(step.type, p, moving: moving);
+      if (no != null) {
+        onMessage?.call(no);
+        return;
+      }
+      final before = steps;
+      _keep(before);
+      runner().setSteps(_unitId!, [for (final e in before) e.id == moving ? e.withTiles([p]) : e]);
+      movingStep = null;
+      _refresh();
+      notifyListeners();
+      return;
+    }
+    if (draft != null) {
+      draft!.tapTile(p);
+      return;
+    }
+    final at = steps.where((e) => BlueprintRules.open(s, _me, e).contains(p)).firstOrNull;
+    final job = cityPlan.jobs().where((j) => j.site == p).firstOrNull;
+    final type = brush;
+    if (at != null) {
+      select(at.id);
+    } else if (job != null) {
+      pickedCityJob = job;
+      brush = null;
+      selectedStep = null;
+      _refresh();
+      notifyListeners();
+    } else if (type != null) {
+      final no = refusal(type, p);
+      if (no != null) {
+        onMessage?.call(no);
+        return;
+      }
+      _keep(steps);
+      final step = runner().add(_unitId!, type, [p]);
+      final problem = BlueprintRules.problemOf(s, _me, unit!, step);
+      if (problem == StepProblem.blocked) onMessage?.call(tr('blueprint:notYetThere', args: {'name': type.nameIn(null)}));
+      _refresh();
+      notifyListeners();
+    } else {
+      selectedStep = null;
+      pickedCityJob = null;
+      _refresh();
+      notifyListeners();
+    }
+  }
+
+  // ---- the screen -----------------------------------------------------------
+
+  /// Map taps and drags in the mode (null otherwise).
+  MapTileInput? get input {
+    if (_unitId == null) return null;
+    final d = draft;
+    final line = d?.mode == PlanMode.line;
+    return MapTileInput(
+      onTap: tapTile,
+      onDragStart: line ? d!.dragStart : null,
+      onDragUpdate: line ? d!.dragUpdate : null,
+      onDragEnd: line ? d!.dragEnd : null,
+    );
+  }
+
+  /// Brings the mode and the map up to date with [state] and the selected
+  /// unit; called while the screen builds, so it never notifies.
+  void sync(GameState state, String? selectedUnitId) {
+    _state = state;
+    if (_unitId != null) {
+      final u = GameState.unitById(state.units, _unitId!);
+      if (u == null || selectedUnitId != _unitId || u.ownerID != state.currentPlayerId) {
+        final run = u != null && u.ownerID == state.currentPlayerId;
+        if (u == null) _dropDraft();
+        // The runner may not be changed while the screen builds.
+        final id = _unitId!;
+        final r = runner();
+        if (r.editing == id) r.editing = null;
+        _unitId = null;
+        final d = draft;
+        final tiles = d == null || u == null ? const <Position>[] : draftTilesFor(state, u.ownerID, d);
+        _dropDraft();
+        brush = null;
+        selectedStep = movingStep = null;
+        pickedCityJob = null;
+        _redrawing = null;
+        _undo.clear();
+        Future.microtask(() {
+          if (tiles.isNotEmpty) r.add(id, d!.type, tiles);
+          if (run) r.runNow(id);
+        });
+      } else {
+        draft?.updateState(state);
+      }
+    }
+    final orphan = openOrphan;
+    if (orphan != null && (selectedUnitId != null || !runner().orphansOf(state.currentPlayerId).contains(orphan))) {
+      openOrphan = null;
+    }
+    _refresh(selectedUnitId);
+  }
+
+  static List<Position> draftTilesFor(GameState state, String me, WallPlanDraft d) {
+    final plan = d.plan;
+    return plan == null ? const [] : WallPlanner.remaining(state, me, plan);
+  }
+
+  void _refresh([String? selectedUnitId]) {
+    final s = _state;
+    if (s == null) return;
+    view.value = _viewOf(s, _unitId ?? selectedUnitId);
+  }
+
+  WallPlanView? _viewOf(GameState s, String? unitId) {
+    final r = runner();
+    final u = unitId == null ? null : GameState.unitById(s.units, unitId);
+    final me = s.currentPlayerId;
+    final mine = u != null && u.ownerID == me && u.type == UnitType.architect ? u : null;
+    final orphans = r.orphansOf(me);
+    if (mine == null && orphans.isEmpty) return null;
+    final tiles = <PlanTile>[];
+    final labels = <Position, String>{};
+    final buildings = <(BuildingType, Position)>[];
+    final grey = <(BuildingType, Position)>[];
+    Position? next;
+    if (mine != null) {
+      final list = r.stepsOf(mine.id);
+      final current = BlueprintRules.current(s, me, mine, list, noWay: r.noWayOf(mine.id));
+      for (var i = 0; i < list.length; i++) {
+        final step = list[i];
+        if (step.id == _redrawing) continue;
+        final open = BlueprintRules.open(s, me, step);
+        final blocked = BlueprintRules.problemOf(s, me, mine, step) == StepProblem.blocked;
+        for (final t in open) {
+          labels[t] = '${i + 1}';
+          if (step.isRow) {
+            tiles.add(PlanTile(t, PlanSpot.wall));
+          } else {
+            buildings.add((step.type, t));
+            if (blocked) tiles.add(PlanTile(t, PlanSpot.blocked));
+          }
+          if (step.id == (selectedStep ?? current?.id)) next ??= t;
+        }
+      }
+      final d = draft;
+      if (d != null) {
+        final n = '${list.where((e) => e.id != _redrawing).length + 1}';
+        for (final t in d.classified) {
+          tiles.removeWhere((e) => e.at == t.at);
+          tiles.add(t);
+          if (t.spot == PlanSpot.wall) labels[t.at] = n;
+        }
+      }
+      if (_unitId != null) {
+        for (final j in cityPlan.jobs()) {
+          if (!labels.containsKey(j.site)) grey.add((j.type, j.site));
+        }
+      }
+    }
+    for (final o in orphans) {
+      for (final step in o.steps) {
+        for (final t in BlueprintRules.open(s, me, step)) {
+          grey.add((step.type, t));
+        }
+      }
+    }
+    final tags = <Position, String>{
+      for (final a in s.units)
+        if (a.ownerID == me && a.type == UnitType.architect)
+          a.position: tr('blueprint:tag', args: {'n': r.numberOf(a)}),
+    };
+    return WallPlanView(
+        tiles: tiles,
+        order: const {},
+        labels: labels,
+        buildings: buildings,
+        cityJobs: grey,
+        tags: tags,
+        next: next,
+        draft: _unitId != null);
+  }
+
+  /// The orphaned blueprint with an open tile at [p].
+  OrphanBlueprint? orphanAt(GameState s, Position p) => runner()
+      .orphansOf(s.currentPlayerId)
+      .where((o) => o.steps.any((step) => BlueprintRules.open(s, o.owner, step).contains(p)))
+      .firstOrNull;
+
+  void showOrphan(OrphanBlueprint? o) {
+    openOrphan = o;
+    notifyListeners();
+  }
+
+  /// The panel in place of the action panel while a blueprint is drawn.
+  Widget? dock() => _unitId == null || unit == null ? null : BlueprintDock(key: ValueKey('blueprintDock-$_unitId'), ui: this);
+
+  /// The orphaned blueprint looked at, or the card that says one needs the player.
+  Widget? orphanPanel(GameState s, {required bool nothingSelected}) {
+    if (!nothingSelected) return null;
+    final open = openOrphan;
+    if (open != null) return OrphanPanel(ui: this, state: s, orphan: open);
+    final waiting = runner().orphansOf(s.currentPlayerId).where((o) => !o.forNext).firstOrNull;
+    return waiting == null ? null : OrphanCard(orphan: waiting, onTap: () => showOrphan(waiting));
+  }
+
+  /// Under the architect's header: the blueprint being carried out, or the button that starts one.
+  Widget? cardFor(GameState s, Unit? unit, {required bool stopped, required VoidCallback onResumeAll}) {
+    if (unit == null || !BlueprintCard.offeredFor(s, unit)) return null;
+    if (!runner().has(unit.id)) {
+      return BlueprintButton(key: ValueKey('blueprintButton-${unit.id}'), onPressed: () => open(unit.id, s));
+    }
+    return BlueprintCard(
+        key: ValueKey('blueprintCard-${unit.id}'),
+        state: s,
+        unit: unit,
+        runner: runner(),
+        stopped: stopped,
+        onResumeAll: onResumeAll,
+        onEdit: ([int? step]) {
+          open(unit.id, s);
+          if (step != null) select(step);
+        });
+  }
+
+  @override
+  void dispose() {
+    _dropDraft();
+    final id = _unitId;
+    if (id != null) {
+      _unitId = null;
+    }
+    view.dispose();
+    frame.dispose();
+    super.dispose();
+  }
+}
+
+/// A blueprint's news as short snack bars over the map.
+void showBlueprintNotices(BuildContext context, List<BlueprintNotice> notices) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null || notices.isEmpty) return;
+  final warn = notices.any((n) => n.warning);
+  messenger.showSnackBar(SnackBar(
+    backgroundColor: warn ? const Color(0xF22A1512) : HudStyle.panelSolid,
+    content: Text(notices.map((n) => n.text).join('\n'),
+        style: TextStyle(color: warn ? HudStyle.bad : HudStyle.text, fontWeight: FontWeight.w600)),
+    duration: const Duration(seconds: 3),
+  ));
+}

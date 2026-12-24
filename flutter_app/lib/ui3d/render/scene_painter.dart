@@ -1442,7 +1442,8 @@ class ScenePainter extends CustomPainter {
   /// can go, each marked.
   void _wallPlan(Canvas canvas, double t) {
     final v = wallPlan?.value;
-    if (v == null || v.tiles.isEmpty) return;
+    if (v == null || v.isEmpty) return;
+    _planBuildings(canvas, t, v);
     final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.2);
     final fill = Paint();
     final line = Paint()
@@ -1510,7 +1511,7 @@ class ScenePainter extends CustomPainter {
       if (!camera.tileMayShow(p.x, p.y)) continue;
       final (text, bg, fg) = switch (tile.spot) {
         PlanSpot.wall => (
-            '${v.order[p] ?? ''}',
+            v.labels != null ? v.labels![p] ?? '' : '${v.order[p] ?? ''}',
             p == v.next ? Ui3dTheme.selection : _planGhost,
             const Color(0xFF1A2230)
           ),
@@ -1524,10 +1525,61 @@ class ScenePainter extends CustomPainter {
         PlanSpot.blocked => ('\u00d7', const Color(0xFF2A1512), _planRed),
       };
       if (text.isEmpty) continue;
-      if (tile.spot == PlanSpot.wall && !v.draft && p != v.next) continue; // a running plan: only the next number
+      // A running wall plan: only the next number. A blueprint numbers all its steps.
+      if (tile.spot == PlanSpot.wall && v.labels == null && !v.draft && p != v.next) continue;
       final ground = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
       final lift = tile.spot == PlanSpot.wall ? 34.0 + (p == v.next ? 2 * pulse : 0) : 10.0;
       _planBadge(canvas, ground.translate(0, -lift), text, bg, fg, outlined: tile.spot != PlanSpot.wall);
+    }
+  }
+
+  /// The buildings of a blueprint (see-through, numbered), those of the city
+  /// plan (dashed) and the numbers of the architects.
+  void _planBuildings(Canvas canvas, double t, WallPlanView v) {
+    void building(BuildingType type, Position p, double opacity) {
+      final ground = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
+      final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);
+      canvas.saveLayer(box, Paint()..color = Color.fromRGBO(255, 255, 255, opacity));
+      models.building(canvas, Building.create(type, p, ownerID: ''), ground, Ui3dTheme.ownColor, t);
+      canvas.restore();
+    }
+
+    for (final (type, p) in v.cityJobs) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final path = _outline(p, inset: 0.1);
+      final dash = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = _planGhost.withValues(alpha: 0.9);
+      for (final m in path.computeMetrics()) {
+        for (var s = 0.0; s < m.length; s += 10) {
+          canvas.drawPath(m.extractPath(s, s + 5), dash);
+        }
+      }
+      building(type, p, 0.28);
+    }
+    for (final (type, p) in v.buildings) {
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final path = _outline(p, inset: 0.1);
+      canvas.drawPath(path, Paint()..color = _planGold.withValues(alpha: 0.2));
+      canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.4
+            ..color = p == v.next ? Ui3dTheme.selection : _planGold);
+      building(type, p, plannedOpacity);
+      final label = v.labels?[p];
+      if (label != null) {
+        final ground = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
+        _planBadge(canvas, ground.translate(0, -30), label, const Color(0xF2131A24), _planGold, outlined: true);
+      }
+    }
+    for (final e in v.tags.entries) {
+      final p = e.key;
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final ground = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
+      _planBadge(canvas, ground.translate(0, 12), e.value, const Color(0xF2131A24), _planGold, outlined: true);
     }
   }
 
@@ -1554,7 +1606,7 @@ class ScenePainter extends CustomPainter {
         key,
         () => TextPainter(
               text: TextSpan(
-                  text: text, style: TextStyle(color: fg, fontSize: 10.5, fontWeight: FontWeight.w800, height: 1)),
+                  text: text, style: TextStyle(fontFamily: 'Roboto', color: fg, fontSize: 10.5, fontWeight: FontWeight.w800, height: 1)),
               textDirection: TextDirection.ltr,
             )..layout());
     final w = math.max(17.0, tp.width + 9);
