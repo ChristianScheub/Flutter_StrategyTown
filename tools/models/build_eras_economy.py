@@ -505,18 +505,28 @@ def build_mill(e, M):
         B(M, .16, -.27, .06, .17, .07, .04, 'wine')
     elif e == 5:
         ground(M, 'concrete_dark')
-        for x in (-.27, -.11, .05):
-            cyl(M, (x, .14, .012), .078, .52, M_('concrete'), 12)
-            cyl(M, (x, .14, .532), .08, .016, M_('concrete_dark'), 12)
-        B(M, -.11, .14, .548, .4, .1, .07, 'sheet')
-        B(M, .25, .12, .012, .14, .16, .72, 'concrete')
-        flat(M, .25, .12, .732, .16, .18)
-        windows(M, .25, .12, .14, .16, .65, 2, .03, .04, faces=('-y', '+x'))
-        B(M, -.1, -.11, .012, .44, .2, .17, 'sheet')
-        solid(M, -.1, -.11, .182, .46, .22, .46, .01, .05, 'sheet')
-        on_face(M, -.1, -.11, .44, .2, '-y', -.08, .012, .11, .11, 'dark')
-        truck(M, .1, -.31, 'white', .22)
-        truck(M, -.22, -.31, 'blue', .2)
+        x, y, w, d = -.08, .1, .42, .28
+        B(M, x, y, .012, w, d, .62, 'render_w')
+        B(M, x, y, .012, w + .012, d + .012, .09, 'concrete')
+        for z in (.13, .23, .33, .43, .53):
+            windows(M, x, y, w, d, z, 5, .042, .056, faces=('-y', '+x', '-x'))
+        band(M, x, y, w, d, .618, .022, 'concrete_dark', out=.012)
+        flat(M, x, y, .64, w + .02, d + .02)
+        B(M, x - .09, y, .65, .17, .2, .13, 'render_w')
+        windows(M, x - .09, y, .17, .2, .69, 2, .04, .05, faces=('-y',))
+        flat(M, x - .09, y, .78, .19, .22)
+        cyl(M, (.33, .2, .012), .085, .4, M_('concrete'), 12)
+        cyl(M, (.33, .2, .412), .088, .016, M_('concrete_dark'), 12)
+        cyl(M, (.33, .01, .012), .065, .3, M_('concrete'), 12)
+        cyl(M, (.33, .01, .312), .068, .014, M_('concrete_dark'), 12)
+        strut(M, (.33, .2, .43), (x + w / 2 - .03, y, .72), .022, 'sheet')
+        strut(M, (.33, .01, .33), (x + w / 2, y - .04, .46), .016, 'sheet')
+        B(M, x, -.1, .012, .3, .11, .11, 'sheet')
+        flat(M, x, -.1, .122, .32, .13)
+        on_face(M, x, -.1, .3, .11, '-y', -.05, .012, .09, .08, 'dark')
+        truck(M, .14, -.3, 'white', .22)
+        for dx in (-.34, -.28):
+            B(M, dx, -.26, .012, .055, .055, .05, 'sack', bevel=.012)
     else:
         ground(M, 'composite_d')
         for x in (-.28, -.13):
@@ -776,22 +786,41 @@ def build_market(e, M):
         B(M, .4, -.12, .012, .012, .012, .24, 'steel', bevel=0)
         B(M, .4, -.12, .25, .07, .014, .07, 'red')
     else:
-        # market pavilions under tent-like canopies with planted and solar roofs
-        for x, y, h in ((-.24, .16, .2), (.2, .2, .26), (.0, -.14, .17)):
-            for dx in (-.12, .12):
-                for dy in (-.09, .09):
-                    B(M, x + dx, y + dy, .012, .012, .012, h - .012, 'composite', bevel=0)
-            B(M, x, y, h, .31, .25, .018, 'composite')
-            B(M, x, y, h + .018, .27, .21, .008, 'light', bevel=0)
-            solid(M, x, y, h + .026, .3, .24, .08, .06, .06, 'composite', top='solar')
-            B(M, x, y, .012, .2, .12, .055, 'composite_d')
-            for i, m in enumerate(('green', 'hazard', 'glass_blue')):
-                B(M, x - .06 + i * .06, y - .035, .067, .05, .05, .022, m, bevel=0)
-        for x, y in ((-.36, -.24), (.34, -.08), (.34, -.3)):
-            B(M, x, y, .012, .1, .1, .03, 'composite')
-            ball(M, x, y, .042, .045, 'green', seg=8, rings=2, squash=.9)
-        truck(M, -.3, -.33, 'composite', .17)
-
+        # a large market hall under a vaulted roof of glass and solar panels, open to the front, stalls under it
+        x0, x1, y0, y1, eave, rise = -.4, .4, -.14, .36, .22, .2
+        B(M, 0, y1 - .02, .012, x1 - x0, .03, eave, 'composite')
+        band(M, 0, y1 - .02, x1 - x0, .03, .1, .06, 'glass_blue', out=.004)
+        for x in (x0, -.2, 0, .2, x1):
+            for y in (y0, y1):
+                B(M, x, y, .012, .022, .022, eave, 'composite', bevel=0)
+        for s_ in (x0, x1):
+            B(M, s_, (y0 + y1) / 2, .012, .02, y1 - y0, .09, 'composite_d', bevel=0)
+        n = 8
+        arc = [(y0 + (y1 - y0) * k / n, eave + rise * math.sin(math.pi * k / n) ** .8) for k in range(n + 1)]
+        for k in range(n):
+            (ya, za), (yb, zb) = arc[k], arc[k + 1]
+            bm = M.bm
+            v = [bm.verts.new((x0 - .025, ya, za)), bm.verts.new((x1 + .025, ya, za)),
+                 bm.verts.new((x1 + .025, yb, zb)), bm.verts.new((x0 - .025, yb, zb))]
+            u = [bm.verts.new((p.co.x, p.co.y, p.co.z - .014)) for p in v]
+            faces = [bm.faces.new(v), bm.faces.new(u[::-1])]
+            faces += [bm.faces.new([v[(a + 1) % 4], v[a], u[a], u[(a + 1) % 4]]) for a in range(4)]
+            tag(M, faces, M_('solar' if k in (2, 3, 5) else 'glass_blue'))
+            for x in (x0 - .02, -.2, 0, .2, x1 + .02):
+                strut(M, (x, ya, za + .004), (x, yb, zb + .004), .007, 'composite', 4)
+        B(M, 0, (y0 + y1) / 2, eave + rise - .002, x1 - x0 + .06, .02, .014, 'composite', bevel=0)
+        B(M, 0, y0, eave - .008, x1 - x0 + .05, .012, .012, 'light', bevel=0)
+        for x, m in ((-.3, 'green'), (-.1, 'hazard'), (.1, 'red'), (.3, 'glass_blue')):
+            B(M, x, y0 + .06, .012, .14, .09, .06, 'composite_d')
+            B(M, x, y0 + .06, .072, .12, .07, .022, m, bevel=0)
+            B(M, x, y0 + .19, .012, .14, .08, .07, 'composite')
+        truck(M, -.22, -.31, 'composite', .24)
+        truck(M, .12, -.31, 'composite_d', .2)
+        for x in (.34, .42):
+            B(M, x, -.28, .012, .065, .065, .055, 'composite')
+        for x in (-.4, .42):
+            B(M, x, -.4, .012, .09, .09, .03, 'composite')
+            ball(M, x, -.4, .042, .042, 'green', seg=8, rings=2, squash=.9)
 
 # ------------------------------------------------------------------ the list
 ECONOMY = {
