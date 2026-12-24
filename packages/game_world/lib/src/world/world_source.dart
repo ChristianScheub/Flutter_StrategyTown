@@ -2,7 +2,7 @@ import 'relief_layer.dart';
 import 'world_frame.dart';
 
 /// The ground of one tile of a world that says exactly what lies there.
-enum GroundKind { grass, water, mountain, iron, forest, stone, food }
+enum GroundKind { grass, water, mountain, iron, forest, stone, food, fish }
 
 /// Where the water and the land of a map come from. What [kindAt] says about a tile is one of
 /// the `WorldKind`s (sea, river, lake, ford or plain land). The generated world (`WorldGen`)

@@ -9,6 +9,8 @@ export 'src/maps/europe/europe_nation.dart';
 export 'src/maps/europe/europe_raster.dart';
 export 'src/maps/europe/europe_world.dart';
 export 'src/maps/maps.dart';
+export 'src/world/drawn_map.dart';
+export 'src/world/drawn_world.dart';
 export 'src/world/map_bytes_loader.dart';
 export 'src/world/map_codec.dart';
 export 'src/world/map_not_loaded_error.dart';

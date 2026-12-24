@@ -480,6 +480,7 @@ class TileMap extends Equatable {
       GroundKind.forest => of(TileType.forest, ResourceType.wood, 60),
       GroundKind.stone => of(TileType.grass, ResourceType.stone, 40),
       GroundKind.food => of(TileType.grass, ResourceType.food, 60),
+      GroundKind.fish => of(TileType.water, ResourceType.food, 60),
     };
   }
 
