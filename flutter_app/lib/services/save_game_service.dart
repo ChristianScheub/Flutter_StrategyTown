@@ -200,11 +200,15 @@ class SaveGameService {
 
       if (stored == null) return null;
 
+      // The recording is unpacked beside the game (see [RecordingSave.readParts]).
+      final recording = RecordingSave.readParts(await store.read(RecordingSave.keyFor(saveKey)));
+
       final Map<String, dynamic> gameStateJson = decodeSharingStrings(SaveCodec.unpack(stored));
       final explored = (gameStateJson['explored'] as List?)?.cast<int>();
       final loaded = GameState.fromJson(gameStateJson);
       await AutoHarvestSave.loadFor(store, saveKey);
-      await RecordingSave.loadFor(store, saveKey);
+      final parts = await recording;
+      RecordingSave.pending = parts;
       // Only a save that was read whole hands its explored area over (a damaged one must not leak into the next game).
       pendingExplored = explored;
       return loaded;
@@ -258,12 +262,18 @@ class SaveGameService {
   /// tried once more. True if the game was saved.
   static Future<bool> autoSave(GameState gameState) async {
     const name = autoSaveName;
-    var ok = await saveGame(gameState, name: name);
-    if (!ok) {
-      await _pruneAutoSaves(keep: 1);
+    var ok = false;
+    try {
       ok = await saveGame(gameState, name: name);
+      if (!ok) {
+        await _pruneAutoSaves(keep: 1);
+        ok = await saveGame(gameState, name: name);
+      }
+      if (ok) await _pruneAutoSaves(keep: autoSavesKept);
+    } catch (e) {
+      // The list of saves cannot be read or written. Whoever saves on the way out must get an answer, not an error.
+      debugPrint('Error autosaving: $e');
     }
-    if (ok) await _pruneAutoSaves(keep: autoSavesKept);
     return ok;
   }
 

@@ -22,6 +22,8 @@ than `dart run` and several copies can run side by side.
 `--sky ...` (meteors), `--layout ring|damring --island --inner --water` (water between players),
 `--boost slots`, `--rich slots`, `--seesall slots`, `--trace N`.
 
+`--price-ranked 1,3`: these slots train by price also when rich (without richArmy), old against new in one game.
+
 A level may name a style after a colon: `mediumEnhanced:turtle`. `hard` is the network.
 `--levels` names the level per slot (the last repeats). `--modes on` is fog of war.
 `--out` writes only when the process ends. A null run with `--trial x --only none` equals a plain run
