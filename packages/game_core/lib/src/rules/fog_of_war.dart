@@ -1112,8 +1112,9 @@ class FogRules {
   static Uint8List _inSight(List<Building> all, Vision vision, bool Function(String owner) onSide, {required bool own}) {
     final out = Uint8List(all.length);
     for (final cell in _gameCells._of(all).values) {
-      final x0 = Position.floorShift(cell.xs[0], _BuildingCells._shift) << _BuildingCells._shift;
-      final y0 = Position.floorShift(cell.ys[0], _BuildingCells._shift) << _BuildingCells._shift;
+      final x0 = Position.floorShift(cell.xs[0], _BuildingCells._shift) * (1 << _BuildingCells._shift);
+      final y0 = Position.floorShift(cell.ys[0], _BuildingCells._shift) * (1 << _BuildingCells._shift);
+      // (Multiplied, not shifted: compiled to JavaScript a shifted negative number comes out unsigned.)
       const last = (1 << _BuildingCells._shift) - 1;
       // (A building of the side is an eye: its cell is always reached.)
       if (!vision.seesInto(x0, y0, x0 + last, y0 + last)) continue;
