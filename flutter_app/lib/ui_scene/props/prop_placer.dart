@@ -80,7 +80,12 @@ class PropPlacer {
   static const double unitSight = 1.9, unitFarSight = 2.8, unitBehind = 0.4, unitHalfWidth = 0.9;
   static const double unitScale = 0.25, unitFarScale = 0.55;
 
-  /// The size (1, [unitFarScale] or [unitScale]) of a plant at ([x], [z]): small where it stands on a unit of [units] or
+  /// Right in front of a unit nothing may cover its figure or its ring, not even young growth: up to [unitFront] toward
+  /// the camera (from just behind its middle) and this close beside it, a plant is gone ([goneScale]: too small to see,
+  /// and still a sound transform).
+  static const double unitFront = 0.85, unitFrontBehind = 0.15, unitFrontHalfWidth = 0.55, goneScale = 0.001;
+
+  /// The size (1, [unitFarScale], [unitScale] or [goneScale]) of a plant at ([x], [z]): small where it stands on a unit of [units] or
   /// between it and the camera. The plants behind a unit keep their size, so a wood stays a wood.
   static double coverScale(double x, double z, Set<Position> units) {
     if (units.isEmpty) return 1;
@@ -93,8 +98,8 @@ class PropPlacer {
         final toward = (x - ux) * sin + (z - uy) * cos;
         final across = (x - ux) * cos - (z - uy) * sin;
         if (toward <= -unitBehind || toward > unitFarSight || across.abs() > unitHalfWidth) continue;
-        if (toward <= unitSight) return unitScale;
-        size = unitFarScale;
+        if (toward > -unitFrontBehind && toward <= unitFront && across.abs() <= unitFrontHalfWidth) return goneScale;
+        size = math.min(size, toward <= unitSight ? unitScale : unitFarScale);
       }
     }
     return size;

@@ -547,10 +547,19 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// two counts, not both (a tree lowered twice would look like a stump).
   static double extraScale(double building, double unit) => unit >= building ? 1 : unit / building;
 
+  /// The placed rocks: they never go away entirely, as they show what a tile holds (stone, iron).
+  final Expando<bool> _rocks = Expando<bool>();
+
+  /// The size a unit leaves the plant or rock [kind] for the factor [unit] of its place.
+  static double unitSizeFor(String kind, double unit) =>
+      kind.startsWith('rock') ? math.max(unit, PropPlacer.unitScale) : unit;
+
   /// [placed] at the size the units around leave it.
   vm.Matrix4 _sized(vm.Matrix4 placed) {
     final t = placed.getTranslation();
-    final f = extraScale(_lowered[placed] ?? 1, _clearing.factor(t.x, t.z, _time));
+    var unit = _clearing.factor(t.x, t.z, _time);
+    if (_rocks[placed] ?? false) unit = unitSizeFor('rock', unit);
+    final f = extraScale(_lowered[placed] ?? 1, unit);
     return f == 1 ? placed : (placed.clone()..scaleByDouble(f, f, f, 1));
   }
 
@@ -628,6 +637,7 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
         vm.Vector3.all(p.scale * lowered),
       );
       if (lowered != 1) _lowered[placed] = lowered;
+      if (p.kind.startsWith('rock')) _rocks[placed] = true;
       final target = smallVariants.contains(p.kind) ? out.small : out.large;
       target.putIfAbsent(p.kind, () => []).add(placed);
     }

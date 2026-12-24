@@ -94,8 +94,8 @@ Performance work, measurements and rejected ideas: see [PERFORMANCE.md](PERFORMA
 
 ## Units stay in sight in woods
 
-Plants on a visible unit's tile and on a narrow strip toward the camera shrink (`PropPlacer.coverScale`: a quarter up
-to 1.9 tiles, about half up to 2.8) and grow back when it leaves, over the time of a step (`PlantClearing`; instance
+Plants on a visible unit's tile and on a narrow strip toward the camera shrink (`PropPlacer.coverScale`: gone right on
+and in front of the unit (rocks stay at a quarter), a quarter up to 1.9 tiles, about half up to 2.8) and grow back when it leaves, over the time of a step (`PlantClearing`; instance
 transforms are changed in place, no group is rebuilt). Units of others count only in sight. The owner ring under a unit
 is wider, lighter and has a dark rim. Not covered: ground that rises between camera and unit can still cut the flat
 rings, and a tall building can stand in front of a unit.
