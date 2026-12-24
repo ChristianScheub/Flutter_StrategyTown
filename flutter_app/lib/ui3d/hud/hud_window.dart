@@ -15,7 +15,20 @@ class HudWindow extends StatelessWidget {
   final Widget child;
   final double maxWidth;
 
-  const HudWindow({super.key, required this.title, required this.child, this.icon = Icons.auto_mode, this.maxWidth = 560});
+  /// Set on a page within a window: a "‹" in the title bar (and Escape) goes one level back; "✕" still closes.
+  final VoidCallback? onBack;
+
+  /// The window's own focus, for a window that changes its content (Escape must keep working).
+  final FocusNode? focusNode;
+
+  const HudWindow(
+      {super.key,
+      required this.title,
+      required this.child,
+      this.icon = Icons.auto_mode,
+      this.maxWidth = 560,
+      this.onBack,
+      this.focusNode});
 
   /// Shows [window] over the game in the HUD style.
   static Future<void> show(BuildContext context, Widget window, {HudDoor? door}) {
@@ -36,8 +49,9 @@ class HudWindow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): onBack ?? () => Navigator.of(context).pop()},
       child: Focus(
+        focusNode: focusNode,
         autofocus: true,
         child: Scaffold(
           backgroundColor: Colors.transparent,
@@ -53,8 +67,16 @@ class HudWindow extends StatelessWidget {
                     type: MaterialType.transparency,
                     child: Column(children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+                      padding: EdgeInsets.fromLTRB(onBack == null ? 16 : 4, 6, 6, 6),
                       child: Row(children: [
+                        if (onBack != null)
+                          IconButton(
+                            key: const ValueKey('morePageBack'),
+                            tooltip: context.t('hudWindow:back'),
+                            constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
+                            icon: const Icon(Icons.chevron_left, color: HudStyle.gold, size: 28),
+                            onPressed: onBack,
+                          ),
                         Icon(icon, color: HudStyle.gold, size: 22),
                         const SizedBox(width: 10),
                         Expanded(

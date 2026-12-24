@@ -1171,7 +1171,7 @@
       "none": "No role"
     },
     "encyclopedia": {
-      "title": "Encyclopedia",
+      "title": "How to play",
       "searchHint": "Search everything…",
       "all": "All",
       "nothingFound": "Nothing found.",
@@ -1182,7 +1182,7 @@
       "era": "{{roman}} {{name}}"
     },
     "codexStart": {
-      "tab": "Start",
+      "tab": "Basics",
       "next": "Next: {{page}}",
       "firstSteps": "First steps",
       "readMore": "Read more",
@@ -2146,7 +2146,7 @@
       "players": "Players",
       "multiplayerSwitch": "multiplayer · switch",
       "settings": "Settings",
-      "settingsStatus": "AI · recording · map",
+      "settingsStatus": "AI · map",
       "help": "Help",
       "helpStatus": "First steps {{done}} of {{total}}",
       "goToCity": "Go to city",
@@ -2640,9 +2640,8 @@
       "roundBanner": "ROUND {{round}}"
     },
     "stats": {
-      "title": "Statistics",
-      "roundPlayers": "Round {{round}} · {{count}} player",
-      "roundPlayers_plural": "Round {{round}} · {{count}} players",
+      "title": "Empire",
+      "subtitle": "Statistics · Round {{round}}",
       "humanPlayer": "Human player",
       "you": "{{name}} (you)",
       "tabOverview": "Overview",
@@ -3981,6 +3980,7 @@
       "and": " and "
     },
     "hudWindow": {
+      "back": "Back",
       "close": "Close",
       "howItWorks": "How it works"
     },

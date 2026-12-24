@@ -27,8 +27,17 @@ class Difficulty3D extends StatefulWidget {
   /// A level was picked for one of [opponents].
   final void Function(String playerId, AiDifficulty level)? onPickOne;
 
+  /// The content alone, as a page of another window: no frame and no title of its own, and picking
+  /// for all does not close anything ([onPick] moves on).
+  final bool embedded;
+
   const Difficulty3D(
-      {super.key, required this.current, required this.onPick, this.opponents = const [], this.onPickOne});
+      {super.key,
+      required this.current,
+      required this.onPick,
+      this.opponents = const [],
+      this.onPickOne,
+      this.embedded = false});
 
   static Future<void> show(BuildContext context,
       {required String current,
@@ -79,7 +88,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
     HapticFeedback.selectionClick();
     final target = _target;
     if (target == null) {
-      Navigator.of(context).pop();
+      if (!widget.embedded) Navigator.of(context).pop();
       widget.onPick(level);
     } else {
       widget.onPickOne!(target, level);
@@ -114,8 +123,31 @@ class _Difficulty3DState extends State<Difficulty3D> {
         ),
       );
 
+  /// Whom the next level is for.
+  String _forWhom(BuildContext context) => _target == null
+      ? context.t('difficultyDialog:forAll')
+      : context.t('difficultyDialog:forOne', args: {'name': widget.opponents.firstWhere((o) => o.id == _target).name});
+
+  Widget _levelList() => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(10),
+        children: [
+          for (final (i, level) in AiDifficulty.values.indexed) _row(level, i),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (widget.embedded) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: Text(_forWhom(context), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+        ),
+        if (_canPickOne) _targets(),
+        Expanded(child: _levelList()),
+      ]);
+    }
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
       child: Focus(
@@ -143,12 +175,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5)),
-                            Text(
-                                _target == null
-                                    ? context.t('difficultyDialog:forAll')
-                                    : context.t('difficultyDialog:forOne', args: {
-                                        'name': widget.opponents.firstWhere((o) => o.id == _target).name,
-                                      }),
+                            Text(_forWhom(context),
                                 style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
                           ]),
                         ),
@@ -162,15 +189,7 @@ class _Difficulty3DState extends State<Difficulty3D> {
                     ),
                     const Divider(height: 1, color: HudStyle.rim),
                     if (_canPickOne) _targets(),
-                    Flexible(
-                      child: ListView(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.all(10),
-                        children: [
-                          for (final (i, level) in AiDifficulty.values.indexed) _row(level, i),
-                        ],
-                      ),
-                    ),
+                    Flexible(child: _levelList()),
                   ]),
                 ),
               ),
