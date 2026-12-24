@@ -1007,12 +1007,6 @@ void main() {
       }
     }, timeout: const Timeout(Duration(minutes: 8)));
   });
-}
-
-GameState run(GameState s, GameCommand c) {
-  final r = executeCommand(s, c);
-  expect(r.ok, isTrue, reason: '${c.type}: ${r.error}');
-  return r.state;
 
   test('two drawn maps with the same seed and city do not share a flood', () {
     // A coast east of the city on one, nothing but grass within the flood's reach on the other.
@@ -1027,4 +1021,11 @@ GameState run(GameState s, GameCommand c) {
     expect(plan(drawn('coast', true)).tiles, isNotEmpty);
     expect(plan(drawn('dry', false)).tiles, isEmpty);
   });
+
+}
+
+GameState run(GameState s, GameCommand c) {
+  final r = executeCommand(s, c);
+  expect(r.ok, isTrue, reason: '${c.type}: ${r.error}');
+  return r.state;
 }
