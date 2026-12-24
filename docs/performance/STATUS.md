@@ -462,4 +462,8 @@ accepted commands were logged and replayed without any computer logic (checksums
   late rounds, applying the moves and attacks alone 14-17 %. No change of behaviour was found that gives 10 % in the
   military turns, so none was built. In review: PR 651 (autosave written in slices; rounds 81-100 with fog of war
   about 15 % faster). The 7 s goal for late rounds is not reached.
+- **07:50** Merged: PR 651 (autosave written in slices, longest freeze about 150 -> 26 ms on the VM; with fog of war
+  rounds 81-100 about 11 % faster), PR 655 (upgrades batched with fog as well, about 8 % more), same results. In review:
+  PR 656 (trial walls and long marches cheaper, same results). Running: list copies per move; a study of computing
+  the countries on several cores (measure first). The 7 s goal for late rounds is not reached.
 
