@@ -8,7 +8,6 @@ import '../models/game/objective_state.dart';
 import '../models/map/position.dart';
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
-import '../models/map/world_style.dart';
 import '../rules/objectives/objectives.dart';
 import 'city_count.dart';
 import 'faction.dart';
@@ -122,7 +121,7 @@ final class Scenario {
   Set<SetupOption> get hiddenOptions => {
         ...setup.hidden,
         if (start is PlacedStart) ...SetupOption.values,
-        if (start is SiteStart) ...const {SetupOption.rivals, SetupOption.distance, SetupOption.worldStyle, SetupOption.citySpacing},
+        if (start is SiteStart) ...const {SetupOption.rivals, SetupOption.distance, SetupOption.citySpacing},
       };
 
   /// [setup] as a start of this scenario takes it: what the policy fixes has the preset's value, and a start at sites has no
@@ -198,13 +197,12 @@ final class Seat {
 }
 
 /// The start of the free game and of the games that tools and tests make: [seats] in order, one settler each on a circle of
-/// [radius] tiles in a generated world of [worldStyle].
+/// [radius] tiles in a generated world.
 final class CirclePlan extends StartPlan {
   const CirclePlan({
     required super.defaultProfile,
     required this.seats,
     required this.radius,
-    this.worldStyle = WorldStyle.realistic,
     this.options = const StartOptions(),
     this.currentId,
   });
@@ -219,7 +217,6 @@ final class CirclePlan extends StartPlan {
             Seat.ai(i == 1 ? aiName : '$aiName $i', id: PlayerIds.ai(i), level: setup.levels[i - 1], style: setup.styleOf(i - 1)),
         ],
         radius: setup.distance.radius,
-        worldStyle: setup.worldStyle,
         options: StartOptions.of(setup),
         currentId: PlayerIds.human,
       );
@@ -231,14 +228,12 @@ final class CirclePlan extends StartPlan {
     StartDistance distance = StartDistance.near,
     int? radius,
     int cityGap = 0,
-    WorldStyle worldStyle = WorldStyle.realistic,
     required AiProfile defaultProfile,
   }) =>
       CirclePlan(
         defaultProfile: defaultProfile,
         seats: [for (var i = 0; i < count; i++) Seat.ai('$namePrefix ${i + 1}', id: PlayerIds.ai(i + 1))],
         radius: radius ?? distance.radius,
-        worldStyle: worldStyle,
         options: StartOptions(cityGap: cityGap),
         currentId: count > 0 ? PlayerIds.ai(1) : null,
       );
@@ -260,7 +255,6 @@ final class CirclePlan extends StartPlan {
 
   /// The radius of the circle the start positions lie on (see `StartDistance`).
   final int radius;
-  final WorldStyle worldStyle;
   final StartOptions options;
 
   /// The id of the player whose turn it is first (null: nobody is made current).

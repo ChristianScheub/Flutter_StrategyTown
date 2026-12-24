@@ -21,9 +21,6 @@ enum SetupOption {
   fogOfWar(_fogOfWar),
   researchVictory(_researchVictory),
 
-  /// The kind of generated world (a free game).
-  worldStyle(_worldStyle),
-
   /// How often random events happen.
   events(_events),
 
@@ -42,6 +39,5 @@ GameSetup _distance(GameSetup from, GameSetup to) => to.copyWith(distance: from.
 GameSetup _citySpacing(GameSetup from, GameSetup to) => to.copyWith(citySpacing: from.citySpacing);
 GameSetup _researchVictory(GameSetup from, GameSetup to) => to.copyWith(researchVictory: from.researchVictory);
 GameSetup _fogOfWar(GameSetup from, GameSetup to) => to.copyWith(fogOfWar: from.fogOfWar);
-GameSetup _worldStyle(GameSetup from, GameSetup to) => to.copyWith(worldStyle: from.worldStyle);
 GameSetup _events(GameSetup from, GameSetup to) => to.copyWith(events: from.events);
 GameSetup _sky(GameSetup from, GameSetup to) => to.copyWith(sky: from.sky);

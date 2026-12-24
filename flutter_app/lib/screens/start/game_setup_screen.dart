@@ -331,12 +331,11 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   String _eventsPart(String key, EventFrequency f) =>
       context.t(key, context: f.name, args: {'frequency': f.nameIn(context).toLowerCase()});
 
-  List<InlineSpan> _worldParts({bool classicWorld = false}) {
+  List<InlineSpan> _worldParts() {
     const gold = TextStyle(color: HudStyle.gold);
     return [
       if (_setup.citySpacing != CitySpacing.close) TextSpan(text: ' · ${_spacingPart()}', style: gold),
       if (_setup.fogOfWar) TextSpan(text: ' · ${context.t('setup:summaryFog')}', style: gold),
-      if (classicWorld && _setup.worldStyle == WorldStyle.classic) TextSpan(text: ' · ${context.t('setup:summaryClassicWorld')}', style: gold),
       if (_setup.events.isOn) TextSpan(text: ' · ${_eventsPart('setup:summaryEvents', _setup.events)}', style: gold),
       if (_setup.events.isOn && _setup.sky.isOn) TextSpan(text: ' · ${_eventsPart('setup:summarySkyEvents', _setup.sky)}', style: gold),
     ];
@@ -407,7 +406,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       Text.rich(
           TextSpan(children: [
             TextSpan(text: context.t('setup:distanceWorld', args: {'distance': _setup.distance.nameIn(context)})),
-            ..._worldParts(classicWorld: true),
+            ..._worldParts(),
           ]),
           key: const ValueKey('world-summary'),
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),

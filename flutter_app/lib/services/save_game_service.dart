@@ -22,6 +22,12 @@ enum SaveProblem {
   noRecording,
 }
 
+/// Why the last load failed, where the player can be told more than that it failed.
+enum LoadProblem {
+  /// The save was played on the "Classic" world, which is no longer part of the game.
+  removedWorld,
+}
+
 /// Handles saving and loading game states (see [SaveStore] for where they are kept).
 class SaveGameService {
   static const String _saveKeyPrefix = 'game_save_';
@@ -36,6 +42,15 @@ class SaveGameService {
         SaveProblem.noRecording => tr('saveGame:noRecording', args: {'done': done}),
         SaveProblem.full => tr('saveGame:storageFull'),
         _ => saved ? done : tr('saveGame:couldNotSave'),
+      };
+
+  /// Why the last [loadGame] gave nothing, if it is known.
+  static LoadProblem? lastLoadProblem;
+
+  /// What to tell the player when [loadGame] gave nothing: [failed], unless the reason is known.
+  static String loadMessage(String failed) => switch (lastLoadProblem) {
+        LoadProblem.removedWorld => tr('saveGame:removedWorld'),
+        null => failed,
       };
 
   /// What the player has seen (for the mini map): saved with the game, and
@@ -135,6 +150,7 @@ class SaveGameService {
   /// Loads a game state by its key
   /// Returns the loaded GameState if successful, null otherwise
   static Future<GameState?> loadGame(String saveKey) async {
+    lastLoadProblem = null;
     try {
       final store = await SaveStore.instance();
       final stored = await store.read(saveKey);
@@ -150,6 +166,7 @@ class SaveGameService {
       pendingExplored = explored;
       return loaded;
     } catch (e) {
+      if (e is UnsupportedWorldException) lastLoadProblem = LoadProblem.removedWorld;
       print('Error loading game: $e');
       return null;
     }
@@ -205,7 +222,22 @@ class SaveGameService {
     final autos = (await getSaveList()).where(_isAutoSave).toList()
       ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
     for (final old in autos.take(autos.length > keep ? autos.length - keep : 0)) {
-      await deleteSave(old['key'] as String);
+      final key = old['key'] as String;
+      // A save that can no longer be loaded is not thrown away behind the player's back.
+      if (await _isRemovedWorld(key)) continue;
+      await deleteSave(key);
+    }
+  }
+
+  /// Whether the save [saveKey] is one of the removed "Classic" world. A save that cannot be read says no.
+  static Future<bool> _isRemovedWorld(String saveKey) async {
+    try {
+      final stored = await (await SaveStore.instance()).read(saveKey);
+      if (stored == null) return false;
+      final json = jsonDecode(SaveCodec.unpack(stored)) as Map<String, dynamic>;
+      return TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
+    } catch (_) {
+      return false;
     }
   }
 

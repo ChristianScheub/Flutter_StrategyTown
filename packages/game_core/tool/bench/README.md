@@ -86,7 +86,7 @@ hash in every result and in the lock catches an accident).
 ## The behaviour lock
 
 `bash tool/bench/run.sh golden` plays fixed games (quick: 13 of them, full: 32;
-fog, wild events and sky, classic and realistic world, every AI
+fog, wild events and sky, every AI
 level including the network, saves with air and sea units, and full 150 to 200
 round games with fog and big maps) and compares with
 `baseline/golden.json`. For each game it stores:

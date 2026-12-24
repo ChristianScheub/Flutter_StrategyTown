@@ -17,7 +17,6 @@ void main() {
   group('save and load of a started game gives the same game', () {
     final starts = <String, Game Function()>{
       'a free game': () => startFree(setup: const GameSetup(levels: ['medium', 'easy'], fogOfWar: true, citySpacing: CitySpacing.wide), seed: 4),
-      'a free game on the classic world': () => startFree(setup: const GameSetup(levels: ['easy'], worldStyle: WorldStyle.classic), seed: 8),
       'a computer-only game': () => startAiOnly(players: 3, seed: 6),
       'the Europe scenario': () => startScenario(nation: 'FRA', levels: ['mediumEnhanced'], seed: 5),
       'the Europe scenario with fog': () => startScenario(fog: true, seed: 7),
@@ -30,7 +29,6 @@ void main() {
         expect(jsonEncode(loaded.toJson()), jsonEncode(saved));
         expect(loaded.map.seed, game.live.map.seed);
         expect(loaded.map.scenario, game.live.map.scenario);
-        expect(loaded.map.style, game.live.map.style);
       });
     }
 

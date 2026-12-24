@@ -3,7 +3,6 @@ import 'package:riverpod/riverpod.dart';
 import '../../agents/rule_based/ai_profile.dart' show AiHandicap;
 import '../../models/game/game_setup.dart';
 import '../../models/game_rng.dart';
-import '../../models/map/world_style.dart';
 import '../../rules/start/settler_circle.dart';
 import '../../scenario/kit.dart';
 import '../game/game_state_notifier.dart';
@@ -37,7 +36,6 @@ class InitGameForGuiService {
     StartDistance distance = StartDistance.near,
     int? radius,
     int cityGap = 0,
-    WorldStyle worldStyle = WorldStyle.realistic,
   }) =>
       _start(CirclePlan.aiOnly(
         count: aiPlayerCount,
@@ -45,7 +43,6 @@ class InitGameForGuiService {
         distance: distance,
         radius: radius,
         cityGap: cityGap,
-        worldStyle: worldStyle,
         defaultProfile: _notifier.aiProfile,
       ));
 

@@ -14,7 +14,6 @@ import '../../services/autopilot/research_provider.dart';
 import '../../services/autopilot/rotation_provider.dart';
 import '../../services/autopilot/combat_provider.dart';
 import '../../services/autopilot/training_provider.dart';
-import '../../services/first_steps/first_steps.dart';
 import 'autopilot_hub.dart';
 import 'hud_style.dart';
 import 'round_digest_sheet.dart';
@@ -57,7 +56,6 @@ class ModeChip extends ConsumerWidget {
       onSelected: (v) {
         switch (v) {
           case 'open':
-            ref.read(firstStepsProvider).triedAutopilot();
             AutopilotHub.show(context);
           case 'digest':
             RoundDigestSheet.show(context);

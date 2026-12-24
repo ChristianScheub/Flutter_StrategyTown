@@ -36,7 +36,7 @@ void main(List<String> args) {
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
   var state = c.read(gameStateProvider);
   final ids = state.playerManager.playerIds.toList();
   final levelOf = {for (var i = 0; i < ids.length; i++) ids[i]: levels[i < levels.length ? i : levels.length - 1]};

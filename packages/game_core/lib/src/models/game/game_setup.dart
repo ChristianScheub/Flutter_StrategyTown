@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-import '../map/world_style.dart';
 
 import 'game_events.dart';
 
@@ -63,8 +62,6 @@ class GameSetup extends Equatable {
   /// How far apart cities must stand (see [CitySpacing]).
   final CitySpacing citySpacing;
 
-  /// How the world is generated (see [WorldStyle]).
-  final WorldStyle worldStyle;
   /// How often random events happen (see [EventFrequency]); off by default.
   final EventFrequency events;
 
@@ -79,7 +76,6 @@ class GameSetup extends Equatable {
     this.fogOfWar = false,
     this.researchVictory = true,
     this.citySpacing = CitySpacing.close,
-    this.worldStyle = WorldStyle.realistic,
     this.events = EventFrequency.off,
     this.sky = EventFrequency.off,
   });
@@ -90,7 +86,7 @@ class GameSetup extends Equatable {
   String? styleOf(int i) => i < styles.length ? styles[i] : null;
 
   GameSetup copyWith(
-      {List<String>? levels, List<String?>? styles, StartDistance? distance, bool? fogOfWar, bool? researchVictory, CitySpacing? citySpacing, WorldStyle? worldStyle, EventFrequency? events, EventFrequency? sky}) {
+      {List<String>? levels, List<String?>? styles, StartDistance? distance, bool? fogOfWar, bool? researchVictory, CitySpacing? citySpacing, EventFrequency? events, EventFrequency? sky}) {
     final nextLevels = _fit(levels ?? this.levels);
     return GameSetup(
       levels: nextLevels,
@@ -99,7 +95,6 @@ class GameSetup extends Equatable {
       fogOfWar: fogOfWar ?? this.fogOfWar,
       researchVictory: researchVictory ?? this.researchVictory,
       citySpacing: citySpacing ?? this.citySpacing,
-      worldStyle: worldStyle ?? this.worldStyle,
       events: events ?? this.events,
       sky: sky ?? this.sky,
     );
@@ -129,7 +124,6 @@ class GameSetup extends Equatable {
         if (fogOfWar) 'fogOfWar': true,
         if (!researchVictory) 'researchVictory': false,
         if (citySpacing != CitySpacing.close) 'citySpacing': citySpacing.name,
-        if (worldStyle != WorldStyle.realistic) 'worldStyle': worldStyle.name,
         if (events != EventFrequency.off) 'events': events.name,
         if (sky != EventFrequency.off) 'sky': sky.name,
       };
@@ -143,9 +137,8 @@ class GameSetup extends Equatable {
         citySpacing: CitySpacing.values.firstWhere((c) => c.name == json['citySpacing'], orElse: () => CitySpacing.close),
         events: EventFrequency.values.firstWhere((e) => e.name == json['events'], orElse: () => EventFrequency.off),
         sky: EventFrequency.values.firstWhere((e) => e.name == json['sky'], orElse: () => EventFrequency.off),
-        worldStyle: WorldStyle.values.firstWhere((w) => w.name == json['worldStyle'], orElse: () => WorldStyle.realistic),
       );
 
   @override
-  List<Object?> get props => [levels, styles, distance, fogOfWar, researchVictory, citySpacing, events, sky, worldStyle];
+  List<Object?> get props => [levels, styles, distance, fogOfWar, researchVictory, citySpacing, events, sky];
 }

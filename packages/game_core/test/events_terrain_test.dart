@@ -985,31 +985,29 @@ void main() {
   });
 
   group('an AI game with every event', () {
-    test('plays 150 rounds in both worlds without a fault', () {
+    test('plays 150 rounds without a fault', () {
       TurnOrchestrator.verbose = false;
-      for (final style in WorldStyle.values) {
-        GameRng.seed(21);
-        final c = ProviderContainer();
-        addTearDown(c.dispose);
-        c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, worldStyle: style);
-        final notifier = c.read(gameStateProvider.notifier);
-        notifier.setEventFrequency(EventFrequency.wild);
-        notifier.setSkyFrequency(EventFrequency.wild);
-        notifier.setFogOfWar(true);
-        for (final id in c.read(gameStateProvider).playerManager.playerIds.toList()) {
-          notifier.setAiPlayerProfile(id, AiDifficulty.medium.profile);
-        }
-        final ctl = c.read(gameControllerProvider);
-        for (var i = 0; i < 150 && !c.read(gameStateProvider).isGameOver; i++) {
-          ctl.endTurn();
-        }
-        final end = c.read(gameStateProvider);
-        final kinds = {for (final e in end.events.log) e.kind};
-        expect(end.turn, greaterThan(100), reason: style.name);
-        expect(kinds, isNotEmpty);
-        for (final u in end.units) {
-          expect(u.currentHealth, greaterThanOrEqualTo(0));
-        }
+      GameRng.seed(21);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3);
+      final notifier = c.read(gameStateProvider.notifier);
+      notifier.setEventFrequency(EventFrequency.wild);
+      notifier.setSkyFrequency(EventFrequency.wild);
+      notifier.setFogOfWar(true);
+      for (final id in c.read(gameStateProvider).playerManager.playerIds.toList()) {
+        notifier.setAiPlayerProfile(id, AiDifficulty.medium.profile);
+      }
+      final ctl = c.read(gameControllerProvider);
+      for (var i = 0; i < 150 && !c.read(gameStateProvider).isGameOver; i++) {
+        ctl.endTurn();
+      }
+      final end = c.read(gameStateProvider);
+      final kinds = {for (final e in end.events.log) e.kind};
+      expect(end.turn, greaterThan(100));
+      expect(kinds, isNotEmpty);
+      for (final u in end.units) {
+        expect(u.currentHealth, greaterThanOrEqualTo(0));
       }
     }, timeout: const Timeout(Duration(minutes: 8)));
   });
