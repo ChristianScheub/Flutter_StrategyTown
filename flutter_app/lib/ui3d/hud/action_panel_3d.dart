@@ -609,7 +609,8 @@ class ActionPanel3D extends StatefulWidget {
     if (up.ok ||
         up.error == ActionError.notEnoughResources ||
         up.error == ActionError.needsPeople ||
-        up.error == ActionError.capitalTaken) {
+        up.error == ActionError.capitalTaken ||
+        up.error == ActionError.capitalClaim) {
       final effect = BuildingLevelText.next(b);
       // A farm, lumber camp or mine: when the upgrade pays itself back.
       final payback = UpgradePayback.of(state, me, b);
