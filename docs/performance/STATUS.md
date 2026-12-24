@@ -508,3 +508,9 @@ accepted commands were logged and replayed without any computer logic (checksums
   about 2 s instead of 8-15 s on the Linux VM; it moves the saved games, so it is checked for data loss first). Computer
   players: PR 690 (a rich hard computer trains its strongest units) shows more cities and larger armies but not more
   wins (61 against 63 in 62 paired games); it waits for a clean measurement and the step very hard against hard.
+- **17:46** Merged: PR 693 (computer players skip searches whose result was thrown away, about 2 % in rounds 81-130,
+  games identical), PR 694 (index of the buildings regrouped less often; one outlier turn about 400 -> 150 ms, whole
+  run unchanged), PR 695 (a save no longer re-packs the packed pieces of the recording: 1.4 s -> 85 ms at 61 MB of
+  recording; VM). In review: PR 691 (the four data-loss gaps of the first review are closed; one rare case where
+  "main menu" would do nothing is being fixed). Now looked at: what the app does around the computer turns in auto
+  pilot, fog of war on and other maps, the rest of the flow, and the computer players (PR 690 still being measured).
