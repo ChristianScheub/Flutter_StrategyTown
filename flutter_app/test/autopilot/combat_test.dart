@@ -5,7 +5,9 @@ import 'package:flutter_city_frontend/services/autopilot/conductor_provider.dart
 import 'package:flutter_city_frontend/services/autopilot/combat_runner.dart';
 import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
+import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/ui3d/hud/autopilot_hub.dart';
+import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -55,7 +57,7 @@ void main() {
         hasOrder: (id) => march && id == 'tank',
         rotating: () => healing,
       );
-      runner.enable(true);
+      runner.choose(CombatStance.attack);
       runner.exclude('tank', true);
       runner.exclude('destroyed', true);
       final saved = runner.toJson();
@@ -142,7 +144,7 @@ void main() {
       c
           .read(autopilotHubProvider)
           .update(HubSettings.standard.withMode(ControlMode.selective));
-      final runner = c.read(combatAutopilotProvider)..enable(true);
+      final runner = c.read(combatAutopilotProvider)..choose(CombatStance.attack);
       var reports = 0;
       runner.addListener(() => reports++);
       final conductor = c.read(autopilotConductorProvider);
@@ -172,6 +174,50 @@ void main() {
     },
   );
 
+  test('the choice between me, defending and attacking is saved; older games attack', () {
+    var state = battle();
+    CombatRunner runner() => CombatRunner(
+      read: () => state,
+      dispatch: (order) => executeCommand(state, order),
+      hasOrder: (_) => false,
+      rotating: () => const {},
+    );
+    final chosen = runner();
+    expect(chosen.stance, CombatStance.manual);
+    chosen.choose(CombatStance.defend);
+    final saved = chosen.toJson()!;
+    expect(saved['defend'], ['player']);
+    expect((runner()..restore(saved)).stance, CombatStance.defend);
+    chosen.choose(CombatStance.attack);
+    expect(chosen.toJson(), isNot(contains('defend')));
+    // A save from before the choice existed: the AI was on, and it attacked.
+    expect((runner()..restore({'players': ['player'], 'excluded': <String>[]})).stance, CombatStance.attack);
+    chosen.choose(CombatStance.manual);
+    expect(chosen.toJson(), isNull);
+  });
+
+  test('every choice has its name and its explanation', () {
+    for (final v in CombatStance.values) {
+      for (final key in ['combatAutopilotSheet:stance.${v.name}', 'combatAutopilotSheet:stanceHelp.${v.name}']) {
+        expect(tr(key), isNot(anyOf(key, key.split(':').last)), reason: key);
+      }
+    }
+  });
+
+  test('a city lost while the AI only defends is called out', () {
+    final before = battle();
+    const capture = CityCapture(
+      round: 60, cityId: 'c', cityName: 'Riverford', x: 5, y: 5,
+      taker: 'ai_player', victim: 'player', oldLevel: 2, newLevel: 1, newRadius: 2,
+      loot: {}, gained: 0,
+    );
+    final after = before.copyWith(events: before.events.copyWith(captures: const [capture]));
+    final lines = RoundReport.notRetakenNews(before, after, 'player');
+    expect(lines.single.text, 'Riverford was lost. AI defends will not retake it.');
+    expect(RoundReport.notRetakenNews(after, after, 'player'), isEmpty, reason: 'told once');
+    expect(RoundReport.notRetakenNews(before, after, 'ai_player'), isEmpty);
+  });
+
   testWidgets(
     'selective hub excludes a unit, runs now, and pauses on manual takeover',
     (tester) async {
@@ -192,7 +238,11 @@ void main() {
 
       await tap('hubMode-selective');
       await tap('hubArea-combat');
-      await tap('combatOn');
+      expect(find.byKey(const ValueKey('combatRun')), findsNothing, reason: 'Me: nothing to run');
+      await tap('combatStance-attack');
+      // The list shows no internal ids.
+      expect(find.text('tank'), findsNothing);
+      expect(find.textContaining('HP · '), findsNothing);
       c.read(turnRunningProvider.notifier).state = true;
       await tester.pump();
       expect(

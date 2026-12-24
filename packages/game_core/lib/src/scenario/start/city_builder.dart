@@ -56,7 +56,7 @@ abstract final class CityBuilder {
     void place(Building b, Tile t) {
       added.add(b);
       used.add(b.position);
-      changed.add(t.copyWith(hasBuilding: true));
+      changed.add((b.type == BuildingType.farm ? t.ploughed : t).copyWith(hasBuilding: true));
     }
 
     // The place of every city among its owner's, the capital first: what stands beside the housing goes to the first ones.
@@ -208,11 +208,11 @@ abstract final class CityBuilder {
       }
 
       // The mines on the stone and iron first (a farm must not take their tile), then the camps on wood
-      // (forest with wood before the bare), then the farms on grass without a resource or with food.
+      // (forest with wood before the bare), then the farms on fields, ploughing plain grass where needed.
       take(preset.mines, (t) => t.canBuildMine(), (p, t) => Mine.create(p, isIronMine: t.resourceType == ResourceType.iron, ownerID: city.ownerID));
       final onWood = take(preset.lumberCamps, (t) => t.canBuildLumberCamp() && t.resourceType == ResourceType.wood, (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
       take(preset.lumberCamps - onWood, (t) => t.canBuildLumberCamp(), (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
-      take(preset.farms, (t) => t.canBuildFarm() && (t.resourceType == null || t.resourceType == ResourceType.food), (p, t) => Farm.create(p, ownerID: city.ownerID));
+      take(preset.farms, (t) => t.canPlough, (p, t) => Farm.create(p, ownerID: city.ownerID));
     }
     if (added.isEmpty) return state;
     return state.copyWith(buildings: [...state.buildings, ...added], map: map.withTiles(changed));

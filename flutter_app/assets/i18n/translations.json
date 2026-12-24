@@ -466,7 +466,7 @@
         "name": "Farm",
         "name_plural": "Farms",
         "description": "Brings food every round",
-        "details": "A farmer builds it on grass and is used up. Every upgrade raises the food it brings, and mills raise it further."
+        "details": "A farmer builds it on a wheat field and is used up. Every upgrade raises the food it brings, and mills raise it further."
       },
       "mine": {
         "name": "Mine",
@@ -1171,7 +1171,7 @@
       "none": "No role"
     },
     "encyclopedia": {
-      "title": "Encyclopedia",
+      "title": "How to play",
       "searchHint": "Search everything…",
       "all": "All",
       "nothingFound": "Nothing found.",
@@ -1182,7 +1182,7 @@
       "era": "{{roman}} {{name}}"
     },
     "codexStart": {
-      "tab": "Start",
+      "tab": "Basics",
       "next": "Next: {{page}}",
       "firstSteps": "First steps",
       "readMore": "Read more",
@@ -2131,7 +2131,8 @@
       "autopilot": "Autopilot",
       "defenceView": "Defence view",
       "army": "Army",
-      "needYou": "{{count}} need you",
+      "needYou": "{{count}} needs you",
+      "needYou_plural": "{{count}} need you",
       "overview": "overview",
       "erasMastery": "Eras & mastery",
       "compareEras": "compare eras",
@@ -2145,7 +2146,7 @@
       "players": "Players",
       "multiplayerSwitch": "multiplayer · switch",
       "settings": "Settings",
-      "settingsStatus": "AI · recording · map",
+      "settingsStatus": "AI · map",
       "help": "Help",
       "helpStatus": "First steps {{done}} of {{total}}",
       "goToCity": "Go to city",
@@ -2323,10 +2324,12 @@
       "libraryKeeps": "The library keeps everything that was researched. If it falls, the research tree starts from the beginning.",
       "university": "🎓 University",
       "noLibrary": "No library: build one to research (it stores the knowledge).",
-      "researching": "Researching: {{name}} ({{turns}} rounds left)",
+      "researching": "Researching: {{name}} ({{count}} round left)",
+      "researching_plural": "Researching: {{name}} ({{count}} rounds left)",
       "idleEmpty": "Idle. There is nothing to research yet: the research tree is still empty.",
       "idleChoose": "Idle. Choose a technology:",
-      "techRounds": "{{name}} ({{turns}} rounds)",
+      "techRounds": "{{name}} ({{count}} round)",
+      "techRounds_plural": "{{name}} ({{count}} rounds)",
       "health": "Health: {{current}}/{{max}}",
       "healthUndamaged": "{{health}} (undamaged)",
       "repairWall": "Repair wall\n({{cost}})",
@@ -2589,7 +2592,8 @@
       "done": "Done",
       "addJob": "+ Add job",
       "addLine": "+ Add line",
-      "nothingPlanned": "Nothing planned. Add a job: it is built by a free architect, in the order of this list, when you can pay for it. You can let the architect pick a place or choose it on the map; planned buildings show see-through on the map."
+      "nothingPlanned": "Nothing planned. Add a job: it is built by a free architect, in the order of this list, when you can pay for it. You can let the architect pick a place or choose it on the map; planned buildings show see-through on the map.",
+      "sourceResearch": "Research buildings"
     },
     "saveLoad": {
       "gameSaved": "Game saved",
@@ -2609,8 +2613,8 @@
     "gameHud": {
       "startedAgi": "{{name}} started AGI II.",
       "defence": "Defence",
-      "hideTowerReach": "Hide tower reach (T)",
-      "showTowerReach": "Show the reach of your towers (T)",
+      "hideTowerReach": "Hide tower reach",
+      "showTowerReach": "Show the reach of your towers",
       "foodDetail": "+{{income}} income, −{{upkeep}} upkeep per round",
       "perRoundDetail": "+{{n}} per round from your buildings",
       "playing": "Playing: {{name}}",
@@ -2618,23 +2622,26 @@
       "foundFirstCity": "Found your first city with your settler.",
       "findSettler": "Find settler",
       "resultsOfGame": "Results of the game",
-      "endRound": "End round {{turn}} (Enter)",
+      "endRound": "End round {{turn}}",
       "playingBusy": "PLAYING…",
       "results": "RESULTS",
       "endTurn": "END TURN",
       "roundTurn": "Round {{turn}}",
       "needsYou": "{{count}} thing needs you (tap: army overview, N: next)",
       "needsYou_plural": "{{count}} things need you (tap: army overview, N: next)",
+      "needsYou_touch": "{{count}} thing needs you (tap: army overview)",
+      "needsYou_touch_plural": "{{count}} things need you (tap: army overview)",
       "unitsNotMoved": "{{count}} unit has not moved yet",
       "unitsNotMoved_plural": "{{count}} units have not moved yet",
       "unitsNotMovedTap": "{{count}} unit has not moved yet (tap or N: next)",
       "unitsNotMovedTap_plural": "{{count}} units have not moved yet (tap or N: next)",
+      "unitsNotMovedTap_touch": "{{count}} unit has not moved yet (tap: next)",
+      "unitsNotMovedTap_touch_plural": "{{count}} units have not moved yet (tap: next)",
       "roundBanner": "ROUND {{round}}"
     },
     "stats": {
-      "title": "Statistics",
-      "roundPlayers": "Round {{round}} · {{count}} player",
-      "roundPlayers_plural": "Round {{round}} · {{count}} players",
+      "title": "Empire",
+      "subtitle": "Statistics · Round {{round}}",
       "humanPlayer": "Human player",
       "you": "{{name}} (you)",
       "tabOverview": "Overview",
@@ -2677,7 +2684,8 @@
       "unitCount_plural": "{{count}} units",
       "standingSeen": "{{cities}} · {{buildings}} · {{units}} seen",
       "standingFull": "{{cities}} · {{units}} ({{army}} fighters) · {{buildings}}",
-      "noCitySettler": " · No city, no settler: {{rounds}} rounds left",
+      "noCitySettler": " · No city, no settler: {{count}} round left",
+      "noCitySettler_plural": " · No city, no settler: {{count}} rounds left",
       "betweenOthers": "Between the others",
       "betweenPair": "{{a}} – {{b}}: {{status}}",
       "up": "Up {{number}}",
@@ -2754,7 +2762,8 @@
       "meaningAlliance": "Up to {{players}} players, binding for {{rounds}} rounds; allies win together.",
       "meaningDeal": "Payments are made when you accept; trade, shared sight, guarantees and passages run for their time.",
       "notPossible": "Not possible: {{reason}}",
-      "noCitySettler": "No city and no settler: {{rounds}} rounds left to take a city.",
+      "noCitySettler": "No city and no settler: {{count}} round left to take a city.",
+      "noCitySettler_plural": "No city and no settler: {{count}} rounds left to take a city.",
       "offersToYou": "Offers to you",
       "youAndOthers": "You and the others",
       "nobodyLeft": "Nobody else is left.",
@@ -2792,10 +2801,13 @@
       "peaceWithPayment": "Peace with payment",
       "makeDeal": "Make a deal",
       "warSince": "War since round {{round}}.",
-      "pactUntil": "Pact until round {{round}} ({{left}} rounds left), then peace.",
+      "pactUntil": "Pact until round {{round}} ({{count}} round left), then peace.",
+      "pactUntil_plural": "Pact until round {{round}} ({{count}} rounds left), then peace.",
       "allied": "Allied since round {{round}}; the alliance can be left.",
-      "alliedBinding": "Allied since round {{round}}; binding for {{left}} more rounds.",
-      "peaceSince": "Peace since round {{round}}; war can be declared again in {{rounds}} rounds.",
+      "alliedBinding": "Allied since round {{round}}; binding for {{count}} more round.",
+      "alliedBinding_plural": "Allied since round {{round}}; binding for {{count}} more rounds.",
+      "peaceSince": "Peace since round {{round}}; war can be declared again in {{count}} round.",
+      "peaceSince_plural": "Peace since round {{round}}; war can be declared again in {{count}} rounds.",
       "offered": "Offered: {{kinds}}; the answer comes at the end of your round.",
       "leftAllianceTip": "Left an alliance",
       "keepsNoOpinions": "Keeps no opinions",
@@ -2806,7 +2818,8 @@
       "pact": "Pact",
       "hideDetails": "Hide details",
       "details": "Details",
-      "runningDeal": "{{terms}} · {{rounds}} rounds left",
+      "runningDeal": "{{terms}} · {{count}} round left",
+      "runningDeal_plural": "{{terms}} · {{count}} rounds left",
       "dealsEnded": "Deals ended"
     },
     "foreign": {
@@ -2950,6 +2963,7 @@
       "termTheyPay": "They pay {{bundle}} once",
       "tradeLine": "Every round for {{rounds}} rounds: {{giveFrom}} {{giveAmt}} {{giveRes}}, {{getFrom}} {{getAmt}} {{getRes}}",
       "termYouGive": "You give",
+      "termYouGiveLower": "you give",
       "termNameGives": "{{who}} gives",
       "termTheyGive": "they give",
       "termYouGiveTech": "You give the technology {{tech}}",
@@ -3079,7 +3093,8 @@
       "needs": "NEEDS",
       "researchStart": "Research · {{rounds}} R",
       "atUniversity": "At {{where}} · {{rounds}} R",
-      "universityNear": "University {{n}} (near {{city}})"
+      "universityNear": "University {{n}} (near {{city}})",
+      "spokenArrow": "to"
     },
     "mastery": {
       "yourArmy": "YOUR ARMY",
@@ -3273,14 +3288,16 @@
       "behindYou": "Behind you",
       "researchRace": "Research race",
       "raceToVictory": "AGI II · {{count}} round to victory",
-      "raceToVictory_plural": "AGI II · {{count}} rounds to victory"
+      "raceToVictory_plural": "AGI II · {{count}} rounds to victory",
+      "agiOne": "AGI I",
+      "agiTwo": "AGI II"
     },
     "eraHelp": {
       "tip": "Tip",
       "stays": "Stays until you tap. The words are explained under ?.",
       "understood": "Understood",
       "coachTitle": "Your era",
-      "coachText": "{{roman}} is your era, and next to it your research runs. A tap opens the research tree, the arrow ▾ compares eras with the rivals and opens military mastery.",
+      "coachText": "Your era: {{era}} ({{roman}}). Your research runs next to it. A tap opens the research tree, the arrow ▾ compares eras with the rivals and opens military mastery.",
       "title": "What the words mean",
       "itemEra": "Era",
       "eraText": "{{count}} eras: {{list}}. Your era is the highest one that is open to you. A later era takes longer to research. One technology of the {{last}} costs less than one of the {{prev}}, but the era holds many more of them.",
@@ -3430,7 +3447,8 @@
       "hits": "{{count}} hit",
       "hits_plural": "{{count}} hits",
       "lostChip": "{{count}} lost",
-      "needChip": "{{count}} need you",
+      "needChip": "{{count}} needs you",
+      "needChip_plural": "{{count}} need you",
       "open": "Open",
       "whileWaited": "While you waited",
       "earlierRound": "Earlier round",
@@ -3483,12 +3501,16 @@
       "trainingLines": "{{count}} training line",
       "trainingLines_plural": "{{count}} training lines",
       "combatHard": "Hard tactics at turn start",
+      "combatSummary": "{{stance}} · {{detail}}",
       "combatOff": "Move and fight with Hard tactics",
       "retreatBelow": "Retreat below {{percent}} %",
       "rotationOff": "Wounded fighters heal in the city",
       "repairsItself": "Repairs itself: {{scope}}",
       "repairOff": "Buildings repair themselves",
-      "upgradesBack": "{{types}} building types, back in {{rounds}} rounds",
+      "upgradeTypes": "{{count}} building type",
+      "upgradeTypes_plural": "{{count}} building types",
+      "upgradesBack": "{{types}}, back in {{count}} round",
+      "upgradesBack_plural": "{{types}}, back in {{count}} rounds",
       "upgradesOff": "Raise farms, mines and camps",
       "pausedAll": "Everything is paused.",
       "actsForYou": "The autopilot acts for you on your turn.",
@@ -3496,7 +3518,7 @@
       "stopAll": "Stop all",
       "areas": "Areas",
       "moneyFirst": "Who gets the money first",
-      "moneyHint": "When there is not enough for everything, the areas are served from the top. Move one up or down.",
+      "moneyHint": "Served from the top. An area that saves up keeps its next purchase safe. Your own orders are never blocked.",
       "earlier": "Earlier",
       "later": "Later",
       "title": "Autopilot",
@@ -3557,6 +3579,7 @@
       "militaryMastery": "Military mastery",
       "remindMe": "Remind me about",
       "goToFirst": "Go to first (1 of {{total}})",
+      "endTurnAnyway": "End turn anyway",
       "readyNoTask": "Ready, no task",
       "noneInField": "None in the field",
       "inFieldNoEnemy": "In the field, no enemy near",
@@ -3638,7 +3661,7 @@
       "goOn": "Go on",
       "stay": "Stay",
       "indexOfCount": "{{index}} of {{count}}",
-      "next": "Next (N)"
+      "next": "Next"
     },
     "roundDigest": {
       "title": "{{title}} · what was done",
@@ -3822,15 +3845,25 @@
     },
     "combatAutopilotSheet": {
       "title": "Combat AI",
-      "hardTactics": "Hard combat tactics",
-      "hardTacticsHelp": "Automatically move and fight every turn without confirmation. Your orders and wounded rotation take priority.",
+      "who": "Who commands your troops?",
+      "stance": {
+        "manual": "Me",
+        "defend": "AI defends",
+        "attack": "AI attacks too"
+      },
+      "stanceHelp": {
+        "manual": "You move every unit yourself.",
+        "defend": "The AI fights enemies in reach, even just past your border. Units abroad head home. No attacks on cities or buildings outside your land.",
+        "attack": "The AI fights for you and also marches on players you are at war with."
+      },
+      "rules": "The AI plays every turn without asking; your orders and wounded rotation come first. AI defends: idle units head home; troops on another island stay until you ship them back. A city you lose is not retaken.",
       "includes": "Includes land, sea, air, transports and conventional missiles. You control spending, diplomacy, gas, nuclear weapons and ending the turn.",
       "runNow": "Run now",
       "paused": "Autopilot paused",
       "keepManual": "Keep under manual control · {{count}} of {{total}}",
       "noUnits": "No military units available.",
-      "search": "Search unit, position or ID",
-      "hp": "{{current}}/{{max}} HP · {{id}}"
+      "search": "Search unit or position",
+      "hp": "{{current}}/{{max}} HP"
     },
     "trainingAutopilotSheet": {
       "title": "Training",
@@ -3912,7 +3945,8 @@
       "replaces": "Replaces: {{name}}",
       "gasOnly": "Hits enemy units only. Cannot damage buildings.",
       "strong": "Strong against",
-      "weak": "Weak against"
+      "weak": "Weak against",
+      "entry": "{{role}} x{{factor}}"
     },
     "gameOver3d": {
       "statistics": "Statistics",
@@ -3946,6 +3980,7 @@
       "and": " and "
     },
     "hudWindow": {
+      "back": "Back",
       "close": "Close",
       "howItWorks": "How it works"
     },
@@ -3955,7 +3990,8 @@
       "defence": "Defence",
       "defenceAll": "Defence of all {{count}} together",
       "range": "Range: tiles it can hit",
-      "shotsPerRound": "Shots per round"
+      "shotsPerRound": "Shots per round",
+      "perRoundShort": "{{shots}}/round"
     },
     "buildingFall": {
       "health": "Health {{hp}} of {{max}}",
@@ -3967,7 +4003,7 @@
     },
     "actionCards": {
       "buildSoon": "{{name}} need {{needed}} actions. It can build next round.",
-      "farmsNeed": "Farms need free grassland.",
+      "farmsNeed": "Farms need a wheat field.",
       "lumberCampsNeed": "Lumber camps need a forest.",
       "minesNeed": "Mines need stone or iron.",
       "harboursNeed": "Harbours need free land by open water (a sea or a lake).",
@@ -4044,7 +4080,8 @@
       "cyber": "Cyber",
       "capital": "Capital",
       "makeCapital": "Make capital",
-      "capitalAgain": "Again in {{rounds}} rounds",
+      "capitalAgain": "Again in {{count}} round",
+      "capitalAgain_plural": "Again in {{count}} rounds",
       "upgradeAll": "Upgrade all · {{count}} wall",
       "upgradeAll_plural": "Upgrade all · {{count}} walls",
       "repairAmount": "Repair +{{amount}} hp",
@@ -4207,7 +4244,9 @@
       "research": "Research"
     },
     "keyCaps": {
-      "rightClick": "Right click"
+      "rightClick": "Right click",
+      "enter": "Enter",
+      "space": "Space"
     },
     "roundReportNews": {
       "near": "Near {{place}}",
@@ -4219,6 +4258,7 @@
       "lostUnits": "Lost: {{count}} {{troop}} · {{why}}",
       "hurtUnits": "{{count}} {{troop}} −{{damage}} hp · {{why}}",
       "buildingDestroyed": "Lost: {{name}} destroyed",
+      "notRetaken": "{{city}} was lost. AI defends will not retake it.",
       "buildingTaken": "{{who}} took your {{name}}",
       "buildingHurt": "{{name}} −{{damage}} hp",
       "buildingHurtRepaired": "{{name}} −{{damage}} hp (net, after self-repair)",
@@ -4413,7 +4453,8 @@
       "fogHalved": "Fog: sight halved for {{rounds}} rounds",
       "swordAppeared": "A ruin with a magic sword appeared",
       "swordTaken": "A commander took the magic sword",
-      "swordDropped": "The commander fell: the sword lies there, {{rounds}} rounds left",
+      "swordDropped": "The commander fell: the sword lies there, {{count}} round left",
+      "swordDropped_plural": "The commander fell: the sword lies there, {{count}} rounds left",
       "swordLost": "The magic sword lost its power"
     },
     "sendBuild": {
@@ -4689,8 +4730,27 @@
       "healed_plural": "{{count}} return healed",
       "notice": "Rotation: {{parts}}"
     },
+    "savings": {
+      "area": "Area",
+      "saveUp": "Save up",
+      "order": "Order",
+      "saveUpFor": "Save up for {{area}}",
+      "heldFor": "Held for {{name}}",
+      "readyFor": "For {{name}}",
+      "ready": "Ready to buy.",
+      "withReserve": "incl. its {{percent}} % reserve",
+      "progress": "{{resource}} {{have}}/{{need}}",
+      "nothing": "Nothing to save for right now.",
+      "areaOff": "Area is off, nothing is held.",
+      "noneBelow": "No area below spends money, so this changes nothing.",
+      "paused": "Autopilot paused. Nothing is held.",
+      "inCity": "{{name}} in {{city}}",
+      "upgrade": "{{name}} to level {{level}}",
+      "waits": "{{name}} waits at {{at}} to build the {{what}}: the resources are being saved up."
+    },
     "combatRunner": {
       "report": "Round {{turn}} · {{orders}} · {{attacks}}",
+      "tally": "{{orders}} · {{attacks}}",
       "orders": "{{count}} order",
       "orders_plural": "{{count}} orders",
       "attacks": "{{count}} attack",
@@ -5037,8 +5097,10 @@
       "underResearch": "{{techId}} is already known (under research)",
       "noLibrary": "no library to keep the technology in",
       "eraTooHigh": "era too high: {{techId}} belongs to era {{techEra}}, the receiver stands in era {{receiverEra}}",
-      "window": "time window not over yet ({{rounds}} more rounds)",
-      "resale": "{{techId}} was bought lately and cannot be sold on for {{rounds}} more rounds",
+      "window": "time window not over yet ({{count}} more round)",
+      "window_plural": "time window not over yet ({{count}} more rounds)",
+      "resale": "{{techId}} was bought lately and cannot be sold on for {{count}} more round",
+      "resale_plural": "{{techId}} was bought lately and cannot be sold on for {{count}} more rounds",
       "requires": "Requires {{techId}}"
     },
     "eventForecast": {
@@ -5469,7 +5531,8 @@
       "noLibrary": "Needs a library",
       "noUniversity": "Needs a university",
       "universityBusy": "No free university",
-      "universityBusyWait": "No free university (one is free in {{rounds}} rounds)",
+      "universityBusyWait": "No free university (one is free in {{count}} round)",
+      "universityBusyWait_plural": "No free university (one is free in {{count}} rounds)",
       "notEnoughResources": "Not enough resources"
     },
     "campaign": {

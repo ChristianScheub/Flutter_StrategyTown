@@ -9,6 +9,8 @@ import 'auto_order.dart';
 import 'auto_travel_service.dart';
 import 'march_service.dart';
 import 'worker_autopilot.dart';
+import '../autopilot/hub_settings.dart';
+import '../autopilot/savings.dart';
 import '../../utils/unit_names.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
@@ -59,6 +61,51 @@ class AutoHarvestRunner extends ChangeNotifier {
 
   /// "Stop all" of the hub: the autopilot gives no new orders while it is set.
   bool paused = false;
+
+  /// What saving areas above an area keep from it (set by the hub): for the buildings that the autopilot's workers and
+  /// architects put up on arrival. A building the player ordered is never held back.
+  Map<ResourceType, int> Function(AutopilotArea area, GameState state, String me)? held;
+
+  /// The next building a worker of the autopilot is on its way to put up, for saving up.
+  SavingTarget? savingTarget(GameState state, String me) {
+    if (!_autopilot.isOn) return null;
+    for (final id in _orders.keys.toList()..sort()) {
+      final order = _orders[id]!;
+      final type = order.build;
+      if (!order.auto || type == null) continue;
+      final unit = GameState.unitById(state.units, id);
+      if (unit == null || unit.ownerID != me || WorkerAutopilot.resourceFor(unit.type) == null) continue;
+      return SavingTarget(type.nameIn(null), ResearchRules.buildCost(state, me, type));
+    }
+    return null;
+  }
+
+  /// The game as the order of [unitId] may spend from it.
+  GameState _spendable(GameState state, String playerId, String unitId, AutoOrder order) {
+    if (!order.auto || order.build == null || held == null) return state;
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null) return state;
+    final area = unit.type == UnitType.architect ? AutopilotArea.architects : AutopilotArea.workers;
+    return Savings.stateWithout(state, playerId, held!(area, state, playerId));
+  }
+
+  /// Where the player could pay but the saving keeps the money, the unit says that instead of naming what is missing.
+  AutoNotice _whyWaiting(AutoNotice notice, GameState real, GameState spendable, AutoOrder order) {
+    final type = order.build;
+    if (notice.kind != AutoNoticeKind.waitingToBuild || identical(real, spendable) || type == null) return notice;
+    final unit = GameState.unitById(real.units, notice.unitId);
+    if (unit == null || !real.getPlayerResources(unit.ownerID).hasEnoughMultiple(ResearchRules.buildCost(real, unit.ownerID, type))) {
+      return notice;
+    }
+    return AutoNotice(
+        notice.unitId,
+        notice.kind,
+        tr('savings:waits', args: {
+          'name': unit.type.nameIn(null),
+          'what': type.nameIn(null),
+          'at': '(${order.destination!.x}, ${order.destination!.y})',
+        }));
+  }
 
   /// The autopilot conductor starts the turn (in the order of the hub): [observe]
   /// then does not run the orders itself.
@@ -738,6 +785,7 @@ class AutoHarvestRunner extends ChangeNotifier {
           count++;
         }
         last = id;
+        final spendable = _spendable(before, playerId, id, order);
         final plan = order.isExplore
             ? AutoExploreService.planUnit(before, playerId, id, order,
                 seen: seen,
@@ -748,12 +796,12 @@ class AutoHarvestRunner extends ChangeNotifier {
                     if (e.key != id) e.value,
                 })
             : order.isTravel
-                ? AutoTravelService.planUnit(before, playerId, id, order, routes: _routes)
+                ? AutoTravelService.planUnit(spendable, playerId, id, order, routes: _routes)
                 : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen, memory: _harvest);
         for (final n in plan.notices) {
           // Waiting for resources is told once.
           if (n.kind == AutoNoticeKind.waitingToBuild && !_waiting.add(n.unitId)) continue;
-          notices.add(n);
+          notices.add(_whyWaiting(n, before, spendable, order));
         }
         if (plan.dropped.isNotEmpty) {
           _orders.removeWhere((k, _) => plan.dropped.contains(k));
@@ -856,16 +904,16 @@ class AutoHarvestRunner extends ChangeNotifier {
       harvests[unit.type] = (harvests[unit.type] ?? 0) + 1;
     }
     if (adopted.isNotEmpty) {
-      String plural(UnitType t) => switch (t) {
-            UnitType.farmer => 'farmers',
-            UnitType.lumberjack => 'lumberjacks',
-            _ => 'miners',
-          };
-      String site(UnitType t) => switch (t) {
-            UnitType.farmer => 'farms',
-            UnitType.lumberjack => 'lumber camps',
-            _ => 'mines',
-          };
+      // Always the plural, as the sentences are written.
+      String plural(UnitType t) => inSentence(null, t.nameIn(null, count: 2));
+      String site(UnitType t) => inSentence(
+          null,
+          switch (t) {
+            UnitType.farmer => BuildingType.farm,
+            UnitType.lumberjack => BuildingType.lumberCamp,
+            _ => BuildingType.mine,
+          }
+              .nameIn(null, count: 2));
       final parts = [
         for (final t in WorkerAutopilot.types) ...[
           if ((built[t] ?? 0) > 0)

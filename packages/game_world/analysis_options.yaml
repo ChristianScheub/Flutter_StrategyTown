@@ -1,0 +1,5 @@
+# The recommended lints and no print(): the package is clean of all of them, so CI runs `dart analyze --fatal-infos` here.
+include: package:lints/recommended.yaml
+linter:
+  rules:
+    - avoid_print

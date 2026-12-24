@@ -245,7 +245,9 @@ abstract final class ScenarioStart {
             throw StateError('${scenario.id}: no ${type.name} can stand at ${piece.x},${piece.y}');
           }
           final building = CityBuilder.leveled(state.createBuilding(type, at, ownerID: owner), piece.level);
-          state = state.copyWith(map: state.map.withTile(tile.copyWith(hasBuilding: true)), buildings: [...state.buildings, building]);
+          // A farm placed by hand on plain grass stands on a field, as every farm does.
+          final placed = (type == BuildingType.farm ? tile.ploughed : tile).copyWith(hasBuilding: true);
+          state = state.copyWith(map: state.map.withTile(placed), buildings: [...state.buildings, building]);
         } else {
           final made = UnitFactory.createUnit(piece.unit!, at, ownerID: owner, currentTurn: state.turn);
           if (made.isNaval ? tile.type != TileType.water : !tile.isWalkable) {

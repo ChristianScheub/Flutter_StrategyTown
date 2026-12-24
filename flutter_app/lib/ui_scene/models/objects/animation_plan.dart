@@ -52,7 +52,8 @@ class AnimationPlan {
   static const pitchPeriod = 6.0;
   static const bobPitch = 2 * math.pi / 180;
 
-  static const _sailModels = {'mill'};
+  // The mill of the middle ages, the windmill of the early modern era and the wind turbine of the digital one.
+  static const _sailModels = {'mill', 'mill_e3', 'mill_e6'};
   static const _propellerModels = {'fighter', 'scout_plane', 'bomber', 'patrol_bomber', 'transport_plane', ..._helicopterModels};
 
   /// Their main rotor is `propeller`, the tail or second rotor `propeller_2`.

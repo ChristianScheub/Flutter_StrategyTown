@@ -12,6 +12,7 @@ import '../../models/units/unit.dart';
 import '../../rules/upkeep_rules.dart';
 import '../../rules/era_rules.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/territory.dart';
 import 'ai_levels.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
@@ -148,6 +149,37 @@ class AiPlan {
   /// shore, and the sky or the sea is the way.
   final bool landShut;
 
+  /// "AI defends" of the Combat AI (see [defendingOnly]); never set for a computer player.
+  final bool defendOnly;
+
+  /// Whether a building at [p] may be chosen as a target: always, except when only defending, where it has to stand on my land.
+  bool mayTarget(GameState state, String me, Position p) => !defendOnly || Territory.of(state).claimedBy(me, p);
+
+  /// This plan without any campaign: the army defends while enemies are near ([threatened]) and holds otherwise.
+  AiPlan defendingOnly({required bool threatened}) => AiPlan(
+        phase: threatened ? AiPhase.defend : AiPhase.grow,
+        posture: posture,
+        threat: threat,
+        economyGate: economyGate,
+        farmsWhenAsked: () => farmsTarget,
+        lumberTarget: lumberTarget,
+        minesTarget: minesTarget,
+        citiesTarget: citiesTarget,
+        armyTarget: armyTarget,
+        barracksTarget: barracksTarget,
+        foodReserve: foodReserve,
+        savingForBarracks: savingForBarracks,
+        targetOwner: null,
+        avoidTowers: avoidTowers,
+        wantsResearch: wantsResearch,
+        profile: profile,
+        wantsExpansion: wantsExpansion,
+        breachId: null,
+        doorstep: doorstep,
+        landShut: landShut,
+        defendOnly: true,
+      );
+
   /// Give [farmsTarget], or [farmsWhenAsked] to work it out only if it is read.
   AiPlan({
     required this.phase,
@@ -173,6 +205,7 @@ class AiPlan {
     this.attackReady = false,
     this.campaignTarget,
     this.landShut = false,
+    this.defendOnly = false,
   })  : _farms = farmsTarget,
         _farmsWhenAsked = farmsWhenAsked;
 

@@ -309,6 +309,15 @@ class RoundReport {
         at: Position(x: c.x, y: c.y), place: tr('roundReportNews:near', args: {'place': c.cityName}), lost: true);
   }
 
+  /// For a player whose Combat AI only defends: each city lost in the round says that the AI leaves it lost.
+  static List<ReportEntry> notRetakenNews(GameState before, GameState after, String me) => [
+        for (final c in after.events.captures)
+          if (c.victim == me && !before.events.captures.contains(c))
+            ReportEntry(ReportSection.underAttack, Icons.shield_outlined, HudStyle.bad,
+                tr('roundReportNews:notRetaken', args: {'city': c.cityName}),
+                at: Position(x: c.x, y: c.y), place: tr('roundReportNews:near', args: {'place': c.cityName})),
+      ];
+
   /// Promotions of my units in the round, and the era gift that waits for a
   /// choice. Only a display.
   static List<ReportEntry> rankNews(GameState before, GameState after, String me) {
@@ -546,7 +555,7 @@ class ReportChips extends StatelessWidget {
         chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
       if (r.hits > 0) chip(Icons.sports_martial_arts, context.t('roundReport:hits', count: r.hits), HudStyle.bad),
       if (r.losses > 0) chip(Icons.close, context.t('roundReport:lostChip', args: {'count': r.losses}), HudStyle.bad),
-      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', args: {'count': r.needs}), HudStyle.gold),
+      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', count: r.needs), HudStyle.gold),
     ]);
   }
 }

@@ -148,7 +148,7 @@ class FactionView {
 
   int get length => tables.factions.length;
   String idOf(int i) => tables.factions[i].id;
-  String nameOf(int i) => tables.factions[i].name;
+  String nameOf(int i) => tr('faction:${tables.scenarioId}.${tables.factions[i].id}', fallback: tables.factions[i].name);
   Position centerOf(int i) => tables.centers[i];
   int tilesOf(int i) => tables.tiles[i];
   Color colorOf(int i) => tables.colorOf(i);

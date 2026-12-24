@@ -49,7 +49,7 @@ class SpyAction extends ConsumerWidget {
         final accept = await showDialog<bool>(
           context: context,
           builder: (dialog) => AlertDialog(
-            title: Text(context.t('spy:confirmTitle', args: {'name': selected.name})),
+            title: Text(context.t('spy:confirmTitle', args: {'name': selected.nameIn(context)})),
             content: Text(context.t('spy:confirmBody')),
             actions: [
               TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.t('common:cancel'))),

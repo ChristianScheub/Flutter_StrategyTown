@@ -34,6 +34,7 @@ import 'hud_style.dart';
 import 'mode_chip.dart' show areasOn;
 import 'round_digest_sheet.dart' show RoundHistorySheet;
 import 'hud_window.dart';
+import 'money_order.dart';
 
 /// The autopilot hub: every area the autopilot looks after on one page, with
 /// its state, "Stop all", and the order in which the areas get the money.
@@ -128,7 +129,11 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           final n = training.lineCount;
           return n == 0 ? context.t('autopilotHub:trainingNone') : context.t('autopilotHub:trainingLines', count: n);
         case AutopilotArea.combat:
-          return combatOn ? combat.report ?? context.t('autopilotHub:combatHard') : context.t('autopilotHub:combatOff');
+          if (!combatOn) return context.t('autopilotHub:combatOff');
+          return context.t('autopilotHub:combatSummary', args: {
+            'stance': context.t('combatAutopilotSheet:stance.${combat.stance.name}'),
+            'detail': combat.tally ?? context.t('autopilotHub:combatHard'),
+          });
         case AutopilotArea.rotation:
           return rotation.enabled
               ? context.t('autopilotHub:retreatBelow', args: {'percent': rotation.retreatBelow})
@@ -139,7 +144,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
               : context.t('autopilotHub:repairOff');
         case AutopilotArea.upgrades:
           return upgrades.isOn
-              ? context.t('autopilotHub:upgradesBack', args: {'types': upgrades.types.length, 'rounds': upgrades.maxPayback})
+              ? context.t('autopilotHub:upgradesBack',
+                  count: upgrades.maxPayback, args: {'types': context.t('autopilotHub:upgradeTypes', count: upgrades.types.length)})
               : context.t('autopilotHub:upgradesOff');
       }
     }
@@ -223,41 +229,13 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
               ),
             ),
           const SizedBox(height: 8),
-          Text(context.t('autopilotHub:moneyFirst'),
-              style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
-          const SizedBox(height: 4),
-          Text(
-            context.t('autopilotHub:moneyHint'),
-            style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
+          MoneyOrder(
+            settings: s,
+            savings: hub.savings,
+            state: ref.watch(gameStateProvider),
+            isOn: isOn,
+            onChanged: hub.update,
           ),
-          const SizedBox(height: 8),
-          for (final a in s.order)
-            HudCard(
-              key: ValueKey('hubOrder-${a.name}'),
-              accent: HudStyle.rim,
-              child: Row(children: [
-                SizedBox(
-                  width: 28,
-                  child: Text('${s.rankOf(a) + 1}',
-                      style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 16)),
-                ),
-                Expanded(child: Text(a.label, style: const TextStyle(color: HudStyle.text))),
-                IconButton(
-                  key: ValueKey('hubUp-${a.name}'),
-                  tooltip: context.t('autopilotHub:earlier'),
-                  constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
-                  icon: const Icon(Icons.arrow_upward, size: 20),
-                  onPressed: s.rankOf(a) == 0 ? null : () => hub.update(s.moved(a, -1)),
-                ),
-                IconButton(
-                  key: ValueKey('hubDown-${a.name}'),
-                  tooltip: context.t('autopilotHub:later'),
-                  constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
-                  icon: const Icon(Icons.arrow_downward, size: 20),
-                  onPressed: s.rankOf(a) == s.order.length - 1 ? null : () => hub.update(s.moved(a, 1)),
-                ),
-              ]),
-            ),
     ];
 
     final shownFull = s.mode == ControlMode.full || _draftFull;

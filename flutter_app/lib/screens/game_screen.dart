@@ -7,10 +7,8 @@ import 'start/campaign_screen.dart';
 import 'start/start_flow.dart';
 import '../ui3d/render/building_eras.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ui3d/codex/codex_window.dart';
-import '../ui3d/codex/codex_section.dart' show CodexTab;
 import '../ui3d/widgets/map_still.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../providers/scenario_providers.dart';
@@ -25,7 +23,6 @@ import '../ui3d/plan/wall_plan_ui.dart';
 import '../ui3d/hud/wall_plan_3d.dart';
 import '../ui3d/hud/combat_3d.dart' show CombatPreview;
 import '../ui3d/hud/nuclear_launch_dialog.dart';
-import '../ui3d/hud/difficulty_3d.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/era_gift.dart';
 import '../ui3d/hud/rank_widgets.dart';
@@ -34,7 +31,6 @@ import '../ui3d/hud/era_moment.dart';
 import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
-import '../ui3d/hud/save_load_3d.dart';
 import '../ui3d/hud/stats_3d.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
@@ -63,6 +59,8 @@ import '../services/autopilot/architect_provider.dart';
 import '../services/autopilot/training_provider.dart';
 import '../services/autopilot/repair_provider.dart';
 import '../services/autopilot/rotation_provider.dart';
+import '../services/autopilot/combat_provider.dart';
+import '../services/autopilot/combat_runner.dart';
 import '../ui3d/hud/cyber_panel.dart';
 import '../ui3d/hud/plan_panel.dart';
 import '../ui3d/hud/mode_chip.dart';
@@ -91,7 +89,6 @@ import '../ui3d/army/army_sheet.dart';
 import '../ui3d/army/march_cards.dart';
 import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
-import '../utils/amounts.dart';
 import '../ui3d/hud/territory_layer.dart';
 import '../ui3d/hud/world_overview.dart';
 import '../ui3d/hud/first_steps_view.dart';
@@ -431,7 +428,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void didChangeDependencies() {
     super.didChangeDependencies();
     SaveGameService.exploredToSave = _explored;
-    RecordingSave.textToSave = () => RecordingSession.text;
+    RecordingSave.textToSave = () => RecordingSession.chunks;
     SaveGameService.levelSummary = () {
       final notifier = ref.read(gameStateProvider.notifier);
       final state = ref.read(gameStateProvider);
@@ -665,109 +662,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     TechTree3D.show(context);
   }
 
-  /// The recording of this game: how much there is, saved in the browser's
-  /// storage or copied to the clipboard (to keep as a file).
-  void _showRecordingDialog() {
-    if (RecordingSession.parts == 0) {
-      // Nothing yet: say so instead of doing nothing.
-      showDialog(
-        context: _dialogContext,
-        builder: (dialogContext) => AlertDialog(
-          key: const ValueKey('recordingEmpty'),
-          title: Text(dialogContext.t('gameScreen:recording')),
-          content: Text(dialogContext.t('gameScreen:recordingEmptyText')),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('common:close')))],
-        ),
-      );
-      return;
-    }
-    final text = RecordingSession.text;
-    final kb = (text.length / 1024).round();
-    final parts = RecordingSession.parts;
-    showDialog(
-      context: _dialogContext,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.t('gameScreen:recording')),
-        content: Text(dialogContext.t('gameScreen:recordingText', args: {
-          'entries': RecordingSession.entries,
-          'kb': kb,
-          'parts': dialogContext.t('gameScreen:parts', count: parts),
-          'version': rulesVersion,
-        })),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: text));
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
-              if (mounted) {
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text(context.t('gameScreen:recordingCopied'))));
-              }
-            },
-            child: Text(dialogContext.t('gameScreen:copy')),
-          ),
-          FilledButton(
-            onPressed: () async {
-              // Saves the game with its recording (a Quick Save).
-              final ok = await SaveGameService.saveGame(ref.read(gameStateProvider), name: 'Quick Save');
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(SaveGameService.saveMessage(ok, context.t('gameScreen:gameAndRecordingSaved')))));
-              }
-            },
-            child: Text(dialogContext.t('gameScreen:saveGame')),
-          ),
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('common:close'))),
-        ],
-      ),
-    );
-  }
-
-  // Pick how strong the AI opponents play: all of them, or each on its own
-  void _showDifficultyDialog() {
-    final controller = ref.read(gameControllerProvider);
-    final state = ref.read(gameStateProvider);
-    final opponents = <DifficultyOpponent>[
-      for (final p in state.playerManager.allPlayers)
-        if (p.isAI && !state.isEliminated(p.id)) (id: p.id, name: p.name, level: controller.aiDifficultyOf(p.id)),
-    ];
-    void tell(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-    Difficulty3D.show(
-      context,
-      current: controller.aiDifficulty,
-      opponents: opponents,
-      onPick: (level) {
-        controller.setAiDifficulty(level.name);
-        SettingsService.saveAiDifficulty(level.name);
-        tell(context.t('gameScreen:aiDifficultySet', args: {'level': level.nameIn(context)}));
-      },
-      onPickOne: (playerId, level) {
-        if (controller.setAiDifficultyFor(playerId, level.name)) {
-          tell('${state.playerManager.getPlayer(playerId)?.name}: ${level.nameIn(context)}');
-        }
-      },
-    );
-  }
-
-  // Show the save dialog
-  void _showSaveDialog() {
-    SaveLoad3D.show(context, saving: true);
-  }
-  
-  // Show the load dialog
-  void _showLoadDialog() {
-    SaveLoad3D.show(context, saving: false);
-  }
-
-  // Show player management dialog
-  void _showPlayerManagementDialog() {
-    showDialog(
-      context: _dialogContext,
-      builder: (context) => _PlayerManagementDialog(),
-    );
-  }
-
   // Quick switch to next player
   void _switchToNextPlayer() {
     ref.read(gameControllerProvider).switchToNextPlayer();
@@ -833,6 +727,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       for (final n in ArmyOverview.emptyCities(seen, visible: _explored.contains))
         ReportEntry(ReportSection.needsYou, Icons.location_city, HudStyle.bad, n.title, at: n.focus, needs: true),
       ...raw.entries,
+      if (_onlyDefends(me)) ...RoundReport.notRetakenNews(base, next, me),
     ]);
     if (_report case final old?) {
       _earlierReports.insert(0, old);
@@ -840,6 +735,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     _report = report;
     _reportOpen = report.urgent;
+  }
+
+  /// Whether the Combat AI is playing for [player] and only defends.
+  bool _onlyDefends(String player) {
+    final combat = ref.read(combatAutopilotProvider);
+    return !combat.paused && combat.stanceFor(player) == CombatStance.defend;
   }
 
   /// A new era of the player: the first time the whole screen, later a banner
@@ -1209,7 +1110,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                     })
                 : _eraCoachOpen && gameState.isCurrentPlayerHuman
                 ? EraCoach(
-                    roman: EraRules.romanOf(EraRules.eraOf(gameState, gameState.currentPlayerId)),
+                    era: EraRules.eraOf(gameState, gameState.currentPlayerId),
                     onUnderstood: () {
                       SettingsService.saveEraCoachSeen(true);
                       setState(() => _eraCoachOpen = false);
@@ -1397,14 +1298,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// Runs an entry of the More window (by its key).
   Future<void> _menuAction(String value) async {
-        final gameController = ref.read(gameControllerProvider);
         switch (value) {
-          case 'save':
-            _showSaveDialog();
-            break;
-          case 'load':
-            _showLoadDialog();
-            break;
           case 'autosave':
             // Use the new SaveGameService for autosaving
             final success = await SaveGameService.saveGame(
@@ -1442,14 +1336,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               );
             }
             break;
-          case 'player_management':
-            _showPlayerManagementDialog();
-            break;
           case 'switch_player':
             _switchToNextPlayer();
-            break;
-          case 'ai_difficulty':
-            _showDifficultyDialog();
             break;
           case 'map_style':
             ref.read(mapStyleProvider.notifier).toggle();
@@ -1467,9 +1355,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           case 'main_menu':
             _leaveToMenu();
             break;
-          case 'recording':
-            _showRecordingDialog();
-            break;
           case 'statistics':
             Stats3D.show(context);
             break;
@@ -1485,9 +1370,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             break;
           case 'how_to_play':
             _howToPlay();
-            break;
-          case 'encyclopedia':
-            CodexWindow.open(context, state: ref.read(gameStateProvider), tab: CodexTab.units);
             break;
         }
   }
@@ -2369,6 +2251,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         _showGameOver(next);
       }
       _trackExplored(previous, next);
+      // The rounds recorded so far are packed, so that a long game does not fill the memory with them.
+      if (previous != null && next.turn != previous.turn) unawaited(RecordingSession.pack());
       _trackRound(previous, next);
       _trackReport(previous, next);
       _trackEra(previous, next);
@@ -2388,140 +2272,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
     });
     return _build3d(gameState, selection);
-  }
-}
-
-// Player Management Dialog
-class _PlayerManagementDialog extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final gameController = ref.watch(gameControllerProvider);
-    final gameState = ref.watch(gameStateProvider);
-    final allPlayerIds = gameController.getAllPlayerIds();
-
-    return AlertDialog(
-      title: Text(context.t('gameScreen:playerManagement')),
-      content: SizedBox(
-        width: 350,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(context.t('gameScreen:currentGameMultiplayer')),
-            const SizedBox(height: 16),
-            
-            // Current player info
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: gameState.isCurrentPlayerHuman 
-                    ? Colors.blue.withOpacity(0.1) 
-                    : Colors.red.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: gameState.isCurrentPlayerHuman ? Colors.blue : Colors.red,
-                ),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        gameState.isCurrentPlayerHuman ? Icons.person : Icons.computer,
-                        color: gameState.isCurrentPlayerHuman ? Colors.blue : Colors.red,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        context.t('gameScreen:currentPlayer', args: {'name': playerName(gameState, gameState.currentPlayerId)}),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      Text(context.t('gameScreen:unitsCount', args: {'count': gameController.currentPlayerUnits.length})),
-                      Text(context.t('gameScreen:buildingsCount', args: {'count': gameController.currentPlayerBuildings.length})),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            
-            // Player list
-            Text(context.t('gameScreen:allPlayers'), style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: allPlayerIds.length,
-                itemBuilder: (context, index) {
-                  final playerId = allPlayerIds[index];
-                  final isHuman = gameState.isHumanPlayer(playerId);
-                  final isCurrent = playerId == gameState.currentPlayerId;
-                  final player = gameState.playerManager.getPlayer(playerId);
-                  
-                  return Card(
-                    color: isCurrent ? (isHuman ? Colors.blue.withOpacity(0.1) : Colors.red.withOpacity(0.1)) : null,
-                    child: ListTile(
-                      leading: Icon(
-                        isHuman ? Icons.person : Icons.computer,
-                        color: isHuman ? Colors.blue : Colors.red,
-                      ),
-                      title: Text(
-                        player?.name ?? playerId,
-                        style: TextStyle(
-                          fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-                        ),
-                      ),
-                      subtitle: Text(
-                        context.t('gameScreen:playerPoints', args: {
-                          'kind': isHuman ? context.t('gameScreen:human') : context.t('gameScreen:ai'),
-                          'points': shortAmount(ScoreService.getPlayerPoints(gameState, playerId)),
-                        }),
-                      ),
-                      trailing: isCurrent 
-                          ? const Icon(Icons.star, color: Colors.amber)
-                          : IconButton(
-                              icon: const Icon(Icons.switch_account),
-                              onPressed: () {
-                                gameController.switchToPlayer(playerId);
-                                Navigator.of(context).pop();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(context.t('gameScreen:nowPlaying', args: {'name': playerName(gameState, playerId)}))),
-                                );
-                              },
-                            ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        if (gameState.isMultiplayer)
-          OutlinedButton.icon(
-            onPressed: () {
-              gameController.switchToNextPlayer();
-              Navigator.of(context).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.t('gameScreen:nowPlaying', args: {
-                  'name': playerName(ref.read(gameStateProvider), gameController.currentPlayerId)}))),
-              );
-            },
-            icon: const Icon(Icons.skip_next),
-            label: Text(context.t('gameScreen:nextPlayer')),
-          ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(context.t('common:close')),
-        ),
-      ],
-    );
   }
 }
 

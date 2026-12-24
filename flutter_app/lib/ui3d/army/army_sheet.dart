@@ -112,6 +112,9 @@ class ArmyOverviewSheet extends StatefulWidget {
   final VoidCallback? onGarrison;
   final VoidCallback onClose;
 
+  /// Ends the round with things still needing the player (null: not offered, as when it is not their turn).
+  final VoidCallback? onEndTurn;
+
   /// The army by rank (null: not shown) and the way to the mastery panel.
   final ArmyRanks? ranks;
   final VoidCallback? onMastery;
@@ -135,6 +138,7 @@ class ArmyOverviewSheet extends StatefulWidget {
     required this.onStopHarvest,
     required this.onStopWall,
     required this.onClose,
+    this.onEndTurn,
     this.onGarrison,
     this.onGuard,
     this.ranks,
@@ -297,7 +301,15 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: Row(children: [
-            Expanded(child: OutlinedButton(onPressed: widget.onClose, child: Text(context.t('common:close')))),
+            Expanded(
+              // With things still waiting, the other way out is to end the round all the same (the cross closes).
+              child: needs.isNotEmpty && widget.onEndTurn != null
+                  ? OutlinedButton(
+                      key: const ValueKey('armyEndTurn'),
+                      onPressed: widget.onEndTurn,
+                      child: Text(context.t('armySheet:endTurnAnyway')))
+                  : OutlinedButton(onPressed: widget.onClose, child: Text(context.t('common:close'))),
+            ),
             if (needs.isNotEmpty) ...[
               const SizedBox(width: 8),
               Expanded(

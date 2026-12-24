@@ -3,13 +3,19 @@ import '../commands/commands.dart';
 import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../rules/action_result.dart';
+import '../rules/combat_rules.dart';
+import '../rules/territory.dart';
 import 'agent_session.dart';
 
 /// The Hard player's ordinary combat orders, dispatched through the human
 /// controller. No speculative execution: a command must consume RNG only once.
 class CombatSession extends AgentSession {
-  CombatSession(super.real, super.playerId, this.dispatch, Set<String> reserved)
+  CombatSession(super.real, super.playerId, this.dispatch, Set<String> reserved, {this.defendOnly = false})
       : reserved = Set.unmodifiable(reserved);
+
+  /// "AI defends": the orders never start anything away from home. An enemy unit may still be hit wherever it is in reach, a
+  /// building only when it stands on the player's land, and a missile is fired only at the player's land.
+  final bool defendOnly;
 
   final ActionResult Function(GameCommand) dispatch;
   final Set<String> reserved;
@@ -42,6 +48,24 @@ class CombatSession extends AgentSession {
     return true;
   }
 
+  bool _defensive(Attack c) {
+    final attacker = GameState.unitById(real.units, c.unitId);
+    if (attacker == null) return false;
+    if (Territory.of(real).claimedBy(playerId, c.target)) return true;
+    // Units in a city, tower or other building abroad: hitting them is an attack on that place.
+    if (CombatRules.hostileBuildingAt(real, playerId, c.target) != null) return false;
+    return !attacker.spec.expendable && CombatRules.targetAt(real, attacker, c.target) != null;
+  }
+
+  /// Whether this move takes a building over (walking onto a hostile one does) that is not on the player's own land.
+  bool _takesAbroad(MoveUnit c) {
+    final unit = GameState.unitById(real.units, c.unitId);
+    return unit != null &&
+        !unit.isAir &&
+        CombatRules.hostileBuildingAt(real, playerId, c.target) != null &&
+        !Territory.of(real).claimedBy(playerId, c.target);
+  }
+
   /// Every order goes through the controller, one by one.
   @override
   int moveAlike(List<String> unitIds, Position target) {
@@ -55,8 +79,8 @@ class CombatSession extends AgentSession {
   @override
   ActionResult issue(GameCommand command) {
     final allowed = switch (command) {
-      MoveUnit c => _freeGroup(c.unitId),
-      Attack c => _freeGroup(c.unitId),
+      MoveUnit c => _freeGroup(c.unitId) && (!defendOnly || !_takesAbroad(c)),
+      Attack c => _freeGroup(c.unitId) && (!defendOnly || _defensive(c)),
       Embark c => _freeGroup(c.unitId) && _freeGroup(c.boatId),
       Disembark c => _freeGroup(c.unitId),
       _ => false,

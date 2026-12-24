@@ -7,7 +7,7 @@ import '../sketch.dart';
 final ariovistus = mission(
   id: 'caesar_12',
   title: 'Ariovistus',
-  rows: (Sketch(28, 16)..mountain(8, 1, 14, 2)..mountain(8, 13, 14, 14)..forest(20, 2, 23, 3)..stone(3, 12, 4, 13)..iron(6, 2, 7, 2)).rows,
+  rows: (Sketch(28, 16)..mountain(8, 1, 14, 2)..mountain(8, 13, 14, 14)..forest(20, 2, 23, 3)..stone(3, 12, 4, 13)..iron(6, 2, 7, 2)..food(4, 3, 6, 3)..food(26, 7, 26, 9)).rows,
   sides: [
     player([
       city(5, 7, level: 4), library(4, 7), farm(3, 6), farm(3, 7), farm(3, 8), farm(4, 9), barracks(7, 6), barracks(7, 8),

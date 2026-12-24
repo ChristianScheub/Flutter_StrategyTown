@@ -186,7 +186,6 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   }
 
   Widget _title(BuildContext context) {
-    final players = _ranking.length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
       child: Row(children: [
@@ -195,7 +194,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(context.t('stats:title'), style: const TextStyle(color: HudStyle.text, fontSize: 20, fontWeight: FontWeight.w700)),
-            Text(context.t('stats:roundPlayers', count: players, args: {'round': _state.turn}),
+            Text(context.t('stats:subtitle', args: {'round': _state.turn}),
                 style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ]),
         ),
@@ -635,7 +634,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id);
     final cityWord = context.t('stats:cityCount', count: cities);
     final buildingWord = context.t('stats:buildingCount', count: buildings.length);
-    final noSettler = left == null ? '' : context.t('stats:noCitySettler', args: {'rounds': left});
+    final noSettler = left == null ? '' : context.t('stats:noCitySettler', count: left);
     final text = eliminated
         ? context.t('stats:eliminated')
         : hidden

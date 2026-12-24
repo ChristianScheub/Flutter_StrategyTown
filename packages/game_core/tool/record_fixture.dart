@@ -8,9 +8,9 @@ import 'package:riverpod/riverpod.dart';
 /// code at hand and written as a `GameRecorder` recording that `test/replay_fixture_test.dart` plays again and expects to come out
 /// exactly the same (no mismatch of a round checksum, no rejected command, the recorded final checksum).
 ///
-///   dart run tool/record_fixture.dart            writes test/fixtures/stage1_replay.jsonl (seed 3, three players, 60 rounds)
+///   dart run tool/record_fixture.dart            writes test/fixtures/stage1_replay.jsonl (seed 1, three players, 60 rounds)
 ///   dart run tool/record_fixture.dart --check    plays the file again and exits 1 unless it comes out exactly the same
-///   dart run tool/record_fixture.dart [--seed 3] [--players 3] [--turns 60] [--levels medium,hardRules,mediumEnhanced]
+///   dart run tool/record_fixture.dart [--seed 1] [--players 3] [--turns 60] [--levels medium,hardRules,mediumEnhanced]
 ///       [--out test/fixtures/stage1_replay.jsonl]
 ///
 /// Run it from `packages/game_core`. The file is lines of JSON, as `GameRecorder.toText()` writes them, and one more at the end that
@@ -34,7 +34,7 @@ void main(List<String> args) {
   if (args.contains('--check')) {
     exit(check(File(out)) ? 0 : 1);
   }
-  final seed = int.parse(opt('seed', '3'));
+  final seed = int.parse(opt('seed', '1'));
   final players = int.parse(opt('players', '3'));
   final turns = int.parse(opt('turns', '60'));
   final levels = opt('levels', 'medium,hardRules,mediumEnhanced').split(',');

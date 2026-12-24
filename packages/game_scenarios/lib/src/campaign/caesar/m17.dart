@@ -7,7 +7,7 @@ import '../sketch.dart';
 final winterCamp = mission(
   id: 'caesar_17',
   title: 'The Winter Camp',
-  rows: (Sketch(28, 18)..forest(2, 1, 8, 3)..forest(2, 14, 8, 16)..forest(20, 1, 26, 3)..forest(20, 14, 26, 16)..stone(2, 8, 2, 9)).rows,
+  rows: (Sketch(28, 18)..forest(2, 1, 8, 3)..forest(2, 14, 8, 16)..forest(20, 1, 26, 3)..forest(20, 14, 26, 16)..stone(2, 8, 2, 9)..food(8, 4, 10, 4)).rows,
   sides: [
     player([
       city(9, 8, level: 4), library(8, 8), farm(7, 7), farm(7, 8), farm(7, 9), barracks(9, 10),

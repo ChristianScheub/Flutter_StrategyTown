@@ -360,7 +360,7 @@ class Diplomacy3D extends ConsumerWidget {
                             _banner(
                               Icons.warning_amber,
                               HudStyle.bad,
-                              context.t('diplomacy:noCitySettler', args: {'rounds': '${state.roundsToTakeCity(me)}'}),
+                              context.t('diplomacy:noCitySettler', count: state.roundsToTakeCity(me)),
                             ),
                           _reputation(context, state, me),
                           if (offers.isNotEmpty) ...[
@@ -707,11 +707,11 @@ class Diplomacy3D extends ConsumerWidget {
       if (r.status == DiplomaticStatus.war) context.t('diplomacy:warSince', args: {'round': r.since}),
       if (left != null)
         r.status == DiplomaticStatus.pact
-            ? context.t('diplomacy:pactUntil', args: {'round': r.since + Diplomacy.pactRounds, 'left': left})
+            ? context.t('diplomacy:pactUntil', count: left, args: {'round': r.since + Diplomacy.pactRounds})
             : left == 0
                 ? context.t('diplomacy:allied', args: {'round': r.since})
-                : context.t('diplomacy:alliedBinding', args: {'round': r.since, 'left': left}),
-      if (lock > 0) context.t('diplomacy:peaceSince', args: {'round': r.since, 'rounds': lock}),
+                : context.t('diplomacy:alliedBinding', count: left, args: {'round': r.since}),
+      if (lock > 0) context.t('diplomacy:peaceSince', count: lock, args: {'round': r.since}),
       if (sent.isNotEmpty)
         context.t('diplomacy:offered', args: {'kinds': sent.map((k) => k.title).join(', ')}),
     ];
@@ -797,10 +797,9 @@ class Diplomacy3D extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(
-                        context.t('diplomacy:runningDeal', args: {
+                        context.t('diplomacy:runningDeal', count: d.roundsLeft(state.turn), args: {
                           'terms': termsLines(d.terms, giver: d.a == me ? 'You' : name(d.a), taker: d.b == me ? 'you' : name(d.b), context: context).join('; '),
-                          'rounds': d.roundsLeft(state.turn),
-                        }),
+                                                  }),
                         style: const TextStyle(color: HudStyle.text, fontSize: 12.5)),
                   ),
                 TextButton.icon(
