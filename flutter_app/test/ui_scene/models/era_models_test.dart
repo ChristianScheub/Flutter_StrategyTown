@@ -10,16 +10,24 @@ import 'package:flutter_city_frontend/ui_scene/walls/walls_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
-/// The buildings that have a model for every era (era II is the base model).
+/// The buildings that have a model for every era in which they can be built: kind -> (tiers, the era of the base model).
 const _withEras = {
-  'cityCenter': [1],
-  'housing': [1, 2, 3],
-  'farm': [1],
-  'barracks': [1],
-  'wall': [1],
-  'wallArm': [1],
-  'wallPost': [1],
-  'wallEnd': [1],
+  'cityCenter': ([1], 2),
+  'housing': ([1, 2, 3], 2),
+  'farm': ([1], 2),
+  'barracks': ([1], 2),
+  'wall': ([1], 2),
+  'wallArm': ([1], 2),
+  'wallPost': ([1], 2),
+  'wallEnd': ([1], 2),
+  'mine': ([1], 2),
+  'lumberCamp': ([1], 2),
+  'warehouse': ([1], 2),
+  'sawmill': ([1], 2),
+  'mill': ([1], 2),
+  'masonsLodge': ([1], 2),
+  'granary': ([1], 2),
+  'market': ([1], 3),
 };
 
 class _Lookup implements ModelLookup {
@@ -35,14 +43,17 @@ void main() {
   final table = ModelTable.fromManifest(manifest);
   final eraEntries = [for (final e in manifest.entries) if (e.era != null) e];
 
-  test('every building with era models has its own look in each era but II, which is the base model', () {
-    for (final MapEntry(key: kind, value: tiers) in _withEras.entries) {
+  test('every building with era models has its own look in each era it can be built in', () {
+    final types = BuildingType.values.asNameMap();
+    for (final MapEntry(key: kind, value: (tiers, baseEra)) in _withEras.entries) {
+      final type = types[kind];
+      final first = type == null ? 1 : BuildingEras.unlockEra(type);
       for (final tier in tiers) {
         final base = table.lookup(kind, tier: tier)!;
         expect(base.era, isNull);
-        for (var era = 1; era <= EraRules.eras.length; era++) {
+        for (var era = first; era <= EraRules.eras.length; era++) {
           final entry = table.lookup(kind, era: era, tier: tier)!;
-          expect(entry.era, era == 2 ? null : era, reason: '$kind tier $tier era $era');
+          expect(entry.era, era == baseEra ? null : era, reason: '$kind tier $tier era $era');
           expect(entry.tier, base.tier);
         }
       }

@@ -71,9 +71,14 @@ as the classic map (`BuildingEras.styleOf`, `lib/ui3d/render/building_eras.dart`
 (middle ages) and the fallback: a kind without a model for an era shows it, and so does an era model that cannot be loaded.
 Models of one era are not preloaded. Units have no eras.
 
-So far: city centre, housing (three tiers), farm, barracks and the wall pieces `wall`, `wallArm`, `wallPost`, `wallEnd`
-(the gate is never drawn) for the eras I, III, IV, V and VI, from `tools/models/build_eras.py` (`manifest_eras.json`,
-ids `<base id>_e<era>`). They use the town atlas, so they add no textures.
+The base model is the look of era II, except for buildings that start later (the market's stalls are its era III).
+Only eras in which a building can be built have a model. Ids are `<base id>_e<era>`, all on the town atlas (no new
+textures). The wall gate is never drawn.
+
+| Script (manifest fragment) | Buildings |
+|---|---|
+| `build_eras.py` (`manifest_eras.json`) | city centre, housing (three tiers), farm, barracks, walls; also the shared parts |
+| `build_eras_economy.py` (`manifest_eras_economy.json`) | mine, lumber camp, warehouse, sawmill, mill, masons' lodge, granary, market |
 
 ## Loading
 
@@ -160,7 +165,7 @@ is small enough already).
 | `build_military.py` | barracks, fortress, flak tower, masons' lodge, university, great library, arena |
 | `build_misc.py` | housing tiers 1-3, harbour, lighthouse, dam, airfield |
 | `build_walls.py` | wall straight, arm, post, gate, end cap |
-| `build_eras.py` | the eras I and III-VI of the town buildings and walls (see "Eras") |
+| `build_eras*.py` | the other eras of the town buildings and walls (see "Eras") |
 | `build_people.py` (kit `landkit.py`) | settler, farmer, lumberjack, miner, architect, commander, soldier troop, archer, mercenary, musketeer |
 | `build_heavy.py` (kit `landkit.py`) | knight, rider, dragoon, ram, cannon, tank |
 | `build_ships.py` (kit `navykit.py`) | fishing boat, scout boat, galleon, warship, cruiser, flak cruiser, minelayer, minesweeper |

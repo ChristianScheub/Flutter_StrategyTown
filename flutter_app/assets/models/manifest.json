@@ -2210,6 +2210,500 @@
       "ownerMaterial": null,
       "attachments": {},
       "status": "draft"
+    },
+    {
+      "id": "mine_e1",
+      "file": "mine_e1.glb",
+      "kind": "mine",
+      "era": 1,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mine_e3",
+      "file": "mine_e3.glb",
+      "kind": "mine",
+      "era": 3,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mine_e4",
+      "file": "mine_e4.glb",
+      "kind": "mine",
+      "era": 4,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mine_e5",
+      "file": "mine_e5.glb",
+      "kind": "mine",
+      "era": 5,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mine_e6",
+      "file": "mine_e6.glb",
+      "kind": "mine",
+      "era": 6,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "lumber_camp_e1",
+      "file": "lumber_camp_e1.glb",
+      "kind": "lumberCamp",
+      "era": 1,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "lumber_camp_e3",
+      "file": "lumber_camp_e3.glb",
+      "kind": "lumberCamp",
+      "era": 3,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "lumber_camp_e4",
+      "file": "lumber_camp_e4.glb",
+      "kind": "lumberCamp",
+      "era": 4,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "lumber_camp_e5",
+      "file": "lumber_camp_e5.glb",
+      "kind": "lumberCamp",
+      "era": 5,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "lumber_camp_e6",
+      "file": "lumber_camp_e6.glb",
+      "kind": "lumberCamp",
+      "era": 6,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "warehouse_e1",
+      "file": "warehouse_e1.glb",
+      "kind": "warehouse",
+      "era": 1,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "warehouse_e3",
+      "file": "warehouse_e3.glb",
+      "kind": "warehouse",
+      "era": 3,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "warehouse_e4",
+      "file": "warehouse_e4.glb",
+      "kind": "warehouse",
+      "era": 4,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "warehouse_e5",
+      "file": "warehouse_e5.glb",
+      "kind": "warehouse",
+      "era": 5,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "warehouse_e6",
+      "file": "warehouse_e6.glb",
+      "kind": "warehouse",
+      "era": 6,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "sawmill_e1",
+      "file": "sawmill_e1.glb",
+      "kind": "sawmill",
+      "era": 1,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "sawmill_e3",
+      "file": "sawmill_e3.glb",
+      "kind": "sawmill",
+      "era": 3,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "sawmill_e4",
+      "file": "sawmill_e4.glb",
+      "kind": "sawmill",
+      "era": 4,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "sawmill_e5",
+      "file": "sawmill_e5.glb",
+      "kind": "sawmill",
+      "era": 5,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "sawmill_e6",
+      "file": "sawmill_e6.glb",
+      "kind": "sawmill",
+      "era": 6,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mill_e1",
+      "file": "mill_e1.glb",
+      "kind": "mill",
+      "era": 1,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mill_e3",
+      "file": "mill_e3.glb",
+      "kind": "mill",
+      "era": 3,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mill_e4",
+      "file": "mill_e4.glb",
+      "kind": "mill",
+      "era": 4,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mill_e5",
+      "file": "mill_e5.glb",
+      "kind": "mill",
+      "era": 5,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "mill_e6",
+      "file": "mill_e6.glb",
+      "kind": "mill",
+      "era": 6,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "masonsLodge_e1",
+      "file": "masonsLodge_e1.glb",
+      "kind": "masonsLodge",
+      "era": 1,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "masonsLodge_e3",
+      "file": "masonsLodge_e3.glb",
+      "kind": "masonsLodge",
+      "era": 3,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "masonsLodge_e4",
+      "file": "masonsLodge_e4.glb",
+      "kind": "masonsLodge",
+      "era": 4,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "masonsLodge_e5",
+      "file": "masonsLodge_e5.glb",
+      "kind": "masonsLodge",
+      "era": 5,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "masonsLodge_e6",
+      "file": "masonsLodge_e6.glb",
+      "kind": "masonsLodge",
+      "era": 6,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "granary_e1",
+      "file": "granary_e1.glb",
+      "kind": "granary",
+      "era": 1,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "granary_e3",
+      "file": "granary_e3.glb",
+      "kind": "granary",
+      "era": 3,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "granary_e4",
+      "file": "granary_e4.glb",
+      "kind": "granary",
+      "era": 4,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "granary_e5",
+      "file": "granary_e5.glb",
+      "kind": "granary",
+      "era": 5,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "granary_e6",
+      "file": "granary_e6.glb",
+      "kind": "granary",
+      "era": 6,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "market_e4",
+      "file": "market_e4.glb",
+      "kind": "market",
+      "era": 4,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "market_e5",
+      "file": "market_e5.glb",
+      "kind": "market",
+      "era": 5,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
+    },
+    {
+      "id": "market_e6",
+      "file": "market_e6.glb",
+      "kind": "market",
+      "era": 6,
+      "tier": 1,
+      "scale": 1.0,
+      "groundOffset": 0,
+      "yawDegrees": 0,
+      "ownerMaterial": null,
+      "attachments": {},
+      "status": "draft"
     }
   ],
   "textures": {
@@ -2508,6 +3002,36 @@
         "normal": "e91f37fabf"
       }
     },
+    "granary_e1.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "granary_e3.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "granary_e4.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "granary_e5.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "granary_e6.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
     "greatLibrary.glb": {
       "town_atlas": {
         "base": "aa08664e06",
@@ -2701,6 +3225,36 @@
         "normal": "e91f37fabf"
       }
     },
+    "lumber_camp_e1.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "lumber_camp_e3.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "lumber_camp_e4.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "lumber_camp_e5.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "lumber_camp_e6.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
     "lumberjack.glb": {
       "land_atlas": {
         "base": "897a6ee053"
@@ -2739,7 +3293,55 @@
         "normal": "e91f37fabf"
       }
     },
+    "market_e4.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "market_e5.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "market_e6.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
     "masonsLodge.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "masonsLodge_e1.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "masonsLodge_e3.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "masonsLodge_e4.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "masonsLodge_e5.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "masonsLodge_e6.glb": {
       "town_atlas": {
         "base": "aa08664e06",
         "normal": "e91f37fabf"
@@ -2761,7 +3363,67 @@
         "normal": "e91f37fabf"
       }
     },
+    "mill_e1.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "mill_e3.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "mill_e4.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "mill_e5.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "mill_e6.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
     "mine.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "mine_e1.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "mine_e3.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "mine_e4.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "mine_e5.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "mine_e6.glb": {
       "town_atlas": {
         "base": "aa08664e06",
         "normal": "e91f37fabf"
@@ -2885,6 +3547,36 @@
       }
     },
     "sawmill.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "sawmill_e1.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "sawmill_e3.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "sawmill_e4.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "sawmill_e5.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "sawmill_e6.glb": {
       "town_atlas": {
         "base": "aa08664e06",
         "normal": "e91f37fabf"
@@ -3167,6 +3859,36 @@
       }
     },
     "warehouse.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "warehouse_e1.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "warehouse_e3.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "warehouse_e4.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "warehouse_e5.glb": {
+      "town_atlas": {
+        "base": "aa08664e06",
+        "normal": "e91f37fabf"
+      }
+    },
+    "warehouse_e6.glb": {
       "town_atlas": {
         "base": "aa08664e06",
         "normal": "e91f37fabf"
