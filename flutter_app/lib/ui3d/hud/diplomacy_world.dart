@@ -18,7 +18,16 @@ class DiplomacyWorldTab extends ConsumerStatefulWidget {
   final String Function(String) name;
   final OwnerColors colors;
 
-  const DiplomacyWorldTab({super.key, required this.me, required this.others, required this.name, required this.colors});
+  /// Where the focus goes when the search is left.
+  final FocusNode windowFocus;
+
+  const DiplomacyWorldTab(
+      {super.key,
+      required this.me,
+      required this.others,
+      required this.name,
+      required this.colors,
+      required this.windowFocus});
 
   /// How many pairs are listed before "Show all".
   static const shownPairs = 8;
@@ -74,6 +83,8 @@ class _DiplomacyWorldTabState extends ConsumerState<DiplomacyWorldTab> {
                 key: const ValueKey('world-search'),
                 controller: _search,
                 onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => widget.windowFocus.requestFocus(),
+                onTapOutside: (_) => widget.windowFocus.requestFocus(),
                 style: const TextStyle(color: HudStyle.text, fontSize: 15),
                 decoration: InputDecoration(
                   isDense: true,

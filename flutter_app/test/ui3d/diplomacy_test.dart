@@ -280,4 +280,48 @@ void main() {
     expect(find.byKey(const ValueKey('country-card-a3')), findsOneWidget);
     expect(find.text('Pact offered'), findsOneWidget);
   });
+
+  testWidgets('a search result of the country that is unfolded already keeps it unfolded', (tester) async {
+    await open(tester, four(), size: const Size(390, 844));
+    await tapShown(tester, 'country-a3');
+    await tester.enterText(find.byKey(const ValueKey('diplomacy-search')), 'pol');
+    await tester.pumpAndSettle();
+    await tapShown(tester, 'country-a3');
+    expect(find.byKey(const ValueKey('country-card-a3')), findsOneWidget);
+  });
+
+  testWidgets('Escape closes the window also after the search was used', (tester) async {
+    Future<void> escape() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+
+    for (final leave in ['clear', 'result', 'submit']) {
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, four(), size: const Size(390, 844));
+      await tester.enterText(find.byKey(const ValueKey('diplomacy-search')), 'pol');
+      await tester.pumpAndSettle();
+      if (leave == 'clear') await tapShown(tester, 'diplomacy-search-clear');
+      if (leave == 'result') await tapShown(tester, 'country-a3');
+      if (leave == 'submit') {
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pumpAndSettle();
+      }
+      await escape();
+      expect(find.text('Diplomacy'), findsNothing, reason: leave);
+    }
+  });
+
+  testWidgets('one alliance offer to a group of two is one entry', (tester) async {
+    var state = four(offers: const [
+      Proposal('player', 'a2', ProposalKind.alliance, 3),
+      Proposal('player', 'a3', ProposalKind.alliance, 3),
+    ]);
+    state = state.copyWith(
+        diplomacy: state.diplomacy.withRelation('a2', 'a3', const Relation(DiplomaticStatus.alliance, since: 1)));
+    await open(tester, state);
+    await tapShown(tester, 'diplomacy-tab-offers');
+    expect(find.text('SENT BY YOU · 1'), findsOneWidget);
+    expect(find.text('Poland must agree too'), findsOneWidget);
+  });
 }

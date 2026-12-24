@@ -90,9 +90,12 @@ class FactorTable extends StatelessWidget {
           const Divider(height: 10, color: HudStyle.rim),
           Row(children: [
             Expanded(child: Text(_tr(context, 'diplomacyDetails:sum'), style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700))),
-            Text(result!,
-                key: const ValueKey('factor-result'),
-                style: TextStyle(color: resultColor ?? HudStyle.text, fontWeight: FontWeight.w800)),
+            Flexible(
+              child: Text(result!,
+                  key: const ValueKey('factor-result'),
+                  textAlign: TextAlign.end,
+                  style: TextStyle(color: resultColor ?? HudStyle.text, fontWeight: FontWeight.w800)),
+            ),
           ]),
         ],
         if (chance != null)

@@ -25,6 +25,12 @@ class DiplomacyCountriesTab extends ConsumerStatefulWidget {
   final ValueChanged<String> onToggle;
   final VoidCallback onMore;
 
+  /// The folded groups (the window keeps them while the tabs change).
+  final Set<DiplomaticStatus> folded;
+
+  /// Where the focus goes when the search is left.
+  final FocusNode windowFocus;
+
   const DiplomacyCountriesTab({
     super.key,
     required this.me,
@@ -35,6 +41,8 @@ class DiplomacyCountriesTab extends ConsumerStatefulWidget {
     required this.more,
     required this.onToggle,
     required this.onMore,
+    required this.folded,
+    required this.windowFocus,
   });
 
   @override
@@ -46,8 +54,7 @@ class _DiplomacyCountriesTabState extends ConsumerState<DiplomacyCountriesTab> {
   static const _groups = [DiplomaticStatus.war, DiplomaticStatus.alliance, DiplomaticStatus.pact, DiplomaticStatus.peace];
 
   final _search = TextEditingController();
-  final _focus = FocusNode();
-  final _folded = <DiplomaticStatus>{};
+  Set<DiplomaticStatus> get _folded => widget.folded;
 
   /// The unfolded card: it is scrolled into view when it opens and when it moves to another group.
   final _card = GlobalKey();
@@ -56,20 +63,24 @@ class _DiplomacyCountriesTabState extends ConsumerState<DiplomacyCountriesTab> {
   @override
   void dispose() {
     _search.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
   void _clear() {
     _search.clear();
-    _focus.unfocus();
+    widget.windowFocus.requestFocus();
     setState(() {});
   }
 
-  /// A row was tapped: the search closes, so the country stands in its group.
+  /// A row was tapped: the search closes and the country stands unfolded in its group. A row never folds: the one that
+  /// is open already (a search result) is only scrolled to again.
   void _tap(String id) {
     if (_search.text.isNotEmpty) _clear();
-    widget.onToggle(id);
+    if (widget.open != id) {
+      widget.onToggle(id);
+    } else {
+      setState(() => _shown = null);
+    }
   }
 
   void _showCard(GameState state) {
@@ -107,8 +118,9 @@ class _DiplomacyCountriesTabState extends ConsumerState<DiplomacyCountriesTab> {
         child: TextField(
           key: const ValueKey('diplomacy-search'),
           controller: _search,
-          focusNode: _focus,
           onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => widget.windowFocus.requestFocus(),
+          onTapOutside: (_) => widget.windowFocus.requestFocus(),
           textInputAction: TextInputAction.search,
           style: const TextStyle(color: HudStyle.text, fontSize: 15),
           decoration: InputDecoration(

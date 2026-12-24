@@ -385,6 +385,18 @@ class _Diplomacy3DState extends ConsumerState<Diplomacy3D> {
   /// Whether "More about …" of it is shown.
   bool _more = false;
 
+  /// The groups the player has folded; kept while the window is open, also across the tabs.
+  final _folded = <DiplomaticStatus>{};
+
+  /// The window's own focus: a search field gives it back here, so that Escape keeps closing the window.
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -429,6 +441,7 @@ class _Diplomacy3DState extends ConsumerState<Diplomacy3D> {
       title: context.t('diplomacy:title'),
       icon: Icons.handshake,
       maxWidth: 720,
+      focusNode: _focus,
       child: Column(children: [
         _tabs(context, waiting),
         // Whatever tab is open: without a city the game can be lost.
@@ -449,10 +462,12 @@ class _Diplomacy3DState extends ConsumerState<Diplomacy3D> {
                 colors: colors,
                 open: _open,
                 more: _more,
+                folded: _folded,
+                windowFocus: _focus,
                 onToggle: _toggle,
                 onMore: () => setState(() => _more = !_more),
               ),
-            DiplomacyTab.world => DiplomacyWorldTab(me: me, others: others, name: name, colors: colors),
+            DiplomacyTab.world => DiplomacyWorldTab(me: me, others: others, name: name, colors: colors, windowFocus: _focus),
           },
         ),
       ]),

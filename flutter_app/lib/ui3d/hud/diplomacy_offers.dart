@@ -45,27 +45,29 @@ class DiplomacyOffersTab extends ConsumerWidget {
         if (sent.isNotEmpty) ...[
           Diplomacy3D.heading(context.t('diplomacy:sentByYou', args: {'number': sent.length})),
           for (final s in sent) _sentRow(context, s),
+          Text(context.t('diplomacy:waitsOneRound'), style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         ],
       ],
     );
   }
 
-  /// What I have offered: one entry for each offer. An alliance asks everybody of both groups: it is one offer, to the
-  /// one outside my group, and the others who must agree are named with it.
+  /// What I have offered: one entry for each offer. An alliance asks everybody of both groups: it is one offer to each
+  /// group outside mine, and the others who must agree are named with it.
   List<({String other, ProposalKind kind, List<String> alsoAsked})> _sent(GameState state) {
     final mine = [for (final p in state.diplomacy.proposals) if (p.from == me) p];
     final group = state.diplomacy.groupOf(me);
     final asked = [for (final p in mine) if (p.kind == ProposalKind.alliance) p.to];
-    final outside = [for (final id in asked) if (!group.contains(id)) id];
+    final own = [for (final id in asked) if (group.contains(id)) id];
+    final outside = <List<String>>[];
+    for (final id in asked) {
+      if (group.contains(id) || outside.any((g) => g.contains(id))) continue;
+      final theirs = state.diplomacy.groupOf(id);
+      outside.add([for (final other in asked) if (theirs.contains(other)) other]);
+    }
     return [
       for (final p in mine)
         if (p.kind != ProposalKind.alliance) (other: p.to, kind: p.kind, alsoAsked: const <String>[]),
-      for (final id in outside)
-        (
-          other: id,
-          kind: ProposalKind.alliance,
-          alsoAsked: [for (final a in asked) if (group.contains(a)) a],
-        ),
+      for (final g in outside) (other: g.first, kind: ProposalKind.alliance, alsoAsked: [...g.skip(1), ...own]),
     ];
   }
 

@@ -2777,6 +2777,7 @@
       "noDeals": "No deals are running between you.",
       "noOffersToYou": "No offers to you",
       "noOffersHint": "New ones show up here and on the Diplomacy button.",
+      "waitsOneRound": "An offer waits one round.",
       "sentByYou": "Sent by you · {{number}}",
       "youOffered": "You offered: {{kind}}",
       "answerEnd": "Answer at the end of your round",

@@ -325,7 +325,7 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
       Row(children: [
         for (final (i, a) in parts.indexed) ...[
           if (i > 0) const SizedBox(width: 4),
-          Expanded(child: _part(context, key: ValueKey('tab-$other-${a.name}'), label: label(a), on: a == about, part: a)),
+          Expanded(child: _part(context, key: ValueKey('tab-$other-${a.name}'), label: a == _About.deals && deals.isNotEmpty ? '${label(a)} · ${deals.length}' : label(a), on: a == about, part: a)),
         ],
       ]),
       const SizedBox(height: 4),
