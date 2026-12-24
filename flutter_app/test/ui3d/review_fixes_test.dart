@@ -207,6 +207,8 @@ void main() {
         );
     await tester.pumpWidget(hud(Selection(unitId: mine.id)));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('verdictChip')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('combatVerdict')), findsOneWidget);
     // The bar stays (End turn is never covered); the card ends above it.
     expect(find.text('END TURN'), findsOneWidget);
@@ -252,6 +254,8 @@ void main() {
           ),
         );
     await tester.pumpWidget(hud(Selection(unitId: mine.id)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('verdictChip')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('combatVerdict')), findsOneWidget);
     // The bar stays (End turn is never covered); the card ends above it.

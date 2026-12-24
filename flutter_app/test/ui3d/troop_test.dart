@@ -237,6 +237,13 @@ void main() {
       )));
       expect(find.text('12 Knights'), findsOneWidget);
       expect(find.text('12 / 12'), findsOneWidget);
+      // One less with the button; many at once with the slider under "Info".
+      await tester.tap(find.byKey(const ValueKey('troopLess')));
+      expect(count, 11);
+      expect(tester.getSize(find.byKey(const ValueKey('troopLess'))).width, greaterThanOrEqualTo(44));
+      expect(tester.getSize(find.byKey(const ValueKey('troopMore'))).height, greaterThanOrEqualTo(44));
+      await tester.tap(find.byKey(const ValueKey('info')));
+      await tester.pump();
       await tester.drag(find.byType(Slider), const Offset(-400, 0));
       expect(count, 1);
     });

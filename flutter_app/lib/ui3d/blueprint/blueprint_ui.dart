@@ -19,6 +19,7 @@ import '../widgets/game_map_3d.dart' show MapTileInput;
 import 'blueprint_card.dart';
 import 'blueprint_dock.dart';
 import 'orphan_panel.dart';
+import 'step_strip.dart';
 
 /// A building the city's build plan (the autopilot's) has a place for.
 typedef CityJob = ({String cityId, int jobId, BuildingType type, Position site});
@@ -686,35 +687,9 @@ class BlueprintUi extends ChangeNotifier {
     return waiting == null ? null : OrphanCard(orphan: waiting, onTap: () => showOrphan(waiting));
   }
 
-  /// Whose whole panel was asked for instead of the flat row of a phone held sideways.
-  String? _panelFor;
-
-  /// A phone held sideways: the running blueprint of [unit] as one row in place of the panel.
-  Widget? barFor(GameState s, Unit? unit,
-      {required bool stopped, required VoidCallback onResumeAll, required VoidCallback onClose}) {
-    if (_unitId != null || unit == null || !BlueprintCard.offeredFor(s, unit)) return null;
-    if (!runner().has(unit.id) || _panelFor == unit.id) return null;
-    return BlueprintCard(
-        key: ValueKey('blueprintBarCard-${unit.id}'),
-        state: s,
-        unit: unit,
-        runner: runner(),
-        stopped: stopped,
-        onResumeAll: onResumeAll,
-        bar: true,
-        onPanel: () {
-          _panelFor = unit.id;
-          notifyListeners();
-        },
-        onClose: onClose,
-        onEdit: ([int? step]) {
-          open(unit.id, s);
-          if (step != null) select(step);
-        });
-  }
-
-  /// Under the architect's header: the blueprint being carried out, or the button that starts one.
-  Widget? cardFor(GameState s, Unit? unit, {required bool stopped, required VoidCallback onResumeAll}) {
+  /// The blueprint being carried out, or the button that starts one. [row]: a phone held sideways; [strip]: with the steps.
+  Widget? cardFor(GameState s, Unit? unit,
+      {required bool stopped, required VoidCallback onResumeAll, bool row = false, bool strip = true, bool stacked = false}) {
     if (unit == null || !BlueprintCard.offeredFor(s, unit)) return null;
     if (!runner().has(unit.id)) {
       return BlueprintButton(key: ValueKey('blueprintButton-${unit.id}'), onPressed: () => open(unit.id, s));
@@ -726,10 +701,27 @@ class BlueprintUi extends ChangeNotifier {
         runner: runner(),
         stopped: stopped,
         onResumeAll: onResumeAll,
-        onEdit: ([int? step]) {
-          open(unit.id, s);
-          if (step != null) select(step);
-        });
+        row: row,
+        strip: strip,
+        stacked: stacked,
+        onEdit: ([int? step]) => _edit(unit.id, s, step));
+  }
+
+  /// The steps of [unit]'s blueprint on their own; a tap opens the mode at one.
+  Widget? stepsFor(GameState s, Unit unit) {
+    final steps = runner().stepsOf(unit.id);
+    if (steps.isEmpty) return null;
+    return StepStrip(
+        state: s,
+        unit: unit,
+        steps: steps,
+        noWay: runner().noWayOf(unit.id),
+        onTap: (id) => _edit(unit.id, s, id));
+  }
+
+  void _edit(String unitId, GameState s, int? step) {
+    open(unitId, s);
+    if (step != null) select(step);
   }
 
   @override

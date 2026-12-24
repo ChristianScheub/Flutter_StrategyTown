@@ -5,6 +5,7 @@ import '../../rules/movement_rules.dart';
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
+import '../../models/game/type_counts.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/map/tile_map.dart';
@@ -660,6 +661,9 @@ class HuntModule {
     final state = s.state;
     final map = state.map;
     final land = mem.huntLand;
+    final goalKey = _key(goal.x, goal.y);
+    final dry = _dry[land]?[goalKey];
+    if (dry != null && TileMap.sameLand(dry, map) && TileMap.sameBy(dry, map, _isWater)) return null;
     // The rival's land round the goal.
     final (xs, ys) = _landAt(map, goal);
     // The few tiles asked about are looked up in the index of the buildings by tile (a set of all of them was made for
@@ -668,9 +672,14 @@ class HuntModule {
     // Over the water from their shore, nearest the goal first, until my shore.
     final shore = <Position>[];
     final parent = <int, Position?>{};
+    // Whether only the ground decided: no building was in the way over the water and no tile of my land was reached.
+    var ground = true;
     for (final p in _waterBeside(map, xs, ys)) {
       final k = Position.hashKey(p.x, p.y);
-      if (built(p.x, p.y)) continue;
+      if (built(p.x, p.y)) {
+        ground = false;
+        continue;
+      }
       parent[k] = null;
       shore.add(p);
     }
@@ -682,7 +691,9 @@ class HuntModule {
         for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
           final x = w.x + d.$1, y = w.y + d.$2;
           final k = Position.hashKey(x, y);
-          if (land.contains(_key(x, y)) && map.isWalkableAt(x, y) && !built(x, y)) {
+          final mine = land.contains(_key(x, y)) && map.isWalkableAt(x, y);
+          if (mine) ground = false;
+          if (mine && !built(x, y)) {
             // Found: from my shore tile over to theirs.
             final out = <(Position, Position)>[];
             var stand = Position(x: x, y: y);
@@ -696,15 +707,25 @@ class HuntModule {
             if (out.every((e) => BuildRules.zoneError(state, me, BuildingType.dam, e.$1) == null)) return out;
             continue;
           }
-          if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water || built(x, y)) continue;
+          if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water) continue;
+          if (built(x, y)) {
+            ground = false;
+            continue;
+          }
           parent[k] = w;
           next.add(Position(x: x, y: y));
         }
       }
       layer = next;
     }
+    // Buildings only take tiles away, so there is no way over as long as the ground stays.
+    if (ground) (_dry[land] ??= {})[goalKey] = map;
     return null;
   }
+
+  /// The goals with no water narrow enough between their land and a land of mine, whatever is built, with the map that
+  /// was looked at. Without this the same search over the water was made again every turn.
+  static final Expando<Map<int, TileMap>> _dry = Expando();
 
   // ---- dams ---------------------------------------------------------------------
 
@@ -717,6 +738,8 @@ class HuntModule {
   void _takeDams(AiView v, Set<String> rivals) {
     // With no rival there is no dam of one: the buildings of all opponents need not be picked out to find none.
     if (rivals.isEmpty) return;
+    // Nor when no rival has a dam at all.
+    if (!rivals.any((r) => TypeCounts.buildings(s.state.buildings, r, BuildingType.dam) > 0)) return;
     final land = mem.huntLand;
     final dams = [
       for (final b in v.enemyBuildings)
@@ -862,6 +885,29 @@ class HuntModule {
     return builder;
   }
 
+  /// The open water of [water] beside [land], in the order of [water] (read only). Kept while water, land and ground
+  /// stay: a turn without a site for a harbour asked the whole water again.
+  static List<Position> _coast(TileMap map, Set<int> water, LandSet land) {
+    final kept = _coasts[water];
+    if (kept != null && identical(kept.$1, land) && TileMap.sameBy(kept.$2, map, _isWater)) return kept.$3;
+    final out = <Position>[];
+    for (final k in water) {
+      final x = k ~/ 32768 - 16384, y = k % 32768 - 16384;
+      // A harbour needs open water beside it.
+      if (!map.isOpenWater(x, y)) continue;
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        if (land.contains(_key(x + d.$1, y + d.$2))) {
+          out.add(Position(x: x, y: y));
+          break;
+        }
+      }
+    }
+    _coasts[water] = (land, map, out);
+    return out;
+  }
+
+  static final Expando<(LandSet, TileMap, List<Position>)> _coasts = Expando();
+
   void _foundPort(AiView v, Set<int> water, Position goal, int better) {
     final state = s.state;
     final land = mem.huntLand;
@@ -876,18 +922,7 @@ class HuntModule {
     if (site == null || !ok(site)) {
       site = null;
       // The coast of that water within my land, nearest the goal first.
-      final shore = <Position>[];
-      for (final k in water) {
-        final x = k ~/ 32768 - 16384, y = k % 32768 - 16384;
-        // A harbour needs open water beside it.
-        if (!state.map.isOpenWater(x, y)) continue;
-        for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-          if (land.contains(_key(x + d.$1, y + d.$2))) {
-            shore.add(Position(x: x, y: y));
-            break;
-          }
-        }
-      }
+      final shore = [..._coast(state.map, water, land)];
       shore.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
       search:
       for (final w in shore.take(400)) {
