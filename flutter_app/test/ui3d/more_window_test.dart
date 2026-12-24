@@ -185,9 +185,9 @@ void main() {
     await loadGame(tester);
     await openMore(tester);
     for (final p in {
-      'saveload': {'save': 'Save game', 'load': 'Load game'},
+      'saveload': {'save': 'Save game', 'load': 'Load game', 'recording': 'Recording'},
       'players': {'player_management': 'Manage players'},
-      'settings': {'ai_difficulty': 'AI difficulty', 'recording': 'Recording'},
+      'settings': {'ai_difficulty': 'AI difficulty'},
     }.entries) {
       await tapKey(tester, 'more-${p.key}');
       final group = title(tester);
@@ -314,9 +314,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('found-more-recording')));
     await tester.pumpAndSettle();
     expect(title(tester), 'Recording');
-    // "‹" goes up a level (Settings), then to the start, where the search still stands.
+    // "‹" goes up a level (Save & load), then to the start, where the search still stands.
     await tapKey(tester, 'morePageBack');
-    expect(title(tester), 'Settings');
+    expect(title(tester), 'Save & load');
     await tapKey(tester, 'morePageBack');
     expect(find.text('record'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('moreSearch')), 'zzzz');

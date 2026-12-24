@@ -2146,7 +2146,7 @@
       "players": "Players",
       "multiplayerSwitch": "multiplayer · switch",
       "settings": "Settings",
-      "settingsStatus": "AI · recording · map",
+      "settingsStatus": "AI · map",
       "help": "Help",
       "helpStatus": "First steps {{done}} of {{total}}",
       "goToCity": "Go to city",

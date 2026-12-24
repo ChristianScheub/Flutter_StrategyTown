@@ -472,7 +472,7 @@ enum _Page {
   load(Icons.folder_open_outlined, 'hudNav:loadGame', saveLoad),
   managePlayers(Icons.manage_accounts_outlined, 'hudNav:managePlayers', players),
   difficulty(Icons.speed, 'hudNav:aiDifficulty', settings),
-  recording(Icons.fiber_manual_record, 'hudNav:recording', settings);
+  recording(Icons.fiber_manual_record, 'hudNav:recording', saveLoad);
 
   final IconData icon;
   final String titleKey;
@@ -567,6 +567,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-load'), Icons.folder_open_outlined, context.t('hudNav:loadGame'), '', () {}, page: _Page.load),
         _Entry(const ValueKey('more-autosave'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
         _Entry(const ValueKey('more-load_autosave'), Icons.restore, context.t('hudNav:loadLastAutosave'), '', () => d.onAction('load_autosave')),
+        _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () {}, page: _Page.recording),
         _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, context.t('hudNav:newGame'), context.t('hudNav:asksFirst'), () => d.onAction('new_game'), danger: true),
         if (d.canLeaveToMenu)
           _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), context.t('hudNav:asksFirst'), () => d.onAction('main_menu'), danger: true),
@@ -579,7 +580,6 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
 
   List<_Entry> get _settingsRows => [
         _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, context.t('hudNav:aiDifficulty'), '', () {}, page: _Page.difficulty),
-        _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () {}, page: _Page.recording),
         _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, context.t('hudNav:map'), ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
         if (ref.watch(mapStyleProvider) == MapStyle.realistic)
           _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), _mapQualityStatus(context), () => d.onAction('map_quality')),
