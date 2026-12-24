@@ -33,6 +33,6 @@ final brokenRealm = mission(
     ],
     roundLimit: 40,
     stars: [Goal('fed', Not(Happened(Counter.unitStarved))), Goal('fast', ByRound(35))],
-    hints: [Hint('food', Not(FoodBalanced()))],
+    hints: [Hint('autopilot', Not(RoundReached(4))), Hint('food', Not(FoodBalanced()))],
   ),
 );

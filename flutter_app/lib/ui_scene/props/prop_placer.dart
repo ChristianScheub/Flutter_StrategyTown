@@ -1,3 +1,4 @@
+import '../camera/view_geometry.dart';
 import 'dart:math' as math;
 
 import 'package:game_core/game_core.dart';
@@ -46,6 +47,31 @@ class PropPlacer {
 
   /// Largest spread of a prop from the centre of its tile.
   static const double spread = 0.55;
+
+  /// How far toward the camera from a building trees are lowered (tiles): the city centre, any other building.
+  static const double centreSight = 2.6, buildingSight = 1.8;
+
+  /// Half of the width of that strip, and the size a tree in it keeps.
+  static const double sightHalfWidth = 1.2, sightScale = 0.4;
+
+  /// The size (1 or [sightScale]) of a tree at ([x], [z]): lowered where it stands between the camera and one of the
+  /// buildings in [screens] (their tile and how far the strip reaches), so that the building stays in sight.
+  static double treeScale(double x, double z, Map<Position, double> screens) {
+    if (screens.isEmpty) return 1;
+    final sin = math.sin(ViewGeometry.yaw), cos = math.cos(ViewGeometry.yaw);
+    final far = (centreSight + sightHalfWidth).ceil();
+    // Only the buildings near by can be behind the tree: look them up by tile.
+    for (var by = z.round() - far; by <= z.round() + 1; by++) {
+      for (var bx = x.round() - far; bx <= x.round() + 1; bx++) {
+        final reach = screens[Position(x: bx, y: by)];
+        if (reach == null) continue;
+        final toward = (x - bx) * sin + (z - by) * cos;
+        final across = (x - bx) * cos - (z - by) * sin;
+        if (toward > -0.3 && toward <= reach && across.abs() <= sightHalfWidth) return sightScale;
+      }
+    }
+    return 1;
+  }
 
   /// Props of every tile of [key]. Tiles listed in [blocked] (where a building
   /// stands) get nothing, and so do water tiles and tiles with a building on them.
