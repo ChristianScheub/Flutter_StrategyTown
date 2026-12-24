@@ -123,11 +123,11 @@ void main() {
   }
 
   shotTest('research tree, a rival knows a technology (catch-up), side column folded', (tester) async {
-    await open(tester, base, size: landscape);
+    await open(tester, base, size: wide);
     TechTree3D.show(screen(tester));
     await settle(tester, frames: 8);
     await tapKey(tester, 'techClose');
-    await shoot(tester, 'era-ui/01b-research-tree-folded-phone-landscape');
+    await shoot(tester, 'era-ui/01b-research-tree-folded-desktop');
   });
 
   shotTest('research tree at text scale 1.3', (tester) async {
@@ -138,7 +138,7 @@ void main() {
   });
 
   shotTest('research tree, other era with filter', (tester) async {
-    await open(tester, base, size: landscape);
+    await open(tester, base, size: wide);
     TechTree3D.show(screen(tester));
     await settle(tester, frames: 8);
     await tapKey(tester, 'eraTab-IV');
@@ -146,7 +146,7 @@ void main() {
     await settle(tester, frames: 4);
     await tester.tap(find.byKey(const ValueKey('filter-military')));
     await settle(tester, frames: 4);
-    await shoot(tester, 'era-ui/01d-research-tree-era-iv-military-filter-phone-landscape');
+    await shoot(tester, 'era-ui/01d-research-tree-era-iv-military-filter-desktop');
   });
 
   // 02 The header chip and the comparison ---------------------------------------------------

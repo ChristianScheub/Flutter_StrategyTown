@@ -44,7 +44,7 @@ class ResearchPlanner {
       case ResearchGoal.tech:
         final id = s.techId;
         if (id == null || r.completed.contains(id) || tree.byId(id) == null) return const [];
-        final needed = _neededFor(state, me, id, s.preference);
+        final needed = neededFor(state, me, id, s.preference);
         wanted = {for (final t in open) if (needed.contains(t.id)) t.id};
     }
     final pool = [for (final t in open) if (wanted == null || wanted.contains(t.id)) t];
@@ -91,7 +91,7 @@ class ResearchPlanner {
   /// it requires, and for every closed era on the way the key technology of
   /// the era before with what that requires, filled up with more of that era
   /// until its share opens the next one.
-  static Set<String> _neededFor(GameState state, String me, String target, ResearchPreference preference) {
+  static Set<String> neededFor(GameState state, String me, String target, ResearchPreference preference) {
     final tree = TechTree.standard;
     final r = state.researchOf(me);
     // What is running counts as known: it opens eras as soon as it is done.

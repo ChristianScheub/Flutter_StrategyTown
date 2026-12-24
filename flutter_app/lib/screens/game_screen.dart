@@ -37,6 +37,7 @@ import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/stats_3d.dart';
 import '../ui3d/hud/victory_hint.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
+import '../services/research_news.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
 import '../ui3d/hud/round_report.dart';
 import '../ui3d/hud/weather_report.dart';
@@ -885,6 +886,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final me = next.currentPlayerId;
     final seen = Perception.of(next, me);
     final raw = RoundReport.between(Perception.of(base, me), seen, me, visible: _explored.contains);
+    // The research screen marks what is new because of what was just finished.
+    ref.read(researchNewsProvider.notifier).record(base, next, me);
     final report = RoundReport(raw.turn, raw.player, [
       // An empty city in reach of an enemy: the first thing to see.
       for (final n in ArmyOverview.emptyCities(seen, visible: _explored.contains))
@@ -918,6 +921,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _eraKnown[me] = era;
     if (known == null || !sameGame || era <= known) return;
     final moment = EraMoment.of(next, me, era);
+    // What the new era brings: the technologies that can be started in it now.
+    final brought = [
+      for (final t in TechTree.standard.technologies)
+        if (t.era == era && TechTree3D.statusOf(next, me, t) == TechStatus.available) t,
+    ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (!_eraStampSeen) {
@@ -932,6 +940,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           pageBuilder: (dialogContext, _, _) =>
               EraStamp(
                   moment: moment,
+                  brought: brought,
+                  onSee: () {
+                    Navigator.of(dialogContext).maybePop();
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _showResearchDialog();
+                    });
+                  },
                   onDone: () {
                     Navigator.of(dialogContext).maybePop();
                     // The gift waits behind the stamp: choose now, or later.
@@ -1170,6 +1185,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               lookAt(p);
             },
             onClose: () => setState(() => _reportOpen = false),
+            onResearch: () {
+              setState(() => _reportOpen = false);
+              _showResearchDialog();
+            },
             onAct: (e) {
               if (e.act == 'gift') EraGiftDialog.show(_dialogContext);
             },
