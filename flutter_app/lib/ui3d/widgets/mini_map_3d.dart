@@ -155,10 +155,19 @@ class _MiniMap3DState extends State<MiniMap3D> {
     super.dispose();
   }
 
+  /// The largest first picture, in pixels, that is made at once (a few milliseconds).
+  static const int _atOnce = 20000;
+
   void _ensureImage() {
-    // The picture of what is shown, in the colours of the owners of the land (no borders, no gold: at this size they only blur it). The
-    // first picture is made at once, the next ones (the land changes with every round) in the background.
-    _picture.ensure(widget.map, widget.explored, land: widget.land, borders: false, markOwn: false, background: _picture.image != null);
+    // The picture of what is shown, in the colours of the owners of the land (no borders, no gold: at this size they only blur it). A
+    // small first picture is made at once; a large one (a whole continent would hold up entering the game) and every later one (the
+    // land changes with every round) in the background. Until the first one is there the mini map shows its marks on its dark box.
+    final first = _picture.image == null;
+    // A first picture is finished before the next one is begun: a game that keeps changing would otherwise start it again and again.
+    if (first && _picture.working) return;
+    final e = widget.explored;
+    final large = (e.frameMaxX - e.frameMinX + 1) * (e.frameMaxY - e.frameMinY + 1) > _atOnce;
+    _picture.ensure(widget.map, e, land: widget.land, borders: false, markOwn: false, background: !first || large);
   }
 
   MiniMapFit _fit() {
