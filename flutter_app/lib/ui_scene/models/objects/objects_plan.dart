@@ -21,6 +21,9 @@ class BuildingView {
   /// An opponent's building known only from afar (remembered): drawn darker.
   final bool dimmed;
 
+  /// The era the building is drawn in (see `BuildingEras`); null: unknown, the base model.
+  final int? era;
+
   const BuildingView({
     required this.id,
     required this.kind,
@@ -30,6 +33,7 @@ class BuildingView {
     required this.ownerId,
     required this.own,
     this.dimmed = false,
+    this.era,
   });
 }
 
@@ -80,6 +84,7 @@ class ObjectsSelection {
     required double radius,
     bool Function(Position p)? inSight,
     bool Function(Position p)? explored,
+    int Function(Building b)? eraOf,
   }) {
     final r2 = radius * radius;
     bool near(Position p) {
@@ -98,11 +103,11 @@ class ObjectsSelection {
     final bs = <BuildingView>[];
     for (final b in buildings) {
       if (!near(b.position)) continue;
-      bs.add(_building(b, own: true, dimmed: false));
+      bs.add(_building(b, own: true, dimmed: false, era: eraOf?.call(b)));
     }
     for (final b in enemyBuildings) {
       if (!near(b.position)) continue;
-      bs.add(_building(b, own: false, dimmed: unseen(b.position)));
+      bs.add(_building(b, own: false, dimmed: unseen(b.position), era: eraOf?.call(b)));
     }
     final us = <UnitView>[];
     for (final u in units) {
@@ -116,7 +121,7 @@ class ObjectsSelection {
     return ObjectsSelection(bs, us);
   }
 
-  static BuildingView _building(Building b, {required bool own, required bool dimmed}) => BuildingView(
+  static BuildingView _building(Building b, {required bool own, required bool dimmed, int? era}) => BuildingView(
         id: b.id,
         kind: b.type.name,
         level: b.level,
@@ -125,6 +130,7 @@ class ObjectsSelection {
         ownerId: b.ownerID,
         own: own,
         dimmed: dimmed,
+        era: era,
       );
 
   static UnitView _unit(Unit u, {required bool own, required bool dimmed}) => UnitView(
