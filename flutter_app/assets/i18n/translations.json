@@ -35,7 +35,8 @@
       "savedDaysAgo": "saved {{count}} d ago",
       "saveNotLoaded": "That save could not be loaded.",
       "scenarioNotLoaded": "The scenario could not be loaded.",
-      "scenarioNotStarted": "The scenario could not be started."
+      "scenarioNotStarted": "The scenario could not be started.",
+      "campaign": "Campaign"
     },
     "options": {
       "title": "Options",
@@ -5398,6 +5399,153 @@
       "universityBusy": "No free university",
       "universityBusyWait": "No free university (one is free in {{rounds}} rounds)",
       "notEnoughResources": "Not enough resources"
+    },
+    "campaign": {
+      "start": "Start mission",
+      "next": "Next mission",
+      "again": "Play again",
+      "goals": "Goals",
+      "bonus": "Bonus stars",
+      "starsOf": "{{won}} of {{all}} stars",
+      "roundLimit": "Round {{round}} of {{limit}}",
+      "withinRounds": "You have {{limit}} rounds.",
+      "chapters": {
+        "foundations": {
+          "title": "Foundations",
+          "card": "Your clan has found the valley of the Aar. The house of Varn wants it too."
+        }
+      },
+      "foundations_01": {
+        "title": "The First Houses",
+        "brief": "Your people are tired of walking. Find good ground and stay.",
+        "goal": {
+          "city": "Found a city",
+          "farm": "Build a farm",
+          "lumber": "Build a lumber camp",
+          "fast": "Win by round 10",
+          "harvest": "Harvest at least once"
+        },
+        "hint": {
+          "found": "Found the city with the settler.",
+          "workers": "Train workers in the city; they build where they stand."
+        }
+      },
+      "foundations_02": {
+        "title": "Full Stores",
+        "brief": "They keep coming. Feed them and give them a roof.",
+        "goal": {
+          "level3": "Grow the city to level 3",
+          "balance": "The food stock does not shrink",
+          "fed": "Nobody starves",
+          "people": "12 people in your city"
+        },
+        "hint": {
+          "housing": "Every city level needs people; housing brings them."
+        }
+      },
+      "foundations_03": {
+        "title": "Smoke in the East",
+        "brief": "Scouts report smoke in the east. You have a few rounds.",
+        "goal": {
+          "hold": "Hold the town until round 18",
+          "walls": "Lose no building",
+          "ida": "Marshal Ida, your commander, survives"
+        },
+        "hint": {
+          "pass": "A wall in the pass buys time, a tower hurts them."
+        }
+      },
+      "foundations_04": {
+        "title": "The Right Weapon",
+        "brief": "Old Marshal Ida: pikemen stop riders, riders run down archers, archers thin out pikemen.",
+        "goal": {
+          "riders": "Beat the camp of riders",
+          "archers": "Beat the camp of archers",
+          "pikes": "Beat the camp of pikemen",
+          "few": "Lose at most 2 units",
+          "fast": "Win by round 15"
+        },
+        "hint": {
+          "counter": "Look at the enemy before you choose."
+        }
+      },
+      "foundations_05": {
+        "title": "The Scholars",
+        "brief": "What is not written is lost, says the scribe Oren.",
+        "goal": {
+          "research": "Research 8 technologies",
+          "fast": "Win by round 35",
+          "busy": "Two universities work at the same time"
+        },
+        "hint": {
+          "library": "Without a library the research is forgotten."
+        }
+      },
+      "foundations_06": {
+        "title": "The Robbers' Keep",
+        "brief": "The robbers have a house. Take it.",
+        "goal": {
+          "keep": "Take or destroy the robbers' tower",
+          "take": "Capture the tower instead of razing it",
+          "ram": "Your ram survives"
+        },
+        "hint": {
+          "ram": "Only a ram or a long siege opens a wall quickly."
+        }
+      },
+      "foundations_07": {
+        "title": "Three Neighbours",
+        "brief": "Three banners, one of them yours. Words first.",
+        "goal": {
+          "ally": "Ally with the Millers or the Traders",
+          "wolves": "Be at peace with the Wolves",
+          "time": "Keep it so until round 8",
+          "soon": "An alliance by round 20",
+          "peaceful": "Never declare war"
+        },
+        "hint": {
+          "talk": "Gifts and trade calm a neighbour."
+        }
+      },
+      "foundations_08": {
+        "title": "Across the Water",
+        "brief": "Beyond the water the old tales speak of a house full of knowledge.",
+        "goal": {
+          "ruin": "Find the ruin on the far island",
+          "colony": "Found a city on the far island",
+          "ships": "Lose no ship",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "boat": "Train a galley at your harbour; a unit beside it can board."
+        }
+      },
+      "foundations_09": {
+        "title": "The Broken Realm",
+        "brief": "Your cousin ruled. Now clean up.",
+        "goal": {
+          "drought": "Hold all three cities through the drought (round 21)",
+          "time": "Hold until round 25",
+          "clear": "No enemy unit on your land",
+          "fed": "Nobody starves",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "food": "Feed before you build; dismiss what you cannot feed."
+        }
+      },
+      "foundations_10": {
+        "title": "The Rival",
+        "brief": "Varn says the valley is his. Ida says otherwise.",
+        "goal": {
+          "varnheim": "Take the city of Varnheim",
+          "fast": "Win by round 60",
+          "learned": "Keep all your libraries"
+        },
+        "hint": {
+          "free": "Choose your own way; all of it is yours now."
+        }
+      }
     }
   }
 }

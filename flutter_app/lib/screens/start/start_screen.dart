@@ -137,6 +137,8 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         else
           _MenuButton(key: const ValueKey('new-game'), label: context.t('start:newFreeGame'), onTap: () => _go(() => StartFlow.newGame(context, ref))),
         const SizedBox(height: 12),
+        _MenuButton(key: const ValueKey('campaign'), label: context.t('start:campaign'), onTap: () => _go(() => StartFlow.campaign(context, ref))),
+        const SizedBox(height: 12),
         _MenuButton(key: const ValueKey('scenario-game'), label: context.t('start:scenarioGame'), onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
         if (_latest != null) ...[
           const SizedBox(height: 12),
