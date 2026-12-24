@@ -50,14 +50,6 @@ void main() {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       c.read(gameStateProvider.notifier).loadGameState(start(enemy: enemy));
-      // With the preview and the card of a fighter together a phone held sideways overflows today (their new design is its
-      // own change): that one is not this test's matter.
-      final report = FlutterError.onError;
-      FlutterError.onError = (d) {
-        final info = [for (final i in d.informationCollector?.call() ?? const <DiagnosticsNode>[]) '$i'].join();
-        if (!info.contains("Column-[<'combat'>]")) report?.call(d);
-      };
-      addTearDown(() => FlutterError.onError = report);
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);

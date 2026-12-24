@@ -1,0 +1,18 @@
+# The selection on the map: one bar
+
+What the player sees for a selected unit, troop or building (design drafts and the reasons: branch
+`claude/unit-controls-design`, draft B; pictures of the build: `docs/pr-screenshots/unit-bar/`).
+
+- **One bar** above the bar of the game (which always stays): model, name, health and actions, then the buttons that act
+  at once, then the close button (`SelectionBar`, `ui3d/hud/selection_bar.dart`).
+- **Attack:** the bar shows the verdict as a chip ("Risky", or "2 targets"). The chip, or a tap on the target on the
+  map, opens the card with the only "Attack" button; its close button, Esc or another selection closes it. A second tap
+  on the same target selects what stands there. After the attack a line says what it did.
+- **Info** unfolds everything else above the bar (figures, counter table, ranks, "Details"). For someone else's unit it
+  is open from the start.
+- **Building and training** tiles stand over the bar (a phone held sideways: in the bar's own line); "Fold" hides them.
+- **A troop** adds − / + buttons for how many go (the slider is under "Info"); its chip looks at the nearest target.
+- **Choosing on the map** ("Send to…", march, water, rally point): only `MapPickBar`.
+- A sent unit that waits for an enemy says so in one box with "Go anyway".
+
+Checks: `flutter_app/test/ui3d/unit_bar_test.dart` (390x800, 360x740 with large text, 800x330).
