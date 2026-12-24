@@ -194,13 +194,23 @@ class CityFacts extends StatelessWidget {
       _tr(context, 'buildingCard:rankLevel', args: {'rank': cityRankText(CityArea.rankIn(state, city)), 'level': city.level}),
       _tr(context, 'buildingCard:cityTiles', args: {'free': free, 'sites': sites}),
     ];
+    final claim = CapitalRules.claimOnCity(state, city.id);
+    if (claim != null) {
+      out.add(_tr(context, 'capital:oldCapital',
+          args: {'loser': state.playerManager.getPlayer(claim.loser)?.name ?? claim.loser},
+          count: CapitalRules.roundsLeft(state, claim)));
+    }
     // The next rank that needs people (the top rank only for the capital).
     var next = city.level + 1;
     while (CityArea.peopleNeededFor(next) == CityArea.peopleNeededFor(city.level) && next < CityArea.capitalLevel) {
       next++;
     }
     final capital = CityArea.capitalOf(state, city.ownerID);
-    final barred = next >= CityArea.capitalLevel && capital != null && capital.id != city.id;
+    // The top rank is the capital's alone, and a lost capital is not replaced by growing.
+    final barred = next >= CityArea.capitalLevel &&
+        (capital != null
+            ? capital.id != city.id
+            : CapitalRules.applies(state) && CapitalRules.lostBy(state, city.ownerID) > 0);
     final need = CityArea.peopleNeededFor(next);
     out.add(need > people && !barred
         ? _tr(context, 'buildingCard:peopleNeeds', args: {'people': people, 'rank': cityRankText(CityArea.rankOf(next)), 'need': need})

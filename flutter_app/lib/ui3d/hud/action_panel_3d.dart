@@ -350,6 +350,8 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cityTooSmall => _tr(context, 'actionCards:needsCityLevel5'),
         ActionError.capitalTaken => _tr(context, 'actionCards:onlyTheCapital'),
         ActionError.isCapital => _tr(context, 'actionCards:yourCapital'),
+        ActionError.capitalClaim => _tr(context, 'actionCards:countdownRunning'),
+        ActionError.capitalStands => _tr(context, 'actionCards:capitalStays'),
         ActionError.plague => _tr(context, 'actionCards:noGrowthPlague'),
         _ => _tr(context, 'actionCards:notPossible'),
       };
@@ -668,7 +670,7 @@ class ActionPanel3D extends StatefulWidget {
         emoji: '👑',
         art: const Icon(Icons.workspace_premium_rounded, color: HudStyle.gold, size: 28),
         label: _tr(context, e == ActionError.isCapital ? 'actionCards:capital' : 'actionCards:makeCapital'),
-        cost: e == ActionError.isCapital ? const {} : CityArea.moveCapitalCost,
+        cost: e == ActionError.isCapital ? const {} : CapitalRules.moveCost(state, me),
         paid: e != ActionError.isCapital,
         blocked: e == ActionError.capitalPause && since != null
             ? _tr(context, 'actionCards:capitalAgain', count: CityArea.moveCapitalPause - (state.turn - since))

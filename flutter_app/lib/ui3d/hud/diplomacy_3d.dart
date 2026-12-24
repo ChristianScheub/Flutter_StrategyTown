@@ -8,6 +8,7 @@ import 'package:game_core/game_core.dart';
 import '../render/scene_painter.dart' show OwnerColors;
 import '../render/status_look.dart';
 import 'hud_nav.dart';
+import 'capital_panel.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
 import 'diplomacy_countries.dart';
@@ -450,6 +451,21 @@ class _Diplomacy3DState extends ConsumerState<Diplomacy3D> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Diplomacy3D.banner(
                 Icons.warning_amber, HudStyle.bad, context.t('diplomacy:noCitySettler', count: state.roundsToTakeCity(me))),
+          ),
+        // A captured capital counts down: peace and alliances meet it here.
+        for (final claim in CapitalPanel.claimsOf(state, me))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Diplomacy3D.banner(
+                Icons.workspace_premium_rounded,
+                claim.loser == me ? HudStyle.bad : HudStyle.gold,
+                claim.loser == me
+                    ? context.t('capital:lost',
+                        args: {'holder': name(claim.holder), 'city': CityArea.of(state).nameOf(claim.cityId)},
+                        count: CapitalRules.roundsLeft(state, claim))
+                    : context.t('capital:holding',
+                        args: {'loser': name(claim.loser), 'city': CityArea.of(state).nameOf(claim.cityId)},
+                        count: CapitalRules.roundsLeft(state, claim))),
           ),
         Expanded(
           child: switch (_tab) {
