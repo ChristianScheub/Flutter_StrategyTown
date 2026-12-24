@@ -134,7 +134,7 @@ void main() {
       dispatch: (c) => executeCommand(state, c),
       hasOrder: (_) => false,
       isHandsOff: (_) => false,
-      assign: (_, __, ___) => false,
+      assign: (_, _, _) => false,
       schedule: (f) => f(),
     )..update(const ArchitectSettings(newCityTemplate: CityTemplate.research));
     final founded = Building.create(BuildingType.cityCenter, const Position(x: 22, y: 22), ownerID: me);
