@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'indexed_db_save_store.dart';
 import 'move_saves.dart';
 import 'save_store.dart';
@@ -16,7 +17,7 @@ Future<SaveStore> _open() async {
     await moveSaves(from: old, to: store);
     return store;
   } catch (e) {
-    print('IndexedDB is not used: $e');
+    debugPrint('IndexedDB is not used: $e');
     return old;
   }
 }

@@ -114,14 +114,14 @@ void main() {
   test('snow is brighter than grass', () {
     const size = 65;
     final grass = _bake(baker, map, chunk, size: size);
-    final snowy = RecipeGroundBaker(height: (_, __, ___) => 4.0);
+    final snowy = RecipeGroundBaker(height: (_, _, _) => 4.0);
     final snow = _bake(snowy, map, chunk, size: size);
     expect(_meanLuma(snow.rgba), greaterThan(_meanLuma(grass.rgba)));
   });
 
   test('flat ground has a flat normal map', () {
     // A constant height has no slope anywhere, so every normal points up.
-    final flat = RecipeGroundBaker(height: (_, __, ___) => 0.35);
+    final flat = RecipeGroundBaker(height: (_, _, _) => 0.35);
     final job = _bake(flat, map, chunk, size: 33);
     for (var p = 0; p < job.normalRgba.length; p += 4) {
       expect(job.normalRgba.sublist(p, p + 4), [128, 128, 255, 255]);

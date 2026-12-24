@@ -217,12 +217,14 @@ class RuleBasedAgent implements PlayerAgent {
     final air = AirModule(session, plan, _memory);
     final fleet = FleetModule(session, plan, _memory);
     // Idle stock is turned into what is short (at the market research brings).
-    if (combat == null && profile.researches && AiExperiment.on('trade')) timed('trade', () => TradeModule(session,
+    if (combat == null && profile.researches && AiExperiment.on('trade')) {
+      timed('trade', () => TradeModule(session,
         reserve: {
           if (plan.phase != AiPhase.defend) ...AiPlan.agiReserve(AiView(session.state, session.playerId), effective),
           // What is saved for a new capital is not sold either.
           ...capitalReserve,
         }).run());
+    }
     // Every level: the hunt for a rival that only the water leads to (before
     // the research side, which would take its architect). What needs research
     // (harbours, dams) only a level that researches gets.

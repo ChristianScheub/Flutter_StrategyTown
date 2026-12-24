@@ -28,7 +28,7 @@ void main() {
       for (final t in UnitType.values) {
         final unlockers = [for (final tech in TechTree.standard.technologies) if (tech.unlocksUnits.contains(t)) tech.id];
         if (free.containsKey(t)) {
-          expect(unlockers, isEmpty, reason: '${t.name} is listed as free but ${unlockers} unlock it');
+          expect(unlockers, isEmpty, reason: '${t.name} is listed as free but $unlockers unlock it');
         } else {
           expect(unlockers, isNotEmpty, reason: '${t.name} has no unlocking technology and is not listed as free');
         }

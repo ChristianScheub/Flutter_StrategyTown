@@ -213,7 +213,7 @@ class PropsLayer implements SceneLayer, BusyLayer {
     // still missing are simply not drawn yet). Waiting for all ~45 files first kept
     // every tree away for a long time after switching to the map.
     _ready = true;
-    final files = [for (final v in table.variantsById.values) v.file].toSet().toList();
+    final files = {for (final v in table.variantsById.values) v.file}.toList();
     final farFiles = <String, String>{
       for (final v in table.variantsById.values)
         if (v.farFile != null) v.file: v.farFile!,

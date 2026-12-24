@@ -1,6 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 /// Two offers of one player can be open at once: an answer names the one it means.

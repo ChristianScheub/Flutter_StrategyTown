@@ -191,7 +191,8 @@ void main() {
     });
   }
 
-  for (final size in [landscape, portrait, desktop]) testWidgets('verdict card ${size.width.round()}', (tester) async {
+  for (final size in [landscape, portrait, desktop]) {
+    testWidgets('verdict card ${size.width.round()}', (tester) async {
     final prev = FlutterError.onError;
     FlutterError.onError = (d) => print('ERR ${d.exception} ${d.informationCollector?.call().map((n) => n.toDescription()).join(' | ')}');
     addTearDown(() => FlutterError.onError = prev);
@@ -215,6 +216,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+  }
 
   testWidgets('help dialogs and rival card', (tester) async {
     tester.view.physicalSize = const Size(1200, 2600);

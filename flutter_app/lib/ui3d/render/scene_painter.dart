@@ -252,7 +252,7 @@ class ScenePainter extends CustomPainter {
     Listenable? repaint,
   }) : super(
             repaint: Listenable.merge(
-                [clock, plannedGhosts, if (repaint != null) repaint, if (ghost != null) ghost, if (wallPlan != null) wallPlan]));
+                [clock, plannedGhosts, ?repaint, ?ghost, ?wallPlan]));
 
   @override
   void paint(Canvas canvas, Size size) {

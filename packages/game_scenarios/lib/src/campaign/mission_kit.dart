@@ -59,6 +59,9 @@ Piece unit(UnitType type, int x, int y, [String? tag]) => Piece.unit(type, x, y,
 /// Chapter 2 is set before the middle ages: what comes later in the tree stays closed.
 final Set<String> laterTechs = {for (final t in TechTree.standard.technologies) if (t.era > 2) t.id};
 
+/// A mission with a fixed army: nothing can be trained (and nothing later is researched).
+final Locks noRecruits = Locks(units: {...UnitType.values}, techs: laterTechs);
+
 /// What a Roman army of chapter 2 knows.
 const romanTechs = {'bronze_weapons', 'legions', 'horseback_riding', 'archery', 'tools', 'writing', 'mathematics'};
 

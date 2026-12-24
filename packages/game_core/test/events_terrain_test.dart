@@ -1,11 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/hazard_module.dart';
-import 'package:game_core/src/models/game/player.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
-import 'package:game_core/src/models/units/civilian/unit_base_classes.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -365,7 +361,7 @@ void main() {
       s = flood(s);
       for (var i = 0; i < 2 * plan.peak; i++) {
         for (final p in protectedTiles) {
-          expect(s.map.getTile(p), s0.map.getTile(p), reason: '${p} round ${s.turn}');
+          expect(s.map.getTile(p), s0.map.getTile(p), reason: '$p round ${s.turn}');
         }
         s = s.nextTurn();
       }

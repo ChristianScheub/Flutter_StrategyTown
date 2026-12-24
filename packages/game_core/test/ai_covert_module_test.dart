@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/covert_module.dart';
 import 'package:game_core/src/agents/rule_based/fleet_module.dart';
 import 'package:test/test.dart';
@@ -109,7 +108,7 @@ void main() {
       expect(after.manhattanDistance(pos(0, 0)), lessThan(Position(x: -12, y: 3).manhattanDistance(pos(0, 0))), reason: 'it came closer to the city');
       expect(Territory.of(session.real).buildingOwnerIdAt(after.x, after.y), isNull, reason: 'never on a building tile');
       expect(DiplomacyRules.atWar(session.real, me, other), isFalse);
-      expect(session.issued.where((c) => c is DeclareWar), isEmpty);
+      expect(session.issued.whereType<DeclareWar>(), isEmpty);
     });
 
     test('outside the attack phase it keeps still while a detector that it sees covers the way', () {

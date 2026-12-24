@@ -10,7 +10,7 @@ import 'package:flutter_city_frontend/ui3d/theme/ui3d_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
-/// Every building in every era it can have. Set UI3D_ERA_GALLERY=<directory>
+/// Every building in every era it can have. Set `UI3D_ERA_GALLERY=<directory>`
 /// to get the sheets: rows are buildings, columns the eras I to VI.
 void main() {
   const names = {

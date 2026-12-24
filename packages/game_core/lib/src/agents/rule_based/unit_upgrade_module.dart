@@ -42,7 +42,9 @@ class UnitUpgradeModule {
       final cost = UnitUpgradeRules.price(u.type, next);
       int left(ResourceType r) => v.amount(r) - (cost[r] ?? 0);
       if (!plan.canSpend(v, cost) || left(ResourceType.food) < 150 || left(ResourceType.wood) < 120 ||
-          left(ResourceType.iron) < 80 || left(ResourceType.iron) < reserveIron) continue;
+          left(ResourceType.iron) < 80 || left(ResourceType.iron) < reserveIron) {
+        continue;
+      }
       final factor = ResearchRules.upkeepFactor(current, me);
       final net = UpkeepRules.netFood(current, me) + (u.spec.upkeep * factor).ceil() -
           (UnitSpecs.of(next).upkeep * factor).ceil();

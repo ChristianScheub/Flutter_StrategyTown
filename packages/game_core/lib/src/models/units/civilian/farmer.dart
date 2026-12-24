@@ -14,33 +14,28 @@ import '../capabilities/combat_capability.dart';
 /// Farmer - eine spezialisierte Zivileinheit, die Bauernhöfe bauen und 
 /// Nahrung sammeln kann
 class Farmer extends CivilianUnit implements BuilderUnit, HarvesterUnit {
+  @override
+  // ignore: overridden_fields
   final BuildingCapability? buildingCapability;
+  @override
+  // ignore: overridden_fields
   final HarvestingCapability? harvestingCapability;
 
   const Farmer({
-    required String id,
-    required Position position,
-    int actionsLeft = 3,
-    bool isSelected = false,
-    int maxHealth = 50,
-    int? currentHealth,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 3,
+    super.isSelected,
+    super.maxHealth,
+    super.currentHealth,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
     this.buildingCapability,
     this.harvestingCapability,
   }) : super(
-          id: id,
           type: UnitType.farmer,
-          position: position,
           maxActions: 3,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
           buildingCapability: buildingCapability,
           harvestingCapability: harvestingCapability,
         );

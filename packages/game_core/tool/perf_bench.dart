@@ -6,7 +6,7 @@ import 'package:riverpod/riverpod.dart';
 /// Times the engine on a big saved game (see tool/ai_duel.dart --save-at):
 /// loading, saving, single commands and the end of a round.
 ///
-///   dart run tool/perf_bench.dart <save.json> [repeats]
+///   `dart run tool/perf_bench.dart <save.json> [repeats]`
 void main(List<String> args) {
   TurnOrchestrator.verbose = false;
   final file = args.isNotEmpty ? args[0] : 'tool/saves/big.json';

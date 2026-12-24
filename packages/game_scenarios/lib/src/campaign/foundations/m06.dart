@@ -1,13 +1,27 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
 /// 6. The Robbers' Keep: take or raze a walled tower.
 final robbersKeep = mission(
   id: 'foundations_06',
   title: "The Robbers' Keep",
-  rows: (Sketch(24, 14)..forest(3, 2, 5, 3)..forest(12, 9, 14, 11)..mountain(19, 1, 19, 4)..stone(3, 10, 4, 11)..iron(8, 2, 9, 2)..food(1, 6, 1, 8)).rows,
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~....................~~',
+    '~..fff..II.............~',
+    '~..fff.......^^^^^^^^..~',
+    '~............^^^^^^^^..~',
+    '~www..........^^^^^^^..~',
+    '~www................^..~',
+    '~www................^..~',
+    '~www...................~',
+    '~.............^^^......~',
+    '~..sss.......^^^^^^^^..~',
+    '~..sss.......^^^^^^^^^^~',
+    '~~....ffff..^^^^^^^^^^~~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
       city(5, 7, level: 3), library(4, 7), farm(3, 6), farm(3, 7), farm(3, 8), barracks(7, 7),

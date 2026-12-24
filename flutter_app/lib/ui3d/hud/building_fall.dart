@@ -41,7 +41,7 @@ abstract final class BuildingFall {
       final p = CityFall.preview(state, b.id, taker);
       if (p == null) return const [];
       return [
-        if (capitalFact(state, b, taker) case final fact?) fact,
+        ?capitalFact(state, b, taker),
         p.newRadius != p.oldRadius
             ? tr('buildingFallText:levelRadiusChange',
                 args: {'from': p.oldLevel, 'to': p.newLevel, 'oldRadius': p.oldRadius, 'newRadius': p.newRadius})

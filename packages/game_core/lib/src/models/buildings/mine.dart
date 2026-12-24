@@ -13,23 +13,17 @@ class Mine extends Building {
   final bool ironMine;
 
   Mine({
-    required String id,
-    required Position position,
-    int level = 1,
+    required super.id,
+    required super.position,
+    super.level,
     required this.stonePerTurn,
     required this.ironPerTurn,
     this.ironMine = false,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.mine,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory Mine.create(Position position, {Map<ResourceType, int>? productionValues, bool isIronMine = false, required String ownerID}) {

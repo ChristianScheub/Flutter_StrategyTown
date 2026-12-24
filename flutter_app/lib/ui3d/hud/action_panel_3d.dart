@@ -873,7 +873,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   controller: controller,
                   scrollDirection: Axis.horizontal,
                   itemCount: actions.length + (hint == null ? 0 : 1),
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, i) => i == actions.length
                       ? _BuildHint(hint!)
                       : _ActionTile(
