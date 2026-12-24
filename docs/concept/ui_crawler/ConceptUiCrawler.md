@@ -44,7 +44,8 @@ A test that walks the app by itself. It taps whatever it finds and checks rules 
 does not know the screens, so a new screen, scenario or mission is tested without editing the test. It runs headless
 (no emulator, no browser) in its **own workflow**, beside the existing ones. A report on each pull request lists the
 changed UI lines it did not run, so its blind spots are visible. A prototype ran 31 runs on the owner's screen sizes in
-3 min 51 s on 4 cores, executed 65 % of the UI lines and found the research detail cut off on an iPhone 18 Pro.
+3 min 51 s on 4 cores and executed 65 % of the UI lines. Its layout findings turned out much smaller than their
+pictures suggest (21.3), so the overflow check needs a threshold.
 
 ### 1.2 In plain words
 
@@ -164,7 +165,7 @@ watch after every action; the **reach report** compares what ran with what the p
 | Check | Catches | In the prototype |
 |---|---|---|
 | No uncaught exception | crashes of a screen | yes |
-| No layout overflow | cut-off content | yes |
+| No layout overflow of 4 px or more (proposal), reported with its size | cut-off content | yes, without the threshold |
 | No text key on screen | a missing translation | yes |
 | No printed `Error…` / `… failed:` | failures the app catches and only logs | yes |
 | No computer player threw (`TurnOrchestrator.agentErrors`) | AI crashes, which the round swallows | yes |
@@ -261,8 +262,7 @@ states stay true to the game) and means a run is comparable only on the same cod
 
 | # | Image | What it shows | Based on |
 |---|---|---|---|
-| 1 | ![Start menu cut off](images/01-start-menu-360x640.png) | The start menu at 360x640 with a saved game: "Options" is cut off (360x640 is no longer a target size, D-09) | picture taken by the prototype on `d43f21f` (test renderer) |
-| 2 | ![Research detail cut off](images/02-tech-detail-iphone18pro.png) | The detail of a technology on an iPhone 18 Pro: the "Research" button is cut off (the box in "7 ▯ 5 R" is an arrow the test fonts lack) | picture taken by the prototype on `e6cdfe8` |
+| 1 | ![Start menu cut off](images/01-start-menu-360x640.png) | The start menu at 360x640 with a saved game: "Options" looks lost under the warning stripes; measured, it is 98 % visible but reacts only in its upper part (21.3; 360x640 is no longer a target size, D-09) | picture taken by the prototype on `d43f21f` (test renderer) |
 
 ## 8. Where the content of this document lives
 
@@ -303,7 +303,7 @@ states stay true to the game) and means a run is comparable only on the same cod
 | A-07 | A tag inside the existing `flutter-app` job | no new workflow | not independent (D-02) |
 | A-08 | Fail only on findings that are new against the base (like the determinism job) | no old defects in the way | base and head walk different paths, so "new" would be noise |
 | A-09 | Stored save files as start states | exact | stale with each change of the save format |
-| A-10 | A 360x640 phone as a further size | it showed the start menu defect, which none of the chosen sizes shows | the owner chose larger devices (D-09) |
+| A-10 | A 360x640 phone as a further size | it showed a start menu button that reacts only in its upper part, which none of the chosen sizes shows | the owner chose larger devices (D-09) |
 
 ## 11. Software architecture
 
@@ -504,6 +504,7 @@ flowchart TD
 | K-05 | Run time grows with the catalogs | certain, slowly | low | matrix |
 | K-06 | Chance misses a path | certain | medium | nightly seeds, start states, reach report |
 | K-07 | Green is read as "the feature works" | medium | medium | non-goals; widget and engine tests stay |
+| K-08 | A finding is judged by its picture: the warning stripes cover about a tenth of the panel, whatever the overflow | seen | high: false reports | report the pixels; measure what is hidden or cannot be tapped before calling it a defect |
 
 ## 15. Open questions
 
@@ -513,6 +514,7 @@ flowchart TD
 | Q-02 | Gate text scale 1.3? It finds overflows in the action panel today | now; after they are fixed; never | after they are fixed | stage 3 | Open |
 | Q-03 | Who hears of a red night? | the red run only; an issue | the red run first | stage 2 | Open |
 | Q-04 | A browser smoke test later? | yes; no | yes, small and separate | after stage 3 | Open |
+| Q-05 | Add the height of the game in an iPhone browser (about 402x696, read from the owner's screenshot) as a size? The owner plays there | yes; no | yes | stage 1 | Open |
 
 ## 16. Implementation plan
 
@@ -552,6 +554,7 @@ No review yet.
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | Corrected: the layout findings are far smaller than reported before (21.3, K-08, Q-05), after the owner's screenshot. |
 | 2026-12-24 | Window sizes changed to the owner's devices, phones with safe area (D-09); measured again on `e6cdfe8`. |
 | 2026-12-24 | Document created, with prototype and measurements. |
 
@@ -602,20 +605,18 @@ did not get to.
 
 ### 21.3 Findings
 
-On the sizes of D-09 (`e6cdfe8`), the only finding is `tech_tree_3d.dart:264`: the technology detail overflows on the
-iPhone 18 Pro (402x874, scale 1.0) and cuts off the "Research" button (picture 2). Three of the 31 runs failed with it,
-none on the iPhone 18 Pro Max or the MacBook.
+Measured by geometry and taps, not by the pictures (2026-12-24, research on `f3d5b4b`, start menu on the same):
 
-Earlier, with other sizes (`d43f21f`):
+| Case | What is really lost |
+|---|---|
+| Technology detail, iPhone 18 Pro (402x874), the crawler's finding | 1 to 2 px of padding: nothing visible |
+| Technology detail, a game with a library, 402x696 and 402x874, all technologies | the "Research" button is fully visible |
+| Technology detail, round 1 without a library, 402x696 (iPhone browser) | 72 of 122 overflow by 16 to 33 px; for 52 of them the red reason line is cut to 57 %; these have no button |
+| Start menu, 360x640 with a save (29 px) | "Options" is 98 % visible, but taps at half and 80 % of its height do nothing |
+| `action_panel_3d.dart` at scale 1.3 | not measured |
 
-| Where | When | Checked by hand |
-|---|---|---|
-| `start_screen.dart:190`, start menu overflows | 360x640, scale 1.0, with a save | yes (picture 1) |
-| `tech_tree_3d.dart:264`, technology detail overflows by 28 to 63 px | 360x640, scale 1.0 | yes |
-| `action_panel_3d.dart:1294` and `:1508` overflow | scale 1.3 (on `f8c82b9f`) | no |
-
-No other finding at scale 1.0. Save and load gave the same state for the free game, both scenarios and all 20
-missions.
+No other finding at scale 1.0 on the sizes of D-09. Save and load gave the same state for the free game, both scenarios
+and all 20 missions.
 
 ### 21.4 Other experiments
 

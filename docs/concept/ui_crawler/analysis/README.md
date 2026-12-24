@@ -20,7 +20,7 @@ flutter test crawler_prototype/generated --concurrency=4 --coverage
 ```
 
 Pictures of findings are written to `flutter_app/build/crawler/`. On `e6cdfe8` three runs on the iPhone 18 Pro size
-fail (one layout defect, section 21.3 of the concept). Options: `--dart-define=SEED=2`, `STEPS=600`, `SCALE=1.3`.
+fail with an overflow of 1 to 2 px that hides nothing (section 21.3 of the concept). Options: `--dart-define=SEED=2`, `STEPS=600`, `SCALE=1.3`.
 
 The save/load check:
 
