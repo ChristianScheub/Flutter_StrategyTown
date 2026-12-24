@@ -51,7 +51,7 @@ GameState world({
       for (var y = -10; y <= 10; y++) Tile(position: pos(x, y), type: x >= 1 ? TileType.water : TileType.grass),
   ];
   var s = GameState.empty().withEveryoneAtWar().copyWith(
-        map: TileMap.generated(seed: 1, style: WorldStyle.classic).withTiles(tiles),
+        map: TileMap.generated(seed: 1).withTiles(tiles),
         units: units,
         buildings: [
           ...buildings,
@@ -287,11 +287,19 @@ void main() {
     }
   });
 
+  // The computer player trains a farmer only when there is a field for one; the rows were recorded before that rule, when
+  // any grass would do, so the fixed states get fields next to the own city (empty ones, nothing to harvest).
+  GameState withFields(GameState s) => s.copyWith(
+      map: s.map.withTiles([
+    for (final p in [pos(-16, 7), pos(-16, 8), pos(-15, 7), pos(-15, 8)])
+      s.map.getTile(p).copyWith(resourceType: ResourceType.food),
+  ]));
+
   group('the golden choices of Very easy and Easy (ArsenalSkill.none)', () {
     for (final entry in states.entries) {
       for (final level in levels.entries) {
         test('${entry.key} | ${level.key}', () {
-          expect(choices(entry.value(), level.value), golden['${entry.key} | ${level.key}'],
+          expect(choices(withFields(entry.value()), level.value), golden['${entry.key} | ${level.key}'],
               reason: 'a frozen rule moved: the golden choices are never regenerated (section 6.5 of the arsenal concept)');
         });
       }

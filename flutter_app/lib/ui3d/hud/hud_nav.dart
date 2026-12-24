@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../services/autopilot/hub_provider.dart';
-import '../../services/first_steps/first_steps.dart';
 import '../../l10n/app_texts.dart';
 import '../../ui_scene/map_style.dart';
 import '../../ui_scene/quality/map_quality.dart';
@@ -407,7 +406,7 @@ class HudToolPill extends StatelessWidget {
 /// What the More window needs from the game screen and the HUD.
 class MoreMenuData {
   /// Runs a menu entry of the game screen: autosave, load_autosave, new_game,
-  /// main_menu, switch_player, map_style, map_quality, first_steps, how_to_play,
+  /// main_menu, switch_player, map_style, map_quality, how_to_play,
   /// autopilot. (Save, load, the players, the AI difficulty and the recording are
   /// pages of the More window itself.)
   final void Function(String key) onAction;
@@ -551,9 +550,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
 
   MoreMenuData get d => widget.data;
 
-  // Watched in build (live: the statuses follow the game while the window is open).
-  late FirstStepsController _steps;
-  late GameState _state;
+  // Set in build.
   String _autopilot = tr('hudNavText:manual');
 
   /// Runs [f] after the window closes (the entry opens its own window).
@@ -594,13 +591,10 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   }
 
   List<_Entry> get _helpRows => [
-        _Entry(const ValueKey('more-first_steps'), Icons.flag_outlined, context.t('hudNav:firstSteps'),
-            context.t('hudNav:stepsOf', args: {'done': _steps.done(_state, _state.currentPlayerId).length, 'total': FirstStep.values.length}), () => d.onAction('first_steps')),
         _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, context.t('hudNav:howToPlay'), '', () => d.onAction('how_to_play')),
       ];
 
   List<_Entry> _tiles() {
-    final steps = _steps.done(_state, _state.currentPlayerId).length;
     return [
       _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, context.t('hudNav:autopilot'), _autopilot, () => d.onAction('autopilot')),
       if (d.onDefenseView != null)
@@ -614,9 +608,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
       _Entry(const ValueKey('more-saveload'), Icons.save_outlined, context.t('hudNav:saveLoad'), context.t('hudNav:saveLoadStatus'), () {}, page: _Page.saveLoad),
       _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () {}, page: _Page.players),
       _Entry(const ValueKey('more-settings'), Icons.settings_outlined, context.t('hudNav:settings'), context.t('hudNav:settingsStatus'), () {}, page: _Page.settings),
-      _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus', args: {'done': steps, 'total': FirstStep.values.length}), () {},
-          page: _Page.help,
-          badge: _steps.enabledThisGame && steps < FirstStep.values.length ? '${FirstStep.values.length - steps}' : null),
+      _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus'), () {}, page: _Page.help),
     ];
   }
 
@@ -633,8 +625,6 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
 
   @override
   Widget build(BuildContext context) {
-    _steps = ref.watch(firstStepsProvider);
-    _state = ref.watch(gameStateProvider);
     final hub = ref.watch(autopilotHubProvider).settings;
     final on = hub.mode == ControlMode.selective ? areasOn(ref) : 0;
     _autopilot = on == 0 ? hub.mode.label : context.t('hudNav:areasOn', args: {'mode': hub.mode.label, 'count': on});

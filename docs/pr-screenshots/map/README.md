@@ -1,5 +1,8 @@
 # The realistic world
 
+> The "Classic" world has been removed since these were taken: the `compare-*`, `new-game-world-*` and `overview-*` pictures show the
+> state of that time, and `tool/map_screenshots.sh` no longer draws the first two.
+
 Real pictures of the app (3D map, 2D map, new game screen, world overview) and
 overviews rendered from the generator itself. Make the first with
 `tool/map_screenshots.sh` (about one minute).

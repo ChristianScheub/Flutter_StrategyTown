@@ -121,8 +121,8 @@ class GameHud3D extends StatefulWidget {
   /// A calm strip while rounds run on their own (null: none), at the top.
   final Widget? autoplay;
 
-  /// The button of the first steps (a list of goals for a new player), above the round buttons.
-  final Widget? firstSteps;
+  /// The goals of a campaign mission (null: no mission).
+  final Widget? missionPanel;
 
   /// Shows what the selected unit could attack, above the actions (off while
   /// a troop is selected: its panel says what the whole troop would do).
@@ -194,7 +194,7 @@ class GameHud3D extends StatefulWidget {
     this.onTarget,
     this.onDiplomacy,
     this.onStats,
-    this.firstSteps,
+    this.missionPanel,
     this.calm = false,
     this.autoplay,
     this.showCombatOdds = true,
@@ -485,12 +485,12 @@ class _GameHud3DState extends State<GameHud3D> {
                 ],
               ),
             ),
-            // The first steps stand beside the world-map button on the left (under the minimap).
-            if (widget.firstSteps != null)
+            // The mission goals stand beside the world-map button on the left (under the minimap).
+            if (widget.missionPanel != null)
               Positioned(
                   top: MediaQuery.paddingOf(context).top + (compact ? 146 : 190),
                   left: 60 + (rail ? HudBar.railWidth : 0),
-                  child: widget.firstSteps!),
+                  child: widget.missionPanel!),
             if (widget.report != null)
               compact
                   ? Positioned(

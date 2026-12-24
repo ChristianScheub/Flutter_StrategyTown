@@ -163,8 +163,6 @@ const lockExtras = <GameSpec>[
       seed: 5, players: 3, distance: StartDistance.far, levels: ['hard', 'medium', 'medium', 'easy'], turns: 300),
   GameSpec('ci-b-p4-s13',
       seed: 13, players: 4, distance: StartDistance.far, levels: ['hard', 'medium', 'medium', 'easy'], turns: 300),
-  GameSpec('classic-world',
-      seed: 3, players: 3, classic: true, distance: StartDistance.near, levels: ['medium', 'easy', 'veryEasy'], turns: 150),
   GameSpec('mix-levels',
       seed: 9, players: 4, eventLog: true, levels: ['mediumEnhanced', 'mediumNext', 'hardRules', 'hard'], turns: 200),
   GameSpec('fog-near',
@@ -198,5 +196,5 @@ Scenario? scenarioByName(String name) {
 List<GameSpec> lockSpecs({required bool quick}) => [
       for (final s in scenarios)
         if (s.spec != null && (!quick || s.quick)) s.spec!,
-      if (!quick) ...lockExtras else ...lockExtras.where((e) => const {'ci-a-p2-s21', 'ci-a-p3-s21', 'classic-world', 'save-air', 'save-mid-human', 'fog-near'}.contains(e.name)),
+      if (!quick) ...lockExtras else ...lockExtras.where((e) => const {'ci-a-p2-s21', 'ci-a-p3-s21', 'save-air', 'save-mid-human', 'fog-near'}.contains(e.name)),
     ];

@@ -36,10 +36,6 @@ extension StartDistanceTexts on StartDistance {
   String nameIn(BuildContext context) => context.t('startDistance:$name');
 }
 
-extension WorldStyleTexts on WorldStyle {
-  String nameIn(BuildContext context) => context.t('worldStyle:$name');
-}
-
 extension EventFrequencyTexts on EventFrequency {
   String nameIn(BuildContext context) => context.t('eventFrequency:$name.name');
   String descriptionIn(BuildContext context) => context.t('eventFrequency:$name.description');

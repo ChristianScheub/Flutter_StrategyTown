@@ -26,7 +26,6 @@ void main() {
     final settings = <String, List<GameSetup>>{
       'start distance': [for (final v in StartDistance.values) const GameSetup().copyWith(distance: v)],
       'city spacing': [for (final v in CitySpacing.values) const GameSetup().copyWith(citySpacing: v)],
-      'world style': [for (final v in WorldStyle.values) const GameSetup().copyWith(worldStyle: v)],
       'events': [for (final v in EventFrequency.values) const GameSetup().copyWith(events: v)],
       'sky': [for (final v in EventFrequency.values) const GameSetup().copyWith(sky: v)],
       'fog of war': [const GameSetup(fogOfWar: true), const GameSetup()],
@@ -46,7 +45,6 @@ void main() {
         distance: StartDistance.huge,
         fogOfWar: true,
         citySpacing: CitySpacing.vast,
-        worldStyle: WorldStyle.classic,
         events: EventFrequency.wild,
         sky: EventFrequency.rare,
       );
@@ -96,10 +94,7 @@ void main() {
       });
     }
 
-    test('the world style is the map of a free game (the Europe map has its own)', () {
-      for (final v in WorldStyle.values) {
-        expect(startFree(setup: GameSetup(worldStyle: v)).live.map.style, v, reason: v.name);
-      }
+    test('the Europe scenario starts on the Europe map', () {
       expect(startScenario().live.map.scenario, TileMap.europeScenario);
     });
 
@@ -122,7 +117,6 @@ void main() {
       distance: StartDistance.far,
       fogOfWar: true,
       citySpacing: CitySpacing.wide,
-      worldStyle: WorldStyle.classic,
       events: EventFrequency.wild,
       sky: EventFrequency.rare,
     );
@@ -135,7 +129,6 @@ void main() {
           SetupOption.citySpacing => s.citySpacing,
           SetupOption.fogOfWar => s.fogOfWar,
           SetupOption.researchVictory => s.researchVictory,
-          SetupOption.worldStyle => s.worldStyle,
           SetupOption.events => s.events,
           SetupOption.sky => s.sky,
         };

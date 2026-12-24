@@ -7,8 +7,6 @@ import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/game_events.dart';
 import 'package:game_core/src/models/map/position.dart';
-import 'package:game_core/src/models/map/tile_map.dart';
-import 'package:game_core/src/models/map/world_style.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/units/unit_abilities.dart';
@@ -128,14 +126,6 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// Sets the least distance between two city centres (when a game is set up;
   /// see GameState.cityGap).
   void setCityGap(int gap) => state = SetupOptions.cityGap(state, gap);
-
-  /// Sets how the world is generated (when a game is set up, before anybody is
-  /// placed: the fresh map is replaced by one of the same seed in that style;
-  /// see GameState.map and WorldStyle).
-  void setWorldStyle(WorldStyle style) {
-    if (state.map.style == style) return;
-    state = state.copyWith(map: TileMap.generated(seed: state.map.seed, style: style));
-  }
 
   /// Sets how often random events happen (when a game is set up; see
   /// GameState.eventFrequency).

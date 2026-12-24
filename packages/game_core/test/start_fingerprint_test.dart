@@ -30,7 +30,6 @@ void main() {
       'a play style': base.copyWith(styles: [null, 'turtle']),
       'one more opponent': base.withOpponents(3),
       'the start distance': base.copyWith(distance: StartDistance.far),
-      'the world style': base.copyWith(worldStyle: WorldStyle.classic),
       'fog of war': base.copyWith(fogOfWar: true),
       'the city spacing': base.copyWith(citySpacing: CitySpacing.wide),
       'the event frequency': base.copyWith(events: EventFrequency.normal),

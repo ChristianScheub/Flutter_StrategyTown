@@ -132,19 +132,34 @@ final Map<String, Policy Function()> solutions = {
         }
         bot.strike();
       },
-  // The computer player runs the economy; the army waits until it is large and then marches as one.
+  // The computer player runs the economy and every barracks adds a soldier a round; the fighters gather at home and,
+  // once sixteen, march as one and hit the town first.
   'foundations_10': () {
-    var charging = false;
+    var marching = false;
     return (bot) {
-      final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
-      charging = army.length >= 40 || (charging && army.length >= 13);
-      if (charging) {
-        bot.assault(army, at(26, 11));
-        for (final b in bot.built(BuildingType.barracks)) {
-          bot.run(TrainUnit(bot.me, b.id, UnitType.soldierTroop));
-        }
+      for (final b in bot.built(BuildingType.barracks)) {
+        bot.run(TrainUnit(bot.me, b.id, UnitType.soldierTroop));
       }
-      bot.state = bot.orchestrator.playPlayer(bot.state, bot.me, profile: AiLevels.hard);
+      final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
+      marching = marching || army.length >= 16;
+      if (marching) {
+        final town = at(26, 11);
+        void hitTown() {
+          for (final id in army) {
+            for (var shot = 0; shot < 4 && bot.run(Attack(bot.me, id, town)); shot++) {}
+          }
+        }
+
+        hitTown();
+        bot.assault(army, town);
+        hitTown();
+      } else {
+        for (final id in army) {
+          bot.march(id, at(9, 11));
+        }
+        bot.strike();
+      }
+      bot.state = bot.orchestrator.playPlayer(bot.state, bot.me, profile: AiLevels.medium);
     };
   },
 

@@ -23,13 +23,12 @@
       "tagline": "Found cities. Shape a world.",
       "continue": "Continue",
       "newFreeGame": "New free game",
-      "takesAboutAMinute": "Takes about a minute",
+      "learnStepByStep": "Learn the game step by step",
       "scenarioGame": "Scenario Game",
       "loadGame": "Load game",
       "howToPlay": "How to play",
-      "options": "Options",
       "newHere": "New here? ",
-      "newHereText": "Start a game: pick your rivals and go.",
+      "newHereText": "The campaign shows you how to play.",
       "savedJustNow": "saved just now",
       "savedMinutesAgo": "saved {{count}} min ago",
       "savedHoursAgo": "saved {{count}} h ago",
@@ -38,11 +37,6 @@
       "scenarioNotLoaded": "The scenario could not be loaded.",
       "scenarioNotStarted": "The scenario could not be started.",
       "campaign": "Campaign"
-    },
-    "options": {
-      "title": "Options",
-      "firstSteps": "Show first steps in new games",
-      "firstStepsHelp": "The list of goals for a new player. Without it, only the first game has it."
     },
     "unit": {
       "settler": {
@@ -1184,7 +1178,6 @@
     "codexStart": {
       "tab": "Basics",
       "next": "Next: {{page}}",
-      "firstSteps": "First steps",
       "readMore": "Read more",
       "welcome": {
         "title": "How to play",
@@ -1825,7 +1818,6 @@
       "distanceWorld": "{{distance}} distance · random world",
       "summaryCitySpacing": "{{spacing}} city spacing",
       "summaryFog": "fog of war",
-      "summaryClassicWorld": "classic world",
       "summaryEvents": "{{frequency}} events",
       "summarySkyEvents": "{{frequency}} sky events",
       "toughTable": "A tough table. Easy is a good first game.",
@@ -1844,9 +1836,6 @@
       "fogOfWar": "Fog of war",
       "fogOn": "You see {{rivals}} only where your units and buildings see. The computer players see you the same way.",
       "fogOff": "Off: you see every {{rival}}, and the computer players know where your cities are.",
-      "world": "World",
-      "worldRealistic": "Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.",
-      "worldClassic": "Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.",
       "randomEvents": "Random events",
       "eventsOn": "{{frequency}} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. Every player gets the same lot, and a weather report warns you three rounds ahead. Floods and the receding water of a drought begin at round 60 or in era III.",
       "eventsOff": "Off: no random events. The game plays as it always did.",
@@ -1944,10 +1933,6 @@
       "medium": "Medium",
       "far": "Far",
       "huge": "Huge"
-    },
-    "worldStyle": {
-      "realistic": "Realistic",
-      "classic": "Classic"
     },
     "eventFrequency": {
       "off": {
@@ -2125,8 +2110,6 @@
       "map": "Map",
       "mapDetail": "Map detail",
       "autoDetail": "Auto ({{level}})",
-      "firstSteps": "First steps",
-      "stepsOf": "{{done}} of {{total}}",
       "howToPlay": "How to play",
       "autopilot": "Autopilot",
       "defenceView": "Defence view",
@@ -2148,7 +2131,7 @@
       "settings": "Settings",
       "settingsStatus": "AI · map",
       "help": "Help",
-      "helpStatus": "First steps {{done}} of {{total}}",
+      "helpStatus": "How to play",
       "goToCity": "Go to city",
       "findSettler": "Find settler",
       "goToRival": "Go to rival capital",
@@ -3821,19 +3804,6 @@
       "openAttack": "Land open, you may attack",
       "openUntil": "Open until the deal ends"
     },
-    "firstStepsView": {
-      "title": "First steps",
-      "callout": "New: your first steps",
-      "progress": "{{done}} of {{total}}",
-      "allDone": "All done. You know the basics.",
-      "howToPlay": "How to play",
-      "hideGoals": "Hide goals",
-      "go": "Go ›",
-      "hideTitle": "Hide the goals?",
-      "hideBody": "They leave the map in this and every new game. You find them again under Menu → First steps, or switch them back on in the Options.",
-      "keep": "Keep",
-      "hide": "Hide"
-    },
     "eraMoment": {
       "newEra": "NEW ERA REACHED",
       "roundStanding": "Round {{round}} · {{standing}}",
@@ -4490,36 +4460,6 @@
       "blockedCityTooSmall": "Needs a City (level 5)",
       "blockedOther": "Not possible"
     },
-    "firstSteps": {
-      "foundCity": {
-        "title": "Found your city",
-        "hint": "Tap your settler, then \"Found city\""
-      },
-      "trainFarmer": {
-        "title": "Train a Farmer",
-        "hint": "50 food · in your city panel"
-      },
-      "workField": {
-        "title": "Put the farmer to work",
-        "hint": "tap a field, then Harvest"
-      },
-      "chooseResearch": {
-        "title": "Choose research",
-        "hint": "the flask button"
-      },
-      "trainLumberjack": {
-        "title": "Train a Lumberjack",
-        "hint": "wood for buildings"
-      },
-      "buildTower": {
-        "title": "Build a defensive tower",
-        "hint": "protects the city"
-      },
-      "tryAutopilot": {
-        "title": "Try the Autopilot",
-        "hint": "Manual · Selective · Full"
-      }
-    },
     "autoHarvestNotes": {
       "moreNotices": "… and {{count}} more",
       "unitFallback": "Unit",
@@ -4770,6 +4710,7 @@
       "noRecording": "{{done}}, but there was no room for its recording",
       "storageFull": "Storage is full: delete an old save and try again",
       "couldNotSave": "Could not save the game",
+      "removedWorld": "This save uses the old Classic world, which is no longer part of the game, so it cannot be loaded. The save has been kept.",
       "kindQuick": "Quick save",
       "kindAutosave": "Autosave",
       "kindSaved": "Saved"

@@ -21,7 +21,6 @@ import 'start_era.dart';
 ///       [--start-era N] [--tech id,id]  (every player starts with `EraPresets.techsFor(N)` and/or those technologies with what
 ///                        they require, and research goes on: see start_era.dart; `--alltech` gives the whole tree instead)
 ///       [--fog]   (fog of war: every player knows only what it sees and has seen)
-///       [--classic]  (the classic world instead of the realistic one: see WorldStyle)
 ///       [--ranks 100,150,300]  (at these rounds: the share of Veteran and Elite among the units of each slot)
 ///       [--swap]  (every second game the levels are given in reverse order, so each level plays both seats)
 ///       [--shard i/n]  (plays only the games g with g % n == i: one part of a run spread over several machines)
@@ -194,7 +193,7 @@ void main(List<String> args) {
     GameRng.seed(seed);
     GameEventLog.entries.clear();
     final c = ProviderContainer();
-    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, cityGap: cityGap, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
+    c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, cityGap: cityGap);
     final notifier = c.read(gameStateProvider.notifier);
     final ctl = c.read(gameControllerProvider);
     final ids = c.read(gameStateProvider).playerManager.playerIds.toList();

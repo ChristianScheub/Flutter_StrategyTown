@@ -196,7 +196,7 @@ class TerrainEvents {
   /// if the game has one), so it never depends on what has happened to the real
   /// one, and the same on every run.
   static ({List<Position> rivers, List<Position> coast}) scan(GameState state, Position home) {
-    final k = '${state.map.seed}|${state.map.style.name}|${state.map.mapId}|${home.x},${home.y}';
+    final k = '${state.map.seed}|${state.map.mapId}|${home.x},${home.y}';
     final known = _scans[k];
     if (known != null) return known;
     final fresh = state.map.pristine();
