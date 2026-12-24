@@ -70,7 +70,6 @@ flowchart LR
 | Opponents | `agents/player_agent.dart`, `agents/turn_orchestrator.dart` | `PlayerAgent.playTurn(AgentSession)`; rule based, neural, erratic |
 | Round end | `services/game/turn_service.dart` (`finishRound`), also used by replays | upkeep, research, events, fog, stats |
 | Commands | `commands/command_executor.dart` | every move of a player or an AI |
-| First steps | `flutter_app/lib/services/first_steps/` | a checklist with its own conditions |
 | Texts | `flutter_app/assets/i18n/translations.json` | all player texts, one file |
 
 ### 2.2 Problem
@@ -348,7 +347,7 @@ war with the player (missions 16 and 19).
 ### 6.8 Future scope
 
 More chapters (Napoleon, the wars of Wilhelm I.); a map view for chapter choice; daily challenge built from
-conditions; objectives for free scenarios ("Europe without nuclear weapons"); first steps rebuilt on conditions.
+conditions; objectives for free scenarios ("Europe without nuclear weapons").
 
 ### 6.9 How to extend it later
 

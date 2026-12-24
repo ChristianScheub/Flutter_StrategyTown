@@ -23,13 +23,12 @@
       "tagline": "Found cities. Shape a world.",
       "continue": "Continue",
       "newFreeGame": "New free game",
-      "takesAboutAMinute": "Takes about a minute",
+      "learnStepByStep": "Learn the game step by step",
       "scenarioGame": "Scenario Game",
       "loadGame": "Load game",
       "howToPlay": "How to play",
-      "options": "Options",
       "newHere": "New here? ",
-      "newHereText": "Start a game: pick your rivals and go.",
+      "newHereText": "The campaign shows you how to play.",
       "savedJustNow": "saved just now",
       "savedMinutesAgo": "saved {{count}} min ago",
       "savedHoursAgo": "saved {{count}} h ago",
@@ -38,11 +37,6 @@
       "scenarioNotLoaded": "The scenario could not be loaded.",
       "scenarioNotStarted": "The scenario could not be started.",
       "campaign": "Campaign"
-    },
-    "options": {
-      "title": "Options",
-      "firstSteps": "Show first steps in new games",
-      "firstStepsHelp": "The list of goals for a new player. Without it, only the first game has it."
     },
     "unit": {
       "settler": {
@@ -1184,7 +1178,6 @@
     "codexStart": {
       "tab": "Start",
       "next": "Next: {{page}}",
-      "firstSteps": "First steps",
       "readMore": "Read more",
       "welcome": {
         "title": "How to play",
@@ -2125,8 +2118,6 @@
       "map": "Map",
       "mapDetail": "Map detail",
       "autoDetail": "Auto ({{level}})",
-      "firstSteps": "First steps",
-      "stepsOf": "{{done}} of {{total}}",
       "howToPlay": "How to play",
       "autopilot": "Autopilot",
       "defenceView": "Defence view",
@@ -2148,7 +2139,7 @@
       "settings": "Settings",
       "settingsStatus": "AI · recording · map",
       "help": "Help",
-      "helpStatus": "First steps {{done}} of {{total}}",
+      "helpStatus": "How to play",
       "goToCity": "Go to city",
       "findSettler": "Find settler",
       "goToRival": "Go to rival capital",
@@ -3818,19 +3809,6 @@
       "openAttack": "Land open, you may attack",
       "openUntil": "Open until the deal ends"
     },
-    "firstStepsView": {
-      "title": "First steps",
-      "callout": "New: your first steps",
-      "progress": "{{done}} of {{total}}",
-      "allDone": "All done. You know the basics.",
-      "howToPlay": "How to play",
-      "hideGoals": "Hide goals",
-      "go": "Go ›",
-      "hideTitle": "Hide the goals?",
-      "hideBody": "They leave the map in this and every new game. You find them again under Menu → First steps, or switch them back on in the Options.",
-      "keep": "Keep",
-      "hide": "Hide"
-    },
     "eraMoment": {
       "newEra": "NEW ERA REACHED",
       "roundStanding": "Round {{round}} · {{standing}}",
@@ -4481,36 +4459,6 @@
       "blockedCityLimit": "City is full",
       "blockedCityTooSmall": "Needs a City (level 5)",
       "blockedOther": "Not possible"
-    },
-    "firstSteps": {
-      "foundCity": {
-        "title": "Found your city",
-        "hint": "Tap your settler, then \"Found city\""
-      },
-      "trainFarmer": {
-        "title": "Train a Farmer",
-        "hint": "50 food · in your city panel"
-      },
-      "workField": {
-        "title": "Put the farmer to work",
-        "hint": "tap a field, then Harvest"
-      },
-      "chooseResearch": {
-        "title": "Choose research",
-        "hint": "the flask button"
-      },
-      "trainLumberjack": {
-        "title": "Train a Lumberjack",
-        "hint": "wood for buildings"
-      },
-      "buildTower": {
-        "title": "Build a defensive tower",
-        "hint": "protects the city"
-      },
-      "tryAutopilot": {
-        "title": "Try the Autopilot",
-        "hint": "Manual · Selective · Full"
-      }
     },
     "autoHarvestNotes": {
       "moreNotices": "… and {{count}} more",

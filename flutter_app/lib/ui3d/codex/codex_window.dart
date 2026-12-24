@@ -44,15 +44,12 @@ class CodexWindow extends StatefulWidget {
   /// The tab to start on.
   final CodexTab tab;
 
-  /// Opens the game's list of first steps (null outside a game).
-  final VoidCallback? onFirstSteps;
-
-  const CodexWindow({super.key, this.state, this.initial, this.tab = CodexTab.start, this.onFirstSteps});
+  const CodexWindow({super.key, this.state, this.initial, this.tab = CodexTab.start});
 
   static Future<void> open(BuildContext context,
-          {GameState? state, CodexRef? target, CodexTab tab = CodexTab.start, VoidCallback? onFirstSteps}) =>
+          {GameState? state, CodexRef? target, CodexTab tab = CodexTab.start}) =>
       HudWindow.show(
-          context, CodexWindow(state: state, initial: target, tab: tab, onFirstSteps: onFirstSteps),
+          context, CodexWindow(state: state, initial: target, tab: tab),
           door: HudDoor.more);
 
   @override
@@ -207,8 +204,7 @@ class _CodexWindowState extends State<CodexWindow> {
             strings: strings,
             wide: wide,
             open: _follow,
-            find: _find,
-            onFirstSteps: widget.onFirstSteps);
+            find: _find);
         final items = _items();
         final shown = _find(_open) ?? (wide ? items.where((i) => i.entry != null).firstOrNull?.entry : null);
         return PopScope(
