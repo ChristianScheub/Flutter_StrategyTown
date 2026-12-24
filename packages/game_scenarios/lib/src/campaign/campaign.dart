@@ -28,6 +28,24 @@ abstract final class Campaign {
     ]),
   ];
 
+  /// A mission opens when the one before it is won; a later chapter opens with the sixth mission of the first.
+  static bool isUnlocked(String id, Set<String> won) {
+    for (final (c, chapter) in chapters.indexed) {
+      final i = chapter.missions.indexWhere((m) => m.id == id);
+      if (i < 0) continue;
+      if (i > 0) return won.contains(chapter.missions[i - 1].id) || won.contains(id);
+      return c == 0 || won.contains(chapters.first.missions[5].id) || won.contains(id);
+    }
+    return false;
+  }
+
+  /// The mission played after [id] in its chapter, or the first of the next chapter.
+  static Scenario? after(String id) {
+    final all = missions.toList();
+    final i = all.indexWhere((m) => m.id == id);
+    return i < 0 || i + 1 >= all.length ? null : all[i + 1];
+  }
+
   static Iterable<Scenario> get missions => chapters.expand((c) => c.missions);
 
   static Scenario? byId(String id) => missions.where((m) => m.id == id).firstOrNull;

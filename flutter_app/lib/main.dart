@@ -2,6 +2,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_texts.dart';
 import 'screens/start/start_screen.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
   // The texts of the app (every language is in one file); the menus draw with them from their first frame.
   WidgetsFlutterBinding.ensureInitialized();
   await AppTexts.load();
+  Campaign.install();
   runApp(
     ProviderScope(
       overrides: appOverrides,

@@ -1,4 +1,10 @@
 import 'dart:async';
+import 'package:game_scenarios/game_scenarios.dart';
+import '../l10n/app_texts.dart';
+import '../services/settings_service.dart';
+import '../ui3d/hud/mission_panel.dart';
+import 'start/campaign_screen.dart';
+import 'start/start_flow.dart';
 import '../ui3d/render/building_eras.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -77,7 +83,6 @@ import '../widgets/travel_button.dart';
 import '../widgets/capital_confirm.dart';
 import '../widgets/demolish_confirm.dart';
 import '../widgets/ai_level_label.dart';
-import '../services/settings_service.dart';
 import '../services/auto_harvest/auto_harvest_runner.dart';
 import '../services/auto_harvest/march_service.dart';
 import '../ui3d/army/army_overview.dart';
@@ -100,7 +105,6 @@ import '../ui_scene/map_renderer.dart';
 import '../ui_scene/map_style.dart';
 import '../ui_scene/quality/map_quality.dart';
 import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
-import '../l10n/app_texts.dart';
 import '../l10n/engine_texts.dart';
 
 part 'game_screen_army.dart';
@@ -779,8 +783,27 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   // Shown once when the game ends: victory, defeat or draw.
   void _showGameOver(GameState state) {
     final result = GameOverText.of(state);
+    final scenarioId = state.scenario?.id;
+    final mission = scenarioId == null ? null : Campaign.byId(scenarioId);
+    final verdict = mission == null ? null : state.scenario!.objectives?.verdict;
+    var next = mission;
+    if (verdict != null && verdict.won) {
+      SettingsService.saveMissionStars(mission!.id, verdict.stars);
+      next = Campaign.after(mission.id);
+    }
     GameOver3D.show(_dialogContext,
-        victory: result.victory, title: result.title, text: result.text, onNewGame: _newGame, onStats: Stats3D.show);
+        victory: result.victory,
+        title: result.title,
+        text: result.text,
+        stars: verdict?.won ?? false ? verdict!.stars : null,
+        newGameLabel: next == null ? null : tr(next.id == mission?.id ? 'campaign:again' : 'campaign:next'),
+        onNewGame: next == null ? _newGame : () => _playMission(next!),
+        onStats: Stats3D.show);
+  }
+
+  Future<void> _playMission(Scenario mission) async {
+    if (!await showMissionBriefing(_dialogContext, mission) || !mounted) return;
+    await StartFlow.startMission(context, ref, mission);
   }
 
   void _endTurn(GameState gameState) {
@@ -1250,7 +1273,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
             onStats: () => Stats3D.show(context),
-            firstSteps: FirstStepsMapButton(state: gameState, onOpen: _openFirstSteps),
+            firstSteps: Campaign.byId(gameState.scenario?.id ?? '') == null
+                ? FirstStepsMapButton(state: gameState, onOpen: _openFirstSteps)
+                : MissionPanel(state: gameState),
             calm: ref.watch(modeRunnerProvider).quiet,
             autoplay: const AutoplayStrip(),
             onSwitchPlayer: _switchToNextPlayer,

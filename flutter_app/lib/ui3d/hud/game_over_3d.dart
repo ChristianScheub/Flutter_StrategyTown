@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
+import 'mission_stars.dart';
 
 /// What the end of [state] means for the people at the screen.
 class GameOverText {
@@ -59,6 +60,12 @@ class GameOver3D extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback onNewGame;
 
+  /// What the second button says; null: "New game".
+  final String? newGameLabel;
+
+  /// Stars of a won mission (0 to 3); null: not a mission.
+  final int? stars;
+
   /// Opens the statistics of the game that ended; null: no such button.
   final VoidCallback? onStats;
 
@@ -70,6 +77,8 @@ class GameOver3D extends StatefulWidget {
     required this.onClose,
     required this.onNewGame,
     this.onStats,
+    this.newGameLabel,
+    this.stars,
   });
 
   /// Whether the screen is up (the end can be reported twice: by the turn
@@ -84,6 +93,8 @@ class GameOver3D extends StatefulWidget {
     required String text,
     required VoidCallback onNewGame,
     void Function(BuildContext context)? onStats,
+    String? newGameLabel,
+    int? stars,
   }) async {
     if (_showing) return;
     _showing = true;
@@ -99,6 +110,8 @@ class GameOver3D extends StatefulWidget {
             victory: victory,
             title: title,
             text: text,
+            newGameLabel: newGameLabel,
+            stars: stars,
             onClose: () => Navigator.of(routeContext).pop(),
             onNewGame: () {
               Navigator.of(routeContext).pop();
@@ -220,6 +233,11 @@ class _GameOver3DState extends State<GameOver3D> with SingleTickerProviderStateM
                 shadows: [Shadow(color: accent.withValues(alpha: 0.5), blurRadius: 18)],
               ),
             ),
+            if (widget.stars != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: MissionStars(widget.stars!, size: 34),
+              ),
             const SizedBox(height: 12),
             Text(
               widget.text,
@@ -246,7 +264,7 @@ class _GameOver3DState extends State<GameOver3D> with SingleTickerProviderStateM
                 onPressed: widget.onNewGame,
                 style: FilledButton.styleFrom(minimumSize: const Size(140, HudStyle.touch)),
                 icon: const Icon(Icons.replay),
-                label: Text(context.t('gameOver3d:newGame')),
+                label: Text(widget.newGameLabel ?? context.t('gameOver3d:newGame')),
               ),
             ]),
           ]),
