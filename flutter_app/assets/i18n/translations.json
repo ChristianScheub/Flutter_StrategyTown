@@ -5736,7 +5736,8 @@
           "tower": "Have a defensive tower standing"
         },
         "hint": {
-          "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself."
+          "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself.",
+          "south": "Scouts found a narrow path through the mountains in the south. The second wave is coming that way."
         }
       },
       "foundations_04": {
@@ -5762,7 +5763,8 @@
           "busy": "Two universities work at the same time"
         },
         "hint": {
-          "library": "Choose what to research with the flask button. Without a library the research is forgotten."
+          "library": "Choose what to research with the flask button. Without a library the research is forgotten.",
+          "north": "The next raiders are coming over the pass in the north, not from the east."
         }
       },
       "foundations_06": {
@@ -5832,134 +5834,135 @@
         }
       },
       "caesar_11": {
-        "title": "Bibracte",
-        "brief": "A whole people is on the road with its carts. They must not reach the plain.",
+        "title": "The Grain Road",
+        "brief": "The legions are hungry and the carts are slow. Bring them over the river to the camp. The Helvetii watch the road.",
         "goal": {
-          "hold": "Hold the hill until round 14",
-          "north": "Break the northern column",
-          "south": "Break the southern column",
-          "legions": "Lose no legion",
-          "fast": "Win by round 20"
+          "camp": "Bring 3 carts into the camp",
+          "all": "All 4 carts arrive",
+          "fast": "Arrive by round 26"
         },
         "hint": {
-          "hill": "Fight from the hill."
+          "road": "Escort the carts east, then over the ford. Watch your back."
         }
       },
       "caesar_12": {
-        "title": "Ariovistus",
-        "brief": "The legions whisper about the German giants. Lead the tenth yourself.",
+        "title": "Into the Unknown",
+        "brief": "Three valleys, and Ariovistus camps in one of them. Nobody knows which. Send the riders ahead.",
         "goal": {
-          "take": "Take the camp of the Suebi",
-          "fast": "Win by round 30",
-          "horse": "Lose no rider and no knight"
+          "find": "Find the camp of the Suebi",
+          "camp": "Destroy the camp guard",
+          "riders": "Lose no rider",
+          "few": "Lose at most 3 other fighters"
         },
         "hint": {
-          "giants": "Riders run down archers."
+          "valleys": "Fog hides the valleys. Riders are fast: search before the legions march."
         }
       },
       "caesar_13": {
         "title": "The Sabis",
-        "brief": "We were still digging when the woods began to shout.",
+        "brief": "The army is out foraging when the woods across the river begin to shout. Gather and stand.",
         "goal": {
-          "north": "Close the wall: north gap",
-          "mid": "Close the wall: middle gap",
-          "south": "Close the wall: south gap",
-          "alarm": "Stand ready when the woods stir (round 4)",
-          "off": "Drive the Nervii off",
-          "baggage": "Keep the baggage camp",
-          "commander": "Your commander survives"
+          "north": "Beat the Nervii at the north ford",
+          "south": "Beat the Nervii at the south ford",
+          "few": "Lose at most 3 fighters",
+          "baggage": "Keep the baggage"
         },
         "hint": {
-          "wall": "Close the wall first."
+          "gather": "They come over the north ford now, over the south ford from round 5. Gather your men."
         }
       },
       "caesar_14": {
-        "title": "The Veneti",
-        "brief": "No legion can catch a sail. Build your own.",
+        "title": "Sails of the Veneti",
+        "brief": "No legion can catch a sail. Hunt their ships down in every inlet.",
         "goal": {
-          "ships": "Have 2 galleys at sea",
-          "town": "Take the harbour town of the Veneti",
-          "sink": "Sink two of their ships",
-          "fast": "Win by round 35"
+          "north": "Sink the squadron in the north inlet",
+          "south": "Sink the squadron in the south inlet",
+          "rear": "Sink the raiders at your back",
+          "ships": "Lose at most 1 galley",
+          "fast": "Win by round 20"
         },
         "hint": {
-          "sail": "Galleys carry three units."
+          "inlets": "Take one inlet after the other, and keep a ship near your harbour."
         }
       },
       "caesar_15": {
-        "title": "The Rhine Crossing",
-        "brief": "Boats are for merchants. Rome walks across.",
+        "title": "Across the Rhine",
+        "brief": "Boats are for merchants. Rome walks across, burns their watch posts and walks back.",
         "goal": {
-          "hold": "Hold the bridgehead for 6 rounds",
-          "back": "Bring all your units back",
-          "raze": "Raze their outpost",
-          "fast": "Win by round 25"
+          "north": "Take the north post",
+          "east": "Take the east post",
+          "south": "Take the south post",
+          "home": "Bring 6 fighters back over the river",
+          "legions": "Lose no legion",
+          "fast": "Win by round 22"
         },
         "hint": {
-          "guard": "Leave a guard at the near end."
+          "posts": "The rams break the posts. When the middle post falls, their war band comes."
         }
       },
       "caesar_16": {
-        "title": "Across the Ocean",
-        "brief": "The chalk cliffs are full of spears.",
+        "title": "The White Cliffs",
+        "brief": "The chalk cliffs have two gaps. Behind them one tribe fights and one might listen.",
         "goal": {
-          "ashore": "Land 4 units",
-          "hold": "Hold the beach for 6 rounds",
+          "village": "Take the village of the coast",
+          "hills": "Win over the hill tribe or take its village",
           "ships": "Lose no galley",
-          "village": "Take their village"
+          "friend": "Make the hill tribe your ally"
         },
         "hint": {
-          "coast": "Land where the coast is flat."
+          "envoy": "Lead your commander to the hill village in the north to make an ally."
         }
       },
       "caesar_17": {
-        "title": "The Winter Camp",
-        "brief": "Ambiorix promises safe conduct. Do not trust him. And the Arverni, they say, have a young new chief.",
+        "title": "Cicero's Camp",
+        "brief": "Cicero is besieged and will not hold for long. There is a short road and a safe one.",
         "goal": {
-          "hold": "Hold the camp until round 24",
-          "wall": "The wall is never breached",
-          "commander": "Your commander survives"
+          "siege": "Break the siege",
+          "second": "Beat the second wave",
+          "walls": "Cicero's wall stays whole",
+          "fast": "Win by round 16"
         },
         "hint": {
-          "repair": "Repair walls between the waves."
+          "paths": "The mountain splits the way. A second wave comes from the south in round 7."
         }
       },
       "caesar_18": {
-        "title": "Avaricum",
-        "brief": "Vercingetorix wanted Avaricum burned. The townspeople begged, and he gave way.",
+        "title": "The Granaries",
+        "brief": "Vercingetorix wants us starved. Take the three grain fields around Avaricum and do not give them back.",
         "goal": {
-          "town": "Take the town",
-          "fast": "Win by round 40",
-          "granaries": "Lose no farm"
+          "hold": "Hold all three fields, 10 rounds in a row",
+          "few": "Lose at most 4 fighters",
+          "gate": "Destroy a gate tower"
         },
         "hint": {
-          "engines": "Fill the gap with a ram or catapult."
+          "grain": "Keep a fighter on every field. An empty field starts the count again; an enemy on one pauses it. A fallen gate sends no more sallies."
         }
       },
       "caesar_19": {
         "title": "Gergovia",
-        "brief": "Vercingetorix holds the heights and our allies waver. Know when to turn back.",
+        "brief": "The outwork must fall, then we leave. The Aedui stand along the short way down. For now they are friends.",
         "goal": {
           "take": "Take the outwork",
-          "home": "Bring 6 units back to camp",
-          "army": "Keep 10 units",
+          "home": "Bring 6 fighters to the camp",
+          "army": "Keep 10 fighters",
           "commander": "Lose no commander"
         },
         "hint": {
-          "return": "The goal is to return, not to storm."
+          "ways": "There is a second way down to the south. Remember it."
         }
       },
       "caesar_20": {
         "title": "Alesia",
-        "brief": "He is inside. All Gaul is coming to free him.",
+        "brief": "He is inside, and all Gaul is coming to free him. Close the ring first.",
         "goal": {
-          "hold": "Hold both rings until round 20",
-          "take": "Take Alesia",
-          "walls": "No wall of your rings is breached",
-          "fast": "Win by round 35"
+          "north": "Close the ring: north gap",
+          "south": "Close the ring: south gap",
+          "relief": "Beat the relief army",
+          "walls": "Lose no wall",
+          "fast": "Win by round 28"
         },
         "hint": {
-          "outward": "Look outward as well as inward."
+          "ring": "Your architects stand by the two gaps. Once the ring is closed, the relief comes from the west."
         }
       }
     },

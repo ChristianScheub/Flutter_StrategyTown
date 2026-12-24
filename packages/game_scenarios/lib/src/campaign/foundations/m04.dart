@@ -1,13 +1,27 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
 /// 4. The Right Weapon: three camps, three kinds of troops, no economy.
 final rightWeapon = mission(
   id: 'foundations_04',
   title: 'The Right Weapon',
-  rows: (Sketch(26, 14)..mountain(9, 1, 9, 4)..mountain(17, 9, 17, 12)..forest(12, 2, 14, 3)).rows,
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~~^^^^^^^^^^^^^^^^^^^^~~~',
+    '~~...^^^^^^^^........^^^^~',
+    '~....^^^^^^^^.........^^^~',
+    '~....^^^^^^^^.........^^^~',
+    '~....^^^^^^^^........^^^^~',
+    '~....^.......ff......^^^^~',
+    '~............ff......^^^^~',
+    '~.........^^^^^^^^..^^^^^~',
+    '~....^....^^^^^^^^.~~....~',
+    '~....^....^^^^^^^..~~....~',
+    '~....^^^^^^^^^...........~',
+    '~~...^^^^^^^^^..........~~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
       unit(UnitType.pikeman, 3, 6), unit(UnitType.pikeman, 3, 7), unit(UnitType.pikeman, 3, 8),

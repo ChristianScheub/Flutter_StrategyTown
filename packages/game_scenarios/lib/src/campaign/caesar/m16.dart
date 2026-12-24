@@ -1,39 +1,66 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
-/// 16. Britain, 55 BC: land on the chalk coast and hold the beach.
+/// 16. Britain, 55 BC: land below the chalk cliffs and win a tribe over.
 final acrossTheOcean = mission(
   id: 'caesar_16',
-  title: 'Across the Ocean',
-  rows: (Sketch(30, 18)..water(11, 1, 17, 16)..mountain(18, 1, 18, 5)..mountain(18, 12, 18, 16)..forest(2, 2, 5, 4)..forest(25, 2, 27, 4)..food(6, 4, 8, 4)).rows,
+  title: 'The White Cliffs',
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~......~~~~~...^^................~',
+    '~......~~~~~...^^.............s..~',
+    '~......~~~~~...^^............sss.~',
+    '~......~~~~~.....................~',
+    '~......~~~~......................~',
+    '~......~~~~......................~',
+    '~......~~~~...^^.................~',
+    '~......~~~~...^^....fff.^........~',
+    '~......~~~~...^^...fffff^........~',
+    '~......~~~~~..^^....fff^^...fff..~',
+    '~......~~~~~..^^.....f..^...ffff.~',
+    '~......~~~.~~..^^.......^...fff..~',
+    '~......~~~.~~..^^................~',
+    '~......~~~.~~..^^................~',
+    '~......~~~.~~....................~',
+    '~......~~~.~~...............www..~',
+    '~......~~~~~................www..~',
+    '~......~~~~~..^^.................~',
+    '~......~~~~~..^^.................~',
+    '~......~~~~~..^^.................~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
-      city(7, 8, level: 4), library(6, 8), farm(4, 7), farm(4, 8), farm(4, 9), harbour(10, 8), barracks(7, 10),
-      unit(UnitType.galley, 11, 7), unit(UnitType.galley, 11, 9),
-      legion(10, 7), legion(10, 9), legion(9, 7), legion(9, 9), bowman(9, 8), unit(UnitType.commander, 8, 8),
-    ], techs: {...romanTechs, 'sawmilling', 'seafaring'}, stock: stock(wood: 700, stone: 300, iron: 400, food: 900)),
-    scripted('beach', 'Britons of the coast', SeatRole.guard, [troop(20, 7), troop(20, 9)]),
-    scripted('inland', 'Britons of the hills', SeatRole.assault, [tower(26, 8)]),
+      city(3, 10, level: 3), library(2, 10), harbour(6, 10),
+      unit(UnitType.galley, 8, 8), unit(UnitType.galley, 8, 9), unit(UnitType.galley, 8, 11),
+      legion(5, 8), legion(5, 9), legion(5, 10), legion(5, 11), legion(5, 12), bowman(4, 9), bowman(4, 11),
+      unit(UnitType.commander, 4, 10),
+    ], techs: {...romanTechs, 'sawmilling', 'seafaring'}, stock: stock(wood: 300, stone: 100, iron: 200, food: 1500)),
+    scripted('coast', 'Britons of the coast', SeatRole.guard, [city(23, 15, level: 2), troop(20, 14), troop(20, 16), bowman(22, 14)]),
+    scripted('hills', 'Britons of the hills', SeatRole.guard, [city(25, 4, level: 2)]),
+    scripted('raiders', 'British boats', SeatRole.assault),
   ],
-  wars: warWith(['beach', 'inland']),
-  alliances: const [Alliance(['beach', 'inland'])],
+  wars: warWith(['coast', 'hills', 'raiders']),
   objectives: Objectives(
     stages: const [
-      Stage('land', [Goal('ashore', Units(min: 4, types: {UnitType.legionary, UnitType.soldierTroop, UnitType.archer, UnitType.commander}, area: Area(18, 1, 28, 16)))]),
-      Stage('beach', [Goal('hold', AllOf([StageAge(6), Units(area: Area(18, 1, 28, 16))]))], triggers: [
-        Trigger('hills', StageAge(1), [
-          Spawn('inland', [(UnitType.soldierTroop, 25, 6), (UnitType.soldierTroop, 25, 10), (UnitType.archer, 26, 9)], tag: 'hills'),
+      Stage('coast', [Goal('village', Not(HeldPlace(23, 15, side: 'coast')))], triggers: [
+        Trigger('envoy', Units(types: {UnitType.commander}, area: Area(22, 1, 28, 7)), [SetRelation('hills', DiplomaticStatus.alliance)]),
+      ]),
+      Stage('tribe', [Goal('hills', AnyOf([RelationIs('hills', DiplomaticStatus.alliance), Not(HeldPlace(25, 4, side: 'hills'))]))], triggers: [
+        Trigger('envoy', Units(types: {UnitType.commander}, area: Area(22, 1, 28, 7)), [SetRelation('hills', DiplomaticStatus.alliance)]),
+        Trigger('boats', RoundReached(2), [
+          Spawn('raiders', [(UnitType.galley, 10, 2), (UnitType.galley, 10, 19)], tag: 'boats'),
         ]),
       ]),
     ],
     defeat: const [
-      AllOf([Not(Units(types: {UnitType.galley})), Not(Units(area: Area(18, 1, 28, 16)))]),
+      AllOf([Not(Units(types: {UnitType.galley})), Not(Units(area: Area(15, 1, 32, 20)))]),
+      Not(Units(types: {UnitType.commander})),
     ],
-    roundLimit: 40,
-    stars: const [Goal('ships', LostAtMost(0, units: {UnitType.galley})), Goal('village', Not(HeldPlace(26, 8, side: 'inland')))],
-    locks: Locks(techs: laterTechs),
-    hints: const [Hint('coast', Not(Units(area: Area(18, 1, 28, 16))))],
+    roundLimit: 35,
+    stars: const [Goal('ships', LostAtMost(0, units: {UnitType.galley})), Goal('friend', RelationIs('hills', DiplomaticStatus.alliance))],
+    locks: noRecruits,
+    hints: const [Hint('envoy', Not(RelationIs('hills', DiplomaticStatus.alliance)))],
   ),
 );
