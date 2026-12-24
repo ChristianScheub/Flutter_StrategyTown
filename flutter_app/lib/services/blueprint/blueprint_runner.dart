@@ -66,6 +66,26 @@ class BlueprintRunner extends ChangeNotifier {
   /// Steps the architect found no way to in the last turn, by unit.
   final Map<String, Set<int>> _noWay = {};
 
+  /// Which game these blueprints belong to (`gameGenerationProvider`).
+  int? generation;
+
+  /// Raised when the blueprints are replaced: a turn scheduled before is void.
+  int _epoch = 0;
+
+  /// Called when an architect gets a blueprint (the autopilot's order for him ends).
+  void Function(String unitId)? onTaken;
+
+  /// Called before the blueprints are saved (what is being drawn goes into them).
+  void Function()? beforeSave;
+
+  /// A game enters (a start, a load): its blueprints replace the ones before. The
+  /// same game seen again keeps them.
+  void enterGame(int game, Object? saved) {
+    if (game == generation) return;
+    restore(saved);
+    generation = game;
+  }
+
   /// The architect whose blueprint is being drawn: it is not carried out meanwhile.
   String? editing;
 
@@ -126,6 +146,7 @@ class BlueprintRunner extends ChangeNotifier {
     } else {
       numberOf(unit);
       _plans[unitId] = (_plans[unitId] ?? Blueprint(unitId: unitId, owner: unit.ownerID)).copyWith(steps: List.of(steps));
+      onTaken?.call(unitId);
     }
     notifyListeners();
   }
@@ -187,6 +208,11 @@ class BlueprintRunner extends ChangeNotifier {
 
   // ---- saving ---------------------------------------------------------------
 
+  Map<String, dynamic>? saved() {
+    beforeSave?.call();
+    return toJson();
+  }
+
   Map<String, dynamic>? toJson() => _plans.isEmpty && _orphans.isEmpty && _numbers.isEmpty
       ? null
       : {
@@ -237,6 +263,7 @@ class BlueprintRunner extends ChangeNotifier {
     _done.clear();
     _own.clear();
     _nextStep = 1;
+    _epoch++;
     editing = null;
   }
 
@@ -262,7 +289,9 @@ class BlueprintRunner extends ChangeNotifier {
         final open = [for (final s in plan.steps) if (!BlueprintRules.isDone(next, plan.owner, s)) s];
         if (open.isNotEmpty) {
           _orphans.add(OrphanBlueprint(number: number, owner: plan.owner, steps: open));
-          notices.add(BlueprintNotice(id, tr('blueprint:architectLost', args: {'n': number}), warning: true));
+          if (plan.owner == next.currentPlayerId) {
+            notices.add(BlueprintNotice(id, tr('blueprint:architectLost', args: {'n': number}), warning: true));
+          }
         }
         changed = true;
         continue;
@@ -283,7 +312,8 @@ class BlueprintRunner extends ChangeNotifier {
       }
       final current = _plans[id]!;
       final open = [for (final s in current.steps) if (!BlueprintRules.isDone(next, current.owner, s)) s];
-      if (open.length != current.steps.length && editing != id) {
+      // (A blueprint being carried out tidies itself up at the end of its run.)
+      if (open.length != current.steps.length && editing != id && !_running) {
         changed = true;
         if (open.isEmpty) {
           _plans.remove(id);
@@ -300,7 +330,12 @@ class BlueprintRunner extends ChangeNotifier {
     final player = next.currentPlayerId;
     final newTurn = next.turn != before.turn || player != before.currentPlayerId;
     if (newTurn && _plans.isNotEmpty && next.isHumanPlayer(player) && !next.isGameOver) {
-      if (_done.add((next.turn, player))) _schedule(() => _run(player));
+      final epoch = _epoch;
+      if (_done.add((next.turn, player))) {
+        _schedule(() {
+          if (epoch == _epoch) _run(player);
+        });
+      }
     }
   }
 
@@ -380,7 +415,7 @@ class BlueprintRunner extends ChangeNotifier {
     final out = <ResourceType, int>{};
     if (stopped() || handedOver()) return out;
     for (final plan in _plans.values) {
-      if (plan.owner != me || plan.paused) continue;
+      if (plan.owner != me || plan.paused || hasOrder(plan.unitId)) continue;
       final unit = GameState.unitById(state.units, plan.unitId);
       if (unit == null) continue;
       final step = BlueprintRules.current(state, me, unit, plan.steps, noWay: noWayOf(plan.unitId));
@@ -400,8 +435,14 @@ final ChangeNotifierProvider<BlueprintRunner> blueprintProvider = ChangeNotifier
     dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
     stopped: () => ref.read(autopilotHubProvider).settings.paused,
     handedOver: () => ref.read(modeRunnerProvider).isFull,
-    hasOrder: (id) => ref.read(autoHarvestProvider).hasOrder(id),
+    // A trip that ends removes its order before its last command: it still counts as a trip then.
+    hasOrder: (id) => ref.read(autoHarvestProvider).hasOrder(id) || ref.read(autoHarvestProvider).isActing(id),
   );
-  AutoHarvestSave.areaToSave['blueprint'] = runner.toJson;
+  runner.onTaken = (id) {
+    final harvest = ref.read(autoHarvestProvider);
+    // The autopilot's trip would compete with the blueprint for the architect and the money; the player's own stays.
+    if (harvest.orderOf(id)?.auto ?? false) harvest.dropOrder(id);
+  };
+  AutoHarvestSave.areaToSave['blueprint'] = runner.saved;
   return runner;
 });

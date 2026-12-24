@@ -82,10 +82,32 @@ class BlueprintUi extends ChangeNotifier {
 
   /// The row tool is put away: what was drawn is a step, and the brushes are back.
   void keepRow() {
+    if (draft == null) return;
     commitDraft();
     brush = null;
     _refresh();
     notifyListeners();
+  }
+
+  /// Ends the mode and forgets what was being drawn: another game has entered.
+  void discard() {
+    _dropDraft();
+    _forget();
+    openOrphan = null;
+    view.value = null;
+    _state = null;
+    notifyListeners();
+  }
+
+  /// Leaves the mode's choices.
+  void _forget() {
+    _unitId = null;
+    brush = null;
+    selectedStep = null;
+    movingStep = null;
+    pickedCityJob = null;
+    _redrawing = null;
+    _undo.clear();
   }
 
   /// An orphaned blueprint looked at.
@@ -97,7 +119,7 @@ class BlueprintUi extends ChangeNotifier {
   Unit? get unit => _unitId == null || _state == null ? null : GameState.unitById(_state!.units, _unitId!);
   String get _me => unit?.ownerID ?? _state!.currentPlayerId;
   List<BuildStep> get steps => runner().stepsOf(_unitId!);
-  bool get canUndo => (draft?.canUndo ?? false) || _undo.isNotEmpty;
+  bool get canUndo => (draft?.canUndo ?? false) || draft?.mode == PlanMode.ring || _undo.isNotEmpty;
 
   // ---- the mode -------------------------------------------------------------
 
@@ -125,13 +147,7 @@ class BlueprintUi extends ChangeNotifier {
     final id = _unitId;
     if (id == null) return;
     commitDraft();
-    _unitId = null;
-    brush = null;
-    selectedStep = null;
-    movingStep = null;
-    pickedCityJob = null;
-    _redrawing = null;
-    _undo.clear();
+    _forget();
     final r = runner();
     if (r.editing == id) r.editing = null;
     if (run) r.runNow(id);
@@ -165,6 +181,8 @@ class BlueprintUi extends ChangeNotifier {
   void _newDraft(BuildingType type, {List<Position>? tiles}) {
     _dropDraft();
     final d = WallPlanDraft(unitId: _unitId!, state: _state!, type: type);
+    // A ring is never there just by taking the brush: it is chosen.
+    if (d.mode == PlanMode.ring) d.mode = PlanMode.tap;
     if (tiles != null) {
       d.mode = PlanMode.tap;
       d.picked.addAll(tiles);
@@ -221,18 +239,21 @@ class BlueprintUi extends ChangeNotifier {
     final tiles = draftTiles;
     final redrawing = _redrawing;
     _redrawing = null;
-    final before = steps;
+    if (redrawing != null || tiles.isNotEmpty) _keep(steps);
+    _putRow(runner(), _unitId!, d.type, tiles, redrawing);
+    _dropDraft();
+  }
+
+  /// A drawn row as a step: in place of the step it redraws, else at the end.
+  static void _putRow(BlueprintRunner r, String unitId, BuildingType type, List<Position> tiles, int? redrawing) {
     if (redrawing != null) {
-      _keep(before);
-      runner().setSteps(_unitId!, [
-        for (final s in before)
+      r.setSteps(unitId, [
+        for (final s in r.stepsOf(unitId))
           if (s.id != redrawing) s else if (tiles.isNotEmpty) s.withTiles(tiles)
       ]);
     } else if (tiles.isNotEmpty) {
-      _keep(before);
-      runner().add(_unitId!, d.type, tiles);
+      r.add(unitId, type, tiles);
     }
-    _dropDraft();
   }
 
   void _keep(List<BuildStep> before) {
@@ -244,6 +265,11 @@ class BlueprintUi extends ChangeNotifier {
     final d = draft;
     if (d != null && d.canUndo) {
       d.undo();
+      return;
+    }
+    // A ring without gates is taken back as a whole.
+    if (d != null && d.mode == PlanMode.ring) {
+      d.setMode(PlanMode.tap);
       return;
     }
     if (_undo.isEmpty) return;
@@ -421,22 +447,20 @@ class BlueprintUi extends ChangeNotifier {
       final u = GameState.unitById(state.units, _unitId!);
       if (u == null || selectedUnitId != _unitId || u.ownerID != state.currentPlayerId) {
         final run = u != null && u.ownerID == state.currentPlayerId;
-        if (u == null) _dropDraft();
-        // The runner may not be changed while the screen builds.
         final id = _unitId!;
         final r = runner();
         if (r.editing == id) r.editing = null;
-        _unitId = null;
+        // What was drawn is kept, as Done would; the runner may not be changed while the screen builds.
         final d = draft;
-        final tiles = d == null || u == null ? const <Position>[] : draftTilesFor(state, u.ownerID, d);
+        final tiles = d == null || u == null ? null : draftTiles;
+        final type = d?.type;
+        final redrawing = _redrawing;
         _dropDraft();
-        brush = null;
-        selectedStep = movingStep = null;
-        pickedCityJob = null;
-        _redrawing = null;
-        _undo.clear();
+        _forget();
+        final generation = r.generation;
         Future.microtask(() {
-          if (tiles.isNotEmpty) r.add(id, d!.type, tiles);
+          if (r.generation != generation) return;
+          if (tiles != null) _putRow(r, id, type!, tiles, redrawing);
           if (run) r.runNow(id);
         });
       } else {
@@ -448,11 +472,6 @@ class BlueprintUi extends ChangeNotifier {
       openOrphan = null;
     }
     _refresh(selectedUnitId);
-  }
-
-  static List<Position> draftTilesFor(GameState state, String me, WallPlanDraft d) {
-    final plan = d.plan;
-    return plan == null ? const [] : WallPlanner.remaining(state, me, plan);
   }
 
   void _refresh([String? selectedUnitId]) {
@@ -484,7 +503,7 @@ class BlueprintUi extends ChangeNotifier {
         for (final t in open) {
           labels[t] = '${i + 1}';
           if (step.isRow) {
-            tiles.add(PlanTile(t, PlanSpot.wall));
+            tiles.add(PlanTile(t, WallPlanner.spotOf(s, me, t, type: step.type)));
           } else {
             buildings.add((step.type, t));
             if (blocked) tiles.add(PlanTile(t, PlanSpot.blocked));

@@ -56,6 +56,18 @@ class AutoHarvestSave {
   /// area is at its default, nothing is stored) and what a loaded game brought.
   static final Map<String, Object? Function()> areaToSave = {};
   static Map<String, Object?>? pendingAreas;
+
+  /// The blueprints of the game loaded last, until the game screen takes them over.
+  static Object? pendingBlueprint;
+  static bool blueprintPending = false;
+
+  /// Takes the blueprints a load brought (null: none, or a game that was started).
+  static Object? takeBlueprint() {
+    final saved = pendingBlueprint;
+    pendingBlueprint = null;
+    blueprintPending = false;
+    return saved;
+  }
   static const List<String> areaNames = ['research', 'architects', 'training', 'repair', 'rotation', 'combat', 'settlers', 'blueprint'];
 
   static String areaKeyFor(String name, String saveKey) => 'auto_${name}_$saveKey';
@@ -152,8 +164,7 @@ class AutoHarvestSave {
       }
     }
     pendingHub = hub;
-    // The blueprints are always said (a save without any clears them).
-    final areas = <String, Object?>{'blueprint': null};
+    final areas = <String, Object?>{};
     for (final name in areaNames) {
       final text = await store.read(areaKeyFor(name, saveKey));
       if (text == null) continue;
@@ -161,6 +172,8 @@ class AutoHarvestSave {
         areas[name] = jsonDecode(text);
       } catch (_) {}
     }
+    pendingBlueprint = areas.remove('blueprint');
+    blueprintPending = true;
     pendingAreas = areas;
   }
 

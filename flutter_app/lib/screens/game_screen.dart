@@ -199,6 +199,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     };
   }
 
+  /// The blueprints (kept for [dispose]).
+  BlueprintRunner? _blueprints;
+
   /// Where the 3D HUD's panels cover the map (the map keeps targets clear).
   final ValueNotifier<List<Rect>> _mapCover = ValueNotifier(const []);
 
@@ -551,6 +554,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
     _blueprint.addListener(_onBlueprint);
+    // A row still being drawn belongs to the save.
+    _blueprints = ref.read(blueprintProvider)..beforeSave = _blueprint.keepRow;
     ref.read(blueprintProvider).onNotices = (notices) {
       if (!mounted) return;
       final entries = RoundReport.fromPlanNotices(ref.read(gameStateProvider),
@@ -596,8 +601,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
-    // The blueprints of a loaded game are taken over at once, so that they show before the first change of the game.
-    if (AutoHarvestSave.pendingAreas case final areas?) takeBlueprints(ref.read(blueprintProvider), areas);
+    // The blueprints of this game replace the ones before, at once (a loaded game's show before its first change), and
+    // what was being drawn for the game before is dropped.
+    _blueprint.discard();
+    ref.read(blueprintProvider).enterGame(ref.read(gameGenerationProvider), AutoHarvestSave.takeBlueprint());
     _seeNow(game);
     _loadedFinished = _finishedSaved = game.isGameOver;
     // A finished game shows its end at once.
@@ -635,7 +642,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (choice == null || !mounted) return;
     final setup = choice.setup;
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
-    ref.read(blueprintProvider).clearAll();
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
     _gameMapController.setZoom?.call(1.0); // the close view, as a game opened from the start screen has it
@@ -656,6 +662,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // This screen's `ref` must not be asked any more.
     SaveGameService.levelSummary = null;
     _ghost.dispose();
+    if (_blueprints?.beforeSave == _blueprint.keepRow) _blueprints!.beforeSave = null;
     _blueprint.dispose();
     _mapCover.dispose();
     super.dispose();
@@ -691,7 +698,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // The app goes to the background (it may be closed there): save now.
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       // A row still being drawn belongs to the save.
-      _blueprint.commitDraft();
+      _blueprint.keepRow();
       _autoSaver.tick();
     }
   }

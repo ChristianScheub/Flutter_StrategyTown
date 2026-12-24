@@ -193,7 +193,7 @@ void main() {
     await press(tester, 'blueprintDone');
     c.read(gameControllerProvider).clearSelection();
     final s = c.read(gameStateProvider);
-    c.read(gameStateProvider.notifier).loadGameState(s.copyWith(units: [for (final u in s.units) if (u.id != 'a') u]));
+    c.read(gameStateProvider.notifier).updateState(s.copyWith(units: [for (final u in s.units) if (u.id != 'a') u]));
     await frames(tester);
     expect(find.byKey(const ValueKey('orphanCard')), findsOneWidget);
     await press(tester, 'orphanCard');
@@ -205,6 +205,150 @@ void main() {
     await press(tester, 'orphanGive-b');
     expect(c.read(blueprintProvider).has('b'), isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  List<String> rows(ProviderContainer c, String id) => [
+        for (final s in c.read(blueprintProvider).stepsOf(id))
+          '${s.type.name} ${s.tiles.map((t) => '${t.x},${t.y}').join(' ')}'
+      ];
+
+  int wallCount(ProviderContainer c) =>
+      c.read(gameStateProvider).buildings.where((b) => b.type == BuildingType.wall).length;
+
+  Future<void> endTurns(WidgetTester tester, ProviderContainer c, int n) async {
+    for (var i = 0; i < n; i++) {
+      await tester.runAsync(() => c.read(gameControllerProvider).endTurnAsync());
+      await frames(tester, 6);
+    }
+  }
+
+  testWidgets('a new game started from the start screen begins without the old blueprints', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    await draw(tester);
+    await press(tester, 'blueprintDone');
+    await tester.pumpWidget(const SizedBox());
+    // As the start screen does: the game enters while no game screen is there.
+    c.read(gameStateProvider.notifier).loadGameState(start().copyWith(units: [architect(13, 8, id: 'other')]));
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: c, child: const MaterialApp(home: GameScreen(), debugShowCheckedModeBanner: false)));
+    await frames(tester);
+    await endTurns(tester, c, 1);
+    final blueprints = c.read(blueprintProvider);
+    expect(blueprints.plans, isEmpty);
+    expect(blueprints.orphansOf(me), isEmpty);
+  });
+
+  testWidgets('a load while a row is being drawn does not carry it over', (tester) async {
+    final c = await open(tester, start());
+    await tester.runAsync(() => SaveGameService.saveGame(c.read(gameStateProvider), name: 'clean'));
+    final key = (await tester.runAsync(() => SaveGameService.getSaveList()))!.single['key'] as String;
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-wall');
+    walls.forEach((p) => tapMap(tester, p));
+    await frames(tester, 3);
+    final loaded = (await tester.runAsync(() => SaveGameService.loadGame(key)))!;
+    c.read(gameStateProvider.notifier).loadGameState(loaded);
+    await frames(tester);
+    expect(c.read(blueprintProvider).plans, isEmpty);
+    expect(wallCount(c), 0);
+    expect(find.byKey(const ValueKey('blueprintDock')), findsNothing);
+  });
+
+  testWidgets('a row changed and left by another selection replaces the step', (tester) async {
+    final c = await open(tester, start());
+    final hub = c.read(autopilotHubProvider);
+    hub.update(hub.settings.withPaused(true)); // nothing is built meanwhile
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-wall');
+    walls.forEach((p) => tapMap(tester, p));
+    await frames(tester, 3);
+    await press(tester, 'blueprintKeepRow');
+    await press(tester, 'step-${c.read(blueprintProvider).stepsOf('a').single.id}');
+    await press(tester, 'stepMove');
+    tapMap(tester, walls.last);
+    await frames(tester, 3);
+    c.read(gameControllerProvider).clearSelection();
+    await frames(tester);
+    expect(rows(c, 'a'), ['wall 13,9 13,10']);
+  });
+
+  testWidgets('the wall brush never drafts a ring by itself, and Undo takes a ring back', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-defensiveTower');
+    tapMap(tester, towerAt);
+    await frames(tester, 3);
+    await press(tester, 'brush-wall');
+    await press(tester, 'mode-ring');
+    await press(tester, 'blueprintUndo');
+    expect(find.byKey(const ValueKey('radius-1')), findsNothing, reason: 'the ring is gone');
+    expect(c.read(blueprintProvider).stepsOf('a'), hasLength(1), reason: 'the tower stays');
+    await press(tester, 'mode-ring');
+    await press(tester, 'blueprintUndo');
+    await press(tester, 'blueprintKeepRow');
+    await press(tester, 'brush-wall');
+    expect(find.byKey(const ValueKey('radius-1')), findsNothing);
+    await press(tester, 'blueprintKeepRow');
+    expect(c.read(blueprintProvider).stepsOf('a'), hasLength(1));
+  });
+
+  testWidgets('a save and the background keep the row being drawn', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-wall');
+    walls.forEach((p) => tapMap(tester, p));
+    await frames(tester, 3);
+    await tester.runAsync(() => SaveGameService.saveGame(c.read(gameStateProvider), name: 'mid'));
+    await frames(tester);
+    final key = (await tester.runAsync(() => SaveGameService.getSaveList()))!.single['key'] as String;
+    final prefs = await tester.runAsync(SharedPreferences.getInstance);
+    expect(prefs!.getString('auto_blueprint_$key'), contains('wall'));
+    // The brushes are back: no half-alive wall brush.
+    expect(find.byKey(const ValueKey('blueprintBrushes')), findsOneWidget);
+
+    await press(tester, 'brush-wall');
+    tapMap(tester, const Position(x: 13, y: 12));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await frames(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await frames(tester);
+    expect(find.byKey(const ValueKey('blueprintBrushes')), findsOneWidget);
+    expect(c.read(blueprintProvider).stepsOf('a'), hasLength(2));
+  });
+
+  testWidgets('the autopilot trip of an architect ends when a blueprint is drawn for him', (tester) async {
+    final c = await open(tester, start().copyWith());
+    expect(c.read(autoHarvestProvider).assignBuild('a', towerAt, BuildingType.defensiveTower), isTrue);
+    await frames(tester);
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-wall');
+    walls.forEach((p) => tapMap(tester, p));
+    await frames(tester, 3);
+    await press(tester, 'blueprintDone');
+    expect(c.read(autoHarvestProvider).hasOrder('a'), isFalse);
+    await endTurns(tester, c, 6);
+    expect(wallCount(c), 3);
+  });
+
+  testWidgets('a trip of the player ends without pausing the blueprint', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-wall');
+    walls.forEach((p) => tapMap(tester, p));
+    await frames(tester, 3);
+    await press(tester, 'blueprintDone');
+    c.read(autoHarvestProvider).setTravel('a', const Position(x: 13, y: 5));
+    await endTurns(tester, c, 8);
+    expect(c.read(autoHarvestProvider).hasOrder('a'), isFalse, reason: 'arrived');
+    expect(c.read(blueprintProvider).planOf('a')?.paused ?? false, isFalse);
+    expect(wallCount(c), 3);
   });
 
   testWidgets('a narrow phone with large text holds the mode and the card', (tester) async {

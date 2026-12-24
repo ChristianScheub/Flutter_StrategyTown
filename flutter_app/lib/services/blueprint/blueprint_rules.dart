@@ -33,12 +33,16 @@ class BlueprintTurn {
 abstract final class BlueprintRules {
   /// Whether nothing of [step] is left to build.
   static bool isDone(GameState state, String me, BuildStep step) => step.isRow
-      ? WallPlanner.remaining(state, me, _plan('', step)).isEmpty
+      ? open(state, me, step).isEmpty
       : state.buildings.any((b) => b.ownerID == me && b.type == step.type && b.position == step.site);
 
   /// The tiles of [step] still to build.
   static List<Position> open(GameState state, String me, BuildStep step) => step.isRow
-      ? WallPlanner.remaining(state, me, _plan('', step))
+      ? [
+          // A tile that is taken for now (a building, foreign land, a flood) stays open: it waits.
+          for (final t in step.tiles)
+            if (const {PlanSpot.wall, PlanSpot.blocked}.contains(WallPlanner.spotOf(state, me, t, type: step.type))) t
+        ]
       : (isDone(state, me, step) ? const [] : [step.site]);
 
   static WallPlan _plan(String unitId, BuildStep step) => WallPlan(unitId: unitId, tiles: step.tiles, type: step.type);
@@ -47,6 +51,9 @@ abstract final class BlueprintRules {
   static StepProblem? problemOf(GameState state, String me, Unit unit, BuildStep step) {
     if (!ResearchRules.canBuild(state, me, step.type)) return StepProblem.research;
     if (step.isRow) {
+      if (!isDone(state, me, step) && WallPlanner.remaining(state, me, _plan('', step)).isEmpty) {
+        return StepProblem.blocked;
+      }
       return WallPlanner.affordable(state, me, type: step.type) == 0 ? StepProblem.money : null;
     }
     if (isDone(state, me, step)) return null;
@@ -78,7 +85,7 @@ abstract final class BlueprintRules {
   static Map<ResourceType, int> nextCost(GameState state, String me, BuildStep step) {
     final cost = ResearchRules.buildCost(state, me, step.type);
     if (step.type != BuildingType.wall) return cost;
-    final n = math.min(2, open(state, me, step).length);
+    final n = math.min(2, WallPlanner.remaining(state, me, _plan('', step)).length);
     return {for (final e in cost.entries) e.key: e.value * n};
   }
 

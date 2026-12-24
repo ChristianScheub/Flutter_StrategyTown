@@ -259,6 +259,10 @@ class AutoHarvestRunner extends ChangeNotifier {
   AutoOrder? orderOf(String unitId) => _orders[unitId];
   bool hasOrder(String unitId) => _orders.containsKey(unitId);
 
+  /// The unit whose order is being carried out right now (its order may be gone already).
+  String? _acting;
+  bool isActing(String unitId) => _acting == unitId;
+
   /// True while the runner gives its own commands.
   bool _running = false;
 
@@ -819,11 +823,13 @@ class AutoHarvestRunner extends ChangeNotifier {
           }
           changed = true;
         }
+        _acting = id;
         for (final step in plan.steps) {
           final result = dispatch(step.command);
           if (!result.ok) break; // the game said no: drop the rest of this unit's steps, keep the order
           _own.add(result.state);
         }
+        _acting = null;
         if (order.isTravel && _orders.containsKey(id) && only == null) {
           if (plan.notices.any((n) => n.kind == AutoNoticeKind.blocked)) {
             final turns = (_stuck[id] ?? 0) + 1;
@@ -843,6 +849,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       if (whole) _resumeAfter = cut ? last : null;
     } finally {
       _running = false;
+      _acting = null;
     }
     if (changed) notifyListeners();
     if (notices.isNotEmpty) onNotices?.call(notices);

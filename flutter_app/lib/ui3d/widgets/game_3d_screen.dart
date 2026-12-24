@@ -84,7 +84,8 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   /// A game that enters (a start, a load) starts the picture again.
   void _onNewGame(GameState game) {
     _explored.clear();
-    ref.read(blueprintProvider).clearAll();
+    _blueprint.discard();
+    ref.read(blueprintProvider).enterGame(ref.read(gameGenerationProvider), null);
     _seeNow(game);
   }
 

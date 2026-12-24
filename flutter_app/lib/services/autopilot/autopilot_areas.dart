@@ -16,13 +16,6 @@ import 'rotation_runner.dart';
 import 'training_provider.dart';
 import 'research_settings.dart';
 
-/// Takes over the blueprints a loaded game brought, once: the screen does so as
-/// soon as the game is there, so that they show (and nothing clears them) before
-/// the first change of the game.
-void takeBlueprints(BlueprintRunner runner, Map<String, Object?> loaded) {
-  if (loaded.containsKey('blueprint')) runner.restore(loaded.remove('blueprint'));
-}
-
 /// What the game screen calls on every change of the game state for the new
 /// autopilot areas (research, later architects and training): a loaded game
 /// brings their settings, a new game starts with the defaults, and otherwise
@@ -41,9 +34,9 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final blueprints = ref.read(blueprintProvider);
   if (loaded != null) {
     AutoHarvestSave.pendingAreas = null;
-    // The screen took the blueprints over when it opened on this game: this change is already one of its turns.
-    if (!loaded.containsKey('blueprint') && before != null) blueprints.observe(before, next);
-    takeBlueprints(blueprints, loaded);
+    // The screen took the blueprints over when it opened on this game: this change is already one of its turns. (A load
+    // in the running game brings its own, which the screen takes over as the game enters.)
+    if (!AutoHarvestSave.blueprintPending && before != null) blueprints.observe(before, next);
     research.restore(ResearchSettings.fromJson(loaded['research']));
     architects.restore(loaded['architects']);
     training.restore(loaded['training']);

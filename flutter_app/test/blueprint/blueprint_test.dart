@@ -211,6 +211,32 @@ void main() {
     expect(rig.of(BuildingType.wall), hasLength(3));
   });
 
+  test('a wall tile that is taken waits instead of counting as built', () {
+    final rig = Rig(cityWorld(units: [architect(13, 8, id: 'a')]));
+    rig.change(rig.state.copyWith(
+        buildings: [...rig.state.buildings, Building.create(BuildingType.farm, walls[1], ownerID: me)]));
+    rig.runner.add('a', BuildingType.wall, [walls[1]]);
+    rig.nextTurn();
+    expect(rig.runner.stepsOf('a'), hasLength(1));
+    final unit = rig.unit('a');
+    expect(BlueprintRules.problemOf(rig.state, me, unit, rig.runner.stepsOf('a').single), StepProblem.blocked);
+    rig.change(rig.state.copyWith(buildings: [for (final b in rig.state.buildings) if (b.type != BuildingType.farm) b]));
+    rig.nextTurn();
+    rig.nextTurn();
+    expect(rig.of(BuildingType.wall), hasLength(1));
+    expect(rig.notices.where((n) => n.contains('finished')), hasLength(1), reason: 'said once');
+  });
+
+  test('a game enters once: seen again it keeps the blueprints, another one replaces them', () {
+    final rig = Rig(cityWorld(units: [architect(13, 8, id: 'a')]));
+    rig.runner.enterGame(1, null);
+    rig.runner.add('a', BuildingType.wall, walls);
+    rig.runner.enterGame(1, null);
+    expect(rig.runner.has('a'), isTrue);
+    rig.runner.enterGame(2, null);
+    expect(rig.runner.plans, isEmpty);
+  });
+
   test('blueprints round trip through json; a new game drops them', () {
     final rig = Rig(cityWorld(units: [architect(13, 8, id: 'a'), architect(2, 2, id: 'b')]));
     rig.runner.add('a', BuildingType.wall, walls);
