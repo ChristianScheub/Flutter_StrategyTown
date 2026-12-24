@@ -85,6 +85,7 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
   }
 
   Size get viewSize => _size;
+  EdgeInsets get insets => _insets;
   bool get hasView => _size.width > 1 && _size.height > 1;
 
   /// The exact centre (world x, z), not rounded to a tile.
@@ -131,8 +132,10 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
   double get viewRadius => ViewGeometry.viewRadius(_zoom);
 
   @override
-  void flyTo(Position tile) {
-    final to = Offset(tile.x.toDouble(), tile.y.toDouble());
+  void flyTo(Position tile) => flyToPoint(Offset(tile.x.toDouble(), tile.y.toDouble()));
+
+  /// As [flyTo], to a place between tiles.
+  void flyToPoint(Offset to) {
     _glide = null;
     if (!hasView || Flight.isFar(_center, to)) {
       _flight = null;

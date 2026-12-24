@@ -1,10 +1,13 @@
-import 'dart:ui' show Offset;
+import 'dart:ui' show Offset, Rect;
 
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:game_core/game_core.dart';
 
+import '../../ui3d/widgets/game_map_3d.dart' show GameMap3DState, afterPanels;
 import '../../widgets/map_controller.dart';
 import 'map_camera.dart';
+import 'view_geometry.dart';
 
 /// Connects the camera to the game's [GameMapController] and hands the view over
 /// when the map style is switched in the running game.
@@ -37,11 +40,15 @@ class CameraHandover {
   late final void Function(double) _zoomBy = _onZoomBy;
   late final void Function(Position, {required double zoom, double lift, Duration? duration}) _view = _onView;
 
-  CameraHandover(this.controller, this.camera, {this.onMove}) {
+  /// Where the panels of the screen cover the map.
+  final List<Rect> Function()? covered;
+
+  CameraHandover(this.controller, this.camera, {this.onMove, this.covered}) {
     controller.panBy = _pan;
     controller.zoomBy = _zoomBy;
     controller.closeOverlay = null;
     controller.jumpToPosition = _jump;
+    controller.show = _show;
     controller.setZoom = _zoom;
     // This map has no place for a tile on the screen to tell (the classic map's closure must not outlive it).
     controller.screenOf = null;
@@ -60,6 +67,27 @@ class CameraHandover {
     } else {
       camera.flyTo(p);
     }
+  }
+
+  /// A jump of the engine ("Find settler", "Go to city"): goes to [p], and once the panels of what it selected are
+  /// there, moves it out from under them. Without a flight where the person asked for no motion.
+  void _show(Position p) {
+    final still = SemanticsBinding.instance.disableAnimations;
+    still ? camera.jumpTo(p) : _jump(p);
+    afterPanels(() {
+      final panels = covered?.call() ?? const <Rect>[];
+      if (_released || !camera.hasView || panels.isEmpty) return;
+      final at = ViewGeometry.freeCenter(camera.viewSize, camera.insets);
+      final shift = GameMap3DState.keepClearShift([at], panels, at, camera.viewSize);
+      if (shift == Offset.zero) return;
+      final from = camera.center;
+      camera.jumpTo(p);
+      camera.panByScreen(-shift);
+      if (still || _age.elapsed < settle) return;
+      final to = camera.center;
+      camera.center = from;
+      camera.flyToPoint(to);
+    });
   }
 
   /// Zooms and goes to [p] so that it stands [lift] pixels above the middle; without a [duration] at once.
@@ -105,6 +133,7 @@ class CameraHandover {
       if (owns) {
         controller.leftView = (tile: tile, zoom: zoom);
         controller.jumpToPosition = null;
+        controller.show = null;
         controller.setZoom = null;
         if (identical(controller.flyToView, _view)) controller.flyToView = null;
         if (identical(controller.panBy, _pan)) controller.panBy = null;

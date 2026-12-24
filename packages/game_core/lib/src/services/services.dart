@@ -4,6 +4,7 @@ export 'stats_service.dart';
 
 
 export 'game/base_game_service.dart';
+export 'game/camera_service.dart' show MapJumpTarget, mapJumpTargetProvider;
 export 'game/building_service.dart';
 export 'game/game_state_notifier.dart';
 export 'game/selection_service.dart';

@@ -149,7 +149,7 @@ The `game_core` library exposes several Riverpod providers that can be consumed 
 
 - `gameStateProvider` - The current game state
 - `gameControllerProvider` - Methods to interact with the game
-- `gameMapControllerProvider` - Camera and map-specific controls
+- `mapJumpTargetProvider` - The map on the screen, for the camera jumps of the engine
 
 These providers create a clean API boundary between the game logic and UI layers.
 

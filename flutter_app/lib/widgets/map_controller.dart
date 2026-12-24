@@ -3,7 +3,7 @@ import 'dart:ui' show Offset;
 import 'package:game_core/game_core.dart';
 
 /// Lets the screen move the map that is on the screen.
-class GameMapController {
+class GameMapController extends MapJumpTarget {
   void Function(Position)? jumpToPosition;
 
   /// Flies there and zooms (zoom as for [setZoom]), with the tile [lift] screen pixels above the middle; without a

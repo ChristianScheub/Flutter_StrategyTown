@@ -41,6 +41,7 @@ class Game3DScreen extends ConsumerStatefulWidget {
 
 class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   final GameMapController _mapController = GameMapController();
+  late final StateController<MapJumpTarget?> _jumpTarget;
 
   /// The building a pressed or hovered build button would put down.
   final ValueNotifier<PlacementGhost?> _ghost = ValueNotifier(null);
@@ -54,6 +55,10 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
 
   @override
   void dispose() {
+    final holder = _jumpTarget, mine = _mapController;
+    Future.microtask(() {
+      if (holder.mounted && identical(holder.state, mine)) holder.state = null;
+    });
     _ghost.dispose();
     _walls.dispose();
     super.dispose();
@@ -63,10 +68,12 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   void initState() {
     super.initState();
     _walls.addListener(_onWalls);
+    _jumpTarget = ref.read(mapJumpTargetProvider.notifier);
     ref.read(wallPlanProvider).onNotices = (notices) {
       if (mounted) showWallPlanNotices(_hudContext ?? context, notices);
     };
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _jumpTarget.state = _mapController;
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) _newGame(cancellable: false);
     });
   }
