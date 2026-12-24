@@ -171,4 +171,87 @@ void main() {
       await close(tester);
     });
   }
+
+  testWidgets('the rally choice fits a phone held sideways with larger text', (tester) async {
+    for (final (size, scale) in const [
+      (Size(640, 330), 1.3),
+      (Size(667, 375), 1.5),
+      (Size(700, 330), 2.0),
+      (Size(568, 320), 1.3),
+    ]) {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      SharedPreferences.setMockInitialValues({'setting_coach_slot': true, 'setting_coach_rank': true});
+      final c = ProviderContainer();
+      c.read(gameStateProvider.notifier).loadGameState(start());
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      final report = FlutterError.onError;
+      final errors = <String>[];
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: c, child: MaterialApp(theme: AppTheme.lightTheme, home: const GameScreen())));
+      await frames(tester);
+      // (only what the choice itself draws is this test's matter)
+      FlutterError.onError = (d) {
+        final info = [for (final i in d.informationCollector?.call() ?? const <DiagnosticsNode>[]) '$i'].join();
+        if (info.contains('RallyPickCard')) errors.add(d.exceptionAsString());
+      };
+      c.read(rallyPickProvider.notifier).state = RallyPick(c.read(gameStateProvider).getBuildingAt(barracksAt)!.id);
+      await frames(tester);
+      FlutterError.onError = report;
+      while (tester.takeException() != null) {}
+      expect(errors, isEmpty, reason: '$size at $scale');
+      expect(tester.getRect(find.byKey(const ValueKey('rallyPickCard'))).height, lessThanOrEqualTo(size.height * 0.45 + 0.5),
+          reason: '$size at $scale');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      c.dispose();
+    }
+    tester.view.reset();
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the bar for a dam ends when another unit is selected', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    SharedPreferences.setMockInitialValues({'setting_coach_slot': true, 'setting_coach_rank': true});
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    var s = start(enemy: false);
+    s = s.copyWith(
+        map: s.map.withTile(water(soldiersAt.x, soldiersAt.y + 2)),
+        units: [...s.units, unitAt(UnitType.architect, soldiersAt.x, soldiersAt.y + 1, id: 'arch')],
+        research: {
+          ...s.research,
+          'player': s.researchOf('player').copyWith(completed: {
+            for (final t in TechTree.standard.technologies)
+              if (t.era <= 3) t.id
+          }),
+        });
+    s = s.updatePlayerResources(
+        'player', ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: 100000)}));
+    c.read(gameStateProvider.notifier).loadGameState(s.copyWith(cameraPosition: soldiersAt));
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: c, child: MaterialApp(theme: AppTheme.lightTheme, home: const GameScreen())));
+    await frames(tester, 20);
+    c.read(gameControllerProvider).selectUnit('arch');
+    await frames(tester);
+    final dam = find.byKey(const ValueKey('action:water:dam'));
+    await tester.scrollUntilVisible(dam, 80,
+        scrollable: find.descendant(of: find.byType(ActionPanel3D), matching: find.byType(Scrollable)).last);
+    await tester.tap(dam);
+    await frames(tester);
+    expect(find.byKey(const ValueKey('mapPickBar')), findsOneWidget);
+    c.read(gameControllerProvider).selectUnit('a');
+    await frames(tester);
+    expect(find.byKey(const ValueKey('mapPickBar')), findsNothing);
+    expect(find.byType(ActionPanel3D), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    debugDefaultTargetPlatformOverride = null;
+  });
 }

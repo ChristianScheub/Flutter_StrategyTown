@@ -562,8 +562,10 @@ class _GameHud3DState extends State<GameHud3D> {
             // never moves and is never covered.
             Positioned(
               // (the bar of a tile choice takes the whole width, so that it stays one low row)
-              left: widget.picking ? 8 + (rail ? HudBar.railWidth : 0) : (compact ? 8 : 120),
-              right: widget.picking ? 8 : (compact ? 8 : 120),
+              left: widget.picking
+                  ? 8 + (rail ? HudBar.railWidth : 0) + MediaQuery.paddingOf(context).left
+                  : (compact ? 8 : 120),
+              right: widget.picking ? 8 + MediaQuery.paddingOf(context).right : (compact ? 8 : 120),
               bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
               // Never taller than the room between the top bar and the bar (a phone held sideways).
               child: ConstrainedBox(
@@ -863,7 +865,11 @@ class _GameHud3DState extends State<GameHud3D> {
   Widget _bottom(Size size) {
     final Widget child;
     if (widget.picking) {
-      child = KeyedSubtree(key: const ValueKey('picking'), child: widget.actions);
+      // No wider than it needs on a big screen, and never more than half of a low one.
+      child = ConstrainedBox(
+          key: const ValueKey('picking'),
+          constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.45),
+          child: widget.actions);
     } else if (_hasSelection) {
       final unit = _sel.selectedUnit;
       final odds = _combatOdds;

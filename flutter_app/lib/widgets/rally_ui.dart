@@ -283,6 +283,10 @@ class RallyPickCard extends ConsumerWidget {
           key: const ValueKey('rallyWholeCity'),
           selected: pick.wholeCity,
           onSelected: (v) => ctl.state = pick.copyWith(wholeCity: v),
+          // (a tick box, so that it reads as a switch and not as an action)
+          showCheckmark: false,
+          avatar: Icon(pick.wholeCity ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+              size: 18, color: HudStyle.gold),
           label: Text(context.t('rally:wholeCity')),
         ),
       OutlinedButton(
@@ -309,9 +313,10 @@ class RallyPickCard extends ConsumerWidget {
       child: Material(
         type: MaterialType.transparency,
         child: LayoutBuilder(builder: (context, box) {
-          final wide = box.maxWidth >= 600;
+          // (larger text needs more room for one row)
+          final wide = box.maxWidth >= 600 * MediaQuery.textScalerOf(context).scale(10) / 10;
           final row = Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: buttons);
-          return wide
+          final card = wide
               // (one row: the words take what the buttons leave)
               ? Row(children: [
                   Expanded(child: words),
@@ -322,6 +327,7 @@ class RallyPickCard extends ConsumerWidget {
                   Row(children: [Expanded(child: words), help]),
                   row,
                 ]);
+          return SingleChildScrollView(child: card);
         }),
       ),
     );
