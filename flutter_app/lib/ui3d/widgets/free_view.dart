@@ -7,6 +7,9 @@ import 'package:flutter/rendering.dart';
 /// panel at the bottom), if need be just above the sheet.
 Offset moveIntoFreeView(Rect figure, List<Rect> blocked, Rect view, {required double head, required double sheet}) {
   const gap = 4.0;
+  // (on a narrow screen a fifth of the width is not enough to get the foot past a pill; much further aside would read
+  // as a jump somewhere else)
+  const footAside = 100.0;
   bool free(Rect r) =>
       r.left >= view.left && r.right <= view.right && r.top >= view.top && r.bottom <= view.bottom && !blocked.any(r.overlaps);
   if (free(figure)) return Offset.zero;
@@ -25,7 +28,7 @@ Offset moveIntoFreeView(Rect figure, List<Rect> blocked, Rect view, {required do
       view.left - part.left,
       view.right - part.right,
       for (final b in blocked) ...[b.left - gap - part.right, b.right + gap - part.left],
-    }.where((dx) => dx.abs() <= view.width * (part == foot ? 0.4 : 0.2));
+    }.where((dx) => dx.abs() <= math.max(view.width * 0.2, part == foot ? footAside : 0));
     for (final asides in [const [0.0], across]) {
       Offset? best;
       for (final dx in asides) {

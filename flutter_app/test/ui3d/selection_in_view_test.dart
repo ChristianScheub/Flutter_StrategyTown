@@ -117,6 +117,9 @@ void main() {
       await frames(tester);
       expect(c.read(selectionProvider).buildingId, city.id);
       expectFree(tester, c, city.position);
+      // (it gets out from under the panels, not away to the side of the screen)
+      expect(c.read(gameMapControllerProvider)!.screenOf!(city.position)!.dx,
+          inInclusiveRange(size.width * 0.25, size.width * 0.75));
       c.read(gameControllerProvider).trainUnitGeneric(UnitType.farmer);
       await frames(tester);
       final farmer = c.read(gameStateProvider).units.firstWhere((u) => u.type == UnitType.farmer);
