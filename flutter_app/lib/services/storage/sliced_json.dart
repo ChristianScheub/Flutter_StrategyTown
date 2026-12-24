@@ -7,10 +7,14 @@ import 'package:game_core/game_core.dart';
 /// in between, so that a late game's 8 MB do not hold up the screen in one go. A [GameState] does not change, so it
 /// is still the game of the moment of the call when the last piece is written; what is read from elsewhere ([extra])
 /// and the small parts of the state are taken before the first pause.
+///
+/// While [atOnce] says so (the app is being left and may be stopped at any moment) there are no pauses; it is asked
+/// before every one, so a game being written when the app is left is finished in one go.
 Future<String> encodeGameInSlices(
   GameState state, {
   Map<String, dynamic> extra = const {},
   Duration slice = const Duration(milliseconds: 8),
+  bool Function()? atOnce,
 }) async {
   final rest = state.toJson(withMap: false, withUnits: false, withBuildings: false, withFogMemory: false);
   // The last entry of `toJson`, with fog of war the largest: a player at a time.
@@ -23,7 +27,7 @@ Future<String> encodeGameInSlices(
   final out = StringBuffer();
   final worked = Stopwatch()..start();
   Future<void> pause() async {
-    if (worked.elapsed < slice) return;
+    if (worked.elapsed < slice || (atOnce?.call() ?? false)) return;
     await Future<void>.delayed(Duration.zero);
     worked.reset();
   }
