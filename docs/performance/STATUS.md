@@ -450,4 +450,10 @@ accepted commands were logged and replayed without any computer logic (checksums
   about 0.7 %). App-side session finished and archived (no other app item of real size; drawing 2-4 % spread out; not
   measured on a phone, on the realistic map or with fog). New finder session: release build settings, end of round,
   the autosave stall. PR 636 still waits for main to be merged into its branch.
+- **05:50** Merged, same results: PR 636 (training reads the enemy army and towers once a turn; upgrades of a step share
+  one copy of the building list, upgrade step under half, totals -5 to -15 % on late rounds). Planning wars less often
+  was tried and dropped (about 12 % less army after 400 rounds); asking for a war plan only when needed dropped as well
+  (about 1 % gain for a behaviour change). Release build settings: nothing to gain. Fog of war makes rounds 81-130
+  about 3 times slower (232 s against 74 s); it is off by default and was not measured before. Sessions at work: hunt
+  and economy, autosave stall then fog, allocations and garbage collection.
 
