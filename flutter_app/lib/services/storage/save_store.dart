@@ -18,8 +18,12 @@ abstract class SaveStore {
   Future<List<String>> readList(String key);
   Future<void> writeList(String key, List<String> value);
 
+  /// A store to use in place of the platform's: the tests keep their saves in the preferences, which can be set up
+  /// and looked into (and a plugin that is not there never answers inside a widget test).
+  static SaveStore? pinned;
+
   /// The store of this platform.
-  static Future<SaveStore> instance() => platform.openSaveStore();
+  static Future<SaveStore> instance() async => pinned ?? await platform.openSaveStore();
 }
 
 /// The app's preferences (`localStorage` in a browser).
