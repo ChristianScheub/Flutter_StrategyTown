@@ -438,6 +438,42 @@ void main() {
     });
   }
 
+  testWidgets('a phone held sideways: the mode, the running and the orphaned blueprint stay flat', (tester) async {
+    final c = await open(tester, cityWorld(units: [architect(13, 8, id: 'a'), architect(2, 2, id: 'b')]),
+        size: const Size(800, 330));
+    final hub = c.read(autopilotHubProvider);
+    hub.update(hub.settings.withPaused(true)); // nothing is built meanwhile
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    double height(String key) => tester.getRect(find.byKey(ValueKey(key))).height;
+    expect(height('blueprintDock'), lessThanOrEqualTo(66), reason: 'one row of brushes');
+    await press(tester, 'brush-wall');
+    await press(tester, 'mode-ring');
+    expect(height('blueprintDock'), lessThanOrEqualTo(112), reason: 'tools and the distances');
+    expect(find.byKey(const ValueKey('radius-4')).hitTestable(), findsOneWidget);
+    await press(tester, 'blueprintKeepRow');
+    await press(tester, 'blueprintToggle');
+    await press(tester, 'step-${c.read(blueprintProvider).stepsOf('a').first.id}');
+    expect(height('blueprintDock'), lessThanOrEqualTo(66), reason: 'a step and its actions');
+    for (final key in ['stepEarlier', 'stepLater', 'stepMove', 'stepRemove', 'blueprintDone']) {
+      expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget, reason: key);
+    }
+    await press(tester, 'blueprintDone');
+    expect(height('blueprintCard'), lessThanOrEqualTo(66));
+    for (final key in ['blueprintResumeAll', 'blueprintEdit', 'blueprintClear']) {
+      expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget, reason: key);
+    }
+    c.read(gameControllerProvider).clearSelection();
+    final s = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).updateState(s.copyWith(units: [for (final u in s.units) if (u.id != 'a') u]));
+    await frames(tester);
+    await press(tester, 'orphanCard');
+    for (final key in ['orphanGive-b', 'orphanKeep', 'orphanDiscard']) {
+      expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget, reason: key);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a narrow phone with large text holds the mode and the card', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

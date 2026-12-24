@@ -6058,7 +6058,10 @@
       "dam": "Dam",
       "brushes": "Brushes",
       "tools": "Tools",
-      "startShort": "Start"
+      "startShort": "Start",
+      "steps": "Steps",
+      "gap": "{{count}} gap",
+      "gap_plural": "{{count}} gaps"
     },
     "giveUp": {
       "title": "Give up this game?",

@@ -53,6 +53,9 @@ class StepStrip extends StatelessWidget {
   final BuildingType? drawnType;
   final void Function(int stepId) onTap;
 
+  /// A flat strip for a phone held sideways: the name in one line.
+  final bool compact;
+
   const StepStrip(
       {super.key,
       required this.state,
@@ -62,7 +65,8 @@ class StepStrip extends StatelessWidget {
       this.noWay = const {},
       this.selected,
       this.drawn = 0,
-      this.drawnType});
+      this.drawnType,
+      this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +95,7 @@ class StepStrip extends StatelessWidget {
                       Expanded(child: Center(child: FittedBox(child: ModelIcon.building(type, size: 30)))),
                       Text(name,
                           textAlign: TextAlign.center,
-                          maxLines: 2,
+                          maxLines: compact ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 10, color: HudStyle.text, fontWeight: FontWeight.w600)),
                     ]),
@@ -104,7 +108,7 @@ class StepStrip extends StatelessWidget {
 
     final current = BlueprintRules.current(state, me, unit, steps, noWay: noWay)?.id;
     return SizedBox(
-      height: 46 + 28 * scale,
+      height: compact ? 40 + 14 * scale : 46 + 28 * scale,
       child: ListView(
         key: const ValueKey('blueprintSteps'),
         scrollDirection: Axis.horizontal,

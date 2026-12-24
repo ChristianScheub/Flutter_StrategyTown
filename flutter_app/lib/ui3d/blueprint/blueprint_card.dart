@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../services/blueprint/blueprint_rules.dart';
 import '../../services/blueprint/blueprint_runner.dart';
+import '../hud/game_hud_3d.dart' show ScrollsItself;
 import '../hud/hud_style.dart';
 import 'step_strip.dart';
 
@@ -24,7 +25,7 @@ class BlueprintButton extends StatelessWidget {
 
 /// Under the architect's header: the blueprint being carried out, why it
 /// waits, pause, edit and clear.
-class BlueprintCard extends StatelessWidget {
+class BlueprintCard extends StatelessWidget with ScrollsItself {
   final GameState state;
   final Unit unit;
   final BlueprintRunner runner;
@@ -43,7 +44,24 @@ class BlueprintCard extends StatelessWidget {
       required this.runner,
       required this.stopped,
       required this.onResumeAll,
-      required this.onEdit});
+      required this.onEdit,
+      this.bar = false,
+      this.onPanel,
+      this.onClose});
+
+  /// A phone held sideways: one row in place of the whole panel.
+  final bool bar;
+
+  /// From the row to the architect's whole panel, and closing it.
+  final VoidCallback? onPanel;
+  final VoidCallback? onClose;
+
+  Future<void> _clear(BuildContext context, int steps) async {
+    if (await confirmBlueprint(context, context.t('blueprint:clearTitle'),
+        context.t('blueprint:clearText', count: steps), context.t('blueprint:clear'))) {
+      runner.clear(unit.id);
+    }
+  }
 
   /// Shown for architects of the current, human player.
   static bool offeredFor(GameState state, Unit unit) =>
@@ -78,6 +96,41 @@ class BlueprintCard extends StatelessWidget {
             label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
           ),
         );
+    if (bar) {
+      Widget icon(String key, IconData data, String tip, VoidCallback? onTap) => IconButton(
+            key: ValueKey(key),
+            tooltip: tip,
+            onPressed: onTap,
+            constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
+            icon: Icon(data, size: 20),
+          );
+      return Container(
+        key: const ValueKey('blueprintCard'),
+        decoration: HudStyle.box(color: HudStyle.panelSolid),
+        padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+        child: Row(children: [
+          Text(context.t('blueprint:tag', args: {'n': runner.numberOf(unit)}),
+              style: const TextStyle(fontWeight: FontWeight.w800, color: HudStyle.gold)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text,
+                key: const ValueKey('blueprintStatus'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: color, height: 1.15)),
+          ),
+          if (stopped)
+            icon('blueprintResumeAll', Icons.play_arrow, context.t('blueprint:resumeAll'), onResumeAll)
+          else
+            icon('blueprintPause', plan.paused ? Icons.play_arrow : Icons.pause,
+                context.t(plan.paused ? 'blueprint:resume' : 'blueprint:pause'), () => runner.setPaused(unit.id, !plan.paused)),
+          icon('blueprintEdit', Icons.edit, context.t('blueprint:edit'), () => onEdit()),
+          icon('blueprintClear', Icons.delete_outline, context.t('blueprint:clear'), () => _clear(context, steps.length)),
+          icon('blueprintPanel', Icons.more_horiz, context.t('blueprint:tools'), onPanel),
+          icon('blueprintBarClose', Icons.close, context.t('blueprint:close'), onClose),
+        ]),
+      );
+    }
     final strip = StepStrip(
             state: state, unit: unit, steps: steps, noWay: noWay, selected: current?.id, onTap: (id) => onEdit(id));
     return Container(
@@ -105,12 +158,7 @@ class BlueprintCard extends StatelessWidget {
           const SizedBox(width: 8),
           button('blueprintEdit', Icons.edit, context.t('blueprint:edit'), () => onEdit()),
           const SizedBox(width: 8),
-          button('blueprintClear', Icons.close, context.t('blueprint:clear'), () async {
-            if (await confirmBlueprint(context, context.t('blueprint:clearTitle'),
-                context.t('blueprint:clearText', count: steps.length), context.t('blueprint:clear'))) {
-              runner.clear(unit.id);
-            }
-          }),
+          button('blueprintClear', Icons.close, context.t('blueprint:clear'), () => _clear(context, steps.length)),
         ]),
         if (MediaQuery.sizeOf(context).height < 500) ...[const SizedBox(height: 6), strip],
       ]),

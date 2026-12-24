@@ -73,6 +73,14 @@ class BlueprintUi extends ChangeNotifier {
   /// While the player puts things on the map only a narrow bar stands on it; the tools are behind it.
   bool slim = false;
 
+  /// Sideways there is room for one row only: the steps instead of the brushes.
+  bool stepsShown = false;
+
+  void toggleSteps() {
+    stepsShown = !stepsShown;
+    notifyListeners();
+  }
+
   void expand() {
     slim = false;
     notifyListeners();
@@ -120,6 +128,7 @@ class BlueprintUi extends ChangeNotifier {
   void _forget() {
     _unitId = null;
     slim = false;
+    stepsShown = false;
     brush = null;
     selectedStep = null;
     movingStep = null;
@@ -607,6 +616,33 @@ class BlueprintUi extends ChangeNotifier {
     if (open != null) return OrphanPanel(ui: this, state: s, orphan: open);
     final waiting = runner().orphansOf(s.currentPlayerId).where((o) => !o.forNext).firstOrNull;
     return waiting == null ? null : OrphanCard(orphan: waiting, onTap: () => showOrphan(waiting));
+  }
+
+  /// Whose whole panel was asked for instead of the flat row of a phone held sideways.
+  String? _panelFor;
+
+  /// A phone held sideways: the running blueprint of [unit] as one row in place of the panel.
+  Widget? barFor(GameState s, Unit? unit,
+      {required bool stopped, required VoidCallback onResumeAll, required VoidCallback onClose}) {
+    if (_unitId != null || unit == null || !BlueprintCard.offeredFor(s, unit)) return null;
+    if (!runner().has(unit.id) || _panelFor == unit.id) return null;
+    return BlueprintCard(
+        key: ValueKey('blueprintBarCard-${unit.id}'),
+        state: s,
+        unit: unit,
+        runner: runner(),
+        stopped: stopped,
+        onResumeAll: onResumeAll,
+        bar: true,
+        onPanel: () {
+          _panelFor = unit.id;
+          notifyListeners();
+        },
+        onClose: onClose,
+        onEdit: ([int? step]) {
+          open(unit.id, s);
+          if (step != null) select(step);
+        });
   }
 
   /// Under the architect's header: the blueprint being carried out, or the button that starts one.

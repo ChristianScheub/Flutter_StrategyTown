@@ -1342,6 +1342,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 _rallyPickCard(gameState) ??
                 _sendBuildSheet(gameState) ??
                 orphanPanel ??
+                _blueprintBar(gameState, selection.selectedUnit) ??
                 _marchCard(gameState) ??
                 _troopPanel(gameState, troop) ??
                 _unitMarchPanel(gameState, troop == null ? selection.selectedUnit : null) ??
@@ -2359,6 +2360,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       unit != null && unit.type == UnitType.architect && unit.ownerID == state.currentPlayerId
           ? context.t('blueprint:architectName', args: {'n': blueprints.numberOf(unit)})
           : null;
+
+  /// A phone held sideways has no room for the architect's panel and a blueprint: one row says it all.
+  Widget? _blueprintBar(GameState state, Unit? unit) => MediaQuery.sizeOf(context).height >= 500
+      ? null
+      : _blueprint.barFor(state, unit,
+          stopped: ref.watch(autopilotHubProvider).settings.paused,
+          onResumeAll: _resumeAll,
+          onClose: ref.read(gameControllerProvider).clearSelection);
 
   /// "Stop all" is taken back from the blueprint's card.
   void _resumeAll() {

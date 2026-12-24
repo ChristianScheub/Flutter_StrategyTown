@@ -119,6 +119,15 @@ void main() {
             await tester.tap(find.byKey(const ValueKey('blueprintExpand')));
             await settle(tester, frames: 4);
           }
+          // Sideways there is one row: leave the chosen step, or show the steps, to reach a step.
+          if (key.startsWith('step-') && find.byKey(ValueKey(key)).evaluate().isEmpty) {
+            for (final way in ['step-back', 'blueprintToggle']) {
+              if (find.byKey(ValueKey(key)).evaluate().isNotEmpty || find.byKey(ValueKey(way)).evaluate().isEmpty) continue;
+              await tester.tap(find.byKey(ValueKey(way)));
+              await settle(tester, frames: 4);
+            }
+            if (find.byKey(ValueKey(key)).evaluate().isEmpty) return;
+          }
           final f = find.byKey(ValueKey(key));
           if (key.startsWith('brush-') && f.evaluate().isEmpty) {
             // (on a phone held sideways the brushes are in the panel's scrolling part)
