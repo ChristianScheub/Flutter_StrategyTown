@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../../rules/capital_rules.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
@@ -252,8 +254,12 @@ class AiPlan {
     final leader = profile.arsenal.watchesResearchRace && v.state.researchVictory
         ? v.state.activePlayerIds.where((id) => id != v.me && ResearchRules.runningFinal(v.state, id)).firstOrNull
         : null;
+    // Whoever holds its captured capital is the one to fight, while they are at war.
+    final claim = CapitalRules.claimOf(v.state, v.me);
+    final retake = claim != null && DiplomacyRules.atWar(v.state, v.me, claim.holder) ? claim : null;
     // A war enemy the army can walk to goes before one it cannot.
-    final targetOwnerEarly = leader ??
+    final targetOwnerEarly = retake?.holder ??
+        leader ??
         IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy));
     final probe = v.army.firstOrNull;
     // Only cities the army can reach by land are a campaign's goal;
@@ -276,7 +282,13 @@ class AiPlan {
     final lab = labs.where((b) => access[tileKey(b.position)] == true).firstOrNull;
     final byLand = noCityByLand ? _reachableBuilding(v, mem, targetOwnerEarly, walker.position) : null;
     final landShut = noCityByLand && cityCount > 0 && byLand == null && lab == null;
-    final campaign = lab?.position ?? byLand ??
+    // The old capital itself is the goal of the campaign, if it is known and can be walked to.
+    final oldCapital = retake == null
+        ? null
+        : v.citiesOf(retake.holder).where((c) => c.id == retake.cityId && !unreachable.contains(c.position)).firstOrNull;
+    final campaign = oldCapital?.position ??
+        lab?.position ??
+        byLand ??
         (profile.coordination.atLeast(Coordination.gathered) && AiExperiment.on('campaign') && targetOwnerEarly != null
             ? campaignTargetOf(v, targetOwnerEarly,
                 keep: AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null, skip: {...unreachable, ...shut})
@@ -355,7 +367,8 @@ class AiPlan {
       Posture.defensive => 2 * profile.wariness,
     };
 
-    final targetOwner = leader ??
+    final targetOwner = retake?.holder ??
+        leader ??
         IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy));
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u));
@@ -380,10 +393,14 @@ class AiPlan {
       if (seen >= remembered) mem.seenDefence[targetOwner] = (turn, seen);
       knownDefence = max(seen, remembered);
     }
-    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed, campaign,
+    // Taking a capital back does not wait for the safest odds: the countdown runs.
+    final urgency = retake != null ? retakeBoldness : 0.0;
+    final need = retake != null ? (siegeNeed * 0.6).round() : siegeNeed;
+    final attackReady = _attackReady(
+            v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness - urgency, need, campaign,
             known: knownDefence) ||
         (mem.lastPhase == AiPhase.attack.name &&
-            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round(), campaign,
+            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness - urgency, (siegeNeed * 0.6).round(), campaign,
                 known: knownDefence));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
@@ -706,6 +723,8 @@ class AiPlan {
     }
     Position? best;
     var bestCost = double.infinity;
+    // The rival's capital is worth a longer march: who takes it may get the whole realm.
+    final capital = v.enemyCapitalOf(owner);
     for (final c in cities) {
       if (skip.contains(c.position)) continue;
       final towers = v.knownEnemyTowers
@@ -714,6 +733,7 @@ class AiPlan {
       final cost = c.position.manhattanDistance(origin) +
           localDefence(v, c.position, radius: 10) / 15 +
           12 * towers -
+          (c.id == capital ? capitalBonus : 0) -
           (c.position == keep ? campaignStick : 0);
       if (cost < bestCost) {
         bestCost = cost;
@@ -748,6 +768,12 @@ class AiPlan {
 
   /// How many tiles farther the army marches for the enemy's library.
   static const double libraryBonus = 25;
+
+  /// How many tiles farther it marches for the enemy's capital.
+  static const int capitalBonus = 20;
+
+  /// How much bolder an attack is that wins back the own capital.
+  static const double retakeBoldness = 0.35;
 
   /// the cities of [owner] the army at [from]
   /// cannot reach by land. Land is every walkable tile and every dam; the

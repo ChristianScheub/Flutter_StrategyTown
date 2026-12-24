@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../rules/capital_rules.dart';
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/deal.dart';
@@ -217,6 +218,7 @@ class DiplomacyModule {
         return;
       }
     }
+    _fightForCapital();
     _makePeace();
     _freeTheArmy();
     if (_smart) _betrayIfWinning();
@@ -224,6 +226,17 @@ class DiplomacyModule {
     _declareWar();
     if (_full) _offerPactsAndAlliances();
     _offerDeals();
+  }
+
+  /// Whether [id] holds the captured capital of this player (see `CapitalRules`).
+  bool _holdsMyCapital(String id) => CapitalRules.claimOf(s.state, me)?.holder == id;
+
+  /// The holder of the captured capital is fought when a new one cannot be paid for: a peace does not stop the countdown.
+  void _fightForCapital() {
+    final claim = CapitalRules.claimOf(s.state, me);
+    if (claim == null || DiplomacyRules.atWar(s.state, me, claim.holder)) return;
+    if (s.state.getPlayerResources(me).hasEnoughMultiple(CapitalRules.moveCost(s.state, me))) return;
+    s.issue(DeclareWar(me, claim.holder));
   }
 
   // ---- answering --------------------------------------------------------------------
@@ -333,6 +346,7 @@ class DiplomacyModule {
 
     switch (kind) {
       case ProposalKind.peace:
+        if (_holdsMyCapital(other)) return veto('you hold their capital', const TextRef('diplomacyWhy:holdCapital'));
         // Those against the same leader stop fighting each other at once, unless one of them is nearly beaten.
         if (_standsWithMe(other) && !_hardlyCounts(other)) {
           factors.add(const DiplomacyFactor('Coalition', coalitionWeight, 'you stand against the same leader',
@@ -386,6 +400,7 @@ class DiplomacyModule {
         return conclude('they are not winning', const TextRef('diplomacyWhy:notWinning'), 'they are winning',
             const TextRef('diplomacyWhy:winning'));
       case ProposalKind.pact:
+        if (_holdsMyCapital(other)) return veto('you hold their capital', const TextRef('diplomacyWhy:holdCapital'));
         if (!_full) return veto('this AI makes no pacts', const TextRef('diplomacyWhy:noPacts'));
         if (_traitor(other)) return veto('you left an alliance', const TextRef('diplomacyWhy:leftAlliance'));
         if (other == _rallied) {
@@ -1345,6 +1360,8 @@ class DiplomacyModule {
     final key = '${kind.name}|$id';
     final last = mem.proposedAt[key];
     final status = s.state.diplomacy.status(me, id);
+    // No peace and no pact with the one who holds the own capital.
+    if ((kind == ProposalKind.peace || kind == ProposalKind.pact) && _holdsMyCapital(id)) return false;
     // A losing side keeps offering peace as the war goes on: that is no
     // pestering, and a war it cannot win is the last thing to give up on.
     if (_remembers && kind != ProposalKind.peace) {
@@ -1406,6 +1423,7 @@ class _OpinionFacts {
       identical(now.playerManager, _state.playerManager) &&
       identical(now.playersIn, _state.playersIn) &&
       identical(now.homeless, _state.homeless) &&
+      identical(now.capitalClaims, _state.capitalClaims) &&
       identical(now.diplomacy.incidents, _state.diplomacy.incidents) &&
       identical(now.diplomacy.relations, _state.diplomacy.relations) &&
       now.diplomacy.defaultStatus == _state.diplomacy.defaultStatus;

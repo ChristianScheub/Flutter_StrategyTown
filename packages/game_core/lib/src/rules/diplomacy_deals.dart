@@ -1,3 +1,4 @@
+import 'capital_rules.dart';
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
@@ -148,6 +149,11 @@ class DealRules {
     if (!terms.lasts && terms.rounds != 0) return ActionError.diplomacyInvalid;
     final passage = _checkPassage(state, from, to, terms);
     if (passage != null) return passage;
+    // Whose capital is taken keeps its resources (see CapitalRules).
+    final gives = terms.give.values.any((v) => v > 0) || terms.hasTrade;
+    final gets = terms.get.values.any((v) => v > 0) || terms.hasTrade;
+    final held = (gives ? CapitalRules.giveError(state, from) : null) ?? (gets ? CapitalRules.giveError(state, to) : null);
+    if (held != null) return held;
     if (!state.getPlayerResources(from).hasEnoughMultiple(_positive(terms.give)) ||
         !state.getPlayerResources(to).hasEnoughMultiple(_positive(terms.get))) {
       return ActionError.notEnoughResources;
