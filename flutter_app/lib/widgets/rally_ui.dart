@@ -257,64 +257,78 @@ class RallyPickCard extends ConsumerWidget {
     final city = CityArea.of(state).cityAt(building.position);
     final at = pick.at;
     final away = at == null ? 0 : building.position.manhattanDistance(at);
+    // Low, so that the map stays free: the title, what is chosen and the buttons, in one row where it is wide enough.
+    final words = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(context.t('rally:pickTitle', args: {'name': rallyName(context, state, building)}),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700)),
+      Text(
+          at == null || turns == null
+              ? context.t('rally:pickHint')
+              : context.t('rally:pickChosen', count: away, args: {'turns': context.t('rally:turns', count: turns!)}),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+    ]);
+    final help = IconButton(
+      key: const ValueKey('rallyPickHelp'),
+      tooltip: context.t('rally:how'),
+      onPressed: () => showRallyHelp(context),
+      icon: const Icon(Icons.help_outline_rounded, color: HudStyle.muted),
+    );
+    final buttons = <Widget>[
+      if (city != null && RallyRunner.siblings(state, building).isNotEmpty)
+        FilterChip(
+          key: const ValueKey('rallyWholeCity'),
+          selected: pick.wholeCity,
+          onSelected: (v) => ctl.state = pick.copyWith(wholeCity: v),
+          // (a tick box, so that it reads as a switch and not as an action)
+          showCheckmark: false,
+          avatar: Icon(pick.wholeCity ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+              size: 18, color: HudStyle.gold),
+          label: Text(context.t('rally:wholeCity')),
+        ),
+      OutlinedButton(
+          key: const ValueKey('rallyCancel'),
+          style: _small(context),
+          onPressed: () => ctl.state = null,
+          child: Text(context.t('rally:cancel'))),
+      FilledButton(
+        key: const ValueKey('rallySetHere'),
+        onPressed: at == null
+            ? null
+            : () {
+                setRallyPoint(context, ref, building.id, at, wholeCity: pick.wholeCity);
+                ctl.state = null;
+              },
+        child: Text(context.t('rally:setHere')),
+      ),
+    ];
     return Container(
       key: const ValueKey('rallyPickCard'),
       decoration: HudStyle.box(color: HudStyle.panelSolid).copyWith(border: Border.all(color: HudStyle.gold, width: 1.5)),
-      padding: const EdgeInsets.all(12),
-      // (the ink of the tick box needs a surface of its own inside the painted card)
+      padding: const EdgeInsets.fromLTRB(12, 4, 8, 6),
+      // (the ink of the chip needs a surface of its own inside the painted card)
       child: Material(
         type: MaterialType.transparency,
-        child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(
-              child: Text(context.t('rally:pickTitle', args: {'name': rallyName(context, state, building)}),
-                  style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
-            ),
-            IconButton(
-              key: const ValueKey('rallyPickHelp'),
-              tooltip: context.t('rally:how'),
-              onPressed: () => showRallyHelp(context),
-              icon: const Icon(Icons.help_outline_rounded, color: HudStyle.muted),
-            ),
-          ]),
-          Text(
-              at == null || turns == null
-                  ? context.t('rally:pickHint')
-                  : context.t('rally:pickChosen', count: away, args: {'turns': context.t('rally:turns', count: turns!)}),
-              style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-          if (city != null && RallyRunner.siblings(state, building).isNotEmpty)
-            CheckboxListTile(
-              key: const ValueKey('rallyWholeCity'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: pick.wholeCity,
-              onChanged: (v) => ctl.state = pick.copyWith(wholeCity: v ?? false),
-              title: Text(context.t('rally:wholeCity', args: {'city': CityArea.of(state).nameOf(city.id)}),
-                  style: const TextStyle(color: HudStyle.text, fontSize: 13)),
-            )
-          else
-            const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-                child: OutlinedButton(
-                    key: const ValueKey('rallyCancel'), onPressed: () => ctl.state = null, child: Text(context.t('rally:cancel')))),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton(
-                key: const ValueKey('rallySetHere'),
-                onPressed: at == null
-                    ? null
-                    : () {
-                        setRallyPoint(context, ref, building.id, at, wholeCity: pick.wholeCity);
-                        ctl.state = null;
-                      },
-                child: Text(context.t('rally:setHere')),
-              ),
-            ),
-          ]),
-        ]),
-        ),
+        child: LayoutBuilder(builder: (context, box) {
+          // (larger text needs more room for one row)
+          final wide = box.maxWidth >= 600 * MediaQuery.textScalerOf(context).scale(10) / 10;
+          final row = Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: buttons);
+          final card = wide
+              // (one row: the words take what the buttons leave)
+              ? Row(children: [
+                  Expanded(child: words),
+                  for (final button in buttons) ...[const SizedBox(width: 8), button],
+                  help,
+                ])
+              : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [Expanded(child: words), help]),
+                  row,
+                ]);
+          return SingleChildScrollView(child: card);
+        }),
       ),
     );
   }
