@@ -63,6 +63,7 @@ export 'resource/resources_collection.dart';
 
 
 export 'game_rng.dart';
+export 'same_sort.dart';
 export 'combat/attack_breakdown.dart';
 export 'combat/combat_system.dart';
 export 'combat/combat_role.dart';

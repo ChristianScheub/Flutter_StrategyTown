@@ -20,6 +20,7 @@ import 'ai_view.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// Commanders and architects: build barracks, towers and walls where they are
 /// needed. Barracks go to the front city (short way for the soldiers, but not
@@ -77,7 +78,7 @@ class FrontBuilder {
     final front = v.frontCity;
     if (front == null) return v.nearestCity(unit.position) ?? v.myCities.first;
     if (v.citySafety(front) >= 6) return front;
-    final byDistance = [...v.myCities]..sort((a, b) => v.citySafety(b).compareTo(v.citySafety(a)));
+    final byDistance = [...v.myCities]..sortSame((a, b) => v.citySafety(b).compareTo(v.citySafety(a)));
     return byDistance.first;
   }
 
@@ -286,7 +287,7 @@ class FrontBuilder {
         candidates.add((toward == null ? d : p.manhattanDistance(toward), p));
       }
     }
-    candidates.sort((a, b) {
+    candidates.sortSame((a, b) {
       final distance = a.$1.compareTo(b.$1);
       if (!expand) return distance;
       final gain = gains[b.$2]!.compareTo(gains[a.$2]!);

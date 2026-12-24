@@ -2,6 +2,7 @@ import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/services/stats_service.dart';
+import '../models/same_sort.dart';
 
 /// The score. What a player has now is counted by [StatsService] (economy,
 /// military, cities, buildings, research); this service keeps the part a
@@ -80,7 +81,7 @@ class ScoreService {
     final points = getAllPlayerPoints(state);
     final ranking = points.entries.toList();
     // best first; ties by id so the order stays the same
-    ranking.sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
+    ranking.sortSame((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
     return ranking;
   }
 

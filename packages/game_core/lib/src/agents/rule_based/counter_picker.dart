@@ -11,6 +11,7 @@ import '../../models/resource/resource.dart';
 import 'ai_levels.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// Chooses which unit types a computer player trains (arsenal concept, 6.5 "Components", ADR-004).
 ///
@@ -104,7 +105,7 @@ final class CounterPicker {
       );
     }
     final index = {for (var i = 0; i < candidates.length; i++) candidates[i]: i};
-    out.sort((a, b) {
+    out.sortSame((a, b) {
       final byScore = scores[b]!.compareTo(scores[a]!);
       return byScore != 0 ? byScore : index[a]!.compareTo(index[b]!);
     });

@@ -2,6 +2,7 @@ import '../combat/combat_role.dart';
 import '../research/technology.dart';
 import '../units/unit.dart';
 import '../units/unit_spec.dart';
+import '../same_sort.dart';
 
 /// The groups the encyclopedia lists the units under.
 enum UnitGroup { civilian, infantry, ranged, cavalry, siege, armour, navy, air, missiles, covert }
@@ -49,7 +50,7 @@ abstract final class UnitCatalog {
   static List<UnitType> inGroup(UnitGroup group) => [
         for (final type in units)
           if (groupOf(type) == group) type
-      ]..sort((a, b) {
+      ]..sortSame((a, b) {
           final byEra = eraOf(a) - eraOf(b);
           return byEra != 0 ? byEra : a.index - b.index;
         });

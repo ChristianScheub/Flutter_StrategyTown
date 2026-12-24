@@ -7,6 +7,7 @@ import '../../rules/stealth_rules.dart';
 import '../game_rng.dart';
 import '../map/position.dart';
 import 'building.dart';
+import '../same_sort.dart';
 
 /// Anti-air: fires once per round at enemy aircraft in range and ignores
 /// everything on the ground.
@@ -65,7 +66,7 @@ class FlakTower extends Building {
             DiplomacyRules.atWar(state, ownerID, u.ownerID) &&
             u.position.manhattanDistance(position) <= range)
         .toList()
-      ..sort((a, b) => a.position
+      ..sortSame((a, b) => a.position
           .manhattanDistance(position)
           .compareTo(b.position.manhattanDistance(position)));
     if (targets.isEmpty) return state;

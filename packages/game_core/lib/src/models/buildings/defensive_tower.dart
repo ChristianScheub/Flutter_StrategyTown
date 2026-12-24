@@ -17,6 +17,7 @@ import '../../rules/tower_balance.dart';
 import '../combat/combat_system.dart';
 import '../units/military/virtual_tower.dart';
 import '../units/capabilities/combat_capability.dart';
+import '../same_sort.dart';
 
 class DefensiveTower extends Building implements DefensiveStructure {
   final int baseAttackValue;
@@ -265,7 +266,7 @@ class DefensiveTower extends Building implements DefensiveStructure {
         targets.add(b);
       }
     }
-    targets.sort((a, b) {
+    targets.sortSame((a, b) {
         final byPriority = priority(a).compareTo(priority(b));
         return byPriority != 0 ? byPriority : dist(a.position).compareTo(dist(b.position));
       });

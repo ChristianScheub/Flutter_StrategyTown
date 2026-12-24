@@ -16,6 +16,7 @@ import 'ai_view.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// Improved logic: siege towers. Late in a game the towers around a city are so
 /// high that an army cannot walk up to them. A tower does not only shoot at
@@ -137,7 +138,7 @@ class SiegeModule {
     // Each architect's distance is worked out once, not at every comparison of
     // the sort (the sort makes the same comparisons, so the same order).
     final keyed = [for (final a in architects) (distance(a), a)];
-    keyed.sort((a, b) => a.$1.compareTo(b.$1));
+    keyed.sortSame((a, b) => a.$1.compareTo(b.$1));
     final sorted = [for (final k in keyed) k.$2];
     if (_front(v, sheltered, from: sorted.first.position) == null) return;
     for (final a in sorted.take(count)) {
