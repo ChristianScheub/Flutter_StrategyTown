@@ -3,6 +3,7 @@ import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/game_rng.dart';
 import '../models/list_changes.dart';
+import '../rules/fog_of_war.dart';
 import '../rules/research_rules.dart';
 import '../rules/rule_helpers.dart';
 import '../rules/territory.dart';
@@ -16,9 +17,11 @@ import 'agent_session.dart';
 ///
 /// [upgrade] pays at once (the session's stores are those after it), the
 /// buildings change at [commit]: until then ask [building] for one, not the
-/// session's list. A city, a game that keeps something per command (fog, finds,
+/// session's list. A city, a game that keeps something per command (finds,
 /// goals, the event log), and a set that would move a unit over a border go
-/// through the usual command.
+/// through the usual command. (Fog of war keeps nothing per upgrade: a player
+/// remembers others' buildings only, and only around a unit or a building that
+/// acted, see [FogRules.afterCommand].)
 class UpgradeBatch {
   UpgradeBatch(this.s);
 
@@ -36,7 +39,6 @@ class UpgradeBatch {
   static bool _batchable(GameState state) {
     final objectives = state.scenario?.objectives;
     return !GameEventLog.enabled &&
-        !state.fogOfWar &&
         state.events.sites.isEmpty &&
         (objectives == null || objectives.verdict != null);
   }
