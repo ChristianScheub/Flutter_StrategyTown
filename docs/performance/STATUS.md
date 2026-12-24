@@ -521,3 +521,8 @@ accepted commands were logged and replayed without any computer logic (checksums
   swallow later turns). Found: the web build sorts equal entries differently from the phones, so the computers play
   another game there (fix being tried). Result-identical gains in the app itself are used up; now tried: fewer
   decisions per computer turn without playing weaker, and less garbage from the list copies.
+- **20:12** Merged: PR 699 (a late game loads in about 0.5 s instead of 0.8-1.3 s; VM), PR 701 (the web build now
+  sorts equal entries as the phones do, so the computers play the same game there). The list copies per command
+  cannot be removed with identical results (measured: 6-11 % at most, no safe way; items 22, 48, 95). In work: fewer
+  diplomacy and military computations per computer turn without playing weaker, app start, and the computer players
+  (PR 706: hard and very hard race for the research victory in era VI, in review).
