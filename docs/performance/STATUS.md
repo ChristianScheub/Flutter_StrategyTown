@@ -526,3 +526,9 @@ accepted commands were logged and replayed without any computer logic (checksums
   cannot be removed with identical results (measured: 6-11 % at most, no safe way; items 22, 48, 95). In work: fewer
   diplomacy and military computations per computer turn without playing weaker, app start, and the computer players
   (PR 706: hard and very hard race for the research victory in era VI, in review).
+- **21:46** Merged since the last entry: PR 710 (a marching stack no longer rebuilds the owner sets, about 1 % late,
+  same games), PR 715 (a large map opens about 0.1 s sooner; the mini map's land appears a moment later, agreed by the
+  UX session), PR 706 (hard and very hard race for the research victory in era VI: wins 88 against 69), PR 717 (notes
+  on computer-player levers measured and dropped). Military: no behaviour change found that is faster and as strong.
+  In work: fewer diplomacy computations (no fog only), harvesting when the stores are full, the cost of one attack or
+  move command, and the computer players' early game.
