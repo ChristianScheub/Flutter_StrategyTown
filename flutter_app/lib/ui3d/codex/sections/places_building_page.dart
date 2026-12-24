@@ -89,9 +89,9 @@ class BuildingPage extends StatelessWidget {
       wide: codex.wide,
       head: head,
       // The longest block on the left, so that the columns come out even.
-      main: [if (trains != null) trains else if (levels != null) levels],
+      main: [if (trains != null) trains else ?levels],
       side: [price, if (trains != null && levels != null) levels, ...links],
-      narrow: [price, if (trains != null) trains, if (levels != null) levels, ...links],
+      narrow: [price, ?trains, ?levels, ...links],
     );
   }
 

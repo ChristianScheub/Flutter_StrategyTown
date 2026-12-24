@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:test/test.dart';
 
 /// [AiPlan.landReachable] keeps its answers. A kept answer must be the one a search made now would give, also after the map,

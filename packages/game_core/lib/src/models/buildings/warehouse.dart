@@ -11,21 +11,15 @@ class Warehouse extends Building implements ResourceStorage {
   final Map<ResourceType, int> _currentStorage = {};
 
   Warehouse({
-    required String id,
-    required Position position,
-    int level = 1,
+    required super.id,
+    required super.position,
+    super.level,
     required this.baseStorage,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.warehouse,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory Warehouse.create(Position position, {int? baseStorage, required String ownerID}) {

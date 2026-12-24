@@ -8,21 +8,15 @@ class LumberCamp extends Building {
   final int woodPerTurn;
 
   LumberCamp({
-    required String id,
-    required Position position,
-    int level = 1,
+    required super.id,
+    required super.position,
+    super.level,
     required this.woodPerTurn,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.lumberCamp,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory LumberCamp.create(Position position, {Map<ResourceType, int>? productionValues, required String ownerID}) {

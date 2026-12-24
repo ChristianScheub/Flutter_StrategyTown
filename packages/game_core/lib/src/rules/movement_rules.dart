@@ -38,7 +38,9 @@ class MovementRules {
   /// Estimate a rival's stride from its public era.
   static int observedStride(GameState state, String viewer, Unit unit, {Set<String>? visibleRivals}) {
     if (unit.isAir || unit.isNaval || unit.spec.expendable || unit.type == UnitType.virtualTower ||
-        state.isEmbarked(unit.id)) return 1;
+        state.isEmbarked(unit.id)) {
+      return 1;
+    }
     if (unit.ownerID == viewer) return strideOf(state, unit);
     final visible = visibleRivals ?? EraRules.visibleRivals(state, viewer);
     return visible.contains(unit.ownerID) && EraRules.eraOf(state, unit.ownerID) >= 6 ? 2 : 1;

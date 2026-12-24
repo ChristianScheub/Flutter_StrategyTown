@@ -1,9 +1,7 @@
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/expansion_module.dart';
 import 'package:game_core/src/agents/rule_based/hunt_module.dart';
 import 'package:game_core/src/agents/rule_based/settle_water.dart';

@@ -63,7 +63,7 @@ void main() {
     test('the model is on the raised ground', () {
       final cands = pickCandidates(units: const [], buildings: [farm('f', 10, 10)]);
       // A ray at a flat-ground building misses when the ground is 5 higher (the cylinder moves up).
-      final up = ObjectPicker.pick(cam.rayAt(const Offset(200, 400)), cands, (_, __) => 5.0);
+      final up = ObjectPicker.pick(cam.rayAt(const Offset(200, 400)), cands, (_, _) => 5.0);
       expect(up, isNull);
     });
   });

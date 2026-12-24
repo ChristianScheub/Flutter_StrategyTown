@@ -15,9 +15,8 @@ name: tests
 #  - web-build:        the web version builds (pull requests only: on main deploy-pages.yml builds it).
 # `changes` leaves these out when a pull request touches no code. `ci-ok` sums them up: it is the one check to require
 # for a merge, so this workflow has no path filter for pull requests (a filtered workflow would leave it waiting).
-# Every job that builds a package also runs `dart analyze` on it. Where the package has the recommended lints
-# (`game_world`, `game_scenarios`, `backend_service`, `tool/arch`) hints fail too; `game_core` and `flutter_app` still
-# have warnings, only errors fail there. The SDK is pinned in `tool/sdk_versions.env`.
+# Every job that builds a package also runs `dart analyze --fatal-infos` on it: errors, warnings and hints all fail.
+# The SDK is pinned in `tool/sdk_versions.env`, so a new Dart or Flutter release cannot turn that red by itself.
 on:
   pull_request:
   push:
@@ -72,7 +71,7 @@ jobs:
         run: dart pub get
       - name: Analyze
         working-directory: packages/game_core
-        run: dart analyze --no-fatal-warnings
+        run: dart analyze --fatal-infos
       - name: Tests
         working-directory: packages/game_core
         run: dart test
@@ -143,7 +142,7 @@ jobs:
         run: flutter pub get
       - name: Analyze
         working-directory: flutter_app
-        run: dart analyze --no-fatal-warnings
+        run: dart analyze --fatal-infos
       # The screenshot suites (tag `screenshots`) draw pictures for pull requests and load fonts from a
       # fixed path of one machine (`test/screenshots/shot_tools.dart`): they are run by
       # `tool/pr_screenshots.sh`, not here.

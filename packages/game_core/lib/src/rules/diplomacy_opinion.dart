@@ -239,9 +239,13 @@ class DiplomacyOpinion {
     for (final i in state.diplomacy.incidents) {
       if (i.actor != player) continue;
       if (i.kind != IncidentKind.nuclearStrike &&
-          (i.victim == except || !m.kinds.contains(i.kind))) continue;
+          (i.victim == except || !m.kinds.contains(i.kind))) {
+        continue;
+      }
       if (i.kind == IncidentKind.chemicalAttack && except != null &&
-          state.diplomacy.status(except, player) == DiplomaticStatus.alliance) continue;
+          state.diplomacy.status(except, player) == DiplomaticStatus.alliance) {
+        continue;
+      }
       sum += i.reputation(state.turn);
     }
     return sum;

@@ -325,26 +325,40 @@ class HuntModule {
       for (final b in state.buildings)
         if (b.type == BuildingType.dam) _key(b.position.x, b.position.y),
     };
-    bool sails(int x, int y) => map.getTileAt(x, y).type == TileType.water && !dams.contains(_key(x, y));
+    bool sails(int x, int y) => map.isWater(x, y) && !dams.contains(_key(x, y));
     final seen = <int>{};
-    final queue = <Position>[];
-    for (var r = 1; r <= 16 && queue.isEmpty; r++) {
+    final xs = <int>[], ys = <int>[];
+    // A tile is asked about once: a byte per tile of the square round the goal says it was, so that the set is not asked
+    // for every neighbour. Outside the square the set answers.
+    const reach = 256, side = 2 * reach + 1;
+    final asked = Uint8List(side * side);
+    void look(int x, int y) {
+      final a = x - goal.x + reach, b = y - goal.y + reach;
+      if (a >= 0 && a < side && b >= 0 && b < side) {
+        if (asked[a * side + b] != 0) return;
+        asked[a * side + b] = 1;
+      } else if (seen.contains(_key(x, y))) {
+        return;
+      }
+      if (!sails(x, y)) return;
+      seen.add(_key(x, y));
+      xs.add(x);
+      ys.add(y);
+    }
+
+    for (var r = 1; r <= 16 && xs.isEmpty; r++) {
       for (var dx = -r; dx <= r; dx++) {
         for (final dy in {r - dx.abs(), -(r - dx.abs())}) {
-          final x = goal.x + dx, y = goal.y + dy;
-          if (sails(x, y) && seen.add(_key(x, y))) queue.add(Position(x: x, y: y));
+          look(goal.x + dx, goal.y + dy);
         }
       }
     }
-    for (var i = 0; i < queue.length && seen.length < _waterLimit; i++) {
-      final p = queue[i];
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final x = p.x + d.$1, y = p.y + d.$2;
-        final k = _key(x, y);
-        if (seen.contains(k) || !sails(x, y)) continue;
-        seen.add(k);
-        queue.add(Position(x: x, y: y));
-      }
+    for (var i = 0; i < xs.length && seen.length < _waterLimit; i++) {
+      final x = xs[i], y = ys[i];
+      look(x + 1, y);
+      look(x - 1, y);
+      look(x, y + 1);
+      look(x, y - 1);
     }
     return mem.huntWater = seen;
   }
@@ -701,6 +715,8 @@ class HuntModule {
   /// [damColumn] on the nearest (each one taken touches my land, and the
   /// column goes on along the line; a few at a time were picked off).
   void _takeDams(AiView v, Set<String> rivals) {
+    // With no rival there is no dam of one: the buildings of all opponents need not be picked out to find none.
+    if (rivals.isEmpty) return;
     final land = mem.huntLand;
     final dams = [
       for (final b in v.enemyBuildings)

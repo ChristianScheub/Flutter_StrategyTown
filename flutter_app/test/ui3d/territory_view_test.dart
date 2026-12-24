@@ -117,7 +117,7 @@ void main() {
     final strait = {for (var x = 3; x <= 5; x++) for (var y = -12; y <= 12; y++) pos(x, y)};
     final v = TerritoryView.of(world(water: strait), 'player')!;
     for (final e in v.edges.where((e) => e.other != null)) {
-      final wet = (int x, int y) => strait.contains(pos(x, y));
+      bool wet(int x, int y) => strait.contains(pos(x, y));
       expect(wet(e.x, e.y), wet(e.x + e.dx, e.y + e.dy), reason: 'the shore between land and sea has no line (${e.x},${e.y})');
     }
   });

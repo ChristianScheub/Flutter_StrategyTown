@@ -9,21 +9,15 @@ class CityCenter extends Building implements UnitTrainer {
   final Map<UnitType, int> unitCosts;
 
   CityCenter({
-    required String id,
-    required Position position,
-    int level = 1,
+    required super.id,
+    required super.position,
+    super.level,
     required this.unitCosts,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.cityCenter,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory CityCenter.create(Position position, {required String ownerID}) {

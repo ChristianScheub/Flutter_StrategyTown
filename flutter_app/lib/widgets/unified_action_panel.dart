@@ -890,7 +890,7 @@ class ActionPanel extends StatelessWidget {
     final hasLibrary = ResearchRules.hasLibrary(gameState, owner);
     final running = gameState.researchOf(owner).active[university.id];
     final techs = ResearchRules.available(gameState, owner);
-    final name = (String id) => techNameIn(context, id);
+    String name(String id) => techNameIn(context, id);
 
     final children = <Widget>[
       Text(context.t('unifiedActionPanel:university'), style: Theme.of(context).textTheme.titleSmall),
@@ -1023,7 +1023,6 @@ class ActionPanel extends StatelessWidget {
   Widget _buildBuildingProductionInfo(BuildContext context, Building building) {
     // Je nach Gebäudetyp unterschiedliche Informationen anzeigen
     if (building is CityCenter) {
-      final cityCenter = building;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

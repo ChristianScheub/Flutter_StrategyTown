@@ -1,9 +1,11 @@
 /// Plays the games of a measurement that stayed open once more, with another
 /// build of the tournament, and tells how many end now.
 ///
+/// ```
 ///   dart run tool/stall_rerun.dart --games <dir of game files> --binary <tournament>
 ///       --out <dir> [--workers 7] [--open-at 2000] [--turns 1000] [--off massArmy,breakPeace]
 ///       [--levy 12]
+/// ```
 ///
 /// Finished games in --out are kept, so a stopped run goes on.
 library;

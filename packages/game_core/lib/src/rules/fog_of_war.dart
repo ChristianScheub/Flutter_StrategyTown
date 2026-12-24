@@ -971,7 +971,7 @@ class PerceptionTracker {
       throw StateError('PerceptionTracker of $player has $inCells units in cells, the game ${real.units.length} ($others not of the side)');
     }
     final full = Perception.of(real, player);
-    String ids(List<Object> l) => l.map((o) => o is Unit ? '${o.id}@${o.position}:${o.currentHealth}' : '${(o as Building).id}').join(',');
+    String ids(List<Object> l) => l.map((o) => o is Unit ? '${o.id}@${o.position}:${o.currentHealth}' : (o as Building).id).join(',');
     if (ids(full.units) != ids(known.units) || ids(full.buildings) != ids(known.buildings)) {
       final a = ids(full.units).split(','), b = ids(known.units).split(',');
       final fa = ids(full.buildings).split(','), fb = ids(known.buildings).split(',');

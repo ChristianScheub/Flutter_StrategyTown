@@ -289,7 +289,9 @@ class ResearchModule {
     List<Building>? big;
     for (final t in _landmarks) {
       if (t == BuildingType.manhattanProject &&
-          !plan.profile.arsenal.usesStrategicStrikes) continue;
+          !plan.profile.arsenal.usesStrategicStrikes) {
+        continue;
+      }
       // Only out of plenty: twice this landmark's price in the stores.
       final cost = baseBuildingCosts[t]!;
       if (!cost.entries.every((e) => v.amount(e.key) >= 2 * e.value + (_reserve[e.key] ?? 0))) continue;

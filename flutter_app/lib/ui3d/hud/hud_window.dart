@@ -38,8 +38,8 @@ class HudWindow extends StatelessWidget {
       barrierColor: const Color(0x66000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: door, child: window)),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(
+      pageBuilder: (_, _, _) => Theme(data: theme, child: HudPageFrame(active: door, child: window)),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
       ),

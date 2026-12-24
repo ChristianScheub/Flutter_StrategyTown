@@ -36,7 +36,7 @@ void main() {
 
   test('a flat ground at height 0 agrees with the plane', () {
     final r = ViewGeometry.ray(const Offset(120, 520), size, 5, 7, 1.5);
-    final hit = ViewGeometry.hitTerrain(r, (_, __) => 0.0)!;
+    final hit = ViewGeometry.hitTerrain(r, (_, _) => 0.0)!;
     final plane = ViewGeometry.onPlane(const Offset(120, 520), size, 5, 7, 1.5)!;
     expect(hit.x, closeTo(plane.dx, 1e-3));
     expect(hit.z, closeTo(plane.dy, 1e-3));
@@ -55,7 +55,7 @@ void main() {
 
   test('a ray that points up finds nothing', () {
     final r = MapRay(vm.Vector3(0, 5, 0), vm.Vector3(0, 0.3, -1).normalized());
-    expect(ViewGeometry.hitTerrain(r, (_, __) => 0.0), isNull);
+    expect(ViewGeometry.hitTerrain(r, (_, _) => 0.0), isNull);
     expect(r.tAtHeight(0), isNull);
   });
 

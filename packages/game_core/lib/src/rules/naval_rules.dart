@@ -12,8 +12,6 @@ import 'territory_rules.dart';
 class NavalRules {
   NavalRules._();
 
-  static const _dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
-
   /// How many land units a boat of [type] carries (0: none).
   static int capacity(UnitType type) => UnitSpecs.of(type).capacity;
 
@@ -42,7 +40,9 @@ class NavalRules {
           final p = Position(x: harbour.x + dx, y: harbour.y + sy);
           if (_isWater(state, p) &&
               !_occupied(state, p) &&
-              !closed.closedAt(p.x, p.y)) return p;
+              !closed.closedAt(p.x, p.y)) {
+            return p;
+          }
         }
       }
     }
@@ -68,8 +68,9 @@ class NavalRules {
   /// Whether a passenger of [playerId] could step onto [target] (free land, and not land that is closed to the player).
   static bool canLandOn(GameState state, String playerId, Position target) {
     if (TerritoryRules.isClosedAt(state, playerId, target)) return false;
-    if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target))
+    if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) {
       return false;
+    }
     final x = target.x, y = target.y;
     final units = state.units;
     for (var i = 0; i < units.length; i++) {
@@ -79,8 +80,9 @@ class NavalRules {
     final buildings = state.buildings;
     for (var i = 0; i < buildings.length; i++) {
       final p = buildings[i].position;
-      if (p.x == x && p.y == y && buildings[i].ownerID != playerId)
+      if (p.x == x && p.y == y && buildings[i].ownerID != playerId) {
         return false;
+      }
     }
     return true;
   }
@@ -103,8 +105,9 @@ class NavalRules {
     return (target) {
       if (closed.closedAt(target.x, target.y)) return false;
       final k = key(target);
-      if (!state.map.getTile(target).isWalkable && !dams.contains(k))
+      if (!state.map.getTile(target).isWalkable && !dams.contains(k)) {
         return false;
+      }
       return !standing.contains(k) && !foreign.contains(k);
     };
   }
@@ -140,8 +143,9 @@ class NavalRules {
         capacity(boat.type) == 0) {
       return ActionResult.fail(state, ActionError.wrongUnitType);
     }
-    if (state.isEmbarked(unit.id))
+    if (state.isEmbarked(unit.id)) {
       return ActionResult.fail(state, ActionError.embarked);
+    }
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
     if (runwayMissing(state, boat)) {
       return ActionResult.fail(state, ActionError.noRunway);
@@ -177,8 +181,9 @@ class NavalRules {
         .where((e) => e.value.contains(unit.id))
         .map((e) => e.key)
         .firstOrNull;
-    if (boatId == null)
+    if (boatId == null) {
       return ActionResult.fail(state, ActionError.notEmbarked);
+    }
     final boat = state.units.where((u) => u.id == boatId).firstOrNull;
     if (boat == null) return ActionResult.fail(state, ActionError.notEmbarked);
     final reach = boat.position.manhattanDistance(target);
@@ -188,10 +193,12 @@ class NavalRules {
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
-    if (TerritoryRules.isClosedAt(state, playerId, target))
+    if (TerritoryRules.isClosedAt(state, playerId, target)) {
       return ActionResult.fail(state, ActionError.borderClosed);
-    if (!canLandOn(state, playerId, target))
+    }
+    if (!canLandOn(state, playerId, target)) {
       return ActionResult.fail(state, ActionError.occupied);
+    }
     if (unit.spec.dropRange <= 1 && runwayMissing(state, boat)) {
       return ActionResult.fail(state, ActionError.noRunway);
     }

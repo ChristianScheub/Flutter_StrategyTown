@@ -91,7 +91,9 @@ class CyberModule {
     final leader = v.researchRace[target]?.stage == 1 ||
         v.researchRace[target]?.running?.techId == ResearchRules.victoryTech;
     if ((!leader && !price.entries.every((e) => v.amount(e.key) - e.value >= (_reserve[e.key] ?? 0))) ||
-        !plan.canSpend(v, price, against: target)) return;
+        !plan.canSpend(v, price, against: target)) {
+      return;
+    }
     s.hack(target);
   }
 

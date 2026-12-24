@@ -74,9 +74,9 @@ void main() {
   group('what is held back', () {
     HubSettings settings = const HubSettings(mode: ControlMode.selective);
     final savings = Savings(settings: () => settings, targets: {
-      AutopilotArea.research: (_, __) => const SavingTarget('tech', {ResourceType.wood: 80, ResourceType.stone: 50}),
-      AutopilotArea.training: (_, __) => const SavingTarget('unit', {ResourceType.wood: 10}),
-      AutopilotArea.upgrades: (_, __) => null,
+      AutopilotArea.research: (_, _) => const SavingTarget('tech', {ResourceType.wood: 80, ResourceType.stone: 50}),
+      AutopilotArea.training: (_, _) => const SavingTarget('unit', {ResourceType.wood: 10}),
+      AutopilotArea.upgrades: (_, _) => null,
     });
     Map<ResourceType, int> held(AutopilotArea a) => savings.heldFrom(a, town(), me);
 
@@ -101,8 +101,8 @@ void main() {
     test('covers the reserve of the saving area, on top of what is held above it', () {
       settings = const HubSettings(mode: ControlMode.selective, saving: {AutopilotArea.research, AutopilotArea.architects});
       final withReserve = Savings(settings: () => settings, targets: {
-        AutopilotArea.research: (_, __) => const SavingTarget('tech', {ResourceType.iron: 10}),
-        AutopilotArea.architects: (_, __) => const SavingTarget('barracks', {ResourceType.iron: 40}, reserve: 40),
+        AutopilotArea.research: (_, _) => const SavingTarget('tech', {ResourceType.iron: 10}),
+        AutopilotArea.architects: (_, _) => const SavingTarget('barracks', {ResourceType.iron: 40}, reserve: 40),
       });
       final held = withReserve.heldFrom(AutopilotArea.training, town(), me)[ResourceType.iron]!;
       // What the architects can spend of exactly that store still pays for both.
@@ -134,7 +134,7 @@ void main() {
       final r = TrainingRunner(read: () => state, dispatch: (c) => executeCommand(state, c), schedule: (f) => f());
       r.add(cityId(state), UnitType.farmer, 1);
       expect(r.plan(state, me), hasLength(1));
-      r.held = (_, __) => everything;
+      r.held = (_, _) => everything;
       expect(r.plan(state, me), isEmpty);
     });
 
@@ -179,19 +179,19 @@ void main() {
       });
 
       test('by the autopilot waits and says that the money is saved up', () {
-        final r = runner()..held = (area, _, __) => area == AutopilotArea.workers ? everything : const {};
+        final r = runner()..held = (area, _, _) => area == AutopilotArea.workers ? everything : const {};
         r.setAutopilot(const WorkerAutopilot({UnitType.farmer: WorkerMode.build}));
         expect(farms(), 0);
         expect(r.savingTarget(state, me)?.cost, ResearchRules.buildCost(state, me, BuildingType.farm));
         expect(notices, contains(tr('savings:waits', args: {'name': 'Farmer', 'what': 'Farm', 'at': '(8, 11)'})));
-        r.held = (_, __, ___) => const {};
+        r.held = (_, _, _) => const {};
         state = state.copyWith(turn: state.turn + 1);
         r.startTurn(me);
         expect(farms(), 1);
       });
 
       test('by the player is never held back', () {
-        final r = runner()..held = (_, __, ___) => everything;
+        final r = runner()..held = (_, _, _) => everything;
         expect(r.setUnitMode('farmer', WorkerMode.build), isTrue);
         expect(farms(), 1);
       });

@@ -679,7 +679,6 @@ class DiplomacyModule {
     final need =
         ResourceType.values.where((t) => t != give).reduce((a, b) => (stock[a] ?? 0) <= (stock[b] ?? 0) ? a : b);
     final surplus = stock[give] ?? 0, short = stock[need] ?? 0;
-    final atWar = _warWith(me).isNotEmpty;
     final others = [
       for (final id in state.activePlayerIds)
         if (id != me && state.diplomacy.status(me, id) != DiplomaticStatus.war && !_traitor(id)) id,

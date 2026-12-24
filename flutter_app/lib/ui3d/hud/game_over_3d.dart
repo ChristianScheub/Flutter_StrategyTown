@@ -117,7 +117,7 @@ class GameOver3D extends StatefulWidget {
         barrierDismissible: false,
         transitionDuration: const Duration(milliseconds: 500),
         reverseTransitionDuration: const Duration(milliseconds: 250),
-        pageBuilder: (routeContext, _, __) => Theme(
+        pageBuilder: (routeContext, _, _) => Theme(
           data: HudStyle.theme(Theme.of(context)),
           child: GameOver3D(
             victory: victory,
@@ -133,7 +133,7 @@ class GameOver3D extends StatefulWidget {
             onStats: onStats == null ? null : () => onStats(routeContext),
           ),
         ),
-        transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
       ));
     } finally {
       _showing = false;

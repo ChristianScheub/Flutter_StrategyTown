@@ -8,20 +8,14 @@ import 'building_abilities.dart';
 /// Trains stationary missiles that launch from this tile.
 class MissileSilo extends Building implements UnitTrainer {
   MissileSilo({
-    required String id,
-    required Position position,
-    int level = 1,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.level,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.missileSilo,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory MissileSilo.create(Position position, {required String ownerID}) =>

@@ -37,8 +37,9 @@ void main() {
             // A positive-action guard in the same condition is safe.
             final withoutGuard =
                 line.replaceAll(RegExp(r'\b\w+\.actionsLeft\s*>\s*0'), '');
-            if (pool.hasMatch(withoutGuard))
+            if (pool.hasMatch(withoutGuard)) {
               offenders.add('${file.path}:${i + 1} $line');
+            }
           }
         }
       }

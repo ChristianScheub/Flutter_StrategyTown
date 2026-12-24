@@ -348,6 +348,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Widget? _heldMap;
   Object? _heldFor;
 
+  /// While rounds run on their own: what the held map was made for apart from the round, and the time it stands for
+  /// ([mapRedrawInRunsProvider]) while it has not passed.
+  Object? _heldView;
+  Timer? _heldTimer;
+
   /// Counts what was changed on this screen itself (see [setState]) or in what the map is made of beside the game.
   int _mapRevision = 0;
 
@@ -357,14 +362,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.setState(fn);
   }
 
-  /// The map. While rounds run on their own ("Run N rounds") it is drawn once per round: the very same widget stays until the
-  /// round turns, and none of its inputs is worked out in between. What the player does (a selection, a view switched, a jump)
+  /// The map. While rounds run on their own ("Run N rounds") it is drawn at most once per round, and at most once in the time
+  /// of [mapRedrawInRunsProvider]: the very same widget stays until then, and none of its inputs is worked out in between. What the player does (a selection, a view switched, a jump)
   /// makes it anew; so does the end of the run, a stop, a take-over and the end of the game.
   Widget _mapWhileRounds(GameState gameState, ResolvedSelection selection) {
     final run = ref.watch(modeRunnerProvider).running && !gameState.isGameOver;
-    final madeFor = (
+    final view = (
       ref.watch(gameGenerationProvider),
-      gameState.turn,
       gameState.currentPlayerId,
       gameState.cameraPosition,
       ref.watch(selectionProvider),
@@ -375,12 +379,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _mapRevision,
       GameHud3D.mapInsetsFor(context),
     );
+    final madeFor = (gameState.turn, view);
     final held = _heldMap;
-    final map = run && held != null && _heldFor == madeFor
-        ? held
-        : _mapOf(_gameMap(gameState, selection), gameState, selection);
+    final keep = run && held != null && (_heldFor == madeFor || _heldView == view && (_heldTimer?.isActive ?? false));
+    final map = keep ? held : _mapOf(_gameMap(gameState, selection), gameState, selection);
     _heldMap = map;
-    _heldFor = madeFor;
+    if (!keep) {
+      _heldFor = madeFor;
+      _heldView = view;
+      _heldTimer?.cancel();
+      final stands = ref.read(mapRedrawInRunsProvider);
+      // Nothing to do when it has passed: the next change of the round finds the timer over.
+      _heldTimer = run && stands > Duration.zero ? Timer(stands, () {}) : null;
+    }
     return MapStill(still: run, child: map);
   }
 
@@ -599,6 +610,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _autoSaveTimer?.cancel();
+    _heldTimer?.cancel();
     // Clean up: the provider only after this frame (it must not change while the tree is torn down),
     // and only if no newer game screen has taken it over.
     final holder = _mapControllerHolder, mine = _gameMapController;
@@ -899,7 +911,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           barrierLabel: context.t('gameScreen:skip'),
           barrierColor: Colors.transparent,
           transitionDuration: const Duration(milliseconds: 150),
-          pageBuilder: (dialogContext, _, __) =>
+          pageBuilder: (dialogContext, _, _) =>
               EraStamp(
                   moment: moment,
                   onDone: () {
@@ -1580,10 +1592,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         else if (_marchDraftRoute(gameState) case final route?)
           route
         else if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
-          if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) ??
-              ref.read(settlerAutopilotProvider).routeOf(gameState, unit)
-              case final route?)
-            route,
+          ?ref.read(autoHarvestProvider).travelRoute(gameState, unit) ??
+              ref.read(settlerAutopilotProvider).routeOf(gameState, unit),
       ],
       selectedUnitId: selection.selectedUnitId,
       selectedBuildingId: selection.selectedBuildingId,
@@ -1638,7 +1648,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final state = ref.read(gameStateProvider);
     if (unit == null || !unit.spec.nuclearBlast ||
         unit.ownerID != state.currentPlayerId ||
-        !CombatRules.canAttack(state, unit, target)) return false;
+        !CombatRules.canAttack(state, unit, target)) {
+      return false;
+    }
     _confirmNuclearLaunch(state, unit, target);
     return true;
   }
@@ -2094,7 +2106,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// "Make capital" for [city], once the player has confirmed it.
   Future<void> _moveCapital(GameState state, Building? city) async {
     if (city is! CityCenter) return;
-    if (!await CapitalConfirm.ask(_dialogContext, state, city)) return;
+    if (!await CapitalConfirm.ask(_dialogContext, state, city) || !mounted) return;
     final r = ref.read(gameControllerProvider).dispatch(MoveCapital(state.currentPlayerId, city.id));
     if (r.ok) _say(context.t('gameScreen:isYourCapital', args: {'name': CityArea.of(r.state).nameOf(city.id)}));
   }
@@ -2385,16 +2397,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(armyRemindersProvider);
     ref.watch(wallPlanProvider);
     // What the player picks for the map counts as a change of it, also while rounds run.
-    ref.listen(travelPickProvider, (_, __) => _mapRevision++);
-    ref.listen(planSitePickProvider, (_, __) => _mapRevision++);
-    ref.listen(buildSitePickProvider, (_, __) => _mapRevision++);
-    ref.listen(sendBuildDraftProvider, (_, __) => _mapRevision++);
-    ref.listen(autoHarvestProvider, (_, __) => _mapRevision++);
-    ref.listen(wallPlanProvider, (_, __) => _mapRevision++);
+    ref.listen(travelPickProvider, (_, _) => _mapRevision++);
+    ref.listen(planSitePickProvider, (_, _) => _mapRevision++);
+    ref.listen(buildSitePickProvider, (_, _) => _mapRevision++);
+    ref.listen(sendBuildDraftProvider, (_, _) => _mapRevision++);
+    ref.listen(autoHarvestProvider, (_, _) => _mapRevision++);
+    ref.listen(wallPlanProvider, (_, _) => _mapRevision++);
 
     // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
     // states of the start, so the screen reads the finished game.)
-    ref.listen<int>(gameGenerationProvider, (_, __) => _onNewGame(ref.read(gameStateProvider)));
+    ref.listen<int>(gameGenerationProvider, (_, _) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (previous, next) {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) _showGameOverSoon();
       _trackExplored(previous, next);

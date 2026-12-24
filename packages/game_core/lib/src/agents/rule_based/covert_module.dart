@@ -61,8 +61,9 @@ class CovertModule {
     };
     if (skill.wantsDetectors &&
         seen &&
-        (line.contains(techId) || detectors.contains(techId)))
+        (line.contains(techId) || detectors.contains(techId))) {
       return wishSighted;
+    }
     if (skill.crossesCovertly && line.contains(techId)) return wishPlanned;
     return wishNone;
   }
@@ -79,19 +80,22 @@ class CovertModule {
     if (!combatOnly && plan.profile.arsenal.spies) _spy(v);
     for (final u in v.myUnits.toList()) {
       if (u.type == UnitType.spy) continue;
-      if (u.spec.stealth == null || !u.canAct || s.state.isEmbarked(u.id))
+      if (u.spec.stealth == null || !u.canAct || s.state.isEmbarked(u.id)) {
         continue;
+      }
       final live = GameState.unitById(s.real.units, u.id);
       if (live == null || !live.canAct) continue;
       if (live.type == UnitType.specialForces && _sabotage(v, live)) continue;
       if (TerritoryRules.isClosedAt(s.real, s.playerId, live.position)) {
         if (StealthRules.isExposed(s.real, live) ||
-            plan.phase != AiPhase.attack)
+            plan.phase != AiPhase.attack) {
           _leave(live);
+        }
         continue;
       }
-      if (plan.phase == AiPhase.attack && plan.targetOwner != null)
+      if (plan.phase == AiPhase.attack && plan.targetOwner != null) {
         _approach(live);
+      }
     }
   }
 
@@ -180,8 +184,9 @@ class CovertModule {
       final live = GameState.unitById(s.real.units, squad.id);
       if (live == null || !live.canAct) return false;
       if (CombatRules.canAttack(s.real, live, building.position) &&
-          s.attack(live.id, building.position))
+          s.attack(live.id, building.position)) {
         return true;
+      }
 
       // Keep one action for the sabotage itself.  The attack tile is selected
       // from the actual covert reach, so a closer city cannot steal this turn
@@ -272,8 +277,9 @@ class CovertModule {
     var bestDistance = 1 << 30;
     for (final city in cities) {
       for (final e in reach.entries) {
-        if (u.isAir && (AirRules.fuelSlack(s.state, u, e.key) ?? -1) < 0)
+        if (u.isAir && (AirRules.fuelSlack(s.state, u, e.key) ?? -1) < 0) {
           continue;
+        }
         final d = e.key.manhattanDistance(city.position);
         if (d < bestDistance ||
             (d == bestDistance && best != null && _before(e.key, best))) {
@@ -287,8 +293,9 @@ class CovertModule {
     if (route == null) return;
     // In the attack phase the unit goes whatever is seen; the risk is read for the record of the decision only.
     if (plan.phase != AiPhase.attack &&
-        StealthRules.detectionRisk(s.state, u, route) > 0)
+        StealthRules.detectionRisk(s.state, u, route) > 0) {
       return;
+    }
     s.move(u.id, best, covert: true);
   }
 

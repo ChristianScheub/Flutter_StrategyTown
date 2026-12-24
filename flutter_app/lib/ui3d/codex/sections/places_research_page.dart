@@ -124,15 +124,15 @@ class ResearchPage extends StatelessWidget {
         status: status,
         text: entry.text,
       ),
-      main: [if (needs != null) needs, if (leads != null) leads],
-      side: [cost, if (unlocks != null) unlocks, if (keyTech != null) keyTech],
+      main: [?needs, ?leads],
+      side: [cost, ?unlocks, ?keyTech],
       // On a phone the price and what it brings come first.
       narrow: [
         cost,
-        if (unlocks != null) unlocks,
-        if (needs != null) needs,
-        if (leads != null) leads,
-        if (keyTech != null) keyTech,
+        ?unlocks,
+        ?needs,
+        ?leads,
+        ?keyTech,
       ],
     );
   }
