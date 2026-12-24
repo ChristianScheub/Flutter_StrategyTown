@@ -119,7 +119,7 @@ void main() {
     expect(identical(hunt(s, AiMemory()), s), isTrue);
   });
 
-  test('a player that plays to win asks research for the whole way to a transport boat', () {
+  test('a player that plays to win asks research for the steps to a transport boat', () {
     final s = world().copyWith(research: {me: PlayerResearch(completed: const {'tools'})});
     Set<String> asked(AiDifficulty level) {
       final mem = AiMemory();
