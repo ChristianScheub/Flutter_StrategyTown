@@ -230,6 +230,8 @@ Stars: the first is for winning; the two named ones are extras. "AI x/y" means l
 Story: a wandering clan settles in the valley of the Aar, learns to feed itself, survives its first raid, grows up and
 meets its rival, the house of Varn.
 
+Round limits in these tables are the first draft; the missions now allow about twice as long (the code counts).
+
 | # | Title | Teaches | Start | Opponents | Goals by stage | Defeat | Extra stars |
 |---|---|---|---|---|---|---|---|
 | 1 | The First Houses | found, end turn, workers | one settler, green valley | none | city; farm and lumber camp | none | by round 10; harvest at least once |
@@ -253,7 +255,7 @@ Briefing and first hint (the full texts live in `translations.json`):
 | 4 | "Old Marshal Ida: pikemen stop riders, riders run down archers, archers thin out pikemen." | Look at the enemy before you choose. |
 | 5 | "What is not written is lost," says the scribe Oren. | Research with the flask button; without a library it is forgotten. |
 | 6 | "The robbers have a house. Take it." | Only a ram or a long siege opens a wall quickly. |
-| 7 | "Three banners, one of them yours. Words first." | Gifts and trade calm a neighbour. |
+| 7 | "Three banners, one of them yours. Words first." | Open Diplomacy: offer an alliance and peace, and look at their offers. |
 | 8 | "Beyond the water the old tales speak of a house full of knowledge." | A harbour needs sawmilling and seafaring. |
 | 9 | "Your cousin ruled. Now clean up." | Rounds 1 to 3: the Autopilot takes over routine. Then: feed before you build. |
 | 10 | "Varn says the valley is his. Ida says otherwise." | Choose your own way; all of it is yours now. |
@@ -301,7 +303,8 @@ siege engineering) and close everything later.
 ### 6.3a Missions after the redesign (supersedes the Caesar rows of the mission tables)
 
 Every map is its own drawing (rivers with fords, ridges, coves, a plateau) and every Caesar mission has its own task.
-Missions with a fixed army lock all training (`noRecruits`). New in the engine: the condition `Lasting` (holds N rounds
+Training and building are never locked (only what comes after antiquity, `antiquity`): the player may
+buy their way through. New in the engine: the condition `Lasting` (holds N rounds
 in a row, counter in the mission state and on the mission panel), `Spawn` on the nearest free tile of the unit's
 domain, and the assault script taking the next target when the nearest has no way to it.
 
@@ -754,7 +757,10 @@ Learned from playing and reviewing the first two chapters. Go through it for eve
 - A small twist or decision (ambush, ally changing sides, second front).
 
 **No shortcuts, no traps**
-- Training is instant: where the army is the point, lock recruiting.
+- Do not lock training, research or buildings to force a solution: the player may buy their way through. Plan the
+  enemy strength with that in mind.
+- Without a city nobody can bring food in: the start stock must feed the army to the round limit.
+- Round limits are generous: they end a stalled game, they do not push a careful player. Speed is what stars are for.
 - "Get back" goals also require that nobody is left behind.
 - A briefing that promises pressure has it: a player who only waits loses before the round limit.
 - Every bonus star can really be earned (goals are checked after every command).

@@ -31,7 +31,7 @@ final acrossTheWater = mission(
     defeat: [
       AllOf([Not(Units(types: {UnitType.settler})), Not(Buildings(BuildingType.cityCenter))]),
     ],
-    roundLimit: 60,
+    roundLimit: 120,
     stars: [Goal('ships', LostAtMost(0, units: {UnitType.galley})), Goal('fast', ByRound(30))],
     hints: [Hint('boat', Not(Units(types: {UnitType.galley})))],
   ),
