@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/services/storage/file_save_store.dart';
 import 'package:flutter_city_frontend/services/storage/move_saves.dart';
 import 'package:flutter_city_frontend/services/storage/save_store.dart';
 import 'package:flutter_city_frontend/services/storage/save_store_open_io.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _list = '{"key":"game_save_1","name":"Quick Save"}';
@@ -60,6 +62,16 @@ void main() {
     // Asked again once the folder is there.
     final store = await open();
     expect(await store.readList('game_save_list'), [_list]);
+  });
+
+  test('an autosave that finds no folder says it failed and throws nothing', () async {
+    await open();
+    resetSaveStore();
+    supportFolder = () async => throw const FileSystemException('no folder');
+    final pinned = SaveStore.pinned;
+    SaveStore.pinned = null;
+    addTearDown(() => SaveStore.pinned = pinned);
+    expect(await SaveGameService.autoSave(GameState.initial()), isFalse);
   });
 
   test('leftovers that cannot be moved do not hide the files', () async {
