@@ -13,6 +13,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-appl
 main{max-width:1100px;margin:0 auto;padding:20px 14px 60px}
 h1{font-size:25px;line-height:1.2;margin:0 0 6px}h2{font-size:19px;margin:30px 0 10px}h3{font-size:16px;margin:0 0 4px}
 p{margin:6px 0}.muted{color:var(--muted)}
+#more{grid-template-columns:repeat(4,minmax(0,1fr))}
 .cards,.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
 .card.pick,.rec{border:2px solid var(--gold);background:var(--tint)}
@@ -32,6 +33,7 @@ table{width:100%;border-collapse:collapse;background:var(--card);border-radius:1
 dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}dialog img{display:block;max-height:94vh;max-width:94vw;border-radius:12px}dialog::backdrop{background:#000c}
 @media (max-width:700px){
  .cards{grid-template-columns:1fr}
+ #more{grid-template-columns:none}
  .row{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:74%;overflow-x:auto;scroll-snap-type:x mandatory}
  .row>*{scroll-snap-align:start}
  body.only-a .row,body.only-b .row,body.only-c .row{grid-auto-columns:100%}
@@ -57,10 +59,17 @@ dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}
 <p class="muted">Auf dem Handy eine Zeile zur Seite wischen. Bild antippen zum Vergrößern.</p>
 <div id="steps"></div>
 
+<h2>A: weitere Fälle</h2>
+<p class="muted">Nach der UX-Prüfung ergänzt, nur für den empfohlenen Flow.</p>
+<div class="row" id="more"></div>
+
 <h2>Regeln, die für alle drei gelten</h2>
 <ul>
 <li>Ein Auftrag ist ein Gebäude (ein Feld) oder eine Mauergruppe (mehrere Felder, ein Eintrag mit Fortschritt).</li>
 <li>Geld fehlt: Der Architekt wartet an diesem Auftrag. Forschung fehlt oder das Feld ist belegt: Der nächste Auftrag kommt zuerst.</li>
+<li>Eine Schlange ist ein Befehl von dir wie „Send to…“: Sie startet sofort, läuft auch im Modus „Manual“, und „Stop all“ pausiert sie sichtbar. Heute pausiert „Stop all“ den Mauerplan nicht.</li>
+<li>Für den nächsten Auftrag wird Geld zurückgelegt, die Autopilot-Bereiche geben es nicht aus. Heute tut der Mauerplan das nicht.</li>
+<li>Die Stadt-Automatik sieht Felder und Baulimits der Schlangen als vergeben.</li>
 <li>Kasernen baut nur ein Commander. Sie sind nicht wählbar.</li>
 <li>Die Warteschlange wird mit dem Spielstand gespeichert. Der heutige Mauerplan wird es, soweit im Code zu sehen, nicht.</li>
 <li>Die Stadtvorlagen (PR 639) passen später als „eine Vorlage fügt mehrere Aufträge auf einmal ein“.</li>
@@ -76,7 +85,7 @@ dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}
 <script>
 const F = {
  a:{n:"A · Liste beim Architekten", d:"„Build queue“ am Architekten: Gebäude und Mauern als eine sortierbare Liste.",
-    pro:"Genau dein Wunsch und am nächsten an Mauerplaner und „Send to…“, also der kleinste Umbau. Gut mit dem Daumen zu bedienen.",
+    pro:"Genau dein Wunsch und am nächsten an Mauerplaner und „Send to…“, also der kleinste Umbau. Gut mit dem Daumen zu bedienen, auch bei großer Schrift.",
     con:"Neben dem Stadt-Bauplan gibt es eine zweite Liste, die man auseinanderhalten muss. Die Liste verdeckt einen großen Teil der Karte."},
  b:{n:"B · Blaupause auf der Karte", d:"Eigener Kartenmodus mit Pinseln; die Reihenfolge ist eine Leiste nummerierter Kacheln.",
     pro:"Das „wo“ steht im Mittelpunkt und viel Karte bleibt sichtbar. Mauern zeichnen und Gebäude setzen fühlen sich gleich an.",
@@ -92,20 +101,21 @@ const REL = [["","A","B","C"],
  ["Mauerplaner","unverändert, liefert einen Eintrag","wird zum Mauer-Pinsel","liefert eine Planzeile, plus Wahl des Erbauers"]];
 const STEPS = [
  ["Einstieg", ["a1-entry","Knopf ersetzt „Plan walls“."], ["b1-entry","Knopf öffnet den Kartenmodus."], ["c1-entry","Knopf öffnet den Plan, gefiltert."]],
- ["Noch leer", ["a2-empty","Zwei Wege: Gebäude oder Mauern."], ["b2-mode","Pinsel unten, Reihenfolge darüber."], ["c2-plan-empty","„Anyone“-Zeilen bleiben sichtbar."]],
- ["Gebäude wählen", ["a3-pick-building","Kacheln wie bei „Send to…“, mit Kosten."], [null,"Entfällt: Die Pinsel aus Schritt 2 sind die Auswahl."], ["c3-add","Katalog mit Sperrgründen."]],
- ["Platz auf der Karte", ["a4-place","Grüne Felder; oder „Pick for me“."], ["b3-stamp","Antippen setzt Schritt 1."], ["c4-place","Wie die heutige Platzwahl im Plan."]],
+ ["Noch leer", ["a2-empty","Gebäude oder Mauern; läuft sofort."], ["b2-mode","Pinsel unten, Reihenfolge darüber."], ["c2-plan-empty","„Anyone“-Zeilen bleiben sichtbar."]],
+ ["Gebäude wählen", ["a3-pick-building","Liste mit Kosten und Sperrgrund."], [null,"Entfällt: Die Pinsel aus Schritt 2 sind die Auswahl."], ["c3-add","Katalog mit Sperrgründen."]],
+ ["Platz auf der Karte", ["a4-place","Jeder Tipp reiht eines ein, bis „Done“."], ["b3-stamp","Antippen setzt Schritt 1."], ["c4-place","Wie die heutige Platzwahl im Plan."]],
  ["Mauern", ["a5-walls","Der Mauerplaner, „Add to queue“."], ["b4-walls","Mit dem Finger zeichnen; auch Ring und Tor."], ["c5-walls","Mauerplaner mit Wahl des Erbauers."]],
- ["Ordnen, entfernen, Kosten", ["a6-queue","Ziehgriff; Summe und was sofort bezahlbar ist."], ["b5-edit","Schritt antippen: früher, versetzen, entfernen."], ["c6-plan","Pfeile, Ort, Papierkorb, Erbauer."]],
- ["Läuft", ["a7-running","Fortschritt am Architekten, Pause, Skip."], ["b6-running","Leiste mit Häkchen und Fortschritt."], ["c7-running","Sein Ausschnitt aus dem Plan."]],
+ ["Ordnen, entfernen, Kosten", ["a6-queue","Zeile antippen: Feld, früher, später, entfernen."], ["b5-edit","Schritt antippen: früher, versetzen, entfernen."], ["c6-plan","Pfeile, Ort, Papierkorb, Erbauer."]],
+ ["Läuft", ["a7-running","Fortschritt am Architekten, Pause, Do later."], ["b6-running","Leiste mit Häkchen und Fortschritt."], ["c7-running","Sein Ausschnitt aus dem Plan."]],
  ["Wartet: Geld, Forschung, Platz", ["a8-waiting","Grund je Zeile, Abhilfe direkt dabei."], ["b7-waiting","Zeichen auf den Kacheln, Text darunter."], ["c8-waiting","Status je Planzeile."]],
- ["Architekt stirbt", ["a9-architect-dies","Verwaiste Schlange: übergeben, verschieben, verwerfen."], ["b8-architect-dies","Blaupause bleibt grau auf der Karte."], ["c9-architect-dies","Zeilen fallen an „Anyone“."]],
- ["Mehrere Architekten", ["a10-two-architects","Ein Reiter je Architekt, Mauern teilen."], ["b9-two-architects","Farbe je Architekt, Übergeben per Knopf."], ["c10-two-architects","Ansicht „All“, Erbauer je Zeile."]]];
+ ["Architekt stirbt", ["a9-architect-dies","Verwaiste Schlange: übergeben, behalten, verwerfen."], ["b8-architect-dies","Blaupause bleibt grau auf der Karte."], ["c9-architect-dies","Zeilen fallen an „Anyone“."]],
+ ["Mehrere Architekten", ["a10-two-architects","Ein Reiter und eine Nummer je Architekt."], ["b9-two-architects","Farbe je Architekt, Übergeben per Knopf."], ["c10-two-architects","Ansicht „All“, Erbauer je Zeile."]]];
 const Q = [
+ "Soll für den nächsten Schlangen-Auftrag Geld vor den Autopilot-Bereichen zurückgelegt werden (Vorschlag: ja)?",
+ "Soll „Stop all“ die Schlangen mit anhalten (Vorschlag: ja)?",
  "Soll der Architekt bei Geldmangel warten (Vorschlag) oder einen billigeren Auftrag vorziehen?",
  "Darf man noch nicht Erforschtes und noch nicht Bebaubares vormerken (Vorschlag: ja)?",
  "Wenn ein Architekt stirbt: nachfragen (A, B) oder still an die Automatik geben (C)?",
- "Soll eine Schlange auch laufen, wenn die Architekten-Automatik aus ist (Vorschlag: ja)?",
  "Sollen Architekten im Spiel unterscheidbar werden (Nummer oder Name plus Farbe)? Heute heißen alle „Architect“.",
  "Soll der Damm-Plan (gleiches Werkzeug wie Mauern) in dieselbe Schlange (Vorschlag: ja)?"];
 const $=id=>document.getElementById(id);
@@ -117,6 +127,7 @@ $("rec").innerHTML=REC;
 $("rel").innerHTML=REL.map((r,i)=>"<tr>"+r.map((c,j)=>i===0||j===0?`<th>${c}</th>`:`<td>${c}</td>`).join("")+"</tr>").join("");
 $("q").innerHTML=Q.map(x=>`<li>${x}</li>`).join("");
 $("steps").innerHTML=STEPS.map(([t,...c],i)=>`<h3 style="margin:18px 0 8px">${i+1}. ${t}</h3><div class="row">${c.map(([img,cap],j)=>fig("abc"[j],img,cap,t)).join("")}</div>`).join("");
+$("more").innerHTML=[["a7b-interrupt","Sofortbau bei laufender Schlange: Rückfrage."],["a7c-stopped","„Stop all“ pausiert sichtbar."],["a9b-orphan-later","Später entscheiden: „Needs you“ und graue Felder."],["a9c-no-second","Kein zweiter Architekt."],["a11-city-plan","Im Stadt-Bauplan nur lesend sichtbar."],["a12-narrow-queue","360×740, Schrift 1,3: Liste."],["a13-narrow-waiting","360×740, Schrift 1,3: Warten."],["a14-narrow-orphaned","360×740, Schrift 1,3: verwaist."]].map(([i,c])=>`<figure><img loading="lazy" src="${i}.png" alt="Flow A"><figcaption>${c}</figcaption></figure>`).join("");
 $("now").innerHTML=[["now-1-architect","Am Architekten: „Send to…“ und „Plan walls“."],["now-2-wallplanner","Der Mauerplaner."],["now-4-city-plan","Der Bauplan je Stadt."]].map(([i,c])=>`<figure><img loading="lazy" src="${i}.png" alt="Ist-Zustand"><figcaption>${c}</figcaption></figure>`).join("");
 const views=[["all","Nebeneinander"],["a","Nur A"],["b","Nur B"],["c","Nur C"]];
 $("nav").innerHTML=views.map(([k,l])=>`<button data-v="${k}" aria-pressed="${k==="all"}">${l}</button>`).join("");

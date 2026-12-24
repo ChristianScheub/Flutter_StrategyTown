@@ -16,15 +16,19 @@ Mock-Widgets (`mock/`). Texte im Spiel bleiben Englisch.
 - Kaserne baut nur ein Commander: nicht wählbar (ausgegraut mit Begründung).
 - Noch nicht Erforschtes darf vorgemerkt werden.
 - Die Warteschlange gehört in den Spielstand.
+- Sie ist ein Spielerbefehl: startet sofort, läuft in „Manual“, „Stop all“ pausiert sie sichtbar.
+- Für den nächsten Auftrag wird Geld zurückgelegt; die Autopilot-Bereiche geben es nicht aus.
+- Die Stadt-Automatik sieht Felder und Limits der Schlangen als vergeben.
 
-## A – „Build queue“: Liste beim Architekten (`a1`–`a10`)
+## A – „Build queue“: Liste beim Architekten (`a1`–`a14`, empfohlen)
 
-Knopf am Architekten → Liste → „+ Building“ (Kacheln wie bei Send to…, dann Feld antippen) oder „+ Walls“
+Knopf am Architekten → Liste → „+ Building“ (Liste mit Preis und Grund, dann Feld für Feld antippen) oder „+ Walls“
 (heutiger Mauerplaner, unverändert, liefert einen Eintrag). Reihenfolge per Ziehgriff.
 
-- Stadt-Bauplan: **daneben**. Er bleibt die Automatik; ein Architekt mit Schlange nimmt keine Stadtaufträge.
+- Stadt-Bauplan: **daneben**. Er bleibt die Automatik und zeigt die Schlangen nur lesend; ein Architekt mit Schlange nimmt keine Stadtaufträge.
 - Automatik: überspringt Architekten mit Schlange, gilt sonst wie heute.
-- Send to…: bleibt; läuft eine Schlange, wird gefragt „erst das, dann weiter“.
+- Send to…: bleibt; läuft eine Schlange, wird bei Send to… und bei den Sofort-Bauknöpfen gefragt „erst das, dann weiter“.
+- Architekt stirbt: übergeben, für einen neuen behalten oder verwerfen; bis dahin „Needs you“ und graue Felder.
 - Mauerplaner: wird Teil der Schlange (recycelt).
 
 ## B – „Blueprint“: auf der Karte zeichnen (`b1`–`b9`)

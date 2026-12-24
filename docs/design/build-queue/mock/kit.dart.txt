@@ -121,12 +121,13 @@ TextStyle txt(double size, {Color color = HudStyle.text, FontWeight w = FontWeig
     TextStyle(fontSize: size, color: color, fontWeight: w, height: h, decoration: TextDecoration.none);
 
 /// The panel at the bottom, in place of the action panel.
-Widget sheet({required String title, IconData icon = Icons.architecture, String? sub, required List<Widget> children, double bottom = 80, Widget? trailing}) =>
+Widget sheet({required String title, IconData icon = Icons.architecture, String? sub, required List<Widget> children, double bottom = 80, Widget? trailing, List<Widget> footer = const []}) =>
     Positioned(
       left: 8,
       right: 8,
       bottom: bottom,
-      child: Container(
+      child: Builder(builder: (context) => Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - bottom - 150),
         decoration: HudStyle.box(color: HudStyle.panelSolid),
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -143,25 +144,26 @@ Widget sheet({required String title, IconData icon = Icons.architecture, String?
             const SizedBox(width: 36, height: 40, child: Icon(Icons.close, color: HudStyle.text)),
           ]),
           const SizedBox(height: 8),
-          ...children,
+          Flexible(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children))),
+          if (footer.isNotEmpty) ...[const SizedBox(height: 8), ...footer],
         ]),
-      ),
+      )),
     );
 
 Widget gap([double h = 8]) => SizedBox(height: h, width: h);
 
 Widget btn(String label, {bool primary = false, IconData? icon, bool on = true, Color? color, double h = 46, double fs = 14.5}) => Container(
-      height: h,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      constraints: BoxConstraints(minHeight: h),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: ShapeDecoration(
           color: primary ? (on ? HudStyle.gold : const Color(0x22FFFFFF)) : const Color(0x14FFFFFF),
           shape: StadiumBorder(side: BorderSide(color: primary ? Colors.transparent : (color ?? HudStyle.rim)))),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
         if (icon != null) ...[Icon(icon, size: 18, color: primary ? const Color(0xFF241A08) : (color ?? HudStyle.gold)), const SizedBox(width: 6)],
         Flexible(
             child: Text(label,
-                maxLines: 1,
+                maxLines: 2,
+                textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: txt(fs, w: FontWeight.w700, color: primary ? (on ? const Color(0xFF241A08) : HudStyle.muted) : (color ?? HudStyle.text)))),
       ]),
@@ -221,9 +223,9 @@ Widget qrow(String n, BuildingType type, String title, String status,
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(14, w: FontWeight.w700)),
-              Row(children: [
-                Flexible(child: Text(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(11.5, color: statusColor))),
-                if (costs != null) ...[const SizedBox(width: 8), costs],
+              Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(status, style: txt(11.5, color: statusColor)),
+                if (costs != null) costs,
               ]),
             ])),
             if (remove) const SizedBox(width: 40, height: 40, child: Icon(Icons.delete_outline, size: 20, color: HudStyle.muted)),
