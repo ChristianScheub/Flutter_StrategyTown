@@ -9,7 +9,7 @@ Stand: Dezember 2026. Googles Regeln ändern sich: vor dem Veröffentlichen die 
 | Paketname | `de.scheub.strategytown` |
 | Preis | 0,99 € (Bezahl-App, kein In-App-Kauf) |
 | Werbung | keine („Enthält Werbung“: **Nein**) |
-| Datenschutzerklärung (URL) | `https://christianscheub.github.io/flutter_strategytown/privacy.html` |
+| Datenschutzerklärung (URL) | `https://christianscheub.github.io/Flutter_StrategyTown/privacy.html` |
 
 Die Seite liegt in `flutter_app/web/privacy.html` und wird vom Pages-Deploy (`deploy-pages.yml`) mit ausgeliefert, also
 erst nach dem Merge auf `main`. Vor dem Eintragen einmal ohne Anmeldung im Browser öffnen. Dieselben Angaben stehen in
