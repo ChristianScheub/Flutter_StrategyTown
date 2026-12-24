@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart' show EdgeInsets;
 import 'package:flutter_city_frontend/ui_scene/camera/camera_handover.dart';
 import 'package:flutter_city_frontend/ui_scene/camera/map_camera.dart';
+import 'package:flutter_city_frontend/ui_scene/camera/view_geometry.dart';
 import 'package:flutter_city_frontend/widgets/map_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -19,8 +20,8 @@ void main() {
     final cam = _camera();
     final link = CameraHandover(controller, cam);
     expect(link.owns, isTrue);
-    controller.setZoom!(2);
-    expect(cam.zoom, 2);
+    controller.setZoom!(1);
+    expect(cam.zoom, closeTo(ViewGeometry.zoomForController(1, 800), 1e-9));
     controller.setZoom!(9);
     expect(cam.zoom, lessThan(9), reason: 'clamped by the camera');
     // Right after the link is made a jump is a jump (hand-over from the other map).
@@ -40,7 +41,7 @@ void main() {
 
   test('releasing hands the place and zoom to the map that took over', () {
     final controller = GameMapController();
-    final cam = _camera()..setZoom(1.5);
+    final cam = _camera()..setControllerZoom(1.5);
     final link = CameraHandover(controller, cam);
     Position? jumped;
     double? zoomed;
@@ -49,14 +50,20 @@ void main() {
     controller.setZoom = (z) => zoomed = z;
     link.release(later: (f) => f());
     expect(jumped, const Position(x: 3, y: 4));
-    expect(zoomed, 1.5);
+    expect(zoomed, closeTo(1.5, 1e-9));
     // Its callbacks stay.
     expect(controller.jumpToPosition, isNotNull);
   });
 
-  test('the zoom scale of the controller is clamped to its range', () {
-    expect(CameraHandover.toControllerZoom(3.6), 2.5);
-    expect(CameraHandover.toControllerZoom(0.45), 0.45);
-    expect(CameraHandover.fromControllerZoom(1), 1);
+  test('a view left before the other map was there is taken over', () {
+    final controller = GameMapController();
+    CameraHandover(controller, _camera()..setControllerZoom(0.8)).release(later: (f) => f());
+    // The next map has no size yet: the zoom waits for it.
+    final cam = SceneMapCamera();
+    CameraHandover(controller, cam);
+    cam.setView(const Size(400, 800), EdgeInsets.zero);
+    expect(cam.centerTile, const Position(x: 3, y: 4));
+    expect(cam.controllerZoom, closeTo(0.8, 1e-9));
+    expect(controller.leftView, isNull);
   });
 }

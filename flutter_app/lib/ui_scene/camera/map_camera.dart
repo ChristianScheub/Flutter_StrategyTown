@@ -62,7 +62,26 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
     final moved = _size != Size.zero;
     _size = size;
     _insets = insets;
+    final wanted = _wantedControllerZoom;
+    if (wanted != null && hasView) {
+      _wantedControllerZoom = null;
+      _zoom = ViewGeometry.clampZoom(ViewGeometry.zoomForController(wanted, size.height));
+    }
     if (moved) notifyListeners();
+  }
+
+  double? _wantedControllerZoom;
+
+  /// The zoom as the controller counts it (see [ViewGeometry.zoomForController]).
+  double get controllerZoom => hasView ? ViewGeometry.controllerZoomFor(_zoom, _size.height) : _wantedControllerZoom ?? _zoom;
+
+  /// Sets the controller's zoom; before the view has a size it is kept until it has one.
+  void setControllerZoom(double zoom) {
+    if (hasView) {
+      setZoom(ViewGeometry.zoomForController(zoom, _size.height));
+    } else {
+      _wantedControllerZoom = zoom;
+    }
   }
 
   Size get viewSize => _size;
