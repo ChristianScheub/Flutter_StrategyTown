@@ -55,16 +55,24 @@ class WaterChunkJob {
   /// Tiles along one side of a cell of [waterCells].
   static const int cellTiles = 4;
 
-  /// Radius of the circle around a cell of [waterCells] that covers it.
-  static const double cellRadius = cellTiles * 0.7072;
+  /// Radius of the circle around a cell of [waterCells] that covers it, and half a tile more: the ground of a far chunk
+  /// is coarser than the water and may show the shore that far beyond its quad.
+  static const double cellRadius = cellTiles * 0.7072 + 0.5;
 
-  /// The middles (world x, z) of the cells of [cellTiles] x [cellTiles] tiles that have water; valid when [isDone].
+  /// From this depth on water may be seen. The mesh also lies under low land (down to [landCutoff]), flat and hidden:
+  /// the swell is damped to nothing where there is no depth.
+  static const double seenDepth = -0.05;
+
+  /// The middles (world x, z) of the cells of [cellTiles] x [cellTiles] tiles where water may be seen; valid when
+  /// [isDone].
   List<(double, double)> get waterCells {
     const cellQuads = cellTiles * waterSubdivisions, perSide = waterQuads ~/ cellQuads;
     final wet = <int>{};
     // The first index of a triangle is a corner of its quad.
     for (var t = 0; t < indices.length; t += 6) {
+      // a, c, b, b, c, d (see [_buildIndices]).
       final a = indices[t];
+      if ([a, indices[t + 1], indices[t + 2], indices[t + 5]].every((v) => _depth[v] < seenDepth)) continue;
       wet.add((a ~/ waterSide) ~/ cellQuads * perSide + (a % waterSide) ~/ cellQuads);
     }
     return [

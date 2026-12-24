@@ -149,9 +149,9 @@ void main() {
     });
   });
 
-  test('the cells of a water mesh cover its water and nothing else', () {
+  test('the cells of a water mesh cover the water that may be seen, not the mesh hidden under low land', () {
     final map = TileMap(seed: 7);
-    var cells = 0;
+    var cells = 0, hidden = 0;
     for (var cz = -3; cz <= 3; cz++) {
       for (var cx = -3; cx <= 3; cx++) {
         final job = WaterChunkJob(map, ChunkKey(cx, cz));
@@ -160,13 +160,18 @@ void main() {
         }
         final found = job.waterCells;
         cells += found.length;
-        expect(found.isEmpty, !job.hasWater);
+        if (job.hasWater && found.isEmpty) hidden++;
+        var seen = false;
         for (final v in job.indices) {
+          if (job.colors[v * 4] < 0) continue;
+          seen = true;
           final x = job.positions[v * 3], z = job.positions[v * 3 + 2];
           expect(found.any((c) => (c.$1 - x).abs() <= 2 && (c.$2 - z).abs() <= 2), isTrue);
         }
+        if (seen) expect(found, isNotEmpty);
       }
     }
     expect(cells, greaterThan(0));
+    expect(hidden, greaterThan(0), reason: 'a chunk of low land has a mesh but no water to be seen');
   });
 }
