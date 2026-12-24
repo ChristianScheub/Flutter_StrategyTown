@@ -507,6 +507,7 @@ void main() {
 
     testWidgets('a sheet opened from a chip starts at its top', (tester) async {
       await open(tester, third(), size: const Size(844, 390));
+      await tapKey(tester, 'branchHead-${tech('engineering').branch.name}');
       await tapCard(tester, 'engineering');
       final chip = find.descendant(of: find.byKey(const ValueKey('techSheet')), matching: find.byWidgetPredicate((w) => w.key.toString().contains('need-')));
       await tap(tester, chip.last);
