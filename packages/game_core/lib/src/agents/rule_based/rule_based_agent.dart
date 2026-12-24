@@ -156,7 +156,11 @@ class RuleBasedAgent implements PlayerAgent {
     if (combat == null) timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());
     // A right of passage that ends soon: the units leave the land of the partner (again at the end of the turn).
     PassageExit.leave(session);
-    final plan = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
+    final decided = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
+    // "AI defends" of the Combat AI: the same reading of the game, but no campaign.
+    final plan = combat != null && combat.defendOnly
+        ? decided.defendingOnly(threatened: AiView(session.state, session.playerId).homeThreats(7).isNotEmpty)
+        : decided;
     // All training, construction and building upgrades pass through the session,
     // including the modules which normally decide using only a food floor.
     if (combat == null && AiPlan.agiReserve(AiView(session.state, session.playerId), effective).isNotEmpty) {
@@ -229,7 +233,7 @@ class RuleBasedAgent implements PlayerAgent {
     if (combat == null) timed('training', () => TrainingModule(session, plan, _memory).run());
     if (combat == null) timed('expansion', () => ExpansionModule(session, _memory).run());
     if (combat == null) timed('economy', () => EconomyModule(session, _memory, plan).run());
-    final siege = plan.gathers && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
+    final siege = plan.gathers && !plan.defendOnly && AiExperiment.on('siegeTower') ? SiegeModule(session, _memory, plan) : null;
     siege?.claim();
     // With fog of war and no enemy city known: someone goes to look (before
     // the army, which then leaves the scout alone).

@@ -165,9 +165,10 @@ class CovertModule {
         view.visibleEnemyBuildings
             .where(
               (building) =>
-                  building.type == BuildingType.defensiveTower ||
-                  building.type == BuildingType.flakTower ||
-                  building.type == BuildingType.dataCentre,
+                  (building.type == BuildingType.defensiveTower ||
+                      building.type == BuildingType.flakTower ||
+                      building.type == BuildingType.dataCentre) &&
+                  plan.mayTarget(s.state, s.playerId, building.position),
             )
             .toList()
           ..sort(
