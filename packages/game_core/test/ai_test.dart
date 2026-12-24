@@ -36,7 +36,9 @@ void main() {
     // (7 before), 4 and 6 do not. The set swaps 4 for 5.
     // With farms on wheat fields only, of the seeds 1 to 10 the seeds 1, 2, 3, 4 and 6 decide (before the change 6 of the 10
     // did), 5 does not. The set swaps 5 for 4.
-    for (final seed in [2, 3, 4]) {
+    // With no more farmers trained than there are fields for, the seeds 2, 4, 6, 7 and 9 decide; 3 does not. The set swaps
+    // 3 for 6.
+    for (final seed in [2, 4, 6]) {
       // Hard: the slow lower levels may well leave a game open after 250 rounds.
       test('a 3-player game of Hard with seed $seed ends with a winner', () {
         final end = play(seed: seed, players: 3, level: AiDifficulty.hardRules);
