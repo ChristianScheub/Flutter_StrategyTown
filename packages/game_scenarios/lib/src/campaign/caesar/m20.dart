@@ -35,7 +35,7 @@ final alesia = mission(
   sides: [
     player([
       city(9, 12, level: 4), library(8, 12), farm(2, 11), farm(2, 12), farm(2, 13),
-      wall(18, 8), wall(18, 9), wall(18, 10), wall(18, 13), wall(18, 14), wall(18, 15),
+      wall(18, 8), wall(18, 9), wall(18, 10), wall(18, 13), wall(18, 14), wall(18, 15), wall(18, 16),
       wall(5, 8), wall(5, 9), wall(5, 10), wall(5, 11), wall(5, 12), wall(5, 13), wall(5, 14), wall(5, 15), wall(5, 16),
       tower(17, 9), tower(17, 14),
       legion(16, 11), legion(16, 12), legion(15, 11), legion(15, 12), legion(7, 10), legion(7, 12), legion(7, 14), legion(8, 9),

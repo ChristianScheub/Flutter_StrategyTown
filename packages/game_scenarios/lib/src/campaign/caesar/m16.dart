@@ -45,17 +45,17 @@ final acrossTheOcean = mission(
   objectives: Objectives(
     stages: const [
       Stage('coast', [Goal('village', Not(HeldPlace(23, 15, side: 'coast')))], triggers: [
+        Trigger('boats', RoundReached(8), [
+          Spawn('raiders', [(UnitType.galley, 10, 2), (UnitType.galley, 10, 19)], tag: 'boats'),
+        ]),
         Trigger('envoy', Units(types: {UnitType.commander}, area: Area(22, 1, 28, 7)), [SetRelation('hills', DiplomaticStatus.alliance)]),
       ]),
       Stage('tribe', [Goal('hills', AnyOf([RelationIs('hills', DiplomaticStatus.alliance), Not(HeldPlace(25, 4, side: 'hills'))]))], triggers: [
         Trigger('envoy', Units(types: {UnitType.commander}, area: Area(22, 1, 28, 7)), [SetRelation('hills', DiplomaticStatus.alliance)]),
-        Trigger('boats', RoundReached(2), [
-          Spawn('raiders', [(UnitType.galley, 10, 2), (UnitType.galley, 10, 19)], tag: 'boats'),
-        ]),
       ]),
     ],
     defeat: const [
-      AllOf([Not(Units(types: {UnitType.galley})), Not(Units(area: Area(15, 1, 32, 20)))]),
+      AllOf([Not(Units(types: {UnitType.galley})), Not(Units(area: Area(10, 1, 32, 20)))]),
       Not(Units(types: {UnitType.commander})),
     ],
     roundLimit: 35,

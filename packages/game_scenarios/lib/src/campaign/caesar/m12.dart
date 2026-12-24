@@ -58,7 +58,7 @@ final ariovistus = mission(
     roundLimit: 45,
     stars: const [
       Goal('riders', LostAtMost(0, units: {UnitType.rider})),
-      Goal('few', LostAtMost(3, units: {UnitType.rider, UnitType.legionary, UnitType.archer, UnitType.commander})),
+      Goal('few', LostAtMost(3, units: {UnitType.legionary, UnitType.archer, UnitType.commander})),
     ],
     locks: noRecruits,
     hints: const [Hint('valleys', Not(Units(area: Area(30, 15, 42, 20))))],

@@ -5835,10 +5835,10 @@
       },
       "caesar_11": {
         "title": "The Grain Road",
-        "brief": "The legions are hungry and the carts are slow. Bring them over the river to the camp. The Helvetii watch the road.",
+        "brief": "The legions are hungry and the carts, driven by your four farmers, are slow. Bring them over the river to the camp.",
         "goal": {
           "camp": "Bring 3 carts into the camp",
-          "all": "All 4 carts arrive",
+          "all": "Lose no cart",
           "fast": "Arrive by round 26"
         },
         "hint": {
@@ -5879,7 +5879,7 @@
           "south": "Sink the squadron in the south inlet",
           "rear": "Sink the raiders at your back",
           "ships": "Lose at most 1 galley",
-          "fast": "Win by round 20"
+          "fast": "Win by round 32"
         },
         "hint": {
           "inlets": "Take one inlet after the other, and keep a ship near your harbour."
@@ -5892,7 +5892,7 @@
           "north": "Take the north post",
           "east": "Take the east post",
           "south": "Take the south post",
-          "home": "Bring 6 fighters back over the river",
+          "home": "Bring everyone back over the river, at least 6 fighters",
           "legions": "Lose no legion",
           "fast": "Win by round 22"
         },
@@ -5910,20 +5910,20 @@
           "friend": "Make the hill tribe your ally"
         },
         "hint": {
-          "envoy": "Lead your commander to the hill village in the north to make an ally."
+          "envoy": "Lead your commander to the hill village to make an ally; losing him loses the mission. British boats come in round 8."
         }
       },
       "caesar_17": {
         "title": "Cicero's Camp",
-        "brief": "Cicero is besieged and will not hold for long. There is a short road and a safe one.",
+        "brief": "Cicero is besieged and will not hold for long. A mountain splits the way to the camp.",
         "goal": {
           "siege": "Break the siege",
           "second": "Beat the second wave",
-          "walls": "Cicero's wall stays whole",
-          "fast": "Win by round 16"
+          "walls": "Cicero loses at most 3 walls",
+          "fast": "Win by round 20"
         },
         "hint": {
-          "paths": "The mountain splits the way. A second wave comes from the south in round 7."
+          "paths": "The northern road is watched. A second wave comes from the south in round 7."
         }
       },
       "caesar_18": {
@@ -5943,7 +5943,7 @@
         "brief": "The outwork must fall, then we leave. The Aedui stand along the short way down. For now they are friends.",
         "goal": {
           "take": "Take the outwork",
-          "home": "Bring 6 fighters to the camp",
+          "home": "Bring everyone down, at least 6 fighters",
           "army": "Keep 10 fighters",
           "commander": "Lose no commander"
         },

@@ -164,7 +164,7 @@ final Map<String, Policy Function()> caesarSolutions = {
         final foe = nearestFoe(bot, at(23, 11));
         for (final id in army) {
           final u = bot.unit(id)!;
-          bot.march(id, u.position.x < 18 ? at(20, 6) : (foe ?? at(21, 11)));
+          bot.march(id, u.position.x < 18 ? at(20, 15) : (foe ?? at(21, 11)));
         }
         bot.strike();
       },
@@ -172,13 +172,10 @@ final Map<String, Policy Function()> caesarSolutions = {
         final fields = [at(9, 6), at(23, 6), at(16, 18)];
         final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
         skirmish(bot);
+        // Every fighter has its field and stays on it.
         for (final (i, id) in army.indexed) {
-          final u = bot.unit(id);
-          if (u == null) continue;
           final field = fields[i % 3];
-          final near = nearestFoe(bot, field);
-          final target = near != null && Bot.distance(near, field) <= 2 ? near : Position(x: field.x + (i ~/ 3) % 3 - 1, y: field.y);
-          bot.march(id, target);
+          bot.march(id, Position(x: field.x + (i ~/ 3) % 3 - 1, y: field.y));
         }
         skirmish(bot);
       },

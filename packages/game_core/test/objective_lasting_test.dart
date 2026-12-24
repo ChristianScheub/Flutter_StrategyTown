@@ -2,20 +2,42 @@ import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 void main() {
-  const holding = RoundReached(1), blocked = RoundReached(1);
+  const field = Area(2, 2, 4, 4);
 
-  ObjectiveView view(Map<String, int> streaks) =>
-      ObjectiveView(GameState.empty(), ObjectiveState(side: 'me', stage: 's', streaks: streaks), 1);
+  setUpAll(() => ObjectiveLibrary.register(
+        'lasting_test',
+        const Objectives(stages: [
+          Stage('hold', [
+            Goal('grain', Lasting('grain', 3, Units(area: field), paused: AllOf([Units(area: field), Units(side: 'foe', area: field)]))),
+          ]),
+        ]),
+      ));
 
-  test('a lasting goal holds once its rounds are counted', () {
-    const goal = Lasting('grain', 3, holding, paused: blocked);
-    expect(goal.holds(view(const {'grain': 2})), isFalse);
-    expect(goal.holds(view(const {'grain': 3})), isTrue);
-    expect(goal.count(view(const {})), 0);
-  });
+  test('the rounds in a row are counted, an enemy pauses, an empty field starts again, and the goal wins', () {
+    final players = PlayerManager.withDefaultPlayer().addPlayer(Player.ai(id: 'foe', name: 'Foe'));
+    final me = players.playerIds.first;
+    Unit unit(String owner, int x) => UnitFactory.createUnit(UnitType.soldierTroop, Position(x: x, y: 3), ownerID: owner);
+    final mine = unit(me, 3), away = unit(me, 9), foe = unit('foe', 4), far = unit('foe', 9);
+    var state = GameState.empty().copyWith(
+      turn: 2,
+      playerManager: players,
+      scenario: ScenarioState(id: 'lasting_test', factionOf: {me: 'you', 'foe': 'foe'}, objectives: ObjectiveState(side: me, stage: 'hold')),
+    );
+    int count(List<Unit> units) {
+      final before = state.copyWith(units: units);
+      state = ObjectiveRules.endOfRound(before, before.copyWith(turn: before.turn + 1));
+      return state.scenario!.objectives!.streaks['grain']!;
+    }
 
-  test('the counter survives a save', () {
-    const state = ObjectiveState(side: 'me', stage: 's', streaks: {'grain': 4});
-    expect(ObjectiveState.fromJson(state.toJson()), state);
+    expect(count([mine, far]), 1);
+    expect(count([mine, far]), 2);
+    expect(count([mine, foe]), 2, reason: 'an enemy on the held field pauses');
+    expect(count([away, foe]), 0, reason: 'an empty field starts again, enemy or not');
+    expect(count([mine, far]), 1);
+    expect(count([mine, far]), 2);
+    expect(state.scenario!.objectives!.verdict, isNull);
+    expect(count([mine, far]), 3);
+    expect(state.scenario!.objectives!.verdict!.won, isTrue);
+    expect(ObjectiveState.fromJson(state.scenario!.objectives!.toJson()), state.scenario!.objectives);
   });
 }

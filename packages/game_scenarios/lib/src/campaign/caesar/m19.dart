@@ -46,7 +46,7 @@ final gergovia = mission(
   objectives: Objectives(
     stages: const [
       Stage('outwork', [Goal('take', Not(HeldPlace(22, 10, side: 'heights')))]),
-      Stage('back', [Goal('home', Units(min: 6, area: Area(1, 1, 8, 20)))], triggers: [
+      Stage('back', [Goal('home', AllOf([Units(min: 6, area: Area(1, 1, 8, 20)), Not(Units(area: Area(12, 1, 30, 20)))]))], triggers: [
         Trigger('betray', RoundReached(2), [SetRelation('aedui', DiplomaticStatus.war)]),
       ]),
     ],

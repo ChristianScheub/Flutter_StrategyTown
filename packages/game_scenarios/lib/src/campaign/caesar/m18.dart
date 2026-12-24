@@ -5,6 +5,16 @@ import '../mission_kit.dart';
 const _north = Area(8, 5, 10, 7), _east = Area(22, 5, 24, 7), _south = Area(15, 17, 17, 19);
 const _allHeld = AllOf([Units(area: _north), Units(area: _east), Units(area: _south)]);
 
+Trigger _sally(int i) {
+  final round = 4 + 3 * i;
+  final (gateX, gateY) = i.isEven ? (16, 8) : (20, 11);
+  final spots = i.isEven ? const [(15, 7), (16, 7), (17, 7)] : const [(21, 11), (21, 10), (21, 12)];
+  final strength = round < 19 ? 1 : (round < 31 ? 2 : 3);
+  return Trigger('sally$round', AllOf([RoundReached(round), HeldPlace(gateX, gateY, side: 'town')]), [
+    Spawn('sally', [for (final (x, y) in spots.take(strength)) (UnitType.soldierTroop, x, y)], tag: 'sally'),
+  ]);
+}
+
 /// 18. Avaricum, 52 BC: take the grain fields around the town and hold them for ten rounds.
 final avaricum = mission(
   id: 'caesar_18',
@@ -48,46 +58,15 @@ final avaricum = mission(
   wars: warWith(['town', 'sally']),
   alliances: const [Alliance(['town', 'sally'])],
   objectives: Objectives(
-    stages: const [
+    stages: [
       Stage('grain', [
-        Goal('hold', Lasting('grain', 10, _allHeld, paused: AllOf([_allHeld, AnyOf([
+        const Goal('hold', Lasting('grain', 10, _allHeld, paused: AllOf([_allHeld, AnyOf([
           Units(side: 'sally', area: _north), Units(side: 'sally', area: _east), Units(side: 'sally', area: _south),
           Units(side: 'town', area: _north), Units(side: 'town', area: _east), Units(side: 'town', area: _south),
         ])]))),
       ], triggers: [
-        Trigger('sally4', AllOf([RoundReached(4), HeldPlace(16, 8, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 15, 7)], tag: 'sally'),
-        ]),
-        Trigger('sally7', AllOf([RoundReached(7), HeldPlace(20, 11, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 21, 11)], tag: 'sally'),
-        ]),
-        Trigger('sally10', AllOf([RoundReached(10), HeldPlace(16, 8, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 15, 7)], tag: 'sally'),
-        ]),
-        Trigger('sally13', AllOf([RoundReached(13), HeldPlace(20, 11, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 21, 11)], tag: 'sally'),
-        ]),
-        Trigger('sally16', AllOf([RoundReached(16), HeldPlace(16, 8, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 15, 7)], tag: 'sally'),
-        ]),
-        Trigger('sally19', AllOf([RoundReached(19), HeldPlace(20, 11, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 21, 11)], tag: 'sally'),
-        ]),
-        Trigger('sally22', AllOf([RoundReached(22), HeldPlace(16, 8, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 15, 7), (UnitType.soldierTroop, 16, 7)], tag: 'sally'),
-        ]),
-        Trigger('sally25', AllOf([RoundReached(25), HeldPlace(20, 11, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 21, 11), (UnitType.soldierTroop, 21, 10)], tag: 'sally'),
-        ]),
-        Trigger('sally28', AllOf([RoundReached(28), HeldPlace(16, 8, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 15, 7), (UnitType.soldierTroop, 16, 7)], tag: 'sally'),
-        ]),
-        Trigger('sally31', AllOf([RoundReached(31), HeldPlace(20, 11, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 21, 11), (UnitType.soldierTroop, 21, 10)], tag: 'sally'),
-        ]),
-        Trigger('sally34', AllOf([RoundReached(34), HeldPlace(16, 8, side: 'town')]), [
-          Spawn('sally', [(UnitType.soldierTroop, 15, 7), (UnitType.soldierTroop, 16, 7)], tag: 'sally'),
-        ]),
+        // A sally every third round, by turns from the north and the east gate, while that gate's tower stands.
+        for (var i = 0; i < 11; i++) _sally(i),
       ]),
     ],
     defeat: const [Not(Units(min: 3))],

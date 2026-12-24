@@ -50,7 +50,7 @@ final rhineCrossing = mission(
           Spawn('warband', [(UnitType.soldierTroop, 27, 7), (UnitType.soldierTroop, 27, 8), (UnitType.soldierTroop, 27, 10), (UnitType.soldierTroop, 27, 11)], tag: 'band'),
         ]),
       ]),
-      Stage('back', [Goal('home', Units(min: 6, area: Area(1, 1, 11, 16)))]),
+      Stage('back', [Goal('home', AllOf([Units(min: 6, area: Area(1, 1, 11, 16)), Not(Units(area: Area(16, 1, 28, 16)))]))]),
     ],
     defeat: const [Not(Units(min: 6))],
     roundLimit: 30,

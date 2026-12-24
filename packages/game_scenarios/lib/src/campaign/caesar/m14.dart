@@ -46,15 +46,16 @@ final veneti = mission(
   alliances: const [Alliance(['inlets', 'raiders'])],
   objectives: Objectives(
     stages: const [
-      Stage('hunt', [Goal('north', GroupBeaten('north')), Goal('south', GroupBeaten('south')), Goal('rear', GroupBeaten('rear'))], triggers: [
-        Trigger('behind', AllOf([GroupBeaten('north'), GroupBeaten('south')]), [
+      Stage('hunt', [Goal('north', GroupBeaten('north')), Goal('south', GroupBeaten('south'))]),
+      Stage('home', [Goal('rear', GroupBeaten('rear'))], triggers: [
+        Trigger('behind', StageAge(0), [
           Spawn('raiders', [(UnitType.galley, 15, 3), (UnitType.galley, 16, 2), (UnitType.galley, 17, 3)], tag: 'rear'),
         ]),
       ]),
     ],
     defeat: const [Not(Buildings(BuildingType.harbour)), Not(Units(types: {UnitType.galley}))],
-    roundLimit: 35,
-    stars: const [Goal('ships', LostAtMost(1, units: {UnitType.galley})), Goal('fast', ByRound(20))],
+    roundLimit: 45,
+    stars: const [Goal('ships', LostAtMost(1, units: {UnitType.galley})), Goal('fast', ByRound(32))],
     locks: Locks(units: {...UnitType.values}..remove(UnitType.galley), techs: laterTechs),
     hints: const [Hint('inlets', Not(RoundReached(6)))],
   ),

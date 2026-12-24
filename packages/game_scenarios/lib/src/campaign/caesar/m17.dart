@@ -42,7 +42,8 @@ final winterCamp = mission(
     ]),
     scripted('eburones', 'Eburones', SeatRole.assault, [
       troop(21, 9, 'siege'), troop(21, 11, 'siege'), troop(21, 13, 'siege'), troop(22, 10, 'siege'), troop(22, 12, 'siege'),
-      unit(UnitType.ram, 22, 11, 'siege'),
+      unit(UnitType.ram, 22, 11, 'siege'), unit(UnitType.ram, 22, 9, 'siege'), troop(22, 13, 'siege'), troop(21, 10, 'siege'),
+      troop(21, 12, 'siege'), troop(22, 8, 'siege'), troop(22, 14, 'siege'),
     ]),
   ],
   wars: warWith(['eburones']) + [const War(['cicero', 'eburones'])],
@@ -50,14 +51,17 @@ final winterCamp = mission(
   objectives: Objectives(
     stages: const [
       Stage('relief', [Goal('siege', GroupBeaten('siege')), Goal('second', GroupBeaten('second'))], triggers: [
+        Trigger('ambush', Units(area: Area(8, 1, 16, 5)), [
+          Spawn('eburones', [(UnitType.soldierTroop, 18, 2), (UnitType.soldierTroop, 18, 3), (UnitType.soldierTroop, 19, 3)], tag: 'ambush'),
+        ]),
         Trigger('wave', RoundReached(7), [
           Spawn('eburones', [(UnitType.soldierTroop, 26, 19), (UnitType.soldierTroop, 27, 19), (UnitType.soldierTroop, 28, 19), (UnitType.soldierTroop, 27, 18), (UnitType.ram, 26, 18)], tag: 'second'),
         ]),
       ]),
     ],
     defeat: const [Not(HeldPlace(25, 11, side: 'cicero'))],
-    roundLimit: 24,
-    stars: const [Goal('walls', LostAtMost(0, buildings: {BuildingType.wall}, side: 'cicero')), Goal('fast', ByRound(16))],
+    roundLimit: 30,
+    stars: const [Goal('walls', LostAtMost(3, buildings: {BuildingType.wall}, side: 'cicero')), Goal('fast', ByRound(20))],
     locks: noRecruits,
     hints: const [Hint('paths', Not(RoundReached(5)))],
   ),
