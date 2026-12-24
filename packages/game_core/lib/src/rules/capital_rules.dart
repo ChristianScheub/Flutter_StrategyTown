@@ -16,6 +16,10 @@ import 'era_rules.dart';
 import 'strike_rules.dart';
 import 'territory_expulsion.dart';
 
+/// Whether a new capital is still to be had while the countdown runs: the stores pay for it now, the income brings the
+/// rest in time, it is out of reach, or there is neither a city nor a settler to name one with.
+enum CapitalProspect { payable, inReach, outOfReach, noCity }
+
 /// The capital rule (docs/concept/capital): every player has a capital from
 /// its first city on. Whoever takes it keeps it for [claimRounds] rounds and
 /// gets the whole realm (cities, buildings, stores; the soldiers disband),
@@ -121,23 +125,36 @@ class CapitalRules {
     return state.diplomacy.alliesOf(playerId).any(state.hasMeans);
   }
 
+  /// The cities [playerId] could name its capital: its own, less the old capitals whose countdown runs.
+  static Iterable<CityCenter> nameableCities(GameState state, String playerId) => state.buildings
+      .whereType<CityCenter>()
+      .where((b) => b.ownerID == playerId && claimOnCity(state, b.id) == null);
+
+  /// Whether [playerId], against whom [claim] runs, can still name a new capital before it ends.
+  static CapitalProspect prospect(GameState state, String playerId, CapitalClaim claim) {
+    if (nameableCities(state, playerId).isEmpty &&
+        !state.units.any((u) => u.ownerID == playerId && u.type == UnitType.settler)) {
+      return CapitalProspect.noCity;
+    }
+    final price = moveCost(state, playerId);
+    final stores = state.getPlayerResources(playerId);
+    if (stores.hasEnoughMultiple(price)) return CapitalProspect.payable;
+    final income = state.collectResourcesForPlayer(playerId, ResourcesCollection.empty());
+    final rounds = roundsLeft(state, claim) - 1;
+    final reachable = price.entries.every((e) => stores.getAmount(e.key) + income.getAmount(e.key) * rounds >= e.value);
+    return reachable ? CapitalProspect.inReach : CapitalProspect.outOfReach;
+  }
+
   /// What [playerId] keeps back for a new capital: the price, while the countdown runs against it, it has a city to name
   /// (or a settler to found one), and its stores pay the price or its income brings the rest in time. Else nothing (the
   /// stores go into the fight for the old one). The computer players and the autopilot spend around it.
   static Map<ResourceType, int> reserve(GameState state, String playerId) {
     final claim = claimOf(state, playerId);
     if (claim == null) return const {};
-    final canName = state.buildings
-            .any((b) => b.type == BuildingType.cityCenter && b.ownerID == playerId && claimOnCity(state, b.id) == null) ||
-        state.units.any((u) => u.ownerID == playerId && u.type == UnitType.settler);
-    if (!canName) return const {};
-    final price = moveCost(state, playerId);
-    final stores = state.getPlayerResources(playerId);
-    if (stores.hasEnoughMultiple(price)) return price;
-    final income = state.collectResourcesForPlayer(playerId, ResourcesCollection.empty());
-    final rounds = roundsLeft(state, claim) - 1;
-    final reachable = price.entries.every((e) => stores.getAmount(e.key) + income.getAmount(e.key) * rounds >= e.value);
-    return reachable ? price : const {};
+    return switch (prospect(state, playerId, claim)) {
+      CapitalProspect.payable || CapitalProspect.inReach => moveCost(state, playerId),
+      CapitalProspect.outOfReach || CapitalProspect.noCity => const {},
+    };
   }
 
   // ---- the life of a capital ---------------------------------------------------------
@@ -209,14 +226,27 @@ class CapitalRules {
         }
       }
       if (due == null) break;
-      next = _passOn(next, due);
+      next = _passOn(next, due, round: next.turn - 1);
     }
     return _fillCapitals(next);
   }
 
+  /// Who gets the realm of [playerId] if its countdown ends now: whoever has its old capital; null without a countdown.
+  static String? heirOf(GameState state, String playerId) {
+    final claim = claimOf(state, playerId);
+    if (claim == null) return null;
+    final holder = state.buildings.where((b) => b.id == claim.cityId).firstOrNull?.ownerID;
+    return holder == null || holder == playerId || !state.playerManager.hasPlayer(holder) ? null : holder;
+  }
+
+  /// [playerId] gives up (see `SurrenderRules`): its countdown ends in this round and the realm passes on at once.
+  /// Null when there is nobody to get it.
+  static GameState? giveIn(GameState state, String playerId) =>
+      heirOf(state, playerId) == null ? null : _passOn(state, claimOf(state, playerId)!, round: state.turn);
+
   /// [state] with the realm of the loser of [claim] handed to whoever has its
-  /// old capital now.
-  static GameState _passOn(GameState state, CapitalClaim claim) {
+  /// old capital now; [round] is the round in which that happens.
+  static GameState _passOn(GameState state, CapitalClaim claim, {required int round}) {
     final loser = claim.loser;
     var next = state.copyWith(capitalClaims: [
       for (final c in state.capitalClaims)
@@ -271,7 +301,7 @@ class CapitalRules {
       next = StrikeRules.onBuildingLost(next, b);
     }
     next = _told(next, CapitalNewsKind.fell,
-        loser: loser, holder: holder, cityId: claim.cityId, round: state.turn - 1, lastRound: claim.lastRound, cities: cities);
+        loser: loser, holder: holder, cityId: claim.cityId, round: round, lastRound: claim.lastRound, cities: cities);
     // Old capitals of others that the loser held pass on with the realm.
     for (final other in List.of(next.capitalClaims)) {
       if (!ids.contains(other.cityId)) continue;
@@ -284,7 +314,7 @@ class CapitalRules {
             for (final b in moved)
               if (core.contains('${b.position.x},${b.position.y}')) b.id,
           },
-          round: state.turn - 1);
+          round: round);
     }
     // Units of others may stand on land that is closed to them now.
     return TerritoryExpulsion.settle(next).$1.cleanedCargo();

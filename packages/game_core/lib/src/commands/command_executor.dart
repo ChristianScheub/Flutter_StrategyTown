@@ -130,5 +130,6 @@ ActionResult _apply(GameState state, GameCommand command) {
     LeaveAlliance c => DiplomacyRules.leaveAlliance(state, c.playerId),
     StealTechnology c => EspionageRules.steal(state, c.playerId, c.spyId, c.techId),
     Hack c => CyberRules.hack(state, c.playerId, c.target),
+    GiveUp c => SurrenderRules.giveUp(state, c.playerId),
   };
 }
