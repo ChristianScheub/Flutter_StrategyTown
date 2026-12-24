@@ -417,7 +417,7 @@ class ResearchRaceBadge extends StatelessWidget {
       if (e.value.stage == 0 && a?.techId != ResearchRules.victoryTech) continue;
       final name = state.playerManager.getPlayer(e.key)?.name ?? e.key;
       final progress = a == null
-          ? (e.value.stage == 2 ? 'AGI II' : 'AGI I')
+          ? context.t(e.value.stage == 2 ? 'eraChip:agiTwo' : 'eraChip:agiOne')
           : context.t('eraChip:raceToVictory', count: a.turnsLeft, args: {'count': a.turnsLeft});
       lines.add('$name · $progress');
     }

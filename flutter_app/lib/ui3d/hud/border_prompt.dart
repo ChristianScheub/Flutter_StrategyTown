@@ -7,7 +7,7 @@ import 'diplomacy_3d.dart';
 
 String _tr(BuildContext? context, String key, {Map<String, Object> args = const {}}) => context != null
     ? context.t(key, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, variables: {...args});
+    : AppTexts.current.t(key, variables: {...args});
 
 /// The question before a unit crosses the land of a player it is at peace with (concept ConceptBorder.md, D-23): their land is
 /// closed to it, and the way over leads through a declaration of war. `MoveUnit` never declares a war by itself; the player says

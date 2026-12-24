@@ -12,7 +12,7 @@ import '../../l10n/engine_texts.dart';
 /// translation file (the helpers below are also used without a widget, e.g. in tests).
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// "+8", "-46" (a real minus sign), "+0": a factor as a signed whole number.
 String signed(double v) {

@@ -764,7 +764,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         ]);
       }),
     );
-    final keyName = gate.key?.name ?? '-';
+    final keyName = gate.key?.nameIn(context) ?? '-';
     final (keyText, keyColor) = switch (gate.keyStatus) {
       TechStatus.researched => (context.t('techTree:keyDone', args: {'key': keyName}), HudStyle.good),
       TechStatus.researching => (context.t('techTree:keyResearching', args: {'key': keyName}), const Color(0xFF64B5F6)),
@@ -939,7 +939,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${t.nameIn(context)}, ${sub.replaceAll('→', 'to')}${star ? context.t('techTree:recommendedSuffix') : ''}',
+      label: '${t.nameIn(context)}, ${sub.replaceAll('→', context.t('techTree:spokenArrow'))}${star ? context.t('techTree:recommendedSuffix') : ''}',
       child: GestureDetector(
         key: ValueKey('tech-${t.id}'),
         onTap: () => setState(() {

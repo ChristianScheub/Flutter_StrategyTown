@@ -904,16 +904,16 @@ class AutoHarvestRunner extends ChangeNotifier {
       harvests[unit.type] = (harvests[unit.type] ?? 0) + 1;
     }
     if (adopted.isNotEmpty) {
-      String plural(UnitType t) => switch (t) {
-            UnitType.farmer => 'farmers',
-            UnitType.lumberjack => 'lumberjacks',
-            _ => 'miners',
-          };
-      String site(UnitType t) => switch (t) {
-            UnitType.farmer => 'farms',
-            UnitType.lumberjack => 'lumber camps',
-            _ => 'mines',
-          };
+      // Always the plural, as the sentences are written.
+      String plural(UnitType t) => inSentence(null, t.nameIn(null, count: 2));
+      String site(UnitType t) => inSentence(
+          null,
+          switch (t) {
+            UnitType.farmer => BuildingType.farm,
+            UnitType.lumberjack => BuildingType.lumberCamp,
+            _ => BuildingType.mine,
+          }
+              .nameIn(null, count: 2));
       final parts = [
         for (final t in WorkerAutopilot.types) ...[
           if ((built[t] ?? 0) > 0)

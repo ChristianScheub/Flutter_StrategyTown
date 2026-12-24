@@ -115,7 +115,8 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           costLine(state, me, cost,
               prefix: [
                 if (job.site != null) '(${job.site!.x}, ${job.site!.y})${job.chosen ? '' : context.t('planPanel:auto')}',
-                if (job.source != 'player') job.source,
+                if (job.source != 'player')
+                  job.source == ArchitectRunner.researchSource ? context.t('planPanel:sourceResearch') : job.source,
               ].join(' · ')),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
             _iconButton(ValueKey('planUp-${job.id}'), Icons.arrow_upward, context.t('planPanel:earlier'),
