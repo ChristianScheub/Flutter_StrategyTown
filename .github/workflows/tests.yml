@@ -103,6 +103,10 @@ jobs:
       - name: Tests
         working-directory: packages/game_world
         run: dart test
+      # The id of a drawn map is a hash: the web must give the same as the VM.
+      - name: Tests that also run as JavaScript
+        working-directory: packages/game_world
+        run: dart test -p node test/drawn_map_test.dart
 
   game-scenarios:
     needs: changes
