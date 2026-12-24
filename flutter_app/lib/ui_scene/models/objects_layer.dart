@@ -17,7 +17,6 @@ import 'objects/animation_rig.dart';
 import 'objects/badge_plan.dart';
 import 'objects/objects_plan.dart';
 import '../camera/view_geometry.dart';
-import '../overlays/overlay_style.dart';
 import 'owner_tint.dart';
 
 /// What [ObjectsLayer] needs from the model table: the model for a kind and
@@ -151,6 +150,16 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   final Map<String, Node> _teamRings = {};
   final Map<int, UnlitMaterial> _teamRingMaterials = {};
   RingGeometry? _teamRingGeometry, _airRingGeometry;
+  List<RingGeometry>? _rimGeometry;
+  UnlitMaterial? _rimMaterial;
+
+  /// The owner's ring under a unit and its dark rim (tiles): wide enough to read on a phone, well inside the selection ring
+  /// (0.38 to 0.5).
+  static const double teamRingInner = 0.18, teamRingOuter = 0.27, teamRimWidth = 0.035;
+  static const Color teamRimColor = Color(0xFF0B1016);
+
+  /// The owner's colour, lightened until it stands out from grass and woods.
+  static Color teamRingColor(Color own) => Color.lerp(own, const Color(0xFFFFFFFF), 0.4)!;
 
   @override
   String get name => 'objects';
@@ -440,14 +449,29 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   }
 
   void _addTeamRing(Scene scene, String id, Color own) {
-    final geometry = _uViews[id]!.isAir
+    final air = _uViews[id]!.isAir;
+    final geometry = air
         ? _airRingGeometry ??= RingGeometry(innerRadius: 0.3, outerRadius: 0.33)
-        : _teamRingGeometry ??= RingGeometry(innerRadius: 0.16, outerRadius: 0.205);
+        : _teamRingGeometry ??= RingGeometry(innerRadius: teamRingInner, outerRadius: teamRingOuter);
     final material = _teamRingMaterials.putIfAbsent(
       own.toARGB32(),
-      () => UnlitMaterial()..setBaseColor(Rgba.fromArgb32(OverlayStyle.muted(own.toARGB32()))),
+      () => UnlitMaterial()..setBaseColor(Rgba.fromArgb32(teamRingColor(own).toARGB32())),
     );
     final ring = Node(mesh: Mesh(geometry, material))..shadowCastingMode = ShadowCastingMode.off;
+    if (!air) {
+      // A dark rim inside and outside, so that the ring stands out from any ground.
+      _rimMaterial ??= UnlitMaterial()..setBaseColor(Rgba.fromArgb32(teamRimColor.toARGB32()));
+      _rimGeometry ??= [
+        RingGeometry(innerRadius: teamRingInner - teamRimWidth, outerRadius: teamRingInner),
+        RingGeometry(innerRadius: teamRingOuter, outerRadius: teamRingOuter + teamRimWidth),
+      ];
+      for (final rim in _rimGeometry!) {
+        // (a little lower than the band, so that where the rings of units on one tile overlap the bands lie on top)
+        ring.add(Node(mesh: Mesh(rim, _rimMaterial!))
+          ..shadowCastingMode = ShadowCastingMode.off
+          ..position = vm.Vector3(0, -0.006, 0));
+      }
+    }
     _teamRings[id] = ring;
     scene.add(ring);
   }
@@ -549,6 +573,8 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _teamRingMaterials.clear();
     _teamRingGeometry = null;
     _airRingGeometry = null;
+    _rimGeometry = null;
+    _rimMaterial = null;
     _bAnim.clear();
     _uAnim.clear();
     _bKeys.clear();
