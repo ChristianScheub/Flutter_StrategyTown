@@ -36,12 +36,12 @@ void main() {
     final s = cityWorld(1000);
     final next = s.copyWith(turn: s.turn + 1);
     c.observe(s, next);
-    // Rotation and combat always go first, the rest in the given order.
-    expect(ran, ['rotation', 'combat', 'upgrades', 'workers', 'training']);
+    // The areas that cost nothing (rotation, combat, settlers) always go first, the rest in the given order.
+    expect(ran, ['rotation', 'combat', 'settlers', 'upgrades', 'workers', 'training']);
     c.observe(s, next); // the same turn again: nothing
-    expect(ran.length, 5);
+    expect(ran.length, 6);
     c.observe(next, next); // no new turn
-    expect(ran.length, 5);
+    expect(ran.length, 6);
   });
 
   test('a deferred area does not start by itself at a new turn', () {

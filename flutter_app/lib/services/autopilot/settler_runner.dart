@@ -1,0 +1,245 @@
+import 'package:flutter/foundation.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../l10n/app_texts.dart';
+import '../auto_harvest/auto_harvest_service.dart';
+import '../auto_harvest/auto_travel_service.dart';
+
+/// The settler autopilot (app only, off by default): at the start of the
+/// player's turn every free settler walks to new land and founds a city there,
+/// with the computer players' own site search (see [SettlerPilot]).
+///
+/// A settler is the player's as soon as they move it or give it an order
+/// ("Send to…", explore, "By hand"); it stays theirs until they give it back.
+class SettlerRunner extends ChangeNotifier {
+  SettlerRunner({
+    required this.read,
+    required this.dispatch,
+    required this.hasOrder,
+    required this.destinationOf,
+  });
+
+  final GameState Function() read;
+  final ActionResult Function(GameCommand command) dispatch;
+
+  /// Whether the unit has a standing order (only the player gives settlers one).
+  final bool Function(String unitId) hasOrder;
+
+  /// Where the unit's standing order leads, if anywhere.
+  final Position? Function(String unitId) destinationOf;
+
+  void Function(List<AutoNotice> notices)? onNotices;
+
+  /// What the last run did with each settler (for the window).
+  final _last = <String, SettlerReport>{};
+  final _routes = TravelRoutes();
+
+  SettlerReport? reportOf(String unitId) => _last[unitId];
+
+  /// The planned way of [unit] to the site the autopilot takes it to.
+  TravelRoute? routeOf(GameState state, Unit unit) {
+    final goal = goalOf(unit);
+    return goal == null || goal == unit.position ? null : AutoTravelService.plannedRoute(state, unit, goal, _routes);
+  }
+
+  /// The name of the city of [player] nearest to [p] ('' without a city).
+  static String nearestCity(GameState state, String player, Position p) {
+    Building? best;
+    for (final b in state.buildings) {
+      if (b.ownerID != player || b.type != BuildingType.cityCenter) continue;
+      if (best == null || b.position.manhattanDistance(p) < best.position.manhattanDistance(p)) best = b;
+    }
+    return best == null ? '' : CityArea.of(state).nameOf(best.id);
+  }
+
+  /// "Stop all" of the hub.
+  bool paused = true;
+
+  final Set<String> _enabled = {};
+  final Set<String> _byHand = {};
+  final _pilots = <String, SettlerPilot>{};
+
+  /// Where the last run left the settlers it moved, to tell its moves from the player's.
+  final _expected = <String, (Position, int)>{};
+  bool _running = false;
+
+  bool enabledFor(String player) => _enabled.contains(player);
+  bool get enabled => enabledFor(read().currentPlayerId);
+
+  /// The player has this settler: the autopilot leaves it alone.
+  bool isByHand(String unitId) => _byHand.contains(unitId) || hasOrder(unitId);
+
+  /// Where the autopilot takes [unit] (null: nowhere, or not its business).
+  Position? goalOf(Unit unit) =>
+      enabledFor(unit.ownerID) && !isByHand(unit.id) ? _pilots[unit.ownerID]?.goals[unit.id] : null;
+
+  void setEnabled(bool on) {
+    final state = read();
+    final me = state.currentPlayerId;
+    if (!state.isHumanPlayer(me) || on == enabledFor(me)) return;
+    on ? _enabled.add(me) : _enabled.remove(me);
+    notifyListeners();
+    if (on) _run(me, midTurn: true);
+  }
+
+  /// "By hand": the autopilot leaves [unitId] alone.
+  void takeOver(String unitId) {
+    if (_take(unitId)) notifyListeners();
+  }
+
+  /// Gives [unitId] back to the autopilot; it goes on at once if it can. A
+  /// standing order of the player has to be ended first (the caller does that).
+  void giveBack(String unitId) {
+    if (!_byHand.remove(unitId)) return;
+    _expected.remove(unitId);
+    notifyListeners();
+    _run(read().currentPlayerId, midTurn: true);
+  }
+
+  bool _take(String unitId) {
+    for (final p in _pilots.values) {
+      p.forget(unitId);
+    }
+    _expected.remove(unitId);
+    _last.remove(unitId);
+    return _byHand.add(unitId);
+  }
+
+  void startTurn(String me) => _run(me);
+
+  /// To be called on every change of the game state: a settler the player moved
+  /// or gave an order to is theirs.
+  void observe(GameState? before, GameState next) {
+    if (before == null) return;
+    final me = next.currentPlayerId;
+    if (!next.isHumanPlayer(me)) return;
+    var changed = false;
+    final sameTurn = next.turn == before.turn && before.currentPlayerId == me;
+    for (final u in next.units) {
+      if (u.ownerID != me || u.type != UnitType.settler || _byHand.contains(u.id)) continue;
+      if (hasOrder(u.id)) {
+        changed |= _take(u.id);
+        continue;
+      }
+      // The engine moves units between turns (closed land); in a turn only commands do.
+      if (_running || !sameTurn || !enabledFor(me)) continue;
+      final was = GameState.unitById(before.units, u.id);
+      if (was == null || (was.position == u.position && was.actionsLeft <= u.actionsLeft)) continue;
+      if (_expected[u.id] != (u.position, u.actionsLeft)) changed |= _take(u.id);
+    }
+    if (changed) notifyListeners();
+  }
+
+  void _run(String me, {bool midTurn = false}) {
+    if (_running || paused || !_enabled.contains(me)) return;
+    final state = read();
+    if (state.currentPlayerId != me || !state.isHumanPlayer(me) || state.isGameOver) return;
+    final pilot = _pilots.putIfAbsent(me, SettlerPilot.new);
+    final held = <String>{};
+    final taken = <Position>[];
+    for (final u in state.units) {
+      if (u.ownerID != me || u.type != UnitType.settler) continue;
+      if (hasOrder(u.id)) _take(u.id);
+      if (_byHand.contains(u.id)) {
+        held.add(u.id);
+        final to = destinationOf(u.id);
+        if (to != null) taken.add(to);
+      } else if (midTurn && u.actionsLeft < u.maxActions && !pilot.goals.containsKey(u.id)) {
+        // Already used this turn by someone else: from the next turn on.
+        held.add(u.id);
+      }
+    }
+    _running = true;
+    final List<SettlerReport> reports;
+    try {
+      reports = pilot.run(state, me, dispatch: dispatch, held: held, taken: taken);
+      final after = read();
+      for (final r in reports) {
+        _last[r.unitId] = r;
+        final u = GameState.unitById(after.units, r.unitId);
+        if (u != null) _expected[r.unitId] = (u.position, u.actionsLeft);
+      }
+    } finally {
+      _running = false;
+    }
+    notifyListeners();
+    final after = read();
+    final notices = [for (final r in reports) _notice(after, me, r)];
+    if (notices.isNotEmpty) onNotices?.call(notices);
+  }
+
+  AutoNotice _notice(GameState state, String me, SettlerReport r) {
+    final area = CityArea.of(state);
+    final text = switch (r.outcome) {
+      SettlerOutcome.founded =>
+        tr('settlerRunner:founded', args: {'name': area.nameOf(state.getBuildingAt(r.at)?.id ?? '')}),
+      SettlerOutcome.walking || SettlerOutcome.arrived => _onTheWay(r, nearestCity(state, me, r.goal ?? r.at)),
+      SettlerOutcome.waitsForEnemy => tr('settlerRunner:waitsForEnemy'),
+      SettlerOutcome.noSite => tr('settlerRunner:noSite'),
+      SettlerOutcome.blocked => tr('settlerRunner:blocked'),
+    };
+    final kind = r.outcome == SettlerOutcome.waitsForEnemy ? AutoNoticeKind.settlerWaits : AutoNoticeKind.settling;
+    return AutoNotice(r.unitId, kind, text, at: r.at);
+  }
+
+  String _onTheWay(SettlerReport r, String city) {
+    final left = r.goal!.manhattanDistance(r.at);
+    if (left == 0) {
+      return city.isEmpty ? tr('settlerRunner:arrivedFirst') : tr('settlerRunner:arrived', args: {'city': city});
+    }
+    return city.isEmpty
+        ? tr('settlerRunner:walkingFirst', count: left)
+        : tr('settlerRunner:walking', count: left, args: {'city': city});
+  }
+
+  void clearAll() {
+    _pilots.clear();
+    _expected.clear();
+    _last.clear();
+    if (_enabled.isEmpty && _byHand.isEmpty) return;
+    _enabled.clear();
+    _byHand.clear();
+    notifyListeners();
+  }
+
+  Map<String, dynamic>? toJson() {
+    final alive = {for (final u in read().units) u.id};
+    final byHand = _byHand.where(alive.contains).toList()..sort();
+    if (_enabled.isEmpty && byHand.isEmpty) return null;
+    return {
+      'players': _enabled.toList()..sort(),
+      if (byHand.isNotEmpty) 'byHand': byHand,
+      'goals': {
+        for (final p in _pilots.entries)
+          p.key: {for (final g in p.value.goals.entries) g.key: {'x': g.value.x, 'y': g.value.y}},
+      },
+    };
+  }
+
+  void restore(Object? json) {
+    _pilots.clear();
+    _expected.clear();
+    _last.clear();
+    _enabled.clear();
+    _byHand.clear();
+    if (json is Map) {
+      final players = json['players'], byHand = json['byHand'], goals = json['goals'];
+      if (players is List) _enabled.addAll(players.whereType<String>());
+      if (byHand is List) _byHand.addAll(byHand.whereType<String>());
+      if (goals is Map) {
+        for (final e in goals.entries) {
+          if (e.key is! String || e.value is! Map) continue;
+          final to = <String, Position>{};
+          for (final g in (e.value as Map).entries) {
+            final v = g.value;
+            if (g.key is String && v is Map && v['x'] is int && v['y'] is int) {
+              to[g.key as String] = Position(x: v['x'] as int, y: v['y'] as int);
+            }
+          }
+          _pilots[e.key as String] = SettlerPilot()..restore(to);
+        }
+      }
+    }
+    notifyListeners();
+  }
+}

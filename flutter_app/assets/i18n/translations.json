@@ -3495,6 +3495,8 @@
       "upgradesBack": "{{types}}, back in {{count}} round",
       "upgradesBack_plural": "{{types}}, back in {{count}} rounds",
       "upgradesOff": "Raise farms, mines and camps",
+      "settlersOff": "Free settlers found cities by themselves",
+      "settlersOn": "Free settlers look for new land",
       "pausedAll": "Everything is paused.",
       "actsForYou": "The autopilot acts for you on your turn.",
       "resumeAll": "Resume all",
@@ -4632,7 +4634,48 @@
       },
       "combat": {
         "title": "Combat AI"
+      },
+      "settlers": {
+        "title": "Settlers"
       }
+    },
+    "settlerRunner": {
+      "founded": "A settler founded {{name}}.",
+      "walking": "A settler heads for a new site near {{city}}, {{count}} tile to go.",
+      "walking_plural": "A settler heads for a new site near {{city}}, {{count}} tiles to go.",
+      "walkingFirst": "A settler heads for the site of your first city, {{count}} tile to go.",
+      "walkingFirst_plural": "A settler heads for the site of your first city, {{count}} tiles to go.",
+      "arrived": "A settler reached its site near {{city}} and founds next turn.",
+      "arrivedFirst": "A settler reached the site of your first city and founds next turn.",
+      "waitsForEnemy": "A settler waits: enemies are in reach.",
+      "noSite": "A settler finds no safe site for a city.",
+      "blocked": "A settler cannot get on: the way is closed."
+    },
+    "settlerAutopilot": {
+      "title": "Settlers",
+      "switch": "Settler autopilot",
+      "intro": "Free settlers walk to good land and found cities by themselves.",
+      "paused": "Everything is paused (Autopilot: Resume all).",
+      "yourSettlers": "Your settlers",
+      "none": "You have no settler. Train one in a city, or add a line in Training.",
+      "near": "{{unit}} near {{city}}",
+      "offStatus": "Waits for your orders",
+      "byHandStatus": "By hand",
+      "pausedStatus": "Paused",
+      "waitsStatus": "Waits: enemies in reach",
+      "noSiteStatus": "Finds no safe site",
+      "blockedStatus": "The way is closed",
+      "nextTurnStatus": "Sets off next turn",
+      "arrivedStatus": "Founds next turn",
+      "headingStatus": "To a site near {{city}}, {{count}} tile",
+      "headingStatus_plural": "To a site near {{city}}, {{count}} tiles",
+      "headingFirstStatus": "To your first city's site, {{count}} tile",
+      "headingFirstStatus_plural": "To your first city's site, {{count}} tiles",
+      "takeOver": "Take over",
+      "giveBack": "Let it settle",
+      "show": "Show on map",
+      "numbered": "{{unit}} {{number}} near {{city}}",
+      "help": "Founding costs nothing. A settler you move or send somewhere is yours until you tap Let it settle. The autopilot picks sites like the computer players do, never on another player's land, and keeps out of reach of enemies you are at war with."
     },
     "researchPlanner": {
       "recommended": "recommended",

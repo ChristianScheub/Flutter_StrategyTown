@@ -1,0 +1,195 @@
+import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_service.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/settler_runner.dart';
+import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+
+import '../auto_harvest/test_world.dart';
+
+const me = 'player';
+
+class Rig {
+  GameState state;
+  late final AutoHarvestRunner harvest;
+  late final SettlerRunner settlers;
+  final List<AutoNotice> notices = [];
+
+  Rig(this.state) {
+    harvest = AutoHarvestRunner(read: () => state, dispatch: _go, schedule: (f) => f());
+    settlers = SettlerRunner(
+      read: () => state,
+      dispatch: _go,
+      hasOrder: (id) => harvest.orderOf(id) != null,
+      destinationOf: (id) => harvest.orderOf(id)?.destination,
+    )
+      ..paused = false
+      ..onNotices = notices.addAll;
+  }
+
+  ActionResult _go(GameCommand c) {
+    final before = state;
+    final r = executeCommand(state, c);
+    if (r.ok) {
+      state = r.state;
+      // As in the app: every change of the game is shown to the runner.
+      settlers.observe(before, state);
+    }
+    return r;
+  }
+
+  /// The player's own command.
+  void byPlayer(GameCommand c) => expect(_go(c).ok, isTrue);
+
+  void newRound() {
+    final before = state;
+    state = state.copyWith(
+        turn: state.turn + 1, units: [for (final u in state.units) u.copyWith(actionsLeft: u.maxActions)]);
+    settlers.observe(before, state);
+    settlers.startTurn(me);
+  }
+
+  Unit unit(String id) => GameState.unitById(state.units, id)!;
+  int get cities => state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).length;
+}
+
+/// A city of the player at (10,10) and a free settler 'player-settler' next to it.
+Rig game({List<Unit> units = const [], bool war = false}) {
+  final s = world(testMap(size: 60), units,
+      buildings: [Building.create(BuildingType.cityCenter, const Position(x: 10, y: 10), ownerID: me)], war: war);
+  return Rig(s.copyWith(units: [
+    for (final u in s.units)
+      if (u.id == 'player-settler') u.copyWith(position: const Position(x: 11, y: 11)) else u
+  ]));
+}
+
+const settler = 'player-settler';
+const start = Position(x: 11, y: 11);
+
+void main() {
+  setUp(() => GameRng.seed(3));
+
+  test('off by default: nothing moves', () {
+    final rig = game();
+    rig.newRound();
+    expect(rig.unit(settler).position, start);
+    expect(rig.settlers.enabled, isFalse);
+    expect(rig.settlers.toJson(), isNull);
+    expect(rig.notices, isEmpty);
+  });
+
+  test('switched on, a free settler sets off at once, shows where to, and founds a city', () {
+    final rig = game();
+    rig.settlers.setEnabled(true);
+    expect(rig.unit(settler).position, isNot(start));
+    final goal = rig.settlers.goalOf(rig.unit(settler))!;
+    expect(rig.settlers.routeOf(rig.state, rig.unit(settler)), isNotNull);
+    expect(rig.notices.single.kind, AutoNoticeKind.settling);
+    expect(rig.notices.single.text, contains('new site'));
+    // The other player's settler is not touched.
+    expect(rig.unit('ai-settler').position, const Position(x: 23, y: 0));
+
+    for (var i = 0; i < 20 && rig.cities == 1; i++) {
+      rig.newRound();
+    }
+    expect(rig.cities, 2);
+    expect(rig.state.getBuildingAt(goal)?.type, BuildingType.cityCenter);
+    expect(rig.notices.last.text, contains('founded'));
+    // The settler is gone; the report still knows where it happened.
+    expect(RoundReport.fromNotices(rig.state, [rig.notices.last]).single.at, goal);
+  });
+
+  test('a settler the player moves is theirs, until they give it back', () {
+    final rig = game();
+    rig.settlers.setEnabled(true);
+    rig.newRound();
+    // Moved by hand in the player's own turn, before the autopilot gets to it.
+    rig.settlers.paused = true;
+    rig.newRound();
+    rig.settlers.paused = false;
+    final from = rig.unit(settler).position;
+    rig.byPlayer(MoveUnit(me, settler, Position(x: from.x, y: from.y + 1)));
+    expect(rig.settlers.isByHand(settler), isTrue);
+    final here = rig.unit(settler).position;
+    rig.newRound();
+    rig.newRound();
+    expect(rig.unit(settler).position, here);
+    expect(rig.settlers.goalOf(rig.unit(settler)), isNull);
+
+    rig.settlers.giveBack(settler);
+    expect(rig.settlers.isByHand(settler), isFalse);
+    expect(rig.settlers.goalOf(rig.unit(settler)), isNotNull);
+  });
+
+  test('"Send to…" wins, also after the settler has arrived', () {
+    final rig = game();
+    rig.settlers.setEnabled(true);
+    const there = Position(x: 30, y: 30);
+    expect(rig.harvest.setTravel(settler, there), isNull);
+    for (var i = 0; i < 40 && rig.harvest.orderOf(settler) != null; i++) {
+      rig.newRound();
+      rig.harvest.runTurn();
+    }
+    expect(rig.unit(settler).position, there);
+    rig.newRound();
+    rig.newRound();
+    expect(rig.unit(settler).position, there);
+    expect(rig.settlers.isByHand(settler), isTrue);
+    expect(rig.cities, 1);
+  });
+
+  test('"By hand" stops it, "Stop all" too', () {
+    final rig = game();
+    rig.settlers.setEnabled(true);
+    rig.settlers.takeOver(settler);
+    final here = rig.unit(settler).position;
+    rig.newRound();
+    expect(rig.unit(settler).position, here);
+
+    final other = game();
+    other.settlers.setEnabled(true);
+    other.settlers.paused = true;
+    final at = other.unit(settler).position;
+    other.newRound();
+    expect(other.unit(settler).position, at);
+  });
+
+  test('a settler that already moved this turn waits for the next one', () {
+    final rig = game();
+    rig.byPlayer(const MoveUnit(me, settler, Position(x: 11, y: 12)));
+    rig.settlers.setEnabled(true);
+    expect(rig.unit(settler).position, const Position(x: 11, y: 12));
+    rig.newRound();
+    expect(rig.unit(settler).position, isNot(const Position(x: 11, y: 12)));
+  });
+
+  test('enemies in reach: the settler waits and the report asks for the player', () {
+    final rig = game(units: [unitAt(UnitType.knight, 13, 13, owner: 'ai_player', id: 'e')], war: true);
+    rig.settlers.setEnabled(true);
+    expect(rig.unit(settler).position, start);
+    expect(rig.notices.single.kind, AutoNoticeKind.settlerWaits);
+    final entry = RoundReport.fromNotices(rig.state, rig.notices).single;
+    expect(entry.section, ReportSection.needsYou);
+  });
+
+  test('saved and loaded: the switch, the settlers by hand and where they are going', () {
+    final rig = game(units: [unitAt(UnitType.settler, 9, 9, id: 'mine')]);
+    rig.settlers.takeOver('mine');
+    rig.settlers.setEnabled(true);
+    final json = rig.settlers.toJson();
+    final goal = rig.settlers.goalOf(rig.unit(settler));
+    final loaded = Rig(rig.state)..settlers.restore(json);
+    expect(loaded.settlers.enabled, isTrue);
+    expect(loaded.settlers.isByHand('mine'), isTrue);
+    expect(loaded.settlers.goalOf(loaded.unit(settler)), goal);
+    loaded.settlers.clearAll();
+    expect(loaded.settlers.toJson(), isNull);
+  });
+
+  test('founding costs nothing, so the area takes no part in the order of the money', () {
+    expect(HubSettings.free, contains(AutopilotArea.settlers));
+    expect(HubSettings.standard.order, isNot(contains(AutopilotArea.settlers)));
+    expect(HubSettings.paying, isNot(contains(AutopilotArea.settlers)));
+  });
+}

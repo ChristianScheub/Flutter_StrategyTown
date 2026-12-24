@@ -15,7 +15,16 @@ class ExpansionModule {
   final AgentSession s;
   final AiMemory mem;
 
-  ExpansionModule(this.s, this.mem);
+  /// Tiles to keep out of: no site is chosen there and no step ends there.
+  /// Null (the computer players): no such care.
+  final bool Function(Position)? danger;
+
+  /// Told where a settler is going (the site it walks to or founds on).
+  final void Function(String unitId, Position goal)? onGoal;
+
+  ExpansionModule(this.s, this.mem, {this.danger, this.onGoal});
+
+  bool _risky(Position p) => danger != null && danger!(p);
 
   /// A new city must be at least this far from my own cities ...
   static const minDistToOwnCity = 6;
@@ -41,21 +50,23 @@ class ExpansionModule {
   }
 
   void _foundFirstCity(Unit unit) {
-    final scan = MapScan(s.state);
-    if (_siteOk(unit.position)) {
+    final scan = MapScan(s.state, danger: danger);
+    if (_siteOk(unit.position) && !_risky(unit.position)) {
+      onGoal?.call(unit.id, unit.position);
       s.foundCity(unit.id);
       return;
     }
     final spot = scan.nearestReachable(unit, unit.position, 10,
-        (t) => _siteOk(t.position) && _farFromEnemyCities(t.position, AiView(s.state, s.playerId)));
+        (t) => _siteOk(t.position) && !_risky(t.position) && _farFromEnemyCities(t.position, AiView(s.state, s.playerId)));
     if (spot != null) {
+      onGoal?.call(unit.id, spot);
       final step = scan.stepToward(unit, spot);
       if (step != null) s.move(unit.id, step);
     }
   }
 
   void _settle(Unit unit, AiView v) {
-    final scan = MapScan(s.state);
+    final scan = MapScan(s.state, danger: danger);
     var target = mem.settleTargets[unit.id];
     if (target == null || !siteOk(target, v)) {
       target = _bestSite(unit, v, scan);
@@ -66,11 +77,14 @@ class ExpansionModule {
       }
       mem.settleTargets[unit.id] = target;
     }
+    onGoal?.call(unit.id, target);
     if (unit.position == target) {
       if (s.foundCity(unit.id)) mem.settleTargets.remove(unit.id);
       return;
     }
     final step = scan.stepToward(unit, target);
+    // The way is only closed by danger: the site stays, the settler waits.
+    if (step == null && danger != null && MapScan(s.state).stepToward(unit, target) != null) return;
     if (step == null || !s.move(unit.id, step)) {
       // A new border may cut the route to a still-neutral settlement site.
       mem.settleTargets.remove(unit.id);
@@ -86,7 +100,7 @@ class ExpansionModule {
 
   /// Whether a city may be founded on [p] (also asked by the settling over water).
   bool siteOk(Position p, AiView v) {
-    if (!_siteOk(p)) return false;
+    if (!_siteOk(p) || _risky(p)) return false;
     for (final c in v.myCities) {
       if (c.position.manhattanDistance(p) < minDistToOwnCity) return false;
     }

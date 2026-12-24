@@ -67,6 +67,12 @@ enum AutoNoticeKind {
 
   /// The rotation sent wounded fighters to heal or back to their place.
   rotation,
+
+  /// The settler autopilot walked a settler or founded a city.
+  settling,
+
+  /// A settler of the autopilot waits because enemies are in reach of its way.
+  settlerWaits,
 }
 
 class AutoNotice {
@@ -77,7 +83,10 @@ class AutoNotice {
   /// The unit waits because every field already has its workers (the round report leaves that out).
   final bool everyFieldTaken;
 
-  const AutoNotice(this.unitId, this.kind, this.text, {this.everyFieldTaken = false});
+  /// Where it happened, for a unit that is gone (else the unit's own place).
+  final Position? at;
+
+  const AutoNotice(this.unitId, this.kind, this.text, {this.everyFieldTaken = false, this.at});
 
   @override
   String toString() => text;

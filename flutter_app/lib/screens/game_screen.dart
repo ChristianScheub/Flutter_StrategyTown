@@ -52,6 +52,8 @@ import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_upgrade/auto_upgrade_provider.dart';
 import '../ui3d/hud/autopilot_hub.dart';
+import '../services/autopilot/settler_provider.dart';
+import '../widgets/settler_chip.dart';
 import '../services/autopilot/hub_provider.dart';
 import '../services/autopilot/autopilot_areas.dart';
 import '../services/autopilot/research_provider.dart';
@@ -458,6 +460,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       showAutoHarvestNotices(context, notices);
     };
     ref.read(rotationAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
+    ref.read(settlerAutopilotProvider).onNotices = (notices) {
       if (!mounted) return;
       if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
       showAutoHarvestNotices(context, notices);
@@ -1352,6 +1359,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The encyclopedia on its start pages.
   void _howToPlay() => CodexWindow.open(_dialogContext, state: ref.read(gameStateProvider));
 
+  /// Where the settler autopilot takes the current player's settlers.
+  List<Position> _settlerGoals(GameState state) {
+    final settlers = ref.watch(settlerAutopilotProvider);
+    return [
+      for (final u in state.units)
+        if (u.ownerID == state.currentPlayerId && u.type == UnitType.settler)
+          if (settlers.goalOf(u) case final goal?) goal,
+    ];
+  }
+
   /// What the map shows and where its taps go.
   MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
@@ -1370,6 +1387,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         for (final e in ref.read(autoHarvestProvider).orders.entries)
           if (e.value.isTravel && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
             e.value.destination!,
+        ..._settlerGoals(gameState),
         if (_draftRoute(gameState) case final route?) route.goal,
         if (_marchDraftRoute(gameState) case final route?) route.goal,
       ],
@@ -1381,7 +1399,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         else if (_marchDraftRoute(gameState) case final route?)
           route
         else if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
-          if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) case final route?) route,
+          if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) ??
+              ref.read(settlerAutopilotProvider).routeOf(gameState, unit)
+              case final route?)
+            route,
       ],
       selectedUnitId: selection.selectedUnitId,
       selectedBuildingId: selection.selectedBuildingId,
@@ -1862,8 +1883,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final harvest = AutoHarvestToggle.offeredFor(gameState, unit);
     final explore = AutoExploreButton.offeredFor(gameState, unit);
     final site = FoundingGoButton.offeredFor(gameState, _known(gameState), unit);
-    if (!travel && !harvest && !explore && !site) return null;
+    final settle = SettlerChip.offeredFor(gameState, ref.watch(settlerAutopilotProvider), unit);
+    if (!travel && !harvest && !explore && !site && !settle) return null;
     return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (settle) SettlerChip(key: ValueKey('settler-chip-${unit.id}'), gameState: gameState, unit: unit),
       if (site)
         FoundingGoButton(
             key: ValueKey('founding-go-${unit.id}'), gameState: gameState, known: _known(gameState), unit: unit),
