@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_provider.dart';
 import '../auto_harvest/auto_harvest_save.dart';
+import '../blueprint/blueprint_runner.dart';
 import '../rally/rally_provider.dart';
 import 'architect_provider.dart';
 import 'conductor_provider.dart';
@@ -32,9 +33,13 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final settlers = ref.read(settlerAutopilotProvider);
   final conductor = ref.read(autopilotConductorProvider);
   final mode = ref.read(modeRunnerProvider);
+  final blueprints = ref.read(blueprintProvider);
   final rally = ref.read(rallyProvider);
   if (loaded != null) {
     AutoHarvestSave.pendingAreas = null;
+    // The screen took the blueprints over when it opened on this game: this change is already one of its turns. (A load
+    // in the running game brings its own, which the screen takes over as the game enters.)
+    if (!AutoHarvestSave.blueprintPending && before != null) blueprints.observe(before, next);
     research.restore(ResearchSettings.fromJson(loaded['research']));
     architects.restore(loaded['architects']);
     training.restore(loaded['training']);
@@ -46,6 +51,12 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     settlers.restore(loaded['settlers']);
     // (the orders are restored before: a waiting unit has none)
     ref.read(autoHarvestProvider).restoreWaiting(rally.restore(loaded['rally']), next);
+    // A blueprint drawn before this first change could not end the saved trip of its architect: now it does.
+    if (!AutoHarvestSave.blueprintPending) {
+      for (final id in blueprints.plans.keys.toList()) {
+        blueprints.onTaken?.call(id);
+      }
+    }
     conductor.clear();
     return;
   }
@@ -63,8 +74,11 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     rally.clearAll();
     conductor.clear();
     mode.clearAll();
+    blueprints.clearAll();
     return;
   }
+  // Before the areas: they leave the architects with a blueprint alone, and its money.
+  blueprints.observe(before, next);
   // The areas start their turn together, in the order of the hub's money order.
   research.observe(before, next);
   architects.observe(before, next);
