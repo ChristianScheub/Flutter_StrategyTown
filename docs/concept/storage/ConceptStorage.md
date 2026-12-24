@@ -41,10 +41,9 @@
 
 Stores of wood, stone, iron and food grow without end today. Every player gets a limit per resource that depends on the
 era, and warehouses raise it. The architect builds warehouses, they have levels, and they get their own switch in the
-auto-upgrade menu. A measurement with a throwaway prototype shows that the limit works only if the number of warehouses
-is limited too.
-
-The full measurement was still running when this draft was committed; its results follow in 21.2.
+auto-upgrade menu. 64 computer games with a throwaway prototype (section 21) show: the limit works only if the number of
+warehouses is limited too; then stores end up a fraction of today's size, the computer players advance 7 to 18 rounds
+later, and games last longer. It ends hoarding, not abundance: in most rounds some income is lost.
 
 ### 1.2 In plain words
 
@@ -71,7 +70,7 @@ Read in the code on 2026-12-24 (main at `01165f5f`).
 ### 2.2 Problem
 
 Costs stay small while income grows with every upgrade. In the measured games without a limit a single store reaches
-hundreds of thousands in era III, where the dearest technology costs 3,600 (section 21). Saving up is never a choice.
+hundreds of thousands in era III, where the dearest technology costs 3,600 (section 21). The numbers in the top bar stop meaning anything.
 
 ### 2.3 Why now
 
@@ -95,7 +94,7 @@ The warehouse exists with artwork and texts but does nothing, which the encyclop
 
 | ID | Constraint | Source |
 |---|---|---|
-| C-01 | Every purchase of the player's era fits under a limit the player can reach. | otherwise the game is stuck |
+| C-01 | Every purchase needed to go on (research, buildings, units, mastery) fits under a reachable limit. | otherwise the game is stuck |
 | C-02 | Same state, same result (replays, multiplayer). | determinism job in CI |
 | C-03 | Old saves load. | repository practice |
 
@@ -146,7 +145,7 @@ limit of the realm.
 - Whatever would raise a store above the limit is lost: building income, harvest, trade deals, loot, finds. The market
   refuses a trade into a full store, as it already does at the technical limit.
 - Stock above the limit (a lost warehouse) stays and can be spent.
-- A conquered warehouse belongs to the conqueror and counts, also beyond the maximum number.
+- A conquered warehouse belongs to the conqueror, but only the three highest ones count (D-07).
 
 ### 6.3 Numbers and tuning values
 
@@ -154,17 +153,22 @@ All numbers are proposals.
 
 | Era | Step | Limit with 3 warehouses of level 5 | Dearest technology (wood) |
 |---|---|---|---|
-| I | 500 | 8,000 | 90 |
-| II | 1,000 | 16,000 | 600 |
-| III | 2,000 | 32,000 | 3,600 |
-| IV | 15,000 | 240,000 | 52,000 |
-| V | 20,000 | 320,000 | 48,000 |
-| VI | 300,000 | 4,800,000 | 1,785,000 |
+| I | 300 | 4,800 | 90 |
+| II | 600 | 9,600 | 600 |
+| III | 1,500 | 24,000 | 3,600 |
+| IV | 10,000 | 160,000 | 52,000 |
+| V | 12,000 | 192,000 | 48,000 |
+| VI | 250,000 | 4,000,000 | 1,785,000 |
 
 - At most **3 warehouses** per player, each up to **level 5** (proposal, see section 21).
-- A new warehouse costs 10 % of the step in wood and stone and 4 % in iron (in era I exactly today's 50 / 50 / 20).
+- A new warehouse costs 10 % of the step in wood and stone and 4 % in iron (in era I 30 / 30 / 12).
 - Raising level n to n+1 costs 20 % of the step in wood and stone and 8 % in iron, times `1 + 0.2 × (n − 1)`.
-- A price is at most 36 % of the step, so a full store always pays it.
+- A price is at most 32 % of the step, so a full store always pays it.
+
+Units (dearest 4,000), mastery (level 10 about 84,000, level 30 about 394,000), towers, walls and farms fit under
+these limits in their era. City upgrades do not: they grow exponentially (level 14 to 15 about 179,000, 19 to 20 about
+2.25 million, 29 to 30 about 800 million), so the limit also ends city growth, at level 15 in era V and about 21 in era VI (Q-06).
+The capital needs level 8 and is not touched.
 
 ### 6.4 User interface and interaction
 
@@ -242,13 +246,15 @@ There are no UI mockups yet.
 | D-04 | 2026-12-24 | At most 3 warehouses, level 5. | measured: without a maximum the limit does not limit | Proposed |
 | D-05 | 2026-12-24 | Income above the limit is lost; stock stays. | nothing is taken away | Proposed |
 | D-06 | 2026-12-24 | The limit follows the highest era reached. | a lost library would otherwise cut the stores | Proposed |
+| D-07 | 2026-12-24 | Only the three highest warehouses count. | measured: conquest gave up to 8 warehouses and 40 levels | Proposed |
+| D-08 | 2026-12-24 | Steps of 6.3 (the tighter of the two measured sets). | smaller stores, not slower than the wider set in this sample | Proposed |
 
 ## 10. Alternatives considered
 
 | ID | Alternative | Why it was considered | Why it was not chosen |
 |---|---|---|---|
 | A-01 | Warehouse halves the loot when its city falls, no limit | small change, fits "Stores goods" | does not solve endless stores; can be added later |
-| A-02 | Any number of warehouses, level 10 (the first draft) | simple | measured: players simply keep building, stores stay in the hundreds of thousands |
+| A-02 | Any number of warehouses, level 10 (the first draft) | simple | measured: players simply keep building (median 105 levels), stores stay as large as without a limit |
 | A-03 | A flat limit per warehouse, the same in every era | simple | costs span 90 to 1,785,000; either useless early or blocking late |
 | A-04 | Destroy what is above the limit | hard limit | takes away what the player has; breaks old saves |
 
@@ -341,20 +347,23 @@ flowchart TD
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| K-01 | Computer players get weaker or slower to advance | high | high | stage 3 with tournaments before the option is on by default |
+| K-01 | Computer players advance later and games last longer (measured, 21.2) | high | high | stage 3 with tournaments before the option is on by default |
 | K-02 | An AI reserve larger than the limit freezes its spending | high if unchanged | high | cap the reserve by the limit |
 | K-03 | The limit feels like a punishment | medium | medium | show it early, say what is lost, option to switch off |
 | K-04 | A source of income is forgotten | medium | low | a test that fills every store and runs each source |
+| K-05 | "Store full" warnings every round annoy (income is lost in two of three rounds) | high | medium | a quiet mark in the top bar, no notice per round |
 
 ## 15. Open questions
 
 | ID | Question | Options | Recommendation | Needed by | Status |
 |---|---|---|---|---|---|
-| Q-01 | How tight are the steps? | as in 6.3, or tighter | see section 21 | stage 1 | Open |
+| Q-01 | How tight are the steps? | 300 to 250,000 (6.3) or 500 to 300,000 | 6.3; confirm with a larger run | stage 1 | Open |
 | Q-02 | Loot protection as well? | yes, no | not in the first version | stage 2 | Open |
 | Q-03 | What do workers do with a full store? | waste it, stop and tell, go elsewhere | go elsewhere and tell | stage 4 | Open |
 | Q-04 | Limit in running games too? | all games, new games only | new games only, as an option | stage 1 | Open |
-| Q-05 | Do conquered warehouses count beyond 3? | yes, no | yes (simpler) | stage 2 | Open |
+| Q-05 | Do conquered warehouses count beyond 3? | yes, no | no (D-07) | stage 2 | Open |
+| Q-06 | Is it right that cities stop growing at about level 21? | accept; exempt city upgrades (paid over several rounds); flatten their price | accept as a natural end, if the owner agrees | stage 1 | Open |
+| Q-07 | Is ending the hoarding enough? Income still outruns costs. | leave it; lower yields; dearer late upgrades | this concept first, then judge in play | after stage 4 | Open |
 
 ## 16. Implementation plan
 
@@ -414,11 +423,40 @@ war, up to round 500: 16 games per variant.
 | tight | at most 3, level 5 | 300 / 600 / 1,500 / 10,000 / 12,000 / 250,000 |
 
 To repeat it: apply the patch, `dart compile exe tool/acceptance_sim.dart -o <bin>` in `packages/game_core`, then
-`analysis/run.sh <bin> <dir>` and `python3 analysis/summarise.py <dir>`. Raw lines: `analysis/results.jsonl`.
+`analysis/run.sh <bin> <dir>` and `python3 analysis/summarise.py <dir>`. The raw lines of the run reported here are in `analysis/results.jsonl`
+(`python3 analysis/summarise.py analysis/results.jsonl`). Raw lines: `analysis/results.jsonl`.
 
 ### 21.2 Results
 
-To follow: the measurement was still running when this draft was committed.
+Run on 2026-12-24, 16 games per variant. "tight" is the set of steps proposed in 6.3, "cap" the wider one.
+
+| | off | open | cap | tight |
+|---|---|---|---|---|
+| median largest store, era III | 495,956 | 202,000 | 32,000 | 24,000 |
+| median largest store, era IV | 1,416,685 | 1,919,061 | 240,000 | 160,000 |
+| median largest store, era V | 3,962,376 | 3,651,029 | 321,712 | 192,000 |
+| median largest store, era VI | 15,664,706 | 22,040,547 | 4,902,268 | 4,000,000 |
+| era III reached, rounds later than off (same map, median) | - | +4 | +12 | +7 |
+| era IV reached, rounds later | - | +20 | +18 | +11 |
+| era V reached, rounds later | - | +30 | +16 | +14 |
+| players who reached era VI (of 64) | 26 | 32 | 37 | 43 |
+| technologies at round 200 (median) | 56 | 42 | 49 | 50 |
+| games decided before round 500 (of 16) | 16 | 11 | 16 | 16 |
+| median last round | 214 | 412 | 408 | 404 |
+| rounds in which income was lost (median player) | 0 % | 50 % | 67 % | 71 % |
+| warehouse levels (median player) | 0 | 105 | 15 | 15 |
+
+What follows from it:
+
+- Today hoarding is real: the median largest store in era VI is 15.7 million, nine times the dearest technology.
+- Any number of warehouses limits nothing. Three of level 5 do: the medians sit at the limit.
+- The limit is reached most of the time, so much income is simply lost. It bounds the stores; it does not make
+  resources scarce.
+- Players advance a little later (7 to 18 rounds up to era V), yet more of them reach era VI, because games last about
+  twice as long. Fewer games are decided in the first 200 rounds (8 without a limit, 4 with it). Sixteen games are too
+  few to be sure of that; it has to be measured again with more.
+- The largest store of any single player can lie above the limit: conquered warehouses counted in this run (not so with
+  D-07, which was not measured), and a player who lost the library shows up under the earlier era with its old stores.
 
 ### 21.3 What the measurement does not show
 
