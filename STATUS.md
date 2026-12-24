@@ -1154,3 +1154,13 @@ While the computer player plays the player's side in Full mode, rounds run witho
 
 ## The 2D interface is gone
 The game has one interface: the 3D map with the dark HUD. Removed: the "3D map" switch (More → Settings, the start screen's Options, the old pop-up menu), the setting `setting_3d_map`, the light 2D layout of the game screen (top resource row, turn panel, side lists, bottom action bar, "Current player" button) and the screens only it used (`DiplomacyScreen`, `ResearchScreen`, `ResourcePanel`, `TurnInfoPanel`, `SaveLoadDialog`). Dialogs, research, diplomacy, save & load and game over all open in their 3D versions. The flat `GameMap` widget has since been removed too: the 3D map is built from a `MapDescription`, and on a device that cannot draw it a short message says so. The 3D view itself is unchanged (a started game opens at the camera and zoom it always had). Older notes in this file that talk about the 2D layout describe the time before this change.
+
+## Combat stance "AI defends" and saving up
+
+Design: three variants were drawn for each topic, variant C was chosen for both. App and engine; opponents play as before.
+
+- **Combat stance** (Autopilot → Combat AI): "Who commands your troops?" **Me** / **AI defends** / **AI attacks too** (`CombatStance`, `widgets/combat_autopilot_sheet.dart`). "AI defends" is the Hard combat logic with `defendOnly`: it fights what threatens the empire, sends units abroad home and attacks no cities or buildings outside the player's land. A lost city is not retaken, and the round report says so. Details: `docs/combat-autopilot.md`.
+- **Save up** (Autopilot → "Who gets the money first"): each area that spends money (workers, research, architects, training, upgrades) has a switch, off by default. A saving area keeps the price of its **next** purchase from the areas below it in the order; they spend what is left. Under the row a line says what is held and how far it is ("Held for Mathematics · Wood 54/80"), or why nothing is. Only the autopilot is held back, never the player's own clicks and orders. Repairs cost nothing and have no switch. "Stop all" holds nothing; an area that is off holds nothing and keeps its switch.
+- How it works: `services/autopilot/savings.dart` adds up the next purchases (`savingTarget` of each runner) of the saving areas ranked above; each runner takes that off the store it may spend from. `HubSettings.saving` is saved with the other hub settings (old saves: none).
+- A building the autopilot's worker or architect is about to put up waits when the money is saved up above, and the unit says so instead of naming a missing resource.
+

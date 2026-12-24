@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_service.dart';
+import 'savings.dart';
 import 'training_settings.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
@@ -40,6 +41,9 @@ class TrainingRunner extends ChangeNotifier {
 
   /// "Stop all" of the hub.
   bool paused = false;
+
+  /// What saving areas above keep from the training (set by the hub).
+  Map<ResourceType, int> Function(GameState state, String me)? held;
 
   /// The autopilot conductor starts the turn (see the hub's money order).
   bool deferTurn = false;
@@ -188,12 +192,38 @@ class TrainingRunner extends ChangeNotifier {
     return out;
   }
 
+  /// The next unit the queues ask for, for saving up.
+  SavingTarget? savingTarget(GameState state, String me) {
+    if (!_enabled) return null;
+    final atWar = _atWar(state, me);
+    final cities = _cities(state, me);
+    for (final cityId in _lines.keys.toList()..sort()) {
+      if (ruleOf(cityId).when == TrainWhen.atWar && !atWar) continue;
+      for (final line in _lines[cityId]!) {
+        if (line.count <= 0 || (line.untilCities != null && cities >= line.untilCities!)) continue;
+        final trainer = trainerFor(state, me, cityId, line.type);
+        if (trainer == null || !ResearchRules.canTrain(state, me, line.type)) continue;
+        return SavingTarget(
+            tr('savings:inCity', args: {'name': line.type.nameIn(null), 'city': CityArea.of(state).nameOf(cityId)}),
+            ResearchRules.trainingCost(state, me, trainer as UnitTrainer, line.type));
+      }
+    }
+    return null;
+  }
+
+  static bool _atWar(GameState state, String me) =>
+      state.activePlayerIds.any((p) => p != me && state.diplomacy.status(me, p) == DiplomaticStatus.war);
+
+  static int _cities(GameState state, String me) =>
+      state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).length;
+
   /// What the next round would train: the steps in order, as far as the store
   /// (less the reserve) pays. The run and the window's preview use it.
   List<TrainStep> plan(GameState state, String me) {
     final stock = state.getPlayerResources(me);
-    final atWar = state.activePlayerIds.any((p) => p != me && state.diplomacy.status(me, p) == DiplomaticStatus.war);
-    final cities = state.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).length;
+    final atWar = _atWar(state, me);
+    final cities = _cities(state, me);
+    final kept = held?.call(state, me) ?? const <ResourceType, int>{};
     final steps = <TrainStep>[];
     final budget = <ResourceType, int>{};
     final ids = _lines.keys.toList()..sort();
@@ -202,7 +232,7 @@ class TrainingRunner extends ChangeNotifier {
       final rule = ruleOf(cityId);
       if (rule.when == TrainWhen.atWar && !atWar) continue;
       for (final t in ResourceType.values) {
-        budget[t] = stock.getAmount(t) - (stock.getAmount(t) * rule.reserve / 100).floor();
+        budget[t] = stock.getAmount(t) - (stock.getAmount(t) * rule.reserve / 100).floor() - (kept[t] ?? 0);
       }
       // Take away what earlier cities' steps already use.
       for (final s in steps) {

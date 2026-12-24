@@ -3481,6 +3481,7 @@
       "trainingLines": "{{count}} training line",
       "trainingLines_plural": "{{count}} training lines",
       "combatHard": "Hard tactics at turn start",
+      "combatSummary": "{{stance}} · {{detail}}",
       "combatOff": "Move and fight with Hard tactics",
       "retreatBelow": "Retreat below {{percent}} %",
       "rotationOff": "Wounded fighters heal in the city",
@@ -3494,7 +3495,7 @@
       "stopAll": "Stop all",
       "areas": "Areas",
       "moneyFirst": "Who gets the money first",
-      "moneyHint": "When there is not enough for everything, the areas are served from the top. Move one up or down.",
+      "moneyHint": "Served from the top. An area that saves up keeps its next purchase safe. Your own orders are never blocked.",
       "earlier": "Earlier",
       "later": "Later",
       "title": "Autopilot",
@@ -3819,8 +3820,18 @@
     },
     "combatAutopilotSheet": {
       "title": "Combat AI",
-      "hardTactics": "Hard combat tactics",
-      "hardTacticsHelp": "Automatically move and fight every turn without confirmation. Your orders and wounded rotation take priority.",
+      "who": "Who commands your troops?",
+      "stance": {
+        "manual": "Me",
+        "defend": "AI defends",
+        "attack": "AI attacks too"
+      },
+      "stanceHelp": {
+        "manual": "You move every unit yourself.",
+        "defend": "The AI fights enemies in reach, even just past your border. Units abroad head home. No attacks on cities or buildings outside your land.",
+        "attack": "The AI fights for you and also marches on players you are at war with."
+      },
+      "rules": "The AI plays every turn without asking; your orders and wounded rotation come first. AI defends: idle units head home. A city you lose is not retaken.",
       "includes": "Includes land, sea, air, transports and conventional missiles. You control spending, diplomacy, gas, nuclear weapons and ending the turn.",
       "runNow": "Run now",
       "paused": "Autopilot paused",
@@ -4216,6 +4227,7 @@
       "lostUnits": "Lost: {{count}} {{troop}} · {{why}}",
       "hurtUnits": "{{count}} {{troop}} −{{damage}} hp · {{why}}",
       "buildingDestroyed": "Lost: {{name}} destroyed",
+      "notRetaken": "{{city}} was lost. AI defends will not retake it.",
       "buildingTaken": "{{who}} took your {{name}}",
       "buildingHurt": "{{name}} −{{damage}} hp",
       "buildingHurtRepaired": "{{name}} −{{damage}} hp (net, after self-repair)",
@@ -4686,8 +4698,26 @@
       "healed_plural": "{{count}} return healed",
       "notice": "Rotation: {{parts}}"
     },
+    "savings": {
+      "area": "Area",
+      "saveUp": "Save up",
+      "order": "Order",
+      "saveUpFor": "Save up for {{area}}",
+      "heldFor": "Held for {{name}}",
+      "readyFor": "For {{name}}",
+      "ready": "Ready to buy.",
+      "progress": "{{resource}} {{have}}/{{need}}",
+      "nothing": "Nothing to save for right now.",
+      "areaOff": "Area is off, nothing is held.",
+      "noneBelow": "No area below spends money, so this changes nothing.",
+      "paused": "Autopilot paused. Nothing is held.",
+      "inCity": "{{name}} in {{city}}",
+      "upgrade": "{{name}} to level {{level}}",
+      "waits": "{{name}} waits at {{at}} to build the {{what}}: the resources are being saved up."
+    },
     "combatRunner": {
       "report": "Round {{turn}} · {{orders}} · {{attacks}}",
+      "tally": "{{orders}} · {{attacks}}",
       "orders": "{{count}} order",
       "orders_plural": "{{count}} orders",
       "attacks": "{{count}} attack",

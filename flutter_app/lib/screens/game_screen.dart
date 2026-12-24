@@ -63,6 +63,8 @@ import '../services/autopilot/architect_provider.dart';
 import '../services/autopilot/training_provider.dart';
 import '../services/autopilot/repair_provider.dart';
 import '../services/autopilot/rotation_provider.dart';
+import '../services/autopilot/combat_provider.dart';
+import '../services/autopilot/combat_runner.dart';
 import '../ui3d/hud/cyber_panel.dart';
 import '../ui3d/hud/plan_panel.dart';
 import '../ui3d/hud/mode_chip.dart';
@@ -833,6 +835,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       for (final n in ArmyOverview.emptyCities(seen, visible: _explored.contains))
         ReportEntry(ReportSection.needsYou, Icons.location_city, HudStyle.bad, n.title, at: n.focus, needs: true),
       ...raw.entries,
+      if (_onlyDefends(me)) ...RoundReport.notRetakenNews(base, next, me),
     ]);
     if (_report case final old?) {
       _earlierReports.insert(0, old);
@@ -840,6 +843,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     _report = report;
     _reportOpen = report.urgent;
+  }
+
+  /// Whether the Combat AI is playing for [player] and only defends.
+  bool _onlyDefends(String player) {
+    final combat = ref.read(combatAutopilotProvider);
+    return !combat.paused && combat.stanceFor(player) == CombatStance.defend;
   }
 
   /// A new era of the player: the first time the whole screen, later a banner

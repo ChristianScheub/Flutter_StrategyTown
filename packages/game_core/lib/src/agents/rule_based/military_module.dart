@@ -602,23 +602,27 @@ class MilitaryModule {
     if (unit == null || !unit.canAct) return;
     final v = _view();
     if (_retreatIfWeak(unit, v)) return;
-    final threats = _hittable(v.threatsNear(), unit);
+    final threats = _hittable(plan.defendOnly ? v.threatsNear(radius: 7) : v.threatsNear(), unit);
     if (_engage(unit, threats, const [])) return;
-    // Improved logic: a strike costs nothing in return, so whoever is in
-    // reach is hit, near my cities or not (and an enemy building taken).
-    if (plan.focusedFire &&
-        AiExperiment.on('strikeAll') &&
-        _engage(unit, v.enemyUnits, _strikeBuildings(v))) {
-      return;
+    if (plan.defendOnly) {
+      if (_hitBack(unit, v)) return;
+    } else {
+      // Improved logic: a strike costs nothing in return, so whoever is in
+      // reach is hit, near my cities or not (and an enemy building taken).
+      if (plan.focusedFire &&
+          AiExperiment.on('strikeAll') &&
+          _engage(unit, v.enemyUnits, _strikeBuildings(v))) {
+        return;
+      }
+      // Standing opposite a weaker army: shoot at whatever is in reach.
+      final (others, othersStrength) = _fightersInSight(v);
+      if (others.isNotEmpty &&
+          v.armyPower > 1.3 * othersStrength &&
+          _engage(unit, others, const [])) {
+        return;
+      }
+      if (_charge(unit, v)) return;
     }
-    // Standing opposite a weaker army: shoot at whatever is in reach.
-    final (others, othersStrength) = _fightersInSight(v);
-    if (others.isNotEmpty &&
-        v.armyPower > 1.3 * othersStrength &&
-        _engage(unit, others, const [])) {
-      return;
-    }
-    if (_charge(unit, v)) return;
     if (threats.isNotEmpty) {
       // Improved logic: the group of attackers it was sent against (see [_allocateGroups]).
       final goal = goalAt ?? threats.first.position;
@@ -633,6 +637,18 @@ class MilitaryModule {
       final step = _guard(unit, raw, goal);
       if (step != null && step != unit.position) s.move(unit.id, step);
     }
+  }
+
+  /// "AI defends": a unit with no intruder to go for takes an enemy building that stands on my land, or hits back from where it
+  /// stands. It never follows an enemy away from home.
+  bool _hitBack(Unit unit, AiView v) {
+    final intruding = [
+      for (final b in v.enemyBuildings)
+        if (b is! Wall && plan.mayTarget(s.state, s.playerId, b.position)) b,
+    ];
+    if (intruding.isNotEmpty && _engage(unit, const [], intruding)) return true;
+    final best = _bestStrike(unit);
+    return best != null && s.attack(unit.id, best.position);
   }
 
   /// The enemy buildings that are not walls, as a list of their own, kept per
@@ -1015,7 +1031,11 @@ class MilitaryModule {
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
     final intruders = v.threatsNear(radius: 6);
     if (_engage(unit, intruders, const [])) return;
-    if (plan.focusedFire && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) return;
+    if (plan.defendOnly) {
+      if (_hitBack(unit, v)) return;
+    } else if (plan.focusedFire && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) {
+      return;
+    }
     _stayNearCity(unit, v);
   }
 

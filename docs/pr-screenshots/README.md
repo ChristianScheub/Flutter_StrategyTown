@@ -209,3 +209,13 @@ Made by `flutter_app/test/screenshots/buildings_fall_screenshots_test.dart` (the
 | `08-troop-capture-city-phone`, `09-troop-hurt-city-phone` | Troop card: capture and damage with the breach row |
 | `10-foreign-card-*` | Card of a foreign city (in breach, healthy) and tower with the breach line on the bar |
 | `11-round-report-city-taken-phone` | Round report: my city was taken |
+
+## Combat stance and saving up (`stance-saving/`)
+
+The cases "save up" and "combat stance" of `flutter_app/test/screenshots/autopilot_screenshots_test.dart` (run it like the others with `--dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=../docs/pr-screenshots/stance-saving --plain-name "save up"`, then `"combat stance"`).
+
+| Files | Show |
+| --- | --- |
+| `16-save-up-3d-phone.png`, `...-desktop.png` | "Who gets the money first": a switch per area, research saving up, with the line "Held for …" under it |
+| `17-combat-stance-3d-phone.png`, `...-desktop.png` | Combat AI: Me / AI defends / AI attacks too |
+

@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_service.dart';
+import '../autopilot/savings.dart';
 import 'auto_upgrade_settings.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Raises the farms, mines and lumber camps of the human player by itself at
 /// the start of each of the player's turns, as far as it pays back soon
@@ -46,6 +48,27 @@ class AutoUpgradeRunner extends ChangeNotifier {
 
   /// "Stop all" of the hub: nothing is upgraded while it is set.
   bool paused = false;
+
+  /// What saving areas above keep from the upgrades (set by the hub).
+  Map<ResourceType, int> Function(GameState state, String me)? held;
+
+  /// The upgrade that pays back soonest, for saving up.
+  SavingTarget? savingTarget(GameState state, String me) {
+    if (!_settings.isOn) return null;
+    Building? best;
+    UpgradePayback? price;
+    for (final b in state.buildings) {
+      if (b.ownerID != me || !_settings.types.contains(b.type)) continue;
+      final p = UpgradePayback.of(state, me, b);
+      if (p == null || !p.paysBack || p.rounds > _settings.maxPayback) continue;
+      if (price == null || p.rounds < price.rounds || (p.rounds == price.rounds && b.id.compareTo(best!.id) < 0)) {
+        best = b;
+        price = p;
+      }
+    }
+    if (best == null) return null;
+    return SavingTarget(tr('savings:upgrade', args: {'name': best.type.nameIn(null), 'level': best.level + 1}), price!.cost);
+  }
 
   /// The autopilot conductor starts the turn (see the hub's money order).
   bool deferTurn = false;
@@ -106,7 +129,8 @@ class AutoUpgradeRunner extends ChangeNotifier {
     if (start.currentPlayerId != playerId || !start.isHumanPlayer(playerId) || start.isGameOver) return;
     _running = true;
     try {
-      last = AutoUpgradeResult.run(start, playerId, _settings, read: read, dispatch: dispatch);
+      last = AutoUpgradeResult.run(start, playerId, _settings,
+          read: read, dispatch: dispatch, held: held?.call(start, playerId) ?? const {});
     } finally {
       _running = false;
     }
@@ -194,10 +218,13 @@ class AutoUpgradeResult {
     AutoUpgradeSettings settings, {
     required GameState Function() read,
     required ActionResult Function(GameCommand) dispatch,
+    Map<ResourceType, int> held = const {},
   }) {
     final stock = start.getPlayerResources(playerId);
+    // The reserve, and what saving areas above keep back.
     final keep = {
-      for (final t in ResourceType.values) t: (stock.getAmount(t) * AutoUpgradeSettings.reserveShare).floor(),
+      for (final t in ResourceType.values)
+        t: (stock.getAmount(t) * AutoUpgradeSettings.reserveShare).floor() + (held[t] ?? 0),
     };
     var eligible = 0;
     final picks = <(double, String, int, int)>[]; // payback, building id, level, place in the list

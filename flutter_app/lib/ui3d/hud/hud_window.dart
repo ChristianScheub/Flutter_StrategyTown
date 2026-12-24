@@ -123,12 +123,75 @@ class HudPill extends StatelessWidget {
   }
 }
 
+/// One choice out of a few, as one bar: the segments share the width, the chosen one is gold, a long label wraps.
+class HudSegments<T> extends StatelessWidget {
+  final List<T> values;
+  final T selected;
+  final String Function(T) label;
+  final Key Function(T) keyOf;
+
+  /// Null: the choice cannot be changed now (shown dimmed).
+  final ValueChanged<T>? onChanged;
+
+  const HudSegments(
+      {super.key, required this.values, required this.selected, required this.label, required this.keyOf, this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: onChanged == null ? .5 : 1,
+      child: Material(
+        color: const Color(0x14FFFFFF),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24), side: const BorderSide(color: HudStyle.rim)),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, v) in values.indexed) ...[
+              if (i > 0) const VerticalDivider(width: 1, thickness: 1, color: HudStyle.rim),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: v == selected,
+                  inMutuallyExclusiveGroup: true,
+                  child: Ink(
+                    color: v == selected ? const Color(0x47E3C27E) : Colors.transparent,
+                    child: InkWell(
+                      key: keyOf(v),
+                      onTap: onChanged == null ? null : () => onChanged!(v),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                          child: Center(
+                            child: Text(label(v),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontWeight: v == selected ? FontWeight.w800 : FontWeight.w500,
+                                    color: v == selected ? HudStyle.gold : HudStyle.text)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// A card of a window: a gold bar on the left, the content inside.
 class HudCard extends StatelessWidget {
   final Widget child;
   final Color accent;
+  final EdgeInsetsGeometry padding;
 
-  const HudCard({super.key, required this.child, this.accent = HudStyle.gold});
+  const HudCard(
+      {super.key, required this.child, this.accent = HudStyle.gold, this.padding = const EdgeInsets.fromLTRB(14, 12, 12, 12)});
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +202,7 @@ class HudCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(HudStyle.radius),
         border: Border(left: BorderSide(color: accent, width: 3)),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      padding: padding,
       // Ink widgets (switches, list tiles) paint on their own Material, above the card's colour.
       child: Material(type: MaterialType.transparency, child: child),
     );

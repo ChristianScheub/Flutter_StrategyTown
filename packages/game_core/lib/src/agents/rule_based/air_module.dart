@@ -289,7 +289,8 @@ class AirModule {
       return standAt[key] = standFor0(target);
     }
 
-    for (final e in v.enemyUnits) {
+    // "AI defends": aircraft reach far, so they only go for enemies near my cities and workers.
+    for (final e in plan.defendOnly ? v.threatsNear(radius: 7) : v.enemyUnits) {
       if (!CombatSystem.canHit(unit, e) || e.position.manhattanDistance(unit.position) > reach + 1) continue;
       if (s.state.isEmbarked(e.id)) continue;
       final stand = standFor(e.position);
@@ -312,6 +313,7 @@ class AirModule {
     if (unit.isSiege) {
       for (final b in v.enemyBuildings) {
         if (b.position.manhattanDistance(unit.position) > reach + 1) continue;
+        if (!plan.mayTarget(s.state, s.playerId, b.position)) continue;
         // Towers do not shoot at aircraft, but a tower the air group cannot
         // wear down against its repair (a tenth a round) is left alone.
         if (_airPower &&
@@ -646,7 +648,8 @@ class AirModule {
   /// Paratroopers on the ground: those of the last drop fight for its city;
   /// the others walk to a transport plane at an airfield and wait there.
   void _paratroopers() {
-    final drop = mem.airDrop;
+    // "AI defends": a drop that was under way is not fought on.
+    final drop = plan.defendOnly ? null : mem.airDrop;
     for (final para in AiView(s.state, s.playerId).unitsOf(UnitType.paratrooper)) {
       if (s.state.isEmbarked(para.id) || !para.canAct) continue;
       if (drop != null && drop.$3.contains(para.id)) {

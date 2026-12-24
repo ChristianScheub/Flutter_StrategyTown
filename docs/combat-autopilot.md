@@ -1,6 +1,16 @@
 # Selective combat AI
 
-Open **Autopilot → Selective → Combat AI**. Enable Hard combat tactics once. Combat runs automatically at the start of each of your turns without confirmation. **Run now** is optional for the current turn. Check a unit in the searchable roster to keep it under manual control. The report counts accepted commands, including attacks. You still end the turn.
+Open **Autopilot → Selective → Combat AI** and choose who commands your troops: **Me** (the default), **AI defends** or **AI attacks too**. Both AI choices use the Hard combat tactics, and combat then runs automatically at the start of each of your turns without confirmation. **Run now** is optional for the current turn. Check a unit in the searchable roster to keep it under manual control. The report counts accepted commands, including attacks. You still end the turn.
+
+## AI defends
+
+The same Hard tactics, told to stay at home (`CombatSession.defendOnly`, `AiPlan.defendOnly`). Opponents never have it set, so their play is unchanged.
+
+- The units fight enemies in reach (threats within 7 tiles of the empire), also just past the border. Units abroad head home.
+- Cities, buildings and walls are attacked only on the player's own claimed land. That includes walking onto a hostile building (which would capture it), air strikes, sabotage and air drops.
+- A wounded or expendable unit does not trade itself for something abroad.
+- No siege, no march on a campaign target. A city that was lost is not retaken; the round report says so once (`RoundReport.notRetakenNews`).
+- The choice is stored per player in the save sidecar. Old saves with the combat AI on keep attacking.
 
 ## Shared rules
 

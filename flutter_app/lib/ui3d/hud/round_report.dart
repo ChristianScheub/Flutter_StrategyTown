@@ -309,6 +309,15 @@ class RoundReport {
         at: Position(x: c.x, y: c.y), place: tr('roundReportNews:near', args: {'place': c.cityName}), lost: true);
   }
 
+  /// For a player whose Combat AI only defends: each city lost in the round says that the AI leaves it lost.
+  static List<ReportEntry> notRetakenNews(GameState before, GameState after, String me) => [
+        for (final c in after.events.captures)
+          if (c.victim == me && !before.events.captures.contains(c))
+            ReportEntry(ReportSection.underAttack, Icons.shield_outlined, HudStyle.bad,
+                tr('roundReportNews:notRetaken', args: {'city': c.cityName}),
+                at: Position(x: c.x, y: c.y), place: tr('roundReportNews:near', args: {'place': c.cityName})),
+      ];
+
   /// Promotions of my units in the round, and the era gift that waits for a
   /// choice. Only a display.
   static List<ReportEntry> rankNews(GameState before, GameState after, String me) {
