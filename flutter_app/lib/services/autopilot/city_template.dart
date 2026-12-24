@@ -139,6 +139,10 @@ class TemplateLine {
 
   /// Whether the preview shows a building that is not there yet.
   bool get isNew => status != TemplateStatus.stands && site != null;
+
+  /// It can never be built here (it is not caught up later either).
+  bool get impossible =>
+      waits == TemplateWait.limit || waits == TemplateWait.landmarkTaken || waits == TemplateWait.noCoast;
 }
 
 /// Where the buildings of a template go in one city. A pure function of the
@@ -243,7 +247,11 @@ class TemplatePlanner {
       var status = line.status;
       if (site == null) {
         final coast = line.type == BuildingType.harbour || line.type == BuildingType.lighthouse;
-        waits ??= coast && !search.hasCoast ? TemplateWait.noCoast : TemplateWait.noSite;
+        if (coast && !search.hasCoast) {
+          waits = TemplateWait.noCoast;
+        } else {
+          waits ??= TemplateWait.noSite;
+        }
         status = TemplateStatus.waits;
       }
       lines[i] = TemplateLine(line.number, line.type, status,

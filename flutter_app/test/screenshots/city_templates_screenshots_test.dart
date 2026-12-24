@@ -197,12 +197,31 @@ void main() {
     shotTest('template ${template.name}', (tester) async {
       final town = towns[template]!;
       final c = await open(tester, town.state, CityTemplateWindow(cityId: town.cityId));
+      await tester.ensureVisible(find.byKey(ValueKey('template-${template.name}')));
+      await tester.pump();
       await tester.tap(find.byKey(ValueKey('template-${template.name}')));
       await settle(tester, frames: 30);
+      // Looking does not choose.
+      expect(c.read(architectAutopilotProvider).settings.templates, isEmpty);
       await shoot(tester, '0${i + 1}-${template.name}-phone');
       useSize(tester, phoneTall);
       await settle(tester, frames: 30);
       await shoot(tester, '0${i + 1}-${template.name}-phone-full');
+      useSize(tester, phone);
+      await settle(tester, frames: 10);
+      await tester.tap(find.byKey(const ValueKey('templateModeNow')));
+      await settle(tester, frames: 30);
+      if (template == CityTemplate.research) await shoot(tester, '0${i + 1}-${template.name}-now-phone');
+      await tester.tap(find.byKey(const ValueKey('templateModeWith')));
+      await settle(tester, frames: 30);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('templateLine-3')), 80,
+          scrollable: find.descendant(of: find.byKey(const ValueKey('templateList')), matching: find.byType(Scrollable)).first);
+      await settle(tester, frames: 4);
+      await tester.tap(find.byKey(const ValueKey('templateLine-3')));
+      await settle(tester, frames: 30);
+      if (template == CityTemplate.research) await shoot(tester, '0${i + 1}-${template.name}-line-phone');
+      await tester.tap(find.byKey(const ValueKey('templateUse')));
+      await settle(tester, frames: 6);
       expect(c.read(architectAutopilotProvider).settings.templates[town.cityId], template);
       await close(tester);
     });
@@ -216,6 +235,29 @@ void main() {
         c.read(architectAutopilotProvider).settings.withTemplate(town.cityId, CityTemplate.economy));
     await settle(tester, frames: 30);
     await shoot(tester, '05-waiting-economy-phone-full');
+    await close(tester);
+  });
+
+  shotTest('there, planned and not possible', (tester) async {
+    var town = found(researched(base), CityTemplate.economy);
+    var s = town.state;
+    final city = CityArea.of(s).cities.firstWhere((c) => c.id == town.cityId);
+    // A granary elsewhere, a housing that stands here already and a market the player planned.
+    final other = CityArea.of(s).cities.firstWhere((c) => c.ownerID == me && c.id != town.cityId);
+    final free = CityArea.of(s).freeSitesOf(s, other.id).first;
+    final here = CityArea.of(s).freeSitesOf(s, town.cityId)
+        .firstWhere((p) => p.manhattanDistance(city.position) == 1);
+    for (final (type, at) in [(BuildingType.granary, free), (BuildingType.housing, here)]) {
+      s = s.copyWith(
+          map: s.map.withTile(s.map.getTile(at).copyWith(hasBuilding: true)),
+          buildings: [...s.buildings, Building.create(type, at, ownerID: me)]);
+    }
+    final c = await open(tester, s, CityTemplateWindow(cityId: town.cityId), size: phoneTall);
+    final runner = c.read(architectAutopilotProvider);
+    runner.add(town.cityId, BuildingType.market);
+    runner.update(runner.settings.withTemplate(town.cityId, CityTemplate.economy));
+    await settle(tester, frames: 30);
+    await shoot(tester, '10-there-planned-not-possible-phone-full');
     await close(tester);
   });
 

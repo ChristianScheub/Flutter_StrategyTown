@@ -231,6 +231,8 @@ Phone 390x800; the `-full` pictures are tall to show the whole list.
 | Files | Show |
 | --- | --- |
 | `01` economy, `02` research, `03` frontier, `04` harbour | The choice, the city on the map with the planned buildings, the lines with their bonuses |
+| `02-research-now`, `02-research-line` | "Now" (the city without the template); a line tapped: its building stands out on the map |
+| `10-there-planned-not-possible` | A building that stands, a line of the player's own plan, a landmark that is not possible here |
 | `05-waiting-economy` | A level 2 city without the technologies: lines wait, with their reason |
 | `06-no-template`, `07-research-narrow-large-text` | No template chosen; 360 px with large text |
 | `08-architects-sheet`, `09-plan-window` | Choice for new cities and per city; the entry in a city's plan |

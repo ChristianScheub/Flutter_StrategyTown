@@ -108,6 +108,7 @@ void main() {
   test('a harbour and a lighthouse need open water', () {
     final dry = plan(cityWorld(), CityTemplate.harbour);
     expect(dry.first.waits, TemplateWait.noCoast);
+    expect(dry.first.impossible, isTrue);
     expect(dry.last.waits, TemplateWait.noCoast);
     final s = cityWorld(water: [for (var x = 5; x <= 15; x++) for (var y = 13; y <= 18; y++) Position(x: x, y: y)]);
     final wet = plan(s, CityTemplate.harbour);

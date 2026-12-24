@@ -290,11 +290,9 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
             ),
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: HudPill(
+            child: TemplateRow(
               key: const ValueKey('planTemplate'),
-              label: context.t('cityTemplate:cityRow',
-                  args: {'name': templateName(context, runner.settings.templates[widget.cityId])}),
-              selected: runner.settings.templates.containsKey(widget.cityId),
+              template: runner.settings.templates[widget.cityId],
               onTap: () => CityTemplateWindow.show(context, widget.cityId),
             ),
           ),

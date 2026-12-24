@@ -125,15 +125,10 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
                   ),
                   const Icon(Icons.chevron_right, color: HudStyle.muted),
                 ]),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: double.infinity,
-                  child: HudPill(
-                    key: ValueKey('architectTemplate-${c.id}'),
-                    label: context.t('cityTemplate:cityRow', args: {'name': templateName(context, s.templates[c.id])}),
-                    selected: s.templates.containsKey(c.id),
-                    onTap: () => CityTemplateWindow.show(context, c.id),
-                  ),
+                TemplateRow(
+                  key: ValueKey('architectTemplate-${c.id}'),
+                  template: s.templates[c.id],
+                  onTap: () => CityTemplateWindow.show(context, c.id),
                 ),
                 ]),
               ),
