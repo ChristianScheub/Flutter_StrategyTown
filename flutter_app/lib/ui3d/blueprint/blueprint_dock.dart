@@ -257,7 +257,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
           key: const ValueKey('blueprintKeepRow'),
           onPressed: ui.keepRow,
           style: TextButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-          icon: const Icon(Icons.check, size: 18),
+          icon: const Icon(Icons.chevron_left, size: 20),
           label: Text(context.t('blueprint:brushes')),
         ),
       ]),
