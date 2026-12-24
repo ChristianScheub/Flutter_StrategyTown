@@ -126,7 +126,31 @@ class BarButton extends StatelessWidget {
   /// Its panel is open.
   final bool lit;
 
-  const BarButton({super.key, required this.icon, required this.label, this.tooltip, required this.onTap, this.lit = false});
+  /// The label is one word that is never broken or made smaller: the button is as wide as it.
+  final bool whole;
+
+  const BarButton(
+      {super.key,
+      required this.icon,
+      required this.label,
+      this.tooltip,
+      required this.onTap,
+      this.lit = false,
+      this.whole = false});
+
+  static const _labelStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.1);
+
+  /// How wide a button with a [whole] label is.
+  static double wholeWidthOf(BuildContext context, String label) {
+    final painter = TextPainter(
+        text: TextSpan(text: label, style: DefaultTextStyle.of(context).style.merge(_labelStyle)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context))
+      ..layout();
+    final width = math.max(widthOf(context), (painter.width + 8).ceilToDouble());
+    painter.dispose();
+    return width;
+  }
 
   /// About how wide such a button is with the player's text size.
   static double widthOf(BuildContext context) => math.max(50, MediaQuery.textScalerOf(context).scale(12) * 3.2 + 4);
@@ -139,15 +163,18 @@ class BarButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       child: Container(
         // (a long label takes two lines rather than room from the name)
-        constraints: BoxConstraints(minHeight: 48, minWidth: 50, maxWidth: math.max(56, widthOf(context))),
+        constraints: BoxConstraints(
+            minHeight: 48,
+            minWidth: 50,
+            maxWidth: whole ? wholeWidthOf(context, label) : math.max(56, widthOf(context))),
         padding: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(color: lit ? const Color(0x33E3C27E) : null, borderRadius: BorderRadius.circular(10)),
         child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, size: 20, color: color),
           Text(label,
-              maxLines: 2,
+              maxLines: whole ? 1 : 2,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700, height: 1.1)),
+              style: _labelStyle.copyWith(color: color)),
         ]),
       ),
     );
