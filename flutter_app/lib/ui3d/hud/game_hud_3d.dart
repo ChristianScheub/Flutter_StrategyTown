@@ -1140,6 +1140,8 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                   child: child,
                 );
               },
+              // The circle does not grow with the text size of the device, so its words do not either: they would
+              // run over the rim. The tooltip and the labels next to the button do grow.
               child: Center(
                   child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -1154,6 +1156,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                             child: LowRateSpinner(color: HudStyle.gold)),
                         SizedBox(height: 4),
                         Text(context.t('gameHud:playingBusy'),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: HudStyle.text, fontSize: 10.5 * k, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
                       ],
@@ -1165,6 +1168,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                       children: [
                         Icon(Icons.emoji_events, color: const Color(0xFF241A08), size: 28 * k),
                         Text(context.t('gameHud:results'),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: const Color(0xFF241A08), fontSize: 12 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
                       ],
@@ -1174,9 +1178,11 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                       children: [
                         Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28 * k),
                         Text(context.t('gameHud:endTurn'),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: HudStyle.text, fontSize: 11 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6 * k)),
                         Text(context.t('gameHud:roundTurn', args: {'turn': widget.turn}),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: const Color(0xFFB8C0CC), fontSize: 10.5 * k, fontWeight: FontWeight.w600)),
                       ],
