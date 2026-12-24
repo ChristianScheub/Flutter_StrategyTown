@@ -4,6 +4,7 @@ import '../l10n/app_texts.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../services/rally/rally_provider.dart';
 import '../services/rally/rally_runner.dart';
+import '../ui3d/widgets/free_view.dart';
 import '../widgets/map_pick_bar.dart';
 import '../widgets/rally_ui.dart';
 import '../services/settings_service.dart';
@@ -165,7 +166,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (unit == null) return;
       _blueprint.done();
       ref.read(gameControllerProvider).selectUnit(id);
-      _gameMapController.jumpToPosition?.call(unit.position);
+      _lookAtSelected(unit.position);
       _blueprint.open(id, ref.read(gameStateProvider));
     };
 
@@ -196,6 +197,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// Where the 3D HUD's panels cover the map (the map keeps targets clear).
   final ValueNotifier<List<Rect>> _mapCover = ValueNotifier(const []);
+  final BlockedAreas _mapBlocked = BlockedAreas();
+  final ValueNotifier<bool> _holdView = ValueNotifier(false);
 
   /// The game saves itself every 15 minutes (and when the app goes to the
   /// background), with its recording.
@@ -354,6 +357,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (cities.isNotEmpty) _gameMapController.show?.call(cities.first.position);
   }
 
+  /// Shows the player what is being selected at [p] ("next unit", "next need"): see [GameMapController.reveal].
+  void _lookAtSelected(Position p) => (_gameMapController.reveal ?? _gameMapController.jumpToPosition)?.call(p);
+
   /// Which need [_needIndex] showed (it stays found when others go away).
   String? _needKey;
 
@@ -439,6 +445,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         planInput: _blueprint.input,
         frame: _blueprint.frame,
         covered: _mapCover,
+        blocked: _mapBlocked,
+        holdView: _holdView,
         defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
             selected: selection.selectedBuilding,
             all: _defenseView,
@@ -685,6 +693,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (_blueprints?.beforeSave == _blueprint.beforeSave) _blueprints!.beforeSave = null;
     _blueprint.dispose();
     _mapCover.dispose();
+    _holdView.dispose();
     super.dispose();
   }
 
@@ -1308,6 +1317,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // confirmed (what to build there, the march) its sheet does, without the preview and the report.
     final pickBar = planSheet == null ? _pickBar(gameState, selection) : null;
     final choosing = planSheet != null || pickBar != null || ref.watch(sendBuildDraftProvider) != null || _march != null;
+    _holdView.value = choosing;
     return Theme(
       data: HudStyle.theme(Theme.of(context), screen: MediaQuery.sizeOf(context)),
       child: Scaffold(
@@ -1327,6 +1337,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
             cover: _mapCover,
+            blocked: _mapBlocked,
             onNextNeed: _nextNeed,
             // While a blueprint is drawn or a tile is chosen nothing else lies over the map.
             banner: planSheet == null && !choosing ? _armyBanner(gameState) : null,
@@ -1476,7 +1487,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onZoomMap: (factor) => _gameMapController.zoomBy?.call(factor),
             onFocusUnit: (unit) {
               controller.selectUnit(unit.id);
-              _gameMapController.jumpToPosition?.call(unit.position);
+              _lookAtSelected(unit.position);
             },
             onLookAt: (p) => _gameMapController.jumpToPosition?.call(p),
           );
@@ -1833,7 +1844,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           onTap: () {
             setState(() => _troop = null);
             ref.read(gameControllerProvider).selectBuilding(building.id);
-            _gameMapController.jumpToPosition?.call(building.position);
+            _lookAtSelected(building.position);
           },
         ),
     ];

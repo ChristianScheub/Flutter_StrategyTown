@@ -20,6 +20,7 @@ import 'income_view.dart';
 import 'low_rate_spinner.dart';
 import 'stats_3d.dart';
 import 'model_icon.dart';
+import '../widgets/free_view.dart';
 import '../../utils/amounts.dart';
 import '../input/map_keys.dart';
 import 'keys_window.dart';
@@ -181,6 +182,9 @@ class GameHud3D extends StatefulWidget {
   /// tiles one can tap clear of them.
   final ValueNotifier<List<Rect>>? cover;
 
+  /// Asked by the map where everything of the HUD that stands on it is (top bar, chips, banners, hints, panels).
+  final BlockedAreas? blocked;
+
   const GameHud3D({
     super.key,
     required this.gameState,
@@ -231,6 +235,7 @@ class GameHud3D extends StatefulWidget {
     this.onMastery,
     this.onGift,
     this.cover,
+    this.blocked,
   });
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
@@ -315,6 +320,14 @@ class _GameHud3DState extends State<GameHud3D> {
   /// (the end turn pulse, the panel's details) along.
   final _turnKey = GlobalKey(debugLabel: 'turnControls');
   final _bottomKey = GlobalKey(debugLabel: 'bottom');
+
+  /// What else stands on the map, for [GameHud3D.blocked].
+  final _overKeys = {
+    for (final name in ['top', 'tools', 'race', 'mission', 'report', 'banner', 'autoplay', 'era', 'coach'])
+      name: GlobalKey(debugLabel: name),
+  };
+
+  Widget _over(String name, Widget child) => KeyedSubtree(key: _overKeys[name], child: child);
 
   /// Which unit "next unit" showed last, to step on from there.
   String? _lastFocused;
@@ -504,6 +517,12 @@ class _GameHud3DState extends State<GameHud3D> {
     if (down != null && (e.position - down).distance <= kTouchSlop) _escape();
   }
 
+  List<Rect> _blockedRects() => mounted
+      ? [
+          for (final key in [..._overKeys.values, _bottomKey, _turnKey]) ...paintedRects(key.currentContext?.findRenderObject()),
+        ]
+      : const [];
+
   /// Tells [GameHud3D.cover] where the bottom panel and the turn buttons are.
   void _reportCover() {
     final cover = widget.cover;
@@ -520,6 +539,7 @@ class _GameHud3DState extends State<GameHud3D> {
   @override
   Widget build(BuildContext context) {
     if (widget.cover != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reportCover());
+    widget.blocked?.measure = _blockedRects;
     final size = MediaQuery.sizeOf(context);
     final compact = size.width < _compactWidth;
     final rail = HudBar.useRail(context);
@@ -574,16 +594,17 @@ class _GameHud3DState extends State<GameHud3D> {
                 ),
               ),
             ),
-            Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
+            Positioned(top: 0, left: 0, right: 0, child: _over('top', _topBar(compact))),
             if (_state.researchVictory && _state.research.values.any((r) => r.completed.contains('agi_1')))
               Positioned(top: 68 + MediaQuery.paddingOf(context).top, left: 10,
-                child: ResearchRaceBadge(_state)),
+                child: _over('race', ResearchRaceBadge(_state))),
             // Mode chip and the defence tool share one row under the top bar, centred on
             // the same line and flush with the right edge.
             Positioned(
               top: 64 + MediaQuery.paddingOf(context).top,
               right: 10,
               child: Row(
+                key: _overKeys['tools'],
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -610,7 +631,7 @@ class _GameHud3DState extends State<GameHud3D> {
               Positioned(
                   top: MediaQuery.paddingOf(context).top + (compact ? 146 : 190),
                   left: 60 + (rail ? HudBar.railWidth : 0),
-                  child: widget.missionPanel!),
+                  child: _over('mission', widget.missionPanel!)),
             if (widget.report != null)
               compact
                   ? Positioned(
@@ -618,21 +639,21 @@ class _GameHud3DState extends State<GameHud3D> {
                       left: 8,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: size.width - 16, maxHeight: size.height * 0.5),
-                        child: widget.report!,
+                        child: _over('report', widget.report!),
                       ))
                   : Positioned(
                       top: 176 + MediaQuery.paddingOf(context).top,
                       right: 10,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * 0.55),
-                        child: widget.report!,
+                        child: _over('report', widget.report!),
                       )),
             if (widget.banner != null && widget.eraBanner == null)
               Positioned(
                 top: 124 + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
-                child: Center(child: widget.banner!),
+                child: Center(child: _over('banner', widget.banner!)),
               ),
             if (widget.autoplay != null)
               Positioned(
@@ -640,7 +661,7 @@ class _GameHud3DState extends State<GameHud3D> {
                 bottom: (rail ? 12 : HudBar.height + 12) + MediaQuery.paddingOf(context).bottom + 8,
                 left: rail ? HudBar.railWidth : 0,
                 right: 0,
-                child: Center(child: widget.autoplay!),
+                child: Center(child: _over('autoplay', widget.autoplay!)),
               ),
             if (_bannerKey != null)
               Positioned(
@@ -700,7 +721,7 @@ class _GameHud3DState extends State<GameHud3D> {
                 top: (widget.banner != null ? 186 : 124) + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
-                child: Center(child: widget.eraBanner!),
+                child: Center(child: _over('era', widget.eraBanner!)),
               ),
             if (widget.coach != null)
               Positioned(
@@ -708,7 +729,7 @@ class _GameHud3DState extends State<GameHud3D> {
                 top: (widget.eraBanner != null ? 196 : 62) + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
-                child: Align(alignment: Alignment.topCenter, child: widget.coach!),
+                child: Align(alignment: Alignment.topCenter, child: _over('coach', widget.coach!)),
               ),
             if (_compareOpen) ...[
               // A tap beside the popover closes it.
