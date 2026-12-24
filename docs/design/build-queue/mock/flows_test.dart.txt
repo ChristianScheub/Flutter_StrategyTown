@@ -54,7 +54,7 @@ void main() {
     String? selected;
 
     Future<void> scene(String name, List<Widget> Function(BuildContext) build,
-        {List<PlacementGhost> g = const [], GameState? state, String? select}) async {
+        {List<PlacementGhost> g = const [], GameState? state, String? select, Position? look, double zoom = 0.9}) async {
       overlay.value = null;
       final s = state ?? base;
       if (s != current || select != selected) {
@@ -66,8 +66,11 @@ void main() {
         await settle(tester, frames: 8);
         controller.jumpToPosition?.call(cam);
       }
+      controller.setZoom?.call(zoom);
+      controller.jumpToPosition?.call(look ?? cam);
       plannedGhosts.value = g;
       await settle(tester, frames: 8);
+      pr = Projector(tester);
       overlay.value = Builder(builder: (ctx) => layer(ctx, build(ctx)));
       await settle(tester, frames: 4);
       await shoot(tester, name, ratio: 2);
@@ -219,13 +222,14 @@ void main() {
           scrim(),
           sheet(title: 'Build a Library now?', icon: Icons.help_outline, sub: 'Architect 1 is busy with the queue', children: [
             info(Icons.info_outline, 'Walls 3 of 6 wait until the Library stands. "Send to…" asks the same.'),
-          ], footer: [btn('Build now, then continue queue', primary: true), gap(), btn('Keep the queue')]),
+          ], footer: [btn('Build now, then continue queue', primary: true), gap(), btn('Don\'t build now')]),
         ]);
     await scene('a7c-stopped', g: all, select: u1.id, (_) => [
           ...numbersNow(),
           toast('Stop all: the autopilot and 1 build queue are paused.'),
           ...runningCard('Paused by "Stop all"', stopped: true),
           named(),
+          a1Badge(),
         ]);
     await scene('a8-waiting', g: all, state: low, (_) => waitingSheet());
     await scene('a9-architect-dies', g: orphanGhosts, state: one, (_) => orphanSheet());
@@ -238,7 +242,7 @@ void main() {
         ]);
     final alone = one.copyWith(units: one.units.where((u) => u.id != u2.id).toList());
     await scene('a9c-no-second', g: orphanGhosts, state: alone, (_) => orphanSheet(second: false));
-    await scene('a10-two-architects', g: [...all, ...ghosts([(BuildingType.defensiveTower, tow2)])], (_) => [
+    await scene('a10-two-architects', look: p(cam.x + 4, cam.y + 4), zoom: 0.62, g: [...all, ...ghosts([(BuildingType.defensiveTower, tow2)])], (_) => [
           ...numbersNow(),
           badge(pr, tow2, '1', color: queueColors[1]),
           a1Badge(),

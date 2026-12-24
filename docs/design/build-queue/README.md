@@ -20,6 +20,11 @@ Mock-Widgets (`mock/`). Texte im Spiel bleiben Englisch.
 - Für den nächsten Auftrag wird Geld zurückgelegt; die Autopilot-Bereiche geben es nicht aus.
 - Die Stadt-Automatik sieht Felder und Limits der Schlangen als vergeben.
 
+## Beim Bau von A mitnehmen (aus der Nachprüfung)
+
+- „Discard“ der verwaisten Schlange fragt nach oder bietet Undo.
+- „Undo“ beim Setzen nimmt nur Ungebautes zurück, sonst ist es ausgegraut.
+
 ## A – „Build queue“: Liste beim Architekten (`a1`–`a14`, empfohlen)
 
 Knopf am Architekten → Liste → „+ Building“ (Liste mit Preis und Grund, dann Feld für Feld antippen) oder „+ Walls“

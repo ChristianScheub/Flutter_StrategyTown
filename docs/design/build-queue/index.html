@@ -63,6 +63,9 @@ dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}
 <p class="muted">Nach der UX-Prüfung ergänzt, nur für den empfohlenen Flow.</p>
 <div class="row" id="more"></div>
 
+<h2>Beim Bau von A mitnehmen</h2>
+<ul><li>„Discard“ der verwaisten Schlange fragt nach oder bietet Undo.</li><li>„Undo“ beim Setzen nimmt nur Ungebautes zurück, sonst ist es ausgegraut.</li></ul>
+
 <h2>Regeln, die für alle drei gelten</h2>
 <ul>
 <li>Ein Auftrag ist ein Gebäude (ein Feld) oder eine Mauergruppe (mehrere Felder, ein Eintrag mit Fortschritt).</li>
@@ -93,7 +96,7 @@ const F = {
  c:{n:"C · Ein Plan, benannte Bauleute", d:"Der Stadt-Bauplan wird der einzige Plan; jede Zeile hat „Anyone“ oder einen bestimmten Architekten.",
     pro:"Nie zwei Pläne, und beim Tod eines Architekten geht nichts verloren. Mehrere Architekten sind am klarsten.",
     con:"Am weitesten weg von „am Architekten planen“: viel Fenster, wenig Karte. Zeilen sind hoch und brauchen Scrollen."}};
-const REC = "<h3>A, mit einer Zutat aus C</h3><p>A trifft deinen Wunsch und lässt sich in kleinen Schritten bauen (erst Schlange mit Mauern, dann Tod/Übergabe und Aufteilen). Damit nicht zwei versteckte Pläne entstehen, soll das Stadt-Bauplan-Fenster die Architekten-Schlangen mit anzeigen.</p><p class=muted>Vorläufig: Das Urteil des Handy-UX-Experten steht noch aus.</p>";
+const REC = "<h3>A, mit einer Zutat aus C</h3><p>A trifft deinen Wunsch und lässt sich in kleinen Schritten bauen (erst Schlange mit Mauern, dann Tod/Übergabe und Aufteilen). Damit nicht zwei versteckte Pläne entstehen, soll das Stadt-Bauplan-Fenster die Architekten-Schlangen mit anzeigen.</p><p class=muted>Der Handy-UX-Experte empfiehlt ebenfalls A (mit dem Zusatz aus C) und ist nach der Überarbeitung zufrieden.</p>";
 const REL = [["","A","B","C"],
  ["Stadt-Bauplan","daneben; Architekt mit Schlange nimmt keine Stadtaufträge","im Modus gestrichelt sichtbar, übernehmbar","zusammengelegt"],
  ["Architekten-Automatik","überspringt Architekten mit Schlange","überspringt Architekten mit Schlange","arbeitet „Anyone“-Zeilen"],
