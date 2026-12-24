@@ -18,6 +18,7 @@ import 'cyber_rules.dart';
 import 'era_rules.dart';
 import 'mastery_rules.dart';
 import 'rule_helpers.dart';
+import '../models/same_sort.dart';
 
 /// Research: a library stores the knowledge, a university does the work (one
 /// research at a time per university). A player may have up to three
@@ -458,7 +459,7 @@ class ResearchRules {
         extras.add(bonusPerLevel * (b.effectiveLevel - 1) + (workshopAtEdge(state, b) ? workshopEdgeBonus : 0));
       }
     }
-    extras.sort((a, b) => b.compareTo(a));
+    extras.sortSame((a, b) => b.compareTo(a));
     var sum = 0.0;
     final counted = extras.take(bonusBuildingsCounted).toList();
     for (final e in counted) {

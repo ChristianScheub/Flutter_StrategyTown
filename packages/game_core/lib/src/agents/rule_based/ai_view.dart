@@ -33,6 +33,7 @@ import '../../rules/tile_area.dart';
 import '../../rules/veteran_rules.dart';
 import 'cell_index.dart';
 import 'counter_picker.dart';
+import '../../models/same_sort.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -1087,7 +1088,7 @@ class AiView {
     // Each city's safety once, not once per comparison (same values, same order).
     final safety = Map<Building, double>.identity();
     double safe(Building c) => safety[c] ??= citySafety(c);
-    final sorted = [...usable]..sort((a, b) => safe(a).compareTo(safe(b)));
+    final sorted = [...usable]..sortSame((a, b) => safe(a).compareTo(safe(b)));
     return sorted.first;
   }
 
@@ -1109,7 +1110,7 @@ class AiView {
           buildingsNear(c.position, type: type) * 0x100000 +
           c.position.manhattanDistance(from);
     }
-    order.sort((a, b) => keys[a].compareTo(keys[b]));
+    order.sortSame((a, b) => keys[a].compareTo(keys[b]));
     return [for (var i = 0; i < n; i++) list[order[i]]];
   }
 
@@ -1570,7 +1571,7 @@ class AiView {
         ranged += d;
       }
     }
-    melee.sort((a, b) => b.compareTo(a));
+    melee.sortSame((a, b) => b.compareTo(a));
     final top = melee.take(4).fold(0, (a, b) => a + b);
     return (ranged + top, top);
   }
@@ -2244,7 +2245,7 @@ class AiView {
           }
           threats.add((_distToNearestOwn(p), e));
         }
-        threats.sort((a, b) => a.$1.compareTo(b.$1));
+        threats.sortSame((a, b) => a.$1.compareTo(b.$1));
         return [for (final t in threats) t.$2];
       }();
 
@@ -2283,7 +2284,7 @@ class AiView {
         threats.add((lastDist, e));
       }
     }
-    threats.sort((a, b) => a.$1.compareTo(b.$1));
+    threats.sortSame((a, b) => a.$1.compareTo(b.$1));
     return [for (final t in threats) t.$2];
   }
 
@@ -2350,7 +2351,7 @@ class AiView {
     final list = [...myCities];
     final near = Map<Building, int>.identity();
     int built(Building c) => near[c] ??= buildingsNear(c.position, type: type);
-    list.sort((a, b) {
+    list.sortSame((a, b) {
       final c = built(a).compareTo(built(b));
       return c != 0
           ? c

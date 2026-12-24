@@ -450,7 +450,7 @@ class ArchitectRunner extends ChangeNotifier {
     return [
       for (final e in _plans.entries)
         if (!_settings.offCities.contains(e.key) && e.value.isNotEmpty) (e.key, e.value.first),
-    ]..sort((a, b) {
+    ]..sortSame((a, b) {
         if (_settings.defenceFirst && atWar) {
           final d = (defence(a.$2.type) ? 0 : 1).compareTo(defence(b.$2.type) ? 0 : 1);
           if (d != 0) return d;

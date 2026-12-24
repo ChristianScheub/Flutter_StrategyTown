@@ -13,6 +13,7 @@ import '../../rules/city_area.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
+import '../../models/same_sort.dart';
 
 /// Map queries for the AI. Movement in this game is a hop: a unit can go to
 /// any walkable tile within its remaining action points (Manhattan distance),
@@ -199,7 +200,7 @@ class MapScan {
         if (tile(p).isWalkable && !_bad(p)) candidates.add(p);
       }
     }
-    candidates.sort((a, b) => a.manhattanDistance(unit.position)
+    candidates.sortSame((a, b) => a.manhattanDistance(unit.position)
         .compareTo(b.manhattanDistance(unit.position)));
     List<Position>? best;
     for (final c in candidates.take(10)) {

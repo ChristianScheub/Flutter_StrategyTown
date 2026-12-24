@@ -23,6 +23,7 @@ import 'rule_helpers.dart';
 import 'stealth_rules.dart';
 import 'strike_rules.dart';
 import 'tower_balance.dart';
+import '../models/same_sort.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
 class CombatRules {
@@ -86,7 +87,7 @@ class CombatRules {
     }
     if (count <= 32) return firstAir ?? first;
     final candidates = hits.sublist(0, count);
-    candidates.sort((a, b) =>
+    candidates.sortSame((a, b) =>
         (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
     return candidates.first;
   }

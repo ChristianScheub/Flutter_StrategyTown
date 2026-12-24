@@ -17,6 +17,7 @@ import '../../rules/path_finder.dart';
 import 'fort_memory.dart';
 import 'ring_planner.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// Walls itself in (a turtle): a closed ring of walls round its capital, then
 /// round its other cities, and towers behind the wall that cover it.
@@ -173,7 +174,7 @@ class FortifyModule {
     ];
     if (open.isEmpty) return;
     final capital = CityArea.capitalOf(s.state, s.playerId);
-    open.sort((a, b) {
+    open.sortSame((a, b) {
       if (a.id == capital?.id) return -1;
       if (b.id == capital?.id) return 1;
       return v.citySafety(a).compareTo(v.citySafety(b));
@@ -273,7 +274,7 @@ class FortifyModule {
       var site = _fort.site[a.id];
       if (site == null || !missing.contains(site) || taken.contains(site)) {
         final free = [for (final p in missing) if (!taken.contains(p)) p]
-          ..sort((x, y) => x.manhattanDistance(a.position).compareTo(y.manhattanDistance(a.position)));
+          ..sortSame((x, y) => x.manhattanDistance(a.position).compareTo(y.manhattanDistance(a.position)));
         if (free.isEmpty) break;
         site = free.first;
         _fort.lastDistance.remove(a.id);
@@ -302,7 +303,7 @@ class FortifyModule {
     final now = UnitPlaces.find(s.state.units, built.id);
     if (now == null || now.actionsLeft <= 0) return;
     final free = [for (final p in missing) if (!taken.contains(p)) p]
-      ..sort((x, y) => x.manhattanDistance(now.position).compareTo(y.manhattanDistance(now.position)));
+      ..sortSame((x, y) => x.manhattanDistance(now.position).compareTo(y.manhattanDistance(now.position)));
     if (free.isEmpty) return;
     final next = free.first;
     final route = PathFinder.path(s.state, now, next);
@@ -345,7 +346,7 @@ class FortifyModule {
     final limit = (alive.length - 1).clamp(1, crewSize);
     final crew = [for (final a in all) if (_fort.crew.contains(a.id)) a].take(limit).toList();
     final spare = [for (final a in all) if (!_fort.crew.contains(a.id)) a]
-      ..sort((a, b) => a.position.manhattanDistance(centre).compareTo(b.position.manhattanDistance(centre)));
+      ..sortSame((a, b) => a.position.manhattanDistance(centre).compareTo(b.position.manhattanDistance(centre)));
     for (final a in spare) {
       if (crew.length >= limit) break;
       crew.add(a);
@@ -370,7 +371,7 @@ class FortifyModule {
       if (sites.isEmpty) continue;
       final site = sites.first;
       final free = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).toList()
-        ..sort((a, b) => a.position.manhattanDistance(site).compareTo(b.position.manhattanDistance(site)));
+        ..sortSame((a, b) => a.position.manhattanDistance(site).compareTo(b.position.manhattanDistance(site)));
       if (free.isEmpty) return;
       final a = free.first;
       if (!_affordable(BuildingType.defensiveTower)) return;
