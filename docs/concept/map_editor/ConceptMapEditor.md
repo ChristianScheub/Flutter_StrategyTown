@@ -1,13 +1,13 @@
 # Map editor: make your own map and play on it
 
-> **PROPOSED**: this is a concept, not a specification. Nothing described here is implemented.
+> **ACCEPTED**: this is a concept, not a specification. Nothing described here is implemented yet.
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Created** | 2026-12-24 |
 | **Last updated** | 2026-12-24 |
-| **Implementation** | not planned until the owner gives the Go (section 16) |
+| **Implementation** | Go given 2026-12-24 for flow 2 (section 16) |
 | **Scope** | free game: a new world source, map editor UI, local map library |
 | **Related** | [Scenario engine](../scenario_engine/ConceptScenarioEngine.md), [Campaign](../campaign/ConceptCampaign.md), [i18n](../../i18n.md), `packages/game_world`, `tool/europe_map` |
 
@@ -265,7 +265,7 @@ do not show them yet):
 - Every implementation step is shown to the UX expert again, with real screens.
 
 **Flow 1 "Paint"** (top-down editor). New map -> size and template -> paint with a palette (8 ground kinds, start,
-fill, mirror, brush 1/3/5) -> "Done" runs the check -> back to the set-up -> Start game. 6 taps to the first real game,
+fill, brush 1/3/5; the "Mirror" tool in the pictures is later, 6.8) -> "Done" runs the check -> back to the set-up -> Start game. 6 taps to the first real game,
 painting not counted.
 
 **Flow 2 "Shape"** (no painting needed). New map -> pick size and shape (island, lakes, two valleys, plains), move
@@ -366,7 +366,7 @@ Made by `analysis/render.sh` from the real app widgets and theme on a throwaway 
 screens are mockups and do not exist in the app. Portrait is 390 x 844 (safe areas 47/34), landscape 844 x 390 and
 800 x 330 (safe areas 47/47/21), plus 360 x 640 with text at 1.3; the dark shapes are the simulated notch and home bar.
 Pictures are stored at 1.5 x. Maps in the pictures are examples, not proposals for templates. Steps that are the same
-in two flows (start screen, set-up, "My maps", and the set-up and game on "Two valleys" in flows 1 and 3) are the same
+in two flows (start screen, set-up, "My maps", whose draft card only occurs with a painting editor, and the set-up and game on "Two valleys" in flows 1 and 3) are the same
 picture. Seen in the landscape game pictures and not checked on a device: the existing globe button of the game screen
 lies under the simulated notch.
 
@@ -377,6 +377,8 @@ lies under the simulated notch.
 ### Flow 2 "Shape"
 
 ![Flow 2](images/02-overview-flow2.png)
+
+Version 1 as recommended is steps 1 to 6, 8 and 9; the "Touch up" button and step 7 (stamps) come with stage 4.
 
 ### Flow 3 "Build in the world"
 
@@ -444,7 +446,7 @@ lies under the simulated notch.
 |---|---|---|---|---|
 | D-01 | 2026-12-24 | Concept only; no app code | Owner's task | Decided |
 | D-02 | 2026-12-24 | A drawn map is a `WorldSource` of exact ground, built on the `SketchWorld` legend | Existing seam; no new terrain engine | Proposed |
-| D-03 | 2026-12-24 | The save carries the whole drawn map | A save must not depend on the library; 16 KB at most for 128 x 128 | Proposed |
+| D-03 | 2026-12-24 | The save carries the whole drawn map | A save must not depend on the library; 16 KB at most for 128 x 128 | Proposed (size: see D-17) |
 | D-04 | 2026-12-24 | The id is `drawn:<FNV-1a of the canonical content>` | A cache key (`terrain_events.dart` keys on `mapId`) and a name; loading reads the embedded map, never looks the id up, so a 32-bit collision cannot load a wrong map | Superseded by D-17 |
 | D-05 | 2026-12-24 | New ground kind "fish" | Drawn worlds get no random fish | Proposed |
 | D-06 | 2026-12-24 | Start places are ordered, 2 to 9 | Matches `GameSetup` | Proposed |
@@ -455,14 +457,14 @@ lies under the simulated notch.
 | D-11 | 2026-12-24 | Starts must be connected by land in the first version | AI on sea maps not verified | Proposed |
 | D-12 | 2026-12-24 | Entry via "New free game" > "Your world", no new start-screen button | UX expert: the start screen is full in landscape | Proposed |
 | D-13 | 2026-12-24 | Paint/Move switch; two fingers always pan and zoom; targets 48 dp | UX expert | Proposed |
-| D-14 | 2026-12-24 | Three flows are offered; recommendation: flow 2 first | Owner asked for a choice (6.4) | Proposed |
+| D-14 | 2026-12-24 | Three flows are offered; recommendation: flow 2 first | Owner asked for a choice (6.4) | Decided (Go of 2026-12-24) |
 | D-15 | 2026-12-24 | On a drawn map the frame is the valid area | Boats and settlers must not leave a small map | Superseded by D-22 |
 | D-16 | 2026-12-24 | Drawn-map set-up has its own memory; World switch only in the free game | A 2-place map must not set the random world to 1 rival | Proposed |
 | D-17 | 2026-12-24 | The id is two 32-bit FNV-1a values of size, rows and places (not the name); the embedded map is about 17 KB at 128 x 128. Supersedes D-04 and the size in D-03 | `terrain_events.dart` keys a process-wide cache on the id; loading never looks the id up | Proposed |
 | D-18 | 2026-12-24 | Flow 3's "Test" skips the set-up and saves nothing; the real game goes over the set-up | Quick trial is the point of flow 3 | Proposed |
 | D-19 | 2026-12-24 | Shapes write resources into the map; nothing is added at game start | Flow 2 has no painting, a map without ore is not playable | Proposed |
 | D-20 | 2026-12-24 | A fish tile is water with food 60 | `GroundKind` needs one tile for it | Proposed |
-| D-21 | 2026-12-24 | The World switch is the first panel of "New game"; "My maps" has "More" for rename, copy, delete; a start is moved by tapping it first; the start tool is always visible | UX expert on the first pictures | Proposed |
+| D-21 | 2026-12-24 | The World switch is the first panel of "New game"; "My maps" has "More" for rename, copy, delete; a start is moved by tapping it first; the start tool is always visible. The switch is labelled "World: Random / My map" (replaces the wording "Your world" of D-12) | UX expert on the first pictures | Proposed |
 | D-22 | 2026-12-24 | The sea around a drawn map stays open to boats and aircraft. Supersedes D-15 | A real bound needs a new world capability asked in path finding, moving, spawning, dams and computer sea searches; missions already live with it | Proposed |
 | D-23 | 2026-12-24 | Flow 2 keeps the recipe (shape, size, sliders, seed) in the library entry, saves on "Use map", and its generator places valid starts itself | Maps can be reshaped later; no half-made maps | Proposed |
 | D-24 | 2026-12-24 | On a drawn map only city spacings up to the smallest distance between the used starts are offered | A wider spacing would stop a rival from founding on its place | Proposed |
@@ -499,7 +501,7 @@ lies under the simulated notch.
 | Flood plan cache | `terrain_events.dart` `_plans`: the key gets the `mapId` (today only `_scans` has it) | changed |
 | `MapLibrary` (list, read, write, delete) | `flutter_app/lib/services/map_library.dart` over `SaveStore` | new |
 | Editor screens and painter | `flutter_app/lib/screens/editor/` (the flow chosen in 6.4) | new |
-| Start screen entry, set-up screen (map chosen, hidden distance, capped opponents) | `start_screen.dart`, `start_flow.dart`, `game_setup_screen.dart` | changed |
+| Set-up screen (World switch, map chosen, hidden distance, capped opponents) | `start_flow.dart`, `game_setup_screen.dart` | changed |
 | Texts | `translations.json`, `engine_texts.dart` for the issue kinds | changed |
 | Test game (flow 3 only): not autosaved, way back to the editor | `services/recording/auto_saver.dart`, game screen | changed |
 
@@ -598,11 +600,30 @@ flowchart LR
 
 ```mermaid
 classDiagram
-    class WorldSource { +kindAt(x, y) +groundAt(x, y) +frame }
-    class DrawnMap { +name +width +height +rows +starts +id +toJson() }
-    class DrawnWorld { +map DrawnMap }
-    class MapCheck { +check(DrawnMap) List~MapIssue~ }
-    class CirclePlan { +seats +drawn DrawnMap? }
+    class WorldSource {
+        +kindAt(x, y)
+        +groundAt(x, y)
+        +frame
+    }
+    class DrawnMap {
+        +name
+        +width
+        +height
+        +rows
+        +starts
+        +id
+        +toJson()
+    }
+    class DrawnWorld {
+        +map DrawnMap
+    }
+    class MapCheck {
+        +check(DrawnMap) List~MapIssue~
+    }
+    class CirclePlan {
+        +seats
+        +drawn DrawnMap?
+    }
     WorldSource <|-- DrawnWorld
     DrawnWorld --> DrawnMap
     MapCheck --> DrawnMap
@@ -658,7 +679,7 @@ flowchart TD
 | Saves and migration | New optional `drawn` in `map`, map name in the save list; old saves unchanged; no migration | Round-trip and load tests |
 | Replays, commands, determinism | No new command; recordings carry the map | Replay test on a drawn map |
 | Backend / multiplayer | None | None |
-| UI and rendering | New screens and start entry; 3D view renders any `TileMap` | UX expert agreement, l10n tests |
+| UI and rendering | New screens, entry in the set-up screen; 3D view renders any `TileMap` | UX expert agreement, l10n tests |
 | Balance | Player-made maps can be unfair; accepted | Warnings in the checker |
 | Performance | Editor painting | Measure in stage 3 |
 | Documentation and tests | This concept, i18n keys, screenshots | With each stage |
@@ -678,7 +699,7 @@ flowchart TD
 
 | ID | Question | Options | Recommendation | Needed by | Status |
 |---|---|---|---|---|---|
-| Q-01 | Which screen flow? | 1, 2, 3 (6.4) | 2, later with painting from 1 | Go | Open |
+| Q-01 | Which screen flow? | 1, 2, 3 (6.4) | 2, later with painting from 1 | Go | Decided 2026-12-24: the recommendation (flow 2) is built; the owner may still choose another |
 | Q-02 | Islands without a land bridge (sea-only starts)? | block / warn | block in version 1 | stage 2 | Open |
 | Q-03 | Sharing maps as text in version 1? | yes / later | later | stage 3 | Open |
 | Q-04 | Does the UX expert agree to the pictures? | agreed / conditions / rejected | agreed with conditions (6.4, section 18); asked again before code | stage 3 | Answered 2026-12-24 for the concept |
@@ -695,7 +716,9 @@ Effort is a relative size (S, M, L), not a date.
 | 4 (M) | After flow 2: the painting editor. After flow 1 or 3: more templates and shapes. Both: warnings shown on the map | UX agreement | stage 2 data format | 3 |
 | 5 (S, later) | Export/import as text | round trip | format v1 | 3 |
 
-**Approval gate.** Nothing is built before an explicit "Go". Record it here: `Not approved yet`.
+**Approval gate.** Nothing is built before an explicit "Go". Record it here: `Go: 2026-12-24, the owner: build right
+after the Fable acceptance, the recommended flow (flow 2), in the stages above, one small pull request per stage.`
+Usual rules for each: UX agreement before a code change that touches a screen, an Opus review, green `ci-ok`.
 
 **Slicing into pull requests:**
 
@@ -732,7 +755,7 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
 | 2026-12-24 | UX expert (cloud session), input before the pictures | the three flow ideas | No new start button; save/copy/delete list; undo per stroke; fill; problem list with jump; paint/move switch; 48 dp; landscape side panel; show error case and tap counts | Accepted (6.4, D-12, D-13). Not yet an agreement to the pictures |
-| 2026-12-24 | Haiku 1 ([raw](reviews/2026-12-24-haiku-1.md)) | whole concept | 32-bit id "never collides" | Accepted: wording (D-04, 6.6) |
+| 2026-12-24 | Haiku 1 ([summary](reviews/2026-12-24-haiku-1.md)) | whole concept | 32-bit id "never collides" | Accepted: wording (D-04, 6.6) |
 | | | | UX agreement not recorded | Accepted: this log |
 | | | | Free-game region rule versus validator | Accepted: 6.2 states which rules apply |
 | | | | Recommendation weak, stamps make flow 2 two editors | Accepted: version 1 without stamps, Shuffle defined, exit criteria |
@@ -744,7 +767,7 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 | | | | Choke points and test maps | Partly: more test maps, risk K-06, warning deferred (6.8) |
 | | | | Palette looks cut off | Accepted: scroll with a fade stated (6.4) |
 | | | | Tap counts and acceptance not measured | Accepted: counting rule stated, timed test in stage 3 |
-| 2026-12-24 | Haiku 2 ([raw](reviews/2026-12-24-haiku-2.md)) | edge cases, engine assumptions | Set-up memory shared with the random world | Accepted: D-16, 6.6 |
+| 2026-12-24 | Haiku 2 ([summary](reviews/2026-12-24-haiku-2.md)) | edge cases, engine assumptions | Set-up memory shared with the random world | Accepted: D-16, 6.6 |
 | | | | Load path of a drawn save | Accepted: 11.2 |
 | | | | Pictures show "of 8" rivals on a 2-place map | Accepted: pictures redrawn, 6.4 |
 | | | | Autosave per stroke, storage full | Accepted: 6.4, 6.6 |
@@ -755,7 +778,7 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 | | | | "Players" and "Rivals" mean the same | Accepted: "start places" and "rivals" |
 | | | | Screen reader and text scale | Accepted: 6.4 |
 | 2026-12-24 | UX expert, first pictures (commit 956ed60), no agreement yet | three overviews, 6.4 | World switch needs scrolling; start tool scrolls away, landscape 3D lacks brush and check; unclear which start moves; Shuffle and going back lose work; copy/delete only as icons; "Players" beside "Rivals"; mountain, iron, stone alike; position text and floating button in flow 3; safe areas and large text not shown; tap counts not comparable | All accepted: pictures redrawn, 6.4, D-21 |
-| 2026-12-24 | Haiku 3 ([raw](reviews/2026-12-24-haiku-3.md)) | template, consistency, stages, AI, CI | Fish value breaks stage 1 alone | Accepted: case moved to stage 1 |
+| 2026-12-24 | Haiku 3 ([summary](reviews/2026-12-24-haiku-3.md)) | template, consistency, stages, AI, CI | Fish value breaks stage 1 alone | Accepted: case moved to stage 1 |
 | | | | Flow 2 has no resources; R-01 and goal speak of drawing | Accepted: D-19, R-01, R-08, R-12 |
 | | | | `SettleWater` thresholds not named | Accepted: 6.5, warning at 600, test |
 | | | | Flow 3 test skips the set-up; its effort missing | Accepted: D-18, stage 3 |
@@ -765,7 +788,7 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 | | | | PRs do not map to stages | Accepted: 16 |
 | | | | UX agreement to the pictures not an open question; ID order; history | Accepted: Q-04, reordered, 19 |
 | | | | Same pictures captioned as different flows | Accepted: note in 7 |
-| 2026-12-24 | Opus, pass 1 ([raw](reviews/2026-12-24-opus.md)) | architecture against the code, pictures | R-10 cannot be met through `isValidPosition` | Accepted: D-22 |
+| 2026-12-24 | Opus, pass 1 ([summary](reviews/2026-12-24-opus.md)) | architecture against the code, pictures | R-10 cannot be met through `isValidPosition` | Accepted: D-22 |
 | | | | Start chain from the set-up missing, three entries | Accepted: 11.1, 11.3, tests |
 | | | | Flow 2 under-specified | Accepted: 6.4, D-23, size control in the picture |
 | | | | City spacing can block a start | Accepted: D-24 |
@@ -774,11 +797,13 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 | | | | Fish `kindAt`, flood plan cache, 3D rebuild in flow 3 | Accepted: 6.6, 11.1, 11.4 |
 | 2026-12-24 | Opus, pass 2 | the changes of pass 1 | Start check in the wrong place; remembered map by content id; drafts in flow 2 and Edit unclear; little-land rule measured the wrong land | All accepted (11.3, 6.6, principle 3, 6.4, 6.2). Verdict: satisfied with these in |
 | 2026-12-24 | UX expert, the finished pictures (commit 3999265) | all three flows | **Agreed with conditions**: all three may go to the owner; ten earlier points done, size choice in flow 2 fine. Conditions: no cut texts at 360 x 640 / 1.3; safe button strong when leaving stamps; ask again with real screens. The globe button under the notch is noted as an existing fault | Recorded in 6.4; Q-04 |
+| 2026-12-24 | Fable agent, final acceptance ([summary](reviews/2026-12-24-fable.md)) | diff, template, code claims, pictures | **Accepted**, no blocking finding; seven small text points | All fixed. The UX expert's answers live in that session and are quoted in this log |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | Fable accepted; owner's Go recorded; status Accepted. |
 | 2026-12-24 | UX expert agreed with conditions to the pictures (6.4, 18). |
 | 2026-12-24 | Opus pass 2: four corrections; Opus and author agree. |
 | 2026-12-24 | Opus review: D-22 to D-24, start chain, load path, flow 2 specified, pictures corrected. |
