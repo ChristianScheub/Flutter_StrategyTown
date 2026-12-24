@@ -11,6 +11,7 @@ import '../models/id_table.dart';
 import '../models/list_changes.dart';
 import '../models/units/unit.dart';
 import 'combat_rules.dart';
+import 'rule_helpers.dart';
 import 'stealth_rules.dart';
 
 /// What one player sees now in a game with fog of war: everything within
@@ -105,8 +106,16 @@ class Vision {
 
   /// The space centre's reveal is personal and does not change ordinary sight.
   static bool spaceReveal(GameState state, String player) =>
-      state.fogOfWar && state.turn % 20 == 0 &&
-      state.buildings.any((b) => b.type == BuildingType.spaceCentre && b.ownerID == player);
+      state.fogOfWar && state.turn % 20 == 0 && _spaceCentreOwners(state.buildings).contains(player);
+
+  /// Who has a space centre in [buildings], kept for the list it was found in (a state's list never changes): asked
+  /// after every command in those rounds.
+  static Set<String> _spaceCentreOwners(List<Building> buildings) => _spaceCentres[buildings] ??= {
+        for (final b in buildings)
+          if (b.type == BuildingType.spaceCentre) b.ownerID,
+      };
+
+  static final Expando<Set<String>> _spaceCentres = Expando();
 
   factory Vision.of(GameState state, String player, {bool reveal = false}) {
     final side = sideOf(state, player);
@@ -659,11 +668,16 @@ class PerceptionTracker {
     if (vision?._reveal == true || Vision.spaceReveal(real, player)) return null;
     if (before == null || known == null || vision == null) return null;
     // The memories change in a turn only on tiles in sight (which show what
-    // is there now), and resources do not count here: the alliances and the
-    // round must be the same.
-    if (!identical(before.diplomacy, real.diplomacy) || before.turn != real.turn) return null;
+    // is there now), and resources do not count here: the round must be the
+    // same, and so must those who share their sight. (Of diplomacy nothing else
+    // counts: most changes, an offer or a war declared, leave the side as it is.)
+    if (before.turn != real.turn) return null;
     if (Vision.sightOf(before) != Vision.sightOf(real)) return null;
     final side = Vision.sideOf(real, player);
+    if (!identical(before.diplomacy, real.diplomacy) &&
+        (side.length != _shownSide.length || !side.containsAll(_shownSide))) {
+      return null;
+    }
 
     // Buildings that only changed (a level, health, a unit trained): the
     // ones shown as they are now change with them; remembered ones stay.
@@ -1096,9 +1110,14 @@ class FogRules {
     }
     return switch (command) {
       BuildAt c => c.position,
-      TrainUnit c => after.buildings.where((b) => b.id == c.buildingId).firstOrNull?.position,
+      TrainUnit c => _positionOfBuilding(after.buildings, c.buildingId),
       _ => null,
     };
+  }
+
+  static Position? _positionOfBuilding(List<Building> buildings, String id) {
+    final at = RuleLookup.placeOfBuilding(buildings, id);
+    return at < 0 ? null : buildings[at].position;
   }
 
   /// The cells of the game's buildings (see [afterCommand]).
