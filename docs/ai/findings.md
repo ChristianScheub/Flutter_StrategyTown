@@ -7,7 +7,7 @@ SE = standard error. All fog, 1000 rounds unless noted.
 
 | Change | Evidence |
 |---|---|
-| Rich players that play to win pick the strongest unit, not the cheapest for its strength (richArmy) | trial on against off, seats swapped, fog: 4 players hard 24 games wins 20 : 14, army +31 %; 6 players very hard 16 games wins 12 : 5, cities 51.4 +/- 2.0 % |
+| Rich players that play to win pick the strongest unit, not the cheapest for its strength (richArmy): late armies larger; wins, cities and players out not measurably different | old against new in the same game (`acceptance_sim --price-ranked`), Hard, 4 players, fog, 1000 rounds, 40 paired seeds: army share 55.3 +/- 1.5 % (mean 41205 against 31088), city share 49.1 +/- 0.8 %, wins 66 : 57 (+0.23 +/- 0.15 per pair), out 36 : 36. Very hard against Hard with it on, 40 paired seeds: Very hard leads, wins 73 : 44, city share 56.6 +/- 1.7 %, out 15 : 45 |
 | Coast tools, event cost tool, airborne fixes (reach campaign), deals with deep diplomacy | airborne PR first hurt against the network (fog 9.9 % vs 53.9 %) until the step was kept on a failed path; fixed |
 | Pickets and garrison at war | +1.7 +/- 2.0 points at 1000 rounds, no degradation |
 | Mastery by line strength | measured with the research work |
@@ -24,6 +24,8 @@ SE = standard error. All fog, 1000 rounds unless noted.
 
 | Idea | Result |
 |---|---|
+| A rich Hard grows further cities to level 5 for more landmarks, great library first | 16 games, 6 players: wins 8 : 9, city share 51.1 +/- 1.9 % |
+| Two or three settlers at once from 600 food in store | 16 games, 6 players: wins 9 : 8, city share 50.5 +/- 2.7 % |
 | Focus bundle in combat | -1.1 +/- 1.9, fog -1.4 |
 | "compact" army | clearly worse |
 | net caution, bigger net army | neutral or worse |

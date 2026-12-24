@@ -27,7 +27,8 @@ The score of a candidate `c` is
 - `diversity(c) = 1 / (1 + 0.5 x ownShare(role))` keeps the AI from building one role only;
 - **rich:** a level that plays to win (Hard and up, ambition from 0.8) drops `/ cost(c)` while food and iron hold the dearest
   candidate 40 times over (`CounterPicker.richFactor`). The army is then limited by the recruits a round, not by their price;
-  by price it kept training cheap units while millions lay in store;
+  by price it kept training cheap units however full the
+  stores were. It applies to land units, ships and aircraft (all go through `rank`);
 - equal scores keep the input order. `strengthOf` defaults to the strength of the unit that the factory makes (`UnitFacts`, which draws **one id
   per call whether the answer was cached or not**, so the ids of the units made afterwards do not depend on a cache) and `costOf` to the food cost;
   a module passes the price at its trainer (the sum of the amounts).

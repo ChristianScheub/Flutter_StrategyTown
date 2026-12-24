@@ -90,6 +90,7 @@ final class CounterPicker {
     final own = _roleShares(view);
     final rich = profile.ambition >= AiLevels.playsToWin.threshold &&
         AiExperiment.on('richArmy') &&
+        !AiExperiment.priceRanked.contains(view.me) &&
         _rich(view, candidates, costOf ?? _foodCost);
     final scores = <UnitType, double>{};
     for (final c in candidates) {
