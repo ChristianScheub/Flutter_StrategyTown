@@ -1,3 +1,4 @@
+import 'objectives/objective_library.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/buildings_by_owner.dart';
 import '../models/game/game_state.dart';
@@ -295,6 +296,8 @@ class ResearchRules {
     final unlockers = identical(tree, TechTree.standard)
         ? _standardUnlockers[unit] ??= tree.technologies.where((t) => t.unlocksUnits.contains(unit)).toList()
         : tree.technologies.where((t) => t.unlocksUnits.contains(unit));
+    // A hot path: one null check for every game that is no mission.
+    if (ObjectiveLibrary.locksOf(state, playerId)?.units.contains(unit) ?? false) return false;
     if (unlockers.isEmpty) return true;
     final done = state.researchOf(playerId).completed;
     // A plain loop: a closure and its context were made for every question.
@@ -334,6 +337,7 @@ class ResearchRules {
   /// Whether [playerId] may build [type] (some buildings need a technology).
   static bool canBuild(GameState state, String playerId, BuildingType type,
       {TechTree tree = TechTree.standard}) {
+    if (ObjectiveLibrary.locksOf(state, playerId)?.buildings.contains(type) ?? false) return false;
     // Airships need a base an era before powered flight. Flight remains sufficient on its own.
     if (type == BuildingType.airfield && state.researchOf(playerId).completed.contains('airships')) return true;
     final needed = buildingRequiresTech[type];
@@ -524,9 +528,11 @@ class ResearchRules {
       {TechTree tree = TechTree.standard}) {
     final r = state.researchOf(playerId);
     final running = r.active.values.map((a) => a.techId).toSet();
+    final closed = ObjectiveLibrary.locksOf(state, playerId)?.techs ?? const <String>{};
     return tree.technologies
         .where((t) =>
             t.implemented &&
+            !closed.contains(t.id) &&
             eraUnlocked(state, playerId, t.era, tree: tree) &&
             !r.completed.contains(t.id) &&
             !running.contains(t.id) &&
@@ -547,6 +553,9 @@ class ResearchRules {
     final tech = tree.byId(techId);
     if (tech == null) return ActionResult.fail(state, ActionError.unknownTechnology);
     if (!tech.implemented) return ActionResult.fail(state, ActionError.notAvailableYet);
+    if (ObjectiveLibrary.locksOf(state, playerId)?.techs.contains(techId) ?? false) {
+      return ActionResult.fail(state, ActionError.missionLocked);
+    }
     if (!eraUnlocked(state, playerId, tech.era, tree: tree)) {
       return ActionResult.fail(state, ActionError.eraLocked);
     }

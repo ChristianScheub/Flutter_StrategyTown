@@ -1,0 +1,92 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../l10n/app_texts.dart';
+import 'hud_style.dart';
+
+/// The goals of the mission on the map: what is to do now, the two bonus goals, the round limit and one hint. It
+/// folds into a single button; on a small screen it starts folded.
+class MissionPanel extends StatefulWidget {
+  final GameState state;
+  const MissionPanel({super.key, required this.state});
+
+  @override
+  State<MissionPanel> createState() => _MissionPanelState();
+}
+
+class _MissionPanelState extends State<MissionPanel> {
+  bool? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final id = state.scenario!.id;
+    final progress = state.scenario!.objectives!;
+    final objectives = ObjectiveLibrary.of(id);
+    final open = _open ?? MediaQuery.sizeOf(context).shortestSide >= 600;
+    if (!open) {
+      return Container(
+        decoration: HudStyle.box(),
+        child: IconButton(
+          key: const ValueKey('mission-goals-open'),
+          tooltip: HudStyle.hoverTip(context, context.t('campaign:goals')),
+          icon: const Icon(Icons.flag_outlined, color: HudStyle.gold),
+          onPressed: () => setState(() => _open = true),
+        ),
+      );
+    }
+    final view = ObjectiveView(state, progress, state.turn);
+    final stage = objectives.stages.firstWhere((s) => s.id == progress.stage);
+    final hint = objectives.hints.where((h) => h.when.holds(view)).firstOrNull;
+    Widget goal(Goal g, {required bool bonus}) {
+      final holds = g.when.holds(view);
+      // A bonus goal is only counted at the end: it shows no tick before.
+      final icon = bonus ? Icons.star_border : (holds ? Icons.check_circle : Icons.radio_button_unchecked);
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 16, color: !bonus && holds ? HudStyle.good : HudStyle.muted),
+          const SizedBox(width: 6),
+          Expanded(
+              child: Text(context.t('campaign:$id.goal.${g.id}'),
+                  style: TextStyle(color: bonus ? HudStyle.muted : HudStyle.text, fontSize: 13))),
+        ]),
+      );
+    }
+
+    return Container(
+      key: const ValueKey('mission-goals'),
+      width: 250,
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 10),
+      decoration: HudStyle.box(),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+              child: Text(context.t('campaign:$id.title'),
+                  style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w600, fontSize: 14))),
+          IconButton(
+            key: const ValueKey('mission-goals-close'),
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.expand_less, size: 18, color: HudStyle.muted),
+            onPressed: () => setState(() => _open = false),
+          ),
+        ]),
+        for (final g in stage.goals) goal(g, bonus: false),
+        for (final g in objectives.stars) goal(g, bonus: true),
+        if (objectives.roundLimit != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(context.t('campaign:roundLimit', args: {'round': state.turn, 'limit': objectives.roundLimit!}),
+                style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+          ),
+        if (hint != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(context.t('campaign:$id.hint.${hint.id}'),
+                style: const TextStyle(color: HudStyle.text, fontSize: 12, fontStyle: FontStyle.italic)),
+          ),
+      ]),
+    );
+  }
+}

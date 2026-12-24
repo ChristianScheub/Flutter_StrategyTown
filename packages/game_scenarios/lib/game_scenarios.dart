@@ -1,6 +1,7 @@
 /// The scenarios of the game and their catalog. See `docs/concept/scenario_engine/ConceptScenarioEngine.md`.
 library game_scenarios;
 
+export 'src/campaign/campaign.dart';
 export 'src/europe_2020/europe_2020.dart';
 export 'src/europe_medieval/europe_medieval.dart';
 export 'src/scenario_catalog.dart';

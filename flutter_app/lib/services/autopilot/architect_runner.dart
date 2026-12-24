@@ -8,6 +8,7 @@ import '../auto_harvest/auto_harvest_service.dart';
 import 'architect_settings.dart';
 import 'architect_sites.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What a job of the plan is doing, for the list.
 enum JobState { queued, noArchitect, onTheWay, waitingForResources, noSite, blocked }
@@ -269,7 +270,7 @@ class ArchitectRunner extends ChangeNotifier {
         final standing = site != null &&
             state.buildings.any((b) => b.ownerID == me && b.type == j.type && b.position == site);
         if (standing) {
-          lines.add(tr('architectRunner:built', args: {'name': BuildingSpecs.of(j.type).name}));
+          lines.add(tr('architectRunner:built', args: {'name': j.type.nameIn(null)}));
           continue;
         }
         // An architect that is gone or was taken over no longer works on it.
@@ -379,7 +380,7 @@ class ArchitectRunner extends ChangeNotifier {
       for (final e in cost.entries) {
         budget[e.key] = (budget[e.key] ?? 0) - e.value;
       }
-      lines.add(tr('architectRunner:started', args: {'name': BuildingSpecs.of(job.type).name}));
+      lines.add(tr('architectRunner:started', args: {'name': job.type.nameIn(null)}));
     }
   }
 

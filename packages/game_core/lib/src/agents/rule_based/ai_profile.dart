@@ -244,6 +244,10 @@ class AiProfile {
   /// `AirModule`), later stages add readers.
   final ArsenalSkill arsenal;
 
+  /// Whether it stands with others against a player who pulls ahead (see `DiplomacyModule`): it offers alliances to the
+  /// others who trail that player and, with an ally, goes to war with the leader.
+  final bool coalitions;
+
   /// What it does with deals, by level (one
   /// table): Very easy nothing, Easy takes simple payments and tribute, every
   /// other level takes and offers everything (see [DealPolicy]).
@@ -304,6 +308,7 @@ class AiProfile {
     this.handicap = AiHandicap.none,
     this.diplomacy = DiplomacyLevel.basic,
     this.arsenal = ArsenalSkill.none,
+    this.coalitions = false,
     this.neural = false,
     this.next = false,
     this.noise = 0,
@@ -323,6 +328,7 @@ class AiProfile {
           AiHandicap? handicap,
           DiplomacyLevel? diplomacy,
           ArsenalSkill? arsenal,
+          bool? coalitions,
           bool? neural,
           bool? next,
           double? noise,
@@ -340,6 +346,7 @@ class AiProfile {
         handicap: handicap ?? this.handicap,
         diplomacy: diplomacy ?? this.diplomacy,
         arsenal: arsenal ?? this.arsenal,
+        coalitions: coalitions ?? this.coalitions,
         neural: neural ?? this.neural,
         next: next ?? this.next,
         noise: noise ?? this.noise,
@@ -360,6 +367,7 @@ class AiProfile {
       researches == other.researches &&
       diplomacy == other.diplomacy &&
       arsenal == other.arsenal &&
+      coalitions == other.coalitions &&
       neural == other.neural &&
       next == other.next &&
       handicap.resourceFactor == other.handicap.resourceFactor &&

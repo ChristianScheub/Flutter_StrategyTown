@@ -16,6 +16,7 @@ export 'src/world/map_packer.dart';
 export 'src/world/raster_world.dart';
 export 'src/world/region.dart';
 export 'src/world/region_layer.dart';
+export 'src/world/sketch_world.dart';
 export 'src/world/relief_layer.dart';
 export 'src/world/world_catalog.dart';
 export 'src/world/world_frame.dart';

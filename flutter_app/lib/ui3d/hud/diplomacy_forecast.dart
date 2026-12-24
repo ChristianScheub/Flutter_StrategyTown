@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
 
 /// What an AI player would answer to an offer, as the diplomacy window shows
@@ -93,7 +94,7 @@ class OfferForecast {
       }
       final affordable = units <= DealRules.paymentCap(state, me, type) && stock.getAmount(type) >= units;
       out.add(ForecastHelp(
-          tr('diplomacyForecastText:addPayment', args: {'units': units, 'resource': type.name}),
+          tr('diplomacyForecastText:addPayment', args: {'units': units, 'resource': type.wordIn(null)}),
           affordable ? units * DealWeights.unitPoints : 0,
           affordable,
           affordable

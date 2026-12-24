@@ -9,6 +9,7 @@ import 'combat_3d.dart';
 import 'hud_style.dart';
 import 'rank_widgets.dart';
 import 'unit_counter_lines.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The four verdicts of an attack, from the numbers of the game's own attack
 /// rule: [sure] (the target falls with room to spare), [probable] (it falls
@@ -74,7 +75,7 @@ class CombatVerdict {
             ? (shoots ? tr('combatVerdictText:riskShoots') : tr('combatVerdictText:riskCannotHit'))
             : lethal
                 ? tr('combatVerdictText:riskUnitCouldFall',
-                    args: {'unit': attacker.spec.name, 'strike': strike, 'health': attacker.currentHealth})
+                    args: {'unit': attacker.type.nameIn(null), 'strike': strike, 'health': attacker.currentHealth})
                 : tr('combatVerdictText:riskHitsYou', args: {'strike': strike, 'health': attacker.currentHealth});
     final head = switch (level) {
       VerdictLevel.sure => tr('combatVerdictText:headSure'),
@@ -188,8 +189,8 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
     final o = widget.odds[n];
     final same = widget.odds.where((x) => x.name == o.name && x.healthBefore == o.healthBefore).length > 1;
     return same
-        ? context.t('combatVerdict:labelAt', args: {'name': o.name, 'health': o.healthBefore, 'x': o.at.x, 'y': o.at.y})
-        : context.t('combatVerdict:label', args: {'name': o.name, 'health': o.healthBefore});
+        ? context.t('combatVerdict:labelAt', args: {'name': o.nameIn(context), 'health': o.healthBefore, 'x': o.at.x, 'y': o.at.y})
+        : context.t('combatVerdict:label', args: {'name': o.nameIn(context), 'health': o.healthBefore});
   }
 
   @override

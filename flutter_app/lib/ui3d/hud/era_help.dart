@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// A first-time hint: "Tip", a title, a text, and "Understood". It stays until
 /// the player taps (the words can be looked up under "?").
@@ -95,9 +96,9 @@ abstract final class EraHelp {
                   _item(context.t('eraHelp:itemEra'),
                       context.t('eraHelp:eraText', args: {
                         'count': EraRules.eras.length,
-                        'list': EraRules.eras.map((e) => '${e.roman} ${e.name}').join(', '),
-                        'last': EraRules.eras.last.name,
-                        'prev': EraRules.info(EraRules.eras.last.number - 1).name,
+                        'list': EraRules.eras.map((e) => '${e.roman} ${e.nameIn(context)}').join(', '),
+                        'last': EraRules.eras.last.nameIn(context),
+                        'prev': EraRules.info(EraRules.eras.last.number - 1).nameIn(context),
                       })),
                   _item(context.t('eraHelp:itemGate'),
                       context.t('eraHelp:gateText', args: {'percent': (TechTree.eraProgress * 100).round()})),

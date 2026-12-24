@@ -10,6 +10,7 @@ import '../services/auto_harvest/send_build.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/model_icon.dart';
 import '../l10n/app_texts.dart';
+import '../l10n/engine_texts.dart';
 
 /// "Send to…" for a selected unit of the human player: after a tap on it,
 /// the next tap on the map is the unit's destination, which it then walks to
@@ -54,14 +55,14 @@ class TravelButton extends ConsumerWidget {
         label = context.t('travelButton:onTheWay', args: {'when': when});
         tooltip = context.t('travelButton:walkingTo', args: {'where': where});
       } else if (short == null) {
-        label = SendBuild.nameOf(build);
+        label = build.nameIn(context);
         second = '$where$when';
-        tooltip = context.t('travelButton:walkingThere', args: {'name': SendBuild.nameOf(build)});
+        tooltip = context.t('travelButton:walkingThere', args: {'name': build.nameIn(context)});
       } else if (waiting) {
-        label = context.t('travelButton:waitingBuild', args: {'name': SendBuild.nameOf(build), 'missing': SendBuild.missingText(gameState, unit.ownerID, build)});
+        label = context.t('travelButton:waitingBuild', args: {'name': build.nameIn(context), 'missing': SendBuild.missingText(gameState, unit.ownerID, build)});
         tooltip = context.t('travelButton:buildsSoon');
       } else {
-        label = context.t('travelButton:buildsNextTurn', args: {'name': SendBuild.nameOf(build)});
+        label = context.t('travelButton:buildsNextTurn', args: {'name': build.nameIn(context)});
         tooltip = context.t('travelButton:atDestination');
       }
       const amber = Color(0xFFE3A84E);
@@ -115,7 +116,7 @@ class TravelButton extends ConsumerWidget {
           const Icon(Icons.warning_amber_rounded, size: 18, color: amber),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(context.t('travelButton:waits', args: {'name': enemy.spec.name}),
+            child: Text(context.t('travelButton:waits', args: {'name': enemy.type.nameIn(context)}),
                 key: const ValueKey('travel-waits'), style: const TextStyle(fontSize: 13, color: amber)),
           ),
           const SizedBox(width: 8),
@@ -193,7 +194,7 @@ class TravelButton extends ConsumerWidget {
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return null;
     final refused = runner.setTravel(unitId, position, build: build);
-    final name = unit.spec.name;
+    final name = unit.type.nameIn(null);
     if (refused != null) return refusalText(name, refused);
     final at = '(${position.x}, ${position.y})';
     final what = build == null ? null : SendBuild.nameOf(build);

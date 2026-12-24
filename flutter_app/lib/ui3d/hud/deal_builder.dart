@@ -9,6 +9,7 @@ import 'diplomacy_details.dart';
 import 'diplomacy_forecast.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
+import '../../l10n/engine_texts.dart';
 
 /// "Make a deal": what you give and what you get, for how
 /// long, and what the other player would answer, with the numbers behind it.
@@ -160,7 +161,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         value: value,
         dropdownColor: HudStyle.panelSolid,
         itemHeight: 48,
-        items: [for (final t in ResourceType.values) DropdownMenuItem(value: t, child: Text(t.name))],
+        items: [for (final t in ResourceType.values) DropdownMenuItem(value: t, child: Text(t.wordIn(context)))],
         onChanged: (t) => setState(() => onChanged(t ?? value)),
       );
 
@@ -245,7 +246,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
         _type('$k-type', type, (t) => give ? _giveType = t : _getType = t),
         _stepper(k, amount, _step(cap), cap, (v) => give ? _give = v : _get = v),
       ]),
-      _limit('$k-limit', context.t('dealBuilder:limitAtOnce', args: {'cap': cap, 'resource': type.name})),
+      _limit('$k-limit', context.t('dealBuilder:limitAtOnce', args: {'cap': cap, 'resource': type.wordIn(context)})),
     ]);
   }
 
@@ -297,7 +298,7 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
     String? gain;
     if (terms.techGet != null && TechTree.standard.byId(terms.techGet!) != null && techReason == null) {
       final tech = TechTree.standard.byId(terms.techGet!)!;
-      gain = context.t('dealBuilder:gain', args: {'tech': tech.name, 'rounds': '${EraView.timeOf(state, widget.me, tech).now}'});
+      gain = context.t('dealBuilder:gain', args: {'tech': tech.nameIn(context), 'rounds': '${EraView.timeOf(state, widget.me, tech).now}'});
     }
 
     final terms1 = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

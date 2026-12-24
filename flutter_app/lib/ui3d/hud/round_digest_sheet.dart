@@ -10,6 +10,7 @@ import 'hud_nav.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
 import 'low_rate_spinner.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What the computer player did for the player this round (only what happened),
 /// and the way on: confirm and end the round, let several rounds run, or take over.
@@ -65,7 +66,7 @@ class RoundDigestSheet extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Wrap(spacing: 12, children: [
                         for (final e in d.resources.entries)
-                          Text('${e.value > 0 ? '+' : '−'}${shortAmount(e.value.abs())} ${e.key.name}',
+                          Text('${e.value > 0 ? '+' : '−'}${shortAmount(e.value.abs())} ${e.key.wordIn(context)}',
                               style: TextStyle(color: e.value > 0 ? HudStyle.good : HudStyle.bad, fontSize: 13.5)),
                       ]),
                     ]),

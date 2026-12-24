@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../l10n/app_texts.dart';
+import '../l10n/engine_texts.dart';
 
 /// Tearing down a building with an architect: the panels show the button,
 /// this asks first whether the building should really go.
@@ -9,7 +10,7 @@ class DemolishConfirm {
   DemolishConfirm._();
 
   /// The label of the button for [b] ("Tear down Mill").
-  static String label(Building b) => tr('buildingDemolish:tearDown', args: {'name': BuildingSpecs.of(b.type).name});
+  static String label(Building b) => tr('buildingDemolish:tearDown', args: {'name': b.type.nameIn(null)});
 
   /// Why the button cannot be used now (null: it can).
   static String? blocked(ActionError? e) => switch (e) {
@@ -47,12 +48,12 @@ class DemolishConfirm {
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('demolish-dialog'),
-        title: Text(context.t('demolishConfirm:title', args: {'name': spec.name})),
+        title: Text(context.t('demolishConfirm:title', args: {'name': b.type.nameIn(context)})),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.t('demolishConfirm:removed', args: {'emoji': spec.emoji, 'name': spec.name, 'level': b.level})),
+            Text(context.t('demolishConfirm:removed', args: {'emoji': spec.emoji, 'name': b.type.nameIn(context), 'level': b.level})),
             if (warn != null) ...[
               const SizedBox(height: 8),
               Text(warn,

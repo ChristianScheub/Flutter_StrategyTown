@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import '../auto_harvest/auto_harvest_service.dart';
 import 'training_settings.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// One planned training step of the next round, for the preview and the run.
 class TrainStep {
@@ -278,7 +279,7 @@ class TrainingRunner extends ChangeNotifier {
     last = [
       for (final e in trained.entries)
         tr('trainingRunner:line',
-            args: {'count': e.value, 'name': UnitFactory.createUnit(e.key, const Position(x: 0, y: 0), ownerID: '').spec.name})
+            args: {'count': e.value, 'name': e.key.nameIn(null)})
     ];
     _changed();
     if (last.isNotEmpty) {

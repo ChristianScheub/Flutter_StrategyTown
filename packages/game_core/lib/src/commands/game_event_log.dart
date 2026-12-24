@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'dart:collection';
 
-import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
-import '../models/units/unit.dart';
 import '../models/map/position.dart';
-import '../models/list_changes.dart';
+import '../rules/game_changes.dart';
 import '../rules/stealth_rules.dart';
 import 'game_command.dart';
 
@@ -90,103 +88,20 @@ class GameEventLog {
     _add(before.turn, describeChanges(before, after, actor: source, starved: starved));
   }
 
-  /// Buildings that changed owner or disappeared, and units that died.
+  /// Buildings that changed owner or disappeared, and units that died: [GameChanges] as lines of the log.
   static List<String> describeChanges(GameState before, GameState after,
-      {required String actor, Set<String>? starved}) {
-    final out = <String>[];
-    // The same list (most commands leave the buildings or the units alone)
-    // has nothing to tell.
-    final buildingsChanged = !identical(before.buildings, after.buildings);
-    final unitsChanged = !identical(before.units, after.units);
-    // Most commands change one or two entries, or add one at the end: where the
-    // entries of [before] stand at the same places (by id), each is compared
-    // with its counterpart only (same lines as the look-up by id, without
-    // building maps). One entry gone from between them: compared by place too.
-    final sameBuildings = !buildingsChanged || _keepsPlaces(before.buildings, after.buildings, (b) => b.id);
-    final goneBuilding =
-        sameBuildings || !buildingsChanged ? -1 : _goneAt(before.buildings, after.buildings, (b) => b.id);
-    final afterBuildings = sameBuildings || goneBuilding >= 0
-        ? const <String, Building>{}
-        : {for (final b in after.buildings) b.id: b};
-    for (var i = 0; buildingsChanged && i < before.buildings.length; i++) {
-      final b = before.buildings[i];
-      if (sameBuildings && identical(b, after.buildings[i])) continue;
-      final now = sameBuildings
-          ? after.buildings[i]
-          : goneBuilding >= 0
-              ? (i == goneBuilding ? null : after.buildings[i < goneBuilding ? i : i - 1])
-              : afterBuildings[b.id];
-      if (now == null) {
-        out.add('  DESTROYED ${b.type.name} ${_p(b.position)} of ${b.ownerID} by $actor');
-      } else if (now.ownerID != b.ownerID) {
-        out.add('  CAPTURED ${b.type.name} ${_p(b.position)} ${b.ownerID} -> ${now.ownerID}');
-      } else if (now.currentHealth < b.currentHealth) {
-        out.add('  DAMAGED ${b.type.name} ${_p(b.position)} of ${b.ownerID}: ${b.currentHealth} -> ${now.currentHealth}');
-      }
-    }
-    // Where the units were copied with a few entries replaced, only those
-    // can tell anything (the others are the same objects).
-    final known = unitsChanged ? ListChanges.between(before.units, after.units) : null;
-    if (known != null && known.every((i) => before.units[i].id == after.units[i].id)) {
-      for (final i in known) {
-        final u = before.units[i], now = after.units[i];
-        if (identical(u, now)) continue;
-        if (now.currentHealth < u.currentHealth) {
-          out.add('  HIT ${u.type.name} ${_p(u.position)} of ${u.ownerID}: ${u.currentHealth} -> ${now.currentHealth}');
-        }
-      }
-      return out;
-    }
-    final sameUnits = !unitsChanged || _keepsPlaces(before.units, after.units, (u) => u.id);
-    // One unit gone (fallen) and the others in the same order: each entry is
-    // compared with its counterpart by place as well.
-    final gone = sameUnits || !unitsChanged ? -1 : _goneAt(before.units, after.units, (u) => u.id);
-    final afterUnits =
-        sameUnits || gone >= 0 ? const <String, Unit>{} : {for (final u in after.units) u.id: u};
-    for (var i = 0; unitsChanged && i < before.units.length; i++) {
-      final u = before.units[i];
-      if (sameUnits && identical(u, after.units[i])) continue;
-      final now = sameUnits
-          ? after.units[i]
-          : gone >= 0
-              ? (i == gone ? null : after.units[i < gone ? i : i - 1])
-              : afterUnits[u.id];
-      if (now == null && starved != null && starved.contains(u.id)) {
-        out.add('  STARVED ${u.type.name} ${_p(u.position)} of ${u.ownerID} (deserted, no food)');
-      } else if (now == null) {
-        out.add('  KILLED ${u.type.name} ${_p(u.position)} of ${u.ownerID} (by $actor)');
-      } else if (now.currentHealth < u.currentHealth) {
-        out.add('  HIT ${u.type.name} ${_p(u.position)} of ${u.ownerID}: ${u.currentHealth} -> ${now.currentHealth}');
-      }
-    }
-    return out;
-  }
-
-  /// The place in [before] of the one entry not in [now] when every other
-  /// entry stands in [now] in the same order (by id); -1 otherwise.
-  static int _goneAt<T>(List<T> before, List<T> now, String Function(T) id) {
-    final n = now.length;
-    if (before.length != n + 1) return -1;
-    bool same(T a, T b) => identical(a, b) || id(a) == id(b);
-    var gone = 0;
-    while (gone < n && same(before[gone], now[gone])) {
-      gone++;
-    }
-    for (var i = gone; i < n; i++) {
-      if (!same(before[i + 1], now[i])) return -1;
-    }
-    return gone;
-  }
-
-  /// Whether every entry of [a] has its id at the same place in [b], which may
-  /// hold more after them (ids are unique within a list).
-  static bool _keepsPlaces<T>(List<T> a, List<T> b, String Function(T) id) {
-    if (a.length > b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (!identical(a[i], b[i]) && id(a[i]) != id(b[i])) return false;
-    }
-    return true;
-  }
+          {required String actor, Set<String>? starved}) =>
+      [
+        for (final c in GameChanges.between(before, after, starved: starved))
+          switch (c) {
+            BuildingChange(kind: ChangeKind.gone) => '  DESTROYED ${c.before.type.name} ${_p(c.before.position)} of ${c.before.ownerID} by $actor',
+            BuildingChange(kind: ChangeKind.captured) => '  CAPTURED ${c.before.type.name} ${_p(c.before.position)} ${c.before.ownerID} -> ${c.after!.ownerID}',
+            BuildingChange() => '  DAMAGED ${c.before.type.name} ${_p(c.before.position)} of ${c.before.ownerID}: ${c.before.currentHealth} -> ${c.after!.currentHealth}',
+            UnitChange(kind: ChangeKind.starved) => '  STARVED ${c.before.type.name} ${_p(c.before.position)} of ${c.before.ownerID} (deserted, no food)',
+            UnitChange(kind: ChangeKind.gone) => '  KILLED ${c.before.type.name} ${_p(c.before.position)} of ${c.before.ownerID} (by $actor)',
+            UnitChange() => '  HIT ${c.before.type.name} ${_p(c.before.position)} of ${c.before.ownerID}: ${c.before.currentHealth} -> ${c.after!.currentHealth}',
+          },
+      ];
 
   static void _printGathered() {
     if (_toPrint.isEmpty) return;

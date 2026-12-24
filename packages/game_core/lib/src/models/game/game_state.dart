@@ -1,5 +1,6 @@
 import 'fog_memory.dart';
 import 'scenario_state.dart';
+import '../../rules/objectives/objective_library.dart';
 import '../id_table.dart';
 import '../list_changes.dart';
 import 'package:equatable/equatable.dart';
@@ -54,7 +55,7 @@ import 'player.dart';
 import 'round_stats.dart';
 
 /// Main state class for the game, following equatable pattern
-enum VictoryKind { conquest, research }
+enum VictoryKind { conquest, research, mission }
 
 class GameState extends Equatable {
   final TileMap map;
@@ -507,7 +508,8 @@ class GameState extends Equatable {
 
   /// The players without a city and a settler start (or stop) their count.
   GameState withHomelessTracked() {
-    if (turn < 2) return this;
+    // A mission says itself what ends it; several of them have no city.
+    if (turn < 2 || scenario?.objectives != null) return this;
     final next = {...homeless};
     for (final id in playerManager.playerIds) {
       if (_hasCityOrSettler(id)) {
@@ -527,6 +529,8 @@ class GameState extends Equatable {
   /// first round ends the start units may not exist yet, so nobody is
   /// eliminated then.
   bool isEliminated(String playerId) {
+    // The scripted sides of a mission stay, with their buildings, also without units.
+    if (scenario?.seats.containsKey(playerId) ?? false) return false;
     if (turn < 2 || !playerManager.hasPlayer(playerId)) return false;
     // As a player knows the game: whoever is in, even out of sight.
     final known = playersIn;
@@ -959,6 +963,8 @@ class GameState extends Equatable {
   /// The game ends when at most one player is left, or when no human is left
   /// (so a defeated human is not stuck in a game that keeps running).
   bool get isGameOver {
+    final mission = scenario?.objectives;
+    if (mission != null) return mission.verdict != null;
     if (turn < 2 || playerManager.playerCount < 2) return false;
     // Asked before every command. The answer depends on the round, the
     // players (who they are and whether human), the homeless counts, the
@@ -1000,7 +1006,13 @@ class GameState extends Equatable {
           research.values.any((r) => r.completed.contains(ResearchRules.victoryTech)) &&
           ResearchRules.victors(this).isNotEmpty);
 
-  VictoryKind? get victoryKind => !isGameOver ? null : _conquestOver() ? VictoryKind.conquest : VictoryKind.research;
+  VictoryKind? get victoryKind => !isGameOver
+      ? null
+      : scenario?.objectives != null
+          ? VictoryKind.mission
+          : _conquestOver()
+              ? VictoryKind.conquest
+              : VictoryKind.research;
 
   bool _conquestOver() {
     // The players still in are counted without building the list, and the
@@ -1039,6 +1051,8 @@ class GameState extends Equatable {
   /// Everybody who has won: the last player, or the last alliance together.
   List<String> get winnerIds {
     if (!isGameOver) return const [];
+    final mission = scenario?.objectives;
+    if (mission != null) return mission.verdict!.won ? [mission.side] : const [];
     if (!_conquestOver()) return ResearchRules.victors(this);
     final active = activePlayerIds;
     if (active.length <= 1) return active;
@@ -1391,6 +1405,15 @@ class GameState extends Equatable {
   }
   
   // Deserialization from JSON
+  /// The scenario of a saved game; a mission that is not registered (or has no such stage) throws.
+  static ScenarioState? _scenarioFromJson(Map<String, dynamic>? json) {
+    if (json == null) return null;
+    final scenario = ScenarioState.fromJson(json);
+    final mission = scenario.objectives;
+    if (mission != null) ObjectiveLibrary.of(scenario.id, stage: mission.stage);
+    return scenario;
+  }
+
   factory GameState.fromJson(Map<String, dynamic> json) {
     return GameState(
       map: TileMap.fromJson(json['map']),
@@ -1455,7 +1478,7 @@ class GameState extends Equatable {
         for (final e in (json['fogMemory'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: FogMemory.fromJson(e.value as Map<String, dynamic>?, _deserializeBuilding),
       },
-      scenario: json['scenario'] == null ? null : ScenarioState.fromJson(json['scenario'] as Map<String, dynamic>),
+      scenario: _scenarioFromJson(json['scenario'] as Map<String, dynamic>?),
       aiStyles: {for (final e in (json['aiStyles'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as String},
     );
   }

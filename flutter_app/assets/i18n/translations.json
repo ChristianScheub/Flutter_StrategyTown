@@ -12,7 +12,10 @@
       "round": "Round {{number}}",
       "players": "{{count}} player",
       "players_plural": "{{count}} players",
-      "fogOfWar": "Fog of war"
+      "fogOfWar": "Fog of war",
+      "namesInSentence": "lower",
+      "and": " and ",
+      "or": " or "
     },
     "start": {
       "title": "STRATEGY\nTOWN",
@@ -32,33 +35,1759 @@
       "savedDaysAgo": "saved {{count}} d ago",
       "saveNotLoaded": "That save could not be loaded.",
       "scenarioNotLoaded": "The scenario could not be loaded.",
-      "scenarioNotStarted": "The scenario could not be started."
+      "scenarioNotStarted": "The scenario could not be started.",
+      "campaign": "Campaign"
     },
     "options": {
       "title": "Options",
       "firstSteps": "Show first steps in new games",
       "firstStepsHelp": "The list of goals for a new player. Without it, only the first game has it."
     },
-    "howToPlay": {
-      "title": "How to play",
-      "foundCity": {
-        "title": "Found a city",
-        "text": "Tap your settler, then \"Found city\"."
+    "unit": {
+      "settler": {
+        "name": "Settler",
+        "name_plural": "Settlers",
+        "description": "Founds a new city. It cannot fight."
       },
-      "gather": {
-        "title": "Gather & build",
-        "text": "Workers harvest wood, stone, iron and food and put up farms, camps and mines. They can harvest by themselves."
+      "farmer": {
+        "name": "Farmer",
+        "name_plural": "Farmers",
+        "description": "Builds farms and gathers food from the land."
       },
-      "grow": {
-        "title": "Grow & win",
-        "text": "Research, train an army, make pacts or war. The last player or alliance standing wins."
+      "lumberjack": {
+        "name": "Lumberjack",
+        "name_plural": "Lumberjacks",
+        "description": "Builds lumber camps and gathers wood."
       },
-      "tap": {
-        "title": "Tap to see more",
-        "text": "Tap any unit, building or tile to see what it can do. Units can be sent to a far tile."
+      "miner": {
+        "name": "Miner",
+        "name_plural": "Miners",
+        "description": "Builds mines and gathers stone and iron."
       },
+      "commander": {
+        "name": "Commander",
+        "name_plural": "Commanders",
+        "description": "An early leader who can fight a little and raise barracks."
+      },
+      "knight": {
+        "name": "Knight",
+        "name_plural": "Knights",
+        "description": "Heavy mounted fighter that rides down siege engines and archers. Trained in a level 3 barracks or a fortress."
+      },
+      "soldierTroop": {
+        "name": "Soldier Troop",
+        "name_plural": "Soldier Troops",
+        "description": "Basic infantry for the front line, good against siege engines."
+      },
+      "archer": {
+        "name": "Archer",
+        "name_plural": "Archers",
+        "description": "Shoots from three tiles away, so it cannot take over buildings."
+      },
+      "rider": {
+        "name": "Rider",
+        "name_plural": "Riders",
+        "description": "Fast, light cavalry for early raids on archers and siege engines."
+      },
+      "mercenary": {
+        "name": "Mercenary",
+        "name_plural": "Mercenaries",
+        "description": "Tough infantry hired at the city centre and paid for in iron as well as food."
+      },
+      "ram": {
+        "name": "Battering Ram",
+        "name_plural": "Battering Rams",
+        "description": "A slow siege engine that batters walls and buildings."
+      },
+      "musketeer": {
+        "name": "Musketeer",
+        "name_plural": "Musketeers",
+        "description": "Gunpowder infantry that fires two tiles."
+      },
+      "dragoon": {
+        "name": "Dragoon",
+        "name_plural": "Dragoons",
+        "description": "A stronger mounted unit, the successor of the rider."
+      },
+      "cannon": {
+        "name": "Cannon",
+        "name_plural": "Cannons",
+        "description": "Long-range siege gun. It cracks towers and walls but is fragile when caught."
+      },
+      "tank": {
+        "name": "Tank",
+        "name_plural": "Tanks",
+        "description": "Armoured vehicle that rolls over infantry and guns. Keep it away from anti-armour weapons."
+      },
+      "scoutBoat": {
+        "name": "Scout Boat",
+        "name_plural": "Scout Boats",
+        "description": "An unarmed boat that carries land units across the water."
+      },
+      "fishingBoat": {
+        "name": "Fishing Boat",
+        "name_plural": "Fishing Boats",
+        "description": "Catches fish at sea, which become food."
+      },
+      "warship": {
+        "name": "Warship",
+        "name_plural": "Warships",
+        "description": "A gunship that shells targets three tiles away, ashore or at sea."
+      },
+      "cruiser": {
+        "name": "Cruiser",
+        "name_plural": "Cruisers",
+        "description": "A sturdy warship that also carries land units."
+      },
+      "minelayer": {
+        "name": "Minelayer",
+        "name_plural": "Minelayers",
+        "description": "Lays sea mines and builds sea barriers."
+      },
+      "minesweeper": {
+        "name": "Minesweeper",
+        "name_plural": "Minesweepers",
+        "description": "Finds its way through enemy mines and clears them safely."
+      },
+      "galleon": {
+        "name": "Battleship",
+        "name_plural": "Battleships",
+        "description": "A heavy warship with long, powerful guns."
+      },
+      "flakCruiser": {
+        "name": "Flak Cruiser",
+        "name_plural": "Flak Cruisers",
+        "description": "An escort ship that shoots down aircraft."
+      },
+      "scoutPlane": {
+        "name": "Scout Plane",
+        "name_plural": "Scout Planes",
+        "description": "An unarmed plane that sees far. It has to stay within reach of a base."
+      },
+      "fighter": {
+        "name": "Propeller Fighter",
+        "name_plural": "Propeller Fighters",
+        "description": "Hunts enemy aircraft and protects your bombers."
+      },
+      "bomber": {
+        "name": "Propeller Bomber",
+        "name_plural": "Propeller Bombers",
+        "description": "Bombs ships, troops and buildings. Fighters are its greatest danger."
+      },
+      "transportPlane": {
+        "name": "Transport Plane",
+        "name_plural": "Transport Planes",
+        "description": "Flies land units from airfield to airfield."
+      },
+      "patrolBomber": {
+        "name": "Maritime Patrol Bomber",
+        "name_plural": "Maritime Patrol Bombers",
+        "description": "Hunts ships from the air and finds submarines."
+      },
+      "paratrooper": {
+        "name": "Paratrooper",
+        "name_plural": "Paratroopers",
+        "description": "Infantry that can jump several tiles from its transport."
+      },
+      "architect": {
+        "name": "Architect",
+        "name_plural": "Architects",
+        "description": "Builds towers, walls, city buildings and wonders."
+      },
+      "virtualTower": {
+        "name": "Virtual Tower",
+        "name_plural": "Virtual Towers"
+      },
+      "pikeman": {
+        "name": "Pikeman",
+        "name_plural": "Pikemen",
+        "description": "Spear infantry that holds off cavalry."
+      },
+      "machineGunTeam": {
+        "name": "Machine-gun Team",
+        "name_plural": "Machine-gun Teams",
+        "description": "Cuts down infantry and cavalry, but can do little against armour."
+      },
+      "antiTankGun": {
+        "name": "Anti-tank Gun",
+        "name_plural": "Anti-tank Guns",
+        "description": "Deadly against armour, but slow and fragile."
+      },
+      "tankDestroyer": {
+        "name": "Tank Destroyer",
+        "name_plural": "Tank Destroyers",
+        "description": "A mobile gun built to hunt tanks."
+      },
+      "mobileFlak": {
+        "name": "Mobile Flak",
+        "name_plural": "Mobile Flaks",
+        "description": "Moves with your army and shoots down aircraft."
+      },
+      "attackHelicopter": {
+        "name": "Attack Helicopter",
+        "name_plural": "Attack Helicopters",
+        "description": "Hunts armour from the air and can spot submarines."
+      },
+      "submarine": {
+        "name": "Submarine",
+        "name_plural": "Submarines",
+        "description": "Stays hidden under water and sinks big warships."
+      },
+      "destroyer": {
+        "name": "Destroyer",
+        "name_plural": "Destroyers",
+        "description": "Detects submarines and hunts them down."
+      },
+      "stealthFighter": {
+        "name": "Stealth Fighter",
+        "name_plural": "Stealth Fighters",
+        "description": "A fighter that stays hidden until a detector finds it."
+      },
+      "stealthBomber": {
+        "name": "Stealth Bomber",
+        "name_plural": "Stealth Bombers",
+        "description": "A hidden bomber that hits buildings hard."
+      },
+      "specialForces": {
+        "name": "Special Forces",
+        "name_plural": "Special Forces",
+        "description": "Slips unseen across closed borders and sabotages buildings."
+      },
+      "nuclearSubmarine": {
+        "name": "Nuclear Submarine",
+        "name_plural": "Nuclear Submarines",
+        "description": "A tough, hard-to-find submarine."
+      },
+      "awacs": {
+        "name": "AWACS",
+        "name_plural": "AWACS",
+        "description": "A flying radar that spots stealth aircraft from far away."
+      },
+      "mobileRadar": {
+        "name": "Mobile Radar",
+        "name_plural": "Mobile Radars",
+        "description": "A ground radar that finds stealth aircraft."
+      },
+      "heavyTank": {
+        "name": "Heavy Tank",
+        "name_plural": "Heavy Tanks",
+        "description": "Very tough and very slow, it breaks through the front."
+      },
+      "rocketLauncher": {
+        "name": "Rocket Launcher",
+        "name_plural": "Rocket Launchers",
+        "description": "Bombards an area from five tiles away. It is easy prey up close."
+      },
+      "lightTank": {
+        "name": "Light Tank",
+        "name_plural": "Light Tanks",
+        "description": "A very fast raiding tank that is weak when caught."
+      },
+      "mechanizedInfantry": {
+        "name": "Mechanised Infantry",
+        "name_plural": "Mechanised Infantry",
+        "description": "All-round troops that escort your tanks."
+      },
+      "selfPropelledGun": {
+        "name": "Self-propelled Gun",
+        "name_plural": "Self-propelled Guns",
+        "description": "Artillery on tracks that can move and fire in the same round."
+      },
+      "marines": {
+        "name": "Marines",
+        "name_plural": "Marines",
+        "description": "Naval infantry that lands from the sea and is still ready to act."
+      },
+      "carrier": {
+        "name": "Aircraft Carrier",
+        "name_plural": "Aircraft Carriers",
+        "description": "A floating airbase that keeps aircraft supplied far from home."
+      },
+      "legionary": {
+        "name": "Legionary",
+        "name_plural": "Legionaries",
+        "description": "Disciplined early infantry that needs plenty of iron."
+      },
+      "warElephant": {
+        "name": "War Elephant",
+        "name_plural": "War Elephants",
+        "description": "A huge, tough mount that is slow to move."
+      },
+      "catapult": {
+        "name": "Catapult",
+        "name_plural": "Catapults",
+        "description": "An early siege engine that lobs stones at buildings."
+      },
+      "galley": {
+        "name": "Galley",
+        "name_plural": "Galleys",
+        "description": "The first warship, which also ferries a few land units."
+      },
+      "partisan": {
+        "name": "Partisan",
+        "name_plural": "Partisans",
+        "description": "Cheap irregulars who cross closed borders unseen."
+      },
+      "motorizedInfantry": {
+        "name": "Motorised Infantry",
+        "name_plural": "Motorised Infantry",
+        "description": "Infantry on trucks, quick to reach the front."
+      },
+      "armouredCar": {
+        "name": "Armoured Car",
+        "name_plural": "Armoured Cars",
+        "description": "A fast armoured scout for raids and patrols."
+      },
+      "howitzer": {
+        "name": "Howitzer",
+        "name_plural": "Howitzers",
+        "description": "Heavy artillery that wrecks fortifications. In a round it either moves or fires."
+      },
+      "gasArtillery": {
+        "name": "Gas Artillery",
+        "name_plural": "Gas Artillery",
+        "description": "Gas shells hit every enemy near the target but leave buildings standing. Other players remember its use."
+      },
+      "airship": {
+        "name": "Airship",
+        "name_plural": "Airships",
+        "description": "An early, slow bomber that can raid far behind the lines."
+      },
+      "reconDrone": {
+        "name": "Recon Drone",
+        "name_plural": "Recon Drones",
+        "description": "A small, hidden scout with a very long reach."
+      },
+      "combatDrone": {
+        "name": "Combat Drone",
+        "name_plural": "Combat Drones",
+        "description": "A cheap, hidden attack drone."
+      },
+      "seaDrone": {
+        "name": "Sea Drone",
+        "name_plural": "Sea Drones",
+        "description": "A cheap unmanned gunboat."
+      },
+      "unmannedSubmarine": {
+        "name": "Unmanned Submarine",
+        "name_plural": "Unmanned Submarines",
+        "description": "A hidden drone submarine that also clears mines."
+      },
+      "droneSwarm": {
+        "name": "Drone Swarm",
+        "name_plural": "Drone Swarms",
+        "description": "A cloud of drones that strikes every enemy near the target."
+      },
+      "v2Rocket": {
+        "name": "V2 Rocket",
+        "name_plural": "V2 Rockets",
+        "description": "A single-use rocket fired from a missile silo at distant targets."
+      },
+      "cruiseMissile": {
+        "name": "Cruise Missile",
+        "name_plural": "Cruise Missiles",
+        "description": "A single-use, low-flying missile for precise strikes on distant targets."
+      },
+      "ballisticMissile": {
+        "name": "Ballistic Missile",
+        "name_plural": "Ballistic Missiles",
+        "description": "A single-use missile with a very long range and a heavy warhead."
+      },
+      "jetFighter": {
+        "name": "Jet Fighter",
+        "name_plural": "Jet Fighters",
+        "description": "A faster and stronger fighter for command of the sky."
+      },
+      "jetBomber": {
+        "name": "Jet Bomber",
+        "name_plural": "Jet Bombers",
+        "description": "A fast jet that bombs buildings and ships."
+      },
+      "heavyBomber": {
+        "name": "Heavy Bomber",
+        "name_plural": "Heavy Bombers",
+        "description": "A slow giant that flattens buildings."
+      },
+      "strikeFighter": {
+        "name": "Strike Fighter",
+        "name_plural": "Strike Fighters",
+        "description": "A quick jet for attacks on ground targets."
+      },
+      "aswHelicopter": {
+        "name": "ASW Helicopter",
+        "name_plural": "ASW Helicopters",
+        "description": "A helicopter that searches for submarines and attacks them."
+      },
+      "transportHelicopter": {
+        "name": "Transport Helicopter",
+        "name_plural": "Transport Helicopters",
+        "description": "Lifts a small number of land units where planes cannot."
+      },
+      "spy": {
+        "name": "Spy",
+        "name_plural": "Spies",
+        "description": "Sneaks into foreign land and steals a technology. The spy is lost in doing so."
+      },
+      "nuclearWarhead": {
+        "name": "Nuclear Warhead",
+        "name_plural": "Nuclear Warheads",
+        "description": "Devastates everything within two tiles of its target, friend or foe."
+      },
+      "icbm": {
+        "name": "ICBM",
+        "name_plural": "ICBMs",
+        "description": "The longest-ranged missile, with an enormous conventional warhead."
+      },
+      "missileSubmarine": {
+        "name": "Missile Submarine",
+        "name_plural": "Missile Submarines",
+        "description": "Stays hidden and strikes targets far inland with cruise missiles."
+      },
+      "mainBattleTank": {
+        "name": "Main Battle Tank",
+        "name_plural": "Main Battle Tanks",
+        "description": "The strongest tank: fast enough, very tough and very expensive."
+      },
+      "samLauncher": {
+        "name": "SAM Launcher",
+        "name_plural": "SAM Launchers",
+        "description": "Long-range air defence that is of little use against ground troops."
+      }
+    },
+    "building": {
+      "cityCenter": {
+        "name": "City Center",
+        "name_plural": "City Centers",
+        "description": "The heart of your city: trains units",
+        "details": "A settler founds it. Its level sets how far the city reaches. To grow, a city needs {{town}} people for level 3, {{city}} for level 5 and {{capital}} for level {{capitalLevel}}, which only the capital reaches. A town holds two universities, a bigger city also landmarks."
+      },
+      "farm": {
+        "name": "Farm",
+        "name_plural": "Farms",
+        "description": "Brings food every round",
+        "details": "A farmer builds it on grass and is used up. Every upgrade raises the food it brings, and mills raise it further."
+      },
+      "mine": {
+        "name": "Mine",
+        "name_plural": "Mines",
+        "description": "Brings stone and iron every round",
+        "details": "A miner builds it on stone or iron and is used up. On a tile with iron it brings mostly iron, elsewhere mostly stone. Mason's lodges raise both."
+      },
+      "lumberCamp": {
+        "name": "Lumber Camp",
+        "name_plural": "Lumber Camps",
+        "description": "Brings wood every round",
+        "details": "A lumberjack builds it in a forest and is used up. Every upgrade raises the wood it brings, and sawmills raise it further."
+      },
+      "warehouse": {
+        "name": "Warehouse",
+        "name_plural": "Warehouses",
+        "description": "Stores goods",
+        "details": "A storehouse of your realm. For now no unit builds it, and it changes neither your stores nor any other rule."
+      },
+      "barracks": {
+        "name": "Barracks",
+        "name_plural": "Barracks",
+        "description": "Trains soldiers, cheaper with each level",
+        "details": "Trains your land army. Every level takes more off the price, {{discount}} % at level {{level}}. Next to housing, training costs {{housing}} % less. Units inside are harder to hurt."
+      },
+      "defensiveTower": {
+        "name": "Defensive Tower",
+        "name_plural": "Defensive Towers",
+        "description": "Shoots at enemies in range each round",
+        "details": "Fires by itself at the end of every round, {{range}} tiles far. Higher levels hit harder and later fire more than once. It has to touch land you hold."
+      },
+      "library": {
+        "name": "Library",
+        "name_plural": "Libraries",
+        "description": "Keeps your research. Up to 3: it is lost only when the last one is gone",
+        "details": "Holds what you have researched: without one you cannot research. With the last one lost, research stops. You may have {{count}}."
+      },
+      "university": {
+        "name": "University",
+        "name_plural": "Universities",
+        "description": "Researches one technology at a time",
+        "details": "Each university works on one technology at a time, so more of them research more at once. A village holds {{village}}, a town or bigger {{town}}. Next to both a library and housing, it needs a round less."
+      },
+      "sawmill": {
+        "name": "Sawmill",
+        "name_plural": "Sawmills",
+        "description": "Raises the wood your lumber camps bring",
+        "details": "Raises the wood of all your lumber camps by {{share}} % (some technologies more), plus {{perLevel}} % per level above 1 and {{edge}} % when a lumber camp stands close by. Your best {{count}} count."
+      },
+      "mill": {
+        "name": "Mill",
+        "name_plural": "Mills",
+        "description": "Raises the food your farms bring",
+        "details": "Raises the food of all your farms by {{share}} % (some technologies more), plus {{perLevel}} % per level above 1 and {{edge}} % when a farm stands close by. Your best {{count}} count."
+      },
+      "masonsLodge": {
+        "name": "Mason's Lodge",
+        "name_plural": "Mason's Lodges",
+        "description": "Raises the stone and iron your mines bring",
+        "details": "Raises the stone and iron of all your mines by {{share}} % (some technologies more), plus {{perLevel}} % per level above 1 and {{edge}} % when a mine stands close by. Your best {{count}} count."
+      },
+      "market": {
+        "name": "Market",
+        "name_plural": "Markets",
+        "description": "Trades one resource for another",
+        "details": "Swap one resource for another: you give {{rate}} and get 1."
+      },
+      "fortress": {
+        "name": "Fortress",
+        "name_plural": "Fortresses",
+        "description": "Strong defence; trains troops",
+        "details": "A tower, a barracks and strong walls in one. It fires like a tower of its level and trains soldiers at the price of a level 3 barracks. It has to touch land you hold."
+      },
+      "harbour": {
+        "name": "Harbour",
+        "name_plural": "Harbours",
+        "description": "Builds boats",
+        "details": "Stands on land next to the water. Boats appear on the water beside it. Every level makes them {{discount}} % cheaper."
+      },
+      "dam": {
+        "name": "Dam",
+        "name_plural": "Dams",
+        "description": "Lets land units cross the water",
+        "details": "An architect on the shore builds it into the water. Land units walk across, boats cannot pass."
+      },
+      "wall": {
+        "name": "Wall",
+        "name_plural": "Walls",
+        "description": "Blocks the way for enemies",
+        "details": "Enemies have to break it before they can pass. A minelayer can also set walls on water as sea barriers (Harbour defences)."
+      },
+      "airfield": {
+        "name": "Airfield",
+        "name_plural": "Airfields",
+        "description": "Builds and refuels aircraft",
+        "details": "Aircraft are built, refuel and heal here, and must end their round within fuel range of one. Higher levels widen that range."
+      },
+      "flakTower": {
+        "name": "Flak Tower",
+        "name_plural": "Flak Towers",
+        "description": "Shoots down aircraft in range",
+        "details": "Fires once at the end of every round at an enemy aircraft within {{range}} tiles. It ignores ground units, and also weakens cruise missiles."
+      },
+      "housing": {
+        "name": "Housing",
+        "name_plural": "Housing",
+        "description": "Homes: 3 people per level, 1 more next to other housing",
+        "details": "Cities need people to grow, and housing gives them. It also makes training cheaper in a barracks next to it."
+      },
+      "greatLibrary": {
+        "name": "Great Library",
+        "name_plural": "Great Libraries",
+        "description": "Landmark: every research takes a round less",
+        "details": "A landmark: one per player, in a city of level 5 or higher."
+      },
+      "arena": {
+        "name": "Arena",
+        "name_plural": "Arenas",
+        "description": "Landmark: units trained in this city get 10 % more health",
+        "details": "A landmark: one per player, in a city of level 5 or higher. Units trained in its city start with {{percent}} % more health."
+      },
+      "granary": {
+        "name": "Granary",
+        "name_plural": "Granaries",
+        "description": "Landmark: your units eat 10 % less",
+        "details": "A landmark: one per player, in a city of level 5 or higher. Your units eat {{percent}} % less, and droughts spoil none of your food."
+      },
+      "lighthouse": {
+        "name": "Lighthouse",
+        "name_plural": "Lighthouses",
+        "description": "Landmark: boats cost 20 % less",
+        "details": "A landmark: one per player, on a city tile at the water of a city of level 5 or higher. Boats cost {{percent}} % less."
+      },
+      "dataCentre": {
+        "name": "Data Centre",
+        "name_plural": "Data Centres",
+        "description": "Hacks the research of another player (needs Cyber warfare)",
+        "details": "From here you hack the research of another player (needs Cyber warfare): their universities work slower for {{rounds}} rounds."
+      },
+      "laserDefence": {
+        "name": "Laser Defence",
+        "name_plural": "Laser Defences",
+        "description": "Reduces drone and missile damage to your targets within 3 tiles",
+        "details": "Protects your targets within {{radius}} tiles: cruise missiles do {{cruise}} % less damage, ballistic ones {{ballistic}} % less, drones {{drone}} % less."
+      },
+      "missileSilo": {
+        "name": "Missile Silo",
+        "name_plural": "Missile Silos",
+        "description": "Trains and launches missiles",
+        "details": "Builds missiles and fires them from this tile. Each silo makes room for {{capacity}} missiles; a city holds {{perCity}} silos."
+      },
+      "missileDefence": {
+        "name": "Missile Defence",
+        "name_plural": "Missile Defences",
+        "description": "Reduces missile damage within six tiles",
+        "details": "Weakens missiles aimed within {{radius}} tiles, cruise missiles by {{cruise}} % and ballistic ones by {{ballistic}} %. Several batteries add up."
+      },
+      "manhattanProject": {
+        "name": "Manhattan Project",
+        "name_plural": "Manhattan Projects",
+        "description": "Required to train nuclear warheads at a missile silo",
+        "details": "A landmark: one per player. Without it no nuclear warhead can be built."
+      },
+      "spaceCentre": {
+        "name": "Space Centre",
+        "name_plural": "Space Centres",
+        "description": "Reveals the map to its owner every 20 rounds",
+        "details": "A landmark: one per player, in a city of level 5 or higher. The reveal only matters with fog of war."
+      }
+    },
+    "resource": {
+      "wood": {
+        "name": "Wood"
+      },
+      "stone": {
+        "name": "Stone"
+      },
+      "iron": {
+        "name": "Iron"
+      },
+      "food": {
+        "name": "Food"
+      }
+    },
+    "tech": {
+      "tools": {
+        "name": "Tools",
+        "description": "+10% output of all farms, lumber camps and mines."
+      },
+      "sawmilling": {
+        "name": "Sawmilling",
+        "description": "Unlocks the sawmill: +15% wood from all lumber camps per sawmill (max 3)."
+      },
+      "milling": {
+        "name": "Milling",
+        "description": "Unlocks the mill: +15% food from all farms per mill (max 3)."
+      },
+      "quarrying": {
+        "name": "Quarrying",
+        "description": "Unlocks the mason's lodge: +15% stone and iron from all mines per lodge (max 3)."
+      },
+      "granaries": {
+        "name": "Granaries",
+        "description": "Units eat 10% less food."
+      },
+      "writing": {
+        "name": "Writing",
+        "description": "Every research takes one round less (at least 2)."
+      },
+      "mathematics": {
+        "name": "Mathematics",
+        "description": "Buildings cost 10% less to upgrade."
+      },
+      "medicine": {
+        "name": "Medicine",
+        "description": "Wounded units recover 30% of their health per round instead of 20%."
+      },
+      "bronze_weapons": {
+        "name": "Bronze weapons",
+        "description": "Soldiers +15% attack."
+      },
+      "archery": {
+        "name": "Archery",
+        "description": "Archers +15% attack."
+      },
+      "horseback_riding": {
+        "name": "Horseback riding",
+        "description": "Unlocks the rider: fast scout cavalry."
+      },
+      "mercenaries": {
+        "name": "Mercenaries",
+        "description": "Unlocks the mercenary: trained in a city centre without a barracks, expensive."
+      },
+      "siege_engineering": {
+        "name": "Siege engineering",
+        "description": "Unlocks the battering ram: strong against walls and buildings, cannot capture."
+      },
+      "masonry": {
+        "name": "Masonry",
+        "description": "Walls +30% health and 20% cheaper."
+      },
+      "watchtowers": {
+        "name": "Watchtowers",
+        "description": "Tower range +1."
+      },
+      "ironworking": {
+        "name": "Ironworking",
+        "description": "Era key. All soldiers +15% defence."
+      },
+      "crop_rotation": {
+        "name": "Crop rotation",
+        "description": "Mills give +25% food instead of 15%."
+      },
+      "deep_mining": {
+        "name": "Deep mining",
+        "description": "Mason's lodges give +25% instead of 15%."
+      },
+      "forestry": {
+        "name": "Forestry",
+        "description": "Sawmills give +25% wood instead of 15%."
+      },
+      "trade": {
+        "name": "Trade",
+        "description": "Unlocks the market: exchange resources 2:1."
+      },
+      "supply_lines": {
+        "name": "Supply lines",
+        "description": "Units eat 15% less food (25% less with Granaries)."
+      },
+      "gunpowder": {
+        "name": "Gunpowder",
+        "description": "Unlocks the musketeer: replaces the soldier line."
+      },
+      "cavalry_tactics": {
+        "name": "Cavalry tactics",
+        "description": "Unlocks the dragoon: mounted infantry that can capture."
+      },
+      "artillery": {
+        "name": "Artillery",
+        "description": "Unlocks the cannon: range 4, strong against buildings."
+      },
+      "standing_army": {
+        "name": "Standing army",
+        "description": "Units trained in barracks cost 15% less."
+      },
+      "fortification": {
+        "name": "Fortification",
+        "description": "Unlocks the fortress (tower, barracks and strong walls in one); new walls +10% health."
+      },
+      "engineering": {
+        "name": "Engineering",
+        "description": "Era key. Opens the modern age. Upgrades cost 10% less."
+      },
+      "shipbuilding": {
+        "name": "Shipbuilding",
+        "description": "Unlocks the scout boat: unarmed, carries 4 land units across the water."
+      },
+      "fishing": {
+        "name": "Fishing",
+        "description": "Unlocks the fishing boat: catches the fish in the water as food."
+      },
+      "navigation": {
+        "name": "Navigation",
+        "description": "Unlocks the warship: armed, hits ships, units and buildings on the coast."
+      },
+      "naval_mines": {
+        "name": "Naval mines",
+        "description": "Unlocks the minelayer: lays hidden mines on water tiles that hurt enemy boats badly (60 damage)."
+      },
+      "minesweeping": {
+        "name": "Minesweeping",
+        "description": "Unlocks the minesweeper: clears every mine it sails over, unharmed."
+      },
+      "harbour_defences": {
+        "name": "Harbour defences",
+        "description": "The minelayer can build sea barriers: walls on water tiles that block enemy boats."
+      },
+      "hydraulics": {
+        "name": "Hydraulic engineering",
+        "description": "Architects can build dams on water tiles next to the shore: land units can cross them, boats cannot."
+      },
+      "naval_supremacy": {
+        "name": "Naval supremacy",
+        "description": "Unlocks the galleon: the strongest ship of the age, ranged, hits buildings on the coast."
+      },
+      "electricity": {
+        "name": "Electricity",
+        "description": "+20% output of all production."
+      },
+      "modern_logistics": {
+        "name": "Modern logistics",
+        "description": "Units eat another 25% less food: half of the original upkeep with the earlier logistics."
+      },
+      "modern_medicine": {
+        "name": "Modern medicine",
+        "description": "Wounded units recover a little on land nobody owns too, not only on your own land (never on the land of another player)."
+      },
+      "radar": {
+        "name": "Radar",
+        "description": "Towers and flak towers spot targets one tile farther. Unlocks mobile radar and extends aircraft detection by one tile."
+      },
+      "combustion": {
+        "name": "Combustion engine",
+        "description": "Unlocks the tank."
+      },
+      "air_defence_at_sea": {
+        "name": "Air defence at sea",
+        "description": "Unlocks the flak cruiser: armed for the air; strong against aircraft once they exist."
+      },
+      "flight": {
+        "name": "Flight",
+        "description": "Unlocks the airfield (trains aircraft, refuels them) and the scout plane. Aircraft must end a round within fuel range of an airfield."
+      },
+      "fighters": {
+        "name": "Fighters",
+        "description": "Unlocks the fighter."
+      },
+      "bombers": {
+        "name": "Bombers",
+        "description": "Unlocks the bomber: destroys walls, towers and buildings."
+      },
+      "anti_air": {
+        "name": "Anti-air",
+        "description": "Unlocks the flak tower: shoots down enemy aircraft in range, and the mobile flak."
+      },
+      "air_transport": {
+        "name": "Air transport",
+        "description": "Unlocks the transport plane: carries 4 units."
+      },
+      "paratroopers": {
+        "name": "Paratroopers",
+        "description": "Unlocks the paratrooper: trained at the airfield, jumps off a transport plane up to 4 tiles away."
+      },
+      "maritime_patrol": {
+        "name": "Maritime patrol",
+        "description": "Unlocks the maritime patrol bomber: hits ships especially hard."
+      },
+      "drill": {
+        "name": "Drill",
+        "description": "Infantry +10% attack and +10% health (soldier, musketeer, mercenary, knight)."
+      },
+      "steel_armour": {
+        "name": "Steel armour",
+        "description": "Infantry +10% defence."
+      },
+      "composite_bows": {
+        "name": "Composite bows",
+        "description": "Archers +10% attack and +10% health."
+      },
+      "cavalry_charge": {
+        "name": "Lances and saddles",
+        "description": "Mounted units +10% attack and +10% health (rider, knight, dragoon)."
+      },
+      "siege_crews": {
+        "name": "Siege crews",
+        "description": "Unlocks catapults. Rams, catapults and cannons gain 15% attack."
+      },
+      "rifled_weapons": {
+        "name": "Rifled weapons",
+        "description": "Infantry +10% attack and +10% defence."
+      },
+      "sharpshooters": {
+        "name": "Sharpshooters",
+        "description": "Archers and musketeers +10% attack and +10% defence."
+      },
+      "cavalry_doctrine": {
+        "name": "Cavalry doctrine",
+        "description": "Mounted units +10% attack and +10% defence."
+      },
+      "heavy_ordnance": {
+        "name": "Heavy ordnance",
+        "description": "Rams, cannons and the guns and rockets that follow them +15% attack and +10% health."
+      },
+      "armoured_warfare": {
+        "name": "Armoured warfare",
+        "description": "Armoured vehicles +15% attack, +15% defence and +10% health. Unlocks the light tank, the mechanised infantry and the self-propelled gun."
+      },
+      "steel_hulls": {
+        "name": "Steel hulls",
+        "description": "Unlocks the cruiser: lightly armed, carries 6 land units."
+      },
+      "pike_formations": {
+        "name": "Pike formations",
+        "description": "Unlocks the pikeman: holds off cavalry."
+      },
+      "machine_guns": {
+        "name": "Machine guns",
+        "description": "Unlocks the machine-gun team: shreds infantry and cavalry, weak against armour."
+      },
+      "anti_tank_weapons": {
+        "name": "Anti-tank weapons",
+        "description": "Unlocks the anti-tank gun and the tank destroyer: strong against armour."
+      },
+      "rotorcraft": {
+        "name": "Rotorcraft",
+        "description": "Unlocks the attack helicopter: a fast armour hunter of the air."
+      },
+      "submarines": {
+        "name": "Submarines",
+        "description": "Unlocks the submarine: hidden below the waves, it strikes big ships and can slip through closed waters. A destroyer finds it from 4 tiles."
+      },
+      "sonar": {
+        "name": "Sonar",
+        "description": "Unlocks the destroyer, the submarine hunter. Every harbour, ship and aircraft of yours that listens for submarines finds them 2 tiles farther."
+      },
+      "heavy_armour": {
+        "name": "Heavy armour",
+        "description": "Unlocks the heavy tank: the slow, heavily armoured breakthrough tank."
+      },
+      "rocket_artillery": {
+        "name": "Rocket artillery",
+        "description": "Unlocks the rocket launcher: an area bombardment from far away."
+      },
+      "naval_aviation": {
+        "name": "Naval aviation",
+        "description": "Unlocks the aircraft carrier: a mobile airbase for your aircraft (five seats, more with the navy mastery)."
+      },
+      "amphibious_warfare": {
+        "name": "Amphibious warfare",
+        "description": "Unlocks the marines: naval infantry that keep their actions after they land."
+      },
+      "legions": {
+        "name": "Legions",
+        "description": "Unlocks legionaries at the barracks."
+      },
+      "seafaring": {
+        "name": "Seafaring",
+        "description": "Unlocks coastal harbours and galleys that carry three land units."
+      },
+      "war_elephants": {
+        "name": "War elephants",
+        "description": "Unlocks war elephants at the barracks."
+      },
+      "guerrilla_warfare": {
+        "name": "Guerrilla warfare",
+        "description": "Unlocks concealed partisans. They cannot capture buildings."
+      },
+      "motorisation": {
+        "name": "Motorisation",
+        "description": "Unlocks motorised infantry and armoured cars."
+      },
+      "chemical_weapons": {
+        "name": "Chemical weapons",
+        "description": "Unlocks gas artillery. Firing it causes a diplomatic incident."
+      },
+      "protective_equipment": {
+        "name": "Protective equipment",
+        "description": "Infantry gain 10% defence."
+      },
+      "airships": {
+        "name": "Airships",
+        "description": "Allows airfields and observation airships."
+      },
+      "espionage": {
+        "name": "Espionage",
+        "description": "Train spies at city centres to steal a technology from a nearby rival city."
+      },
+      "jet_engines": {
+        "name": "Jet engines",
+        "description": "Unlocks the jet fighter, jet bomber and strike fighter."
+      },
+      "strategic_bombing": {
+        "name": "Strategic bombing",
+        "description": "Unlocks the heavy bomber, built to break fortifications and infantry lines."
+      },
+      "liquid_rockets": {
+        "name": "Liquid rockets",
+        "description": "Unlocks the missile silo and the V2 rocket."
+      },
+      "computers": {
+        "name": "Computers",
+        "description": "Every research takes one round less (at least 2)."
+      },
+      "networks": {
+        "name": "Networks",
+        "description": "The Internet: every research takes one more round less (at least 2)."
+      },
+      "artificial_intelligence": {
+        "name": "Artificial intelligence",
+        "description": "+10% output of all farms, lumber camps and mines."
+      },
+      "automation": {
+        "name": "Automation",
+        "description": "Units trained in barracks cost 10% less."
+      },
+      "precision_agriculture": {
+        "name": "Precision agriculture",
+        "description": "+10% output of all farms."
+      },
+      "smart_grid": {
+        "name": "Smart grid",
+        "description": "+10% output of all lumber camps and mines."
+      },
+      "smart_logistics": {
+        "name": "Smart logistics",
+        "description": "Units eat 10% less food."
+      },
+      "additive_manufacturing": {
+        "name": "Additive manufacturing",
+        "description": "Buildings cost 10% less to upgrade."
+      },
+      "vertical_farming": {
+        "name": "Vertical farming",
+        "description": "Mills give 10% more food each."
+      },
+      "robotics": {
+        "name": "Robotics",
+        "description": "All armed land units +10% health."
+      },
+      "cryptography": {
+        "name": "Cryptography",
+        "description": "A hack on your research is half as strong, and you see who did it."
+      },
+      "cyber_warfare": {
+        "name": "Cyber warfare",
+        "description": "Hack the research of another player from a data centre: its universities work slower for 10 rounds."
+      },
+      "firewalls": {
+        "name": "Firewalls",
+        "description": "A hack on your research is weaker still: a quarter off on top of cryptography."
+      },
+      "stealth_technology": {
+        "name": "Stealth technology",
+        "description": "Unlocks stealth fighters and stealth bombers."
+      },
+      "special_forces": {
+        "name": "Special forces",
+        "description": "Unlocks covert infantry that can sabotage enemy buildings at war."
+      },
+      "nuclear_propulsion": {
+        "name": "Nuclear propulsion",
+        "description": "Unlocks nuclear submarines with a quieter signature."
+      },
+      "aesa_radar": {
+        "name": "AESA radar",
+        "description": "Unlocks AWACS and extends stealth aircraft detection by three tiles."
+      },
+      "sonar_networks": {
+        "name": "Sonar networks",
+        "description": "Extends submarine detection by two tiles."
+      },
+      "counter_intelligence": {
+        "name": "Counter intelligence",
+        "description": "Extends infiltrator detection by two tiles."
+      },
+      "drone_warfare": {
+        "name": "Drone warfare",
+        "description": "Unlocks reconnaissance and combat drones."
+      },
+      "autonomous_vessels": {
+        "name": "Autonomous vessels",
+        "description": "Unlocks sea drones and unmanned submarines that can clear sea mines."
+      },
+      "drone_swarms": {
+        "name": "Drone swarms",
+        "description": "Unlocks drone swarms that damage multiple enemy units with a single attack."
+      },
+      "laser_defence": {
+        "name": "Laser defence",
+        "description": "Unlocks a building that reduces drone and missile damage to nearby friendly targets."
+      },
+      "rocketry": {
+        "name": "Rocketry",
+        "description": "Unlocks the cruise missile."
+      },
+      "missile_defence": {
+        "name": "Missile defence",
+        "description": "Unlocks the missile defence battery."
+      },
+      "hypersonics": {
+        "name": "Hypersonics",
+        "description": "Unlocks the ballistic missile."
+      },
+      "nuclear_weapons": {
+        "name": "Nuclear weapons",
+        "description": "Unlocks the Manhattan Project and the nuclear warhead."
+      },
+      "intercontinental_missiles": {
+        "name": "Intercontinental missiles",
+        "description": "Unlocks the conventional ICBM."
+      },
+      "submarine_launched_missiles": {
+        "name": "Submarine-launched missiles",
+        "description": "Unlocks the long-range missile submarine."
+      },
+      "exoskeletons": {
+        "name": "Exoskeletons",
+        "description": "Units heal faster and land units walk twice as far."
+      },
+      "hardened_structures": {
+        "name": "Hardened structures",
+        "description": "Walls have 20% more health and cost 15% less."
+      },
+      "integrated_air_defence": {
+        "name": "Integrated air defence",
+        "description": "Adds one tile to tower range and unlocks the SAM launcher."
+      },
+      "composite_hulls": {
+        "name": "Composite hulls",
+        "description": "Armed ships have 10% more health."
+      },
+      "naval_guidance": {
+        "name": "Naval guidance",
+        "description": "Armed ships deal 10% more damage."
+      },
+      "reactive_armour": {
+        "name": "Reactive armour",
+        "description": "Armoured units gain 15% defence."
+      },
+      "smart_munitions": {
+        "name": "Smart munitions",
+        "description": "Weapon teams and artillery gain 10% attack."
+      },
+      "combined_arms": {
+        "name": "Combined arms",
+        "description": "Tanks, mobile infantry and attack helicopters gain 10% attack."
+      },
+      "main_battle_tank": {
+        "name": "Main battle tank",
+        "description": "Unlocks the main battle tank."
+      },
+      "space_programme": {
+        "name": "Space programme",
+        "description": "Unlocks a wonder that reveals the map to its owner every 20 rounds."
+      },
+      "agi_1": {
+        "name": "AGI I",
+        "description": "Reveals the entire map and all units, including concealed units, while known. Research takes two rounds less (minimum 2). Unlocks AGI II."
+      },
+      "agi_2": {
+        "name": "AGI II",
+        "description": "Wins the game when research victory is enabled. Allies do not share this victory."
+      }
+    },
+    "era": {
+      "1": "Antiquity",
+      "2": "Middle Ages",
+      "3": "Gunpowder Age",
+      "4": "Industrialisation",
+      "5": "Modern",
+      "6": "Digital Age"
+    },
+    "role": {
+      "footman": "Footman",
+      "pikeman": "Pikeman",
+      "ranged": "Ranged",
+      "machineGun": "Machine gun",
+      "antiArmour": "Anti-armour",
+      "cavalry": "Cavalry",
+      "siege": "Siege",
+      "gas": "Gas",
+      "armour": "Armour",
+      "helicopter": "Helicopter",
+      "fighter": "Fighter",
+      "bomber": "Bomber",
+      "drone": "Drone",
+      "warship": "Warship",
+      "escort": "Escort",
+      "submarine": "Submarine",
+      "infiltrator": "Infiltrator",
+      "missile": "Missile",
+      "none": "No role"
+    },
+    "encyclopedia": {
+      "title": "Encyclopedia",
+      "searchHint": "Search everything…",
+      "all": "All",
+      "nothingFound": "Nothing found.",
+      "available": "Available to you",
+      "locked": "Not researched yet",
+      "needsResearch": "Needs research: {{tech}}",
+      "roleWithRange": "{{role}} · range {{range}}",
+      "era": "{{roman}} {{name}}"
+    },
+    "codexStart": {
+      "tab": "Start",
+      "next": "Next: {{page}}",
       "firstSteps": "First steps",
-      "autosave": "The game saves itself every 15 minutes."
+      "readMore": "Read more",
+      "welcome": {
+        "title": "How to play",
+        "subtitle": "The game in a minute",
+        "intro": "Found cities, feed your people, research new ages and outlast your rivals.",
+        "round": {
+          "title": "A game goes in rounds",
+          "text": "Your units have a few actions each round. Give your orders, then end the turn."
+        },
+        "goal": {
+          "title": "Grow & win",
+          "text": "Research, train an army, make pacts or war. The last player or alliance standing wins."
+        },
+        "tap": {
+          "title": "Tap to see more",
+          "text": "Tap any unit, building or tile to see what it can do. Units can be sent to a far tile."
+        },
+        "save": {
+          "title": "Saving",
+          "text": "The game saves itself every {{minutes}} minutes."
+        }
+      },
+      "firstRounds": {
+        "title": "Your first rounds",
+        "subtitle": "What to do first, step by step",
+        "intro": "These orders get your first city going.",
+        "found": {
+          "title": "Found a city",
+          "text": "Tap your settler, then \"Found city\". The settler becomes your City Center."
+        },
+        "farmer": {
+          "title": "Train a farmer",
+          "text": "Open your city and train a farmer. Farmers gather food."
+        },
+        "harvest": {
+          "title": "Put your workers to work",
+          "text": "Move a worker onto a tile with its resource and harvest. Workers can also harvest by themselves."
+        },
+        "farm": {
+          "title": "Build farms, camps and mines",
+          "text": "A worker can turn into a farm, lumber camp or mine that produces every round. The worker is used up."
+        },
+        "lumberjack": {
+          "title": "Get wood",
+          "text": "A lumberjack gathers wood, which most buildings need."
+        },
+        "architect": {
+          "title": "Train an architect",
+          "text": "The architect builds towers, libraries, universities and much more."
+        },
+        "tower": {
+          "title": "Protect your city",
+          "text": "Let the architect build a defensive tower next to your land. It fires by itself at enemies within {{range}} tiles."
+        }
+      },
+      "economy": {
+        "title": "Food and resources",
+        "subtitle": "What keeps your empire running",
+        "intro": "A free game starts with {{food}} food, {{wood}} wood, {{stone}} stone and {{iron}} iron.",
+        "upkeep": {
+          "title": "Units eat food",
+          "text": "Every unit eats food each round. If the food runs out, units lose health and finally desert."
+        },
+        "miner": {
+          "title": "Stone and iron",
+          "text": "Miners gather both. Iron is scarce early on, so spend it with care."
+        },
+        "producers": {
+          "title": "Steady income",
+          "text": "Farms, lumber camps and mines produce every round without further orders. Upgrade them to get more."
+        },
+        "growth": {
+          "title": "Grow your city",
+          "text": "Upgrading the City Center gives your city more room for buildings."
+        },
+        "people": {
+          "title": "Room for people",
+          "text": "A bigger city needs more people. Housing brings them."
+        }
+      },
+      "research": {
+        "title": "Research",
+        "subtitle": "New units, buildings and ages",
+        "intro": "You need an architect, a library and a university before you can research. Both buildings stand in your city.",
+        "architect": {
+          "title": "Train an architect",
+          "text": "Your City Center trains the architect."
+        },
+        "library": {
+          "title": "Build a library",
+          "text": "It stores your knowledge. If you lose your last library, everything you researched is forgotten."
+        },
+        "university": {
+          "title": "Build a university",
+          "text": "It does the research, one technology at a time."
+        },
+        "choose": {
+          "title": "Choose a technology",
+          "text": "Open Research and pick what you want to learn next."
+        },
+        "eras": {
+          "title": "Reach the next age",
+          "text": "Finish {{share}}% of an age, including its key technology, to open the next one."
+        }
+      },
+      "army": {
+        "title": "Army and defence",
+        "subtitle": "Keep your cities safe",
+        "intro": "Sooner or later a rival comes knocking. Be ready before that.",
+        "tower": {
+          "title": "Towers first",
+          "text": "A defensive tower fires by itself at enemies within {{range}} tiles."
+        },
+        "commander": {
+          "title": "Train a commander",
+          "text": "The commander builds your barracks."
+        },
+        "barracks": {
+          "title": "Build barracks",
+          "text": "Barracks train your soldiers. Higher levels unlock more of them."
+        },
+        "matchups": {
+          "title": "The right unit for the job",
+          "text": "Each kind of unit is strong against some and weak against others. Its page shows which."
+        },
+        "upgrade": {
+          "title": "Keep them modern",
+          "text": "Older units can be upgraded near a building that trains the newer one."
+        }
+      },
+      "winning": {
+        "title": "How to win",
+        "subtitle": "Conquest, research and allies",
+        "intro": "There is more than one way to the top.",
+        "conquest": {
+          "title": "Conquest",
+          "text": "Be the last player or alliance standing."
+        },
+        "homeless": {
+          "title": "Never lose your home",
+          "text": "Without a city and without a settler you have {{rounds}} rounds to take a city, or you are out."
+        },
+        "science": {
+          "title": "Win by research",
+          "text": "Where research victory is on, finishing {{tech}} first wins the game."
+        },
+        "allies": {
+          "title": "Pacts and war",
+          "text": "Make pacts or declare war. Allies can win together."
+        }
+      }
+    },
+    "codexUnits": {
+      "tab": "Units",
+      "group": {
+        "civilian": "Civilian",
+        "infantry": "Infantry",
+        "ranged": "Ranged",
+        "cavalry": "Cavalry",
+        "siege": "Siege",
+        "armour": "Armour",
+        "navy": "Navy",
+        "air": "Air",
+        "missiles": "Missiles",
+        "covert": "Covert"
+      },
+      "baseValues": "Base values",
+      "stat": {
+        "attack": "Attack",
+        "defence": "Defence",
+        "health": "Health",
+        "range": "Range",
+        "actions": "Actions",
+        "upkeep": "Food / round",
+        "sight": "Sight",
+        "fuel": "Fuel range"
+      },
+      "ability": {
+        "foundsCity": "Founds cities",
+        "laysMines": "Lays mines and sea barriers",
+        "clearsMines": "Clears mines",
+        "stealsTechnology": "Steals a technology within {{value}} tiles of a foreign city",
+        "buildsDams": "Builds dams",
+        "wrecksBuildings": "×{{value}} against buildings",
+        "cannotHarmBuildings": "Cannot damage buildings",
+        "capturesBuildings": "Takes over buildings",
+        "cannotCapture": "Cannot take over buildings",
+        "hitsAir": "Can hit aircraft",
+        "areaAttack": "Area attack: {{share}}% damage within {{value}} of the target",
+        "nuclearBlast": "Blast radius {{value}}",
+        "needsManhattanProject": "Needs the Manhattan Project",
+        "usedUp": "Single use · {{value}} per missile silo",
+        "cruiseMissile": "Cruise missile",
+        "ballisticMissile": "Ballistic missile",
+        "hidden": "Hidden until detected",
+        "crossesBorders": "Can cross closed borders unseen",
+        "detectsSubmarines": "Detects submarines (range {{value}})",
+        "detectsStealthAircraft": "Detects stealth aircraft (range {{value}})",
+        "detectsInfiltrators": "Detects infiltrators (range {{value}})",
+        "carries": "Carries {{value}} land units",
+        "dropsFar": "Can jump {{value}} tiles from its transport",
+        "landsReady": "Landing costs only one action",
+        "needsRunway": "Loads and unloads on own airfields only",
+        "airbase": "Airbase for {{value}} aircraft",
+        "fuelLimit": "Must end rounds within {{value}} tiles of an airfield or carrier",
+        "gathers": "Gathers {{amount}} {{resource}} per action"
+      },
+      "domain": {
+        "land": "Land units",
+        "water": "Ships",
+        "air": "Aircraft"
+      },
+      "cost": "Cost",
+      "costNote": "Before discounts",
+      "level": "{{building}} level {{level}}",
+      "matchups": "Matchups",
+      "strongAgainst": "Strong against",
+      "weakAgainst": "Weak against",
+      "counteredBy": "Hit harder by",
+      "factor": "×{{factor}}",
+      "counter": "{{role}} ×{{factor}}",
+      "nothing": "Nothing",
+      "upgradePath": "Upgrade path",
+      "upgradeTo": "Upgrade to {{unit}}",
+      "upgradeWhere": "Within {{reach}} tiles of a building that trains it",
+      "connected": "Connected",
+      "unlockedBy": "Unlocked by research",
+      "trainedIn": "Trained in",
+      "requires": "Requires",
+      "builds": "Builds"
+    },
+    "codexBuildings": {
+      "tab": "Buildings",
+      "site": {
+        "cityTile": "On a city tile",
+        "outsideCity": "Outside the city",
+        "anyLand": "City or land",
+        "coast": "On the coast, by a city",
+        "shallows": "On water by the shore"
+      },
+      "noLevelLimit": "No level limit",
+      "noUpgrade": "No upgrades",
+      "maxLevel": "Up to level {{level}}",
+      "perPlayer": "{{count}} per player",
+      "perPlayer_plural": "Up to {{count}} per player",
+      "canBuild": "You can build it",
+      "cost": "Cost to build",
+      "builtBy": "Built by",
+      "unit": "Unit",
+      "needs": "Research needed",
+      "trains": "Trains",
+      "unlockedCount": "{{open}} of {{total}} unlocked",
+      "more": "+{{count}}",
+      "showAll": "Show all",
+      "fromLevel": "Level {{level}}",
+      "levels": "Levels",
+      "level": "Level {{level}}",
+      "upgradeFrom": "Upgrade from level {{level}}",
+      "higherLevels": "Higher levels carry on the same way.",
+      "stat": {
+        "food": "{{value}} food a round",
+        "wood": "{{value}} wood a round",
+        "stone": "{{value}} stone a round",
+        "iron": "{{value}} iron a round",
+        "health": "{{value}} health",
+        "attack": "Attack {{value}}",
+        "shots": "{{value}} shot a round",
+        "shots_plural": "{{value}} shots a round",
+        "garrisonDefence": "+{{value}} defence for units inside",
+        "garrisonRoom": "Room for {{value}} units",
+        "trainingDiscount": "Training {{value}} % cheaper",
+        "yieldBonus": "+{{value}} % yield",
+        "people": "{{value}} people",
+        "fuelRange": "+{{value}} tile of fuel range",
+        "fuelRange_plural": "+{{value}} tiles of fuel range",
+        "cityRadius": "City radius {{value}}",
+        "peopleNeeded": "Needs {{value}} people",
+        "claimRadius": "Claims land {{value}} tiles around"
+      }
+    },
+    "codexResearch": {
+      "tab": "Research",
+      "branch": {
+        "economy": "Economy",
+        "science": "Science",
+        "land": "Land army",
+        "defence": "Defence",
+        "naval": "Navy",
+        "air": "Air force"
+      },
+      "researched": "Researched",
+      "canResearch": "You can research it now",
+      "needsFirst": "Needs other research first",
+      "eraClosed": "Its era is not open yet",
+      "needs": "Needs",
+      "leadsTo": "Leads to",
+      "unlocks": "Unlocks",
+      "unit": "Unit",
+      "building": "Building",
+      "cost": "Cost and time",
+      "rounds": "{{count}} round",
+      "rounds_plural": "{{count}} rounds",
+      "yourRounds": "{{count}} round for you now",
+      "yourRounds_plural": "{{count}} rounds for you now",
+      "keyTitle": "Key technology",
+      "key": "Needed to open {{era}}, together with {{share}} % of the technologies of this era."
+    },
+    "codexScenarios": {
+      "tab": "Scenarios",
+      "mapHint": "Large dots are capitals, small ones the other cities at the start.",
+      "citiesEach": "Cities each",
+      "startEra": "Start era",
+      "sides": "Sides",
+      "cities": "{{count}} city",
+      "cities_plural": "{{count}} cities",
+      "atStart": "At the start",
+      "alliance": "Alliance: {{names}}",
+      "war": "War: {{names}}",
+      "listSeparator": ", ",
+      "otherEra": "{{name}}: start era {{era}}",
+      "mapHintCapitals": "The dots are the capitals.",
+      "against": "against"
+    },
+    "codexRules": {
+      "tab": "Rules",
+      "seeAlso": "See also",
+      "related": "Related",
+      "tileRange": "range {{range}}",
+      "turns": {
+        "title": "Rounds and actions",
+        "subtitle": "Turn order, action points, food, healing",
+        "intro": "A round is your turn, then the computer players' turns, then the world moves on.",
+        "flowTitle": "When you end your turn",
+        "flow1": "Computer players",
+        "flow1Text": "They move one after another.",
+        "flow2": "Towers shoot",
+        "flow2Text": "Yours and theirs.",
+        "flow3": "Income and food",
+        "flow3Text": "Farms, camps and mines pay out, then every unit eats.",
+        "flow4": "Research",
+        "flow4Text": "Universities move on by one round.",
+        "flow5": "Healing",
+        "flow5Text": "Wounded units recover and every unit gets its action points back.",
+        "flow6": "Borders and events",
+        "flow6Text": "Deals are settled and new events start.",
+        "actionsTitle": "Actions",
+        "actions1": "A unit spends action points to move, one for each tile. One technology of the last era lets land units walk two tiles for a point.",
+        "actions2": "An attack uses up all the action points the unit has left.",
+        "actions3": "Land units cannot cross water or bare mountains. Ships sail on water, aircraft fly over everything.",
+        "resourcesTitle": "Resources",
+        "resources1": "Farms give food, lumber camps wood, mines stone and iron, every round and by themselves.",
+        "resources2": "Farmers, lumberjacks and miners can also harvest by hand. Building a farm, camp or mine uses the worker up.",
+        "resources3": "A market swaps {{rate}} of one resource for 1 of another.",
+        "foodTitle": "Food and healing",
+        "food1": "If the food runs out, units lose {{starve}} % of their health every round (at least {{starveMin}}) and desert at zero.",
+        "food2": "Wounded units recover up to {{heal}} % of their health a round next to your city centre, or your barracks for fighters. In the city they get {{coreShare}} % of that, elsewhere on your land {{landShare}} %.",
+        "food3": "On another player's land they do not recover. Some research lets them recover faster."
+      },
+      "cities": {
+        "title": "Cities and growth",
+        "subtitle": "Founding, levels, people, capital",
+        "intro": "Your cities train units and claim the most land.",
+        "foundTitle": "Founding",
+        "found1": "A settler founds a city on a free grass tile and is used up.",
+        "found2": "Not inside another city's tiles or on another player's land. The game option City spacing can ask for a minimum distance.",
+        "stagesTitle": "Ranks of a city",
+        "village": "Village",
+        "town": "Town",
+        "city": "City",
+        "capital": "Capital",
+        "stageLevel": "from level {{level}}",
+        "stageFacts": "radius {{radius}} · {{people}} people",
+        "stageStart": "radius {{radius}}",
+        "growTitle": "Growing",
+        "grow1": "A city needs people to reach the next rank: {{perLevel}} for each of its levels and {{perHouse}} for each level of housing in it. Houses next to each other add a few more.",
+        "grow2": "A city at a higher level has a bigger area and trains its units more cheaply.",
+        "grow3": "Farms, camps and mines up to {{reach}} tiles around a city's tiles yield {{bonus}} % more for each city level above 1, at most {{bonusCap}} %.",
+        "grow4": "One university per city, two from level {{universityLevel}}. A city of level {{landmarkLevel}} has room for a landmark, the capital for two.",
+        "capitalTitle": "Capital",
+        "capital1": "Only your capital can reach level {{capital}}.",
+        "capital2": "Moving it costs {{wood}} wood, {{stone}} stone and {{food}} food, at most once in {{pause}} rounds. The old capital drops below level {{capital}}.",
+        "fallTitle": "When a city falls",
+        "fall1": "It keeps half its levels (level {{capturedFrom}} becomes {{captured}}) and half its health.",
+        "fall2": "The former owner's buildings inside the smaller area go to the winner, who also takes a share of every store: 1 divided by the number of cities the loser had."
+      },
+      "borders": {
+        "title": "Borders and land",
+        "subtitle": "Who owns which tile, who may cross",
+        "intro": "Every building claims land. Who may walk on it depends on diplomacy.",
+        "claimsTitle": "How far a building claims",
+        "claimsNote": "A city claims its tiles and {{reach}} more around them. Every other building holds only its own tile.",
+        "radius": "radius {{radius}}",
+        "grows": "one more from level {{level}} and {{level2}}",
+        "rankTitle": "When claims meet",
+        "rank1": "Cities come first, the nearest one wins. Then fortresses and towers, then farms, camps, mines and harbours. Between equals the older one wins.",
+        "rank2": "You cannot build on another player's land. A new tower or fortress has to touch land of your city, tower or fortress.",
+        "crossTitle": "Crossing",
+        "open": "Open",
+        "openText": "War, alliance or a right of passage.",
+        "closed": "Closed",
+        "closedText": "Peace or a pact. Units cannot enter without a declaration of war.",
+        "cross1": "Units that end up on closed land, after a peace or a new city, are moved out.",
+        "cross2": "{{tensionTroops}} or more of your fighting units within {{tensionReach}} tiles of their land make for tension.",
+        "cross3": "Stealth units can slip across closed land unseen."
+      },
+      "combat": {
+        "title": "Combat",
+        "subtitle": "Damage, defence, counters, towers",
+        "intro": "A hit takes the attack of your unit. A good matchup makes it stronger, every defence point of the target weaker. The target does not strike back.",
+        "flowTitle": "How a hit is worked out",
+        "attack": "Attack",
+        "attackText": "of your unit",
+        "counter": "Counter",
+        "counterText": "up to ×{{matchupCap}}",
+        "bonus": "Bonus",
+        "bonusText": "rank and research",
+        "defence": "Defence",
+        "defenceText": "−{{step}} % a point, at most −{{cap}} %",
+        "rulesTitle": "Good to know",
+        "rule1": "You can only attack players you are at war with (a nuclear warhead is the exception). Aircraft can only be hit by units that shoot at the sky.",
+        "rule2": "Where several units stand on a tile, one takes the hit, an aircraft first.",
+        "rule3": "Area weapons also hit other enemies nearby with {{splash}} % of the damage.",
+        "matchupsTitle": "Matchups to remember",
+        "defenceTitle": "Extra defence points",
+        "garrisonPlus": "+{{bonus}} per level",
+        "garrisonRoom": "covers {{room}} units",
+        "garrisonRoomGrows": "covers {{room}} units, one more per level",
+        "gap": "In your own city you also get +{{gap}} for each era the attacker is ahead, up to {{gapMax}}.",
+        "buildingsTitle": "Buildings",
+        "building1": "Against buildings, counters, ranks and defence do not count. Siege weapons, ships and bombers hit them much harder.",
+        "building2": "Walls take damage until they fall.",
+        "building3": "Towers, fortresses, flak towers and city centres have to drop below {{breach}} % health. Then a melee unit takes them over: half the level, and {{captureShare}} % health.",
+        "building4": "Other buildings a melee unit takes at once, siege weapons wreck them instead, and ranged units cannot touch them.",
+        "towersTitle": "Towers fire by themselves",
+        "tower1": "At the end of every round towers and fortresses shoot enemies on the ground within {{towerRange}} tiles, one shot more from level {{shotFrom}}, another from level {{shotNext}} and so on.",
+        "tower2": "Flak towers shoot aircraft within {{flakRange}} tiles."
+      },
+      "veterans": {
+        "title": "Veterans",
+        "subtitle": "Experience and ranks",
+        "intro": "Units that fight and survive get better.",
+        "ranksTitle": "Ranks",
+        "recruit": "Recruit",
+        "veteran": "Veteran",
+        "elite": "Elite",
+        "xp": "{{xp}} XP",
+        "attack": "+{{percent}} % attack",
+        "defence": "+{{points}} defence",
+        "none": "—",
+        "earnTitle": "Earning experience",
+        "earn1": "+{{hit}} XP for hitting a unit that could hit back, +{{kill}} more for a kill.",
+        "earn2": "A unit that survives a hit gets +{{guard}}, once a round and only below {{guardLimit}} XP: standing guard makes a Veteran, never an Elite.",
+        "earn3": "Attacks on buildings, workers or targets that cannot hit back give nothing.",
+        "keepTitle": "Keeping it",
+        "keep1": "Healing and upgrades keep the experience. A unit that dies loses it.",
+        "keep2": "Commanders have no rank."
+      },
+      "eras": {
+        "title": "Eras and research",
+        "subtitle": "Libraries, universities, {{eras}} eras, mastery",
+        "intro": "Research unlocks units and buildings and leads through {{eras}} eras.",
+        "howTitle": "How to research",
+        "how1": "A library keeps your knowledge, a university does the work: one thing at a time each.",
+        "how2": "You may have up to {{libraries}} libraries. Lose the last one and every technology is forgotten.",
+        "erasTitle": "The eras",
+        "eraKey": "Key technology to leave it: {{tech}}",
+        "eraLast": "The last era",
+        "nextTitle": "The next era",
+        "next1": "It opens when {{progress}} % of the technologies of your era are researched, the key technology among them.",
+        "catchTitle": "Catching up",
+        "rival": "a rival you see knows it",
+        "ally": "an ally knows it",
+        "catchNote": "Less research time, never under {{minTurns}} rounds. The cost stays.",
+        "masteryTitle": "Military mastery",
+        "mastery1": "Each level adds {{level}} % attack and health to one branch of your army, researched at a university.",
+        "mastery2": "{{perEra}} levels per era up to level {{tailFrom}}; after that {{tail}} % a level up to {{maxLevel}}. All attack bonuses together stop at +{{attackCap}} %.",
+        "mastery3": "Entering a new era, up to era {{lastGift}}, gives one free level.",
+        "tradeTitle": "Technology from others",
+        "trade1": "A deal can carry one technology, and a spy can steal one. A traded technology cannot be passed on for {{resale}} rounds."
+      },
+      "diplomacy": {
+        "title": "Diplomacy and trade",
+        "subtitle": "War, peace, alliances, deals, spies",
+        "intro": "Everybody starts at peace. Fighting needs a declaration of war.",
+        "statesTitle": "Where you stand",
+        "war": "War",
+        "warText": "Declared at once, but only from peace.",
+        "peace": "Peace",
+        "peaceText": "The start. Their land is closed to you. After a war a new one has to wait {{lock}} rounds.",
+        "pact": "Non-aggression pact",
+        "pactText": "No war for {{pact}} rounds, then peace again.",
+        "alliance": "Alliance",
+        "allianceText": "Up to {{members}} players (a scenario may set another limit). Locked for {{alliance}} rounds, unless an ally is researching AGI II; leaving makes you a traitor.",
+        "rulesTitle": "Offers",
+        "offer1": "An offer waits one round. Everybody in an alliance has to agree to a new member.",
+        "offer2": "An alliance cannot take in everyone still playing.",
+        "offer3": "Others remember what you did: broken treaties, betrayals and taken cities.",
+        "dealsTitle": "Deals",
+        "deal1": "A payment once, trade every round, shared sight or a border guarantee for {{min}} to {{max}} rounds.",
+        "deal2": "A right of passage lets both cross each other's land for {{passage}} rounds, with a warning {{warning}} rounds before it ends.",
+        "deal3": "One technology. The receiver needs a library; between you and a computer player once in {{humanWindow}} rounds.",
+        "deal4": "A war ends every deal between the two.",
+        "marketTitle": "Market",
+        "market1": "A market swaps {{rate}} of one resource for 1 of another. Housing or a harbour next to it gives a little more.",
+        "spyTitle": "Spies",
+        "spy1": "A spy on a rival's land within {{spyReach}} tiles of their city centre can steal a technology you are ready for. The spy is used up."
+      },
+      "events": {
+        "title": "Events",
+        "subtitle": "Weather, plague, floods, ruins",
+        "intro": "Random events are a choice when you set up a game. Every player gets the same lot.",
+        "warnTitle": "Weather report",
+        "foresight": "rounds of warning",
+        "everyRare": "rounds apart when rare",
+        "everyNormal": "rounds apart when normal",
+        "everyWild": "rounds apart when wild",
+        "listTitle": "What can happen",
+        "drought": "Drought",
+        "droughtText": "Farms near your capital give {{mildLoss}} % less food for {{mildRounds}} rounds. From round {{fullFrom}} or era {{era}} it is {{droughtLoss}} % for {{droughtRounds}} rounds, and {{spoil}} % of your food stock spoils ({{keepRounds}} rounds of food stay). A granary stops the spoiling.",
+        "richHarvest": "Rich harvest",
+        "richHarvestText": "Farms near your capital give {{harvest}} % more for {{harvestRounds}} rounds.",
+        "plague": "Plague",
+        "plagueText": "Units within {{plagueReach}} tiles of its centre lose {{plague}} % health ({{plagueMedicine}} % with Medicine, {{plagueModern}} % with Modern medicine). For {{plagueRounds}} rounds they recover only next to a city centre, and cities cannot grow.",
+        "flood": "Flood",
+        "floodText": "Rivers or coasts near your capital rise, from round {{fullFrom}} or era {{era}}. Flooded farms yield nothing, units lose {{floodLoss}} % health and buildings {{floodBuildingLoss}} %. A dam holds it back within {{dam}} tiles. Farms on the mud afterwards yield {{mud}} % more for {{mudRounds}} rounds.",
+        "find": "Ruin",
+        "findText": "A ruin lies far from home. Move a unit there to learn a technology.",
+        "sword": "Magic sword",
+        "swordText": "Only your commander can take it. For {{swordRounds}} rounds your units within {{swordReach}} tiles of the commander attack ×{{swordFactor}}. If the commander falls, it can be picked up again.",
+        "fog": "Fog",
+        "fogText": "With fog of war: everybody sees only {{fogSight}} tiles for {{fogRounds}} rounds.",
+        "rogueAi": "Rogue AI",
+        "rogueAiText": "Late in the game, players with Artificial intelligence and a data centre lose up to {{rogueLoss}} rounds of their research time savings, for {{rogueRounds}} rounds. Firewalls protect.",
+        "meteor": "Meteorites",
+        "meteorText": "A separate option (Sky events). Rings are marked {{meteorWarning}} rounds ahead: units in them lose {{meteorUnit}} % health, buildings {{meteorBuilding}} %. Each crater holds {{iron}} iron. From round {{fullFrom}} or era {{era}}.",
+        "fromRound": "from round {{round}}"
+      },
+      "fog": {
+        "title": "Fog of war and sight",
+        "subtitle": "What you see, and what hides",
+        "intro": "With fog of war you only see what is near your units and buildings. It is a game option, and the computer players play by it too.",
+        "sightTitle": "Sight",
+        "tiles": "tiles of sight",
+        "tilesFog": "tiles in a fog",
+        "see1": "Allies and partners of a shared-sight deal share what they see.",
+        "see2": "Buildings you have seen stay on your map as you last saw them. Scouting units see farther.",
+        "see3": "AGI I shows the whole map. With fog of war a space centre shows it every 20th round.",
+        "stealthTitle": "Hidden units",
+        "stealth1": "Submarines, stealth aircraft and infiltrators stay hidden, even without fog of war, until a detector finds them or one of your units stands next to them.",
+        "stealth2": "A hidden unit hits {{strike}} % harder. Attacking reveals it for {{exposed}} rounds.",
+        "detectTitle": "Buildings that detect",
+        "submerged": "submarines",
+        "lowObservable": "stealth aircraft",
+        "infiltrator": "infiltrators",
+        "detect": "{{medium}} · up to {{range}} tiles",
+        "detectNote": "The harder a unit is to see, the shorter this gets. Some units detect too."
+      },
+      "seaair": {
+        "title": "Sea and air",
+        "subtitle": "Ships, transports, fuel, airfields",
+        "intro": "Ships stay on water. Aircraft fly over everything but need a base.",
+        "seaTitle": "At sea",
+        "sea1": "A harbour builds your ships. It stands on or next to your city, by open water.",
+        "sea2": "A land unit boards a transport from the tile next to it and uses up its turn. It steps off onto a free tile next to the boat.",
+        "sea3": "When a transport sinks, its passengers are lost. A minelayer's mine deals {{mine}} damage to the first enemy boat.",
+        "carriersTitle": "Transports",
+        "places": "{{count}} land units",
+        "airTitle": "In the air",
+        "air1": "A plane has to end the round within its fuel range of your airfield or a carrier. Otherwise it loses {{fuelLoss}} % of its health.",
+        "air2": "An airfield adds one tile of range for every two of its levels and repairs the planes on it.",
+        "air3": "A carrier holds {{hangar}} planes, more with navy mastery.",
+        "air4": "Paratroopers jump farther than others step. A transport plane loads and unloads on an airfield."
+      },
+      "missiles": {
+        "title": "Missiles and nuclear weapons",
+        "subtitle": "Silos, interception, warheads",
+        "intro": "Missiles are built in a silo, wait there and are used up when fired.",
+        "siloTitle": "Silos",
+        "silo1": "A city can have {{perCity}} silos, and each silo allows {{capacity}} missiles.",
+        "silo2": "Missiles in a silo that is lost are gone.",
+        "rangeTitle": "Range",
+        "defenceTitle": "Interception",
+        "defence1": "Each missile defence within {{defenceRadius}} tiles of the target cuts cruise missiles by {{cruise}} % and ballistic ones by {{ballistic}} %. Up to {{batteries}} count, and allies help.",
+        "defence2": "A laser defence covers {{laserRadius}} tiles: cruise −{{laserCruise}} %, ballistic −{{laserBallistic}} %, drones −{{laserDrone}} %.",
+        "defence3": "A flak tower cuts cruise missiles by {{flak}} %. Several missile defences protect a city centre even better.",
+        "nukeTitle": "Nuclear warhead",
+        "nuke1": "It needs the Manhattan Project and hits everything within {{blast}} tiles of the target, your own too.",
+        "nuke2": "Units keep {{blastUnit}} % of their health, buildings {{blastBuilding}} %.",
+        "nuke3": "It needs no declaration of war, and missile defence does not stop it. Everybody remembers who used it."
+      },
+      "victory": {
+        "title": "Victory and defeat",
+        "subtitle": "Conquest, research, being out",
+        "intro": "Win by being the last one standing, or by research.",
+        "winTitle": "Winning",
+        "conquest": "Conquest",
+        "conquestText": "The last player, or the last alliance, wins together.",
+        "research": "Research",
+        "researchText": "With Research victory on, finishing AGI II wins. Allies do not share it.",
+        "loseTitle": "Being out",
+        "lose1": "You are out when you have no city, no barracks, no settler and no fighting unit left.",
+        "lose2": "Without a city and without a settler you have {{homeless}} rounds to take a city.",
+        "lose3": "The game also ends when no human player is left."
+      }
     },
     "setup": {
       "newGame": "New game",
@@ -118,10 +1847,10 @@
       "worldRealistic": "Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.",
       "worldClassic": "Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.",
       "randomEvents": "Random events",
-      "eventsOn": "{{frequency}} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. Every player gets the same lot, and a weather report warns you three rounds ahead. Floods and the receding water of a drought begin at round 60 or in era 2.",
+      "eventsOn": "{{frequency}} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. Every player gets the same lot, and a weather report warns you three rounds ahead. Floods and the receding water of a drought begin at round 60 or in era III.",
       "eventsOff": "Off: no random events. The game plays as it always did.",
       "skyEvents": "Sky events",
-      "skyOn": "Meteorites: four rings are marked on the map two rounds ahead; units in a ring lose most of their health, buildings half, and each crater holds iron. Never the capital. From round 60 or era 2.",
+      "skyOn": "Meteorites: four rings are marked on the map two rounds ahead; units in a ring lose most of their health, buildings half, and each crater holds iron. Never the capital. From round 60 or era III.",
       "skyOff": "Off: nothing falls from the sky (the default)."
     },
     "rivalSheet": {
@@ -624,8 +2353,6 @@
       "defenseStats": "Defense Stats:",
       "nextUpgradeHealth": "Next upgrade: +40% health ({{value}})",
       "noProduction": "Building has no resource production.",
-      "wordFood": "food",
-      "wordWood": "wood",
       "wordStoneIron": "stone and iron",
       "wordFarms": "farms",
       "wordLumberCamps": "lumber camps",
@@ -959,13 +2686,12 @@
       "productionPerRound": "Production per round",
       "stockNet": "stock · net",
       "foodNote": "Food: farms bring it in, every unit eats some each round (upkeep). Net is what the stock changes by.",
-      "producersNote": "What the {{producers}}s bring in each round, research included.",
+      "producersNote": "What the {{producers}} bring in each round, research included.",
       "incomeStatement": "Income statement · {{resource}}",
       "perRound": "per round",
       "allResources": "All resources",
       "yourProduction": "Your {{resource}} production",
       "producerCount": "{{count}} {{producers}}",
-      "producerCount_plural": "{{count}} {{producers}}s",
       "noProductionYet": " · no production yet",
       "upkeepNet": " · upkeep −{{upkeep}} · net {{net}}",
       "ofTotal": "of {{total}}",
@@ -2020,10 +3746,6 @@
       "help": "• Fighters recover a fifth of their health a round in or next to one of your cities (soldiers also at a barracks), half of that on the rest of a city's land, a quarter on your other land and nothing on the land of another player, so a wounded fighter in the field is best brought back.\n• The rotation sends a wounded fighter to the nearest city and sends it back to where it was when it is well.\n• Your orders always win: a fighter with an order of yours, or one you move yourself, is left alone and forgotten by the rotation.\n• Commanders and workers are not part of it. What it did is in the round report."
     },
     "autoHarvest": {
-      "wood": "Wood",
-      "stone": "Stone",
-      "iron": "Iron",
-      "food": "Food",
       "chipOn": "Auto-harvest on",
       "chipOff": "Auto-harvest",
       "tipOn": "Harvests {{resource}} by itself every turn. Tap to stop.",
@@ -2036,12 +3758,6 @@
       "tipWorker": "Only this worker. Tap for: {{next}}",
       "noSite": "No safe, free build site reachable on explored land within {{steps}} steps.",
       "researchFirst": "Research this building first.",
-      "inSentence": {
-        "wood": "wood",
-        "stone": "stone",
-        "iron": "iron",
-        "food": "food"
-      },
       "byHandInSentence": "by hand"
     },
     "worldOverview": {
@@ -2458,6 +4174,8 @@
       "unsure": "unsure"
     },
     "gameOverText": {
+      "missionWon": "Mission accomplished in round {{turn}}.",
+      "missionLost": "The mission failed in round {{turn}}.",
       "researchVictory": "Research victory",
       "defeat": "Defeat",
       "researchVictoryFor": "Research victory for {{names}}. AGI II was completed in round {{turn}}. Allies do not share the victory.",
@@ -3248,7 +4966,9 @@
       "sharedEnemyHint": "you fight the same player",
       "noSharedEnemy": "none",
       "clearlyStronger": "you are clearly stronger",
-      "notClearlyStronger": "not clearly stronger"
+      "notClearlyStronger": "not clearly stronger",
+      "coalition": "Coalition",
+      "sameLeader": "you stand against the same leader"
     },
     "diplomacyWhy": {
       "thinkWell": "they think well of you",
@@ -3282,7 +5002,9 @@
       "noArming": "they will not arm a stronger rival",
       "dealWorthIt": "the deal is worth it to them",
       "techPriceTooLow": "price too low: the technology is worth more to them",
-      "dealNotWorthIt": "the deal is not worth it to them"
+      "dealNotWorthIt": "the deal is not worth it to them",
+      "sideAgainst": "you are too far ahead: they side against you",
+      "sameLeader": "you stand against the same leader"
     },
     "dealFactor": {
       "techToThem": "Technology to them",
@@ -3681,6 +5403,288 @@
       "universityBusy": "No free university",
       "universityBusyWait": "No free university (one is free in {{rounds}} rounds)",
       "notEnoughResources": "Not enough resources"
+    },
+    "campaign": {
+      "start": "Start mission",
+      "next": "Next mission",
+      "again": "Play again",
+      "goals": "Goals",
+      "bonus": "Bonus stars",
+      "starsOf": "{{won}} of {{all}} stars",
+      "roundLimit": "Round {{round}} of {{limit}}",
+      "withinRounds": "You have {{limit}} rounds.",
+      "chapters": {
+        "foundations": {
+          "title": "Foundations",
+          "card": "Your clan has found the valley of the Aar. The house of Varn wants it too."
+        },
+        "caesar": {
+          "title": "Caesar in Gaul",
+          "card": "Far from the valley, in the year 58 before our era, a Roman governor reads alarming reports."
+        }
+      },
+      "foundations_01": {
+        "title": "The First Houses",
+        "brief": "Your people are tired of walking. Find good ground and stay.",
+        "goal": {
+          "city": "Found a city",
+          "farm": "Build a farm",
+          "lumber": "Build a lumber camp",
+          "fast": "Win by round 10",
+          "harvest": "Harvest at least once"
+        },
+        "hint": {
+          "found": "Found the city with the settler.",
+          "workers": "Train workers in the city; they build where they stand."
+        }
+      },
+      "foundations_02": {
+        "title": "Full Stores",
+        "brief": "They keep coming. Feed them and give them a roof.",
+        "goal": {
+          "level3": "Grow the city to level 3",
+          "balance": "The food stock does not shrink",
+          "fed": "Nobody starves",
+          "people": "12 people in your city"
+        },
+        "hint": {
+          "housing": "Every city level needs people; housing brings them."
+        }
+      },
+      "foundations_03": {
+        "title": "Smoke in the East",
+        "brief": "Scouts report smoke in the east. You have a few rounds.",
+        "goal": {
+          "hold": "Hold the town until round 18",
+          "walls": "Lose no building",
+          "ida": "Marshal Ida, your commander, survives"
+        },
+        "hint": {
+          "pass": "A wall in the pass buys time, a tower hurts them."
+        }
+      },
+      "foundations_04": {
+        "title": "The Right Weapon",
+        "brief": "Old Marshal Ida: pikemen stop riders, riders run down archers, archers thin out pikemen.",
+        "goal": {
+          "riders": "Beat the camp of riders",
+          "archers": "Beat the camp of archers",
+          "pikes": "Beat the camp of pikemen",
+          "few": "Lose at most 2 units",
+          "fast": "Win by round 15"
+        },
+        "hint": {
+          "counter": "Look at the enemy before you choose."
+        }
+      },
+      "foundations_05": {
+        "title": "The Scholars",
+        "brief": "What is not written is lost, says the scribe Oren.",
+        "goal": {
+          "research": "Research 8 technologies",
+          "fast": "Win by round 35",
+          "busy": "Two universities work at the same time"
+        },
+        "hint": {
+          "library": "Without a library the research is forgotten."
+        }
+      },
+      "foundations_06": {
+        "title": "The Robbers' Keep",
+        "brief": "The robbers have a house. Take it.",
+        "goal": {
+          "keep": "Take or destroy the robbers' tower",
+          "take": "Capture the tower instead of razing it",
+          "ram": "Your ram survives"
+        },
+        "hint": {
+          "ram": "Only a ram or a long siege opens a wall quickly."
+        }
+      },
+      "foundations_07": {
+        "title": "Three Neighbours",
+        "brief": "Three banners, one of them yours. Words first.",
+        "goal": {
+          "ally": "Ally with the Millers or the Traders",
+          "wolves": "Be at peace with the Wolves",
+          "time": "Keep it so until round 8",
+          "soon": "An alliance by round 20",
+          "peaceful": "Never declare war"
+        },
+        "hint": {
+          "talk": "Gifts and trade calm a neighbour."
+        }
+      },
+      "foundations_08": {
+        "title": "Across the Water",
+        "brief": "Beyond the water the old tales speak of a house full of knowledge.",
+        "goal": {
+          "ruin": "Find the ruin on the far island",
+          "colony": "Found a city on the far island",
+          "ships": "Lose no ship",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "boat": "Train a galley at your harbour; a unit beside it can board."
+        }
+      },
+      "foundations_09": {
+        "title": "The Broken Realm",
+        "brief": "Your cousin ruled. Now clean up.",
+        "goal": {
+          "drought": "Hold all three cities through the drought (round 21)",
+          "time": "Hold until round 25",
+          "clear": "No enemy unit on your land",
+          "fed": "Nobody starves",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "food": "Feed before you build; dismiss what you cannot feed."
+        }
+      },
+      "foundations_10": {
+        "title": "The Rival",
+        "brief": "Varn says the valley is his. Ida says otherwise.",
+        "goal": {
+          "varnheim": "Take the city of Varnheim",
+          "fast": "Win by round 60",
+          "learned": "Keep all your libraries"
+        },
+        "hint": {
+          "free": "Choose your own way; all of it is yours now."
+        }
+      },
+      "caesar_11": {
+        "title": "Bibracte",
+        "brief": "A whole people is on the road with its carts. They must not reach the plain.",
+        "goal": {
+          "hold": "Hold the hill until round 14",
+          "north": "Break the northern column",
+          "south": "Break the southern column",
+          "legions": "Lose no legion",
+          "fast": "Win by round 20"
+        },
+        "hint": {
+          "hill": "Fight from the hill."
+        }
+      },
+      "caesar_12": {
+        "title": "Ariovistus",
+        "brief": "The legions whisper about the German giants. Lead the tenth yourself.",
+        "goal": {
+          "take": "Take the camp of the Suebi",
+          "fast": "Win by round 30",
+          "horse": "Lose no rider and no knight"
+        },
+        "hint": {
+          "giants": "Riders run down archers."
+        }
+      },
+      "caesar_13": {
+        "title": "The Sabis",
+        "brief": "We were still digging when the woods began to shout.",
+        "goal": {
+          "north": "Close the wall: north gap",
+          "mid": "Close the wall: middle gap",
+          "south": "Close the wall: south gap",
+          "alarm": "Stand ready when the woods stir (round 4)",
+          "off": "Drive the Nervii off",
+          "baggage": "Keep the baggage camp",
+          "commander": "Your commander survives"
+        },
+        "hint": {
+          "wall": "Close the wall first."
+        }
+      },
+      "caesar_14": {
+        "title": "The Veneti",
+        "brief": "No legion can catch a sail. Build your own.",
+        "goal": {
+          "ships": "Have 2 galleys at sea",
+          "town": "Take the harbour town of the Veneti",
+          "sink": "Sink two of their ships",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "sail": "Galleys carry three units."
+        }
+      },
+      "caesar_15": {
+        "title": "The Rhine Crossing",
+        "brief": "Boats are for merchants. Rome walks across.",
+        "goal": {
+          "hold": "Hold the bridgehead for 6 rounds",
+          "back": "Bring all your units back",
+          "raze": "Raze their outpost",
+          "fast": "Win by round 25"
+        },
+        "hint": {
+          "guard": "Leave a guard at the near end."
+        }
+      },
+      "caesar_16": {
+        "title": "Across the Ocean",
+        "brief": "The chalk cliffs are full of spears.",
+        "goal": {
+          "ashore": "Land 4 units",
+          "hold": "Hold the beach for 6 rounds",
+          "ships": "Lose no galley",
+          "village": "Take their village"
+        },
+        "hint": {
+          "coast": "Land where the coast is flat."
+        }
+      },
+      "caesar_17": {
+        "title": "The Winter Camp",
+        "brief": "Ambiorix promises safe conduct. Do not trust him. And the Arverni, they say, have a young new chief.",
+        "goal": {
+          "hold": "Hold the camp until round 24",
+          "wall": "The wall is never breached",
+          "commander": "Your commander survives"
+        },
+        "hint": {
+          "repair": "Repair walls between the waves."
+        }
+      },
+      "caesar_18": {
+        "title": "Avaricum",
+        "brief": "Vercingetorix wanted Avaricum burned. The townspeople begged, and he gave way.",
+        "goal": {
+          "town": "Take the town",
+          "fast": "Win by round 40",
+          "granaries": "Lose no farm"
+        },
+        "hint": {
+          "engines": "Fill the gap with a ram or catapult."
+        }
+      },
+      "caesar_19": {
+        "title": "Gergovia",
+        "brief": "Vercingetorix holds the heights and our allies waver. Know when to turn back.",
+        "goal": {
+          "take": "Take the outwork",
+          "home": "Bring 6 units back to camp",
+          "army": "Keep 10 units",
+          "commander": "Lose no commander"
+        },
+        "hint": {
+          "return": "The goal is to return, not to storm."
+        }
+      },
+      "caesar_20": {
+        "title": "Alesia",
+        "brief": "He is inside. All Gaul is coming to free him.",
+        "goal": {
+          "hold": "Hold both rings until round 20",
+          "take": "Take Alesia",
+          "walls": "No wall of your rings is breached",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "outward": "Look outward as well as inward."
+        }
+      }
     }
   }
 }

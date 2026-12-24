@@ -5,6 +5,7 @@ library;
 import 'package:game_core/game_core.dart';
 
 import 'app_texts.dart';
+import 'engine_texts.dart';
 
 /// [english], the engine's own string, in the language of the app: the text [ref] names, or [english] where the engine
 /// gives no reference or the file does not have the key.
@@ -38,10 +39,10 @@ extension ProposalKindTexts on ProposalKind {
   String get inSentence => tr('proposalKindInline:$name', fallback: label.toLowerCase());
 }
 
-/// An id the engine puts into a text, as its name. Every other argument is shown as it is. Resource ids
-/// ("resourceGive", "resourceGet") are names of resources, which are not translated here.
+/// An id the engine puts into a text, as its name. Every other argument is shown as it is.
 Object _argument(String name, Object value) => switch (name) {
-      'techId' => TechTree.standard.byId('$value')?.name ?? value,
+      'techId' => techNameIn(null, '$value'),
+      'resourceGive' || 'resourceGet' => ResourceType.values.asNameMap()['$value']?.wordIn(null) ?? value,
       'incident' => tr('incidentKind:$value', fallback: '$value'),
       _ => value,
     };

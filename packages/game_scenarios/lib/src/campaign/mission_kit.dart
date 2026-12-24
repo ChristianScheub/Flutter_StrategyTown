@@ -1,0 +1,68 @@
+import 'package:game_core/game_core.dart';
+
+/// What every mission file says the same way.
+
+/// The side the player leads.
+const you = 'you';
+
+/// A mission: a placed scenario with objectives. Its texts are in the app under `campaign:<id>`.
+Scenario mission({
+  required String id,
+  required String title,
+  required List<String> rows,
+  required List<Side> sides,
+  required Objectives objectives,
+  List<War> wars = const [],
+  List<Alliance> alliances = const [],
+  List<(int, int)> ruins = const [],
+  bool fogOfWar = false,
+}) =>
+    Scenario(
+      id: id,
+      title: title,
+      group: 'Campaign',
+      objectives: objectives,
+      wars: wars,
+      alliances: alliances,
+      start: PlacedStart(mapId: id, rows: rows, sides: sides, ruins: ruins, fogOfWar: fogOfWar),
+    );
+
+/// The player's side.
+Side player(List<Piece> pieces, {Set<String> techs = const {}, Map<ResourceType, int>? stock}) =>
+    Side(const Seat.human('You', id: you), pieces, techs: techs, stock: stock);
+
+/// A side that follows a script; it never runs out of food.
+Side scripted(String id, String name, SeatRole role, [List<Piece> pieces = const []]) =>
+    Side(Seat.ai(name, id: id), pieces, role: role, stock: const {ResourceType.food: 9999});
+
+/// A side played by the computer player, with its level and play style (names of `AiDifficulty` and `Doctrine`).
+Side rival(String id, String name, String level, List<Piece> pieces,
+        {String? style, Set<String> techs = const {}, Map<ResourceType, int>? stock}) =>
+    Side(Seat.ai(name, id: id, level: level, style: style), pieces, techs: techs, stock: stock);
+
+/// War between the player and each of [sides] from the first round.
+List<War> warWith(List<String> sides) => [for (final side in sides) War([you, side])];
+
+/// Stock of the four resources.
+Map<ResourceType, int> stock({int wood = 500, int stone = 200, int iron = 100, int food = 200}) =>
+    {ResourceType.wood: wood, ResourceType.stone: stone, ResourceType.iron: iron, ResourceType.food: food};
+
+Piece city(int x, int y, {int level = 1}) => Piece.building(BuildingType.cityCenter, x, y, level: level);
+Piece farm(int x, int y) => Piece.building(BuildingType.farm, x, y);
+Piece barracks(int x, int y) => Piece.building(BuildingType.barracks, x, y);
+Piece tower(int x, int y) => Piece.building(BuildingType.defensiveTower, x, y);
+Piece wall(int x, int y) => Piece.building(BuildingType.wall, x, y);
+Piece library(int x, int y) => Piece.building(BuildingType.library, x, y);
+Piece house(int x, int y) => Piece.building(BuildingType.housing, x, y);
+Piece unit(UnitType type, int x, int y, [String? tag]) => Piece.unit(type, x, y, tag: tag);
+
+/// Chapter 2 is set before the middle ages: what comes later in the tree stays closed.
+final Set<String> laterTechs = {for (final t in TechTree.standard.technologies) if (t.era > 2) t.id};
+
+/// What a Roman army of chapter 2 knows.
+const romanTechs = {'bronze_weapons', 'legions', 'horseback_riding', 'archery', 'tools', 'writing', 'mathematics'};
+
+Piece legion(int x, int y, [String? tag]) => Piece.unit(UnitType.legionary, x, y, tag: tag);
+Piece troop(int x, int y, [String? tag]) => Piece.unit(UnitType.soldierTroop, x, y, tag: tag);
+Piece bowman(int x, int y, [String? tag]) => Piece.unit(UnitType.archer, x, y, tag: tag);
+Piece harbour(int x, int y) => Piece.building(BuildingType.harbour, x, y);

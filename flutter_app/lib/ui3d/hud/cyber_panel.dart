@@ -7,6 +7,7 @@ import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
+import '../../l10n/engine_texts.dart';
 
 /// The translated text of this panel; without a context (tests, the round report) the English of the translations file.
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) =>
@@ -20,14 +21,17 @@ class CyberResearchLine {
   final String tech;
   final int percent;
   final int roundsLeft;
-  const CyberResearchLine(this.tech, this.percent, this.roundsLeft);
+  /// The technology's id, to name it in the language of the app (null: [tech] is shown).
+  final String? techId;
+
+  const CyberResearchLine(this.tech, this.percent, this.roundsLeft, {this.techId});
 
   /// "Hypersonics, 60 %" (the line of the panel, with the rounds left).
   String get text => textIn(null);
 
   /// [text] in the language of the app.
   String textIn(BuildContext? context) =>
-      _tr(context, 'cyber:researchLine', count: roundsLeft, args: {'tech': tech, 'percent': percent, 'count': roundsLeft});
+      _tr(context, 'cyber:researchLine', count: roundsLeft, args: {'tech': techId == null ? tech : techNameIn(context, techId!), 'percent': percent, 'count': roundsLeft});
 }
 
 /// One player that can be hacked: has `networks`, so it shows in the list.
@@ -134,7 +138,7 @@ class CyberView {
           if (tech == null) continue;
           final total = ResearchRules.turnsFor(state, id, tech, tree: tree);
           final percent = total <= 0 ? 100 : (100 * (total - a.turnsLeft) / total).round().clamp(0, 100);
-          lines.add(CyberResearchLine(tech.name, percent, a.turnsLeft));
+          lines.add(CyberResearchLine(tech.name, percent, a.turnsLeft, techId: tech.id));
         }
       }
       targets.add(CyberTarget(
@@ -203,7 +207,7 @@ class CyberWindow extends ConsumerWidget {
         if (spans.isNotEmpty) spans.add(const TextSpan(text: ', '));
         final short = have.getAmount(e.key) < e.value;
         spans.add(TextSpan(
-          text: '${shortCost(e.value)} ${e.key.name}',
+          text: '${shortCost(e.value)} ${e.key.wordIn(context)}',
           style: TextStyle(color: short ? HudStyle.bad : HudStyle.muted, fontWeight: short ? FontWeight.w700 : FontWeight.w400),
         ));
       }

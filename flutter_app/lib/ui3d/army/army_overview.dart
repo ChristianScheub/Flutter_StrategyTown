@@ -10,6 +10,7 @@ import '../../services/auto_harvest/auto_order.dart';
 import '../../services/auto_harvest/march_service.dart';
 import '../../utils/unit_names.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// What the player wants to be reminded of (the switches of the overview).
 /// Units in danger and stopped marches are always told.
@@ -322,7 +323,7 @@ class ArmyOverview {
   static ArmyNeed _upgradeable(List<Unit> units) {
     final next = UnitSpecs.of(units.first.type).successor!;
     final costs = UnitUpgradeRules.price(units.first.type, next);
-    final costText = costs.entries.map((e) => '${e.value * units.length} ${e.key.name}').join(tr('armyOverview:costAnd'));
+    final costText = costs.entries.map((e) => '${e.value * units.length} ${e.key.wordIn(null)}').join(tr('armyOverview:costAnd'));
     return _group(ArmyNeedKind.upgradeable, units,
         tr('armyOverview:upgradeable', args: {
           'count': units.length,
@@ -392,7 +393,7 @@ class ArmyOverview {
           : ((route.length - MovementRules.reachBudget(state, guard)) / MovementRules.fullReach(state, guard)).ceil().clamp(0, route.length);
       out.add(ArmyNeed(
         ArmyNeedKind.cityEmpty,
-        tr('armyOverview:cityEmpty', count: d, args: {'city': area.nameOf(c.id), 'threat': threat.spec.name}),
+        tr('armyOverview:cityEmpty', count: d, args: {'city': area.nameOf(c.id), 'threat': threat.type.nameIn(null)}),
         tr('armyOverview:cityEmptyDetail'),
         c.position,
         UnitType.soldierTroop,
