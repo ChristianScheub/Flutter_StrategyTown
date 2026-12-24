@@ -470,4 +470,9 @@ accepted commands were logged and replayed without any computer logic (checksums
   (`parallel-study.md`), not built. Finding used further: carrying out the ~6,300 commands of a late round costs 0.84 s
   of 2.26 s without any deciding. A new session works on that; another on non-military modules running less often
   (no single one reaches 5 %). PR 656 (trial walls, long marches) still being compared.
+- **09:50** Merged, same results: PR 656 (trial walls keep the city areas, long marches without a way are answered at
+  once; about 3 % of late rounds in timed parts, not visible in whole runs). Non-military modules running less often:
+  nothing to gain, dropped. At work: the cost of carrying out commands (list copies 44 %, borders 16 %; removable about
+  2 % of a late round) and a new table of today's totals with app waits and memory. A first table was measured on a
+  stale build (9195bdd) and is being redone.
 
