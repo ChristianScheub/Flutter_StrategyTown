@@ -212,6 +212,9 @@ class AiPlan {
   })  : _farms = farmsTarget,
         _farmsWhenAsked = farmsWhenAsked;
 
+  /// Rounds the wall to break is kept while it stands ('lightRhythm'; 3 before).
+  static const breachKept = 8;
+
   static AiPlan decide(AiView v, AiMemory mem, AiProfile profile) {
     final cities = v.myCities.length;
     final turn = v.turn;
@@ -308,13 +311,14 @@ class AiPlan {
         : campaign ?? v.attackTargetOf(targetOwnerEarly, probe.position);
     // The breach is looked for every few turns (it is the dearest question the
     // AI asks) and again at once when the wall chosen is gone.
+    final breachRounds = AiExperiment.lightRhythm(v.me, fog: v.state.fogOfWar) ? breachKept : 3;
     Building? breach;
     if (siegeTarget != null && probe != null) {
       final key = '${siegeTarget.x},${siegeTarget.y}';
       final cached = mem.breachCache[key];
       final wall = cached?.$2 == null ? null : v.enemyBuildingById(cached!.$2!);
       final stillThere = cached?.$2 == null || wall != null;
-      if (cached != null && v.turn - cached.$1 < 3 && stillThere) {
+      if (cached != null && v.turn - cached.$1 < breachRounds && stillThere) {
         breach = wall;
       } else {
         breach = v.findBreach(probe, siegeTarget);

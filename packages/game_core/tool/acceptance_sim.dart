@@ -31,6 +31,8 @@ import 'overseas_layout.dart';
 ///
 /// `--price-ranked` names slots (1-based) that train by price also when rich,
 /// as before 'richArmy' (AiExperiment.priceRanked).
+/// `--old-rhythm` names slots (1-based) that plan as often as before
+/// 'lightRhythm' (AiExperiment.oldRhythm).
 /// `--trial` names slots (1-based) that play with the improvement on trial
 /// under fog of war (see AiExperiment.fogTrial); the others play without it.
 /// `--seesall` names slots (1-based) whose computer players see the whole
@@ -84,6 +86,8 @@ void main(List<String> args) {
   _water = int.parse(opt('water', '20'));
   // `--price-ranked 1,3`: these slots play without 'richArmy' (AiExperiment.priceRanked).
   _priceRanked = [for (final s in opt('price-ranked', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  // `--old-rhythm 1,3`: these slots play without 'lightRhythm' (AiExperiment.oldRhythm).
+  _oldRhythm = [for (final s in opt('old-rhythm', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   _boost = [for (final s in opt('boost', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   _rich = [for (final s in opt('rich', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
 
@@ -124,7 +128,7 @@ void main(List<String> args) {
 /// `--boost` and `--rich` (0-based slots).
 var _layout = '';
 var _island = 0, _inner = 28, _water = 20;
-var _boost = <int>[], _rich = <int>[], _priceRanked = <int>[];
+var _boost = <int>[], _rich = <int>[], _priceRanked = <int>[], _oldRhythm = <int>[];
 
 /// Every how many rounds `--trace` writes (0: never).
 var _trace = 0;
@@ -373,6 +377,9 @@ Map<String, Object?> _play({
   AiExperiment.priceRanked
     ..clear()
     ..addAll([for (final i in _priceRanked) ids[i]]);
+  AiExperiment.oldRhythm
+    ..clear()
+    ..addAll([for (final i in _oldRhythm) ids[i]]);
   AiExperiment.fogTrial
     ..clear()
     ..addAll([for (final i in trial) ids[i]]);
@@ -512,6 +519,7 @@ Map<String, Object?> _play({
     if (_boost.isNotEmpty) 'boost': _boost,
     if (_rich.isNotEmpty) 'rich': _rich,
     'trial': trial,
+    if (_oldRhythm.isNotEmpty) 'oldRhythm': _oldRhythm,
     if (_priceRanked.isNotEmpty) 'priceRanked': _priceRanked,
     'end': end.turn,
     'winners': [for (final w in winners) ids.indexOf(w)],

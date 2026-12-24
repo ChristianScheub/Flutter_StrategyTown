@@ -7,6 +7,7 @@ SE = standard error. All fog, 1000 rounds unless noted.
 
 | Change | Evidence |
 |---|---|
+| lightRhythm (speed): war target every 4th round, way out for a shut-in army every 4th, wall to break kept 8 rounds; only without fog | old against new in one game (`acceptance_sim --old-rhythm`), 4 players, no fog, 1000 rounds, seats swapped: Hard 48 pairs wins 74 : 65, out 34 : 38; Very hard 88 pairs wins 192 : 184, out 73 : 74; Easy 40 pairs wins 72 : 72. Under fog (32 pairs, with trade offers every 2nd round as well) wins 45 : 58, so fog keeps the old rhythm. Europe 2020 rounds 81-120: diplomacy and planning -22 %, whole round about -4 % |
 | Rich players that play to win pick the strongest unit, not the cheapest for its strength (richArmy): late armies larger; wins, cities and players out not measurably different | old against new in the same game (`acceptance_sim --price-ranked`), Hard, 4 players, fog, 1000 rounds, 40 paired seeds: army share 55.3 +/- 1.5 % (mean 41205 against 31088), city share 49.1 +/- 0.8 %, wins 66 : 57 (+0.23 +/- 0.15 per pair), out 36 : 36. Very hard against Hard with it on, 40 paired seeds: Very hard leads, wins 73 : 44, city share 56.6 +/- 1.7 %, out 15 : 45 |
 | Coast tools, event cost tool, airborne fixes (reach campaign), deals with deep diplomacy | airborne PR first hurt against the network (fog 9.9 % vs 53.9 %) until the step was kept on a failed path; fixed |
 | Pickets and garrison at war | +1.7 +/- 2.0 points at 1000 rounds, no degradation |
