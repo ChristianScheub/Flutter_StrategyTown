@@ -3,8 +3,6 @@
 library;
 
 import 'package:flutter/foundation.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -38,6 +36,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('panelFold')));
       await settle(tester, frames: 6);
       await shoot(tester, '2-actions');
+      final press = await tester.press(find.byKey(const ValueKey('action:build:defensiveTower')));
+      await settle(tester, frames: 3);
+      await shoot(tester, '3-tower-pressed');
+      await press.cancel();
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

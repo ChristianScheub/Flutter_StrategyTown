@@ -93,6 +93,22 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byKey(strip), findsNothing);
       expect(find.byKey(tiles), findsOneWidget);
+      // No tile is cut: nothing over the bar has to be scrolled, and the row lies between the top bar and the bar.
+      final scroll = tester.state<ScrollableState>(
+          find.descendant(of: find.byKey(const ValueKey('over')), matching: find.byType(Scrollable)).first);
+      expect(scroll.position.maxScrollExtent, 0);
+      expect(tester.getRect(find.byKey(tiles)).top, greaterThanOrEqualTo(64));
+      expect(tester.getRect(find.byKey(tiles)).bottom,
+          lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('selectionBar'))).top));
+      // What a tower would do floats over the row while it is pressed; no button moves.
+      final tower = find.byKey(const ValueKey('action:build:defensiveTower'));
+      final before = tester.getRect(tower);
+      final press = await tester.press(tower);
+      await frames(tester, 3);
+      expect(find.byKey(const ValueKey('claimLine')), findsOneWidget);
+      expect((tester.getRect(tower).center - before.center).distance, lessThan(0.5));
+      await press.cancel();
+      await frames(tester, 3);
       await tester.tap(find.byKey(fold));
       await frames(tester);
       expect(find.byKey(strip), findsOneWidget);

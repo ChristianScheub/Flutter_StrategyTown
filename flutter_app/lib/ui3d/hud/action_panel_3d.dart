@@ -949,10 +949,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             : widget.card;
     final threat = unit != null && mine ? DefenseView.threatAt(widget.known ?? widget.gameState, unit, unit.position) : 0;
     final breach = building == null ? null : BuildingFall.note(building, mine: mine);
-    Widget line(Widget child) => Container(
+    Widget line(Widget child, {bool tight = false}) => Container(
         decoration: HudStyle.box(color: HudStyle.panelSolid),
-        padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
-        margin: const EdgeInsets.only(bottom: 4),
+        padding: tight ? const EdgeInsets.fromLTRB(10, 1, 8, 1) : const EdgeInsets.fromLTRB(10, 6, 8, 6),
+        margin: EdgeInsets.only(bottom: tight ? 2 : 4),
         child: child);
     Widget warning(IconData icon, Color color, String text, {Key? key}) => line(Row(key: key, children: [
           Icon(icon, size: 16, color: color),
@@ -979,10 +979,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (infoScrolls && card != null) card,
       ...above,
       if (showTiles && !inline)
-        line(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _claimLine(actions),
-          _tiles(actions, hint, big),
-        ])),
+        if (veryFlat)
+          line(_underClaim(actions, _tiles(actions, hint, big, flat: true)), tight: true)
+        else
+          line(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _claimLine(actions),
+            _tiles(actions, hint, big),
+          ])),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1008,16 +1011,48 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   ),
           ),
         if (card != null && !infoScrolls) card,
-        if (inline) _claimLine(actions),
+        if (inline && !veryFlat) _claimLine(actions),
         _bar(unit, building, mine,
             foldable: foldable,
             slots: slots,
-            middle: inline
-                ? _tiles(actions, hint, false,
-                    lead: _tilesAway ? null : widget.leadExtra, trail: _tilesAway ? null : widget.trailExtra)
-                : null),
+            middle: !inline
+                ? null
+                : veryFlat
+                    ? _underClaim(actions, _inlineTiles(actions, hint, flat: true))
+                    : _inlineTiles(actions, hint)),
       ],
     );
+  }
+
+  Widget _inlineTiles(List<PanelAction> actions, String? hint, {bool flat = false}) => _tiles(actions, hint, false,
+      flat: flat, lead: _tilesAway ? null : widget.leadExtra, trail: _tilesAway ? null : widget.trailExtra);
+
+  /// [row] with what a tower or a fortress would do floating over it while its button is pressed: no line is kept for
+  /// it, and no button moves.
+  Widget _underClaim(List<PanelAction> actions, Widget row) {
+    final preview = widget.preview;
+    if (preview == null || !actions.any((a) => ClaimPreview.claims(a.builds))) return row;
+    return Stack(children: [
+      row,
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        child: IgnorePointer(
+          child: ValueListenableBuilder<PlacementGhost?>(
+            valueListenable: preview,
+            builder: (context, ghost, _) => ghost?.claim == null
+                ? const SizedBox.shrink()
+                : Container(
+                    color: HudStyle.panelSolid,
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Text(ghost!.claim!.line,
+                        key: const ValueKey('claimLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+                  ),
+          ),
+        ),
+      ),
+    ]);
   }
 
   /// What a tower or a fortress would do to the land, while its button is pressed or hovered. The line keeps its
@@ -1039,10 +1074,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
 
   /// The row of what the selection can build, train or do; it fades out at the right edge, with a chevron, when there
   /// is more to swipe to.
-  Widget _tiles(List<PanelAction> actions, String? hint, bool big, {Widget? lead, Widget? trail}) => SizedBox(
+  Widget _tiles(List<PanelAction> actions, String? hint, bool big, {bool flat = false, Widget? lead, Widget? trail}) =>
+      SizedBox(
         key: const ValueKey('actionTiles'),
-        // (larger text needs a taller tile: the name takes two lines)
-        height: (big ? 100 : 94) + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2,
+        // (larger text needs a taller tile: the name takes two lines; on a very flat screen the model gives way)
+        height: flat
+            ? _ActionTile.flatHeight(context)
+            : (big ? 100 : 94) + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2,
         child: EdgeFadeRow(
           builder: (controller) => ListView.separated(
             controller: controller,
@@ -1063,6 +1101,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   action: actions[i],
                   stock: widget.gameState.getPlayerResources(widget.gameState.currentPlayerId),
                   big: big,
+                  flat: flat,
                   ghost: _ghostFor(actions[i]),
                   preview: widget.preview);
             },
@@ -1488,6 +1527,15 @@ class _ActionTile extends StatefulWidget {
   final PanelAction action;
   final bool big;
 
+  /// On a very flat screen: a small model, so that name and price are whole.
+  final bool flat;
+
+  static const double _flatArt = 16;
+
+  /// A tile with the small model, its name in two lines and the price (or the reason) below.
+  static double flatHeight(BuildContext context) =>
+      _flatArt + MediaQuery.textScalerOf(context).scale(12) * 3.5 + 8;
+
   /// What the player has: a price is red only in the resources that are short.
   final ResourcesCollection stock;
 
@@ -1495,7 +1543,8 @@ class _ActionTile extends StatefulWidget {
   final PlacementGhost? ghost;
   final ValueNotifier<PlacementGhost?>? preview;
 
-  const _ActionTile({super.key, required this.action, required this.stock, required this.big, this.ghost, this.preview});
+  const _ActionTile(
+      {super.key, required this.action, required this.stock, required this.big, this.flat = false, this.ghost, this.preview});
 
   @override
   State<_ActionTile> createState() => _ActionTileState();
@@ -1582,13 +1631,17 @@ class _ActionTileState extends State<_ActionTile> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: a.enabled ? HudStyle.gold.withValues(alpha: 0.7) : HudStyle.rim),
                   ),
-                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
+                  padding: widget.flat ? const EdgeInsets.fromLTRB(4, 2, 4, 2) : const EdgeInsets.fromLTRB(4, 6, 4, 5),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       SizedBox(
-                        height: big ? 34 : 30,
-                        child: Center(child: a.art ?? Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22))),
+                        height: widget.flat ? _ActionTile._flatArt : (big ? 34 : 30),
+                        child: Center(
+                          child: widget.flat
+                              ? FittedBox(child: a.art ?? Text(a.emoji))
+                              : a.art ?? Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22)),
+                        ),
                       ),
                       Text(
                         a.label,
