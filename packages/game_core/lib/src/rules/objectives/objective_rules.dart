@@ -3,6 +3,7 @@ import '../../models/game/objective_state.dart';
 import '../game_changes.dart';
 import '../territory_expulsion.dart';
 import '../territory_rules.dart';
+import 'conditions.dart';
 import 'objective_library.dart';
 import 'objectives.dart';
 
@@ -32,10 +33,23 @@ abstract final class ObjectiveRules {
   static GameState endOfRound(GameState before, GameState after, {Set<String> starved = const {}}) {
     final progress = after.scenario?.objectives;
     if (progress == null || progress.verdict != null) return after;
-    final counted = _count(before, after, progress, starved: starved);
+    final counted = _streaks(after, _count(before, after, progress, starved: starved), before.turn);
     final next = _check(after.copyWith(scenario: after.scenario!.withObjectives(counted)), before.turn, roundEnded: true);
     // A trigger may have made war or peace: nobody stays on land they have no right to be on.
     return TerritoryRules.sameBorders(after.diplomacy, next.diplomacy) ? next : TerritoryExpulsion.settle(next).$1;
+  }
+
+  /// The lasting goals of the current stage, counted on the state the round ended in.
+  static ObjectiveState _streaks(GameState state, ObjectiveState progress, int round) {
+    final stage = ObjectiveLibrary.of(state.scenario!.id).stages.firstWhere((s) => s.id == progress.stage);
+    final view = ObjectiveView(state, progress, round);
+    Map<String, int>? streaks;
+    for (final goal in stage.goals) {
+      final lasting = goal.when;
+      if (lasting is! Lasting || (lasting.paused?.holds(view) ?? false)) continue;
+      (streaks ??= {...progress.streaks})[lasting.id] = lasting.when.holds(view) ? lasting.count(view) + 1 : 0;
+    }
+    return streaks == null ? progress : progress.copyWith(streaks: streaks);
   }
 
   static ObjectiveState _count(GameState before, GameState after, ObjectiveState progress,

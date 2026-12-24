@@ -1,35 +1,61 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
-/// 15. The Rhine, 55 BC: hold the bridgehead and come back.
+/// 15. The Rhine, 55 BC: over the ford, burn the watch posts, come back.
 final rhineCrossing = mission(
   id: 'caesar_15',
-  title: 'The Rhine Crossing',
-  rows: (Sketch(28, 16)..water(12, 1, 14, 14)..grass(12, 7, 14, 8)..forest(18, 2, 23, 4)..forest(18, 11, 23, 13)..forest(2, 2, 4, 4)..food(5, 3, 7, 3)).rows,
+  title: 'Across the Rhine',
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~............~~~~............~',
+    '~..^^^^^^^...~~~~............~',
+    '~.fff.......~~~~........fff..~',
+    '~..f........~~~~.............~',
+    '~...........~~~~.............~',
+    '~...........~~~~.............~',
+    '~...........~~~~.............~',
+    '~............................~',
+    '~............................~',
+    '~............................~',
+    '~............~~~~.....ff.....~',
+    '~............~~~~.....f......~',
+    '~..www.......~~~~............~',
+    '~............~~~~.......fffff~',
+    '~...........~~~~.............~',
+    '~...........~~~~.............~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
-      city(6, 7, level: 4), library(5, 7), farm(3, 6), farm(3, 7), farm(3, 8), barracks(6, 9), tower(15, 7),
-      legion(15, 8), legion(16, 7), legion(16, 8), bowman(15, 6), bowman(16, 9), unit(UnitType.commander, 10, 7),
-      legion(10, 8),
-    ], techs: romanTechs, stock: stock(wood: 600, stone: 300, iron: 400, food: 900)),
-    scripted('germans', 'Germans', SeatRole.guard, [tower(24, 7), troop(23, 7), troop(23, 8), bowman(24, 8), troop(22, 6), troop(22, 9)]),
+      city(5, 9, level: 3), library(4, 9), farm(3, 13), farm(4, 13), farm(5, 13),
+      legion(9, 8), legion(9, 9), legion(9, 10), legion(10, 8), legion(10, 9), legion(10, 10), bowman(8, 8), bowman(8, 10),
+      unit(UnitType.ram, 9, 7), unit(UnitType.ram, 9, 11), unit(UnitType.commander, 8, 9),
+    ], techs: {...romanTechs, 'siege_engineering'}, stock: stock(wood: 500, stone: 200, iron: 300, food: 1200)),
+    scripted('germans', 'German watch posts', SeatRole.guard, [
+      tower(21, 4), tower(24, 9), tower(20, 14), troop(20, 5), troop(23, 8), troop(19, 13),
+    ]),
+    scripted('warband', 'German war band', SeatRole.assault),
   ],
-  wars: warWith(['germans']),
+  wars: warWith(['germans', 'warband']),
+  alliances: const [Alliance(['germans', 'warband'])],
   objectives: Objectives(
     stages: const [
-      Stage('bridgehead', [Goal('hold', StageAge(6))], triggers: [
-        Trigger('attack', RoundReached(3), [
-          Spawn('germans', [(UnitType.soldierTroop, 19, 6), (UnitType.soldierTroop, 19, 9)], tag: 'probe'),
+      Stage('posts', [
+        Goal('north', Not(HeldPlace(21, 4, side: 'germans'))),
+        Goal('east', Not(HeldPlace(24, 9, side: 'germans'))),
+        Goal('south', Not(HeldPlace(20, 14, side: 'germans'))),
+      ], triggers: [
+        Trigger('band', Not(HeldPlace(24, 9, side: 'germans')), [
+          Spawn('warband', [(UnitType.soldierTroop, 27, 7), (UnitType.soldierTroop, 27, 8), (UnitType.soldierTroop, 27, 10), (UnitType.soldierTroop, 27, 11)], tag: 'band'),
         ]),
       ]),
-      Stage('return', [Goal('back', AllOf([Not(Units(area: Area(12, 1, 27, 14))), Units()]))]),
+      Stage('back', [Goal('home', AllOf([Units(min: 6, area: Area(1, 1, 11, 16)), Not(Units(area: Area(16, 1, 28, 16)))]))]),
     ],
-    defeat: const [Not(HeldPlace(6, 7)), Not(HeldPlace(15, 7))],
-    roundLimit: 40,
-    stars: const [Goal('raze', Not(HeldPlace(24, 7, side: 'germans'))), Goal('fast', ByRound(25))],
-    locks: Locks(techs: laterTechs),
-    hints: const [Hint('guard', Not(RoundReached(7)))],
+    defeat: const [Not(Units(min: 6))],
+    roundLimit: 30,
+    stars: const [Goal('legions', LostAtMost(0, units: {UnitType.legionary})), Goal('fast', ByRound(22))],
+    locks: noRecruits,
+    hints: const [Hint('posts', Not(RoundReached(5)))],
   ),
 );

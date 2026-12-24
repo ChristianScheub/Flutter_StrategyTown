@@ -135,6 +135,22 @@ final class StageAge implements Condition {
   bool holds(ObjectiveView view) => view.state.turn >= view.progress.since + rounds;
 }
 
+/// [when] has held at the end of [rounds] rounds in a row. A round at whose end [paused] holds neither counts nor
+/// breaks the row. Only counted as a goal of the current stage (see [ObjectiveRules]); [id] names its counter.
+final class Lasting implements Condition {
+  const Lasting(this.id, this.rounds, this.when, {this.paused});
+  final String id;
+  final int rounds;
+  final Condition when;
+  final Condition? paused;
+
+  /// The rounds counted so far.
+  int count(ObjectiveView view) => view.progress.streaks[id] ?? 0;
+
+  @override
+  bool holds(ObjectiveView view) => count(view) >= rounds;
+}
+
 /// [side] has lost at most [max] units of [units] or buildings of [buildings] together.
 final class LostAtMost implements Condition {
   const LostAtMost(this.max, {this.units = const {}, this.buildings = const {}, this.side});
