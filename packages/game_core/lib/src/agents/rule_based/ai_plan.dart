@@ -1066,8 +1066,12 @@ class AiPlan {
     for (final b in state.buildings) {
       if (b.type == BuildingType.dam) (dams ??= <int>{}).add(tileKey(b.position));
     }
-    return LandField._search(state.map, dams, goal, radius);
+    return landDistancesOn(state.map, dams, goal, radius);
   }
+
+  /// [landDistances] on [map] with [dams] (their tile keys).
+  static LandField landDistancesOn(TileMap map, Set<int>? dams, Position goal, int radius) =>
+      LandField._search(map, dams, goal, radius);
 }
 
 /// An answer of [AiPlan.landReachable] with what it was asked and made from.

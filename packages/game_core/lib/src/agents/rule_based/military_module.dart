@@ -24,6 +24,7 @@ import 'fleet_module.dart';
 import 'cell_index.dart';
 import 'event_response.dart';
 import 'front_builder.dart';
+import 'land_parts.dart';
 import 'map_scan.dart';
 import 'tactics.dart';
 import 'unit_places.dart';
@@ -1342,8 +1343,8 @@ class MilitaryModule {
   /// Public so that a test can ask.
   Position? landStep(Unit unit, Position goal, Position? plain) {
     final field = _landField(goal, unit.position);
-    final here = field[AiPlan.tileKey(unit.position)];
-    if (here == null) return null;
+    final here = field?[AiPlan.tileKey(unit.position)];
+    if (field == null || here == null) return null;
     final back = AiExperiment.on('noStepBack') &&
         !AiExperiment.stepBack.contains(s.playerId) &&
         plain != null &&
@@ -1366,11 +1367,12 @@ class MilitaryModule {
   }
 
   /// Land distances to a goal, per round (the map and the goal the same).
-  static final Map<int, LandField> _fields = {};
+  static final Map<int, _Field> _fields = {};
   static int _fieldsTurn = -1;
   static Object? _fieldsMap;
 
-  LandField _landField(Position goal, Position from) {
+  /// The distances to [goal] for a unit at [from]; null when no way by land leads from there, and the unit is in none.
+  LandField? _landField(Position goal, Position from) {
     if (_fieldsTurn != s.state.turn || !identical(_fieldsMap, s.state.map)) {
       _fields.clear();
       _fieldsTurn = s.state.turn;
@@ -1378,7 +1380,14 @@ class MilitaryModule {
     }
     final key = AiPlan.tileKey(goal);
     final known = _fields[key];
-    if (known != null && known.containsKey(AiPlan.tileKey(from))) return known;
+    if (known != null) {
+      // Not worked out yet: whoever asked so far had no way, and one more without is not in it either.
+      var field = known.field;
+      if (field == null && !(identical(known.dams, _searchDams) && _parts.cutOff(known.map, known.dams, from, goal))) {
+        field = known.field = _workOut(known);
+      }
+      if (field != null && field.containsKey(AiPlan.tileKey(from))) return field;
+    }
     final reach = goal.manhattanDistance(from) + 40;
     final radius = reach < 60 ? 60 : reach;
     // The same search again (many units go to the same goal; a unit that
@@ -1389,12 +1398,30 @@ class MilitaryModule {
     final state = s.state;
     if (!_searchesStillRight(state)) {
       _searched.clear();
+      _parts.clear();
       _searchMap = state.map;
       _searchBuildings = state.buildings;
       _searchDams = _damsOf(state.buildings);
     }
-    return _fields[key] = _searched[key * 1048576 + radius] ??= AiPlan.landDistances(state, goal, radius);
+    final search = key * 1048576 + radius;
+    var field = _searched[search];
+    // No way at all: the search is left until a unit asks that may be in it.
+    if (field == null && _parts.cutOff(state.map, _searchDams, from, goal)) {
+      _fields[key] = _Field(state.map, _searchDams, goal, radius, search);
+      return null;
+    }
+    field ??= _searched[search] = AiPlan.landDistancesOn(state.map, _searchDams, goal, radius);
+    _fields[key] = _Field(state.map, _searchDams, goal, radius, search)..field = field;
+    return field;
   }
+
+  /// The search [waiting] was left for; kept with the others when the land and the dams are still its own.
+  LandField _workOut(_Field waiting) {
+    LandField search() => AiPlan.landDistancesOn(waiting.map, waiting.dams, waiting.goal, waiting.radius);
+    return identical(waiting.dams, _searchDams) ? _searched[waiting.search] ??= search() : search();
+  }
+
+  static final LandParts _parts = LandParts();
 
   /// The finished land searches, by goal and radius.
   static final Map<int, LandField> _searched = {};
@@ -1420,13 +1447,23 @@ class MilitaryModule {
     if (!identical(_searchBuildings, state.buildings)) {
       final dams = _damsOf(state.buildings);
       if (dams.length != _searchDams.length || !dams.containsAll(_searchDams)) return false;
-      _searchDams = dams;
     }
     if (!TileMap.sameLand(old, state.map)) return false;
     _searchMap = state.map;
     _searchBuildings = state.buildings;
     return true;
   }
+}
+
+/// The land distances to [goal] within [radius] (see [MilitaryModule._landField]), worked out when first needed.
+final class _Field {
+  _Field(this.map, this.dams, this.goal, this.radius, this.search);
+  final TileMap map;
+  final Set<int> dams;
+  final Position goal;
+  /// The key of this search among the finished ones.
+  final int radius, search;
+  LandField? field;
 }
 
 /// A list of units and its grid (see [MilitaryModule._gridOf]).
