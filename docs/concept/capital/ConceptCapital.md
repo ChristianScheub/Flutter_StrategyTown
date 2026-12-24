@@ -9,7 +9,7 @@
 | **Status** | Implemented |
 | **Created** | 2026-12-24 |
 | **Last updated** | 2026-12-24 |
-| **Implementation** | 2026-12-24, one pull request after this concept |
+| **Implementation** | 2026-12-24, [PR 648](https://github.com/ChristianScheub/flutter_strategytown/pull/648) |
 | **Scope** | free game and scenarios (not campaign missions); engine, computer players, app, codex |
 | **Related** | [PR 627 (storage limit, concept)](https://github.com/ChristianScheub/flutter_strategytown/pull/627), [PR 640 (Victory tab)](https://github.com/ChristianScheub/flutter_strategytown/pull/640) |
 
