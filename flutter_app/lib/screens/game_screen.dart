@@ -53,6 +53,9 @@ import '../services/auto_harvest/auto_harvest_messages.dart';
 import '../services/auto_harvest/auto_harvest_provider.dart';
 import '../services/auto_upgrade/auto_upgrade_provider.dart';
 import '../ui3d/hud/autopilot_hub.dart';
+import '../services/autopilot/settler_provider.dart';
+import '../services/autopilot/settler_runner.dart';
+import '../widgets/settler_chip.dart';
 import '../services/autopilot/hub_provider.dart';
 import '../services/autopilot/autopilot_areas.dart';
 import '../services/autopilot/research_provider.dart';
@@ -472,6 +475,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       showAutoHarvestNotices(context, notices);
     };
     ref.read(rotationAutopilotProvider).onNotices = (notices) {
+      if (!mounted) return;
+      if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+      showAutoHarvestNotices(context, notices);
+    };
+    ref.read(settlerAutopilotProvider).onNotices = (notices) {
       if (!mounted) return;
       if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
       showAutoHarvestNotices(context, notices);
@@ -1277,6 +1285,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 if (b != null) controller.dispatch(SetAutoRepair(gameState.currentPlayerId, b.id, on));
               },
               preview: _ghost,
+              buildNote: _settlerNote(gameState, selection.selectedUnit),
+              foundNote: _settlerFoundNote(selection.selectedUnit),
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
@@ -1500,6 +1510,39 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The encyclopedia on its start pages.
   void _howToPlay() => CodexWindow.open(_dialogContext, state: ref.read(gameStateProvider));
 
+  /// Where the settler autopilot takes the current player's settlers, for the map.
+  List<SettlerSite> _settlerSites(GameState state) {
+    final settlers = ref.watch(settlerAutopilotProvider);
+    return [
+      for (final u in state.units)
+        if (u.ownerID == state.currentPlayerId && u.type == UnitType.settler)
+          if (settlers.goalOf(u) case final goal?)
+            SettlerSite(
+                goal,
+                switch (SettlerRunner.numberOf(state, u)) {
+                  final n? => context.t('settlerAutopilot:mapSiteNumbered', args: {'number': n}),
+                  null => context.t('settlerAutopilot:mapSite'),
+                }),
+    ];
+  }
+
+  /// "Next turn" on "Found city" for a settler the autopilot has brought to its site.
+  String? _settlerFoundNote(Unit? unit) {
+    if (unit == null || unit.type != UnitType.settler) return null;
+    final settlers = ref.watch(settlerAutopilotProvider);
+    return settlers.isLookingAfter(unit) && settlers.goalOf(unit) == unit.position
+        ? context.t('settlerAutopilot:nextTurnFound')
+        : null;
+  }
+
+  /// Instead of "use Send to…" on a settler the autopilot walks: that would take it away from it.
+  String? _settlerNote(GameState state, Unit? unit) {
+    if (unit == null || unit.type != UnitType.settler) return null;
+    final settlers = ref.watch(settlerAutopilotProvider);
+    if (!settlers.isLookingAfter(unit) || unit.ownerID != state.currentPlayerId) return null;
+    return context.t(settlers.goalOf(unit) == unit.position ? 'settlerAutopilot:panelNoteArrived' : 'settlerAutopilot:panelNote');
+  }
+
   /// What the map shows and where its taps go.
   MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
@@ -1529,7 +1572,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         else if (_marchDraftRoute(gameState) case final route?)
           route
         else if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
-          if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) case final route?) route,
+          if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) ??
+              ref.read(settlerAutopilotProvider).routeOf(gameState, unit)
+              case final route?)
+            route,
       ],
       selectedUnitId: selection.selectedUnitId,
       selectedBuildingId: selection.selectedBuildingId,
@@ -1539,6 +1585,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       validMovePositions: moves,
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
       exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
+      settlerSites: _settlerSites(gameState),
       eventMarks: EventMarks.of(gameState, gameState.currentPlayerId),
       territoryOn: ref.watch(territoryLayerProvider),
       onTerritory: () => ref.read(territoryLayerProvider.notifier).update((on) => !on),
@@ -2009,9 +2056,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final travel = TravelButton.offeredFor(gameState, unit);
     final harvest = AutoHarvestToggle.offeredFor(gameState, unit);
     final explore = AutoExploreButton.offeredFor(gameState, unit);
-    final site = FoundingGoButton.offeredFor(gameState, _known(gameState), unit);
-    if (!travel && !harvest && !explore && !site) return null;
+    // (no "go to the nearest site" while the autopilot does just that: it would take the settler from it)
+    final site = FoundingGoButton.offeredFor(gameState, _known(gameState), unit) &&
+        !ref.watch(settlerAutopilotProvider).isLookingAfter(unit);
+    final settle = SettlerChip.offeredFor(gameState, ref.watch(settlerAutopilotProvider), unit);
+    if (!travel && !harvest && !explore && !site && !settle) return null;
     return Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (settle) SettlerStatusLine(key: ValueKey('settler-status-${unit.id}'), gameState: gameState, unit: unit),
+      if (settle) SettlerChip(key: ValueKey('settler-chip-${unit.id}'), gameState: gameState, unit: unit),
       if (site)
         FoundingGoButton(
             key: ValueKey('founding-go-${unit.id}'), gameState: gameState, known: _known(gameState), unit: unit),

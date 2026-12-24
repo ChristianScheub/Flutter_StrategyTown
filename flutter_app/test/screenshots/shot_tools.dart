@@ -78,10 +78,10 @@ Future<void> settle(WidgetTester tester, {int frames = 20, int realMs = 60}) asy
 }
 
 /// Writes the picture of the current screen to `$outDir/[name].png`.
-Future<void> shoot(WidgetTester tester, String name) async {
+Future<void> shoot(WidgetTester tester, String name, {double ratio = 1}) async {
   final boundary = shotKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   final bytes = await tester.runAsync(() async {
-    final image = await boundary.toImage(pixelRatio: 1);
+    final image = await boundary.toImage(pixelRatio: ratio);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     return data!.buffer.asUint8List();
