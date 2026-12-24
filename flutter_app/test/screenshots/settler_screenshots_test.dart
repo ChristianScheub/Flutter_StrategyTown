@@ -142,7 +142,10 @@ void main() {
           for (final (dx, dy) in const [(3, 0), (-3, 0), (0, 3), (0, -3)])
             UnitFactory.createUnit(UnitType.knight, Position(x: at.x + dx, y: at.y + dy), ownerID: 'ai_player_2'),
         ];
-        return s.copyWith(units: [...s.units, ...foes]).withEveryoneAtWar();
+        // (a played game has explicit relations: the war is set for this pair)
+        return s.copyWith(
+            units: [...s.units, ...foes],
+            diplomacy: s.diplomacy.withRelation(me, 'ai_player_2', const Relation(DiplomaticStatus.war)));
       });
       c.read(settlerAutopilotProvider).setEnabled(true);
       await select(tester, c, '10-waits-enemy');
