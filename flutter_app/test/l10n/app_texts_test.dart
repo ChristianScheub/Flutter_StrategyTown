@@ -12,7 +12,6 @@ import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/repair_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/research_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/training_settings.dart';
-import 'package:flutter_city_frontend/services/first_steps/first_steps.dart';
 import 'package:flutter_city_frontend/ui_scene/map_style.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/ui3d/hud/keys_window.dart';
@@ -83,7 +82,6 @@ void main() {
       for (final p in ResearchPreference.values) 'researchPreference:${p.name}.title',
       for (final s in RepairScope.values) ...['repairScope:${s.name}.title', 'repairScope:${s.name}.help', 'repairScope:${s.name}.inSentence'],
       for (final w in TrainWhen.values) 'trainWhen:${w.name}.title',
-      for (final f in FirstStep.values) ...['firstSteps:${f.name}.title', 'firstSteps:${f.name}.hint'],
       for (final s in MapStyle.values) 'mapStyle:${s.name}',
     };
     expect(keys.difference(english.keys.toSet()), isEmpty);

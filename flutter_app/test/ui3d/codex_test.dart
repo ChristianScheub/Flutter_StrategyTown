@@ -181,7 +181,7 @@ void main() {
     for (final id in startPages) {
       for (final size in [_phone, _desk]) {
         await pumpAt(tester, size,
-            CodexWindow(key: ValueKey('$id $size'), initial: CodexRef(CodexTab.start, id), onFirstSteps: () {}));
+            CodexWindow(key: ValueKey('$id $size'), initial: CodexRef(CodexTab.start, id)));
         // A missing text shows as its key.
         expect(find.textContaining('codexStart:'), findsNothing, reason: id);
         expect(find.textContaining('{{'), findsNothing, reason: id);
@@ -199,17 +199,6 @@ void main() {
     await open(tester, _phone, target: first);
     await tapKey(tester, 'codex-step-farmer');
     expect(page(CodexRef.unit(UnitType.farmer)), findsOneWidget);
-  });
-
-  testWidgets('the first steps are offered inside a game only', (tester) async {
-    var opened = 0;
-    await pumpAt(tester, _phone,
-        CodexWindow(initial: const CodexRef(CodexTab.start, 'welcome'), onFirstSteps: () => opened++));
-    await tapKey(tester, 'howToFirstSteps');
-    expect(opened, 1);
-    await pumpAt(tester, _phone,
-        const CodexWindow(key: ValueKey('none'), initial: CodexRef(CodexTab.start, 'welcome')));
-    expect(find.byKey(const ValueKey('howToFirstSteps')), findsNothing);
   });
 
   testWidgets('the window speaks the language of the device', (tester) async {
