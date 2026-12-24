@@ -468,7 +468,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
                           TextSpan(
                             children: [
                               TextSpan(
-                                text: context.t('techTree:noLibraryBold'),
+                                text: context.t(ResearchTree.lacksBoth(_state, _me) ? 'techTree:noLibraryUniversityBold' : 'techTree:noLibraryBold'),
                                 style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
                               TextSpan(text: context.t('techTree:noLibraryRest')),
@@ -994,7 +994,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
   String _blockText(ResearchBlock block, Technology t) => switch (block) {
     ResearchBlock.none => '',
     ResearchBlock.mission => context.t('researchPhone:notInMission'),
-    ResearchBlock.noLibrary => context.t('researchPhone:needLibrary'),
+    ResearchBlock.noLibrary => context.t(ResearchTree.lacksBoth(_state, _me) ? 'researchPhone:needLibraryUniversity' : 'researchPhone:needLibrary'),
     ResearchBlock.noUniversity => context.t('researchPhone:needUniversity'),
     ResearchBlock.busy => context.t('researchPhone:freeIn', args: {'count': ResearchTree.nextFreeIn(_state, _me) ?? 1}),
     ResearchBlock.resources => _shortText(t),
@@ -1766,7 +1766,8 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
       why = switch (block) {
         ResearchBlock.none => null,
         ResearchBlock.mission => context.t('researchPhone:notInMission'),
-        ResearchBlock.noLibrary => context.t('techTree:blockerLibrary'),
+        ResearchBlock.noLibrary =>
+          context.t(ResearchTree.lacksBoth(_state, _me) ? 'techTree:blockerLibraryUniversity' : 'techTree:blockerLibrary'),
         ResearchBlock.noUniversity => context.t('techTree:blockerUniversity'),
         ResearchBlock.busy => context.t('techTree:blockerUniversitiesBusy'),
         ResearchBlock.resources => _shortText(t),

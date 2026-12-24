@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_city_frontend/services/autopilot/research_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/research_settings.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_view.dart';
@@ -270,6 +271,59 @@ void main() {
     expect(find.text('Build a library first.'), findsOneWidget);
     final start = find.byKey(const ValueKey('techStart'));
     expect(tester.widget<FilledButton>(start).onPressed, isNull);
+  });
+
+  testWidgets('the banner and the blocker name what is missing: library and university, or the library alone', (tester) async {
+    GameState without(Set<BuildingType> gone) {
+      final s = third();
+      return s.copyWith(buildings: [for (final b in s.buildings) if (!(b.ownerID == 'h' && gone.contains(b.type))) b]);
+    }
+
+    String banner() => tester
+        .widget<Text>(find.descendant(of: find.byKey(const ValueKey('noLibraryBanner')), matching: find.textContaining('architect')))
+        .textSpan!
+        .toPlainText();
+    for (final size in [portrait, landscape, desktop]) {
+      for (final (gone, names, blocker) in [
+        ({BuildingType.library, BuildingType.university}, 'Build a Library and a University', 'Build a library and a university first.'),
+        ({BuildingType.library}, 'Build a Library', 'Build a library first.'),
+      ]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        final s = without(gone);
+        await open(tester, s, size: size);
+        expect(banner(), '$names with an architect to start research', reason: '$size $gone');
+        final tech = TechTree.standard.technologies.firstWhere((t) => t.era == 3 && TechTree3D.statusOf(s, 'h', t) == TechStatus.available);
+        // Again, with the details of that technology open.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await open(tester, s, size: size, focus: tech.id);
+        expect(find.text(blocker), findsOneWidget, reason: '$size $gone');
+      }
+    }
+  });
+
+  testWidgets('the longer banner is whole on a small phone with large text, and the controls stay in reach', (tester) async {
+    final s = third();
+    final bare = s.copyWith(
+        buildings: [for (final b in s.buildings) if (!(b.ownerID == 'h' && (b.type == BuildingType.library || b.type == BuildingType.university))) b]);
+    for (final (size, scale) in [(const Size(360, 640), 1.3), (const Size(844, 390), 1.0)]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(tester, bare, size: size, scale: scale);
+      expect(tester.takeException(), isNull);
+      final text = find.descendant(
+          of: find.descendant(of: find.byKey(const ValueKey('noLibraryBanner')), matching: find.textContaining('architect')),
+          matching: find.byType(RichText));
+      final paragraph = tester.renderObject<RenderParagraph>(text);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      // A low window scrolls what does not fit beside the tree.
+      for (final k in ['noLibraryBanner', 'searchButton', 'techAutoSwitch']) {
+        await tester.ensureVisible(find.byKey(ValueKey(k)));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(find.byKey(ValueKey(k))).bottom, lessThanOrEqualTo(size.height), reason: '$size $k');
+      }
+      await tester.ensureVisible(find.text('Set a goal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Set a goal').hitTestable(), findsOneWidget, reason: '$size');
+    }
   });
 
   testWidgets('a technology a rival knows says what catching up saves, and who knows it', (tester) async {

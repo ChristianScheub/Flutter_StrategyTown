@@ -118,6 +118,9 @@ abstract final class ResearchTree {
       if (b.ownerID == me && b.type == BuildingType.university) b,
   ];
 
+  /// Research needs a library and a university: whether [me] has neither, so a text about what is missing names both.
+  static bool lacksBoth(GameState state, String me) => !ResearchRules.hasLibrary(state, me) && universities(state, me).isEmpty;
+
   /// The rounds until the next university is free (null: one is free, or there
   /// is none).
   static int? nextFreeIn(GameState state, String me) {
