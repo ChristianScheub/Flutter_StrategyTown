@@ -796,16 +796,17 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
   /// The branches of a large era that are open before the player touched them:
   /// that of the marked, the next or the recommended technology, else the first.
   /// What is open when an era is shown for the first time: every branch with something that can be researched now or
-  /// runs, and the branch of the marked technology and of the next step. Where there is none of these (a locked era),
-  /// the first branch.
+  /// runs, and the branches of the era's key (the goal the footer names), of the marked technology and of the next step.
+  /// Where there is none of these, the first branch.
   Set<TechBranch> _defaultOpen(List<Technology> techs) {
     final left = [
       for (final t in techs)
         if (!_research.completed.contains(t.id)) t,
     ];
+    final key = TechTree.eraKeys[_era];
     final due = {
       for (final t in left)
-        if (t.id == m.marked || t.id == _next || _isDue(t)) t.branch,
+        if (t.id == key || t.id == m.marked || t.id == _next || _isDue(t)) t.branch,
     };
     if (due.isNotEmpty) return due;
     final branches = {for (final t in left) t.branch};

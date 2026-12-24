@@ -161,8 +161,6 @@ void main() {
     testWidgets('chips walk through what a technology needs and opens, and back', (tester) async {
       final s = third();
       await open(tester, s);
-      // Nothing of its branch can be researched yet, so it starts closed.
-      await tapKey(tester, 'branchHead-${tech('engineering').branch.name}');
       await tapCard(tester, 'engineering');
       final need = tech('engineering').requires.first;
       await tapKey(tester, 'need-$need');
@@ -238,12 +236,25 @@ void main() {
       }
     });
 
-    testWidgets('a locked era opens its first branch; a search hit opens its own and keeps the others', (tester) async {
+    testWidgets("the branch of the era's key starts open, also while the key cannot be researched", (tester) async {
+      final s = third();
+      await open(tester, s);
+      final key = tech(TechTree.eraKeys[3]!);
+      expect(TechTree3D.statusOf(s, 'h', key), TechStatus.locked);
+      expect(
+        ResearchTree.techsOf(3).where((t) => t.branch == key.branch && TechTree3D.statusOf(s, 'h', t) == TechStatus.available),
+        isEmpty,
+        reason: 'nothing else opens the branch',
+      );
+      expect(find.byKey(ValueKey('tech-${key.id}')), findsOneWidget);
+    });
+
+    testWidgets('a locked era opens the branch of its key; a search hit opens its own and keeps the others', (tester) async {
       await open(tester, third());
       await tapKey(tester, 'eraPicker');
       await tapKey(tester, 'eraTab-V');
       final ofFive = ResearchTree.techsOf(5);
-      final first = TechBranch.values.firstWhere((b) => ofFive.any((t) => t.branch == b));
+      final first = tech(TechTree.eraKeys[5]!).branch;
       final other = ofFive.firstWhere((t) => t.branch != first);
       for (final t in ofFive) {
         expect(find.byKey(ValueKey('tech-${t.id}')), t.branch == first ? findsOneWidget : findsNothing, reason: t.id);
@@ -507,7 +518,6 @@ void main() {
 
     testWidgets('a sheet opened from a chip starts at its top', (tester) async {
       await open(tester, third(), size: const Size(844, 390));
-      await tapKey(tester, 'branchHead-${tech('engineering').branch.name}');
       await tapCard(tester, 'engineering');
       final chip = find.descendant(of: find.byKey(const ValueKey('techSheet')), matching: find.byWidgetPredicate((w) => w.key.toString().contains('need-')));
       await tap(tester, chip.last);
