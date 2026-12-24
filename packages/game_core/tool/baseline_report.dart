@@ -6,7 +6,7 @@ import 'baseline_plan.dart';
 
 /// Sums up the games of a baseline run.
 ///
-///   dart run tool/baseline_report.dart <dir given to baseline.dart as --out>
+///   `dart run tool/baseline_report.dart <dir given to baseline.dart as --out>`
 void main(List<String> args) {
   if (args.length != 1) {
     stderr.writeln('usage: baseline_report.dart <dir>');

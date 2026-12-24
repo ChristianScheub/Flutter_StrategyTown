@@ -9,20 +9,14 @@ import 'building_abilities.dart';
 /// and heal. Aircraft must end a round within their fuel range of one.
 class Airfield extends Building implements UnitTrainer {
   Airfield({
-    required String id,
-    required Position position,
-    int level = 1,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.level,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.airfield,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory Airfield.create(Position position, {required String ownerID}) =>

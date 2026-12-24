@@ -7,9 +7,11 @@ import 'baseline_plan.dart';
 /// own, several at a time. A game whose result file exists is not played again,
 /// so a stopped run goes on where it was. See MEASURING.md.
 ///
+/// ```
 ///   dart run tool/baseline.dart --binary <tournament executable> --out <dir>
 ///       [--workers 6] [--from 0] [--to 100] [--turns 2000] [--limit N]
 ///       [--timeout-minutes 180]
+/// ```
 Future<void> main(List<String> args) async {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');

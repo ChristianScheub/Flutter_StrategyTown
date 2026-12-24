@@ -500,7 +500,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       widget.frame?.addListener(_onFrame);
     }
     if (oldWidget.map.seed != widget.map.seed || oldWidget.map.mapId != widget.map.mapId) {
-      // Another world: nothing of the oldWidget one may stand in for it.
+      // Another world: nothing of the old one may stand in for it.
       _terrain.clear();
       _coarse.clear();
       _farMap = null;

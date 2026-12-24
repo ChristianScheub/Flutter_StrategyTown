@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -55,12 +54,12 @@ void main() {
       final dead = unit(UnitType.soldierTroop, pos(1, 0), 'p2');
       final s = ScoreService.handleUnitKill(world(units: [dead]), dead, 'p1');
       expect(s.playerManager.getPlayer('p1')!.kills, 1);
-      expect(s.playerManager.getPlayer('p1')!.glory, ScoreService.UNIT_KILL_POINTS);
+      expect(s.playerManager.getPlayer('p1')!.glory, ScoreService.unitKillPoints);
       expect(s.playerManager.getPlayer('p2')!.losses, 1);
       expect(s.playerManager.getPlayer('p2')!.glory, 0, reason: 'a loss costs points through the snapshot only');
       final back = Player.fromJson(jsonDecode(jsonEncode(s.playerManager.getPlayer('p1')!.toJson())));
       expect(back.kills, 1);
-      expect(back.glory, ScoreService.UNIT_KILL_POINTS);
+      expect(back.glory, ScoreService.unitKillPoints);
     });
 
     test('points of the old event score in a save do not count', () {

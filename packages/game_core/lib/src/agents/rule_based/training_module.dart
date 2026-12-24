@@ -89,16 +89,22 @@ class TrainingModule {
     var trained = 0;
     if (plan.profile.arsenal.wantsDetectors && CovertModule.recent(mem, v.turn) &&
         v.unitCount(UnitType.mobileRadar) == 0 && ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileRadar) &&
-        _train(UnitType.mobileRadar)) trained++;
+        _train(UnitType.mobileRadar)) {
+      trained++;
+    }
     if (plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
         v.enemyAirSeen && v.unitCount(UnitType.samLauncher) == 0 &&
         ResearchRules.canTrain(s.state, s.playerId, UnitType.samLauncher) &&
-        _train(UnitType.samLauncher, exact: true)) trained++;
+        _train(UnitType.samLauncher, exact: true)) {
+      trained++;
+    }
     if (plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
         v.roleCount(CombatRole.fighter) == 0 &&
         v.unitCount(UnitType.mobileFlak) == 0 && v.enemyDronesSeen &&
         ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileFlak) &&
-        _train(UnitType.mobileFlak, exact: true)) trained++;
+        _train(UnitType.mobileFlak, exact: true)) {
+      trained++;
+    }
     for (final type in _wishlist(v)) {
       if (trained >= _perTurn) break;
       if (_train(type)) trained++;

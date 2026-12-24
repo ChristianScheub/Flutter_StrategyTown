@@ -14,7 +14,7 @@ import 'game_mix.dart';
 /// Judges a trained network: it plays every kind of opponent, and the network
 /// built into the game plays the very same games. Prints a table in German.
 ///
-///   dart run tool/training/check.dart --net <dir or weights file>
+///   `dart run tool/training/check.dart --net <dir or weights file>`
 ///       [--games 20] [--rounds 600] [--workers 7]
 Future<void> main(List<String> args) async {
   String opt(String name, String fallback) {

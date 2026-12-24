@@ -2,9 +2,7 @@ import 'dart:math';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
-import 'package:game_core/src/models/combat/combat_system.dart';
 import 'package:game_core/src/models/units/capabilities/combat_capability.dart';
-import 'package:game_core/src/rules/tower_balance.dart';
 import 'package:test/test.dart';
 
 DefensiveTower tower(int level, {Position? at}) {

@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 /// The crossing rules of the borders (concept ConceptBorder.md 6.2, D-23): the land of a player at peace or in a pact is closed

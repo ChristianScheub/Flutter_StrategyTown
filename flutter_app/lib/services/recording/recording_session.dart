@@ -1,7 +1,6 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show compute, kIsWeb;
+import 'package:flutter/foundation.dart' show compute, debugPrint, kIsWeb;
 import 'package:game_core/game_core.dart';
 
 import 'recording_codec.dart';

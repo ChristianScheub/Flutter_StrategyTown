@@ -48,13 +48,11 @@ String _pct(double v) => '${(v * 100).round()} %';
 /// The lines of check (a) of one pass.
 List<String> renderRelations(PassChecks c) => [
       for (final r in c.relations)
-        '- ${!r.gated ? r.kind.padRight(4) : r.holds ? 'ok  ' : 'FAIL'} ${r.counter.name} x${r.factor} against ${r.target.name}: ' +
-            (r.pairs.isEmpty
+        '- ${!r.gated ? r.kind.padRight(4) : r.holds ? 'ok  ' : 'FAIL'} ${r.counter.name} x${r.factor} against ${r.target.name}: ${r.pairs.isEmpty
                 ? 'no pair of unit types that exist'
-                : '${r.best.length} target types, the best counter wins with at least ${_pct(forceToWin)} left against ${r.holding}, keeps ${_pct(r.meanForce)} on average' +
-                    (r.worst == null || r.worst!.holds
+                : '${r.best.length} target types, the best counter wins with at least ${_pct(forceToWin)} left against ${r.holding}, keeps ${_pct(r.meanForce)} on average${r.worst == null || r.worst!.holds
                         ? ''
-                        : ', least ${_pct(r.worst!.outcome.forceA)} (${r.worst!.counter.type.name} against ${r.worst!.target.type.name})')),
+                        : ', least ${_pct(r.worst!.outcome.forceA)} (${r.worst!.counter.type.name} against ${r.worst!.target.type.name})'}'}',
     ];
 
 /// The lines of check (b) of one pass: the types that beat more than a third of the others are listed, and the failures.

@@ -8,8 +8,10 @@ import 'package:vm_service/vm_service_io.dart';
 /// function by function (self time and with everything below it), and who
 /// calls a hot function.
 ///
+/// ```
 ///   dart run tool/bench/cpuprof.dart <scenario> [--top 40] [--filter text]
 ///       [--callers name] [--inclusive] [--blame] [--period 500]
+/// ```
 ///
 /// `--blame` charges every sample to the nearest function of the game's own
 /// code on its stack: what that function costs including the maps, sets and

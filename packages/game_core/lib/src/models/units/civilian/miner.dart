@@ -14,33 +14,28 @@ import '../capabilities/combat_capability.dart';
 /// Bergarbeiter - eine spezialisierte Zivileinheit, die Minen bauen und
 /// Stein und Eisen sammeln kann
 class Miner extends CivilianUnit implements BuilderUnit, HarvesterUnit {
+  @override
+  // ignore: overridden_fields
   final BuildingCapability? buildingCapability;
+  @override
+  // ignore: overridden_fields
   final HarvestingCapability? harvestingCapability;
 
   const Miner({
-    required String id,
-    required Position position,
-    int actionsLeft = 2,
-    bool isSelected = false,
-    int maxHealth = 50,
-    int? currentHealth,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 2,
+    super.isSelected,
+    super.maxHealth,
+    super.currentHealth,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
     this.buildingCapability,
     this.harvestingCapability,
   }) : super(
-          id: id,
           type: UnitType.miner,
-          position: position,
           maxActions: 2,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
           buildingCapability: buildingCapability,
           harvestingCapability: harvestingCapability,
         );

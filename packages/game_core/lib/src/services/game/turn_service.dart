@@ -13,14 +13,13 @@ import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/round_stats.dart';
 import 'package:game_core/src/services/stats_service.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
-import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/services/game/selection.dart';
 
 /// Ends a round: AI players act, towers fire, then the round advances
 /// (resources are collected once for everyone and all units get their action
 /// points back).
 class TurnService extends BaseGameService {
-  TurnService(GameStateNotifier notifier) : super(notifier);
+  TurnService(super.notifier);
 
   final TurnOrchestrator _orchestrator = TurnOrchestrator();
 

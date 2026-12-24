@@ -757,11 +757,17 @@ Units: $unitCount, Buildings: $buildingCount
         if (units.isNotEmpty) {
           final unit = units.first;
           if (unit.ownerID == gameState.currentPlayerId) {
-            if (unit.isCombatUnit) buffer.write("S"); // Eigener Soldat
-            else buffer.write("U"); // Eigene zivile Einheit
+            if (unit.isCombatUnit) {
+              buffer.write("S"); // Eigener Soldat
+            } else {
+              buffer.write("U"); // Eigene zivile Einheit
+            }
           } else {
-            if (unit.isCombatUnit) buffer.write("E"); // Feindlicher Soldat
-            else buffer.write("e"); // Feindliche zivile Einheit
+            if (unit.isCombatUnit) {
+              buffer.write("E"); // Feindlicher Soldat
+            } else {
+              buffer.write("e"); // Feindliche zivile Einheit
+            }
           }
         } else if (building != null) {
           if (building.ownerID == gameState.currentPlayerId) {
