@@ -41,7 +41,9 @@ class MoneyOrder extends StatelessWidget {
       _header(context),
       for (final a in settings.order) ...[
         _row(context, a),
-        if (settings.saving.contains(a) && !settings.areasPaused) _line(context, a),
+        // Worked out from the player's own store and research, so not while another player is moving.
+        if (settings.saving.contains(a) && !settings.areasPaused && state.isHumanPlayer(state.currentPlayerId))
+          _line(context, a),
       ],
     ]);
   }
@@ -123,18 +125,24 @@ class MoneyOrder extends StatelessWidget {
     if (target == null) return context.t('savings:nothing');
     // What is left after the saving areas above took theirs.
     final free = Savings.without(state.getPlayerResources(me), savings.heldFrom(a, state, me));
-    if (free.hasEnoughMultiple(target.cost)) {
+    final need = savings.needOf(a, state, me);
+    if (free.hasEnoughMultiple(need)) {
       return '${context.t('savings:readyFor', args: {'name': target.name})}\n${context.t('savings:ready')}';
     }
     final parts = [
-      for (final e in target.cost.entries)
+      for (final e in need.entries)
         context.t('savings:progress', args: {
           'resource': e.key.nameIn(context),
           'have': free.getAmount(e.key) < e.value ? free.getAmount(e.key) : e.value,
           'need': e.value,
         }),
     ];
-    return '${context.t('savings:heldFor', args: {'name': target.name})}\n${parts.join(' · ')}';
+    return [
+      context.t('savings:heldFor', args: {'name': target.name}),
+      parts.join(' · '),
+      // Why the amounts are more than the price.
+      if (target.reserve > 0) context.t('savings:withReserve', args: {'percent': target.reserve}),
+    ].join('\n');
   }
 
   Widget _line(BuildContext context, AutopilotArea a) {

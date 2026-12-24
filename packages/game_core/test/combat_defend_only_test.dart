@@ -12,11 +12,11 @@ Unit unit(UnitType t, int x, int y, String owner, String id) =>
 
 Building built(BuildingType t, int x, int y, String owner) => Building.create(t, pos(x, y), ownerID: owner);
 
-GameState world({List<Unit> units = const [], List<Building> buildings = const []}) {
+GameState world({List<Unit> units = const [], List<Building> buildings = const [], Set<(int, int)> sea = const {}}) {
   var map = TileMap(seed: 1);
   for (var x = -12; x <= 30; x++) {
     for (var y = -10; y <= 10; y++) {
-      map = map.withTile(Tile(position: pos(x, y), type: TileType.grass));
+      map = map.withTile(Tile(position: pos(x, y), type: sea.contains((x, y)) ? TileType.water : TileType.grass));
     }
   }
   var s = GameState.empty().copyWith(
@@ -48,6 +48,23 @@ GameState world({List<Unit> units = const [], List<Building> buildings = const [
   }, const {}, defendOnly: defendOnly);
   RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session);
   return (state: live, orders: orders);
+}
+
+/// Several of my turns in a row, the enemy standing still.
+({GameState state, List<GameCommand> orders}) playRounds(GameState start, int rounds, {bool defendOnly = true}) {
+  var state = start;
+  final orders = <GameCommand>[];
+  for (var i = 0; i < rounds; i++) {
+    final turn = play(state, defendOnly: defendOnly);
+    orders.addAll(turn.orders);
+    state = turn.state.copyWith(
+      turn: turn.state.turn + 1,
+      units: [
+        for (final u in turn.state.units) u.ownerID == me ? u.copyWith(actionsLeft: u.maxActions) : u,
+      ],
+    );
+  }
+  return (state: state, orders: orders);
 }
 
 int reachedEast(List<GameCommand> orders) => [
@@ -129,6 +146,71 @@ void main() {
       ]);
       expect(Territory.of(start).claimedBy(me, pos(6, 0)), isFalse, reason: 'it is abroad');
       expect(play(start, defendOnly: true).orders.whereType<Attack>(), isNotEmpty);
+    });
+
+    for (final civilian in [UnitType.spy, UnitType.settler]) {
+      test('a ${civilian.name} far from home does not draw the army out', () {
+        final turns = playRounds(
+            world(units: [
+              for (var i = 0; i < 6; i++) unit(UnitType.tank, 2, i - 3, me, 'tank$i'),
+              for (var i = 0; i < 4; i++) unit(UnitType.tank, 24, 0, other, 'garrison$i'),
+              unit(civilian, 20, 0, me, 'civilian'),
+            ]),
+            8);
+        expect(reachedEast([for (final o in turns.orders) if (o is MoveUnit && o.unitId.startsWith('tank')) o]),
+            lessThanOrEqualTo(7));
+        expect(turns.orders.whereType<Attack>(), isEmpty);
+      });
+    }
+
+    test('units in an enemy city are not attacked, and a unit beside it leaves', () {
+      final turns = playRounds(
+          world(units: [
+            unit(UnitType.soldierTroop, 23, 0, me, 'mine'),
+            for (var i = 0; i < 4; i++) unit(UnitType.tank, 24, 0, other, 'garrison$i'),
+          ]),
+          3);
+      expect(turns.orders.whereType<Attack>(), isEmpty);
+      expect(turns.state.units.singleWhere((u) => u.id == 'mine').position.x, lessThan(21));
+    });
+
+    test('a unit abroad beside an enemy goes home instead of fighting there', () {
+      final turn = play(
+          world(units: [unit(UnitType.soldierTroop, 16, 0, me, 'mine'), unit(UnitType.soldierTroop, 17, 0, other, 'foe')]),
+          defendOnly: true);
+      expect(turn.orders.whereType<Attack>(), isEmpty);
+      expect(turn.state.units.singleWhere((u) => u.id == 'mine').position.x, lessThan(16));
+    });
+
+    test('a threat a unit cannot hit does not keep it abroad', () {
+      final turn = play(
+          world(units: [unit(UnitType.tank, 18, 6, me, 'tank'), unit(UnitType.bomber, 3, 3, other, 'bomber')]),
+          defendOnly: true);
+      final tank = turn.state.units.singleWhere((u) => u.id == 'tank');
+      expect(tank.position.manhattanDistance(pos(0, 0)), lessThan(pos(18, 6).manhattanDistance(pos(0, 0))));
+    });
+
+    test('paratroopers come home and defend like other soldiers', () {
+      final away = play(world(units: [unit(UnitType.paratrooper, 16, 6, me, 'para')]), defendOnly: true);
+      final para = away.state.units.singleWhere((u) => u.id == 'para');
+      expect(para.position.manhattanDistance(pos(0, 0)), lessThan(pos(16, 6).manhattanDistance(pos(0, 0))));
+      final home = play(
+          world(units: [unit(UnitType.paratrooper, 4, 0, me, 'para'), unit(UnitType.soldierTroop, 6, 0, other, 'foe')]),
+          defendOnly: true);
+      expect(home.orders.whereType<Attack>(), isNotEmpty);
+    });
+
+    test('a loaded boat puts its troops ashore at home', () {
+      var start = world(
+        sea: {for (var y = -10; y <= 10; y++) for (var x = 3; x <= 9; x++) (x, y)},
+        units: [unit(UnitType.cruiser, 3, 0, me, 'boat'), unit(UnitType.soldierTroop, 2, 0, me, 'soldier')],
+      );
+      final boarded = executeCommand(start, Embark(me, 'soldier', 'boat'));
+      expect(boarded.ok, isTrue, reason: '${boarded.error}');
+      start = boarded.state;
+      final turns = playRounds(start, 3);
+      expect(turns.orders.whereType<Disembark>(), isNotEmpty);
+      expect(turns.state.isEmbarked('soldier'), isFalse);
     });
 
     test('AI defends brings a unit abroad home', () {

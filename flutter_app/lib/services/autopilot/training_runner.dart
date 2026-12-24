@@ -202,13 +202,25 @@ class TrainingRunner extends ChangeNotifier {
       for (final line in _lines[cityId]!) {
         if (line.count <= 0 || (line.untilCities != null && cities >= line.untilCities!)) continue;
         final trainer = trainerFor(state, me, cityId, line.type);
-        if (trainer == null || !ResearchRules.canTrain(state, me, line.type)) continue;
+        if (trainer == null || !ResearchRules.canTrain(state, me, line.type) || !_hasRoom(state, me, trainer, line.type)) {
+          continue;
+        }
         return SavingTarget(
             tr('savings:inCity', args: {'name': line.type.nameIn(null), 'city': CityArea.of(state).nameOf(cityId)}),
-            ResearchRules.trainingCost(state, me, trainer as UnitTrainer, line.type));
+            ResearchRules.trainingCost(state, me, trainer as UnitTrainer, line.type),
+            reserve: ruleOf(cityId).reserve);
       }
     }
     return null;
+  }
+
+  /// Whether the unit could be trained if it were paid for: the other things the engine refuses (without trying it, which
+  /// would draw an id).
+  static bool _hasRoom(GameState state, String me, Building trainer, UnitType type) {
+    final spec = UnitSpecs.of(type);
+    if (spec.nuclearBlast && !ResearchRules.hasLandmark(state, me, BuildingType.manhattanProject)) return false;
+    if (trainer is MissileSilo && !TrainingRules.hasMissileCapacity(state, me)) return false;
+    return spec.domain != UnitDomain.water || NavalRules.spawnTile(state, trainer.position, me) != null;
   }
 
   static bool _atWar(GameState state, String me) =>

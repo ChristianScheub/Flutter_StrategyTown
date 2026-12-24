@@ -67,12 +67,18 @@ class ArchitectRunner extends ChangeNotifier {
     if (!_settings.enabled) return null;
     SavingTarget target(String cityId, BuildJob job) => SavingTarget(
         tr('savings:inCity', args: {'name': job.type.nameIn(null), 'city': CityArea.of(state).nameOf(cityId)}),
-        ResearchRules.buildCost(state, me, job.type));
+        ResearchRules.buildCost(state, me, job.type),
+        reserve: _settings.reserve);
     for (final cityId in _plans.keys.toList()..sort()) {
       for (final job in _plans[cityId]!) {
-        if (job.unitId != null && GameState.unitById(state.units, job.unitId!) != null) return target(cityId, job);
+        // A line that is built, or whose architect was taken over, is only cleared on the architects' next run.
+        final u = job.unitId;
+        if (u == null || GameState.unitById(state.units, u) == null || isHandsOff(u) || !hasOrder(u)) continue;
+        if (!_stands(state, me, job)) return target(cityId, job);
       }
     }
+    // With no architect and none to be trained, nothing is going to be built.
+    if (!_settings.trainArchitect && !state.units.any((u) => u.ownerID == me && u.type == UnitType.architect)) return null;
     for (final (cityId, job) in _heads(state, me)) {
       if (!ResearchRules.canBuild(state, me, job.type)) continue;
       if (job.site == null || !ArchitectSites.allowed(state, me, job.type, job.site!)) continue;
@@ -80,6 +86,9 @@ class ArchitectRunner extends ChangeNotifier {
     }
     return null;
   }
+
+  static bool _stands(GameState state, String me, BuildJob job) =>
+      job.site != null && state.buildings.any((b) => b.ownerID == me && b.type == job.type && b.position == job.site);
 
   /// The autopilot conductor starts the turn (see the hub's money order).
   bool deferTurn = false;
@@ -290,10 +299,7 @@ class ArchitectRunner extends ChangeNotifier {
     for (final list in _plans.values) {
       final kept = <BuildJob>[];
       for (final j in list) {
-        final site = j.site;
-        final standing = site != null &&
-            state.buildings.any((b) => b.ownerID == me && b.type == j.type && b.position == site);
-        if (standing) {
+        if (_stands(state, me, j)) {
           lines.add(tr('architectRunner:built', args: {'name': j.type.nameIn(null)}));
           continue;
         }

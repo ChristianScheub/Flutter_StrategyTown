@@ -75,8 +75,11 @@ class MilitaryModule {
     // Paratroopers belong to the airlift (they wait at the airfield for the
     // plane, and after a drop fight for its target), not to the army: with it
     // they walked into the towers of the city the plane could not reach.
-    final paras = {for (final u in view.unitsOf(UnitType.paratrooper)) u.id};
-    ids.removeWhere(paras.contains);
+    // "AI defends" drops nobody: there they are soldiers like the others.
+    if (!plan.defendOnly) {
+      final paras = {for (final u in view.unitsOf(UnitType.paratrooper)) u.id};
+      ids.removeWhere(paras.contains);
+    }
     if (plan.wantsResearch && AiExperiment.on('library')) _guardLibrary(view, ids);
     if (AiExperiment.on('garrison')) _garrison(view, ids);
     if (plan.gathers && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
@@ -347,7 +350,7 @@ class MilitaryModule {
   /// raider while a city or the library is overrun. Units left over go on the
   /// campaign, or without one to the strongest group.
   void _allocateGroups(AiView view, List<String> ids) {
-    final threats = view.threatsNear(radius: 7);
+    final threats = plan.defendOnly ? view.homeThreats(7) : view.threatsNear(radius: 7);
     final byId = {for (final u in view.myUnits) u.id: u};
     final free = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final goals = <String, Position>{};
@@ -475,7 +478,7 @@ class MilitaryModule {
       _allocateGroups(view, ids);
       return;
     }
-    final threats = view.threatsNear(radius: 7);
+    final threats = plan.defendOnly ? view.homeThreats(7) : view.threatsNear(radius: 7);
     final byId = {for (final u in view.myUnits) u.id: u};
     final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final defenders = defendersAgainst(view, threats, units, weight: plan.profile.arsenal.counterWeight);
@@ -602,10 +605,11 @@ class MilitaryModule {
     if (unit == null || !unit.canAct) return;
     final v = _view();
     if (_retreatIfWeak(unit, v)) return;
-    final threats = _hittable(plan.defendOnly ? v.threatsNear(radius: 7) : v.threatsNear(), unit);
+    final threats = _hittable(plan.defendOnly ? v.homeThreats(7) : v.threatsNear(), unit);
     if (_engage(unit, threats, const [])) return;
     if (plan.defendOnly) {
-      if (_hitBack(unit, v)) return;
+      _holdGround(unit, v, threats.isEmpty ? null : goalAt ?? threats.first.position);
+      return;
     } else {
       // Improved logic: a strike costs nothing in return, so whoever is in
       // reach is hit, near my cities or not (and an enemy building taken).
@@ -639,17 +643,36 @@ class MilitaryModule {
     }
   }
 
-  /// "AI defends": a unit with no intruder to go for takes an enemy building that stands on my land, or hits back from where it
-  /// stands. It never follows an enemy away from home.
-  bool _hitBack(Unit unit, AiView v) {
+  /// "AI defends", after the intruders in reach: take an enemy building that stands on my land, else hit back from where it
+  /// stands, else walk to [goal] or home. A unit away from home leaves first and strikes only when it cannot move, so that it
+  /// does not stay to fight out there.
+  void _holdGround(Unit unit, AiView v, Position? goal) {
     final intruding = [
       for (final b in v.enemyBuildings)
         if (b is! Wall && plan.mayTarget(s.state, s.playerId, b.position)) b,
     ];
-    if (intruding.isNotEmpty && _engage(unit, const [], intruding)) return true;
-    final best = _bestStrike(unit);
-    return best != null && s.attack(unit.id, best.position);
+    if (intruding.isNotEmpty && _engage(unit, const [], intruding)) return;
+    bool strike(Unit u) {
+      final best = _bestStrike(u);
+      return best != null && s.attack(u.id, best.position);
+    }
+
+    final atHome = plan.mayTarget(s.state, s.playerId, unit.position) ||
+        v.myBuildings.any((b) => b.position.manhattanDistance(unit.position) <= _homeRadius);
+    if (atHome && strike(unit)) return;
+    final from = unit.position;
+    if (goal == null) {
+      _stayNearCity(unit, v);
+    } else {
+      final step = _guard(unit, MapScan(s.state).stepToward(unit, goal, reserve: 0), goal);
+      if (step != null && step != from) s.move(unit.id, step);
+    }
+    final after = _unit(unit.id);
+    if (!atHome && after != null && after.position == from) strike(after);
   }
+
+  /// How far from my buildings "AI defends" still counts as home.
+  static const _homeRadius = 7;
 
   /// The enemy buildings that are not walls, as a list of their own, kept per
   /// list of enemy buildings (every unit asks for it).
@@ -1029,10 +1052,11 @@ class MilitaryModule {
     final v = _view();
     // Only fight enemy units that wandered into my territory.
     if (plan.avoidTowers && _leaveTowerRange(unit, v)) return;
-    final intruders = v.threatsNear(radius: 6);
+    final intruders = plan.defendOnly ? v.homeThreats(6) : v.threatsNear(radius: 6);
     if (_engage(unit, intruders, const [])) return;
     if (plan.defendOnly) {
-      if (_hitBack(unit, v)) return;
+      _holdGround(unit, v, null);
+      return;
     } else if (plan.focusedFire && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) {
       return;
     }

@@ -9,6 +9,7 @@ import 'package:flutter_city_frontend/services/auto_harvest/worker_autopilot.dar
 import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_runner.dart';
 import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/architect_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/architect_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/combat_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/combat_runner.dart';
 import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
@@ -97,6 +98,20 @@ void main() {
       }
     });
 
+    test('covers the reserve of the saving area, on top of what is held above it', () {
+      settings = const HubSettings(mode: ControlMode.selective, saving: {AutopilotArea.research, AutopilotArea.architects});
+      final withReserve = Savings(settings: () => settings, targets: {
+        AutopilotArea.research: (_, __) => const SavingTarget('tech', {ResourceType.iron: 10}),
+        AutopilotArea.architects: (_, __) => const SavingTarget('barracks', {ResourceType.iron: 40}, reserve: 40),
+      });
+      final held = withReserve.heldFrom(AutopilotArea.training, town(), me)[ResourceType.iron]!;
+      // What the architects can spend of exactly that store still pays for both.
+      expect(held - (held * 40 / 100).floor() - 10, greaterThanOrEqualTo(40));
+      expect(held, 84);
+      expect(withReserve.needOf(AutopilotArea.architects, town(), me), {ResourceType.iron: 74});
+      expect(withReserve.needOf(AutopilotArea.research, town(), me), {ResourceType.iron: 10});
+    });
+
     test('never takes the store below nothing', () {
       final stock = town(amount: 30).getPlayerResources(me);
       final free = Savings.without(stock, {ResourceType.wood: 80, ResourceType.food: 10});
@@ -179,6 +194,30 @@ void main() {
         expect(farms(), 1);
       });
     });
+  });
+
+  test('the architects hold nothing for a built line, nor when nobody could build', () {
+    final state = town(units: [unitAt(UnitType.architect, 9, 9, id: 'architect')]);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(gameStateProvider.notifier).updateState(state);
+    final architects = c.read(architectAutopilotProvider);
+    Map<String, Object> saved(List<Map<String, Object>> jobs, {bool train = false}) => {
+          'settings': ArchitectSettings(enabled: true, trainArchitect: train, reserve: 40).toJson(),
+          'plans': {cityId(state): jobs},
+        };
+    const onTheWay = {'id': 1, 'type': 'library', 'x': 8, 'y': 10, 'unit': 'architect'};
+    // The library stands already (the town has one there); the line is only cleared on the architects' next run.
+    architects.restore(saved([onTheWay]));
+    expect(architects.savingTarget(state, me), isNull);
+
+    architects.restore(saved([]));
+    architects.add(cityId(state), BuildingType.defensiveTower);
+    expect(architects.savingTarget(state, me)?.reserve, 40);
+    final nobody = town();
+    expect(architects.savingTarget(nobody, me), isNull);
+    architects.update(architects.settings.copyWith(trainArchitect: true));
+    expect(architects.savingTarget(nobody, me), isNotNull);
   });
 
   testWidgets('a narrow phone with large text: switches, savings line and the combat choice fit', (tester) async {

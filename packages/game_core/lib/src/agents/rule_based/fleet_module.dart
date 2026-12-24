@@ -36,6 +36,10 @@ class FleetModule {
   static const _foodFloor = 120;
 
   void run({bool combatOnly = false}) {
+    if (plan.defendOnly) {
+      _bringHome(AiView(s.state, s.playerId));
+      return;
+    }
     if (!plan.wantsResearch) return;
     final v = AiView(s.state, s.playerId);
     // Without a city there is nothing to feed ships from.
@@ -47,6 +51,34 @@ class FleetModule {
       }
     }
     seaLift(combatOnly: combatOnly);
+  }
+
+  /// "AI defends": loaded boats sail back and put their troops ashore on my own land.
+  void _bringHome(AiView v) {
+    for (final boat in v.myUnits.where((u) => u.isNaval && NavalRules.capacity(u.type) > 0).toList()) {
+      var b = UnitPlaces.find(s.state.units, boat.id);
+      if (b == null || !b.canAct || NavalRules.cargoOf(s.state, b.id).isEmpty) continue;
+      final city = v.nearestCity(b.position);
+      if (city == null || _putAshore(b, city.position)) continue;
+      final step = MapScan(s.state).stepToward(b, city.position);
+      if (step != null) s.move(b.id, step);
+      b = UnitPlaces.find(s.state.units, boat.id);
+      if (b != null) _putAshore(b, city.position);
+    }
+  }
+
+  /// Unloads [boat] onto the free tiles of my land beside it; false when nobody got off.
+  bool _putAshore(Unit boat, Position home) {
+    var landed = false;
+    for (final passenger in NavalRules.cargoOf(s.state, boat.id)) {
+      final spots = [
+        for (final p in _shore(boat.position, home))
+          if (plan.mayTarget(s.state, s.playerId, p)) p,
+      ];
+      if (spots.isEmpty) break;
+      if (s.issue(Disembark(s.playerId, passenger.id, spots.first)).ok) landed = true;
+    }
+    return landed;
   }
 
   // ---- training ---------------------------------------------------------------

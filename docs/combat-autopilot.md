@@ -6,9 +6,11 @@ Open **Autopilot → Selective → Combat AI** and choose who commands your troo
 
 The same Hard tactics, told to stay at home (`CombatSession.defendOnly`, `AiPlan.defendOnly`). Opponents never have it set, so their play is unchanged.
 
-- The units fight enemies in reach (threats within 7 tiles of the empire), also just past the border. Units abroad head home.
-- Cities, buildings and walls are attacked only on the player's own claimed land. That includes walking onto a hostile building (which would capture it), air strikes, sabotage and air drops.
-- A wounded or expendable unit does not trade itself for something abroad.
+- The units fight enemies threatening the empire, also just past the border. Threats are measured from home (`AiView.homeThreats`): enemy fighters on the player's land, or within 7 tiles of their buildings or of their civilians on their land. A spy or settler far away does not draw the army out.
+- Cities, buildings and walls are attacked only on the player's own claimed land. That includes walking onto a hostile building (which would capture it), air strikes, sabotage, air drops and units garrisoned in a building abroad.
+- A unit away from home leaves first and fights back only when it cannot move.
+- Loaded boats sail back and unload at home. Paratroopers fight and walk home like other soldiers. Troops on another island stay until the player ships them back.
+- An expendable unit (a missile) is not spent on something abroad.
 - No siege, no march on a campaign target. A city that was lost is not retaken; the round report says so once (`RoundReport.notRetakenNews`).
 - The choice is stored per player in the save sidecar. Old saves with the combat AI on keep attacking.
 

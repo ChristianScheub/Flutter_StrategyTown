@@ -126,7 +126,7 @@ class _CombatSheetState extends ConsumerState<CombatAutopilotSheet> {
               style: const TextStyle(color: HudStyle.text),
             ),
             subtitle: Text(
-              context.t('combatAutopilotSheet:hp', args: {'current': u.currentHealth, 'max': u.maxHealth, 'id': u.id}),
+              context.t('combatAutopilotSheet:hp', args: {'current': u.currentHealth, 'max': u.maxHealth}),
               style: const TextStyle(color: HudStyle.muted),
             ),
             value: runner.excluded(u.id),

@@ -290,7 +290,7 @@ class AirModule {
     }
 
     // "AI defends": aircraft reach far, so they only go for enemies near my cities and workers.
-    for (final e in plan.defendOnly ? v.threatsNear(radius: 7) : v.enemyUnits) {
+    for (final e in plan.defendOnly ? v.homeThreats(7) : v.enemyUnits) {
       if (!CombatSystem.canHit(unit, e) || e.position.manhattanDistance(unit.position) > reach + 1) continue;
       if (s.state.isEmbarked(e.id)) continue;
       final stand = standFor(e.position);
@@ -471,6 +471,7 @@ class AirModule {
   /// Paratroopers next to (or at) a transport plane with room climb aboard.
   /// Paratroopers climb aboard a transport plane at or next to them.
   void load() {
+    if (plan.defendOnly) return;
     final v = AiView(s.state, s.playerId);
     for (final para in v.unitsOf(UnitType.paratrooper)) {
       if (s.state.isEmbarked(para.id) || !para.canAct) continue;
@@ -648,8 +649,9 @@ class AirModule {
   /// Paratroopers on the ground: those of the last drop fight for its city;
   /// the others walk to a transport plane at an airfield and wait there.
   void _paratroopers() {
-    // "AI defends": a drop that was under way is not fought on.
-    final drop = plan.defendOnly ? null : mem.airDrop;
+    // "AI defends": they fight and walk home with the army (see [MilitaryModule.run]).
+    if (plan.defendOnly) return;
+    final drop = mem.airDrop;
     for (final para in AiView(s.state, s.playerId).unitsOf(UnitType.paratrooper)) {
       if (s.state.isEmbarked(para.id) || !para.canAct) continue;
       if (drop != null && drop.$3.contains(para.id)) {

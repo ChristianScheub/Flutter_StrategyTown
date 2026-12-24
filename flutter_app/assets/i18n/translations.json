@@ -3834,14 +3834,14 @@
         "defend": "The AI fights enemies in reach, even just past your border. Units abroad head home. No attacks on cities or buildings outside your land.",
         "attack": "The AI fights for you and also marches on players you are at war with."
       },
-      "rules": "The AI plays every turn without asking; your orders and wounded rotation come first. AI defends: idle units head home. A city you lose is not retaken.",
+      "rules": "The AI plays every turn without asking; your orders and wounded rotation come first. AI defends: idle units head home; troops on another island stay until you ship them back. A city you lose is not retaken.",
       "includes": "Includes land, sea, air, transports and conventional missiles. You control spending, diplomacy, gas, nuclear weapons and ending the turn.",
       "runNow": "Run now",
       "paused": "Autopilot paused",
       "keepManual": "Keep under manual control · {{count}} of {{total}}",
       "noUnits": "No military units available.",
-      "search": "Search unit, position or ID",
-      "hp": "{{current}}/{{max}} HP · {{id}}"
+      "search": "Search unit or position",
+      "hp": "{{current}}/{{max}} HP"
     },
     "trainingAutopilotSheet": {
       "title": "Training",
@@ -4709,7 +4709,8 @@
       "heldFor": "Held for {{name}}",
       "readyFor": "For {{name}}",
       "ready": "Ready to buy.",
-      "progress": "{{resource}} {{have}}/{{need}}",
+      "withReserve": "incl. its {{percent}} % reserve",
+      "progress": "{{resource}}\u00a0{{have}}/{{need}}",
       "nothing": "Nothing to save for right now.",
       "areaOff": "Area is off, nothing is held.",
       "noneBelow": "No area below spends money, so this changes nothing.",

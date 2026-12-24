@@ -51,6 +51,8 @@ class CombatSession extends AgentSession {
     final attacker = GameState.unitById(real.units, c.unitId);
     if (attacker == null) return false;
     if (Territory.of(real).claimedBy(playerId, c.target)) return true;
+    // Units in a city, tower or other building abroad: hitting them is an attack on that place.
+    if (CombatRules.hostileBuildingAt(real, playerId, c.target) != null) return false;
     return !attacker.spec.expendable && CombatRules.targetAt(real, attacker, c.target) != null;
   }
 

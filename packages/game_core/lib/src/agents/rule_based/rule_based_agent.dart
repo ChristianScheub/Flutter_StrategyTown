@@ -157,7 +157,7 @@ class RuleBasedAgent implements PlayerAgent {
     final decided = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
     // "AI defends" of the Combat AI: the same reading of the game, but no campaign.
     final plan = combat != null && combat.defendOnly
-        ? decided.defendingOnly(threatened: AiView(session.state, session.playerId).threatsNear(radius: 7).isNotEmpty)
+        ? decided.defendingOnly(threatened: AiView(session.state, session.playerId).homeThreats(7).isNotEmpty)
         : decided;
     // All training, construction and building upgrades pass through the session,
     // including the modules which normally decide using only a food floor.

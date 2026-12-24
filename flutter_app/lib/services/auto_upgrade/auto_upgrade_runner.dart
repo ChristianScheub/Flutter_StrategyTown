@@ -67,7 +67,8 @@ class AutoUpgradeRunner extends ChangeNotifier {
       }
     }
     if (best == null) return null;
-    return SavingTarget(tr('savings:upgrade', args: {'name': best.type.nameIn(null), 'level': best.level + 1}), price!.cost);
+    return SavingTarget(tr('savings:upgrade', args: {'name': best.type.nameIn(null), 'level': best.level + 1}), price!.cost,
+        reserve: (AutoUpgradeSettings.reserveShare * 100).round());
   }
 
   /// The autopilot conductor starts the turn (see the hub's money order).

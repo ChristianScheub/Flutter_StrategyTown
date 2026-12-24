@@ -240,6 +240,9 @@ void main() {
       await tap('hubArea-combat');
       expect(find.byKey(const ValueKey('combatRun')), findsNothing, reason: 'Me: nothing to run');
       await tap('combatStance-attack');
+      // The list shows no internal ids.
+      expect(find.text('tank'), findsNothing);
+      expect(find.textContaining('HP · '), findsNothing);
       c.read(turnRunningProvider.notifier).state = true;
       await tester.pump();
       expect(
