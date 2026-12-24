@@ -911,7 +911,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         (chipShown ? BarChip.widthOf(context, false) : 0) -
         // ("Blueprint" and "Actions" are as wide as their words)
         widget.travelButtonsExtra -
-        (foldable
+        // (only beside "Blueprint": every other selection lays its tiles out as ever)
+        (foldable && widget.travelButtonsExtra > 0
             ? BarButton.wholeWidthOf(context, context.t('actionPanel:unfold')) - BarButton.widthOf(context)
             : 0);
     final fits = size.height < 560 && size.width >= 600 && forTiles >= 150;

@@ -792,4 +792,15 @@ void main() {
     await press(tester, 'panelFold');
     expect(tiles, findsNothing);
   });
+
+  testWidgets('a worker on a flat phone keeps its tiles in the line of the bar', (tester) async {
+    SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true, 'victory_coach_seen': true});
+    final worker = UnitFactory.createUnit(UnitType.farmer, const Position(x: 13, y: 8), ownerID: me).copyWith(id: 'w');
+    final c = await open(tester, cityWorld(units: [worker]), size: const Size(740, 360));
+    await select(tester, c, 'w');
+    final tiles = find.byKey(const ValueKey('actionTiles'));
+    expect(tiles, findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('selectionBar')), matching: tiles), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
