@@ -1059,7 +1059,7 @@ final class _ReachMemo {
 /// its own, not a [Map]: one more kind of map in the program would make every
 /// map call in it a little slower to dispatch.)
 final class LandField {
-  LandField._(this._gx, this._gy, this._minX, this._minY, this._w, this._h, this._dist, this._order, this._n);
+  LandField._(this._gx, this._gy, this._minX, this._minY, this._w, this._h, this._dist);
 
   static const int _none = 0xFFFF;
 
@@ -1071,10 +1071,6 @@ final class LandField {
   /// Steps per place in the box ([_none]: not in the field). A search finds at
   /// most [AiPlan.landReachTiles] + 3 tiles, so the steps fit in 16 bits.
   final Uint16List _dist;
-
-  /// The tiles (as places in the box) in the order they were found.
-  final Int32List _order;
-  final int _n;
 
   // Work areas that every search reuses (a search is never started from inside
   // another one): per tile of the square around the goal, the number of the
@@ -1230,16 +1226,11 @@ final class LandField {
     }
     final bw = maxX - minX + 1, bh = maxY - minY + 1;
     final dist = Uint16List(bw * bh)..fillRange(0, bw * bh, _none);
-    final order = Int32List(n);
     for (var i = 0; i < n; i++) {
-      final place = (ry[i] - minY) * bw + (rx[i] - minX);
-      dist[place] = steps[queue[i]];
-      order[i] = place;
+      dist[(ry[i] - minY) * bw + (rx[i] - minX)] = steps[queue[i]];
     }
-    return LandField._(gx, gy, minX, minY, bw, bh, dist, order, n);
+    return LandField._(gx, gy, minX, minY, bw, bh, dist);
   }
-
-  int _keyOf(int place) => (_gx + _minX + place % _w + 16384) * 32768 + (_gy + _minY + place ~/ _w + 16384);
 
   /// The steps from the tile with this key to the goal, null if it is not in the field.
   int? operator [](int key) {
@@ -1252,10 +1243,4 @@ final class LandField {
   }
 
   bool containsKey(int key) => this[key] != null;
-
-  /// How many tiles are in the field.
-  int get length => _n;
-
-  /// The keys of the tiles, in the order they were found.
-  Iterable<int> get keys => [for (var i = 0; i < _n; i++) _keyOf(_order[i])];
 }

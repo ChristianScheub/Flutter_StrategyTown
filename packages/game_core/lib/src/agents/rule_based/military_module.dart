@@ -1325,17 +1325,32 @@ class MilitaryModule {
     // the goal and the radius, hence it is kept for as long as those are the
     // same (a building put up or a tile harvested changes none of them).
     final state = s.state;
+    final age = state.turn - _searchedSince;
+    if (age >= _searchRounds || age < 0) {
+      _searchedBefore = _searched;
+      _searched = {};
+      _searchedSince = state.turn;
+    }
     if (!_searchesStillRight(state)) {
       _searched.clear();
+      _searchedBefore.clear();
       _searchMap = state.map;
       _searchBuildings = state.buildings;
       _searchDams = _damsOf(state.buildings);
     }
-    return _fields[key] = _searched[key * 1048576 + radius] ??= AiPlan.landDistances(state, goal, radius);
+    final search = key * 1048576 + radius;
+    return _fields[key] = _searched[search] ??= _searchedBefore.remove(search) ?? AiPlan.landDistances(state, goal, radius);
   }
 
-  /// The finished land searches, by goal and radius.
-  static final Map<int, LandField> _searched = {};
+  /// The finished land searches, by goal and radius: those asked for since round
+  /// [_searchedSince], and those of the [_searchRounds] rounds before that. A
+  /// search nobody asked for again in that time is dropped: a field takes up to
+  /// some hundred KB, and kept for good they added up to about 100 MB late in a
+  /// game of many countries. Nearly every one asked for again is asked for in the
+  /// same or the next round, and one that was dropped is simply made again.
+  static Map<int, LandField> _searched = {}, _searchedBefore = {};
+  static int _searchedSince = 0;
+  static const _searchRounds = 4;
   static TileMap? _searchMap;
   static List<Building>? _searchBuildings;
   static Set<int> _searchDams = const {};
