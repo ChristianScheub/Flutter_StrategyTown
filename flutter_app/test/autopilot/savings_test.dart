@@ -204,6 +204,8 @@ void main() {
     final hub = c.read(autopilotHubProvider);
     expect(find.byKey(const ValueKey('hubSave-repair')), findsNothing);
     expect(tester.widget<Switch>(find.byKey(const ValueKey('hubSave-research'))).onChanged, isNull, reason: 'research is off');
+    expect(find.byKey(const ValueKey('hubOff-research')), findsOneWidget, reason: 'the row says why');
+    expect(find.byKey(const ValueKey('hubOff-repair')), findsNothing);
     c.read(researchAutopilotProvider).restore(const ResearchSettings(enabled: true));
     c.read(trainingAutopilotProvider)
       ..restore({'enabled': true})
@@ -221,9 +223,11 @@ void main() {
     c.read(gameStateProvider.notifier).updateState(town());
     await tester.pumpAndSettle();
     expect(line('research'), contains(tr('savings:ready')));
+    expect(find.byKey(const ValueKey('hubOff-research')), findsNothing);
     hub.update(hub.settings.withPaused(true));
     await tester.pumpAndSettle();
-    expect(line('research'), tr('savings:paused'));
+    expect(find.byKey(const ValueKey('hubMoneyPaused')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hubSaveLine-research')), findsNothing);
     hub.update(hub.settings.withPaused(false));
     await tester.pumpAndSettle();
 

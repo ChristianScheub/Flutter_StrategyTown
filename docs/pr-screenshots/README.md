@@ -218,4 +218,5 @@ The cases "save up" and "combat stance" of `flutter_app/test/screenshots/autopil
 | --- | --- |
 | `16-save-up-3d-phone.png`, `...-desktop.png` | "Who gets the money first": a switch per area, research saving up, with the line "Held for …" under it |
 | `17-combat-stance-3d-phone.png`, `...-desktop.png` | Combat AI: Me / AI defends / AI attacks too |
+| `16-save-up-narrow-large-text.png`, `17-combat-stance-narrow-large-text.png` | The same at 360 px with large text, two areas saving for the same resources (case `"narrow large text"`) |
 

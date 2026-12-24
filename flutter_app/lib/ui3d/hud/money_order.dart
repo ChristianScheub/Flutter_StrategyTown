@@ -30,11 +30,18 @@ class MoneyOrder extends StatelessWidget {
           style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
       const SizedBox(height: 4),
       Text(context.t('autopilotHub:moneyHint'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+      // "Stop all" rests every switch below; its button may be scrolled out of sight.
+      if (settings.paused) ...[
+        const SizedBox(height: 4),
+        Text(context.t('savings:paused'),
+            key: const ValueKey('hubMoneyPaused'),
+            style: const TextStyle(color: HudStyle.bad, fontWeight: FontWeight.w700, fontSize: 12.5)),
+      ],
       const SizedBox(height: 8),
       _header(context),
       for (final a in settings.order) ...[
         _row(context, a),
-        if (settings.saving.contains(a)) _line(context, a),
+        if (settings.saving.contains(a) && !settings.areasPaused) _line(context, a),
       ],
     ]);
   }
@@ -75,7 +82,15 @@ class MoneyOrder extends StatelessWidget {
           width: 22,
           child: Text('${rank + 1}', style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 16)),
         ),
-        Expanded(child: Text(a.label, style: const TextStyle(color: HudStyle.text))),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(a.label, style: const TextStyle(color: HudStyle.text)),
+            // Says why the switch beside it does nothing.
+            if (HubSettings.paying.contains(a) && !isOn(a))
+              Text(context.t('autopilotHub:off'),
+                  key: ValueKey('hubOff-${a.name}'), style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+          ]),
+        ),
         SizedBox(
           width: _switchWidth,
           child: !HubSettings.paying.contains(a)
@@ -100,7 +115,6 @@ class MoneyOrder extends StatelessWidget {
 
   /// What the line under a saving area says.
   String _text(BuildContext context, AutopilotArea a) {
-    if (settings.areasPaused) return context.t('savings:paused');
     if (!isOn(a)) return context.t('savings:areaOff');
     final below = settings.order.skip(settings.rankOf(a) + 1);
     if (!below.any((b) => HubSettings.paying.contains(b) && isOn(b))) return context.t('savings:noneBelow');
