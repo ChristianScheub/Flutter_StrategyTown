@@ -36,3 +36,4 @@ docs/concept/
 | [Online multiplayer](multiplayer/ConceptMultiplayer.md) | Draft | 2026-12-20 | 2026-12-20 | Not planned yet (no Go) |
 | [Arsenal and research extension](arsenal/ConceptArsenal.md): counter units, stealth, cyber warfare, the complete Digital Age (era VI), AGI and the research victory, a historic unit ladder for the scenarios | Accepted | 2026-12-20 | 2026-12-21 | Pre-approved by the owner on 2026-12-20/21 for autonomous implementation, stages 0 to 16 (section 16) |
 | [Campaign mode](campaign/ConceptCampaign.md): 20 missions in two chapters, objectives on top of the scenario engine | Accepted | 2026-12-23 | 2026-12-24 | Approved, not built yet |
+| [UI crawler](ui_crawler/ConceptUiCrawler.md): an end-to-end test that taps through the app by itself, in a workflow of its own | Draft | 2026-12-24 | 2026-12-24 | Not built (no Go yet); prototype in `analysis/` |
