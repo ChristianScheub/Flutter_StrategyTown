@@ -429,4 +429,8 @@ accepted commands were logged and replayed without any computer logic (checksums
   decide once (behaviour change, to be merged only with old-against-new proof; about 10-15 % at most with moving a stack
   in one step), and one small cache release. The 7 s goal for late rounds is not reachable with this many units by what
   was measured so far.
+- **02:46** PR 621 (armies march as stacks; rounds 81-130 about 9 % faster, old against new 38:37 wins) is not merged yet:
+  conflict with main in a test, and the owner asked about towers, so losses to tower fire and towers and cities taken are
+  counted old against new first. Analysis session finished and archived. New session: the non-military modules of the
+  computer players (diplomacy, upgrade, training, economy), same or better play only.
 
