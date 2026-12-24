@@ -176,6 +176,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
   @override
   void dispose() {
     _view.dispose();
+    _phone.query.dispose();
     super.dispose();
   }
 
@@ -201,7 +202,8 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
   static _Mode _modeOf(Size size) {
     if (size.width < 600 || size.height > size.width) return _Mode.sheet;
-    return size.width < 900 ? _Mode.side : _Mode.wide;
+    // A large phone is 900 wide and more: the height tells (as for the rail of the bottom bar).
+    return size.width < 900 || size.height < 560 ? _Mode.side : _Mode.wide;
   }
 
   @override
@@ -261,8 +263,9 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
               padding: EdgeInsets.all(mode == _Mode.wide ? 24 : 8),
               // Held sideways the phone view draws its two panels itself.
               child: Container(
-                clipBehavior: phone && mode == _Mode.side ? Clip.none : Clip.antiAlias,
-                decoration: phone && mode == _Mode.side ? null : HudStyle.box(color: const Color(0xF20D131B), radius: 16),
+                // The same widgets either way, so that turning the phone keeps what is open.
+                clipBehavior: Clip.antiAlias,
+                decoration: phone && mode == _Mode.side ? const BoxDecoration() : HudStyle.box(color: const Color(0xF20D131B), radius: 16),
                 child: phone
                     ? ResearchPhoneView(
                         memory: _phone,

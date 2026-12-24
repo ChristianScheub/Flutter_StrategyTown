@@ -3068,6 +3068,8 @@
       "nothingYet": "Nothing has happened yet."
     },
     "researchPhone": {
+      "shortMore": " +{{count}} more",
+      "notInMission": "not available in this mission",
       "researched": "{{count}} researched",
       "researchedNew": "{{count}} researched · {{name}} new",
       "research": "Research",

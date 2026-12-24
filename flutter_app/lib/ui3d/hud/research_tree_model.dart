@@ -25,7 +25,7 @@ class ResearchNode {
 }
 
 /// Why a technology that could be researched cannot be started right now.
-enum ResearchBlock { none, noLibrary, noUniversity, busy, resources }
+enum ResearchBlock { none, mission, noLibrary, noUniversity, busy, resources }
 
 /// The deepest indentation of the list.
 const int maxResearchLevel = 2;
@@ -70,27 +70,29 @@ abstract final class ResearchTree {
       (children[parent[t.id]] ??= []).add(t);
     }
     final out = <ResearchNode>[];
-    void walk(Technology t, int level) {
+    void walk(Technology t, int level, int parentLevel) {
       out.add(
         ResearchNode(t, level, parent[t.id], [
           if (!needsWholeEra(t))
             for (final r in t.requires)
-              if (r != parent[t.id]) r,
+              // Where the indentation is at its limit, the line cannot show the parent: it is said too.
+              if (r != parent[t.id] || level == parentLevel) r,
         ]),
       );
       for (final c in children[t.id] ?? const <Technology>[]) {
-        walk(c, level < maxResearchLevel ? level + 1 : maxResearchLevel);
+        walk(c, level < maxResearchLevel ? level + 1 : maxResearchLevel, level);
       }
     }
 
     for (final t in children[null] ?? const <Technology>[]) {
-      walk(t, 0);
+      walk(t, 0, -1);
     }
     return out;
   }
 
   /// Why [t], whose requirements are met, cannot be started now.
   static ResearchBlock blockOf(GameState state, String me, Technology t) {
+    if (ObjectiveLibrary.locksOf(state, me)?.techs.contains(t.id) ?? false) return ResearchBlock.mission;
     if (!ResearchRules.hasLibrary(state, me)) return ResearchBlock.noLibrary;
     if (ResearchPlanner.freeUniversities(state, me).isEmpty) {
       return state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.university)
@@ -139,18 +141,8 @@ abstract final class ResearchTree {
   /// The way to [target]: every technology still to be finished for it, the
   /// running ones included, in an order in which each follows what it needs.
   static List<Technology> wayTo(GameState state, String me, String target, ResearchPreference preference) {
-    final r = state.researchOf(me);
-    // What is running is still on the way: the planner treats it as known, so
-    // it is asked about a state without it.
-    final asked = r.active.isEmpty
-        ? state
-        : state.copyWith(
-            research: {
-              ...state.research,
-              me: r.copyWith(active: const {}),
-            },
-          );
-    final needed = ResearchPlanner.neededFor(asked, me, target, preference);
+    final needed = ResearchPlanner.neededFor(state, me, target, preference);
+    needed.addAll(_runningOnWay(state, me, target, needed));
     final tree = TechTree.standard;
     final out = <Technology>[];
     final placed = <String>{};
@@ -171,6 +163,37 @@ abstract final class ResearchTree {
       }
     }
     return out;
+  }
+
+  /// The running researches that are part of the way. The planner counts them as done already and so does not name them:
+  /// those the target, a key of a closed era or a named step needs, and those that count towards opening a closed era.
+  static Iterable<String> _runningOnWay(GameState state, String me, String target, Set<String> needed) {
+    final tree = TechTree.standard;
+    final running = {for (final a in state.researchOf(me).active.values) a.techId};
+    if (running.isEmpty) return const [];
+    final goal = tree.byId(target)!;
+    final closed = {
+      for (var era = 1; era < goal.era; era++)
+        if (!ResearchRules.eraUnlocked(state, me, era + 1)) era,
+    };
+    final seen = <String>{};
+    void walk(String id) {
+      if (!seen.add(id)) return;
+      for (final q in tree.byId(id)?.requires ?? const <String>[]) {
+        walk(q);
+      }
+    }
+
+    walk(target);
+    needed.forEach(walk);
+    for (final era in closed) {
+      final key = TechTree.eraKeys[era];
+      if (key != null) walk(key);
+    }
+    return [
+      for (final id in running)
+        if (seen.contains(id) || closed.contains(tree.byId(id)?.era)) id,
+    ];
   }
 
   /// The step the autopilot takes next towards [target] (null: nothing can be

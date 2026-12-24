@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
@@ -15,6 +16,7 @@ import '../../services/research_news.dart';
 import '../../utils/amounts.dart';
 import 'cyber_panel.dart' show CyberView;
 import 'era_view.dart';
+import 'hud_nav.dart';
 import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
 import 'research_texts.dart';
@@ -49,6 +51,9 @@ class ResearchPhoneMemory {
   String? marked;
 
   _Sheet? _sheet;
+
+  /// What was typed into the search.
+  final query = TextEditingController();
 }
 
 /// What lies over the list.
@@ -112,7 +117,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
 
   final Map<String, GlobalKey> _cards = {};
   final _scroll = ScrollController();
-  final _query = TextEditingController();
+  TextEditingController get _query => m.query;
 
   /// "Artillery started · 6 rounds".
   String? _toast;
@@ -127,14 +132,28 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
       m.marked = focus.id;
       m._sheet = _Details([focus.id]);
       _reveal(focus.id);
+    } else if (m.era == null) {
+      _showRecommended();
     }
   }
+
+  /// Scrolls to the next or recommended technology where the list would open without it in sight.
+  void _showRecommended() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !_scroll.hasClients) return;
+    final at = (_cards[_next]?.currentContext ?? _cards[_star]?.currentContext);
+    final box = at?.findRenderObject();
+    final viewport = box == null ? null : RenderAbstractViewport.maybeOf(box);
+    if (at == null || viewport == null) return;
+    // The offset at which the card's lower edge meets the lower edge of the list.
+    if (viewport.getOffsetToReveal(box!, 1).offset > _scroll.offset) {
+      Scrollable.ensureVisible(at, alignment: 0.2, duration: Duration.zero);
+    }
+  });
 
   @override
   void dispose() {
     _toastTimer?.cancel();
     _scroll.dispose();
-    _query.dispose();
     super.dispose();
   }
 
@@ -190,7 +209,10 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     m.marked = null;
     m.openBranches = null;
     m.researchedOpen = false;
+    // The cards of the era left behind are gone.
+    _cards.clear();
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    _showRecommended();
   });
 
   /// Shows [t] in its era with its branch opened, and marks it.
@@ -604,7 +626,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     // Where the goal would be squeezed (a narrow column, a large text) the other two go below it.
     return LayoutBuilder(
       builder: (context, box) {
-        if (box.maxWidth < 190 + 130 * MediaQuery.textScalerOf(context).scale(1)) {
+        if (box.maxWidth < 180 + 130 * MediaQuery.textScalerOf(context).scale(1)) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -966,11 +988,12 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     if (short.isEmpty) return context.t('techTree:blockerResources');
     final e = short.entries.first;
     return context.t('researchPhone:short', args: {'amount': shortCost(e.value), 'resource': e.key.wordIn(context)}) +
-        (short.length > 1 ? context.t('techTree:needsMore', args: {'count': short.length - 1}) : '');
+        (short.length > 1 ? context.t('researchPhone:shortMore', args: {'count': short.length - 1}) : '');
   }
 
   String _blockText(ResearchBlock block, Technology t) => switch (block) {
     ResearchBlock.none => '',
+    ResearchBlock.mission => context.t('researchPhone:notInMission'),
     ResearchBlock.noLibrary => context.t('researchPhone:needLibrary'),
     ResearchBlock.noUniversity => context.t('researchPhone:needUniversity'),
     ResearchBlock.busy => context.t('researchPhone:freeIn', args: {'count': ResearchTree.nextFreeIn(_state, _me) ?? 1}),
@@ -1320,6 +1343,14 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
       _Search() => _searchSheet(),
       _Goal() => _goalSheet(),
     };
+    // Each sheet, and each technology looked at, starts at its top.
+    final at = ValueKey('${sheet.runtimeType} ${sheet is _Details ? sheet.id : ''}');
+    // How far the keyboard reaches into this view: below it are its margin, the bottom bar and the safe area.
+    final below =
+        8 +
+        (HudNavHost.instance.bar == null || HudBar.useRail(context) ? 0 : HudBar.height) +
+        MediaQueryData.fromView(View.of(context)).viewPadding.bottom;
+    final lift = (MediaQuery.viewInsetsOf(context).bottom - below).clamp(0.0, box.maxHeight * 0.75);
     final content = Column(
       mainAxisSize: widget.split ? MainAxisSize.max : MainAxisSize.min,
       children: [
@@ -1332,11 +1363,11 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
           ),
         if (widget.split)
           Expanded(
-            child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 10), child: body),
+            child: SingleChildScrollView(key: at, padding: const EdgeInsets.fromLTRB(14, 6, 14, 10), child: body),
           )
         else
           Flexible(
-            child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 10), child: body),
+            child: SingleChildScrollView(key: at, padding: const EdgeInsets.fromLTRB(14, 6, 14, 10), child: body),
           ),
         if (footer != null) Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 12), child: footer),
       ],
@@ -1361,13 +1392,13 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
         ),
       ),
       widget.split
-          ? Positioned(top: 0, bottom: 0, right: 0, width: (box.maxWidth * 0.52).clamp(300.0, 420.0), child: panel)
+          ? Positioned(top: 0, bottom: lift, right: 0, width: (box.maxWidth * 0.52).clamp(300.0, 420.0), child: panel)
           : Positioned(
               left: 0,
               right: 0,
-              bottom: 0,
+              bottom: lift,
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: box.maxHeight * 0.88),
+                constraints: BoxConstraints(maxHeight: (box.maxHeight - lift).clamp(0.0, box.maxHeight * 0.88)),
                 child: panel,
               ),
             ),
@@ -1734,6 +1765,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     } else {
       why = switch (block) {
         ResearchBlock.none => null,
+        ResearchBlock.mission => context.t('researchPhone:notInMission'),
         ResearchBlock.noLibrary => context.t('techTree:blockerLibrary'),
         ResearchBlock.noUniversity => context.t('techTree:blockerUniversity'),
         ResearchBlock.busy => context.t('techTree:blockerUniversitiesBusy'),

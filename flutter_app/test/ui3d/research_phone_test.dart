@@ -76,7 +76,9 @@ void main() {
         if (n.parent != null) {
           expect(at[n.parent]!, lessThan(at[n.tech.id]!), reason: '${n.tech.id} after ${n.parent}');
           expect(n.tech.requires, contains(n.parent));
-          expect(n.also, isNot(contains(n.parent)));
+          // Only where the indentation is at its limit is the parent said in words as well.
+          final capped = n.level == maxResearchLevel && nodes[at[n.parent]!].level == maxResearchLevel;
+          expect(n.also.contains(n.parent), capped, reason: n.tech.id);
         }
       }
     });
@@ -352,6 +354,101 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('eraStampSee')));
       expect(seen, 1);
       expect(done, 0);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('what the review found', () {
+    for (final era in [1, 2]) {
+      testWidgets('the recommended technology is in sight when the list opens (era $era, a short phone)', (tester) async {
+        final s = eraWorld(research: {'h': upToEra(era - 1)});
+        await open(tester, s, size: const Size(390, 768));
+        final star = EraView.recommended(s, 'h')!;
+        final button = tester.getRect(find.byKey(ValueKey('research-$star')));
+        final list = tester.getRect(find.byKey(const ValueKey('researchList')));
+        expect(button.top, greaterThanOrEqualTo(list.top), reason: star);
+        expect(button.bottom, lessThanOrEqualTo(list.bottom), reason: star);
+      });
+    }
+
+    for (final (name, size) in [('upright', portrait), ('sideways', const Size(844, 390))]) {
+      testWidgets('the keyboard does not cover the search ($name)', (tester) async {
+        await open(tester, third(), size: size);
+        await tapKey(tester, 'searchButton');
+        final keyboard = size.height * 0.4;
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const ValueKey('searchField')), 'fighters');
+        await tester.pumpAndSettle();
+        for (final key in ['searchField', 'found-fighters']) {
+          await tester.ensureVisible(find.byKey(ValueKey(key)));
+          await tester.pumpAndSettle();
+          expect(tester.getRect(find.byKey(ValueKey(key))).bottom, lessThanOrEqualTo(size.height - keyboard), reason: key);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final size in [const Size(915, 412), const Size(932, 430)]) {
+      testWidgets('a wide phone held sideways has the list, not the desktop graph (${size.width.toInt()})', (tester) async {
+        await open(tester, third(), size: size);
+        expect(find.byKey(const ValueKey('researchList')), findsOneWidget);
+        expect(find.byKey(const ValueKey('techSide')), findsOneWidget);
+        expect(find.byType(InteractiveViewer), findsNothing);
+      });
+    }
+
+    testWidgets('a sheet opened from a chip starts at its top', (tester) async {
+      await open(tester, third(), size: const Size(844, 390));
+      await tapCard(tester, 'engineering');
+      final chip = find.descendant(of: find.byKey(const ValueKey('techSheet')), matching: find.byWidgetPredicate((w) => w.key.toString().contains('need-')));
+      await tap(tester, chip.last);
+      final sheet = tester.getRect(find.byKey(const ValueKey('techSheet')));
+      expect(tester.getRect(find.byKey(const ValueKey('techName'))).top, greaterThanOrEqualTo(sheet.top));
+      expect(tester.getRect(find.byKey(const ValueKey('sheetBack'))).top, greaterThanOrEqualTo(sheet.top));
+    });
+
+    testWidgets('turning the phone keeps the search and what was typed', (tester) async {
+      await open(tester, third());
+      await tapKey(tester, 'searchButton');
+      await tester.enterText(find.byKey(const ValueKey('searchField')), 'cannon');
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('found-artillery')), findsOneWidget);
+    });
+
+    test('with research running the way is still the planner\'s: what it names, plus what runs towards the goal', () {
+      final base = eraWorld(research: {'h': {}});
+      final uni = base.buildings.firstWhere((b) => b.ownerID == 'h' && b.type == BuildingType.university).id;
+      var compared = 0;
+      for (final running in eraIds(1).where((id) => tech(id).requires.isEmpty)) {
+        final s = base.copyWith(research: {...base.research, 'h': base.researchOf('h').copyWith(active: {uni: ActiveResearch(running, 3)})});
+        for (final target in eraIds(2)) {
+          final needed = ResearchPlanner.neededFor(s, 'h', target, ResearchPreference.balanced);
+          final way = ResearchTree.wayTo(s, 'h', target, ResearchPreference.balanced).map((t) => t.id).toSet();
+          // Era II is closed, so whatever runs in era I counts towards opening it.
+          expect(way, {...needed, running}, reason: '$running -> $target');
+          compared++;
+        }
+      }
+      expect(compared, greaterThan(10));
+    });
+
+    testWidgets('a low window shows the button of a new era without scrolling', (tester) async {
+      final s = eraWorld(research: {'h': upToEra(3)});
+      final brought = [for (final t in tree.technologies) if (t.era == 4 && TechTree3D.statusOf(s, 'h', t) == TechStatus.available) t];
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: HudStyle.theme(ThemeData()),
+        home: EraStamp(moment: const EraMoment(4, 7, 'You are the first'), brought: brought, onSee: () {}, onDone: () {}),
+      ));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.getRect(find.byKey(const ValueKey('eraStampSee'))).bottom, lessThanOrEqualTo(390));
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
   });
