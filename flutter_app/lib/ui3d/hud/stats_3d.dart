@@ -153,6 +153,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   @override
   Widget build(BuildContext context) {
     _prepare();
+    // The game ended while the window was open: the Victory tab is gone.
+    if (!_tabList.contains(_tab)) _tab = StatsTab.overview;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
       child: Focus(

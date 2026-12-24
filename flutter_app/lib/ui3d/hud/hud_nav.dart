@@ -202,7 +202,12 @@ class HudBar extends StatelessWidget {
       onTap: onEmpire,
       lit: active == HudDoor.empire,
       // My place by score, while there is still something to win.
-      tag: ranking.length > 1 && !state.isGameOver ? '#$place' : null,
+      tag: ranking.length > 1 &&
+              !state.isGameOver &&
+              state.scenario?.objectives == null &&
+              ranking.any((e) => e.key == me)
+          ? '#$place'
+          : null,
       rail: rail,
     );
     final research = _Door(

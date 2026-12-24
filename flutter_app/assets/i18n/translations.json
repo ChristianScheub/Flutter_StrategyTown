@@ -4200,6 +4200,8 @@
       "more": "{{number}} more",
       "allies": "Allies: {{number}} of {{max}} possible",
       "allianceRule": "An alliance wins when nobody else is left. Up to {{max}} players.",
+      "noAlliance": "No alliance possible",
+      "noAllianceWhy": "With one rival left, an alliance would end the game, so it cannot be made.",
       "yourAlliance": "Your alliance",
       "stillToBeOut": "Still to be out",
       "countries": "{{count}} country",

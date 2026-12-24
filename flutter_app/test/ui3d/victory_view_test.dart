@@ -125,6 +125,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a mission lists only those at war: not the ones to ally with, and the main enemy of Alesia', (tester) async {
+    final neighbours =
+        ScenarioStart.build(Campaign.byId('foundations_07')!.resolve(const GameSetup()), worldSeed: 1).state;
+    await open(tester, neighbours);
+    expect(find.text('AGAINST YOU'), findsNothing);
+    final alesia = ScenarioStart.build(Campaign.byId('caesar_20')!.resolve(const GameSetup()), worldSeed: 1).state;
+    final enemies = [
+      for (final id in alesia.activePlayerIds)
+        if (DiplomacyRules.atWar(alesia, alesia.currentPlayerId, id)) id,
+    ];
+    expect(enemies.length, greaterThan(1));
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, alesia, size: const Size(390, 2000));
+    for (final id in enemies) {
+      expect(find.byKey(ValueKey('victory-row-$id')), findsOneWidget);
+    }
+  });
+
+  testWidgets('with few rivals left only the alliance that can be made is offered', (tester) async {
+    await open(tester, world(rivals: 2));
+    await tester.tap(find.byKey(const ValueKey('victory-path-alliance')));
+    await tester.pumpAndSettle();
+    expect(find.text('Allies: 0 of 1 possible'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, world());
+    await tester.tap(find.byKey(const ValueKey('victory-path-alliance')));
+    await tester.pumpAndSettle();
+    expect(find.text('No alliance possible'), findsOneWidget);
+  });
+
+  testWidgets('on a phone held sideways the ways and the filter scroll with the list', (tester) async {
+    await open(tester, world(rivals: 34), size: const Size(667, 375));
+    expect(tester.takeException(), isNull);
+    final list = find.ancestor(of: find.byKey(const ValueKey('victory-filter-all')), matching: find.byType(ListView));
+    expect(list, findsOneWidget);
+    expect(tester.getSize(list).height, greaterThan(150));
+  });
+
   testWidgets('a game that is over has no Victory tab', (tester) async {
     final state = world().copyWith(buildings: [
       Building.create(BuildingType.cityCenter, const Position(x: 0, y: 0), ownerID: 'player'),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
@@ -63,37 +65,41 @@ class _VictoryViewState extends State<VictoryView> {
       if (_state.researchVictory) VictoryPath.research,
     ];
     final path = paths.contains(_path) ? _path : VictoryPath.conquest;
-    return Column(children: [
-      if (!mission)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-          child: HudSegments<VictoryPath>(
+    final ways = mission
+        ? null
+        : HudSegments<VictoryPath>(
             values: paths,
             selected: path,
             label: (p) => context.t('victoryView:${p.name}'),
             keyOf: (p) => ValueKey('victory-path-${p.name}'),
             onChanged: (p) => setState(() => _path = p),
+          );
+    final filter = !mission && path == VictoryPath.conquest ? _filterBar() : null;
+    return LayoutBuilder(builder: (context, box) {
+      // A phone held sideways: fixed rows would leave the list a slit, so they scroll with it.
+      final low = box.maxHeight < 360;
+      return Column(children: [
+        if (ways != null && !low) Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 0), child: ways),
+        Expanded(
+          child: ListView(
+            key: PageStorageKey('victory-${mission ? 'mission' : path.name}'),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
+            children: [
+              if (ways != null && low) Padding(padding: const EdgeInsets.only(bottom: 8), child: ways),
+              if (filter != null && low) Padding(padding: const EdgeInsets.only(bottom: 8), child: filter),
+              ...mission
+                  ? _mission()
+                  : switch (path) {
+                      VictoryPath.conquest => _conquest(),
+                      VictoryPath.alliance => _alliance(),
+                      VictoryPath.research => _research(),
+                    },
+            ],
           ),
         ),
-      Expanded(
-        child: ListView(
-          key: PageStorageKey('victory-${mission ? 'mission' : path.name}'),
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
-          children: mission
-              ? _mission()
-              : switch (path) {
-                  VictoryPath.conquest => _conquest(),
-                  VictoryPath.alliance => _alliance(),
-                  VictoryPath.research => _research(),
-                },
-        ),
-      ),
-      if (!mission && path == VictoryPath.conquest)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-          child: _filterBar(),
-        ),
-    ]);
+        if (filter != null && !low) Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 10), child: filter),
+      ]);
+    });
   }
 
   // Conquest -----------------------------------------------------------------
@@ -185,9 +191,17 @@ class _VictoryViewState extends State<VictoryView> {
     final limit = DiplomacyRules.allianceLimit(_state);
     final allies = _allies;
     final outside = _state.activePlayerIds.where((id) => id != _me && !allies.contains(id)).length;
+    // An alliance of everybody left cannot be made (it would end the game), so one rival always stays outside.
+    final rivals = _state.activePlayerIds.where((id) => id != _me).length;
+    final possible = math.max(allies.length, math.max(0, math.min(limit - 1, rivals - 1)));
     return [
-      _box(context.t('victoryView:allies', args: {'number': allies.length, 'max': limit - 1}),
-          context.t('victoryView:allianceRule', args: {'max': limit})),
+      _box(
+          possible == 0
+              ? context.t('victoryView:noAlliance')
+              : context.t('victoryView:allies', args: {'number': allies.length, 'max': possible}),
+          possible == 0
+              ? context.t('victoryView:noAllianceWhy')
+              : context.t('victoryView:allianceRule', args: {'max': limit})),
       _heading(context.t('victoryView:yourAlliance')),
       for (final s in StatsService.ofEach(_state, [_me, ...allies]))
         _row(s.playerId, second: context.t('stats:cityCount', count: s.cities), value: _amount(s.total)),
@@ -297,13 +311,8 @@ class _VictoryViewState extends State<VictoryView> {
     final stage = objectives.stages.firstWhere((s) => s.id == progress.stage);
     final hint = objectives.hints.where((h) => h.when.holds(view)).firstOrNull;
     final limit = objectives.roundLimit;
-    final against = [
-      for (final side in _state.scenario!.seats.keys)
-        if (side != _me && _state.playerManager.hasPlayer(side)) side,
-    ];
-    final others = against.isNotEmpty
-        ? against
-        : [for (final other in _state.activePlayerIds) if (other != _me) other];
+    // Whoever I am at war with: a mission does not say who its enemies are, and its allies-to-be are none.
+    final others = _atWar.toList();
     return [
       _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(context.t('campaign:$id.title'),
