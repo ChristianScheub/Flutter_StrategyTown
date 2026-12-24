@@ -51,6 +51,9 @@ void main() {
     final finder = find.descendant(of: find.byKey(const ValueKey('hudBar')), matching: find.text(text));
     expect(finder, findsOneWidget, reason: text);
     final paragraph = tester.renderObject<RenderParagraph>(find.descendant(of: finder, matching: find.byType(RichText)));
+    // A label is held to one line, so one that is too wide would be cut off without any error.
+    expect(paragraph.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(paragraph.size.width + 0.01),
+        reason: '"$text" is cut off');
     return [
       for (final box in paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: text.length)))
         Rect.fromPoints(paragraph.localToGlobal(Offset(box.left, box.top)),
