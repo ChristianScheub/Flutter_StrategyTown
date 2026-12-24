@@ -31,6 +31,9 @@ enum SettlerOutcome {
 
   /// The way is closed (a border, water, other units).
   blocked,
+
+  /// The game refused the city on the site (something the player has not seen): it looks for another one.
+  siteRefused,
 }
 
 class SettlerReport {
@@ -59,6 +62,21 @@ class SettlerPilot {
   /// The site each settler walks to, by unit id.
   Map<String, Position> get goals => Map.unmodifiable(_memory.settleTargets);
 
+  /// Land a settler leaves alone for a while, by unit id: round the site the game refused, or a way an enemy holds.
+  final _avoid = <String, List<({Position at, int radius, int until})>>{};
+
+  /// How many runs in a row a settler has waited for enemies.
+  final _waited = <String, int>{};
+
+  /// After this many rounds of waiting the settler gives the site up and looks elsewhere ...
+  static const patience = 3;
+
+  /// ... and leaves that land alone for so many rounds.
+  static const avoidRounds = 12;
+
+  /// A way longer than this is not worth it: detours round water or closed land.
+  static int longestWay(int distance) => 2 * distance + 10;
+
   /// Takes over goals a save brought.
   void restore(Map<String, Position> goals) {
     _memory.settleTargets
@@ -67,7 +85,11 @@ class SettlerPilot {
   }
 
   /// Forgets where [unitId] wanted to go (the player has it now).
-  void forget(String unitId) => _memory.settleTargets.remove(unitId);
+  void forget(String unitId) {
+    _memory.settleTargets.remove(unitId);
+    _avoid.remove(unitId);
+    _waited.remove(unitId);
+  }
 
   /// An enemy this near is a danger whatever its reach.
   static const int nearRadius = 3;
@@ -132,7 +154,18 @@ class SettlerPilot {
     }
     final danger = dangerFor(session.state, me);
     final goals = <String, Position>{};
-    ExpansionModule(session, _memory, danger: danger, onGoal: (id, p) => goals[id] = p).run();
+    // One settler at a time: each has its own land to leave alone.
+    for (final unit in free) {
+      final off = _avoid[unit.id] ?? const [];
+      _memory.settleHeld
+        ..clear()
+        ..addAll(settlers.keys.where((id) => id != unit.id));
+      ExpansionModule(session, _memory,
+          danger: danger,
+          onGoal: (id, p) => goals[id] = p,
+          avoid: (p) => off.any((a) => a.until >= real.turn && a.at.manhattanDistance(p) <= a.radius),
+          routeOk: (u, site, route) => route.length <= longestWay(u.position.manhattanDistance(site))).run();
+    }
     _memory.settleTargets.removeWhere((id, _) => claims.containsKey(id));
 
     final out = <SettlerReport>[];
@@ -144,8 +177,13 @@ class SettlerPilot {
         out.add(SettlerReport(before.id, SettlerOutcome.founded, before.position, before.position));
         continue;
       }
-      final SettlerOutcome outcome;
-      if (after.position != before.position) {
+      var outcome = SettlerOutcome.walking;
+      if (session.refused.contains(before.id) && before.actionsLeft >= 2) {
+        // It stood on its site with all it takes and the game said no: never again there.
+        _leave(before.id, before.position, real.cityGap > 6 ? real.cityGap ~/ 2 : 3, 1 << 30);
+        _memory.settleTargets.remove(before.id);
+        outcome = SettlerOutcome.siteRefused;
+      } else if (after.position != before.position) {
         outcome = SettlerOutcome.walking;
       } else if (goal == null) {
         outcome = danger(after.position) ? SettlerOutcome.waitsForEnemy : SettlerOutcome.noSite;
@@ -157,10 +195,23 @@ class SettlerPilot {
             ? SettlerOutcome.waitsForEnemy
             : SettlerOutcome.blocked;
       }
-      out.add(SettlerReport(before.id, outcome, after.position, goal));
+      if (outcome == SettlerOutcome.waitsForEnemy && goal != null) {
+        final rounds = _waited[before.id] = (_waited[before.id] ?? 0) + 1;
+        if (rounds >= patience) {
+          _leave(before.id, goal, 3, real.turn + avoidRounds);
+          _memory.settleTargets.remove(before.id);
+          _waited.remove(before.id);
+        }
+      } else {
+        _waited.remove(before.id);
+      }
+      out.add(SettlerReport(before.id, outcome, after.position, outcome == SettlerOutcome.siteRefused ? null : goal));
     }
     return out;
   }
+
+  void _leave(String unitId, Position at, int radius, int until) =>
+      (_avoid[unitId] ??= []).add((at: at, radius: radius, until: until));
 }
 
 /// The pilot's commands: a move or a founding of the player's own, nothing else.
@@ -168,6 +219,9 @@ class _SettlerSession extends AgentSession {
   _SettlerSession(super.real, super.playerId, this.dispatch);
 
   final ActionResult Function(GameCommand) dispatch;
+
+  /// The settlers whose founding the game refused.
+  final Set<String> refused = {};
 
   @override
   ActionResult issue(GameCommand command) {
@@ -178,6 +232,8 @@ class _SettlerSession extends AgentSession {
     if (result.ok) {
       real = result.state;
       accepted[command.type] = (accepted[command.type] ?? 0) + 1;
+    } else if (command is FoundCity) {
+      refused.add(command.unitId);
     }
     return result;
   }

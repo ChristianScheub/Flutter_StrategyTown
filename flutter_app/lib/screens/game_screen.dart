@@ -1144,6 +1144,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               },
               preview: _ghost,
               buildNote: _settlerNote(gameState, selection.selectedUnit),
+              foundNote: _settlerFoundNote(selection.selectedUnit),
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
@@ -1375,6 +1376,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                   null => context.t('settlerAutopilot:mapSite'),
                 }),
     ];
+  }
+
+  /// "Next turn" on "Found city" for a settler the autopilot has brought to its site.
+  String? _settlerFoundNote(Unit? unit) {
+    if (unit == null || unit.type != UnitType.settler) return null;
+    final settlers = ref.watch(settlerAutopilotProvider);
+    return settlers.isLookingAfter(unit) && settlers.goalOf(unit) == unit.position
+        ? context.t('settlerAutopilot:nextTurnFound')
+        : null;
   }
 
   /// Instead of "use Send to…" on a settler the autopilot walks: that would take it away from it.

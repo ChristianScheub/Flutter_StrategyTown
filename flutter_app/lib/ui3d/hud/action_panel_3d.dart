@@ -157,6 +157,9 @@ class ActionPanel3D extends StatefulWidget {
   /// Shown instead of the hint of where a grey building could be put up (null: the hint).
   final String? buildNote;
 
+  /// Why "Found city" waits, when the panel's own reason would mislead (null: its own).
+  final String? foundNote;
+
   const ActionPanel3D({
     super.key,
     required this.gameState,
@@ -184,6 +187,7 @@ class ActionPanel3D extends StatefulWidget {
     this.preview,
     this.extra,
     this.buildNote,
+    this.foundNote,
   });
 
   /// Whether the screen is driven by fingers (phones and tablets), where
@@ -422,7 +426,7 @@ class ActionPanel3D extends StatefulWidget {
           builds: BuildingType.cityCenter,
           actionsNeeded: r.error == ActionError.actionsSpent ? 0 : null,
           label: _tr(context, 'actionCards:foundCity'),
-          blocked: foundWhy(r.error),
+          blocked: foundWhy(r.error) == null ? null : cb.foundNote ?? foundWhy(r.error),
           onPressed: cb.onFoundCity));
     }
     final tile = state.map.getTile(unit.position);

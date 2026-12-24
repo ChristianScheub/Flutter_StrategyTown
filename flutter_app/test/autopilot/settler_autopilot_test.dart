@@ -1,4 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
+import 'package:flutter_city_frontend/services/storage/save_store.dart';
+import 'package:flutter_city_frontend/ui3d/hud/action_panel_3d.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_service.dart';
 import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/settler_runner.dart';
@@ -16,6 +20,8 @@ class Rig {
   late final SettlerRunner settlers;
   final List<AutoNotice> notices = [];
 
+  bool computer = false;
+
   Rig(this.state) {
     harvest = AutoHarvestRunner(read: () => state, dispatch: _go, schedule: (f) => f());
     settlers = SettlerRunner(
@@ -23,6 +29,7 @@ class Rig {
       dispatch: _go,
       hasOrder: (id) => harvest.orderOf(id) != null,
       destinationOf: (id) => harvest.orderOf(id)?.destination,
+      computerPlays: () => computer,
     )
       ..paused = false
       ..onNotices = notices.addAll;
@@ -66,6 +73,22 @@ Rig game({List<Unit> units = const [], bool war = false}) {
 
 const settler = 'player-settler';
 const start = Position(x: 11, y: 11);
+
+class MemoryStore implements SaveStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> remove(String key) async => values.remove(key);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   setUp(() => GameRng.seed(3));
@@ -211,6 +234,78 @@ void main() {
     expect(loaded.settlers.goalOf(loaded.unit(settler)), goal);
     loaded.settlers.clearAll();
     expect(loaded.settlers.toJson(), isNull);
+  });
+
+  test('saved with the game: saveFor writes it and loadFor brings it back', () async {
+    final rig = game(units: [unitAt(UnitType.settler, 9, 9, id: 'mine')]);
+    rig.settlers.takeOver('mine');
+    rig.settlers.setEnabled(true);
+    final store = MemoryStore();
+    AutoHarvestSave.areaToSave['settlers'] = rig.settlers.toJson;
+    addTearDown(() => AutoHarvestSave.areaToSave.remove('settlers'));
+    await AutoHarvestSave.saveFor(store, 'slot');
+    await AutoHarvestSave.loadFor(store, 'slot');
+    final loaded = Rig(rig.state)..settlers.restore(AutoHarvestSave.pendingAreas!['settlers']);
+    AutoHarvestSave.pendingAreas = null;
+    expect(loaded.settlers.enabled, isTrue);
+    expect(loaded.settlers.isByHand('mine'), isTrue);
+    expect(loaded.settlers.goalOf(loaded.unit(settler)), rig.settlers.goalOf(rig.unit(settler)));
+    await AutoHarvestSave.deleteFor(store, 'slot');
+    expect(store.values, isEmpty);
+  });
+
+  test('the computer player\'s moves (full mode) do not take the settler from the autopilot', () {
+    final rig = game();
+    rig.settlers.setEnabled(true);
+    rig.newRound();
+    rig.computer = true;
+    rig.settlers.paused = true;
+    rig.newRound();
+    final from = rig.unit(settler).position;
+    rig.byPlayer(MoveUnit(me, settler, Position(x: from.x, y: from.y + 1)));
+    expect(rig.settlers.isByHand(settler), isFalse);
+    rig.computer = false;
+    rig.settlers.paused = false;
+    // The old site is gone with it.
+    expect(rig.settlers.goalOf(rig.unit(settler)), isNull);
+  });
+
+  test('switched off and on again, or paused: no old site lingers', () {
+    final rig = game();
+    rig.settlers.setEnabled(true);
+    rig.settlers.paused = true;
+    expect(rig.settlers.goalOf(rig.unit(settler)), isNull);
+    rig.settlers.paused = false;
+    expect(rig.settlers.goalOf(rig.unit(settler)), isNotNull);
+    rig.settlers.setEnabled(false);
+    expect((rig.settlers.toJson()?['goals'] as Map?) ?? const {}, isEmpty);
+  });
+
+  test('"Found city" of a settler brought to its site says next turn', () {
+    final s = world(testMap(size: 30), []);
+    final tired = s.copyWith(units: [
+      for (final u in s.units)
+        if (u.id == settler) u.copyWith(actionsLeft: 1) else u
+    ]);
+    ActionPanel3D panel(String? note) => ActionPanel3D(
+          gameState: tired,
+          selection: ResolvedSelection(const Selection(unitId: settler), tired),
+          details: const SizedBox(),
+          onFoundCity: () {},
+          onHarvest: () {},
+          onBuild: (_) {},
+          onTrain: (_) {},
+          onUpgrade: () {},
+          onRepairWall: () {},
+          onLayMine: () {},
+          onClose: () {},
+          foundNote: note,
+        );
+    String? blocked(String? note) => ActionPanel3D.actionsFor(tired, panel(note).selection, panel(note))
+        .firstWhere((a) => a.id == 'city')
+        .blocked;
+    expect(blocked(null), isNotNull);
+    expect(blocked('Next turn'), 'Next turn');
   });
 
   test('founding costs nothing, so the area takes no part in the order of the money', () {

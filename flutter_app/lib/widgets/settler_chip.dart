@@ -35,11 +35,13 @@ class SettlerChip extends ConsumerWidget {
         return tr('settlerAutopilot:noSiteStatus');
       case SettlerOutcome.blocked:
         return tr('settlerAutopilot:blockedStatus');
+      case SettlerOutcome.siteRefused:
+        return tr('settlerAutopilot:refusedStatus');
       default:
     }
     final goal = runner.goalOf(unit);
     if (goal == null) return tr('settlerAutopilot:nextTurnStatus');
-    final left = goal.manhattanDistance(unit.position);
+    final left = runner.distanceToGoal(state, unit)!;
     if (left == 0) return tr('settlerAutopilot:arrivedStatus');
     final city = SettlerRunner.nearestCity(state, unit.ownerID, goal);
     return city.isEmpty

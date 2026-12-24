@@ -4687,7 +4687,8 @@
       "and": "{{first}} and {{last}}",
       "waitsForEnemy": "A settler waits: enemies are in reach.",
       "noSite": "A settler finds no safe site for a city.",
-      "blocked": "A settler cannot get on: the way is closed."
+      "blocked": "A settler cannot get on: the way is closed.",
+      "siteRefused": "A settler cannot found a city there after all. It looks for another site."
     },
     "settlerAutopilot": {
       "title": "Settlers",
@@ -4703,6 +4704,8 @@
       "waitsStatus": "Waits: enemies in reach",
       "noSiteStatus": "Finds no safe site",
       "blockedStatus": "The way is closed",
+      "refusedStatus": "No city there: looks for another site",
+      "nextTurnFound": "Next turn",
       "nextTurnStatus": "Sets off next turn",
       "arrivedStatus": "Founds next turn",
       "headingStatus": "New city site: {{count}} tile away",

@@ -37,8 +37,12 @@ class Game {
   final List<GameCommand> given = [];
   Game(this.state);
 
+  /// The game says no to founding (as it does for a city the player has not seen).
+  bool refuseFounding = false;
+
   ActionResult _go(GameCommand c) {
     given.add(c);
+    if (refuseFounding && c is FoundCity) return ActionResult.fail(state, ActionError.cityGap);
     final r = executeCommand(state, c);
     if (r.ok) state = r.state;
     return r;
@@ -125,6 +129,57 @@ void main() {
     final report = game.run().single;
     expect(report.outcome, SettlerOutcome.walking);
     expect(Territory.of(game.state).ownerAt(report.goal!), isNot(foe));
+  });
+
+  test('a site the game refuses is given up, not stood on for ever', () {
+    final game = Game(land([unit(UnitType.settler, 6, 6, 's')]))..refuseFounding = true;
+    final goal = game.run().single.goal!;
+    SettlerReport? refused;
+    for (var i = 0; i < 20 && refused == null; i++) {
+      game.newRound();
+      refused = game.run().where((r) => r.outcome == SettlerOutcome.siteRefused).firstOrNull;
+    }
+    expect(refused, isNotNull);
+    expect(game.pilot.goals['s'], isNull);
+    game.newRound();
+    final next = game.run().single;
+    expect(next.goal!.manhattanDistance(goal), greaterThan(3));
+    expect(next.outcome, SettlerOutcome.walking);
+  });
+
+  test('behind a standing enemy it waits a few rounds only, then looks elsewhere', () {
+    final probe = Game(land([unit(UnitType.settler, 10, 5, 's'), unit(UnitType.knight, 50, 50, 'e', owner: foe)], war: true));
+    var reach = 0;
+    final danger = SettlerPilot.dangerFor(probe.state, me);
+    while (danger(pos(50 - reach - 1, 50))) {
+      reach++;
+    }
+    // The enemy stands so that the settler is safe and its next step is not.
+    final game = Game(land([unit(UnitType.settler, 10, 5, 's'), unit(UnitType.knight, 11 + reach, 5, 'e', owner: foe)], war: true));
+    final blocked = pos(30, 5);
+    game.pilot.restore({'s': blocked});
+    for (var i = 0; i < SettlerPilot.patience; i++) {
+      expect(game.run().single.outcome, SettlerOutcome.waitsForEnemy);
+      game.newRound();
+    }
+    final after = game.run().single;
+    expect(after.goal, isNot(blocked));
+    if (after.goal != null) expect(after.goal!.manhattanDistance(blocked), greaterThan(3));
+  });
+
+  test('no site at the end of a long way round: the walk is measured, not the distance', () {
+    // A wall of water east of the city with its only gap far to the south.
+    var state = land([unit(UnitType.settler, 6, 5, 's')]);
+    var map = state.map;
+    for (var y = -30; y <= 45; y++) {
+      map = map.withTile(Tile(position: pos(9, y), type: TileType.water));
+    }
+    final game = Game(state.copyWith(map: map));
+    final report = game.run().single;
+    final goal = report.goal!;
+    final walker = GameState.unitById(game.state.units, 's')!;
+    final way = PathFinder.path(game.state, walker, goal)!;
+    expect(way.length, lessThanOrEqualTo(SettlerPilot.longestWay(walker.position.manhattanDistance(goal))));
   });
 
   test('not on another player\'s turn', () {

@@ -17,6 +17,7 @@ class SettlerRunner extends ChangeNotifier {
     required this.dispatch,
     required this.hasOrder,
     required this.destinationOf,
+    this.computerPlays,
   });
 
   final GameState Function() read;
@@ -27,6 +28,9 @@ class SettlerRunner extends ChangeNotifier {
 
   /// Where the unit's standing order leads, if anywhere.
   final Position? Function(String unitId) destinationOf;
+
+  /// Whether the computer player is playing the player's side (the full mode): its moves are not the player's.
+  final bool Function()? computerPlays;
 
   void Function(List<AutoNotice> notices)? onNotices;
 
@@ -42,6 +46,15 @@ class SettlerRunner extends ChangeNotifier {
       enabledFor(unit.ownerID) &&
       !isByHand(unit.id) &&
       !const {SettlerOutcome.waitsForEnemy, SettlerOutcome.noSite, SettlerOutcome.blocked}.contains(_last[unit.id]?.outcome);
+
+  /// How far [unit] still has to walk to its goal: the length of its way, else the distance as the crow flies.
+  int? distanceToGoal(GameState state, Unit unit) {
+    final goal = goalOf(unit);
+    if (goal == null) return null;
+    if (goal == unit.position) return 0;
+    final route = routeOf(state, unit);
+    return route == null ? unit.position.manhattanDistance(goal) : route.tiles.length - 1;
+  }
 
   /// The planned way of [unit] to the site the autopilot takes it to.
   TravelRoute? routeOf(GameState state, Unit unit) {
@@ -78,13 +91,15 @@ class SettlerRunner extends ChangeNotifier {
 
   /// Where the autopilot takes [unit] (null: nowhere, or not its business).
   Position? goalOf(Unit unit) =>
-      enabledFor(unit.ownerID) && !isByHand(unit.id) ? _pilots[unit.ownerID]?.goals[unit.id] : null;
+      !paused && enabledFor(unit.ownerID) && !isByHand(unit.id) ? _pilots[unit.ownerID]?.goals[unit.id] : null;
 
   void setEnabled(bool on) {
     final state = read();
     final me = state.currentPlayerId;
     if (!state.isHumanPlayer(me) || on == enabledFor(me)) return;
     on ? _enabled.add(me) : _enabled.remove(me);
+    // Switched off, the old sites are given up: the settlers may be moved by hand before it is on again.
+    if (!on) _forgetSites(me);
     notifyListeners();
     if (on) _run(me, midTurn: true);
   }
@@ -101,6 +116,14 @@ class SettlerRunner extends ChangeNotifier {
     _expected.remove(unitId);
     notifyListeners();
     _run(read().currentPlayerId, midTurn: true);
+  }
+
+  void _forgetSites(String player) {
+    final gone = _pilots.remove(player);
+    for (final id in {...?gone?.goals.keys, ..._last.keys}) {
+      _last.remove(id);
+      _expected.remove(id);
+    }
   }
 
   bool _take(String unitId) {
@@ -120,6 +143,14 @@ class SettlerRunner extends ChangeNotifier {
     if (before == null) return;
     final me = next.currentPlayerId;
     if (!next.isHumanPlayer(me)) return;
+    if (computerPlays?.call() ?? false) {
+      // It moves the settlers as it likes; what the autopilot had planned is out of date.
+      if (_pilots.containsKey(me)) {
+        _forgetSites(me);
+        notifyListeners();
+      }
+      return;
+    }
     var changed = false;
     final sameTurn = next.turn == before.turn && before.currentPlayerId == me;
     for (final u in next.units) {
@@ -194,7 +225,7 @@ class SettlerRunner extends ChangeNotifier {
             at: r.at));
         continue;
       }
-      if (r.outcome == SettlerOutcome.walking) {
+      if (r.outcome == SettlerOutcome.walking && r.goal != null) {
         walking.add(r);
         continue;
       }
@@ -207,13 +238,14 @@ class SettlerRunner extends ChangeNotifier {
       final key = switch (r.outcome) {
         SettlerOutcome.waitsForEnemy => 'settlerRunner:waitsForEnemy',
         SettlerOutcome.noSite => 'settlerRunner:noSite',
+        SettlerOutcome.siteRefused => 'settlerRunner:siteRefused',
         _ => 'settlerRunner:blocked',
       };
       out.add(AutoNotice(r.unitId, AutoNoticeKind.settlerWaits, tr(key), at: r.at));
     }
     if (walking.length == 1) {
       final r = walking.single;
-      final left = r.goal!.manhattanDistance(r.at);
+      final left = _wayLeft(state, r);
       final city = nearestCity(state, me, r.goal!);
       out.add(AutoNotice(
           r.unitId,
@@ -223,7 +255,7 @@ class SettlerRunner extends ChangeNotifier {
               : tr('settlerRunner:walking', count: left, args: {'city': city}),
           at: r.at));
     } else if (walking.length > 1) {
-      final tiles = [for (final r in walking) r.goal!.manhattanDistance(r.at)]..sort();
+      final tiles = [for (final r in walking) _wayLeft(state, r)]..sort();
       final list = tiles.length == 2
           ? tr('settlerRunner:and', args: {'first': tiles.first, 'last': tiles.last})
           : tiles.join(', ');
@@ -232,6 +264,11 @@ class SettlerRunner extends ChangeNotifier {
           at: walking.first.at));
     }
     return out;
+  }
+
+  int _wayLeft(GameState state, SettlerReport r) {
+    final unit = GameState.unitById(state.units, r.unitId);
+    return (unit == null ? null : distanceToGoal(state, unit)) ?? r.goal!.manhattanDistance(r.at);
   }
 
   /// "1", "2", … when the player has more than one settler (else null): the
