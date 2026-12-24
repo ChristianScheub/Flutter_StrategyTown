@@ -177,6 +177,41 @@ class MovementRules {
     return ActionResult.ok(moved);
   }
 
+  /// The unit list of [state] with the units of [unitIds] moved to [target] like [templateId] was (from [before] to
+  /// [state]), and how many of them were: from the first on, for as long as each stands as the template's unit stood.
+  /// Only what [moveUnit] changes about the unit itself; the caller sees that the template changed nothing else.
+  static (List<Unit>, int) moveAlike(
+      GameState before, GameState state, String templateId, Position target, List<String> unitIds) {
+    final none = (state.units, 0);
+    final was = GameState.unitById(before.units, templateId), now = GameState.unitById(state.units, templateId);
+    if (was == null || now == null || now.position != target || state.cargo.containsKey(templateId)) return none;
+    final used = was.actionsLeft - now.actionsLeft;
+    if (used <= 0) return none;
+    final units = state.units.sublist(0);
+    final replaced = <int>[];
+    var moved = 0;
+    for (final id in unitIds) {
+      final places = GameState.placesOf(state.units, id);
+      if (places.length != 1) break;
+      final i = places.first;
+      final u = units[i];
+      if (u.ownerID != was.ownerID ||
+          u.type != was.type ||
+          u.position != was.position ||
+          u.actionsLeft != was.actionsLeft ||
+          state.isEmbarked(id) ||
+          state.cargo.containsKey(id)) {
+        break;
+      }
+      units[i] = u.copyWith(position: target, actionsLeft: u.actionsLeft - used);
+      replaced.add(i);
+      moved++;
+    }
+    if (moved == 0) return none;
+    ListChanges.replaced(units, state.units, replaced..sort());
+    return (units, moved);
+  }
+
   /// The ids of the units concealed from the mover's side that stand on [at], of a player the mover is at war with, in the mover's layer
   /// and not on board: what the mover bumps into (6.2.2 rule 10).
   static List<String> _concealedEnemiesAt(GameState state, Unit mover, Set<String> concealed, Position at) {

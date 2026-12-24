@@ -406,7 +406,7 @@ class HudToolPill extends StatelessWidget {
 /// What the More window needs from the game screen and the HUD.
 class MoreMenuData {
   /// Runs a menu entry of the game screen: autosave, load_autosave, new_game,
-  /// main_menu, switch_player, map_style, map_quality, how_to_play,
+  /// main_menu, switch_player, map_style, how_to_play,
   /// autopilot. (Save, load, the players, the AI difficulty and the recording are
   /// pages of the More window itself.)
   final void Function(String key) onAction;
@@ -458,7 +458,10 @@ class _Entry {
   /// Set: the entry is a page within the More window (and [onTap] is not used).
   final _Page? page;
 
-  const _Entry(this.key, this.icon, this.title, this.status, this.onTap, {this.badge, this.danger = false, this.page});
+  /// Shown on its page in place of the plain row (a setting with its choices).
+  final Widget? body;
+
+  const _Entry(this.key, this.icon, this.title, this.status, this.onTap, {this.badge, this.danger = false, this.page, this.body});
 }
 
 /// The pages of the More window. Each knows the page "‹" leads back to (null: the start).
@@ -478,6 +481,58 @@ enum _Page {
   final _Page? parent;
 
   const _Page(this.icon, this.titleKey, [this.parent]);
+}
+
+/// The level of detail of the realistic map: one chip per choice, the one in use marked. "Auto" also says what it stands for.
+/// The page stays open, so the choice is seen.
+class _MapDetailRow extends StatefulWidget {
+  const _MapDetailRow();
+
+  @override
+  State<_MapDetailRow> createState() => _MapDetailRowState();
+}
+
+class _MapDetailRowState extends State<_MapDetailRow> {
+  final MapQualityControl _quality = MapQualityControl.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _quality.ensureLoaded();
+  }
+
+  String _label(BuildContext context, MapQuality choice) {
+    if (choice != MapQuality.auto) return choice.label;
+    final now = MapQuality.values.firstWhere((q) => q.tier == _quality.autoTier);
+    return context.t('hudNav:autoDetail', args: {'level': now.label});
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ListTile(
+          leading: const Icon(Icons.tune, color: HudStyle.muted),
+          title: Text(context.t('hudNav:mapDetail'), style: const TextStyle(color: HudStyle.text)),
+        ),
+        // The full width of the page: the four choices fit in one line.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: ListenableBuilder(
+            listenable: _quality,
+            builder: (context, _) => Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final choice in MapQuality.values)
+                ChoiceChip(
+                  key: ValueKey('map-detail:${choice.name}'),
+                  label: Text(_label(context, choice)),
+                  selected: _quality.setting == choice,
+                  onSelected: (_) async {
+                    await _quality.ensureLoaded();
+                    if (_quality.setting != choice) await _quality.choose(choice);
+                  },
+                ),
+            ]),
+          ),
+        ),
+      ]);
 }
 
 /// More: a page of tiles with a search. Everything that used to sit in the
@@ -579,16 +634,8 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, context.t('hudNav:aiDifficulty'), '', () {}, page: _Page.difficulty),
         _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, context.t('hudNav:map'), ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
         if (ref.watch(mapStyleProvider) == MapStyle.realistic)
-          _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), _mapQualityStatus(context), () => d.onAction('map_quality')),
+          _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), '', () {}, page: _Page.settings, body: const _MapDetailRow()),
       ];
-
-  /// The chosen level of detail of the realistic map; for "Auto" also what it stands for.
-  String _mapQualityStatus(BuildContext context) {
-    final quality = MapQualityControl.instance;
-    if (quality.setting != MapQuality.auto) return quality.setting.label;
-    final now = MapQuality.values.firstWhere((q) => q.tier == quality.tier);
-    return context.t('hudNav:autoDetail', args: {'level': now.label});
-  }
 
   List<_Entry> get _helpRows => [
         _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, context.t('hudNav:howToPlay'), '', () => d.onAction('how_to_play')),
@@ -801,7 +848,10 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
         children: [
           for (final r in rows)
-            ListTile(
+            if (r.body != null)
+              KeyedSubtree(key: r.key, child: r.body!)
+            else
+              ListTile(
               key: r.key,
               leading: Icon(r.icon, color: r.danger ? HudStyle.bad : HudStyle.muted),
               title: Text(r.title, style: TextStyle(color: r.danger ? HudStyle.bad : HudStyle.text)),

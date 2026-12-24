@@ -45,6 +45,34 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   return result;
 }
 
+/// Moves further units as [template] was just moved, with one copy of the unit list: the same states, event log and recording
+/// as one [MoveUnit] each, without working the rules out again for each. [template] is an accepted move that took [state]
+/// from [before]; [unitIds] are moved to the same place, as far as they stood there like its unit did (same owner, type,
+/// tile and actions left). Returns the new state and how many of [unitIds] (from the first on) were moved: none when the
+/// move did more than move its unit, or when this game keeps something per move (fog, finds, goals, the event log).
+(GameState, int) executeMovesAlike(GameState before, GameState state, MoveUnit template, List<String> unitIds) {
+  final none = (state, 0);
+  final objectives = state.scenario?.objectives;
+  if (template.covert ||
+      GameEventLog.enabled ||
+      state.fogOfWar ||
+      state.events.sites.isNotEmpty ||
+      (objectives != null && objectives.verdict == null) ||
+      !identical(before.buildings, state.buildings) ||
+      !identical(before.mines, state.mines) ||
+      before.units.length != state.units.length) {
+    return none;
+  }
+  final (units, moved) = MovementRules.moveAlike(before, state, template.unitId, template.target, unitIds);
+  if (moved == 0) return none;
+  final next = state.copyWith(units: units);
+  final ids = GameRng.idCalls;
+  for (var i = 0; i < moved; i++) {
+    GameRecorder.active?.command(state, MoveUnit(template.playerId, unitIds[i], template.target), ids);
+  }
+  return (next, moved);
+}
+
 /// After a command that moved a border (a war or a peace, an alliance, a new or grown source of land), units that stand on land
 /// they have no right to be on are moved out: one place for every event (a war ended by a peace treaty, a city founded or grown
 /// around a unit). A change of who is closed to whom also ends what the route memo of an AI turn remembers.
