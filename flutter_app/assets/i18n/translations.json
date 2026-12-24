@@ -4965,7 +4965,9 @@
       "sharedEnemyHint": "you fight the same player",
       "noSharedEnemy": "none",
       "clearlyStronger": "you are clearly stronger",
-      "notClearlyStronger": "not clearly stronger"
+      "notClearlyStronger": "not clearly stronger",
+      "coalition": "Coalition",
+      "sameLeader": "you stand against the same leader"
     },
     "diplomacyWhy": {
       "thinkWell": "they think well of you",
@@ -4999,7 +5001,9 @@
       "noArming": "they will not arm a stronger rival",
       "dealWorthIt": "the deal is worth it to them",
       "techPriceTooLow": "price too low: the technology is worth more to them",
-      "dealNotWorthIt": "the deal is not worth it to them"
+      "dealNotWorthIt": "the deal is not worth it to them",
+      "sideAgainst": "you are too far ahead: they side against you",
+      "sameLeader": "you stand against the same leader"
     },
     "dealFactor": {
       "techToThem": "Technology to them",

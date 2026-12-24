@@ -206,7 +206,9 @@ void main() {
                   final mem = AiMemory()
                     ..knobs = knobSets[(n + ids.indexOf(me)) % knobSets.length]
                     ..lastWarTurn = (n * 7) % 60;
-                  final profile = AiDifficulty.byName(levelNames[(seed + ids.indexOf(me) * 2) % 6])!.profile;
+                  final level = AiDifficulty.byName(levelNames[(seed + ids.indexOf(me) * 2) % 6])!.profile;
+                  // The written rules know no coalition against a leader (see coalition_test.dart).
+                  final profile = level.copyWith(coalitions: false);
                   for (final other in ids.where((o) => o != me)) {
                     for (final kind in const [ProposalKind.peace, ProposalKind.pact, ProposalKind.alliance]) {
                       final now = DiplomacyModule.prognosis(s, me, other, kind, profile: profile, memory: mem);
@@ -222,6 +224,12 @@ void main() {
                       expect(!now.vetoed && now.sum - opinion > DiplomacyAnswer.threshold, ref.yes, reason: where);
                       // The numbers say the same as the yes: a veto is a no, else the sum decides.
                       expect(now.yes, !now.vetoed && now.sum > DiplomacyAnswer.threshold, reason: where);
+                      // With the coalition, where the level has it, the numbers still say what the answer says.
+                      if (level.coalitions) {
+                        final joined = DiplomacyModule.prognosis(s, me, other, kind, profile: level, memory: mem);
+                        expect(joined.yes, !joined.vetoed && joined.sum > DiplomacyAnswer.threshold,
+                            reason: 'round ${s.turn} $me<-$other ${kind.name} (${joined.why})');
+                      }
                       compared++;
                       if (now.yes) yes++;
                       if (now.vetoed) vetoed++;

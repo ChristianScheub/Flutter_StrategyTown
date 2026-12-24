@@ -169,6 +169,27 @@ void main() {
     expect(compared, greaterThan(80));
   });
 
+  test('the answers where computer players stand against a runaway leader', () {
+    final hard = AiDifficulty.hardRules.profile;
+    final said = <String>{};
+    void ask(GameState s, ProposalKind kind, [DealTerms? terms]) {
+      final a = DiplomacyModule.prognosis(s, 'a', 'h', kind, profile: hard, memory: AiMemory(), terms: terms);
+      said.add(a.why);
+      answer(a);
+    }
+
+    // 'h' trails the leader 'c' as 'a' does.
+    ask(_world(cities: {'c': 8}), ProposalKind.alliance);
+    ask(_world(cities: {'c': 8}, relations: _war([('a', 'h')])), ProposalKind.peace);
+    // 'h' is the leader.
+    final leading = _world(cities: {'h': 8});
+    ask(leading, ProposalKind.pact);
+    ask(leading, ProposalKind.alliance);
+    ask(leading, ProposalKind.deal, const DealTerms(sight: true, rounds: 10));
+    ask(_world(cities: {'h': 8}, relations: _war([('a', 'h')])), ProposalKind.peace);
+    expect(said, {'you stand against the same leader', 'you are too far ahead: they side against you'});
+  });
+
   test('why a technology cannot change hands', () {
     const gunpowder = 'gunpowder';
     const take = DealTerms(techGet: gunpowder);

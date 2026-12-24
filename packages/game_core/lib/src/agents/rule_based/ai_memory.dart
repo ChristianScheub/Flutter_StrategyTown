@@ -98,6 +98,9 @@ class AiMemory {
   final Map<int, int> airPause = {};
   final Map<int, int> airExtra = {};
 
+  /// The runaway this AI stands against with others (see `DiplomacyModule`), and since which round.
+  (String, int)? standsAgainst;
+
   /// The last reach of the army over land, and since when it has had no enemy in reach (see [IdleArmy]).
   LandReach? landReachOfArmy;
   int? idleSince;

@@ -111,6 +111,7 @@ class DiplomacyModule {
         _opinionsFrom = _OpinionFacts(state);
       }
       _outsidersKept = null;
+      _ralliedKnown = false;
     }
     return state;
   }
@@ -120,6 +121,8 @@ class DiplomacyModule {
   final Map<String, DiplomacyOpinion> _opinions = {};
   _OpinionFacts? _opinionsFrom;
   List<String>? _outsidersKept;
+  String? _ralliedKept;
+  bool _ralliedKnown = false;
 
   /// Whether this AI holds opinions at all (the level remembers something).
   bool get _remembers => !profile.diplomacyMemory.isNone;
@@ -183,9 +186,13 @@ class DiplomacyModule {
   /// however strong: a pact or an alliance with the last rival would only stop
   /// the game), or its chosen target while it is clearly the stronger.
   bool _wantsWarWith(String id) {
+    // Never with one who stands against the same leader: it starts no war on that one (see [_declareWar]).
+    if (_standsWithMe(id) && !_hardlyCounts(id)) return false;
     if (id == _idleTarget()) return true;
     final outsiders = _outsiders();
     if (outsiders.length == 1 && outsiders.first == id) return true;
+    // The coalition: its leader is the one to fight.
+    if (id == _rallied) return true;
     final theirs = _strengthOf(id);
     if (_mine < 1.2 * theirs) return false;
     return s.state.turn >= 40 && (id == _planTarget() || id == _targetFromBoredom());
@@ -198,6 +205,8 @@ class DiplomacyModule {
 
   void run() {
     if (_remembers) _learnFromAnswers();
+    // Before answering: offers are judged knowing whom it stands against.
+    _noteLeader();
     _answer();
     if (profile.arsenal == ArsenalSkill.advanced && s.state.researchVictory) {
       final leaders = s.state.activePlayerIds.where((id) => id != me && _runningFinal(id)).toList();
@@ -324,6 +333,12 @@ class DiplomacyModule {
 
     switch (kind) {
       case ProposalKind.peace:
+        // Those against the same leader stop fighting each other at once, unless one of them is nearly beaten.
+        if (_standsWithMe(other) && !_hardlyCounts(other)) {
+          factors.add(const DiplomacyFactor('Coalition', coalitionWeight, 'you stand against the same leader',
+              TextRef('diplomacyFactor:coalition'), TextRef('diplomacyFactor:sameLeader')));
+          return conclude('you stand against the same leader', const TextRef('diplomacyWhy:sameLeader'), '', null);
+        }
         final since = s.state.diplomacy.relation(me, other).since;
         final age = s.state.turn - since;
         if (age < 8) {
@@ -333,6 +348,11 @@ class DiplomacyModule {
         }
         factors.add(DiplomacyFactor('War age', 0, '$age rounds, old enough', const TextRef('diplomacyFactor:warAge'),
             TextRef('diplomacyFactor:warAgeHint', {'age': age})));
+        // The coalition holds together: no peace with its leader unless this side is losing there, or another war
+        // that counts ties it down.
+        if (other == _rallied && !_losingToLeader() && _warWith(me).every((id) => id == other || _hardlyCounts(id))) {
+          return veto('you are too far ahead: they side against you', const TextRef('diplomacyWhy:sideAgainst'));
+        }
         // Losing, or fighting on two fronts: peace is welcome. Winning: not yet.
         final fronts = _warWith(me).length;
         if (fronts >= 2) {
@@ -368,6 +388,9 @@ class DiplomacyModule {
       case ProposalKind.pact:
         if (!_full) return veto('this AI makes no pacts', const TextRef('diplomacyWhy:noPacts'));
         if (_traitor(other)) return veto('you left an alliance', const TextRef('diplomacyWhy:leftAlliance'));
+        if (other == _rallied) {
+          return veto('you are too far ahead: they side against you', const TextRef('diplomacyWhy:sideAgainst'));
+        }
         if (!mem.knobs.likesPacts) return veto('their plan avoids pacts', const TextRef('diplomacyWhy:planAvoidsPacts'));
         if (_fightsMyAlly(other)) return veto('you fight their ally', const TextRef('diplomacyWhy:fightAlly'));
         // A pact would only keep me from winning.
@@ -386,6 +409,15 @@ class DiplomacyModule {
           return veto('they are in the research race', const TextRef('diplomacyWhy:researchRace'));
         }
         if (_traitor(other)) return veto('you left an alliance', const TextRef('diplomacyWhy:leftAlliance'));
+        if (other == _rallied) {
+          return veto('you are too far ahead: they side against you', const TextRef('diplomacyWhy:sideAgainst'));
+        }
+        // Those who stand against the same leader ally, whatever their plans say.
+        if (_standsWithMe(other)) {
+          factors.add(const DiplomacyFactor('Coalition', coalitionWeight, 'you stand against the same leader',
+              TextRef('diplomacyFactor:coalition'), TextRef('diplomacyFactor:sameLeader')));
+          return conclude('you stand against the same leader', const TextRef('diplomacyWhy:sameLeader'), '', null);
+        }
         if (!mem.knobs.likesAlliances) {
           return veto('their plan avoids alliances', const TextRef('diplomacyWhy:planAvoidsAlliances'));
         }
@@ -411,6 +443,9 @@ class DiplomacyModule {
         // A deal stands on what it carries and on what they think of you; a
         // traitor or somebody they mean to fight gets none.
         if (_traitor(other)) return veto('you left an alliance', const TextRef('diplomacyWhy:leftAlliance'));
+        if (other == _rallied) {
+          return veto('you are too far ahead: they side against you', const TextRef('diplomacyWhy:sideAgainst'));
+        }
         if (_wantsWarWith(other)) return veto('they mean to fight you', const TextRef('diplomacyWhy:meanToFight'));
         // A guarantee keeps the troops two tiles off the border: the staging of this AI does not know that yet (it would break its
         // own promise and give the other side a cause for war).
@@ -485,10 +520,18 @@ class DiplomacyModule {
 
   /// [other] holds the most cities of all and clearly more than this AI:
   /// it runs away with the game.
-  bool _runaway(String other) {
-    final theirs = _cityCount(other), mine = _cityCount(me);
-    if (theirs < landLeadRatio * mine || theirs < mine + 3) return false;
-    return s.state.activePlayerIds.every((id) => id == other || _cityCount(id) <= theirs);
+  bool _runaway(String other) => _runsAwayFrom(other, me);
+
+  /// [leader] holds the most cities of all and clearly more than [other].
+  bool _runsAwayFrom(String leader, String other) {
+    if (!_outgrows(leader, other)) return false;
+    final theirs = _cityCount(leader);
+    return s.state.activePlayerIds.every((id) => id == leader || _cityCount(id) <= theirs);
+  }
+
+  bool _outgrows(String leader, String other) {
+    final theirs = _cityCount(leader), mine = _cityCount(other);
+    return theirs >= 1.3 * mine && theirs >= mine + 3;
   }
 
   /// No technology is sold to a player whose army is
@@ -520,9 +563,20 @@ class DiplomacyModule {
 
   void _makePeace() {
     for (final enemy in _warWith(me)) {
+      // The coalition comes first: peace with whoever else keeps this army from the leader, once it has an ally or the
+      // enemy trails that leader too.
+      final target = _rallied;
+      if (target != null &&
+          enemy != target &&
+          !_hardlyCounts(enemy) &&
+          (_standsWithMe(enemy) || _partners().isNotEmpty)) {
+        _propose(enemy, ProposalKind.peace);
+        continue;
+      }
       final since = s.state.diplomacy.relation(me, enemy).since;
       final duration = s.state.turn - since;
-      final losing = _strengthOf(enemy) > 1.3 * _mine;
+      // The war on the leader is judged by everybody who stands against it, not by one army.
+      final losing = enemy == target ? _losingToLeader() : _strengthOf(enemy) > 1.3 * _mine;
       // Improved logic: a long war is no reason for peace while clearly stronger;
       // the war goes on until it is won.
       // With fog of war the rival is guessed at least
@@ -531,7 +585,7 @@ class DiplomacyModule {
       // instead, and a stalemate peace is offered seldom, not every few rounds.
       final theirs = s.state.fogOfWar ? _seenStrength(enemy) : _strengthOf(enemy);
       final stronger = profile.has(AiLevels.playsToWin) && AiExperiment.on('pressOn') && _mine > pressOnRatio * theirs;
-      final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy) && !_lastFoe(enemy);
+      final stalemate = duration > 80 && !stronger && !_aheadInLand(enemy) && !_lastFoe(enemy) && enemy != _rallied;
       if (!(losing && duration >= 8) && !stalemate) continue;
       _propose(enemy, ProposalKind.peace,
           terms: _tribute(), cooldown: !(losing && duration >= 8) ? stalemateCooldown : _cooldown);
@@ -549,6 +603,7 @@ class DiplomacyModule {
           terms: const DealTerms(passage: true, rounds: DealRules.passageRounds), cooldown: DealRules.passageRounds + 2);
     }
     for (final enemy in IdleArmy.shutByPeace(view, mem, profile)) {
+      if (enemy == _rallied) continue;
       _propose(enemy, ProposalKind.peace, terms: _tribute(), cooldown: stalemateCooldown);
     }
   }
@@ -664,6 +719,7 @@ class DiplomacyModule {
     final others = [
       for (final id in state.activePlayerIds)
         if (id != me &&
+            id != _rallied &&
             visible.contains(id) &&
             state.diplomacy.status(me, id) != DiplomaticStatus.war &&
             !_traitor(id) &&
@@ -726,6 +782,8 @@ class DiplomacyModule {
     final state = s.state;
     // Not in the first rounds, and one pact at a time: no spam of offers.
     if (state.turn < 10) return;
+    // Those who stand against the same leader come first.
+    if (_offerCoalitionAlliance()) return;
     final hasPact =
         state.playerManager.playerIds.any((id) => id != me && state.diplomacy.status(me, id) == DiplomaticStatus.pact);
     final openOffers = state.diplomacy.proposals.where((p) => p.from == me).length;
@@ -831,6 +889,167 @@ class DiplomacyModule {
 
   static const allyFirstFrom = 20;
 
+  // ---- the coalition against a leader ---------------------------------------------------------
+  // Nothing but the computer players' own play: who sees the same runaway offers the others an alliance, and with one
+  // goes to war against it. The alliance is there for everybody to see before the war comes.
+
+  /// No coalition before this round (the first cities decide nothing yet).
+  static const int coalitionFrom = 40;
+
+  /// Rounds an alliance against the leader has to stand (and be seen) before it brings war.
+  static const int coalitionNotice = 5;
+
+  /// How far a runaway must be ahead of every other player, not only of this one: two players who are both far ahead
+  /// are a race. The share keeps a couple of cities from being enough where everybody holds many.
+  static const int runnerUpLead = 2;
+  static const double runnerUpRatio = 1.25;
+
+  /// Once it stands against a leader it goes on while that one keeps this much of its lead over it: less than it takes
+  /// to begin, so that a city that changes hands does not end and renew it every few rounds.
+  static const double holdRatio = 1.15;
+  static const int holdCities = 2;
+
+  /// How much an offer of an alliance from somebody who trails the same leader weighs (in "points").
+  static const double coalitionWeight = 40;
+
+  /// The share of the leader's army that those who stand together must reach before they go to war with it.
+  static const double coalitionEdge = 1.0;
+
+  /// It gives the war on the leader up only when the leader's army is more than this times that of all who stand
+  /// together...
+  static const double coalitionLosing = 1.3;
+
+  /// ...or when its own army has shrunk below this share of the leader's. It goes to that war only with
+  /// [coalitionJoinShare] or more, so that it does not go back and forth.
+  static const double coalitionLeaveShare = 0.25, coalitionJoinShare = 0.4;
+
+  /// The leader this AI stands against now, or null: the one it already stands against while that one stays ahead,
+  /// else a new runaway.
+  String? get _rallied {
+    if (!profile.coalitions) return null;
+    final state = _sync();
+    if (!_ralliedKnown) {
+      _ralliedKnown = true;
+      _ralliedKept = null;
+      if (state.turn >= coalitionFrom && state.activePlayerIds.length >= 3) {
+        final kept = mem.standsAgainst?.$1;
+        if (kept != null && _staysAhead(kept)) {
+          _ralliedKept = kept;
+        } else {
+          for (final id in _outsiders()) {
+            if (!_beginsAgainst(id)) continue;
+            _ralliedKept = id;
+            break;
+          }
+        }
+      }
+    }
+    return _ralliedKept;
+  }
+
+  /// Whether [id] is a runaway to stand against from now on. Not against a friend: friendship is one way for a leader
+  /// to keep others out of a coalition.
+  bool _beginsAgainst(String id) {
+    if (!_runaway(id)) return false;
+    final theirs = _cityCount(id);
+    for (final other in s.state.activePlayerIds) {
+      if (other == id) continue;
+      final cities = _cityCount(other);
+      if (theirs < cities + runnerUpLead || theirs < runnerUpRatio * cities) return false;
+    }
+    return !_remembers || _opinion(id).value < DiplomacyOpinion.friendly;
+  }
+
+  /// Whether the leader it stands against still is one: in the game, not its ally, first and well ahead of it.
+  bool _staysAhead(String id) {
+    if (!_outsiders().contains(id)) return false;
+    final theirs = _cityCount(id), mine = _cityCount(me);
+    if (theirs < holdRatio * mine || theirs < mine + holdCities) return false;
+    return s.state.activePlayerIds.every((other) => other == id || _cityCount(other) < theirs);
+  }
+
+  /// Remembers whom it stands against and since when.
+  void _noteLeader() {
+    final target = _rallied;
+    if (target == null) {
+      mem.standsAgainst = null;
+    } else if (mem.standsAgainst?.$1 != target) {
+      mem.standsAgainst = (target, s.state.turn);
+    }
+  }
+
+  /// Since which round it stands against [target].
+  int _ralliedSince(String target) => mem.standsAgainst?.$1 == target ? mem.standsAgainst!.$2 : s.state.turn;
+
+  /// Whether [id] trails the leader this AI stands against as far as it takes to be on its side.
+  bool _standsWithMe(String id) {
+    final target = _rallied;
+    return target != null &&
+        id != me &&
+        id != target &&
+        _outgrows(target, id) &&
+        s.state.diplomacy.status(id, target) != DiplomaticStatus.alliance;
+  }
+
+  /// Who stands with it against its leader: its allies (but not one who is the leader's ally too).
+  List<String> _partners() {
+    final target = _rallied;
+    if (target == null) return const [];
+    final d = s.state.diplomacy;
+    return [
+      for (final id in d.alliesOf(me))
+        if (id != target && !s.state.isEliminated(id) && d.status(id, target) != DiplomaticStatus.alliance) id,
+    ];
+  }
+
+  /// The army of this AI and of everybody who stands with it.
+  double _together() => _partners().map(_strengthOf).fold(_mine, (a, b) => a + b);
+
+  /// Whether the war on the leader is not worth going on with (only asked while it stands against one).
+  bool _losingToLeader() {
+    final theirs = _strengthOf(_rallied!);
+    return theirs > coalitionLosing * _together() || _mine < coalitionLeaveShare * theirs;
+  }
+
+  /// Whether it starts no other war of its own: it has just turned against a leader, and others may still join, or
+  /// somebody stands with it. One that went for a neighbour meanwhile would fight its own future partner.
+  bool _keepsArmyForLeader() {
+    final target = _rallied;
+    if (target == null) return false;
+    return s.state.turn - _ralliedSince(target) < coalitionNotice || _partners().isNotEmpty;
+  }
+
+  /// A war that does not tie down an army: the enemy has a quarter of this strength or less, or (where the whole map is
+  /// known) no city left.
+  bool _hardlyCounts(String id) => _strengthOf(id) * 4 <= _mine || !s.state.fogOfWar && _cityCount(id) == 0;
+
+  /// An alliance with another who trails the same leader, computer or human. True if an offer was sent.
+  bool _offerCoalitionAlliance() {
+    final state = s.state;
+    if (_rallied == null) return false;
+    for (final id in state.activePlayerIds) {
+      if (!_standsWithMe(id) || _traitor(id)) continue;
+      final status = state.diplomacy.status(me, id);
+      if (status != DiplomaticStatus.peace && status != DiplomaticStatus.pact) continue;
+      if (_propose(id, ProposalKind.alliance)) return true;
+    }
+    return false;
+  }
+
+  /// The leader, when this AI has an ally against it whose alliance has stood long enough to be seen, its own army is
+  /// worth sending and together they are not the weaker.
+  String? _coalitionWarTarget() {
+    final target = _rallied;
+    if (target == null) return null;
+    final state = s.state;
+    if (state.turn - _ralliedSince(target) < coalitionNotice) return null;
+    if (state.diplomacy.status(me, target) != DiplomaticStatus.peace) return null;
+    final seen = _partners().any((id) => state.turn - state.diplomacy.relation(me, id).since >= coalitionNotice);
+    final theirs = _strengthOf(target);
+    if (!seen || _mine < coalitionJoinShare * theirs) return null;
+    return _together() >= coalitionEdge * theirs ? target : null;
+  }
+
   // ---- war ----------------------------------------------------------------------------------
 
   /// Whether my army stands with no enemy in reach (see [IdleArmy]).
@@ -842,7 +1061,9 @@ class DiplomacyModule {
     if (_idleTargetKnown) return _idleTargetCache;
     _idleTargetKnown = true;
     if (s.state.turn >= 40 && _idle) {
-      _idleTargetCache = IdleArmy.warTarget(AiView(s.state, me), mem, _mine, _armyOf);
+      // Not against one who stands against the same leader: that one is a partner, not a target.
+      _idleTargetCache = IdleArmy.warTarget(AiView(s.state, me), mem, _mine,
+          (id) => _standsWithMe(id) && !_hardlyCounts(id) ? double.infinity : _armyOf(id));
     }
     return _idleTargetCache;
   }
@@ -880,19 +1101,25 @@ class DiplomacyModule {
     // One war at a time; a smart AI opens a second front only when far ahead.
     final atWar = _warWith(me);
     if (atWar.isNotEmpty) mem.lastWarTurn = s.state.turn;
+    // Standing against a leader it starts no war but the one on that leader, and a war with somebody who hardly counts
+    // any more does not keep it from that one.
+    final forLeader = _keepsArmyForLeader();
+    final busy = forLeader ? !atWar.every(_hardlyCounts) : atWar.isNotEmpty;
     // A war with no enemy in reach is no reason to wait: the army is free for another.
     final stuck = atWar.isNotEmpty && _idle;
-    if (atWar.isNotEmpty && !stuck && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
+    if (busy && !stuck && !(_smart && atWar.length < 2 && _mine > 3 * _otherMax())) return;
     // Improved logic: an ally's war comes before opening a new front.
     final target = stuck
-        ? _idleTarget()
-        : _allyWarTarget() ??
-            _planTarget() ??
-            _targetFromBoredom() ??
-            _revengeTarget() ??
-            targetWhenTheChanceComes() ??
-            _idleTarget();
-    if (target == null || atWar.contains(target)) return;
+        ? (forLeader ? _coalitionWarTarget() : null) ?? _idleTarget()
+        : forLeader
+            ? _coalitionWarTarget()
+            : _allyWarTarget() ??
+                _planTarget() ??
+                _targetFromBoredom() ??
+                _revengeTarget() ??
+                targetWhenTheChanceComes() ??
+                _idleTarget();
+    if (target == null || atWar.contains(target) || _standsWithMe(target) && !_hardlyCounts(target)) return;
     // No war on a friend, unless it is the last one left.
     if (_remembers && _opinion(target).value >= DiplomacyOpinion.friendly && _outsiders().length > 1) {
       return;
