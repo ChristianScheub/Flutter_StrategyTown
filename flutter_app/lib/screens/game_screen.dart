@@ -166,7 +166,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (unit == null) return;
       _blueprint.done();
       ref.read(gameControllerProvider).selectUnit(id);
-      _gameMapController.jumpToPosition?.call(unit.position);
+      _lookAtSelected(unit.position);
       _blueprint.open(id, ref.read(gameStateProvider));
     };
 
@@ -356,6 +356,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ]..sort((a, b) => (state.capitals[a.ownerID] == a.id ? 0 : 1).compareTo(state.capitals[b.ownerID] == b.id ? 0 : 1));
     if (cities.isNotEmpty) _gameMapController.show?.call(cities.first.position);
   }
+
+  /// Shows the player what is being selected at [p] ("next unit", "next need"): see [GameMapController.reveal].
+  void _lookAtSelected(Position p) => (_gameMapController.reveal ?? _gameMapController.jumpToPosition)?.call(p);
 
   /// Which need [_needIndex] showed (it stays found when others go away).
   String? _needKey;
@@ -1484,7 +1487,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onZoomMap: (factor) => _gameMapController.zoomBy?.call(factor),
             onFocusUnit: (unit) {
               controller.selectUnit(unit.id);
-              _gameMapController.jumpToPosition?.call(unit.position);
+              _lookAtSelected(unit.position);
             },
             onLookAt: (p) => _gameMapController.jumpToPosition?.call(p),
           );
@@ -1841,7 +1844,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           onTap: () {
             setState(() => _troop = null);
             ref.read(gameControllerProvider).selectBuilding(building.id);
-            _gameMapController.jumpToPosition?.call(building.position);
+            _lookAtSelected(building.position);
           },
         ),
     ];

@@ -281,6 +281,26 @@ void main() {
       });
     }
 
+    for (final (name, key) in const [('next unit', LogicalKeyboardKey.space), ('next need', LogicalKeyboardKey.keyN)]) {
+      testWidgets('"$name" again with the same unit keeps it free and still ($label)', (tester) async {
+        final c = await open(tester);
+        final farmer = await farmerAt(tester, c);
+        await tester.sendKeyEvent(key);
+        await frames(tester);
+        final map = c.read(gameMapControllerProvider)!;
+        final place = map.screenOf!(farmer.position)!;
+        for (var i = 0; i < 2; i++) {
+          await tester.sendKeyEvent(key);
+          for (var f = 0; f < 40; f++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            expect((map.screenOf!(farmer.position)! - place).distance, lessThan(2), reason: 'it stands free: no move');
+          }
+        }
+        expectFree(tester, c, farmer.position, figure: key != LogicalKeyboardKey.keyN);
+        await close(tester);
+      });
+    }
+
     testWidgets('a move of the player is not taken back, a free figure does not move ($label)', (tester) async {
       final c = await open(tester);
       final city = c.read(gameStateProvider).buildings.first;

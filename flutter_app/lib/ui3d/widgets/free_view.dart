@@ -25,7 +25,7 @@ Offset moveIntoFreeView(Rect figure, List<Rect> blocked, Rect view, {required do
       view.left - part.left,
       view.right - part.right,
       for (final b in blocked) ...[b.left - gap - part.right, b.right + gap - part.left],
-    }.where((dx) => dx.abs() <= view.width * 0.2);
+    }.where((dx) => dx.abs() <= view.width * (part == foot ? 0.4 : 0.2));
     for (final asides in [const [0.0], across]) {
       Offset? best;
       for (final dx in asides) {

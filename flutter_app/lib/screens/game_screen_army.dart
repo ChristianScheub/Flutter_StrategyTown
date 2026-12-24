@@ -256,7 +256,7 @@ extension _ArmyCommand on _GameScreenState {
 
   /// Moves the view to [at] and selects the largest troop of [units] there.
   void _lookAtUnits(Position at, List<Unit> units) {
-    _gameMapController.jumpToPosition?.call(at);
+    _lookAtSelected(at);
     final here = [for (final u in units) if (u.position == at) u];
     final kinds = <UnitType, int>{};
     for (final u in here.isEmpty ? units : here) {
@@ -286,7 +286,7 @@ extension _ArmyCommand on _GameScreenState {
       _needIndex = index;
       _needKey = _keyOf(need);
     });
-    _gameMapController.jumpToPosition?.call(need.focus);
+    _lookAtSelected(need.focus);
     _selectTroop(need.focus, need.focusType);
   }
 

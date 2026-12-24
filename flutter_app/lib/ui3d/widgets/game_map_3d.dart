@@ -595,6 +595,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _revealWaits = false;
     _newSelection = false;
     _showing = null;
+    _focus = null;
   }
 
   void _onPointerGone(int pointer) {
@@ -626,6 +627,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
     final jump = _showing;
     _showing = null;
+    final focus = _focus;
+    _focus = null;
     final newSelection = _newSelection;
     _newSelection = false;
     if (_gesturing || _glide.isActive) return;
@@ -651,7 +654,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final city = widget.buildings
         .where((b) => b.id == widget.selectedBuildingId && b.type == BuildingType.cityCenter)
         .firstOrNull;
-    final at = jump ?? unit?.position ?? city?.position;
+    final at = jump ?? focus ?? unit?.position ?? city?.position;
     if (at == null) return stay();
     Rect local(Rect r) => Rect.fromPoints(box.globalToLocal(r.topLeft), box.globalToLocal(r.bottomRight));
     final covered = [for (final r in widget.covered?.value ?? const <Rect>[]) local(r)];
@@ -671,16 +674,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     Offset screenOf(Position p) =>
         cam.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
     if (jump == null && !newSelection && !(Offset.zero & box.size).contains(screenOf(at))) return;
-    if (jump == null && unit != null && unit.id == unitId && covered.isNotEmpty) {
-      final shift = keepClearShift([for (final p in {...widget.validMovePositions, ..._targets()}) screenOf(p)],
-          covered, screenOf(unit.position), box.size);
-      cam.panBy(-shift);
-    }
     // What is off the screen comes to the middle first, and from there out from under the panels.
     if (!(Offset.zero & box.size).contains(screenOf(at))) {
       cam
         ..centerX = at.x + 0.5
         ..centerY = at.y + 0.5;
+    }
+    if (jump == null && unit != null && unit.id == unitId && covered.isNotEmpty) {
+      final shift = keepClearShift([for (final p in {...widget.validMovePositions, ..._targets()}) screenOf(p)],
+          covered, screenOf(unit.position), box.size);
+      cam.panBy(-shift);
     }
     final stands = screenOf(at);
     final k = (cam.zoom / IsoCamera.fromControllerZoomFactor).clamp(0.5, 1.6);
@@ -773,6 +776,18 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// The target of a jump whose panels are not laid out yet.
   Position? _showing;
 
+  /// The tile asked into free view ([GameMapController.reveal]) that waits for the panels.
+  Position? _focus;
+
+  /// "Next unit" and the like: the selection may or may not change, and the map moves only if [p] does not stand free.
+  void _revealAt(Position p) {
+    if (!mounted) return;
+    _stopGlide();
+    _focus = p;
+    _newSelection = true;
+    _scheduleReveal();
+  }
+
   /// A jump of the engine ("Find settler", "Go to city"): once the panels of what it selected are there, flies to [p]
   /// and out from under them in one movement (see [_reveal]).
   void _show(Position p) {
@@ -795,6 +810,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (c == null) return;
     c.jumpToPosition = flyTo;
     c.show = _show;
+    c.reveal = _revealAt;
     c.flyToView = _flyToView;
     c.screenOf = _screenOfTile;
     c.keepClear = _keepClear;
@@ -876,6 +892,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         if (c.jumpToPosition == ownJump) {
           c.jumpToPosition = null;
           c.show = null;
+          c.reveal = null;
           c.flyToView = null;
           c.setZoom = null;
         }
@@ -888,6 +905,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// Moves the view smoothly so that tile [p] is in the middle.
   void flyTo(Position p) {
+    if (p != _focus) _focus = null;
     final waiting = _showing;
     if (waiting != null) {
       // The same place as a jump that waits for its panels: that one flies there. Another one replaces it.
