@@ -36,6 +36,18 @@ class TrainingModule {
 
   static const _maxPerTurn = 4;
 
+  // Without fog of war the training changes neither the enemy's army nor its
+  // towers, so what is read from them is worked out once a turn instead of
+  // after every new soldier.
+  late final bool _enemyFixed = !s.state.fogOfWar;
+  EnemyMix? _keptEnemy;
+  final Map<Position, bool> _keptFire = {};
+
+  EnemyMix _enemy(AiView v) => _enemyFixed ? _keptEnemy ??= EnemyMix(v.enemyArmy) : EnemyMix(v.enemyArmy);
+
+  bool _underFire(AiView v, Position p) =>
+      _enemyFixed ? _keptFire[p] ??= v.underTowerFire(p) : v.underTowerFire(p);
+
   /// A player with a strategic army can train more per round.
   int get _perTurn => (plan.strategicArmy ? 10 : _maxPerTurn) + _levyOfTheRich;
 
@@ -249,7 +261,8 @@ class TrainingModule {
     final byStrength = options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!));
     // The arsenal concept (stage 1, 6.5): the picker orders the candidates of this class by how well they meet the enemy army that
     // is in sight; at `ArsenalSkill.none` (Very easy and Easy) it returns the list as it is, strongest first, as before.
-    return CounterPicker.rankLand(v, plan.profile, byStrength, strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers));
+    return CounterPicker.rankLand(v, plan.profile, byStrength,
+        strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers), enemy: () => _enemy(v));
   }
 
   /// What a unit of [type] costs at the first of [trainers] that trains it (the sum of the amounts of the price).
@@ -289,7 +302,7 @@ class TrainingModule {
       final b = buildings[i];
       if ((b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
           b is UnitTrainer &&
-          !v.underTowerFire(b.position)) {
+          !_underFire(v, b.position)) {
         trainers.add(b as UnitTrainer);
       }
     }
@@ -356,7 +369,7 @@ class TrainingModule {
       buildings = v.myBuildings
           .where((b) =>
               (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
-              !v.underTowerFire(b.position))
+              !_underFire(v, b.position))
           .toList();
     } else {
       // Civilians keep a food reserve for a soldier when the posture asks for

@@ -42,11 +42,12 @@ final class CounterPicker {
     List<UnitType> candidates, {
     required double Function(UnitType) strengthOf,
     required double Function(UnitType) costOf,
+    EnemyMix Function()? enemy,
   }) {
-    if (profile.arsenal == ArsenalSkill.none || candidates.length < 2 || view.enemyArmy.isEmpty) {
-      return List.of(candidates);
-    }
-    final ranked = rank(view, profile, candidates, strengthOf: strengthOf, costOf: costOf);
+    if (profile.arsenal == ArsenalSkill.none || candidates.length < 2) return List.of(candidates);
+    final seen = enemy?.call() ?? EnemyMix(view.enemyArmy);
+    if (seen.army.isEmpty) return List.of(candidates);
+    final ranked = rank(view, profile, candidates, strengthOf: strengthOf, costOf: costOf, enemy: seen);
     // A cheap specialist should not fill every subsequent training slot.
     // Once its role covers the threats it counters, restore strength order.
     final pick = UnitSpecs.of(ranked.first);
@@ -54,7 +55,7 @@ final class CounterPicker {
       final coverage = view.roleCount(pick.role);
       if (coverage > 0) {
         var threats = 0;
-        for (final enemy in view.enemyArmy) {
+        for (final enemy in seen.army) {
           if (enemy.type == UnitType.commander || enemy.spec.role == CombatRole.none) continue;
           if (_hit(pick, enemy.spec) > 1 || (enemy.isAir && pick.hitsAir)) {
             if (++threats > coverage) return ranked;
@@ -77,17 +78,18 @@ final class CounterPicker {
     List<UnitType> candidates, {
     double Function(UnitType type)? strengthOf,
     double Function(UnitType type)? costOf,
+    EnemyMix? enemy,
   }) {
     final out = List<UnitType>.of(candidates);
     if (profile.arsenal == ArsenalSkill.none || out.length < 2) return out;
     final w = profile.arsenal.counterWeight;
-    final enemy = _mix(view.enemyArmy);
+    final mix = enemy?.byType ?? _mix(view.enemyArmy);
     final own = _roleShares(view);
     final scores = <UnitType, double>{};
     for (final c in candidates) {
       scores[c] = score(
         c,
-        enemy: enemy,
+        enemy: mix,
         ownShare: own[UnitSpecs.of(c).role] ?? 0.0,
         weight: w,
         strength: (strengthOf ?? UnitFacts.strengthOf)(c),
@@ -223,4 +225,13 @@ final class UnitFacts {
     final unit = UnitFactory.createUnit(type, const Position(x: 0, y: 0), ownerID: '');
     return _strength[type.index] = AiView.strengthOf(unit);
   }
+}
+
+/// The enemy army in sight and how many of each type it holds (counted when
+/// first asked), for a module that ranks against the same army many times.
+final class EnemyMix {
+  EnemyMix(this.army);
+
+  final List<Unit> army;
+  late final Map<UnitType, int> byType = CounterPicker._mix(army);
 }
