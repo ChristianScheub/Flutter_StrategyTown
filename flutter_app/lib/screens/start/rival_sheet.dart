@@ -72,7 +72,7 @@ class _RivalSheetState extends State<RivalSheet> {
             LevelRow(info: info, selected: info.level.name == _level, onTap: () => _pickLevel(info.level.name)),
           const SizedBox(height: 6),
           Text(
-            context.t('rivalSheet:challengeNote'),
+            context.t('rivalSheet:challengeNote', args: {'level': AiDifficulty.mediumEnhanced.nameIn(context)}),
             style: const TextStyle(fontSize: 13, color: HudStyle.muted),
           ),
         ],

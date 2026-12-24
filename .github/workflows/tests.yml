@@ -21,7 +21,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'tool/sdk_versions.env', 'analysis_options.yaml', '.github/workflows/**']
+    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'tool/check.sh', 'tool/sdk_versions.env', 'analysis_options.yaml', '.github/workflows/**']
 
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
           code=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
-            grep -qE '^(packages/|flutter_app/|backend_service/|tool/arch/|tool/sdk_versions\.env|analysis_options\.yaml|\.github/workflows/)' \
+            grep -qE '^(packages/|flutter_app/|backend_service/|tool/arch/|tool/check\.sh|tool/sdk_versions\.env|analysis_options\.yaml|\.github/workflows/)' \
               <<<"$files" || code=false
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"

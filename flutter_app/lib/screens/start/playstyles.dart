@@ -47,7 +47,7 @@ class LevelInfo {
   final int challenge;
 
   /// Whether the level starts with a head start (a second settler, double start
-  /// resources, one tile more sight).
+  /// resources; Very hard also sees one tile farther).
   final bool bonusStart;
 
   /// The level plays differently rather than harder (the Adaptive AI).

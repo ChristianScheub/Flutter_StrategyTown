@@ -136,6 +136,13 @@ void main() {
       }
     });
 
+    test('carry the names of real places, none a numbered stand-in', () {
+      final names = [for (final n in europeNations) for (final s in n.sites) s.name];
+      expect(names.where((name) => RegExp(r'\d\s*$').hasMatch(name)), isEmpty);
+      final seen = <String>{};
+      expect(names.where((name) => !seen.add(name)), isEmpty, reason: 'two sites with the same name');
+    });
+
     test('have the real capitals', () {
       expect(_nation('DEU').capital.name, 'Berlin');
       expect(_nation('FRA').capital.name, 'Paris');
