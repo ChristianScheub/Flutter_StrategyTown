@@ -26,7 +26,7 @@ job_game_world() {
   dart pub get
   dart analyze --fatal-infos
   dart test
-  dart test -p node test/drawn_map_test.dart
+  dart test -p node test/drawn_map_test.dart test/map_shapes_test.dart
 }
 
 job_game_scenarios() {
