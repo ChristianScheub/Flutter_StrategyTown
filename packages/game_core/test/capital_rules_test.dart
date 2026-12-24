@@ -357,6 +357,63 @@ void main() {
     expect(taken.capitalsLost, isEmpty);
   });
 
+  group('ways around the rule', () {
+    test('an ally with no capital that wins one back does not take it for its own', () {
+      var s = take(four(), 0, 0, foe);
+      // The ally never had a city.
+      s = s.copyWith(
+          buildings: s.buildings.where((b) => b.ownerID != friend).toList(), capitals: {...s.capitals}..remove(friend));
+      s = allied(s, me, friend);
+      s = take(s, 0, 0, friend);
+      expect(at(s, 0, 0).ownerID, me);
+      expect(s.capitals[friend], isNull);
+      s = s.copyWith(buildings: [...s.buildings, city(0, -12, owner: friend)]);
+      s = rounds(s, 1);
+      expect(s.capitals[friend], at(s, 0, -12).id);
+    });
+
+    test('an offer made before the capture cannot give resources away after it', () {
+      final peace = four().copyWith(diplomacy: const Diplomacy());
+      for (final terms in const [
+        DealTerms(give: {ResourceType.wood: 300}),
+        DealTerms(
+            tradeGive: ResourceType.wood,
+            tradeGet: ResourceType.stone,
+            tradeGiveAmount: 20,
+            tradeGetAmount: 20,
+            rounds: 30),
+      ]) {
+        final offer = Proposal(me, third, ProposalKind.deal, peace.turn, terms);
+        expect(DealRules.accept(peace, offer).ok, isTrue, reason: 'fine before the capture');
+        final answer = DealRules.accept(take(peace, 0, 0, foe).copyWith(diplomacy: const Diplomacy()), offer);
+        expect(answer.error, ActionError.capitalClaim);
+      }
+    });
+
+    test('the old capital of another does not grow into the holder\'s', () {
+      var s = take(four(), 0, 0, foe);
+      final old = at(s, 0, 0);
+      s = s.copyWith(
+          capitals: {...s.capitals}..remove(foe),
+          buildings: [
+            for (final b in s.buildings) b.id == old.id ? b.copyWith(level: 7) : b,
+            for (var i = 1; i <= 4; i++) Building.create(BuildingType.housing, pos(i, 0), ownerID: foe).copyWith(level: 3),
+          ]);
+      expect(BuildRules.upgradeBuilding(s, foe, old.id).error, ActionError.capitalClaim);
+    });
+
+    test('the holder is told when the loser names another capital, or an ally brings the old one home', () {
+      final s = take(four(), 0, 0, foe);
+      final moved = BuildRules.moveCapital(s, me, at(s, 8, 0).id).state.events.capitalNews.last;
+      expect((moved.kind, moved.holder), (CapitalNewsKind.moved, foe));
+      final back = take(allied(s, me, friend), 0, 0, friend).events.capitalNews.last;
+      expect((back.kind, back.holder, back.former), (CapitalNewsKind.regained, friend, foe));
+      final on = take(s, 0, 0, third).events.capitalNews.last;
+      expect((on.kind, on.holder, on.former), (CapitalNewsKind.passedOn, third, foe));
+      expect(CapitalNews.fromJson(on.toJson()), on);
+    });
+  });
+
   group('the computer player', () {
     /// The computer player `foe` without its capital, which `player` holds.
     GameState lost() => take(four(), 20, 0, me);
@@ -369,6 +426,19 @@ void main() {
       CapitalModule(session).run();
       expect(session.state.capitalClaims, isEmpty);
       expect(session.state.capitals[foe], at(session.state, 28, 0).id);
+    });
+
+    test('passes over an old capital it holds, however safe it looks', () {
+      // Each holds the other's capital; the one foe holds is far from every fighter and the biggest.
+      var s = take(lost(), 0, 0, foe);
+      s = s.copyWith(
+          units: [soldier(26, 3, owner: me)], // by its own city, far from the old capital of the other
+          buildings: [for (final b in s.buildings) b.position == pos(0, 0) ? b.copyWith(level: 7) : b],
+          currentPlayerId: foe);
+      final session = AgentSession(s, foe);
+      CapitalModule(session).run();
+      expect(session.state.capitals[foe], at(session.state, 28, 0).id);
+      expect(session.state.capitalClaims.map((c) => c.loser), [me]);
     });
 
     test('holds the price back only while its income brings it in time', () {

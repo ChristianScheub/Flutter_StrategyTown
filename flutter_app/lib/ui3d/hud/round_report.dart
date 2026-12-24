@@ -319,7 +319,9 @@ class RoundReport {
     for (final n in after.events.capitalNews) {
       if (before.events.capitalNews.contains(n)) continue;
       final mine = n.loser == me, held = n.holder == me;
-      if (!mine && !held && (after.fogOfWar || (n.kind != CapitalNewsKind.taken && n.kind != CapitalNewsKind.fell))) {
+      // My countdown on another's capital ended or went to somebody else.
+      final had = n.former == me && !mine && !held;
+      if (!mine && !held && !had && (after.fogOfWar || (n.kind != CapitalNewsKind.taken && n.kind != CapitalNewsKind.fell))) {
         continue;
       }
       // The rounds left, as of the round that begins now.
@@ -327,8 +329,8 @@ class RoundReport {
       final args = {'holder': nameOf(n.holder), 'loser': nameOf(n.loser), 'city': n.cityName};
       final (String key, int? count) = switch (n.kind) {
         CapitalNewsKind.taken => mine ? ('takenMine', rounds) : (held ? ('takenByMe', rounds) : ('takenOther', null)),
-        CapitalNewsKind.passedOn => mine ? ('passedMine', rounds) : ('passedToMe', rounds),
-        CapitalNewsKind.regained => mine ? ('regainedMine', null) : ('regainedOther', null),
+        CapitalNewsKind.passedOn => mine ? ('passedMine', rounds) : (had ? ('passedFromMe', null) : ('passedToMe', rounds)),
+        CapitalNewsKind.regained => mine ? ('regainedMine', null) : (had ? ('regainedFromMe', null) : ('regainedOther', null)),
         CapitalNewsKind.moved => mine ? ('movedMine', null) : ('movedOther', null),
         CapitalNewsKind.fell => mine ? ('fellMine', null) : (held ? ('fellToMe', n.cities) : ('fellOther', null)),
       };

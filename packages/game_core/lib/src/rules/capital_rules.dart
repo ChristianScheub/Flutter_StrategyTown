@@ -122,12 +122,14 @@ class CapitalRules {
   // ---- the life of a capital ---------------------------------------------------------
 
   /// [cityId] is the capital of [playerId] from now on if it has none and never
-  /// lost one (the first city it owns, founded or taken).
+  /// lost one (the first city it owns, founded or taken). A city it does not
+  /// own never becomes it (an ally that wins a capital back hands it over).
   static GameState firstCapital(GameState state, String playerId, String cityId) {
     if (!applies(state) ||
         state.capitals.containsKey(playerId) ||
         lostBy(state, playerId) > 0 ||
-        claimOnCity(state, cityId) != null) {
+        claimOnCity(state, cityId) != null ||
+        !state.buildings.any((b) => b.id == cityId && b.ownerID == playerId)) {
       return state;
     }
     return state.copyWith(capitals: {...state.capitals, playerId: cityId});
@@ -167,7 +169,8 @@ class CapitalRules {
       for (final c in state.capitalClaims)
         if (c.loser != playerId) c,
     ]);
-    return _told(next, CapitalNewsKind.moved, loser: playerId, holder: playerId, cityId: cityId, round: state.turn);
+    // Told to whoever held the old one, too.
+    return _told(next, CapitalNewsKind.moved, loser: playerId, holder: claim.holder, cityId: cityId, round: state.turn);
   }
 
   /// The end of a round ([before] is the state before the new round began):
@@ -292,7 +295,8 @@ class CapitalRules {
       for (final b in back) {
         next = StrikeRules.onBuildingLost(next, b);
       }
-      return _told(next, CapitalNewsKind.regained, loser: loser, holder: owner, cityId: claim.cityId, round: round);
+      return _told(next, CapitalNewsKind.regained,
+          loser: loser, holder: owner, former: claim.holder, cityId: claim.cityId, round: round);
     }
     if (owner == claim.holder) return state;
     final lastRound = max(claim.lastRound, round + holdRounds);
@@ -300,7 +304,7 @@ class CapitalRules {
       for (final c in state.capitalClaims) c.loser == loser ? c.copyWith(holder: owner, lastRound: lastRound) : c,
     ]);
     return _told(next, CapitalNewsKind.passedOn,
-        loser: loser, holder: owner, cityId: claim.cityId, round: round, lastRound: lastRound);
+        loser: loser, holder: owner, former: claim.holder, cityId: claim.cityId, round: round, lastRound: lastRound);
   }
 
   /// The trades of [playerId] end, without counting as broken.
@@ -348,6 +352,7 @@ class CapitalRules {
           required String holder,
           required String cityId,
           required int round,
+          String former = '',
           int lastRound = 0,
           int cities = 0}) =>
       state.copyWith(
@@ -356,6 +361,7 @@ class CapitalRules {
         kind: kind,
         loser: loser,
         holder: holder,
+        former: former,
         cityName: CityArea.of(state).nameOf(cityId),
         lastRound: lastRound,
         cities: cities,

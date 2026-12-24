@@ -1,6 +1,7 @@
 import '../../commands/game_command.dart';
 import '../../models/buildings/city_center.dart';
 import '../../models/game/capital_claim.dart';
+import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
 import '../../models/resource/resource.dart';
 import '../../models/resource/resources_collection.dart';
@@ -29,16 +30,18 @@ class CapitalModule {
   }
 
   /// The city of [playerId] that makes the safest capital: far from the
-  /// fighters of others, and a big one.
+  /// fighters of others (an ally's guard it), and a big one. The old capital of
+  /// somebody else cannot be named while its countdown runs.
   static CityCenter? bestCity(GameState state, String playerId) {
     final foes = [
       for (final u in state.units)
-        if (u.ownerID != playerId && u.isCombatUnit) u.position,
+        if (u.ownerID != playerId && u.isCombatUnit && state.diplomacy.status(playerId, u.ownerID) != DiplomaticStatus.alliance)
+          u.position,
     ];
     CityCenter? best;
     var bestScore = 0;
     for (final b in state.buildings) {
-      if (b is! CityCenter || b.ownerID != playerId) continue;
+      if (b is! CityCenter || b.ownerID != playerId || CapitalRules.claimOnCity(state, b.id) != null) continue;
       var near = 40;
       for (final p in foes) {
         final d = p.manhattanDistance(b.position);

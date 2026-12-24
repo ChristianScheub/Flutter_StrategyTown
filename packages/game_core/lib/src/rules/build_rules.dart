@@ -277,6 +277,8 @@ class BuildRules {
     final need = CityArea.peopleNeededFor(next);
     if (need > 0 && CityArea.of(state).peopleOf(state, city.id) < need) return ActionError.needsPeople;
     if (next >= CityArea.capitalLevel) {
+      // The old capital of somebody else does not grow into the holder's while its countdown runs.
+      if (CapitalRules.claimOnCity(state, city.id) != null) return ActionError.capitalClaim;
       final capital = CityArea.capitalOf(state, playerId);
       if (capital != null && capital.id != city.id) return ActionError.capitalTaken;
       // A lost capital is not replaced by growing: a new one is named first.

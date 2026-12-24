@@ -573,8 +573,12 @@ class CapitalNews extends Equatable {
   /// Whose capital it is about.
   final String loser;
 
-  /// Who holds it (or held it): the loser itself for [CapitalNewsKind.moved].
+  /// Who holds the old capital (for [CapitalNewsKind.moved]: who still has it).
   final String holder;
+
+  /// Who held it until this change ([CapitalNewsKind.passedOn] and
+  /// [CapitalNewsKind.regained]), else empty.
+  final String former;
 
   /// The city's name at the time.
   final String cityName;
@@ -592,6 +596,7 @@ class CapitalNews extends Equatable {
     required this.loser,
     required this.holder,
     required this.cityName,
+    this.former = '',
     this.lastRound = 0,
     this.cities = 0,
   });
@@ -602,6 +607,7 @@ class CapitalNews extends Equatable {
         'loser': loser,
         'holder': holder,
         'name': cityName,
+        if (former.isNotEmpty) 'former': former,
         if (lastRound != 0) 'lastRound': lastRound,
         if (cities != 0) 'cities': cities,
       };
@@ -612,12 +618,13 @@ class CapitalNews extends Equatable {
         loser: json['loser'] as String,
         holder: json['holder'] as String,
         cityName: json['name'] as String,
+        former: json['former'] as String? ?? '',
         lastRound: json['lastRound'] as int? ?? 0,
         cities: json['cities'] as int? ?? 0,
       );
 
   @override
-  List<Object?> get props => [round, kind, loser, holder, cityName, lastRound, cities];
+  List<Object?> get props => [round, kind, loser, holder, cityName, former, lastRound, cities];
 }
 
 /// What events have put into the game: the effects that are running, the

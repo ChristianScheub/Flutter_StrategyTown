@@ -36,6 +36,16 @@ class _CapitalPanelState extends State<CapitalPanel> {
   bool? _open;
 
   @override
+  void didUpdateWidget(CapitalPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A countdown that is new to the player, and another player at the same screen, are shown as at first.
+    final was = CapitalPanel.claimsOf(oldWidget.state, oldWidget.me);
+    final news = CapitalPanel.claimsOf(widget.state, widget.me)
+        .any((c) => !was.any((w) => w.loser == c.loser && w.cityId == c.cityId && w.holder == c.holder));
+    if (oldWidget.me != widget.me || news) _open = null;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = widget.state;
     final me = widget.me;

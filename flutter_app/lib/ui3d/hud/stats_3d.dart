@@ -631,7 +631,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;
     final army = _state.units.where((u) => u.ownerID == id && u.isCombatUnit && !concealed.contains(u.id)).length;
     final left = hidden ? null : _state.roundsToTakeCity(id);
-    final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id);
+    final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id) && !CapitalRules.keptIn(_state, id);
     final cityWord = context.t('stats:cityCount', count: cities);
     final buildingWord = context.t('stats:buildingCount', count: buildings.length);
     final claim = CapitalRules.claimOf(_state, id);

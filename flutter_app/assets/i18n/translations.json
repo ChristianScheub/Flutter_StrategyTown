@@ -5867,11 +5867,13 @@
       "regainedMine": "{{city}} is your capital again.",
       "regainedOther": "{{loser}} has its capital {{city}} back.",
       "movedMine": "{{city}} is your new capital. The countdown is over.",
-      "movedOther": "{{loser}} made {{city}} its capital.",
+      "movedOther": "{{loser}} made {{city}} its capital: the countdown is over.",
       "fellMine": "Your realm passed to {{holder}}.",
       "fellToMe": "The realm of {{loser}} is yours: {{count}} city joins you.",
       "fellToMe_plural": "The realm of {{loser}} is yours: {{count}} cities join you.",
-      "fellOther": "{{loser}} fell: the realm passed to {{holder}}."
+      "fellOther": "{{loser}} fell: the realm passed to {{holder}}.",
+      "regainedFromMe": "{{loser}} has its capital {{city}} back: your countdown is over.",
+      "passedFromMe": "{{holder}} took {{city}}: the realm of {{loser}} is no longer yours to win."
     }
   }
 }

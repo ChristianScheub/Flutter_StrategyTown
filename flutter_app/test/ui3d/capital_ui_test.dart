@@ -69,6 +69,17 @@ void main() {
     });
   });
 
+  testWidgets('a folded panel opens again when the own capital is lost', (tester) async {
+    final held = taken(start(), 2, 'player');
+    await pumpPanel(tester, held);
+    await tester.tap(find.byKey(const ValueKey('capital-countdown-close')));
+    await tester.pumpAndSettle();
+    await pumpPanel(tester, held);
+    expect(find.byKey(const ValueKey('capital-countdown')), findsNothing, reason: 'it stays folded');
+    await pumpPanel(tester, taken(held, 0, 'ai_player'));
+    expect(find.byKey(const ValueKey('capital-countdown-player')), findsOneWidget);
+  });
+
   group('the preview of a capture', () {
     test('names the capital, and the city that brings the own one home', () {
       final before = start();
@@ -94,6 +105,17 @@ void main() {
       expect(held.single.section, ReportSection.done);
       // Told once.
       expect(RoundReport.capitalNews(lost, lost, 'player'), isEmpty);
+    });
+
+    test('the holder is told that the countdown is over', () {
+      final held = taken(start(), 2, 'player');
+      final rich = held.updatePlayerResources(
+          'ai_player',
+          held.getPlayerResources('ai_player').add(ResourceType.wood, 900).add(ResourceType.stone, 900).add(ResourceType.iron, 900));
+      final moved = BuildRules.moveCapital(rich, 'ai_player', rich.buildings[3].id);
+      expect(moved.ok, isTrue);
+      final news = RoundReport.capitalNews(held, moved.state, 'player');
+      expect(news.single.text, contains('the countdown is over'));
     });
   });
 }

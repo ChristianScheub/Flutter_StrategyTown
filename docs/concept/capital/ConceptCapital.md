@@ -471,6 +471,7 @@ Feature flags and compatibility: none (D-11). Rollback: revert the pull request.
 | 2026-12-24 | AI design review (large model), round 1 | rule, code claims, architecture | MUST: same-round expiry by player order; era price dodged without libraries; alliance with the holder; core buildings on an ally's return; "nothing left" against the 15 rounds. SHOULD: first city by capture, pacts, transfer side effects, emptying the realm, one city in two claims, what counts as lost, missions' old price, expected effect, caches | All accepted (D-17 to D-25, 6.2, 6.5, 11, K-05). Not verified: none left open |
 | 2026-12-24 | AI design review (large model), round 2 | changed parts | MUST: the old capital could still reach an ally by a realm passing on. Notes: running trades of a loser, the test for a living ally, the era in scenario starts, a player whose only city is a claimed capital | Accepted (rules 1, 5, 7, 8, D-26); with these the reviewer passed the concept |
 | 2026-12-24 | AI proofreading (small model) | whole document | 19 points: wording, the elimination row, homeless loser vs. rule 7, price resources and multiplier, mission term, measurement figures, rule 8 not yet decided | Accepted (2.1, 6, 9, 10, 17, 21); the `determinism` exception stays, it is the owner's decision (D-14) |
+| 2026-12-24 | AI code review (large model) of the implementation | rules 1 to 9 against the code, ways around them | A computer player could fail to move its capital although it could pay; an offer made before a capture gave resources away after it; an ally without a capital that won one back could never get one; the holder was not told that the countdown was over. Minor: a claimed capital could grow into the holder's, the folded panel, "Eliminated" in the statistics, allies counted as threats | All fixed, with tests |
 
 ## 19. History
 
@@ -524,5 +525,9 @@ Computer games, three players on the highest rule level, seeds 1 to 10, at most 
 | Capitals retaken | - | 2 |
 | Ended by naming another city | - | 3 |
 
-The sample is small and has no human player: it shows that the rule is reached and that all three ends happen, not how
-it plays against a person.
+The review of the implementation ran two Europe 2020 games with hard computer players (to rounds 81 and 160): 5
+capitals taken, 3 ended by naming another city one round later, 1 realm passed on, 1 countdown open at the end. In the
+big scenario, where countries are richer, the price of era I ends most countdowns (the risk K-05).
+
+The samples are small and have no human player: they show that the rule is reached and that all three ends happen, not
+how it plays against a person.
