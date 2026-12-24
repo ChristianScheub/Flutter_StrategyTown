@@ -81,14 +81,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    // A whole run: one paint a round (and one as the run begins), though each round takes at least two frames.
+    // A whole run: one paint a round (and one as the run begins), though the screen draws more often than that. The pumps
+    // are shorter than the pause a round ends with (TurnService.firstBreath), so there are frames within a round.
     expect(still(), isFalse);
     final from = c.read(gameStateProvider).turn;
     final before = Ui3dProfile.scenePaints;
     runner.confirm(runRounds: rounds);
     var during = 0, drawn = 0;
     while (runner.running && during < 200) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 4));
       during++;
       if (runner.running) drawn = Ui3dProfile.scenePaints - before;
     }

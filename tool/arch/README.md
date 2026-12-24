@@ -15,6 +15,7 @@ dart test
 | package boundaries | `game_world` <- `game_core` <- `game_scenarios` (each may use those before it), the backend uses `game_core`; no import of a new external package in the `lib/` of the game packages; no `src/` of another package; scenarios do not import each other. Direction and `src/` are checked in `lib/` and `bin/`, not in tests and tools |
 | engine | no upward imports between `models`, `rules`, `commands` and the layers above (the directions that are clean today); no Riverpod below `services` and `agents`; no `DateTime.now`/`timestamp`, `HashMap` or `HashSet`, and no `Timer`, `Future.delayed`, `Stream.periodic` or `.timeout()` below `services` |
 | nothing unseen | a new package under `packages/`, a new folder in `game_core/lib/src` or a new library in the `lib/` of a game package fails until the tables name it |
+| CI | `ci-ok` needs every job of `tests.yml`, so none can fail without holding up a merge |
 
 The tables at the top of `lib/rules.dart` and `lib/repo.dart` are the architecture. A red test is fixed in the code; a
 table is changed only when the architecture is meant to change.
