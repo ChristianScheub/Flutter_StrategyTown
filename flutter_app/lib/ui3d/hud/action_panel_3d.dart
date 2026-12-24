@@ -973,13 +973,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (!_info && mine && unit != null && unit.spec.runway && NavalRules.runwayMissing(widget.gameState, unit))
         warning(Icons.flight_rounded, HudStyle.gold, context.t('actionPanel:needsAirfield')),
       if (mine && unit != null && widget.travelStatus != null) widget.travelStatus!,
-      if (extra != null && !_folded && !inline) line(extra),
+      if (extra != null && !(_crowded ? !_opened : _folded) && !inline) line(extra),
     ];
     final rows = <Widget>[
       if (infoScrolls && card != null) card,
       ...above,
       if (showTiles && !inline)
-        if (veryFlat)
+        if (_crowded)
           line(_underClaim(actions, _tiles(actions, hint, big, flat: true)), tight: true)
         else
           line(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1011,13 +1011,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   ),
           ),
         if (card != null && !infoScrolls) card,
-        if (inline && !veryFlat) _claimLine(actions),
+        if (inline && !_crowded) _claimLine(actions),
         _bar(unit, building, mine,
             foldable: foldable,
             slots: slots,
             middle: !inline
                 ? null
-                : veryFlat
+                : _crowded
                     ? _underClaim(actions, _inlineTiles(actions, hint, flat: true))
                     : _inlineTiles(actions, hint)),
       ],
@@ -1180,6 +1180,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               // (the button does what its word says, also after a "Fold" on another selection)
               if (_crowded) {
                 _opened = !_opened;
+                if (_opened) _infoChosen = false;
               } else if (_tilesAway) {
                 _folded = false;
                 _opened = true;

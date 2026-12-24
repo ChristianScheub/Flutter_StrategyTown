@@ -130,9 +130,12 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('one thing on the tile: no chips and nothing folded for them', (tester) async {
-    await open(tester, const Size(800, 330), farm: false);
+  testWidgets('one thing on the tile: no chips, and the tiles as they were', (tester) async {
+    await open(tester, const Size(800, 330), farm: false, type: UnitType.settler);
     expect(find.byKey(strip), findsNothing);
+    // (the full tiles with their large model, not the compact ones of a tile with chips)
+    expect(find.byKey(tiles), findsOneWidget);
+    expect(tester.getSize(find.byKey(tiles)).height, greaterThan(94));
     await done(tester);
   });
 

@@ -13,8 +13,8 @@ What the player sees for a selected unit, troop or building (design drafts and t
   is open from the start.
 - **Building and training** tiles stand over the bar (a phone held sideways: in the bar's own line); "Fold" hides them.
 - **A very flat screen** (up to 360 dp high) with more than one thing on the tile: the tiles start folded, so the chips
-  and "Actions" are there. "Actions" puts the tiles in the chips' place, "Fold" brings the chips back; the "Fold" choice of
-  other selections stays as it was. There the tiles have a small model so that none is cut, and what a tower would do
+  and "Actions" are there. "Actions" puts the tiles in the chips' place, "Fold" brings the chips back; neither changes what
+  "Fold" does on tiles without chips. There the tiles have a small model so that none is cut, and what a tower would do
   floats over the row while its button is pressed.
 - **A troop** adds − / + buttons for how many go (the slider is under "Info"); its chip looks at the nearest target.
 - **Choosing on the map** ("Send to…", march, water, rally point): only `MapPickBar`.
