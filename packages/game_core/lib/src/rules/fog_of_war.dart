@@ -121,8 +121,12 @@ class Vision {
     final side = sideOf(state, player);
     final range = sightOf(state);
     final vision = Vision._(_EyeCells(), {}, [], range, sideHasAgi(state, side) || (reveal && spaceReveal(state, player)));
+    // Buildings of one owner follow each other (mostly one string): the side is asked once for a run of them.
+    String? owner;
+    var ours = false;
     for (final b in state.buildings) {
-      if (side.contains(b.ownerID)) vision._add(b.position);
+      if (!identical(b.ownerID, owner)) ours = side.contains(owner = b.ownerID);
+      if (ours) vision._add(b.position);
     }
     for (final u in state.units) {
       if (!side.contains(u.ownerID)) continue;
@@ -211,6 +215,33 @@ class Vision {
         _far.removeAt(i);
         return true;
       }
+    }
+    return false;
+  }
+
+  /// Whether a tile of the box from (x0, y0) to (x1, y1) may be in sight: false only when none is.
+  bool seesInto(int x0, int y0, int x1, int y1) {
+    if (_reveal) return true;
+    final range = _range;
+    if (x1 >= _minX - range && x0 <= _maxX + range && y1 >= _minY - range && y0 <= _maxY + range) {
+      final cx1 = _cell(x1 + range), cy0 = _cell(y0 - range), cy1 = _cell(y1 + range);
+      for (var cx = _cell(x0 - range); cx <= cx1; cx++) {
+        for (var cy = cy0; cy <= cy1; cy++) {
+          final eyes = _cells.at(cx, cy);
+          if (eyes == null) continue;
+          final exs = eyes.xs, eys = eyes.ys;
+          for (var j = 0, count = eyes.n; j < count; j++) {
+            final x = exs[j], y = eys[j];
+            if ((x < x0 ? x0 - x : (x > x1 ? x - x1 : 0)) + (y < y0 ? y0 - y : (y > y1 ? y - y1 : 0)) <= range) return true;
+          }
+        }
+      }
+    }
+    final far = _far;
+    for (var j = 0, count = far.length; j < count; j++) {
+      final (e, r) = far[j];
+      final x = e.x, y = e.y;
+      if ((x < x0 ? x0 - x : (x > x1 ? x - x1 : 0)) + (y < y0 ? y0 - y : (y > y1 ? y - y1 : 0)) <= r) return true;
     }
     return false;
   }
@@ -388,19 +419,23 @@ class Perception {
       }
     }
     final allBuildings = state.buildings;
-    final shown = IdTable(allBuildings.length);
+    final inSight = FogRules._inSight(allBuildings, vision, onSide, own: true);
     final buildings = <Building>[];
     for (var i = 0; i < allBuildings.length; i++) {
-      final b = allBuildings[i];
-      if (onSide(b.ownerID) || _seesAt(vision, b.position)) {
+      if (inSight[i] != 0) {
         buildingPlaces?[i] = buildings.length;
-        buildings.add(b);
-        shown.put(b.id, 0);
+        buildings.add(allBuildings[i]);
       }
     }
     // Each remembered building is once in the list (by id): only the shown
     // ones need to be looked for.
     final memory = remembered(state, player);
+    final shown = IdTable(memory.isEmpty ? 0 : buildings.length);
+    if (memory.isNotEmpty) {
+      for (var i = 0; i < buildings.length; i++) {
+        shown.put(buildings[i].id, 0);
+      }
+    }
     for (var i = 0; i < memory.length; i++) {
       final b = memory[i].building;
       // A tile in sight shows what stands there now.
@@ -1048,9 +1083,10 @@ class FogRules {
     Map<String, RememberedBuilding>? next;
     Map<String, RememberedBuilding> edit() => next ??= Map.of(old.buildings);
     final all = state.buildings;
+    final inSight = _inSight(all, vision, side.contains, own: false);
     for (var i = 0; i < all.length; i++) {
+      if (inSight[i] == 0) continue;
       final b = all[i];
-      if (side.contains(b.ownerID) || !vision.sees(b.position)) continue;
       final had = old.buildings[b.id];
       if (had == null || had.round != seenIn || !identical(had.building, b)) {
         edit()[b.id] = RememberedBuilding(b, seenIn);
@@ -1068,6 +1104,27 @@ class FogRules {
     final changed = next;
     if (changed == null) return state;
     return state.copyWith(fogMemory: {...state.fogMemory, player: FogMemory(changed)});
+  }
+
+  /// 1 at the place of every building of [all] in sight of [vision]; those of the side ([onSide]) are in as well
+  /// when [own] is set and left out when it is not. A side sees a small part of a large map: only the buildings in
+  /// cells that sight reaches are asked about.
+  static Uint8List _inSight(List<Building> all, Vision vision, bool Function(String owner) onSide, {required bool own}) {
+    final out = Uint8List(all.length);
+    for (final cell in _gameCells._of(all).values) {
+      final x0 = Position.floorShift(cell.xs[0], _BuildingCells._shift) << _BuildingCells._shift;
+      final y0 = Position.floorShift(cell.ys[0], _BuildingCells._shift) << _BuildingCells._shift;
+      const last = (1 << _BuildingCells._shift) - 1;
+      // (A building of the side is an eye: its cell is always reached.)
+      if (!vision.seesInto(x0, y0, x0 + last, y0 + last)) continue;
+      final at = cell.at;
+      for (var j = 0, count = at.length; j < count; j++) {
+        final i = at[j];
+        final b = all[i];
+        if (onSide(b.ownerID) ? own : vision.sees(b.position)) out[i] = 1;
+      }
+    }
+    return out;
   }
 
   /// How far [player] sees from [at] (farther with a scout plane there).
