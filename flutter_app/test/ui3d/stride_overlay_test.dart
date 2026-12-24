@@ -56,6 +56,8 @@ void main() {
       (widget) => widget is CustomPaint && widget.painter is ScenePainter,
     );
     await tester.pumpWidget(host(ordinaryReach));
+    // Once the camera rests the map is split into its still and moving layers: count from then on.
+    await tester.pump(const Duration(milliseconds: 400));
     expect(painter, findsOneWidget);
     final ordinaryWidgets = find.byType(CustomPaint).evaluate().length;
     await tester.pumpWidget(host(modernReach));
