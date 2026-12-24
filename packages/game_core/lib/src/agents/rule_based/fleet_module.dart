@@ -62,17 +62,18 @@ class FleetModule {
       final city = v.nearestCity(b.position);
       if (city == null || _putAshore(b, city.position)) continue;
       final mooring = _mooring(b, city.position);
-      if (mooring == null) continue;
-      final path = PathFinder.path(s.state, b, mooring);
-      if (path == null || path.isEmpty) continue;
-      final leg = MovementRules.legEnd(s.state, b, path);
+      final path = mooring == null ? null : PathFinder.path(s.state, b, mooring);
+      // Too far out for the search: closer to home first.
+      final leg = path == null || path.isEmpty
+          ? MapScan(s.state).stepToward(b, city.position)
+          : MovementRules.legEnd(s.state, b, path);
       if (leg != null) s.move(b.id, leg);
       b = UnitPlaces.find(s.state.units, boat.id);
       if (b != null) _putAshore(b, city.position);
     }
   }
 
-  /// How many turns of sailing are searched for a shore.
+  /// How far (action points of sailing) a shore is searched for.
   static const _mooringSearch = 40;
 
   /// The water tile [boat] reaches soonest from which troops can step onto my land; a way round a coast counts, the distance

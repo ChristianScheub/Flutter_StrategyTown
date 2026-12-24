@@ -254,6 +254,24 @@ void main() {
       expect(Territory.of(turns.state).claimedBy(me, soldier.position), isTrue);
     });
 
+    test('a loaded boat far out on the sea sails for home', () {
+      var start = world(
+        sea: {for (var y = -10; y <= 10; y++) for (var x = 10; x <= 30; x++) (x, y)},
+        units: [unit(UnitType.cruiser, 90, 0, me, 'boat'), unit(UnitType.soldierTroop, 91, 0, me, 'soldier')],
+      );
+      var map = start.map;
+      for (var x = 31; x <= 92; x++) {
+        for (var y = -3; y <= 3; y++) {
+          map = map.withTile(Tile(position: pos(x, y), type: x == 91 && y == 0 ? TileType.grass : TileType.water));
+        }
+      }
+      start = start.copyWith(map: map);
+      final boarded = executeCommand(start, Embark(me, 'soldier', 'boat'));
+      expect(boarded.ok, isTrue, reason: '${boarded.error}');
+      final turn = play(boarded.state, defendOnly: true);
+      expect(turn.state.units.singleWhere((u) => u.id == 'boat').position.x, lessThan(90));
+    });
+
     test('AI defends brings a unit abroad home', () {
       final turn = play(world(units: [unit(UnitType.tank, 16, 6, me, 'tank')]), defendOnly: true);
       final tank = turn.state.units.singleWhere((u) => u.id == 'tank');
