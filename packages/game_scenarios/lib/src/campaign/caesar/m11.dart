@@ -7,7 +7,7 @@ import '../sketch.dart';
 final bibracte = mission(
   id: 'caesar_11',
   title: 'Bibracte',
-  rows: (Sketch(26, 16)..mountain(3, 2, 5, 3)..mountain(3, 12, 5, 13)..forest(12, 2, 15, 3)..forest(12, 12, 15, 13)).rows,
+  rows: (Sketch(26, 16)..mountain(3, 2, 5, 3)..mountain(3, 12, 5, 13)..forest(12, 2, 15, 3)..forest(12, 12, 15, 13)..food(1, 6, 1, 8)).rows,
   sides: [
     player([
       city(5, 7, level: 3), library(4, 7), farm(3, 6), farm(3, 7), farm(3, 8), barracks(5, 9), wall(9, 5), wall(9, 9),

@@ -12,7 +12,7 @@ import '../../widgets/upgrade_payback_view.dart';
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// What one of my buildings does, in a line under its name, and for farms,
 /// lumber camps and mines what they bring each round.

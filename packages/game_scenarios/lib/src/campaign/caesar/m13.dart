@@ -7,7 +7,7 @@ import '../sketch.dart';
 final sabis = mission(
   id: 'caesar_13',
   title: 'The Sabis',
-  rows: (Sketch(28, 18)..water(13, 1, 13, 6)..water(13, 11, 13, 16)..forest(17, 3, 24, 7)..forest(17, 10, 24, 14)..stone(3, 3, 4, 4)).rows,
+  rows: (Sketch(28, 18)..water(13, 1, 13, 6)..water(13, 11, 13, 16)..forest(17, 3, 24, 7)..forest(17, 10, 24, 14)..stone(3, 3, 4, 4)..food(5, 4, 7, 4)).rows,
   sides: [
     player([
       city(6, 8, level: 4), library(5, 8), farm(3, 8), farm(3, 9), farm(3, 10), barracks(5, 10),

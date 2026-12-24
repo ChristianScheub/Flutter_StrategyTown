@@ -531,6 +531,8 @@ void main() {
             final p = Position(x: capital.x + dx, y: capital.y + dy);
             final was = base.getTile(p), now = state.map.getTile(p);
             if (was.type == now.type && was.resourceType == now.resourceType) continue;
+            // A start farm on plain grass stands on a ploughed, empty field.
+            if (now.isFarmland && now.resourceAmount == 0 && state.getBuildingAt(p) is Farm) continue;
             added++;
             expect(now.type, TileType.mountain);
             expect(now.resourceType, ResourceType.iron);

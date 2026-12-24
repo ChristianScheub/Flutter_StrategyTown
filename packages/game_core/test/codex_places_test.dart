@@ -19,9 +19,10 @@ void main() {
 
     test('the builder is the unit that can build it', () {
       const at = Position(x: 0, y: 0);
-      // Open land, a wood for the lumber camp, stone for the mine.
+      // Open land, a field for the farm, a wood for the lumber camp, stone for the mine.
       const tiles = [
         Tile(position: at, type: TileType.grass),
+        Tile(position: at, type: TileType.grass, resourceType: ResourceType.food),
         Tile(position: at, type: TileType.forest),
         Tile(position: at, type: TileType.grass, resourceType: ResourceType.stone),
       ];

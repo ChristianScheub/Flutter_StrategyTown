@@ -7,7 +7,7 @@ import '../sketch.dart';
 final robbersKeep = mission(
   id: 'foundations_06',
   title: "The Robbers' Keep",
-  rows: (Sketch(24, 14)..forest(3, 2, 5, 3)..forest(12, 9, 14, 11)..mountain(19, 1, 19, 4)..stone(3, 10, 4, 11)..iron(8, 2, 9, 2)).rows,
+  rows: (Sketch(24, 14)..forest(3, 2, 5, 3)..forest(12, 9, 14, 11)..mountain(19, 1, 19, 4)..stone(3, 10, 4, 11)..iron(8, 2, 9, 2)..food(1, 6, 1, 8)).rows,
   sides: [
     player([
       city(5, 7, level: 3), library(4, 7), farm(3, 6), farm(3, 7), farm(3, 8), barracks(7, 7),

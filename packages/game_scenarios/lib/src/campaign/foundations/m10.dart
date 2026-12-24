@@ -15,7 +15,10 @@ final rivalHouse = mission(
         ..stone(4, 16, 6, 17)
         ..stone(27, 4, 29, 5)
         ..iron(11, 18, 12, 19)
-        ..iron(21, 2, 22, 3))
+        ..iron(21, 2, 22, 3)
+        // A field for each house: a farm is built on wheat only.
+        ..food(4, 12, 6, 13)
+        ..food(27, 13, 29, 14))
       .rows,
   sides: [
     player([

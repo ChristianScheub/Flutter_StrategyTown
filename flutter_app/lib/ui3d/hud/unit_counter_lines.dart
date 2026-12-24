@@ -34,7 +34,10 @@ class UnitCounterLines extends StatelessWidget {
     Widget line(Key key, String head, List<CounterEntry> entries, Color tone) => Text.rich(
           TextSpan(children: [
             TextSpan(text: '$head: ', style: TextStyle(color: tone, fontWeight: FontWeight.w700)),
-            TextSpan(text: entries.map((e) => e.text).join(', ')),
+            TextSpan(
+              text: entries
+                  .map((e) => context.t('unitCounterLines:entry', args: {'role': e.role.nameIn(context), 'factor': factorText(e.factor)}))
+                  .join(', ')),
           ]),
           key: key,
           style: TextStyle(color: color, fontSize: size, height: 1.25),
@@ -43,7 +46,7 @@ class UnitCounterLines extends StatelessWidget {
       Text.rich(
         TextSpan(children: [
           const WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(Icons.shield_outlined, size: 13, color: HudStyle.gold)),
-          TextSpan(text: context.t('unitCounterLines:role', args: {'role': info.roleLabel}), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
+          TextSpan(text: context.t('unitCounterLines:role', args: {'role': info.role.nameIn(context)}), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800)),
           if (info.hitsAir) TextSpan(text: context.t('unitCounterLines:shootsAir')),
         ]),
         key: const ValueKey('unitRole'),

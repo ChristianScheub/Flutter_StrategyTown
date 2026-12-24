@@ -330,7 +330,7 @@ class ActionPanel extends StatelessWidget {
       }
     }
     
-    // Farmer action - build farm on grass
+    // Farmer action - build farm on a wheat field
     if (!embedded && unit is BuilderUnit && unit.type == UnitType.farmer) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for a farm
@@ -517,7 +517,7 @@ class ActionPanel extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: onHarvest,
             icon: const Text('🧰'),
-            label: Text(context.t('unifiedActionPanel:harvest', args: {'resource': _getResourceName(resourceType), 'emoji': resourceEmoji, 'amount': harvestAmount})),
+            label: Text(context.t('unifiedActionPanel:harvest', args: {'resource': resourceType.nameIn(context), 'emoji': resourceEmoji, 'amount': harvestAmount})),
           ),
         );
       }
@@ -723,7 +723,7 @@ class ActionPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            context.t('unifiedActionPanel:resource', args: {'resource': _getResourceName(tile.resourceType!)}),
+            context.t('unifiedActionPanel:resource', args: {'resource': tile.resourceType!.nameIn(context)}),
             style: Theme.of(context).textTheme.titleSmall,
           ),
           Text(
@@ -1265,19 +1265,6 @@ class ActionPanel extends StatelessWidget {
         Text(context.t('unifiedActionPanel:bonusTotal', args: {'target': target, 'percent': ((total - 1) * 100).round()})),
       ],
     );
-  }
-
-  String _getResourceName(ResourceType type) {
-    switch (type) {
-      case ResourceType.wood:
-        return 'Wood';
-      case ResourceType.stone:
-        return 'Stone';
-      case ResourceType.iron:
-        return 'Iron';
-      case ResourceType.food:
-        return 'Food';
-    }
   }
 
   String _getResourceEmoji(ResourceType type) {

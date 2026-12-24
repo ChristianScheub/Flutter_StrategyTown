@@ -11,6 +11,48 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  test('every farm a mission starts with stands on farmland', () {
+    for (final m in Campaign.missions) {
+      final state = startOf(m);
+      for (final b in state.buildings.whereType<Farm>()) {
+        expect(state.map.getTile(b.position).isFarmland, isTrue, reason: '${m.id} at ${b.position.x},${b.position.y}');
+      }
+    }
+  });
+
+  // A farm is built on wheat only: every mission offers the player a field for one, free, not on a city's tiles or
+  // foreign land, near a city or settler of the player and walkable from it. "The Right Weapon" is a battle without
+  // cities, settlers or workers.
+  test('every mission with an economy offers the player a field for a farm', () {
+    for (final m in Campaign.missions) {
+      final state = startOf(m);
+      final me = ScenarioStart.humanId;
+      final homes = [
+        for (final b in state.buildings)
+          if (b.ownerID == me && b is CityCenter) b.position,
+        for (final u in state.units)
+          if (u.ownerID == me && u.type == UnitType.settler) u.position,
+      ];
+      if (m.id == 'foundations_04') {
+        expect(homes, isEmpty);
+        continue;
+      }
+      final farmer = UnitFactory.createUnit(UnitType.farmer, homes.first, ownerID: me);
+      final reach = PathFinder.reachableSteps(state, farmer, 15);
+      final rows = (m.start as PlacedStart).rows;
+      final fields = [
+        for (var y = 0; y < rows.length; y++)
+          for (var x = 0; x < rows[y].length; x++)
+            if (state.map.getTile(Position(x: x, y: y)).canBuildFarm() &&
+                BuildRules.zoneError(state, me, BuildingType.farm, Position(x: x, y: y)) == null &&
+                homes.any((h) => h.manhattanDistance(Position(x: x, y: y)) <= 9) &&
+                reach.containsKey(Position(x: x, y: y)))
+              Position(x: x, y: y),
+      ];
+      expect(fields, isNotEmpty, reason: m.id);
+    }
+  });
+
   for (final m in Campaign.missions) {
     test('${m.id} starts, plays on while the player waits, and survives saving', () {
       var state = startOf(m);

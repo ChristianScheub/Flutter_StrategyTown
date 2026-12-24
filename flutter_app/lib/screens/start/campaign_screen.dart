@@ -9,7 +9,7 @@ import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/mission_stars.dart';
 import 'start_backdrop.dart';
 
-/// The campaign: one card per chapter, under it (when opened) its missions with their stars and locks. Pops with the
+/// The campaign: one card per chapter, under it (when opened) its missions with their stars. Pops with the
 /// mission the player chose after its briefing.
 class CampaignScreen extends StatefulWidget {
   const CampaignScreen({super.key});
@@ -43,7 +43,6 @@ class _CampaignScreenState extends State<CampaignScreen> {
 
   Widget _chapter(BuildContext context, Chapter chapter, Map<String, int> stars) {
     final open = _open == chapter.id;
-    final won = stars.keys.toSet();
     final sum = chapter.missions.fold(0, (a, m) => a + (stars[m.id] ?? 0));
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -69,19 +68,18 @@ class _CampaignScreenState extends State<CampaignScreen> {
             ),
           ),
           if (open)
-            for (final (i, mission) in chapter.missions.indexed) _mission(context, i + 1, mission, stars[mission.id], Campaign.isUnlocked(mission.id, won)),
+            for (final (i, mission) in chapter.missions.indexed) _mission(context, i + 1, mission, stars[mission.id]),
         ])),
       ),
     );
   }
 
-  Widget _mission(BuildContext context, int number, Scenario mission, int? stars, bool unlocked) => ListTile(
+  Widget _mission(BuildContext context, int number, Scenario mission, int? stars) => ListTile(
         key: ValueKey('mission-${mission.id}'),
-        enabled: unlocked,
-        leading: Text('$number', style: TextStyle(color: unlocked ? HudStyle.gold : HudStyle.muted, fontSize: 18)),
-        title: Text(context.t('campaign:${mission.id}.title'), style: TextStyle(color: unlocked ? HudStyle.text : HudStyle.muted)),
-        trailing: unlocked ? MissionStars(stars ?? 0) : const Icon(Icons.lock_outline, color: HudStyle.muted, size: 18),
-        onTap: unlocked ? () => _choose(mission) : null,
+        leading: Text('$number', style: const TextStyle(color: HudStyle.gold, fontSize: 18)),
+        title: Text(context.t('campaign:${mission.id}.title'), style: const TextStyle(color: HudStyle.text)),
+        trailing: MissionStars(stars ?? 0),
+        onTap: () => _choose(mission),
       );
 
   @override
