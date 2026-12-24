@@ -13,6 +13,7 @@ import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/screens/start/load_game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/scenario_menu_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_window.dart';
@@ -46,11 +47,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../ui3d/era_world.dart';
 import 'pseudo_language.dart';
 
-// Every screen in a made-up language (pseudo_language.dart): each text of the translations file is marked «like this»
-// and is about a third longer. What shows without marks did not come from the file; what overflows or is cut off has no
-// room for a longer language. Each screen is shown on a phone, upright and held sideways.
+// The main screens and windows in a made-up language (pseudo_language.dart): each text of the translations file is
+// marked «like this» and is about a third longer. What shows without marks did not come from the file; what overflows,
+// is cut off or breaks a word has no room for a longer language. Each is shown on a phone, upright and held sideways,
+// as it opens: other tabs, and what a game only offers later, are not looked at.
 //
-// A new screen belongs in one of the three tables below.
+// A new screen or window belongs in one of the tables below.
 
 const _sizes = {'portrait': Size(390, 844), 'landscape': Size(844, 390)};
 
@@ -117,39 +119,58 @@ final _selections = <String, void Function(ProviderContainer)>{
       c.read(gameStateProvider).buildings.firstWhere((b) => b.ownerID == 'h' && b.type == BuildingType.cityCenter).id),
 };
 
-/// What is found on a screen today: "screen orientation" -> how many things overflow, how many texts are cut off, and
-/// the words shown without marks. Nothing is added for new work: translate the text, or give it room. A spot that is
-/// fixed leaves the list.
-const _known = <String, ({int overflows, int cut, List<String> unmarked})>{
-  // The buttons of the start screen reach below a phone held sideways. In English too.
-  'start landscape': (overflows: 1, cut: 0, unmarked: []),
-  'start with a save landscape': (overflows: 1, cut: 0, unmarked: []),
-  // What was saved, on the button that continues it.
-  'start with a save portrait': (overflows: 0, cut: 1, unmarked: []),
-  // The name of a scenario and the row of a rival.
-  'scenarios portrait': (overflows: 0, cut: 1, unmarked: []),
-  'new game landscape': (overflows: 0, cut: 1, unmarked: []),
-  // "Research" in the bar and the era next to it.
-  'game portrait': (overflows: 0, cut: 2, unmarked: []),
-  'game with a unit portrait': (overflows: 0, cut: 2, unmarked: []),
-  'game with a city portrait': (overflows: 0, cut: 2, unmarked: []),
-  'game landscape': (overflows: 0, cut: 1, unmarked: []),
-  'game with a unit landscape': (overflows: 0, cut: 1, unmarked: []),
-  'game with a city landscape': (overflows: 0, cut: 1, unmarked: []),
-  // The tabs and the filters of the research tree.
-  'research portrait': (overflows: 0, cut: 2, unmarked: []),
-  'research landscape': (overflows: 0, cut: 4, unmarked: []),
-  // The title of the gift of a new era.
-  'era gift portrait': (overflows: 0, cut: 1, unmarked: []),
-  // The name offered for a saved game is stored with it and stays English.
-  'save portrait': (overflows: 0, cut: 0, unmarked: ['Save']),
-  'save landscape': (overflows: 0, cut: 0, unmarked: ['Save']),
-  // Esc is written on the key like that in every language.
-  'keys portrait': (overflows: 0, cut: 0, unmarked: ['Esc']),
-  'keys landscape': (overflows: 0, cut: 0, unmarked: ['Esc']),
-};
+/// What does not fit a longer language on one screen: how many things overflow, the texts that are cut off, those with
+/// a word broken in the middle, and the words shown without marks.
+class _Found {
+  const _Found({this.overflows = 0, this.cut = const [], this.broken = const [], this.unmarked = const []});
 
-const _nothing = (overflows: 0, cut: 0, unmarked: <String>[]);
+  final int overflows;
+  final List<String> cut, broken, unmarked;
+
+  Map<String, Object> get map => {
+        'overflows': overflows,
+        'cut off': [...cut]..sort(),
+        'broken words': [...broken]..sort(),
+        'unmarked': [...unmarked]..sort(),
+      };
+}
+
+/// What is found today: "screen orientation" -> findings. Nothing is added for new work: translate the text, or give it
+/// room. A spot that is fixed leaves the list.
+const _known = <String, _Found>{
+  // The buttons of the start screen reach below a phone held sideways. In English too.
+  'start landscape': _Found(overflows: 1),
+  // What was saved, on the button that continues it.
+  'start with a save portrait': _Found(cut: ['«Roounnd 7» · «4 pllayyers» · «saaveed juust noow»']),
+  'start with a save landscape': _Found(overflows: 1, cut: ['«Roounnd 7» · «4 pllayyers» · «saaveed juust noow»']),
+  // The name of a scenario and the row of a rival.
+  'scenarios portrait': _Found(cut: ['«Sccennarrio Gaame»']),
+  'new game landscape': _Found(cut: ['«Riivaal 1»']),
+  // "Research" in the bar and the era next to it; on the bar of a city also the names of units.
+  'game portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
+  'game with a unit portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
+  'game with a city portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»'], broken: ['«Luumbberrjaack»', '«Coommmannder»']),
+  'game landscape': _Found(cut: ['«Chhooose reeseearrch»']),
+  'game with a unit landscape': _Found(cut: ['«Chhooose reeseearrch»']),
+  'game with a city landscape':
+      _Found(cut: ['«Chhooose reeseearrch»'], broken: ['«Luumbberrjaack»', '«Coommmannder»', '«Arrchhittect»']),
+  // The tabs and the filters of the research tree.
+  'research portrait': _Found(cut: ['«Reeseearrch»', '«Alll brrannchhes»']),
+  'research landscape': _Found(cut: ['«Reeseearrch»', '«Maasttery»', '«Alll brrannchhes»', 'III «Guunppowwder Agge»']),
+  // A column of the deal window and one of the dialog that buys mastery.
+  'deal portrait': _Found(broken: ['«Paaymment»']),
+  'deal landscape': _Found(broken: ['«Paaymment»']),
+  'buy mastery portrait': _Found(broken: ['«Duuraatiion»']),
+  'buy mastery landscape': _Found(broken: ['«Duuraatiion»']),
+  // The title of the gift of a new era.
+  'era gift portrait': _Found(cut: ['«Chhooose: «Innfaanttry» → leeveel 1»']),
+  // The name offered for a saved game is stored with it and stays English.
+  'save portrait': _Found(unmarked: ['Save']),
+  'save landscape': _Found(unmarked: ['Save']),
+  // Esc is written on the key like that in every language.
+  'keys portrait': _Found(unmarked: ['Esc']),
+  'keys landscape': _Found(unmarked: ['Esc']),
+};
 
 final _openKey = UniqueKey();
 
@@ -182,7 +203,7 @@ Iterable<String> _unmarkedWords(String text, GameState state) {
       if (b.type == BuildingType.cityCenter) CityArea.of(state).nameOf(b.id),
   ];
   for (final name in names) {
-    rest = rest.replaceAll(name, ' ');
+    rest = rest.replaceAll(RegExp('(?<![A-Za-z])${RegExp.escape(name)}(?![A-Za-z])'), ' ');
   }
   // Roman numerals (the eras).
   rest = rest.replaceAll(RegExp(r'\b[IVX]+\b'), ' ');
@@ -223,13 +244,19 @@ void main() {
         addTearDown(container.dispose);
         final state = eraWorld();
         container.read(gameStateProvider.notifier).loadGameState(state);
-        if (name.endsWith('with a save')) await tester.runAsync(() => SaveGameService.autoSave(state));
+        // What the game screens of earlier tests asked to have saved with a game reads their containers, which are gone.
+        AutoHarvestSave.areaToSave.clear();
+        SaveGameService.exploredToSave = null;
+        if (name.endsWith('with a save')) {
+          expect(await tester.runAsync(() => SaveGameService.autoSave(state)), isTrue);
+        }
 
         final errors = <String>[];
         final onError = FlutterError.onError;
         FlutterError.onError = (details) => errors.add(details.exceptionAsString().split('\n').first);
         final unmarked = <String>[];
         final cut = <String>{};
+        final broken = <String>{};
         try {
           final home = _pages[name]?.call() ??
               Builder(
@@ -246,7 +273,13 @@ void main() {
           for (final paragraph in tester.allRenderObjects.whereType<RenderParagraph>()) {
             final text = paragraph.text.toPlainText(includeSemanticsLabels: false);
             unmarked.addAll(_unmarkedWords(text, shown));
-            if (paragraph.didExceedMaxLines && text.contains(open)) cut.add(text);
+            if (!text.contains(open)) continue;
+            if (paragraph.didExceedMaxLines) {
+              cut.add(text);
+            } else if (paragraph.getMinIntrinsicWidth(double.infinity) > paragraph.size.width + 0.5) {
+              // Narrower than its longest word, which is then broken in the middle.
+              broken.add(text);
+            }
           }
         } finally {
           FlutterError.onError = onError;
@@ -256,13 +289,13 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
 
         expect(errors.where((e) => !e.contains('overflowed')), isEmpty);
-        final known = _known[id] ?? _nothing;
         expect(
-            {'overflows': errors.length, 'cut off': cut.length, 'unmarked': unmarked.toSet().toList()..sort()},
-            {'overflows': known.overflows, 'cut off': known.cut, 'unmarked': known.unmarked},
-            reason: '$id, with every text a third longer and marked $open$close.\n'
-                'Overflows: ${errors.join(' | ')}\nCut off: ${cut.join(' | ')}\n'
-                'Unmarked words did not come from translations.json (docs/i18n.md). If it got better, update _known.');
+            _Found(overflows: errors.length, cut: [...cut], broken: [...broken], unmarked: [...unmarked.toSet()]).map,
+            (_known[id] ?? const _Found()).map,
+            reason: '$id, with every text a third longer and marked $open$close.'
+                '${errors.isEmpty ? '' : '\nOverflows: ${errors.join(' | ')}'}\n'
+                'Unmarked words did not come from translations.json (docs/i18n.md); what is cut off, broken or overflows '
+                'needs more room. If it got better, update _known.');
       });
     }
   }

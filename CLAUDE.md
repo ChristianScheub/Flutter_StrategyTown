@@ -30,6 +30,6 @@
   a section per feature, English in the `en` block) and is shown with `context.t('section:key')`, not written into the
   widget. Plurals, names that come from the engine and how to add a language: `docs/i18n.md`.
 - Two tests watch this: `tool/arch/test/ui_texts_test.dart` (text written into the code) and
-  `flutter_app/test/l10n/pseudo_screens_test.dart` (every screen in a made-up, longer language: unmarked words,
-  overflows, cut texts). A new screen is added to the second. Their lists of what is known only shrink: translate the
+  `flutter_app/test/l10n/pseudo_screens_test.dart` (the main screens and windows in a made-up, longer language: unmarked
+  words, overflows, cut texts, broken words). A new screen or window is added to the second. Their lists of what is known only shrink: translate the
   text or give it room instead of adding to them.

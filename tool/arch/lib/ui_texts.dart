@@ -82,11 +82,28 @@ class _Literals extends RecursiveAstVisitor<void> {
     return false;
   }
 
-  /// Whether the literal goes straight into something that shows it.
+  /// Whether the literal goes into something that shows it: as it is, or as one of the values an expression picks or
+  /// joins (`on ? 'attack' : 'defend'`, `name ?? 'nobody'`, a `switch`, `'gold ' + n`, `'${open ? 'on' : 'off'}'`).
   bool _shown(Expression node) {
-    final parent = node.parent;
-    if (parent is NamedArgument) return _shownArguments.contains(parent.name.lexeme);
-    return parent is ArgumentList && parent.arguments.indexOf(node) == 0 && _textWidgets.contains(_calledName(parent.parent));
+    var value = node;
+    while (true) {
+      final parent = value.parent;
+      if (parent is ConditionalExpression && value != parent.condition ||
+          parent is BinaryExpression && const {'??', '+'}.contains(parent.operator.lexeme) ||
+          parent is ParenthesizedExpression ||
+          parent is SwitchExpression && value != parent.expression) {
+        value = parent as Expression;
+      } else if (parent is SwitchExpressionCase && value == parent.expression || parent is InterpolationExpression) {
+        value = parent!.parent! as Expression;
+      } else if (parent is NamedArgument) {
+        return _shownArguments.contains(parent.name.lexeme);
+      } else {
+        // The first argument that has no name: `Text(key: k, 'attack')`.
+        return parent is ArgumentList &&
+            _textWidgets.contains(_calledName(parent.parent)) &&
+            parent.arguments.where((a) => a is! NamedArgument).firstOrNull == value;
+      }
+    }
   }
 
   void _take(StringLiteral node, String text) {

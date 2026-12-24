@@ -107,7 +107,7 @@ const _internal = {
   ],
 };
 
-/// Shown as written in every language: the key Esc, the name of a technology, the names of the app.
+/// Shown as written in every language: the key Esc and the names of the app.
 const _sameEverywhere = {
   'main.dart': ['Flutter Sim City'],
   'main_3d.dart': ['Strategy Town 3D'],
@@ -117,13 +117,14 @@ const _sameEverywhere = {
   'ui3d/hud/save_load_3d.dart': ['Esc'],
   'ui3d/hud/selection_bar.dart': ['Esc'],
   'ui3d/hud/tech_tree_3d.dart': ['Esc', 'Esc'],
-  'ui3d/hud/victory_view.dart': ['AGI II', 'AGI II'],
   'ui3d/hud/world_overview.dart': ['Esc'],
 };
 
-/// Still to be translated: the key in the hint of "End round" (the keys window has `keyCaps:enter` for it).
+/// Still to be translated: the key in the hint of "End round" (the keys window has `keyCaps:enter` for it), and the name
+/// of a technology that the victory view writes itself (the search does not see "AGI I" next to it).
 const _untranslated = {
   'ui3d/hud/game_hud_3d.dart': ['Enter'],
+  'ui3d/hud/victory_view.dart': ['AGI II', 'AGI II'],
 };
 
 Map<String, List<String>> get _known {
@@ -178,6 +179,16 @@ void main() {
 
     test('a word put straight into a widget', () {
       expect(inCode("Text('ok'); IconButton(tooltip: 'undo'); TextSpan(text: 'wood');"), ['ok', 'undo', 'wood']);
+      expect(inCode("Text(key: k, 'attack');"), ['attack']);
+    });
+
+    test('a word that an expression puts into a widget', () {
+      expect(inCode("Text(on ? 'attack' : 'defend'); Text(name ?? 'nobody'); Text(('gold ' + n));"),
+          ['attack', 'defend', 'nobody', 'gold ']);
+      expect(inCode("Text(switch (r) { 1 => 'wood', _ => 'stone' });"), ['wood', 'stone']);
+      expect(inCode(r'''Text("${on ? 'yes' : 'no'}");'''), ['yes', 'no']);
+      // Compared or looked up, not shown.
+      expect(inCode("Text(kind == 'ab' ? a : b); Text(names['cd']!); Text(nameOf('ef'));"), isEmpty);
     });
 
     test('a name in a switch, a sentence in an enum, the words of a condition', () {

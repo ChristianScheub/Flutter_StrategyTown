@@ -6,8 +6,11 @@ import 'package:yaml/yaml.dart';
 /// Steps that only fill in what a developer's machine knows or does by hand.
 const _ciOnly = {'SDK versions', 'Is the game meant to change?'};
 
-/// A command without the values that CI and a developer's machine fill in differently.
-String _command(String line) => line.trim().split(RegExp(r' (--base-href|-o|HEAD)( |$)')).first;
+/// What CI and a developer's machine fill in differently: the folder of the web app, where the compiled server goes,
+/// and what the determinism check compares.
+final _values = RegExp(r' --base-href "[^"]*"| -o "[^"]*"| HEAD (HEAD\^1|"\$base")$');
+
+String _command(String line) => line.trim().replaceAll(_values, '');
 
 void main() {
   final workflow = loadYaml(File('../../.github/workflows/tests.yml').readAsStringSync()) as YamlMap;
