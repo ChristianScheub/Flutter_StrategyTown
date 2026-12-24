@@ -66,8 +66,8 @@ class TechTree3D extends ConsumerStatefulWidget {
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.research, child: TechTree3D(focus: focus, tab: tab))),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(
+      pageBuilder: (_, _, _) => Theme(data: theme, child: HudPageFrame(active: HudDoor.research, child: TechTree3D(focus: focus, tab: tab))),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
       ),
@@ -288,7 +288,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                               child: graph,
                             ),
                           ),
-                          if (side != null) side,
+                          ?side,
                         ],
                       ),
                     ),
@@ -669,7 +669,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       key: selected ? _tabKey : null,
       button: true,
       selected: selected,
-      label: context.t('techTree:eraSemantic', args: {'name': '${eraNameIn(context, era)}', 'done': done, 'total': total}) +
+      label: context.t('techTree:eraSemantic', args: {'name': eraNameIn(context, era), 'done': done, 'total': total}) +
           (open ? '' : context.t('techTree:eraLocked')),
       child: InkWell(
         key: ValueKey('eraTab-$roman'),

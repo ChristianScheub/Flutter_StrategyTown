@@ -500,7 +500,7 @@ Future<String?> showDroughtDecision(BuildContext context, GameState state, Strin
   );
 }
 
-/// "You found: <technology> (Era N)" with the part of the tree around it.
+/// `You found: <technology> (Era N)` with the part of the tree around it.
 Future<void> showFindDialog(BuildContext context, GameState state, String me, EventLogEntry entry) {
   final tree = TechTree.standard;
   final tech = entry.detail == 'resources' ? null : tree.byId(entry.detail);

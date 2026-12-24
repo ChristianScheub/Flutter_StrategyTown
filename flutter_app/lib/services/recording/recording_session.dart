@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show compute, kIsWeb;
@@ -33,7 +34,7 @@ class RecordingChunk {
       _packed = await compute(RecordingCodec.compress, text);
       _text = null;
     } catch (e) {
-      print('Error packing the recording: $e');
+      debugPrint('Error packing the recording: $e');
     }
   }
 }

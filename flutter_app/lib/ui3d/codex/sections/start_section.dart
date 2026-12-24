@@ -15,7 +15,7 @@ import '../codex_widgets.dart';
 /// The autosave of a running game, as the game screen sets its timer.
 const autosaveEvery = Duration(minutes: 15);
 
-/// One card of a start page: its words are "codexStart:<page>.<id>.title" and
+/// One card of a start page: its words are `codexStart:<page>.<id>.title` and
 /// ".text".
 class StartStep {
   final String id;
@@ -181,7 +181,7 @@ class _StartPage extends StatelessWidget {
     final steps = startSteps(page.id, context);
     final rules = [
       for (final id in page.rules)
-        if (codex.find(CodexRef.rule(id)) case final rule?) rule,
+        ?codex.find(CodexRef.rule(id)),
     ];
     final next = _pages.indexOf(page) + 1;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -123,7 +123,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     final selection = ref.watch(resolvedSelectionProvider);
     final factions = ref.watch(factionViewProvider);
     OwnerColors.assigned = factions?.playerColours ?? const {};
-    ref.listen<int>(gameGenerationProvider, (_, __) => _onNewGame(ref.read(gameStateProvider)));
+    ref.listen<int>(gameGenerationProvider, (_, _) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (before, next) {
       _trackExplored(before, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), before, next);

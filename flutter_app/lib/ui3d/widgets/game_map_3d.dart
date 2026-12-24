@@ -491,29 +491,29 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(GameMap3D old) {
-    super.didUpdateWidget(old);
-    if (old.cameraPosition != widget.cameraPosition) flyTo(widget.cameraPosition);
-    if (old.controller != widget.controller) _attach(widget.controller);
-    if (old.frame != widget.frame) {
-      old.frame?.removeListener(_onFrame);
+  void didUpdateWidget(GameMap3D oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cameraPosition != widget.cameraPosition) flyTo(widget.cameraPosition);
+    if (oldWidget.controller != widget.controller) _attach(widget.controller);
+    if (oldWidget.frame != widget.frame) {
+      oldWidget.frame?.removeListener(_onFrame);
       widget.frame?.addListener(_onFrame);
     }
-    if (old.map.seed != widget.map.seed || old.map.mapId != widget.map.mapId) {
-      // Another world: nothing of the old one may stand in for it.
+    if (oldWidget.map.seed != widget.map.seed || oldWidget.map.mapId != widget.map.mapId) {
+      // Another world: nothing of the oldWidget one may stand in for it.
       _terrain.clear();
       _coarse.clear();
       _farMap = null;
     }
-    if (!identical(old.map, widget.map)) {
+    if (!identical(oldWidget.map, widget.map)) {
       _failure = null;
       _failedDraws = 0;
     }
-    if (old.covered != widget.covered) {
-      old.covered?.removeListener(_keepTargetsClear);
+    if (oldWidget.covered != widget.covered) {
+      oldWidget.covered?.removeListener(_keepTargetsClear);
       widget.covered?.addListener(_keepTargetsClear);
     }
-    if (widget.selectedUnitId != null && widget.selectedUnitId != old.selectedUnitId) {
+    if (widget.selectedUnitId != null && widget.selectedUnitId != oldWidget.selectedUnitId) {
       // The panel of the new selection is laid out in this frame; look after it.
       _clearFor = widget.selectedUnitId;
       SchedulerBinding.instance.addPostFrameCallback((_) => _keepTargetsClear());

@@ -899,7 +899,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           barrierLabel: context.t('gameScreen:skip'),
           barrierColor: Colors.transparent,
           transitionDuration: const Duration(milliseconds: 150),
-          pageBuilder: (dialogContext, _, __) =>
+          pageBuilder: (dialogContext, _, _) =>
               EraStamp(
                   moment: moment,
                   onDone: () {
@@ -1580,10 +1580,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         else if (_marchDraftRoute(gameState) case final route?)
           route
         else if (selection.selectedUnit case final unit? when unit.ownerID == gameState.currentPlayerId)
-          if (ref.read(autoHarvestProvider).travelRoute(gameState, unit) ??
-              ref.read(settlerAutopilotProvider).routeOf(gameState, unit)
-              case final route?)
-            route,
+          ?ref.read(autoHarvestProvider).travelRoute(gameState, unit) ??
+              ref.read(settlerAutopilotProvider).routeOf(gameState, unit),
       ],
       selectedUnitId: selection.selectedUnitId,
       selectedBuildingId: selection.selectedBuildingId,
@@ -1638,7 +1636,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final state = ref.read(gameStateProvider);
     if (unit == null || !unit.spec.nuclearBlast ||
         unit.ownerID != state.currentPlayerId ||
-        !CombatRules.canAttack(state, unit, target)) return false;
+        !CombatRules.canAttack(state, unit, target)) {
+      return false;
+    }
     _confirmNuclearLaunch(state, unit, target);
     return true;
   }
@@ -2094,7 +2094,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// "Make capital" for [city], once the player has confirmed it.
   Future<void> _moveCapital(GameState state, Building? city) async {
     if (city is! CityCenter) return;
-    if (!await CapitalConfirm.ask(_dialogContext, state, city)) return;
+    if (!await CapitalConfirm.ask(_dialogContext, state, city) || !mounted) return;
     final r = ref.read(gameControllerProvider).dispatch(MoveCapital(state.currentPlayerId, city.id));
     if (r.ok) _say(context.t('gameScreen:isYourCapital', args: {'name': CityArea.of(r.state).nameOf(city.id)}));
   }
@@ -2385,16 +2385,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(armyRemindersProvider);
     ref.watch(wallPlanProvider);
     // What the player picks for the map counts as a change of it, also while rounds run.
-    ref.listen(travelPickProvider, (_, __) => _mapRevision++);
-    ref.listen(planSitePickProvider, (_, __) => _mapRevision++);
-    ref.listen(buildSitePickProvider, (_, __) => _mapRevision++);
-    ref.listen(sendBuildDraftProvider, (_, __) => _mapRevision++);
-    ref.listen(autoHarvestProvider, (_, __) => _mapRevision++);
-    ref.listen(wallPlanProvider, (_, __) => _mapRevision++);
+    ref.listen(travelPickProvider, (_, _) => _mapRevision++);
+    ref.listen(planSitePickProvider, (_, _) => _mapRevision++);
+    ref.listen(buildSitePickProvider, (_, _) => _mapRevision++);
+    ref.listen(sendBuildDraftProvider, (_, _) => _mapRevision++);
+    ref.listen(autoHarvestProvider, (_, _) => _mapRevision++);
+    ref.listen(wallPlanProvider, (_, _) => _mapRevision++);
 
     // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
     // states of the start, so the screen reads the finished game.)
-    ref.listen<int>(gameGenerationProvider, (_, __) => _onNewGame(ref.read(gameStateProvider)));
+    ref.listen<int>(gameGenerationProvider, (_, _) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (previous, next) {
       if (next.isGameOver && !(previous?.isGameOver ?? false)) _showGameOverSoon();
       _trackExplored(previous, next);

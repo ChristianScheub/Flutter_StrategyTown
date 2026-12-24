@@ -275,7 +275,7 @@ class _DiplomacyCountriesTabState extends ConsumerState<DiplomacyCountriesTab> {
         DiplomaticStatus.pact =>
           left == null ? DiplomaticStatus.pact.title : context.t('diplomacy:rowPactLeft', count: left),
         DiplomaticStatus.peace =>
-          [if (opinion != null) opinion, context.t('diplomacy:cityCount', count: cities)].join(' · '),
+          [?opinion, context.t('diplomacy:cityCount', count: cities)].join(' · '),
       },
       for (final p in d.proposals)
         if (p.from == id && p.to == me) context.t('diplomacy:rowOffersYou', args: {'kind': p.kind.inSentence}),
