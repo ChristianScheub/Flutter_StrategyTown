@@ -89,6 +89,8 @@ class RuleBasedAgent implements PlayerAgent {
 
   @override
   void playTurn(AgentSession session) {
+    // Old lists of the turns before are not held on to.
+    AiView.forgetLists();
     // Routes are remembered for this turn only.
     PathFinder.clearMemo();
     PathFinder.memoize = true;
