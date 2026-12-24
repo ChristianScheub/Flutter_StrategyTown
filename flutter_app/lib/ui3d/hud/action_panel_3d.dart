@@ -1546,7 +1546,7 @@ class _ActionTile extends StatefulWidget {
 
   /// A tile with the small model, its name in two lines and the price (or the reason) below.
   static double flatHeight(BuildContext context) =>
-      _flatArt + MediaQuery.textScalerOf(context).scale(12) * 3.5 + 11;
+      _flatArt + MediaQuery.textScalerOf(context).scale(12) * 3.5 + 9;
 
   /// What the player has: a price is red only in the resources that are short.
   final ResourcesCollection stock;
