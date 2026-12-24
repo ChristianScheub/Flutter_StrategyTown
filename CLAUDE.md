@@ -1,5 +1,17 @@
 # Notes for Claude sessions
 
+## UX approval before code changes
+
+- This game has a UX expert: the cloud session titled "UX-Experte für StrategyTown (Handy-Spiele)", with its guide in
+  the Claude Doc "StrategyTown UX-Leitfaden" (rule of the repository owner).
+- Ask it before every screen change, and do not change any code before it has agreed. Sessions you start or coordinate
+  follow the same rule.
+- Ask with `send_message` (pass the title as `session_name` to find its id): what and why, which screens, a sketch or
+  screenshot in portrait and landscape, and the new or changed texts. It answers agreed, agreed with conditions or
+  rejected.
+- No answer is not agreement, and an agreement covers only what was described. The owner has the last word.
+- If you cannot reach that session, ask the owner before you change anything.
+
 ## CI
 
 - `ci-ok` sums up the test workflow: merge a pull request only when it is green on its head.
