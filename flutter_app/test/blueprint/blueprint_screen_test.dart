@@ -366,6 +366,25 @@ void main() {
     expect(wallCount(c), 3);
   });
 
+  testWidgets('a new architect on the way to a rally point takes the blueprint instead', (tester) async {
+    final c = await open(tester, start());
+    final harvest = c.read(autoHarvestProvider);
+    expect(harvest.sendToRally('a', const Position(x: 6, y: 6), 'city'), isNull);
+    await frames(tester);
+    expect(harvest.onRally('a'), isTrue);
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-wall');
+    for (final p in walls) {
+      tapMap(tester, p);
+    }
+    await frames(tester, 3);
+    await press(tester, 'blueprintDone');
+    expect(harvest.onRally('a'), isFalse);
+    await endTurns(tester, c, 8);
+    expect(wallCount(c), 3);
+  });
+
   testWidgets('a trip of the player ends without pausing the blueprint', (tester) async {
     final c = await open(tester, start());
     await select(tester, c, 'a');

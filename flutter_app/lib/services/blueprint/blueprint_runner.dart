@@ -442,6 +442,8 @@ final ChangeNotifierProvider<BlueprintRunner> blueprintProvider = ChangeNotifier
     final harvest = ref.read(autoHarvestProvider);
     // The autopilot's trip would compete with the blueprint for the architect and the money; the player's own stays.
     if (harvest.orderOf(id)?.auto ?? false) harvest.dropOrder(id);
+    // A new architect on the way to (or at) a rally point has work now.
+    if (harvest.onRally(id)) harvest.endRally([id]);
   };
   AutoHarvestSave.areaToSave['blueprint'] = runner.saved;
   return runner;

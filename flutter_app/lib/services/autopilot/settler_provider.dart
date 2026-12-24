@@ -13,8 +13,11 @@ final ChangeNotifierProvider<SettlerRunner> settlerAutopilotProvider = ChangeNot
   final runner = SettlerRunner(
     read: () => ref.read(gameStateProvider),
     dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
-    hasOrder: (id) => harvest.orderOf(id) != null,
+    // The way to a rally point is not the player taking the settler over: the autopilot ends it and takes the settler.
+    hasOrder: (id) => harvest.orderOf(id) != null && !harvest.onRally(id),
     destinationOf: (id) => harvest.orderOf(id)?.destination,
+    onRally: harvest.onRally,
+    endRally: (ids) => harvest.endRally(ids),
     computerPlays: () => ref.read(autopilotHubProvider).settings.mode == ControlMode.full,
   );
   AutoHarvestSave.areaToSave['settlers'] = runner.toJson;

@@ -18,6 +18,8 @@ class SettlerRunner extends ChangeNotifier {
     required this.hasOrder,
     required this.destinationOf,
     this.computerPlays,
+    this.onRally,
+    this.endRally,
   });
 
   final GameState Function() read;
@@ -31,6 +33,10 @@ class SettlerRunner extends ChangeNotifier {
 
   /// Whether the computer player is playing the player's side (the full mode): its moves are not the player's.
   final bool Function()? computerPlays;
+
+  /// Whether the unit walks to a rally point or waits there, and the way to end that.
+  final bool Function(String unitId)? onRally;
+  final void Function(Iterable<String> unitIds)? endRally;
 
   void Function(List<AutoNotice> notices)? onNotices;
 
@@ -160,6 +166,11 @@ class SettlerRunner extends ChangeNotifier {
         changed |= _take(u.id);
         continue;
       }
+      // The way to a rally point is not the player's hand (it goes on while the autopilot rests).
+      if (onRally?.call(u.id) ?? false) {
+        _expected.remove(u.id);
+        continue;
+      }
       // The engine moves units between turns (closed land); in a turn only commands do.
       if (_running || !sameTurn || !enabledFor(me)) continue;
       final was = GameState.unitById(before.units, u.id);
@@ -174,6 +185,11 @@ class SettlerRunner extends ChangeNotifier {
     final state = read();
     if (state.currentPlayerId != me || !state.isHumanPlayer(me) || state.isGameOver) return;
     final pilot = _pilots.putIfAbsent(me, SettlerPilot.new);
+    // The settlers are this autopilot's while it is on: it goes before a rally point.
+    endRally?.call([
+      for (final u in state.units)
+        if (u.ownerID == me && u.type == UnitType.settler && !_byHand.contains(u.id)) u.id,
+    ]);
     final held = <String>{};
     final taken = <Position>[];
     for (final u in state.units) {

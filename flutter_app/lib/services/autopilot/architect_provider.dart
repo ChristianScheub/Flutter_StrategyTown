@@ -16,6 +16,7 @@ final ChangeNotifierProvider<ArchitectRunner> architectAutopilotProvider = Chang
     hasOrder: harvest.hasOrder,
     isHandsOff: harvest.isHandsOff,
     assign: harvest.assignBuild,
+    endRally: harvest.endRally,
     buildMore: () => ref.read(researchAutopilotProvider).settings.buildMore,
   );
   runner.reserved = (id) => ref.read(blueprintProvider).has(id);

@@ -68,7 +68,8 @@ class AutoHarvestSave {
     blueprintPending = false;
     return saved;
   }
-  static const List<String> areaNames = ['research', 'architects', 'training', 'repair', 'rotation', 'combat', 'settlers', 'blueprint'];
+
+  static const List<String> areaNames = ['research', 'architects', 'training', 'repair', 'rotation', 'combat', 'settlers', 'rally', 'blueprint'];
 
   static String areaKeyFor(String name, String saveKey) => 'auto_${name}_$saveKey';
 
