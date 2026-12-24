@@ -246,7 +246,9 @@ void main() {
     await select(tester, c, 'a');
     await press(tester, 'openBlueprint');
     await press(tester, 'brush-wall');
-    walls.forEach((p) => tapMap(tester, p));
+    for (final p in walls) {
+      tapMap(tester, p);
+    }
     await frames(tester, 3);
     final loaded = (await tester.runAsync(() => SaveGameService.loadGame(key)))!;
     c.read(gameStateProvider.notifier).loadGameState(loaded);
@@ -263,7 +265,9 @@ void main() {
     await select(tester, c, 'a');
     await press(tester, 'openBlueprint');
     await press(tester, 'brush-wall');
-    walls.forEach((p) => tapMap(tester, p));
+    for (final p in walls) {
+      tapMap(tester, p);
+    }
     await frames(tester, 3);
     await press(tester, 'blueprintKeepRow');
     await press(tester, 'step-${c.read(blueprintProvider).stepsOf('a').single.id}');
@@ -301,7 +305,9 @@ void main() {
     await select(tester, c, 'a');
     await press(tester, 'openBlueprint');
     await press(tester, 'brush-wall');
-    walls.forEach((p) => tapMap(tester, p));
+    for (final p in walls) {
+      tapMap(tester, p);
+    }
     await frames(tester, 3);
     await tester.runAsync(() => SaveGameService.saveGame(c.read(gameStateProvider), name: 'mid'));
     await frames(tester);
@@ -328,7 +334,9 @@ void main() {
     await select(tester, c, 'a');
     await press(tester, 'openBlueprint');
     await press(tester, 'brush-wall');
-    walls.forEach((p) => tapMap(tester, p));
+    for (final p in walls) {
+      tapMap(tester, p);
+    }
     await frames(tester, 3);
     await press(tester, 'blueprintDone');
     expect(c.read(autoHarvestProvider).hasOrder('a'), isFalse);
@@ -341,7 +349,9 @@ void main() {
     await select(tester, c, 'a');
     await press(tester, 'openBlueprint');
     await press(tester, 'brush-wall');
-    walls.forEach((p) => tapMap(tester, p));
+    for (final p in walls) {
+      tapMap(tester, p);
+    }
     await frames(tester, 3);
     await press(tester, 'blueprintDone');
     c.read(autoHarvestProvider).setTravel('a', const Position(x: 13, y: 5));

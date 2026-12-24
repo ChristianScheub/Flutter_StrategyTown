@@ -555,7 +555,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
     _blueprint.addListener(_onBlueprint);
     // A row still being drawn belongs to the save.
-    _blueprints = ref.read(blueprintProvider)..beforeSave = _blueprint.keepRow;
+    final blueprints = ref.read(blueprintProvider);
+    _blueprints = blueprints;
+    blueprints.beforeSave = _blueprint.keepRow;
     ref.read(blueprintProvider).onNotices = (notices) {
       if (!mounted) return;
       final entries = RoundReport.fromPlanNotices(ref.read(gameStateProvider),
