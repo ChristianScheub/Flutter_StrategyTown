@@ -1938,7 +1938,7 @@
     "rivalSheet": {
       "difficulty": "Difficulty",
       "playstyle": "Playstyle",
-      "challengeNote": "The bars show the relative challenge, from easiest to hardest. The order is a proposal until a tournament confirms it. Bonus start: a second settler and double start resources. {{level}} also gets one tile more sight.",
+      "challengeNote": "The bars show the relative challenge, from easiest to hardest. Bonus start: a second settler and double start resources. {{level}} also gets one tile more sight.",
       "adaptiveOwnStyle": "The Adaptive AI adapts its playstyle as the game goes.",
       "levelOwnStyle": "{{level}} plays its own way.",
       "playstyleLocked": "{{why}} Playstyles are for every level but the Adaptive AI. Pick another level to choose a playstyle.",
@@ -6183,8 +6183,8 @@
       "tools": "Tools",
       "startShort": "Start",
       "steps": "Steps",
-      "gap": "{{count}} gap",
-      "gap_plural": "{{count}} gaps"
+      "gap": "{{count}}\u00a0gap",
+      "gap_plural": "{{count}}\u00a0gaps"
     },
     "giveUp": {
       "title": "Give up this game?",
