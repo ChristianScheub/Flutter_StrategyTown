@@ -422,4 +422,11 @@ accepted commands were logged and replayed without any computer logic (checksums
   lists alive (peak memory over 130 rounds 1046 -> 570 MB with them released, same checksum; being built), the app's game
   recording grows to 94 MB of text (next). Main also has PR 606 now (computers stand together against a leader, the
   owner's other work), so late-round times are not comparable with earlier ones.
+- **01:46** Merged, same games: PR 613 (computer players forget the lists of earlier turns; peak memory over 130 rounds
+  about 1075 -> 590 MB) and PR 616 (the app packs finished rounds of the recording; 89 -> 14.4 MB after 130 rounds, the
+  text unchanged; at autosave about 2.5 ms instead of about 125 ms on the main isolate; VM, not tried on a phone). Time:
+  no result-identical item of real size left (engine session finished and archived). In work: armies that march in stacks
+  decide once (behaviour change, to be merged only with old-against-new proof; about 10-15 % at most with moving a stack
+  in one step), and one small cache release. The 7 s goal for late rounds is not reachable with this many units by what
+  was measured so far.
 
