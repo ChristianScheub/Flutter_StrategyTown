@@ -229,6 +229,8 @@ class BlueprintUi extends ChangeNotifier {
       r.take(id);
       r.runNow(id, announce: announce);
     }
+    // Everything taken back by "Undo": a save from in between no longer holds either.
+    if (!run && _savedWhileOpen) onStaleSave?.call();
   }
 
   /// The next architect of the player to draw for (null: only one).
