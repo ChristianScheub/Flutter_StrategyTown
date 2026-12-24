@@ -219,13 +219,15 @@ const double veryFlatHeight = 360;
 /// chips' place when asked for.
 mixin PlacesStrip on Widget {}
 
-/// The chips of the tile, handed to the panel under it to place (see [PlacesStrip]).
+/// The chips of the tile, handed to the panel under it to place (see [PlacesStrip]); or the hint that stands there
+/// instead. Both null when there is nothing to show.
 class PanelStrip extends InheritedWidget {
-  final Widget strip;
+  final Widget? chips;
+  final Widget? hint;
 
-  const PanelStrip({super.key, required this.strip, required super.child});
+  const PanelStrip({super.key, this.chips, this.hint, required super.child});
 
-  static Widget? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PanelStrip>()?.strip;
+  static PanelStrip? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PanelStrip>();
 
   @override
   bool updateShouldNotify(PanelStrip old) => true;
@@ -233,7 +235,8 @@ class PanelStrip extends InheritedWidget {
 
 /// The panel with the strip over it; only the panel scrolls.
 class PanelWithStrip extends StatelessWidget with ScrollsItself, TakesVerdict {
-  final Widget strip;
+  /// The chips of the tile or a hint; null when there is nothing over the panel.
+  final Widget? strip;
   final Widget panel;
 
   const PanelWithStrip({super.key, required this.strip, required this.panel});
@@ -243,10 +246,13 @@ class PanelWithStrip extends StatelessWidget with ScrollsItself, TakesVerdict {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.sizeOf(context).height <= veryFlatHeight && strip is TileStrip3D && panel is PlacesStrip) {
-      return PanelStrip(strip: strip, child: panel);
+    // On a very flat screen the panel places it, with or without one: so it keeps what it has open when chips
+    // appear (a unit trained in the city).
+    if (MediaQuery.sizeOf(context).height <= veryFlatHeight && panel is PlacesStrip) {
+      final chips = strip is TileStrip3D;
+      return PanelStrip(chips: chips ? strip : null, hint: chips ? null : strip, child: panel);
     }
-    return _stacked(context);
+    return strip == null ? panel : _stacked(context);
   }
 
   Widget _stacked(BuildContext context) => Column(
@@ -254,7 +260,7 @@ class PanelWithStrip extends StatelessWidget with ScrollsItself, TakesVerdict {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // (with the card of an attack open there is no height for the chips)
-          if (!(HudVerdict.of(context)?.open ?? false)) ...[strip, const SizedBox(height: 4)],
+          if (!(HudVerdict.of(context)?.open ?? false)) ...[strip!, const SizedBox(height: 4)],
           Flexible(child: panel is ScrollsItself ? panel : SingleChildScrollView(child: panel)),
         ],
       );

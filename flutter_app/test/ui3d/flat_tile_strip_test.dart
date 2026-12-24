@@ -139,6 +139,33 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('open tiles stay open when training puts a unit on the city tile', (tester) async {
+    const at = Position(x: 10, y: 10);
+    final c = await open(tester, const Size(800, 330), farm: false, type: UnitType.settler);
+    c.read(gameControllerProvider).selectBuilding(
+        c.read(gameStateProvider).buildings.firstWhere((b) => b.position == at).id);
+    await frames(tester);
+    tester.takeException();
+    expect(find.byKey(strip), findsNothing);
+    if (find.byKey(tiles).evaluate().isEmpty) {
+      await tester.tap(find.byKey(fold));
+      await frames(tester);
+    }
+    expect(find.byKey(tiles), findsOneWidget);
+    final units = c.read(gameStateProvider).units.length;
+    await tester.tap(find.byKey(const ValueKey('action:train:farmer')));
+    await frames(tester);
+    tester.takeException();
+    expect(c.read(gameStateProvider).units.length, units + 1);
+    expect(find.byKey(tiles), findsOneWidget);
+    // "Fold" brings the chips
+    await tester.tap(find.byKey(fold));
+    await frames(tester);
+    expect(find.byKey(strip), findsOneWidget);
+    expect(find.byKey(tiles), findsNothing);
+    await done(tester);
+  });
+
   testWidgets('with more height the chips and the tiles stand together as ever', (tester) async {
     // (a settler: an architect's tiles wait for "Actions" here since "Blueprint" shares its bar)
     await open(tester, const Size(844, 390), type: UnitType.settler);

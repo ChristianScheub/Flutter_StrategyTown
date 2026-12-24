@@ -823,6 +823,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   /// "Fold" said elsewhere, and opening them leaves that choice alone.
   bool _crowded = false;
 
+  /// The tiles of this selection were not away at the last [build].
+  bool _wereOpen = false;
+
   bool get _tilesAway => _crowded ? !_opened : _folded || (_quiet && !_opened);
 
   /// The height of a row of tiles with the line around it.
@@ -843,6 +846,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       _infoChosen = null;
       _details = false;
       _opened = false;
+      _wereOpen = false;
     }
   }
 
@@ -934,8 +938,14 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     }
     _quiet = widget.quietTiles || startAway;
     // The chips of the tile, where this panel places them.
-    final strip = PanelStrip.of(context);
-    _crowded = strip != null && actions.isNotEmpty;
+    final over = PanelStrip.of(context);
+    final strip = over?.chips;
+    final crowded = strip != null && actions.isNotEmpty;
+    // Open tiles stay open when chips appear for the same selection (training several units in a row); they start
+    // folded only when such a tile is selected.
+    if (crowded && !_crowded && _wereOpen) _opened = true;
+    _crowded = crowded;
+    _wereOpen = actions.isNotEmpty && !_tilesAway;
     final showTiles = actions.isNotEmpty && !_tilesAway && !cardOpen;
     final inline = showTiles && fits;
     // A very flat screen has no height for both: open tiles take the card's place until "Fold". On a flat one the card
@@ -991,6 +1001,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (over?.hint != null && !cardOpen) ...[over!.hint!, const SizedBox(height: 4)],
         // The chips of the tile stand where the open tiles would.
         if (strip != null && !showTiles && !cardOpen) ...[strip, const SizedBox(height: 4)],
         // Everything over the bar scrolls where the height is short (the tiles, at its end, stay in view until
@@ -1535,7 +1546,7 @@ class _ActionTile extends StatefulWidget {
 
   /// A tile with the small model, its name in two lines and the price (or the reason) below.
   static double flatHeight(BuildContext context) =>
-      _flatArt + MediaQuery.textScalerOf(context).scale(12) * 3.5 + 8;
+      _flatArt + MediaQuery.textScalerOf(context).scale(12) * 3.5 + 11;
 
   /// What the player has: a price is red only in the resources that are short.
   final ResourcesCollection stock;
