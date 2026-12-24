@@ -1,5 +1,6 @@
 import '../models/game/game_state.dart';
 import '../commands/commands.dart';
+import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../rules/action_result.dart';
 import '../rules/combat_rules.dart';
@@ -63,6 +64,16 @@ class CombatSession extends AgentSession {
         !unit.isAir &&
         CombatRules.hostileBuildingAt(real, playerId, c.target) != null &&
         !Territory.of(real).claimedBy(playerId, c.target);
+  }
+
+  /// Every order goes through the controller, one by one.
+  @override
+  int moveAlike(List<String> unitIds, Position target) {
+    var done = 0;
+    while (done < unitIds.length && move(unitIds[done], target)) {
+      done++;
+    }
+    return done;
   }
 
   @override

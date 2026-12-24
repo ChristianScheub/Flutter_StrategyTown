@@ -5577,10 +5577,10 @@
         "goal": {
           "hold": "Hold the town until round 18",
           "walls": "Lose no building",
-          "ida": "Marshal Ida, your commander, survives"
+          "tower": "Have a defensive tower standing"
         },
         "hint": {
-          "pass": "A wall in the pass buys time, a tower hurts them."
+          "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself."
         }
       },
       "foundations_04": {
@@ -5606,7 +5606,7 @@
           "busy": "Two universities work at the same time"
         },
         "hint": {
-          "library": "Without a library the research is forgotten."
+          "library": "Choose what to research with the flask button. Without a library the research is forgotten."
         }
       },
       "foundations_06": {
@@ -5659,7 +5659,8 @@
           "fast": "Win by round 35"
         },
         "hint": {
-          "food": "Feed before you build; dismiss what you cannot feed."
+          "food": "Feed before you build; dismiss what you cannot feed.",
+          "autopilot": "Three cities are a lot of work. The Autopilot can take over the harvest and other routine."
         }
       },
       "foundations_10": {
