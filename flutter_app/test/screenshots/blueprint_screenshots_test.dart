@@ -220,4 +220,5 @@ void main() {
   shots('', const Size(390, 800), 1);
   shots('-narrow', const Size(360, 740), 1.3);
   shots('-sideways', const Size(800, 330), 1);
+  shots('-sideways-large', const Size(800, 330), 1.3);
 }
