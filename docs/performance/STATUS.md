@@ -456,4 +456,10 @@ accepted commands were logged and replayed without any computer logic (checksums
   (about 1 % gain for a behaviour change). Release build settings: nothing to gain. Fog of war makes rounds 81-130
   about 3 times slower (232 s against 74 s); it is off by default and was not measured before. Sessions at work: hunt
   and economy, autosave stall then fog, allocations and garbage collection.
+- **06:50** Merged, same results: PR 652 (list comparisons without the VM's number check, 0.9 % fewer instructions);
+  the hunt/economy session is finished (nothing else there above 0.3 %). Measured: garbage collection is about 9 % of
+  late rounds, 55 % of the allocated bytes are copies of the unit and building lists; military turns are 39-51 % of
+  late rounds, applying the moves and attacks alone 14-17 %. No change of behaviour was found that gives 10 % in the
+  military turns, so none was built. In review: PR 651 (autosave written in slices; rounds 81-100 with fog of war
+  about 15 % faster). The 7 s goal for late rounds is not reached.
 
