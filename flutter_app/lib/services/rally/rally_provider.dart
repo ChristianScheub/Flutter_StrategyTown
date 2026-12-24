@@ -41,7 +41,7 @@ final ChangeNotifierProvider<RallyRunner> rallyProvider = ChangeNotifierProvider
       };
     },
   );
-  AutoHarvestSave.areaToSave['rally'] = () => runner.toJson(harvest.waitingAtRally);
+  AutoHarvestSave.areaToSave['rally'] = () => runner.toJson(harvest.waitingAtRally, ref.read(gameStateProvider));
   return runner;
 });
 

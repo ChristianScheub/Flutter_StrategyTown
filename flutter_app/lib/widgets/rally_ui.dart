@@ -29,9 +29,7 @@ void _redirect(AutoHarvestRunner harvest, RallyRunner rally, Iterable<String> bu
     final to = rally.pointOf(buildingId);
     if (to == null) continue;
     for (final id in rallyWalkers(harvest, buildingId)) {
-      if (harvest.orderOf(id)?.destination == to) continue;
-      harvest.endRally([id]);
-      harvest.sendToRally(id, to, buildingId);
+      harvest.redirectRally(id, to, buildingId);
     }
   }
 }

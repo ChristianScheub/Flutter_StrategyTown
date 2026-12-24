@@ -269,7 +269,7 @@ void main() {
     rig.rally.set(rig.idAt(barracksAt), goal);
     final id = rig.train(barracksAt, UnitType.soldierTroop);
     rig.arrive(id);
-    final json = rig.rally.toJson(rig.harvest.waitingAtRally);
+    final json = rig.rally.toJson(rig.harvest.waitingAtRally, rig.state);
     final other = Rig(rig.state);
     other.harvest.restoreWaiting(other.rally.restore(json), rig.state);
     expect(other.rally.pointOf(rig.idAt(barracksAt)), goal);
@@ -349,5 +349,30 @@ void main() {
         .firstWhere((t) => ResearchRules.canTrain(rig.state, me, t), orElse: () => UnitType.fishingBoat);
     final other = rig.train(b, boat);
     expect(rig.harvest.onRally(other), isFalse);
+  });
+
+  test('a moved point leaves the walking unit of a player who is not at the screen on its way', () {
+    final rig = game();
+    rig.rally.set(rig.idAt(barracksAt), goal);
+    final id = rig.train(barracksAt, UnitType.soldierTroop);
+    rig.state = rig.state.copyWith(currentPlayerId: 'ai_player');
+    rig.harvest.redirectRally(id, const Position(x: 12, y: 16), rig.idAt(barracksAt));
+    expect(rig.harvest.orderOf(id)?.destination, goal);
+  });
+
+  test('a waiting unit is saved though the current player does not see it', () {
+    final rig = game();
+    rig.rally.set(rig.idAt(barracksAt), goal);
+    final id = rig.train(barracksAt, UnitType.soldierTroop);
+    rig.arrive(id);
+    final real = rig.state;
+    // What another player with fog of war knows: not this unit.
+    final rally = RallyRunner(
+      read: () => real.copyWith(units: [for (final u in real.units) if (u.id != id) u]),
+      send: rig.harvest.sendToRally,
+      turnsOf: rig.harvest.travelTurns,
+      trainedIn: () => null,
+    );
+    expect(rally.toJson(rig.harvest.waitingAtRally, real)?['waiting'], [id]);
   });
 }

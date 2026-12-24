@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/services/rally/rally_provider.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
@@ -137,6 +138,12 @@ void main() {
       await frames(tester);
       expect(c.read(rallyProvider).pointOf(barracks), goal);
       expect(harvest.isWaitingAtRally(unit.id), isTrue);
+
+      // With fog of war the save keeps the waiting units of a player who is not at the screen.
+      c.read(gameStateProvider.notifier).setFogOfWar(true);
+      c.read(gameStateProvider.notifier).updateState(c.read(gameStateProvider).copyWith(currentPlayerId: 'ai_player'));
+      await frames(tester);
+      expect((AutoHarvestSave.areaToSave['rally']!() as Map?)?['waiting'], contains(unit.id));
 
       await tester.pumpWidget(const SizedBox());
       debugDefaultTargetPlatformOverride = null;

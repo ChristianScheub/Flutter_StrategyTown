@@ -298,6 +298,18 @@ class AutoHarvestRunner extends ChangeNotifier {
     return null;
   }
 
+  /// A walking unit follows its building's point to [goal]. Where it cannot be sent there now (not its owner's turn, no way),
+  /// it keeps the order it has.
+  void redirectRally(String unitId, Position goal, String buildingId) {
+    final state = read();
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null || !(_orders[unitId]?.rally ?? false) || _orders[unitId]!.destination == goal) return;
+    final refused = AutoTravelService.check(state, unit, goal);
+    if (refused != null && refused != TravelRefusal.alreadyThere) return;
+    endRally([unitId]);
+    sendToRally(unitId, goal, buildingId);
+  }
+
   /// Ends the rally business of [unitIds] ("Release", "Keep here"): they stay where they are and are free, also for the
   /// autopilots. Units that are not on a rally are left as they are.
   void endRally(Iterable<String> unitIds) {

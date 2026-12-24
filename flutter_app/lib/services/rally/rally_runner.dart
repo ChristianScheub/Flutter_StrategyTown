@@ -204,9 +204,10 @@ class RallyRunner extends ChangeNotifier {
 
   // ---- saving -------------------------------------------------------------------------
 
-  /// What is saved: the points and the waiting units (null: nothing).
-  Map<String, dynamic>? toJson(Set<String> waiting) {
-    final alive = {for (final u in read().units) u.id};
+  /// What is saved: the points and the waiting units (null: nothing). [game] is the game itself, not what the current player
+  /// knows of it: with fog of war another player's waiting units are out of its sight and are saved all the same.
+  Map<String, dynamic>? toJson(Set<String> waiting, GameState game) {
+    final alive = {for (final u in game.units) u.id};
     final ids = waiting.where(alive.contains).toList()..sort();
     if (_points.isEmpty && ids.isEmpty) return null;
     return {

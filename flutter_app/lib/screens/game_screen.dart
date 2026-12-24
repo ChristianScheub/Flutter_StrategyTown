@@ -2599,6 +2599,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (previous == null || previous.turn != next.turn || previous.currentPlayerId != next.currentPlayerId) {
         ref.read(rallyPickProvider.notifier).state = null;
       }
+      // Another player is at the screen: an "Undo" of the one before is not theirs.
+      if (previous != null && previous.currentPlayerId != next.currentPlayerId) {
+        ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+      }
     });
     return _build3d(gameState, selection);
   }

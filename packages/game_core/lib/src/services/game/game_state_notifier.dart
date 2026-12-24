@@ -71,11 +71,13 @@ class GameStateNotifier extends StateNotifier<GameState> {
     if (_turnRunning) return ActionResult.fail(state, ActionError.cannotAct);
     final result = executeCommand(state, command);
     if (result.ok) {
+      // (a listener may give a command of its own: the one before is put back after it)
+      final outer = _applying;
       _applying = command;
       try {
         updateState(result.state);
       } finally {
-        _applying = null;
+        _applying = outer;
       }
       setSelection(selection.prunedFor(result.state));
     }
