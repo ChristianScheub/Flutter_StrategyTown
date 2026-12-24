@@ -11,6 +11,7 @@ import 'recording/recording_save.dart';
 import 'storage/move_saves.dart' show saveListKey;
 import 'storage/save_codec.dart';
 import 'storage/save_store.dart';
+import 'storage/sliced_json.dart';
 
 /// What went wrong with the last save, if anything did.
 enum SaveProblem {
@@ -92,9 +93,10 @@ class SaveGameService {
     String? saveKey;
     try {
       // The game and its recording are taken now, before the first wait: packing them takes a while and the game goes on.
-      final gameStateJson = gameState.toJson();
-      if (exploredToSave != null) gameStateJson['explored'] = exploredToSave!.toJson();
-      final text = jsonEncode(gameStateJson);
+      // The text is written in slices: see [encodeGameInSlices] for why it is still this moment's game.
+      final encoding = encodeGameInSlices(gameState,
+          extra: {if (exploredToSave != null) 'explored': exploredToSave!.toJson()})
+        ..ignore(); // an error is thrown by the await below
       final recording = RecordingSave.snapshot();
 
       store = await SaveStore.instance();
@@ -111,7 +113,7 @@ class SaveGameService {
       final saveName = name ?? defaultName;
 
       // Save the game state, packed; what goes with it is taken while it is packed.
-      final packing = SaveCodec.packInBackground(text)..ignore(); // an error is thrown by the await below
+      final packing = encoding.then(SaveCodec.packInBackground)..ignore(); // an error is thrown by the await below
       await AutoHarvestSave.saveFor(store, saveKey);
       await store.write(saveKey, await packing);
       // The recording goes with it; if it does not fit, the game is saved all the same.
