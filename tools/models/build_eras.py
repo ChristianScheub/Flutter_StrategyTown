@@ -30,6 +30,8 @@ townkit.SURFACES.update({
     'green': ('crops', (.85, 1.0, .8)), 'hazard': ('smooth', townkit._to(_S, 0x8C7A44)),
     'olive': ('smooth', townkit._to(_S, 0x595C44)), 'turf': ('smooth', townkit._to(_S, 0x59653F)),
     'light': ('smooth', townkit._to(_S, 0x9FBFC2)),
+    'sod': ('earth', townkit._to(0x6E5C43, 0x4C4E2E)), 'tuft': ('thatch', townkit._to(0x8F7C56, 0x565C34)),
+    'comp_wall': ('plaster', townkit._to(_P, 0x8B9092)), 'comp_wall_d': ('plaster', townkit._to(_P, 0x62686C)),
 })
 
 
@@ -359,7 +361,7 @@ def build_housing(e, tier, M):
                 on_face(M, 0, .06, .40, .28, '-y', x, .075, .045, .06, 'glass')
             on_face(M, 0, .06, .40, .28, '-y', 0, .052, .085, .12, 'stone_light')
             on_face(M, 0, .06, .40, .28, '-y', 0, .052, .058, .104, 'wood', out=.007)
-            hip(M, 0, .06, .282, .40, .28, .14, 'roof_red', over=.035)
+            hip(M, 0, .06, .282, .40, .28, .14, 'roof_slate', over=.035)
             chimney(M, .1, .07, .35, .11)
             for x in (-.3, -.24, .24, .3):
                 cyl(M, (x, -.24, .012), .028, .045, M_('fruit_green'), 6)
@@ -379,7 +381,7 @@ def build_housing(e, tier, M):
             for i in (-2, -1, 1, 2):
                 on_face(M, 0, .07, w + .02, .36, '-y', i * w * .2, .045, .045, .06, 'glass')
             on_face(M, 0, .07, w + .02, .36, '-y', 0, .012, .07, .1, 'wood')
-            hip(M, 0, .07, h + .038, w, .34, .15, 'roof_slate' if tier == 3 else 'roof_red', over=.03, ridge=.6)
+            hip(M, 0, .07, h + .038, w, .34, .15, 'roof_slate', over=.03, ridge=.6)
             for x in (-w * .3, w * .3):
                 chimney(M, x, .1, h + .1, .12)
             if tier == 3:
@@ -572,18 +574,24 @@ def build_farm(e, M):
             tube_y(M, .19, y, .042, .042, .022, 'dark')
             tube_y(M, .10, y, .026, .026, .018, 'dark')
     else:
-        # a glasshouse, a container farm with solar roof and a tank
-        B(M, .22, .10, 0, .36, .40, .03, 'composite')
-        B(M, .22, .10, .03, .33, .37, .11, 'glass_blue')
-        gable(M, .22, .10, .14, .33, .37, .09, 'glass_blue', 'glass_blue', over=0, along_x=False)
-        for y in (-.085, .005, .095, .185, .285):
-            for x in (.055, .385):
-                B(M, x, y, .03, .014, .014, .115, 'composite', bevel=0)
-        B(M, .22, .10, .228, .016, .39, .012, 'composite', bevel=0)
-        for x in (.055, .385):
-            B(M, x, .10, .138, .016, .39, .012, 'composite', bevel=0)
-        panels(M, .25, -.25, 0, .28, .16, rows=2)
-        silo(M, .05, -.24, .035, .12, 'composite', 'composite')
+        # a vertical farm: five glazed growing floors, a roof glasshouse, tanks, pipes and solar
+        x, y, w, d = .23, .13, .32, .32
+        B(M, x, y, 0, w + .05, d + .05, .04, 'composite_d')
+        for f in range(5):
+            z = .04 + f * .095
+            B(M, x, y, z, w - .06, d - .06, .08, 'glass_blue', bevel=0)
+            B(M, x, y, z + .08, w, d, .015, 'composite', bevel=0)
+            B(M, x, y - d / 2 + .02, z, w - .03, .035, .03, 'green', bevel=0)
+            B(M, x + w / 2 - .02, y, z, .035, d - .03, .03, 'green', bevel=0)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                B(M, x + sx * (w / 2 - .008), y + sy * (d / 2 - .008), .04, .016, .016, .475, 'composite', bevel=0)
+        gable(M, x, y, .515, w - .06, d - .06, .07, 'glass_blue', 'glass_blue', over=0, along_x=False)
+        B(M, x, y, .583, .014, d - .05, .01, 'composite', bevel=0)
+        cyl(M, (x - w / 2 - .012, y + .08, 0), .012, .52, M_('steel'), 6)
+        silo(M, .41, -.14, .042, .20, 'composite', 'composite')
+        silo(M, .31, -.15, .042, .17, 'composite', 'composite')
+        panels(M, .12, -.27, 0, .22, .14, rows=2)
         B(M, -.23, .02, .09, .06, .06, .012, 'dark')
         for dx, dy in ((-.04, -.04), (.04, -.04), (-.04, .04), (.04, .04)):
             B(M, -.23 + dx, .02 + dy, .096, .034, .034, .004, 'composite', bevel=0)
@@ -680,27 +688,50 @@ def build_barracks(e, M):
         for i in range(3):
             crate(M, -.36 + i * .07, -.12, .055, .012, 'olive')
     else:
-        # a pale hall with a curved roof, a sensor mast and an armoured carrier on a landing pad
-        x, y, w, d = -.09, .21, .62, .32
-        B(M, x, y, .012, w, d, .10, 'composite')
-        solid(M, x, y, .112, w, d, w, d * .78, .06, 'composite_d')
-        solid(M, x, y, .172, w, d * .78, w, d * .34, .045, 'composite_d')
-        flat(M, x, y, .217, w - .02, d * .34, rim='composite', floor='solar', up=.01)
-        for i in (-2, -1, 1, 2):
-            on_face(M, x, y, w, d, '-y', i * .11, .045, .07, .035, 'glass_blue')
-        on_face(M, x, y, w, d, '-y', 0, .012, .085, .085, 'dark', out=.007)
-        on_face(M, x, y, w, d, '-y', 0, .099, .11, .008, 'light', out=.009)
-        cyl(M, (.34, .26, .012), .022, .42, M_('composite'), 7)
-        ball(M, .34, .26, .432, .055, 'composite', seg=10, rings=3)
-        B(M, .34, .26, .40, .085, .085, .012, 'composite_d', bevel=0)
-        mast(M, .34, .2, .012, .44, .09)
-        cyl(M, (.2, -.21, .012), .17, .008, M_('composite'), 16)
-        cyl(M, (.2, -.21, .02), .13, .003, M_('composite_d'), 16)
-        vehicle(M, .2, -.21, 'composite_d', .19)
-        for i in range(5):
-            B(M, -.4 + i * .09, -.40, .012, .016, .016, .08, 'composite', bevel=0)
-            B(M, -.4 + i * .09, -.40, .092, .02, .02, .012, 'light', bevel=0)
-
+        # a three-storey block, a command tower with radar, a gated fence, vehicles, containers and drones
+        x, y, w, d = -.11, .23, .58, .30
+        B(M, x, y, .012, w, d, .25, 'composite')
+        for z in (.055, .135, .21):
+            band(M, x, y, w, d, z, .036, 'glass_blue', out=.003)
+        for i in range(-3, 4):
+            on_face(M, x, y, w, d, '-y', i * .082, .03, .014, .23, 'composite_d', out=.012, thick=.014)
+        flat(M, x, y, .262, w + .02, d + .02, rim='composite_d', floor='composite_d', up=.024)
+        panels(M, x - .13, y, .272, .24, .24, rows=3)
+        B(M, x + .15, y + .03, .272, .14, .12, .05, 'composite')
+        on_face(M, x, y, w, d, '-y', 0, .012, .09, .10, 'dark', out=.016)
+        on_face(M, x, y, w, d, '-y', 0, .112, .12, .008, 'light', out=.018)
+        # command tower
+        x, y = .32, .25
+        B(M, x, y, .012, .13, .13, .46, 'composite_d')
+        for z in (.15, .30):
+            band(M, x, y, .13, .13, z, .012, 'composite', out=.006)
+        solid(M, x, y, .472, .15, .15, .21, .21, .07, 'glass_blue', top='composite')
+        B(M, x, y, .542, .23, .23, .02, 'composite')
+        cyl(M, (x, y, .562), .014, .07, M_('steel'), 6)
+        ball(M, x, y, .63, .048, 'composite', seg=10, rings=3)
+        mast(M, x + .09, y - .09, .56, .14, .08)
+        # fence with a gate
+        for fx in (-.45, -.37, -.29, -.21, .21, .29, .37, .45):
+            B(M, fx, -.42, .012, .012, .012, .085, 'composite_d', bevel=0)
+        for fx in (-.33, .33):
+            for z in (.045, .085):
+                B(M, fx, -.42, z, .25, .006, .006, 'composite_d', bevel=0)
+        for fx in (-.11, .11):
+            B(M, fx, -.42, .012, .05, .05, .18, 'composite')
+            B(M, fx, -.42, .192, .055, .055, .012, 'light', bevel=0)
+        for side in (-.45, .45):
+            for fy in (-.34, -.24, -.14, -.04, .06):
+                B(M, side, fy, .012, .012, .012, .085, 'composite_d', bevel=0)
+            B(M, side, -.18, .085, .006, .48, .006, 'composite_d', bevel=0)
+        # equipment
+        vehicle(M, .2, -.14, 'composite_d', .2)
+        vehicle(M, .2, -.27, 'composite_d', .2)
+        for i, z in ((0, .012), (1, .012), (0, .092)):
+            B(M, -.33 + i * .02, -.08 - i * .11, z, .17, .085, .078, 'olive' if z < .05 else 'composite_d')
+        cyl(M, (-.11, -.22, .012), .085, .008, M_('composite'), 14)
+        B(M, -.11, -.22, .045, .06, .06, .016, 'dark')
+        for dx, dy in ((-.045, -.045), (.045, -.045), (-.045, .045), (.045, .045)):
+            B(M, -.11 + dx, -.22 + dy, .056, .038, .038, .005, 'comp_wall_d', bevel=0)
 
 # ------------------------------------------------------------------ walls
 # The pieces run along x from x0 to x1 with the same cross-section, so neighbours join; the post stands on the centre.
@@ -734,7 +765,14 @@ def wall_run(M, e, x0, x1):
         B(M, cx, 0, 0, L, .26, .06, 'stone_dark', bevel=0)
         B(M, cx, 0, .06, L, .22, .24, 'brick', bevel=0)
         B(M, cx, 0, .30, L, .25, .028, 'stone_light', bevel=0)
-        solid(M, cx, 0, .328, L, .21, L, .09, .06, 'turf')
+        solid(M, cx, 0, .328, L, .20, L, .085, .055, 'sod')
+        for y in (-.114, .114):
+            B(M, cx, y, .328, L, .022, .028, 'stone_light', bevel=0)
+        for i in range(16):
+            x = -.484 + i * .0645
+            if x0 + .02 < x < x1 - .02:
+                y = ((i * 7) % 5 - 2) * .012
+                solid(M, x, y, .376, .034, .028, .012, .01, .016 + (i % 3) * .004, 'tuft')
         for x in xs:
             for s in (-1, 1):
                 B(M, x, s * .111, .15, .022, .006, .085, 'dark', bevel=0)
@@ -756,15 +794,26 @@ def wall_run(M, e, x0, x1):
         for z in (.392, .42):
             B(M, cx, 0, z, L, .004, .004, 'iron', bevel=0)
     else:
-        # pale composite panels with a strip of blue glass and a line of light
-        solid(M, cx, 0, 0, L, .22, L, .17, .07, 'composite_d')
-        B(M, cx, 0, .07, L, .13, .10, 'composite', bevel=0)
-        B(M, cx, 0, .17, L, .10, .07, 'glass_blue', bevel=0)
-        B(M, cx, 0, .24, L, .13, .08, 'composite', bevel=0)
-        B(M, cx, 0, .32, L, .09, .012, 'light', bevel=0)
-        for x in (-.25, 0, .25):
+        # grey composite concrete: precast panels with matte joints, a parapet with sensor pods, a thin line of light
+        solid(M, cx, 0, 0, L, .24, L, .17, .07, 'comp_wall_d')
+        B(M, cx, 0, .07, L, .13, .25, 'comp_wall', bevel=0)
+        B(M, cx, 0, .32, L, .17, .022, 'comp_wall_d', bevel=0)
+        for s_ in (-1, 1):
+            B(M, cx, s_ * .066, .262, L, .004, .007, 'light', bevel=0)
+            for x in (-.3333, -.1667, 0, .1667, .3333):
+                if x0 < x < x1:
+                    B(M, x, s_ * .066, .07, .008, .004, .25, 'dark', bevel=0)
+            for x in (-.4167, -.25, -.0833, .0833, .25, .4167):
+                if x0 < x < x1:
+                    B(M, x, s_ * .068, .11, .09, .006, .09, 'comp_wall_d', bevel=0)
+        for x in (-.375, -.125, .125, .375):
             if x0 < x < x1:
-                B(M, x, 0, .05, .03, .17, .30, 'composite_d', bevel=.004)
+                for y in (-.062, .062):
+                    B(M, x, y, .342, .15, .028, .05, 'comp_wall', bevel=.004)
+        for x in (-.25, .25):
+            if x0 < x < x1:
+                cyl(M, (x, 0, .342), .012, .045, M_('dark'), 6)
+                B(M, x, 0, .387, .034, .03, .022, 'comp_wall_d')
 
 
 def wall_tower(M, e, half):
@@ -805,12 +854,18 @@ def wall_tower(M, e, half):
         cyl(M, (0, 0, .48), .05, .03, M_('concrete_dark'), 8)
         cyl(M, (0, 0, .51), .005, .09, M_('iron'), 5)
     else:
-        solid(M, 0, 0, 0, w + .02, w + .02, w - .05, w - .05, .09, 'composite_d')
-        cyl(M, (0, 0, .09), half - .045, .30, M_('composite'), 10)
-        cyl(M, (0, 0, .25), half - .038, .06, M_('glass_blue'), 10)
-        cyl(M, (0, 0, .39), half - .005, .03, M_('composite'), 10)
-        cyl(M, (0, 0, .42), half - .06, .02, M_('light'), 10)
-        ball(M, 0, 0, .44, half - .05, 'composite', seg=10, squash=.6)
+        solid(M, 0, 0, 0, w + .05, w + .05, w, w, .09, 'comp_wall_d')
+        B(M, 0, 0, .09, w - .03, w - .03, .32, 'comp_wall')
+        for face in FACES:
+            on_face(M, 0, 0, w - .03, w - .03, face, 0, .09, .008, .24, 'dark', out=.003)
+            on_face(M, 0, 0, w - .03, w - .03, face, 0, .345, w * .55, .026, 'dark')
+        B(M, 0, 0, .41, w + .02, w + .02, .028, 'comp_wall_d')
+        B(M, 0, 0, .438, w - .02, w - .02, .006, 'light', bevel=0)
+        B(M, 0, 0, .444, w + .01, w + .01, .03, 'comp_wall')
+        B(M, -.04, .03, .474, .07, .07, .035, 'comp_wall_d')
+        cyl(M, (-.04, .03, .509), .006, .08, M_('steel'), 5)
+        cyl(M, (.055, -.045, .474), .022, .025, M_('dark'), 8)
+        ball(M, .055, -.045, .499, .022, 'dark', seg=8, rings=2)
 
 
 def build_wall(piece, e, M):
