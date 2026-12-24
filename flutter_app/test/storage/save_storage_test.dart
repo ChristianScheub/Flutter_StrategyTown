@@ -152,5 +152,13 @@ void main() {
 
     expect(loaded.units.map((u) => u.ownerID), played.units.map((u) => u.ownerID));
     expect(identical(loaded.units[0].ownerID, loaded.units[1].ownerID), isTrue);
+
+    // The same game as decoded without the sharing.
+    final text = jsonEncode(played.toJson());
+    final shared = SaveGameService.decodeSharingStrings(text) as Map<String, dynamic>;
+    expect(shared, jsonDecode(text));
+    final plainly = GameState.fromJson(jsonDecode(text) as Map<String, dynamic>);
+    expect(GameRecorder.checksum(GameState.fromJson(shared)), GameRecorder.checksum(plainly));
+    expect(GameRecorder.checksum(loaded), GameRecorder.checksum(plainly));
   });
 }
