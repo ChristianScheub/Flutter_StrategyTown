@@ -99,6 +99,12 @@ void crawl(String start, Size size, {required int steps}) {
     await runZoned(() async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
+      if (size.width < 500) {
+        // The safe area of the iPhones: the island above and the home bar below take room from the app.
+        const safe = FakeViewPadding(top: 62, bottom: 34);
+        tester.view.padding = safe;
+        tester.view.viewPadding = safe;
+      }
       tester.platformDispatcher.textScaleFactorTestValue = double.parse(textScale);
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

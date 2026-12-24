@@ -1,7 +1,7 @@
 # Prototype behind the concept
 
 Throwaway code that produced the numbers of [ConceptUiCrawler.md](../ConceptUiCrawler.md). It is not the planned
-implementation and is not run by CI. It was run on `d43f21f` with Flutter 3.50.3.
+implementation and is not run by CI. It was run on `e6cdfe8` with Flutter 3.50.3.
 
 ## Run it
 
@@ -19,8 +19,8 @@ flutter test crawler_prototype/plan_test.dart
 flutter test crawler_prototype/generated --concurrency=4 --coverage
 ```
 
-Pictures of findings are written to `flutter_app/build/crawler/`. On `d43f21f` three runs at 360x640 fail (two layout
-defects, section 21.3 of the concept). Options: `--dart-define=SEED=2`, `STEPS=600`, `SCALE=1.3`.
+Pictures of findings are written to `flutter_app/build/crawler/`. On `e6cdfe8` three runs on the iPhone 18 Pro size
+fail (one layout defect, section 21.3 of the concept). Options: `--dart-define=SEED=2`, `STEPS=600`, `SCALE=1.3`.
 
 The save/load check:
 

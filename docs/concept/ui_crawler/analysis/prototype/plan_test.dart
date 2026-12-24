@@ -23,13 +23,14 @@ void main() => crawl('$start', const Size($width, $height), steps: $steps);
       runs++;
     }
 
+    // iPhone 18 Pro, iPhone 18 Pro Max, MacBook Air 13.6" (logical sizes).
     for (final start in ['fresh', 'after:40', 'after:150']) {
-      for (final (w, h) in [(360, 640), (390, 844), (1280, 720)]) {
+      for (final (w, h) in [(402, 874), (440, 956), (1470, 956)]) {
         run(start, w, h, 200);
       }
     }
     for (final s in [...ScenarioCatalog.all, ...Campaign.missions]) {
-      run('scenario:${s.id}', 390, 844, 60);
+      run('scenario:${s.id}', 402, 874, 60);
     }
     print('PLAN $runs runs');
   });

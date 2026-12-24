@@ -43,8 +43,8 @@
 A test that walks the app by itself. It taps whatever it finds and checks rules that must hold on **every** screen. It
 does not know the screens, so a new screen, scenario or mission is tested without editing the test. It runs headless
 (no emulator, no browser) in its **own workflow**, beside the existing ones. A report on each pull request lists the
-changed UI lines it did not run, so its blind spots are visible. A prototype ran 31 runs in 3 min 39 s on 4 cores,
-executed 62 % of the UI lines and found two layout defects on `main`.
+changed UI lines it did not run, so its blind spots are visible. A prototype ran 31 runs on the owner's screen sizes in
+3 min 51 s on 4 cores, executed 65 % of the UI lines and found the research detail cut off on an iPhone 18 Pro.
 
 ### 1.2 In plain words
 
@@ -177,11 +177,14 @@ watch after every action; the **reach report** compares what ran with what the p
 
 | Value | Pull request | Night |
 |---|---|---|
-| Window sizes | 360x640, 390x844, 1280x720 | the same |
+| Window sizes (D-09) | iPhone 18 Pro 402x874, iPhone 18 Pro Max 440x956 (both with a safe area of 62 above, 34 below), MacBook Air 13.6" 1470x956 | the same |
 | Text scale | 1.0 | 1.0 and 1.3 (1.3 reports only, see Q-02) |
 | Game runs | new, after 40 rounds, late (up to 150), each in 3 sizes, 200 steps | 600 steps |
-| Catalog runs | each scenario and mission, 390x844, 60 steps | 200 steps |
+| Catalog runs | each scenario and mission, iPhone 18 Pro, 60 steps | 200 steps |
 | Seeds | 1 | 3, taken from the run number |
+
+The phones get the safe area because without it the test has 96 points more height than the device. A browser window on
+the MacBook is lower than the screen (menu and tab bar); the runs use the whole screen.
 
 Action mix: 10 % a random point (map and anything that is not a button), 8 % scroll, 4 % long press, 5 % a key of the
 keyboard, the rest a tap on a control or, when nothing is new, sometimes "back".
@@ -196,7 +199,7 @@ flutter test crawler/plan_test.dart
 ```
 
 ```bash
-flutter test crawler/generated/after_40_360_test.dart --dart-define=SEED=1
+flutter test crawler/generated/after_40_402_test.dart --dart-define=SEED=1
 ```
 
 The job summary holds the reach report, for example:
@@ -258,8 +261,8 @@ states stay true to the game) and means a run is comparable only on the same cod
 
 | # | Image | What it shows | Based on |
 |---|---|---|---|
-| 1 | ![Start menu cut off](images/01-start-menu-360x640.png) | The start menu at 360x640 with a saved game: "Options" is cut off | picture taken by the prototype on `d43f21f` (test renderer) |
-| 2 | ![Research detail cut off](images/02-tech-detail-360x640.png) | The detail of a technology at 360x640 is cut off (the box in "5 ▯ 4 R" is an arrow the test fonts lack) | the same |
+| 1 | ![Start menu cut off](images/01-start-menu-360x640.png) | The start menu at 360x640 with a saved game: "Options" is cut off (360x640 is no longer a target size, D-09) | picture taken by the prototype on `d43f21f` (test renderer) |
+| 2 | ![Research detail cut off](images/02-tech-detail-iphone18pro.png) | The detail of a technology on an iPhone 18 Pro: the "Research" button is cut off (the box in "7 ▯ 5 R" is an arrow the test fonts lack) | picture taken by the prototype on `e6cdfe8` |
 
 ## 8. Where the content of this document lives
 
@@ -285,6 +288,7 @@ states stay true to the game) and means a run is comparable only on the same cod
 | D-06 | 2026-12-24 | No allow list of findings | it would need upkeep and hide defects | Proposed |
 | D-07 | 2026-12-24 | The code lives in `flutter_app/crawler/`, outside `test/` | the existing job does not run it; no workflow to change | Proposed |
 | D-08 | 2026-12-24 | The reach report informs and never fails a run | a number to chase would invite hollow runs | Proposed |
+| D-09 | 2026-12-24 | Window sizes: iPhone 18 Pro, iPhone 18 Pro Max, MacBook Air (13.6"; there is no 14" Air) | the owner's devices; the sizes proposed before were too small | Decided |
 
 ## 10. Alternatives considered
 
@@ -299,6 +303,7 @@ states stay true to the game) and means a run is comparable only on the same cod
 | A-07 | A tag inside the existing `flutter-app` job | no new workflow | not independent (D-02) |
 | A-08 | Fail only on findings that are new against the base (like the determinism job) | no old defects in the way | base and head walk different paths, so "new" would be noise |
 | A-09 | Stored save files as start states | exact | stale with each change of the save format |
+| A-10 | A 360x640 phone as a further size | it showed the start menu defect, which none of the chosen sizes shows | the owner chose larger devices (D-09) |
 
 ## 11. Software architecture
 
@@ -358,9 +363,9 @@ jobs:
 - Seeds fix the explorer and the engine. Four runs of 150 steps, done twice, gave identical action sequences (an
   earlier prototype on `a35a042b`); three runs repeated on `d43f21f` gave the same number of findings. The
   settle step waits 5 ms of real time for file and asset loading; on a slow machine this could break N-01 (K-01).
-- 31 runs took 219 s on 4 cores, about 7 s of wall time per run. Each new mission adds that much. If the job passes
+- 31 runs took 231 s on 4 cores, about 7 s of wall time per run. Each new mission adds that much. If the job passes
   10 minutes, it is split into a matrix.
-- Not measured on a GitHub runner, and set-up (Flutter, packages) is not in the 219 s.
+- Not measured on a GitHub runner, and set-up (Flutter, packages) is not in the 231 s.
 
 ### 11.5 Architecture decision records (ADR)
 
@@ -513,7 +518,7 @@ flowchart TD
 
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
-| 1 | `bootstrap()`, explorer, checks, start states, planner, workflow; fix the two defects of section 21.3 | green on `main`; the same seed twice gives the same actions; under 10 min on GitHub | game behaviour, other workflows | Go |
+| 1 | `bootstrap()`, explorer, checks, start states, planner, workflow; fix the defects of section 21.3 | green on `main`; the same seed twice gives the same actions; under 10 min on GitHub | game behaviour, other workflows | Go |
 | 2 | pictures as artifact, reach report in the job summary, night seeds | a red run can be repeated from its report alone | | 1 |
 | 3 | war and late-era start states, the way-out check, text scale 1.3 | reach above 70 % at night (proposal) | | 2 |
 
@@ -521,7 +526,7 @@ flowchart TD
 
 **Slicing into pull requests**
 
-1. `bootstrap()` and the two layout fixes.
+1. `bootstrap()` and the layout fixes.
 2. Crawler and workflow (stage 1).
 3. Reach report and night run (stage 2).
 4. Start states and checks (stage 3).
@@ -547,6 +552,7 @@ No review yet.
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | Window sizes changed to the owner's devices, phones with safe area (D-09); measured again on `e6cdfe8`. |
 | 2026-12-24 | Document created, with prototype and measurements. |
 
 ## 20. References
@@ -555,6 +561,12 @@ No review yet.
   `flutter_app/lib/ui3d/hud/tech_tree_3d.dart`, `packages/game_core/lib/src/agents/turn_orchestrator.dart`,
   `packages/game_scenarios/lib/src/campaign/campaign.dart`
 - Related docs: [campaign concept](../campaign/ConceptCampaign.md), [concept rules](../README.md)
+- Screen sizes (third-party references, not Apple's pages, read 2026-12-24):
+  [iPhone 18 Pro Max viewport](https://getbreakpoints.com/devices/iphone-18-pro-max),
+  [its safe area](https://safearea.info/iphone-18-pro-max),
+  [iPhone viewports](https://duoresponsive.com/devices/iphone/),
+  [MacBook screen sizes](https://picturesizes.com/specs/devices/macbook/). The sources differ on the top safe area of
+  the iPhone 18 Pro; 62 is used.
 
 ## 21. Appendix
 
@@ -569,8 +581,9 @@ All measured on 2026-12-24 in a Linux container with 4 cores, Flutter 3.50.3. Sc
 | + engine-made games, icon buttons told apart, 6 separate runs of 200 steps | `a35a042b` | 57.0 % |
 | The same with 600 steps and 3 seeds (18 runs) | `a35a042b` | 68.9 % |
 | Planner: 31 runs with scenarios, missions and 360x640 | `d43f21f` | 62.1 % |
+| Planner: 31 runs on the sizes of D-09 | `e6cdfe8` | 65.4 % |
 
-Never reached in the last setup include wall plans, the troop panel, sending a unit to build, the save/load window of
+Never reached with the 360x640 planner include wall plans, the troop panel, sending a unit to build, the save/load window of
 the 3D screen and the nuclear launch.
 
 ### 21.2 Does it grow by itself?
@@ -589,10 +602,16 @@ did not get to.
 
 ### 21.3 Findings
 
+On the sizes of D-09 (`e6cdfe8`), the only finding is `tech_tree_3d.dart:264`: the technology detail overflows on the
+iPhone 18 Pro (402x874, scale 1.0) and cuts off the "Research" button (picture 2). Three of the 31 runs failed with it,
+none on the iPhone 18 Pro Max or the MacBook.
+
+Earlier, with other sizes (`d43f21f`):
+
 | Where | When | Checked by hand |
 |---|---|---|
 | `start_screen.dart:190`, start menu overflows | 360x640, scale 1.0, with a save | yes (picture 1) |
-| `tech_tree_3d.dart:264`, technology detail overflows by 28 to 63 px | 360x640, scale 1.0 | yes (picture 2) |
+| `tech_tree_3d.dart:264`, technology detail overflows by 28 to 63 px | 360x640, scale 1.0 | yes |
 | `action_panel_3d.dart:1294` and `:1508` overflow | scale 1.3 (on `f8c82b9f`) | no |
 
 No other finding at scale 1.0. Save and load gave the same state for the free game, both scenarios and all 20
