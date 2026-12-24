@@ -1,8 +1,7 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb, visibleForTesting;
 import 'package:flutter/scheduler.dart' show AppLifecycleState, SchedulerBinding;
 import 'package:game_core/game_core.dart';
 
