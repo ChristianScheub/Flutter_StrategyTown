@@ -1381,7 +1381,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   String? _settlerNote(GameState state, Unit? unit) {
     if (unit == null || unit.type != UnitType.settler) return null;
     final settlers = ref.watch(settlerAutopilotProvider);
-    return settlers.isLookingAfter(unit) && unit.ownerID == state.currentPlayerId ? context.t('settlerAutopilot:panelNote') : null;
+    if (!settlers.isLookingAfter(unit) || unit.ownerID != state.currentPlayerId) return null;
+    return context.t(settlers.goalOf(unit) == unit.position ? 'settlerAutopilot:panelNoteArrived' : 'settlerAutopilot:panelNote');
   }
 
   /// What the map shows and where its taps go.

@@ -4676,6 +4676,7 @@
       "takeOver": "Take over",
       "giveBack": "Back to autopilot",
       "panelNote": "The autopilot is taking it to a good site. It founds there by itself.",
+      "panelNoteArrived": "It is at its site and founds a city next turn. Take over to stop it.",
       "mapSite": "City site",
       "mapSiteNumbered": "Settler {{number}} · city site",
       "show": "Show on map",
