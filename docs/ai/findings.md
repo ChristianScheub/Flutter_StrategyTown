@@ -27,6 +27,11 @@ SE = standard error. All fog, 1000 rounds unless noted.
 |---|---|
 | A rich Hard builds a university in every city (up to 14) | 40 paired seeds: wins 87 : 74 (+0.33 +/- 0.17), not clear, and in 3 player games conquests come later (two tests that expect a winner in 250 rounds fail) |
 | Hack the player whose victory research is running, also at peace | 24 paired seeds: every game identical, it never fired |
+| Spare libraries (2 to 3) in other cities, built right after the first (losing the last library wipes all research, which happens to some player in most 4 player games) | 40 paired seeds: wins 59 : 72 (-0.33 +/- 0.21), players out 40 : 26 |
+| The same, built last and only from 20000 food | 40 paired seeds: wins 63 : 60 (+0.07 +/- 0.17) |
+| A racing player buys mastery again when it can pay no open technology and saves for no victory research | 40 paired seeds: wins 77 : 73 (+0.10 +/- 0.15) |
+| Great library before the granary in the research race | 40 paired seeds: wins 65 : 63 (+0.05 +/- 0.16) |
+| Guarding the university that runs the victory research: not tried, it is rarely lost | 32 games: about 5 of 60 started victory researches lost, 3 of them in one game |
 | A rich Hard grows further cities to level 5 for more landmarks, great library first | 16 games, 6 players: wins 8 : 9, city share 51.1 +/- 1.9 % |
 | Two or three settlers at once from 600 food in store | 16 games, 6 players: wins 9 : 8, city share 50.5 +/- 2.7 % |
 | Focus bundle in combat | -1.1 +/- 1.9, fog -1.4 |

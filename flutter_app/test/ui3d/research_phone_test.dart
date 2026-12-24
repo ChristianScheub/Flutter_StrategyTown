@@ -182,17 +182,133 @@ void main() {
       expect(find.byKey(ValueKey('tech-${other.id}')), findsNothing);
     });
 
-    testWidgets('a large era is shown by branches that open', (tester) async {
-      final s = eraWorld(research: {'h': upToEra(5)});
+    testWidgets('every era is shown by branches that open and close, and stay as they were left', (tester) async {
+      final s = third();
       await open(tester, s);
-      expect(ResearchTree.techsOf(6).length, greaterThanOrEqualTo(branchGroupsFrom));
-      final air = tree.technologies.firstWhere((t) => t.era == 6 && t.branch == TechBranch.air);
-      final land = find.byKey(const ValueKey('branchHead-land'));
-      expect(land, findsOneWidget);
-      expect(find.byKey(ValueKey('tech-${air.id}')), findsNothing, reason: 'closed branch');
-      await tapKey(tester, 'branchHead-air');
-      expect(find.byKey(ValueKey('tech-${air.id}')), findsOneWidget);
+      final left = [for (final t in ResearchTree.techsOf(3)) if (!s.researchOf('h').completed.contains(t.id)) t];
+      final branches = {for (final t in left) t.branch};
+      for (final b in TechBranch.values) {
+        expect(find.byKey(ValueKey('branchHead-${b.name}')), branches.contains(b) ? findsOneWidget : findsNothing, reason: b.name);
+      }
+      // Everything that can be researched is in sight from the start.
+      for (final t in left.where((t) => TechTree3D.statusOf(s, 'h', t) == TechStatus.available)) {
+        expect(find.byKey(ValueKey('tech-${t.id}')), findsOneWidget, reason: t.id);
+      }
+      final star = tech(EraView.recommended(s, 'h')!);
+      final head = 'branchHead-${star.branch.name}';
+      expect(tester.getSize(find.byKey(ValueKey(head))).height, greaterThanOrEqualTo(48));
+      final semantics = tester.ensureSemantics();
+      expect(tester.getSemantics(find.byKey(ValueKey(head))), isSemantics(hasExpandedState: true, isExpanded: true));
+      await tapKey(tester, head);
+      expect(find.byKey(ValueKey('tech-${star.id}')), findsNothing);
+      expect(tester.getSemantics(find.byKey(ValueKey(head))), isSemantics(hasExpandedState: true, isExpanded: false));
+      semantics.dispose();
+      // Another era and back: still closed.
+      await tapKey(tester, 'eraPicker');
+      await tapKey(tester, 'eraTab-II');
+      await tapKey(tester, 'eraPicker');
+      await tapKey(tester, 'eraTab-III');
+      expect(find.byKey(ValueKey('tech-${star.id}')), findsNothing);
+      await tapKey(tester, head);
+      expect(find.byKey(ValueKey('tech-${star.id}')), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('starting a research closes nothing', (tester) async {
+      final s = third();
+      await open(tester, s);
+      final star = EraView.recommended(s, 'h')!;
+      final before = [for (final t in ResearchTree.techsOf(3)) if (find.byKey(ValueKey('tech-${t.id}')).evaluate().isNotEmpty) t.id];
+      await tapKey(tester, 'research-$star');
+      for (final id in before) {
+        expect(find.byKey(ValueKey('tech-$id')), findsOneWidget, reason: id);
+      }
+      await tester.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('a finished era has no empty branches', (tester) async {
+      await open(tester, third());
+      await tapKey(tester, 'eraPicker');
+      await tapKey(tester, 'eraTab-I');
+      expect(find.byKey(const ValueKey('researchedToggle')), findsOneWidget);
+      for (final b in TechBranch.values) {
+        expect(find.byKey(ValueKey('branchHead-${b.name}')), findsNothing, reason: b.name);
+      }
+    });
+
+    testWidgets("the branch of the era's key starts open, also while the key cannot be researched", (tester) async {
+      final s = third();
+      await open(tester, s);
+      final key = tech(TechTree.eraKeys[3]!);
+      expect(TechTree3D.statusOf(s, 'h', key), TechStatus.locked);
+      expect(
+        ResearchTree.techsOf(3).where((t) => t.branch == key.branch && TechTree3D.statusOf(s, 'h', t) == TechStatus.available),
+        isEmpty,
+        reason: 'nothing else opens the branch',
+      );
+      expect(find.byKey(ValueKey('tech-${key.id}')), findsOneWidget);
+    });
+
+    testWidgets('a locked era opens the branch of its key; a search hit opens its own and keeps the others', (tester) async {
+      await open(tester, third());
+      await tapKey(tester, 'eraPicker');
+      await tapKey(tester, 'eraTab-V');
+      final ofFive = ResearchTree.techsOf(5);
+      final first = tech(TechTree.eraKeys[5]!).branch;
+      final other = ofFive.firstWhere((t) => t.branch != first);
+      for (final t in ofFive) {
+        expect(find.byKey(ValueKey('tech-${t.id}')), t.branch == first ? findsOneWidget : findsNothing, reason: t.id);
+      }
+      await tapKey(tester, 'searchButton');
+      await tester.enterText(find.byKey(const ValueKey('searchField')), other.name);
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'found-${other.id}');
+      await tapKey(tester, 'techClose');
+      expect(find.byKey(ValueKey('tech-${other.id}')).hitTestable(), findsOneWidget);
+      expect(find.byKey(ValueKey('tech-${ofFive.firstWhere((t) => t.branch == first).id}')), findsOneWidget);
+    });
+
+    testWidgets('setting a goal opens the branch of the next step', (tester) async {
+      final s = third();
+      final c = await open(tester, s);
+      for (final b in TechBranch.values) {
+        final head = find.byKey(ValueKey('branchHead-${b.name}'));
+        if (head.evaluate().isNotEmpty && find.byKey(const ValueKey('researchList')).evaluate().isNotEmpty) {
+          final opened = ResearchTree.techsOf(3).any((t) => t.branch == b && find.byKey(ValueKey('tech-${t.id}')).evaluate().isNotEmpty);
+          if (opened) await tapKey(tester, 'branchHead-${b.name}');
+        }
+      }
+      await tapKey(tester, 'searchButton');
+      await tester.enterText(find.byKey(const ValueKey('searchField')), tech('fighters').name);
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'found-fighters');
+      await tapKey(tester, 'goalSet');
+      final settings = c.read(researchAutopilotProvider).settings;
+      final next = ResearchTree.nextStep(c.read(gameStateProvider), 'h', 'fighters', settings.preference)!;
+      expect(find.byKey(ValueKey('tech-${next.id}')).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('no requirement is lost between branches: what has no line is said on the card', (tester) async {
+      final s = third();
+      await open(tester, s);
+      for (var era = 2; era <= 6; era++) {
+        await tapKey(tester, 'eraPicker');
+        await tapKey(tester, 'eraTab-${EraRules.romanOf(era)}');
+        for (final b in TechBranch.values) {
+          final head = find.byKey(ValueKey('branchHead-${b.name}'));
+          if (head.evaluate().isEmpty) continue;
+          final shown = ResearchTree.techsOf(era)
+              .any((t) => t.branch == b && find.byKey(ValueKey('tech-${t.id}')).evaluate().isNotEmpty);
+          if (!shown) await tapKey(tester, 'branchHead-${b.name}');
+        }
+        for (final t in ResearchTree.techsOf(era)) {
+          if (!t.implemented || s.researchOf('h').completed.contains(t.id) || ResearchTree.needsWholeEra(t)) continue;
+          for (final r in t.requires) {
+            if (s.researchOf('h').completed.contains(r) || tech(r).branch == t.branch) continue;
+            expect(textsOf(tester, 'tech-${t.id}'), contains(tech(r).name), reason: '${t.id} needs $r');
+          }
+        }
+      }
     });
 
     testWidgets('a locked era says what opens it; the way back says how much is still open', (tester) async {

@@ -55,6 +55,14 @@ void main() {
   const portrait = Size(390, 844);
   const landscape = Size(844, 390);
   const narrow = Size(360, 740);
+  const small = Size(360, 640);
+
+  /// Notch, home indicator and (held sideways) the side insets of a phone.
+  void safeArea(WidgetTester tester, {double top = 0, double bottom = 0, double side = 0}) {
+    final insets = FakeViewPadding(top: top, bottom: bottom, left: side, right: side);
+    tester.view.padding = insets;
+    tester.view.viewPadding = insets;
+  }
 
   /// The player with [count] universities and rich enough for most of the tree.
   GameState prepared({int count = 4, Set<String>? done}) {
@@ -244,5 +252,30 @@ void main() {
         t.era == 3 && TechTree3D.statusOf(c.read(gameStateProvider), EraScenario.me, t) == TechStatus.available);
     await tapName(tester, first.id);
     await shot(tester, '19-narrow-360-text-1.3-details');
+  });
+
+  shotTest('branches in an open and a locked era, inside the safe areas', (tester) async {
+    await open(tester, prepared(done: {...upTo(1)}));
+    safeArea(tester, top: 47, bottom: 34);
+    await goToEra(tester, 'II');
+    await shot(tester, '23-era-ii-open-safe-area');
+    await goToEra(tester, 'IV');
+    await shot(tester, '24-era-iv-locked-safe-area');
+  });
+
+  shotTest('branches held sideways, inside the safe areas', (tester) async {
+    await open(tester, prepared(done: {...upTo(1)}), size: landscape);
+    safeArea(tester, side: 47, bottom: 21);
+    await goToEra(tester, 'IV');
+    await shot(tester, '25-era-iv-landscape-safe-area');
+  });
+
+  shotTest('branches on a small phone at text scale 1.3', (tester) async {
+    await open(tester, prepared(done: {...upTo(1)}), size: small, textScale: 1.3);
+    safeArea(tester, top: 24, bottom: 16);
+    await goToEra(tester, 'II');
+    await shot(tester, '26-era-ii-360x640-text-1.3');
+    await goToEra(tester, 'IV');
+    await shot(tester, '27-era-iv-360x640-text-1.3');
   });
 }
