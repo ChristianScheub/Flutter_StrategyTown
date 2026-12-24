@@ -51,7 +51,9 @@ class ResearchRules {
         identical(last.units, state.units) &&
         identical(last.buildings, state.buildings) &&
         identical(last.playersIn, state.playersIn) &&
-        identical(last.homeless, state.homeless)) {
+        identical(last.homeless, state.homeless) &&
+        identical(last.capitalClaims, state.capitalClaims) &&
+        identical(last.diplomacy, state.diplomacy)) {
       return _race;
     }
     final result = <String, ({int stage, ActiveResearch? running})>{};

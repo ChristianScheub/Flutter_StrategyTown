@@ -18,6 +18,7 @@ export 'buildings/fortress.dart';
 export 'game/deal.dart';
 export 'game/diplomacy.dart';
 export 'game/diplomacy_factors.dart';
+export 'game/capital_claim.dart';
 export 'game/game_events.dart';
 export 'game/game_setup.dart';
 export 'game/text_ref.dart';

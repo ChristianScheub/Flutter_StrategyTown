@@ -41,10 +41,24 @@ class GameOverText {
         ? (winners.length > 1
             ? tr('gameOverText:allianceWon', args: {'turn': state.turn})
             : tr('gameOverText:soloWon', args: {'turn': state.turn}))
-        : (winners.isNotEmpty
-            ? tr('gameOverText:takenOver', count: winners.length, args: {'names': names})
-            : tr('gameOverText:noHumanLeft', args: {'turn': state.turn}));
+        : (realmFell(state) ??
+            (winners.isNotEmpty
+                ? tr('gameOverText:takenOver', count: winners.length, args: {'names': names})
+                : tr('gameOverText:noHumanLeft', args: {'turn': state.turn})));
     return GameOverText(humanWon, title, text);
+  }
+
+  /// That a person's realm has just passed on because a captured capital was
+  /// kept (see [CapitalRules]); null when nothing like that happened. [player]:
+  /// only theirs.
+  static String? realmFell(GameState state, [String? player]) {
+    for (final n in state.events.capitalNews.reversed) {
+      if (n.kind != CapitalNewsKind.fell || n.round < state.turn - 1) continue;
+      if (player != null ? n.loser != player : !state.playerManager.isHumanPlayer(n.loser)) continue;
+      return tr('gameEnd:capitalFell',
+          args: {'holder': state.playerManager.getPlayer(n.holder)?.name ?? n.holder, 'turn': state.turn});
+    }
+    return null;
   }
 }
 

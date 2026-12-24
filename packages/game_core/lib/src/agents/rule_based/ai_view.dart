@@ -2,6 +2,8 @@ import '../../models/same_entry.dart';
 import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
 import '../../rules/rule_helpers.dart';
+import '../../rules/capital_rules.dart';
+import 'ai_plan.dart';
 import '../../models/buildings/buildings_by_owner.dart';
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
@@ -1415,20 +1417,27 @@ class AiView {
     return out;
   }
 
+  /// The city of [owner] that is its capital (whose fall starts the countdown), or null.
+  String? enemyCapitalOf(String owner) => CapitalRules.applies(state) ? state.capitals[owner] : null;
+
   /// Where to hit [owner] next: a city first, then a barracks, then any other
-  /// building, then fighters. Nearest to [from] within each kind.
+  /// building, then fighters. Nearest to [from] within each kind; the own
+  /// captured capital comes before all, and its owner's capital counts as nearer.
   Position? attackTargetOf(String owner, Position from) {
     final holding = _holdings[owner];
     if (holding != null) {
       final of = holding.cities.isNotEmpty
           ? holding.cities
           : (holding.barracks.isNotEmpty ? holding.barracks : _allOf(holding, owner));
+      final claim = CapitalRules.claimOf(state, me);
+      final capital = enemyCapitalOf(owner);
       var best = of[0].position;
-      var bestDistance = best.manhattanDistance(from);
-      for (var i = 1; i < of.length; i++) {
+      var bestDistance = 0;
+      for (var i = 0; i < of.length; i++) {
         final p = of[i].position;
-        final d = p.manhattanDistance(from);
-        if (d < bestDistance) {
+        if (claim != null && of[i].id == claim.cityId) return p;
+        final d = p.manhattanDistance(from) - (of[i].id == capital ? AiPlan.capitalBonus : 0);
+        if (i == 0 || d < bestDistance) {
           bestDistance = d;
           best = p;
         }
