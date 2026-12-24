@@ -29,7 +29,7 @@ void main() {
 
   final calls = <String>[];
 
-  Widget hud(Selection selection, {Size size = const Size(1280, 800), GameState? game, int? needs, bool busy = false}) => MediaQuery(
+  Widget hud(Selection selection, {Size size = const Size(1280, 800), GameState? game, int? needs, bool busy = false, VoidCallback? onNeeds}) => MediaQuery(
         data: MediaQueryData(size: size),
         child: MaterialApp(
           theme: HudStyle.theme(ThemeData()),
@@ -41,6 +41,7 @@ void main() {
               actions: const Text('ACTIONS'),
               onEndTurn: () => calls.add('end'),
               needs: needs,
+              onNeeds: onNeeds,
               turnBusy: busy,
               onJumpToFirstCity: () => calls.add('city'),
               onJumpToSettler: () => calls.add('settler'),
@@ -244,6 +245,66 @@ void main() {
     expect(find.byKey(const ValueKey('stackedBottom')), findsNothing);
     expect(find.text('ACTIONS'), findsOneWidget);
   });
+
+  /// Taps at [at] on the end turn button and tells what that did.
+  Future<List<String>> tapAt(WidgetTester tester, Offset at) async {
+    calls.clear();
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    return List.of(calls);
+  }
+
+  for (final (name, size) in const [('on a desktop', Size(1440, 900)), ('on a phone', Size(390, 844))]) {
+    testWidgets('the "needs you" badge leaves the whole round button to end the turn, $name', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(hud(Selection.none, size: size, needs: 1, onNeeds: () => calls.add('needs')));
+      await tester.pumpAndSettle();
+
+      final circle = tester.getRect(find.ancestor(of: find.text('END TURN'), matching: find.byType(InkWell)).first);
+      final r = circle.width / 2;
+      // The middle, straight above it, and toward the badge just inside the rim.
+      for (final at in [
+        circle.center,
+        circle.center - Offset(0, r * 0.8),
+        circle.center - Offset(r * 0.5, r * 0.5),
+        circle.center - Offset(r * 0.68, r * 0.68),
+      ]) {
+        expect(await tapAt(tester, at), ['end'], reason: 'tap at $at, button $circle');
+      }
+
+      final badge = tester.getRect(find.byKey(const Key('needsYou')));
+      expect(await tapAt(tester, badge.topLeft + const Offset(14, 14)), ['needs']);
+    });
+  }
+
+  testWidgets('a click puts the tooltip of a door away until the mouse moves', (tester) async {
+    await tester.pumpWidget(hud(Selection.none));
+    await tester.pumpAndSettle();
+    final door = find.byKey(const ValueKey('barEmpire'));
+    final tip = find.textContaining('(S)');
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(door));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tip, findsOneWidget);
+
+    await mouse.down(tester.getCenter(door));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(tip, findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tip, findsNothing);
+
+    // The mouse moves on: the next visit shows it again.
+    await mouse.moveTo(const Offset(600, 300));
+    await tester.pumpAndSettle();
+    await mouse.moveTo(tester.getCenter(door));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tip, findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('a new round is announced and the idle units can be stepped through', (tester) async {
     final focused = <String>[];

@@ -185,7 +185,7 @@ abstract final class EventLook {
         return switch (e.phase) {
           'started' => tr('weatherEventLog:swordAppeared'),
           'taken' => tr('weatherEventLog:swordTaken'),
-          'dropped' => tr('weatherEventLog:swordDropped', args: {'rounds': e.amount}),
+          'dropped' => tr('weatherEventLog:swordDropped', count: e.amount),
           _ => tr('weatherEventLog:swordLost'),
         };
     }

@@ -144,7 +144,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
               : context.t('autopilotHub:repairOff');
         case AutopilotArea.upgrades:
           return upgrades.isOn
-              ? context.t('autopilotHub:upgradesBack', args: {'types': upgrades.types.length, 'rounds': upgrades.maxPayback})
+              ? context.t('autopilotHub:upgradesBack',
+                  count: upgrades.maxPayback, args: {'types': context.t('autopilotHub:upgradeTypes', count: upgrades.types.length)})
               : context.t('autopilotHub:upgradesOff');
       }
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -176,6 +177,56 @@ class HudPanel extends StatelessWidget {
         padding: padding,
         decoration: HudStyle.box(radius: radius, color: color ?? HudStyle.panel),
         child: child,
+      );
+}
+
+/// A [Tooltip] that a click puts away for as long as the mouse rests: the click often brings a window that draws the
+/// same button again under the pointer (the bar over a window), whose tooltip would else come up over that window.
+/// Fingers are left alone: they get a tooltip by holding only.
+class HudTooltip extends StatefulWidget {
+  final String message;
+  final Widget child;
+
+  const HudTooltip({super.key, required this.message, required this.child});
+
+  /// Where the mouse was last pressed on one, until it moves away from there.
+  static final ValueNotifier<Offset?> _pressedAt = ValueNotifier(null);
+
+  /// How far the mouse may tremble and still count as resting.
+  static const double _rest = 4;
+
+  static void _press(PointerDownEvent event) {
+    if (event.kind != PointerDeviceKind.mouse) return;
+    if (_pressedAt.value == null) GestureBinding.instance.pointerRouter.addGlobalRoute(_watch);
+    _pressedAt.value = event.position;
+  }
+
+  static void _watch(PointerEvent event) {
+    final at = _pressedAt.value;
+    if (at == null || event is! PointerHoverEvent || (event.position - at).distance <= _rest) return;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_watch);
+    _pressedAt.value = null;
+  }
+
+  @override
+  State<HudTooltip> createState() => _HudTooltipState();
+}
+
+class _HudTooltipState extends State<HudTooltip> {
+  /// Keeps the child's state: a hidden tooltip leaves a widget out above it.
+  final GlobalKey _child = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: HudTooltip._press,
+        child: ValueListenableBuilder<Offset?>(
+          valueListenable: HudTooltip._pressedAt,
+          child: KeyedSubtree(key: _child, child: widget.child),
+          builder: (context, pressedAt, child) => TooltipVisibility(
+            visible: pressedAt == null,
+            child: Tooltip(message: widget.message, child: child),
+          ),
+        ),
       );
 }
 

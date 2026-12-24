@@ -315,7 +315,7 @@ class _Door extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = alarm ? HudStyle.bad : (highlight || lit ? HudStyle.gold : HudStyle.muted);
-    return Tooltip(
+    return HudTooltip(
       message: tooltip,
       child: InkWell(
         onTap: onTap,
@@ -574,7 +574,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
       _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, context.t('hudNav:autopilot'), _autopilot, () => d.onAction('autopilot')),
       if (d.onDefenseView != null)
         _Entry(const ValueKey('more-defence'), Icons.shield_outlined, context.t('hudNav:defenceView'), d.defenseView ? context.t('common:on') : context.t('common:off'), d.onDefenseView!),
-      _Entry(const ValueKey('more-army'), Icons.military_tech_outlined, context.t('hudNav:army'), d.needs > 0 ? context.t('hudNav:needYou', args: {'count': d.needs}) : context.t('hudNav:overview'), d.onNeeds ?? () {}, badge: d.needs > 0 ? '${d.needs}' : null),
+      _Entry(const ValueKey('more-army'), Icons.military_tech_outlined, context.t('hudNav:army'), d.needs > 0 ? context.t('hudNav:needYou', count: d.needs) : context.t('hudNav:overview'), d.onNeeds ?? () {}, badge: d.needs > 0 ? '${d.needs}' : null),
       _Entry(const ValueKey('more-eras'), Icons.account_balance_outlined, context.t('hudNav:erasMastery'), context.t('hudNav:compareEras'), widget.onEras),
       _Entry(const ValueKey('more-world'), Icons.public, context.t('hudNav:worldMap'), context.t('hudNav:overviewCities'), d.onWorldMap),
       if (d.onReport != null)

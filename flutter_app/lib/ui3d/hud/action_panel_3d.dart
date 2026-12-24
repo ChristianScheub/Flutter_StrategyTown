@@ -671,7 +671,7 @@ class ActionPanel3D extends StatefulWidget {
         cost: e == ActionError.isCapital ? const {} : CityArea.moveCapitalCost,
         paid: e != ActionError.isCapital,
         blocked: e == ActionError.capitalPause && since != null
-            ? _tr(context, 'actionCards:capitalAgain', args: {'rounds': CityArea.moveCapitalPause - (state.turn - since)})
+            ? _tr(context, 'actionCards:capitalAgain', count: CityArea.moveCapitalPause - (state.turn - since))
             : _why(e, context),
         onPressed: moveCapital,
       ));

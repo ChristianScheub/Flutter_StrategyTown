@@ -181,6 +181,8 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
     if (t.get.values.any((v) => v > 0))
       takerIsThey
           ? t_('termTheyPay', args: {'bundle': bundle(t.get)})
+          : takerIsYou
+          ? t_('termYouPay', args: {'bundle': bundle(t.get)})
           : t_('termNamePays', args: {'who': takerWho, 'bundle': bundle(t.get)}),
     if (t.hasTrade)
       t_('tradeLine', args: {
@@ -188,7 +190,7 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
         'giveFrom': giverIsYou ? t_('termYouGive') : t_('termNameGives', args: {'who': giver}),
         'giveAmt': t.tradeGiveAmount,
         'giveRes': t.tradeGive!.wordIn(context),
-        'getFrom': takerIsThey ? t_('termTheyGive') : t_('termNameGives', args: {'who': takerIsYou ? t_('youLower') : taker}),
+        'getFrom': takerIsThey ? t_('termTheyGive') : takerIsYou ? t_('termYouGiveLower') : t_('termNameGives', args: {'who': taker}),
         'getAmt': t.tradeGetAmount,
         'getRes': t.tradeGet!.wordIn(context),
       }),
@@ -199,6 +201,8 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
     if (t.techGet != null)
       takerIsThey
           ? t_('termTheyGiveTech', args: {'tech': techNameIn(context, t.techGet!)})
+          : takerIsYou
+          ? t_('termYouGiveTech', args: {'tech': techNameIn(context, t.techGet!)})
           : t_('termNameGivesTech', args: {'who': takerWho, 'tech': techNameIn(context, t.techGet!)}),
     if (t.sight) t_('termSight', args: {'rounds': t.rounds}),
     if (t.guarantee) t_('termGuarantee', args: {'rounds': t.rounds}),
