@@ -106,4 +106,62 @@ void main() {
     expect(MapRecipe.fromJson('x'), isNull);
     expect(MapRecipe.fromJson({...recipe.toJson(), 'water': 400})!.water, 100);
   });
+
+  test('"+" up to the last place keeps every map playable, for every shape, size and slider ends', () {
+    for (final shape in MapShape.values) {
+      for (final size in [48, 64, 96]) {
+        for (var ends = 0; ends < 9; ends++) {
+          final sliders = ends == 8 ? const (40, 40, 30) : (ends & 1 == 0 ? 0 : 100, ends & 2 == 0 ? 0 : 100, ends & 4 == 0 ? 0 : 100);
+          var map = MapShapes.generate(MapRecipe(shape: shape, size: size, seed: 181 + ends, water: sliders.$1, forest: sliders.$2, mountains: sliders.$3));
+          while (map.starts.length < DrawnMap.maxStarts) {
+            map = MapShapes.addStart(map)!;
+            expect(_fault(map), isNull, reason: '$shape $size $sliders, ${map.starts.length} places');
+          }
+        }
+      }
+    }
+  });
+
+  test('recipes that lost a resource once', () {
+    for (final (recipe, places) in const [
+      (MapRecipe(shape: MapShape.island, seed: 277168, water: 100, forest: 100, mountains: 0), 2),
+      (MapRecipe(shape: MapShape.island, seed: 181), 2),
+      (MapRecipe(shape: MapShape.lakes, seed: 24), 2),
+      (MapRecipe(shape: MapShape.island, seed: 1441507, size: 64, water: 100, forest: 100, mountains: 100), 9),
+      (MapRecipe(shape: MapShape.island, seed: 110869, size: 36, water: 100, forest: 100, mountains: 0), 9),
+    ]) {
+      DrawnMap? map = MapShapes.generate(recipe, places: places);
+      while (map != null) {
+        expect(_fault(map), isNull, reason: '${recipe.toJson()} with ${map.starts.length}');
+        map = MapShapes.addStart(map);
+      }
+    }
+  });
+
+  test('a small or an odd size gives playable maps too', () {
+    for (final size in [32, 33, 36, 127]) {
+      for (final shape in MapShape.values) {
+        final map = MapShapes.generate(MapRecipe(shape: shape, size: size, seed: size, water: 100, forest: 100, mountains: 100), places: 9);
+        expect(map.starts.length, greaterThanOrEqualTo(size >= 48 ? 9 : 4), reason: '$shape $size');
+        expect(_fault(map), isNull, reason: '$shape $size');
+      }
+    }
+  });
+
+  test('a map drawn by hand takes another place without losing anything', () {
+    String row(String fill, [Map<int, String> at = const {}]) => [for (var x = 0; x < 48; x++) at[x] ?? fill].join();
+    final forest = DrawnMap(
+        name: 'Forest',
+        rows: [for (var y = 0; y < 48; y++) row('f', {if (y == 24) 10: '.', if (y == 40) 10: '.'})],
+        starts: const [(-14, 0)]);
+    final more = MapShapes.addStart(forest)!;
+    expect(more.starts, hasLength(2));
+    expect(_fault(more), isNull);
+  });
+
+  test('gives the same maps on the web as on the device', () {
+    expect([
+      for (final shape in MapShape.values) MapShapes.generate(MapRecipe(shape: shape, seed: 123456789, size: 64), places: 5).id
+    ], const ['drawn:09c023ebd17adfb5', 'drawn:b405f5d335651e45', 'drawn:cfc880e87142b436', 'drawn:432b0260f2957ae2']);
+  });
 }
