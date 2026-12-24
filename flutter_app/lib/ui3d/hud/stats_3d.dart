@@ -14,20 +14,23 @@ import 'tech_tree_3d.dart';
 import 'hud_style.dart';
 import 'income_view.dart';
 import 'share_chart.dart';
+import 'victory_view.dart';
 import 'weather_report.dart';
+import 'diplomacy_3d.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
 
-/// The statistics over the 3D map: the ranking with the score split into its
-/// parts first, then a tab each for the economy, the military, the buildings,
+/// The statistics over the 3D map: how the game is won first (while it runs), then the ranking with the score split into its
+/// parts and a tab each for the economy, the military, the buildings,
 /// research and the timeline (share of every player over the rounds). On a
 /// wide screen the ranking stays on the left and the tabs sit beside it.
 class Stats3D extends ConsumerStatefulWidget {
-  const Stats3D({super.key, this.initialTab = StatsTab.overview, this.initialResource = ResourceType.wood, this.onLeave});
+  const Stats3D({super.key, this.initialTab, this.initialResource = ResourceType.wood, this.onLeave});
 
-  final StatsTab initialTab;
+  /// The tab the window opens with; null: "Victory" while the game runs, else the overview.
+  final StatsTab? initialTab;
 
   /// The resource the economy tab opens with.
   final ResourceType initialResource;
@@ -36,7 +39,7 @@ class Stats3D extends ConsumerStatefulWidget {
   final VoidCallback? onLeave;
 
   static Future<void> show(BuildContext context,
-      {StatsTab tab = StatsTab.overview, ResourceType resource = ResourceType.wood, VoidCallback? onLeave}) {
+      {StatsTab? tab, ResourceType resource = ResourceType.wood, VoidCallback? onLeave}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
@@ -80,7 +83,7 @@ class Stats3D extends ConsumerStatefulWidget {
   ConsumerState<Stats3D> createState() => _Stats3DState();
 }
 
-enum StatsTab { overview, economy, military, buildings, research, timeline, events, eras }
+enum StatsTab { victory, overview, economy, military, buildings, research, timeline, events, eras }
 
 enum TimelineMetric { score, production, army, cities }
 
@@ -105,7 +108,8 @@ String _signed(int v) => v > 0 ? '+${_fmt(v)}' : (v < 0 ? _fmt(v) : '±0');
 const _tabular = [FontFeature.tabularFigures()];
 
 class _Stats3DState extends ConsumerState<Stats3D> {
-  late StatsTab _tab = widget.initialTab;
+  late StatsTab _tab = widget.initialTab ??
+      (ref.read(gameStateProvider).isGameOver ? StatsTab.overview : StatsTab.victory);
   late ResourceType _resource = widget.initialResource;
   TimelineMetric _metric = TimelineMetric.score;
 
@@ -153,6 +157,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   @override
   Widget build(BuildContext context) {
     _prepare();
+    // The game ended while the window was open: the Victory tab is gone.
+    if (!_tabList.contains(_tab)) _tab = StatsTab.overview;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
       child: Focus(
@@ -243,11 +249,13 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         ),
       ]),
       Expanded(
-        child: ListView(
-          key: PageStorageKey('stats-${_tab.name}'),
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
-          children: _content(_tab),
-        ),
+        child: _tab == StatsTab.victory
+            ? _victory()
+            : ListView(
+                key: PageStorageKey('stats-${_tab.name}'),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
+                children: _content(_tab),
+              ),
       ),
     ]);
   }
@@ -267,18 +275,29 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         child: Column(children: [
           _tabs(_tabList.where((t) => t != StatsTab.overview).toList(), selected: tab),
           Expanded(
-            child: ListView(
-              key: PageStorageKey('stats-wide-${tab.name}'),
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
-              children: _content(tab),
-            ),
+            child: tab == StatsTab.victory
+                ? _victory()
+                : ListView(
+                    key: PageStorageKey('stats-wide-${tab.name}'),
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
+                    children: _content(tab),
+                  ),
           ),
         ]),
       ),
     ]);
   }
 
+  Widget _victory() => VictoryView(
+        state: _state,
+        color: _color,
+        onDiplomacy: () => Diplomacy3D.show(context),
+        onResearch: () => TechTree3D.show(context),
+      );
+
   List<Widget> _content(StatsTab tab) => switch (tab) {
+        // Its own widget, with its own list (see [_victory]).
+        StatsTab.victory => const [],
         StatsTab.overview => _overview(),
         StatsTab.economy => _economy(),
         StatsTab.military => _military(),
@@ -301,10 +320,14 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   /// The tabs shown: the events only in a game that has them.
   List<StatsTab> get _tabList => [
         for (final t in StatsTab.values)
-          if (t != StatsTab.events || _state.eventFrequency.isOn || _state.events.log.isNotEmpty) t,
+          if ((t != StatsTab.events || _state.eventFrequency.isOn || _state.events.log.isNotEmpty) &&
+              // A game that is over has no way left to win.
+              (t != StatsTab.victory || !_state.isGameOver))
+            t,
       ];
 
   String _tabLabel(StatsTab t) => switch (t) {
+        StatsTab.victory => context.t('stats:tabVictory'),
         StatsTab.overview => context.t('stats:tabOverview'),
         StatsTab.economy => context.t('stats:tabEconomy'),
         StatsTab.military => context.t('stats:tabMilitary'),
