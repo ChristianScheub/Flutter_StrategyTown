@@ -40,8 +40,11 @@ class ResearchPhoneMemory {
   /// The branch the list is filtered to (null: all of them).
   TechBranch? branch;
 
-  /// The branches of a large era that are opened (null: the default).
-  Set<TechBranch>? openBranches;
+  /// The opened branches of every era that was shown: the default the first time, then what the player leaves.
+  final Map<int, Set<TechBranch>> openBranches = {};
+
+  /// The next step whose branch was last opened for it.
+  String? openedFor;
   bool researchedOpen = false;
 
   /// The technology a "Go to" came from, with its era and filter.
@@ -187,6 +190,12 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
         : _settings.enabled
         ? ResearchPlanner.ranked(_state, _me, _settings).firstOrNull?.tech.id
         : null;
+    // A new next step opens its branch; closed by the player afterwards, it stays closed.
+    if (_next != m.openedFor) {
+      m.openedFor = _next;
+      final t = _next == null ? null : TechTree.standard.byId(_next!);
+      if (t != null) m.openBranches[t.era]?.add(t.branch);
+    }
   }
 
   void _open(_Sheet? sheet) => setState(() {
@@ -207,7 +216,6 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     m._sheet = null;
     m.backTo = null;
     m.marked = null;
-    m.openBranches = null;
     m.researchedOpen = false;
     // The cards of the era left behind are gone.
     _cards.clear();
@@ -219,7 +227,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
   void _jump(Technology t) {
     m.era = t.era;
     m.marked = t.id;
-    m.openBranches = {t.branch};
+    m.openBranches[t.era]?.add(t.branch);
     if (m.branch != null && m.branch != t.branch) m.branch = null;
     if (_research.completed.contains(t.id)) m.researchedOpen = true;
     _reveal(t.id);
@@ -238,7 +246,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     m.branch = branch;
     m.era = era;
     m.marked = id;
-    m.openBranches = {TechTree.standard.byId(id)!.branch};
+    m.openBranches[era]?.add(TechTree.standard.byId(id)!.branch);
     _reveal(id);
   });
 
@@ -681,7 +689,8 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
         if (_research.completed.contains(t.id)) t,
     ];
     final open = ResearchRules.eraUnlocked(_state, _me, _era);
-    final grouped = m.branch == null && all.length >= branchGroupsFrom;
+    // Every era is shown by branches, unless the list is filtered to one anyway.
+    final grouped = m.branch == null;
     final back = m.backTo;
     final freshHere = [
       for (final t in done)
@@ -714,28 +723,17 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     ];
 
     if (grouped) {
-      final opened = m.openBranches ?? _defaultOpen(techs);
+      final opened = m.openBranches[_era] ??= _defaultOpen(techs);
       for (final b in TechBranch.values) {
         final ofBranch = [
           for (final t in techs)
             if (t.branch == b) t,
         ];
-        if (ofBranch.isEmpty) continue;
         final left = ofBranch.where((t) => !_research.completed.contains(t.id)).length;
+        // A branch with nothing left is in the researched ones above.
+        if (left == 0) continue;
         final isOpen = opened.contains(b);
-        children.add(
-          _branchHead(
-            b,
-            left,
-            ofBranch.length,
-            isOpen,
-            open,
-            () => setState(() {
-              m.openBranches = {...opened};
-              isOpen ? m.openBranches!.remove(b) : m.openBranches!.add(b);
-            }),
-          ),
-        );
+        children.add(_branchHead(b, left, ofBranch.length, isOpen, open, () => setState(() => isOpen ? opened.remove(b) : opened.add(b))));
         if (isOpen) children.addAll(_tree(ofBranch));
       }
     } else {
@@ -795,14 +793,27 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     );
   }
 
-  /// The branches of a large era that are open before the player touched them:
-  /// that of the marked, the next or the recommended technology, else the first.
+  /// What is open when an era is shown for the first time: every branch with something that can be researched now or
+  /// runs, and the branches of the era's key (the goal the footer names), of the marked technology and of the next step.
+  /// Where there is none of these, the first branch.
   Set<TechBranch> _defaultOpen(List<Technology> techs) {
-    for (final id in [m.marked, _next, _star]) {
-      final t = techs.where((t) => t.id == id).firstOrNull;
-      if (t != null) return {t.branch};
-    }
-    return {for (final t in techs.take(1)) t.branch};
+    final left = [
+      for (final t in techs)
+        if (!_research.completed.contains(t.id)) t,
+    ];
+    final key = TechTree.eraKeys[_era];
+    final due = {
+      for (final t in left)
+        if (t.id == key || t.id == m.marked || t.id == _next || _isDue(t)) t.branch,
+    };
+    if (due.isNotEmpty) return due;
+    final branches = {for (final t in left) t.branch};
+    return {...TechBranch.values.where(branches.contains).take(1)};
+  }
+
+  bool _isDue(Technology t) {
+    final status = TechTree3D.statusOf(_state, _me, t);
+    return status == TechStatus.available || status == TechStatus.researching;
   }
 
   List<Widget> _tree(List<Technology> techs) {
@@ -904,37 +915,41 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     lines: [Text(context.t('techTree:nodeResearched'), style: _sub(HudStyle.muted))],
   );
 
-  Widget _branchHead(TechBranch b, int left, int total, bool isOpen, bool eraOpen, VoidCallback onTap) => Material(
-    color: _card,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: BorderSide(color: isOpen ? HudStyle.gold.withValues(alpha: 0.8) : _line),
-    ),
-    child: InkWell(
-      key: ValueKey('branchHead-${b.name}'),
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: HudStyle.touch),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Row(
-            children: [
-              Icon(TechTree3D.iconOf(b), size: 18, color: HudStyle.muted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  TechTree3D.branchName(context, b),
-                  style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700),
+  Widget _branchHead(TechBranch b, int left, int total, bool isOpen, bool eraOpen, VoidCallback onTap) => Semantics(
+    button: true,
+    expanded: isOpen,
+    child: Material(
+      color: _card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: isOpen ? HudStyle.gold.withValues(alpha: 0.8) : _line),
+      ),
+      child: InkWell(
+        key: ValueKey('branchHead-${b.name}'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(
+              children: [
+                Icon(TechTree3D.iconOf(b), size: 18, color: HudStyle.muted),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    TechTree3D.branchName(context, b),
+                    style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
                 ),
-              ),
-              Text(
-                eraOpen ? context.t('researchPhone:branchOpen', args: {'left': left, 'total': total}) : '$total',
-                style: _sub(HudStyle.muted),
-              ),
-              const SizedBox(width: 6),
-              Icon(isOpen ? Icons.expand_less : Icons.expand_more, size: 18, color: HudStyle.muted),
-            ],
+                Text(
+                  eraOpen ? context.t('researchPhone:branchOpen', args: {'left': left, 'total': total}) : '$total',
+                  style: _sub(HudStyle.muted),
+                ),
+                const SizedBox(width: 6),
+                Icon(isOpen ? Icons.expand_less : Icons.expand_more, size: 18, color: HudStyle.muted),
+              ],
+            ),
           ),
         ),
       ),

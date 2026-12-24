@@ -30,9 +30,6 @@ enum ResearchBlock { none, mission, noLibrary, noUniversity, busy, resources }
 /// The deepest indentation of the list.
 const int maxResearchLevel = 2;
 
-/// An era with this many technologies or more is shown by branches.
-const int branchGroupsFrom = 20;
-
 abstract final class ResearchTree {
   static List<Technology> techsOf(int era) => [
     for (final t in TechTree.standard.technologies)
