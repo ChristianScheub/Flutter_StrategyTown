@@ -12,8 +12,7 @@ the game's own tables, so most of it follows a change of the game by itself; the
 | More > Help > How to play           | the start pages |
 | Start screen > How to play          | the start pages |
 
-Both "How to play" entries replace the former popup. Without a running game nothing is marked as locked. Inside a game
-a start page also leads to the "first steps" list.
+Both "How to play" entries replace the former popup. Without a running game nothing is marked as locked.
 
 On a phone the list leads to a page and back; from 840 px of window width the list stands beside the page. The search
 goes through every tab.

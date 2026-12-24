@@ -91,9 +91,7 @@ import '../utils/unit_names.dart';
 import 'package:game_core/game_core.dart';
 import '../ui3d/hud/territory_layer.dart';
 import '../ui3d/hud/world_overview.dart';
-import '../ui3d/hud/first_steps_view.dart';
 import '../ui3d/hud/hud_nav.dart';
-import '../services/first_steps/first_steps.dart';
 import '../widgets/explore_marks.dart';
 import '../widgets/founding_go_button.dart';
 import '../widgets/founding_view.dart';
@@ -129,11 +127,7 @@ Widget? unitPanelExtras(Widget? travel, Widget? walls) {
 String playerName(GameState state, String playerId) => state.playerManager.getPlayer(playerId)?.name ?? playerId;
 
 class GameScreen extends ConsumerStatefulWidget {
-  /// The setup of a game that was just started from the start screen (a new game starts
-  /// the first-steps list, a loaded one does not).
-  final GameSetup? startSetup;
-
-  const GameScreen({super.key, this.startSetup});
+  const GameScreen({super.key});
 
   @override
   ConsumerState<GameScreen> createState() => _GameScreenState();
@@ -514,13 +508,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         // its recording (and take over what a loaded game brought) now.
         final state = ref.read(gameStateProvider);
         _onNewGame(state);
-        final setup = widget.startSetup;
-        if (setup != null) {
-          // A game just started from the start screen.
-          ref.read(firstStepsProvider).startNewGame();
-        } else {
-          ref.read(firstStepsProvider).loadedGame();
-        }
       }
     });
   }
@@ -563,7 +550,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (choice == null || !mounted) return;
     final setup = choice.setup;
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
-    ref.read(firstStepsProvider).startNewGame();
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
     _gameMapController.setZoom?.call(1.0); // the close view, as a game opened from the start screen has it
@@ -1173,9 +1159,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
             onStats: () => Stats3D.show(context),
-            firstSteps: Campaign.byId(gameState.scenario?.id ?? '') == null
-                ? FirstStepsMapButton(state: gameState, onOpen: _openFirstSteps)
-                : MissionPanel(state: gameState),
+            missionPanel:
+                Campaign.byId(gameState.scenario?.id ?? '') == null ? null : MissionPanel(state: gameState),
             calm: ref.watch(modeRunnerProvider).quiet,
             autoplay: const AutoplayStrip(),
             onSwitchPlayer: _switchToNextPlayer,
@@ -1318,7 +1303,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               if (gameState != null) {
                 // Update the game state - use prefixed provider
                 ref.read(gameStateProvider.notifier).loadGameState(gameState);
-                ref.read(firstStepsProvider).loadedGame();
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(context.t('gameScreen:loaded', args: {'name': latest['name']}))),
@@ -1357,11 +1341,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             _showDiplomacy();
             break;
           case 'autopilot':
-            ref.read(firstStepsProvider).triedAutopilot();
             AutopilotHub.show(context);
-            break;
-          case 'first_steps':
-            _openFirstSteps();
             break;
           case 'how_to_play':
             _howToPlay();
@@ -1369,42 +1349,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         }
   }
 
-  /// The list of first steps ("Go" on a step jumps to the place for it).
-  void _openFirstSteps() =>
-      FirstStepsSheet.show(_dialogContext, ref, onGo: _goFirstStep, onHowToPlay: _howToPlay);
-
   /// The encyclopedia on its start pages.
-  void _howToPlay() => CodexWindow.open(_dialogContext,
-          state: ref.read(gameStateProvider),
-          onFirstSteps: () {
-            Navigator.of(_dialogContext).pop();
-            _openFirstSteps();
-          });
-
-  void _goFirstStep(FirstStep step) {
-    final controller = ref.read(gameControllerProvider);
-    final state = ref.read(gameStateProvider);
-    final me = state.currentPlayerId;
-    switch (step) {
-      case FirstStep.foundCity:
-        controller.jumpToFirstSettler();
-      case FirstStep.trainFarmer || FirstStep.trainLumberjack || FirstStep.buildTower:
-        controller.jumpToFirstCity();
-      case FirstStep.workField:
-        final farmer = state.units.where((u) => u.ownerID == me && u.type == UnitType.farmer).firstOrNull;
-        if (farmer != null) {
-          controller.selectUnit(farmer.id);
-          _gameMapController.jumpToPosition?.call(farmer.position);
-        } else {
-          controller.jumpToFirstCity();
-        }
-      case FirstStep.chooseResearch:
-        _showResearchDialog();
-      case FirstStep.tryAutopilot:
-        ref.read(firstStepsProvider).triedAutopilot();
-        AutopilotHub.show(context);
-    }
-  }
+  void _howToPlay() => CodexWindow.open(_dialogContext, state: ref.read(gameStateProvider));
 
   /// What the map shows and where its taps go.
   MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {

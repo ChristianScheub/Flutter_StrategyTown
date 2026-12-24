@@ -22,7 +22,7 @@ class StartFlow {
     final setup = choice.setup;
     ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
     if (!context.mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GameScreen(startSetup: setup)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GameScreen()));
   }
 
   /// The scenario menu, then the set-up of the scenario, then the game. Back
@@ -56,7 +56,7 @@ class StartFlow {
         return;
       }
       if (!context.mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GameScreen(startSetup: setup)));
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GameScreen()));
       return;
     }
   }

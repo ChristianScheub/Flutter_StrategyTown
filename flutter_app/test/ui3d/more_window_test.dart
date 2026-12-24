@@ -163,7 +163,7 @@ void main() {
     final groups = {
       'players': ['switch_player'],
       'settings': ['map_style'],
-      'help': ['first_steps', 'how_to_play'],
+      'help': ['how_to_play'],
     };
     final expected = <String>[];
     for (final g in groups.entries) {
@@ -385,7 +385,7 @@ void main() {
       'saveload': ['autosave', 'load_autosave', 'new_game', 'main_menu'],
       'players': ['switch_player'],
       'settings': ['map_style'],
-      'help': ['first_steps', 'how_to_play'],
+      'help': ['how_to_play'],
     };
     for (final p in pages.entries) {
       await openMore(tester);

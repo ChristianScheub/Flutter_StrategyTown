@@ -36,7 +36,7 @@ void main() {
 
   group('start screen', () {
     for (final size in [wide, phone]) {
-      testWidgets('first launch (${size.width.toInt()} wide): new game is the main button, no continue or load', (tester) async {
+      testWidgets('first launch (${size.width.toInt()} wide): the campaign is the main button, no continue or load', (tester) async {
         useSize(tester, size);
         await tester.pumpWidget(app(const StartScreen()));
         await tester.pumpAndSettle();
@@ -44,9 +44,13 @@ void main() {
         expect(find.byKey(const ValueKey('new-here')), findsOneWidget);
         expect(find.byKey(const ValueKey('continue')), findsNothing);
         expect(find.byKey(const ValueKey('load-game')), findsNothing);
-        expect(find.text('Takes about a minute'), findsOneWidget);
+        final campaign = find.byKey(const ValueKey('campaign'));
+        final newGame = find.byKey(const ValueKey('new-game'));
+        expect(find.descendant(of: campaign, matching: find.byType(FilledButton)), findsOneWidget);
+        expect(find.descendant(of: campaign, matching: find.text('Learn the game step by step')), findsOneWidget);
+        expect(find.descendant(of: newGame, matching: find.byType(ElevatedButton)), findsOneWidget);
+        expect(tester.getTopLeft(campaign).dy, lessThan(tester.getTopLeft(newGame).dy));
         expect(find.byKey(const ValueKey('how-to-play')), findsOneWidget);
-        expect(find.byKey(const ValueKey('options')), findsOneWidget);
         expect(tester.getSize(find.byType(StartBackdrop)), size, reason: 'the scene covers the whole screen');
       });
 
@@ -60,10 +64,13 @@ void main() {
         expect(find.textContaining('players'), findsWidgets);
         expect(find.byKey(const ValueKey('load-game')), findsOneWidget);
         expect(find.byKey(const ValueKey('new-here')), findsNothing);
+        expect(find.descendant(of: find.byKey(const ValueKey('campaign')), matching: find.byType(ElevatedButton)), findsOneWidget);
+        expect(tester.getTopLeft(find.byKey(const ValueKey('new-game'))).dy,
+            lessThan(tester.getTopLeft(find.byKey(const ValueKey('campaign'))).dy));
       });
     }
 
-    testWidgets('how to play opens the encyclopedia, options their dialog', (tester) async {
+    testWidgets('how to play opens the encyclopedia', (tester) async {
       useSize(tester, wide);
       await tester.pumpWidget(app(const StartScreen()));
       await tester.pumpAndSettle();
@@ -71,12 +78,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(CodexWindow), findsOneWidget, reason: 'the encyclopedia took the place of the popup');
       expect(find.text('How to play'), findsWidgets);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('options')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('option-first-steps')), findsOneWidget);
-      expect(find.byKey(const ValueKey('option-3d')), findsNothing);
     });
   });
 
