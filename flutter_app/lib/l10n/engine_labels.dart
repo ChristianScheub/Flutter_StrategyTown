@@ -83,7 +83,8 @@ String masteryEffectText(MasteryLine line, int level) {
 String masteryNoUnits(MasteryLine line) => tr('engineMasteryNoUnits:${line.name}',
     fallback: 'You have no ${MasteryRules.info(line).name.toLowerCase()} units yet: no effect until you train some.');
 
-/// The name of an [ActionError] where the app shows one as it is (English: the name itself).
+/// Why a command was refused, as a sentence for the player. The engine only has the identifier; every value of
+/// [ActionError] has its text in the file (checked by test/l10n).
 String actionErrorText(ActionError error) => tr('engineActionError:${error.name}', fallback: error.name);
 
 /// [MasteryRules.reasonText]: why a level of [line] cannot be bought ([next] and [wait] as there).

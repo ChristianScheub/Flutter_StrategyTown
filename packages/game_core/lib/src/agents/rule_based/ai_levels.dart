@@ -10,10 +10,11 @@ import 'ai_profile.dart';
 /// * coordination: loose groups, waves, gathered waves, or all fronts at once,
 /// * tactics: how finely its units fight,
 /// * research, style (fixed or adapting doctrine), diplomacy, head start,
+/// * arsenal: how well it uses the later content (counters, stealth, missiles),
 /// * coalition: whether it teams up with others against a player who pulls ahead.
 ///
-/// Tuning the ladder means editing this file; the modules read the dials,
-/// never a level.
+/// What every switch does: `docs/ai_levels.md`. Tuning the ladder means editing
+/// this file; the modules read the dials, never a level.
 class AiLevels {
   AiLevels._();
 
@@ -51,8 +52,10 @@ class AiLevels {
   /// Plays to win, from 0.8 (Hard and up): settles past ten cities (two
   /// settlers when rich), more towers (at the library, at rich works, when
   /// rich, catching up at threatened cities), keeps up with the largest rival
-  /// army, and war aims: no peace while winning or with the last rival, a
-  /// truce kept to build up.
+  /// army, turns hoarded food into soldiers, war aims (no peace while winning
+  /// or with the last rival, a truce kept to build up), war when it sees its
+  /// chance, and gives an army with no enemy in reach something to do
+  /// (`IdleArmy`).
   static const playsToWin = AmbitionPackage(0.8, 'plays to win');
 
   // ---- what coordination sets --------------------------------------------------------

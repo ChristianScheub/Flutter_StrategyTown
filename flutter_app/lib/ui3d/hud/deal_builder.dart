@@ -392,12 +392,12 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
             _type('tgive-type', _tradeGive, (t) => _tradeGive = t),
             _stepper('tgive', _tradeGiveAmount, _step(tradeGiveCap) ~/ 10, tradeGiveCap, (v) => _tradeGiveAmount = v, min: 1),
           ]),
-          _limit('tgive-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGiveCap, 'resource': _tradeGive.name})),
+          _limit('tgive-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGiveCap, 'resource': _tradeGive.wordIn(context)})),
           _row(context.t('dealBuilder:getEachRound'), [
             _type('tget-type', _tradeGet, (t) => _tradeGet = t),
             _stepper('tget', _tradeGetAmount, _step(tradeGetCap) ~/ 10, tradeGetCap, (v) => _tradeGetAmount = v, min: 1),
           ]),
-          _limit('tget-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGetCap, 'resource': _tradeGet.name})),
+          _limit('tget-limit', context.t('dealBuilder:limitPerRound', args: {'cap': tradeGetCap, 'resource': _tradeGet.wordIn(context)})),
         ],
         if (_trade || _sight || _guarantee) ...[
           _row(context.t('dealBuilder:runsFor'), [
@@ -454,13 +454,13 @@ class _DealBuilderState extends ConsumerState<DealBuilder> {
                             : context.t('dealBuilder:alreadyRunning')
                         : context.t('dealBuilder:rulesLimits', args: {
                             'giveCap': giveCap,
-                            'giveType': _giveType.name,
+                            'giveType': _giveType.wordIn(context),
                             'getCap': getCap,
-                            'getType': _getType.name,
+                            'getType': _getType.wordIn(context),
                             'tradeGiveCap': tradeGiveCap,
-                            'tradeGiveType': _tradeGive.name,
+                            'tradeGiveType': _tradeGive.wordIn(context),
                             'tradeGetCap': tradeGetCap,
-                            'tradeGetType': _tradeGet.name,
+                            'tradeGetType': _tradeGet.wordIn(context),
                             'minRounds': DealRules.minRounds,
                             'maxRounds': DealRules.maxRounds,
                           }),

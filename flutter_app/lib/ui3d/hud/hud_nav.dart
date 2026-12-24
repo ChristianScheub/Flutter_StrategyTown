@@ -605,7 +605,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
     _state = ref.watch(gameStateProvider);
     final hub = ref.watch(autopilotHubProvider).settings;
     final on = hub.mode == ControlMode.selective ? areasOn(ref) : 0;
-    _autopilot = on == 0 ? hub.mode.label : '${hub.mode.label} · $on on';
+    _autopilot = on == 0 ? hub.mode.label : context.t('hudNav:areasOn', args: {'mode': hub.mode.label, 'count': on});
     if (d.limited) {
       return HudWindow(
         title: context.t('common:more'),

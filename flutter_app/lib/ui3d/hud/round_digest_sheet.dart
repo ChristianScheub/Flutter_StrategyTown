@@ -174,7 +174,9 @@ class RoundHistorySheet extends ConsumerWidget {
                 if (d.threats.isNotEmpty)
                   Text(
                       context.t('roundDigest:threatsList',
-                          args: {'list': d.threats.entries.map((e) => '${e.value} of ${e.key}').join(', ')}),
+                          args: {
+                          'list': d.threats.entries.map((e) => context.t('roundDigest:threatOf', args: {'number': e.value, 'name': e.key})).join(', ')
+                        }),
                       style: const TextStyle(color: HudStyle.bad, fontSize: 13)),
               ]),
             ),
