@@ -514,7 +514,7 @@ class RoundReport {
       merged.add(count == 1 ? n : AutoNotice(n.unitId, n.kind, tr('roundReportNews:repeated', args: {'text': n.text, 'times': count})));
     }
     for (final n in merged) {
-      final at = GameState.unitById(state.units, n.unitId)?.position;
+      final at = GameState.unitById(state.units, n.unitId)?.position ?? n.at;
       switch (n.kind) {
         case AutoNoticeKind.arrived:
         case AutoNoticeKind.built:
@@ -530,6 +530,10 @@ class RoundReport {
           out.add(ReportEntry(ReportSection.done, Icons.school_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.architect:
           out.add(ReportEntry(ReportSection.done, Icons.architecture, HudStyle.good, n.text));
+        case AutoNoticeKind.settling:
+          out.add(ReportEntry(ReportSection.done, Icons.add_location_alt_outlined, HudStyle.good, n.text, at: at));
+        case AutoNoticeKind.settlerWaits:
+          out.add(ReportEntry(ReportSection.needsYou, Icons.add_location_alt_outlined, HudStyle.gold, n.text, at: at, needs: true));
         case AutoNoticeKind.rotation:
           out.add(ReportEntry(ReportSection.done, Icons.healing_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.repair:

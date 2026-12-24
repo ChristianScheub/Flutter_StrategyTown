@@ -1,3 +1,5 @@
+import '../hud/hud_style.dart';
+import '../../widgets/map_description.dart' show SettlerSite;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier;
@@ -116,6 +118,9 @@ class SceneOverlay {
   /// Own exploring units: where each stands and where it is heading.
   final List<(Position, Position)> exploring;
 
+  /// The city sites of the autopilot's settlers.
+  final List<SettlerSite> settlerSites;
+
   /// The zones round the cities and the free sites for a selected settler
   /// (null: none).
   final FoundingView? founding;
@@ -156,6 +161,7 @@ class SceneOverlay {
     this.routeStops = const [],
     this.goals = const [],
     this.exploring = const [],
+    this.settlerSites = const [],
     this.founding,
     this.zones,
     this.territory,
@@ -302,6 +308,7 @@ class ScenePainter extends CustomPainter {
       // The counts above everything, so no model covers them.
       _troopBadges(canvas, badges, buildingBadges);
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
+      if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
@@ -973,6 +980,53 @@ class ScenePainter extends CustomPainter {
         ..lineTo(top.dx, top.dy + 8)
         ..close();
       canvas.drawPath(flag, Paint()..color = _exploreColor);
+    }
+  }
+
+  /// The sites the autopilot takes settlers to: in gold (not the red of the travel flags), the tile outlined and the
+  /// settler named, as a city cannot be taken back.
+  void _settlerSites(Canvas canvas) {
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    for (final site in overlay.settlerSites) {
+      final p = site.position;
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final h = field.standHeight(p.x, p.y);
+      final diamond = Path()
+        ..addPolygon([
+          IsoProjection.toBase(p.x.toDouble(), p.y.toDouble(), h),
+          IsoProjection.toBase(p.x + 1.0, p.y.toDouble(), h),
+          IsoProjection.toBase(p.x + 1.0, p.y + 1.0, h),
+          IsoProjection.toBase(p.x.toDouble(), p.y + 1.0, h),
+        ], true);
+      canvas.drawPath(diamond, Paint()..color = HudStyle.gold.withValues(alpha: 0.28));
+      canvas.drawPath(
+          diamond,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.6
+            ..color = HudStyle.gold);
+      final base = _groundOf(p);
+      canvas.save();
+      canvas.translate(base.dx, base.dy);
+      canvas.scale(k);
+      canvas.drawLine(
+          Offset.zero,
+          const Offset(0, -28),
+          Paint()
+            ..color = const Color(0xFF4E342E)
+            ..strokeWidth = 2);
+      canvas.drawPath(
+          Path()
+            ..moveTo(0, -28)
+            ..lineTo(15, -23)
+            ..lineTo(0, -18)
+            ..close(),
+          Paint()..color = HudStyle.gold);
+      final name = _signText(site.label, 12, FontWeight.w700, HudStyle.text);
+      final back = Rect.fromCenter(center: const Offset(0, -42), width: name.width + 14, height: name.height + 8);
+      canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(9)), Paint()..color = const Color(0xE6101722));
+      name.paint(canvas, back.topLeft + const Offset(7, 4));
+      canvas.restore();
     }
   }
 
