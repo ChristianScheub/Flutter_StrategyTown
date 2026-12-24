@@ -433,4 +433,10 @@ accepted commands were logged and replayed without any computer logic (checksums
   conflict with main in a test, and the owner asked about towers, so losses to tower fire and towers and cities taken are
   counted old against new first. Analysis session finished and archived. New session: the non-military modules of the
   computer players (diplomacy, upgrade, training, economy), same or better play only.
+- **03:55** PR 621 merged: computer armies march as stacks (behaviour change) and a stack is moved with one copy of the
+  unit list (same games). Rounds 81-130, both sides Hard: each step about 9 % less time on its own measurement (the two
+  were not timed together); the second step does not apply with fog of war or random events. Old against new over 48
+  games: wins equal (38:37 before the last merge of main, 20:21 after), losses to tower fire +3 % (noise), cities taken
+  394/326, lost 333/387. Fewer-commands work is finished; its third idea (hold surplus units) was left out (at most about
+  4 %, risk of weaker defence). Still working: non-military modules (training 1.5 %, identical games, in test).
 
