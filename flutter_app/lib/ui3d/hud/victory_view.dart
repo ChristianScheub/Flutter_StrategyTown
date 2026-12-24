@@ -160,18 +160,50 @@ class _VictoryViewState extends State<VictoryView> {
       final r = rows[i];
       list.add(_row(r.stats.playerId,
           place: '${r.place}',
-          second: context.t('stats:cityCount', count: r.stats.cities),
+          second: _standingOf(r.stats.playerId, r.stats.cities),
           value: _amount(r.stats.total)));
     }
     gap();
     return [
       _box(
         context.t('victoryView:rivalsLeft', count: left, args: {'out': all - left}),
-        context.t('victoryView:conquestRule', args: {'rounds': GameState.homelessLimit}),
+        context.t('victoryView:conquestRule',
+            args: {'rounds': GameState.homelessLimit, 'capital': CapitalRules.claimRounds}),
       ),
+      ..._capitals(),
       if (_state.roundsToTakeCity(_me) case final rounds?)
         _box(context.t('victoryView:noHome'), context.t('victoryView:noHomeRounds', count: rounds), color: HudStyle.bad),
       ...list,
+    ];
+  }
+
+  /// The cities of [id], and the countdown that runs against it where I may know it.
+  String _standingOf(String id, int cities) {
+    final claim = CapitalRules.claimOf(_state, id);
+    return [
+      context.t('stats:cityCount', count: cities),
+      if (claim != null && _knows(claim)) context.t('capital:standing', count: CapitalRules.roundsLeft(_state, claim)),
+    ].join(' · ');
+  }
+
+  /// A countdown of mine is known to me; one between others only without fog of war, as the round report has it.
+  bool _knows(CapitalClaim claim) => claim.loser == _me || claim.holder == _me || !_state.fogOfWar;
+
+  /// The running countdowns: my lost capital first, then the capitals I hold, then those between others.
+  List<Widget> _capitals() {
+    final area = CityArea.of(_state);
+    int rank(CapitalClaim c) => c.loser == _me ? 0 : (c.holder == _me ? 1 : 2);
+    final claims = _state.capitalClaims.where(_knows).toList()..sort((a, b) => rank(a).compareTo(rank(b)));
+    return [
+      for (final c in claims)
+        _box(
+          context.t(const ['victoryView:capitalMine', 'victoryView:capitalHeld', 'victoryView:capitalOther'][rank(c)],
+              args: {'holder': _name(c.holder), 'loser': _name(c.loser)}),
+          context.t(const ['capital:lost', 'capital:holding', 'victoryView:capitalOtherRounds'][rank(c)],
+              args: {'holder': _name(c.holder), 'loser': _name(c.loser), 'city': area.nameOf(c.cityId)},
+              count: CapitalRules.roundsLeft(_state, c)),
+          color: const [HudStyle.bad, HudStyle.gold, null][rank(c)],
+        ),
     ];
   }
 

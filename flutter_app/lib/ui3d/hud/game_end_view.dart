@@ -24,12 +24,17 @@ String endViewer(GameState state) {
   return state.playerManager.humanPlayers.firstOrNull?.id ?? current;
 }
 
-/// Where the capital of [me] is or was: the one place the end of a game asks, so that rules about capitals can be
-/// hooked in here. Until the engine knows one for everybody: the capital it has, else the oldest own city, else the
-/// first city that was taken from [me]; null: the view stays.
+/// Where the capital of [me] is or was: the capital it has, else the one that was captured from it (see
+/// [CapitalRules]), else the oldest own city, else the first city that was taken from [me]; null: the view stays.
 Position? endPosition(GameState state, String me) {
   final capital = CityArea.capitalOf(state, me);
   if (capital != null) return capital.position;
+  final taken = state.events.capitalNews.where((n) => n.kind == CapitalNewsKind.taken && n.loser == me).lastOrNull;
+  if (taken != null) {
+    for (final c in state.events.captures.reversed) {
+      if (c.victim == me && c.cityName == taken.cityName) return Position(x: c.x, y: c.y);
+    }
+  }
   // The buildings are in the order they were made (a conquered city keeps its place, so it can be the oldest).
   for (final b in state.buildings) {
     if (b is CityCenter && b.ownerID == me) return b.position;
@@ -143,7 +148,9 @@ class GameEndData {
           : (result.victory
               ? tr(winners.length > 1 ? 'gameEnd:youWonTogether' : 'gameEnd:youWon')
               : tr('gameEnd:youLost')),
-      why: !alive && !mission && winners.isEmpty ? tr('gameEnd:outInRound', args: {'turn': state.turn}) : result.text,
+      why: !alive && !mission && winners.isEmpty
+          ? GameOverText.realmFell(state, me) ?? tr('gameEnd:outInRound', args: {'turn': state.turn})
+          : result.text,
       realm: realm,
       stars: verdict != null && verdict.won ? verdict.stars : null,
       goals: _goalsOf(state),

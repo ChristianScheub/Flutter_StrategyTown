@@ -4,6 +4,7 @@ export 'diplomacy_opinion.dart';
 export 'diplomacy_rules.dart';
 export 'action_result.dart';
 export 'build_rules.dart';
+export 'capital_rules.dart';
 export 'city_area.dart';
 export 'city_fall.dart';
 export 'claim_balance.dart';
