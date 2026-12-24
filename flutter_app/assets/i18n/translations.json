@@ -1808,7 +1808,8 @@
         "lose1": "You are out when you have no city, no barracks, no settler and no fighting unit left.",
         "lose2": "Without a city and without a settler you have {{homeless}} rounds to take a city.",
         "lose4": "Lose your capital, and whoever holds it for {{rounds}} rounds gets your realm (see Capital).",
-        "lose3": "The game also ends when no human player is left."
+        "lose3": "The game also ends when no human player is left.",
+        "lose5": "From round {{first}} on you can give up: More, Game, Give up, or the button in the box of a capital countdown. The last person at the game loses it. With more people only you leave: a running countdown ends at once for whoever holds your capital, else the computer plays your country on. A mission counts as failed."
       }
     },
     "setup": {
@@ -2152,8 +2153,9 @@
       "roundReport": "Round report",
       "entries": "{{count}} entries",
       "quiet": "quiet",
-      "saveLoad": "Save & load",
+      "saveLoad": "Game",
       "saveLoadStatus": "save, load, new game",
+      "saveLoadStatusGiveUp": "save, load, give up",
       "players": "Players",
       "multiplayerSwitch": "multiplayer · switch",
       "settings": "Settings",
@@ -5992,6 +5994,42 @@
       "walls": "Walls",
       "dam": "Dam",
       "brushes": "Brushes"
+    },
+    "giveUp": {
+      "title": "Give up this game?",
+      "titleMission": "Give up this mission?",
+      "titleAs": "Give up as {{name}}?",
+      "body": "Your game ends as a defeat. You'll see the final numbers and the map. You can undo this on the next screen.",
+      "bodyMission": "The mission counts as failed. You can undo this on the next screen.",
+      "bodyHeir": "{{name}} is out. {{holder}} gets the cities and buildings, and the others play on. This can't be undone.",
+      "bodyComputer": "{{name}} is out. The computer takes over the country, and the others play on. This can't be undone.",
+      "keep": "Keep playing",
+      "confirm": "Give up",
+      "menu": "Give up…",
+      "menuStatus": "counts as defeat",
+      "searchWords": "give up, surrender, resign, quit",
+      "options": "Options · give up",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left",
+      "goesTo": "Then your realm goes to {{holder}}. Until then:",
+      "takeBack": "Take {{city}} back",
+      "theirs": "You can see {{count}} fighter there.",
+      "theirs_plural": "You can see {{count}} fighters there.",
+      "yours": "You have {{count}}.",
+      "showOnMap": "Show on map",
+      "newCapital": "Or name a new capital",
+      "payable": "Your stores pay for it.",
+      "inReach": "Your income brings the rest in time.",
+      "outOfReach": "Out of reach at your income.",
+      "noCity": "You have no city and no settler to name one with.",
+      "foundFirst": "Found a city first, then name it.",
+      "chooseCity": "Choose the city",
+      "chooseTitle": "Which city becomes your capital?",
+      "cityLevel": "Level {{level}}",
+      "ended": "Your reign ends here, in round {{turn}}.",
+      "undo": "Undo giving up",
+      "goneComputer": "{{name}} gave up. The computer plays that country now.",
+      "goneHeir": "{{name}} gave up. The realm passed to {{holder}}."
     }
   }
 }

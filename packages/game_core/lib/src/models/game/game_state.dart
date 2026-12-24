@@ -569,6 +569,8 @@ class GameState extends Equatable {
     // As a player knows the game: whoever is in, even out of sight.
     final known = playersIn;
     if (known != null) return !known.contains(playerId);
+    // Who gave up is out, whatever it still has (see `SurrenderRules`).
+    if (playerManager.getPlayer(playerId)?.isActive == false) return true;
     if (roundsToTakeCity(playerId) == 0) return true;
     // Asked for every player after every command: the owners of a base and of
     // a settler or fighter are collected once per list instead of searching

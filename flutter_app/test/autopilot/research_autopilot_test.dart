@@ -26,6 +26,27 @@ GameState withLab({int universities = 1}) {
   return rich(s);
 }
 
+GameState knowing(GameState s, Iterable<String> ids) => s.copyWith(research: {
+      ...s.research,
+      me: s.researchOf(me).copyWith(completed: {...s.researchOf(me).completed, ...ids}),
+    });
+
+/// Researches the first pick again and again until the autopilot has nothing
+/// left; returns the state and what was researched, in order.
+(GameState, List<String>) playOut(GameState s, ResearchSettings settings) {
+  final done = <String>[];
+  for (var picks = ResearchPlanner.ranked(s, me, settings); picks.isNotEmpty; picks = ResearchPlanner.ranked(s, me, settings)) {
+    done.add(picks.first.tech.id);
+    s = knowing(s, [picks.first.tech.id]);
+  }
+  return (s, done);
+}
+
+Set<String> chainOf(String id) => {
+      id,
+      for (final q in TechTree.standard.byId(id)!.requires) ...chainOf(q),
+    };
+
 void main() {
   const on = ResearchSettings(enabled: true);
 
@@ -75,6 +96,43 @@ void main() {
     expect(ranked, isNotEmpty);
     for (final p in ranked) {
       expect(closure, contains(p.tech.id));
+    }
+  });
+
+  test('goal: one technology also opens the eras on the way', () {
+    final tree = TechTree.standard;
+    for (final target in tree.technologies.where((t) => t.implemented)) {
+      final (s, done) = playOut(withLab(), ResearchSettings(enabled: true, goal: ResearchGoal.tech, techId: target.id));
+      expect(s.researchOf(me).completed, contains(target.id), reason: target.id);
+      // Not much beyond the chain, the keys and what 60% of each era takes
+      // (a filler of a later era can bring a requirement of an earlier one).
+      final needed = {...chainOf(target.id), for (var e = 1; e < target.era; e++) ...chainOf(TechTree.eraKeys[e]!)};
+      for (var e = 1; e <= tree.maxEra; e++) {
+        final quota = e < target.era ? (tree.technologies.where((t) => t.era == e).length * TechTree.eraProgress).ceil() : 0;
+        final must = needed.where((id) => tree.byId(id)!.era == e).length;
+        final got = done.where((id) => tree.byId(id)!.era == e).length;
+        expect(got, lessThanOrEqualTo((quota > must ? quota : must) + 2), reason: '${target.id}: era $e');
+      }
+    }
+  });
+
+  test('goal: a technology behind a closed era keeps researching once its chain is done', () {
+    final tree = TechTree.standard;
+    final target = tree.byId('fighters')!;
+    // Era III: eras I and II are open, and of era III the four of the chain are known.
+    final three = [for (final t in tree.technologies) if (t.era < 3) t.id];
+    final chain = [for (final id in chainOf(target.id)) if (tree.byId(id)!.era == 3) id];
+    final s = knowing(withLab(), [...three, ...chain]);
+    expect(ResearchRules.eraUnlocked(s, me, 4), isFalse);
+    final ranked = ResearchPlanner.ranked(s, me, ResearchSettings(enabled: true, goal: ResearchGoal.tech, techId: target.id));
+    expect(ranked, isNotEmpty);
+    expect(ranked.every((p) => p.tech.era == 3), isTrue);
+  });
+
+  test('goal: an era is reached without getting stuck', () {
+    for (var era = 2; era <= TechTree.standard.maxEra; era++) {
+      final (s, _) = playOut(withLab(), ResearchSettings(enabled: true, goal: ResearchGoal.era, era: era));
+      expect(EraRules.eraOf(s, me), era);
     }
   });
 

@@ -281,7 +281,7 @@ void main() {
     await wait();
     await tester.tap(find.text('More'));
     await wait();
-    await tester.tap(find.text('Save & load'));
+    await tester.tap(find.byKey(const ValueKey('more-saveload')));
     await wait();
     final entry = find.byKey(const ValueKey('more-new_game'));
     await tester.ensureVisible(entry);

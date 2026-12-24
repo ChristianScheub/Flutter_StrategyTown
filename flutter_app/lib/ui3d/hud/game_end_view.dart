@@ -102,6 +102,7 @@ class GameEndData {
     final mission = state.victoryKind == VictoryKind.mission;
     final verdict = state.scenario?.objectives?.verdict;
     final alive = !state.isEliminated(me);
+    final gaveUp = !mission && player?.isActive == false;
 
     // The same colours as the map and the statistics.
     final colors = OwnerColors.of({
@@ -148,9 +149,11 @@ class GameEndData {
           : (result.victory
               ? tr(winners.length > 1 ? 'gameEnd:youWonTogether' : 'gameEnd:youWon')
               : tr('gameEnd:youLost')),
-      why: !alive && !mission && winners.isEmpty
-          ? GameOverText.realmFell(state, me) ?? tr('gameEnd:outInRound', args: {'turn': state.turn})
-          : result.text,
+      why: gaveUp
+          ? tr('giveUp:ended', args: {'turn': state.turn})
+          : !alive && !mission && winners.isEmpty
+              ? GameOverText.realmFell(state, me) ?? tr('gameEnd:outInRound', args: {'turn': state.turn})
+              : result.text,
       realm: realm,
       stars: verdict != null && verdict.won ? verdict.stars : null,
       goals: _goalsOf(state),
@@ -212,6 +215,9 @@ class GameEndScreen extends StatefulWidget {
   final FutureOr<void> Function(BuildContext context) onStats;
   final FutureOr<void> Function(BuildContext context) onMenu;
 
+  /// Takes back the giving up that ended the game; null: there is nothing to take back.
+  final FutureOr<void> Function(BuildContext context)? onUndo;
+
   const GameEndScreen({
     super.key,
     required this.data,
@@ -220,6 +226,7 @@ class GameEndScreen extends StatefulWidget {
     required this.onPrimary,
     required this.onStats,
     required this.onMenu,
+    this.onUndo,
     this.instant = false,
     this.loadedRound,
   });
@@ -551,12 +558,22 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
             ),
           ),
         ]),
-        TextButton(
-          key: const ValueKey('gameEndMap'),
-          onPressed: ready ? () => Navigator.of(context).pop() : null,
-          style: TextButton.styleFrom(foregroundColor: HudStyle.muted, minimumSize: const Size(0, HudStyle.touch)),
-          child: Text(context.t('gameEnd:lookAtMap')),
-        ),
+        OverflowBar(alignment: MainAxisAlignment.spaceEvenly, overflowAlignment: OverflowBarAlignment.center, children: [
+          TextButton(
+            key: const ValueKey('gameEndMap'),
+            onPressed: ready ? () => Navigator.of(context).pop() : null,
+            style: TextButton.styleFrom(foregroundColor: HudStyle.muted, minimumSize: const Size(0, HudStyle.touch)),
+            child: Text(context.t('gameEnd:lookAtMap')),
+          ),
+          if (widget.onUndo != null)
+            TextButton.icon(
+              key: const ValueKey('gameEndUndo'),
+              onPressed: ready ? () => _go(widget.onUndo!) : null,
+              style: TextButton.styleFrom(foregroundColor: HudStyle.text, minimumSize: const Size(0, HudStyle.touch)),
+              icon: const Icon(Icons.undo, size: 18, color: HudStyle.gold),
+              label: Text(context.t('giveUp:undo')),
+            ),
+        ]),
       ]),
     );
   }

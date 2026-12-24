@@ -274,3 +274,10 @@ class StealTechnology extends GameCommand {
   @override
   String get type => 'stealTechnology';
 }
+
+/// [playerId], a person, gives the game up (see `SurrenderRules`).
+class GiveUp extends GameCommand {
+  const GiveUp(super.playerId);
+  @override
+  String get type => 'giveUp';
+}
