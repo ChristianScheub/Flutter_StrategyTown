@@ -7,7 +7,7 @@ import '../sketch.dart';
 final alesia = mission(
   id: 'caesar_20',
   title: 'Alesia',
-  rows: (Sketch(34, 24)..mountain(20, 10, 20, 10)..mountain(20, 14, 20, 14)..forest(2, 2, 5, 4)..forest(28, 19, 31, 21)..stone(3, 19, 4, 20)).rows,
+  rows: (Sketch(34, 24)..mountain(20, 10, 20, 10)..mountain(20, 14, 20, 14)..forest(2, 2, 5, 4)..forest(28, 19, 31, 21)..stone(3, 19, 4, 20)..food(9, 7, 11, 7)..food(28, 11, 28, 13)).rows,
   sides: [
     player([
       city(10, 12, level: 5), library(9, 12), farm(8, 11), farm(8, 12), farm(8, 13), farm(9, 14), barracks(12, 10), barracks(12, 14),

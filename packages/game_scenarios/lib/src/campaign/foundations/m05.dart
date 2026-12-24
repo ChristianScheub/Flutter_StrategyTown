@@ -7,7 +7,7 @@ import '../sketch.dart';
 final scholars = mission(
   id: 'foundations_05',
   title: 'The Scholars',
-  rows: (Sketch(24, 14)..forest(3, 2, 6, 4)..stone(3, 10, 5, 11)..iron(8, 2, 9, 2)..mountain(17, 1, 17, 4)).rows,
+  rows: (Sketch(24, 14)..forest(3, 2, 6, 4)..stone(3, 10, 5, 11)..iron(8, 2, 9, 2)..mountain(17, 1, 17, 4)..food(2, 6, 2, 8)).rows,
   sides: [
     player([
       city(7, 7, level: 5), library(6, 6), const Piece.building(BuildingType.university, 8, 6),

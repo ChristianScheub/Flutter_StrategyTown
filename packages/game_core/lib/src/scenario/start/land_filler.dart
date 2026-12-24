@@ -38,7 +38,7 @@ abstract final class LandFiller {
     void place(Building b, Tile t) {
       added.add(b);
       used.add(b.position);
-      changed.add(t.copyWith(hasBuilding: true));
+      changed.add((b.type == BuildingType.farm ? t.ploughed : t).copyWith(hasBuilding: true));
     }
 
     final frame = territory.layer.frame;
@@ -80,7 +80,7 @@ abstract final class LandFiller {
           if (used.contains(p) || area.cityAt(p) != null || !_inside(territory, p.x, p.y, r, h)) continue;
           final t = map.getTile(p);
           Building? b;
-          if (t.canBuildFarm() && (t.resourceType == null || t.resourceType == ResourceType.food)) {
+          if (t.canPlough) {
             b = Farm.create(p, ownerID: owner);
           } else if (t.canBuildLumberCamp()) {
             b = LumberCamp.create(p, ownerID: owner);

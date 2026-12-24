@@ -7,7 +7,7 @@ import '../sketch.dart';
 final gergovia = mission(
   id: 'caesar_19',
   title: 'Gergovia',
-  rows: (Sketch(30, 18)..mountain(19, 1, 27, 4)..mountain(19, 12, 27, 16)..mountain(27, 5, 28, 11)..forest(9, 2, 12, 4)..forest(9, 13, 12, 15)).rows,
+  rows: (Sketch(30, 18)..mountain(19, 1, 27, 4)..mountain(19, 12, 27, 16)..mountain(27, 5, 28, 11)..forest(9, 2, 12, 4)..forest(9, 13, 12, 15)..food(1, 7, 1, 9)).rows,
   sides: [
     player([
       city(5, 8, level: 4), library(4, 8), farm(3, 7), farm(3, 8), farm(3, 9), barracks(5, 10),

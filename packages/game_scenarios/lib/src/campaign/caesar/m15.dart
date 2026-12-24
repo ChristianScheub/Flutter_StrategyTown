@@ -7,7 +7,7 @@ import '../sketch.dart';
 final rhineCrossing = mission(
   id: 'caesar_15',
   title: 'The Rhine Crossing',
-  rows: (Sketch(28, 16)..water(12, 1, 14, 14)..grass(12, 7, 14, 8)..forest(18, 2, 23, 4)..forest(18, 11, 23, 13)..forest(2, 2, 4, 4)).rows,
+  rows: (Sketch(28, 16)..water(12, 1, 14, 14)..grass(12, 7, 14, 8)..forest(18, 2, 23, 4)..forest(18, 11, 23, 13)..forest(2, 2, 4, 4)..food(5, 3, 7, 3)).rows,
   sides: [
     player([
       city(6, 7, level: 4), library(5, 7), farm(3, 6), farm(3, 7), farm(3, 8), barracks(6, 9), tower(15, 7),

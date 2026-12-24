@@ -62,6 +62,10 @@ class ArchitectRunner extends ChangeNotifier {
   /// What saving areas above keep from the architects (set by the hub).
   Map<ResourceType, int> Function(GameState state, String me)? held;
 
+  /// The [BuildJob.source] of a building the goal "Research buildings" asked for. Saved with the job, so it stays
+  /// English; the planning window shows it in the app's language.
+  static const researchSource = 'Research buildings';
+
   /// The next building the plans pay for: one an architect is on the way to, else the line that would be started next.
   SavingTarget? savingTarget(GameState state, String me) {
     if (!_settings.enabled) return null;
@@ -327,7 +331,7 @@ class ArchitectRunner extends ChangeNotifier {
     int have(BuildingType t) => state.buildings.where((b) => b.ownerID == me && b.type == t).length;
     bool planned(BuildingType t) => _plans.values.any((l) => l.any((j) => j.type == t));
     if (have(BuildingType.library) < 3 && !planned(BuildingType.library) && ResearchRules.canBuild(state, me, BuildingType.library)) {
-      add(city, BuildingType.library, source: 'Research buildings');
+      add(city, BuildingType.library, source: researchSource);
     }
     final area = CityArea.of(state);
     for (final c in area.cities) {
@@ -338,7 +342,7 @@ class ArchitectRunner extends ChangeNotifier {
           here < cap &&
           !planned(BuildingType.university) &&
           ResearchRules.canBuild(state, me, BuildingType.university)) {
-        add(c.id, BuildingType.university, source: 'Research buildings');
+        add(c.id, BuildingType.university, source: researchSource);
         break;
       }
     }

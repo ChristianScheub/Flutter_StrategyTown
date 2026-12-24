@@ -460,7 +460,7 @@
         "name": "Farm",
         "name_plural": "Farms",
         "description": "Brings food every round",
-        "details": "A farmer builds it on grass and is used up. Every upgrade raises the food it brings, and mills raise it further."
+        "details": "A farmer builds it on a wheat field and is used up. Every upgrade raises the food it brings, and mills raise it further."
       },
       "mine": {
         "name": "Mine",
@@ -1165,7 +1165,7 @@
       "none": "No role"
     },
     "encyclopedia": {
-      "title": "Encyclopedia",
+      "title": "How to play",
       "searchHint": "Search everything…",
       "all": "All",
       "nothingFound": "Nothing found.",
@@ -1176,7 +1176,7 @@
       "era": "{{roman}} {{name}}"
     },
     "codexStart": {
-      "tab": "Start",
+      "tab": "Basics",
       "next": "Next: {{page}}",
       "readMore": "Read more",
       "welcome": {
@@ -2137,7 +2137,7 @@
       "players": "Players",
       "multiplayerSwitch": "multiplayer · switch",
       "settings": "Settings",
-      "settingsStatus": "AI · recording · map",
+      "settingsStatus": "AI · map",
       "help": "Help",
       "helpStatus": "How to play",
       "goToCity": "Go to city",
@@ -2583,7 +2583,8 @@
       "done": "Done",
       "addJob": "+ Add job",
       "addLine": "+ Add line",
-      "nothingPlanned": "Nothing planned. Add a job: it is built by a free architect, in the order of this list, when you can pay for it. You can let the architect pick a place or choose it on the map; planned buildings show see-through on the map."
+      "nothingPlanned": "Nothing planned. Add a job: it is built by a free architect, in the order of this list, when you can pay for it. You can let the architect pick a place or choose it on the map; planned buildings show see-through on the map.",
+      "sourceResearch": "Research buildings"
     },
     "saveLoad": {
       "gameSaved": "Game saved",
@@ -2630,9 +2631,8 @@
       "roundBanner": "ROUND {{round}}"
     },
     "stats": {
-      "title": "Statistics",
-      "roundPlayers": "Round {{round}} · {{count}} player",
-      "roundPlayers_plural": "Round {{round}} · {{count}} players",
+      "title": "Empire",
+      "subtitle": "Statistics · Round {{round}}",
       "humanPlayer": "Human player",
       "you": "{{name}} (you)",
       "tabOverview": "Overview",
@@ -3084,7 +3084,8 @@
       "needs": "NEEDS",
       "researchStart": "Research · {{rounds}} R",
       "atUniversity": "At {{where}} · {{rounds}} R",
-      "universityNear": "University {{n}} (near {{city}})"
+      "universityNear": "University {{n}} (near {{city}})",
+      "spokenArrow": "to"
     },
     "mastery": {
       "yourArmy": "YOUR ARMY",
@@ -3278,7 +3279,9 @@
       "behindYou": "Behind you",
       "researchRace": "Research race",
       "raceToVictory": "AGI II · {{count}} round to victory",
-      "raceToVictory_plural": "AGI II · {{count}} rounds to victory"
+      "raceToVictory_plural": "AGI II · {{count}} rounds to victory",
+      "agiOne": "AGI I",
+      "agiTwo": "AGI II"
     },
     "eraHelp": {
       "tip": "Tip",
@@ -3920,7 +3923,8 @@
       "replaces": "Replaces: {{name}}",
       "gasOnly": "Hits enemy units only. Cannot damage buildings.",
       "strong": "Strong against",
-      "weak": "Weak against"
+      "weak": "Weak against",
+      "entry": "{{role}} x{{factor}}"
     },
     "gameOver3d": {
       "statistics": "Statistics",
@@ -3954,6 +3958,7 @@
       "and": " and "
     },
     "hudWindow": {
+      "back": "Back",
       "close": "Close",
       "howItWorks": "How it works"
     },
@@ -3963,7 +3968,8 @@
       "defence": "Defence",
       "defenceAll": "Defence of all {{count}} together",
       "range": "Range: tiles it can hit",
-      "shotsPerRound": "Shots per round"
+      "shotsPerRound": "Shots per round",
+      "perRoundShort": "{{shots}}/round"
     },
     "buildingFall": {
       "health": "Health {{hp}} of {{max}}",
@@ -3975,7 +3981,7 @@
     },
     "actionCards": {
       "buildSoon": "{{name}} need {{needed}} actions. It can build next round.",
-      "farmsNeed": "Farms need free grassland.",
+      "farmsNeed": "Farms need a wheat field.",
       "lumberCampsNeed": "Lumber camps need a forest.",
       "minesNeed": "Mines need stone or iron.",
       "harboursNeed": "Harbours need free land by open water (a sea or a lake).",
@@ -4216,7 +4222,9 @@
       "research": "Research"
     },
     "keyCaps": {
-      "rightClick": "Right click"
+      "rightClick": "Right click",
+      "enter": "Enter",
+      "space": "Space"
     },
     "roundReportNews": {
       "near": "Near {{place}}",
@@ -4679,7 +4687,7 @@
       "readyFor": "For {{name}}",
       "ready": "Ready to buy.",
       "withReserve": "incl. its {{percent}} % reserve",
-      "progress": "{{resource}}\u00a0{{have}}/{{need}}",
+      "progress": "{{resource}} {{have}}/{{need}}",
       "nothing": "Nothing to save for right now.",
       "areaOff": "Area is off, nothing is held.",
       "noneBelow": "No area below spends money, so this changes nothing.",

@@ -782,6 +782,8 @@ class _GameHud3DState extends State<GameHud3D> {
   VoidCallback? _door(HudDoor door, VoidCallback? action, HudDoor? active) {
     if (action == null) return null;
     return () {
+      // More on one of its pages: its door leads to the start of the window.
+      if (door == HudDoor.more && active == door && MoreWindow.backToStart()) return;
       _closePages();
       if (active != door) action();
     };

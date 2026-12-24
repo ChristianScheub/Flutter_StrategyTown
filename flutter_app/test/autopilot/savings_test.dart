@@ -173,6 +173,8 @@ void main() {
       setUp(() {
         // On a free field of the city, so that no walking comes before the building.
         state = town(units: [unitAt(UnitType.farmer, 8, 11, id: 'farmer')]);
+        // A farm is built on a wheat field only.
+        state = state.copyWith(map: state.map.withTile(food(8, 11, 0)));
         notices.clear();
       });
 

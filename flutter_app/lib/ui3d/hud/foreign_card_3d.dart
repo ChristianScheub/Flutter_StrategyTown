@@ -18,7 +18,7 @@ import '../../utils/amounts.dart';
 /// helpers the tests call) it is the English of the file.
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// What stands on a tile that is not mine: whose it is (name, colour as on
 /// the map, war or peace, the computer's level) and, for each building and

@@ -305,7 +305,8 @@ void main() {
         if (house == null && t.type == TileType.grass && t.resourceType == null && p != field) house = p;
       }
       expect(field, isNotNull);
-      var s = s0;
+      final wheat = plan.tiles.map((e) => e.$1).firstWhere((p) => p != field && p != house && s0.map.getTile(p).type == TileType.grass && area.cityAt(p) == null);
+      var s = s0.copyWith(map: s0.map.withTile(s0.map.getTile(wheat).copyWith(resourceType: ResourceType.food)));
       s = s.copyWith(
           buildings: [...s.buildings, build(BuildingType.farm, field!.x, field.y), build(BuildingType.housing, house!.x, house.y)],
           map: s.map.withTiles([s.map.getTile(field).copyWith(hasBuilding: true), s.map.getTile(house).copyWith(hasBuilding: true)]));
@@ -313,12 +314,13 @@ void main() {
       final mud = {for (final c in s.events.terrain) if (c.farmland) pos(c.x, c.y)};
       expect(mud.contains(field), isTrue);
       expect(mud.contains(house), isFalse, reason: 'a house stands there');
+      expect(mud.contains(wheat), isTrue, reason: 'a field a farm could stand on');
       if (forest != null) expect(mud.contains(forest), isFalse);
-      // Every mud tile was grass without a resource once.
+      // Every mud tile carries a farm or is a field.
       for (final p in mud) {
         final t = s0.map.getTile(p);
         expect(t.type, TileType.grass);
-        expect(t.resourceType, isNull);
+        expect(p == field || p == wheat || t.resourceType == ResourceType.food, isTrue);
         expect(area.cityAt(p), isNull);
       }
       final plain = UpkeepRules.foodIncome(s0.copyWith(buildings: [...s0.buildings, build(BuildingType.farm, field.x, field.y)]), 'h');

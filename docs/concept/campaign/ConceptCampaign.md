@@ -212,10 +212,8 @@ flowchart TB
 7. **Stars.** Read when the mission is won.
 8. **Hints.** A hint is a condition, a text key and an optional place. The app shows the first hint whose condition
    holds. Hints are not saved and can be switched off.
-9. **Unlocking.** A mission opens when the one before it in its chapter is won. The first mission of chapter 1 is
-   open; the first mission of chapter 2 opens when mission 6 is won (proposal), so a player who knows the basics is
-   not held back by the later lessons. The price: chapter 1 may still be unfinished, so each chapter card and each
-   chapter end has its own framing text (6.3).
+9. **No unlocking.** Every mission of every chapter can be started at any time. The order is a recommendation (the
+   lessons build on each other), so each chapter card and each chapter end has its own framing text (6.3).
 10. **Rounds.** "hold to round N" is a goal that holds from the start of round N. "hold N rounds" holds when N rounds
     have passed since the stage began and the thing to hold is still so. "by round N" as a star means the win comes
     before round N ends. "round N" in the column Defeat is a limit: the end of round N without a win is a defeat (a
@@ -302,7 +300,7 @@ siege engineering) and close everything later.
 
 ### 6.4 User interface and interaction
 
-Start screen gets "Campaign". Then: chapter cards, mission list (stars, locks), briefing (story, goals, star goals),
+Start screen gets "Campaign". Then: chapter cards, mission list (stars), briefing (story, goals, star goals),
 game. In the game a goal panel lists the stage's goals with a tick each, and one hint line below it. The end screen
 shows stars, "next mission" and "again". All texts by key: `campaign:<missionId>.title|brief|goal.<id>|hint.<id>`.
 Closed things are not offered (the UI asks `canBuild`/`canTrain`).
