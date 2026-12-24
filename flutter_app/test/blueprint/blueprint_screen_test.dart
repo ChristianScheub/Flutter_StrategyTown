@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/architect_provider.dart';
@@ -450,7 +451,11 @@ void main() {
     expect(height('blueprintDock'), lessThanOrEqualTo(66), reason: 'one row of brushes');
     await press(tester, 'brush-wall');
     await press(tester, 'mode-ring');
-    expect(height('blueprintDock'), lessThanOrEqualTo(112), reason: 'tools and the distances');
+    // (two rows; the test font is far wider than a real one, so the distances wrap once more here)
+    expect(height('blueprintDock'), lessThanOrEqualTo(160), reason: 'tools and the distances');
+    for (final key in ['mode-tap', 'mode-ring', 'mode-gate', 'blueprintKeepRow', 'blueprintAbort', 'blueprintDone']) {
+      expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget, reason: key);
+    }
     expect(find.byKey(const ValueKey('radius-4')).hitTestable(), findsOneWidget);
     await press(tester, 'blueprintKeepRow');
     await press(tester, 'blueprintToggle');
@@ -544,4 +549,127 @@ void main() {
     await press(tester, 'blueprintDone');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('X leaves without building: at once when nothing changed, else it asks and takes all back', (tester) async {
+    final c = await open(tester, start());
+    final state = c.read(gameStateProvider);
+    final cityId = state.buildings.firstWhere((b) => b.type == BuildingType.cityCenter && b.ownerID == me).id;
+    final city = c.read(architectAutopilotProvider);
+    city.add(cityId, BuildingType.defensiveTower, site: const Position(x: 10, y: 6));
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'blueprintAbort');
+    expect(find.byKey(const ValueKey('blueprintConfirm')), findsNothing);
+    expect(find.byKey(const ValueKey('blueprintDock')), findsNothing);
+
+    await press(tester, 'openBlueprint');
+    tapMap(tester, const Position(x: 10, y: 6));
+    await frames(tester, 3);
+    await press(tester, 'blueprintTakeOver');
+    await press(tester, 'brush-wall');
+    tapMap(tester, walls.first);
+    await frames(tester, 3);
+    await press(tester, 'blueprintExpand');
+    await press(tester, 'blueprintAbort');
+    await tester.tap(find.text('Keep editing'));
+    await frames(tester);
+    expect(find.byKey(const ValueKey('blueprintDock')), findsOneWidget);
+    await press(tester, 'blueprintAbort');
+    expect(find.text('What already stands stays.'), findsOneWidget);
+    await press(tester, 'blueprintConfirm');
+    expect(find.byKey(const ValueKey('blueprintDock')), findsNothing);
+    expect(c.read(blueprintProvider).stepsOf('a'), isEmpty);
+    expect(city.jobsOf(cityId), hasLength(1), reason: 'the taken over job is back in the city plan');
+    expect(c.read(gameStateProvider).buildings.length, state.buildings.length, reason: 'nothing was built');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('X keeps the blueprint as it was when the mode was opened, paused or not', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    await draw(tester);
+    await press(tester, 'blueprintDone');
+    final blueprints = c.read(blueprintProvider)..setPaused('a', true);
+    await frames(tester);
+    final before = rows(c, 'a');
+    await press(tester, 'blueprintEdit');
+    await press(tester, 'step-${blueprints.stepsOf('a').first.id}');
+    await press(tester, 'stepRemove');
+    await press(tester, 'blueprintAbort');
+    await press(tester, 'blueprintConfirm');
+    expect(rows(c, 'a'), before);
+    expect(blueprints.planOf('a')!.paused, isTrue);
+  });
+
+  testWidgets('building that starts without "Start building" is announced', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    await draw(tester);
+    c.read(gameControllerProvider).clearSelection();
+    await frames(tester);
+    expect(find.textContaining('Architect 1 starts the blueprint'), findsOneWidget);
+    expect(wallCount(c), greaterThan(0));
+  });
+
+  testWidgets('"Start building" itself says no such thing', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    await draw(tester);
+    await press(tester, 'blueprintDone');
+    expect(find.textContaining('starts the blueprint'), findsNothing);
+  });
+
+  for (final (size, scale) in [(const Size(800, 330), 1.3), (const Size(844, 390), 1.0), (const Size(360, 640), 1.3)]) {
+    testWidgets('brush names are never cut at ${size.width}x${size.height}, text $scale', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true, 'victory_coach_seen': true});
+      final c = await open(tester, start(), size: size);
+      await select(tester, c, 'a');
+      await press(tester, 'openBlueprint');
+      final name = find.descendant(
+          of: find.byKey(const ValueKey('brush-defensiveTower')), matching: find.byType(RichText));
+      if (name.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(find.byKey(const ValueKey('brush-defensiveTower')), 120,
+            scrollable:
+                find.descendant(of: find.byKey(const ValueKey('blueprintBrushes')), matching: find.byType(Scrollable)));
+      }
+      final paragraph = tester.renderObject<RenderParagraph>(name.first);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(paragraph.text.style!.fontSize, greaterThanOrEqualTo(12));
+    });
+  }
+
+  for (final (size, scale) in [(const Size(800, 330), 1.3), (const Size(844, 390), 1.0)]) {
+    testWidgets('sideways with nine architects keeping and discarding stay in reach (${size.width}, $scale)', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true, 'victory_coach_seen': true});
+      final c = await open(
+          tester,
+          cityWorld(units: [
+            architect(13, 8, id: 'a'),
+            for (var i = 0; i < 9; i++) architect(2 + i, 2, id: 'b$i'),
+          ]),
+          size: size);
+      final hub = c.read(autopilotHubProvider);
+      hub.update(hub.settings.withPaused(true));
+      final blueprints = c.read(blueprintProvider)..add('a', BuildingType.defensiveTower, [towerAt]);
+      expect(blueprints.has('a'), isTrue);
+      final s = c.read(gameStateProvider);
+      c.read(gameStateProvider.notifier).updateState(s.copyWith(units: [for (final u in s.units) if (u.id != 'a') u]));
+      await frames(tester);
+      await press(tester, 'orphanCard');
+      await frames(tester);
+      for (final key in ['orphanKeep', 'orphanDiscard']) {
+        expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget, reason: key);
+      }
+      expect(find.byKey(const ValueKey('orphanMoreBelow')), findsOneWidget);
+      await tester.drag(find.byKey(const ValueKey('orphanArchitects')), const Offset(0, -600));
+      await frames(tester);
+      expect(find.byKey(const ValueKey('orphanGive-b8')).hitTestable(), findsOneWidget);
+      expect(find.byKey(const ValueKey('orphanMoreBelow')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

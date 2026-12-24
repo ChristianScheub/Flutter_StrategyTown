@@ -40,6 +40,26 @@ String stepName(BuildContext context, GameState state, String me, BuildStep step
         count: BlueprintRules.open(state, me, step).length)
     : step.type.nameIn(context);
 
+/// The names on brush and step tiles.
+const TextStyle blueprintTileStyle = TextStyle(fontSize: 12, height: 1.2, color: HudStyle.text, fontWeight: FontWeight.w600);
+
+/// How wide a brush or step tile is, so that [name] is never cut: all of it in
+/// one line, or its longest word when it may take two.
+double blueprintTileWidth(BuildContext context, String name, {required bool oneLine}) {
+  final style = DefaultTextStyle.of(context).style.merge(blueprintTileStyle);
+  var width = 72.0;
+  for (final part in oneLine ? [name] : name.split(' ')) {
+    final painter = TextPainter(
+        text: TextSpan(text: part, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context))
+      ..layout();
+    if (painter.width + 14 > width) width = (painter.width + 14).ceilToDouble();
+    painter.dispose();
+  }
+  return width;
+}
+
 /// The steps of a blueprint in their order, each with its number and name.
 class StepStrip extends StatelessWidget {
   final GameState state;
@@ -85,7 +105,7 @@ class StepStrip extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               onTap: onTap,
               child: SizedBox(
-                width: 72,
+                width: blueprintTileWidth(context, name, oneLine: compact),
                 child: Stack(children: [
                   Positioned(left: 6, top: 3, child: Text('$n', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent))),
                   if (mark != null) Positioned(right: 4, top: 4, child: Icon(mark, size: 15, color: accent)),
@@ -97,7 +117,7 @@ class StepStrip extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: compact ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 10, color: HudStyle.text, fontWeight: FontWeight.w600)),
+                          style: blueprintTileStyle),
                     ]),
                   ),
                 ]),
@@ -108,7 +128,7 @@ class StepStrip extends StatelessWidget {
 
     final current = BlueprintRules.current(state, me, unit, steps, noWay: noWay)?.id;
     return SizedBox(
-      height: compact ? 40 + 14 * scale : 46 + 28 * scale,
+      height: compact ? 40 + 18 * scale : 48 + 32 * scale,
       child: ListView(
         key: const ValueKey('blueprintSteps'),
         scrollDirection: Axis.horizontal,

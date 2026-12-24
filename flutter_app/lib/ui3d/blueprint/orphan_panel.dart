@@ -101,29 +101,43 @@ class OrphanPanel extends StatelessWidget with ScrollsItself, TallPanel {
                 IconButton(tooltip: context.t('common:cancel'), onPressed: close, icon: const Icon(Icons.close)),
               ],
             ),
-            // (wraps to a second line rather than hiding a choice)
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
+            // The architects scroll; keeping and discarding stay at the bottom.
+            Flexible(
+              child: _MoreBelow(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final u in others)
+                      FilledButton(
+                        key: ValueKey('orphanGive-${u.id}'),
+                        onPressed: () {
+                          runner.handOver(orphan, u.id);
+                          close();
+                        },
+                        child: Text(context.t('blueprint:giveTo', args: {'n': runner.numberOf(u)})),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (others.isNotEmpty) const SizedBox(height: 4),
+            Row(
               children: [
-                for (final u in others)
-                  FilledButton(
-                    key: ValueKey('orphanGive-${u.id}'),
-                    onPressed: () {
-                      runner.handOver(orphan, u.id);
-                      close();
-                    },
-                    child: Text(context.t('blueprint:giveTo', args: {'n': runner.numberOf(u)})),
+                if (!orphan.forNext) ...[
+                  Flexible(
+                    child: OutlinedButton(
+                      key: const ValueKey('orphanKeep'),
+                      onPressed: () {
+                        runner.keepForNext(orphan);
+                        close();
+                      },
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown, child: Text(context.t('blueprint:keepForNew'), maxLines: 1)),
+                    ),
                   ),
-                if (!orphan.forNext)
-                  OutlinedButton(
-                    key: const ValueKey('orphanKeep'),
-                    onPressed: () {
-                      runner.keepForNext(orphan);
-                      close();
-                    },
-                    child: Text(context.t('blueprint:keepForNew')),
-                  ),
+                  const SizedBox(width: 12),
+                ],
                 OutlinedButton(
                   key: const ValueKey('orphanDiscard'),
                   onPressed: discard,
@@ -228,4 +242,59 @@ class OrphanPanel extends StatelessWidget with ScrollsItself, TallPanel {
       ),
     );
   }
+}
+
+/// A scrolling part that fades out at the bottom while there is more below.
+class _MoreBelow extends StatefulWidget {
+  final Widget child;
+  const _MoreBelow({required this.child});
+
+  @override
+  State<_MoreBelow> createState() => _MoreBelowState();
+}
+
+class _MoreBelowState extends State<_MoreBelow> {
+  bool _more = false;
+
+  bool _seen(ScrollMetrics m) {
+    final more = m.extentAfter > 1;
+    if (more != _more) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _more = more);
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollMetricsNotification>(
+        onNotification: (n) => _seen(n.metrics),
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: (n) => _seen(n.metrics),
+          child: Stack(
+            children: [
+              SingleChildScrollView(key: const ValueKey('orphanArchitects'), child: widget.child),
+              if (_more)
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 24,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      key: ValueKey('orphanMoreBelow'),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x00121A26), HudStyle.panelSolid],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
 }

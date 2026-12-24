@@ -65,7 +65,7 @@ void main() {
     );
   }
 
-  void shots(String suffix, Size size, double textScale) {
+  void shots(String suffix, Size size, double textScale, {bool safe = false, int crowd = 0}) {
     testWidgets('blueprint $suffix', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final onError = FlutterError.onError;
@@ -77,7 +77,17 @@ void main() {
         SharedPreferences.setMockInitialValues({'victory_coach_seen': true});
         final c = ProviderContainer();
         addTearDown(c.dispose);
-        c.read(gameStateProvider.notifier).loadGameState(base.copyWith(cameraPosition: capital));
+        c.read(gameStateProvider.notifier).loadGameState(base.copyWith(cameraPosition: capital, units: [
+          ...base.units,
+          for (var i = 0; i < crowd; i++) UnitFactory.createUnit(UnitType.architect, Position(x: capital.x - 6 + i, y: capital.y + 5), ownerID: me),
+        ]));
+        if (safe) {
+          // The notch and the gesture bar of a phone held sideways.
+          tester.view.padding = const FakeViewPadding(left: 94, right: 94, bottom: 42);
+          tester.view.viewPadding = tester.view.padding;
+          addTearDown(tester.view.resetPadding);
+          addTearDown(tester.view.resetViewPadding);
+        }
         useSize(tester, size);
         tester.platformDispatcher.textScaleFactorTestValue = textScale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -86,6 +96,22 @@ void main() {
             child: shootable(MaterialApp(theme: theme(), home: const GameScreen(), debugShowCheckedModeBanner: false))));
         await settle(tester, frames: 8);
         final controller = c.read(gameMapControllerProvider)!;
+        Future<void> dialog(String name, String opener, {bool expand = false}) async {
+          if (expand && find.byKey(const ValueKey('blueprintExpand')).evaluate().isNotEmpty) {
+            await tester.tap(find.byKey(const ValueKey('blueprintExpand')));
+            await settle(tester, frames: 4);
+          }
+          if (find.byKey(ValueKey(opener)).evaluate().isEmpty) return;
+          await tester.tap(find.byKey(ValueKey(opener)).first);
+          await settle(tester, frames: 8);
+          await shoot(tester, 'blueprint-$name$suffix', ratio: 2);
+          for (final word in ['Keep editing', 'Cancel']) {
+            if (find.text(word).evaluate().isEmpty) continue;
+            await tester.tap(find.text(word).last);
+            await settle(tester, frames: 6);
+            break;
+          }
+        }
         controller.setZoom?.call(0.8);
         final look = Position(x: capital.x + 2, y: capital.y + 2);
 
@@ -184,8 +210,22 @@ void main() {
         c.read(architectAutopilotProvider).add(city.id, BuildingType.sawmill);
         await press('step-${steps.first.id}');
         await picture('6-cityplan');
+        final sites = [for (final jobs in c.read(architectAutopilotProvider).plans.values) for (final j in jobs) if (j.site != null) j.site!];
+        if (sites.isNotEmpty) {
+          if (find.byKey(const ValueKey('step-back')).evaluate().isNotEmpty) await press('step-back');
+          tapMap(sites.first);
+          await settle(tester, frames: 6);
+          await picture('6a-city-job', move: false);
+          await press('blueprintTakeOver');
+          await picture('6b-taken-over', move: false);
+        } else {
+          // ignore: avoid_print
+          print('NO CITY SITE $suffix');
+        }
+        await dialog('12-discard-changes', 'blueprintAbort', expand: true);
         await press('blueprintDone');
         await picture('7-running');
+        await dialog('13-clear', 'blueprintClear');
 
         // Short of stone: the card says why.
         final low = c.read(gameStateProvider).updatePlayerResources(
@@ -199,6 +239,75 @@ void main() {
         await picture('9-stopped');
         hub.update(hub.settings.withPaused(false));
 
+        // The overview lists the blueprint.
+        c.read(gameControllerProvider).clearSelection();
+        await settle(tester, frames: 6);
+        final more = find.text('More');
+        if (more.evaluate().isNotEmpty) {
+          await tester.tap(more.last);
+          await settle(tester, frames: 8);
+          if (find.byKey(const ValueKey('more-army')).evaluate().isEmpty) {
+            // (below the fold on a flat phone)
+            await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
+            await settle(tester, frames: 6);
+          }
+          await press('more-army');
+          if (find.text('Busy').evaluate().isNotEmpty) {
+            await tester.ensureVisible(find.text('Busy'));
+            await settle(tester, frames: 3);
+            await tester.tap(find.text('Busy'));
+            await settle(tester, frames: 6);
+          }
+          final row = find.textContaining('Blueprint of Architect');
+          if (row.evaluate().isNotEmpty) await tester.ensureVisible(row.first);
+          await settle(tester, frames: 6);
+          await shoot(tester, 'blueprint-15-army$suffix', ratio: 2);
+          Navigator.of(tester.element(find.byType(GameScreen)), rootNavigator: true).popUntil((r) => r.isFirst);
+          await settle(tester, frames: 8);
+        }
+
+        // A dam, drawn across the water nearest to the capital.
+        final water = <Position>[];
+        final state = c.read(gameStateProvider);
+        for (var r = 1; r < 14 && water.length < 3; r++) {
+          for (var dx = -r; dx <= r && water.length < 3; dx++) {
+            for (var dy = -r; dy <= r && water.length < 3; dy++) {
+              final p = Position(x: capital.x + dx, y: capital.y + dy);
+              if ((dx.abs() == r || dy.abs() == r) && state.map.isValidPosition(p) && state.map.getTile(p).type == TileType.water) {
+                water.add(p);
+              }
+            }
+          }
+        }
+        c.read(gameControllerProvider).selectUnit(a2.id);
+        await settle(tester, frames: 8);
+        await press('openBlueprint');
+        await press('brush-dam');
+        if (water.isNotEmpty) {
+          for (final p in water) {
+            tapMap(p);
+            await settle(tester, frames: 3);
+          }
+          controller.jumpToPosition?.call(water.first);
+          await picture('16-dam', move: false);
+          if (find.byKey(const ValueKey('blueprintExpand')).evaluate().isNotEmpty) {
+            await tester.tap(find.byKey(const ValueKey('blueprintExpand')));
+            await settle(tester, frames: 6);
+            await picture('17-dam-tools', move: false);
+          }
+        }
+        await press('blueprintAbort');
+        if (find.byKey(const ValueKey('blueprintConfirm')).evaluate().isNotEmpty) await press('blueprintConfirm');
+
+        // A large ring with gaps and three-digit costs, beside the new X.
+        await press('openBlueprint');
+        await press('brush-wall');
+        await press('mode-ring');
+        await press('radius-4');
+        await picture('18-ring-wide', move: false);
+        await press('blueprintAbort');
+        if (find.byKey(const ValueKey('blueprintConfirm')).evaluate().isNotEmpty) await press('blueprintConfirm');
+
         // The architect is gone.
         c.read(gameControllerProvider).clearSelection();
         final s = c.read(gameStateProvider);
@@ -208,6 +317,7 @@ void main() {
         if (find.byKey(const ValueKey('orphanCard')).evaluate().isNotEmpty) {
           await press('orphanCard');
           await picture('11-orphan');
+          await dialog('14-discard', 'orphanDiscard');
         }
       } finally {
         await tester.pumpWidget(const SizedBox());
@@ -221,4 +331,7 @@ void main() {
   shots('-narrow', const Size(360, 740), 1.3);
   shots('-sideways', const Size(800, 330), 1);
   shots('-sideways-large', const Size(800, 330), 1.3);
+  shots('-sideways-safe', const Size(844, 390), 1, safe: true);
+  shots('-crowd', const Size(800, 330), 1.3, crowd: 7);
+  shots('-crowd-safe', const Size(844, 390), 1, safe: true, crowd: 7);
 }

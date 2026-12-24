@@ -167,7 +167,7 @@ class BlueprintCard extends StatelessWidget with ScrollsItself {
 }
 
 /// A question before something of a blueprint is thrown away.
-Future<bool> confirmBlueprint(BuildContext context, String title, String text, String yes) async =>
+Future<bool> confirmBlueprint(BuildContext context, String title, String text, String yes, {String? no}) async =>
     await showDialog<bool>(
       context: context,
       builder: (c) => HudStyle.themed(
@@ -176,7 +176,7 @@ Future<bool> confirmBlueprint(BuildContext context, String title, String text, S
             title: Text(title),
             content: Text(text),
             actions: [
-              TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(context.t('common:cancel'))),
+              TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(no ?? context.t('common:cancel'))),
               FilledButton(
                   key: const ValueKey('blueprintConfirm'), onPressed: () => Navigator.of(c).pop(true), child: Text(yes)),
             ],

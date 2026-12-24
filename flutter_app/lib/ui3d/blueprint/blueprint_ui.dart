@@ -103,6 +103,9 @@ class BlueprintUi extends ChangeNotifier {
   /// Something was drawn or changed since the mode was opened: Done starts building.
   bool get changed => _undo.isNotEmpty || draftTiles.isNotEmpty;
 
+  /// Whether the blueprint was paused when the mode was opened ([abort] puts that back).
+  bool _pausedAtOpen = false;
+
   /// The row tool is put away: what was drawn is a step, and the brushes are back.
   void keepRow() {
     if (draft == null) return;
@@ -152,8 +155,9 @@ class BlueprintUi extends ChangeNotifier {
 
   /// Starts drawing the blueprint of [unitId].
   void open(String unitId, GameState state) {
-    if (_unitId != null) _leave(run: true);
+    if (_unitId != null) _leave(run: changed, announce: changed);
     _unitId = unitId;
+    _pausedAtOpen = runner().planOf(unitId)?.paused ?? false;
     _state = state;
     openOrphan = null;
     runner().editing = unitId;
@@ -163,22 +167,40 @@ class BlueprintUi extends ChangeNotifier {
   }
 
   /// Ends the mode; what was drawn goes to the architect, who begins at once.
-  void done() {
+  /// [byButton]: "Start building" itself was pressed; every other way says that building starts.
+  void done({bool byButton = false}) {
     if (_unitId == null) return;
     // "Close" (nothing changed) starts nothing.
-    _leave(run: changed);
+    _leave(run: changed, announce: changed && !byButton);
     _refresh();
     notifyListeners();
   }
 
-  void _leave({required bool run}) {
+  /// Ends the mode and takes back everything done since it was opened, taken
+  /// over jobs of the city plan included. Nothing starts.
+  void abort() {
+    final id = _unitId;
+    if (id == null) return;
+    _dropDraft();
+    while (_undo.isNotEmpty) {
+      _undo.removeLast()();
+    }
+    final r = runner();
+    if (_pausedAtOpen) r.setPaused(id, true);
+    _forget();
+    if (r.editing == id) r.editing = null;
+    _refresh();
+    notifyListeners();
+  }
+
+  void _leave({required bool run, bool announce = false}) {
     final id = _unitId;
     if (id == null) return;
     commitDraft();
     _forget();
     final r = runner();
     if (r.editing == id) r.editing = null;
-    if (run) r.runNow(id);
+    if (run) r.runNow(id, announce: announce);
   }
 
   /// The next architect of the player to draw for (null: only one).
@@ -500,7 +522,7 @@ class BlueprintUi extends ChangeNotifier {
     if (_unitId != null) {
       final u = GameState.unitById(state.units, _unitId!);
       if (u == null || selectedUnitId != _unitId || u.ownerID != state.currentPlayerId) {
-        final run = u != null && u.ownerID == state.currentPlayerId;
+        final run = changed && u != null && u.ownerID == state.currentPlayerId;
         final id = _unitId!;
         final r = runner();
         if (r.editing == id) r.editing = null;
@@ -515,7 +537,7 @@ class BlueprintUi extends ChangeNotifier {
         Future.microtask(() {
           if (r.generation != generation) return;
           if (tiles != null) _putRow(r, id, type!, tiles, redrawing);
-          if (run) r.runNow(id);
+          if (run) r.runNow(id, announce: true);
         });
       } else {
         draft?.updateState(state);

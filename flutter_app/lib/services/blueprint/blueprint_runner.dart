@@ -181,8 +181,9 @@ class BlueprintRunner extends ChangeNotifier {
     if (_plans.remove(unitId) != null) notifyListeners();
   }
 
-  /// Lets the architect begin at once with the actions left.
-  void runNow(String unitId) => _run(read().currentPlayerId, only: unitId);
+  /// Lets the architect begin at once with the actions left. [announce]: say
+  /// that the architect starts (the player did not press "Start building").
+  void runNow(String unitId, {bool announce = false}) => _run(read().currentPlayerId, only: unitId, announce: announce);
 
   // ---- orphaned blueprints ------------------------------------------------
 
@@ -365,7 +366,7 @@ class BlueprintRunner extends ChangeNotifier {
     _run(state.currentPlayerId);
   }
 
-  void _run(String playerId, {String? only}) {
+  void _run(String playerId, {String? only, bool announce = false}) {
     if (_running || stopped() || handedOver()) return;
     final start = read();
     if (start.currentPlayerId != playerId || !start.isHumanPlayer(playerId) || start.isGameOver) return;
@@ -381,6 +382,7 @@ class BlueprintRunner extends ChangeNotifier {
         final plan = _plans[id];
         if (plan == null || plan.paused || editing == id || hasOrder(id)) continue;
         if (GameState.unitById(read().units, id) == null || read().isEmbarked(id)) continue;
+        if (announce) notices.add(BlueprintNotice(id, tr('blueprint:starts', args: {'n': _numbers[id] ?? 1})));
         final turn = BlueprintRules.turn(read(), playerId, id, plan.steps);
         for (final c in turn.commands) {
           final r = dispatch(c);

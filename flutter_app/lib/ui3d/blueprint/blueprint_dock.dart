@@ -12,6 +12,7 @@ import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
 import '../plan/wall_plan.dart';
 import '../plan/wall_plan_draft.dart';
+import 'blueprint_card.dart' show confirmBlueprint;
 import 'blueprint_ui.dart';
 import 'step_strip.dart';
 
@@ -63,6 +64,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
               icon: const Icon(Icons.swap_horiz, size: 18),
               label: Text(context.t('blueprint:switchTo', args: {'n': runner.numberOf(other)})),
             ),
+          _abortButton(context),
         ]),
         Flexible(
           child: SingleChildScrollView(
@@ -105,7 +107,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
             flex: 3,
             child: FilledButton(
               key: const ValueKey('blueprintDone'),
-              onPressed: ui.done,
+              onPressed: () => ui.done(byButton: true),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                             child: Text(
                   context.t(_doneKey(unit)),
@@ -145,6 +147,8 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: color, height: 1.15)),
         );
     final List<Widget> content;
+    // A row's tools, on a line of their own under it.
+    final rowTools = <Widget>[];
     if (job != null) {
       content = [
         text(context.t('blueprint:cityJob', args: {'name': job.type.nameIn(context)})),
@@ -156,6 +160,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
       final step = steps[chosen];
       final waits = stepWaits(context, state, me, unit, step, noWay: runner.noWayOf(unit.id).contains(step.id));
       content = [
+        icon('step-back', Icons.chevron_left, context.t('blueprint:back'), () => ui.select(null)),
         text(
             ui.movingStep == step.id
                 ? context.t('blueprint:tapNewTile')
@@ -167,7 +172,6 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
         icon('stepMove', step.isRow ? Icons.edit : Icons.open_with, context.t(step.isRow ? 'blueprint:change' : 'blueprint:move'),
             () => ui.change(step)),
         icon('stepRemove', Icons.delete_outline, context.t('blueprint:remove'), () => ui.removeStep(step.id), color: HudStyle.bad),
-        icon('step-back', Icons.close, context.t('blueprint:close'), () => ui.select(null)),
       ];
     } else if (d != null) {
       final tiles = ui.draftTiles.length;
@@ -179,18 +183,13 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
             '${context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles)}'
             '${open ? ' · ${context.t('blueprint:gap', count: blocked)}' : ''}',
             color: open ? HudStyle.gold : HudStyle.text),
-        const SizedBox(width: 4),
-        // The cost shrinks before anything is cut.
+        const SizedBox(width: 8),
         Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: CostRow({for (final e in ResearchRules.buildCost(state, me, d.type).entries) e.key: e.value * tiles},
-                  state: state, me: me),
-            ),
-          ),
+          child: CostRow({for (final e in ResearchRules.buildCost(state, me, d.type).entries) e.key: e.value * tiles},
+              state: state, me: me),
         ),
+      ];
+      rowTools.addAll([
         icon('mode-tap', Icons.touch_app, context.t('blueprint:tap'), () {
           d.setGateTool(false);
           d.setMode(PlanMode.tap);
@@ -206,7 +205,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
           }, on: d.mode == PlanMode.ring),
           icon('mode-gate', Icons.door_front_door_outlined, context.t('blueprint:gate'), () => d.setGateTool(!d.gateTool), on: d.gateTool),
         ],
-      ];
+      ]);
     } else {
       content = [
         if (steps.isNotEmpty)
@@ -231,6 +230,8 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
       padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
+          _abortButton(context),
+          const SizedBox(width: 8),
           if (other != null)
             TextButton(
               key: const ValueKey('blueprintSwitch'),
@@ -248,26 +249,33 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
           icon('blueprintUndo', Icons.undo, context.t('blueprint:undo'), ui.canUndo ? ui.undo : null),
           FilledButton(
             key: const ValueKey('blueprintDone'),
-            onPressed: ui.done,
+            onPressed: () => ui.done(byButton: true),
             style: FilledButton.styleFrom(
                 minimumSize: const Size(HudStyle.touch, HudStyle.touch), padding: const EdgeInsets.symmetric(horizontal: 14)),
             child: Text(context.t(_doneKey(unit, short: true)), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),
-        if (d != null && d.mode == PlanMode.ring && !d.isDam && chosen < 0 && job == null)
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (var r = 1; r <= WallPlanDraft.maxRadius; r++)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: ChoiceChip(
-                  key: ValueKey('radius-$r'),
-                  label: Text(WallPlanner.aroundLabels[r - 1]),
-                  selected: d.radius == r,
-                  showCheckmark: false,
-                  onSelected: (_) => d.setRadius(r),
-                ),
-              ),
-          ]),
+        if (rowTools.isNotEmpty)
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 2,
+            children: [
+              ...rowTools,
+              if (d!.mode == PlanMode.ring && !d.isDam)
+                for (var r = 1; r <= WallPlanDraft.maxRadius; r++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: ChoiceChip(
+                      key: ValueKey('radius-$r'),
+                      label: Text(WallPlanner.aroundLabels[r - 1]),
+                      selected: d.radius == r,
+                      showCheckmark: false,
+                      onSelected: (_) => d.setRadius(r),
+                    ),
+                  ),
+            ],
+          ),
       ]),
     );
   }
@@ -313,13 +321,30 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
         const SizedBox(width: 4),
         FilledButton(
           key: const ValueKey('blueprintDone'),
-          onPressed: ui.done,
+          onPressed: () => ui.done(byButton: true),
           style: FilledButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch), padding: const EdgeInsets.symmetric(horizontal: 14)),
           child: Text(context.t(_doneKey(unit, short: true)), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
       ]),
     );
   }
+
+  /// Out of the mode without building: asks first if something was changed.
+  Widget _abortButton(BuildContext context) => IconButton(
+        key: const ValueKey('blueprintAbort'),
+        tooltip: context.t('blueprint:close'),
+        constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
+        padding: EdgeInsets.zero,
+        icon: const Icon(Icons.close, size: 20),
+        onPressed: () async {
+          if (!ui.changed ||
+              await confirmBlueprint(context, context.t('blueprint:discardChangesTitle'),
+                  context.t('blueprint:discardChangesText'), context.t('blueprint:discardChanges'),
+                  no: context.t('blueprint:keepEditing'))) {
+            ui.abort();
+          }
+        },
+      );
 
   /// Says that building starts with this button (a held blueprint does not).
   String _doneKey(Unit unit, {bool short = false}) {
@@ -379,7 +404,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
                     opacity: onTap == null ? 0.35 : 1,
                     child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(icon, size: 19, color: key == 'stepRemove' ? HudStyle.bad : HudStyle.text),
-                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: HudStyle.text)),
+                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: HudStyle.text)),
                     ]),
                   ),
                 ),
@@ -581,7 +606,7 @@ class _Brushes extends StatelessWidget {
     ];
     final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
     return SizedBox(
-      height: compact ? 38 + 14 * scale : 44 + 28 * scale,
+      height: compact ? 38 + 18 * scale : 46 + 32 * scale,
       child: ListView(
         key: const ValueKey('blueprintBrushes'),
         scrollDirection: Axis.horizontal,
@@ -605,7 +630,8 @@ class _Brushes extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => barracks ? ui.onMessage?.call(context.t('blueprint:commanderOnly')) : ui.chooseBrush(t),
                       child: SizedBox(
-                        width: 72,
+                        // Wide enough that the name is never cut.
+                        width: blueprintTileWidth(context, t.nameIn(context), oneLine: compact),
                         child: Stack(children: [
                           if (locked) const Positioned(right: 4, top: 4, child: Icon(Icons.lock_outline, size: 13, color: blueprintAmber)),
                           Padding(
@@ -616,7 +642,7 @@ class _Brushes extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   maxLines: compact ? 1 : 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 10, color: HudStyle.text, fontWeight: FontWeight.w600)),
+                                  style: blueprintTileStyle),
                             ]),
                           ),
                         ]),
