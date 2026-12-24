@@ -143,6 +143,7 @@ void main() {
         await press('brush-wall');
         await press('mode-ring');
         await picture('4-ring', move: false);
+        await press('blueprintKeepRow');
         await press('brush-defensiveTower');
         for (final p in [at(-2, -2), at(2, -2), at(-2, 2), at(3, 0)]) {
           tapMap(p);

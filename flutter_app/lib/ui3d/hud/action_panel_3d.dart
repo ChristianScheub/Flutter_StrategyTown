@@ -154,6 +154,9 @@ class ActionPanel3D extends StatefulWidget {
   /// More for a selected unit, under the header (the auto-harvest switch).
   final Widget? extra;
 
+  /// The action tiles stay away until asked for (a blueprint runs; [extra] shows it).
+  final bool quietTiles;
+
   /// The name in the header instead of the unit's kind ("Architect 2").
   final String? unitTitle;
 
@@ -189,6 +192,7 @@ class ActionPanel3D extends StatefulWidget {
     this.aiLevelOf,
     this.preview,
     this.extra,
+    this.quietTiles = false,
     this.unitTitle,
     this.buildNote,
     this.foundNote,
@@ -752,7 +756,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
 
   /// The chips and action tiles folded away, so the map is free to see.
   bool _folded = false;
+
+  /// The tiles of a quiet panel were asked for.
+  bool _opened = false;
   List<PanelAction>? _actions;
+
+  bool get _tilesAway => _folded || (widget.quietTiles && !_opened);
 
   @override
   void didUpdateWidget(ActionPanel3D old) {
@@ -840,17 +849,17 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               child: InkWell(
                 key: const ValueKey('panelFold'),
                 borderRadius: BorderRadius.circular(12),
-                onTap: () => setState(() => _folded = !_folded),
+                onTap: () => setState(() => widget.quietTiles ? _opened = !_opened : _folded = !_folded),
                 child: SizedBox(
                   width: 72,
                   height: HudStyle.touch - 8,
-                  child: Icon(_folded ? Icons.expand_more_rounded : Icons.expand_less_rounded,
+                  child: Icon(_tilesAway ? Icons.expand_more_rounded : Icons.expand_less_rounded,
                       color: HudStyle.muted,
-                      semanticLabel: _folded ? context.t('actionPanel:showActions') : context.t('actionPanel:hideActions')),
+                      semanticLabel: _tilesAway ? context.t('actionPanel:showActions') : context.t('actionPanel:hideActions')),
                 ),
               ),
             ),
-          if (actions.isNotEmpty && !_folded) ...[
+          if (actions.isNotEmpty && !_tilesAway) ...[
             // What a tower or a fortress would do to the land, while its button is pressed or hovered. The line keeps its place, so
             // that the buttons do not move under the finger.
             if (widget.preview case final preview? when actions.any((a) => ClaimPreview.claims(a.builds)))

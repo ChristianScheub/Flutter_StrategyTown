@@ -1270,7 +1270,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             selection: selection,
             map: _mapWhileRounds(gameState, selection),
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
-            modeChip: const ModeChip(),
+            modeChip: _blueprint.planning ? null : const ModeChip(),
             showCombatOdds: troop == null,
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
@@ -1345,6 +1345,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               preview: _ghost,
               buildNote: _settlerNote(gameState, selection.selectedUnit),
               foundNote: _settlerFoundNote(selection.selectedUnit),
+              quietTiles: selection.selectedUnitId != null && plans.has(selection.selectedUnitId!),
               unitTitle: _architectName(gameState, selection.selectedUnit, plans),
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),

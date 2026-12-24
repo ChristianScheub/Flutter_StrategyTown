@@ -77,6 +77,17 @@ class BlueprintUi extends ChangeNotifier {
 
   final List<VoidCallback> _undo = [];
 
+  /// Something was drawn or changed since the mode was opened: Done starts building.
+  bool get changed => _undo.isNotEmpty || draftTiles.isNotEmpty;
+
+  /// The row tool is put away: what was drawn is a step, and the brushes are back.
+  void keepRow() {
+    commitDraft();
+    brush = null;
+    _refresh();
+    notifyListeners();
+  }
+
   /// An orphaned blueprint looked at.
   OrphanBlueprint? openOrphan;
 

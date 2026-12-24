@@ -90,7 +90,8 @@ class StepStrip extends StatelessWidget {
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Expanded(child: Center(child: FittedBox(child: ModelIcon.building(type, size: 30)))),
                       Text(name,
-                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 10, color: HudStyle.text, fontWeight: FontWeight.w600)),
                     ]),
@@ -103,7 +104,7 @@ class StepStrip extends StatelessWidget {
 
     final current = BlueprintRules.current(state, me, unit, steps, noWay: noWay)?.id;
     return SizedBox(
-      height: 46 + 16 * scale,
+      height: 46 + 28 * scale,
       child: ListView(
         key: const ValueKey('blueprintSteps'),
         scrollDirection: Axis.horizontal,

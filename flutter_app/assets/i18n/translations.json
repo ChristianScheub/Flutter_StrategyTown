@@ -5911,7 +5911,7 @@
     },
     "blueprint": {
       "open": "Blueprint",
-      "title": "Blueprint · Architect {{n}}",
+      "title": "A{{n}} · Blueprint",
       "architectName": "Architect {{n}}",
       "tag": "A{{n}}",
       "done": "Done",
@@ -5961,7 +5961,7 @@
       "waitsResearch": "Not researched yet: skipped until then",
       "waitsTile": "Cannot be built on this tile now: skipped",
       "noWay": "No way there right now: skipped",
-      "moneyKept": "The autopilot keeps this money for the step.",
+      "moneyKept": "Money is kept for it.",
       "cityJob": "City plan: {{name}}",
       "takeOver": "Take over",
       "commanderOnly": "Only a Commander builds barracks.",
@@ -5985,7 +5985,13 @@
       "finished": "Architect {{n}} finished the blueprint",
       "takenUp": "Architect {{n}} takes up the kept blueprint",
       "built": "Architect {{n}} built: {{name}}",
-      "sentFirst": "{{name}} is the first step of Architect {{n}}"
+      "sentFirst": "{{name}} is the first step of Architect {{n}}",
+      "switchTo": "Switch to A{{n}}",
+      "start": "Start building",
+      "close": "Close",
+      "walls": "Walls",
+      "dam": "Dam",
+      "brushes": "Brushes"
     }
   }
 }

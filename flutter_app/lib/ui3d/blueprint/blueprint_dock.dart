@@ -44,24 +44,28 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
           const Icon(Icons.edit_location_alt_outlined, color: HudStyle.gold, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(context.t('blueprint:title', args: {'n': runner.numberOf(unit)}),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: HudStyle.text)),
+            // The title shrinks rather than losing whom one plans for.
+            child: FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: Text(context.t('blueprint:title', args: {'n': runner.numberOf(unit)}),
+                  maxLines: 1, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: HudStyle.text)),
+            ),
           ),
           if (other != null)
             TextButton.icon(
               key: const ValueKey('blueprintSwitch'),
               onPressed: () => _switchTo(context, other),
-              style: TextButton.styleFrom(minimumSize: const Size(HudStyle.touch, 36)),
+              style: TextButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
               icon: const Icon(Icons.swap_horiz, size: 18),
-              label: Text(context.t('blueprint:tag', args: {'n': runner.numberOf(other)})),
+              label: Text(context.t('blueprint:switchTo', args: {'n': runner.numberOf(other)})),
             ),
         ]),
         Flexible(
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              StepStrip(
+              // While a row is drawn the map needs the room: only its tools and its sum.
+              if (d == null) StepStrip(
                 state: state,
                 unit: unit,
                 steps: steps,
@@ -77,7 +81,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
           ),
         ),
         // A chosen step or city job takes the brushes' place (tap the step again to get them back): fewer rows over the map.
-        if (ui.selectedStep == null && ui.pickedCityJob == null) ...[
+        if (ui.selectedStep == null && ui.pickedCityJob == null && d == null) ...[
           const SizedBox(height: 6),
           _Brushes(ui: ui),
         ],
@@ -100,7 +104,15 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
               key: const ValueKey('blueprintDone'),
               onPressed: ui.done,
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-              child: Text(context.t('blueprint:done'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              // Says that building starts with this button (a held blueprint does not).
+              child: Text(
+                  context.t(!ui.changed
+                      ? 'blueprint:close'
+                      : runner.stopped() || (runner.planOf(unit.id)?.paused ?? false)
+                          ? 'blueprint:done'
+                          : 'blueprint:start'),
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ),
           ),
         ]),
@@ -200,49 +212,89 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
   Widget _rowTools(BuildContext context, GameState state, String me, WallPlanDraft d) {
     final tiles = ui.draftTiles;
     final cost = ResearchRules.buildCost(state, me, d.type);
-    Widget chip(Key key, IconData? icon, String label, bool selected, VoidCallback? onTap) => Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: ChoiceChip(
-            key: key,
-            avatar: icon == null ? null : Icon(icon, size: 16, color: selected ? HudStyle.gold : HudStyle.muted),
-            label: Text(label),
-            selected: selected,
-            showCheckmark: false,
-            onSelected: onTap == null ? null : (_) => onTap(),
+    Widget tool(Key key, IconData? icon, String label, bool selected, VoidCallback? onTap) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Material(
+              key: key,
+              color: selected ? const Color(0xFF3A2F17) : const Color(0xFF1E2836),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(color: selected ? HudStyle.gold : const Color(0x24FFFFFF), width: selected ? 1.5 : 1)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: HudStyle.touch),
+                  child: Opacity(
+                    opacity: onTap == null ? 0.4 : 1,
+                    child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                      if (icon != null) Icon(icon, size: 18, color: selected ? HudStyle.gold : HudStyle.muted),
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(label,
+                              maxLines: 1,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: HudStyle.text))),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
           ),
         );
     final (gates, blocked) = d.openings;
     return _box([
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          chip(const ValueKey('mode-tap'), Icons.touch_app, context.t('blueprint:tap'), d.mode == PlanMode.tap && !d.gateTool, () {
-            d.setGateTool(false);
-            d.setMode(PlanMode.tap);
-          }),
-          chip(const ValueKey('mode-line'), Icons.timeline, context.t('blueprint:draw'), d.mode == PlanMode.line && !d.gateTool, () {
-            d.setGateTool(false);
-            d.setMode(PlanMode.line);
-          }),
-          if (!d.isDam) ...[
-            chip(const ValueKey('mode-ring'), Icons.fort, context.t('blueprint:ring'), d.mode == PlanMode.ring, d.center == null ? null : () {
-              d.setGateTool(false);
-              d.setMode(PlanMode.ring);
-            }),
-            chip(const ValueKey('mode-gate'), Icons.door_front_door_outlined, context.t('blueprint:gate'), d.gateTool,
-                () => d.setGateTool(!d.gateTool)),
-          ],
-        ]),
-      ),
-      if (d.mode == PlanMode.ring && !d.isDam)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (var r = 1; r <= WallPlanDraft.maxRadius; r++)
-              chip(ValueKey('radius-$r'), null, WallPlanner.aroundLabels[r - 1], d.radius == r, () => d.setRadius(r)),
-          ]),
+      Row(children: [
+        Expanded(
+          child: Text(
+              tiles.isEmpty
+                  ? context.t(d.isDam ? 'blueprint:dam' : 'blueprint:walls')
+                  : context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles.length),
+              key: const ValueKey('blueprintDrawn'),
+              style: _bold),
         ),
-      const SizedBox(height: 2),
+        TextButton.icon(
+          key: const ValueKey('blueprintKeepRow'),
+          onPressed: ui.keepRow,
+          style: TextButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+          icon: const Icon(Icons.check, size: 18),
+          label: Text(context.t('blueprint:brushes')),
+        ),
+      ]),
+      if (tiles.isNotEmpty) CostRow({for (final e in cost.entries) e.key: e.value * tiles.length}, state: state, me: me),
+      if (d.mode == PlanMode.ring && blocked > 0)
+        Text(context.t('blueprint:notClosed', count: blocked), style: const TextStyle(fontSize: 12, color: HudStyle.gold))
+      else if (d.mode == PlanMode.ring && gates > 0)
+        Text(context.t('blueprint:gates', count: gates), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
+      if (!ResearchRules.canBuild(state, me, d.type))
+        Text(context.t('blueprint:waitsResearch'), style: const TextStyle(fontSize: 12, color: blueprintAmber)),
+      const SizedBox(height: 4),
+      Row(children: [
+        tool(const ValueKey('mode-tap'), Icons.touch_app, context.t('blueprint:tap'), d.mode == PlanMode.tap && !d.gateTool, () {
+          d.setGateTool(false);
+          d.setMode(PlanMode.tap);
+        }),
+        tool(const ValueKey('mode-line'), Icons.timeline, context.t('blueprint:draw'), d.mode == PlanMode.line && !d.gateTool, () {
+          d.setGateTool(false);
+          d.setMode(PlanMode.line);
+        }),
+        if (!d.isDam) ...[
+          tool(const ValueKey('mode-ring'), Icons.fort, context.t('blueprint:ring'), d.mode == PlanMode.ring, d.center == null ? null : () {
+            d.setGateTool(false);
+            d.setMode(PlanMode.ring);
+          }),
+          tool(const ValueKey('mode-gate'), Icons.door_front_door_outlined, context.t('blueprint:gate'), d.gateTool,
+              () => d.setGateTool(!d.gateTool)),
+        ],
+      ]),
+      if (d.mode == PlanMode.ring && !d.isDam) ...[
+        const SizedBox(height: 4),
+        Row(children: [
+          for (var r = 1; r <= WallPlanDraft.maxRadius; r++)
+            tool(ValueKey('radius-$r'), null, WallPlanner.aroundLabels[r - 1], d.radius == r, () => d.setRadius(r)),
+        ]),
+      ],
+      const SizedBox(height: 4),
       Text(
           d.gateTool
               ? context.t('blueprint:hintGate')
@@ -252,20 +304,6 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
                   PlanMode.ring => 'blueprint:hintRing',
                 }),
           style: const TextStyle(fontSize: 12, color: HudStyle.muted, height: 1.3)),
-      if (tiles.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text(context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles.length),
-              key: const ValueKey('blueprintDrawn'), style: _bold),
-          CostRow({for (final e in cost.entries) e.key: e.value * tiles.length}, state: state, me: me),
-        ]),
-      ],
-      if (d.mode == PlanMode.ring && blocked > 0)
-        Text(context.t('blueprint:notClosed', count: blocked), style: const TextStyle(fontSize: 12, color: HudStyle.gold))
-      else if (d.mode == PlanMode.ring && gates > 0)
-        Text(context.t('blueprint:gates', count: gates), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
-      if (!ResearchRules.canBuild(state, me, d.type))
-        Text(context.t('blueprint:waitsResearch'), style: const TextStyle(fontSize: 12, color: blueprintAmber)),
     ]);
   }
 
@@ -333,7 +371,7 @@ class _Brushes extends StatelessWidget {
     ];
     final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
     return SizedBox(
-      height: 44 + 16 * scale,
+      height: 44 + 28 * scale,
       child: ListView(
         key: const ValueKey('blueprintBrushes'),
         scrollDirection: Axis.horizontal,
@@ -357,7 +395,7 @@ class _Brushes extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => barracks ? ui.onMessage?.call(context.t('blueprint:commanderOnly')) : ui.chooseBrush(t),
                       child: SizedBox(
-                        width: 66,
+                        width: 72,
                         child: Stack(children: [
                           if (locked) const Positioned(right: 4, top: 4, child: Icon(Icons.lock_outline, size: 13, color: blueprintAmber)),
                           Padding(
@@ -365,7 +403,8 @@ class _Brushes extends StatelessWidget {
                             child: Column(children: [
                               Expanded(child: Center(child: FittedBox(child: ModelIcon.building(t, size: 30)))),
                               Text(t.nameIn(context),
-                                  maxLines: 1,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 10, color: HudStyle.text, fontWeight: FontWeight.w600)),
                             ]),

@@ -74,6 +74,7 @@ void main() {
       tapMap(tester, p);
     }
     await frames(tester, 3);
+    await press(tester, 'blueprintKeepRow');
     await press(tester, 'brush-defensiveTower');
     tapMap(tester, towerAt);
     await frames(tester, 3);
