@@ -121,8 +121,7 @@ class CyberModule {
     String? best;
     var most = -1;
     for (final id in v.state.playerManager.playerIds) {
-      if (id == me || !known.contains(id)) continue;
-      if (!_isEnemy(v, id) && !(AiExperiment.trial(me, 'hackLeader') && ResearchRules.runningFinal(v.state, id))) continue;
+      if (id == me || !known.contains(id) || !_isEnemy(v, id)) continue;
       if (CyberRules.check(v.state, me, id) != null) continue;
       final research = v.state.researchOf(id);
       if (research.active.isEmpty) continue;
