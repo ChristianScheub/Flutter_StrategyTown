@@ -1,0 +1,75 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/screens/game_screen.dart';
+import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import 'package:flutter_city_frontend/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../screenshots/scenario.dart';
+import '../screenshots/shot_tools.dart';
+
+const me = 'ai_player_1';
+
+GameState makeBase() {
+  GameRng.seed(5);
+  final played = withHuman(playedGame(seed: 5, rounds: 45), me);
+  return played.updatePlayerResources(me,
+      ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: 640)}));
+}
+
+ThemeData theme() {
+  final t = AppTheme.lightTheme;
+  const emoji = ['NotoColorEmoji', 'DejaVuSans'];
+  return t.copyWith(
+    textTheme: t.textTheme.apply(fontFamilyFallback: emoji),
+    primaryTextTheme: t.primaryTextTheme.apply(fontFamilyFallback: emoji),
+  );
+}
+
+Future<ProviderContainer> open(WidgetTester tester, GameState state,
+    {Position? at, ValueListenable<Widget?>? overlay, double zoom = 0.9}) async {
+  SharedPreferences.setMockInitialValues({});
+  final c = ProviderContainer();
+  addTearDown(c.dispose);
+  c.read(gameStateProvider.notifier).loadGameState(state.copyWith(cameraPosition: at ?? state.cameraPosition));
+  useSize(tester, phone);
+  await tester.pumpWidget(UncontrolledProviderScope(
+    container: c,
+    child: shootable(MaterialApp(
+        theme: theme(),
+        debugShowCheckedModeBanner: false,
+        home: Stack(children: [
+          const GameScreen(),
+          if (overlay != null)
+            Positioned.fill(
+                child: ValueListenableBuilder<Widget?>(
+                    valueListenable: overlay, builder: (_, w, __) => w ?? const SizedBox.shrink())),
+        ]))),
+  ));
+  await settle(tester, frames: 6);
+  final controller = c.read(gameMapControllerProvider)!;
+  controller.setZoom?.call(zoom);
+  if (at != null) controller.jumpToPosition?.call(at);
+  await settle(tester, frames: 10);
+  for (var i = 0; i < 4; i++) {
+    final ok = find.text('Understood');
+    if (ok.evaluate().isNotEmpty) {
+      await tester.tap(ok.first);
+      await settle(tester, frames: 6);
+      break;
+    }
+    await settle(tester, frames: 4);
+  }
+  addTearDown(() async => tester.pumpWidget(const SizedBox()));
+  return c;
+}
+
+void quiet() {
+  final onError = FlutterError.onError;
+  FlutterError.onError = (d) {
+    if (!d.exceptionAsString().contains('overflowed')) onError?.call(d);
+  };
+  addTearDown(() => FlutterError.onError = onError);
+}

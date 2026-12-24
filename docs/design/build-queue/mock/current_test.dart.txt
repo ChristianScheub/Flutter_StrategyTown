@@ -1,0 +1,58 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/services/autopilot/architect_provider.dart';
+import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import 'package:flutter_city_frontend/ui3d/hud/plan_panel.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import '../screenshots/shot_tools.dart';
+import 'common.dart';
+
+void main() {
+  late GameState base;
+  late Position capital;
+  late Unit architect;
+  setUpAll(() async {
+    await loadFonts();
+    base = makeBase();
+    final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+    capital = city.position;
+    Position free = capital;
+    for (var d = 2; d < 8; d++) {
+      final p = Position(x: capital.x + d, y: capital.y + 1);
+      if (base.map.getTile(p).type == TileType.grass && base.getBuildingAt(p) == null && base.units.every((u) => u.position != p)) {
+        free = p;
+        break;
+      }
+    }
+    architect = UnitFactory.createUnit(UnitType.architect, free, ownerID: me);
+    base = base.copyWith(units: [...base.units, architect]);
+    // ignore: avoid_print
+    print('capital $capital architect ${architect.position} cities ${base.buildings.where((b) => b.ownerID == me && b.type == BuildingType.cityCenter).map((b) => b.position).toList()}');
+  });
+
+  testWidgets('current', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    quiet();
+    final c = await open(tester, base, at: capital);
+    c.read(gameControllerProvider).selectUnit(architect.id);
+    await settle(tester, frames: 12);
+    await shoot(tester, 'now-1-architect', ratio: 2);
+    await tester.tap(find.byKey(const ValueKey('planWalls')));
+    await settle(tester, frames: 20);
+    await shoot(tester, 'now-2-wallplanner', ratio: 2);
+    await tester.tap(find.byKey(const ValueKey('startWallPlan')));
+    await settle(tester, frames: 60);
+    await shoot(tester, 'now-3-wall-running', ratio: 2);
+    c.read(gameControllerProvider).clearSelection();
+    final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+    final a = c.read(architectAutopilotProvider);
+    a.add(city.id, BuildingType.defensiveTower);
+    a.add(city.id, BuildingType.library);
+    await settle(tester, frames: 40);
+    PlanWindow.show(tester.element(find.byType(Scaffold).first), city.id);
+    await settle(tester, frames: 10);
+    await shoot(tester, 'now-4-city-plan', ratio: 2);
+    debugDefaultTargetPlatformOverride = null;
+  });
+}

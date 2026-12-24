@@ -1,0 +1,488 @@
+// Design mocks only (build queue): three screen flows over the running game.
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_city_frontend/ui3d/hud/model_icon.dart';
+import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import '../screenshots/shot_tools.dart';
+import 'common.dart';
+import 'kit.dart';
+
+Position p(int x, int y) => Position(x: x, y: y);
+final lib = p(4, 11), tow = p(1, 8), saw = p(3, 13), mkt = p(4, 12), tow2 = p(2, 8);
+final walls = [p(1, 12), p(1, 10), p(2, 9), p(5, 10), p(6, 11), p(5, 12)];
+final a1 = p(5, 13), a2 = p(0, 11);
+const costLib = {ResourceType.wood: 100, ResourceType.stone: 80, ResourceType.iron: 20};
+const costTow = {ResourceType.stone: 60, ResourceType.wood: 30, ResourceType.iron: 20};
+const costSaw = {ResourceType.wood: 80, ResourceType.stone: 30};
+const costWall = {ResourceType.stone: 40, ResourceType.wood: 10};
+const costWalls = {ResourceType.stone: 240, ResourceType.wood: 60};
+const costMkt = {ResourceType.wood: 120, ResourceType.stone: 60};
+const total = {ResourceType.wood: 270, ResourceType.stone: 410, ResourceType.iron: 40};
+
+List<PlacementGhost> ghosts(List<(BuildingType, Position)> l) => [for (final (t, at) in l) PlacementGhost(t, at, ok: true)];
+final all = ghosts([(BuildingType.library, lib), for (final w in walls) (BuildingType.wall, w), (BuildingType.defensiveTower, tow), (BuildingType.sawmill, saw)]);
+
+void main() {
+  testWidgets('flows', (tester) async {
+    await loadFonts();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    quiet();
+    var base = makeBase();
+    final city = base.buildings.firstWhere((b) => b.ownerID == me && b.type == BuildingType.cityCenter);
+    final u1 = UnitFactory.createUnit(UnitType.architect, a1, ownerID: me);
+    final u2 = UnitFactory.createUnit(UnitType.architect, a2, ownerID: me);
+    base = base.copyWith(units: [...base.units.where((u) => u.position != a1 && u.position != a2), u1, u2]);
+    GameState stock(Map<ResourceType, int> m) => base.updatePlayerResources(
+        me, ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: m[t] ?? 640)}));
+    final low = stock({ResourceType.stone: 30});
+    final one = base.copyWith(units: base.units.where((u) => u.id != u1.id).toList());
+    final overlay = ValueNotifier<Widget?>(null);
+    final cam = p(city.position.x + 2, city.position.y + 2);
+    final c = await open(tester, base, at: cam, overlay: overlay);
+    final closeBanner = find.ancestor(of: find.textContaining('How to win'), matching: find.byType(Row));
+    if (closeBanner.evaluate().isNotEmpty) {
+      await tester.tap(find.descendant(of: closeBanner.first, matching: find.byIcon(Icons.close)).first);
+      await settle(tester, frames: 6);
+    }
+    final controller = c.read(gameMapControllerProvider)!;
+    final pr = Projector(tester);
+    var current = base;
+    String? selected;
+
+    Future<void> scene(String name, List<Widget> Function(BuildContext) build,
+        {List<PlacementGhost> g = const [], GameState? state, String? select}) async {
+      overlay.value = null;
+      final s = state ?? base;
+      if (s != current || select != selected) {
+        current = s;
+        selected = select;
+        c.read(gameControllerProvider).clearSelection();
+        c.read(gameStateProvider.notifier).loadGameState(s.copyWith(cameraPosition: cam));
+        if (select != null) c.read(gameControllerProvider).selectUnit(select);
+        await settle(tester, frames: 8);
+        controller.jumpToPosition?.call(cam);
+      }
+      plannedGhosts.value = g;
+      await settle(tester, frames: 8);
+      overlay.value = Builder(builder: (ctx) => layer(ctx, build(ctx)));
+      await settle(tester, frames: 4);
+      await shoot(tester, name, ratio: 2);
+    }
+
+    // The architect's real panel, with the "Send to… / Plan walls" row replaced by [buttons].
+    List<Widget> panelRow(List<Widget> buttons, {Widget? card}) {
+      final send = tester.getRect(find.text('Send to…'));
+      final plan = tester.getRect(find.byKey(const ValueKey('planWalls')));
+      final top = plan.top - 4;
+      return [
+        Positioned(left: 12, width: 366, top: top, child: Container(color: const Color(0xFF151B25), padding: const EdgeInsets.fromLTRB(9, 4, 9, 4), height: send.height + 34, child: Align(alignment: Alignment.topCenter, child: row(buttons, flex: buttons.length == 2 ? [4, 6] : null)))),
+        if (card != null) Positioned(left: 12, width: 366, top: top + 56, bottom: 83, child: Container(color: const Color(0xFF151B25), padding: const EdgeInsets.fromLTRB(9, 0, 9, 0), alignment: Alignment.topCenter, child: card)),
+      ];
+    }
+
+    final numbers = [badge(pr, lib, '1'), for (final w in walls) badge(pr, w, '2'), badge(pr, tow, '3'), badge(pr, saw, '4')];
+    Widget progress(double v, {Color color = HudStyle.good}) =>
+        ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: const Color(0xFF263040), color: color));
+
+    // ───────────────────────── FLOW A: the architect's queue (list first) ─────────────
+    await scene('a1-entry', (_) => panelRow([btn('Send to…', icon: Icons.flag_rounded), btn('Build queue', icon: Icons.format_list_numbered, primary: true)]), select: u1.id);
+    await scene('a2-empty', (_) => [
+          sheet(title: 'Build queue', sub: 'Architect 1 builds these one after another', children: [
+            box([
+              Text('Nothing queued yet.', style: txt(14, w: FontWeight.w700)),
+              gap(4),
+              Text('Add buildings and walls in the order you want them. Without a queue the architect follows the city plan.', style: txt(12.5, color: HudStyle.muted, h: 1.35)),
+            ]),
+            gap(10),
+            row([btn('+ Building', primary: true), btn('+ Walls', icon: Icons.fort)]),
+          ])
+        ]);
+    await scene('a3-pick-building', (_) => [
+          sheet(title: 'Add building', sub: 'Then tap the tile on the map', icon: Icons.add_home_work_outlined, children: [
+            picker([
+              (BuildingType.library, 'Library', cost(costLib, fs: 11, icon: 12)),
+              (BuildingType.defensiveTower, 'Defensive Tower', cost(costTow, fs: 11, icon: 12)),
+              (BuildingType.sawmill, 'Sawmill', cost(costSaw, fs: 11, icon: 12)),
+              (BuildingType.market, 'Market', Text('🔒 research', style: txt(10, color: amber))),
+              (BuildingType.barracks, 'Barracks', Text('Commander only', style: txt(10, color: HudStyle.bad))),
+            ], selected: 0, off: [4]),
+            gap(),
+            info(Icons.info_outline, 'Locked buildings can be queued: the architect starts them once researched. Barracks are built by a Commander.'),
+          ])
+        ]);
+    await scene('a4-place', g: ghosts([(BuildingType.library, lib)]), (_) => [
+          tiles(pr, [p(3, 9), p(3, 12), p(3, 13), p(4, 12), p(5, 11)], HudStyle.good, fill: .18),
+          badge(pr, lib, '1'),
+          sheet(title: 'Place: Library', sub: 'Green tiles fit · tap another to move', icon: Icons.place_outlined, children: [
+            box([row([cost(costLib), Text('2 actions · 1 round', textAlign: TextAlign.right, style: txt(12.5, color: HudStyle.muted))])]),
+            gap(10),
+            row([btn('Pick for me'), btn('Add to queue', primary: true)]),
+          ])
+        ]);
+    await scene('a5-walls', g: ghosts([(BuildingType.library, lib), for (final w in walls) (BuildingType.wall, w)]), (_) => [
+          badge(pr, lib, '1'),
+          for (var i = 0; i < walls.length; i++) badge(pr, walls[i], '2.${i + 1}', color: const Color(0xFFE6EEFA)),
+          sheet(title: 'Add walls', icon: Icons.fort, sub: 'The wall planner, unchanged', children: [
+            row([for (final (i, ic, l) in [(0, Icons.touch_app, 'Tap tiles'), (1, Icons.fort, 'Around city'), (2, Icons.timeline, 'Draw a line')]) chip(l, icon: ic, sel: i == 1, h: 44)]),
+            gap(),
+            row([chip('Tight', sel: true), chip('+2'), chip('+3'), chip('Farmland')]),
+            gap(),
+            box([Row(children: [Text('6 walls', style: txt(15, w: FontWeight.w700)), Text('  · 3 rounds', style: txt(12.5, color: HudStyle.muted)), const Spacer(), cost(costWalls)]), gap(4), info(Icons.lock_open_rounded, 'Ring not closed: 2 gates', color: HudStyle.gold)]),
+            gap(10),
+            row([btn('Back'), btn('Add to queue · 6 walls', primary: true)], flex: [3, 7]),
+          ])
+        ]);
+    await scene('a6-queue', g: all, (_) => [
+          ...numbers,
+          sheet(title: 'Build queue · 4', sub: 'Architect 1 · about 6 rounds', children: [
+            qrow('1', BuildingType.library, 'Library', 'first', costs: cost(costLib, fs: 11, icon: 11), handle: true),
+            qrow('2', BuildingType.wall, 'Walls ×6', 'ring', costs: cost(costWalls, fs: 11, icon: 11), handle: true),
+            qrow('3', BuildingType.defensiveTower, 'Defensive Tower', 'drag to reorder', costs: cost(costTow, fs: 11, icon: 11), handle: true),
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('+ 1 more: Sawmill  ⌄', textAlign: TextAlign.center, style: txt(12, color: HudStyle.muted))),
+            box([Row(children: [Text('All 4 jobs', style: txt(13, w: FontWeight.w700)), const Spacer(), cost(total)]), gap(2), info(Icons.check_circle_outline, 'Your store pays all of it now.', color: HudStyle.good)]),
+            gap(),
+            row([btn('+ Add'), btn('Start queue', primary: true)], flex: [3, 7]),
+          ])
+        ]);
+    await scene('a7-running', g: all, select: u1.id, (_) => [
+          ...numbers,
+          toast('Architect 1: Library built (1 of 4). Next: Walls.'),
+          ...panelRow([btn('Send to…', icon: Icons.flag_rounded), btn('Edit queue · 3', icon: Icons.format_list_numbered, primary: true)],
+              card: box([
+                Row(children: [const ModelIcon.building(BuildingType.wall, size: 34), gap(), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('2 of 4 · Walls 3 of 6', style: txt(14, w: FontWeight.w700)), Text('Next: Defensive Tower · done in ~4 rounds', style: txt(12, color: HudStyle.muted))]))]),
+                gap(),
+                progress(.38),
+                gap(10),
+                row([btn('Pause', icon: Icons.pause, h: 44), btn('Skip', icon: Icons.skip_next, h: 44), btn('Clear', icon: Icons.close, h: 44)]),
+              ])),
+        ]);
+    await scene('a8-waiting', g: all, state: low, (_) => [
+          ...numbers,
+          tiles(pr, [tow], HudStyle.bad, fill: .35),
+          sheet(title: 'Build queue · 3', sub: 'Architect 1 · waiting', children: [
+            qrow('1', BuildingType.wall, 'Walls 3 of 6', 'Waiting: 10 stone short', statusColor: amber, lit: true, accent: amber),
+            qrow('2', BuildingType.market, 'Market', 'Needs research: Trade · skipped', statusColor: amber, remove: true, accent: amber),
+            qrow('3', BuildingType.defensiveTower, 'Defensive Tower', 'Tile is taken', statusColor: HudStyle.bad, accent: HudStyle.bad, below: row([btn('New tile', h: 44, color: HudStyle.gold), btn('Pick for me', h: 44)])),
+            info(Icons.schedule_rounded, 'Money short: the architect waits here. No research or no tile: the next job goes first.', color: amber),
+          ])
+        ]);
+    await scene('a9-architect-dies', g: ghosts([for (final w in walls.skip(3)) (BuildingType.wall, w), (BuildingType.defensiveTower, tow), (BuildingType.sawmill, saw)]), state: one, (_) => [
+          for (final w in walls.skip(3)) badge(pr, w, '1', color: HudStyle.bad),
+          badge(pr, tow, '2', color: HudStyle.bad),
+          badge(pr, saw, '3', color: HudStyle.bad),
+          toast('Architect 1 was killed. 3 jobs are left without a builder.', warn: true),
+          sheet(title: 'Orphaned queue', icon: Icons.warning_amber_rounded, sub: 'Nothing is lost until you say so', children: [
+            qrow('1', BuildingType.wall, 'Walls · 3 left', 'no builder', statusColor: HudStyle.bad, accent: HudStyle.bad),
+            qrow('2', BuildingType.defensiveTower, 'Defensive Tower', 'no builder', statusColor: HudStyle.bad, accent: HudStyle.bad),
+            qrow('3', BuildingType.sawmill, 'Sawmill', 'no builder', statusColor: HudStyle.bad, accent: HudStyle.bad),
+            btn('Give to Architect 2 (1 job ahead)', primary: true),
+            gap(),
+            row([btn('Move to city plan'), btn('Discard', color: HudStyle.bad)], flex: [6, 4]),
+          ])
+        ]);
+    await scene('a10-two-architects', g: [...all, ...ghosts([(BuildingType.defensiveTower, tow2)])], (_) => [
+          ...numbers,
+          badge(pr, tow2, '1', color: queueColors[1]),
+          badge(pr, a1, 'A1', lift: 18),
+          badge(pr, a2, 'A2', color: queueColors[1], lift: 18),
+          sheet(title: 'Build queue', sub: 'One queue per architect', children: [
+            row([chip('Architect 1 · 4', sel: true, h: 44), chip('Architect 2 · 1', h: 44, color: queueColors[1])]),
+            gap(),
+            qrow('1', BuildingType.library, 'Library', 'on the way', statusColor: HudStyle.good, handle: true),
+            qrow('2', BuildingType.wall, 'Walls ×6', 'queued', handle: true, below: btn('Share walls with Architect 2', h: 40, icon: Icons.call_split, fs: 13)),
+            qrow('3', BuildingType.defensiveTower, 'Defensive Tower', 'queued', handle: true),
+            info(Icons.info_outline, 'City plan: Riverford has 2 more jobs. Architects without a queue take them.'),
+          ])
+        ]);
+
+    // ───────────────────────── FLOW B: blueprint mode (map first) ─────────────
+    Widget bTop(String sub) => Positioned(
+        left: 8,
+        right: 8,
+        top: 62,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+          decoration: HudStyle.box(color: const Color(0xFC14263C)),
+          child: Row(children: [
+            const Icon(Icons.edit_location_alt_outlined, color: HudStyle.gold),
+            gap(),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Blueprint · Architect 1', style: txt(15.5, w: FontWeight.w800)), Text(sub, style: txt(12, color: HudStyle.muted))])),
+            SizedBox(width: 84, child: btn('Done', primary: true, h: 44)),
+          ]),
+        ));
+    Widget brush(int sel) => SizedBox(
+        height: 62,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          for (final (i, t, l) in [(0, BuildingType.wall, 'Walls'), (1, BuildingType.library, 'Library'), (2, BuildingType.defensiveTower, 'Tower'), (3, BuildingType.sawmill, 'Sawmill'), (4, BuildingType.market, '🔒 Market'), (5, BuildingType.housing, 'Housing')])
+            Container(
+              width: 62,
+              margin: const EdgeInsets.only(right: 6),
+              decoration: BoxDecoration(color: i == sel ? const Color(0xFF3A2F17) : const Color(0xFF1E2836), borderRadius: BorderRadius.circular(12), border: Border.all(color: i == sel ? HudStyle.gold : const Color(0x24FFFFFF), width: i == sel ? 2 : 1)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [ModelIcon.building(t, size: 34), Text(l, style: txt(10.5, w: FontWeight.w600))]),
+            )
+        ]));
+    Widget step(int n, BuildingType t, {String? count, Color color = HudStyle.gold, bool sel = false, IconData? mark}) => Container(
+          width: 56,
+          height: 56,
+          margin: const EdgeInsets.only(right: 6),
+          decoration: BoxDecoration(color: sel ? const Color(0xFF3A2F17) : cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel ? HudStyle.gold : color.withValues(alpha: .6), width: sel ? 2 : 1.3)),
+          child: Stack(children: [
+            Center(child: ModelIcon.building(t, size: 34)),
+            Positioned(left: 4, top: 2, child: Text('$n', style: txt(12, w: FontWeight.w800, color: color))),
+            if (count != null) Positioned(right: 4, bottom: 2, child: Text(count, style: txt(11.5, w: FontWeight.w800))),
+            if (mark != null) Positioned(right: 3, top: 3, child: Icon(mark, size: 15, color: color)),
+          ]),
+        );
+    Widget strip(List<Widget> steps) => SizedBox(height: 56, child: ListView(scrollDirection: Axis.horizontal, children: steps));
+    Widget dock(List<Widget> children) => Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 14),
+          decoration: const BoxDecoration(color: Color(0xFC131A24), border: Border(top: BorderSide(color: HudStyle.rim))),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ));
+    Widget sum(String left, Map<ResourceType, int> m, {Set<ResourceType> short = const {}}) =>
+        Row(children: [Text(left, style: txt(13, w: FontWeight.w700)), const Spacer(), cost(m, short: short)]);
+    Widget empty() => Container(height: 56, alignment: Alignment.center, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x33FFFFFF))), child: Text('Your build order appears here', style: txt(12.5, color: HudStyle.muted)));
+
+    await scene('b1-entry', (_) => panelRow([btn('Send to…', icon: Icons.flag_rounded), btn('Draw blueprint', icon: Icons.edit_location_alt_outlined, primary: true)]), select: u1.id);
+    await scene('b2-mode', (_) => [bTop('Pick a brush, then tap the map'), dock([empty(), gap(), brush(-1)])]);
+    await scene('b3-stamp', g: ghosts([(BuildingType.library, lib)]), (_) => [
+          tiles(pr, [p(3, 9), p(3, 12), p(3, 13), p(4, 12), p(5, 11)], HudStyle.good, fill: .18),
+          badge(pr, lib, '1'),
+          bTop('Library · tap a green tile'),
+          dock([strip([step(1, BuildingType.library, sel: true)]), gap(), sum('1 job · 1 round', costLib), gap(), brush(1)]),
+        ]);
+    await scene('b4-walls', g: ghosts([(BuildingType.library, lib), for (final w in walls.take(3)) (BuildingType.wall, w)]), (_) => [
+          badge(pr, lib, '1'),
+          for (final w in walls.take(3)) badge(pr, w, '2'),
+          finger(pr, [walls[0], walls[1], walls[2]]),
+          bTop('Walls · draw along the tiles'),
+          dock([
+            strip([step(1, BuildingType.library), step(2, BuildingType.wall, count: '×3', sel: true)]),
+            gap(),
+            sum('2 jobs · 3 rounds', {ResourceType.wood: 130, ResourceType.stone: 200, ResourceType.iron: 20}),
+            gap(),
+            row([chip('Draw', sel: true, icon: Icons.timeline, h: 44), chip('Tap', icon: Icons.touch_app, h: 44), chip('Ring', icon: Icons.fort, h: 44), chip('Gate', icon: Icons.door_front_door_outlined, h: 44)]),
+            gap(),
+            brush(0),
+          ]),
+        ]);
+    await scene('b5-edit', g: all, (_) => [
+          ...numbers,
+          tiles(pr, [tow], HudStyle.gold, fill: .35),
+          bTop('Hold a step and drag to reorder'),
+          Positioned(left: (pr.at(tow).dx - 100).clamp(8.0, 180.0), top: pr.at(tow).dy + 20, child: Container(padding: const EdgeInsets.all(6), decoration: HudStyle.box(color: HudStyle.panelSolid), child: Row(children: [for (final (i, l) in [(Icons.arrow_back, 'Earlier'), (Icons.open_with, 'Move'), (Icons.delete_outline, 'Remove')]) SizedBox(width: 62, height: 46, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(i, size: 19, color: HudStyle.text), Text(l, style: txt(11))]))]))),
+          dock([
+            strip([step(1, BuildingType.library), step(2, BuildingType.wall, count: '×6'), step(3, BuildingType.defensiveTower, sel: true), step(4, BuildingType.sawmill)]),
+            gap(),
+            sum('4 jobs · 6 rounds · all paid', total),
+            gap(),
+            brush(-1),
+          ]),
+        ]);
+    await scene('b6-running', g: all, select: u1.id, (_) => [
+          ...numbers,
+          ...panelRow([btn('Send to…', icon: Icons.flag_rounded), btn('Edit blueprint', icon: Icons.edit_location_alt_outlined, primary: true)],
+              card: box([
+                strip([step(1, BuildingType.library, color: HudStyle.good, mark: Icons.check), step(2, BuildingType.wall, count: '3/6', sel: true), step(3, BuildingType.defensiveTower), step(4, BuildingType.sawmill)]),
+                gap(),
+                progress(.38),
+                gap(6),
+                Text('Building walls · done in ~4 rounds', style: txt(12.5, color: HudStyle.muted)),
+                gap(),
+                row([btn('Pause', icon: Icons.pause, h: 44), btn('Skip', icon: Icons.skip_next, h: 44), btn('Clear', icon: Icons.close, h: 44)]),
+              ])),
+        ]);
+    await scene('b7-waiting', g: all, state: low, (_) => [
+          ...numbers,
+          tiles(pr, [tow], HudStyle.bad, fill: .4),
+          bTop('2 steps need you'),
+          dock([
+            strip([step(1, BuildingType.wall, count: '3/6', color: amber, mark: Icons.schedule, sel: true), step(2, BuildingType.market, color: amber, mark: Icons.lock), step(3, BuildingType.defensiveTower, color: HudStyle.bad, mark: Icons.block), step(4, BuildingType.sawmill)]),
+            gap(),
+            box([
+              info(Icons.schedule_rounded, 'Walls: 10 stone short. Waiting here.', color: amber),
+              gap(4),
+              info(Icons.lock_outline, 'Market: needs Trade. Skipped until then.', color: amber),
+              gap(4),
+              info(Icons.block, 'Tower: its tile is taken.', color: HudStyle.bad),
+            ]),
+            gap(),
+            row([btn('Move the tower', primary: true), btn('Pick a tile for me')]),
+          ]),
+        ]);
+    await scene('b8-architect-dies', g: ghosts([for (final w in walls.skip(3)) (BuildingType.wall, w), (BuildingType.defensiveTower, tow), (BuildingType.sawmill, saw)]), state: one, (_) => [
+          tiles(pr, [...walls.skip(3), tow, saw], const Color(0xFFB8BFC9), fill: .25, dashed: true),
+          badge(pr, a2, 'A2', color: queueColors[1], lift: 18),
+          toast('Architect 1 was killed. The blueprint stays on the map, grey.', warn: true, top: 70),
+          sheet(title: 'Blueprint without builder', icon: Icons.warning_amber_rounded, sub: 'Tap any grey tile to get back here', bottom: 80, children: [
+            strip([step(1, BuildingType.wall, count: '×3', color: HudStyle.muted), step(2, BuildingType.defensiveTower, color: HudStyle.muted), step(3, BuildingType.sawmill, color: HudStyle.muted)]),
+            gap(),
+            btn('Hand over to Architect 2', primary: true),
+            gap(),
+            row([btn('Train a new one · keep'), btn('Erase', color: HudStyle.bad)], flex: [7, 3]),
+          ])
+        ]);
+    await scene('b9-two-architects', g: [...all, ...ghosts([(BuildingType.defensiveTower, tow2)])], (_) => [
+          ...numbers,
+          badge(pr, tow2, '1', color: queueColors[1]),
+          badge(pr, a1, 'A1', lift: 18),
+          badge(pr, a2, 'A2', color: queueColors[1], lift: 18),
+          tiles(pr, [p(3, 12), p(5, 11)], const Color(0xFFB8BFC9), fill: .2, dashed: true),
+          bTop('Dashed: city plan (automatic)'),
+          dock([
+            row([chip('Architect 1 · 4', sel: true, h: 44), chip('Architect 2 · 1', h: 44, color: queueColors[1]), chip('City · 2', h: 44)]),
+            gap(),
+            strip([step(1, BuildingType.library), step(2, BuildingType.wall, count: '×6', sel: true), step(3, BuildingType.defensiveTower), step(4, BuildingType.sawmill)]),
+            gap(),
+            row([btn('Give to Architect 2', icon: Icons.swap_horiz, h: 44), btn('Split walls', icon: Icons.call_split, h: 44)]),
+            gap(),
+            brush(-1),
+          ]),
+        ]);
+
+    // ───────────────────────── FLOW C: one plan, named builders ─────────────
+    Widget who(String l, {Color color = HudStyle.gold}) => Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: ShapeDecoration(color: const Color(0x14FFFFFF), shape: StadiumBorder(side: BorderSide(color: color.withValues(alpha: .7)))),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.person, size: 15, color: color), gap(4), Text(l, style: txt(12.5, w: FontWeight.w700)), const Icon(Icons.arrow_drop_down, size: 18, color: HudStyle.muted)]));
+    Widget tabs(int sel) => row([chip('Architect 1', sel: sel == 0, h: 44), chip('Anyone', sel: sel == 1, h: 44), chip('All', sel: sel == 2, h: 44)]);
+    Widget line(String n, BuildingType t, String title, String status, {Color color = HudStyle.muted, String builder = 'Architect 1', Color bc = HudStyle.gold, Widget? costs, Widget? extra, bool actions = true}) => Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+          decoration: BoxDecoration(color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(12), border: Border(left: BorderSide(color: color == HudStyle.muted ? bc : color, width: 3))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [ModelIcon.building(t, size: 30), gap(), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('$n  $title', style: txt(14.5, w: FontWeight.w700)), Text(status, style: txt(12, color: color))])), if (costs != null) costs]),
+            if (actions) ...[
+              gap(6),
+              Row(children: [who(builder, color: bc), const Spacer(), for (final i in [Icons.arrow_upward, Icons.arrow_downward, Icons.place_outlined, Icons.delete_outline]) SizedBox(width: 44, height: 44, child: Icon(i, size: 20, color: HudStyle.text))]),
+            ],
+            if (extra != null) ...[gap(6), extra],
+          ]),
+        );
+
+    await scene('c1-entry', (_) => panelRow([btn('Send to…', icon: Icons.flag_rounded), btn('Plan work', icon: Icons.architecture, primary: true)]), select: u1.id);
+    await scene('c2-plan-empty', (_) => [
+          window(title: 'Build plan', children: [
+            tabs(0),
+            gap(10),
+            box([Text('No jobs reserved for Architect 1.', style: txt(14, w: FontWeight.w700)), gap(4), Text('This architect still helps with "Anyone" jobs. Jobs added here are reserved and come first.', style: txt(12.5, color: HudStyle.muted, h: 1.35))]),
+            gap(12),
+            Text('Anyone · Riverford', style: txt(14, color: HudStyle.gold, w: FontWeight.w800)),
+            gap(),
+            line('1', BuildingType.defensiveTower, 'Defensive Tower', 'Queued · auto spot', builder: 'Anyone', actions: false),
+            line('2', BuildingType.library, 'Library', 'Queued · auto spot', builder: 'Anyone', actions: false),
+          ], footer: [btn('+ Add job for Architect 1', primary: true)])
+        ]);
+    Widget cat(BuildingType? t, String name, Widget costs, {String? note, Color noteColor = amber, bool off = false}) => Opacity(
+        opacity: off ? .55 : 1,
+        child: Container(
+          height: 54,
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [t == null ? const Icon(Icons.fort, color: HudStyle.gold, size: 30) : ModelIcon.building(t, size: 34), gap(10), Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: txt(14, w: FontWeight.w700)), if (note != null) Text(note, style: txt(11.5, color: noteColor))])), costs, const Icon(Icons.chevron_right, color: HudStyle.muted)]),
+        ));
+    await scene('c3-add', (_) => [
+          window(title: 'Add for Architect 1', children: [
+            cat(BuildingType.wall, 'Walls…', Text('ring · line · tiles', style: txt(12, color: HudStyle.muted))),
+            cat(BuildingType.defensiveTower, 'Defensive Tower', cost(costTow)),
+            cat(BuildingType.library, 'Library', cost(costLib)),
+            cat(BuildingType.sawmill, 'Sawmill', cost(costSaw)),
+            cat(BuildingType.market, 'Market', cost(costMkt), note: 'Needs research: Trade'),
+            cat(BuildingType.university, 'University', cost(const {ResourceType.wood: 120, ResourceType.stone: 100, ResourceType.iron: 60}), note: 'No free spot yet'),
+            cat(BuildingType.barracks, 'Barracks', const SizedBox(), note: 'Only a Commander builds it', noteColor: HudStyle.bad, off: true),
+          ])
+        ]);
+    await scene('c4-place', g: ghosts([(BuildingType.library, lib)]), (_) => [
+          tiles(pr, [p(3, 9), p(3, 12), p(3, 13), p(4, 12), p(5, 11)], HudStyle.good, fill: .18),
+          badge(pr, lib, '1'),
+          toast('Tap a green tile for the Library.', top: 112),
+          sheet(title: 'Library for Architect 1', icon: Icons.place_outlined, sub: 'Tile (4, 11)', children: [
+            box([row([cost(costLib), Text('1 round', textAlign: TextAlign.right, style: txt(12.5, color: HudStyle.muted))])]),
+            gap(10),
+            row([btn('Pick for me'), btn('Add to plan', primary: true)]),
+          ])
+        ]);
+    await scene('c5-walls', g: ghosts([(BuildingType.library, lib), for (final w in walls) (BuildingType.wall, w)]), (_) => [
+          badge(pr, lib, '1'),
+          for (var i = 0; i < walls.length; i++) badge(pr, walls[i], '2.${i + 1}', color: const Color(0xFFE6EEFA)),
+          sheet(title: 'Plan walls', icon: Icons.fort, sub: 'Becomes one line of the plan', children: [
+            row([chip('Tap tiles', icon: Icons.touch_app, h: 44), chip('Around city', icon: Icons.fort, sel: true, h: 44), chip('Draw a line', icon: Icons.timeline, h: 44)]),
+            gap(),
+            box([Row(children: [Text('6 walls', style: txt(15, w: FontWeight.w700)), const Spacer(), cost(costWalls)])]),
+            gap(),
+            Text('BUILDER', style: txt(11, w: FontWeight.w700, color: HudStyle.gold)),
+            gap(6),
+            row([chip('Architect 1', sel: true, h: 44), chip('Both', h: 44), chip('Anyone', h: 44)]),
+            gap(10),
+            row([btn('Cancel'), btn('Add to plan · 6 walls', primary: true)], flex: [3, 7]),
+          ])
+        ]);
+    await scene('c6-plan', g: all, (_) => [
+          window(title: 'Build plan', children: [
+            tabs(0),
+            gap(8),
+            box([Row(children: [Text('4 jobs · ~6 rounds', style: txt(13, w: FontWeight.w700)), const Spacer(), cost(total)]), gap(2), info(Icons.check_circle_outline, 'Your store pays all of it now.', color: HudStyle.good)]),
+            gap(8),
+            line('1', BuildingType.library, 'Library', 'On the way · (4, 11)', color: HudStyle.good, costs: cost(costLib, fs: 11, icon: 11)),
+            line('2', BuildingType.wall, 'Walls · ring ×6', 'Queued', costs: cost(costWalls, fs: 11, icon: 11)),
+            line('3', BuildingType.defensiveTower, 'Defensive Tower', 'Queued · (1, 8)', costs: cost(costTow, fs: 11, icon: 11)),
+            line('4', BuildingType.sawmill, 'Sawmill', 'Queued · (3, 13)', costs: cost(costSaw, fs: 11, icon: 11)),
+          ], footer: [btn('+ Add job for Architect 1', primary: true)])
+        ]);
+    await scene('c7-running', g: all, select: u1.id, (_) => [
+          ...numbers,
+          ...panelRow([btn('Send to…', icon: Icons.flag_rounded), btn('Plan work', icon: Icons.architecture, primary: true)],
+              card: box([
+                Text('NEXT JOBS (FROM THE BUILD PLAN)', style: txt(11, w: FontWeight.w700, color: HudStyle.gold)),
+                gap(6),
+                qrow('1', BuildingType.wall, 'Walls 3 of 6', 'building now', statusColor: HudStyle.good, lit: true),
+                Text('Then: Defensive Tower, Sawmill', style: txt(12.5, color: HudStyle.muted)),
+                gap(),
+                row([btn('Pause', icon: Icons.pause, h: 44), btn('Open plan', icon: Icons.open_in_full, h: 44)]),
+              ])),
+        ]);
+    await scene('c8-waiting', g: all, state: low, (_) => [
+          window(title: 'Build plan', children: [
+            tabs(0),
+            gap(8),
+            line('1', BuildingType.wall, 'Walls 3 of 6', 'Waiting for resources: 10 stone', color: amber, actions: false, costs: cost(costWall, short: {ResourceType.stone})),
+            line('2', BuildingType.market, 'Market', 'Needs research: Trade · skipped', color: amber),
+            line('3', BuildingType.defensiveTower, 'Defensive Tower', 'Blocked: the tile is taken', color: HudStyle.bad, extra: row([btn('New tile', h: 44), btn('Pick for me', h: 44)])),
+            line('4', BuildingType.sawmill, 'Sawmill', 'Queued'),
+          ], footer: [btn('+ Add job for Architect 1', primary: true)])
+        ]);
+    await scene('c9-architect-dies', g: ghosts([for (final w in walls.skip(3)) (BuildingType.wall, w), (BuildingType.defensiveTower, tow), (BuildingType.sawmill, saw)]), state: one, (_) => [
+          toast('Architect 1 was killed. Its 3 jobs are now for anyone.', warn: true, top: 14),
+          window(title: 'Build plan', top: 90, children: [
+            row([chip('Anyone · 3', sel: true, h: 44), chip('Architect 2 · 1', h: 44), chip('All · 4', h: 44)]),
+            gap(8),
+            line('1', BuildingType.wall, 'Walls · 3 left', 'Architect 2 takes it after its job', builder: 'Anyone', bc: HudStyle.muted),
+            line('2', BuildingType.defensiveTower, 'Defensive Tower', 'Queued', builder: 'Anyone', bc: HudStyle.muted),
+            line('3', BuildingType.sawmill, 'Sawmill', 'Queued', builder: 'Anyone', bc: HudStyle.muted),
+          ], footer: [row([btn('Keep'), btn('Remove these 3', color: HudStyle.bad)])])
+        ]);
+    await scene('c10-two-architects', g: [...all, ...ghosts([(BuildingType.defensiveTower, tow2)])], (_) => [
+          window(title: 'Build plan', children: [
+            tabs(2),
+            gap(8),
+            box([Row(children: [Text('5 jobs · 2 architects', style: txt(13, w: FontWeight.w700)), const Spacer(), cost(const {ResourceType.wood: 300, ResourceType.stone: 470, ResourceType.iron: 60})])]),
+            gap(8),
+            line('1', BuildingType.library, 'Library', 'On the way', color: HudStyle.good),
+            line('1', BuildingType.defensiveTower, 'Defensive Tower', 'Building now', color: HudStyle.good, builder: 'Architect 2', bc: queueColors[1]),
+            line('2', BuildingType.wall, 'Walls · ring ×6', 'Queued', extra: btn('Split between both architects', h: 40, icon: Icons.call_split, fs: 13)),
+            line('·', BuildingType.sawmill, 'Sawmill', 'Queued · first free architect', builder: 'Anyone', bc: HudStyle.muted),
+          ], footer: [btn('+ Add job', primary: true)])
+        ]);
+    debugDefaultTargetPlatformOverride = null;
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}
