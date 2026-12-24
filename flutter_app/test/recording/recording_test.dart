@@ -20,7 +20,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     SaveGameService.exploredToSave = null;
     SaveGameService.pendingExplored = null;
-    RecordingSave.textToSave = () => RecordingSession.text;
+    RecordingSave.textToSave = () => RecordingSession.chunks;
     RecordingSave.pending = null;
     RecordingSession.closed = [];
     RecordingSession.current?.stop();
@@ -74,6 +74,52 @@ void main() {
     });
   });
 
+  group('packing finished rounds', () {
+    late int packFrom;
+    setUp(() {
+      packFrom = RecordingSession.packFrom;
+      RecordingSession.packFrom = 1;
+    });
+    tearDown(() => RecordingSession.packFrom = packFrom);
+
+    test('the text, the counters and the stored string are those of the unpacked recording', () async {
+      RecordingSession.start(game, previous: ['{"e":"start","note":"Straße 城市"}\n{"e":"cmd","t":1}\n']);
+      final earlier = RecordingSession.text;
+      final written = <String>[];
+      void record(int round) {
+        final line = '{"e":"round","t":$round,"name":"Zürich"}';
+        written.add(line);
+        RecordingSession.current!.lines.add(line);
+      }
+
+      record(1);
+      record(2);
+      await RecordingSession.pack();
+      record(3);
+      final packing = RecordingSession.pack();
+      record(4); // while the packing runs
+      await packing;
+      record(5);
+      final expected = '$earlier${written.join('\n')}\n';
+      expect(RecordingSession.current!.lines, hasLength(3), reason: 'the start and the lines since the last packing');
+      expect(RecordingSession.chunks.whereType<String>(), hasLength(2), reason: 'the rest is held packed');
+      expect(RecordingSession.text, expected);
+      expect(RecordingSession.length, expected.length);
+      expect(RecordingSession.entries, 1 + written.length);
+      expect(await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks), RecordingCodec.encode(expected));
+    });
+
+    test('a saved game gets the whole packed recording', () async {
+      RecordingSession.start(game);
+      RecordingSession.current!.lines.add('{"e":"cmd","t":1}');
+      await RecordingSession.pack();
+      final text = RecordingSession.text;
+      expect(await SaveGameService.saveGame(game, name: 'packed'), isTrue);
+      final key = (await saves()).single['key'] as String;
+      expect((await SharedPreferences.getInstance()).getString(RecordingSave.keyFor(key)), RecordingCodec.encode(text));
+    });
+  });
+
   group('saving with the game', () {
     test('the recording is saved with the game and comes back when it is loaded', () async {
       RecordingSession.start(game);
@@ -120,7 +166,7 @@ void main() {
     test('a long recording is kept whole, however large', () async {
       final random = Random(7); // random text does not pack: a recording that stays large
       final big = '{"e":"start"}\n${String.fromCharCodes(List.generate(3500000, (_) => 33 + random.nextInt(90)))}\n';
-      RecordingSave.textToSave = () => big;
+      RecordingSave.textToSave = () => [big];
       expect(await SaveGameService.saveGame(game, name: 'big'), isTrue);
       expect(SaveGameService.lastProblem, isNull);
       final key = (await saves()).single['key'] as String;
