@@ -177,8 +177,8 @@ All numbers are proposals.
 | 200 | 1,010 % | 5 % |
 
 The price is never more than 10 % of the limit, so a full store can always pay it and nothing is out of reach for good.
-The room a player gains grows only with the square root of what is spent, so the brake gets stronger the longer a game
-lasts. City upgrades, which grow exponentially, stay possible: they only ask for many warehouse levels first.
+The room a player gains grows only with the square root of what is spent, so so on paper the brake gets stronger the longer a game
+lasts (up to round 500 the measurement does not show this, 21.3). City upgrades, which grow exponentially, stay possible: they only ask for many warehouse levels first.
 
 ### 6.4 User interface and interaction
 
@@ -253,20 +253,20 @@ There are no UI mockups yet.
 | D-01 | 2026-12-24 | Stores get a limit that warehouses raise. | owner's idea: solves endless resources and gives the warehouse a purpose | Proposed |
 | D-02 | 2026-12-24 | Warehouses have a switch in the auto-upgrade menu. | owner: important for warehouses | Decided |
 | D-03 | 2026-12-24 | Warehouses have levels; a price is a share of what a level adds. | price grows with the era by itself | Proposed |
-| D-04 | 2026-12-24 | At most 3 warehouses, level 5. | measured: without a maximum the limit does not limit | Superseded by D-09 |
+| D-04 | 2026-12-24 | At most 3 warehouses, level 5. | measured: compared era by era, stores without a maximum were not smaller than without a limit | Superseded by D-09 |
 | D-05 | 2026-12-24 | Income above the limit is lost; stock stays. | nothing is taken away | Proposed |
 | D-06 | 2026-12-24 | The limit follows the highest era reached. | a lost library would otherwise cut the stores | Proposed |
 | D-07 | 2026-12-24 | Only the three highest warehouses count. | measured: conquest gave up to 8 warehouses and 40 levels | Superseded by D-09 |
 | D-08 | 2026-12-24 | Steps of 6.3 (the tighter of the two measured sets). | smaller stores, not slower than the wider set in this sample | Proposed |
 | D-09 | 2026-12-24 | No maximum number of warehouses; the limit only slows. | owner: the free game must be able to go on for ever | Decided |
-| D-10 | 2026-12-24 | The price rises with every level owned (factor 0.5 per level); replaces the price of D-03. | with a flat price late stores are as large as today (21.2) | Proposed |
+| D-10 | 2026-12-24 | The price rises with every level owned (factor 0.5 per level); replaces the price of D-03. | brakes harder than a flat price around round 300 and holds back the largest realms (21.3) | Proposed |
 
 ## 10. Alternatives considered
 
 | ID | Alternative | Why it was considered | Why it was not chosen |
 |---|---|---|---|
 | A-01 | Warehouse halves the loot when its city falls, no limit | small change, fits "Stores goods" | does not solve endless stores; can be added later |
-| A-02 | Any number of warehouses, level 10 (the first draft) | simple | measured: with a flat price players simply keep building, late stores stay as large as without a limit; a rising price instead (D-10) |
+| A-02 | Any number of warehouses, level 10 (the first draft) | simple | measured: with a flat price players keep building (up to 408 levels); a rising price instead (D-10) |
 | A-03 | A flat limit per warehouse, the same in every era | simple | costs span 90 to 1,785,000; either useless early or blocking late |
 | A-04 | Destroy what is above the limit | hard limit | takes away what the player has; breaks old saves |
 | A-05 | At most 3 warehouses of level 5 | holds stores down hardest and costs the fewest rounds (21.2) | the free game must be able to go on for ever (D-09); it also ended city growth |
@@ -468,7 +468,9 @@ Run on 2026-12-24, 16 games per variant. "tight" is the set of steps proposed in
 What follows from it:
 
 - Today hoarding is real: the median largest store in era VI is 15.7 million, nine times the dearest technology.
-- Any number of warehouses at a flat price does not limit the late game. Three of level 5 do: the medians sit at the limit.
+- Any number of warehouses at a flat price holds stores down far less than three of level 5, where the medians sit at
+  the limit. Compared era by era it even looks like no limit at all, because these games last longer; compared at the same
+  round it does brake (21.3).
 - The limit is reached most of the time, so much income is simply lost. It bounds the stores; it does not make
   resources scarce.
 - Players advance a little later (7 to 18 rounds up to era V), yet more of them reach era VI, because games last about
@@ -498,9 +500,14 @@ Run on 2026-12-24 on the same maps, 16 games per variant; raw lines in `analysis
 | games decided before round 500 (of 16) | 16 | 11 | 14 | 13 |
 | median last round | 214 | 412 | 444 | 436 |
 
-- The brake works most in the first 300 rounds: a sixth to a third of today's stores. Later income has grown so much that
-  stores reach about half of today's; a stronger brake is Q-08.
-- Factor 0.5 gives stores like 0.25 with fewer levels, so it is proposed.
+- Up to round 300 the stores are a sixth to a third of today's. Later income has grown so much that the brake weakens;
+  a stronger one is Q-08.
+- Much of this comes from the limit itself, the flat price (**open**) brakes too. The rising price is clearly better only
+  around round 300 (about half of open), equal at round 200, and mixed at round 400.
+- Era by era there is no gain in the last era: median largest store in era VI 18 to 23 million, without a limit 15.7
+  million. Players there have had longer to fill their stores.
+- Factors 0.25 and 0.5 give stores alike. With 0.5 the largest realm stops at 201 levels instead of 350 and era VI comes
+  sooner, so it is proposed.
 - The computer players lose more rounds than with a maximum of three. The likely reason, not checked: the prototype
   raises a warehouse whenever a store is nearly full, needed or not.
 - Rounds 400 and up rest on few games without a limit, which mostly end earlier.
