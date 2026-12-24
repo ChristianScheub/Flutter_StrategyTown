@@ -1,0 +1,54 @@
+diff --git a/flutter_app/lib/screens/game_screen.dart b/flutter_app/lib/screens/game_screen.dart
+index e4596d8..325aced 100644
+--- a/flutter_app/lib/screens/game_screen.dart
++++ b/flutter_app/lib/screens/game_screen.dart
+@@ -1,5 +1,6 @@
+ import 'dart:async';
+ import 'package:game_scenarios/game_scenarios.dart';
++import '../ui3d/rally_mock.dart';
+ import '../l10n/app_texts.dart';
+ import '../services/settings_service.dart';
+ import '../ui3d/hud/mission_panel.dart';
+@@ -1213,7 +1214,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
+             gameState: gameState,
+             bare: _ending,
+             selection: selection,
+-            map: _mapWhileRounds(gameState, selection),
++            map: Stack(children: [_mapWhileRounds(gameState, selection), Positioned.fill(child: IgnorePointer(child: ValueListenableBuilder<Widget?>(valueListenable: mockMapLayer, builder: (_, w, __) => w ?? const SizedBox.shrink())))]),
+             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
+             modeChip: const ModeChip(),
+             showCombatOdds: troop == null,
+diff --git a/flutter_app/lib/ui3d/hud/action_panel_3d.dart b/flutter_app/lib/ui3d/hud/action_panel_3d.dart
+index 201be92..f23c0aa 100644
+--- a/flutter_app/lib/ui3d/hud/action_panel_3d.dart
++++ b/flutter_app/lib/ui3d/hud/action_panel_3d.dart
+@@ -22,6 +22,7 @@ import 'spy_action.dart';
+ import 'foreign_card_3d.dart';
+ import 'building_fall.dart';
+ import 'hud_style.dart';
++import '../rally_mock.dart';
+ import 'rank_widgets.dart';
+ import '../theme/ui3d_theme.dart';
+ import 'model_icon.dart';
+@@ -831,6 +832,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
+             const SizedBox(height: 6),
+             widget.extra!,
+           ],
++          if (building != null && mockPanelBlock != null)
++            if (mockPanelBlock!(context, building) case final w?) ...[const SizedBox(height: 8), w],
+           if (actions.isNotEmpty || (unit != null && widget.extra != null))
+             Center(
+               child: InkWell(
+diff --git a/flutter_app/lib/ui3d/rally_mock.dart b/flutter_app/lib/ui3d/rally_mock.dart
+new file mode 100644
+index 0000000..cd3583d
+--- /dev/null
++++ b/flutter_app/lib/ui3d/rally_mock.dart
+@@ -0,0 +1,7 @@
++// MOCK ONLY (design of the rally point): never part of the app.
++// ignore: deprecated_member_use
++import 'package:flutter/material.dart';
++import 'package:game_core/game_core.dart';
++
++final mockMapLayer = ValueNotifier<Widget?>(null);
++Widget? Function(BuildContext context, Building building)? mockPanelBlock;
