@@ -40,7 +40,12 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
     final d = ui.draft;
     final total = BlueprintRules.totalCost(state, me, steps);
     if (ui.slim) return _slimBar(context, unit, steps);
-    if (MediaQuery.sizeOf(context).height < 500) return _sideways(context, unit, steps);
+    final screen = MediaQuery.sizeOf(context);
+    // A window both narrow and low (split screen) has no width for the sideways row: a small phone's layout.
+    if (d != null && ui.selectedStep == null && ui.pickedCityJob == null && screen.height < 500 && screen.width < 500) {
+      return _smallRow(context, unit, d);
+    }
+    if (screen.height < 500) return _sideways(context, unit, steps);
     // A small phone while a row is drawn: no title, so that the hint is whole and the map keeps its room.
     if (d != null &&
         ui.selectedStep == null &&
@@ -627,7 +632,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
           ),
         ]),
         Flexible(
-          child: SingleChildScrollView(
+          child: ScrollHint(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 IconButton(
