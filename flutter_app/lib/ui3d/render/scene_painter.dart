@@ -20,6 +20,7 @@ import '../../widgets/founding_view.dart';
 import 'city_zones.dart';
 import 'claim_preview.dart';
 import 'land_signs.dart';
+import 'live_layer.dart';
 import 'status_look.dart';
 import 'territory_view.dart';
 import 'defense_view.dart';
@@ -236,7 +237,13 @@ class ScenePainter extends CustomPainter {
   /// from one view of the land to the next. Null: nothing is kept that way.
   final Object? terrain;
 
+  /// Which layer of the map this paints (see [ScenePass]), and what the two painters of a split map share.
+  final ScenePass pass;
+  final SceneSplit? split;
+
   ScenePainter({
+    this.pass = ScenePass.all,
+    this.split,
     this.concealed = const {},
     this.terrain,
     required this.camera,
@@ -256,9 +263,80 @@ class ScenePainter extends CustomPainter {
     this.ghost,
     this.wallPlan,
     Listenable? repaint,
-  }) : super(
-            repaint: Listenable.merge(
-                [clock, plannedGhosts, ?repaint, ?ghost, ?wallPlan]));
+  })  : _repaint = repaint,
+        super(repaint: pass == ScenePass.still ? null : _changes(clock, repaint, ghost, wallPlan));
+
+  final Listenable? _repaint;
+
+  static Listenable _changes(AmbientClock clock, Listenable? repaint, Listenable? ghost, Listenable? wallPlan) =>
+      Listenable.merge([clock, plannedGhosts, ?repaint, ?ghost, ?wallPlan]);
+
+  /// What the moving layer is painted again for.
+  Listenable get movingChanges => _changes(clock, _repaint, ghost, wallPlan);
+
+  /// This painter for one layer of a split map.
+  ScenePainter layer(ScenePass pass, SceneSplit split) => ScenePainter(
+        pass: pass,
+        split: split,
+        concealed: concealed,
+        terrain: terrain,
+        camera: camera,
+        scene: scene,
+        field: field,
+        overlay: overlay,
+        colors: colors,
+        models: models,
+        eras: eras,
+        clock: clock,
+        devicePixelRatio: devicePixelRatio,
+        water: water,
+        unseen: unseen,
+        onError: onError,
+        motion: motion,
+        motionTime: motionTime,
+        ghost: ghost,
+        wallPlan: wallPlan,
+        repaint: _repaint,
+      );
+
+  bool get _drawsStill => pass != ScenePass.moving;
+  bool get _drawsMoving => pass != ScenePass.still;
+
+  /// The ground under the marks that pulse and the water that glitters: what stands there belongs to the moving layer.
+  Iterable<Rect> _movingGround() sync* {
+    final e = overlay.events;
+    final tiles = <Position>[
+      ...overlay.moves,
+      ...overlay.targets,
+      ?overlay.focusTarget,
+      ?overlay.selectedTile,
+      ...?overlay.zones?.spots,
+      if (e != null) ...[
+        ...e.mud,
+        ...e.seabed,
+        ...e.zone,
+        ...e.flooded,
+        for (final r in e.rings) r.at,
+        ...e.plague,
+        ...e.sick,
+        ...e.aura,
+        ?e.bearer,
+        for (final r in e.ruins) r.at,
+      ],
+    ];
+    for (final p in tiles) {
+      if (camera.tileMayShow(p.x, p.y)) yield markBox(p, field.standHeight(p.x, p.y));
+    }
+    for (final (x, y, _) in water) {
+      yield markBox(Position(x: x, y: y), 0);
+    }
+  }
+
+  Set<SceneObject> _liveObjects() => split!.objects ??= liveObjects(scene,
+      ground: _movingGround(),
+      moves: (o) =>
+          (o.own && (o.unit != null && o.unit!.id == overlay.selectedUnitId || o.building != null && o.building!.id == overlay.selectedBuildingId)) ||
+          models.movesItself(o));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -271,7 +349,8 @@ class ScenePainter extends CustomPainter {
       // drawn as images on whole pixels.
       final tx = size.width / 2 - c.dx * cam.zoom, ty = size.height / 2 - c.dy * cam.zoom;
       models.eras = eras;
-      models.beginFrame(sprites: SpriteGrid(cam.zoom, devicePixelRatio, tx, ty));
+      // (the moving layer does not age the models: those of the still layer are not drawn while its image is kept)
+      models.beginFrame(sprites: SpriteGrid(cam.zoom, devicePixelRatio, tx, ty), ages: _drawsStill);
       canvas.save();
       saved = true;
       canvas.clipRect(Offset.zero & size);
@@ -279,10 +358,13 @@ class ScenePainter extends CustomPainter {
       canvas.scale(cam.zoom);
       canvas.translate(-c.dx, -c.dy);
       final t = clock.seconds;
-      WaterEffects.paint(canvas, water, t);
+      if (_drawsMoving) WaterEffects.paint(canvas, water, t);
       _tileMarks(canvas, t);
-      _route(canvas);
-      if (overlay.exploring.isNotEmpty) _exploring(canvas);
+      if (_drawsMoving) {
+        _route(canvas);
+        if (overlay.exploring.isNotEmpty) _exploring(canvas);
+      }
+      final live = pass == ScenePass.all ? null : _liveObjects();
       final m = motion;
       final now = motionTime?.call() ?? 0;
       final badges = <(SceneObject, bool)>[];
@@ -297,13 +379,14 @@ class ScenePainter extends CustomPainter {
           canvas.scale(grow);
           canvas.translate(-o.ground.dx, -o.ground.dy);
         }
+        final here = live == null || live.contains(placed) == (pass == ScenePass.moving);
         final dim = !o.own && o.kind != SceneKind.mine && (unseen?.call(o.position) ?? false);
         final hidden = o.own && o.kind == SceneKind.unit && concealed.contains(o.id);
-        if (dim || hidden) {
+        if (here && (dim || hidden)) {
           canvas.saveLayer(o.hitBox.inflate(14).translate(0, -o.lift), Paint()..color = const Color(0x8C000000));
         }
-        _object(canvas, o, t, still: identical(o, placed), sprites: grow >= 1);
-        if (dim || hidden) canvas.restore();
+        if (here) _object(canvas, o, t, still: identical(o, placed), sprites: grow >= 1);
+        if (here && (dim || hidden)) canvas.restore();
         if (grow < 1) canvas.restore();
         if (o.kind == SceneKind.unit && o.stackCount > 1 && grow >= 1) badges.add((o, dim));
         if (o.building case final b? when b.level > 1 || b.currentHealth < b.maxHealth) {
@@ -311,6 +394,7 @@ class ScenePainter extends CustomPainter {
           buildingBadges.add(Rect.fromCenter(center: Offset(o.ground.dx, o.hitBox.top + 2), width: 20, height: 11));
         }
       }
+      if (!_drawsMoving) return;
       // The counts above everything, so no model covers them.
       _troopBadges(canvas, badges, buildingBadges);
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
@@ -326,7 +410,11 @@ class ScenePainter extends CustomPainter {
     } finally {
       if (saved) canvas.restore();
       Ui3dProfile.sceneUs += watch.elapsedMicroseconds;
-      Ui3dProfile.scenePaints++;
+      if (_drawsStill) {
+        Ui3dProfile.scenePaints++;
+      } else {
+        Ui3dProfile.movingPaints++;
+      }
     }
   }
 
@@ -674,7 +762,7 @@ class ScenePainter extends CustomPainter {
     return true;
   }
 
-  void _cityZones(Canvas canvas, CityZoneView z, double pulse) {
+  void _cityZones(Canvas canvas, CityZoneView z) {
     final fill = Paint()..style = PaintingStyle.fill;
     final line = Paint()
       ..style = PaintingStyle.stroke
@@ -725,7 +813,15 @@ class ScenePainter extends CustomPainter {
         ..strokeWidth = 3.2;
       canvas.drawPath(rim, line);
     }
-    // Free tiles to build on: a hammer in a ring.
+  }
+
+  /// Free tiles to build on: a hammer in a ring.
+  void _buildSpots(Canvas canvas, CityZoneView z, double pulse) {
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
     for (final p in z.spots) {
       if (!camera.tileMayShow(p.x, p.y)) continue;
       final b = _outline(p, inset: 0.2).getBounds();
@@ -804,18 +900,18 @@ class ScenePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2 / 1.6);
     final territory = overlay.territory;
-    if (territory != null && overlay.territoryFade > 0) {
+    if (_drawsStill && territory != null && overlay.territoryFade > 0) {
       final fade = overlay.territoryFade;
       if (fade < 1) canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, fade));
       _territory(canvas, territory);
       if (fade < 1) canvas.restore();
     }
     final zones = overlay.zones;
-    if (zones != null) _cityZones(canvas, zones, pulse);
+    if (_drawsStill && zones != null) _cityZones(canvas, zones);
     final founding = overlay.founding;
-    if (founding != null) _founding(canvas, founding);
+    if (_drawsStill && founding != null) _founding(canvas, founding);
     final missileRange = overlay.missileRange;
-    if (missileRange != null) {
+    if (_drawsStill && missileRange != null) {
       final (center, radius) = missileRange;
       final diamond = Path()
         ..addPolygon([
@@ -830,7 +926,9 @@ class ScenePainter extends CustomPainter {
         ..color = Ui3dTheme.selection);
     }
     final defense = overlay.defense;
-    if (defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
+    if (_drawsStill && defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
+    if (!_drawsMoving) return;
+    if (zones != null) _buildSpots(canvas, zones, pulse);
     final events = overlay.events;
     if (events != null) _eventMarks(canvas, events, t, pulse);
     // The tiles to move to: one fill and one line for all of them, not a fill
@@ -1694,7 +1792,8 @@ class ScenePainter extends CustomPainter {
   }
 
   void _arrow(Canvas canvas, Offset tip, double t) {
-    final p = tip.translate(0, -2.5 * math.sin(t * math.pi * 2 / 0.9).abs());
+    // (a hop in 0.9 s: the clock shows it ten times a second)
+    final p = tip.translate(0, -2.5 * math.sin(t * math.pi * 2 / 1.8).abs());
     final path = Path()
       ..moveTo(p.dx, p.dy)
       ..lineTo(p.dx - 4.5, p.dy - 6)
