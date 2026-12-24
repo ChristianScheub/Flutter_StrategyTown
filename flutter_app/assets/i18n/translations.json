@@ -1,5 +1,68 @@
 {
   "en": {
+    "rally": {
+      "title": "Rally point",
+      "short": "Rally",
+      "tiles": "{{count}} tile",
+      "tiles_plural": "{{count}} tiles",
+      "none": "None: new units stay here",
+      "set": "Set",
+      "move": "Move",
+      "remove": "Remove rally point",
+      "how": "How the rally point works",
+      "atDistance": "Rally point: {{count}} tile away",
+      "atDistance_plural": "Rally point: {{count}} tiles away",
+      "walkThere": "New units walk there and wait",
+      "sailThere": "New boats sail there and wait",
+      "resting": "Rests while the computer player plays your side",
+      "differ": "Other buildings of {{city}} have another point",
+      "useForAll": "Use for all",
+      "pickTitle": "Rally point for {{name}}",
+      "pickHint": "Tap a tile on the map.",
+      "pickChosen": "Chosen: {{count}} tile away, about {{turns}}.",
+      "pickChosen_plural": "Chosen: {{count}} tiles away, about {{turns}}.",
+      "turns": "{{count}} turn",
+      "turns_plural": "{{count}} turns",
+      "wholeCity": "Also for the other buildings of {{city}}",
+      "cancel": "Cancel",
+      "setHere": "Set here",
+      "needsWater": "Boats need water. That tile is land.",
+      "needsLand": "Land units need a tile they can stand on.",
+      "closedLand": "That land belongs to a player you are at peace with.",
+      "tooFar": "That is too far.",
+      "noWay": "No way leads there from here.",
+      "here": "That is the building itself.",
+      "setDone": "Rally point set.",
+      "removed": "Rally point of {{name}} removed.",
+      "undo": "Undo",
+      "removeTitle": "Remove rally point?",
+      "stillWalking": "{{count}} unit is still walking there.",
+      "stillWalking_plural": "{{count}} units are still walking there.",
+      "letArrive": "Let them arrive",
+      "stopThere": "Stop them where they are",
+      "keep": "Keep rally point",
+      "trainedOne": "{{name}} trained. Walking to the rally point{{when}}.",
+      "trainedMany": "{{count}} new units walk to their rally points.",
+      "when": " (~{{turns}})",
+      "keepHere": "Keep here",
+      "arrived": "{{count}} unit reached the rally point and waits there",
+      "arrived_plural": "{{count}} units reached the rally point and wait there",
+      "cannotGo": "{{name}} stays: the rally point cannot be reached",
+      "waiting": "Waiting at the rally point",
+      "waitingSub": "Stays until you move or release it",
+      "release": "Release",
+      "releaseAll": "Release all ({{count}})",
+      "helpNewTitle": "Every new unit",
+      "helpNew": "Trained by you or by the Training autopilot.",
+      "helpManualTitle": "Also in Manual",
+      "helpManual": "It is a \"Send to…\" order. \"Stop all\" pauses the autopilots, not this.",
+      "helpFlagTitle": "At the flag",
+      "helpFlag": "Units wait until you move or release them. Autopilots leave them alone.",
+      "helpOwnTitle": "Own autopilot",
+      "helpOwn": "Settlers, workers and architects follow theirs while it is on.",
+      "helpBaseTitle": "Stay at base",
+      "helpBase": "Planes and missiles."
+    },
     "common": {
       "back": "‹ Back",
       "cancel": "Cancel",
@@ -1808,7 +1871,8 @@
         "lose1": "You are out when you have no city, no barracks, no settler and no fighting unit left.",
         "lose2": "Without a city and without a settler you have {{homeless}} rounds to take a city.",
         "lose4": "Lose your capital, and whoever holds it for {{rounds}} rounds gets your realm (see Capital).",
-        "lose3": "The game also ends when no human player is left."
+        "lose3": "The game also ends when no human player is left.",
+        "lose5": "From round {{first}} on you can give up: More, Game, Give up, or the button in the box of a capital countdown. The last person at the game loses it. With more people only you leave: a running countdown ends at once for whoever holds your capital, else the computer plays your country on. A mission counts as failed."
       }
     },
     "setup": {
@@ -2152,8 +2216,9 @@
       "roundReport": "Round report",
       "entries": "{{count}} entries",
       "quiet": "quiet",
-      "saveLoad": "Save & load",
+      "saveLoad": "Game",
       "saveLoadStatus": "save, load, new game",
+      "saveLoadStatusGiveUp": "save, load, give up",
       "players": "Players",
       "multiplayerSwitch": "multiplayer · switch",
       "settings": "Settings",
@@ -5729,14 +5794,15 @@
       },
       "foundations_03": {
         "title": "Smoke in the East",
-        "brief": "Scouts report smoke in the east. You have a few rounds.",
+        "brief": "Scouts report smoke beyond the pass. You have a few rounds.",
         "goal": {
           "hold": "Hold the town until round 18",
           "walls": "Lose no building",
           "tower": "Have a defensive tower standing"
         },
         "hint": {
-          "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself."
+          "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself.",
+          "south": "Scouts found another narrow path through the mountains. The second wave is coming that way."
         }
       },
       "foundations_04": {
@@ -5762,7 +5828,8 @@
           "busy": "Two universities work at the same time"
         },
         "hint": {
-          "library": "Choose what to research with the flask button. Without a library the research is forgotten."
+          "library": "Choose what to research with the flask button. Without a library the research is forgotten.",
+          "north": "The next raiders are coming over the other pass, not through the valley entrance."
         }
       },
       "foundations_06": {
@@ -5832,134 +5899,135 @@
         }
       },
       "caesar_11": {
-        "title": "Bibracte",
-        "brief": "A whole people is on the road with its carts. They must not reach the plain.",
+        "title": "The Grain Road",
+        "brief": "The legions are hungry. Escort the carts, your four farmers, to the fortress beyond the mountains: only there is the grain safe.",
         "goal": {
-          "hold": "Hold the hill until round 14",
-          "north": "Break the northern column",
-          "south": "Break the southern column",
-          "legions": "Lose no legion",
-          "fast": "Win by round 20"
+          "camp": "Bring 3 carts to the fortress",
+          "all": "Lose no cart",
+          "fast": "Arrive by round 26"
         },
         "hint": {
-          "hill": "Fight from the hill."
+          "road": "The mountains bar the straight way. Go round them and cross the ford to reach the fortress."
         }
       },
       "caesar_12": {
-        "title": "Ariovistus",
-        "brief": "The legions whisper about the German giants. Lead the tenth yourself.",
+        "title": "Into the Unknown",
+        "brief": "Three valleys, and Ariovistus camps in one of them. Nobody knows which. Send the riders ahead.",
         "goal": {
-          "take": "Take the camp of the Suebi",
-          "fast": "Win by round 30",
-          "horse": "Lose no rider and no knight"
+          "find": "Find the camp of the Suebi",
+          "camp": "Destroy the camp guard",
+          "riders": "Lose no rider",
+          "few": "Lose at most 3 other fighters"
         },
         "hint": {
-          "giants": "Riders run down archers."
+          "valleys": "Fog hides the valleys. Riders are fast: search before the legions march."
         }
       },
       "caesar_13": {
         "title": "The Sabis",
-        "brief": "We were still digging when the woods began to shout.",
+        "brief": "The army is out foraging when the woods across the river begin to shout. Gather and stand.",
         "goal": {
-          "north": "Close the wall: north gap",
-          "mid": "Close the wall: middle gap",
-          "south": "Close the wall: south gap",
-          "alarm": "Stand ready when the woods stir (round 4)",
-          "off": "Drive the Nervii off",
-          "baggage": "Keep the baggage camp",
-          "commander": "Your commander survives"
+          "north": "Beat the Nervii at the right ford",
+          "south": "Beat the Nervii at the left ford",
+          "few": "Lose at most 3 fighters",
+          "baggage": "Keep the baggage"
         },
         "hint": {
-          "wall": "Close the wall first."
+          "gather": "They come over the right ford now, over the left ford from round 5. Gather your men."
         }
       },
       "caesar_14": {
-        "title": "The Veneti",
-        "brief": "No legion can catch a sail. Build your own.",
+        "title": "Sails of the Veneti",
+        "brief": "No legion can catch a sail. Hunt their ships down in every inlet.",
         "goal": {
-          "ships": "Have 2 galleys at sea",
-          "town": "Take the harbour town of the Veneti",
-          "sink": "Sink two of their ships",
-          "fast": "Win by round 35"
+          "north": "Sink the squadron in the right inlet",
+          "south": "Sink the squadron in the left inlet",
+          "rear": "Sink the raiders at your back",
+          "ships": "Lose at most 1 galley",
+          "fast": "Win by round 32"
         },
         "hint": {
-          "sail": "Galleys carry three units."
+          "inlets": "Take one inlet after the other, and keep a ship near your harbour."
         }
       },
       "caesar_15": {
-        "title": "The Rhine Crossing",
-        "brief": "Boats are for merchants. Rome walks across.",
+        "title": "Across the Rhine",
+        "brief": "Boats are for merchants. Rome walks across the river, burns their watch posts and walks back to your town.",
         "goal": {
-          "hold": "Hold the bridgehead for 6 rounds",
-          "back": "Bring all your units back",
-          "raze": "Raze their outpost",
-          "fast": "Win by round 25"
+          "north": "Take the right post",
+          "east": "Take the middle post",
+          "south": "Take the left post",
+          "home": "Bring everyone back over the river, at least 6 fighters",
+          "legions": "Lose no legion",
+          "fast": "Win by round 22"
         },
         "hint": {
-          "guard": "Leave a guard at the near end."
+          "posts": "The rams break the posts. When the middle post falls, their war band comes."
         }
       },
       "caesar_16": {
-        "title": "Across the Ocean",
-        "brief": "The chalk cliffs are full of spears.",
+        "title": "The White Cliffs",
+        "brief": "The chalk cliffs have two gaps. Behind them one tribe fights and one might listen.",
         "goal": {
-          "ashore": "Land 4 units",
-          "hold": "Hold the beach for 6 rounds",
+          "village": "Take the village of the coast",
+          "hills": "Win over the hill tribe or take its village",
           "ships": "Lose no galley",
-          "village": "Take their village"
+          "friend": "Make the hill tribe your ally"
         },
         "hint": {
-          "coast": "Land where the coast is flat."
+          "envoy": "Lead your commander to the hill village on the far right to make an ally; losing him loses the mission. British boats come in round 8."
         }
       },
       "caesar_17": {
-        "title": "The Winter Camp",
-        "brief": "Ambiorix promises safe conduct. Do not trust him. And the Arverni, they say, have a young new chief.",
+        "title": "Cicero's Camp",
+        "brief": "Cicero is besieged in his camp beyond the mountain and will not hold for long. A mountain splits the way to the camp.",
         "goal": {
-          "hold": "Hold the camp until round 24",
-          "wall": "The wall is never breached",
-          "commander": "Your commander survives"
+          "siege": "Break the siege",
+          "second": "Beat the second wave",
+          "walls": "Cicero loses at most 3 walls",
+          "fast": "Win by round 20"
         },
         "hint": {
-          "repair": "Repair walls between the waves."
+          "paths": "The road to the right of the mountain is watched. A second wave comes from the left in round 7."
         }
       },
       "caesar_18": {
-        "title": "Avaricum",
-        "brief": "Vercingetorix wanted Avaricum burned. The townspeople begged, and he gave way.",
+        "title": "The Granaries",
+        "brief": "Vercingetorix wants us starved. Take the three grain fields around Avaricum and do not give them back.",
         "goal": {
-          "town": "Take the town",
-          "fast": "Win by round 40",
-          "granaries": "Lose no farm"
+          "hold": "Hold all three fields, 10 rounds in a row",
+          "few": "Lose at most 4 fighters",
+          "gate": "Destroy a gate tower"
         },
         "hint": {
-          "engines": "Fill the gap with a ram or catapult."
+          "grain": "Keep a fighter on every field. An empty field starts the count again; an enemy on one pauses it. A fallen gate sends no more sallies."
         }
       },
       "caesar_19": {
         "title": "Gergovia",
-        "brief": "Vercingetorix holds the heights and our allies waver. Know when to turn back.",
+        "brief": "The outwork up on the heights must fall, then we go back down to your town. The Aedui stand along the short way. For now they are friends.",
         "goal": {
           "take": "Take the outwork",
-          "home": "Bring 6 units back to camp",
-          "army": "Keep 10 units",
+          "home": "Bring everyone down, at least 6 fighters",
+          "army": "Keep 10 fighters",
           "commander": "Lose no commander"
         },
         "hint": {
-          "return": "The goal is to return, not to storm."
+          "ways": "There is a second way down, away from the Aedui. Remember it."
         }
       },
       "caesar_20": {
         "title": "Alesia",
-        "brief": "He is inside. All Gaul is coming to free him.",
+        "brief": "He is inside, and all Gaul is coming to free him. Close the ring first.",
         "goal": {
-          "hold": "Hold both rings until round 20",
-          "take": "Take Alesia",
-          "walls": "No wall of your rings is breached",
-          "fast": "Win by round 35"
+          "north": "Close the ring: first gap",
+          "south": "Close the ring: second gap",
+          "relief": "Beat the relief army",
+          "walls": "Lose no wall",
+          "fast": "Win by round 28"
         },
         "hint": {
-          "outward": "Look outward as well as inward."
+          "ring": "Your architects stand by the two gaps. Once the ring is closed, the relief comes from outside the ring."
         }
       }
     },
@@ -5999,6 +6067,42 @@
       "fellOther": "{{loser}} fell: the realm passed to {{holder}}.",
       "regainedFromMe": "{{loser}} has its capital {{city}} back: your countdown is over.",
       "passedFromMe": "{{holder}} took {{city}}: the realm of {{loser}} is no longer yours to win."
+    },
+    "giveUp": {
+      "title": "Give up this game?",
+      "titleMission": "Give up this mission?",
+      "titleAs": "Give up as {{name}}?",
+      "body": "Your game ends as a defeat. You'll see the final numbers and the map. You can undo this on the next screen.",
+      "bodyMission": "The mission counts as failed. You can undo this on the next screen.",
+      "bodyHeir": "{{name}} is out. {{holder}} gets the cities and buildings, and the others play on. This can't be undone.",
+      "bodyComputer": "{{name}} is out. The computer takes over the country, and the others play on. This can't be undone.",
+      "keep": "Keep playing",
+      "confirm": "Give up",
+      "menu": "Give up…",
+      "menuStatus": "counts as defeat",
+      "searchWords": "give up, surrender, resign, quit",
+      "options": "Options · give up",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left",
+      "goesTo": "Then your realm goes to {{holder}}. Until then:",
+      "takeBack": "Take {{city}} back",
+      "theirs": "You can see {{count}} fighter there.",
+      "theirs_plural": "You can see {{count}} fighters there.",
+      "yours": "You have {{count}}.",
+      "showOnMap": "Show on map",
+      "newCapital": "Or name a new capital",
+      "payable": "Your stores pay for it.",
+      "inReach": "Your income brings the rest in time.",
+      "outOfReach": "Out of reach at your income.",
+      "noCity": "You have no city and no settler to name one with.",
+      "foundFirst": "Found a city first, then name it.",
+      "chooseCity": "Choose the city",
+      "chooseTitle": "Which city becomes your capital?",
+      "cityLevel": "Level {{level}}",
+      "ended": "Your reign ends here, in round {{turn}}.",
+      "undo": "Undo giving up",
+      "goneComputer": "{{name}} gave up. The computer plays that country now.",
+      "goneHeir": "{{name}} gave up. The realm passed to {{holder}}."
     }
   }
 }

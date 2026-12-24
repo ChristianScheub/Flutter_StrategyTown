@@ -13,30 +13,24 @@ import '../capabilities/harvesting_capability.dart';
 /// Der Commander ist eine Hybrid-Einheit mit Kampffähigkeiten und Baufertigkeiten
 class Commander extends MilitaryUnit implements BuilderUnit {
   static const int meleeAttackRange = 1;
+  @override
+  // ignore: overridden_fields
   final BuildingCapability? buildingCapability;
 
   const Commander({
-    required String id,
-    required Position position,
-    int actionsLeft = 3,
-    bool isSelected = false,
-    required CombatCapability combatCapability,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 3,
+    super.isSelected,
+    required super.combatCapability,
     this.buildingCapability,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: UnitType.commander,
-          position: position,
           maxActions: 3,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          combatCapability: combatCapability,
           buildingCapability: buildingCapability,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
         );
 
   factory Commander.create(Position position, {int creationTurn = 0, required String ownerID}) {

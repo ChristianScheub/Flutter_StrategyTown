@@ -2,11 +2,7 @@ import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/observation.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/tactics.dart';
-import 'package:game_core/src/models/combat/combat_system.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 

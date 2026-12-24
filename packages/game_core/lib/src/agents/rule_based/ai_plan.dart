@@ -636,7 +636,9 @@ class AiPlan {
   static Map<ResourceType, int> agiReserve(AiView v, AiProfile profile) {
     if (!profile.arsenal.watchesResearchRace || !v.state.researchVictory) return const {};
     if (!ResearchRules.hasLibrary(v.state, v.me) ||
-        !v.myBuildings.any((b) => b.type == BuildingType.university)) return const {};
+        !v.myBuildings.any((b) => b.type == BuildingType.university)) {
+      return const {};
+    }
     final r = v.state.researchOf(v.me);
     if (r.active.values.any((a) => a.techId == 'agi_1' || a.techId == ResearchRules.victoryTech)) return const {};
     if (!r.completed.contains('computers') && !r.completed.contains('agi_1')) return const {};

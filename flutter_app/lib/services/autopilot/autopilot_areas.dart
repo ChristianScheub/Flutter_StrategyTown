@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../auto_harvest/auto_harvest_provider.dart';
 import '../auto_harvest/auto_harvest_save.dart';
+import '../rally/rally_provider.dart';
 import 'architect_provider.dart';
 import 'conductor_provider.dart';
 import 'repair_provider.dart';
@@ -30,6 +32,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final settlers = ref.read(settlerAutopilotProvider);
   final conductor = ref.read(autopilotConductorProvider);
   final mode = ref.read(modeRunnerProvider);
+  final rally = ref.read(rallyProvider);
   if (loaded != null) {
     AutoHarvestSave.pendingAreas = null;
     research.restore(ResearchSettings.fromJson(loaded['research']));
@@ -41,6 +44,8 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     rotation.restore(rotationSettings, sent, released);
     combat.restore(loaded['combat']);
     settlers.restore(loaded['settlers']);
+    // (the orders are restored before: a waiting unit has none)
+    ref.read(autoHarvestProvider).restoreWaiting(rally.restore(loaded['rally']), next);
     conductor.clear();
     return;
   }
@@ -55,6 +60,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     rotation.clearAll();
     combat.restore(null);
     settlers.clearAll();
+    rally.clearAll();
     conductor.clear();
     mode.clearAll();
     return;
@@ -65,6 +71,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   training.observe(before, next);
   repair.observe(before, next);
   settlers.observe(before, next);
+  rally.observe(before, next);
   conductor.observe(before, next);
   mode.observe(before, next);
 }

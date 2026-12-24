@@ -10,7 +10,8 @@ final combatAutopilotProvider = ChangeNotifierProvider<CombatRunner>((ref) {
   final runner = CombatRunner(
     read: () => ref.read(gameStateProvider),
     dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
-    hasOrder: (id) => ref.read(autoHarvestProvider).orderOf(id) != null,
+    // (a unit waiting at a rally point is the player's, as one with an order)
+    hasOrder: (id) => ref.read(autoHarvestProvider).orderOf(id) != null || ref.read(autoHarvestProvider).isWaitingAtRally(id),
     rotating: () {
       final rotation = ref.read(rotationAutopilotProvider);
       return rotation.settings.enabled

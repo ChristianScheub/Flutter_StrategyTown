@@ -1,4 +1,3 @@
-import '../../commands/game_recorder.dart';
 import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
 import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/agents/rule_based/rule_based_agent.dart';
@@ -9,7 +8,6 @@ import 'package:game_core/src/models/game/game_events.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/units/unit.dart';
-import 'package:game_core/src/models/units/unit_abilities.dart';
 import 'package:game_core/src/services/game/selection_service.dart';
 import 'package:game_core/src/services/game/building_service.dart';
 import 'package:game_core/src/services/game/unit_training_service.dart';
@@ -62,13 +60,25 @@ class GameStateNotifier extends StateNotifier<GameState> {
   void setSelection(Selection selection) =>
       ref.read(selectionProvider.notifier).set(selection);
 
+  /// The command whose result is being told to the listeners of the state right now (null: the state changed otherwise).
+  /// For a listener that has to know what was done, such as which building a new unit was trained in.
+  GameCommand? get commandBeingApplied => _applying;
+  GameCommand? _applying;
+
   /// Applies a command through the single executor and stores the result.
   ActionResult dispatch(GameCommand command) {
     // While a round is under way (see [nextTurnAsync]) the state is not ours.
     if (_turnRunning) return ActionResult.fail(state, ActionError.cannotAct);
     final result = executeCommand(state, command);
     if (result.ok) {
-      updateState(result.state);
+      // (a listener may give a command of its own: the one before is put back after it)
+      final outer = _applying;
+      _applying = command;
+      try {
+        updateState(result.state);
+      } finally {
+        _applying = outer;
+      }
       setSelection(selection.prunedFor(result.state));
     }
     return result;

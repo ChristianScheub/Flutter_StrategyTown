@@ -8,7 +8,6 @@ import 'package:game_core/src/agents/neural/hard_weights.dart';
 import 'package:game_core/src/agents/neural/mlp.dart';
 import 'package:game_core/src/agents/neural/neural_agent.dart';
 import 'package:game_core/src/agents/neural/observation.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/strategy_knobs.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';

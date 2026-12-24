@@ -1,38 +1,59 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
-/// 19. Gergovia, 52 BC: take the outwork and know when to go back.
+/// 19. Gergovia, 52 BC: take the outwork, then get back down while your allies turn.
 final gergovia = mission(
   id: 'caesar_19',
   title: 'Gergovia',
-  rows: (Sketch(30, 18)..mountain(19, 1, 27, 4)..mountain(19, 12, 27, 16)..mountain(27, 5, 28, 11)..forest(9, 2, 12, 4)..forest(9, 13, 12, 15)..food(1, 7, 1, 9)).rows,
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~..............................~',
+    '~....................^....^...^~',
+    '~.............^^^^^^^^^^^^^^^^^~',
+    '~......fffff..^^^^^^^^^^^^^^^^^~',
+    '~.w...........^^.............^^~',
+    '~.w...........^^.............^^~',
+    '~.w...........^^.............^^~',
+    '~.............^^...ff........^^~',
+    '~............................^^~',
+    '~...........................^^^~',
+    '~............................^^~',
+    '~.............^^.............^^~',
+    '~.............^^.............^^~',
+    '~.............^^.............^^~',
+    '~.............^^.............^^~',
+    '~........f....^^.............^^~',
+    '~......fffff..^^....^.^....^.^^~',
+    '~........f....^^^^^^^^^^...^^^^~',
+    '~.............^^^^^^^^^^...^^^^~',
+    '~..............................~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
-      city(5, 8, level: 4), library(4, 8), farm(3, 7), farm(3, 8), farm(3, 9), barracks(5, 10),
-      legion(8, 6), legion(8, 7), legion(8, 8), legion(8, 9), legion(8, 10), legion(7, 7), legion(7, 9),
-      bowman(7, 8), bowman(7, 6), bowman(7, 10), unit(UnitType.rider, 9, 7), unit(UnitType.commander, 6, 8),
-    ], techs: romanTechs, stock: stock(wood: 500, stone: 300, iron: 400, food: 1200)),
-    scripted('heights', 'Arverni of the heights', SeatRole.guard,
-        [tower(20, 8), troop(19, 7), troop(19, 9), bowman(21, 8), city(25, 8, level: 3), wall(23, 7), wall(23, 8), wall(23, 9), troop(24, 7), troop(24, 9)]),
-    scripted('flank', 'Arverni of the flank', SeatRole.assault),
+      city(4, 10, level: 3), library(3, 10), farm(2, 5), farm(2, 6), farm(2, 7),
+      legion(10, 8), legion(10, 9), legion(10, 10), legion(10, 11), legion(10, 12), legion(11, 9), legion(11, 10), legion(11, 11),
+      bowman(9, 9), bowman(9, 11), unit(UnitType.rider, 11, 8), unit(UnitType.commander, 9, 10),
+    ], techs: romanTechs, stock: stock(wood: 300, stone: 200, iron: 300, food: 1500)),
+    scripted('heights', 'Arverni on the heights', SeatRole.guard, [
+      tower(22, 10), troop(21, 9), troop(21, 11), bowman(23, 10), city(27, 7, level: 3), troop(26, 8),
+    ]),
+    scripted('aedui', 'Aedui', SeatRole.guard, [troop(13, 8), troop(13, 12), troop(12, 8), troop(12, 12), bowman(17, 8), bowman(17, 12)]),
   ],
-  wars: warWith(['heights', 'flank']),
-  alliances: const [Alliance(['heights', 'flank'])],
+  wars: warWith(['heights']),
+  alliances: const [Alliance([you, 'aedui'])],
   objectives: Objectives(
     stages: const [
-      Stage('outwork', [Goal('take', Not(HeldPlace(20, 8, side: 'heights')))], triggers: [
-        Trigger('flank', RoundReached(8), [
-          Spawn('flank', [(UnitType.soldierTroop, 16, 2), (UnitType.soldierTroop, 16, 3), (UnitType.soldierTroop, 16, 15), (UnitType.soldierTroop, 16, 14)], tag: 'flank'),
-        ]),
+      Stage('outwork', [Goal('take', Not(HeldPlace(22, 10, side: 'heights')))]),
+      Stage('back', [Goal('home', AllOf([Units(min: 6, area: Area(1, 1, 8, 20)), Not(Units(area: Area(12, 1, 30, 20)))]))], triggers: [
+        Trigger('betray', RoundReached(2), [SetRelation('aedui', DiplomaticStatus.war)]),
       ]),
-      Stage('back', [Goal('home', Units(min: 6, area: Area(1, 1, 10, 16)))]),
     ],
-    defeat: const [Not(HeldPlace(5, 8)), Not(Units(min: 6))],
-    roundLimit: 40,
+    defeat: const [Not(HeldPlace(4, 10)), Not(Units(min: 6))],
+    roundLimit: 30,
     stars: const [Goal('army', Units(min: 10)), Goal('commander', LostAtMost(0, units: {UnitType.commander}))],
-    locks: Locks(techs: laterTechs),
-    hints: const [Hint('return', Not(HeldPlace(20, 8, side: 'heights')))],
+    locks: noRecruits,
+    hints: const [Hint('ways', Not(HeldPlace(22, 10, side: 'heights')))],
   ),
 );

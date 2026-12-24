@@ -14,33 +14,25 @@ import '../capabilities/harvesting_capability.dart';
 /// fishing boat (catches fish, which become food), the minelayer (lays mines
 /// and builds sea barriers) and the minesweeper (clears mines).
 class CivilianBoat extends CivilianUnit implements HarvesterUnit {
+  @override
+  // ignore: overridden_fields
   final HarvestingCapability? harvestingCapability;
 
   const CivilianBoat({
-    required String id,
-    required UnitType type,
-    required Position position,
-    required int maxActions,
+    required super.id,
+    required super.type,
+    required super.position,
+    required super.maxActions,
     int? actionsLeft,
-    bool isSelected = false,
-    int maxHealth = 60,
-    int? currentHealth,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    super.isSelected,
+    super.maxHealth = 60,
+    super.currentHealth,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
     this.harvestingCapability,
   }) : super(
-          id: id,
-          type: type,
-          position: position,
-          maxActions: maxActions,
           actionsLeft: actionsLeft ?? maxActions,
-          isSelected: isSelected,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
           harvestingCapability: harvestingCapability,
         );
 

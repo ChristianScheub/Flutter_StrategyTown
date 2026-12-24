@@ -12,27 +12,18 @@ import '../capabilities/harvesting_capability.dart';
 /// fighter needs a table entry, not a new class.
 class SpecUnit extends MilitaryUnit {
   const SpecUnit({
-    required String id,
-    required UnitType type,
-    required Position position,
-    required int maxActions,
+    required super.id,
+    required super.type,
+    required super.position,
+    required super.maxActions,
     int? actionsLeft,
-    bool isSelected = false,
-    required CombatCapability combatCapability,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    super.isSelected,
+    required super.combatCapability,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
   }) : super(
-          id: id,
-          type: type,
-          position: position,
-          maxActions: maxActions,
           actionsLeft: actionsLeft ?? maxActions,
-          isSelected: isSelected,
-          combatCapability: combatCapability,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
         );
 
   factory SpecUnit.create(UnitType type, Position position,

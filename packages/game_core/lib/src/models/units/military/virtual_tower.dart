@@ -8,26 +8,17 @@ import '../capabilities/harvesting_capability.dart';
 /// Eine virtuelle Einheit, die den Angriffsbereich eines Turms repräsentiert
 class VirtualUnit extends MilitaryUnit {
   const VirtualUnit({
-    required String id,
-    required Position position,
-    required int maxActions,
-    required int actionsLeft,
-    required bool isSelected,
-    required CombatCapability combatCapability,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    required super.maxActions,
+    required super.actionsLeft,
+    required super.isSelected,
+    required super.combatCapability,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: UnitType.virtualTower,
-          position: position,
-          maxActions: maxActions,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          combatCapability: combatCapability,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
         );
 
   @override

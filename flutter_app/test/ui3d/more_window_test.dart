@@ -147,7 +147,7 @@ void main() {
     expect(find.byKey(const ValueKey('quick-rival')), findsNothing);
   });
 
-  testWidgets('Save & load: quick save, last autosave, new game and main menu (set apart)', (tester) async {
+  testWidgets('Game: quick save, last autosave, new game and main menu (set apart)', (tester) async {
     await open(tester);
     for (final k in ['autosave', 'load_autosave', 'new_game', 'main_menu']) {
       await openMore(tester);
@@ -316,9 +316,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('found-more-recording')));
     await tester.pumpAndSettle();
     expect(title(tester), 'Recording');
-    // "‹" goes up a level (Save & load), then to the start, where the search still stands.
+    // "‹" goes up a level (Game), then to the start, where the search still stands.
     await tapKey(tester, 'morePageBack');
-    expect(title(tester), 'Save & load');
+    expect(title(tester), 'Game');
     await tapKey(tester, 'morePageBack');
     expect(find.text('record'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('moreSearch')), 'zzzz');

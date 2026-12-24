@@ -20,23 +20,20 @@ import '../units/capabilities/combat_capability.dart';
 
 class DefensiveTower extends Building implements DefensiveStructure {
   final int baseAttackValue;
+  @override
+  // ignore: overridden_fields
   final String ownerID;
   
   DefensiveTower({
-    required String id,
-    required Position position,
-    int level = 1,
+    required super.id,
+    required super.position,
+    super.level,
     required this.baseAttackValue,
-    int? maxHealth,
-    int? currentHealth,
+    super.maxHealth,
+    super.currentHealth,
     required this.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.defensiveTower,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
           ownerID: ownerID,
         );
 

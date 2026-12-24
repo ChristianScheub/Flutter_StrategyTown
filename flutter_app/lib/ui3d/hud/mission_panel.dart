@@ -51,6 +51,9 @@ class _MissionPanelState extends State<MissionPanel> {
           Expanded(
               child: Text(context.t('campaign:$id.goal.${g.id}'),
                   style: TextStyle(color: bonus ? HudStyle.muted : HudStyle.text, fontSize: 13))),
+          if (g.when case final Lasting lasting)
+            Text(' ${lasting.count(view).clamp(0, lasting.rounds)}/${lasting.rounds}',
+                key: ValueKey('mission-streak-${lasting.id}'), style: const TextStyle(color: HudStyle.gold, fontSize: 13)),
         ]),
       );
     }

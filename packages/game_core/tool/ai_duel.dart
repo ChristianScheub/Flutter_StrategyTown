@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'start_era.dart';
@@ -139,7 +138,7 @@ void main(List<String> args) {
           lostToUnits[k.group(2)!] = lostToUnits[k.group(2)!]! + 1;
           if (kills.containsKey(by)) kills[by] = kills[by]! + 1;
           if (killsByType.containsKey(by) && lastAttacker == by && lastAttackType != null) {
-            killsByType[by]![lastAttackType!] = (killsByType[by]![lastAttackType!] ?? 0) + 1;
+            killsByType[by]![lastAttackType] = (killsByType[by]![lastAttackType] ?? 0) + 1;
           }
         }
       }

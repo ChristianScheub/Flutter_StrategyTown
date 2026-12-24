@@ -6,6 +6,9 @@ name: speedup guard
 # identical results on fixed AI games, the full test suite, and the time saved.
 # When all of that holds and the time saved reaches SPEEDUP_MIN percent, the pull
 # request is merged. Otherwise the result is posted as a comment and nothing merges.
+#
+# `main` requires the check `ci-ok`, so the merge is an auto-merge: GitHub does it once
+# that check is green. It needs "Allow auto-merge" in the repository settings.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -29,6 +32,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      # An auto-merge stays on when more is pushed: without this, a commit this job has not
+      # checked yet would be merged as soon as `ci-ok` is green.
+      - name: Withdraw the auto-merge of an earlier commit
+        if: github.event.pull_request.auto_merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr merge "${{ github.event.pull_request.number }}" --repo "$GITHUB_REPOSITORY" --disable-auto
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -61,7 +72,7 @@ jobs:
             cat check.txt
             echo '```'
             if [ "${{ steps.check.outputs.merge }}" = "yes" ]; then
-              echo "Verified identical and ${{ steps.check.outputs.speedup }} % faster (limit $SPEEDUP_MIN %): merging."
+              echo "Verified identical and ${{ steps.check.outputs.speedup }} % faster (limit $SPEEDUP_MIN %): merging once ci-ok is green."
             else
               echo "Not merged: it needs identical results, green tests and at least $SPEEDUP_MIN % less time (measured ${{ steps.check.outputs.speedup }} %)."
             fi
@@ -72,4 +83,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh pr merge "${{ github.event.pull_request.number }}" --merge --match-head-commit "${{ github.event.pull_request.head.sha }}"
+          gh pr merge "${{ github.event.pull_request.number }}" --auto --merge --match-head-commit "${{ github.event.pull_request.head.sha }}"

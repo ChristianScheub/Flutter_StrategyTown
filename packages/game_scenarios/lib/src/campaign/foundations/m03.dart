@@ -1,19 +1,27 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
 /// 3. Smoke in the East: hold a town behind a pass against two waves.
 final smokeInTheEast = mission(
   id: 'foundations_03',
   title: 'Smoke in the East',
-  rows: (Sketch(24, 14)
-        ..mountain(13, 1, 13, 5)
-        ..mountain(13, 8, 13, 12)
-        ..forest(3, 2, 5, 4)
-        ..stone(3, 10, 5, 11)
-        ..iron(9, 2, 9, 3)..food(2, 5, 2, 7))
-      .rows,
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~.......II.^^^......~~~',
+    '~..ffff..II..^^.......~~',
+    '~..fff.......^^^.......~',
+    '~..ff........^^^.......~',
+    '~..ww.........^^.......~',
+    '~..ww..................~',
+    '~..ww..................~',
+    '~.............^^^......~',
+    '~............^^^^^^^...~',
+    '~..sss......^^^^^^^...~~',
+    '~..sss.................~',
+    '~~....................~~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([city(6, 6, level: 3), farm(4, 6), farm(4, 7), barracks(8, 8), unit(UnitType.commander, 8, 6, 'ida'), unit(UnitType.soldierTroop, 9, 6)],
         stock: stock(wood: 500, stone: 300, iron: 200, food: 500)),
@@ -28,14 +36,14 @@ final smokeInTheEast = mission(
         ]),
         Trigger('wave2', RoundReached(9), [
           Spawn('raiders', [
-            (UnitType.soldierTroop, 18, 6), (UnitType.soldierTroop, 18, 7), (UnitType.soldierTroop, 19, 6),
-            (UnitType.soldierTroop, 19, 7), (UnitType.archer, 20, 6), (UnitType.archer, 20, 7),
+            (UnitType.soldierTroop, 13, 11), (UnitType.soldierTroop, 13, 12), (UnitType.soldierTroop, 14, 11),
+            (UnitType.soldierTroop, 14, 12), (UnitType.archer, 15, 11), (UnitType.archer, 15, 12),
           ], tag: 'wave2')
         ]),
       ]),
     ],
     defeat: [Not(Buildings(BuildingType.cityCenter))],
     stars: [Goal('walls', LostAtMost(0, buildings: BuildingType.values)), Goal('tower', Buildings(BuildingType.defensiveTower))],
-    hints: [Hint('pass', Not(RoundReached(5)))],
+    hints: [Hint('pass', Not(RoundReached(5))), Hint('south', AllOf([RoundReached(5), Not(RoundReached(9))]))],
   ),
 );

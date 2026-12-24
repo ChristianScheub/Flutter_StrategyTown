@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
 import '../l10n/app_texts.dart';
+import '../services/rally/rally_provider.dart';
+import '../services/rally/rally_runner.dart';
+import '../widgets/rally_ui.dart';
 import '../services/settings_service.dart';
 import '../ui3d/hud/mission_panel.dart';
 import 'start/campaign_screen.dart';
@@ -71,6 +74,7 @@ import '../ui3d/hud/mode_chip.dart';
 import '../ui3d/hud/round_digest_sheet.dart';
 import '../services/autopilot/round_digest.dart';
 import '../services/autopilot/mode_provider.dart';
+import '../services/autopilot/hub_settings.dart' show ControlMode;
 import '../services/autopilot/architect_sites.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
@@ -84,6 +88,7 @@ import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
 import '../widgets/capital_confirm.dart';
 import '../ui3d/hud/capital_panel.dart';
+import '../ui3d/hud/give_up.dart';
 import '../widgets/demolish_confirm.dart';
 import '../widgets/ai_level_label.dart';
 import '../services/auto_harvest/auto_harvest_runner.dart';
@@ -107,6 +112,7 @@ import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
 import '../l10n/engine_texts.dart';
 
 part 'game_screen_army.dart';
+part 'game_screen_give_up.dart';
 
 /// The extras of a selected unit in the 3D panel: "Send to…" and
 /// auto-harvest, and the wall plan of an architect. Both are shown; while no
@@ -348,6 +354,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Widget? _heldMap;
   Object? _heldFor;
 
+  /// While rounds run on their own: what the held map was made for apart from the round, and the time it stands for
+  /// ([mapRedrawInRunsProvider]) while it has not passed.
+  Object? _heldView;
+  Timer? _heldTimer;
+
   /// Counts what was changed on this screen itself (see [setState]) or in what the map is made of beside the game.
   int _mapRevision = 0;
 
@@ -357,14 +368,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.setState(fn);
   }
 
-  /// The map. While rounds run on their own ("Run N rounds") it is drawn once per round: the very same widget stays until the
-  /// round turns, and none of its inputs is worked out in between. What the player does (a selection, a view switched, a jump)
+  /// The map. While rounds run on their own ("Run N rounds") it is drawn at most once per round, and at most once in the time
+  /// of [mapRedrawInRunsProvider]: the very same widget stays until then, and none of its inputs is worked out in between. What the player does (a selection, a view switched, a jump)
   /// makes it anew; so does the end of the run, a stop, a take-over and the end of the game.
   Widget _mapWhileRounds(GameState gameState, ResolvedSelection selection) {
     final run = ref.watch(modeRunnerProvider).running && !gameState.isGameOver;
-    final madeFor = (
+    final view = (
       ref.watch(gameGenerationProvider),
-      gameState.turn,
       gameState.currentPlayerId,
       gameState.cameraPosition,
       ref.watch(selectionProvider),
@@ -375,12 +385,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _mapRevision,
       GameHud3D.mapInsetsFor(context),
     );
+    final madeFor = (gameState.turn, view);
     final held = _heldMap;
-    final map = run && held != null && _heldFor == madeFor
-        ? held
-        : _mapOf(_gameMap(gameState, selection), gameState, selection);
+    final keep = run && held != null && (_heldFor == madeFor || _heldView == view && (_heldTimer?.isActive ?? false));
+    final map = keep ? held : _mapOf(_gameMap(gameState, selection), gameState, selection);
     _heldMap = map;
-    _heldFor = madeFor;
+    if (!keep) {
+      _heldFor = madeFor;
+      _heldView = view;
+      _heldTimer?.cancel();
+      final stands = ref.read(mapRedrawInRunsProvider);
+      // Nothing to do when it has passed: the next change of the round finds the timer over.
+      _heldTimer = run && stands > Duration.zero ? Timer(stands, () {}) : null;
+    }
     return MapStill(still: run, child: map);
   }
 
@@ -416,7 +433,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         attackTargets: selection.selectedUnit == null
             ? const {}
             : CombatPreview.targets(gameState, selection.selectedUnit!),
-        onTroopTap: _selectTroop,
+        onTroopTap: (at, type) {
+          if (!_rallyTapped(at)) _selectTroop(at, type);
+        },
         concealed: {for (final u in map.units) if (u.spec.stealth != null && !StealthRules.isExposed(gameState, u)) u.id},
         passengers: {for (final list in gameState.cargo.values) ...list},
         controlsInsets: GameHud3D.mapInsetsFor(context),
@@ -490,6 +509,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
       showAutoHarvestNotices(context, notices);
     };
+    ref.read(rallyProvider)
+      ..onDeparture = _announceRallyDeparture
+      ..onNotices = (notices) {
+        if (!mounted) return;
+        if (_intoReport(RoundReport.fromNotices(ref.read(gameStateProvider), notices))) return;
+        showAutoHarvestNotices(context, notices);
+      };
     AutoHarvestSave.upgradeToSave = () => autoUpgrade.settings;
     autoUpgrade.onNotices = (notices) {
       if (!mounted) return;
@@ -547,6 +573,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _autoSaver.reset();
     if (!game.isGameOver) RecordingSession.start(game, previous: loadedRecording);
     _explored.clear();
+    // Another game: there is no give-up of this one to take back.
+    ref.read(giveUpUndoProvider.notifier).state = null;
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
@@ -599,6 +627,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _autoSaveTimer?.cancel();
+    _heldTimer?.cancel();
     // Clean up: the provider only after this frame (it must not change while the tree is torn down),
     // and only if no newer game screen has taken it over.
     final holder = _mapControllerHolder, mine = _gameMapController;
@@ -742,6 +771,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               loadedRound: loaded ? state.turn : null,
               primaryLabel: label,
               onFlight: _flyHome,
+              onUndo: ref.read(giveUpUndoProvider) == null ? null : _undoGiveUp,
               onPrimary: (route) => _leaveEnd(route,
                   newGame: true, then: next == null ? _newGame : () => _playMission(next!)),
               onStats: (route) {
@@ -1253,6 +1283,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 ? VictoryHint(onOpen: _showEmpire, onClose: _victoryHintSeen)
                 : null,
             actions: planSheet ??
+                _rallyPickCard(gameState) ??
                 _sendBuildSheet(gameState) ??
                 _marchCard(gameState) ??
                 _troopPanel(gameState, troop) ??
@@ -1288,6 +1319,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               preview: _ghost,
               buildNote: _settlerNote(gameState, selection.selectedUnit),
               foundNote: _settlerFoundNote(selection.selectedUnit),
+              topBanner: _rallyBanner(gameState, selection.selectedUnit),
+              buildingExtra: _rallyRow(gameState, selection.selectedBuilding),
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
                   _walls.cardFor(gameState, selection.selectedUnit, plans)),
@@ -1319,7 +1352,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                     ? CapitalPanel(
                         state: gameState,
                         me: gameState.currentPlayerId,
-                        onLookAt: (p) => _gameMapController.jumpToPosition?.call(p))
+                        onLookAt: (p) => _gameMapController.jumpToPosition?.call(p),
+                        onOptions: SurrenderRules.canGiveUp(gameState, gameState.currentPlayerId) ? _giveUpOptions : null)
                     : null,
             calm: ref.watch(modeRunnerProvider).quiet,
             autoplay: const AutoplayStrip(),
@@ -1330,7 +1364,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onFoundCity: _foundCityByKey,
             onWorldMap: _openWorldMap,
             onArmy: _openArmyOverview,
-            hasOrder: (id) => ref.read(autoHarvestProvider).hasOrder(id) || plans.planOf(id) != null,
+            hasOrder: (id) =>
+                ref.read(autoHarvestProvider).hasOrder(id) ||
+                ref.read(autoHarvestProvider).isWaitingAtRally(id) ||
+                plans.planOf(id) != null,
             onPanMap: (delta) => _gameMapController.panBy?.call(delta),
             onZoomMap: (factor) => _gameMapController.zoomBy?.call(factor),
             onFocusUnit: (unit) {
@@ -1362,6 +1399,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     if (ref.read(planSitePickProvider) != null) {
       ref.read(planSitePickProvider.notifier).state = null;
+      return true;
+    }
+    if (ref.read(rallyPickProvider) != null) {
+      ref.read(rallyPickProvider.notifier).state = null;
       return true;
     }
     if (ref.read(sendBuildDraftProvider) != null || ref.read(travelPickProvider) != null) {
@@ -1437,6 +1478,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       reportCount: reportCount,
       onNeeds: _openArmyOverview,
       needs: needs,
+      onGiveUp: gameState.isCurrentPlayerHuman && SurrenderRules.canGiveUp(gameState, me) ? _giveUp : null,
     );
   }
 
@@ -1534,6 +1576,137 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ];
   }
 
+  // ---- rally points ----------------------------------------------------------------
+
+  final _rallyRoutes = TravelRoutes();
+
+  /// The own buildings of the current, human player with a rally point, and the one being picked, as flags: one per tile,
+  /// with the names of the buildings that share it.
+  List<RallyFlag> _rallyFlags(GameState state) {
+    if (!state.isCurrentPlayerHuman) return const [];
+    final names = <Position, List<String>>{};
+    final points = ref.read(rallyProvider).points;
+    for (final b in state.buildings) {
+      if (b.ownerID != state.currentPlayerId) continue;
+      final at = points[b.id];
+      if (at != null) (names[at] ??= []).add(rallyName(context, state, b));
+    }
+    final pick = ref.read(rallyPickProvider);
+    final mine = pick != null && state.buildings.any((b) => b.id == pick.buildingId && b.ownerID == state.currentPlayerId);
+    final draft = mine ? pick.at : null;
+    if (draft != null) names.putIfAbsent(draft, () => []);
+    return [for (final e in names.entries) RallyFlag(e.key, e.value.toSet().join(' · '))];
+  }
+
+  /// The way from the selected (or picking) building to its point (or the chosen tile).
+  List<Position> _rallyPath(GameState state, ResolvedSelection selection) {
+    final pick = ref.read(rallyPickProvider);
+    final building = pick == null ? selection.selectedBuilding : state.buildings.where((b) => b.id == pick.buildingId).firstOrNull;
+    if (building == null || building.ownerID != state.currentPlayerId) return const [];
+    final goal = pick?.at ?? ref.read(rallyProvider).pointOf(building.id);
+    final known = _known(state);
+    final probe = RallyRunner.probeFor(known, building);
+    if (goal == null || probe == null) return const [];
+    final route = AutoTravelService.plannedRoute(known, probe, goal, _rallyRoutes);
+    return route == null ? const [] : [probe.position, ...route.tiles];
+  }
+
+  /// While a rally point is picked: the tapped tile is the choice (or the player hears why it cannot be).
+  bool _rallyTapped(Position position) {
+    final pick = ref.read(rallyPickProvider);
+    if (pick == null) return false;
+    final state = ref.read(gameStateProvider);
+    final building = state.buildings.where((b) => b.id == pick.buildingId).firstOrNull;
+    if (building == null || building.ownerID != state.currentPlayerId) {
+      ref.read(rallyPickProvider.notifier).state = null;
+      return false;
+    }
+    final refused = RallyRunner.check(_known(state), building, position);
+    if (refused != null) {
+      _say(rallyRefusalText(context, refused));
+      return true;
+    }
+    ref.read(rallyPickProvider.notifier).state = pick.copyWith(at: position);
+    return true;
+  }
+
+  Widget? _rallyPickCard(GameState state) {
+    final pick = ref.watch(rallyPickProvider);
+    if (pick == null) return null;
+    final building = state.buildings.where((b) => b.id == pick.buildingId).firstOrNull;
+    if (building == null || !state.isCurrentPlayerHuman || building.ownerID != state.currentPlayerId) return null;
+    int? turns;
+    final known = _known(state);
+    final probe = RallyRunner.probeFor(known, building);
+    if (pick.at != null && probe != null) turns = AutoTravelService.plannedRoute(known, probe, pick.at!, _rallyRoutes)?.turns;
+    return RallyPickCard(state: state, building: building, pick: pick, turns: turns);
+  }
+
+  Widget? _rallyRow(GameState state, Building? building) =>
+      building != null &&
+              state.isCurrentPlayerHuman &&
+              building.ownerID == state.currentPlayerId &&
+              RallyRunner.offers(building)
+          ? RallyButton(key: ValueKey('rally-${building.id}'), state: state, building: building)
+          : null;
+
+  Widget? _rallyBanner(GameState state, Unit? unit) => unit != null &&
+          unit.ownerID == state.currentPlayerId &&
+          ref.watch(autoHarvestProvider).isWaitingAtRally(unit.id)
+      ? RallyWaitingBanner(unit: unit)
+      : null;
+
+  /// The chips of a tile with a rally point or with waiting units: to the building of the point, and "Release all".
+  List<TileStripItem> _rallyChips(GameState state, Position at) {
+    if (!state.isCurrentPlayerHuman) return const [];
+    final harvest = ref.read(autoHarvestProvider);
+    final points = ref.read(rallyProvider).points;
+    final building = state.buildings
+        .where((b) => b.ownerID == state.currentPlayerId && points[b.id] == at && b.position != at)
+        .firstOrNull;
+    final waiting = [
+      for (final u in state.units)
+        if (u.ownerID == state.currentPlayerId && u.position == at && harvest.isWaitingAtRally(u.id)) u.id,
+    ];
+    return [
+      if (waiting.length > 1)
+        TileStripItem(
+          key: const ValueKey('strip-releaseAll'),
+          icon: const Icon(Icons.outlined_flag_rounded, color: HudStyle.gold),
+          label: context.t('rally:releaseAll', args: {'count': waiting.length}),
+          onTap: () => harvest.endRally(waiting),
+        ),
+      if (building != null)
+        TileStripItem(
+          key: const ValueKey('strip-rally'),
+          icon: const Icon(Icons.flag_rounded, color: HudStyle.gold),
+          label: context.t('rally:title'),
+          onTap: () {
+            setState(() => _troop = null);
+            ref.read(gameControllerProvider).selectBuilding(building.id);
+            _gameMapController.jumpToPosition?.call(building.position);
+          },
+        ),
+    ];
+  }
+
+  /// New units set off for their rally points: a short note with "Keep here".
+  void _announceRallyDeparture(RallyDeparture d) {
+    if (!mounted) return;
+    final when = d.turns == null ? '' : context.t('rally:when', args: {'turns': context.t('rally:turns', count: d.turns!)});
+    final text = d.unitIds.length == 1 && d.type != null
+        ? context.t('rally:trainedOne', args: {'name': d.type!.nameIn(context), 'when': when})
+        : context.t('rally:trainedMany', args: {'count': d.unitIds.length});
+    final harvest = ref.read(autoHarvestProvider);
+    ScaffoldMessenger.maybeOf(_dialogContext)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        duration: const Duration(seconds: 4),
+        content: Text(text),
+        action: SnackBarAction(label: context.t('rally:keepHere'), onPressed: () => harvest.endRally(d.unitIds)),
+      ));
+  }
+
   /// "Next turn" on "Found city" for a settler the autopilot has brought to its site.
   String? _settlerFoundNote(Unit? unit) {
     if (unit == null || unit.type != UnitType.settler) return null;
@@ -1565,9 +1738,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       buildings: gameState.buildings.where((b) => b.ownerID == gameState.currentPlayerId).toList(),
       cameraPosition: gameState.cameraPosition,
       explored: _explored,
+      rallyFlags: _rallyFlags(gameState),
+      rallyPath: _rallyPath(gameState, selection),
       travelDestinations: [
         for (final e in ref.read(autoHarvestProvider).orders.entries)
-          if (e.value.isTravel && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
+          // (a way to a rally point ends at the rally flag)
+          if (e.value.isTravel && !e.value.rally && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
             e.value.destination!,
         if (_draftRoute(gameState) case final route?) route.goal,
         if (_marchDraftRoute(gameState) case final route?) route.goal,
@@ -1602,6 +1778,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .map(GameState.mineKeyPosition)
           .toList(),
       onTileTap: (position) {
+        if (_rallyTapped(position)) return;
         if (_planSiteTapped(position)) return;
         if (_buildOnPickedWater(position)) return;
         if (_pickMarchTarget(position)) return;
@@ -1614,11 +1791,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       },
       onUnitTap: (unitId) {
         final at = GameState.unitById(gameState.units, unitId)?.position;
+        if (at != null && _rallyTapped(at)) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
+        if (at != null && _rallyTapped(at)) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         ref.read(gameControllerProvider).selectBuilding(buildingId);
       },
@@ -1728,7 +1907,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onKind: _selectTroop,
       context: context,
     );
-    if (items.isNotEmpty) return PanelWithStrip(strip: TileStrip3D(items: items), panel: panel);
+    final at = selection.selectedUnit?.position ?? selection.selectedBuilding?.position;
+    final all = [...items, if (at != null) ..._rallyChips(state, at)];
+    if (all.isNotEmpty) return PanelWithStrip(strip: TileStrip3D(items: all), panel: panel);
     final hint = firstCityHint(state, selection);
     if (hint != null) return PanelWithStrip(strip: hint, panel: panel);
     return panel;
@@ -2028,7 +2209,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       );
     }
     if (_marchPanel(state, troop) case final marching?) return marching;
-    return TroopPanel3D(
+    final chips = _rallyChips(state, focus.at);
+    final card = TroopPanel3D(
       key: ValueKey('troop-${focus.at}-${focus.type}'),
       troop: troop,
       count: focus.count,
@@ -2041,6 +2223,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       mastery: _masteryOf(state, troop.type),
       onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
     );
+    return chips.isEmpty ? card : PanelWithStrip(strip: TileStrip3D(items: chips), panel: card);
   }
 
   /// The mastery of the line [type] belongs to (null: no line, or not a 3D game).
@@ -2384,6 +2567,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(sendBuildDraftProvider);
     ref.watch(armyRemindersProvider);
     ref.watch(wallPlanProvider);
+    ref.watch(rallyProvider);
+    ref.watch(rallyPickProvider);
+    ref.listen(rallyProvider, (_, _) => _mapRevision++);
+    ref.listen(rallyPickProvider, (_, _) => _mapRevision++);
     // What the player picks for the map counts as a change of it, also while rounds run.
     ref.listen(travelPickProvider, (_, _) => _mapRevision++);
     ref.listen(planSitePickProvider, (_, _) => _mapRevision++);
@@ -2417,6 +2604,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               next.playerManager.playerIds.length != previous.playerManager.playerIds.length);
       autopilotAreasOnGameChanged(ref, previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
+      if (previous == null || previous.turn != next.turn || previous.currentPlayerId != next.currentPlayerId) {
+        ref.read(rallyPickProvider.notifier).state = null;
+      }
+      // Another player is at the screen: an "Undo" of the one before is not theirs.
+      if (previous != null && previous.currentPlayerId != next.currentPlayerId) {
+        ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+      }
     });
     return _build3d(gameState, selection);
   }

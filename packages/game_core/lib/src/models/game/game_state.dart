@@ -58,6 +58,7 @@ import '../../rules/upkeep_rules.dart';
 import 'player_manager.dart';
 import 'player.dart';
 import 'round_stats.dart';
+import 'package:game_core/src/models/engine_log.dart';
 
 /// Main state class for the game, following equatable pattern
 enum VictoryKind { conquest, research, mission }
@@ -212,7 +213,6 @@ class GameState extends Equatable {
   /// Factory für ein leeres Spiel
   /// Wird für moderne Multiplayer-Initialisierung verwendet
   factory GameState.empty() {
-    print('🚀 GameState.empty() called - creating truly empty game state');
     final map = TileMap.generated();
     final initialPosition = const Position(x: 0, y: 0);
     
@@ -471,7 +471,7 @@ class GameState extends Equatable {
   GameState switchToPlayer(String playerId) {
     // Prüfe ob der Spieler existiert
     if (playerId.isEmpty || !hasPlayer(playerId)) {
-      print('Warnung: Versuch, zu ungültigem Spieler "$playerId" zu wechseln');
+      engineLog('Warnung: Versuch, zu ungültigem Spieler "$playerId" zu wechseln');
       return this;
     }
     return copyWith(currentPlayerId: playerId);
@@ -569,6 +569,8 @@ class GameState extends Equatable {
     // As a player knows the game: whoever is in, even out of sight.
     final known = playersIn;
     if (known != null) return !known.contains(playerId);
+    // Who gave up is out, whatever it still has (see `SurrenderRules`).
+    if (playerManager.getPlayer(playerId)?.isActive == false) return true;
     if (roundsToTakeCity(playerId) == 0) return true;
     // Asked for every player after every command: the owners of a base and of
     // a settler or fighter are collected once per list instead of searching

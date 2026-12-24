@@ -1,0 +1,221 @@
+import 'package:game_core/game_core.dart';
+
+import 'bot.dart';
+import 'solutions.dart';
+
+/// Every fighter of [who] marches on [place] and hits what it reaches.
+void go(Bot bot, Position place, [Iterable<String>? who]) =>
+    bot.assault(who ?? [for (final u in bot.mine()) if (u.isCombatUnit) u.id], place);
+
+/// The nearest foe of [owners] to [from] (units first, then anything), or null.
+Position? nearestFoe(Bot bot, Position from, {bool Function(Unit)? where}) {
+  final foes = [
+    for (final u in bot.state.units)
+      if (u.ownerID != bot.me && DiplomacyRules.atWar(bot.state, bot.me, u.ownerID) && (where?.call(u) ?? true)) u.position
+  ]..sort((a, b) => Bot.distance(a, from).compareTo(Bot.distance(b, from)));
+  return foes.firstOrNull;
+}
+
+/// Every fighter hits the enemy units in reach and leaves walls and houses alone.
+void skirmish(Bot bot) {
+  for (final u in [...bot.mine()]) {
+    if (!u.isCombatUnit) continue;
+    for (var shot = 0; shot < 4; shot++) {
+      final me = bot.unit(u.id);
+      if (me == null) break;
+      final near = [for (final o in bot.state.units) if (o.ownerID != bot.me && Bot.distance(o.position, me.position) <= 4) o]
+        ..sort((a, b) => a.currentHealth.compareTo(b.currentHealth));
+      if (!near.any((o) => bot.run(Attack(bot.me, u.id, o.position)))) break;
+    }
+  }
+}
+
+/// The whole army hunts the foe nearest to its first unit.
+void huntTogether(Bot bot) {
+  final army = [for (final u in bot.mine()) if (u.isCombatUnit) u];
+  if (army.isEmpty) return;
+  final foe = nearestFoe(bot, army.first.position);
+  if (foe == null) return;
+  go(bot, foe);
+}
+
+final Map<String, Policy Function()> caesarSolutions = {
+  'caesar_11': () => (bot) {
+        final carts = bot.mine(UnitType.farmer);
+        final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
+        bool atFord(Unit u) => u.position.x >= 14 && u.position.y <= 5;
+        final blocked = bot.state.units.any((u) => u.ownerID != bot.me && atFord(u));
+        Position next(Position p) {
+          if (p.y >= 9 && p.x < 16) return at(17, 11);
+          if (p.y >= 6 && p.x >= 14) return at(17, 5);
+          if (p.x > 13) return at(12, 3);
+          return at(6, 3);
+        }
+
+        skirmish(bot);
+        for (final id in army) {
+          final u = bot.unit(id);
+          if (u == null) continue;
+          final foe = nearestFoe(bot, u.position);
+          final goal = foe != null && Bot.distance(foe, u.position) <= 6
+              ? foe
+              // The ford first; then stay with the carts, a few steps ahead of them.
+              : (blocked ? nearestFoe(bot, u.position, where: atFord) : null) ??
+                  next(carts.isEmpty ? u.position : carts.first.position);
+          bot.march(id, goal);
+        }
+        // The carts wait at the start until the army has cleared the ford, then follow.
+        for (final (i, cart) in carts.indexed) {
+          if (blocked) continue;
+          bot.march(cart.id, cart.position.x <= 13 && cart.position.y <= 5 ? const [Position(x: 6, y: 2), Position(x: 8, y: 2), Position(x: 6, y: 3), Position(x: 8, y: 3)][i] : next(cart.position));
+        }
+        skirmish(bot);
+      },
+  'caesar_12': () => (bot) {
+        final riders = [for (final u in bot.mine(UnitType.rider)) u.id];
+        final rest = [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.rider) u.id];
+        bot.strike();
+        // The long way through the southern valley.
+        Position next(Position p) => p.x < 15 ? at(16, 19) : (p.x < 27 ? at(28, 18) : at(38, 18));
+        for (final id in [...riders, ...rest]) {
+          final u = bot.unit(id);
+          if (u != null) bot.march(id, next(u.position));
+        }
+        bot.strike();
+      },
+  'caesar_13': () => (bot) {
+        bot.strike();
+        final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
+        final foe = nearestFoe(bot, at(7, 10));
+        if (bot.state.turn < 3 || foe == null) {
+          for (final id in army) {
+            bot.march(id, at(10, 8));
+          }
+        } else {
+          go(bot, foe, army);
+        }
+        bot.strike();
+      },
+  'caesar_14': () => (bot) {
+        bot.strike();
+        final boats = [for (final u in bot.mine(UnitType.galley)) u.id];
+        for (final harbour in bot.built(BuildingType.harbour)) {
+          if (boats.length < 7) bot.run(TrainUnit(bot.me, harbour.id, UnitType.galley));
+        }
+        if (bot.mine(UnitType.galley).isEmpty) return;
+        final lead = bot.mine(UnitType.galley).first.position;
+        final foe = nearestFoe(bot, lead);
+        go(bot, foe ?? at(20, 4), boats);
+      },
+  'caesar_15': () => (bot) {
+        bot.strike();
+        final all = [for (final u in bot.mine()) if (u.isCombatUnit || u.type == UnitType.ram) u.id];
+        if (bot.state.scenario!.objectives!.stage == 'back') {
+          for (final (i, id) in all.indexed) {
+            bot.march(id, at(9, 6 + i % 7));
+          }
+          return;
+        }
+        final standing = [
+          for (final p in [at(21, 4), at(24, 9), at(20, 14)])
+            if (bot.state.buildings.any((b) => b.position == p && b.ownerID != bot.me)) p
+        ];
+        if (standing.isEmpty) return;
+        final foe = nearestFoe(bot, at(18, 9), where: (u) => u.position.x >= 25);
+        final band = foe != null && Bot.distance(foe, at(20, 9)) <= 6;
+        go(bot, band ? foe : standing.first, all);
+      },
+  'caesar_16': () => (bot) {
+        bot.strike();
+        final boats = [for (final u in bot.mine(UnitType.galley)) u.id];
+        final men = [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.galley) u.id];
+        final ashore = [for (final id in men) if (!bot.state.isEmbarked(id) && bot.unit(id)!.position.x >= 10) id];
+        for (final (i, boat) in boats.indexed) {
+          final aboard = [...bot.state.cargo[boat] ?? const <String>[]];
+          final waiting = [for (final id in men) if (!bot.state.isEmbarked(id) && bot.unit(id)!.position.x <= 6) id];
+          if (aboard.length < 3 && waiting.isNotEmpty) {
+            bot.march(boat, at(7, 9 + i));
+            for (final id in waiting) {
+              if (bot.run(Embark(bot.me, id, boat))) continue;
+              bot.march(id, at(6, 9 + i));
+              bot.run(Embark(bot.me, id, boat));
+            }
+          }
+          if ((bot.state.cargo[boat] ?? const <String>[]).isNotEmpty && (aboard.length >= 3 || waiting.isEmpty)) {
+            bot.march(boat, at(11, 4 + i));
+            final here = bot.unit(boat)!.position;
+            for (final id in [...bot.state.cargo[boat] ?? const <String>[]]) {
+              for (final (dx, dy) in const [(1, 0), (1, 1), (1, -1), (0, 1), (0, -1)]) {
+                if (bot.run(Disembark(bot.me, id, Position(x: here.x + dx, y: here.y + dy)))) break;
+              }
+            }
+          }
+        }
+        final boss = bot.mine(UnitType.commander).firstOrNull;
+        final allied = bot.state.scenario!.objectives!.fired.contains('envoy');
+        for (final id in ashore) {
+          bot.march(id, id == boss?.id && !allied ? at(24, 5) : at(23, 15));
+        }
+        bot.strike();
+      },
+  'caesar_17': () => (bot) {
+        bot.strike();
+        final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
+        final foe = nearestFoe(bot, at(23, 11));
+        for (final id in army) {
+          final u = bot.unit(id)!;
+          bot.march(id, u.position.x < 18 ? at(20, 15) : (foe ?? at(21, 11)));
+        }
+        bot.strike();
+      },
+  'caesar_18': () => (bot) {
+        final fields = [at(9, 6), at(23, 6), at(16, 18)];
+        final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
+        skirmish(bot);
+        // Every fighter has its field and stays on it.
+        for (final (i, id) in army.indexed) {
+          final field = fields[i % 3];
+          bot.march(id, Position(x: field.x + (i ~/ 3) % 3 - 1, y: field.y));
+        }
+        skirmish(bot);
+      },
+  'caesar_19': () => (bot) {
+        bot.strike();
+        final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
+        if (bot.state.scenario!.objectives!.stage == 'outwork') {
+          go(bot, at(22, 10), army);
+          return;
+        }
+        for (final (i, id) in army.indexed) {
+          final u = bot.unit(id)!;
+          // Out by the southern way, then round to the camp.
+          final target = u.position.x > 14 && u.position.y < 18 && u.position.x < 30
+              ? (u.position.y < 16 ? at(25, 17) : at(25, 20))
+              : (u.position.y > 17 && u.position.x > 9 ? at(9, 20) : at(3 + i % 5, 9 + i ~/ 5));
+          bot.march(id, target);
+        }
+        bot.strike();
+      },
+  'caesar_20': () => (bot) {
+        for (final architect in bot.mine(UnitType.architect)) {
+          for (final gap in [at(18, 11), at(18, 12)]) {
+            if (bot.state.buildings.any((b) => b.position == gap)) continue;
+            bot.march(architect.id, gap);
+            if (bot.run(BuildWithUnit(bot.me, architect.id, BuildingType.wall))) break;
+          }
+        }
+        for (final gap in [at(18, 11), at(18, 12)]) {
+          if (!bot.state.buildings.any((b) => b.position == gap)) bot.run(BuildAt(bot.me, BuildingType.wall, gap));
+        }
+        bot.strike();
+        final west = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
+        if (bot.state.scenario!.objectives!.stage == 'relief') {
+          final foe = nearestFoe(bot, at(9, 12), where: (u) => u.position.x < 12);
+          for (final id in west) {
+            final u = bot.unit(id)!;
+            if (u.position.x < 14 && foe != null) bot.march(id, Bot.distance(foe, at(6, 12)) <= 5 ? foe : at(7, 12));
+          }
+        }
+        bot.strike();
+      },
+};

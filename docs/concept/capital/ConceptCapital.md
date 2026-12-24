@@ -259,12 +259,40 @@ before it falls.
 
 ### 6.8 Future scope (named, not forgotten)
 
-- A surrender button and a dominance victory.
+- A dominance victory. (The surrender button named here first was built on 2026-12-24, see 6.10.)
 - A round limit with a ranking for the big scenarios.
 
 ### 6.9 How to extend it later
 
 The numbers sit in one place (`CapitalRules`), and so does the test that excludes missions.
+
+### 6.10 Giving up
+
+A person can give up from the second round on, computer players never do. The rule is in `SurrenderRules`; the owner
+chose its screen flow from three drafts (2026-12-24).
+
+| Case | What happens |
+|---|---|
+| The only person in the game | The game is over, a defeat. Nothing on the map changes, so the end screen offers **Undo giving up** until the game is left. |
+| Other people at the same screen, countdown running | Whoever holds the old capital gets the realm at once, as if the countdown ran out. No undo. |
+| Other people at the same screen, no countdown | The computer plays the country on, at the level of the other computer players. No undo. |
+| A mission | It counts as failed; "Play again" is on the end screen, and the undo. |
+
+Two ways lead there. **More > Game > Give up…** is always there (the search of More also finds it by "surrender",
+"resign" and "quit"). While the own capital is taken, the countdown box has **Options · give up**: a sheet with the
+rounds left, how many fighters of the holder stand at the old capital and how many one has, what a new capital costs
+and whether it is still to be had, and giving up last. Every way ends in one question whose safe answer is in focus.
+
+While the give-up can be taken back, the statistics of a game with fog of war keep the other armies hidden. Giving up
+saves nothing by itself (like any other end of a game). A round that is running, also one the computer plays for the
+person, is let finish first.
+
+| The countdown box | The ways out | The question | The end | The More window |
+|---|---|---|---|---|
+| ![countdown](screenshots/give-up-countdown.png) | ![ways out](screenshots/give-up-options.png) | ![question](screenshots/give-up-question.png) | ![end](screenshots/give-up-end.png) | ![menu](screenshots/give-up-menu.png) |
+
+`GiveUp` is a command like every other one (recorded and replayed). Taking it back is the app's: it restores the state
+from before and drops the command from the recording.
 
 ## 7. Visuals: mockups and screenshots
 
@@ -490,6 +518,7 @@ Feature flags and compatibility: none (D-11). Rollback: revert the pull request.
 | 2026-12-24 | Document created from the discussion with the owner. |
 | 2026-12-24 | Implemented; capture preview added to 6.4; measurements in 21.3. |
 | 2026-12-24 | After the final review: D-27 to D-29, the end screen names a kept capital only when the countdown ran out. |
+| 2026-12-24 | Giving up (6.10). |
 
 ## 20. References
 

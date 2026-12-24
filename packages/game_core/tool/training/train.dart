@@ -13,13 +13,15 @@ import 'game_mix.dart';
 /// Trains the network of the Adaptive AI with an evolution strategy. See
 /// README.md in this folder.
 ///
+/// ```
 ///   dart run tool/training/train.dart --out <dir> [--generations 40]
 ///       [--pairs 28] [--games 5] [--sigma 0.05] [--lr 0.01] [--decay 0.02]
 ///       [--rounds 600] [--long-every 8] [--long-rounds 1000] [--workers 7]
 ///       [--validate-every 5] [--validation-games 100] [--mix full|fixed|stepped]
 ///       [--from <state.json of another run>]
+/// ```
 ///
-/// Starts from the built-in weights; a run in an existing <dir> goes on where
+/// Starts from the built-in weights; a run in an existing `<dir>` goes on where
 /// it stopped.
 Future<void> main(List<String> args) async {
   String opt(String name, String fallback) {

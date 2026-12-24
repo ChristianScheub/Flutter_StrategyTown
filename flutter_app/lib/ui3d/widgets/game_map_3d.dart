@@ -102,6 +102,8 @@ class GameMap3D extends StatefulWidget {
 
   /// The sites of the autopilot's settlers.
   final List<SettlerSite> settlerSites;
+  final List<RallyFlag> rallyFlags;
+  final List<Position> rallyPath;
 
   /// While a settler is selected in a game with a city gap: the zones round
   /// the cities and the free sites (null: none).
@@ -202,6 +204,8 @@ class GameMap3D extends StatefulWidget {
     this.travelRoutes = const [],
     this.exploreMarks = const [],
     this.settlerSites = const [],
+    this.rallyFlags = const [],
+    this.rallyPath = const [],
     this.founding,
     this.onOverview,
     this.territoryOn = true,
@@ -281,6 +285,8 @@ class GameMap3D extends StatefulWidget {
         travelRoutes: map.travelRoutes,
         exploreMarks: map.exploreMarks,
         settlerSites: map.settlerSites,
+        rallyFlags: map.rallyFlags,
+        rallyPath: map.rallyPath,
         founding: map.founding,
         onOverview: map.onOverview,
         territoryOn: map.territoryOn,
@@ -500,7 +506,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       widget.frame?.addListener(_onFrame);
     }
     if (oldWidget.map.seed != widget.map.seed || oldWidget.map.mapId != widget.map.mapId) {
-      // Another world: nothing of the oldWidget one may stand in for it.
+      // Another world: nothing of the old one may stand in for it.
       _terrain.clear();
       _coarse.clear();
       _farMap = null;
@@ -1592,6 +1598,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                               exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
                               founding: widget.founding,
                               settlerSites: widget.settlerSites,
+                              rallyFlags: widget.rallyFlags,
+                              rallyPath: widget.rallyPath,
                               zones: widget.cityZones,
                               // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
                               territory: coarseAmount < 1 ? widget.territory : null,

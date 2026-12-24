@@ -34,6 +34,9 @@ final class GuardAgent implements PlayerAgent {
 final class AssaultAgent implements PlayerAgent {
   const AssaultAgent();
 
+  /// How many targets, nearest first, a unit looks for a way to.
+  static const int _tries = 4;
+
   @override
   void playTurn(AgentSession session) {
     for (final id in _fighters(session)) {
@@ -53,12 +56,15 @@ final class AssaultAgent implements PlayerAgent {
         if (d != 0) return d;
         return a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
       });
-    if (targets.isEmpty) return;
-    final goal = targets.first;
-    var path = _wayTo(state, unit, goal);
-    if (path == null) {
-      final wall = AiView(state, session.playerId).findBreach(unit, goal);
-      if (wall != null) path = _wayTo(state, unit, wall.position);
+    // The nearest target that can be reached; past a plugged ford the next one is taken.
+    List<Position>? path;
+    for (final goal in targets.take(_tries)) {
+      path = _wayTo(state, unit, goal);
+      if (path == null) {
+        final wall = AiView(state, session.playerId).findBreach(unit, goal);
+        if (wall != null) path = _wayTo(state, unit, wall.position);
+      }
+      if (path != null) break;
     }
     if (path == null) return;
     // As far along the way as this turn reaches.

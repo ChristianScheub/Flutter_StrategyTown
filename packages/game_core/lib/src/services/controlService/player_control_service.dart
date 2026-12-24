@@ -2,6 +2,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/player.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:game_core/src/models/engine_log.dart';
 
 /// Service für die Verwaltung von Spielern
 /// Stellt eine einfache API für Spieleroperationen zur Verfügung
@@ -26,7 +27,7 @@ class PlayerControlService {
       _gameNotifier.updateState(newState);
       return true;
     } catch (e) {
-      print('Fehler beim Hinzufügen des menschlichen Spielers: $e');
+      engineLog('Fehler beim Hinzufügen des menschlichen Spielers: $e');
       return false;
     }
   }
@@ -44,7 +45,7 @@ class PlayerControlService {
       _gameNotifier.updateState(newState);
       return true;
     } catch (e) {
-      print('Fehler beim Hinzufügen des KI-Spielers: $e');
+      engineLog('Fehler beim Hinzufügen des KI-Spielers: $e');
       return false;
     }
   }
@@ -59,7 +60,7 @@ class PlayerControlService {
       _gameNotifier.updateState(newState);
       return true;
     } catch (e) {
-      print('Fehler beim Entfernen des Spielers: $e');
+      engineLog('Fehler beim Entfernen des Spielers: $e');
       return false;
     }
   }
@@ -109,7 +110,7 @@ class PlayerControlService {
       _gameNotifier.updateState(newState);
       return true;
     } catch (e) {
-      print('Fehler beim Aktivieren des Spielers: $e');
+      engineLog('Fehler beim Aktivieren des Spielers: $e');
       return false;
     }
   }
@@ -124,7 +125,7 @@ class PlayerControlService {
       _gameNotifier.updateState(newState);
       return true;
     } catch (e) {
-      print('Fehler beim Deaktivieren des Spielers: $e');
+      engineLog('Fehler beim Deaktivieren des Spielers: $e');
       return false;
     }
   }

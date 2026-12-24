@@ -8,21 +8,15 @@ class Farm extends Building {
   final int foodPerTurn;
 
   Farm({
-    required String id,
-    required Position position,
-    int level = 1,
+    required super.id,
+    required super.position,
+    super.level,
     required this.foodPerTurn,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.farm,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory Farm.create(Position position, {Map<ResourceType, int>? productionValues, required String ownerID}) {

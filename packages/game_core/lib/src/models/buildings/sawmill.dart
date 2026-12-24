@@ -6,20 +6,14 @@ import 'building.dart';
 /// ResearchRules.yieldMultiplier).
 class Sawmill extends Building {
   Sawmill({
-    required String id,
-    required Position position,
-    int level = 1,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.level,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.sawmill,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory Sawmill.create(Position position, {required String ownerID}) =>

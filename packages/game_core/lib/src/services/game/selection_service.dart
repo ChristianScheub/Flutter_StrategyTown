@@ -4,13 +4,12 @@ import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
-import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/services/game/selection.dart';
 
 /// Translates UI-style interaction (pick a unit, tap a tile) into selection
 /// changes and rule calls.
 class SelectionService extends BaseGameService {
-  SelectionService(GameStateNotifier notifier) : super(notifier);
+  SelectionService(super.notifier);
 
   void selectUnit(String unitId) => setSelection(Selection.none.withUnit(unitId));
 

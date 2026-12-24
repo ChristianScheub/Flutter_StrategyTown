@@ -1,5 +1,5 @@
 import '../hud/hud_style.dart';
-import '../../widgets/map_description.dart' show SettlerSite;
+import '../../widgets/map_description.dart' show RallyFlag, SettlerSite;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier;
@@ -121,6 +121,10 @@ class SceneOverlay {
   /// The city sites of the autopilot's settlers.
   final List<SettlerSite> settlerSites;
 
+  /// The player's rally points and the way to the selected building's.
+  final List<RallyFlag> rallyFlags;
+  final List<Position> rallyPath;
+
   /// The zones round the cities and the free sites for a selected settler
   /// (null: none).
   final FoundingView? founding;
@@ -162,6 +166,8 @@ class SceneOverlay {
     this.goals = const [],
     this.exploring = const [],
     this.settlerSites = const [],
+    this.rallyFlags = const [],
+    this.rallyPath = const [],
     this.founding,
     this.zones,
     this.territory,
@@ -309,6 +315,7 @@ class ScenePainter extends CustomPainter {
       _troopBadges(canvas, badges, buildingBadges);
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
+      if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
@@ -1026,6 +1033,77 @@ class ScenePainter extends CustomPainter {
       final back = Rect.fromCenter(center: const Offset(0, -42), width: name.width + 14, height: name.height + 8);
       canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(9)), Paint()..color = const Color(0xE6101722));
       name.paint(canvas, back.topLeft + const Offset(7, 4));
+      canvas.restore();
+    }
+  }
+
+  /// The rally points: the tile outlined, a gold flag and the building's name; and the dashed way to the selected one.
+  void _rally(Canvas canvas) {
+    final path = overlay.rallyPath;
+    if (path.length > 1) {
+      final line = Path()..moveTo(_groundOf(path.first).dx, _groundOf(path.first).dy);
+      for (final p in path.skip(1)) {
+        line.lineTo(_groundOf(p).dx, _groundOf(p).dy);
+      }
+      final dashes = _dashed(line, 8, 6);
+      canvas.drawPath(
+          dashes,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = const Color(0x99000000)
+            ..strokeWidth = 4.2);
+      canvas.drawPath(
+          dashes,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = HudStyle.gold
+            ..strokeWidth = 2.2);
+    }
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    for (final flag in overlay.rallyFlags) {
+      final p = flag.position;
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final h = field.standHeight(p.x, p.y);
+      canvas.drawPath(
+          Path()
+            ..addPolygon([
+              IsoProjection.toBase(p.x.toDouble(), p.y.toDouble(), h),
+              IsoProjection.toBase(p.x + 1.0, p.y.toDouble(), h),
+              IsoProjection.toBase(p.x + 1.0, p.y + 1.0, h),
+              IsoProjection.toBase(p.x.toDouble(), p.y + 1.0, h),
+            ], true),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2
+            ..color = HudStyle.gold);
+      final base = _groundOf(p);
+      canvas.save();
+      canvas.translate(base.dx, base.dy);
+      canvas.scale(k);
+      canvas.drawLine(
+          Offset.zero,
+          const Offset(0, -34),
+          Paint()
+            ..color = const Color(0xFF2B1F10)
+            ..strokeWidth = 3.4);
+      final cloth = Path()
+        ..moveTo(0, -34)
+        ..lineTo(18, -28)
+        ..lineTo(0, -21)
+        ..close();
+      canvas.drawPath(cloth, Paint()..color = HudStyle.gold);
+      canvas.drawPath(
+          cloth,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = const Color(0xFF2B1F10));
+      if (flag.label.isNotEmpty) {
+        final name = _signText(flag.label, 12, FontWeight.w700, HudStyle.text);
+        final back = Rect.fromCenter(center: const Offset(0, 16), width: name.width + 14, height: name.height + 6);
+        canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
+        name.paint(canvas, back.topLeft + const Offset(7, 3));
+      }
       canvas.restore();
     }
   }

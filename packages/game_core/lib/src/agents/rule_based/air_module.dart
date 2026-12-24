@@ -264,7 +264,7 @@ class AirModule {
     Set<Position>? aircraft;
 
     Position? standFor0(Position target) {
-      if (unit!.position.manhattanDistance(target) <= 1) {
+      if (unit.position.manhattanDistance(target) <= 1) {
         final here = unit.position;
         return _homeDistance(here) <= fuel && !_underFlak(v, here) ? here : null;
       }
