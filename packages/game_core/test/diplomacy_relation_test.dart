@@ -15,4 +15,16 @@ void main() {
       expect(second.status('a', 'c'), DiplomaticStatus.peace);
     }
   });
+
+  test('what keeps the relations keeps the answers, what changes them does not', () {
+    final war = const Diplomacy().withRelation('a', 'b', const Relation(DiplomaticStatus.war, since: 3));
+    final offered = war.copyWith(traitors: {'c'});
+    final ended = offered.withRelation('a', 'b', const Relation(DiplomaticStatus.peace, since: 9));
+    expect([for (final id in ['a', 'b', 'c']) war.hasNoWar(id)], [false, false, true]);
+    expect(offered.relation('b', 'a'), war.relation('a', 'b'));
+    expect([offered.hasNoWar('a'), ended.hasNoWar('a'), ended.status('a', 'b')], [false, true, DiplomaticStatus.peace]);
+    expect(war.copyWith(defaultStatus: DiplomaticStatus.war).status('a', 'c'), DiplomaticStatus.war);
+    expect(war.status('a', 'c'), DiplomaticStatus.peace);
+    expect(war.copyWith(defaultStatus: DiplomaticStatus.war).hasNoWar('c'), isFalse);
+  });
 }
