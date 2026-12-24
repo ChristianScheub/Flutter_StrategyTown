@@ -734,3 +734,32 @@ this concept after the reviews of section 18.
 
 Genre notes behind the choices: standalone missions with preset starts and special goals are the common pattern
 (for example Age of Empires II campaigns and Wargroove). Stars for extra goals are a design choice of this concept.
+
+## Checklist for new chapters
+
+Learned from playing and reviewing the first two chapters. Go through it for every new mission.
+
+**The player knows what to do**
+- A place to reach is visible on the map: a building that fits the story (fortress, camp, town, harbour), not an
+  invisible area.
+- Briefing or hint say where it is and why one has to go there.
+- No compass words (north, east ...): the map lies at an angle on the screen. Name what one sees ("beyond the
+  mountains", "over the ford", "the right post": map north is up right on screen, map east down right).
+- The goal area sits tightly around its building, so arriving means arriving there.
+- The text names things as the player sees them ("carts, your four farmers"), and says what loses the mission.
+- A hidden goal is fine only where searching is the task, and the text says so.
+
+**Every mission is its own**
+- Its own drawn map and its own task; no run of "beat the enemy".
+- A small twist or decision (ambush, ally changing sides, second front).
+
+**No shortcuts, no traps**
+- Training is instant: where the army is the point, lock recruiting.
+- "Get back" goals also require that nobody is left behind.
+- A briefing that promises pressure has it: a player who only waits loses before the round limit.
+- Every bonus star can really be earned (goals are checked after every command).
+- Rings and barriers are closed: test that no path leads through.
+
+**Proof**
+- A scripted player wins every mission, waiting wins none.
+- Play each mission once in the app: can a newcomer tell where to go from the first screen?

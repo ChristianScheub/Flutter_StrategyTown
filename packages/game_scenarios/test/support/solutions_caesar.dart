@@ -67,7 +67,7 @@ final Map<String, Policy Function()> caesarSolutions = {
         // The carts wait at the start until the army has cleared the ford, then follow.
         for (final (i, cart) in carts.indexed) {
           if (blocked) continue;
-          bot.march(cart.id, cart.position.x <= 13 && cart.position.y <= 5 ? at(5 + i % 2, 2 + i ~/ 2) : next(cart.position));
+          bot.march(cart.id, cart.position.x <= 13 && cart.position.y <= 5 ? const [Position(x: 6, y: 2), Position(x: 8, y: 2), Position(x: 6, y: 3), Position(x: 8, y: 3)][i] : next(cart.position));
         }
         skirmish(bot);
       },
