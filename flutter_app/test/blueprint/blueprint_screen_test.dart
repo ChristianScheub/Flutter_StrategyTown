@@ -771,4 +771,25 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('over-info')), matching: card), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('"Actions" opens the tiles also after a "Fold" elsewhere, and they stay open', (tester) async {
+    final c = await open(tester, cityWorld(units: [architect(13, 8, id: 'a'), architect(2, 2, id: 'b')]));
+    final hub = c.read(autopilotHubProvider);
+    hub.update(hub.settings.withPaused(true));
+    c.read(blueprintProvider).add('a', BuildingType.defensiveTower, [towerAt]);
+    final tiles = find.byKey(const ValueKey('actionTiles'));
+    await select(tester, c, 'b');
+    await press(tester, 'panelFold');
+    expect(tiles, findsNothing);
+    await select(tester, c, 'a');
+    expect(tiles, findsNothing);
+    await press(tester, 'panelFold');
+    expect(tiles, findsOneWidget);
+    final s = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).updateState(s.copyWith(turn: s.turn));
+    await frames(tester);
+    expect(tiles, findsOneWidget, reason: 'a change of the game does not fold them away');
+    await press(tester, 'panelFold');
+    expect(tiles, findsNothing);
+  });
 }

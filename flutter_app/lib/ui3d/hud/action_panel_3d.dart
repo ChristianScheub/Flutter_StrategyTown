@@ -823,13 +823,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     if (!identical(old.gameState, widget.gameState) ||
         old.selection.selectedUnitId != widget.selection.selectedUnitId ||
         old.selection.selectedBuildingId != widget.selection.selectedBuildingId) {
-      _opened = false;
       _actions = null;
     }
     if (old.selection.selectedUnitId != widget.selection.selectedUnitId ||
         old.selection.selectedBuildingId != widget.selection.selectedBuildingId) {
       _infoChosen = null;
       _details = false;
+      _opened = false;
     }
   }
 
@@ -1099,7 +1099,17 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             icon: _tilesAway ? Icons.expand_less_rounded : Icons.expand_more_rounded,
             label: context.t(_tilesAway ? 'actionPanel:unfold' : 'actionPanel:fold'),
             tooltip: context.t(_tilesAway ? 'actionPanel:showActions' : 'actionPanel:hideActions'),
-            onTap: () => setState(() => widget.quietTiles ? _opened = !_opened : _folded = !_folded),
+            onTap: () => setState(() {
+              // (the button does what its word says, also after a "Fold" on another selection)
+              if (_tilesAway) {
+                _folded = false;
+                _opened = true;
+              } else if (widget.quietTiles) {
+                _opened = false;
+              } else {
+                _folded = true;
+              }
+            }),
           ),
       ],
       onClose: widget.onClose,
