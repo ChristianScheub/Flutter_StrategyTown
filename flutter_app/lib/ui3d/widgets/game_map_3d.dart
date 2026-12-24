@@ -319,6 +319,16 @@ class GameMap3D extends StatefulWidget {
   State<GameMap3D> createState() => GameMap3DState();
 }
 
+/// Runs [then] once the panels a selection opens are laid out and have told where they are (the frame after the next).
+void afterPanels(VoidCallback then) {
+  final binding = WidgetsBinding.instance;
+  binding.addPostFrameCallback((_) {
+    binding.addPostFrameCallback((_) => then());
+    binding.scheduleFrame();
+  });
+  binding.ensureVisualUpdate();
+}
+
 /// Taps and one-finger drags on tiles, for laying out a plan on the map.
 class MapTileInput {
   final void Function(Position tile) onTap;
@@ -555,7 +565,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void _keepTargetsClear() {
     final id = _clearFor;
     final covered = widget.covered?.value ?? const <Rect>[];
-    if (!mounted || id == null || id != widget.selectedUnitId || covered.isEmpty) return;
+    // (a jump under way brings its own target into free view and is not to be replaced, see [_show])
+    if (!mounted || _showing != null || id == null || id != widget.selectedUnitId || covered.isEmpty) return;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
     _clearFor = null;
@@ -581,7 +592,6 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// pushes the tiles up, a tall one (buttons at the side) to the left. The
   /// [unit] stays at least 120 px from the top and 40 px from the left of
   /// [view].
-  @visibleForTesting
   static Offset keepClearShift(List<Offset> tiles, List<Rect> covered, Offset unit, Size view) {
     var dx = 0.0, dy = 0.0;
     for (final r in covered) {
@@ -601,6 +611,38 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return Offset(dx, dy);
   }
 
+  /// The target of a jump whose panels are not laid out yet.
+  Position? _showing;
+
+  /// A jump of the engine ("Find settler", "Go to city"): flies to [p], and once the panels of what it selected are there,
+  /// moves it out from under them.
+  void _show(Position p) {
+    if (!mounted) return;
+    flyTo(p);
+    _showing = p;
+    afterPanels(() {
+      if (!mounted || _showing != p) return;
+      _showing = null;
+      // The keep-clear of the unit this jump selected would now move the view away from [p] again.
+      _clearFor = null;
+      // The player, or another jump, has taken the view elsewhere in the meantime.
+      final (x, y) = _flight.isActive ? _flightTo : (_camera.centerX, _camera.centerY);
+      if (x != p.x + 0.5 || y != p.y + 0.5) return;
+      final box = context.findRenderObject();
+      final covered = widget.covered?.value ?? const <Rect>[];
+      if (box is! RenderBox || !box.hasSize || covered.isEmpty) return;
+      final cam = _camera.copy()
+        ..centerX = p.x + 0.5
+        ..centerY = p.y + 0.5;
+      final at = cam.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
+      final shift = keepClearShift(
+          [at], [for (final r in covered) Rect.fromPoints(box.globalToLocal(r.topLeft), box.globalToLocal(r.bottomRight))], at, box.size);
+      if (shift == Offset.zero) return;
+      cam.panBy(-shift);
+      _flyToWorld(cam.centerX, cam.centerY);
+    });
+  }
+
   /// Where tile [p] is on the screen (its middle, on the ground), or null while the map has no place yet.
   Offset? _screenOfTile(Position p) {
     final box = context.findRenderObject();
@@ -612,6 +654,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void _attach(GameMapController? c) {
     if (c == null) return;
     c.jumpToPosition = flyTo;
+    c.show = _show;
     c.flyToView = _flyToView;
     c.screenOf = _screenOfTile;
     c.keepClear = _keepClear;
@@ -689,6 +732,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         c.leftView = (tile: Position(x: x, y: y), zoom: zoom.clamp(0.1, 2.5));
         if (c.jumpToPosition == ownJump) {
           c.jumpToPosition = null;
+          c.show = null;
           c.flyToView = null;
           c.setZoom = null;
         }

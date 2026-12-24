@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
 import '../l10n/app_texts.dart';
+import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../services/rally/rally_provider.dart';
 import '../services/rally/rally_runner.dart';
 import '../widgets/map_pick_bar.dart';
@@ -14,7 +15,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ui3d/codex/codex_window.dart';
 import '../ui3d/widgets/map_still.dart';
-import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../providers/scenario_providers.dart';
 import '../widgets/explored_area.dart';
 import '../widgets/unified_action_panel.dart';
@@ -213,7 +213,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Timer? _autoSaveTimer;
 
   /// Kept for [dispose], where `ref` may no longer be used.
-  late final StateController<GameMapController?> _mapControllerHolder;
+  late final StateController<MapJumpTarget?> _mapControllerHolder;
 
   /// The route of a unit about to be sent ("Send to…" and build), worked
   /// out once per destination.
@@ -351,7 +351,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       for (final b in _known(state).buildings)
         if (b.type == BuildingType.cityCenter && b.ownerID != me) b,
     ]..sort((a, b) => (state.capitals[a.ownerID] == a.id ? 0 : 1).compareTo(state.capitals[b.ownerID] == b.id ? 0 : 1));
-    if (cities.isNotEmpty) _gameMapController.jumpToPosition?.call(cities.first.position);
+    if (cities.isNotEmpty) _gameMapController.show?.call(cities.first.position);
   }
 
   /// Which need [_needIndex] showed (it stays found when others go away).
@@ -554,7 +554,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   @override
   void initState() {
     super.initState();
-    _mapControllerHolder = ref.read(gameMapControllerProvider.notifier);
+    _mapControllerHolder = ref.read(mapJumpTargetProvider.notifier);
     WidgetsBinding.instance.addObserver(this);
     _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
     _blueprint.addListener(_onBlueprint);
@@ -581,7 +581,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // Schedule a callback after the first frame to provide the controller to the provider
     // and initialize the game
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(gameMapControllerProvider.notifier).state = _gameMapController;
+      ref.read(mapJumpTargetProvider.notifier).state = _gameMapController;
       
       // Without a running game, ask how the new one should be.
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {

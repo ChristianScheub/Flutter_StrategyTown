@@ -92,7 +92,10 @@ class _SceneMapViewState extends State<SceneMapView> {
       if (_frameCap != null) _viewController.requestFrame(settleFrames: 1);
     });
     final controller = widget.input.map.controller;
-    if (controller != null) _handover = CameraHandover(controller, _camera, onMove: _moved);
+    if (controller != null) {
+      _handover =
+          CameraHandover(controller, _camera, onMove: _moved, covered: () => widget.input.covered?.value ?? const []);
+    }
     // A big plane far below the terrain: what shows at the edge of the world.
     _scene.add(Node(
       mesh: Mesh(PlaneGeometry(width: 4000, depth: 4000, segmentsX: 1, segmentsZ: 1), _ground()),
