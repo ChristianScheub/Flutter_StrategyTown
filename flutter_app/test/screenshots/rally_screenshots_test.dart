@@ -118,10 +118,13 @@ void main() {
 
       c.read(gameControllerProvider).selectBuilding(barracks);
       await look(const Position(x: 3, y: 9), 150);
+      await tapKey('rallyOpen');
+      await picture('03b-menu');
       await tapKey('rallyRemove');
       await picture('05-remove-walking');
       await tester.tap(find.text('Keep rally point'));
       await settle(tester, frames: 8);
+      await tapKey('rallyOpen');
       await tapKey('rallyHelp');
       await picture('06-how-it-works');
       Navigator.of(tester.element(find.byKey(const ValueKey('rallyHelpSheet')))).pop();
@@ -167,6 +170,7 @@ void main() {
 
       c.read(gameControllerProvider).selectBuilding(barracks);
       await look(const Position(x: 3, y: 9), 150);
+      await tapKey('rallyOpen');
       await tapKey('rallyRemove');
       await picture('09-removed-undo');
       await noSnack();
@@ -188,6 +192,8 @@ void main() {
       c.read(gameControllerProvider).selectBuilding(barracks);
       await look(const Position(x: 3, y: 9), 150);
       await picture('11-buildings-differ');
+      await tapKey('rallyOpen');
+      await picture('12-menu-differ');
 
       await tester.pumpWidget(const SizedBox());
       debugDefaultTargetPlatformOverride = null;

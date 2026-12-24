@@ -50,6 +50,7 @@ class RallyRunner extends ChangeNotifier {
     required this.read,
     required this.send,
     required this.turnsOf,
+    required this.trainedIn,
     this.ownAutopilot,
     this.computerPlays,
     void Function(void Function())? schedule,
@@ -57,8 +58,11 @@ class RallyRunner extends ChangeNotifier {
 
   final GameState Function() read;
 
-  /// Gives the unit its order to the point (null: done).
-  final TravelRefusal? Function(String unitId, Position goal) send;
+  /// Gives the unit its order to the point of the building (null: done).
+  final TravelRefusal? Function(String unitId, Position goal, String buildingId) send;
+
+  /// The building the change being told is a training in (null: it is none).
+  final String? Function() trainedIn;
 
   /// The turns until a unit sent arrives.
   final int? Function(GameState state, Unit unit) turnsOf;
@@ -121,7 +125,7 @@ class RallyRunner extends ChangeNotifier {
     if (from == null) return null;
     final proto = _probes[type] ??= UnitFactory.createUnit(type, from, ownerID: building.ownerID);
     final json = proto.toJson()
-      ..['id'] = 'rally-probe'
+      ..['id'] = 'rally-probe-${building.id}'
       ..['ownerID'] = building.ownerID
       ..['position'] = from.toJson();
     return UnitFactory.fromJson(json);
@@ -152,35 +156,42 @@ class RallyRunner extends ChangeNotifier {
 
   // ---- the player's edits ------------------------------------------------------------
 
-  /// Sets the point of [buildingId] (and, with [wholeCity], of its city's other buildings that can use it). Returns the points
-  /// as they were before, for "Undo"; null when [goal] is refused for the building itself.
-  Map<String, Position>? set(String buildingId, Position goal, {bool wholeCity = false}) {
+  /// Sets the point of [buildingId] (and, with [wholeCity], of its city's other buildings that can use it). Returns what the
+  /// changed buildings had before (null: no point), for "Undo"; null when [goal] is refused for the building itself.
+  Map<String, Position?>? set(String buildingId, Position goal, {bool wholeCity = false}) {
     final state = read();
     final building = state.buildings.where((b) => b.id == buildingId).firstOrNull;
     if (building == null || building.ownerID != state.currentPlayerId || check(state, building, goal) != null) return null;
-    final before = Map<String, Position>.of(_points);
-    _points[buildingId] = goal;
+    final before = <String, Position?>{};
+    void put(String id) {
+      if (_points[id] == goal) return;
+      before[id] = _points[id];
+      _points[id] = goal;
+    }
+    put(buildingId);
     if (wholeCity) {
       for (final other in siblings(state, building)) {
-        if (check(state, other, goal) == null) _points[other.id] = goal;
+        if (check(state, other, goal) == null) put(other.id);
       }
     }
     notifyListeners();
     return before;
   }
 
-  /// Removes the point of [buildingId]; returns the points as they were before.
-  Map<String, Position> remove(String buildingId) {
-    final before = Map<String, Position>.of(_points);
-    if (_points.remove(buildingId) != null) notifyListeners();
-    return before;
+  /// Removes the point of [buildingId]; returns what it had, for "Undo".
+  Map<String, Position?> remove(String buildingId) {
+    final old = _points.remove(buildingId);
+    if (old == null) return const {};
+    notifyListeners();
+    return {buildingId: old};
   }
 
-  /// "Undo".
-  void restorePoints(Map<String, Position> points) {
-    _points
-      ..clear()
-      ..addAll(points);
+  /// "Undo": gives the buildings named what they had; the other points stay.
+  void revert(Map<String, Position?> before) {
+    for (final e in before.entries) {
+      final at = e.value;
+      at == null ? _points.remove(e.key) : _points[e.key] = at;
+    }
     notifyListeners();
   }
 
@@ -235,12 +246,12 @@ class RallyRunner extends ChangeNotifier {
     final me = next.currentPlayerId;
     if (_points.isEmpty || identical(before.units, next.units) || !next.isHumanPlayer(me) || next.isGameOver) return;
     if (next.units.length <= before.units.length || (computerPlays?.call() ?? false)) return;
+    final from = trainedIn();
+    if (from == null || !_points.containsKey(from)) return;
     final known = {for (final u in before.units) u.id};
     for (final u in next.units) {
       if (u.ownerID != me || known.contains(u.id) || u.isAir || u.spec.expendable) continue;
-      final from = _trainerOf(before, u);
-      if (from == null || !_points.containsKey(from.id)) continue;
-      _fresh.add((u.id, from.id));
+      _fresh.add((u.id, from));
       // One run for all that came with this change and the ones right after it.
       if (_fresh.length == 1) _schedule(_sendFresh);
     }
@@ -260,16 +271,6 @@ class RallyRunner extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The building [unit] was trained in: the one it appears on, or the harbour beside the water it appears on.
-  static Building? _trainerOf(GameState before, Unit unit) {
-    for (final b in before.buildings) {
-      if (b.ownerID != unit.ownerID || !offers(b) || !(b as UnitTrainer).canTrainUnit(unit.type)) continue;
-      final at = unit.isNaval ? NavalRules.spawnTile(before, b.position, b.ownerID) : b.position;
-      if (at == unit.position) return b;
-    }
-    return null;
-  }
-
   void _sendFresh() {
     final fresh = List.of(_fresh);
     _fresh.clear();
@@ -283,7 +284,7 @@ class RallyRunner extends ChangeNotifier {
       final unit = GameState.unitById(state.units, unitId);
       if (goal == null || unit == null || unit.ownerID != state.currentPlayerId) continue;
       if (ownAutopilot?.call(unit) ?? false) continue;
-      final refused = send(unitId, goal);
+      final refused = send(unitId, goal, buildingId);
       if (refused != null) {
         notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, tr('rally:cannotGo', args: {'name': unit.type.nameIn(null)}), at: unit.position));
         continue;

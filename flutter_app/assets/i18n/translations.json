@@ -2,6 +2,9 @@
   "en": {
     "rally": {
       "title": "Rally point",
+      "short": "Rally",
+      "tiles": "{{count}} tile",
+      "tiles_plural": "{{count}} tiles",
       "none": "None: new units stay here",
       "set": "Set",
       "move": "Move",

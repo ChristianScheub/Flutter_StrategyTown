@@ -133,10 +133,13 @@ class AutoHarvestRunner extends ChangeNotifier {
     _autopilot = autopilot;
     // Its own autopilot goes before a rally point.
     final state = read();
-    endRally([
-      for (final u in state.units)
-        if (u.ownerID == state.currentPlayerId && autopilot.modeOf(u.type) != WorkerMode.off) u.id,
-    ]);
+    // (not while the autopilots rest: then the point applies; they take the units over once they go on)
+    if (!paused) {
+      endRally([
+        for (final u in state.units)
+          if (u.ownerID == state.currentPlayerId && autopilot.modeOf(u.type) != WorkerMode.off) u.id,
+      ]);
+    }
     notifyListeners();
     if (autopilot.isOn && state.isHumanPlayer(state.currentPlayerId) && !state.isGameOver) {
       _runUnits(state.currentPlayerId);
@@ -277,7 +280,7 @@ class AutoHarvestRunner extends ChangeNotifier {
 
   /// Sends the new unit [unitId] to the rally point [goal]; it waits there. Never replaces an order. Returns why it cannot go,
   /// or null (also when it already has an order, and is left alone).
-  TravelRefusal? sendToRally(String unitId, Position goal) {
+  TravelRefusal? sendToRally(String unitId, Position goal, String buildingId) {
     final state = read();
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return TravelRefusal.notYours;
@@ -288,7 +291,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       return null;
     }
     if (refused != null) return refused;
-    _replace(unitId, AutoOrder.travel(goal, rally: true));
+    _replace(unitId, AutoOrder.travel(goal, rallyFrom: buildingId));
     _routes.forget(unitId);
     notifyListeners();
     _runUnits(state.currentPlayerId, only: unitId);
@@ -428,7 +431,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final order = orderOf(unitId);
     final goal = order?.destination;
     if (order == null || goal == null) return;
-    _replace(unitId, AutoOrder.travel(goal, build: order.build, group: order.group, anyway: true, rally: order.rally));
+    _replace(unitId, AutoOrder.travel(goal, build: order.build, group: order.group, anyway: true, rallyFrom: order.rallyFrom));
     _stuck.remove(unitId);
     notifyListeners();
     _runUnits(read().currentPlayerId, only: unitId);

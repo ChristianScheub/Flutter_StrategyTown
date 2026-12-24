@@ -74,10 +74,45 @@ void main() {
       await tester.tapAt(map.screenOf!(goal)!);
       await frames(tester, 5);
       expect(c.read(rallyPickProvider)?.at, goal);
+      // A tile with a troop of the player takes the point as well.
+      c.read(rallyPickProvider.notifier).state = RallyPick(barracks);
+      final with2 = c.read(gameStateProvider);
+      c.read(gameStateProvider.notifier).updateState(with2.copyWith(units: [
+        ...with2.units,
+        unitAt(UnitType.archer, goal.x, goal.y, id: 'one'),
+        unitAt(UnitType.archer, goal.x, goal.y, id: 'two'),
+      ]));
+      await frames(tester, 8);
+      await tester.tapAt(map.screenOf!(goal)!);
+      await frames(tester, 5);
+      expect(c.read(rallyPickProvider)?.at, goal);
+      c.read(gameStateProvider.notifier).updateState(with2);
+      await frames(tester, 5);
       await tester.tap(find.byKey(const ValueKey('rallySetHere')));
       await frames(tester, 5);
       expect(c.read(rallyProvider).pointOf(barracks), goal);
-      expect(find.byKey(const ValueKey('rallyRow')), findsOneWidget);
+      // "Undo" takes the point away again; set once more.
+      await tester.tap(find.text('Undo'));
+      await frames(tester, 5);
+      expect(c.read(rallyProvider).pointOf(barracks), isNull);
+      c.read(rallyProvider).set(barracks, goal);
+      await frames(tester, 5);
+      // With a point the button opens what can be done with it.
+      await tester.ensureVisible(find.byKey(const ValueKey('rallyOpen')));
+      await tester.tap(find.byKey(const ValueKey('rallyOpen')));
+      await frames(tester, 8);
+      expect(find.byKey(const ValueKey('rallyMove')), findsOneWidget);
+      expect(find.byKey(const ValueKey('rallyRemove')), findsOneWidget);
+      Navigator.of(tester.element(find.byKey(const ValueKey('rallyMenu')))).pop();
+      await frames(tester, 8);
+      // The units to train and their price are in view on the card without scrolling.
+      final price = find.descendant(of: find.byKey(const ValueKey('action:train:soldierTroop')), matching: find.byType(Text));
+      expect(price, findsWidgets);
+      // (the card scrolls only when it does not fit: here the whole tile is on it)
+      final tile = tester.getRect(find.byKey(const ValueKey('action:train:soldierTroop')));
+      final card = tester.getRect(find.ancestor(of: find.byKey(const ValueKey('rallyOpen')), matching: find.byType(Scrollable)).first);
+      expect(tile.bottom, lessThanOrEqualTo(card.bottom + 0.5));
+      expect(find.byKey(const ValueKey('action:train:soldierTroop')).hitTestable(), findsOneWidget);
 
       expect(c.read(gameControllerProvider).trainUnit(UnitType.soldierTroop, barracks), isTrue);
       await frames(tester);

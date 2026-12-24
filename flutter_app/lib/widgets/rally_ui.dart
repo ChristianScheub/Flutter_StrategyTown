@@ -17,126 +17,158 @@ import '../ui3d/hud/hud_style.dart';
 String rallyName(BuildContext context, GameState state, Building b) =>
     b is CityCenter ? CityArea.of(state).nameOf(b.id) : b.type.nameIn(context);
 
-/// The units still on their way to [point]; none when another building shares the point (they may be that one's).
-List<String> rallyWalkers(AutoHarvestRunner harvest, RallyRunner rally, Position point, String buildingId) =>
-    rally.points.entries.any((e) => e.key != buildingId && e.value == point)
-        ? const []
-        : [
-            for (final e in harvest.orders.entries)
-              if (e.value.rally && e.value.destination == point) e.key,
-          ];
+/// The units of [buildingId] still on their way.
+List<String> rallyWalkers(AutoHarvestRunner harvest, String buildingId) => [
+      for (final e in harvest.orders.entries)
+        if (e.value.rallyFrom == buildingId) e.key,
+    ];
+
+/// Units on their way follow the point of their building, where it has one.
+void _redirect(AutoHarvestRunner harvest, RallyRunner rally, Iterable<String> buildingIds) {
+  for (final buildingId in buildingIds) {
+    final to = rally.pointOf(buildingId);
+    if (to == null) continue;
+    for (final id in rallyWalkers(harvest, buildingId)) {
+      if (harvest.orderOf(id)?.destination == to) continue;
+      harvest.endRally([id]);
+      harvest.sendToRally(id, to, buildingId);
+    }
+  }
+}
 
 String rallyRefusalText(BuildContext context, RallyRefusal why) => context.t('rally:${why.name}');
 
-/// Sets the point of [buildingId]; units on their way to its old point follow. Returns the points as before, or null.
-Map<String, Position>? setRallyPoint(WidgetRef ref, String buildingId, Position at, {bool wholeCity = false}) {
+/// Sets the point of [buildingId]; units on their way follow. A note says so, with "Undo".
+void setRallyPoint(BuildContext context, WidgetRef ref, String buildingId, Position at, {bool wholeCity = false}) {
   final rally = ref.read(rallyProvider);
   final harvest = ref.read(autoHarvestProvider);
-  final old = rally.pointOf(buildingId);
-  final followers = old == null || old == at ? const <String>[] : rallyWalkers(harvest, rally, old, buildingId);
   final before = rally.set(buildingId, at, wholeCity: wholeCity);
-  if (before == null) return null;
-  harvest.endRally(followers);
-  for (final id in followers) {
-    harvest.sendToRally(id, at);
-  }
-  return before;
+  if (before == null || before.isEmpty) return;
+  _redirect(harvest, rally, before.keys);
+  _undoable(context, context.t('rally:setDone'), () {
+    rally.revert(before);
+    _redirect(harvest, rally, before.keys);
+  });
+}
+
+void _undoable(BuildContext context, String text, VoidCallback undo) {
+  final label = context.t('rally:undo');
+  ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      duration: const Duration(seconds: 5),
+      content: Text(text),
+      action: SnackBarAction(label: label, onPressed: undo),
+    ));
 }
 
 ButtonStyle _small(BuildContext context) => OutlinedButton.styleFrom(
     minimumSize: const Size(HudStyle.touch, HudStyle.touch), padding: const EdgeInsets.symmetric(horizontal: 10));
 
-/// The rally point line of the card of an own building that trains units.
-class RallyRow extends ConsumerWidget {
+/// The flag beside the info line of an own building that trains units: without a point a tap picks one, with a point it opens
+/// what can be done with it. It takes no height of its own, so the card's actions stay in view on a small phone.
+class RallyButton extends ConsumerWidget {
   final GameState state;
   final Building building;
 
-  const RallyRow({super.key, required this.state, required this.building});
+  const RallyButton({super.key, required this.state, required this.building});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rally = ref.watch(rallyProvider);
-    final resting = ref.watch(autopilotHubProvider).settings.mode == ControlMode.full;
-    final point = rally.pointOf(building.id);
-    final city = CityArea.of(state).cityAt(building.position);
-    final differ = point != null &&
-        RallyRunner.siblings(state, building).any((b) => rally.pointOf(b.id) != null && rally.pointOf(b.id) != point);
+    final point = ref.watch(rallyProvider).pointOf(building.id);
     final away = point == null ? 0 : building.position.manhattanDistance(point);
-    final title = point == null ? context.t('rally:title') : context.t('rally:atDistance', count: away);
-    final String sub;
-    if (resting) {
-      sub = context.t('rally:resting');
-    } else if (point == null) {
-      sub = context.t('rally:none');
-    } else if (differ && city != null) {
-      sub = context.t('rally:differ', args: {'city': CityArea.of(state).nameOf(city.id)});
-    } else {
-      sub = context.t(RallyRunner.isNaval(building) ? 'rally:sailThere' : 'rally:walkThere');
-    }
-    void pick() => ref.read(rallyPickProvider.notifier).state = RallyPick(building.id);
-    final buttons = <Widget>[
-      if (point == null)
-        OutlinedButton.icon(
-          key: const ValueKey('rallySet'),
-          style: _small(context),
-          onPressed: pick,
-          icon: const Icon(Icons.add, size: 18),
-          label: Text(context.t('rally:set')),
-        )
-      else ...[
-        if (differ)
-          OutlinedButton(
-            key: const ValueKey('rallyForAll'),
-            style: _small(context),
-            onPressed: () => setRallyPoint(ref, building.id, point, wholeCity: true),
-            child: Text(context.t('rally:useForAll')),
+    final label = point == null ? context.t('rally:short') : context.t('rally:tiles', count: away);
+    return Padding(
+      padding: const EdgeInsets.only(left: 6, right: 6),
+      child: Tooltip(
+        message: point == null ? context.t('rally:title') : context.t('rally:atDistance', count: away),
+        child: OutlinedButton(
+          key: ValueKey(point == null ? 'rallySet' : 'rallyOpen'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(56, HudStyle.touch),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            backgroundColor: point == null ? null : const Color(0x33E3C27E),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-        OutlinedButton(key: const ValueKey('rallyMove'), style: _small(context), onPressed: pick, child: Text(context.t('rally:move'))),
-        IconButton(
-          key: const ValueKey('rallyRemove'),
-          tooltip: context.t('rally:remove'),
-          onPressed: () => removeRallyPoint(context, ref, state, building),
-          icon: const Icon(Icons.close, color: HudStyle.bad),
+          onPressed: () => point == null
+              ? ref.read(rallyPickProvider.notifier).state = RallyPick(building.id)
+              : showRallyMenu(context, ref, state, building),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(point == null ? Icons.outlined_flag_rounded : Icons.flag_rounded, size: 20, color: HudStyle.gold),
+            // (the words stay small: the flag says it, and the card must not grow)
+            Text(label,
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(color: HudStyle.text, fontSize: 11, fontWeight: FontWeight.w700, height: 1.1)),
+          ]),
         ),
-      ],
-      IconButton(
-        key: const ValueKey('rallyHelp'),
-        tooltip: context.t('rally:how'),
-        onPressed: () => showRallyHelp(context),
-        icon: const Icon(Icons.help_outline_rounded, color: HudStyle.muted),
       ),
-    ];
-    return Container(
-      key: const ValueKey('rallyRow'),
-      margin: const EdgeInsets.only(top: 8, right: 6),
-      padding: const EdgeInsets.fromLTRB(10, 4, 2, 4),
-      decoration: BoxDecoration(
-          color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
-      // The text takes the width there is; with large text on a narrow phone the buttons go to a second line.
-      child: LayoutBuilder(builder: (context, box) {
-        final text = Row(children: [
-          const Icon(Icons.flag_rounded, size: 18, color: HudStyle.gold),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(title, style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w700)),
-              Text(sub, style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
-            ]),
-          ),
-        ]);
-        // (a button with words is about 80 wide, an icon button 48)
-        final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
-        final words = buttons.where((w) => w is! IconButton).length;
-        final narrow = box.maxWidth < (140 + 76 * words) * scale + 48 * (buttons.length - words);
-        return narrow
-            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                text,
-                Wrap(alignment: WrapAlignment.end, spacing: 4, children: buttons),
-              ])
-            : Row(children: [Expanded(child: text), ...buttons]);
-      }),
     );
   }
+}
+
+/// What can be done with the point of [building].
+void showRallyMenu(BuildContext context, WidgetRef ref, GameState state, Building building) {
+  final rally = ref.read(rallyProvider);
+  final point = rally.pointOf(building.id);
+  if (point == null) return;
+  final resting = ref.read(autopilotHubProvider).settings.mode == ControlMode.full;
+  final city = CityArea.of(state).cityAt(building.position);
+  final differ = RallyRunner.siblings(state, building).any((b) => rally.pointOf(b.id) != null && rally.pointOf(b.id) != point);
+  final sub = resting
+      ? context.t('rally:resting')
+      : differ && city != null
+          ? context.t('rally:differ', args: {'city': CityArea.of(state).nameOf(city.id)})
+          : context.t(RallyRunner.isNaval(building) ? 'rally:sailThere' : 'rally:walkThere');
+  final away = building.position.manhattanDistance(point);
+  // (the window closes first; what follows works with the screen's own context)
+  void choose(BuildContext sheet, void Function() then) {
+    Navigator.pop(sheet);
+    then();
+  }
+
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: HudStyle.panelSolid,
+    builder: (sheet) => HudStyle.themed(
+      sheet,
+      SafeArea(
+        child: SingleChildScrollView(
+          key: const ValueKey('rallyMenu'),
+          padding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(context.t('rally:atDistance', count: away),
+                style: const TextStyle(color: HudStyle.text, fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(sub, style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+            const SizedBox(height: 12),
+            if (differ) ...[
+              FilledButton(
+                  key: const ValueKey('rallyForAll'),
+                  onPressed: () => choose(sheet, () => setRallyPoint(context, ref, building.id, point, wholeCity: true)),
+                  child: Text(context.t('rally:useForAll'))),
+              const SizedBox(height: 8),
+            ],
+            OutlinedButton(
+                key: const ValueKey('rallyMove'),
+                onPressed: () => choose(sheet, () => ref.read(rallyPickProvider.notifier).state = RallyPick(building.id)),
+                child: Text(context.t('rally:move'))),
+            const SizedBox(height: 8),
+            OutlinedButton(
+                key: const ValueKey('rallyRemove'),
+                style: _small(sheet).copyWith(foregroundColor: const WidgetStatePropertyAll(HudStyle.bad)),
+                onPressed: () => choose(sheet, () => removeRallyPoint(context, ref, state, building)),
+                child: Text(context.t('rally:remove'))),
+            const SizedBox(height: 8),
+            TextButton.icon(
+                key: const ValueKey('rallyHelp'),
+                onPressed: () => choose(sheet, () => showRallyHelp(context)),
+                icon: const Icon(Icons.help_outline_rounded),
+                label: Text(context.t('rally:how'))),
+          ]),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Removes the point of [building]: with units on their way it asks what becomes of them, else it can be undone.
@@ -145,19 +177,11 @@ Future<void> removeRallyPoint(BuildContext context, WidgetRef ref, GameState sta
   final harvest = ref.read(autoHarvestProvider);
   final point = rally.pointOf(building.id);
   if (point == null) return;
-  final walkers = rallyWalkers(harvest, rally, point, building.id);
-  final messenger = ScaffoldMessenger.of(context);
+  final walkers = rallyWalkers(harvest, building.id);
   if (walkers.isEmpty) {
     final removed = context.t('rally:removed', args: {'name': rallyName(context, state, building)});
-    final undo = context.t('rally:undo');
     final before = rally.remove(building.id);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        duration: const Duration(seconds: 5),
-        content: Text(removed),
-        action: SnackBarAction(label: undo, onPressed: () => rally.restorePoints(before)),
-      ));
+    _undoable(context, removed, () => rally.revert(before));
     return;
   }
   final stop = await showDialog<bool>(
@@ -244,8 +268,18 @@ class RallyPickCard extends ConsumerWidget {
         type: MaterialType.transparency,
         child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(context.t('rally:pickTitle', args: {'name': rallyName(context, state, building)}),
-              style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
+          Row(children: [
+            Expanded(
+              child: Text(context.t('rally:pickTitle', args: {'name': rallyName(context, state, building)}),
+                  style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
+            ),
+            IconButton(
+              key: const ValueKey('rallyPickHelp'),
+              tooltip: context.t('rally:how'),
+              onPressed: () => showRallyHelp(context),
+              icon: const Icon(Icons.help_outline_rounded, color: HudStyle.muted),
+            ),
+          ]),
           Text(
               at == null || turns == null
                   ? context.t('rally:pickHint')
@@ -274,7 +308,7 @@ class RallyPickCard extends ConsumerWidget {
                 onPressed: at == null
                     ? null
                     : () {
-                        setRallyPoint(ref, building.id, at, wholeCity: pick.wholeCity);
+                        setRallyPoint(context, ref, building.id, at, wholeCity: pick.wholeCity);
                         ctl.state = null;
                       },
                 child: Text(context.t('rally:setHere')),

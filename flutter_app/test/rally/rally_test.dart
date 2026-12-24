@@ -2,6 +2,8 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_service.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/worker_autopilot.dart';
+import 'package:flutter_city_frontend/services/autopilot/architect_runner.dart';
+import 'package:flutter_city_frontend/services/autopilot/architect_settings.dart';
 import 'package:flutter_city_frontend/services/autopilot/settler_runner.dart';
 import 'package:flutter_city_frontend/services/rally/rally_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +33,7 @@ class Rig {
       read: () => state,
       send: harvest.sendToRally,
       turnsOf: harvest.travelTurns,
+      trainedIn: () => switch (applying) { final TrainUnit c => c.buildingId, _ => null },
       computerPlays: () => computer,
       ownAutopilot: (u) => u.type == UnitType.settler && ownSettlers || harvest.autopilot.modeOf(u.type) != WorkerMode.off,
       schedule: (f) => f(),
@@ -47,12 +50,16 @@ class Rig {
     )..paused = true;
   }
 
+  GameCommand? applying;
+
   ActionResult _go(GameCommand c) {
     final before = state;
     final r = executeCommand(state, c);
     if (r.ok) {
       state = r.state;
+      applying = c;
       _observe(before);
+      applying = null;
     }
     return r;
   }
@@ -68,7 +75,8 @@ class Rig {
   String train(Position at, UnitType type) {
     final known = {for (final u in state.units) u.id};
     final building = state.getBuildingAt(at)!;
-    expect(_go(TrainUnit(me, building.id, type)).ok, isTrue);
+    final result = _go(TrainUnit(me, building.id, type));
+    expect(result.ok, isTrue, reason: "${result.error}");
     return state.units.firstWhere((u) => !known.contains(u.id)).id;
   }
 
@@ -266,6 +274,80 @@ void main() {
     other.harvest.restoreWaiting(other.rally.restore(json), rig.state);
     expect(other.rally.pointOf(rig.idAt(barracksAt)), goal);
     expect(other.harvest.waitingAtRally, {id});
-    expect(AutoOrder.fromJson(const AutoOrder.travel(goal, rally: true).toJson())!.rally, isTrue);
+    expect(AutoOrder.fromJson(const AutoOrder.travel(goal, rallyFrom: 'b').toJson())!.rallyFrom, 'b');
+  });
+
+  test('moving a point for the whole city takes the units still on their way along', () {
+    final rig = game();
+    final barracks = rig.idAt(barracksAt);
+    rig.rally.set(barracks, goal, wholeCity: true);
+    final id = rig.train(barracksAt, UnitType.soldierTroop);
+    const next = Position(x: 12, y: 16);
+    final before = rig.rally.set(barracks, next, wholeCity: true)!;
+    expect(before.keys, {barracks, rig.idAt(cityAt)});
+    expect(rig.harvest.orderOf(id)!.rallyFrom, barracks);
+    rig.rally.revert(before);
+    expect(rig.rally.pointOf(barracks), goal);
+    expect(rig.rally.pointOf(rig.idAt(cityAt)), goal);
+  });
+
+  test('undoing one change leaves a newer point of another building', () {
+    final rig = game();
+    final first = rig.rally.set(rig.idAt(barracksAt), goal)!;
+    rig.rally.set(rig.idAt(cityAt), goal);
+    rig.rally.revert(first);
+    expect(rig.rally.pointOf(rig.idAt(barracksAt)), isNull);
+    expect(rig.rally.pointOf(rig.idAt(cityAt)), goal);
+  });
+
+  test('the architect autopilot takes an architect over that walks to a point, and trains no second one', () {
+    final rig = game();
+    final architects = ArchitectRunner(
+      read: () => rig.state,
+      dispatch: rig._go,
+      hasOrder: rig.harvest.hasOrder,
+      isHandsOff: rig.harvest.isHandsOff,
+      assign: rig.harvest.assignBuild,
+      endRally: rig.harvest.endRally,
+      schedule: (f) => f(),
+    );
+    rig.rally.set(rig.idAt(cityAt), goal);
+    final id = rig.train(cityAt, UnitType.architect);
+    expect(rig.harvest.onRally(id), isTrue);
+    architects.update(const ArchitectSettings(enabled: true));
+    architects.add(rig.idAt(cityAt), BuildingType.farm);
+    rig.newRound();
+    architects.startTurn(me);
+    expect(rig.harvest.onRally(id), isFalse);
+    expect(rig.state.units.where((u) => u.type == UnitType.architect), hasLength(1));
+  });
+
+  test('a worker setting changed while the autopilots rest leaves the walking worker on its way', () {
+    final rig = game();
+    rig.rally.set(rig.idAt(cityAt), goal);
+    final id = rig.train(cityAt, UnitType.farmer);
+    rig.harvest.paused = true;
+    rig.harvest.setAutopilot(const WorkerAutopilot({UnitType.farmer: WorkerMode.harvest}));
+    expect(rig.harvest.orderOf(id)?.destination, goal);
+  });
+
+  test('a boat follows the harbour it was built in, though another one launches onto the same water', () {
+    const a = Position(x: 19, y: 10), b = Position(x: 21, y: 10), sea = Position(x: 20, y: 14);
+    final rig = game(
+        map: testMap(size: 40, tiles: [water(20, 10), for (var y = 11; y <= 14; y++) water(20, y)]),
+        more: [
+          Building.create(BuildingType.harbour, a, ownerID: me),
+          Building.create(BuildingType.harbour, b, ownerID: me),
+        ]);
+    expect(rig.rally.set(rig.idAt(a), sea), isNotNull);
+    rig.state = rig.state.copyWith(research: {
+      ...rig.state.research,
+      me: rig.state.researchOf(me).copyWith(completed: {for (final t in TechTree.standard.technologies) if (t.era <= 2) t.id}),
+    });
+    final boat = (rig.state.getBuildingAt(b)! as UnitTrainer)
+        .trainableUnits
+        .firstWhere((t) => ResearchRules.canTrain(rig.state, me, t), orElse: () => UnitType.fishingBoat);
+    final other = rig.train(b, boat);
+    expect(rig.harvest.onRally(other), isFalse);
   });
 }

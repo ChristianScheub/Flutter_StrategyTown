@@ -60,13 +60,23 @@ class GameStateNotifier extends StateNotifier<GameState> {
   void setSelection(Selection selection) =>
       ref.read(selectionProvider.notifier).set(selection);
 
+  /// The command whose result is being told to the listeners of the state right now (null: the state changed otherwise).
+  /// For a listener that has to know what was done, such as which building a new unit was trained in.
+  GameCommand? get commandBeingApplied => _applying;
+  GameCommand? _applying;
+
   /// Applies a command through the single executor and stores the result.
   ActionResult dispatch(GameCommand command) {
     // While a round is under way (see [nextTurnAsync]) the state is not ours.
     if (_turnRunning) return ActionResult.fail(state, ActionError.cannotAct);
     final result = executeCommand(state, command);
     if (result.ok) {
-      updateState(result.state);
+      _applying = command;
+      try {
+        updateState(result.state);
+      } finally {
+        _applying = null;
+      }
       setSelection(selection.prunedFor(result.state));
     }
     return result;

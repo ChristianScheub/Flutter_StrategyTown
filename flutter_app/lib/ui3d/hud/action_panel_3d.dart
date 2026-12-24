@@ -157,7 +157,7 @@ class ActionPanel3D extends StatefulWidget {
   /// Over everything else of an own unit (it waits at a rally point).
   final Widget? topBanner;
 
-  /// Under what an own building does (its rally point).
+  /// Beside what an own building does (its rally point): it makes the card no taller, so the actions stay in view.
   final Widget? buildingExtra;
 
   /// Shown instead of the hint of where a grey building could be put up (null: the hint).
@@ -821,8 +821,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           // What my building does (and brings each round).
           if (building != null && building.ownerID == widget.gameState.currentPlayerId) ...[
             const SizedBox(height: 8),
-            BuildingInfo(state: widget.gameState, building: building),
-            if (widget.buildingExtra != null) widget.buildingExtra!,
+            if (widget.buildingExtra == null)
+              BuildingInfo(state: widget.gameState, building: building)
+            else
+              Row(children: [
+                Expanded(child: BuildingInfo(state: widget.gameState, building: building)),
+                widget.buildingExtra!,
+              ]),
           ],
           // Standing in reach of an enemy tower: what its shot does tonight.
           if (unit != null && unit.ownerID == widget.gameState.currentPlayerId)
@@ -841,7 +846,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             const SizedBox(height: 6),
             widget.extra!,
           ],
+          // (on a small phone with large text a building's card gives the arrow's height to the prices of what it trains)
           if (actions.isNotEmpty || (unit != null && widget.extra != null))
+            if (_folded || building == null || MediaQuery.sizeOf(context).height / (MediaQuery.textScalerOf(context).scale(10) / 10) >= 600)
             Center(
               child: InkWell(
                 key: const ValueKey('panelFold'),

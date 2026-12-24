@@ -430,7 +430,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         attackTargets: selection.selectedUnit == null
             ? const {}
             : CombatPreview.targets(gameState, selection.selectedUnit!),
-        onTroopTap: _selectTroop,
+        onTroopTap: (at, type) {
+          if (!_rallyTapped(at)) _selectTroop(at, type);
+        },
         concealed: {for (final u in map.units) if (u.spec.stealth != null && !StealthRules.isExposed(gameState, u)) u.id},
         passengers: {for (final list in gameState.cargo.values) ...list},
         controlsInsets: GameHud3D.mapInsetsFor(context),
@@ -1581,7 +1583,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       final at = points[b.id];
       if (at != null) (names[at] ??= []).add(rallyName(context, state, b));
     }
-    final draft = ref.read(rallyPickProvider)?.at;
+    final pick = ref.read(rallyPickProvider);
+    final mine = pick != null && state.buildings.any((b) => b.id == pick.buildingId && b.ownerID == state.currentPlayerId);
+    final draft = mine ? pick.at : null;
     if (draft != null) names.putIfAbsent(draft, () => []);
     return [for (final e in names.entries) RallyFlag(e.key, e.value.toSet().join(' · '))];
   }
@@ -1592,9 +1596,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final building = pick == null ? selection.selectedBuilding : state.buildings.where((b) => b.id == pick.buildingId).firstOrNull;
     if (building == null || building.ownerID != state.currentPlayerId) return const [];
     final goal = pick?.at ?? ref.read(rallyProvider).pointOf(building.id);
-    final probe = RallyRunner.probeFor(state, building);
+    final known = _known(state);
+    final probe = RallyRunner.probeFor(known, building);
     if (goal == null || probe == null) return const [];
-    final route = AutoTravelService.plannedRoute(state, probe, goal, _rallyRoutes);
+    final route = AutoTravelService.plannedRoute(known, probe, goal, _rallyRoutes);
     return route == null ? const [] : [probe.position, ...route.tiles];
   }
 
@@ -1608,7 +1613,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ref.read(rallyPickProvider.notifier).state = null;
       return false;
     }
-    final refused = RallyRunner.check(state, building, position);
+    final refused = RallyRunner.check(_known(state), building, position);
     if (refused != null) {
       _say(rallyRefusalText(context, refused));
       return true;
@@ -1623,8 +1628,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final building = state.buildings.where((b) => b.id == pick.buildingId).firstOrNull;
     if (building == null || !state.isCurrentPlayerHuman || building.ownerID != state.currentPlayerId) return null;
     int? turns;
-    final probe = RallyRunner.probeFor(state, building);
-    if (pick.at != null && probe != null) turns = AutoTravelService.estimate(state, probe, pick.at!).turns;
+    final known = _known(state);
+    final probe = RallyRunner.probeFor(known, building);
+    if (pick.at != null && probe != null) turns = AutoTravelService.plannedRoute(known, probe, pick.at!, _rallyRoutes)?.turns;
     return RallyPickCard(state: state, building: building, pick: pick, turns: turns);
   }
 
@@ -1633,7 +1639,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               state.isCurrentPlayerHuman &&
               building.ownerID == state.currentPlayerId &&
               RallyRunner.offers(building)
-          ? RallyRow(key: ValueKey('rally-${building.id}'), state: state, building: building)
+          ? RallyButton(key: ValueKey('rally-${building.id}'), state: state, building: building)
           : null;
 
   Widget? _rallyBanner(GameState state, Unit? unit) => unit != null &&
@@ -2590,6 +2596,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               next.playerManager.playerIds.length != previous.playerManager.playerIds.length);
       autopilotAreasOnGameChanged(ref, previous, next);
       wallPlansOnGameChanged(ref.read(wallPlanProvider), previous, next);
+      if (previous == null || previous.turn != next.turn || previous.currentPlayerId != next.currentPlayerId) {
+        ref.read(rallyPickProvider.notifier).state = null;
+      }
     });
     return _build3d(gameState, selection);
   }
