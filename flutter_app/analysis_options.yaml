@@ -9,6 +9,7 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+    - linux/**
 linter:
   rules:
     - avoid_print
