@@ -395,7 +395,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
             unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
         // The borders of the land the player knows: its perceived buildings, where it has been.
-        goldBorders: _ending,
+        ending: _ending,
         territory: ref.watch(territoryLayerProvider) || _ending
             ? TerritoryView.of(_known(gameState), gameState.currentPlayerId, seen: _explored.mask, seenStamp: _explored.maskStamp)
             : null,

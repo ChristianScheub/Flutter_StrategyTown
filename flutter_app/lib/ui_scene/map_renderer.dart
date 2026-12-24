@@ -31,7 +31,7 @@ class ClassicMapRenderer implements MapRenderer {
       defense: input.defense,
       cityZones: input.cityZones,
       territory: input.territory,
-      goldBorders: input.goldBorders,
+      ending: input.ending,
       landTint: input.landTint,
       landNames: input.landNames,
       landSigns: input.landSigns,

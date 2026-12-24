@@ -542,12 +542,12 @@ class ScenePainter extends CustomPainter {
     final mine = byOwner[v.me];
     if (overlay.goldBorders && mine != null) {
       line
-        ..color = const Color(0x66FFD978)
-        ..strokeWidth = 10;
+        ..color = const Color(0x59FFD978)
+        ..strokeWidth = 7;
       canvas.drawPath(mine, line);
       line
         ..color = const Color(0xFFFFE29A)
-        ..strokeWidth = 3.2;
+        ..strokeWidth = 2.6;
       canvas.drawPath(mine, line);
     }
   }

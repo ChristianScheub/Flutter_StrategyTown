@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
-import 'package:flutter_city_frontend/services/game/game_state_notifier.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_end_view.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_over_3d.dart';

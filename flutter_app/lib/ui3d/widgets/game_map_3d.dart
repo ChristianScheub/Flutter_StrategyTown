@@ -121,8 +121,8 @@ class GameMap3D extends StatefulWidget {
   /// The borders of the land the player knows (null: none, or the layer is off).
   final TerritoryView? territory;
 
-  /// The own borders shine in gold (the end of a game).
-  final bool goldBorders;
+  /// The end of a game: the own borders shine in gold and the map shows none of its controls.
+  final bool ending;
 
   /// Keeps the map's own controls (mini map, zoom buttons, position) this far
   /// from the edges, for panels laid over the map.
@@ -208,7 +208,7 @@ class GameMap3D extends StatefulWidget {
     this.onLandTint,
     this.onLandNames,
     this.territory,
-    this.goldBorders = false,
+    this.ending = false,
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
     this.ghost,
@@ -239,7 +239,7 @@ class GameMap3D extends StatefulWidget {
           ValueListenable<List<Rect>>? covered,
           CityZoneView? cityZones,
           TerritoryView? territory,
-          bool goldBorders = false,
+          bool ending = false,
           bool landTint = false,
           bool landNames = false,
           List<LandSign> landSigns = const [],
@@ -286,7 +286,7 @@ class GameMap3D extends StatefulWidget {
         onLandTint: onLandTint,
         onLandNames: onLandNames,
         territory: territory,
-        goldBorders: goldBorders,
+        ending: ending,
         controlsInsets: controlsInsets,
         showPosition: showPosition,
         ghost: ghost,
@@ -1592,7 +1592,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                               territoryFade: 1 - coarseAmount,
                               landTint: widget.landTint,
                               landSigns: widget.landSigns,
-                              goldBorders: widget.goldBorders,
+                              goldBorders: widget.ending,
                               defense: widget.defense,
                               events: widget.eventMarks,
                             ),
@@ -1621,7 +1621,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                   ]),
                 ),
               ),
-              if (widget.showPosition)
+              if (widget.showPosition && !widget.ending)
                 Positioned(
                   bottom: 10 + widget.controlsInsets.bottom,
                   left: 10 + widget.controlsInsets.left,
@@ -1641,7 +1641,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                 ),
               // Phones and tablets zoom with two fingers; the buttons are
               // for mouse and trackpad.
-              if (!_fingers)
+              if (!_fingers && !widget.ending)
                 Positioned(
                   left: 10 + widget.controlsInsets.left,
                   top: widget.controlsInsets.top,
@@ -1666,7 +1666,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                 ),
               // Nothing known yet (before the first game starts): no mini map,
               // else only its view frame would stand there, like a broken sign.
-              if (explored != null && explored.count > 0) _miniMap(explored),
+              if (explored != null && explored.count > 0 && !widget.ending) _miniMap(explored),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
             ],
           ),
