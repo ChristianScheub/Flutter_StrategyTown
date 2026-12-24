@@ -41,6 +41,32 @@ GameState played(List<String> rows, [List<(int, int)> at = starts, String id = '
   return started.state;
 }
 
+/// The mock maps keep the concept's rules (6.2): grass to start on, apart, connected on foot, resources near by.
+void checkRules(List<String> rows, List<(int, int)> at) {
+  bool walk(int x, int y) => y >= 0 && y < rows.length && x >= 0 && x < rows[y].length && !'~^h'.contains(rows[y][x]);
+  final seen = <(int, int)>{at.first}, todo = [at.first];
+  while (todo.isNotEmpty) {
+    final (x, y) = todo.removeLast();
+    for (final n in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]) {
+      if (walk(n.$1, n.$2) && seen.add(n)) todo.add(n);
+    }
+  }
+  for (final (x, y) in at) {
+    expect(rows[y][x], '.', reason: 'start $x,$y is not free grass');
+    expect(seen.contains((x, y)), isTrue, reason: 'start $x,$y is cut off');
+    for (final (kind, reach) in [('f', 10), ('s', 10), ('w', 10), ('I', 15)]) {
+      var near = false;
+      for (var j = 0; j < rows.length; j++) {
+        for (var i = 0; i < rows[j].length; i++) {
+          if (rows[j][i] == kind && (i - x).abs() + (j - y).abs() <= reach) near = true;
+        }
+      }
+      expect(near, isTrue, reason: 'no $kind near $x,$y');
+    }
+  }
+  expect((at[0].$1 - at[1].$1).abs() + (at[0].$2 - at[1].$2).abs() >= 10, isTrue);
+}
+
 void main() {
   late List<String> rows;
   late GameState game;
@@ -49,6 +75,8 @@ void main() {
     await loadFonts();
     rows = twoValleys();
     game = played(rows);
+    checkRules(rows, starts);
+    checkRules(island(), islandStarts);
   });
 
   ThemeData theme() {
@@ -150,7 +178,7 @@ void main() {
     GameSetupScreen.mockMyMap = true;
     cardRows = island();
     cardName = 'Island';
-    cardStarts = const [(14, 14), (32, 33)];
+    cardStarts = islandStarts;
     SharedPreferences.setMockInitialValues({});
     await show(tester, const GameSetupScreen(initial: GameSetup(levels: ['medium'])), portrait, 'setup-island-p');
     final g = played(island(), cardStarts, 'mockisland');

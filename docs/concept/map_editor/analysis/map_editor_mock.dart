@@ -67,6 +67,7 @@ List<String> twoValleys({int w = mapSize, int h = mapSize}) {
 }
 
 const starts = [(13, 11), (34, 36)];
+const islandStarts = [(14, 14), (32, 33)];
 
 const kinds = <(String, String, Color)>[
   ('.', 'Grass', Color(0xFF6FA34C)),
@@ -344,7 +345,8 @@ class PaintEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final land = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-    final rowsShown = error ? _cutOff(rows) : rows;
+    // The error picture also has no iron within 15 tiles of start 1.
+    final rowsShown = error ? _noIronNear(_cutOff(rows), starts[0]) : rows;
     final badStarts = error ? [starts[0], (34, 36)] : starts;
     final canvas = CustomPaint(
       painter: MapPainter(rowsShown, badStarts, cell: error ? null : 17, offset: land ? const Offset(0, 6) : const Offset(8, 4), badStart: error ? 1 : null, brush: error ? null : (20, 20, 3)),
@@ -401,6 +403,11 @@ class PaintEditor extends StatelessWidget {
     ])));
   }
 }
+
+List<String> _noIronNear(List<String> rows, (int, int) at) => [
+      for (var y = 0; y < rows.length; y++)
+        [for (var x = 0; x < rows[y].length; x++) rows[y][x] == 'I' && (x - at.$1).abs() + (y - at.$2).abs() <= 15 ? '^' : rows[y][x]].join()
+    ];
 
 /// The range closed: no way from start 1 to start 2.
 List<String> _cutOff(List<String> rows) {
@@ -487,6 +494,18 @@ List<String> island({double water = 0}) {
       if (d < 18 && (x * 13 + y * 7) % 53 == 0) g[y][x] = 'w';
     }
   }
+  // What the generator does for every start: free grass round it, and wood, stone, wheat and iron near by.
+  for (final (x, y) in islandStarts) {
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        g[y + dy][x + dx] = '.';
+      }
+    }
+    g[y - 2][x - 3] = 'f';
+    g[y - 3][x + 1] = 's';
+    g[y + 3][x - 1] = 'w';
+    g[y + 2][x + 3] = 'I';
+  }
   return [for (final r in g) r.join()];
 }
 
@@ -550,6 +569,8 @@ class ShapeScreen extends StatelessWidget {
             ),
         ]));
     final controls = <Widget>[
+      segment(['Small 48', 'Medium 64', 'Large 96'], 0),
+      const SizedBox(height: 8),
       shapes,
       const SizedBox(height: 6),
       slider('Water', 'some', .35),
@@ -581,7 +602,7 @@ class PlaceStarts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = error ? const [(16, 14), (20, 16)] : const [(14, 14), (32, 33)];
+    final s = error ? const [(16, 14), (20, 16)] : islandStarts;
     final land = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
     final preview = CustomPaint(painter: MapPainter(island(), s, grid: false, badStart: error ? 1 : null, selected: 1), size: Size.infinite);
     final controls = <Widget>[
@@ -620,7 +641,7 @@ class TouchUp extends StatelessWidget {
     return frame(SafeArea(
         child: Column(children: [
       head('Touch up', sub: 'Optional · stamps', actions: [iconBtn(Icons.undo), iconBtn(Icons.redo, on: false), primary('Done')]),
-      Expanded(child: CustomPaint(painter: MapPainter(rows, const [(14, 14), (32, 33)], cell: 17, offset: const Offset(12, 10), brush: (21, 24, 3)), size: Size.infinite)),
+      Expanded(child: CustomPaint(painter: MapPainter(rows, islandStarts, cell: 17, offset: const Offset(12, 10), brush: (21, 24, 3)), size: Size.infinite)),
       sheet([
         const Text('Tap the map to set a stamp', style: TextStyle(fontSize: 14, color: HudStyle.muted)),
         const SizedBox(height: 6),
