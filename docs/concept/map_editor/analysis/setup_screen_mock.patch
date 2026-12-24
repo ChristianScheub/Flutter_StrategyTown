@@ -1,5 +1,5 @@
 diff --git a/flutter_app/lib/screens/start/game_setup_screen.dart b/flutter_app/lib/screens/start/game_setup_screen.dart
-index 0d82305..017b2f5 100644
+index 0d82305..242e4a0 100644
 --- a/flutter_app/lib/screens/start/game_setup_screen.dart
 +++ b/flutter_app/lib/screens/start/game_setup_screen.dart
 @@ -21,6 +21,10 @@ import 'start_backdrop.dart';
@@ -13,7 +13,7 @@ index 0d82305..017b2f5 100644
    /// What is played: [Scenario.free] for the free game.
    final Scenario scenario;
    final GameSetup initial;
-@@ -174,6 +178,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+@@ -174,14 +178,16 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
      if (_sites) return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [_title(context.t('setup:computerPlayers')), _difficulty(), options]));
      return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
        _title(context.t('setup:yourWorld')),
@@ -21,9 +21,12 @@ index 0d82305..017b2f5 100644
        _label(context.t('setup:rivals')),
        Row(children: [
          _RoundButton(key: const ValueKey('fewer'), icon: Icons.remove, onTap: n > GameSetup.minOpponents ? () => _change(_setup.withOpponents(n - 1)) : null),
-@@ -182,6 +187,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+         SizedBox(width: 44, child: Text('$n', key: const ValueKey('rival-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
+-        _RoundButton(key: const ValueKey('more'), icon: Icons.add, onTap: n < GameSetup.maxOpponents ? () => _change(_setup.withOpponents(n + 1)) : null),
++        _RoundButton(key: const ValueKey('more'), icon: Icons.add, onTap: n < (GameSetupScreen.mockMyMap ? 1 : GameSetup.maxOpponents) ? () => _change(_setup.withOpponents(n + 1)) : null),
          const SizedBox(width: 8),
-         Text(context.t('setup:maxRivals', args: {'max': GameSetup.maxOpponents}), style: const TextStyle(color: HudStyle.muted)),
+-        Text(context.t('setup:maxRivals', args: {'max': GameSetup.maxOpponents}), style: const TextStyle(color: HudStyle.muted)),
++        Text(context.t('setup:maxRivals', args: {'max': GameSetupScreen.mockMyMap ? 1 : GameSetup.maxOpponents}), style: const TextStyle(color: HudStyle.muted)),
        ]),
 +      if (!GameSetupScreen.mockMyMap) ...[
        _label(context.t('setup:startDistance')),

@@ -127,6 +127,8 @@ map needs.
 | R-01 | Draw terrain with the seven ground kinds plus fish | MUST | D-02, D-05 |
 | R-02 | Set 2 to 9 start places; the first is the human | MUST | D-06 |
 | R-03 | Check the map and name each problem with its place | MUST | D-07 |
+| R-10 | Units and ships cannot leave a drawn map | MUST | D-15 |
+| R-11 | A set-up with a drawn map is remembered apart from the random-world set-up | MUST | D-16 |
 | R-04 | Play a drawn map with the normal free-game set-up (opponents up to starts minus 1, levels, fog, events, research victory) | MUST | D-08 |
 | R-05 | Save, list, rename, duplicate, delete maps on the device | MUST | D-09 |
 | R-06 | A game saved on a drawn map loads without the map in the library | MUST | D-03 |
@@ -139,9 +141,9 @@ Non-functional requirements:
 | ID | Requirement | Priority |
 |---|---|---|
 | N-01 | Deterministic: the same map and set-up and world seed give the same start on VM and web | MUST |
-| N-02 | A save grows by at most about 20 KB for a 128 x 128 map (one character per tile) | MUST |
+| N-02 | The embedded map adds at most about 20 KB to a save (128 x 128, one character per tile); changes by play (events) are stored as overrides as in every game | MUST |
 | N-03 | Painting stays fluid on a mid-range phone at 128 x 128 (not measured yet; stage 3 measures it) | SHOULD |
-| N-04 | Targets of at least 44 px, no gesture that is needed to do something (every gesture has a button) | MUST |
+| N-04 | Targets of at least 48 dp (stricter than the HUD's 44), no gesture that is needed to do something (every gesture has a button) | MUST |
 
 ## 5. Glossary
 
@@ -165,8 +167,9 @@ Editor (app) -> `DrawnMap` (data, `game_world`) -> validator (`game_core`) -> fr
 Map:
 
 - Width and height 48, 64 or 96 (proposal; the format allows 32 to 128). The frame is centred on (0, 0).
-- Everything outside the frame is sea.
-- Ground: the seven characters of `SketchWorld` plus `h` for water with fish. No random resources are added: what is
+- Everything outside the frame is sea and cannot be entered: for a drawn map the frame is the valid area
+  (`isValidPosition` today accepts anything within 1,000 tiles and only widens it for a frame; Europe keeps that).
+- Ground: the seven characters of `SketchWorld` plus `h` (the new `GroundKind.fish`) for water with fish. No random resources are added: what is
   drawn is what is there.
 - 2 to 9 start places (9 = the human and `GameSetup.maxOpponents` = 8), ordered; number 1 is the human.
 
@@ -186,6 +189,12 @@ Validator (`MapCheck`, pure function, returns a list of issues with a kind and a
 | Each start has wood, stone and food within 10 tiles | warning (proposal) | |
 | Each start has iron within 15 tiles | warning (proposal) | |
 | Walkable land per start at least 300 tiles | warning (proposal) | |
+
+The rules of the circle start (`SettlerCircle`: a region of at least 3,000 tiles, 5 tiles apart, drawn positions) apply only
+to drawn positions on generated worlds and are not used here (a 48 x 48 map has only 2,304 tiles). The table above is
+the whole rule for drawn maps; a test checks that every map it accepts also starts.
+
+A fish tile is water (`TileType.water`, resource food, amount 60 (proposal)); the validator treats it as water.
 
 Warnings do not block. The connectivity and city checks call the engine's rules (`Tile.isWalkable`,
 `BuildRules.citySiteError`) instead of copying them.
@@ -214,13 +223,26 @@ are in section 7. Texts are new keys under `editor:` in `translations.json`, sho
   `starts - 1`.
 - "My maps": one card per map (preview, size, starts, date) with Choose, Edit, Copy, Delete (with a confirmation) and
   "New map". A draft cannot be chosen and says why.
-- A map is saved automatically under a default name ("My map 1"); tapping the title renames it.
+- A map is saved automatically under a default name ("My map 1"): after a stroke (debounced by about a second,
+  proposal) and on leaving the editor; a write replaces the old copy only after it was read back. Tapping the title
+  renames it.
+- One word per thing: the editor sets **start places** (part of the map), the set-up sets **rivals**, capped at places
+  minus 1 ("of N", the plus button off at the cap). Changing places later does not change a set-up already chosen; it
+  is capped again when opened.
+- The World switch exists only for the free game.
+- Screen reader: start places and problems are labelled (number, position, problem); the problem list is the accessible
+  way to the places on the map; the zoom hint is announced. The screens are checked at 200 % text scale.
 - Undo and redo per stroke. Problems are a list, error and warning look different (icon and border), a tap on an entry
   jumps to the place.
 - Touch: two fingers always move and zoom; one finger paints only in the visible mode **Paint** (switch Paint |
   Move), a second finger discards the stroke; painting starts only when a tile is at least 24 dp, otherwise a larger
-  brush; a start is set or moved by a tap. Targets at least 48 dp, text at least 12 sp, tools show a word, kinds differ
+  brush (see the table below); a start is set or moved by a tap. Targets at least 48 dp, text at least 12 sp, tools show a word, kinds differ
   by shape and not only by colour.
+- Zoom: the map opens fitted to the screen; below the painting size one finger only moves and the screen says "Zoom in
+  to paint". Above it: 24 to 32 dp per tile paints with brush 3 by default, above 32 dp with brush 1 (proposals). A
+  128 x 128 map is about 3 dp per tile when fitted, so it is painted zoomed in.
+- The palette is one row that scrolls (a fade at the edge shows there is more, as `edge_fade.dart` does); in landscape
+  it is a grid in the side panel.
 - Landscape: tools in a side panel, the map keeps the full height; checked at 844 x 390 and 800 x 330 with safe areas.
 
 **Flow 1 "Paint"** (top-down editor). New map -> size and template -> paint with a palette (8 ground kinds, start,
@@ -235,7 +257,8 @@ Start game. "Touch up" (stamps) is optional. About 6 taps.
 build bar; tap or drag paints. "Test" starts a game on the map at once (not autosaved), "Back to editor" returns. The
 real game goes over the set-up. About 4 taps to the first test.
 
-**Comparison and recommendation**
+**Comparison and recommendation** (tap counts: taps from the start screen to a running game, counted on the pictures,
+choosing the defaults; painting strokes not counted. Not measured with players.)
 
 | | 1 Paint | 2 Shape | 3 In the world |
 |---|---|---|---|
@@ -246,10 +269,12 @@ real game goes over the set-up. About 4 taps to the first test.
 | Effort (section 16) | L | M | L+ |
 | Looks like the game | no | no | yes |
 
-**Recommendation: flow 2 as the first version, with flow 1's painting as its "Touch up" step later.** It gives a
-playable own map in under a minute without finger painting, has the smallest new interaction risk, and its two screens
-and the data format are what flow 1 needs too. If the owner's aim is to draw exact maps, choose flow 1. Flow 3 is the
-most fun to look at but costs the most and is the hardest to use on a phone.
+**Recommendation: version 1 is flow 2 without "Touch up".** Shape, sliders, starts and "Use map" give a playable own
+map in under a minute without finger painting and have the smallest new interaction risk. "Shuffle" draws a new seed and
+keeps shape and sliders; the map is only kept when "Use map" is tapped. The data format, checker, "My maps" and set-up
+entry are what painting needs too. Painting (flow 1 or its stamps) is stage 4, decided after version 1 was played; the
+pictures of step 7 of flow 2 show that later step. Exit criteria of version 1 are in section 16. If the owner's aim is to
+draw exact maps, choose flow 1. Flow 3 is the most fun to look at but costs the most and is the hardest on a phone.
 
 ### 6.5 Computer players and AI behaviour
 
@@ -265,10 +290,17 @@ guaranteed one connected land, so nothing proves that a computer player that mus
 | Fewer opponents than start places | Places 2 to N+1 are used, the rest ignored. |
 | Map changed after a game was saved | The save keeps its own copy. |
 | Map deleted | Saves unaffected. |
-| Two maps with the same content | Same id `drawn:<hash>`; harmless, the content is the same. |
+| Two maps with the same content | Same id `drawn:<hash>`; harmless, the content is the same. A 32-bit collision of different maps is very unlikely and could only confuse a cache of one running app. |
 | Start on the map edge | Allowed if it passes the checks. |
 | Events on a drawn map (floods, meteorites) | As on any map; they change tiles, stored as overrides. |
 | Fish | Only where drawn (no random fish), so a harbour is only worthwhile where the player put fish. |
+| Remembered set-up | The random world keeps its key (`setting_game_setup`). A drawn-map set-up has its own, with the chosen map id beside it. A missing or draft map falls back to "Random"; capping rivals never writes into the random-world memory. |
+| Scenarios and missions | No World switch: it is a hidden option for every scenario; only the free game has it. |
+| Chosen map deleted or turned into a draft | The set-up shows "Random" again and says so. |
+| Copy of a map | A new entry "<name> 2"; same content, same id, harmless. |
+| Rename | A small dialog from the title; empty keeps the old name; duplicate names are allowed. |
+| Storage full while editing | A message ("Not saved: storage is full"), the edit stays in memory, the last saved copy stays intact. |
+| Old save list | A save on a drawn map also records the map name (a new optional key), shown in the load list. |
 | Older app version reads such a save | "Save not loaded" message, as for any unknown map. |
 
 ### 6.7 Comparison matrix
@@ -284,6 +316,7 @@ guaranteed one connected land, so nothing proves that a computer player that mus
 
 - Export and import as a text to share a map (no server).
 - Sea-only maps after AI games show the computer players cross water.
+- A warning for narrow corridors between starts.
 - Rivers and fords, more sizes, symmetric painting ("mirror").
 - Placing buildings, units, ruins and goals (own missions).
 - Regions and countries on a drawn map.
@@ -370,7 +403,7 @@ templates.
 | D-01 | 2026-12-24 | Concept only; no app code | Owner's task | Decided |
 | D-02 | 2026-12-24 | A drawn map is a `WorldSource` of exact ground, built on the `SketchWorld` legend | Existing seam; no new terrain engine | Proposed |
 | D-03 | 2026-12-24 | The save carries the whole drawn map | A save must not depend on the library; 16 KB at most for 128 x 128 | Proposed |
-| D-04 | 2026-12-24 | The id is `drawn:<FNV-1a of the canonical content>` | Caches key on `mapId` (`terrain_events.dart`); no two contents share an id | Proposed |
+| D-04 | 2026-12-24 | The id is `drawn:<FNV-1a of the canonical content>` | A cache key (`terrain_events.dart` keys on `mapId`) and a name; loading reads the embedded map, never looks the id up, so a 32-bit collision cannot load a wrong map | Proposed |
 | D-05 | 2026-12-24 | New ground kind "fish" | Drawn worlds get no random fish | Proposed |
 | D-06 | 2026-12-24 | Start places are ordered, 2 to 9 | Matches `GameSetup` | Proposed |
 | D-07 | 2026-12-24 | One validator in `game_core`; blocking errors and warnings | Editor and start agree | Proposed |
@@ -381,6 +414,8 @@ templates.
 | D-12 | 2026-12-24 | Entry via "New free game" > "Your world", no new start-screen button | UX expert: the start screen is full in landscape | Proposed |
 | D-13 | 2026-12-24 | Paint/Move switch; two fingers always pan and zoom; targets 48 dp | UX expert | Proposed |
 | D-14 | 2026-12-24 | Three flows are offered; recommendation: flow 2 first | Owner asked for a choice (6.4) | Proposed |
+| D-15 | 2026-12-24 | On a drawn map the frame is the valid area | Boats and settlers must not leave a small map | Proposed |
+| D-16 | 2026-12-24 | Drawn-map set-up has its own memory; World switch only in the free game | A 2-place map must not set the random world to 1 rival | Proposed |
 
 ## 10. Alternatives considered
 
@@ -406,6 +441,8 @@ templates.
 | Shape generator (island, continent, lakes, two valleys) | `game_world/lib/src/world/map_shapes.dart`, pure function of shape, size, seed | new (R-08) |
 | `_groundTile` case for fish | `game_core .../map/tile_map.dart` | changed |
 | `TileMap.drawn(map, seed)`, `toJson` / `fromJson` with `drawn` | `tile_map.dart` | changed |
+| Valid area of a drawn map | `tile_map.dart` `isValidPosition` | changed for drawn maps only |
+| Drawn-map set-up memory, map name in saves | `settings_service.dart`, `save_game_service.dart`, `load_game_screen.dart` | changed |
 | Fixed start positions | `scenario/scenario.dart` `CirclePlan`, `scenario_start.dart` `_circleStart` | changed (only when a drawn map is given) |
 | `MapCheck` | `game_core/lib/src/scenario/drawn/map_check.dart` | new |
 | Load without a file map | `game_starter.dart` `_load` (skip `Maps.ensureLoaded` for `drawn:`) | changed |
@@ -429,16 +466,24 @@ The data owner is the library entry while editing; once a game starts, the game 
 
 - One string of `w` characters per row; the legend of section 6.2.
 - Positions are tile coordinates of the frame (origin `-w~/2, -h~/2`).
-- In the game save: `map: {seed, scenario: "drawn:<hash>", drawn: {...}, overrides: {...}}`. The key `scenario` stays
-  as it is today, so the existing readers work; `drawn` is read first and needs no load.
-- In the library: one `SaveStore` entry per map (`map.<number>`) plus a list entry with name, size and date, like the
-  save list. The prefix is added to `isSaveKey` (`move_saves.dart`) so maps move with the saves.
+- In the game save: `map: {seed, scenario: "drawn:<hash>", drawn: {...}, overrides: {...}}`.
+- Loading branches on `drawn` **before** anything looks at the id: `GameStarter._load` does not call
+  `Maps.ensureLoaded`, `TileMap.fromJson` builds the world from `drawn` and never calls `Maps.worldOf` for it, and the
+  old `TileMap(scenario:)` shim (which silently gives a generated world for an unknown name) is never reached. A
+  `drawn:` id without `drawn` data is a load error. Tests: a drawn save loads with an empty library; the broken one
+  fails.
+- The hash covers size, rows and start places, not the name (renaming keeps the id). It is two 32-bit FNV-1a values
+  (different offset bases), because the process-wide cache in `terrain_events.dart` is keyed by the id.
+- In the library: one `SaveStore` entry per map (`map.<number>`, holding the map and its date); the list is made from
+  the keys with that prefix, so there is no second list to keep in step. The prefix is added to `isSaveKey`
+  (`move_saves.dart`), which copies such keys unchanged; stage 3 tests that move.
 - Not stored: validation results, undo history, previews (derived).
 - Unknown `v`: the map is not loaded and a message says so.
 
 ### 11.3 Interfaces and commands
 
-No new game command: the editor changes a `DrawnMap`, not a `GameState`, so the recorder and replay are untouched.
+No new game command: the editor changes a `DrawnMap`, not a `GameState`. A recording starts with the whole state
+(`game_recorder.dart`, `start`: `jsonEncode(state.toJson())`), so it carries the drawn map; stage 2 replays one to prove it.
 `CirclePlan` gets an optional `drawn` (`DrawnMap`) and uses its places; `GameStarter.startPlan` needs no change.
 `MapCheck.check(DrawnMap) -> List<MapIssue>` (kind, start index, position).
 
@@ -549,7 +594,7 @@ flowchart TD
 |---|---|---|
 | Game rules (`packages/game_core`) | New validator, drawn world in `TileMap`, fixed positions in the start | Stage 2, tests |
 | Computer players / AI | None in code | AI games on test maps |
-| Saves and migration | New optional `drawn` in `map`; old saves unchanged; no migration | Round-trip test |
+| Saves and migration | New optional `drawn` in `map`, map name in the save list; old saves unchanged; no migration | Round-trip and load tests |
 | Replays, commands, determinism | No new command; recordings carry the map | Replay test on a drawn map |
 | Backend / multiplayer | None | None |
 | UI and rendering | New screens and start entry; 3D view renders any `TileMap` | UX expert agreement, l10n tests |
@@ -565,6 +610,7 @@ flowchart TD
 | K-02 | Painting by finger is tedious or wrong tiles get painted | High | High | Templates and shapes, brush sizes, undo, separate pan mode (UX expert) |
 | K-03 | The pseudo-language test finds cut tool names | Medium | Low | Icon plus short label; add each screen to the test |
 | K-04 | Code elsewhere assumes a fixed map is a built-in one (`Maps.worldOf`) | Medium | Medium | Grep in stage 1; load test of a drawn save |
+| K-06 | A narrow land bridge passes the checks and the computer players jam there | Medium | Low | A warning for narrow corridors is future work (6.8) |
 | K-05 | Scope creep (rivers, units, regions) | Medium | Medium | Non-goals; section 6.8 |
 
 ## 15. Open questions
@@ -583,7 +629,7 @@ Effort is a relative size (S, M, L), not a date.
 |---|---|---|---|---|
 | 1 (S) | `game_world`: `DrawnMap`, codec, `DrawnWorld`, `GroundKind.fish`; shape generator if flow 2 is chosen | Unit and web tests; codec round trip; arch test | all behaviour | Go |
 | 2 (M) | `game_core`: `TileMap.drawn`, save/load, `CirclePlan` with places, `MapCheck`, AI games on test maps | Save/load and replay tests; determinism green | free game, scenarios, missions | 1 |
-| 3 (M for flow 2, L for flow 1) | App: map library, screens of the chosen flow (starts, check, undo), set-up changes, texts | pseudo screens test, UX agreement, screenshots | other screens except the agreed entry | 2 |
+| 3 (M for flow 2, L for flow 1) | App: map library, screens of the chosen flow (starts, check, undo), set-up changes, texts | pseudo screens test, UX agreement, screenshots; a first-time user plays an own map within five minutes (timed with at least three people) | other screens except the agreed entry | 2 |
 | 4 (M) | The painting editor (after flow 2) or templates and shapes (after flow 1); warnings shown on the map | UX agreement | stage 2 data format | 3 |
 | 5 (S, later) | Export/import as text | round trip | format v1 | 3 |
 
@@ -604,10 +650,11 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 
 ## 17. Test and validation plan
 
-- Unit tests: codec round trip, hash stable on VM and `dart test -p node`; `groundAt` of every legend character;
+- Unit tests: a boat cannot leave a drawn map; the two set-up memories stay apart; a full store while editing; codec round trip, hash stable on VM and `dart test -p node`; `groundAt` of every legend character;
   each `MapCheck` rule with a tiny map; start places used in order; opponents capped.
 - Determinism and replay checks: existing determinism job unchanged; save, load and replay of a game on a drawn map.
-- Balance and AI tournaments: AI games on three test maps (open, pass, lakes); no crash, all sides grow.
+- Balance and AI tournaments: AI games on test maps (open 48, pass 64, lakes 64, nine starts on 96); no crash, every
+  side founds a second city by round 60 (proposal), at least 9 of 10 games.
 - UI checks: screenshots of the new screens (phone portrait and landscape), pseudo-language screen test, tap targets.
 - Acceptance criteria: on a phone, from the start screen to a running game on an own map with two players in under
   five minutes by a first-time user (proposal).
@@ -616,6 +663,29 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
+| 2026-12-24 | UX expert (cloud session), input before the pictures | the three flow ideas | No new start button; save/copy/delete list; undo per stroke; fill; problem list with jump; paint/move switch; 48 dp; landscape side panel; show error case and tap counts | Accepted (6.4, D-12, D-13). Not yet an agreement to the pictures |
+| 2026-12-24 | Haiku 1 ([raw](reviews/2026-12-24-haiku-1.md)) | whole concept | 32-bit id "never collides" | Accepted: wording (D-04, 6.6) |
+| | | | UX agreement not recorded | Accepted: this log |
+| | | | Free-game region rule versus validator | Accepted: 6.2 states which rules apply |
+| | | | Recommendation weak, stamps make flow 2 two editors | Accepted: version 1 without stamps, Shuffle defined, exit criteria |
+| | | | Fish model unclear | Accepted: 6.2 |
+| | | | 44 px versus 48 dp; zoom and brush rule | Accepted: N-04, 6.4 |
+| | | | Save size ignores overrides | Accepted: N-02 reworded |
+| | | | `isSaveKey` and a map list | Accepted: no second list (11.2) |
+| | | | Recordings unverified | Checked in `game_recorder.dart` (11.3) |
+| | | | Choke points and test maps | Partly: more test maps, risk K-06, warning deferred (6.8) |
+| | | | Palette looks cut off | Accepted: scroll with a fade stated (6.4) |
+| | | | Tap counts and acceptance not measured | Accepted: counting rule stated, timed test in stage 3 |
+| 2026-12-24 | Haiku 2 ([raw](reviews/2026-12-24-haiku-2.md)) | edge cases, engine assumptions | Set-up memory shared with the random world | Accepted: D-16, 6.6 |
+| | | | Load path of a drawn save | Accepted: 11.2 |
+| | | | Pictures show "of 8" rivals on a 2-place map | Accepted: pictures redrawn, 6.4 |
+| | | | Autosave per stroke, storage full | Accepted: 6.4, 6.6 |
+| | | | Units can leave a small map | Accepted: D-15 |
+| | | | Hash used as process cache key | Accepted: two hashes, name not hashed |
+| | | | Scenario screens not covered | Accepted: free game only |
+| | | | Missing flows, map name in the load list | Accepted: 6.6, 11.1 |
+| | | | "Players" and "Rivals" mean the same | Accepted: "start places" and "rivals" |
+| | | | Screen reader and text scale | Accepted: 6.4 |
 
 ## 19. History
 

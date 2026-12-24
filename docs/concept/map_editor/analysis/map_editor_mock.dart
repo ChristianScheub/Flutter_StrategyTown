@@ -565,10 +565,10 @@ class PlaceStarts extends StatelessWidget {
     final land = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
     final preview = CustomPaint(painter: MapPainter(island(), s, grid: false, badStart: error ? 1 : null), size: Size.infinite);
     final controls = <Widget>[
-      if (error) issue(true, 'Start 2 is too close to Start 1. Keep at least 10 tiles between starts.') else const Text('Tap the map to move a start. 2 players: you and 1 rival.', style: TextStyle(fontSize: 14)),
+      if (error) issue(true, 'Start 2 is too close to Start 1. Keep at least 10 tiles between starts.') else const Text('Tap the map to move a start. Start 1 is yours.', style: TextStyle(fontSize: 14)),
       const SizedBox(height: 8),
       Row(children: [
-        const Text('Players', style: TextStyle(fontSize: 15)),
+        const Text('Start places', style: TextStyle(fontSize: 15)),
         const Spacer(),
         iconBtn(Icons.remove, on: false),
         const Text('2', style: TextStyle(fontSize: 22)),
