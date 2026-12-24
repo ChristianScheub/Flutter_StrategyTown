@@ -12,14 +12,43 @@ import 'recording_codec.dart';
 class RecordingChunk {
   RecordingChunk(String text)
       : _text = text,
-        length = text.length,
-        lines = '\n'.allMatches(text).length;
+        _counts = (length: text.length, lines: _lineCount(text), parts: 1);
+
+  /// A whole stored recording, one or more parts, left as its gzip bytes. What it holds is counted when [count] is
+  /// through, or when first asked.
+  RecordingChunk.packed(Uint8List bytes) : _packed = bytes;
 
   String? _text;
   Uint8List? _packed;
+  ({int length, int lines, int parts})? _counts;
 
-  /// The characters and the lines of [text].
-  final int length, lines;
+  static int _lineCount(String text) => '\n'.allMatches(text).length;
+
+  static ({int length, int lines, int parts}) _countPacked(Uint8List bytes) {
+    final text = RecordingCodec.expand(bytes);
+    // Every part starts with its start line.
+    final later = '\n{"e":"start"'.allMatches(text).length;
+    return (length: text.length, lines: _lineCount(text), parts: text.isEmpty ? 0 : later + 1);
+  }
+
+  /// Counts a packed recording off the main isolate. False if it cannot be read.
+  Future<bool> count() async {
+    if (_counts != null) return true;
+    try {
+      _counts ??= await compute(_countPacked, _packed!);
+      return true;
+    } catch (e) {
+      debugPrint('A recording cannot be read: $e');
+      return false;
+    }
+  }
+
+  ({int length, int lines, int parts}) get _counted => _counts ??= _countPacked(_packed!);
+
+  /// The characters, the lines and the parts of [text].
+  int get length => _counted.length;
+  int get lines => _counted.lines;
+  int get parts => _counted.parts;
 
   String get text => _text ?? RecordingCodec.expand(_packed!);
 
@@ -59,13 +88,20 @@ class RecordingSession {
   /// The recording that runs now (none for a game that is over).
   static GameRecorder? current;
 
-  /// Starts a part at [state]. [previous]: the parts a loaded game brought; a
-  /// new game starts without any.
-  static void start(GameState state, {List<String>? previous}) {
+  /// Starts a part at [state]. [previous]: what a loaded game brought (see [RecordingSave.pending]); a new game starts
+  /// without any.
+  static void start(GameState state, {List<Object>? previous}) {
     current?.stop();
-    closed = [for (final part in previous ?? const <String>[]) RecordingChunk(part)];
-    for (final part in closed) {
+    final earlier = closed = [
+      for (final part in previous ?? const <Object>[])
+        part is Uint8List ? RecordingChunk.packed(part) : RecordingChunk(part as String),
+    ];
+    for (final part in earlier) {
       part.pack();
+      // An unreadable one is dropped, so that the game is still saved with its recording.
+      part.count().then((readable) {
+        if (!readable) earlier.remove(part);
+      });
     }
     _done.clear();
     final recorder = GameRecorder.start(state, notes: {'source': 'app', 'rulesVersion': rulesVersion}, deferState: true);
@@ -137,13 +173,13 @@ class RecordingSession {
   }
 
   /// How many parts there are.
-  static int get parts => closed.length + (current == null ? 0 : 1);
+  static int get parts => closed.fold(current == null ? 0 : 1, (n, part) => n + part.parts);
 
   /// How many commands and round marks all parts hold.
   static int get entries {
     var n = 0;
     for (final part in closed) {
-      n += part.lines - 1;
+      n += part.lines - part.parts;
     }
     final now = current;
     if (now != null) {

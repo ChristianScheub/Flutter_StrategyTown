@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -74,6 +75,35 @@ void main() {
       RecordingSession.start(game); // a new game starts a new recording
       expect(RecordingSession.parts, 1);
     });
+  });
+
+  test('a long recording stays packed when loaded and reads like the unpacked one', () async {
+    final from = RecordingSave.leavePackedFrom;
+    addTearDown(() => RecordingSave.leavePackedFrom = from);
+    RecordingSession.start(game);
+    await SaveGameService.saveGame(game, name: 'one');
+    final key = (await saves()).single['key'] as String;
+    // Two parts and some lines, loaded once unpacked and once left packed.
+    RecordingSession.start(game, previous: RecordingSave.splitParts(RecordingSession.text));
+    RecordingSession.current!.lines.add('{"e":"cmd","t":1}');
+    await SaveGameService.saveGame(game, name: 'two');
+    final two = (await saves()).last['key'] as String;
+    expect(two, isNot(key));
+
+    Future<(String, int, int, int)> load(int leavePackedFrom) async {
+      RecordingSave.leavePackedFrom = leavePackedFrom;
+      await SaveGameService.loadGame(two);
+      RecordingSession.start(game, previous: RecordingSave.pending);
+      final earlier = RecordingSession.closed.map((c) => c.text).join();
+      return (earlier, RecordingSession.parts, RecordingSession.entries, RecordingSession.length - RecordingSession.current!.toText().length);
+    }
+
+    final unpacked = await load(1 << 30);
+    final packed = await load(0);
+    expect(RecordingSave.pending!.single, isA<Uint8List>());
+    expect(packed, unpacked);
+    expect(unpacked.$2, 3);
+    expect(await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks), RecordingCodec.encode(RecordingSession.text));
   });
 
   group('packing finished rounds', () {
@@ -222,7 +252,7 @@ void main() {
       expect(SaveGameService.lastProblem, isNull);
       final key = (await saves()).single['key'] as String;
       await SaveGameService.loadGame(key);
-      expect(RecordingSave.pending!.join(), big);
+      expect(RecordingCodec.expand(RecordingSave.pending!.single as Uint8List), big); // a long one stays packed
     });
 
     test('deleting a save deletes its recording', () async {
