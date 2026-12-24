@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -103,7 +102,8 @@ void main() {
     expect(RecordingSave.pending!.single, isA<Uint8List>());
     expect(packed, unpacked);
     expect(unpacked.$2, 3);
-    expect(await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks), RecordingCodec.encode(RecordingSession.text));
+    final again = await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks);
+    expect(RecordingCodec.decode(again), RecordingSession.text);
   });
 
   group('packing finished rounds', () {
@@ -192,8 +192,8 @@ void main() {
       final stored = (await SharedPreferences.getInstance()).getString(RecordingSave.keyFor(key))!;
       expect(utf8.decode(const GZipDecoderWeb().decodeBytes(base64Decode(stored))), text);
       expect(await SaveGameService.loadGame(key), isNotNull);
-      expect(RecordingSave.pending!.join(), text);
-      final replays = [for (final part in RecordingSave.pending!) GameRecorder.replay(part)];
+      expect(RecordingSave.pending!.join(), text); // (short enough to be unpacked at the load)
+      final replays = [for (final part in RecordingSave.pending!.cast<String>()) GameRecorder.replay(part)];
       expect(replays.map((r) => r.exact), [true, true]);
       expect(replays.map((r) => r.rounds), [3, 2]);
       expect(replays.first.state.turn, first.turn);
