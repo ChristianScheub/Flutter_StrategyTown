@@ -50,6 +50,7 @@ import '../units/detectors.dart';
 import '../units/stealth.dart';
 import '../units/unit.dart';
 import '../units/unit_spec.dart';
+import '../same_sort.dart';
 
 /// The articles of the rules tab, in the order of its list.
 enum RuleArticle {
@@ -280,7 +281,7 @@ abstract final class RuleCodex {
   static List<RuleMissile> get missiles => [
         for (final t in MissileSilo(id: 'codex', position: const Position(x: 0, y: 0), ownerID: '').trainableUnits)
           RuleMissile(t, UnitSpecs.of(t).range),
-      ]..sort((a, b) => a.range - b.range);
+      ]..sortSame((a, b) => a.range - b.range);
 
   /// The price of a new capital, era by era.
   static List<RuleCapitalPrice> get capitalPrices => [

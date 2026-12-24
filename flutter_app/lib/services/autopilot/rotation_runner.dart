@@ -109,7 +109,7 @@ class RotationRunner extends ChangeNotifier {
   /// The nearest home of [u] (ties by y, x), or null.
   static Position? nearestHome(GameState state, Unit u) {
     final list = HealZones.of(state).homesFor(u)
-      ..sort((a, b) {
+      ..sortSame((a, b) {
         final d = a.manhattanDistance(u.position).compareTo(b.manhattanDistance(u.position));
         if (d != 0) return d;
         final y = a.y.compareTo(b.y);

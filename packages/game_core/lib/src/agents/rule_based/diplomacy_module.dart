@@ -27,6 +27,7 @@ import 'ai_plan.dart';
 import 'ai_levels.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// What the AI says to the other players. One module for every level; the
 /// profile's [DiplomacyLevel] decides which rules are on:
@@ -682,7 +683,7 @@ class DiplomacyModule {
     final others = [
       for (final id in state.activePlayerIds)
         if (id != me && state.diplomacy.status(me, id) != DiplomaticStatus.war && !_traitor(id)) id,
-    ]..sort((a, b) {
+    ]..sortSame((a, b) {
         final byOpinion = _opinion(b).value.round().compareTo(_opinion(a).value.round());
         return byOpinion != 0 ? byOpinion : a.compareTo(b);
       });
@@ -741,7 +742,7 @@ class DiplomacyModule {
             !_traitor(id) &&
             _opinion(id).value >= DealWeights.techFriendOpinion)
           id,
-    ]..sort((a, b) {
+    ]..sortSame((a, b) {
         final byOpinion = _opinion(b).value.round().compareTo(_opinion(a).value.round());
         return byOpinion != 0 ? byOpinion : a.compareTo(b);
       });
@@ -775,7 +776,7 @@ class DiplomacyModule {
   Map<ResourceType, int>? _techPayment(int total, String other) {
     final stock = _stock();
     final order = ResourceType.values.toList()
-      ..sort((a, b) {
+      ..sortSame((a, b) {
         final c = (stock[b] ?? 0).compareTo(stock[a] ?? 0);
         return c != 0 ? c : a.index.compareTo(b.index);
       });
@@ -819,14 +820,14 @@ class DiplomacyModule {
       // The opinions once per player, like the distances (nothing is issued while sorting).
       final liked = <String, int>{};
       int liking(String id) => liked[id] ??= _opinion(id).value.round();
-      others.sort((a, b) {
+      others.sortSame((a, b) {
         final byOpinion = liking(b).compareTo(liking(a));
         if (byOpinion != 0) return byOpinion;
         final byDistance = distance(a).compareTo(distance(b));
         return byDistance != 0 ? byDistance : a.compareTo(b);
       });
     } else {
-      others.sort((a, b) => distance(a).compareTo(distance(b)));
+      others.sortSame((a, b) => distance(a).compareTo(distance(b)));
     }
 
     // Alliance with someone who fights my enemy too.

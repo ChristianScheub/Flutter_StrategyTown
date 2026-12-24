@@ -77,9 +77,9 @@ jobs:
         run: dart test
       # Compiled to JavaScript numbers behave differently (a shifted negative number comes out unsigned): the looks that skip
       # parts of the map are run that way too.
-      - name: Fog tests as JavaScript
+      - name: Tests that also run as JavaScript
         working-directory: packages/game_core
-        run: dart test -p node test/fog_culling_test.dart test/fog_of_war_test.dart
+        run: dart test -p node test/fog_culling_test.dart test/fog_of_war_test.dart test/same_sort_test.dart
 
   game-world:
     needs: changes

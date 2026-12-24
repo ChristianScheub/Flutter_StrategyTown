@@ -20,6 +20,7 @@ import 'stealth_rules.dart';
 import 'territory_rules.dart';
 import 'territory_source.dart';
 import 'tile_area.dart';
+import '../models/same_sort.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
 /// right), with the action cost determined by the unit's stride.
@@ -354,7 +355,7 @@ class PathFinder {
             here.manhattanDistance(Position(x: target.x + sides[i].$1, y: target.y + sides[i].$2)),
             i
           ),
-      ]..sort((a, b) {
+      ]..sortSame((a, b) {
           if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
           return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
         });

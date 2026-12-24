@@ -234,7 +234,7 @@ class AutoUpgradeResult {
       eligible++;
       if (p.rounds <= settings.maxPayback) picks.add((p.rounds, b.id, b.level, i));
     }
-    picks.sort((a, b) {
+    picks.sortSame((a, b) {
       final c = a.$1.compareTo(b.$1);
       return c != 0 ? c : a.$2.compareTo(b.$2);
     });
