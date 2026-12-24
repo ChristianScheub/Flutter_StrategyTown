@@ -497,3 +497,9 @@ accepted commands were logged and replayed without any computer logic (checksums
   asked for more: three sessions on speed (work computed and thrown away; what grows too fast late and the slowest
   turns; the whole flow a player waits for) and one on the computer players as opponents (all levels, use of every
   mechanic, proven better before a merge).
+- **15:50** Merged: PR 687 (map borders on the hills are kept between frames; scrolling and zooming far out late in a
+  game, UI thread per frame about 32 -> 19 ms on the VM, same pixels). In review: PR 688 (new game and load shorter).
+  Waits by hand, late Europe game, VM, one run: end of turn 1.6-2.3 s, save 1.3-2.3 s, new game 1.15 s, load 0.85 s.
+  Growth: from rounds 31-50 to 111-130 the military turns grow far faster than the number of units (about 8 times at
+  twice the units, one seed). Computer players: several mechanics are used by no level in the first trial games
+  (upgrades, hacking, mines, submarines, carriers among them); work on it has begun.
