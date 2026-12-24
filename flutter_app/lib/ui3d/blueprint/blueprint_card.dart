@@ -78,14 +78,16 @@ class BlueprintCard extends StatelessWidget {
             label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
           ),
         );
+    final strip = StepStrip(
+            state: state, unit: unit, steps: steps, noWay: noWay, selected: current?.id, onTap: (id) => onEdit(id));
     return Container(
       key: const ValueKey('blueprintCard'),
       margin: const EdgeInsets.only(right: 6),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(color: const Color(0xFF1A2433), borderRadius: BorderRadius.circular(12)),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        StepStrip(
-            state: state, unit: unit, steps: steps, noWay: noWay, selected: current?.id, onTap: (id) => onEdit(id)),
+        // A phone held sideways shows little of the panel: why and the buttons first, the steps below.
+        if (MediaQuery.sizeOf(context).height >= 500) strip,
         const SizedBox(height: 6),
         Text(text, key: const ValueKey('blueprintStatus'), style: TextStyle(fontSize: 13, color: color, height: 1.3)),
         if (!stopped && !plan.paused && waits != null && BlueprintRules.problemOf(state, me, unit, shown) == StepProblem.money)
@@ -110,6 +112,7 @@ class BlueprintCard extends StatelessWidget {
             }
           }),
         ]),
+        if (MediaQuery.sizeOf(context).height < 500) ...[const SizedBox(height: 6), strip],
       ]),
     );
   }

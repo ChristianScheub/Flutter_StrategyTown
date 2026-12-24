@@ -72,19 +72,23 @@ class OrphanPanel extends StatelessWidget with ScrollsItself {
         ]),
         Flexible(
           child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // A phone held sideways shows little: the architects to give it to come first there (the column is turned round).
+            child: Column(
+                verticalDirection: MediaQuery.sizeOf(context).height < 500 ? VerticalDirection.up : VerticalDirection.down,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (var i = 0; i < orphan.steps.length; i++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 3),
                   child: Text('${i + 1} · ${stepName(context, state, orphan.owner, orphan.steps[i])}',
                       style: const TextStyle(color: HudStyle.text, fontSize: 13)),
                 ),
+              ]),
               if (orphan.forNext)
                 Text(context.t('blueprint:keptText'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 8),
+              const SizedBox(height: 8),
         for (final u in others)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -98,6 +102,9 @@ class OrphanPanel extends StatelessWidget with ScrollsItself {
               child: Text(context.t('blueprint:giveTo', args: {'n': runner.numberOf(u)})),
             ),
           ),
+            ]),
+          ),
+        ),
         Row(children: [
           if (!orphan.forNext) ...[
             Expanded(

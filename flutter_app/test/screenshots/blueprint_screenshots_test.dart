@@ -114,14 +114,22 @@ void main() {
         }
 
         Future<void> press(String key) async {
+          final behind = key.startsWith('brush-') || key.startsWith('step') || key.startsWith('mode-') || key == 'blueprintKeepRow';
+          if (behind && find.byKey(const ValueKey('blueprintExpand')).evaluate().isNotEmpty) {
+            await tester.tap(find.byKey(const ValueKey('blueprintExpand')));
+            await settle(tester, frames: 4);
+          }
           final f = find.byKey(ValueKey(key));
           if (key.startsWith('brush-') && f.evaluate().isEmpty) {
+            // (on a phone held sideways the brushes are in the panel's scrolling part)
+            await tester.ensureVisible(find.byKey(const ValueKey('blueprintBrushes')));
+            await tester.pump();
             tester.state<ScrollableState>(find.descendant(of: find.byKey(const ValueKey('blueprintBrushes')), matching: find.byType(Scrollable))).position.jumpTo(0);
       await tester.pump();
             await tester.scrollUntilVisible(f, 120,
                 scrollable: find.descendant(of: find.byKey(const ValueKey('blueprintBrushes')), matching: find.byType(Scrollable)));
           }
-          await tester.ensureVisible(f.first);
+          if (f.hitTestable().evaluate().isEmpty) await tester.ensureVisible(f.first);
           await settle(tester, frames: 3);
           await tester.tap(f.first);
           await settle(tester, frames: 6);
@@ -140,6 +148,9 @@ void main() {
         tapMap(at(1, 0));
         await settle(tester, frames: 4);
         await picture('3-building');
+        await press('brush-wall');
+        await press('blueprintKeepRow');
+        await press('brush-library');
         await press('brush-wall');
         await press('mode-ring');
         await picture('4-ring', move: false);
@@ -170,7 +181,7 @@ void main() {
         // Short of stone: the card says why.
         final low = c.read(gameStateProvider).updatePlayerResources(
             me, ResourcesCollection(resources: {for (final t in ResourceType.values) t: Resource(type: t, amount: 10)}));
-        c.read(gameStateProvider.notifier).loadGameState(low);
+        c.read(gameStateProvider.notifier).updateState(low);
         await settle(tester, frames: 6);
         c.read(gameControllerProvider).selectUnit(a1.id);
         await picture('8-waiting');
@@ -182,7 +193,7 @@ void main() {
         // The architect is gone.
         c.read(gameControllerProvider).clearSelection();
         final s = c.read(gameStateProvider);
-        c.read(gameStateProvider.notifier).loadGameState(s.copyWith(units: [for (final u in s.units) if (u.id != a1.id) u]));
+        c.read(gameStateProvider.notifier).updateState(s.copyWith(units: [for (final u in s.units) if (u.id != a1.id) u]));
         await settle(tester, frames: 8);
         await picture('10-needs-you');
         if (find.byKey(const ValueKey('orphanCard')).evaluate().isNotEmpty) {
@@ -199,4 +210,5 @@ void main() {
 
   shots('', const Size(390, 800), 1);
   shots('-narrow', const Size(360, 740), 1.3);
+  shots('-sideways', const Size(800, 330), 1);
 }

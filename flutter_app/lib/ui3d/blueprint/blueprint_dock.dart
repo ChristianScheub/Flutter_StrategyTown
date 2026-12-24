@@ -35,6 +35,10 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
     final other = ui.otherArchitect;
     final d = ui.draft;
     final total = BlueprintRules.totalCost(state, me, steps);
+    if (ui.slim) return _slimBar(context, unit, steps);
+    // A phone held sideways: Undo and Done sit in the head, and everything else scrolls, brushes included.
+    final short = MediaQuery.sizeOf(context).height < 500;
+    final brushes = ui.selectedStep == null && ui.pickedCityJob == null && d == null;
     return Container(
       key: const ValueKey('blueprintDock'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -60,10 +64,29 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
               icon: const Icon(Icons.swap_horiz, size: 18),
               label: Text(context.t('blueprint:switchTo', args: {'n': runner.numberOf(other)})),
             ),
+          if (short) ...[
+            IconButton(
+              key: const ValueKey('blueprintUndo'),
+              tooltip: context.t('blueprint:undo'),
+              onPressed: ui.canUndo ? ui.undo : null,
+              icon: const Icon(Icons.undo),
+            ),
+            FilledButton(
+              key: const ValueKey('blueprintDone'),
+              onPressed: ui.done,
+              style: FilledButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+              child: Text(context.t(_doneKey(unit, short: true)), maxLines: 1),
+            ),
+          ],
         ]),
         Flexible(
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // (sideways only a little of this shows at once: the brushes come first)
+              if (short && brushes) ...[
+                _Brushes(ui: ui),
+                const SizedBox(height: 6),
+              ],
               // While a row is drawn the map needs the room: only its tools and its sum.
               if (d == null) StepStrip(
                 state: state,
@@ -81,12 +104,12 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
           ),
         ),
         // A chosen step or city job takes the brushes' place (tap the step again to get them back): fewer rows over the map.
-        if (ui.selectedStep == null && ui.pickedCityJob == null && d == null) ...[
+        if (!short && brushes) ...[
           const SizedBox(height: 6),
           _Brushes(ui: ui),
         ],
-        const SizedBox(height: 8),
-        Row(children: [
+        if (!short) const SizedBox(height: 8),
+        if (!short) Row(children: [
           Expanded(
             flex: 2,
             child: OutlinedButton.icon(
@@ -104,13 +127,8 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
               key: const ValueKey('blueprintDone'),
               onPressed: ui.done,
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-              // Says that building starts with this button (a held blueprint does not).
-              child: Text(
-                  context.t(!ui.changed
-                      ? 'blueprint:close'
-                      : runner.stopped() || (runner.planOf(unit.id)?.paused ?? false)
-                          ? 'blueprint:done'
-                          : 'blueprint:start'),
+                            child: Text(
+                  context.t(_doneKey(unit)),
                   maxLines: 1,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ),
@@ -118,6 +136,63 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
         ]),
       ]),
     );
+  }
+
+  /// The mode as one row: what is being put where, the tools, Undo and Done.
+  Widget _slimBar(BuildContext context, Unit unit, List<BuildStep> steps) {
+    final runner = ui.runner();
+    final brush = ui.brush;
+    final d = ui.draft;
+    final drawn = ui.draftTiles.length;
+    final what = ui.movingStep != null
+        ? context.t('blueprint:tapNewTile')
+        : d != null
+            ? (drawn == 0
+                ? context.t(d.isDam ? 'blueprint:dam' : 'blueprint:walls')
+                : context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: drawn))
+            : brush?.nameIn(context) ?? context.t('blueprint:title', args: {'n': runner.numberOf(unit)});
+    return Container(
+      key: const ValueKey('blueprintBar'),
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
+      padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+      child: Row(children: [
+        if (brush != null) SizedBox(width: 30, height: 30, child: FittedBox(child: ModelIcon.building(brush, size: 30))),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(what,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: HudStyle.text, height: 1.15)),
+        ),
+        IconButton(
+          key: const ValueKey('blueprintExpand'),
+          tooltip: context.t('blueprint:tools'),
+          onPressed: ui.expand,
+          icon: const Icon(Icons.expand_less_rounded),
+        ),
+        IconButton(
+          key: const ValueKey('blueprintUndo'),
+          tooltip: context.t('blueprint:undo'),
+          onPressed: ui.canUndo ? ui.undo : null,
+          icon: const Icon(Icons.undo),
+        ),
+        const SizedBox(width: 4),
+        FilledButton(
+          key: const ValueKey('blueprintDone'),
+          onPressed: ui.done,
+          style: FilledButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch), padding: const EdgeInsets.symmetric(horizontal: 14)),
+          child: Text(context.t(_doneKey(unit, short: true)), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ]),
+    );
+  }
+
+  /// Says that building starts with this button (a held blueprint does not).
+  String _doneKey(Unit unit, {bool short = false}) {
+    final runner = ui.runner();
+    if (!ui.changed) return 'blueprint:close';
+    if (runner.stopped() || (runner.planOf(unit.id)?.paused ?? false)) return 'blueprint:done';
+    return short ? 'blueprint:startShort' : 'blueprint:start';
   }
 
   /// Draws for the other architect; the screen's selection follows.

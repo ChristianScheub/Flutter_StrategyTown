@@ -55,14 +55,24 @@ void main() {
       tester.widget<GameMap3D>(find.byType(GameMap3D)).planInput!.onTap(p);
 
   Future<void> press(WidgetTester tester, String key) async {
+    // The tools are behind the narrow bar while the map is used.
+    final behind = key.startsWith('brush-') || key.startsWith('step') || key.startsWith('mode-') || key == 'blueprintKeepRow';
+    if (behind && find.byKey(const ValueKey('blueprintExpand')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const ValueKey('blueprintExpand')));
+      await frames(tester, 3);
+    }
     // A brush further along the row is built only once it is scrolled to.
     if (key.startsWith('brush-') && find.byKey(ValueKey(key)).evaluate().isEmpty) {
+      // (on a phone held sideways the brushes are in the panel's scrolling part)
+      await tester.ensureVisible(find.byKey(const ValueKey('blueprintBrushes')));
+      await tester.pump();
       tester.state<ScrollableState>(find.descendant(of: find.byKey(const ValueKey('blueprintBrushes')), matching: find.byType(Scrollable))).position.jumpTo(0);
       await tester.pump();
       await tester.scrollUntilVisible(find.byKey(ValueKey(key)), 120,
           scrollable: find.descendant(of: find.byKey(const ValueKey('blueprintBrushes')), matching: find.byType(Scrollable)));
     }
-    await tester.ensureVisible(find.byKey(ValueKey(key)).first);
+    // Scrolled only when needed: scrolling a fitting button to the top would put it under the panel's fixed head.
+    if (find.byKey(ValueKey(key)).hitTestable().evaluate().isEmpty) await tester.ensureVisible(find.byKey(ValueKey(key)).first);
     await tester.tap(find.byKey(ValueKey(key)).first);
     await frames(tester, 4);
   }
@@ -401,6 +411,32 @@ void main() {
     expect(c.read(blueprintProvider).planOf('a')?.paused ?? false, isFalse);
     expect(wallCount(c), 3);
   });
+
+  for (final (label, size) in [('upright', const Size(390, 800)), ('sideways', const Size(800, 330))]) {
+    testWidgets('placing leaves the map free: only a narrow bar stands on it ($label)', (tester) async {
+      final c = await open(tester, start(), size: size);
+      final hub = c.read(autopilotHubProvider);
+      hub.update(hub.settings.withPaused(true)); // nothing is built meanwhile
+      await select(tester, c, 'a');
+      await press(tester, 'openBlueprint');
+      expect(tester.takeException(), isNull);
+      await press(tester, 'brush-wall');
+      tapMap(tester, walls.first);
+      await frames(tester, 4);
+      var bar = tester.getRect(find.byKey(const ValueKey('blueprintBar')));
+      expect(bar.height, lessThanOrEqualTo(60));
+      expect(find.byKey(const ValueKey('blueprintDock')), findsNothing);
+      await press(tester, 'blueprintKeepRow');
+      await press(tester, 'brush-defensiveTower');
+      bar = tester.getRect(find.byKey(const ValueKey('blueprintBar')));
+      expect(bar.height, lessThanOrEqualTo(60), reason: 'a building brush frees the map at once');
+      tapMap(tester, towerAt);
+      await frames(tester, 3);
+      await press(tester, 'blueprintDone');
+      expect(c.read(blueprintProvider).stepsOf('a'), hasLength(2));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a narrow phone with large text holds the mode and the card', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;

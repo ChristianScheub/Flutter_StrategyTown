@@ -1305,12 +1305,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onNextNeed: _nextNeed,
             // Not while a blueprint is drawn: it would cover its numbers.
             banner: planSheet == null ? _armyBanner(gameState) : null,
-            report: _reportWidget(gameState),
-            eraBanner: _eraBanner(gameState),
+            // While a blueprint is drawn nothing else lies over the map.
+            report: _blueprint.planning ? null : _reportWidget(gameState),
+            eraBanner: _blueprint.planning ? null : _eraBanner(gameState),
             onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
-            coach: _rankTip && gameState.isCurrentPlayerHuman
+            coach: _blueprint.planning
+                ? null
+                : _rankTip && gameState.isCurrentPlayerHuman
                 ? CoachCard(
                     title: context.t('gameScreen:firstPromotion'),
                     text: context.t('gameScreen:promotionCoach', args: {

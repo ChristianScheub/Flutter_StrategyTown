@@ -70,6 +70,21 @@ class BlueprintUi extends ChangeNotifier {
 
   int? selectedStep;
 
+  /// While the player puts things on the map only a narrow bar stands on it; the tools are behind it.
+  bool slim = false;
+
+  void expand() {
+    slim = false;
+    notifyListeners();
+  }
+
+  /// The map was used to put something there: the panel gets out of the way.
+  void _makeRoom() {
+    if (slim) return;
+    slim = true;
+    notifyListeners();
+  }
+
   /// The step that waits for a tap on its new tile.
   int? movingStep;
 
@@ -86,6 +101,7 @@ class BlueprintUi extends ChangeNotifier {
     draft!.dragEnd();
     commitDraft();
     brush = null;
+    slim = false;
     _refresh();
     notifyListeners();
   }
@@ -103,6 +119,7 @@ class BlueprintUi extends ChangeNotifier {
   /// Leaves the mode's choices.
   void _forget() {
     _unitId = null;
+    slim = false;
     brush = null;
     selectedStep = null;
     movingStep = null;
@@ -176,6 +193,8 @@ class BlueprintUi extends ChangeNotifier {
     movingStep = null;
     pickedCityJob = null;
     if (brush != null && BuildStep.isRowType(brush!)) _newDraft(brush!);
+    // A building has nothing to set: the map is free at once. A row's tools stay until the map is used.
+    slim = brush != null && !BuildStep.isRowType(brush!);
     _refresh();
     notifyListeners();
   }
@@ -287,6 +306,7 @@ class BlueprintUi extends ChangeNotifier {
   }
 
   void select(int? stepId) {
+    slim = false;
     commitDraft();
     brush = null;
     pickedCityJob = null;
@@ -330,6 +350,7 @@ class BlueprintUi extends ChangeNotifier {
       _newDraft(step.type, tiles: BlueprintRules.open(_state!, _me, step));
     } else {
       movingStep = step.id;
+      slim = true;
     }
     _refresh();
     notifyListeners();
@@ -391,12 +412,14 @@ class BlueprintUi extends ChangeNotifier {
       _keep(before);
       runner().setSteps(_unitId!, [for (final e in before) e.id == moving ? e.withTiles([p]) : e]);
       movingStep = null;
+      slim = false;
       _refresh();
       notifyListeners();
       return;
     }
     if (draft != null) {
       draft!.tapTile(p);
+      _makeRoom();
       return;
     }
     final at = steps.where((e) => BlueprintRules.open(s, _me, e).contains(p)).firstOrNull;
@@ -405,6 +428,7 @@ class BlueprintUi extends ChangeNotifier {
     if (at != null) {
       select(at.id);
     } else if (job != null) {
+      slim = false;
       pickedCityJob = job;
       brush = null;
       selectedStep = null;
@@ -417,6 +441,7 @@ class BlueprintUi extends ChangeNotifier {
         return;
       }
       _keep(steps);
+      slim = true;
       final step = runner().add(_unitId!, type, [p]);
       final problem = BlueprintRules.problemOf(s, _me, unit!, step);
       if (problem == StepProblem.blocked) onMessage?.call(tr('blueprint:notYetThere', args: {'name': type.nameIn(null)}));
@@ -440,7 +465,12 @@ class BlueprintUi extends ChangeNotifier {
     return MapTileInput(
       onTap: tapTile,
       // Asked for anew each time: the row may have been put away in mid-stroke (a save).
-      onDragStart: line ? (p) => draft?.dragStart(p) : null,
+      onDragStart: line
+          ? (p) {
+              draft?.dragStart(p);
+              _makeRoom();
+            }
+          : null,
       onDragUpdate: line ? (p) => draft?.dragUpdate(p) : null,
       onDragEnd: line ? () => draft?.dragEnd() : null,
     );

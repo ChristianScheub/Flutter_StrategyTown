@@ -6056,7 +6056,9 @@
       "close": "Close",
       "walls": "Walls",
       "dam": "Dam",
-      "brushes": "Brushes"
+      "brushes": "Brushes",
+      "tools": "Tools",
+      "startShort": "Start"
     },
     "giveUp": {
       "title": "Give up this game?",
