@@ -24,15 +24,15 @@ const _touch = 48.0;
 
 /// The fonts the app brings with it, which Flutter does not collect with the packages: name and licence file.
 const _fontLicences = {
-  'Material Icons': 'assets/licences/MaterialIcons_LICENSE.txt',
-  'Roboto': 'assets/licences/Roboto_LICENSE.txt',
+  'about:materialIcons': 'assets/licences/MaterialIcons_LICENSE.txt',
+  'about:roboto': 'assets/licences/Roboto_LICENSE.txt',
 };
 
 /// What the licence page lists: what Flutter has collected from the packages, and the fonts.
 Stream<LicenseEntry> appLicences() async* {
   yield* LicenseRegistry.licenses;
   for (final MapEntry(key: name, value: file) in _fontLicences.entries) {
-    yield LicenseEntryWithLineBreaks([name], await rootBundle.loadString(file));
+    yield LicenseEntryWithLineBreaks([tr(name)], await rootBundle.loadString(file));
   }
 }
 

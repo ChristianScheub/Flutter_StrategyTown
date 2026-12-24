@@ -6234,7 +6234,9 @@
       "english": "English",
       "licenceCount": "{{count}} licence",
       "licenceCount_plural": "{{count}} licences",
-      "licencesFailed": "The licences could not be loaded."
+      "licencesFailed": "The licences could not be loaded.",
+      "materialIcons": "Material Icons",
+      "roboto": "Roboto"
     },
     "privacy": {
       "de": {
