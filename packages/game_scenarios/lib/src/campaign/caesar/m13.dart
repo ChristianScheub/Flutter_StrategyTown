@@ -1,39 +1,66 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
-/// 13. The Sabis, 57 BC: close the camp wall while the Nervii burst from the woods.
+/// 13. The Sabis, 57 BC: the Nervii come over the fords while the legions are still scattered.
 final sabis = mission(
   id: 'caesar_13',
   title: 'The Sabis',
-  rows: (Sketch(28, 18)..water(13, 1, 13, 6)..water(13, 11, 13, 16)..forest(17, 3, 24, 7)..forest(17, 10, 24, 14)..stone(3, 3, 4, 4)..food(5, 4, 7, 4)).rows,
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~.................~~.........~',
+    '~..s.....^^^^.....~~.........~',
+    '~..s......................f..~',
+    '~......................fffff.~',
+    '~......................fffff.~',
+    '~................~~....fffff.~',
+    '~.................~~.........~',
+    '~.................~~.........~',
+    '~..w..............~~.........~',
+    '~..w...............~~........~',
+    '~..w.......ff.....~~.........~',
+    '~...........f.....~~....f....~',
+    '~.................~~...fffff.~',
+    '~.....................fffffff~',
+    '~......................fffff.~',
+    '~.......................f....~',
+    '~.................~~.........~',
+    '~.................~~.........~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
-      city(6, 8, level: 4), library(5, 8), farm(3, 8), farm(3, 9), farm(3, 10), barracks(5, 10),
-      wall(9, 6), wall(9, 7), wall(9, 11), house(3, 13),
-      unit(UnitType.architect, 8, 8), legion(8, 7), legion(8, 9), legion(8, 10), bowman(7, 7), bowman(7, 10),
-      unit(UnitType.commander, 7, 8),
-    ], techs: {...romanTechs, 'quarrying', 'masonry'}, stock: stock(wood: 600, stone: 500, iron: 300, food: 700)),
+      city(7, 10, level: 3), library(6, 10), house(4, 6), farm(3, 9), farm(3, 10), farm(3, 11),
+      legion(4, 3), legion(5, 16), legion(12, 7), legion(13, 16), legion(9, 14), legion(13, 4),
+      bowman(8, 9), bowman(6, 13), bowman(10, 6), unit(UnitType.commander, 8, 10),
+    ], techs: romanTechs, stock: stock(wood: 300, stone: 200, iron: 200, food: 1200)),
     scripted('nervii', 'Nervii', SeatRole.assault),
   ],
   wars: warWith(['nervii']),
   objectives: Objectives(
     stages: const [
-      Stage('dig', [Goal('north', HeldPlace(9, 8)), Goal('mid', HeldPlace(9, 9)), Goal('south', HeldPlace(9, 10)), Goal('alarm', RoundReached(4))], triggers: [
-        Trigger('woods', RoundReached(4), [
+      Stage('stand', [Goal('north', GroupBeaten('north')), Goal('south', GroupBeaten('south'))], triggers: [
+        Trigger('first', RoundReached(2), [
           Spawn('nervii', [
-            (UnitType.soldierTroop, 20, 8), (UnitType.soldierTroop, 20, 9), (UnitType.soldierTroop, 21, 8),
-            (UnitType.soldierTroop, 21, 9), (UnitType.archer, 22, 8), (UnitType.archer, 22, 9),
-          ], tag: 'nervii'),
+            (UnitType.soldierTroop, 21, 3), (UnitType.soldierTroop, 21, 4), (UnitType.soldierTroop, 22, 4), (UnitType.soldierTroop, 22, 5),
+            (UnitType.soldierTroop, 21, 5), (UnitType.archer, 23, 4),
+          ], tag: 'north'),
+        ]),
+        Trigger('second', RoundReached(5), [
+          Spawn('nervii', [
+            (UnitType.soldierTroop, 21, 14), (UnitType.soldierTroop, 21, 15), (UnitType.soldierTroop, 22, 15), (UnitType.soldierTroop, 22, 16),
+            (UnitType.soldierTroop, 21, 16), (UnitType.archer, 23, 15),
+          ], tag: 'south'),
         ]),
       ]),
-      Stage('drive', [Goal('off', GroupBeaten('nervii'))]),
     ],
-    defeat: const [Not(HeldPlace(6, 8))],
-    roundLimit: 40,
-    stars: const [Goal('baggage', HeldPlace(3, 13)), Goal('commander', Units(types: {UnitType.commander}))],
-    locks: Locks(techs: laterTechs),
-    hints: const [Hint('wall', AnyOf([Not(HeldPlace(9, 8)), Not(HeldPlace(9, 9)), Not(HeldPlace(9, 10))]))],
+    defeat: const [Not(HeldPlace(7, 10))],
+    roundLimit: 30,
+    stars: const [
+      Goal('few', LostAtMost(3, units: {UnitType.legionary, UnitType.archer, UnitType.commander})),
+      Goal('baggage', HeldPlace(4, 6)),
+    ],
+    locks: noRecruits,
+    hints: const [Hint('gather', Not(RoundReached(5)))],
   ),
 );
