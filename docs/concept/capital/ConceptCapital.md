@@ -147,24 +147,36 @@ loser names a new capital, or the countdown runs out and the realm passes to the
 
 ### 6.2 Rules
 
-1. **Capital from the start.** The first city a player founds is its capital. In a scenario that is the real capital of
-   the country (the scenario founds it first). A player who has had a capital never gets a new one for free.
+1. **Capital from the start.** The first city a player owns is its capital: the one it founds, or, for a player that has
+   founded none yet, the first one it takes (never the old capital of a running claim: a player whose only city is such
+   a capital has none until the claim ends, then that city becomes it). In a scenario that is the real capital of the
+   country (the scenario founds it first).
 2. **Capture.** When another player captures a capital in round T, a claim starts. Its last round is T + 15 (game
-   rounds); the realm passes at the end of that round.
+   rounds); the realm passes at the end of that round. Every such capture counts as a lost capital, also when the city
+   is taken back later.
 3. **Escape.** While the claim runs the loser can (a) retake the old capital, which makes it the capital again, or
    (b) name another of its cities the capital for the price below. Either ends the claim. Peace does not stop the
    countdown; a peace can be broken after its 2 locked rounds.
 4. **Change of holder.** When the old capital passes to a third player, the end becomes the later of the current end
    and 5 rounds from the change. Every further change counts 5 rounds anew.
-5. **Allies.** When an ally of the loser takes the old capital, it goes back to the loser and the claim ends. The loot
-   of the capture stays with the ally.
+5. **Allies.** Whenever the old capital changes hands, by capture or because a realm passes on, it goes back to the
+   loser and the claim ends if the new owner is the loser or its ally. The buildings in the city's core that came with it
+   go back too; resources looted stay where they are. Loser and holder cannot become allies while the claim runs,
+   neither directly nor by joining each other's alliance.
 6. **Expiry.** All cities, buildings and stores of the loser go to the holder, all units of the loser vanish, and the
-   loser is out. A transferred city above level 7 falls to level 7 (only the capital may reach level 8).
-7. **Out early.** A loser with nothing left (no city, settler, barracks or fighter) passes its realm to the holder at
-   the end of that round. A loser who is only homeless (no city, no settler) is not out before the claim ends (R-08).
-8. **No demolishing.** Nobody can demolish a capital: neither a player its own nor the holder an old one (D-15).
-9. **No free capital.** A player who has lost its capital gets no new one by founding a city or by raising one to
-   level 8. While it has none, no city of its can reach level 8.
+   loser is out. A transferred city above level 7 falls to level 7 (only the capital may reach level 8). Claims that end
+   in the same round are settled in the order in which the capitals were captured, and each settlement changes the
+   holders before the next one is looked at.
+7. **Out early.** A loser with nothing left (no city, settler, barracks or fighter) is out at once, as today, and its
+   realm passes to the holder at the end of that round, unless it has a living ally (who may take the city back). Then
+   it stays in until the claim ends. A loser who is only homeless (no city, no settler) is never out before the
+   claim ends (R-08).
+8. **No demolishing.** Nobody can demolish a capital: neither a player its own nor the holder an old one. While a claim
+   runs, the loser cannot demolish anything and cannot give resources away (payments and trade in deals); trades it
+   already runs end without counting as a broken treaty.
+9. **No free capital.** A player who has lost its capital gets no new one by founding or taking a city or by raising one
+   to level 8. While it has none, no city of its can reach level 8. The holder cannot name the old capital of a running
+   claim as its own.
 
 Examples for rule 4, counted in rounds since the capture:
 
@@ -184,7 +196,8 @@ Examples for rule 4, counted in rounds since the capture:
 | Price of naming a capital | 200 wood, 200 stone, 100 food | wood, stone and iron by era, below (no food any more) |
 | Pause between moves | 10 rounds | 10 rounds, not after a capture |
 
-Price of naming a capital, the same amount of wood, stone and iron, by the era of the player who pays:
+Price of naming a capital, the same amount of wood, stone and iron, by the highest era the paying player has ever
+reached (losing every library forgets the research, but not the price):
 
 | Era | I | II | III | IV | V | VI |
 |---|---|---|---|---|---|---|
@@ -204,20 +217,28 @@ before it falls.
 
 ### 6.5 Computer players and AI behaviour
 
-- With a claim against it, a computer player names the safest of its larger cities as soon as it can pay.
-- It makes the old capital its campaign goal when it is at war with the holder.
+- With a claim against it, a computer player names the safest of its larger cities as soon as it can pay. While it
+  cannot, but its income would cover the price in time, it holds that amount back.
+- The old capital is its campaign goal. At peace with the holder it declares war when it cannot pay, and it neither
+  offers nor accepts peace or a pact with the holder while the claim runs.
 - When choosing a campaign city, an enemy capital counts as closer than it is (a bonus, like the library today).
+- This applies to every computer level.
 
 ### 6.6 Special cases and edge cases
 
 - **Missions** (section 5) keep today's behaviour entirely (D-12).
-- **A city centre cannot be destroyed** today (strikes and rams leave it at 1 health), only captured. Should an old
-  capital nevertheless be gone, the claim ends without a transfer and the loser's highest city becomes its capital.
+- **A city centre cannot be destroyed** (strikes and rams leave it at 1 health) and a capital cannot be demolished, so
+  an old capital stays in the game until the claim ends.
 - **The holder loses its own realm** to another claim: the old capital passes with it, so the holder changes (rule 4).
 - **The loser has no other city**: it can found one with a settler and then name it.
 - **The loser is homeless and has a claim**: it stays in the game until the claim ends.
-- **Both capitals lost at once** (two players take each other's): two independent claims. If both expire in the same
-  round they are resolved in the order of the player list.
+- **Two players take each other's capital:** two claims. The one that captured first wins if both run out in the same
+  round: its claim is settled first, which gives it the other's whole realm, its own old capital included.
+- **Chains** (A's old capital held by B, B's by C): settled by rule 6; a realm passing on changes the holder of the
+  claims it contains, and a change of holder gives 5 more rounds. If C is A's ally, A's capital goes back to A instead
+  (rule 5).
+- **A game that is won** before a claim ends is over; nothing more passes.
+- **Duplicate landmarks** after a transfer stay (as after a capture today).
 
 ### 6.7 Comparison matrix
 
@@ -273,6 +294,16 @@ Not applicable: no mockups were made; screenshots of the built screens are attac
 | D-14 | 2026-12-24 | The implementation pull request may be merged with a red `determinism` check (an exception the owner gave for this change, beyond the `apk`/`ipa` rule of CLAUDE.md). | the check compares games before and after; a rule change differs by design | Decided |
 | D-15 | 2026-12-24 | A capital cannot be demolished, neither by its owner nor, as an old capital, by the holder. | otherwise the holder removes the way back, or an owner sidesteps the rule | Decided (implementer, under the owner's mandate) |
 | D-16 | 2026-12-24 | After a loss no free capital: not by founding, not by reaching level 8. | otherwise the price and the countdown can be sidestepped | Decided (implementer, under the owner's mandate) |
+| D-17 | 2026-12-24 | Claims that end together are settled in the order of the captures. | the order of the player list would decide arbitrarily | Decided (implementer) |
+| D-18 | 2026-12-24 | The price follows the highest era ever reached. | research is forgotten without a library, so the price could be dodged | Decided (implementer) |
+| D-19 | 2026-12-24 | No alliance between loser and holder while the claim runs. | an ally would inherit its friend | Decided (implementer) |
+| D-20 | 2026-12-24 | When an ally retakes the capital, the buildings taken with it return too. | the loser could never get them back from an ally | Decided (implementer) |
+| D-21 | 2026-12-24 | A loser with nothing left is out at once unless it has a living ally. | without any way back there is nothing to wait for | Decided (implementer) |
+| D-22 | 2026-12-24 | The first city a player owns is the capital, founded or taken. | a player without one could not be touched by the rule | Decided (implementer) |
+| D-23 | 2026-12-24 | While a claim runs, the loser cannot demolish or give resources away. | otherwise the realm can be emptied before it passes | Decided (implementer) |
+| D-24 | 2026-12-24 | The holder cannot name the old capital of a running claim as its own. | one city would be in two claims | Decided (implementer) |
+| D-25 | 2026-12-24 | Every capture of a capital counts for the doubling, also when retaken. | the literal reading of "every further lost capital" | Decided (implementer) |
+| D-26 | 2026-12-24 | The old capital goes back also when a realm passing on brings it to the loser or its ally. | otherwise an ally inherits its friend through a chain | Decided (implementer) |
 
 ## 10. Alternatives considered
 
@@ -292,20 +323,28 @@ Not applicable: no mockups were made; screenshots of the built screens are attac
 ### 11.1 Components and responsibilities
 
 - A new rules file `rules/capital_rules.dart` owns the numbers and the life cycle: first capital, claim on capture,
-  change of holder, escape, expiry, price, whether the rule applies (no missions).
-- `CityFall.take` reports captures to it; `TurnService.finishRound` lets it resolve expired claims before eliminated
-  players are removed; `GameState.isEliminated` asks it about running claims.
-- `BuildRules.moveCapital` charges the new price and ends a claim.
+  change of holder, escape, expiry and transfer, price, and whether the rule applies. Where it does not apply (missions),
+  every old behaviour stays: the price of 200/200/100, the pause, naming by level 8, demolishing.
+- `CityFall.take` (the one path by which a city centre changes hands) reports captures to it; `TurnService.finishRound`
+  lets it settle expired claims before eliminated players are removed; `GameState.isEliminated` asks it about running
+  claims.
+- `BuildRules` (naming, demolishing, level 8), `DealRules` (giving resources away) and `DiplomacyRules` (alliance) ask
+  it what is forbidden.
+- A transfer of a realm does what a capture does for each building: self-repair off, silos lost, and units that now
+  stand on closed land are moved out.
 - The computer players get a small capital module and a target bonus.
 
 ### 11.2 Data model and persistence
 
 New in `GameState` (written to the save, part of replays):
 
-- `capitalClaims`: per loser the city, the holder and the last round of the countdown.
+- `capitalClaims`: the running claims in the order of the captures: loser, city, holder, last round.
 - `capitalsLost`: per player how many capitals it has lost (price, and no free capital again).
+- `capitalEra`: per player the highest era reached (price).
 
-The existing `capitals` and `capitalMoved` stay. There is no migration of old saves (D-11).
+The existing `capitals` and `capitalMoved` stay. The new fields join the value comparison and the keys of the caches that
+depend on who is still in the game. `rulesVersion` rises, so recordings of the old rules are not replayed. There is no
+migration of old saves (D-11).
 
 ### 11.3 Interfaces and commands
 
@@ -313,8 +352,8 @@ No new command: retaking is the normal capture, naming a capital is the existing
 
 ### 11.4 Determinism, performance and platform constraints
 
-Claims are resolved in the order of the player list. The checks run once per capture and once per round end; the
-elimination test stays a map lookup when there is no claim.
+Claims are settled in the order of the captures. The checks run once per capture and once per round end; the
+elimination test stays a lookup in an empty list when there is no claim.
 
 ### 11.5 Architecture decision records (ADR)
 
@@ -384,6 +423,7 @@ flowchart TD
 | K-02 | The price blocks every escape late in the game. | possible | medium | ladder measured against stores (section 21.2); numbers in one place |
 | K-03 | Computer armies stall in front of towers and rarely take or retake capitals (observed 2026-12-24). | likely | medium | named as a limit; a separate fix of the waiting rule of the computer players |
 | K-04 | The player does not notice the countdown. | possible | high | standing banner and messages (6.4) |
+| K-05 | Most claims end in a purchase, above all in eras I to III, where most computer countries can pay (21.2), so few realms pass on. | likely | medium | count how claims end in computer games and report it; the ladder is one list of numbers |
 
 ## 15. Open questions
 
@@ -412,7 +452,9 @@ Feature flags and compatibility: none (D-11). Rollback: revert the pull request.
 - Unit tests: first capital, capture and claim, escape both ways, ally, change of holder, expiry and transfer, early
   elimination, price per era and doubling, homeless limit, missions unchanged, save round trip.
 - Determinism and replay checks: the replay fixture is recorded anew.
-- Balance and AI tournaments: computer games must run without errors; how often capitals change hands is reported.
+- Balance and AI tournaments: computer games must run without errors; how often claims start and how they end is
+  reported.
+- Scenario test: in every Europe scenario each country's capital is its real one.
 - UI checks: widget tests and screenshots of the banner, the dialog and the codex article.
 - Acceptance: whoever takes an opponent's capital and keeps it for 15 rounds gets that realm, and both sides are told at each step.
 
@@ -420,6 +462,8 @@ Feature flags and compatibility: none (D-11). Rollback: revert the pull request.
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
+| 2026-12-24 | AI design review (large model), round 1 | rule, code claims, architecture | MUST: same-round expiry by player order; era price dodged without libraries; alliance with the holder; core buildings on an ally's return; "nothing left" against the 15 rounds. SHOULD: first city by capture, pacts, transfer side effects, emptying the realm, one city in two claims, what counts as lost, missions' old price, expected effect, caches | All accepted (D-17 to D-25, 6.2, 6.5, 11, K-05). Not verified: none left open |
+| 2026-12-24 | AI design review (large model), round 2 | changed parts | MUST: the old capital could still reach an ally by a realm passing on. Notes: running trades of a loser, the test for a living ally, the era in scenario starts, a player whose only city is a claimed capital | Accepted (rules 1, 5, 7, 8, D-26); with these the reviewer passed the concept |
 | 2026-12-24 | AI proofreading (small model) | whole document | 19 points: wording, the elimination row, homeless loser vs. rule 7, price resources and multiplier, mission term, measurement figures, rule 8 not yet decided | Accepted (2.1, 6, 9, 10, 17, 21); the `determinism` exception stays, it is the owner's decision (D-14) |
 
 ## 19. History
