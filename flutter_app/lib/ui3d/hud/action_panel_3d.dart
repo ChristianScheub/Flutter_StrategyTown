@@ -24,6 +24,7 @@ import 'stealth_lines.dart';
 import 'spy_action.dart';
 import 'foreign_card_3d.dart';
 import 'building_fall.dart';
+import 'hud_nav.dart' show HudBar;
 import 'hud_style.dart';
 import 'rank_widgets.dart';
 import '../theme/ui3d_theme.dart';
@@ -814,7 +815,14 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   /// The tiles of a quiet panel were asked for.
   bool _opened = false;
 
-  bool get _tilesAway => _folded || (widget.quietTiles && !_opened);
+  /// The tiles wait for "Actions": a blueprint runs, or there is no height for them beside the map (set by [build]).
+  bool _quiet = false;
+
+  bool get _tilesAway => _folded || (_quiet && !_opened);
+
+  /// The height of a row of tiles with the line around it.
+  double _tileRowHeight(BuildContext context) =>
+      94 + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2 + 16;
   List<PanelAction>? _actions;
 
   @override
@@ -886,7 +894,6 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final foldable = actions.isNotEmpty || extra != null;
     // With the card of an attack open only the bar stands under it.
     final cardOpen = HudVerdict.of(context)?.open ?? false;
-    final showTiles = actions.isNotEmpty && !_tilesAway && !cardOpen;
     // Sideways on a phone the tiles stand in the bar's own line: there is no height for a row over it.
     // How many places the bar's buttons take; the tiles stand in its line only if they leave a tile and a half.
     final slots = (mine && unit != null && HudVerdict.of(context)?.chip != null ? 2 : 0) +
@@ -901,11 +908,31 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         HudStyle.touch -
         24 -
         (slots - (chipShown ? 2 : 0)) * BarButton.widthOf(context) -
-        (chipShown ? BarChip.widthOf(context, false) : 0);
-    final inline = showTiles && size.height < 560 && size.width >= 600 && forTiles >= 150;
-    // A very flat screen has no height for both: open tiles take the card's place until "Fold", and under "Info" the
-    // card scrolls with the rest.
-    final veryFlat = size.height < 360;
+        (chipShown ? BarChip.widthOf(context, false) : 0) -
+        // ("Blueprint" and "Actions" are as wide as their words)
+        widget.travelButtonsExtra -
+        (foldable
+            ? BarButton.wholeWidthOf(context, context.t('actionPanel:unfold')) - BarButton.widthOf(context)
+            : 0);
+    final fits = size.height < 560 && size.width >= 600 && forTiles >= 150;
+    // "Blueprint" may push the tiles out of the line: a row of their own only while enough of the map stays.
+    var startAway = false;
+    if (size.height < 560 && !fits && widget.travelButtonsExtra > 0 && actions.isNotEmpty) {
+      final padding = MediaQuery.paddingOf(context);
+      final map = size.height -
+          (64 + padding.top) -
+          ((HudBar.useRail(context) ? 0 : HudBar.height) + 8 + padding.bottom) -
+          64 -
+          _tileRowHeight(context);
+      startAway = map < 96;
+    }
+    _quiet = widget.quietTiles || startAway;
+    final showTiles = actions.isNotEmpty && !_tilesAway && !cardOpen;
+    final inline = showTiles && fits;
+    // A very flat screen has no height for both: open tiles take the card's place until "Fold". On a flat one the card
+    // scrolls with what "Info" says.
+    final veryFlat = size.height <= 360;
+    final infoScrolls = _info && size.height < 500;
     final card = unit == null || cardOpen || (veryFlat && showTiles && !_info)
         ? null
         : _info
@@ -940,7 +967,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (extra != null && !_folded && !inline) line(extra),
     ];
     final rows = <Widget>[
-      if (veryFlat && _info && card != null) card,
+      if (infoScrolls && card != null) card,
       ...above,
       if (showTiles && !inline)
         line(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -969,7 +996,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
                   ),
           ),
-        if (card != null && !(veryFlat && _info)) card,
+        if (card != null && !infoScrolls) card,
         if (inline) _claimLine(actions),
         _bar(unit, building, mine,
             foldable: foldable,
@@ -1104,7 +1131,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               if (_tilesAway) {
                 _folded = false;
                 _opened = true;
-              } else if (widget.quietTiles) {
+              } else if (_quiet) {
                 _opened = false;
               } else {
                 _folded = true;

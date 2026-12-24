@@ -179,6 +179,13 @@ void main() {
         c.read(gameControllerProvider).selectUnit(a1.id);
         await settle(tester, frames: 8);
         await picture('1-architect');
+        if (find.text('Actions').evaluate().isNotEmpty) {
+          await tester.tap(find.byKey(const ValueKey('panelFold')));
+          await settle(tester, frames: 8);
+          await picture('1b-actions');
+          await tester.tap(find.byKey(const ValueKey('panelFold')));
+          await settle(tester, frames: 8);
+        }
         await press('openBlueprint');
         await picture('2-mode');
         await press('brush-library');
@@ -342,6 +349,8 @@ void main() {
   shots('-narrow', const Size(360, 640), 1.3, safe: true);
   shots('-sideways', const Size(844, 390), 1, safe: true);
   shots('-sideways-large', const Size(800, 330), 1.3, safe: true);
+  shots('-short', const Size(740, 360), 1.3, safe: true);
+  shots('-low', const Size(800, 360), 1.3, safe: true);
   shots('-crowd', const Size(800, 330), 1.3, safe: true, crowd: 7);
   shots('-crowd-safe', const Size(844, 390), 1, safe: true, crowd: 7);
 }
