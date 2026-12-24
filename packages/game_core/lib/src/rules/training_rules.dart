@@ -1,3 +1,4 @@
+import 'objectives/objective_library.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/building_abilities.dart';
 import '../models/buildings/missile_silo.dart';
@@ -29,6 +30,9 @@ class TrainingRules {
     final trainer = building as UnitTrainer;
     if (!trainer.canTrainUnit(unitType)) {
       return ActionResult.fail(state, ActionError.cannotTrain);
+    }
+    if (ObjectiveLibrary.locksOf(state, playerId)?.units.contains(unitType) ?? false) {
+      return ActionResult.fail(state, ActionError.missionLocked);
     }
     if (!ResearchRules.canTrain(state, playerId, unitType)) {
       return ActionResult.fail(state, ActionError.notResearched);

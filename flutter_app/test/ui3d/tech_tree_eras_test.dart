@@ -66,7 +66,7 @@ void main() {
   });
 
   testWidgets('a tab for every era of the table, and the planned first era as a locked tab', (tester) async {
-    await open(tester, third());
+    await open(tester, third(), size: desktop);
     final romans = [for (final e in EraRules.eras) e.roman];
     for (final roman in romans) {
       expect(find.byKey(ValueKey('eraTab-$roman')), findsWidgets, reason: roman);
@@ -92,8 +92,42 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('techFilter'))).shortestSide, greaterThanOrEqualTo(HudStyle.touch));
   });
 
+  testWidgets('on a phone every era is in the era chooser, a finger high, and the arrows go to the neighbours', (tester) async {
+    await open(tester, third(), size: portrait);
+    expect(find.text('III Gunpowder Age'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('eraPicker')));
+    await tester.pumpAndSettle();
+    for (final e in EraRules.eras) {
+      final row = find.byKey(ValueKey('eraTab-${e.roman}'));
+      expect(row, findsOneWidget, reason: e.roman);
+      await tester.ensureVisible(row);
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(HudStyle.touch), reason: e.roman);
+    }
+    await tester.ensureVisible(find.byKey(const ValueKey('eraTab-II')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('eraTab-II')));
+    await tester.pumpAndSettle();
+    expect(find.text('II Middle Ages'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('eraNext')));
+    await tester.pumpAndSettle();
+    expect(find.text('III Gunpowder Age'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('eraPrev')));
+    await tester.pumpAndSettle();
+    expect(find.text('II Middle Ages'), findsOneWidget);
+    for (final k in ['eraPrev', 'eraNext', 'eraPicker', 'techFilter', 'goalRow', 'searchButton', 'techAutoSwitch', 'uniRow']) {
+      expect(tester.getSize(find.byKey(ValueKey(k))).shortestSide, greaterThanOrEqualTo(HudStyle.touch), reason: k);
+    }
+  });
+
+  testWidgets('on a phone the gate line counts against what opens the next era and names its key', (tester) async {
+    await open(tester, third(), size: portrait);
+    final need = (eraIds(3).length * TechTree.eraProgress).ceil();
+    expect(find.text('4 of $need to open IV · key: Engineering'), findsOneWidget);
+    expect(find.byKey(const ValueKey('eraGateMeter')), findsOneWidget);
+  });
+
   testWidgets('the gate meter shows the share against 60% and the key technology', (tester) async {
-    await open(tester, third());
+    await open(tester, third(), size: desktop);
     expect(find.text('Gate to IV'), findsOneWidget);
     expect(find.text('${(4 * 100 / eraIds(3).length).round()} % of 60 %'), findsOneWidget);
     expect(find.text('Engineering: locked'), findsOneWidget);
@@ -173,51 +207,66 @@ void main() {
     expect(focus(), isNull);
   });
 
-  testWidgets('phone held sideways: narrow side column with Start fixed, can be folded', (tester) async {
+  testWidgets('phone held sideways: the tree on the left, the rest on the right, research starts from a card', (tester) async {
     final s = third();
     final c = await open(tester, s);
-    expect(find.byKey(const ValueKey('techSide')), findsOneWidget);
+    final side = find.byKey(const ValueKey('techSide'));
+    expect(side, findsOneWidget);
     expect(find.byKey(const ValueKey('techSheet')), findsNothing);
-    expect(tester.getSize(find.byKey(const ValueKey('techSide'))).width, 250);
+    expect(tester.getSize(side).width, inInclusiveRange(270, 340));
     final star = EraView.recommended(s, 'h')!;
-    expect(tester.widget<Text>(find.byKey(const ValueKey('techName'))).data, TechTree.standard.byId(star)!.name);
-    final start = find.byKey(const ValueKey('techStart'));
-    expect(start, findsOneWidget);
+    final card = find.byKey(ValueKey('tech-$star'));
+    expect(tester.getRect(card).right, lessThanOrEqualTo(tester.getRect(side).left), reason: 'the tree is left of the column');
+    for (final k in ['eraPrev', 'eraNext', 'eraPicker', 'searchButton', 'techAutoSwitch']) {
+      expect(find.descendant(of: side, matching: find.byKey(ValueKey(k))), findsOneWidget, reason: k);
+      expect(tester.getRect(find.byKey(ValueKey(k))).bottom, lessThanOrEqualTo(landscape.height), reason: k);
+    }
+    final start = find.byKey(ValueKey('research-$star'));
     expect(tester.getSize(start).height, greaterThanOrEqualTo(HudStyle.touch));
-    // The button stays in view even if the text above scrolls.
-    expect(tester.getRect(start).bottom, lessThanOrEqualTo(landscape.height));
+    // The details keep their button in view even if the text above scrolls.
+    await tester.tap(find.descendant(of: card, matching: find.text(TechTree.standard.byId(star)!.name)));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const ValueKey('techName'))).data, TechTree.standard.byId(star)!.name);
+    final sheetStart = find.byKey(const ValueKey('techStart'));
+    expect(tester.getSize(sheetStart).height, greaterThanOrEqualTo(HudStyle.touch));
+    expect(tester.getRect(sheetStart).bottom, lessThanOrEqualTo(landscape.height));
+    await tester.tap(find.byKey(const ValueKey('techClose')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('techSheet')), findsNothing);
     await tester.tap(start);
     await tester.pumpAndSettle();
     final active = c.read(gameStateProvider).researchOf('h').active.values.map((a) => a.techId);
     expect(active, contains(star));
-    // Fold the column away and bring it back.
-    await tester.tap(find.byKey(const ValueKey('techClose')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('techSide')), findsNothing);
-    expect(find.byKey(const ValueKey('techUnfold')), findsOneWidget);
-    expect(tester.getSize(find.byKey(const ValueKey('techUnfold'))).width, greaterThanOrEqualTo(HudStyle.touch));
-    await tester.tap(find.byKey(const ValueKey('techUnfold')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('techSide')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('portrait: the details are a sheet at the bottom with Start in it', (tester) async {
     final s = third();
     await open(tester, s, size: portrait);
+    expect(find.byKey(const ValueKey('techSheet')), findsNothing, reason: 'it opens on the list');
+    final star = TechTree.standard.byId(EraView.recommended(s, 'h')!)!;
+    await tester.tap(find.descendant(of: find.byKey(ValueKey('tech-${star.id}')), matching: find.text(star.name)));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('techSheet')), findsOneWidget);
     expect(find.byKey(const ValueKey('techSide')), findsNothing);
     final sheet = tester.getRect(find.byKey(const ValueKey('techSheet')));
     expect(sheet.bottom, greaterThan(portrait.height - 16));
-    expect(sheet.height, lessThanOrEqualTo(portrait.height * 0.46 + 1));
-    // A tap into the tree closes the sheet.
-    await tester.tapAt(const Offset(200, 330));
+    expect(sheet.height, lessThanOrEqualTo(portrait.height * 0.88 + 1));
+    expect(find.byKey(const ValueKey('techStart')), findsOneWidget);
+    // A tap beside it closes the sheet.
+    await tester.tapAt(const Offset(200, 30));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('techSheet')), findsNothing);
   });
 
   testWidgets('without a library nothing can be started and the reason is said', (tester) async {
-    await open(tester, third(library: false));
+    final s = third(library: false);
+    await open(tester, s, size: portrait);
     expect(find.byKey(const ValueKey('noLibraryBanner')), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is FilledButton && w.key.toString().contains('research-')), findsNothing);
+    final open3 = TechTree.standard.technologies.firstWhere((t) => t.era == 3 && TechTree3D.statusOf(s, 'h', t) == TechStatus.available);
+    await tester.tap(find.descendant(of: find.byKey(ValueKey('tech-${open3.id}')), matching: find.text(open3.name)));
+    await tester.pumpAndSettle();
     expect(find.text('Build a library first.'), findsOneWidget);
     final start = find.byKey(const ValueKey('techStart'));
     expect(tester.widget<FilledButton>(start).onPressed, isNull);
@@ -291,10 +340,14 @@ void main() {
     });
   });
 
-  for (final (name, size) in [('landscape', landscape), ('portrait', portrait)]) {
+  for (final (name, size) in [('landscape', landscape), ('portrait', portrait), ('narrow', const Size(360, 740))]) {
     testWidgets('at text scale 1.3 nothing overflows ($name)', (tester) async {
       final s = third();
       await open(tester, s, size: size, scale: 1.3);
+      expect(tester.takeException(), isNull);
+      final star = TechTree.standard.byId(EraView.recommended(s, 'h')!)!;
+      await tester.tap(find.descendant(of: find.byKey(ValueKey('tech-${star.id}')), matching: find.text(star.name)));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       // The button is still there and in view.
       final start = find.byKey(const ValueKey('techStart'));

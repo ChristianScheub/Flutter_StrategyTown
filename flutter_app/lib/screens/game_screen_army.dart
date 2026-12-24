@@ -313,42 +313,8 @@ extension _ArmyCommand on _GameScreenState {
     _focusNeed(at >= 0 ? at + 1 : _needIndex);
   }
 
-  /// Over the map: where the player chooses a march target, or the thing
-  /// that needs the player being looked at.
+  /// Over the map: the thing that needs the player being looked at.
   Widget? _armyBanner(GameState state) {
-    final water = _waterPick;
-    if (water != null) {
-      return HudPanel(
-        key: const Key('waterPick'),
-        padding: const EdgeInsets.fromLTRB(12, 2, 2, 2),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.water_rounded, size: 18, color: HudStyle.gold),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(context.t('gameScreenArmy:tapWaterTile', args: {
-                  'what': water.$2 == BuildingType.dam ? context.t('gameScreenArmy:dam') : context.t('gameScreenArmy:seaBarrier')}),
-                style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
-          ),
-          TextButton(onPressed: () => _update(() => _waterPick = null), child: Text(context.t('common:cancel'))),
-        ]),
-      );
-    }
-    final pick = _marchPick;
-    if (pick != null) {
-      return HudPanel(
-        key: const Key('marchPick'),
-        padding: const EdgeInsets.fromLTRB(12, 2, 2, 2),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.east, size: 18, color: HudStyle.gold),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(context.t('gameScreenArmy:tapWhere', count: pick.length),
-                style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
-          ),
-          TextButton(onPressed: () => _update(() => _marchPick = null), child: Text(context.t('common:cancel'))),
-        ]),
-      );
-    }
     if (_needIndex < 0 || !state.isCurrentPlayerHuman) return null;
     final needs = _armyOverview(state).needs;
     if (needs.isEmpty) return null;

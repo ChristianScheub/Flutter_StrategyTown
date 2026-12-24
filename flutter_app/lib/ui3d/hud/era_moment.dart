@@ -10,6 +10,7 @@ import 'era_chip.dart';
 import 'era_view.dart';
 import 'feel.dart';
 import 'hud_style.dart';
+import 'research_texts.dart';
 import '../../l10n/engine_texts.dart';
 
 /// What the moment of a new era says (the first time full screen, later a
@@ -51,9 +52,18 @@ class EraStamp extends StatefulWidget {
   final VoidCallback onDone;
 
   /// How long it stays before it leaves by itself.
-  final Duration stay;
+  final Duration? stay;
 
-  const EraStamp({super.key, required this.moment, required this.onDone, this.stay = const Duration(seconds: 5)});
+  /// The technologies the new era opens (the first few are named).
+  final List<Technology> brought;
+
+  /// Opens the research screen (null: the stamp only announces).
+  final VoidCallback? onSee;
+
+  const EraStamp({super.key, required this.moment, required this.onDone, this.stay, this.brought = const [], this.onSee});
+
+  /// How many of [brought] are named.
+  static const int named = 3;
 
   @override
   State<EraStamp> createState() => _EraStampState();
@@ -68,7 +78,8 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
     super.initState();
     _c.forward();
     Feel.heavy();
-    _timer = Timer(widget.stay, () {
+    // With something to read it stays longer.
+    _timer = Timer(widget.stay ?? Duration(seconds: widget.brought.isEmpty ? 5 : 15), () {
       if (mounted) widget.onDone();
     });
   }
@@ -84,6 +95,8 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final m = widget.moment;
     final still = MediaQuery.disableAnimationsOf(context);
+    // A phone held sideways: smaller, and what is new side by side, so the button is in view.
+    final low = MediaQuery.sizeOf(context).height < 560;
     return Material(
       color: const Color(0xE6070B10),
       child: InkWell(
@@ -106,17 +119,63 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(context.t('eraMoment:newEra'),
                       style: TextStyle(color: HudStyle.muted, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 2)),
-                  const SizedBox(height: 14),
-                  SizedBox(width: 130, height: 110, child: PopIn(duration: const Duration(milliseconds: 900), child: EraBadge(m.roman, size: 96, key: const ValueKey('eraStampNumeral')))),
-                  const SizedBox(height: 16),
+                  SizedBox(height: low ? 4 : 14),
+                  SizedBox(
+                      width: low ? 76 : 130,
+                      height: low ? 62 : 110,
+                      child: PopIn(
+                          duration: const Duration(milliseconds: 900),
+                          child: EraBadge(m.roman, size: low ? 54 : 96, key: const ValueKey('eraStampNumeral')))),
+                  SizedBox(height: low ? 4 : 16),
                   Text(m.name,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: HudStyle.text, fontSize: 34, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 6),
+                      style: TextStyle(color: HudStyle.text, fontSize: low ? 24 : 34, fontWeight: FontWeight.w800)),
+                  SizedBox(height: low ? 2 : 6),
                   Text(context.t('eraMoment:roundStanding', args: {'round': m.round, 'standing': m.standing}),
                       textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.muted, fontSize: 16)),
-                  const SizedBox(height: 28),
-                  Text(context.t('eraMoment:tapToSkip'), style: TextStyle(color: HudStyle.muted, fontSize: 14)),
+                  if (widget.brought.isNotEmpty) ...[
+                    SizedBox(height: low ? 8 : 16),
+                    Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                    for (final t in widget.brought.take(EraStamp.named))
+                      Container(
+                        key: ValueKey('eraNew-${t.id}'),
+                        // Side by side in a low window, else one under the other.
+                        width: low ? 200 : 340,
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                            color: const Color(0xFF18212D),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFF2C3745))),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(t.nameIn(context),
+                              style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
+                          Text(techBenefit(context, t), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+                        ]),
+                      ),
+                    ]),
+                    if (widget.brought.length > EraStamp.named)
+                      Text(context.t('eraMoment:andMore', args: {'count': widget.brought.length - EraStamp.named}),
+                          style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+                  ],
+                  if (widget.onSee != null && widget.brought.isNotEmpty) ...[
+                    SizedBox(height: low ? 6 : 12),
+                    FilledButton(
+                      key: const ValueKey('eraStampSee'),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: HudStyle.gold,
+                          foregroundColor: const Color(0xFF241A08),
+                          minimumSize: const Size(200, 48),
+                          shape: const StadiumBorder()),
+                      onPressed: widget.onSee,
+                      child: Text(context.t('eraMoment:seeNew'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                  // A low window has no room for the hint.
+                  if (!low) ...[
+                    const SizedBox(height: 28),
+                    Text(context.t('eraMoment:tapToSkip'), style: TextStyle(color: HudStyle.muted, fontSize: 14)),
+                  ],
                 ]),
               ),
             ),

@@ -77,11 +77,11 @@ void main() {
     await pumpButton(tester, c, 's');
     await tester.tap(find.byKey(const ValueKey('travel')));
     await tester.pump();
-    expect(find.byKey(const ValueKey('travel-hint')), findsOneWidget, reason: 'choosing says what to do');
-    await tester.pump(const Duration(seconds: 1)); // the hint slides in
-    await tester.tap(find.text('Cancel'));
+    // (what to do is said by the bar of the game screen, see map_pick_test.dart; the button itself cancels as well)
+    expect(find.textContaining('(cancel)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('travel')));
     await tester.pump();
-    expect(c.read(travelPickProvider), isNull, reason: 'the hint cancels choosing');
+    expect(c.read(travelPickProvider), isNull);
     await tester.tap(find.byKey(const ValueKey('travel')));
     await tester.pump();
     final text = TravelButton.sendPicked(c.read(autoHarvestProvider), c.read(travelPickProvider.notifier),

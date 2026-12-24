@@ -145,23 +145,7 @@ class TravelButton extends ConsumerWidget {
       backgroundColor: picking ? Theme.of(context).colorScheme.primaryContainer : null,
       onPressed: () {
         ref.read(travelPickProvider.notifier).state = picking ? null : unit.id;
-        final messenger = ScaffoldMessenger.maybeOf(context);
-        messenger?.hideCurrentSnackBar();
-        if (!picking) {
-          // It lies over the panel: it has the cancel button itself.
-          final pick = ref.read(travelPickProvider.notifier);
-          messenger?.showSnackBar(SnackBar(
-            key: const ValueKey('travel-hint'),
-            duration: const Duration(seconds: 10),
-            content: Text(context.t('travelButton:tapDestination', args: {'max': AutoTravelService.maxDistance})),
-            action: SnackBarAction(
-              label: context.t('common:cancel'),
-              onPressed: () {
-                if (pick.state == unit.id) pick.state = null;
-              },
-            ),
-          ));
-        }
+        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
       },
     );
   }
