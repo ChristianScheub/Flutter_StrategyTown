@@ -28,4 +28,18 @@ void main() {
     units = [];
     check();
   });
+
+  test('finds a unit far from its last place, and one asked for by an equal id that is another string', () {
+    var units = <Unit>[
+      for (var i = 0; i < 1500; i++)
+        UnitFactory.createUnit(UnitType.soldierTroop, Position(x: i, y: 0), ownerID: 'a'),
+    ];
+    final last = units.last;
+    expect(UnitPlaces.find(units, last.id), same(last));
+    units = units.sublist(700); // further down than the first look goes
+    expect(UnitPlaces.find(units, last.id), same(last));
+    units = [...units.reversed]; // and far up
+    expect(UnitPlaces.find(units, last.id), same(last));
+    expect(UnitPlaces.find(units, String.fromCharCodes(last.id.codeUnits)), same(last));
+  });
 }

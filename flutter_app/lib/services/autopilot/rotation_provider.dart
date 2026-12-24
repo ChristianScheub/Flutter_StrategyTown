@@ -11,6 +11,8 @@ final rotationAutopilotProvider = ChangeNotifierProvider<RotationRunner>((ref) {
   final runner = RotationRunner(
     read: () => ref.read(gameStateProvider),
     orderOf: (id) {
+      // A unit waiting at a rally point is held by the player.
+      if (harvest.isWaitingAtRally(id)) return const AutoOrderInfo(false);
       final o = harvest.orderOf(id);
       return o == null ? null : AutoOrderInfo(o.auto);
     },

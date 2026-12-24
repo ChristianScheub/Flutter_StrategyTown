@@ -1,5 +1,68 @@
 {
   "en": {
+    "rally": {
+      "title": "Rally point",
+      "short": "Rally",
+      "tiles": "{{count}} tile",
+      "tiles_plural": "{{count}} tiles",
+      "none": "None: new units stay here",
+      "set": "Set",
+      "move": "Move",
+      "remove": "Remove rally point",
+      "how": "How the rally point works",
+      "atDistance": "Rally point: {{count}} tile away",
+      "atDistance_plural": "Rally point: {{count}} tiles away",
+      "walkThere": "New units walk there and wait",
+      "sailThere": "New boats sail there and wait",
+      "resting": "Rests while the computer player plays your side",
+      "differ": "Other buildings of {{city}} have another point",
+      "useForAll": "Use for all",
+      "pickTitle": "Rally point for {{name}}",
+      "pickHint": "Tap a tile on the map.",
+      "pickChosen": "Chosen: {{count}} tile away, about {{turns}}.",
+      "pickChosen_plural": "Chosen: {{count}} tiles away, about {{turns}}.",
+      "turns": "{{count}} turn",
+      "turns_plural": "{{count}} turns",
+      "wholeCity": "Also for the other buildings of {{city}}",
+      "cancel": "Cancel",
+      "setHere": "Set here",
+      "needsWater": "Boats need water. That tile is land.",
+      "needsLand": "Land units need a tile they can stand on.",
+      "closedLand": "That land belongs to a player you are at peace with.",
+      "tooFar": "That is too far.",
+      "noWay": "No way leads there from here.",
+      "here": "That is the building itself.",
+      "setDone": "Rally point set.",
+      "removed": "Rally point of {{name}} removed.",
+      "undo": "Undo",
+      "removeTitle": "Remove rally point?",
+      "stillWalking": "{{count}} unit is still walking there.",
+      "stillWalking_plural": "{{count}} units are still walking there.",
+      "letArrive": "Let them arrive",
+      "stopThere": "Stop them where they are",
+      "keep": "Keep rally point",
+      "trainedOne": "{{name}} trained. Walking to the rally point{{when}}.",
+      "trainedMany": "{{count}} new units walk to their rally points.",
+      "when": " (~{{turns}})",
+      "keepHere": "Keep here",
+      "arrived": "{{count}} unit reached the rally point and waits there",
+      "arrived_plural": "{{count}} units reached the rally point and wait there",
+      "cannotGo": "{{name}} stays: the rally point cannot be reached",
+      "waiting": "Waiting at the rally point",
+      "waitingSub": "Stays until you move or release it",
+      "release": "Release",
+      "releaseAll": "Release all ({{count}})",
+      "helpNewTitle": "Every new unit",
+      "helpNew": "Trained by you or by the Training autopilot.",
+      "helpManualTitle": "Also in Manual",
+      "helpManual": "It is a \"Send to…\" order. \"Stop all\" pauses the autopilots, not this.",
+      "helpFlagTitle": "At the flag",
+      "helpFlag": "Units wait until you move or release them. Autopilots leave them alone.",
+      "helpOwnTitle": "Own autopilot",
+      "helpOwn": "Settlers, workers and architects follow theirs while it is on.",
+      "helpBaseTitle": "Stay at base",
+      "helpBase": "Planes and missiles."
+    },
     "common": {
       "back": "‹ Back",
       "cancel": "Cancel",
@@ -5832,7 +5895,7 @@
       },
       "foundations_03": {
         "title": "Smoke in the East",
-        "brief": "Scouts report smoke in the east. You have a few rounds.",
+        "brief": "Scouts report smoke beyond the pass. You have a few rounds.",
         "goal": {
           "hold": "Hold the town until round 18",
           "walls": "Lose no building",
@@ -5840,7 +5903,7 @@
         },
         "hint": {
           "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself.",
-          "south": "Scouts found a narrow path through the mountains in the south. The second wave is coming that way."
+          "south": "Scouts found another narrow path through the mountains. The second wave is coming that way."
         }
       },
       "foundations_04": {
@@ -5867,7 +5930,7 @@
         },
         "hint": {
           "library": "Choose what to research with the flask button. Without a library the research is forgotten.",
-          "north": "The next raiders are coming over the pass in the north, not from the east."
+          "north": "The next raiders are coming over the other pass, not through the valley entrance."
         }
       },
       "foundations_06": {
@@ -5938,14 +6001,14 @@
       },
       "caesar_11": {
         "title": "The Grain Road",
-        "brief": "The legions are hungry and the carts, driven by your four farmers, are slow. Bring them over the river to the camp.",
+        "brief": "The legions are hungry. Escort the carts, your four farmers, to the fortress beyond the mountains: only there is the grain safe.",
         "goal": {
-          "camp": "Bring 3 carts into the camp",
+          "camp": "Bring 3 carts to the fortress",
           "all": "Lose no cart",
           "fast": "Arrive by round 26"
         },
         "hint": {
-          "road": "Escort the carts east, then over the ford. Watch your back."
+          "road": "The mountains bar the straight way. Go round them and cross the ford to reach the fortress."
         }
       },
       "caesar_12": {
@@ -5965,21 +6028,21 @@
         "title": "The Sabis",
         "brief": "The army is out foraging when the woods across the river begin to shout. Gather and stand.",
         "goal": {
-          "north": "Beat the Nervii at the north ford",
-          "south": "Beat the Nervii at the south ford",
+          "north": "Beat the Nervii at the right ford",
+          "south": "Beat the Nervii at the left ford",
           "few": "Lose at most 3 fighters",
           "baggage": "Keep the baggage"
         },
         "hint": {
-          "gather": "They come over the north ford now, over the south ford from round 5. Gather your men."
+          "gather": "They come over the right ford now, over the left ford from round 5. Gather your men."
         }
       },
       "caesar_14": {
         "title": "Sails of the Veneti",
         "brief": "No legion can catch a sail. Hunt their ships down in every inlet.",
         "goal": {
-          "north": "Sink the squadron in the north inlet",
-          "south": "Sink the squadron in the south inlet",
+          "north": "Sink the squadron in the right inlet",
+          "south": "Sink the squadron in the left inlet",
           "rear": "Sink the raiders at your back",
           "ships": "Lose at most 1 galley",
           "fast": "Win by round 32"
@@ -5990,11 +6053,11 @@
       },
       "caesar_15": {
         "title": "Across the Rhine",
-        "brief": "Boats are for merchants. Rome walks across, burns their watch posts and walks back.",
+        "brief": "Boats are for merchants. Rome walks across the river, burns their watch posts and walks back to your town.",
         "goal": {
-          "north": "Take the north post",
-          "east": "Take the east post",
-          "south": "Take the south post",
+          "north": "Take the right post",
+          "east": "Take the middle post",
+          "south": "Take the left post",
           "home": "Bring everyone back over the river, at least 6 fighters",
           "legions": "Lose no legion",
           "fast": "Win by round 22"
@@ -6013,12 +6076,12 @@
           "friend": "Make the hill tribe your ally"
         },
         "hint": {
-          "envoy": "Lead your commander to the hill village to make an ally; losing him loses the mission. British boats come in round 8."
+          "envoy": "Lead your commander to the hill village on the far right to make an ally; losing him loses the mission. British boats come in round 8."
         }
       },
       "caesar_17": {
         "title": "Cicero's Camp",
-        "brief": "Cicero is besieged and will not hold for long. A mountain splits the way to the camp.",
+        "brief": "Cicero is besieged in his camp beyond the mountain and will not hold for long. A mountain splits the way to the camp.",
         "goal": {
           "siege": "Break the siege",
           "second": "Beat the second wave",
@@ -6026,7 +6089,7 @@
           "fast": "Win by round 20"
         },
         "hint": {
-          "paths": "The northern road is watched. A second wave comes from the south in round 7."
+          "paths": "The road to the right of the mountain is watched. A second wave comes from the left in round 7."
         }
       },
       "caesar_18": {
@@ -6043,7 +6106,7 @@
       },
       "caesar_19": {
         "title": "Gergovia",
-        "brief": "The outwork must fall, then we leave. The Aedui stand along the short way down. For now they are friends.",
+        "brief": "The outwork up on the heights must fall, then we go back down to your town. The Aedui stand along the short way. For now they are friends.",
         "goal": {
           "take": "Take the outwork",
           "home": "Bring everyone down, at least 6 fighters",
@@ -6051,21 +6114,21 @@
           "commander": "Lose no commander"
         },
         "hint": {
-          "ways": "There is a second way down to the south. Remember it."
+          "ways": "There is a second way down, away from the Aedui. Remember it."
         }
       },
       "caesar_20": {
         "title": "Alesia",
         "brief": "He is inside, and all Gaul is coming to free him. Close the ring first.",
         "goal": {
-          "north": "Close the ring: north gap",
-          "south": "Close the ring: south gap",
+          "north": "Close the ring: first gap",
+          "south": "Close the ring: second gap",
           "relief": "Beat the relief army",
           "walls": "Lose no wall",
           "fast": "Win by round 28"
         },
         "hint": {
-          "ring": "Your architects stand by the two gaps. Once the ring is closed, the relief comes from the west."
+          "ring": "Your architects stand by the two gaps. Once the ring is closed, the relief comes from outside the ring."
         }
       }
     },
