@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import '../l10n/app_texts.dart';
 import '../services/autopilot/architect_provider.dart';
 import '../services/autopilot/architect_settings.dart';
+import '../ui3d/hud/city_template_window.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/hud_window.dart';
 import '../ui3d/hud/plan_panel.dart';
@@ -90,6 +91,13 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
               context.t('architectAutopilot:trainHelp'), s.trainArchitect, (v) => set(s.copyWith(trainArchitect: v))),
             ]),
           ),
+          heading(context.t('cityTemplate:newCities')),
+          TemplateChoice(
+              keyPrefix: 'newCityTemplate',
+              selected: s.newCityTemplate,
+              onChanged: (t) => set(t == null ? s.copyWith(clearNewCityTemplate: true) : s.copyWith(newCityTemplate: t))),
+          const SizedBox(height: 6),
+          Text(context.t('cityTemplate:newCitiesHelp'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
           heading(context.t('architectAutopilot:cities')),
           if (cities.isEmpty)
             Text(context.t('architectAutopilot:noCity'), style: const TextStyle(color: HudStyle.muted)),
@@ -99,7 +107,8 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
               onTap: () => PlanWindow.show(context, c.id),
               child: HudCard(
                 accent: s.offCities.contains(c.id) ? HudStyle.muted : HudStyle.gold,
-                child: Row(children: [
+                child: Column(children: [
+                Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(area.nameOf(c.id),
@@ -115,6 +124,17 @@ class ArchitectAutopilotSheet extends ConsumerWidget {
                         offCities: v ? ({...s.offCities}..remove(c.id)) : {...s.offCities, c.id})),
                   ),
                   const Icon(Icons.chevron_right, color: HudStyle.muted),
+                ]),
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: double.infinity,
+                  child: HudPill(
+                    key: ValueKey('architectTemplate-${c.id}'),
+                    label: context.t('cityTemplate:cityRow', args: {'name': templateName(context, s.templates[c.id])}),
+                    selected: s.templates.containsKey(c.id),
+                    onTap: () => CityTemplateWindow.show(context, c.id),
+                  ),
+                ),
                 ]),
               ),
             ),
