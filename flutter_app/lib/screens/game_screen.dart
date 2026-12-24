@@ -748,6 +748,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Future<void> _leaveEnd(BuildContext route, {required bool newGame, required VoidCallback then}) async {
     if (!await _confirmFinished(route, newGame: newGame) || !mounted || !route.mounted) return;
     final end = ModalRoute.of(route);
+    // The back button may have closed the end meanwhile (its page stays mounted while it fades): then stay, for
+    // popping "down to it" would close everything.
+    if (end == null || !end.isActive) return;
     Navigator.of(route)
       ..popUntil((r) => r == end)
       ..pop();

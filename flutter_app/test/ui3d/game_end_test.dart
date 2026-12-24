@@ -316,4 +316,39 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });
+
+  testWidgets('going back while the game is saved closes only the end', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(gameStateProvider.notifier).loadGameState(game([city, other]));
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const MaterialApp(home: GameScreen())));
+    Future<void> wait([int times = 6]) async {
+      for (var i = 0; i < times; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await wait();
+    c.read(gameStateProvider.notifier).updateState(game([city]));
+    await wait(18);
+    await tester.tap(find.byKey(const ValueKey('gameEndMenu')));
+    await wait();
+    await tester.tap(find.text('Save first'));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.binding.handlePopRoute();
+    // The save ends while the end screen still fades out.
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 5));
+    }
+    await wait();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GameScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
 }

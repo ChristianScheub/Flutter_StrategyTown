@@ -433,7 +433,7 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
 
   Widget _endView(BuildContext context) {
     final data = widget.data;
-    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final largeText = MediaQuery.textScalerOf(context).scale(10) >= 13;
     return LayoutBuilder(builder: (context, box) {
       // Too low for a fixed head and a sheet with its own scrolling: then the whole end scrolls.
       final low = largeText || box.maxHeight < 560;
