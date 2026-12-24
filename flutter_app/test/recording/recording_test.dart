@@ -106,6 +106,54 @@ void main() {
     expect(RecordingCodec.decode(again), RecordingSession.text);
   });
 
+  test('a damaged long recording does not take what is played after the load with it', () async {
+    final from = RecordingSave.leavePackedFrom;
+    addTearDown(() => RecordingSave.leavePackedFrom = from);
+    RecordingSave.leavePackedFrom = 0;
+    final random = Random(3);
+    final lines = [for (var i = 0; i < 4000; i++) '{"e":"cmd","t":$i,"v":${random.nextInt(1 << 30)}}\n'].join();
+    final text = '{"e":"start"}\n$lines';
+    final sound = base64Decode(RecordingCodec.encode(text));
+    final half = sound.length ~/ 2;
+    final damaged = <String, List<int>>{
+      'cut short': sound.sublist(0, half),
+      'cut before the trailer': sound.sublist(0, sound.length - 8),
+      'a byte changed': [...sound]..[half] ^= 0xff,
+      'a stretch emptied': [...sound]..fillRange(half, half + 400, 0),
+      'wrong checksum': [...sound]..[sound.length - 8] ^= 0xff,
+      'nothing of it': List.filled(64, 7),
+    };
+    await SaveGameService.saveGame(game, name: 'one');
+    final key = (await saves()).single['key'] as String;
+    for (final entry in damaged.entries) {
+      // At once, before the check is through, and after it.
+      for (final checked in [false, true]) {
+        final reason = '${entry.key}, ${checked ? 'checked' : 'at once'}';
+        await (await SharedPreferences.getInstance()).setString(RecordingSave.keyFor(key), base64Encode(entry.value));
+        await SaveGameService.loadGame(key);
+        RecordingSession.start(game, previous: RecordingSave.pending);
+        RecordingSession.current!.lines.add('{"e":"cmd","t":"after the load"}');
+        if (checked) {
+          for (var i = 0; i < 200 && RecordingSession.chunks.any((c) => c is UncheckedRecording); i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+          expect(RecordingSession.chunks.whereType<UncheckedRecording>(), isEmpty, reason: reason);
+        }
+        final stored = await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks);
+        final read = RecordingCodec.whole(base64Decode(stored));
+        expect(read, isNotNull, reason: reason);
+        expect(read, contains('after the load'), reason: reason);
+        expect(read, RecordingSession.text, reason: reason);
+      }
+    }
+    // A sound one is kept to the byte.
+    await (await SharedPreferences.getInstance()).setString(RecordingSave.keyFor(key), base64Encode(sound));
+    await SaveGameService.loadGame(key);
+    RecordingSession.start(game, previous: RecordingSave.pending);
+    final again = base64Decode(await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks));
+    expect(again.sublist(0, sound.length), sound);
+  });
+
   group('packing finished rounds', () {
     late int packFrom;
     setUp(() {

@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 
 import '../storage/sliced_json.dart';
 import 'recording_codec.dart';
+import 'recording_save.dart';
 
 /// A stretch of recording text that does not change any more, held as it is or, once [pack] is through, as gzip
 /// bytes (about a twelfth of the size).
@@ -14,36 +15,48 @@ class RecordingChunk {
       : _text = text,
         _counts = (length: text.length, lines: _lineCount(text), parts: 1);
 
-  /// A whole stored recording, one or more parts, left as its gzip bytes. What it holds is counted when [count] is
-  /// through, or when first asked.
-  RecordingChunk.packed(Uint8List bytes) : _packed = bytes;
+  /// A whole stored recording, one or more parts, left as its gzip bytes. What it holds is counted, and whether it
+  /// reads whole checked, when [check] is through.
+  RecordingChunk.packed(Uint8List bytes)
+      : _packed = bytes,
+        _unchecked = true;
 
   String? _text;
   Uint8List? _packed;
+  bool _unchecked = false;
   ({int length, int lines, int parts})? _counts;
 
   static int _lineCount(String text) => '\n'.allMatches(text).length;
 
-  static ({int length, int lines, int parts}) _countPacked(Uint8List bytes) {
-    final text = RecordingCodec.expand(bytes);
+  static ({int length, int lines, int parts}) _count(String text) {
     // Every part starts with its start line.
     final later = '\n{"e":"start"'.allMatches(text).length;
     return (length: text.length, lines: _lineCount(text), parts: text.isEmpty ? 0 : later + 1);
   }
 
-  /// Counts a packed recording off the main isolate. False if it cannot be read.
-  Future<bool> count() async {
-    if (_counts != null) return true;
-    try {
-      _counts ??= await compute(_countPacked, _packed!);
-      return true;
-    } catch (e) {
-      debugPrint('A recording cannot be read: $e');
-      return false;
-    }
+  static ({({int length, int lines, int parts})? counts, String salvaged}) _checkPacked(Uint8List bytes) {
+    final text = RecordingCodec.whole(bytes);
+    return text != null ? (counts: _count(text), salvaged: '') : (counts: null, salvaged: RecordingCodec.salvage(bytes));
   }
 
-  ({int length, int lines, int parts}) get _counted => _counts ??= _countPacked(_packed!);
+  /// Checks and counts a packed recording off the main isolate. Null if there is nothing to do about it; for a
+  /// damaged one the text that can still be read, which is to take its place (empty: none).
+  Future<String?> check() async {
+    if (!_unchecked) return null;
+    try {
+      final checked = await compute(_checkPacked, _packed!);
+      final counts = checked.counts;
+      if (counts == null) return checked.salvaged;
+      _counts = counts;
+      _unchecked = false;
+    } catch (e) {
+      // Not the bytes' fault (no memory, no isolate): kept as it is, and checked again when it is saved.
+      debugPrint('A recording could not be checked: $e');
+    }
+    return null;
+  }
+
+  ({int length, int lines, int parts}) get _counted => _counts ??= _count(RecordingCodec.expand(_packed!));
 
   /// The characters, the lines and the parts of [text].
   int get length => _counted.length;
@@ -52,8 +65,8 @@ class RecordingChunk {
 
   String get text => _text ?? RecordingCodec.expand(_packed!);
 
-  /// What is held: the `String` or the gzip bytes.
-  Object get data => _packed ?? _text!;
+  /// What is held: the `String` or the gzip bytes (an [UncheckedRecording] until [check] is through).
+  Object get data => _unchecked ? UncheckedRecording(_packed!) : _packed ?? _text!;
 
   /// Packs the text off the main isolate. It stays as it is in a browser (which has no other isolate), when it is
   /// short, and when packing fails.
@@ -98,9 +111,15 @@ class RecordingSession {
     ];
     for (final part in earlier) {
       part.pack();
-      // An unreadable one is dropped, so that the game is still saved with its recording.
-      part.count().then((readable) {
-        if (!readable) earlier.remove(part);
+      // What is left of a damaged one takes its place: the game must not be saved behind bytes that cannot be read.
+      part.check().then((salvaged) {
+        final at = earlier.indexOf(part);
+        if (salvaged == null || at < 0) return;
+        final left = [for (final text in RecordingSave.splitParts(salvaged)) RecordingChunk(text)];
+        earlier.replaceRange(at, at + 1, left);
+        for (final chunk in left) {
+          chunk.pack();
+        }
       });
     }
     _done.clear();
@@ -151,7 +170,12 @@ class RecordingSession {
 
   /// The text of all parts. It is unpacked and put together when asked.
   static String get text => [
-        for (final chunk in chunks) chunk is Uint8List ? RecordingCodec.expand(chunk) : chunk as String,
+        for (final chunk in chunks)
+          switch (chunk) {
+            UncheckedRecording(:final bytes) => RecordingCodec.whole(bytes) ?? RecordingCodec.salvage(bytes),
+            Uint8List() => RecordingCodec.expand(chunk),
+            _ => chunk as String,
+          },
       ].join();
 
   /// The characters of [text].
