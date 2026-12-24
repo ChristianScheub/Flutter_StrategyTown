@@ -76,7 +76,8 @@ class Observation {
       others.where((o) => d.status(me, o) == DiplomaticStatus.alliance).length / 3,
       others.any((o) => d.traitors.contains(o)) ? 1 : 0,
       others.length / 8,
-      (state.roundsToTakeCity(me) ?? 10) / 10,
+      // 1 when not homeless or just become so, falling to 0 (a captured capital can stretch the count past the limit).
+      min(1, (state.roundsToTakeCity(me) ?? GameState.homelessLimit) / GameState.homelessLimit),
     ]);
 
     // The opponents that matter: nearest, weakest, strongest.

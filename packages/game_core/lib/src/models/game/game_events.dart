@@ -546,6 +546,87 @@ class CityCapture extends Equatable {
       [round, cityId, cityName, x, y, taker, victim, oldLevel, newLevel, newRadius, ...loot.entries.map((e) => '${e.key.name}=${e.value}'), gained];
 }
 
+/// What happened to a capital (see `CapitalRules`).
+enum CapitalNewsKind {
+  /// A capital was captured: its countdown started.
+  taken,
+
+  /// The old capital went to a third player, who needs time to hold it.
+  passedOn,
+
+  /// The old capital is its owner's again (retaken, or given back by an ally).
+  regained,
+
+  /// The loser named another city its capital.
+  moved,
+
+  /// The countdown ran out: the realm of the loser passed to the holder.
+  fell,
+}
+
+/// One line about a capital for the round report. Kept in [GameEvents.capitalNews]
+/// (a record like [GameEvents.captures], not part of the checksum).
+class CapitalNews extends Equatable {
+  final int round;
+  final CapitalNewsKind kind;
+
+  /// Whose capital it is about.
+  final String loser;
+
+  /// Who holds the old capital (for [CapitalNewsKind.moved]: who still has it).
+  final String holder;
+
+  /// Who held it until this change ([CapitalNewsKind.passedOn] and
+  /// [CapitalNewsKind.regained]), else empty.
+  final String former;
+
+  /// The city's name at the time.
+  final String cityName;
+
+  /// The last round of the countdown ([CapitalNewsKind.taken] and
+  /// [CapitalNewsKind.passedOn]), else 0.
+  final int lastRound;
+
+  /// How many cities passed on ([CapitalNewsKind.fell]), else 0.
+  final int cities;
+
+  const CapitalNews({
+    required this.round,
+    required this.kind,
+    required this.loser,
+    required this.holder,
+    required this.cityName,
+    this.former = '',
+    this.lastRound = 0,
+    this.cities = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'round': round,
+        'kind': kind.name,
+        'loser': loser,
+        'holder': holder,
+        'name': cityName,
+        if (former.isNotEmpty) 'former': former,
+        if (lastRound != 0) 'lastRound': lastRound,
+        if (cities != 0) 'cities': cities,
+      };
+
+  factory CapitalNews.fromJson(Map<String, dynamic> json) => CapitalNews(
+        round: json['round'] as int,
+        kind: CapitalNewsKind.values.byName(json['kind'] as String),
+        loser: json['loser'] as String,
+        holder: json['holder'] as String,
+        cityName: json['name'] as String,
+        former: json['former'] as String? ?? '',
+        lastRound: json['lastRound'] as int? ?? 0,
+        cities: json['cities'] as int? ?? 0,
+      );
+
+  @override
+  List<Object?> get props => [round, kind, loser, holder, cityName, former, lastRound, cities];
+}
+
 /// What events have put into the game: the effects that are running, the
 /// ruins on the map, the choices the players made. Empty in a game without
 /// events (and then nothing of it is saved).
@@ -573,6 +654,9 @@ class GameEvents extends Equatable {
   /// The units moved out of land they had no right to be on lately (a record like [captures], newest last).
   final List<Expulsion> expulsions;
 
+  /// What happened to capitals lately (a record like [captures], newest last).
+  final List<CapitalNews> capitalNews;
+
   const GameEvents({
     this.effects = const [],
     this.sites = const [],
@@ -582,6 +666,7 @@ class GameEvents extends Equatable {
     this.promotions = const [],
     this.captures = const [],
     this.expulsions = const [],
+    this.capitalNews = const [],
   });
 
   static const GameEvents none = GameEvents();
@@ -604,7 +689,8 @@ class GameEvents extends Equatable {
           List<EventLogEntry>? log,
           List<Promotion>? promotions,
           List<CityCapture>? captures,
-          List<Expulsion>? expulsions}) =>
+          List<Expulsion>? expulsions,
+          List<CapitalNews>? capitalNews}) =>
       GameEvents(
         effects: effects ?? this.effects,
         sites: sites ?? this.sites,
@@ -614,6 +700,7 @@ class GameEvents extends Equatable {
         promotions: promotions ?? this.promotions,
         captures: captures ?? this.captures,
         expulsions: expulsions ?? this.expulsions,
+        capitalNews: capitalNews ?? this.capitalNews,
       );
 
   /// How many fallen cities are kept.
@@ -623,6 +710,15 @@ class GameEvents extends Equatable {
   GameEvents withCapture(CityCapture capture) {
     final all = [...captures, capture];
     return copyWith(captures: all.length > captureLimit ? all.sublist(all.length - captureLimit) : all);
+  }
+
+  /// How many lines about capitals are kept.
+  static const int capitalNewsLimit = 50;
+
+  /// [news] added to the record about capitals.
+  GameEvents withCapitalNews(CapitalNews news) {
+    final all = [...capitalNews, news];
+    return copyWith(capitalNews: all.length > capitalNewsLimit ? all.sublist(all.length - capitalNewsLimit) : all);
   }
 
   /// How many expulsions are kept.
@@ -661,6 +757,7 @@ class GameEvents extends Equatable {
         if (withLog && promotions.isNotEmpty) 'promotions': [for (final p in promotions) p.toJson()],
         if (withLog && captures.isNotEmpty) 'captures': [for (final c in captures) c.toJson()],
         if (withLog && expulsions.isNotEmpty) 'expulsions': [for (final e in expulsions) e.toJson()],
+        if (withLog && capitalNews.isNotEmpty) 'capitalNews': [for (final n in capitalNews) n.toJson()],
       };
 
   factory GameEvents.fromJson(Map<String, dynamic>? json) {
@@ -674,9 +771,10 @@ class GameEvents extends Equatable {
       promotions: [for (final e in (json['promotions'] as List? ?? const [])) Promotion.fromJson(e as Map<String, dynamic>)],
       captures: [for (final e in (json['captures'] as List? ?? const [])) CityCapture.fromJson(e as Map<String, dynamic>)],
       expulsions: [for (final e in (json['expulsions'] as List? ?? const [])) Expulsion.fromJson(e as Map<String, dynamic>)],
+      capitalNews: [for (final n in (json['capitalNews'] as List? ?? const [])) CapitalNews.fromJson(n as Map<String, dynamic>)],
     );
   }
 
   @override
-  List<Object?> get props => [effects, sites, terrain, choices, log, promotions, captures, expulsions];
+  List<Object?> get props => [effects, sites, terrain, choices, log, promotions, captures, expulsions, capitalNews];
 }

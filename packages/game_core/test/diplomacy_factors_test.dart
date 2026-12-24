@@ -96,6 +96,10 @@ class LegacyDecision {
   ({bool yes, String why}) decide(String other, ProposalKind kind) {
     final theirs = _strengthOf(other);
     final mine = _mine;
+    // No peace and no pact with whoever holds the own captured capital.
+    if (kind != ProposalKind.alliance && CapitalRules.claimOf(state, me)?.holder == other) {
+      return (yes: false, why: 'you hold their capital');
+    }
     switch (kind) {
       case ProposalKind.peace:
         final since = state.diplomacy.relation(me, other).since;

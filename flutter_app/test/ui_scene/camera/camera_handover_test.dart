@@ -31,12 +31,27 @@ void main() {
     link.release(later: (f) => f());
   });
 
+  test('the end of a game: zoomed out, the tile above the middle, at once or in a flight', () {
+    final controller = GameMapController();
+    final cam = _camera();
+    CameraHandover(controller, cam);
+    const home = Position(x: 30, y: 30);
+    controller.flyToView!(home, zoom: 0.55, lift: 200);
+    expect(cam.moving, isFalse);
+    expect(cam.controllerZoom, closeTo(0.55, 1e-9));
+    expect(cam.center, isNot(const Offset(30, 30)), reason: 'the middle is below the tile');
+    cam.jumpTo(const Position(x: 28, y: 28));
+    controller.flyToView!(home, zoom: 0.55, lift: 200, duration: const Duration(seconds: 1));
+    expect(cam.moving, isTrue);
+  });
+
   test('releasing clears the callbacks when nobody took over', () {
     final controller = GameMapController();
     final link = CameraHandover(controller, _camera());
     link.release(later: (f) => f());
     expect(controller.jumpToPosition, isNull);
     expect(controller.setZoom, isNull);
+    expect(controller.flyToView, isNull);
   });
 
   test('releasing hands the place and zoom to the map that took over', () {

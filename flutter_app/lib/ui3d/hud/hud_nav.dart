@@ -201,6 +201,13 @@ class HudBar extends StatelessWidget {
       tooltip: HudStyle.withKey(context, context.t('hudNav:empireTip', args: {'rank': rank}), 'S'),
       onTap: onEmpire,
       lit: active == HudDoor.empire,
+      // My place by score, while there is still something to win.
+      tag: ranking.length > 1 &&
+              !state.isGameOver &&
+              state.scenario?.objectives == null &&
+              ranking.any((e) => e.key == me)
+          ? '#$place'
+          : null,
       rail: rail,
     );
     final research = _Door(
@@ -298,6 +305,9 @@ class _Door extends StatelessWidget {
   final bool lit;
   final bool rail;
 
+  /// A small gold tag with a trophy over the door (my place), or null.
+  final String? tag;
+
   const _Door({
     super.key,
     required this.icon,
@@ -311,6 +321,7 @@ class _Door extends StatelessWidget {
     this.badgeKey,
     this.lit = false,
     this.rail = false,
+    this.tag,
   });
 
   @override
@@ -336,6 +347,25 @@ class _Door extends StatelessWidget {
               const SizedBox(height: 2),
               Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
+            if (tag != null)
+              Positioned(
+                top: rail ? 3 : -5,
+                right: rail ? 6 : 4,
+                child: IgnorePointer(
+                  child: Container(
+                    key: const ValueKey('empirePlace'),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(color: HudStyle.gold, borderRadius: BorderRadius.circular(9)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.emoji_events, size: 11, color: Color(0xFF241A08)),
+                      const SizedBox(width: 2),
+                      Text(tag!,
+                          textScaler: TextScaler.noScaling,
+                          style: const TextStyle(color: Color(0xFF241A08), fontSize: 11, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
+              ),
             if (count != null || dot || alarm)
               Positioned(
                 top: 10,

@@ -90,9 +90,12 @@ class FactorTable extends StatelessWidget {
           const Divider(height: 10, color: HudStyle.rim),
           Row(children: [
             Expanded(child: Text(_tr(context, 'diplomacyDetails:sum'), style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700))),
-            Text(result!,
-                key: const ValueKey('factor-result'),
-                style: TextStyle(color: resultColor ?? HudStyle.text, fontWeight: FontWeight.w800)),
+            Flexible(
+              child: Text(result!,
+                  key: const ValueKey('factor-result'),
+                  textAlign: TextAlign.end,
+                  style: TextStyle(color: resultColor ?? HudStyle.text, fontWeight: FontWeight.w800)),
+            ),
           ]),
         ],
         if (chance != null)
@@ -238,48 +241,33 @@ String incidentText(Incident i, String me, String Function(String) name, {BuildC
   };
 }
 
-/// The three tabs under a player in the diplomacy window: why an AI answers
-/// as it does ("Reasons"), the offers between you ("Offers") and what has
-/// happened between you ("History").
+/// The numbers behind a player, one of three: why an AI answers as it does
+/// ("Reasons", [tab] 0), the offers between you ("Offers", 1) and what has
+/// happened between you ("History", 2).
 class PlayerDetails extends ConsumerStatefulWidget {
   final String me;
   final String other;
   final String Function(String) name;
+  final int tab;
 
-  const PlayerDetails({super.key, required this.me, required this.other, required this.name});
+  const PlayerDetails({super.key, required this.me, required this.other, required this.name, required this.tab});
 
   @override
   ConsumerState<PlayerDetails> createState() => _PlayerDetailsState();
 }
 
 class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
-  int _tab = 0;
-
-  // The keys stay English; the labels are translated.
-  static const _tabs = ['Reasons', 'Offers', 'History'];
-  static const _tabKeys = ['tabReasons', 'tabOffers', 'tabHistory'];
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(gameStateProvider);
-    final other = widget.other;
-    return Column(key: ValueKey('details-body-$other'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Wrap(spacing: 8, children: [
-        for (var i = 0; i < _tabs.length; i++)
-          ChoiceChip(
-            key: ValueKey('tab-$other-${_tabs[i].toLowerCase()}'),
-            label: Text(context.t('diplomacyDetails:${_tabKeys[i]}')),
-            selected: _tab == i,
-            onSelected: (_) => setState(() => _tab = i),
-          ),
-      ]),
-      const SizedBox(height: 8),
-      switch (_tab) {
+    return KeyedSubtree(
+      key: ValueKey('details-body-${widget.other}'),
+      child: switch (widget.tab) {
         0 => _reasons(state),
         1 => _offers(state),
         _ => _history(state),
       },
-    ]);
+    );
   }
 
   Widget _reasons(GameState state) {

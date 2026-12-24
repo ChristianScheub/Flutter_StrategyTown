@@ -6,6 +6,7 @@ import '../models/research/mastery.dart';
 import '../models/units/unit.dart';
 import '../rules/action_result.dart';
 import '../rules/fog_of_war.dart';
+import '../rules/stealth_rules.dart';
 
 /// One player's working copy of the game during that player's turn.
 ///
@@ -60,6 +61,30 @@ class AgentSession {
 
   // Convenience wrappers so agents do not repeat the player id.
   bool move(String unitId, Position target, {bool covert = false}) => issue(MoveUnit(playerId, unitId, target, covert: covert)).ok;
+  /// Moves [unitIds], which stand like one another, to [target] as one [move] each would, but faster: the first one or
+  /// two as usual and the others after their pattern ([executeMovesAlike]). Returns how many of them (from the first on)
+  /// have moved; the others are left to the caller.
+  int moveAlike(List<String> unitIds, Position target) {
+    if (unitIds.isEmpty) return 0;
+    // With stealth units on the map what the first of a kind finds on its way can differ from what the next one finds
+    // (it is seen from the target by then): the pattern is then taken from the second.
+    var done = 0;
+    var before = real;
+    do {
+      before = real;
+      if (!move(unitIds[done], target)) return done;
+      done++;
+    } while (done < 2 && done < unitIds.length && StealthRules.anyStealth(real.units));
+    if (done == unitIds.length) return done;
+    final (next, moved) = executeMovesAlike(
+        before, real, MoveUnit(playerId, unitIds[done - 1], target), unitIds.sublist(done));
+    if (moved > 0) {
+      real = next;
+      accepted['moveUnit'] = accepted['moveUnit']! + moved;
+    }
+    return done + moved;
+  }
+
   bool foundCity(String unitId) => issue(FoundCity(playerId, unitId)).ok;
   bool build(String unitId, BuildingType type) =>
       issue(BuildWithUnit(playerId, unitId, type)).ok;

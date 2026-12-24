@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_provider.dart';
 import '../auto_harvest/auto_harvest_save.dart';
@@ -11,6 +12,7 @@ import 'repair_provider.dart';
 import 'research_provider.dart';
 import 'rotation_provider.dart';
 import 'combat_provider.dart';
+import 'settler_provider.dart';
 import 'training_provider.dart';
 
 /// The state of the autopilot hub: "Stop all" and the order of the money.
@@ -53,6 +55,7 @@ final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
   final repair = ref.read(repairAutopilotProvider);
   final rotation = ref.read(rotationAutopilotProvider);
   final combat = ref.read(combatAutopilotProvider);
+  final settlers = ref.read(settlerAutopilotProvider);
   hub.onPaused = (paused) {
     harvest.paused = paused;
     upgrade.paused = paused;
@@ -62,8 +65,9 @@ final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
     repair.paused = paused;
     rotation.paused = paused;
     combat.paused = paused;
+    settlers.paused = paused;
   };
-  final savings = Savings(settings: () => hub.settings, targets: {
+  final savings = Savings(settings: () => hub.settings, first: CapitalRules.reserve, targets: {
     AutopilotArea.workers: harvest.savingTarget,
     AutopilotArea.research: research.savingTarget,
     AutopilotArea.architects: architects.savingTarget,

@@ -1,3 +1,4 @@
+import 'capital_rules.dart';
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
@@ -148,6 +149,8 @@ class DealRules {
     if (!terms.lasts && terms.rounds != 0) return ActionError.diplomacyInvalid;
     final passage = _checkPassage(state, from, to, terms);
     if (passage != null) return passage;
+    final held = _capitalHold(state, from, to, terms);
+    if (held != null) return held;
     if (!state.getPlayerResources(from).hasEnoughMultiple(_positive(terms.give)) ||
         !state.getPlayerResources(to).hasEnoughMultiple(_positive(terms.get))) {
       return ActionError.notEnoughResources;
@@ -185,12 +188,22 @@ class DealRules {
           if (e.value > 0) e.key: e.value,
       };
 
+  /// Whose capital is taken keeps its resources (see [CapitalRules]).
+  static ActionError? _capitalHold(GameState state, String from, String to, DealTerms terms) {
+    final gives = terms.give.values.any((v) => v > 0) || terms.hasTrade;
+    final gets = terms.get.values.any((v) => v > 0) || terms.hasTrade;
+    return (gives ? CapitalRules.giveError(state, from) : null) ?? (gets ? CapitalRules.giveError(state, to) : null);
+  }
+
   /// [proposal] was accepted: the payments are made now and what lasts
   /// becomes a [Deal]. Fails when either side cannot pay any more.
   static ActionResult accept(GameState state, Proposal proposal) {
     final terms = proposal.terms;
     if (terms == null) return ActionResult.ok(state);
     final give = _positive(terms.give), get = _positive(terms.get);
+    // A capital may have been taken since the offer was made.
+    final held = _capitalHold(state, proposal.from, proposal.to, terms);
+    if (held != null) return ActionResult.fail(state, held);
     // The caps hold at the moment of the answer too (the stores may have moved).
     if (_checkCaps(state, proposal.from, proposal.to, terms) != null) {
       return ActionResult.fail(state, ActionError.diplomacyInvalid);

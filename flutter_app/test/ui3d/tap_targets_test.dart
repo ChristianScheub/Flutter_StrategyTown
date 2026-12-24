@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
 import 'era_world.dart';
+import '../diplomacy_window.dart';
 
 /// Every tap target of the new screens is at least 44 x 44 logical pixels. The
 /// list of all targets found is printed (name, size), like the measurement of
@@ -232,6 +233,7 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    await about(tester, 'c', 'era');
     final chips = find.byWidgetPredicate((w) => w.key is ValueKey && (w.key as ValueKey).value.toString().startsWith('catch-up-chip-'));
     for (final e in chips.evaluate()) {
       report.writeln('  catch-up chip ${(e.renderObject as RenderBox).size}');
