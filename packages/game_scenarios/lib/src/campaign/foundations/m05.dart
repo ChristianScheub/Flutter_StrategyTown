@@ -3,7 +3,7 @@ import 'package:game_core/game_core.dart';
 import '../mission_kit.dart';
 import '../sketch.dart';
 
-/// 5. The Scholars: research four technologies while small raids come.
+/// 5. The Scholars: research eight technologies while small raids come.
 final scholars = mission(
   id: 'foundations_05',
   title: 'The Scholars',
