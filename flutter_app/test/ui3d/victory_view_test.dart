@@ -150,7 +150,7 @@ void main() {
     expect(find.byKey(const ValueKey('victory-path-conquest')), findsNothing);
     expect(find.text("The Robbers' Keep"), findsOneWidget);
     expect(find.text("Take or destroy the robbers' tower"), findsOneWidget);
-    expect(find.text('Round ${mission.turn} of 40'), findsOneWidget);
+    expect(find.text('Round ${mission.turn} of 80'), findsOneWidget);
     expect(find.text('AGAINST YOU'), findsOneWidget);
     expect(find.text('Robbers'), findsOneWidget);
     expect(tester.takeException(), isNull);

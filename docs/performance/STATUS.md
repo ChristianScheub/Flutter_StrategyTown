@@ -492,3 +492,14 @@ accepted commands were logged and replayed without any computer logic (checksums
   Measured and not built: holding the rest of the screen during a run too (0.2-0.3 s per 40 rounds). Units that never do
   anything are 15-48 % of the late units but 5-10 % of a late round, and training less does not lower the late number.
   At work: cost by kind of low-level Dart work; work that the computer players compute and then throw away.
+- **14:45** Merged, same games: PR 679 (units looked up by id without text compares, stealth note over the stealth units
+  only; 0.6 % fewer instructions, no timed gain). Looking by kind of low-level Dart work found nothing larger. The owner
+  asked for more: three sessions on speed (work computed and thrown away; what grows too fast late and the slowest
+  turns; the whole flow a player waits for) and one on the computer players as opponents (all levels, use of every
+  mechanic, proven better before a merge).
+- **15:50** Merged: PR 687 (map borders on the hills are kept between frames; scrolling and zooming far out late in a
+  game, UI thread per frame about 32 -> 19 ms on the VM, same pixels). In review: PR 688 (new game and load shorter).
+  Waits by hand, late Europe game, VM, one run: end of turn 1.6-2.3 s, save 1.3-2.3 s, new game 1.15 s, load 0.85 s.
+  Growth: from rounds 31-50 to 111-130 the military turns grow far faster than the number of units (about 8 times at
+  twice the units, one seed). Computer players: several mechanics are used by no level in the first trial games
+  (upgrades, hacking, mines, submarines, carriers among them); work on it has begun.

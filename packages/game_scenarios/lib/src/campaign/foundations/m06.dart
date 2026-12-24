@@ -39,7 +39,7 @@ final robbersKeep = mission(
       Stage('storm', [Goal('keep', Not(HeldPlace(19, 7, side: 'robbers')))]),
     ],
     defeat: [Not(Buildings(BuildingType.cityCenter))],
-    roundLimit: 40,
+    roundLimit: 80,
     stars: [Goal('take', HeldPlace(19, 7)), Goal('ram', Units(types: {UnitType.ram}))],
     hints: [Hint('ram', HeldPlace(17, 7, side: 'robbers'))],
   ),

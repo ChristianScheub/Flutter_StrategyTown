@@ -53,7 +53,7 @@ final threeNeighbours = mission(
       ]),
     ],
     defeat: [Not(Buildings(BuildingType.cityCenter))],
-    roundLimit: 60,
+    roundLimit: 120,
     stars: [Goal('soon', ByRound(20)), Goal('peaceful', Not(Happened(Counter.warDeclared)))],
     hints: [Hint('talk', Not(AnyOf([RelationIs('millers', DiplomaticStatus.alliance), RelationIs('traders', DiplomaticStatus.alliance)])))],
   ),

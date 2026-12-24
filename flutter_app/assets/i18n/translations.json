@@ -23,7 +23,7 @@
       "pickChosen_plural": "Chosen: {{count}} tiles away, about {{turns}}.",
       "turns": "{{count}} turn",
       "turns_plural": "{{count}} turns",
-      "wholeCity": "Also for the other buildings of {{city}}",
+      "wholeCity": "Whole city",
       "cancel": "Cancel",
       "setHere": "Set here",
       "needsWater": "Boats need water. That tile is land.",
@@ -2473,7 +2473,7 @@
       "sendTo": "Send to…",
       "pickingTip": "Tap a tile on the map; tap here to cancel",
       "sendTip": "Choose a far tile: the unit walks there by itself, turn by turn",
-      "tapDestination": "Tap the destination on the map (up to {{max}} tiles away)"
+      "tapDestination": "Tap where the {{name}} should go"
     },
     "modeChip": {
       "manual": "Manual",
@@ -3130,6 +3130,104 @@
       "traitorYou": "You left an alliance and are remembered for it.",
       "nothingYet": "Nothing has happened yet."
     },
+    "researchPhone": {
+      "shortMore": " +{{count}} more",
+      "notInMission": "not available in this mission",
+      "researched": "{{count}} researched",
+      "researchedNew": "{{count}} researched · {{name}} new",
+      "research": "Research",
+      "newTag": "new",
+      "goalNext": "goal: next",
+      "instead": "{{now}} R instead of {{base}}",
+      "eraKey": "era key",
+      "alsoNeeds": "also needs {{names}}",
+      "needsOther": "needs {{names}}",
+      "possibleAfter": "possible after {{name}}",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left",
+      "near": "near {{city}}",
+      "short": "{{amount}} {{resource}} short",
+      "freeIn": "free university in {{count}} R",
+      "needLibrary": "build a library first",
+      "needUniversity": "build a university first",
+      "uniNone": "No university",
+      "uniFreeOne": "1 university free",
+      "uniFree": "{{free}} of {{total}} free",
+      "uniBusyOne": "University busy",
+      "uniBusy": "All {{total}} busy",
+      "nextIn": "next in {{count}} R",
+      "allBranches": "All branches",
+      "setGoal": "Set a goal",
+      "goalLine": "{{name}} · {{done}} of {{total}}",
+      "goalNextLine": "next: {{name}}",
+      "goalEra": "Goal: era {{era}}",
+      "search": "Find a technology or unit",
+      "nothingFound": "Nothing found",
+      "autoOn": "Auto: on",
+      "autoOff": "Auto: off",
+      "started": "{{name}} started · {{count}} round",
+      "started_plural": "{{name}} started · {{count}} rounds",
+      "opensAfter": "Opens after {{era}}: {{needed}} of {{total}} and {{key}}",
+      "gateLine": "{{have}} of {{needed}} to open {{next}} · key: {{key}}",
+      "gateOpen": "{{have}} of {{total}} done · era {{next}} is open",
+      "gateLocked": "{{count}} technologies · locked",
+      "gateLast": "{{done}} of {{total}} researched",
+      "openLeft": "{{count}} open",
+      "previousEra": "Previous era",
+      "nextEra": "Next era",
+      "chooseEra": "Choose era",
+      "allDone": "all done",
+      "ofTotal": "{{done}} of {{total}}",
+      "lockedCount": "locked · {{count}}",
+      "branchOpen": "{{left}} of {{total}} open",
+      "back": "Back",
+      "backTo": "Back to {{name}}",
+      "leadsTo": "LEADS TO",
+      "wayCount": "THE WAY THERE · {{count}} TECHNOLOGIES",
+      "way": "THE WAY THERE",
+      "catchUpAlly": "Catch-up: your ally {{names}} already knows it.",
+      "catchUpRival": "Catch-up: {{names}} already knows it.",
+      "at": "At",
+      "fastest": "fastest",
+      "where": "Where to research",
+      "free": "free",
+      "freeFastest": "free · fastest",
+      "busyWith": "busy: {{name}}",
+      "leftShort": "{{count}} R left",
+      "university": "University near {{city}}",
+      "universityNumbered": "University {{n}} near {{city}}",
+      "universities": "Your universities",
+      "mastery": "{{name}} mastery {{level}}",
+      "setAsGoal": "Set as goal",
+      "removeGoal": "Remove goal",
+      "changeGoal": "Change goal",
+      "goTo": "Go to {{name}}",
+      "goalHint": "Marks the next step. With Auto on, research follows it.",
+      "yourGoal": "Your goal: {{name}}",
+      "goalDone": "{{done}} of {{total}} done",
+      "wayMore": "{{name}} + {{count}} more · opens era {{era}}",
+      "wayThen": "{{first}}, then {{last}}",
+      "wayAnd": "{{names}} + {{count}} more",
+      "wayRounds": "{{count}} round of research, shared by your universities",
+      "wayRounds_plural": "{{count}} rounds of research, shared by your universities",
+      "cost": "Cost",
+      "benefitOutput": "+{{percent}}% output",
+      "benefitYield": "+{{percent}}% {{kind}}",
+      "yield_food": "food",
+      "yield_wood": "wood",
+      "yield_minerals": "stone and iron",
+      "benefitUnits": "units",
+      "benefitAttack": "{{unit}} +{{percent}}%",
+      "benefitDefence": "{{unit}} +{{percent}}% defence",
+      "benefitHealth": "{{unit}} +{{percent}}% health",
+      "benefitFaster": "research {{count}} R faster",
+      "benefitTower": "tower range +{{count}}",
+      "benefitUpkeep": "{{percent}}% less upkeep",
+      "benefitUpgrades": "cheaper upgrades",
+      "benefitTraining": "cheaper training",
+      "benefitHealing": "units heal faster",
+      "benefitWalls": "stronger walls"
+    },
     "techTree": {
       "branchEconomy": "Economy",
       "branchScience": "Science",
@@ -3554,6 +3652,7 @@
       "nothingHappened": "Nothing has happened yet."
     },
     "roundReport": {
+      "chooseResearch": "Choose next research",
       "quietRound": "Quiet round",
       "quietRoundDone": "Quiet round · {{done}} done",
       "weatherChip": "{{weather}} weather",
@@ -3937,6 +4036,8 @@
       "openUntil": "Open until the deal ends"
     },
     "eraMoment": {
+      "andMore": "and {{count}} more",
+      "seeNew": "See what's new",
       "newEra": "NEW ERA REACHED",
       "roundStanding": "Round {{round}} · {{standing}}",
       "tapToSkip": "Tap to skip",
@@ -4156,6 +4257,7 @@
       "needsOpenWater": "Needs open water",
       "limitReached": "Limit reached",
       "researchNeeded": "Research needed",
+      "notInMission": "Not in this mission",
       "noFreeTile": "No free tile",
       "undamaged": "Undamaged",
       "repairedThisRound": "Repaired this round",
@@ -5794,7 +5896,7 @@
       },
       "foundations_03": {
         "title": "Smoke in the East",
-        "brief": "Scouts report smoke in the east. You have a few rounds.",
+        "brief": "Scouts report smoke beyond the pass. You have a few rounds.",
         "goal": {
           "hold": "Hold the town until round 18",
           "walls": "Lose no building",
@@ -5802,7 +5904,7 @@
         },
         "hint": {
           "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself.",
-          "south": "Scouts found a narrow path through the mountains in the south. The second wave is coming that way."
+          "south": "Scouts found another narrow path through the mountains. The second wave is coming that way."
         }
       },
       "foundations_04": {
@@ -5829,7 +5931,7 @@
         },
         "hint": {
           "library": "Choose what to research with the flask button. Without a library the research is forgotten.",
-          "north": "The next raiders are coming over the pass in the north, not from the east."
+          "north": "The next raiders are coming over the other pass, not through the valley entrance."
         }
       },
       "foundations_06": {
@@ -5855,7 +5957,7 @@
           "peaceful": "Never declare war"
         },
         "hint": {
-          "talk": "Gifts and trade calm a neighbour."
+          "talk": "Open Diplomacy: offer the Millers or the Traders an alliance and the Wolves peace, and look at their offers. An offer waits one round."
         }
       },
       "foundations_08": {
@@ -5900,22 +6002,22 @@
       },
       "caesar_11": {
         "title": "The Grain Road",
-        "brief": "The legions are hungry and the carts, driven by your four farmers, are slow. Bring them over the river to the camp.",
+        "brief": "The legions are hungry. Escort the carts, your four farmers, to the fortress beyond the mountains: only there is the grain safe.",
         "goal": {
-          "camp": "Bring 3 carts into the camp",
+          "camp": "Bring 3 carts to the fortress",
           "all": "Lose no cart",
           "fast": "Arrive by round 26"
         },
         "hint": {
-          "road": "Escort the carts east, then over the ford. Watch your back."
+          "road": "The mountains bar the straight way. Go round them and cross the ford to reach the fortress."
         }
       },
       "caesar_12": {
         "title": "Into the Unknown",
         "brief": "Three valleys, and Ariovistus camps in one of them. Nobody knows which. Send the riders ahead.",
         "goal": {
-          "find": "Find the camp of the Suebi",
-          "camp": "Destroy the camp guard",
+          "find": "Find the camp of the Suebi, then destroy it",
+          "camp": "Beat the warriors of the camp",
           "riders": "Lose no rider",
           "few": "Lose at most 3 other fighters"
         },
@@ -5927,21 +6029,21 @@
         "title": "The Sabis",
         "brief": "The army is out foraging when the woods across the river begin to shout. Gather and stand.",
         "goal": {
-          "north": "Beat the Nervii at the north ford",
-          "south": "Beat the Nervii at the south ford",
+          "north": "Beat the Nervii at the right ford",
+          "south": "Beat the Nervii at the left ford",
           "few": "Lose at most 3 fighters",
           "baggage": "Keep the baggage"
         },
         "hint": {
-          "gather": "They come over the north ford now, over the south ford from round 5. Gather your men."
+          "gather": "They come over the right ford now, over the left ford from round 5. Gather your men."
         }
       },
       "caesar_14": {
         "title": "Sails of the Veneti",
         "brief": "No legion can catch a sail. Hunt their ships down in every inlet.",
         "goal": {
-          "north": "Sink the squadron in the north inlet",
-          "south": "Sink the squadron in the south inlet",
+          "north": "Sink the squadron in the right inlet",
+          "south": "Sink the squadron in the left inlet",
           "rear": "Sink the raiders at your back",
           "ships": "Lose at most 1 galley",
           "fast": "Win by round 32"
@@ -5952,11 +6054,11 @@
       },
       "caesar_15": {
         "title": "Across the Rhine",
-        "brief": "Boats are for merchants. Rome walks across, burns their watch posts and walks back.",
+        "brief": "Boats are for merchants. Rome walks across the river, burns their watch posts and walks back to your town.",
         "goal": {
-          "north": "Take the north post",
-          "east": "Take the east post",
-          "south": "Take the south post",
+          "north": "Take the right post",
+          "east": "Take the middle post",
+          "south": "Take the left post",
           "home": "Bring everyone back over the river, at least 6 fighters",
           "legions": "Lose no legion",
           "fast": "Win by round 22"
@@ -5975,12 +6077,12 @@
           "friend": "Make the hill tribe your ally"
         },
         "hint": {
-          "envoy": "Lead your commander to the hill village to make an ally; losing him loses the mission. British boats come in round 8."
+          "envoy": "Lead your commander to the hill village on the far right to make an ally; losing your last commander loses the mission. British boats come in round 8."
         }
       },
       "caesar_17": {
         "title": "Cicero's Camp",
-        "brief": "Cicero is besieged and will not hold for long. A mountain splits the way to the camp.",
+        "brief": "Cicero is besieged in his camp beyond the mountain and will not hold for long. A mountain splits the way to the camp.",
         "goal": {
           "siege": "Break the siege",
           "second": "Beat the second wave",
@@ -5988,7 +6090,7 @@
           "fast": "Win by round 20"
         },
         "hint": {
-          "paths": "The northern road is watched. A second wave comes from the south in round 7."
+          "paths": "The road to the right of the mountain is watched. A second wave comes from the left in round 7."
         }
       },
       "caesar_18": {
@@ -6005,7 +6107,7 @@
       },
       "caesar_19": {
         "title": "Gergovia",
-        "brief": "The outwork must fall, then we leave. The Aedui stand along the short way down. For now they are friends.",
+        "brief": "The outwork up on the heights must fall, then we go back down to your town. The Aedui stand along the short way. For now they are friends.",
         "goal": {
           "take": "Take the outwork",
           "home": "Bring everyone down, at least 6 fighters",
@@ -6013,21 +6115,21 @@
           "commander": "Lose no commander"
         },
         "hint": {
-          "ways": "There is a second way down to the south. Remember it."
+          "ways": "There is a second way down, away from the Aedui. Remember it."
         }
       },
       "caesar_20": {
         "title": "Alesia",
         "brief": "He is inside, and all Gaul is coming to free him. Close the ring first.",
         "goal": {
-          "north": "Close the ring: north gap",
-          "south": "Close the ring: south gap",
+          "north": "Close the ring: first gap",
+          "south": "Close the ring: second gap",
           "relief": "Beat the relief army",
           "walls": "Lose no wall",
           "fast": "Win by round 28"
         },
         "hint": {
-          "ring": "Your architects stand by the two gaps. Once the ring is closed, the relief comes from the west."
+          "ring": "Your architects stand by the two gaps. Once the ring is closed, the relief comes from outside the ring."
         }
       }
     },

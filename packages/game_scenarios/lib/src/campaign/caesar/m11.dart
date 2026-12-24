@@ -28,7 +28,9 @@ final bibracte = mission(
       unit(UnitType.farmer, 2, 11), unit(UnitType.farmer, 2, 12), unit(UnitType.farmer, 3, 11), unit(UnitType.farmer, 3, 12),
       legion(5, 11), legion(5, 12), legion(6, 11), legion(6, 12), legion(4, 10), bowman(4, 11), bowman(4, 12),
       unit(UnitType.commander, 5, 10),
-    ], stock: stock(wood: 200, stone: 100, iron: 100, food: 1500)),
+      // Where the carts are headed: seen from the start of the road as the place to reach.
+      fortress(7, 3),
+    ], stock: stock(wood: 200, stone: 100, iron: 100, food: 2600)),
     scripted('helvetii', 'Helvetii', SeatRole.assault),
     scripted('blockade', 'Helvetian blockade', SeatRole.guard, [troop(15, 3), troop(15, 4), bowman(16, 2)]),
   ],
@@ -36,7 +38,7 @@ final bibracte = mission(
   alliances: const [Alliance(['helvetii', 'blockade'])],
   objectives: Objectives(
     stages: const [
-      Stage('road', [Goal('camp', Units(types: {UnitType.farmer}, min: 3, area: Area(3, 1, 9, 5)))], triggers: [
+      Stage('road', [Goal('camp', Units(types: {UnitType.farmer}, min: 3, area: Area(6, 2, 8, 4)))], triggers: [
         Trigger('rear', Units(types: {UnitType.farmer}, area: Area(9, 9, 22, 13)), [
           Spawn('helvetii', [(UnitType.soldierTroop, 2, 10), (UnitType.soldierTroop, 2, 13)], tag: 'rear'),
         ]),
@@ -46,9 +48,9 @@ final bibracte = mission(
       ]),
     ],
     defeat: const [Not(Units(types: {UnitType.farmer}, min: 3))],
-    roundLimit: 40,
+    roundLimit: 80,
     stars: const [Goal('all', LostAtMost(0, units: {UnitType.farmer})), Goal('fast', ByRound(26))],
-    locks: noRecruits,
+    locks: antiquity,
     hints: const [Hint('road', Not(Units(types: {UnitType.farmer}, area: Area(9, 9, 22, 13))))],
   ),
 );
