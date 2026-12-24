@@ -100,8 +100,9 @@ void main() {
         for (final b in cities) {
           expect(state.map.nationIndexAt(b.position.x, b.position.y), europeNations.indexOf(n), reason: n.name);
         }
-        // The capital is the first city, near the real one.
+        // The capital is the first city, near the real one, and it is the capital from the first moment.
         expect(cities.first.position.manhattanDistance(Position(x: n.capital.x, y: n.capital.y)), lessThanOrEqualTo(CityFounder.capitalReach), reason: n.name);
+        expect(state.capitals[owner], cities.first.id, reason: n.name);
       }
     });
 

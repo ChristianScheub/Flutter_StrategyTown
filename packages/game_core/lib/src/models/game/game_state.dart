@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import '../same_entry.dart';
 import 'fog_memory.dart';
 import 'scenario_state.dart';
 import '../../rules/objectives/objective_library.dart';
@@ -19,6 +22,7 @@ import '../buildings/mine.dart';
 import '../buildings/library.dart';
 import '../buildings/dam.dart';
 import '../buildings/fortress.dart';
+import 'capital_claim.dart';
 import 'diplomacy.dart';
 import 'game_events.dart';
 import '../buildings/airfield.dart';
@@ -34,6 +38,7 @@ import '../buildings/wall.dart';
 import '../research/player_research.dart';
 import '../research/technology.dart';
 import '../buildings/warehouse.dart';
+import '../../rules/capital_rules.dart';
 import 'package:game_world/game_world.dart' show Maps, RegionLayer;
 import '../map/position.dart';
 import '../resource/resource.dart';
@@ -88,6 +93,17 @@ class GameState extends Equatable {
   final Map<String, String> capitals;
   final Map<String, int> capitalMoved;
 
+  /// The running countdowns of captured capitals, in the order of the captures
+  /// (see `CapitalRules`).
+  final List<CapitalClaim> capitalClaims;
+
+  /// How many capitals each player has lost (player -> count).
+  final Map<String, int> capitalsLost;
+
+  /// The highest era each player ever reached (only above 1), for the price of
+  /// a new capital.
+  final Map<String, int> capitalEra;
+
   /// The round each building was last repaired in (building id -> round):
   /// a building takes one repair of a tenth of its health per round.
   final Map<String, int> repaired;
@@ -140,7 +156,7 @@ class GameState extends Equatable {
   final Set<String>? playersIn;
 
   /// Rounds a player without a city and without a settler has to take a city.
-  static const int homelessLimit = 10;
+  static const int homelessLimit = 15;
 
   const GameState({
     required this.map,
@@ -158,6 +174,9 @@ class GameState extends Equatable {
     this.homeless = const {},
     this.capitals = const {},
     this.capitalMoved = const {},
+    this.capitalClaims = const [],
+    this.capitalsLost = const {},
+    this.capitalEra = const {},
     this.repaired = const {},
     this.autoRepair = const {},
     this.diplomacy = const Diplomacy(),
@@ -228,6 +247,9 @@ class GameState extends Equatable {
     Map<String, int>? homeless,
     Map<String, String>? capitals,
     Map<String, int>? capitalMoved,
+    List<CapitalClaim>? capitalClaims,
+    Map<String, int>? capitalsLost,
+    Map<String, int>? capitalEra,
     Map<String, int>? repaired,
     Set<String>? autoRepair,
     Diplomacy? diplomacy,
@@ -259,6 +281,9 @@ class GameState extends Equatable {
       homeless: homeless ?? this.homeless,
       capitals: capitals ?? this.capitals,
       capitalMoved: capitalMoved ?? this.capitalMoved,
+      capitalClaims: capitalClaims ?? this.capitalClaims,
+      capitalsLost: capitalsLost ?? this.capitalsLost,
+      capitalEra: capitalEra ?? this.capitalEra,
       repaired: repaired ?? this.repaired,
       autoRepair: autoRepair ?? this.autoRepair,
       diplomacy: diplomacy ?? this.diplomacy,
@@ -484,12 +509,14 @@ class GameState extends Equatable {
 
   /// How many rounds [playerId] has left to take a city when it has neither a
   /// city nor a settler (0: its time is up), or null when it is not in that
-  /// position.
+  /// position. A countdown for a captured capital that runs longer counts.
   int? roundsToTakeCity(String playerId) {
     if (homeless.isEmpty) return null; // nearly always: no need to hash the id
     final since = homeless[playerId];
     if (since == null || _hasCityOrSettler(playerId)) return null;
-    final left = homelessLimit - (turn - since);
+    var left = homelessLimit - (turn - since);
+    final claim = CapitalRules.claimOf(this, playerId);
+    if (claim != null) left = max(left, CapitalRules.roundsLeft(this, claim));
     return left < 0 ? 0 : left;
   }
 
@@ -523,9 +550,16 @@ class GameState extends Equatable {
         : copyWith(homeless: next);
   }
 
+  /// Whether [playerId] has anything left that could get it back in: a city
+  /// center, a barracks, a settler or a fighter.
+  bool hasMeans(String playerId) =>
+      _baseOwnersOf(buildings).contains(playerId) || _ownersOf(units).$1.contains(playerId);
+
   /// A player is eliminated when nothing is left that could get them back in:
   /// no city center, no settler, no barracks (which can still train soldiers)
-  /// and no fighter (who can still take a city or building over). Before the
+  /// and no fighter (who can still take a city or building over); while its
+  /// captured capital counts down, an ally that could take it back keeps it in
+  /// (see `CapitalRules.keptIn`). Before the
   /// first round ends the start units may not exist yet, so nobody is
   /// eliminated then.
   bool isEliminated(String playerId) {
@@ -542,7 +576,7 @@ class GameState extends Equatable {
     final hasBase = _baseOwnersOf(buildings).contains(playerId);
     if (hasBase) return false;
     final hasUnit = _ownersOf(units).$1.contains(playerId);
-    return !hasUnit;
+    return !hasUnit && !CapitalRules.keptIn(this, playerId);
   }
 
   static bool _isFighter(Unit u) => u.type == UnitType.settler || u.isCombatUnit;
@@ -602,7 +636,7 @@ class GameState extends Equatable {
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
         final a = before[i], b = units[i];
-        if (identical(a, b)) continue;
+        if (sameEntry(a, b)) continue;
         if (++changed > 8 ||
             a.ownerID != b.ownerID ||
             _isFighter(a) != _isFighter(b) ||
@@ -641,7 +675,7 @@ class GameState extends Equatable {
     final Unit unit;
     if (now.length == before.length + 1) {
       for (var i = 0, n = before.length; i < n; i++) {
-        if (!identical(before[i], now[i])) return null;
+        if (!sameEntry(before[i], now[i])) return null;
       }
       unit = now[before.length];
       if (!_isFighter(unit)) return owners;
@@ -692,7 +726,7 @@ class GameState extends Equatable {
       final hint = ListChanges.between(before, units);
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
-        if (identical(before[i], units[i])) continue;
+        if (sameEntry(before[i], units[i])) continue;
         if (before[i].id != units[i].id) {
           same = false;
           break;
@@ -739,7 +773,7 @@ class GameState extends Equatable {
     final Unit odd;
     if (now.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], now[i])) return false;
+        if (!sameEntry(before[i], now[i])) return false;
       }
       odd = now[before.length];
     } else if (now.length + 1 == before.length) {
@@ -747,11 +781,11 @@ class GameState extends Equatable {
       var k = removedAt(now, before);
       if (k < 0) {
         k = 0;
-        while (k < now.length && identical(before[k], now[k])) {
+        while (k < now.length && sameEntry(before[k], now[k])) {
           k++;
         }
         for (var i = k; i < now.length; i++) {
-          if (!identical(before[i + 1], now[i])) return false;
+          if (!sameEntry(before[i + 1], now[i])) return false;
         }
       }
       odd = before[k];
@@ -826,7 +860,7 @@ class GameState extends Equatable {
       final hint = ListChanges.between(before, units);
       for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
-        if (identical(before[i], units[i])) continue;
+        if (sameEntry(before[i], units[i])) continue;
         if (before[i].id != units[i].id) {
           ids = null;
           break;
@@ -840,7 +874,7 @@ class GameState extends Equatable {
       if (from.unique && from.steps.length < 32) {
         var same = true;
         for (var i = 0; i < before.length; i++) {
-          if (!identical(before[i], units[i]) && before[i].id != units[i].id) {
+          if (!sameEntry(before[i], units[i]) && before[i].id != units[i].id) {
             same = false;
             break;
           }
@@ -939,7 +973,7 @@ class GameState extends Equatable {
   static bool _sameBaseOwners(List<Building> before, List<Building> now, Set<String> found) {
     if (now.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], now[i])) return false;
+        if (!sameEntry(before[i], now[i])) return false;
       }
       final added = now[before.length];
       return !_isBase(added) || found.contains(added.ownerID);
@@ -949,7 +983,7 @@ class GameState extends Equatable {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final base = _isBase(a);
       if (base != _isBase(b) || base && a.ownerID != b.ownerID) return false;
     }
@@ -968,13 +1002,14 @@ class GameState extends Equatable {
     if (turn < 2 || playerManager.playerCount < 2) return false;
     // Asked before every command. The answer depends on the round, the
     // players (who they are and whether human), the homeless counts, the
-    // diplomacy, the buildings and, if they were asked, the owners of
+    // diplomacy, the buildings, the captured capitals and, if they were asked, the owners of
     // settlers and fighters only: while those are the same (a move, a hit, a
     // harvest), the last answer is still right.
     final last = _lastGameOver;
     if (last != null &&
         last.$1 == turn &&
         identical(last.$8, research) && last.$9 == researchVictory &&
+        identical(last.$10, capitalClaims) &&
         identical(last.$3, homeless) &&
         identical(last.$4, diplomacy) &&
         identical(last.$5, buildings) &&
@@ -986,12 +1021,23 @@ class GameState extends Equatable {
     if (measure) gameOverRuns++;
     final over = _gameOver();
     final owners = _ownersAsked ? _ownersOf(units) : null;
-    _lastGameOver = (turn, playerManager, homeless, diplomacy, buildings, owners, over, research, researchVictory);
+    _lastGameOver =
+        (turn, playerManager, homeless, diplomacy, buildings, owners, over, research, researchVictory, capitalClaims);
     return over;
   }
 
-  static (int, PlayerManager, Map<String, int>, Diplomacy, List<Building>, (Set<String>, Set<String>)?, bool, Map<String, PlayerResearch>, bool)?
-      _lastGameOver;
+  static (
+    int,
+    PlayerManager,
+    Map<String, int>,
+    Diplomacy,
+    List<Building>,
+    (Set<String>, Set<String>)?,
+    bool,
+    Map<String, PlayerResearch>,
+    bool,
+    List<CapitalClaim>
+  )? _lastGameOver;
 
   /// A work counter of the performance gate (arsenal concept N-02), counted only while [measure] is on (a tool
   /// switches it on): how often [isGameOver] was worked out, that is, how often its last-value cache missed.
@@ -1383,6 +1429,9 @@ class GameState extends Equatable {
       'homeless': homeless,
       if (capitals.isNotEmpty) 'capitals': capitals,
       if (capitalMoved.isNotEmpty) 'capitalMoved': capitalMoved,
+      if (capitalClaims.isNotEmpty) 'capitalClaims': [for (final c in capitalClaims) c.toJson()],
+      if (capitalsLost.isNotEmpty) 'capitalsLost': capitalsLost,
+      if (capitalEra.isNotEmpty) 'capitalEra': capitalEra,
       if (repaired.isNotEmpty) 'repaired': repaired,
       if (autoRepair.isNotEmpty) 'autoRepair': autoRepair.toList()..sort(),
       'diplomacy': diplomacy.toJson(),
@@ -1393,7 +1442,7 @@ class GameState extends Equatable {
       if (!researchVictory) 'researchVictory': false,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
-      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty))) 'events': events.toJson(withLog: withView),
+      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty || events.capitalNews.isNotEmpty))) 'events': events.toJson(withLog: withView),
       if (scenario != null) 'scenario': scenario!.toJson(),
       if (aiStyles.isNotEmpty) 'aiStyles': {for (final k in (aiStyles.keys.toList()..sort())) k: aiStyles[k]},
       if (withFogMemory && fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
@@ -1457,6 +1506,18 @@ class GameState extends Equatable {
       },
       capitalMoved: {
         for (final e in (json['capitalMoved'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as int,
+      },
+      capitalClaims: [
+        for (final c in (json['capitalClaims'] as List<dynamic>? ?? const []))
+          CapitalClaim.fromJson(c as Map<String, dynamic>),
+      ],
+      capitalsLost: {
+        for (final e in (json['capitalsLost'] as Map<String, dynamic>? ?? const {}).entries)
+          e.key: e.value as int,
+      },
+      capitalEra: {
+        for (final e in (json['capitalEra'] as Map<String, dynamic>? ?? const {}).entries)
           e.key: e.value as int,
       },
       repaired: {
@@ -1616,6 +1677,9 @@ class GameState extends Equatable {
     homeless,
     capitals,
     capitalMoved,
+    capitalClaims,
+    capitalsLost,
+    capitalEra,
     repaired,
     autoRepair,
     diplomacy,

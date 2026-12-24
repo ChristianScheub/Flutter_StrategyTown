@@ -1,6 +1,9 @@
+import '../../models/same_entry.dart';
 import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
 import '../../rules/rule_helpers.dart';
+import '../../rules/capital_rules.dart';
+import 'ai_plan.dart';
 import '../../models/buildings/buildings_by_owner.dart';
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
@@ -149,17 +152,17 @@ class AiView {
     final after = now;
     if (after.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], after[i])) return false;
+        if (!sameEntry(before[i], after[i])) return false;
       }
       return _listed(last.owners, owner(now[now.length - 1]));
     }
     if (after.length + 1 == before.length) {
       var k = 0;
-      while (k < after.length && identical(before[k], after[k])) {
+      while (k < after.length && sameEntry(before[k], after[k])) {
         k++;
       }
       for (var i = k; i < after.length; i++) {
-        if (!identical(before[i + 1], after[i])) return false;
+        if (!sameEntry(before[i + 1], after[i])) return false;
       }
       final gone = owner(before[k] as T);
       for (var i = 0; i < k; i++) {
@@ -210,7 +213,7 @@ class AiView {
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (identical(before[i] as Equatable, now[i])) continue;
+      if (sameEntry(before[i], now[i])) continue;
       final was = owner(before[i] as T), current = owner(now[i]);
       if (!identical(was, current) && was != current) return false;
     }
@@ -331,7 +334,7 @@ class AiView {
     final hint = ListChanges.between(before, items);
     for (var k = 0, count = hint?.length ?? items.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (identical(before[i] as Equatable, items[i])) continue;
+      if (sameEntry(before[i], items[i])) continue;
       (changed ??= []).add(i);
       if (changed.length > 64) return null;
     }
@@ -373,7 +376,7 @@ class AiView {
       // Typed once for the whole list (it holds units or buildings) instead of at every entry.
       final old = before as List<Equatable>;
       for (var i = 0; i < old.length; i++) {
-        if (!identical(old[i], items[i])) return null;
+        if (!sameEntry(old[i], items[i])) return null;
       }
       final added = items[before.length];
       return test(added) ? [...part, added] : part;
@@ -393,11 +396,11 @@ class AiView {
     var gone = -1, replaced = 0;
     final changed = <int>[];
     for (var i = 0, j = 0; i < now.length; i++, j++) {
-      if (identical(old[j], now[i])) continue;
+      if (sameEntry(old[j], now[i])) continue;
       if (_idOf(old[j]) != _idOf(now[i])) {
         if (gone >= 0 || _idOf(old[j + 1]) != _idOf(now[i])) return null;
         gone = j++;
-        if (identical(old[j], now[i])) continue;
+        if (sameEntry(old[j], now[i])) continue;
       }
       if (++replaced > 64) return null;
       final was = test(old[j] as T);
@@ -748,7 +751,7 @@ class AiView {
       for (var k = 0, count = hint?.length ?? enemies.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
         final a = was[i], b = enemies[i];
-        if (identical(a, b)) continue;
+        if (sameEntry(a, b)) continue;
         if (hit.length >= 8 ||
             a.position != b.position ||
             (a.type == UnitType.commander) != (b.type == UnitType.commander)) {
@@ -765,7 +768,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (++changed > 16 || a.spec.vision > 0 || b.spec.vision > 0) return null;
       if (a.position != b.position) {
         left.add(a.position);
@@ -865,7 +868,7 @@ class AiView {
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (!identical(before[i], now[i]) && at(before[i]) != at(now[i])) return false;
+      if (!sameEntry(before[i], now[i]) && at(before[i]) != at(now[i])) return false;
     }
     return true;
   }
@@ -882,7 +885,7 @@ class AiView {
     final at = Int32List(enemies.length)..fillRange(0, enemies.length, -1);
     var j = 0;
     for (var i = 0; i < enemies.length && j < seen.length; i++) {
-      if (identical(seen[j], enemies[i])) at[i] = j++;
+      if (sameEntry(seen[j], enemies[i])) at[i] = j++;
     }
     return at;
   }
@@ -1018,7 +1021,7 @@ class AiView {
     if (before.length != now.length) return false;
     for (var i = 0; i < now.length; i++) {
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (a.isCombatUnit != b.isCombatUnit ||
           a.position.x != b.position.x ||
           a.position.y != b.position.y) {
@@ -1037,7 +1040,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (a.type != b.type || a.position.x != b.position.x || a.position.y != b.position.y) return false;
     }
     return true;
@@ -1181,7 +1184,7 @@ class AiView {
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (identical(before[i], now[i])) continue;
+      if (sameEntry(before[i], now[i])) continue;
       (changed ??= []).add(i);
       if (changed.length > 4) return null;
     }
@@ -1198,7 +1201,7 @@ class AiView {
       // Where the old entry stood in the army (it must stand there once).
       var at = -1;
       for (var j = 0; j < part.length; j++) {
-        if (!identical(part[j], before[i])) continue;
+        if (!sameEntry(part[j], before[i])) continue;
         if (at >= 0) return null;
         at = j;
       }
@@ -1350,7 +1353,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (++changed > 4) return null;
       final inA = _inArmy(a), inB = _inArmy(b);
       if (inA != inB || (inA && powerOf(state, a) != powerOf(state, b))) return null;
@@ -1385,7 +1388,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (++changed > 4) return null;
       final inA = _inArmy(a), inB = _inArmy(b);
       if (inA != inB || (inA && strengthOf(a) != strengthOf(b))) return null;
@@ -1414,20 +1417,27 @@ class AiView {
     return out;
   }
 
+  /// The city of [owner] that is its capital (whose fall starts the countdown), or null.
+  String? enemyCapitalOf(String owner) => CapitalRules.applies(state) ? state.capitals[owner] : null;
+
   /// Where to hit [owner] next: a city first, then a barracks, then any other
-  /// building, then fighters. Nearest to [from] within each kind.
+  /// building, then fighters. Nearest to [from] within each kind; the own
+  /// captured capital comes before all, and its owner's capital counts as nearer.
   Position? attackTargetOf(String owner, Position from) {
     final holding = _holdings[owner];
     if (holding != null) {
       final of = holding.cities.isNotEmpty
           ? holding.cities
           : (holding.barracks.isNotEmpty ? holding.barracks : _allOf(holding, owner));
+      final claim = CapitalRules.claimOf(state, me);
+      final capital = enemyCapitalOf(owner);
       var best = of[0].position;
-      var bestDistance = best.manhattanDistance(from);
-      for (var i = 1; i < of.length; i++) {
+      var bestDistance = 0;
+      for (var i = 0; i < of.length; i++) {
         final p = of[i].position;
-        final d = p.manhattanDistance(from);
-        if (d < bestDistance) {
+        if (claim != null && of[i].id == claim.cityId) return p;
+        final d = p.manhattanDistance(from) - (of[i].id == capital ? AiPlan.capitalBonus : 0);
+        if (i == 0 || d < bestDistance) {
           bestDistance = d;
           best = p;
         }
@@ -2180,7 +2190,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (olds.length >= 8 || a.position != b.position || a.isCombatUnit != b.isCombatUnit) {
         return null;
       }
@@ -2201,7 +2211,7 @@ class AiView {
   static Unit _replacedBy(Unit t, List<Unit> olds, List<Unit> news) {
     // The last entry wins, as the map it replaces.
     for (var j = olds.length - 1; j >= 0; j--) {
-      if (identical(olds[j], t)) return news[j];
+      if (sameEntry(olds[j], t)) return news[j];
     }
     return t;
   }
@@ -2674,8 +2684,8 @@ final class _LastPart {
     final guess = items.length <= 1 ? 0 : (i * (n - 1)) ~/ (items.length - 1);
     for (var d = 0; d < n; d++) {
       final up = guess + d, down = guess - d - 1;
-      if (up < n && identical(part[up], item)) return up;
-      if (down >= 0 && identical(part[down], item)) return down;
+      if (up < n && sameEntry(part[up], item)) return up;
+      if (down >= 0 && sameEntry(part[down], item)) return down;
       if (up >= n && down < 0) break;
     }
     return -1;

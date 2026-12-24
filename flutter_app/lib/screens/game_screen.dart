@@ -83,6 +83,7 @@ import '../widgets/auto_explore_button.dart';
 import '../widgets/auto_harvest_toggle.dart';
 import '../widgets/travel_button.dart';
 import '../widgets/capital_confirm.dart';
+import '../ui3d/hud/capital_panel.dart';
 import '../widgets/demolish_confirm.dart';
 import '../widgets/ai_level_label.dart';
 import '../services/auto_harvest/auto_harvest_runner.dart';
@@ -1311,8 +1312,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
             onStats: _showEmpire,
-            missionPanel:
-                Campaign.byId(gameState.scenario?.id ?? '') == null ? null : MissionPanel(state: gameState),
+            // A mission shows its goals there; other games the countdowns of captured capitals.
+            missionPanel: Campaign.byId(gameState.scenario?.id ?? '') != null
+                ? MissionPanel(state: gameState)
+                : gameState.isCurrentPlayerHuman && CapitalPanel.claimsOf(gameState, gameState.currentPlayerId).isNotEmpty
+                    ? CapitalPanel(
+                        state: gameState,
+                        me: gameState.currentPlayerId,
+                        onLookAt: (p) => _gameMapController.jumpToPosition?.call(p))
+                    : null,
             calm: ref.watch(modeRunnerProvider).quiet,
             autoplay: const AutoplayStrip(),
             onSwitchPlayer: _switchToNextPlayer,

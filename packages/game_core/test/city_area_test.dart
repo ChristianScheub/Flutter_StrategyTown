@@ -340,7 +340,7 @@ void main() {
       expect(dropped.level, 7);
       expect(dropped.maxHealth, greaterThan(200), reason: 'the health of level 7');
       expect(r.state.getPlayerResources('player').getAmount(ResourceType.wood),
-          s.getPlayerResources('player').getAmount(ResourceType.wood) - CityArea.moveCapitalCost[ResourceType.wood]!);
+          s.getPlayerResources('player').getAmount(ResourceType.wood) - CapitalRules.moveCost(s, 'player')[ResourceType.wood]!);
       expect(BuildRules.moveCapital(r.state, 'player', old.id).error, ActionError.capitalPause);
       expect(BuildRules.moveCapital(r.state.copyWith(turn: 30), 'player', old.id).ok, isTrue);
       final again = GameState.fromJson(r.state.toJson());

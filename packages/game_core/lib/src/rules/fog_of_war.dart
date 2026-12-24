@@ -1,3 +1,4 @@
+import '../models/same_entry.dart';
 import 'dart:typed_data';
 
 import '../commands/game_command.dart';
@@ -334,7 +335,7 @@ class Perception {
     var before = 0; // hidden places before the entry at hand (both lists of places ascend)
     for (final i in changed) {
       final was = last.baseUnits[i], now = units[i];
-      if (identical(was, now)) continue;
+      if (sameEntry(was, now)) continue;
       while (before < hidden.length && hidden[before] < i) {
         before++;
       }
@@ -705,7 +706,7 @@ class PerceptionTracker {
       final n = beforeUnits.length;
       if (realUnits.length == n + 1) {
         for (var i = 0; i < n; i++) {
-          if (!identical(beforeUnits[i], realUnits[i])) return null;
+          if (!sameEntry(beforeUnits[i], realUnits[i])) return null;
         }
         added = realUnits.last;
         if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
@@ -715,7 +716,7 @@ class PerceptionTracker {
         if (gone < 0) return null;
         changed = [
           for (var i = 0; i < n - 1; i++)
-            if (!identical(beforeUnits[i < gone ? i : i + 1], realUnits[i])) i,
+            if (!sameEntry(beforeUnits[i < gone ? i : i + 1], realUnits[i])) i,
         ];
       } else {
         return null;
@@ -935,7 +936,7 @@ class PerceptionTracker {
     return gone;
   }
 
-  static bool _sameId(Unit a, Unit b) => identical(a, b) || identical(a.id, b.id) || a.id == b.id;
+  static bool _sameId(Unit a, Unit b) => sameEntry(a, b) || identical(a.id, b.id) || a.id == b.id;
 
   GameState? _restart() {
     _real = null;
@@ -1309,7 +1310,7 @@ class _BuildingCells {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = was[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final p = a.position, q = b.position;
       if (p.x != q.x || p.y != q.y) return false;
       if (owners && a.ownerID != b.ownerID) return false;
@@ -1325,7 +1326,7 @@ class _BuildingCells {
     final owners = _skip != null;
     for (var i = 0; i < was.length; i++) {
       final a = was[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final p = a.position, q = b.position;
       if (p.x != q.x || p.y != q.y) return false;
       if (owners && a.ownerID != b.ownerID) return false;

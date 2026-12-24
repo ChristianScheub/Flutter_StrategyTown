@@ -1,3 +1,4 @@
+import '../../models/same_entry.dart';
 import '../../rules/movement_rules.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
@@ -119,7 +120,7 @@ class MapScan {
         for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
           final i = hint == null ? k : hint[k];
           final a = before[i], b = units[i];
-          if (identical(a, b)) continue;
+          if (sameEntry(a, b)) continue;
           final was = hostile(a), now = hostile(b);
           if (++changed > 8 || was != now || (was && a.position != b.position)) {
             same = false;

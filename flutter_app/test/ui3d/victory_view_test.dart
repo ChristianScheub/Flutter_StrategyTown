@@ -81,6 +81,20 @@ void main() {
     expect(find.byKey(const ValueKey('victory-more')), findsNothing);
   });
 
+  testWidgets('a captured capital counts down on the tab, on both sides', (tester) async {
+    var state = world(rivals: 2, mine: 2);
+    final mine = state.buildings.first, theirs = state.buildings.lastWhere((x) => x.ownerID == 'ai_2');
+    state = state.copyWith(capitals: {'player': mine.id, 'ai_2': theirs.id});
+    state = CombatRules.captureBuilding(state, mine, 'ai_player');
+    state = CombatRules.captureBuilding(state, theirs, 'player');
+    await open(tester, state);
+    expect(find.text('Your capital is taken'), findsOneWidget);
+    expect(find.text('You hold the capital of Rival 2'), findsOneWidget);
+    expect(find.textContaining('16 rounds'), findsWidgets);
+    expect(find.textContaining('its captured capital is held for 15 rounds'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a filter shows only those at war, and me', (tester) async {
     var state = world(rivals: 3);
     state = state.copyWith(diplomacy: state.diplomacy.copyWith(defaultStatus: DiplomaticStatus.war));

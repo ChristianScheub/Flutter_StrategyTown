@@ -175,9 +175,18 @@ abstract final class ScenarioStart {
       if (!handicap.isNone) state = AiHandicap.applyAtStart(state, e.value, handicap);
     }
 
+    // The real capital of every country (its first city) is its capital from the start (see `CapitalRules`).
+    final capitalIds = <String, String>{
+      for (final f in factions)
+        playerOf[f.id]!: state.buildings
+            .firstWhere((b) => b.type == BuildingType.cityCenter && b.position == capitals[f.id])
+            .id,
+    };
+
     // The map opens on the capital of the faction the player plays; then the options of the set-up.
     final focus = capitals[human.id]!;
     state = state.copyWith(
+      capitals: capitalIds,
       cameraPosition: focus,
       scenario: ScenarioState(
           id: plan.scenario.id,

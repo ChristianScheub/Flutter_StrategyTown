@@ -1,14 +1,15 @@
 # Capital rule: losing the capital
 
 > **Status banner**
-> **ACCEPTED**: approved by the owner on 2026-12-24 for implementation. Nothing described here is implemented yet.
+> **IMPLEMENTED** (2026-12-24): approved by the owner on 2026-12-24 and built as described. Measurements from computer games:
+> section 21.3.
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Implemented |
 | **Created** | 2026-12-24 |
 | **Last updated** | 2026-12-24 |
-| **Implementation** | planned for 2026-12-24, in one pull request after this concept |
+| **Implementation** | 2026-12-24, [PR 648](https://github.com/ChristianScheub/flutter_strategytown/pull/648) |
 | **Scope** | free game and scenarios (not campaign missions); engine, computer players, app, codex |
 | **Related** | [PR 627 (storage limit, concept)](https://github.com/ChristianScheub/flutter_strategytown/pull/627), [PR 640 (Victory tab)](https://github.com/ChristianScheub/flutter_strategytown/pull/640) |
 
@@ -209,8 +210,9 @@ before it falls.
 
 ### 6.4 User interface and interaction
 
-- **Countdown.** The loser sees a standing banner "Capital lost: N rounds" with the two ways out. The holder sees
-  "{country}: falls to you in N rounds". The old capital is marked in its city panel.
+- **Countdown.** A standing panel on the map shows both sides how many rounds are left; the diplomacy window and the
+  standings say it too, and so does the Victory tab of the Empire. The old capital is marked in its city panel.
+- **Before an attack.** The preview of a capture says that the city is a capital, or what taking it back does.
 - **Naming a capital.** The confirmation shows the price of the player's era and, after a loss, that it is doubled.
 - **Messages.** The round report names captures of capitals, changes of holder, escapes and realms that pass on.
 - **Codex.** A rule article "Capital" explains the rule with the numbers taken from the engine.
@@ -260,7 +262,11 @@ The numbers sit in one place (`CapitalRules`), and so does the test that exclude
 
 ## 7. Visuals: mockups and screenshots
 
-Not applicable: no mockups were made; screenshots of the built screens are attached to the implementation pull request.
+No mockups were made. The built screens (from `flutter_app/test/screenshots/capital_screenshots_test.dart`):
+
+| The countdown on the map | The diplomacy window | A new capital | The Victory tab |
+|---|---|---|---|
+| ![countdown](screenshots/countdown-desktop.png) | ![diplomacy](screenshots/diplomacy-desktop.png) | ![new capital](screenshots/new-capital-phone.png) | ![victory](screenshots/victory-phone.png) |
 
 ## 8. Where the content of this document lives
 
@@ -423,7 +429,7 @@ flowchart TD
 | K-02 | The price blocks every escape late in the game. | possible | medium | ladder measured against stores (section 21.2); numbers in one place |
 | K-03 | Computer armies stall in front of towers and rarely take or retake capitals (observed 2026-12-24). | likely | medium | named as a limit; a separate fix of the waiting rule of the computer players |
 | K-04 | The player does not notice the countdown. | possible | high | standing banner and messages (6.4) |
-| K-05 | Most claims end in a purchase, above all in eras I to III, where most computer countries can pay (21.2), so few realms pass on. | likely | medium | count how claims end in computer games and report it; the ladder is one list of numbers |
+| K-05 | Most claims end in a purchase, above all in eras I to III, where most computer countries can pay (21.2), so few realms pass on. | likely | medium | count how claims end in computer games and report it (21.3: most realms do pass on); the ladder is one list of numbers |
 
 ## 15. Open questions
 
@@ -465,12 +471,14 @@ Feature flags and compatibility: none (D-11). Rollback: revert the pull request.
 | 2026-12-24 | AI design review (large model), round 1 | rule, code claims, architecture | MUST: same-round expiry by player order; era price dodged without libraries; alliance with the holder; core buildings on an ally's return; "nothing left" against the 15 rounds. SHOULD: first city by capture, pacts, transfer side effects, emptying the realm, one city in two claims, what counts as lost, missions' old price, expected effect, caches | All accepted (D-17 to D-25, 6.2, 6.5, 11, K-05). Not verified: none left open |
 | 2026-12-24 | AI design review (large model), round 2 | changed parts | MUST: the old capital could still reach an ally by a realm passing on. Notes: running trades of a loser, the test for a living ally, the era in scenario starts, a player whose only city is a claimed capital | Accepted (rules 1, 5, 7, 8, D-26); with these the reviewer passed the concept |
 | 2026-12-24 | AI proofreading (small model) | whole document | 19 points: wording, the elimination row, homeless loser vs. rule 7, price resources and multiplier, mission term, measurement figures, rule 8 not yet decided | Accepted (2.1, 6, 9, 10, 17, 21); the `determinism` exception stays, it is the owner's decision (D-14) |
+| 2026-12-24 | AI code review (large model) of the implementation | rules 1 to 9 against the code, ways around them | A computer player could fail to move its capital although it could pay; an offer made before a capture gave resources away after it; an ally without a capital that won one back could never get one; the holder was not told that the countdown was over. Minor: a claimed capital could grow into the holder's, the folded panel, "Eliminated" in the statistics, allies counted as threats | All fixed, with tests |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
 | 2026-12-24 | Document created from the discussion with the owner. |
+| 2026-12-24 | Implemented; capture preview added to 6.4; measurements in 21.3. |
 
 ## 20. References
 
@@ -504,3 +512,22 @@ Share of measured (player, round) samples that could pay the price of section 6.
 | IV | 30,000 | 41 % | 62 % |
 | V | 60,000 | not reached | 40 % |
 | VI | 400,000 | not reached | 11 % |
+
+### 21.3 Measured after implementation
+
+Computer games, three players on the highest rule level, seeds 1 to 10, at most 250 rounds (2026-12-24):
+
+| | Without the rule | With the rule |
+|---|---|---|
+| Games decided | 6 of 10 | 7 of 10 |
+| Capitals taken | - | 17 |
+| Realms passed on | - | 12 |
+| Capitals retaken | - | 2 |
+| Ended by naming another city | - | 3 |
+
+The review of the implementation ran two Europe 2020 games with hard computer players (to rounds 81 and 160): 5
+capitals taken, 3 ended by naming another city one round later, 1 realm passed on, 1 countdown open at the end. In the
+big scenario, where countries are richer, the price of era I ends most countdowns (the risk K-05).
+
+The samples are small and have no human player: they show that the rule is reached and that all three ends happen, not
+how it plays against a person.

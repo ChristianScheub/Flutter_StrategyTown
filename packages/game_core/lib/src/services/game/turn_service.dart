@@ -2,6 +2,7 @@ import '../../rules/objectives/objective_rules.dart';
 import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
+import 'package:game_core/src/rules/capital_rules.dart';
 import 'package:game_core/src/rules/research_rules.dart';
 import 'package:game_core/src/rules/fog_of_war.dart';
 import 'package:game_core/src/rules/upkeep_rules.dart';
@@ -106,7 +107,9 @@ class TurnService extends BaseGameService {
     final deserters = GameEventLog.enabled || mission ? <String>{} : null;
     UpkeepRules.deserterLog = deserters;
     try {
-      next = next.nextTurn().withoutEliminatedAssets();
+      // Countdowns that are over hand their realm on before the players who
+      // are out are removed (see [CapitalRules]).
+      next = CapitalRules.endOfRound(next, next.nextTurn()).withoutEliminatedAssets();
     } finally {
       UpkeepRules.deserterLog = null;
     }
