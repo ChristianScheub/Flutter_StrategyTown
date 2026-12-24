@@ -24,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'scenario.dart';
 import 'shot_tools.dart';
+import '../diplomacy_window.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
 
@@ -343,20 +344,15 @@ void main() {
       return c;
     }
 
-    /// Scrolls the window's list until [key] is on the screen (the list builds
-    /// only what is near the screen).
+    /// Scrolls until [key] is on the screen.
     Future<void> scrollTo(WidgetTester tester, String key) async {
-      final f = find.byKey(ValueKey(key));
-      await tester.scrollUntilVisible(f, 150,
-          scrollable: find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first);
-      await tester.ensureVisible(f);
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
       await settle(tester, frames: 3);
     }
 
     Future<void> tapKey(WidgetTester tester, String key) async {
-      final f = find.byKey(ValueKey(key));
       await scrollTo(tester, key);
-      await tester.tap(f);
+      await tester.tap(find.byKey(ValueKey(key)));
       await settle(tester, frames: 6);
     }
 
@@ -417,8 +413,8 @@ void main() {
     for (final (name, size) in [('desktop', tall), ('phone', phone)]) {
       shotTest('overview with the opinion bars and the reputation ($name)', (tester) async {
         await diplomacy(tester, noOffers(withHistory()), size: size);
-        expect(find.byKey(const ValueKey('reputation')), findsOneWidget);
-        if (size == phone) await scrollTo(tester, 'opinion-bar-$ally2');
+        await unfold(tester, ally2);
+        await scrollTo(tester, 'opinion-bar-$ally2');
         await shoot(tester, '07-diplomacy-overview-$name');
       });
     }
@@ -426,8 +422,7 @@ void main() {
     for (final (name, size) in [('desktop', tall), ('phone', phone)]) {
       shotTest('reasons tab with the factors and "What would help?" ($name)', (tester) async {
         await diplomacy(tester, lonelyFoe(withHistory()), size: size, levels: {foe: AiDifficulty.medium}, playRound: true);
-        await tapKey(tester, 'details-$foe');
-        await tapKey(tester, 'tab-$foe-reasons');
+        await about(tester, foe, 'reasons');
         await scrollTo(tester, 'factors-$foe-peace');
         expect(find.byKey(ValueKey('help-$foe-peace')), findsOneWidget);
         await scrollTo(tester, 'help-$foe-peace');
@@ -437,8 +432,7 @@ void main() {
 
     shotTest('history tab', (tester) async {
       await diplomacy(tester, noOffers(withHistory()), size: tall);
-      await tapKey(tester, 'details-$foe');
-      await tapKey(tester, 'tab-$foe-history');
+      await about(tester, foe, 'history');
       await scrollTo(tester, 'details-lines-$foe');
       await shoot(tester, '09-diplomacy-history-desktop');
     });
@@ -449,16 +443,11 @@ void main() {
       final t = s.copyWith(
           diplomacy: s.diplomacy.withRelation(me, ally, Relation(DiplomaticStatus.peace, since: s.turn - 8, lockUntil: s.turn - 6)));
       await diplomacy(tester, t, size: tall);
-      final button = find.widgetWithText(OutlinedButton, 'Declare war');
-      final list = find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first;
-      await tester.scrollUntilVisible(button, 150, scrollable: list);
-      // The list builds a little beyond the screen: scroll until the button is really on it.
-      final view = tester.getRect(list);
-      for (var i = 0; i < 20 && tester.getRect(button.first).bottom > view.bottom - 8; i++) {
-        await tester.drag(list, const Offset(0, -120));
-        await settle(tester, frames: 2);
-      }
-      await tester.tap(button.first);
+      await unfold(tester, ally);
+      final button = find.byKey(ValueKey('declare-war-$ally'));
+      await tester.ensureVisible(button);
+      await settle(tester, frames: 3);
+      await tester.tap(button);
       await settle(tester, frames: 8);
       expect(find.byKey(const ValueKey('war-dialog')), findsOneWidget);
       expect(find.byKey(const ValueKey('war-outlook')), findsOneWidget);
@@ -471,6 +460,7 @@ void main() {
       final fresh = s.copyWith(
           diplomacy: s.diplomacy.copyWith(deals: [for (final x in s.diplomacy.deals) if (!x.involves(me)) x]));
       await diplomacy(tester, fresh, size: tall, levels: {ally: AiDifficulty.medium}, playRound: true);
+      await unfold(tester, ally);
       await tapKey(tester, 'make-deal-$ally');
       await tapKey(tester, 'deal-chip-trade');
       await tapKey(tester, 'tgive-plus');
@@ -483,6 +473,7 @@ void main() {
 
     shotTest('deal builder: peace with payment in a war that is not won yet', (tester) async {
       await diplomacy(tester, lonelyFoe(withHistory()), size: tall, levels: {foe: AiDifficulty.medium}, playRound: true);
+      await unfold(tester, foe);
       await tapKey(tester, 'make-deal-$foe');
       await tapKey(tester, 'give-plus');
       expect(find.byKey(const ValueKey('deal-help')), findsOneWidget);
@@ -504,13 +495,8 @@ void main() {
     for (final (name, size) in [('desktop', tall), ('phone', phone)]) {
       shotTest('running deals with the time left ($name)', (tester) async {
         await diplomacy(tester, noOffers(withHistory()), size: size);
-        if (size == phone) {
-          await scrollTo(tester, 'end-deal-$ally');
-        } else {
-          await tester.drag(find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first,
-              const Offset(0, -40));
-          await settle(tester, frames: 12);
-        }
+        await about(tester, ally, 'deals');
+        await scrollTo(tester, 'end-deal-$ally');
         expect(find.byKey(ValueKey('running-deals-$ally')), findsOneWidget);
         await shoot(tester, '13-running-deals-$name');
       });
