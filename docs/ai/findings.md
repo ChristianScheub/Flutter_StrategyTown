@@ -7,6 +7,7 @@ SE = standard error. All fog, 1000 rounds unless noted.
 
 | Change | Evidence |
 |---|---|
+| In the last era a player that plays to win starts technologies instead of mastery (raceFocus): it wins more | old against new in the same game (`acceptance_sim --without slots --parts raceFocus`), Hard, 4 players, fog, 1000 rounds, 40 paired seeds: wins 88 : 69 (+0.47 +/- 0.13 per pair), city share 50.3 +/- 0.4 %, army share 49.0 +/- 0.7 %, out 35 : 34 |
 | Rich players that play to win pick the strongest unit, not the cheapest for its strength (richArmy): late armies larger; wins, cities and players out not measurably different | old against new in the same game (`acceptance_sim --price-ranked`), Hard, 4 players, fog, 1000 rounds, 40 paired seeds: army share 55.3 +/- 1.5 % (mean 41205 against 31088), city share 49.1 +/- 0.8 %, wins 66 : 57 (+0.23 +/- 0.15 per pair), out 36 : 36. Very hard against Hard with it on, 40 paired seeds: Very hard leads, wins 73 : 44, city share 56.6 +/- 1.7 %, out 15 : 45 |
 | Coast tools, event cost tool, airborne fixes (reach campaign), deals with deep diplomacy | airborne PR first hurt against the network (fog 9.9 % vs 53.9 %) until the step was kept on a failed path; fixed |
 | Pickets and garrison at war | +1.7 +/- 2.0 points at 1000 rounds, no degradation |
@@ -24,6 +25,8 @@ SE = standard error. All fog, 1000 rounds unless noted.
 
 | Idea | Result |
 |---|---|
+| A rich Hard builds a university in every city (up to 14) | 40 paired seeds: wins 87 : 74 (+0.33 +/- 0.17), not clear, and in 3 player games conquests come later (two tests that expect a winner in 250 rounds fail) |
+| Hack the player whose victory research is running, also at peace | 24 paired seeds: every game identical, it never fired |
 | A rich Hard grows further cities to level 5 for more landmarks, great library first | 16 games, 6 players: wins 8 : 9, city share 51.1 +/- 1.9 % |
 | Two or three settlers at once from 600 food in store | 16 games, 6 players: wins 9 : 8, city share 50.5 +/- 2.7 % |
 | Focus bundle in combat | -1.1 +/- 1.9, fog -1.4 |

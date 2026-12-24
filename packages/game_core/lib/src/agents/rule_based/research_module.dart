@@ -98,9 +98,6 @@ class ResearchModule {
     _research(AiView(s.state, s.playerId));
   }
 
-  /// Food in store from which a player that plays to win builds for the research race.
-  static const _racingFood = 20000;
-
   // ---- buildings --------------------------------------------------------------
 
   /// The next building of the research side, or null when nothing is missing.
@@ -111,16 +108,10 @@ class ResearchModule {
     // Two universities first, then what the technologies unlock (harbour,
     // airfield, flak), and only then the rest of the universities.
     // The improved logic, with the market to pay for them, runs more universities.
-    var universities = AiExperiment.on('universities')
+    final universities = AiExperiment.on('universities')
         ? (2 + v.myCities.length ~/ 2).clamp(2, 6)
         : (1 + v.myCities.length ~/ 2).clamp(1, 4);
-    // Racing for the research victory: a university in every city, each works on its own technology.
-    final racing = plan.playsToWin &&
-        v.state.researchVictory &&
-        AiExperiment.trial(s.playerId, 'raceUni') &&
-        v.amount(ResourceType.food) >= _racingFood;
-    if (racing) universities = v.myCities.length.clamp(universities, 14);
-    final earlyUniversities = racing ? universities : (universities < 2 ? universities : 2);
+    final earlyUniversities = universities < 2 ? universities : 2;
     if (v.buildingCount(BuildingType.university) < earlyUniversities && _universityRoom(v, earlyUniversities)) {
       return BuildingType.university;
     }
@@ -578,10 +569,11 @@ class ResearchModule {
   bool _buyMastery(AiView v) {
     final r = s.state.researchOf(s.playerId);
     if (EraRules.eraOf(s.state, s.playerId) < _masteryEra) return false;
-    // In the last era the universities race for the research victory.
+    // In the last era a player that plays to win keeps every university on the tree while a technology can be
+    // started: the first to finish the victory research wins, and a level of mastery only postpones it.
     if (plan.playsToWin &&
         v.state.researchVictory &&
-        AiExperiment.trial(s.playerId, 'raceFocus') &&
+        AiExperiment.onFor('raceFocus', s.playerId) &&
         EraRules.eraOf(s.state, s.playerId) >= 6 &&
         ResearchRules.available(s.state, s.playerId).isNotEmpty) {
       return false;
