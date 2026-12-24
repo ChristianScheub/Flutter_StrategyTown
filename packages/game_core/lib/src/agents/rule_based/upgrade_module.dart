@@ -11,6 +11,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// Upgrades for a player that plays strategically (Medium): every producing
 /// building is judged by how fast its upgrade pays back, and upgraded as far as
@@ -90,7 +91,7 @@ class UpgradeModule {
       }
       if (payback <= _maxPayback) candidates.add((payback, b));
     }
-    candidates.sort((a, b) => a.$1.compareTo(b.$1));
+    candidates.sortSame((a, b) => a.$1.compareTo(b.$1));
     var done = 0;
     for (final (payback, b) in candidates) {
       if (done >= _perTurn) break;
@@ -120,7 +121,7 @@ class UpgradeModule {
                 b.type == BuildingType.barracks) &&
             b.level < (plan.posture == Posture.defensive ? 8 : 5))
         .toList()
-      ..sort((a, b) => a.level.compareTo(b.level));
+      ..sortSame((a, b) => a.level.compareTo(b.level));
     var done = 0;
     for (final b in candidates) {
       if (done >= 2) break;
@@ -160,7 +161,7 @@ class UpgradeModule {
     }
 
     double rank(Building t) => ranks[t] ??= rankOf(t);
-    towers.sort((a, b) => rank(a).compareTo(rank(b)));
+    towers.sortSame((a, b) => rank(a).compareTo(rank(b)));
     var done = 0;
     for (final t in towers) {
       if (done >= _richPerTurn) break;
@@ -186,7 +187,7 @@ class UpgradeModule {
     if (towers.length < 3) return;
     final levels = towers.map((t) => t.level).toList()..sort();
     final wanted = levels[levels.length ~/ 2] - catchUpGap;
-    final low = towers.where((t) => t.level < wanted).toList()..sort((a, b) => a.level.compareTo(b.level));
+    final low = towers.where((t) => t.level < wanted).toList()..sortSame((a, b) => a.level.compareTo(b.level));
     var raised = 0;
     for (final t in low) {
       if (raised >= catchUpPerTurn) break;
@@ -219,7 +220,7 @@ class UpgradeModule {
     final damaged = [
       for (final b in AiView(s.state, s.playerId).myBuildings)
         if (_repaired.contains(b.type) && b.currentHealth < b.maxHealth * 0.9) b,
-    ]..sort((a, b) => (a.currentHealth / a.maxHealth).compareTo(b.currentHealth / b.maxHealth));
+    ]..sortSame((a, b) => (a.currentHealth / a.maxHealth).compareTo(b.currentHealth / b.maxHealth));
     for (final b in damaged) {
       if (repaired >= 12) break;
       final cost = BuildRules.repairStep(b).$2;

@@ -9,6 +9,7 @@ import 'ai_memory.dart';
 import 'ai_view.dart';
 import 'map_scan.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// Settlers: found the first city, then look for good new land and settle it.
 class ExpansionModule {
@@ -140,7 +141,7 @@ class ExpansionModule {
           scored.add((_score(p, unit, v, scan), p));
         }
       }
-      scored.sort((a, b) => b.$1.compareTo(a.$1));
+      scored.sortSame((a, b) => b.$1.compareTo(a.$1));
       // Only settle where the settler can actually walk: check the best few.
       for (final c in scored.take(6)) {
         final route = PathFinder.path(s.state, unit, c.$2, maxNodes: 3000);

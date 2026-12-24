@@ -25,6 +25,7 @@ import 'strike_module.dart';
 import 'event_response.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
+import '../../models/same_sort.dart';
 
 /// The research side of the AI: an architect builds the library, universities
 /// and the bonus buildings in a safe city, and idle universities get a
@@ -184,7 +185,7 @@ class ResearchModule {
   /// capital).
   void _wantGrowth(AiView v) {
     if (mem.growCity != null || v.turn < mem.growRetryTurn) return;
-    final cities = [...v.myCities]..sort((a, b) => b.level.compareTo(a.level));
+    final cities = [...v.myCities]..sortSame((a, b) => b.level.compareTo(a.level));
     for (final c in cities) {
       if (c is! CityCenter) continue;
       final why = BuildRules.cityUpgradeError(s.state, s.playerId, c);
@@ -329,7 +330,7 @@ class ResearchModule {
       final score = {
         for (final p in sites) p: 10 * _likedAround(near, p) - p.manhattanDistance(builder.position),
       };
-      sites.sort((a, b) => score[b]!.compareTo(score[a]!));
+      sites.sortSame((a, b) => score[b]!.compareTo(score[a]!));
       for (final p in sites.take(5)) {
         if (p == builder.position || PathFinder.path(s.state, builder, p, maxNodes: 1500) != null) return p;
       }
@@ -390,7 +391,7 @@ class ResearchModule {
       return scan.nearestReachable(builder, origin.position, 8,
           (t) => scan.canPlace(s.playerId, BuildingType.airfield, t.position), minRadius: 2);
     }
-    cities.sort((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
+    cities.sortSame((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
     final city = cities.first.position;
     final tiles = <Position>[];
     for (var d = 2; d <= 8; d++) {
@@ -398,7 +399,7 @@ class ResearchModule {
         if (scan.canPlace(s.playerId, BuildingType.airfield, p) && !v.underTowerFire(p)) tiles.add(p);
       }
     }
-    tiles.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+    tiles.sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
     for (final p in tiles.take(6)) {
       if (p == builder.position || PathFinder.path(s.state, builder, p, maxNodes: 1500) != null) return p;
     }

@@ -7,6 +7,7 @@ import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/rules/era_rules.dart';
 import 'package:game_core/src/rules/upkeep_rules.dart';
+import '../models/same_sort.dart';
 
 /// The five parts of the score, in the order the game shows them.
 enum ScoreCategory { economy, military, cities, buildings, research }
@@ -158,7 +159,7 @@ abstract final class StatsService {
       for (final id in state.playerManager.playerIds)
         if (!state.isEliminated(id)) of(state, id),
     ];
-    all.sort((a, b) {
+    all.sortSame((a, b) {
       final byTotal = b.total.compareTo(a.total);
       return byTotal != 0 ? byTotal : a.playerId.compareTo(b.playerId);
     });

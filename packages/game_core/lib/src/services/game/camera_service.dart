@@ -5,6 +5,7 @@ import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
 import 'package:game_core/src/models/engine_log.dart';
+import '../../models/same_sort.dart';
 
 // Create a controller typedef to avoid dependencies on app code
 typedef JumpToPositionCallback = void Function(Position position);
@@ -93,7 +94,7 @@ class CameraService extends BaseGameService {
         .where((b) => b.type == BuildingType.cityCenter && b.ownerID != state.currentPlayerId)
         .toList();
     if (enemyCities.isEmpty) return;
-    enemyCities.sort((a, b) =>
+    enemyCities.sortSame((a, b) =>
         a.position.manhattanDistance(from).compareTo(b.position.manhattanDistance(from)));
     final target = enemyCities.first.position;
     moveCamera(target);

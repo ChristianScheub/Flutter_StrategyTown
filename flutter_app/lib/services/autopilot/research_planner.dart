@@ -63,7 +63,7 @@ class ResearchPlanner {
       final rank = t.id == star ? -2 : (isKey ? -1 : 0);
       scored.add((t, rank, -saved, fit, time.now));
     }
-    scored.sort((a, b) {
+    scored.sortSame((a, b) {
       for (final c in [a.$2.compareTo(b.$2), a.$3.compareTo(b.$3), a.$4.compareTo(b.$4), a.$5.compareTo(b.$5)]) {
         if (c != 0) return c;
       }
@@ -194,7 +194,7 @@ class ResearchPlanner {
       final lines = [
         for (final i in MasteryRules.lines)
           if (i.available) i.line,
-      ]..sort((a, b) => MasteryView.unitsInLine(state, me, b).compareTo(MasteryView.unitsInLine(state, me, a)));
+      ]..sortSame((a, b) => MasteryView.unitsInLine(state, me, b).compareTo(MasteryView.unitsInLine(state, me, a)));
       // The runner tries them in this order and stops at the first that works.
       for (final line in lines) {
         if (held.isNotEmpty && !have.hasEnoughMultiple(MasteryRules.costOf(line, state.researchOf(me).levelOf(line) + 1))) continue;

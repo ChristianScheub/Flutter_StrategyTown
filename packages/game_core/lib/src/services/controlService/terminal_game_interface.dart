@@ -6,6 +6,7 @@ import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/controlService/game_controller.dart';
+import '../../models/same_sort.dart';
 
 /// Terminal Interface für das Spiel
 /// Diese Klasse bietet eine vereinfachte Textbasierte API für ein Tensorflow Modell
@@ -611,7 +612,7 @@ Units: $unitCount, Buildings: $buildingCount
     
     // Sortiere Spieler nach Punkten (falls verfügbar) oder Einheiten+Gebäude
     final sortedPlayers = players.toList()
-      ..sort((a, b) {
+      ..sortSame((a, b) {
         final statsA = scoreData[a];
         final statsB = scoreData[b];
         

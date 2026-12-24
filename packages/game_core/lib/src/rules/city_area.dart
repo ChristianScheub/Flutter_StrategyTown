@@ -13,6 +13,7 @@ import '../models/map/position.dart';
 import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
+import '../models/same_sort.dart';
 
 /// The land of the cities: every city owns the tiles of its core (its
 /// "city tiles"), and around the core lies its countryside.
@@ -322,7 +323,7 @@ class CityArea {
             }
           }
         }
-        extra.sort((a, b) {
+        extra.sortSame((a, b) {
           final d = a.manhattanDistance(c.position).compareTo(b.manhattanDistance(c.position));
           if (d != 0) return d;
           return a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
@@ -621,7 +622,7 @@ class CityArea {
         if (d <= _siteReach) pairs.add((d, i, j));
       }
     }
-    pairs.sort((a, b) {
+    pairs.sortSame((a, b) {
       if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
       return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
     });

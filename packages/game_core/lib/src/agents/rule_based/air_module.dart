@@ -25,6 +25,7 @@ import 'counter_picker.dart';
 import 'map_scan.dart';
 import 'ai_profile.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// The AI's air force: trains fighters and bombers at its airfields and flies
 /// them. Aircraft only operate within fuel range of an airfield: they strike
@@ -563,7 +564,7 @@ class AirModule {
     }
     final v = AiView(s.state, s.playerId);
     spots.removeWhere(v.inTowerRange);
-    spots.sort((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
+    spots.sortSame((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
     return spots;
   }
 
@@ -582,7 +583,7 @@ class AirModule {
       final from = reach.where((p) => p.manhattanDistance(l) <= jump && p.manhattanDistance(l) >= 1).toList();
       if (from.isEmpty) continue;
       // The tile that keeps the plane closest to its airfield.
-      from.sort((a, b) => _homeDistance(a).compareTo(_homeDistance(b)));
+      from.sortSame((a, b) => _homeDistance(a).compareTo(_homeDistance(b)));
       return (from.first, l);
     }
     return null;

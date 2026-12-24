@@ -10,6 +10,7 @@ import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import '../player_agent.dart';
 import '../rule_based/ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// The one place that turns a seat role of a mission into its behaviour. Scripted agents keep no memory, so a loaded
 /// game plays on exactly as it would have.
@@ -51,7 +52,7 @@ final class AssaultAgent implements PlayerAgent {
     if (unit == null || !unit.canAct) return;
     final state = session.real;
     final targets = _enemyPositions(session).toList()
-      ..sort((a, b) {
+      ..sortSame((a, b) {
         final d = unit.position.manhattanDistance(a).compareTo(unit.position.manhattanDistance(b));
         if (d != 0) return d;
         return a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);

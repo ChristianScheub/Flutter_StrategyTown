@@ -17,6 +17,7 @@ import 'event_rules.dart';
 import 'nearest_tile.dart';
 import 'path_finder.dart';
 import 'territory_rules.dart';
+import '../models/same_sort.dart';
 
 /// What a flood (or a drought) knows about one player: the land that will lie
 /// under water, ring by ring, and the water it comes from.
@@ -219,8 +220,8 @@ class TerrainEvents {
       }
     }
     int order(Position a, Position b) => a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
-    rivers.sort(order);
-    coast.sort(order);
+    rivers.sortSame(order);
+    coast.sortSame(order);
     if (_scans.length > 48) _scans.remove(_scans.keys.first);
     return _scans[k] = (rivers: rivers, coast: coast);
   }
@@ -312,7 +313,7 @@ class TerrainEvents {
       }
       frontier = next;
     }
-    out.sort((a, b) {
+    out.sortSame((a, b) {
       if (a.$2 != b.$2) return a.$2.compareTo(b.$2);
       return a.$1.y != b.$1.y ? a.$1.y.compareTo(b.$1.y) : a.$1.x.compareTo(b.$1.x);
     });
@@ -558,7 +559,7 @@ class TerrainEvents {
       }
     }
     if (found.isEmpty) return state;
-    found.sort((a, b) {
+    found.sortSame((a, b) {
       if (a.$2 != b.$2) return a.$2.compareTo(b.$2);
       return a.$1.y != b.$1.y ? a.$1.y.compareTo(b.$1.y) : a.$1.x.compareTo(b.$1.x);
     });

@@ -8,6 +8,7 @@ import '../../models/resource/resource.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import 'map_scan.dart';
+import '../../models/same_sort.dart';
 
 /// The wall that a turtle still has to build to close a group of cities in.
 class RingPlan {
@@ -308,7 +309,7 @@ class RingPlanner {
       if (BuildRules.zoneError(state, me, BuildingType.defensiveTower, p) != null) continue;
       candidates.add(p);
     }
-    candidates.sort((a, b) {
+    candidates.sortSame((a, b) {
       final c = a.x.compareTo(b.x);
       return c != 0 ? c : a.y.compareTo(b.y);
     });

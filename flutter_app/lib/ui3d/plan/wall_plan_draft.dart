@@ -16,7 +16,30 @@ class WallPlanView {
   /// A plan being laid out (brighter, with gates and barriers marked).
   final bool draft;
 
-  const WallPlanView({required this.tiles, required this.order, this.next, this.draft = false});
+  /// A blueprint: the step number on each of its tiles (null: a plan of walls,
+  /// numbered by [order]).
+  final Map<Position, String>? labels;
+
+  /// The buildings of the blueprint still to build, drawn see-through.
+  final List<(BuildingType, Position)> buildings;
+
+  /// Buildings of the city plan (the autopilot's): shown dashed, to take over.
+  final List<(BuildingType, Position)> cityJobs;
+
+  /// The numbers of the architects, on the tiles they stand on.
+  final Map<Position, String> tags;
+
+  const WallPlanView(
+      {required this.tiles,
+      required this.order,
+      this.next,
+      this.draft = false,
+      this.labels,
+      this.buildings = const [],
+      this.cityJobs = const [],
+      this.tags = const {}});
+
+  bool get isEmpty => tiles.isEmpty && buildings.isEmpty && cityJobs.isEmpty && tags.isEmpty;
 
   /// The view of [tiles] with walls numbered in their order.
   factory WallPlanView.of(List<PlanTile> tiles, {Position? next, bool draft = false}) {
@@ -34,10 +57,14 @@ class WallPlanView {
       other.draft == draft &&
       other.next == next &&
       listEquals(other.tiles, tiles) &&
-      mapEquals(other.order, order);
+      mapEquals(other.order, order) &&
+      mapEquals(other.labels, labels) &&
+      listEquals(other.buildings, buildings) &&
+      listEquals(other.cityJobs, cityJobs) &&
+      mapEquals(other.tags, tags);
 
   @override
-  int get hashCode => Object.hash(Object.hashAll(tiles), next, draft);
+  int get hashCode => Object.hash(Object.hashAll(tiles), next, draft, Object.hashAll(buildings), Object.hashAll(cityJobs));
 }
 
 /// A wall plan while the player lays it out: a ring around a city, a line
@@ -85,6 +112,15 @@ class WallPlanDraft extends ChangeNotifier {
 
   /// Walls left open.
   final Set<Position> gates = {};
+
+  /// A tap on a tile of the plan leaves it open as a gate (or closes it).
+  bool gateTool = false;
+
+  void setGateTool(bool on) {
+    if (on == gateTool) return;
+    gateTool = on;
+    notifyListeners();
+  }
 
   static const int maxRadius = 4;
 
@@ -199,6 +235,13 @@ class WallPlanDraft extends ChangeNotifier {
 
   /// A tap on the map while planning.
   void tapTile(Position p) {
+    if (gateTool && mode != PlanMode.ring) {
+      if (tiles.contains(p)) {
+        _toggleGate(p);
+        notifyListeners();
+      }
+      return;
+    }
     switch (mode) {
       case PlanMode.ring:
         final building = _state.getBuildingAt(p);
