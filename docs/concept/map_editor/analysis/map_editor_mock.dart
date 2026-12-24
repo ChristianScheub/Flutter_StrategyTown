@@ -99,15 +99,23 @@ void paintKind(Canvas c, Rect r, String k) {
         ..color = const Color(0x66FFFFFF);
       c.drawArc(Rect.fromLTWH(r.left + s * .15, r.top + s * .4, s * .35, s * .25), math.pi, math.pi, false, p);
     case '^':
-      c.drawPath(tri(r.center.dx, r.center.dy, s * .85, s * .7), p..color = const Color(0xFFCFC9C2));
+      // two peaks with white caps
+      for (final (dx, h, w) in [(-.18, .6, .55), (.16, .8, .62)]) {
+        final cx = r.center.dx + s * dx, top = r.bottom - s * .1 - s * h;
+        c.drawPath(tri(cx, top + s * h / 2, s * w, s * h), p..color = const Color(0xFF4E4A46));
+        c.drawPath(tri(cx, top + s * h * .17, s * w * .34, s * h * .34), p..color = Colors.white);
+      }
     case 'I':
-      c.drawPath(tri(r.center.dx, r.center.dy, s * .85, s * .7), p..color = const Color(0xFFB9B0AA));
-      c.drawCircle(r.center + Offset(0, s * .12), s * .17, p..color = const Color(0xFFE0692C));
+      // an ingot bar on rock
+      c.drawRect(Rect.fromLTWH(r.left + s * .12, r.top + s * .55, s * .76, s * .3), p..color = const Color(0xFFE8762F));
+      c.drawRect(Rect.fromLTWH(r.left + s * .28, r.top + s * .2, s * .44, s * .3), p);
     case 'f':
       c.drawPath(tri(r.center.dx, r.center.dy, s * .65, s * .8), p..color = const Color(0xFF86C276));
     case 's':
-      c.drawRect(Rect.fromCenter(center: r.center + Offset(-s * .14, s * .08), width: s * .34, height: s * .3), p..color = const Color(0xFF5E584C));
-      c.drawRect(Rect.fromCenter(center: r.center + Offset(s * .2, -s * .1), width: s * .24, height: s * .22), p);
+      // round boulders
+      c.drawCircle(r.center + Offset(-s * .18, s * .12), s * .22, p..color = const Color(0xFF55504A));
+      c.drawCircle(r.center + Offset(s * .2, s * .14), s * .18, p);
+      c.drawCircle(r.center + Offset(s * .03, -s * .18), s * .17, p);
     case 'w':
       p
         ..style = PaintingStyle.stroke
@@ -131,7 +139,8 @@ void paintKind(Canvas c, Rect r, String k) {
 const startColors = [Color(0xFF5B9BE6), Color(0xFFE08A6F), Color(0xFF8FD48A), Color(0xFFC9A0E8)];
 
 class MapPainter extends CustomPainter {
-  MapPainter(this.rows, this.starts, {this.cell, this.offset = Offset.zero, this.grid = true, this.highlight, this.badStart, this.brush});
+  MapPainter(this.rows, this.starts, {this.cell, this.offset = Offset.zero, this.grid = true, this.highlight, this.badStart, this.brush, this.selected});
+  final int? selected;
 
   final List<String> rows;
   final List<(int, int)> starts;
@@ -183,6 +192,19 @@ class MapPainter extends CustomPainter {
           textDirection: TextDirection.ltr)
         ..layout();
       t.paint(canvas, c - Offset(t.width / 2, t.height / 2));
+      if (i == 0) {
+        final you = TextPainter(
+            text: const TextSpan(text: ' You ', style: TextStyle(fontFamily: 'Roboto', color: Colors.white, backgroundColor: Colors.black87, fontWeight: FontWeight.w700, fontSize: 12)),
+            textDirection: TextDirection.ltr)
+          ..layout();
+        you.paint(canvas, c + Offset(-you.width / 2, rad + 3));
+      }
+      if (selected == i) {
+        canvas.drawCircle(c, rad + 7, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = Colors.white);
+      }
     }
   }
 
@@ -263,7 +285,6 @@ class _Swatch extends CustomPainter {
 
 List<Widget> paletteTools(String selected) => [
       for (final k in kinds) tool(k.$2, kind: k.$1, selected: selected == k.$2),
-      tool('Start', icon: Icons.flag, selected: selected == 'Start'),
       tool('Fill', icon: Icons.format_color_fill),
       tool('Mirror', icon: Icons.flip),
     ];
@@ -361,7 +382,7 @@ class PaintEditor extends StatelessWidget {
                           padding: const EdgeInsets.all(8),
                           child: Column(children: [issue(true, 'Start 2 cannot be reached from Start 1.'), issue(false, 'No iron near Start 1.')]),
                         ))
-                      : SingleChildScrollView(child: Wrap(alignment: WrapAlignment.center, children: paletteTools(selected)))),
+                      : SingleChildScrollView(child: Wrap(alignment: WrapAlignment.center, children: [tool('Start', icon: Icons.flag), ...paletteTools(selected)]))),
             ])),
       ])));
     }
@@ -375,7 +396,7 @@ class PaintEditor extends StatelessWidget {
         sheet([
           toolOptions(),
           const SizedBox(height: 6),
-          SizedBox(height: 70, child: ListView(scrollDirection: Axis.horizontal, children: paletteTools(selected))),
+          pinnedPalette(selected),
         ]),
     ])));
   }
@@ -418,11 +439,10 @@ class MyMaps extends StatelessWidget {
           const SizedBox(height: 6),
           Row(children: [
             Expanded(child: primary('Choose', on: !draft)),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             secondary('Edit', icon: Icons.edit),
-            const SizedBox(width: 6),
-            iconBtn(Icons.copy),
-            iconBtn(Icons.delete_outline),
+            const SizedBox(width: 8),
+            secondary('More', icon: Icons.more_horiz),
           ]),
         ]),
       );
@@ -548,7 +568,7 @@ class ShapeScreen extends StatelessWidget {
     }
     return frame(SafeArea(
         child: Column(children: [
-      head('Shape your map', sub: 'Step 1 of 2 · 48 × 48'),
+      head('Shape your map', sub: 'Step 1 of 2 · 48 × 48', actions: [iconBtn(Icons.undo)]),
       Expanded(child: preview),
       sheet(controls),
     ])));
@@ -563,9 +583,9 @@ class PlaceStarts extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = error ? const [(16, 14), (20, 16)] : const [(14, 14), (32, 33)];
     final land = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-    final preview = CustomPaint(painter: MapPainter(island(), s, grid: false, badStart: error ? 1 : null), size: Size.infinite);
+    final preview = CustomPaint(painter: MapPainter(island(), s, grid: false, badStart: error ? 1 : null, selected: 1), size: Size.infinite);
     final controls = <Widget>[
-      if (error) issue(true, 'Start 2 is too close to Start 1. Keep at least 10 tiles between starts.') else const Text('Tap the map to move a start. Start 1 is yours.', style: TextStyle(fontSize: 14)),
+      if (error) issue(true, 'Start 2 is too close to Start 1. Keep at least 10 tiles between starts.') else const Text('Start 2 selected. Tap its new place.', style: TextStyle(fontSize: 14)),
       const SizedBox(height: 8),
       Row(children: [
         const Text('Start places', style: TextStyle(fontSize: 15)),
@@ -585,7 +605,7 @@ class PlaceStarts extends StatelessWidget {
     }
     return frame(SafeArea(
         child: Column(children: [
-      head('Set the starts', sub: 'Step 2 of 2 · Island'),
+      head('Set the starts', sub: 'Step 2 of 2 · Island', actions: [iconBtn(Icons.undo), iconBtn(Icons.redo, on: false)]),
       Expanded(child: preview),
       sheet(controls),
     ])));
@@ -635,6 +655,7 @@ class WorldEditor extends StatelessWidget {
     final land = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
     final map = GameMap3D(
       controller: controller,
+      showPosition: false,
       map: state.map,
       units: state.units,
       buildings: const [],
@@ -645,42 +666,51 @@ class WorldEditor extends StatelessWidget {
       onUnitTap: (_) {},
       onBuildingTap: (_) {},
       selectedTilePosition: error ? null : Position(x: state.cameraPosition.x + 2, y: state.cameraPosition.y + 1),
-      controlsInsets: EdgeInsets.only(top: land ? 8 : 70, bottom: land ? 8 : 190, right: land ? 236 : 0),
+      controlsInsets: EdgeInsets.only(top: land ? 8 : 130, bottom: land ? 8 : 190, right: land ? 300 : 0),
     );
+    Widget title() => const Expanded(child: Text('My map ✎', overflow: TextOverflow.ellipsis, style: TextStyle(color: HudStyle.gold, fontSize: 17)));
+    final done = primary('Done', on: !error);
+    final history = [iconBtn(Icons.undo), iconBtn(Icons.redo, on: false), secondary('Test', icon: Icons.play_arrow)];
     final bar = Container(
       decoration: HudStyle.box(),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: Row(children: [iconBtn(Icons.arrow_back), const Expanded(child: Text('My map ✎', overflow: TextOverflow.ellipsis, style: TextStyle(color: HudStyle.gold, fontSize: 17))), iconBtn(Icons.undo), iconBtn(Icons.redo, on: false), primary('Test', icon: Icons.play_arrow, on: !error)]),
+      child: land
+          ? Row(children: [iconBtn(Icons.arrow_back), title(), ...history, const SizedBox(width: 6), done])
+          : Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [iconBtn(Icons.arrow_back), title(), done]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: history),
+            ]),
     );
     final bottom = error
         ? sheet([
-            const Text('1 problem · cannot test yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            const Text('1 problem · cannot test or use yet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
             issue(true, 'Start 2 is on water. Tap to jump there.'),
           ])
         : sheet([
-            Row(children: [segment(['Paint', 'Move'], 0), const SizedBox(width: 8), segment(['1', '3', '5'], 0), const Spacer(), secondary('Check', icon: Icons.checklist)]),
+            SizedBox(width: double.infinity, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(children: [segment(['Paint', 'Move'], 0), const SizedBox(width: 8), segment(['1', '3', '5'], 0), const SizedBox(width: 8), secondary('Check', icon: Icons.checklist)]))),
             const SizedBox(height: 6),
-            SizedBox(height: 70, child: ListView(scrollDirection: Axis.horizontal, children: paletteTools(selected))),
+            pinnedPalette(selected),
           ]);
     if (land) {
       return frame(Stack(children: [
         Positioned.fill(child: map),
         const Align(alignment: Alignment(0, -.25), child: _Badge('1')),
-        Positioned(left: 47, top: 6, width: 360, child: bar),
+        Positioned(left: 47, top: 6, width: 440, child: bar),
         Positioned(
             right: 47,
             top: 6,
             bottom: 24,
-            width: 210,
+            width: 274,
             child: Container(
                 decoration: HudStyle.box(color: HudStyle.panelSolid),
                 padding: const EdgeInsets.all(4),
                 child: error
                     ? Column(children: [issue(true, 'Start 2 is on water.')])
                     : Column(children: [
-                        segment(['Paint', 'Move'], 0),
+                        segment(['Paint', 'Move'], 0, h: 40),
                         const SizedBox(height: 4),
-                        Expanded(child: SingleChildScrollView(child: Wrap(alignment: WrapAlignment.center, children: paletteTools(selected)))),
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [segment(['1', '3', '5'], 0, h: 40), secondary('Check')]),
+                        Expanded(child: SingleChildScrollView(child: Wrap(alignment: WrapAlignment.center, children: [tool('Start', icon: Icons.flag), ...paletteTools(selected)]))),
                       ]))),
       ]));
     }
@@ -701,4 +731,40 @@ class _Badge extends StatelessWidget {
       width: 28, height: 28, alignment: Alignment.center,
       decoration: BoxDecoration(color: startColors[0], shape: BoxShape.circle, border: Border.all(color: Colors.black87, width: 2)),
       child: Text(n, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 15)));
+}
+
+Widget pinnedPalette(String selected) => SizedBox(
+    height: 70,
+    child: Row(children: [
+      tool('Start', icon: Icons.flag, selected: selected == 'Start'),
+      const SizedBox(width: 4),
+      Expanded(
+          child: ShaderMask(
+              shaderCallback: (r) => const LinearGradient(colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, .88, 1]).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: ListView(scrollDirection: Axis.horizontal, children: paletteTools(selected)))),
+    ]));
+
+class TouchUpBack extends StatelessWidget {
+  const TouchUpBack({super.key});
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        const TouchUp(),
+        Positioned.fill(child: Container(color: const Color(0x99000000))),
+        Center(
+            child: themed(Material(
+                color: Colors.transparent,
+                child: Container(
+                  width: 320,
+                  padding: const EdgeInsets.all(16),
+                  decoration: HudStyle.box(color: HudStyle.panelSolid),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Go back to Shape?', style: TextStyle(fontSize: 18, color: HudStyle.gold)),
+                    const SizedBox(height: 8),
+                    const Text('Your stamps are lost if the shape changes.', style: TextStyle(fontSize: 14, color: HudStyle.text)),
+                    const SizedBox(height: 12),
+                    Row(mainAxisAlignment: MainAxisAlignment.end, children: [secondary('Stay'), const SizedBox(width: 8), primary('Go back')]),
+                  ]),
+                )))),
+      ]);
 }

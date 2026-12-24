@@ -1,5 +1,5 @@
 diff --git a/flutter_app/lib/screens/start/game_setup_screen.dart b/flutter_app/lib/screens/start/game_setup_screen.dart
-index 0d82305..242e4a0 100644
+index 0d82305..cacf2f3 100644
 --- a/flutter_app/lib/screens/start/game_setup_screen.dart
 +++ b/flutter_app/lib/screens/start/game_setup_screen.dart
 @@ -21,6 +21,10 @@ import 'start_backdrop.dart';
@@ -13,12 +13,7 @@ index 0d82305..242e4a0 100644
    /// What is played: [Scenario.free] for the free game.
    final Scenario scenario;
    final GameSetup initial;
-@@ -174,14 +178,16 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
-     if (_sites) return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [_title(context.t('setup:computerPlayers')), _difficulty(), options]));
-     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-       _title(context.t('setup:yourWorld')),
-+      if (GameSetupScreen.mockWorld != null) GameSetupScreen.mockWorld!(context),
-       _label(context.t('setup:rivals')),
+@@ -178,10 +182,11 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
        Row(children: [
          _RoundButton(key: const ValueKey('fewer'), icon: Icons.remove, onTap: n > GameSetup.minOpponents ? () => _change(_setup.withOpponents(n - 1)) : null),
          SizedBox(width: 44, child: Text('$n', key: const ValueKey('rival-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
@@ -32,7 +27,7 @@ index 0d82305..242e4a0 100644
        _label(context.t('setup:startDistance')),
        OptionSeg<StartDistance>(
          keyPrefix: 'distance',
-@@ -196,6 +202,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+@@ -196,6 +201,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
          child: Text(context.t('setup:startDistanceHelp', args: {'radius': _setup.distance.radius}),
              style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
        ),
@@ -40,3 +35,12 @@ index 0d82305..242e4a0 100644
        options,
        const SizedBox(height: 14),
        Center(child: _Ring(rivals: n)),
+@@ -513,7 +519,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+                 child: Center(
+                   child: ConstrainedBox(
+                     constraints: const BoxConstraints(maxWidth: 640),
+-                    child: Column(children: [_sites ? _factionList(scroll: false) : _rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
++                    child: Column(children: [if (GameSetupScreen.mockWorld != null) ...[SizedBox(width: double.infinity, child: _panel(GameSetupScreen.mockWorld!(context))), const SizedBox(height: 10)], _sites ? _factionList(scroll: false) : _rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
+                   ),
+                 ),
+               );

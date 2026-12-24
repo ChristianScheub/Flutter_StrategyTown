@@ -15,7 +15,7 @@ FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 
 # (raw picture, name in images/, caption in the overview)
 FLOWS = {
-    1: ('Flow 1 "Paint": about 6 taps to the first game (painting not counted)', [
+    1: ('Flow 1 "Paint": 6 taps to the first real game, no scrolling (painting not counted)', [
         ('start-p', '1. Start screen'),
         ('setup-random-p', '2. New game: tap "My map"'),
         ('f1-mymaps-p', '3. My maps'),
@@ -24,8 +24,8 @@ FLOWS = {
         ('f1-error-p', '6. "Done" finds a problem'),
         ('setup-mymap-p', '7. Map chosen: Start game'),
         ('play-p', '8. Play'),
-    ], [('setup-mymap-l', 'set-up 844x390'), ('f1-editor-l', 'editor 844x390'), ('f1-editor-s', 'editor 800x330')]),
-    2: ('Flow 2 "Shape": about 6 taps to the first game, no painting', [
+    ], [('setup-mymap-l', 'set-up 844x390'), ('f1-editor-l', 'editor 844x390'), ('f1-editor-s', 'editor 800x330'), ('f1-editor-t', '360x640, text 1.3'), ('f1-error-t', '360x640, text 1.3')]),
+    2: ('Flow 2 "Shape": 6 taps to the first real game, no scrolling, no painting', [
         ('start-p', '1. Start screen'),
         ('setup-random-p', '2. New game: tap "My map"'),
         ('f1-mymaps-p', '3. My maps: New map'),
@@ -35,8 +35,8 @@ FLOWS = {
         ('f2-touchup-p', '7. Optional stamps'),
         ('setup-island-p', '8. Map chosen: Start game'),
         ('play-island-p', '9. Play'),
-    ], [('f2-shape-l', 'shape 844x390'), ('f2-starts-s', 'starts 800x330')]),
-    3: ('Flow 3 "Build in the world": about 4 taps to the first test game', [
+    ], [('f2-shape-l', 'shape 844x390'), ('f2-starts-s', 'starts 800x330'), ('f2-confirm-p', 'Back from stamps'), ('f2-error-t', '360x640, text 1.3')]),
+    3: ('Flow 3 "Build in the world": 5 taps to the first real game (4 to a test game), no scrolling', [
         ('start-p', '1. Start screen'),
         ('setup-random-p', '2. New game: tap "My map"'),
         ('f1-mymaps-p', '3. My maps: New map'),
@@ -45,7 +45,7 @@ FLOWS = {
         ('f3-test-p', '6. Test game, back to editor'),
         ('setup-mymap-p', '7. Real game via set-up'),
         ('play-p', '8. Play'),
-    ], [('f3-editor-l', 'editor 844x390'), ('f3-editor-s', 'editor 800x330'), ('play-l', 'play 844x390')]),
+    ], [('f3-editor-l', 'editor 844x390'), ('f3-editor-s', 'editor 800x330'), ('f3-editor-t', '360x640, text 1.3'), ('play-l', 'play 844x390')]),
 }
 
 
@@ -66,7 +66,12 @@ def overview(flow, title, steps, wide):
     tall = [(load(r).resize((round(load(r).width * h / load(r).height), h), Image.LANCZOS), c) for r, c in steps]
     lh = 300
     low = [(load(r).resize((round(load(r).width * lh / load(r).height), lh), Image.LANCZOS), c) for r, c in wide]
-    width = max(sum(i.width + gap for i, _ in tall), sum(i.width + gap for i, _ in low)) + 2 * pad
+    small_font = ImageFont.truetype(FONT, 16)
+
+    def span(img, caption):
+        return max(img.width, int(small_font.getlength(caption))) + gap
+
+    width = max(sum(span(i, c) for i, c in tall), sum(span(i, c) for i, c in low)) + 2 * pad
     height = 2 * pad + 44 + cap + h + 30 + cap + lh
     sheet = Image.new('RGB', (width, height), (236, 236, 232))
     draw = ImageDraw.Draw(sheet)
@@ -77,7 +82,7 @@ def overview(flow, title, steps, wide):
         for img, caption in row:
             draw.text((x, y), caption, font=ImageFont.truetype(FONT, 16), fill=(20, 20, 20))
             sheet.paste(img, (x, y + cap))
-            x += img.width + gap
+            x += span(img, caption)
         y += cap + size + 30
     save(sheet, os.path.join(OUT, f'0{flow}-overview-flow{flow}.png'))
 

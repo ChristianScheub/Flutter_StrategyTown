@@ -23,6 +23,7 @@ import 'shot_tools.dart';
 const portrait = Size(390, 844);
 const landscape = Size(844, 390);
 const small = Size(800, 330);
+const tiny = Size(360, 640);
 
 /// Two settlers on the drawn map, as a new game starts.
 GameState played(List<String> rows, [List<(int, int)> at = starts, String id = 'mockmap']) {
@@ -56,7 +57,7 @@ void main() {
     return t.copyWith(textTheme: t.textTheme.apply(fontFamilyFallback: emoji), primaryTextTheme: t.primaryTextTheme.apply(fontFamilyFallback: emoji));
   }
 
-  Future<void> show(WidgetTester tester, Widget home, Size size, String name, {bool settleMap = false, Future<void> Function()? before, ProviderContainer? container}) async {
+  Future<void> show(WidgetTester tester, Widget home, Size size, String name, {bool settleMap = false, Future<void> Function()? before, ProviderContainer? container, double textScale = 1}) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final onError = FlutterError.onError;
     FlutterError.onError = (d) {
@@ -65,11 +66,17 @@ void main() {
     };
     try {
       useSize(tester, size);
-      final insets = size == portrait ? const EdgeInsets.only(top: 47, bottom: 34) : size == small ? const EdgeInsets.only(left: 47, right: 47, bottom: 21) : const EdgeInsets.only(left: 47, right: 47, bottom: 21);
+      final insets = size == portrait
+          ? const EdgeInsets.only(top: 47, bottom: 34)
+          : size == tiny
+              ? const EdgeInsets.only(top: 24)
+              : const EdgeInsets.only(left: 47, right: 47, bottom: 21);
       final app = MaterialApp(
         theme: theme(),
         debugShowCheckedModeBanner: false,
-        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(padding: insets, viewPadding: insets), child: child!),
+        builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(padding: insets, viewPadding: insets, textScaler: TextScaler.linear(textScale)),
+            child: Stack(children: [child!, Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: DeviceFrame(insets))))])),
         home: home,
       );
       await tester.pumpWidget(shootable(container == null ? ProviderScope(child: app) : UncontrolledProviderScope(container: container, child: app)));
@@ -133,10 +140,7 @@ void main() {
     for (final (my, state) in [(false, 'random'), (true, 'mymap')]) {
       GameSetupScreen.mockMyMap = my;
       for (final (size, o) in [(portrait, 'p'), (landscape, 'l')]) {
-        await show(tester, GameSetupScreen(initial: GameSetup(levels: my ? const ['medium'] : const ['easy', 'easy', 'easy'])), size, 'setup-$state-$o', before: () async {
-          await Scrollable.ensureVisible(tester.element(find.text('WORLD')), alignment: o == 'p' ? .3 : .15);
-          await settle(tester, frames: 3, realMs: 5);
-        });
+        await show(tester, GameSetupScreen(initial: GameSetup(levels: my ? const ['medium'] : const ['easy', 'easy', 'easy'])), size, 'setup-$state-$o');
       }
     }
   });
@@ -148,10 +152,7 @@ void main() {
     cardName = 'Island';
     cardStarts = const [(14, 14), (32, 33)];
     SharedPreferences.setMockInitialValues({});
-    await show(tester, const GameSetupScreen(initial: GameSetup(levels: ['medium'])), portrait, 'setup-island-p', before: () async {
-      await Scrollable.ensureVisible(tester.element(find.text('WORLD')), alignment: .3);
-      await settle(tester, frames: 3, realMs: 5);
-    });
+    await show(tester, const GameSetupScreen(initial: GameSetup(levels: ['medium'])), portrait, 'setup-island-p');
     final g = played(island(), cardStarts, 'mockisland');
     final c = ProviderContainer();
     c.read(gameStateProvider.notifier).loadGameState(g);
@@ -170,6 +171,8 @@ void main() {
     await show(tester, PaintEditor(rows: rows, error: true), portrait, 'f1-error-p');
     await show(tester, PaintEditor(rows: rows), landscape, 'f1-editor-l');
     await show(tester, PaintEditor(rows: rows), small, 'f1-editor-s');
+    await show(tester, PaintEditor(rows: rows), tiny, 'f1-editor-t', textScale: 1.3);
+    await show(tester, PaintEditor(rows: rows, error: true), tiny, 'f1-error-t', textScale: 1.3);
   });
 
   testWidgets('flow 2', (tester) async {
@@ -177,6 +180,8 @@ void main() {
     await show(tester, const PlaceStarts(), portrait, 'f2-starts-p');
     await show(tester, const PlaceStarts(error: true), portrait, 'f2-error-p');
     await show(tester, const TouchUp(), portrait, 'f2-touchup-p');
+    await show(tester, const TouchUpBack(), portrait, 'f2-confirm-p');
+    await show(tester, const PlaceStarts(error: true), tiny, 'f2-error-t', textScale: 1.3);
     await show(tester, const ShapeScreen(), landscape, 'f2-shape-l');
     await show(tester, const PlaceStarts(), small, 'f2-starts-s');
   });
@@ -189,6 +194,11 @@ void main() {
         await settle(tester);
       });
     }
+    final tc = GameMapController();
+    await show(tester, WorldEditor(state: game, controller: tc), tiny, 'f3-editor-t', settleMap: true, textScale: 1.3, before: () async {
+      tc.setZoom?.call(.55);
+      await settle(tester);
+    });
     final ec = GameMapController();
     await show(tester, WorldEditor(state: game, error: true, controller: ec), portrait, 'f3-error-p', settleMap: true, before: () async {
       ec.setZoom?.call(.55);
@@ -198,9 +208,17 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final c = ProviderContainer();
       c.read(gameStateProvider.notifier).loadGameState(game);
-      await show(tester, Stack(children: [
-        const GameScreen(),
-        Positioned(left: 0, right: 0, top: 190, child: Center(child: themed(Material(color: Colors.transparent, child: secondary('Back to editor', icon: Icons.arrow_back))))),
+      await show(tester, Column(children: [
+        themed(Material(
+            color: const Color(0xFF7A4B12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 50, 12, 4),
+              child: Row(children: [
+                const Expanded(child: Text('Test game · nothing is saved', style: TextStyle(fontSize: 14, color: Colors.white))),
+                secondary('Back to editor', icon: Icons.arrow_back),
+              ]),
+            ))),
+        Expanded(child: Builder(builder: (context) => MediaQuery(data: MediaQuery.of(context).removePadding(removeTop: true), child: const GameScreen()))),
       ]), portrait, 'f3-test-p', settleMap: true, container: c, before: () async {
         c.read(gameMapControllerProvider)!.setZoom?.call(0.45);
         await settle(tester);
@@ -224,4 +242,27 @@ void main() {
       c.dispose();
     }
   });
+}
+
+/// Status bar, notch and home indicator, so the safe areas show in the pictures.
+class DeviceFrame extends CustomPainter {
+  DeviceFrame(this.insets);
+  final EdgeInsets insets;
+  @override
+  void paint(Canvas c, Size s) {
+    final dark = Paint()..color = Colors.black;
+    final line = Paint()..color = const Color(0xCCFFFFFF);
+    if (insets.top > 0) {
+      if (insets.top > 30) c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(s.width / 2, 17), width: 120, height: 30), const Radius.circular(15)), dark);
+      final y = insets.top > 30 ? 17.0 : 12.0;
+      final t = TextPainter(text: const TextSpan(text: '9:41', style: TextStyle(fontFamily: 'Roboto', fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)), textDirection: TextDirection.ltr)..layout();
+      t.paint(c, Offset(20, y - t.height / 2));
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(s.width - 44, y - 6, 24, 12), const Radius.circular(3)), line);
+    }
+    if (insets.left > 0) c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(17, s.height / 2), width: 30, height: 120), const Radius.circular(15)), dark);
+    if (insets.bottom > 0) c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(s.width / 2, s.height - 8), width: 134, height: 5), const Radius.circular(3)), line);
+  }
+
+  @override
+  bool shouldRepaint(DeviceFrame old) => false;
 }
