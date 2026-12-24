@@ -1,4 +1,4 @@
-// The encyclopedia (More > Help, and "How to play"): tabs, search, the list of a tab and the page
+// The "How to play" window (More > Help and the start screen; the code calls it codex): tabs, search, the list of a tab and the page
 // of an entry. Narrow: the list, then the page; wide: the list beside the page.
 // What is listed and drawn comes from the tabs in `sections/` (codex_section).
 // ignore: deprecated_member_use

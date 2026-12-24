@@ -2,19 +2,25 @@ import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_window.dart';
 import 'package:flutter_city_frontend/ui_scene/map_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'era_world.dart';
 
 void main() {
   final calls = <String>[];
-  setUp(calls.clear);
+  setUp(() {
+    calls.clear();
+    SharedPreferences.setMockInitialValues({});
+  });
 
   Future<void> open(WidgetTester tester,
       {Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false}) async {
@@ -69,6 +75,12 @@ void main() {
 
   Future<void> openMore(WidgetTester tester) async {
     await tester.tap(find.byKey(const ValueKey('barMore')));
+    await tester.pumpAndSettle();
+  }
+
+  /// Puts the game of the HUD into the provider too: the pages of More read it there.
+  Future<void> loadGame(WidgetTester tester) async {
+    ProviderScope.containerOf(tester.element(find.byType(GameHud3D))).read(gameStateProvider.notifier).loadGameState(eraWorld());
     await tester.pumpAndSettle();
   }
 
@@ -133,23 +145,23 @@ void main() {
     expect(find.byKey(const ValueKey('quick-rival')), findsNothing);
   });
 
-  testWidgets('Save & load: save, load, quick save, last autosave, new game and main menu (set apart)', (tester) async {
+  testWidgets('Save & load: quick save, last autosave, new game and main menu (set apart)', (tester) async {
     await open(tester);
-    for (final k in ['save', 'load', 'autosave', 'load_autosave', 'new_game', 'main_menu']) {
+    for (final k in ['autosave', 'load_autosave', 'new_game', 'main_menu']) {
       await openMore(tester);
       await tapKey(tester, 'more-saveload');
       await tapKey(tester, 'more-$k');
       expectAllClosed(k);
     }
-    expect(calls, ['save', 'load', 'autosave', 'load_autosave', 'new_game', 'main_menu']);
+    expect(calls, ['autosave', 'load_autosave', 'new_game', 'main_menu']);
   });
 
   testWidgets('Players, Settings and Help hold the rest of the old menu', (tester) async {
     await open(tester);
     final groups = {
-      'players': ['player_management', 'switch_player'],
-      'settings': ['ai_difficulty', 'recording', 'map_style'],
-      'help': ['first_steps', 'how_to_play', 'encyclopedia'],
+      'players': ['switch_player'],
+      'settings': ['map_style'],
+      'help': ['first_steps', 'how_to_play'],
     };
     final expected = <String>[];
     for (final g in groups.entries) {
@@ -162,6 +174,123 @@ void main() {
       }
     }
     expect(calls, expected);
+  });
+
+  String title(WidgetTester tester) => tester
+      .widget<HudWindow>(find.byType(HudWindow))
+      .title;
+
+  testWidgets('the pages replace the content of the one More window; "‹" goes back one level', (tester) async {
+    await open(tester);
+    await loadGame(tester);
+    await openMore(tester);
+    for (final p in {
+      'saveload': {'save': 'Save game', 'load': 'Load game'},
+      'players': {'player_management': 'Manage players'},
+      'settings': {'ai_difficulty': 'AI difficulty', 'recording': 'Recording'},
+    }.entries) {
+      await tapKey(tester, 'more-${p.key}');
+      final group = title(tester);
+      for (final sub in p.value.entries) {
+        await tapKey(tester, 'more-${sub.key}');
+        expect(find.byType(HudWindow), findsOneWidget, reason: 'one window only');
+        expect(title(tester), sub.value);
+        expect(tester.takeException(), isNull, reason: sub.key);
+        await tapKey(tester, 'morePageBack');
+        expect(title(tester), group);
+      }
+      await tapKey(tester, 'morePageBack');
+      expect(title(tester), 'More');
+      expect(find.byKey(const ValueKey('morePageBack')), findsNothing);
+    }
+    expect(calls, isEmpty);
+  });
+
+  testWidgets('"✕" closes everything from a page; Android back and Escape go one level back', (tester) async {
+    await open(tester);
+    Future<void> deep() async {
+      await openMore(tester);
+      await tapKey(tester, 'more-settings');
+      await tapKey(tester, 'more-ai_difficulty');
+    }
+
+    await deep();
+    await tapKey(tester, 'hudWindowClose');
+    expectAllClosed('✕');
+
+    for (final back in <Future<void> Function()>[
+      () async => tester.binding.handlePopRoute(),
+      () async => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+    ]) {
+      await deep();
+      await back();
+      await tester.pumpAndSettle();
+      expect(title(tester), 'Settings');
+      await back();
+      await tester.pumpAndSettle();
+      expect(title(tester), 'More');
+      await back();
+      await tester.pumpAndSettle();
+      expectAllClosed('back from the start');
+    }
+  });
+
+  testWidgets('a swipe from the left edge goes one level back on iOS', (tester) async {
+    await open(tester);
+    await openMore(tester);
+    await tapKey(tester, 'more-settings');
+    await tester.flingFrom(const Offset(5, 400), const Offset(200, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(title(tester), 'More');
+    await tester.flingFrom(const Offset(5, 400), const Offset(200, 0), 1000);
+    await tester.pumpAndSettle();
+    expectAllClosed('swipe from the start');
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('the More door leads from a page to the start of the window, from the start to the map', (tester) async {
+    await open(tester);
+    await openMore(tester);
+    await tapKey(tester, 'more-settings');
+    await tapKey(tester, 'more-ai_difficulty');
+    await tester.tap(find.byKey(const ValueKey('barMore')).last);
+    await tester.pumpAndSettle();
+    expect(title(tester), 'More');
+    await tester.tap(find.byKey(const ValueKey('barMore')).last);
+    await tester.pumpAndSettle();
+    expectAllClosed('the door on the start');
+  });
+
+  testWidgets('AI difficulty: one opponent keeps the page open, all go back to Settings with a message', (tester) async {
+    await open(tester);
+    await loadGame(tester);
+    await openMore(tester);
+    await tapKey(tester, 'more-settings');
+    await tapKey(tester, 'more-ai_difficulty');
+    // The chips of the single opponents (the first chip is "All").
+    final chips = find.byType(ChoiceChip);
+    expect(chips, findsAtLeastNWidgets(3));
+    await tester.tap(chips.at(1));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'difficulty:${AiDifficulty.medium.name}');
+    expect(title(tester), 'AI difficulty');
+    await tapKey(tester, 'difficulty-for:all');
+    await tapKey(tester, 'difficulty:${AiDifficulty.easy.name}');
+    expect(title(tester), 'Settings');
+    expect(find.byType(SnackBar), findsWidgets);
+  });
+
+  testWidgets('saving from the Save game page closes the window to the map', (tester) async {
+    await open(tester);
+    await loadGame(tester);
+    await openMore(tester);
+    await tapKey(tester, 'more-saveload');
+    await tapKey(tester, 'more-save');
+    await tester.tap(find.byKey(const ValueKey('saveButton')));
+    // Writing the save is real work beside the test's clock.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pumpAndSettle();
+    expectAllClosed('saving');
+    expect(find.byType(SnackBar), findsWidgets);
   });
 
   testWidgets('"‹ More" goes back from a group page', (tester) async {
@@ -184,8 +313,12 @@ void main() {
     expect(find.byKey(const ValueKey('found-more-recording')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('found-more-recording')));
     await tester.pumpAndSettle();
-    expect(calls, ['recording']);
-    await openMore(tester);
+    expect(title(tester), 'Recording');
+    // "‹" goes up a level (Settings), then to the start, where the search still stands.
+    await tapKey(tester, 'morePageBack');
+    expect(title(tester), 'Settings');
+    await tapKey(tester, 'morePageBack');
+    expect(find.text('record'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('moreSearch')), 'zzzz');
     await tester.pumpAndSettle();
     expect(find.text('Nothing found.'), findsOneWidget);
@@ -233,10 +366,10 @@ void main() {
     await open(tester, realistic: true);
     final reached = <String>{};
     final pages = {
-      'saveload': ['save', 'load', 'autosave', 'load_autosave', 'new_game', 'main_menu'],
-      'players': ['player_management', 'switch_player'],
-      'settings': ['ai_difficulty', 'recording', 'map_style', 'map_quality'],
-      'help': ['first_steps', 'how_to_play', 'encyclopedia'],
+      'saveload': ['autosave', 'load_autosave', 'new_game', 'main_menu'],
+      'players': ['switch_player'],
+      'settings': ['map_style', 'map_quality'],
+      'help': ['first_steps', 'how_to_play'],
     };
     for (final p in pages.entries) {
       await openMore(tester);
