@@ -142,6 +142,17 @@ final class Territory {
     return territory;
   }
 
+  /// Keeps the territory of [whatIf], a copy of [from] as for [CityArea.keepForWhatIf] (a trial wall), patched from that of
+  /// [from] and without a place in the ring. Where it cannot be patched, [of] works it out as before.
+  static void keepForWhatIf(GameState whatIf, GameState from) {
+    final base = of(from);
+    CityArea.keepForWhatIf(whatIf, from);
+    final area = CityArea.of(whatIf);
+    if (!CityArea.sameLand(base._area, area)) return;
+    final next = base._patched(whatIf.buildings, area);
+    if (next != null) _kept[whatIf.buildings] = next;
+  }
+
   static final Expando<Territory> _kept = Expando();
   static const _ringSize = 8;
   static final List<Territory?> _ring = List.filled(_ringSize, null);

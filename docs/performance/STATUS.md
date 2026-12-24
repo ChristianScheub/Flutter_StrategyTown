@@ -466,4 +466,13 @@ accepted commands were logged and replayed without any computer logic (checksums
   rounds 81-100 about 11 % faster), PR 655 (upgrades batched with fog as well, about 8 % more), same results. In review:
   PR 656 (trial walls and long marches cheaper, same results). Running: list copies per move; a study of computing
   the countries on several cores (measure first). The 7 s goal for late rounds is not reached.
+- **08:55** Computing the countries on several cores was studied and prototyped: 4 isolates are slower than one
+  (`parallel-study.md`), not built. Finding used further: carrying out the ~6,300 commands of a late round costs 0.84 s
+  of 2.26 s without any deciding. A new session works on that; another on non-military modules running less often
+  (no single one reaches 5 %). PR 656 (trial walls, long marches) still being compared.
+- **09:50** Merged, same results: PR 656 (trial walls keep the city areas, long marches without a way are answered at
+  once; about 3 % of late rounds in timed parts, not visible in whole runs). Non-military modules running less often:
+  nothing to gain, dropped. At work: the cost of carrying out commands (list copies 44 %, borders 16 %; removable about
+  2 % of a late round) and a new table of today's totals with app waits and memory. A first table was measured on a
+  stale build (9195bdd) and is being redone.
 
