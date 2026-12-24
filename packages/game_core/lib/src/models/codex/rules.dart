@@ -7,6 +7,7 @@ library;
 import '../../rules/air_rules.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/capital_rules.dart';
+import '../../rules/surrender_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/city_fall.dart';
 import '../../rules/city_growth.dart';
@@ -532,6 +533,10 @@ abstract final class RuleCodex {
             'blastUnit': blastUnitHealth,
             'blastBuilding': blastBuildingHealth,
           },
-        RuleArticle.victory => {'homeless': GameState.homelessLimit, 'rounds': CapitalRules.claimRounds},
+        RuleArticle.victory => {
+          'homeless': GameState.homelessLimit,
+          'rounds': CapitalRules.claimRounds,
+          'first': SurrenderRules.firstRound,
+        },
       };
 }
