@@ -21,7 +21,7 @@ const packages = {
 /// The folders of a package that hold Dart code.
 const codeFolders = ['lib', 'bin', 'test', 'tool', 'hook'];
 
-/// One `import`, `export` or `part` directive.
+/// One `import`, `export`, `part` or `part of` directive.
 class Directive {
   const Directive(this.uri, [this.alternatives = const []]);
 
@@ -42,11 +42,16 @@ class SourceFile {
   factory SourceFile(String path, String package, String source) {
     final result = parseString(content: source, path: null, throwIfDiagnostics: false);
     final directives = [
-      for (final d in result.unit.directives.whereType<UriBasedDirective>())
-        Directive(d.uri.stringValue ?? '', [
-          if (d is NamespaceDirective)
-            for (final c in d.configurations) (c.name.tokens.map((t) => t.lexeme).where((l) => l != '.').join('.'), c.uri.stringValue ?? ''),
-        ]),
+      for (final d in result.unit.directives)
+        if (d is UriBasedDirective)
+          Directive(d.uri.stringValue ?? '', [
+            if (d is NamespaceDirective)
+              for (final c in d.configurations)
+                (c.name.tokens.map((t) => t.lexeme).where((l) => l != '.').join('.'), c.uri.stringValue ?? ''),
+          ])
+        // A part belongs to its library: what that library may not be reached from here either.
+        else if (d is PartOfDirective && d.uri != null)
+          Directive(d.uri!.stringValue ?? ''),
     ];
     final tokens = <String>[];
     for (Token t = result.unit.beginToken; !t.isEof; t = t.next!) {
@@ -79,7 +84,7 @@ class SourceFile {
 }
 
 class Repo {
-  Repo(this.files, this.pubspecs);
+  Repo(this.files, this.pubspecs, this.packageFolders);
 
   /// Reads the repository at [root].
   factory Repo.read(String root) {
@@ -101,22 +106,32 @@ class Repo {
         }
       }
     }
-    return Repo(files, pubspecs);
+    final packageFolders = {
+      for (final dir in Directory(p.join(root, 'packages')).listSync().whereType<Directory>())
+        if (File(p.join(dir.path, 'pubspec.yaml')).existsSync()) 'packages/${p.basename(dir.path)}',
+    };
+    return Repo(files, pubspecs, packageFolders);
   }
 
   /// A repository made of the given sources (path from the root -> content), for the tests of the rules.
   factory Repo.of(Map<String, String> sources) {
     final files = <String, SourceFile>{};
     final pubspecs = <String, YamlMap>{};
+    final packageFolders = <String>{};
     for (final MapEntry(key: path, value: source) in sources.entries) {
-      final name = packages.entries.firstWhere((e) => path.startsWith('${e.value}/')).key;
+      final parts = path.split('/');
+      if (parts.length == 3 && parts.first == 'packages' && parts.last == 'pubspec.yaml') {
+        packageFolders.add('${parts[0]}/${parts[1]}');
+      }
+      final known = packages.entries.where((e) => path.startsWith('${e.value}/'));
+      if (known.isEmpty) continue;
       if (path.endsWith('pubspec.yaml')) {
-        pubspecs[name] = loadYaml(source) as YamlMap;
+        pubspecs[known.first.key] = loadYaml(source) as YamlMap;
       } else {
-        files[path] = SourceFile(path, name, source);
+        files[path] = SourceFile(path, known.first.key, source);
       }
     }
-    return Repo(files, pubspecs);
+    return Repo(files, pubspecs, packageFolders);
   }
 
   /// Path from the root -> file.
@@ -124,6 +139,9 @@ class Repo {
 
   /// Package name -> its `pubspec.yaml`.
   final Map<String, YamlMap> pubspecs;
+
+  /// Every folder under `packages/` with a `pubspec.yaml`, whether the rules know it or not.
+  final Set<String> packageFolders;
 
   /// The files of [package] in one of [areas].
   Iterable<SourceFile> filesOf(String package, [List<String> areas = const ['lib']]) =>

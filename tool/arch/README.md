@@ -11,13 +11,14 @@ dart test
 
 | Rule | What it keeps |
 |---|---|
-| pure Dart | no Flutter; platform libraries (`dart:io` and the like) only in the named files; no public barrel leads to code a browser cannot run; the barrels compile to JavaScript |
-| package boundaries | `game_world` <- `game_core` <- `game_scenarios` (each may use those before it), the backend uses `game_core`; no new external dependency in the game packages; no `src/` of another package; scenarios do not import each other |
-| engine | no upward imports between `models`, `rules`, `commands` and the layers above (the directions that are clean today); no Riverpod below `services` and `agents`; no wall clock, `HashMap` or `HashSet`, and no timer or delay below `services` |
+| pure Dart | no Flutter; platform libraries (`dart:io` and the like) only in the named files of the game packages; no public barrel leads to code a browser cannot run; the barrels compile to JavaScript |
+| package boundaries | `game_world` <- `game_core` <- `game_scenarios` (each may use those before it), the backend uses `game_core`; no import of a new external package in the `lib/` of the game packages; no `src/` of another package; scenarios do not import each other. Direction and `src/` are checked in `lib/` and `bin/`, not in tests and tools |
+| engine | no upward imports between `models`, `rules`, `commands` and the layers above (the directions that are clean today); no Riverpod below `services` and `agents`; no `DateTime.now`/`timestamp`, `HashMap` or `HashSet`, and no `Timer`, `Future.delayed`, `Stream.periodic` or `.timeout()` below `services` |
+| nothing unseen | a new package under `packages/`, a new folder in `game_core/lib/src` or a new library in the `lib/` of a game package fails until the tables name it |
 
-The tables at the top of `lib/rules.dart` are the architecture. A red test is fixed in the code; a table is changed only
-when the architecture is meant to change.
+The tables at the top of `lib/rules.dart` and `lib/repo.dart` are the architecture. A red test is fixed in the code; a
+table is changed only when the architecture is meant to change.
 
-**Not covered yet**, because the code does not hold them today: `models`/`rules`/`commands` importing `services` (and
-`rules` importing `agents` and `commands`), an unseeded `Random()` in `commands/game_recorder.dart`, and the layers
-inside `flutter_app`.
+**Not covered yet:** `models`/`rules`/`commands` importing `services` (and `rules` importing `agents` and `commands`),
+`Stopwatch`, an unseeded `Random()` (`models/game_rng.dart` has some on purpose, `commands/game_recorder.dart` one of its
+own), unused entries in the `pubspec.yaml` files, and the layers inside `flutter_app`.

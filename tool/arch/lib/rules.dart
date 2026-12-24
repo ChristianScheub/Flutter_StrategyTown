@@ -40,6 +40,7 @@ const _platformLibraries = {
   'dart:mirrors',
   'dart:svg',
   'dart:ui',
+  'dart:ui_web',
   'dart:web_audio',
   'dart:web_gl',
 };
@@ -47,7 +48,33 @@ const _platformLibraries = {
 /// The libraries a browser does not have.
 const _nativeOnly = {'dart:ffi', 'dart:io', 'dart:isolate', 'dart:mirrors', 'dart:ui'};
 
-/// The folders under `game_core/lib/src` and those each of them must never import. These are the directions that are
+/// The conditions of a conditional import that hold in the web build, and those that do not.
+const _browserHas = {'dart.library.html', 'dart.library.js', 'dart.library.js_interop', 'dart.library.js_util'};
+const _browserLacks = {'dart.library.ffi', 'dart.library.io', 'dart.library.isolate', 'dart.library.mirrors'};
+
+/// What a browser may load for [directive]: the first alternative whose condition it meets, else the URI itself.
+/// An alternative with a condition not listed above may or may not be taken, so it counts as well.
+Iterable<String> _inBrowser(Directive directive) {
+  final loaded = <String>[];
+  for (final (condition, uri) in directive.alternatives) {
+    if (_browserHas.contains(condition)) return [...loaded, uri];
+    if (!_browserLacks.contains(condition)) loaded.add(uri);
+  }
+  return [...loaded, directive.uri];
+}
+
+/// The folders under `game_core/lib/src`. A new folder, or a file directly in `lib/src`, has no place in the layers
+/// yet, so it is refused until it is given one here.
+const engineFolders = {'agents', 'commands', 'models', 'providers', 'rules', 'scenario', 'services'};
+
+/// The libraries directly in `lib/` of the game packages: each is a way into the package, so a new one is declared.
+const publicLibraries = <String, Set<String>>{
+  'game_world': {'game_world.dart', 'io.dart'},
+  'game_core': {'game_core.dart'},
+  'game_scenarios': {'game_scenarios.dart'},
+};
+
+/// The folders of [engineFolders] and those each of them must never import. These are the directions that are
 /// clean today; `models -> services`, `rules -> services|agents|commands` and `commands -> services` still happen and
 /// are not listed yet.
 const forbiddenImports = <String, Set<String>>{
@@ -67,7 +94,9 @@ List<String> flutterUses(Repo repo) {
   for (final name in packages.keys) {
     for (final file in repo.filesOf(name, codeFolders)) {
       for (final uri in file.uris) {
-        if (uri == 'dart:ui' || uri.startsWith('package:flutter')) found.add('${file.path} -> $uri');
+        if (uri == 'dart:ui' || uri == 'dart:ui_web' || uri.startsWith('package:flutter')) {
+          found.add('${file.path} -> $uri');
+        }
       }
     }
     final pubspec = repo.pubspecs[name];
@@ -118,13 +147,7 @@ List<String> nativeOnlyBehindBarrels(Repo repo) {
     while (queue.isNotEmpty) {
       final file = repo.files[queue.removeLast()]!;
       for (final directive in file.directives) {
-        final followed = [
-          directive.uri,
-          // An alternative for a platform with `dart:io` is never taken in a browser.
-          for (final (condition, uri) in directive.alternatives)
-            if (!const {'dart.library.io', 'dart.library.ffi', 'dart.library.isolate'}.contains(condition)) uri,
-        ];
-        for (final uri in followed) {
+        for (final uri in _inBrowser(directive)) {
           if (_nativeOnly.contains(uri)) found.add('$barrel reaches ${file.path} -> $uri');
           final target = repo.resolve(file, uri);
           if (target != null && repo.files.containsKey(target) && seen.add(target)) queue.add(target);
@@ -167,7 +190,8 @@ List<String> wrongPackageDirection(Repo repo) {
   return found..sort();
 }
 
-/// No external package in the `lib/` of a game package beyond [externalPackages].
+/// No import of an external package in the `lib/` of a game package beyond [externalPackages]. (The `pubspec.yaml`
+/// is not checked: `game_core` still declares packages it does not import.)
 List<String> newExternalImports(Repo repo) => [
       for (final MapEntry(key: name, value: allowed) in externalPackages.entries)
         for (final file in repo.filesOf(name))
@@ -201,9 +225,11 @@ List<String> riverpodInEngineCore(Repo repo) => [
             if (packageOf(uri)?.contains('riverpod') ?? false) '${file.path} -> $uri',
     ]..sort();
 
-/// The engine and the world give the same result for the same input: no wall clock and no unordered collections,
-/// and below `services/` no timers or delays (the turn service pauses between the AI players so that the app can
-/// draw). An unseeded `Random()` is not covered yet: one use is left, `commands/game_recorder.dart`.
+/// The engine and the world give the same result for the same input: no `DateTime.now`/`timestamp` and no `HashMap`
+/// or `HashSet`, and below `services/` no `Timer`, `Future.delayed`, `Stream.periodic` or `.timeout()` (the turn
+/// service pauses between the AI players so that the app can draw). Not covered: `Stopwatch`, used for measuring and
+/// pacing, and an unseeded `Random()`: `models/game_rng.dart` sets up the game's randomness with some on purpose,
+/// and `commands/game_recorder.dart` has one of its own.
 List<String> nondeterminism(Repo repo) {
   final found = <String>{};
   for (final name in const ['game_world', 'game_core']) {
@@ -219,8 +245,11 @@ List<String> nondeterminism(Repo repo) {
             found.add('${file.path} -> ${t[i]}');
           case 'Timer' when !maySleep:
             found.add('${file.path} -> Timer');
-          case 'Future' when !maySleep:
-            // `Future.delayed` and `Future<T>.delayed`: step over the type arguments first.
+          case 'timeout' when !maySleep && i > 0 && const {'.', '?.', '..', '?..'}.contains(t[i - 1]) && at(i + 1) == '(':
+            found.add('${file.path} -> .timeout()');
+          case 'Future' || 'Stream' when !maySleep:
+            // `Future.delayed`, `Stream<T>.periodic`: step over the type arguments first.
+            final member = t[i] == 'Future' ? 'delayed' : 'periodic';
             var j = i + 1;
             if (at(j) == '<') {
               var depth = 0;
@@ -229,7 +258,7 @@ List<String> nondeterminism(Repo repo) {
                 j++;
               } while (depth > 0 && j < t.length);
             }
-            if (at(j) == '.' && at(j + 1) == 'delayed') found.add('${file.path} -> Future.delayed');
+            if (at(j) == '.' && at(j + 1) == member) found.add('${file.path} -> ${t[i]}.$member');
         }
       }
     }
@@ -276,13 +305,22 @@ List<String> upwardImports(Repo repo) {
 }
 
 /// What would make the other rules pass without looking: a file the parser cannot read, a folder a rule names that
-/// is not there any more.
+/// is not there any more, and code the rules do not know about (a new package, engine folder or public library).
 List<String> blindSpots(Repo repo) => [
       for (final file in repo.files.values)
         if (file.syntaxErrors.isNotEmpty) '${file.path}: ${file.syntaxErrors.first}',
       for (final name in packages.keys)
         if (repo.filesOf(name).isEmpty) '${packages[name]}/lib holds no Dart file',
-      for (final folder in {...forbiddenImports.keys, ...forbiddenImports.values.expand((f) => f), ...withoutRiverpod})
+      for (final folder in repo.packageFolders)
+        if (!packages.containsValue(folder)) '$folder is a package the rules do not know',
+      for (final folder in engineFolders)
         if (!repo.filesOf('game_core').any((f) => f.underSrc.length > 1 && f.underSrc.first == folder))
-          'packages/game_core/lib/src/$folder is named by a rule and does not exist',
+          'packages/game_core/lib/src/$folder is named by the rules and does not exist',
+      for (final file in repo.filesOf('game_core'))
+        if (file.underSrc.isNotEmpty && (file.underSrc.length == 1 || !engineFolders.contains(file.underSrc.first)))
+          '${file.path} is in no folder of engineFolders',
+      for (final MapEntry(key: name, value: known) in publicLibraries.entries)
+        for (final file in repo.filesOf(name))
+          if (file.underSrc.isEmpty && !known.contains(file.path.substring('${packages[name]}/lib/'.length)))
+            '${file.path} is not one of publicLibraries',
     ]..sort();

@@ -13,7 +13,9 @@ void main() {
     test(name, () => expect(violations(repo), isEmpty, reason: fix));
   }
 
-  rule('the rules can see the code', blindSpots, 'A rule would pass without looking. Update tool/arch to the new layout.');
+  rule('the rules can see the code', blindSpots,
+      'A rule would pass without looking. Give the new package, folder or library its place in the tables of '
+      'tool/arch/lib (repo.dart, rules.dart).');
 
   group('pure Dart', () {
     rule('no Flutter', flutterUses,
@@ -32,7 +34,7 @@ void main() {
   group('package boundaries', () {
     rule('game_world <- game_core <- game_scenarios', wrongPackageDirection,
         'A lower package must not know a higher one: move the code, or pass the value in from above.');
-    rule('no new external dependency', newExternalImports,
+    rule('no new external import in lib/', newExternalImports,
         'A new dependency of the engine is a design decision: if it is meant, add it to externalPackages '
         '(tool/arch/lib/rules.dart).');
     rule('every allowed external dependency is used', unusedExternalAllowances,
@@ -49,7 +51,7 @@ void main() {
         'call it from the upper layer.');
     rule('no Riverpod below services and agents', riverpodInEngineCore,
         'Read the providers in services/ or agents/ and hand the values to the engine.');
-    rule('no wall clock or unordered collection, no timer below services', nondeterminism,
+    rule('no DateTime.now or unordered collection, no timer below services', nondeterminism,
         'The same game must come out on every machine: take the time from the game state, use Map, Set or a '
         'SplayTreeMap.');
   });

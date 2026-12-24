@@ -14,13 +14,14 @@ name: tests
 #                     boundaries, nothing nondeterministic in the engine, the barrels compile to JavaScript.
 # Every job that builds a package also runs `dart analyze` on it: errors fail everywhere, `game_scenarios` fails on
 # warnings too, and `game_world` (which has the recommended lints) on hints as well. The other packages still have
-# warnings; tighten them as they are cleaned up.
+# warnings; tighten them as they are cleaned up. The SDK is `stable`, not pinned: a new Dart release with a new
+# warning or hint can turn an analyze step red without any change of the code.
 on:
   pull_request:
-    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', '.github/workflows/**']
+    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'analysis_options.yaml', '.github/workflows/**']
   push:
     branches: [main]
-    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', '.github/workflows/**']
+    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'analysis_options.yaml', '.github/workflows/**']
 
 permissions:
   contents: read
