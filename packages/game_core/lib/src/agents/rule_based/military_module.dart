@@ -1396,15 +1396,22 @@ class MilitaryModule {
     // the goal and the radius, hence it is kept for as long as those are the
     // same (a building put up or a tile harvested changes none of them).
     final state = s.state;
+    final age = state.turn - _searchedSince;
+    if (age >= _searchRounds || age < 0) {
+      _searchedBefore = _searched;
+      _searched = {};
+      _searchedSince = state.turn;
+    }
     if (!_searchesStillRight(state)) {
       _searched.clear();
+      _searchedBefore.clear();
       _parts.clear();
       _searchMap = state.map;
       _searchBuildings = state.buildings;
       _searchDams = _damsOf(state.buildings);
     }
     final search = key * 1048576 + radius;
-    var field = _searched[search];
+    var field = _kept(search);
     // No way at all: the search is left until a unit asks that may be in it.
     // Not under fog of war: every player then has a map of its own, the parts
     // were walked through again and again and cost far more than they saved.
@@ -1420,13 +1427,31 @@ class MilitaryModule {
   /// The search [waiting] was left for; kept with the others when the land and the dams are still its own.
   LandField _workOut(_Field waiting) {
     LandField search() => AiPlan.landDistancesOn(waiting.map, waiting.dams, waiting.goal, waiting.radius);
-    return identical(waiting.dams, _searchDams) ? _searched[waiting.search] ??= search() : search();
+    if (!identical(waiting.dams, _searchDams)) return search();
+    return _kept(waiting.search) ?? (_searched[waiting.search] = search());
   }
 
   static final LandParts _parts = LandParts();
 
-  /// The finished land searches, by goal and radius.
-  static final Map<int, LandField> _searched = {};
+  /// The finished search [search], moved over to the ones asked for lately.
+  static LandField? _kept(int search) {
+    var field = _searched[search];
+    if (field == null) {
+      field = _searchedBefore.remove(search);
+      if (field != null) _searched[search] = field;
+    }
+    return field;
+  }
+
+  /// The finished land searches, by goal and radius: those asked for since round
+  /// [_searchedSince], and those of the [_searchRounds] rounds before that. A
+  /// search nobody asked for again in that time is dropped: a field takes up to
+  /// some hundred KB, and kept for good they added up to about 100 MB late in a
+  /// game of many countries. Nearly every one asked for again is asked for in the
+  /// same or the next round, and one that was dropped is simply made again.
+  static Map<int, LandField> _searched = {}, _searchedBefore = {};
+  static int _searchedSince = 0;
+  static const _searchRounds = 4;
   static TileMap? _searchMap;
   static List<Building>? _searchBuildings;
   static Set<int> _searchDams = const {};
