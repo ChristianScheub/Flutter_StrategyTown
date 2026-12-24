@@ -18,6 +18,7 @@ import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import 'farm_work.dart';
 import 'idle_army.dart';
 
 /// What the AI is mainly trying to do this turn. Economy upkeep happens in
@@ -386,7 +387,9 @@ class AiPlan {
                 known: knownDefence));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
-        farms + v.unitCount(UnitType.farmer) >= 2 &&
+        // Two farms or farmers first, unless there are no fields for them.
+        (farms + v.unitCount(UnitType.farmer) >= 2 ||
+            FarmWork.fields(v, v.unitCount(UnitType.farmer) + 1) <= v.unitCount(UnitType.farmer)) &&
         v.amount(ResourceType.food) >= 100 + foodReserve;
 
     final atDoorstep =

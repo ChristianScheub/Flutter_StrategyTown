@@ -23,6 +23,7 @@ import 'counter_picker.dart';
 import 'fortify_module.dart';
 import 'idle_army.dart';
 import 'event_response.dart';
+import 'farm_work.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
 /// the safest, least built-up city; soldiers from a barracks.
@@ -81,7 +82,10 @@ class TrainingModule {
   }
 
   List<UnitType> _wishlist(AiView v) {
-    final farmsNeeded = _need(plan.farmsTarget - v.buildingCount(BuildingType.farm) - v.unitCount(UnitType.farmer));
+    // No more farmers than there are fields for: the others would only eat.
+    final farmers = v.unitCount(UnitType.farmer);
+    var farmsNeeded = _need(plan.farmsTarget - v.buildingCount(BuildingType.farm) - farmers);
+    if (farmsNeeded > 0) farmsNeeded = max(0, min(farmsNeeded, FarmWork.fields(v, farmers + farmsNeeded) - farmers));
     final lumberNeeded = _need(plan.lumberTarget - v.buildingCount(BuildingType.lumberCamp) - v.unitCount(UnitType.lumberjack));
     final minesNeeded = _need(plan.minesTarget - v.buildingCount(BuildingType.mine) - v.unitCount(UnitType.miner));
     final workers = <UnitType>[
@@ -103,7 +107,12 @@ class TrainingModule {
         v.unitCount(UnitType.lumberjack) +
         v.unitCount(UnitType.miner);
     if (v.amount(ResourceType.food) >= 200 && civilians + workers.length < 1 + v.myCities.length) {
-      workers.add([UnitType.farmer, UnitType.miner][civilians % 2]);
+      // A farmer only if there is still a field for one; nobody takes the place otherwise.
+      if (civilians.isOdd) {
+        workers.add(UnitType.miner);
+      } else if (FarmWork.fields(v, farmers + farmsNeeded + 1) > farmers + farmsNeeded) {
+        workers.add(UnitType.farmer);
+      }
     }
 
     // Settling goes on beside the arming: an army of a hundred and two cities
