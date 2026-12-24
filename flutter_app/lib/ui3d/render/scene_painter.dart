@@ -126,6 +126,9 @@ class SceneOverlay {
   /// The borders of the land the player knows (null: the layer is off, or there is none).
   final TerritoryView? territory;
 
+  /// The own borders shine in gold (the end of a game).
+  final bool goldBorders;
+
   /// Whether the whole land is tinted (else only its outer tiles), and the name signs of the pieces of land (empty: none).
   final bool landTint;
   final List<LandSign> landSigns;
@@ -156,6 +159,7 @@ class SceneOverlay {
     this.founding,
     this.zones,
     this.territory,
+    this.goldBorders = false,
     this.landTint = false,
     this.landSigns = const [],
     this.territoryFade = 1,
@@ -534,6 +538,17 @@ class ScenePainter extends CustomPainter {
         ..color = colorOf(e.key)
         ..strokeWidth = 1.1;
       canvas.drawPath(e.value, line);
+    }
+    final mine = byOwner[v.me];
+    if (overlay.goldBorders && mine != null) {
+      line
+        ..color = const Color(0x59FFD978)
+        ..strokeWidth = 7;
+      canvas.drawPath(mine, line);
+      line
+        ..color = const Color(0xFFFFE29A)
+        ..strokeWidth = 2.6;
+      canvas.drawPath(mine, line);
     }
   }
 

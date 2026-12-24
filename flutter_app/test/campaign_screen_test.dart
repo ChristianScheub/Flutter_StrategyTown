@@ -41,7 +41,8 @@ void main() {
 
     final progress = state.scenario!.objectives!.copyWith(verdict: const Verdict(won: true, round: 4, stars: 3));
     c.read(gameStateProvider.notifier).loadGameState(state.copyWith(scenario: state.scenario!.withObjectives(progress)));
-    for (var i = 0; i < 8; i++) {
+    // The word, the flight and the sheet of the end.
+    for (var i = 0; i < 16; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
     expect(find.byKey(const Key('gameOverTitle')), findsOneWidget);
