@@ -875,7 +875,8 @@ class PerceptionTracker {
         return _restart();
       }
     }
-    final units = known.units.sublist(0); // a copy (sublist copies in one go)
+    // A copy in one go, with a new unit in it at once (growing a long copy afterwards costs far more than the copy).
+    final units = added == null ? known.units.sublist(0) : known.units + [added];
     final places = <int>[];
     for (final i in changed) {
       final at = _place[wasAt(i)];
@@ -886,9 +887,8 @@ class PerceptionTracker {
     final goneAt = gone >= 0 ? _place[gone] : -1;
     if (added != null) {
       final grown = Int32List(_place.length + 1)..setRange(0, _place.length, _place);
-      grown[_place.length] = units.length;
+      grown[_place.length] = units.length - 1;
       _place = grown;
-      units.add(added);
     } else if (gone >= 0) {
       // The places after the unit gone move up by one, as do the known ones
       // after it when it was known.
