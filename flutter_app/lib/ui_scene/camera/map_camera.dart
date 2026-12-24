@@ -85,6 +85,9 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
   }
 
   Size get viewSize => _size;
+
+  /// Where the view will stand: the end of the flight under way, else where it is.
+  Offset get destination => _flight?.to ?? _center;
   EdgeInsets get insets => _insets;
   bool get hasView => _size.width > 1 && _size.height > 1;
 

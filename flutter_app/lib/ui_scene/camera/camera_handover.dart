@@ -77,6 +77,8 @@ class CameraHandover {
     afterPanels(() {
       final panels = covered?.call() ?? const <Rect>[];
       if (_released || !camera.hasView || panels.isEmpty) return;
+      // The player, or another jump, has taken the view elsewhere in the meantime.
+      if (camera.destination != Offset(p.x.toDouble(), p.y.toDouble())) return;
       final at = ViewGeometry.freeCenter(camera.viewSize, camera.insets);
       final shift = GameMap3DState.keepClearShift([at], panels, at, camera.viewSize);
       if (shift == Offset.zero) return;

@@ -351,7 +351,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       for (final b in _known(state).buildings)
         if (b.type == BuildingType.cityCenter && b.ownerID != me) b,
     ]..sort((a, b) => (state.capitals[a.ownerID] == a.id ? 0 : 1).compareTo(state.capitals[b.ownerID] == b.id ? 0 : 1));
-    if (cities.isNotEmpty) _gameMapController.jumpToPosition?.call(cities.first.position);
+    if (cities.isNotEmpty) _gameMapController.show?.call(cities.first.position);
   }
 
   /// Which need [_needIndex] showed (it stays found when others go away).

@@ -21,12 +21,14 @@ const rivalAt = Position(x: 30, y: 12);
 const elsewhere = Position(x: 30, y: 30);
 
 void main() {
-  GameState start({required bool city}) => world(testMap(size: 40), [
+  GameState start({required bool city, bool fog = false}) => world(testMap(size: 40), [
         unitAt(UnitType.settler, settlerAt.x, settlerAt.y, id: 'me'),
+        // (with fog of war the rival's city is known because one of the player's units sees it)
+        if (fog) unitAt(UnitType.soldierTroop, rivalAt.x - 1, rivalAt.y, id: 'scout'),
       ], buildings: [
         if (city) Building.create(BuildingType.cityCenter, cityAt, ownerID: 'player'),
         Building.create(BuildingType.cityCenter, rivalAt, ownerID: 'ai_player'),
-      ]);
+      ]).copyWith(fogOfWar: fog);
 
   Future<void> frames(WidgetTester tester, [int n = 10]) async {
     for (var i = 0; i < n; i++) {
@@ -40,12 +42,12 @@ void main() {
     ('sideways 844x390', Size(844, 390)),
     ('sideways 800x330', Size(800, 330)),
   ]) {
-    Future<ProviderContainer> open(WidgetTester tester, {bool city = true}) async {
+    Future<ProviderContainer> open(WidgetTester tester, {bool city = true, bool fog = false}) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       SharedPreferences.setMockInitialValues({'setting_coach_slot': true, 'setting_coach_rank': true});
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      c.read(gameStateProvider.notifier).loadGameState(start(city: city));
+      c.read(gameStateProvider.notifier).loadGameState(start(city: city, fog: fog));
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -85,8 +87,9 @@ void main() {
     /// The target stands in the middle part of the screen, under no panel.
     void expectInView(WidgetTester tester, ProviderContainer c, Position target) {
       final at = c.read(gameMapControllerProvider)!.screenOf!(target)!;
-      expect(at.dx, inInclusiveRange(size.width * 0.2, size.width * 0.8), reason: 'across: $at');
-      expect(at.dy, inInclusiveRange(64, size.height * 0.7), reason: 'down: $at');
+      expect(at.dx, inInclusiveRange(size.width * 0.4, size.width * 0.6), reason: 'across: $at');
+      // (held sideways the middle lies under the sheet: the target stands above it)
+      expect(at.dy, inInclusiveRange(size.height > size.width ? size.height * 0.4 : 64, size.height * 0.6), reason: 'down: $at');
       for (final panel in find.byType(ActionPanel3D).evaluate()) {
         final box = panel.renderObject! as RenderBox;
         if (box.size.isEmpty) continue;
@@ -104,6 +107,52 @@ void main() {
       await quick(tester, 'quick-settler');
       expect(c.read(selectionProvider).unitId, 'me');
       expectInView(tester, c, settlerAt);
+      await close(tester);
+    });
+
+    // From a view near by, with nothing selected: the keep-clear of the settler's move tiles must not take the view away.
+    testWidgets('Find settler from a view near by, nothing selected before ($label)', (tester) async {
+      final c = await open(tester);
+      for (final (dx, dy) in const [(8, 4), (6, 2), (2, 6), (8, 6), (4, 8), (4, -4), (-4, 4), (-6, -6)]) {
+        c.read(gameControllerProvider).clearSelection();
+        await frames(tester, 3);
+        c.read(gameMapControllerProvider)!.jumpToPosition!(Position(x: settlerAt.x - dx, y: settlerAt.y - dy));
+        await frames(tester);
+        c.read(gameControllerProvider).jumpToFirstSettler();
+        await frames(tester, 15);
+        expectInView(tester, c, settlerAt);
+      }
+      await close(tester);
+    });
+
+    testWidgets('a move right after the tap is not undone ($label)', (tester) async {
+      final c = await open(tester);
+      c.read(gameControllerProvider).jumpToFirstSettler();
+      await tester.pump();
+      c.read(gameMapControllerProvider)!.jumpToPosition!(elsewhere);
+      await frames(tester, 15);
+      final at = c.read(gameMapControllerProvider)!.screenOf!(settlerAt)!;
+      expect((Offset.zero & size).contains(at), isFalse, reason: 'the view stays where the player took it: $at');
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('leaving the screen right after the tap throws nothing ($label)', (tester) async {
+      final c = await open(tester);
+      c.read(gameControllerProvider).jumpToFirstSettler();
+      await tester.pump();
+      await close(tester);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Go to rival capital with fog of war keeps it clear of the sheet ($label)', (tester) async {
+      final c = await open(tester, fog: true);
+      c.read(gameControllerProvider).selectUnit('me');
+      await frames(tester);
+      await panAway(tester, c, rivalAt);
+      await quick(tester, 'quick-rival');
+      expectInView(tester, c, rivalAt);
       await close(tester);
     });
 
