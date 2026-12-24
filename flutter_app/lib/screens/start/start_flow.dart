@@ -29,6 +29,7 @@ class StartFlow {
   /// from the set-up returns to the menu, Back from the menu to the start screen.
   static Future<void> scenarioGame(BuildContext context, WidgetRef ref) async {
     while (true) {
+      if (!context.mounted) return;
       final scenario = await Navigator.of(context).push<Scenario>(MaterialPageRoute(builder: (_) => const ScenarioMenuScreen()));
       if (scenario == null || !context.mounted) return;
       // The set-up shows the factions of the scenario: its map and region layer are loaded first.

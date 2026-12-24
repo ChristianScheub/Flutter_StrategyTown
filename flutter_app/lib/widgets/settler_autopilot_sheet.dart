@@ -79,7 +79,7 @@ class SettlerAutopilotSheet extends ConsumerWidget {
     final name = city.isEmpty
         ? (number == null ? kind : '$kind $number')
         : context.t(number == null ? 'settlerAutopilot:near' : 'settlerAutopilot:numbered',
-            args: {'unit': kind, 'city': city, if (number != null) 'number': number});
+            args: {'unit': kind, 'city': city, 'number': ?number});
     return HudCard(
       key: ValueKey('settler-${u.id}'),
       accent: on && !byHand && !runner.paused ? HudStyle.good : HudStyle.muted,

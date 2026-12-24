@@ -50,10 +50,10 @@ class Difficulty3D extends StatefulWidget {
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(
+      pageBuilder: (_, _, _) => Theme(
           data: theme,
           child: Difficulty3D(current: current, onPick: onPick, opponents: opponents, onPickOne: onPickOne)),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(
+      transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
       ),

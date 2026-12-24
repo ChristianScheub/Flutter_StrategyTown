@@ -46,8 +46,8 @@ class InstanceBatches {
   void move(List<BatchedPart> parts, vm.Vector3 position) {
     final base = vm.Matrix4.translation(position);
     for (final p in parts) {
-      final i = p.batch.index[p.slot];
-      if (i != null) p.batch.mesh.setInstanceTransform(i, base * p.offset);
+      final i = p._batch.index[p.slot];
+      if (i != null) p._batch.mesh.setInstanceTransform(i, base * p.offset);
     }
   }
 
@@ -55,7 +55,7 @@ class InstanceBatches {
   void remove(Scene scene, List<BatchedPart>? parts) {
     if (parts == null) return;
     for (final p in parts) {
-      final batch = p.batch;
+      final batch = p._batch;
       final i = batch.index.remove(p.slot);
       if (i == null) continue;
       batch.mesh.removeInstanceAt(i);
@@ -109,10 +109,10 @@ class _Batch {
 
 /// A part of one object inside a shared mesh.
 class BatchedPart {
-  final _Batch batch;
+  final _Batch _batch;
   final String slot;
   final vm.Matrix4 offset;
   final (Geometry, Material) key;
 
-  BatchedPart._(this.batch, this.slot, this.offset, this.key);
+  BatchedPart._(this._batch, this.slot, this.offset, this.key);
 }

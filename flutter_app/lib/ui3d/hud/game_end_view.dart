@@ -238,8 +238,8 @@ class GameEndScreen extends StatefulWidget {
       barrierDismissible: false,
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: screen()),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+      pageBuilder: (_, _, _) => Theme(data: theme, child: screen()),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
     );
     await Navigator.of(context).push(route);
   }

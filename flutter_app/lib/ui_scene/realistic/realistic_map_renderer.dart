@@ -15,7 +15,7 @@ class RealisticMapRenderer implements MapRenderer {
   Widget build(MapRenderInput input, {Key? key}) => ListenableBuilder(
         key: key,
         listenable: MapQualityControl.instance,
-        builder: (_, __) {
+        builder: (_, _) {
           // Another level chosen by the player: the map is built again from scratch, also after it failed.
           final epoch = MapQualityControl.instance.epoch;
           return SceneGate(

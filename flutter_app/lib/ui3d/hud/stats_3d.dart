@@ -46,8 +46,8 @@ class Stats3D extends ConsumerStatefulWidget {
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.empire, child: Stats3D(initialTab: tab, initialResource: resource, onLeave: onLeave))),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(
+      pageBuilder: (_, _, _) => Theme(data: theme, child: HudPageFrame(active: HudDoor.empire, child: Stats3D(initialTab: tab, initialResource: resource, onLeave: onLeave))),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
       ),
@@ -607,7 +607,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: Semantics(
-                  label: context.t('stats:eraMark', args: {'mark': '$mark'}),
+                  label: context.t('stats:eraMark', args: {'mark': mark}),
                   child: EraBadge(mark, key: ValueKey('eraMark-$id'), size: 20, filled: own)),
             ),
           _change(was == null ? null : was - place),
@@ -1288,12 +1288,12 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       ];
     }
     // Everyone who played, best now first (players who are out at the end).
-    final ids = [
+    final ids = {
       for (final s in _ranking) s.playerId,
       for (final r in history)
         for (final id in r.players.keys)
           if (!_ranking.any((s) => s.playerId == id)) id,
-    ].toSet().toList();
+    }.toList();
     final last = history.last;
     final back = history[(history.length - 1 - 20).clamp(0, history.length - 1)];
     double share(RoundStats r, String id) {

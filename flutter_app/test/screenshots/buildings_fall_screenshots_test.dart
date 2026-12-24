@@ -16,7 +16,6 @@ import 'package:flutter_city_frontend/ui3d/hud/troop_panel_3d.dart';
 import 'package:flutter_city_frontend/ui3d/troops/troop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 
 import 'shot_tools.dart';
 

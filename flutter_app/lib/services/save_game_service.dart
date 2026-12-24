@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'dart:async';
 import 'dart:convert';
 
@@ -176,7 +177,7 @@ class SaveGameService {
 
       return true;
     } catch (e) {
-      print('Error saving game: $e');
+      debugPrint('Error saving game: $e');
       lastProblem = e is SaveStoreFull ? SaveProblem.full : SaveProblem.failed;
       // A half-written save must not take up room.
       if (store != null && saveKey != null) await _removeData(store, saveKey);
@@ -210,7 +211,7 @@ class SaveGameService {
       return loaded;
     } catch (e) {
       if (e is UnsupportedWorldException) lastLoadProblem = LoadProblem.removedWorld;
-      print('Error loading game: $e');
+      debugPrint('Error loading game: $e');
       return null;
     }
   }
@@ -241,7 +242,7 @@ class SaveGameService {
           ]);
       return true;
     } catch (e) {
-      print('Error deleting save: $e');
+      debugPrint('Error deleting save: $e');
       return false;
     }
   }
@@ -315,7 +316,7 @@ class SaveGameService {
       await store.write('$_recordingPrefix${DateTime.now().millisecondsSinceEpoch}', RecordingCodec.encode(text));
       return true;
     } catch (e) {
-      print('Error saving recording: $e');
+      debugPrint('Error saving recording: $e');
       return false;
     }
   }

@@ -365,7 +365,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final state = read();
     final units = [
       for (final id in unitIds)
-        if (GameState.unitById(state.units, id) case final u?) u,
+        ?GameState.unitById(state.units, id),
     ];
     final lead = MarchService.pacer(units, state: state) ?? units.firstOrNull;
     if (lead == null) return const MarchStart(null, 0, null, TravelRefusal.notYours);
@@ -972,7 +972,7 @@ class AutoHarvestRunner extends ChangeNotifier {
         if (turns >= AutoTravelService.maxStuckTurns) {
           final name = armyName([
             for (final id in ids)
-              if (GameState.unitById(now.units, id) case final u?) u,
+              ?GameState.unitById(now.units, id),
           ]);
           _orders.removeWhere((_, o) => o.group == group);
           notices.add(AutoNotice(ids.first, AutoNoticeKind.removed, tr('autoHarvestNotes:marchStuck', args: {'name': name})));
