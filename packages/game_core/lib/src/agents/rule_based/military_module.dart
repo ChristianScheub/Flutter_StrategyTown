@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../rules/movement_rules.dart';
+import '../../rules/naval_rules.dart';
 import '../../models/list_changes.dart';
 import '../../models/game/game_state.dart';
 import '../../models/buildings/building.dart';
@@ -80,6 +81,8 @@ class MilitaryModule {
       final paras = {for (final u in view.unitsOf(UnitType.paratrooper)) u.id};
       ids.removeWhere(paras.contains);
     }
+    // "AI defends": a loaded boat is on its way home (see [FleetModule]).
+    if (plan.defendOnly) ids.removeWhere((id) => NavalRules.cargoOf(s.state, id).isNotEmpty);
     if (plan.wantsResearch && AiExperiment.on('library')) _guardLibrary(view, ids);
     if (AiExperiment.on('garrison')) _garrison(view, ids);
     if (plan.gathers && AiExperiment.on('allocate') && (plan.phase == AiPhase.defend || plan.phase == AiPhase.attack)) {
@@ -313,7 +316,7 @@ class MilitaryModule {
         ok = lastOk;
       } else {
         final seen = known ??= <int, bool>{};
-        ok = seen[key] ??= CombatRules.canAttack(state, unit, p);
+        ok = seen[key] ??= CombatRules.canAttack(state, unit, p) && !_offLimits(state, p);
         lastKey = key;
         lastOk = ok;
       }
@@ -326,6 +329,10 @@ class MilitaryModule {
     }
     return best;
   }
+
+  /// "AI defends": whatever stands in an enemy building outside my land is left alone (see [CombatSession]).
+  bool _offLimits(GameState state, Position p) =>
+      !plan.mayTarget(state, s.playerId, p) && CombatRules.hostileBuildingAt(state, s.playerId, p) != null;
 
   /// How close (tiles) an enemy that can capture must be before a city gets
   /// a garrison (next logic).
@@ -664,7 +671,12 @@ class MilitaryModule {
     if (goal == null) {
       _stayNearCity(unit, v);
     } else {
-      final step = _guard(unit, MapScan(s.state).stepToward(unit, goal, reserve: 0), goal);
+      var raw = MapScan(s.state).stepToward(unit, goal, reserve: 0);
+      if (raw == null && AiExperiment.on('rally')) {
+        final rally = _rallyBy(goal);
+        if (rally != goal) raw = MapScan(s.state).stepToward(unit, rally, reserve: 0);
+      }
+      final step = _guard(unit, raw, goal);
       if (step != null && step != from) s.move(unit.id, step);
     }
     final after = _unit(unit.id);

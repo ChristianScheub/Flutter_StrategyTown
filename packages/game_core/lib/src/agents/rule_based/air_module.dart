@@ -53,6 +53,8 @@ class AirModule {
 
   /// Flies the aircraft (after the army has moved).
   void fly() {
+    // Before the gate below: whoever is aboard comes out, however small the empire.
+    if (plan.defendOnly) _bringTroopsHome();
     if (!plan.wantsResearch) return;
     RuleBasedAgent.timed('air.fly.units', () {
       for (final id in AiView(s.state, s.playerId).airForce.map((u) => u.id).toList()) {
@@ -495,6 +497,7 @@ class AirModule {
         if (_homeDistance(p.position) > p.spec.fuel) _goHome(p);
         continue;
       }
+      if (plan.defendOnly) continue; // see [_bringTroopsHome]
       final owner = plan.targetOwner;
       final blocked = owner != null && _blocked(v);
       // Off only with a city to take and the whole force aboard; without one
@@ -522,6 +525,24 @@ class AirModule {
       if (jumped.isNotEmpty) mem.airDrop = (v.turn, target, jumped);
       final after = _unit(plane.id);
       if (after != null && after.canAct) _goHome(after);
+    }
+  }
+
+  /// "AI defends": loaded planes fly home and let their troops out on my land.
+  void _bringTroopsHome() {
+    for (final plane in AiView(s.state, s.playerId).unitsOf(UnitType.transportPlane)) {
+      final cargo = NavalRules.cargoOf(s.state, plane.id);
+      if (cargo.isEmpty || !plane.canAct) continue;
+      if (!plan.mayTarget(s.state, s.playerId, plane.position)) _goHome(plane);
+      final at = _unit(plane.id);
+      if (at == null || !plan.mayTarget(s.state, s.playerId, at.position)) continue;
+      for (final passenger in cargo) {
+        final spot = _landingSpots(at.position, passenger.spec.dropRange, at.position)
+            .where((p) => plan.mayTarget(s.state, s.playerId, p))
+            .firstOrNull;
+        if (spot == null) break;
+        s.issue(Disembark(s.playerId, passenger.id, spot));
+      }
     }
   }
 

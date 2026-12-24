@@ -213,6 +213,47 @@ void main() {
       expect(turns.state.isEmbarked('soldier'), isFalse);
     });
 
+    test('a garrison shoots on when an enemy it may not hit stands nearby', () {
+      final start = world(
+        buildings: [built(BuildingType.defensiveTower, 6, 0, me), built(BuildingType.fortress, 9, 0, other)],
+        units: [
+          unit(UnitType.archer, 6, 0, me, 'archer'),
+          unit(UnitType.tank, 9, 0, other, 'inside'),
+          unit(UnitType.soldierTroop, 7, 1, other, 'foe'),
+        ],
+      );
+      expect(Territory.of(start).claimedBy(me, pos(9, 0)), isFalse);
+      final turn = play(start, defendOnly: true);
+      expect(turn.orders.whereType<Attack>().map((o) => o.target), contains(pos(7, 1)));
+      expect(turn.orders.whereType<Attack>().map((o) => o.target), isNot(contains(pos(9, 0))));
+    });
+
+    test('a loaded plane lets its troops out at home', () {
+      var start = world(
+        buildings: [built(BuildingType.airfield, 2, 2, me)],
+        units: [unit(UnitType.transportPlane, 2, 2, me, 'plane'), unit(UnitType.paratrooper, 2, 2, me, 'para')],
+      );
+      final boarded = executeCommand(start, Embark(me, 'para', 'plane'));
+      expect(boarded.ok, isTrue, reason: '${boarded.error}');
+      final turns = playRounds(boarded.state, 2);
+      expect(turns.state.isEmbarked('para'), isFalse);
+    });
+
+    test('a loaded boat finds its way round a coast', () {
+      // Sea east of the land and along its southern side; only the southern shore belongs to me.
+      final sea = {
+        for (var x = -4; x <= 20; x++) (x, 6),
+        for (var y = -10; y <= 6; y++) for (var x = 10; x <= 12; x++) (x, y),
+      };
+      var start = world(sea: sea, units: [unit(UnitType.cruiser, 10, -8, me, 'boat'), unit(UnitType.soldierTroop, 9, -8, me, 'soldier')]);
+      final boarded = executeCommand(start, Embark(me, 'soldier', 'boat'));
+      expect(boarded.ok, isTrue, reason: '${boarded.error}');
+      final turns = playRounds(boarded.state, 8);
+      expect(turns.state.isEmbarked('soldier'), isFalse);
+      final soldier = turns.state.units.singleWhere((u) => u.id == 'soldier');
+      expect(Territory.of(turns.state).claimedBy(me, soldier.position), isTrue);
+    });
+
     test('AI defends brings a unit abroad home', () {
       final turn = play(world(units: [unit(UnitType.tank, 16, 6, me, 'tank')]), defendOnly: true);
       final tank = turn.state.units.singleWhere((u) => u.id == 'tank');
