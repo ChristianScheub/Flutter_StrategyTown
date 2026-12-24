@@ -6221,6 +6221,141 @@
       "undo": "Undo giving up",
       "goneComputer": "{{name}} gave up. The computer plays that country now.",
       "goneHeir": "{{name}} gave up. The realm passed to {{holder}}."
+    },
+    "about": {
+      "tooltip": "About & legal",
+      "title": "About",
+      "version": "Version {{version}}",
+      "privacy": "Privacy policy",
+      "imprint": "Legal notice",
+      "credits": "Map data and credits",
+      "licences": "Open-source licences",
+      "german": "Deutsch",
+      "english": "English",
+      "licenceCount": "{{count}} licence",
+      "licenceCount_plural": "{{count}} licences"
+    },
+    "privacy": {
+      "de": {
+        "title": "Datenschutzerklärung",
+        "intro": {
+          "title": "Kurz gesagt",
+          "text": "StrategyTown hat kein Benutzerkonto, keine Werbung, keine Analyse und kein Tracking. Die App schickt uns keine Daten. Diese Erklärung gilt für die App und die Web-Version."
+        },
+        "controller": {
+          "title": "Verantwortlich",
+          "text": "Christian Scheub\nZiegeläcker 56\n71560 Sulzbach an der Murr\nDeutschland\n\nTelefon: +49 176 21674883\nE-Mail: christian.developer.app@gmail.com"
+        },
+        "device": {
+          "title": "Was auf deinem Gerät bleibt",
+          "text": "Spielstände und Einstellungen werden nur auf deinem Gerät gespeichert, in der Web-Version im Speicher deines Browsers. Du löschst sie im Spiel (Spielstände), über die App-Daten oder Browserdaten oder durch Deinstallieren. Eine Spielaufzeichnung kommt nur dann in die Zwischenablage, wenn du sie selbst kopierst."
+        },
+        "android": {
+          "title": "Android-App",
+          "text": "Die Android-App hat keine Berechtigung für den Internetzugriff. Wenn du in Android die Sicherung eingeschaltet hast, kann das System Spielstände und Einstellungen in deinem Google-Konto sichern. Das macht Android, nicht die App; es gelten die Bedingungen von Google."
+        },
+        "play": {
+          "title": "Kauf über Google Play",
+          "text": "Kauf und Download wickelt Google nach seiner eigenen Datenschutzerklärung ab. Wir erhalten keine Zahlungsdaten. Google zeigt uns Statistiken und, wenn du das Teilen von Diagnosedaten erlaubt hast, Absturzberichte.\n\nhttps://policies.google.com/privacy"
+        },
+        "web": {
+          "title": "Web-Version",
+          "text": "Die Web-Version und diese Seite liegen auf GitHub Pages (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nFehlt für ein Symbol oder Emoji die Schrift, lädt das Spiel im Browser sie von Google Fonts (fonts.gstatic.com, Google). Dabei erhält Google deine IP-Adresse und Angaben zum Browser.\nhttps://policies.google.com/privacy\n\nRechtsgrundlage ist unser berechtigtes Interesse, das Spiel im Browser anzubieten (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in die USA übertragen werden."
+        },
+        "contact": {
+          "title": "Wenn du uns schreibst",
+          "text": "Deine Angaben nutzen wir nur, um deine Anfrage zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO), und löschen sie, wenn sie erledigt ist und keine Aufbewahrungspflicht besteht."
+        },
+        "rights": {
+          "title": "Deine Rechte",
+          "text": "Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, für uns beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Baden-Württemberg."
+        },
+        "changes": {
+          "title": "Stand",
+          "text": "Stand: 24. Dezember 2026. Ändert sich die App, passen wir diese Erklärung an."
+        }
+      },
+      "en": {
+        "title": "Privacy policy",
+        "intro": {
+          "title": "In short",
+          "text": "StrategyTown has no user account, no advertising, no analytics and no tracking. The app sends us no data. This policy covers the app and the web version."
+        },
+        "controller": {
+          "title": "Controller",
+          "text": "Christian Scheub\nZiegeläcker 56\n71560 Sulzbach an der Murr\nGermany\n\nPhone: +49 176 21674883\nEmail: christian.developer.app@gmail.com"
+        },
+        "device": {
+          "title": "What stays on your device",
+          "text": "Saved games and settings are stored only on your device, in the web version in your browser’s storage. You delete them in the game (saved games), through the app data or browser data, or by uninstalling. A game recording goes to the clipboard only when you copy it yourself."
+        },
+        "android": {
+          "title": "Android app",
+          "text": "The Android app has no permission to access the internet. If you have turned on backup in Android, the system may back up saved games and settings to your Google account. Android does this, not the app; Google’s terms apply."
+        },
+        "play": {
+          "title": "Buying on Google Play",
+          "text": "Google handles purchase and download under its own privacy policy. We receive no payment data. Google shows us statistics and, if you have allowed sharing of diagnostics, crash reports.\n\nhttps://policies.google.com/privacy"
+        },
+        "web": {
+          "title": "Web version",
+          "text": "The web version and this page are hosted on GitHub Pages (GitHub, Inc., USA). When you open them, GitHub processes technical data such as your IP address.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nWhen the font for a symbol or emoji is missing, the game in the browser loads it from Google Fonts (fonts.gstatic.com, Google). Google then receives your IP address and details of your browser.\nhttps://policies.google.com/privacy\n\nThe legal basis is our legitimate interest in offering the game in the browser (Art. 6(1)(f) GDPR). The data may be transferred to the USA."
+        },
+        "contact": {
+          "title": "If you write to us",
+          "text": "We use your details only to answer your request (Art. 6(1)(b) or (f) GDPR) and delete them once it is settled and no duty to keep them applies."
+        },
+        "rights": {
+          "title": "Your rights",
+          "text": "You have the right of access, rectification, erasure, restriction of processing, data portability and objection. You can complain to a data protection authority; ours is the State Commissioner for Data Protection and Freedom of Information of Baden-Württemberg."
+        },
+        "changes": {
+          "title": "Date",
+          "text": "As of 24 December 2026. When the app changes, we update this policy."
+        }
+      }
+    },
+    "imprint": {
+      "de": {
+        "title": "Impressum",
+        "provider": {
+          "title": "Angaben gemäß § 5 DDG",
+          "text": "Christian Scheub\nZiegeläcker 56\n71560 Sulzbach an der Murr"
+        },
+        "contact": {
+          "title": "Kontakt",
+          "text": "Telefon: +49 176 21674883\nE-Mail: christian.developer.app@gmail.com"
+        }
+      },
+      "en": {
+        "title": "Legal notice",
+        "provider": {
+          "title": "Information according to § 5 DDG",
+          "text": "Christian Scheub\nZiegeläcker 56\n71560 Sulzbach an der Murr\nGermany"
+        },
+        "contact": {
+          "title": "Contact",
+          "text": "Phone: +49 176 21674883\nEmail: christian.developer.app@gmail.com"
+        }
+      }
+    },
+    "credits": {
+      "earth": {
+        "title": "Map data: Natural Earth",
+        "text": "Coasts, borders, cities, rivers and lakes of the scenario map: made with Natural Earth (public domain).\nhttps://www.naturalearthdata.com"
+      },
+      "terrain": {
+        "title": "Elevation data: Terrain Tiles",
+        "text": "Mountains of the scenario map: Terrain Tiles on AWS Open Data.\nhttps://registry.opendata.aws/terrain-tiles/\n\n* Mapzen\n* ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736;\n* Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017;\n* Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich;\n* Canada terrain data contains information licensed under the Open Government Licence – Canada;\n* Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers;\n* Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration\n* Mexico terrain data source: INEGI, Continental relief, 2016;\n* New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved);\n* Norway terrain data © Kartverket;\n* United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved;\n* United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey."
+      },
+      "art": {
+        "title": "3D models and textures",
+        "text": "Made for StrategyTown."
+      },
+      "fonts": {
+        "title": "Fonts and icons",
+        "text": "Roboto and Material Icons by Google (Apache License 2.0). In the browser, symbols and emoji come from the Noto fonts (SIL Open Font License 1.1)."
+      }
     }
   }
 }
