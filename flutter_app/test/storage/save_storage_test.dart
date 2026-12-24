@@ -141,4 +141,16 @@ void main() {
     SaveGameService.lastProblem = null;
     expect(SaveGameService.saveMessage(true, 'Game saved'), 'Game saved');
   });
+
+  test('a loaded game has one string for one owner, as a game never saved has', () async {
+    final played = world(testMap(tiles: [forest(5, 5, 100)]),
+        [unitAt(UnitType.lumberjack, 5, 5, id: 'a'), unitAt(UnitType.lumberjack, 6, 5, id: 'b')]);
+    expect(await SaveGameService.saveGame(played, name: 'mine'), isTrue);
+    final key = (await SaveGameService.getSaveList()).firstWhere((e) => e['name'] == 'mine')['key'] as String;
+
+    final loaded = (await SaveGameService.loadGame(key))!;
+
+    expect(loaded.units.map((u) => u.ownerID), played.units.map((u) => u.ownerID));
+    expect(identical(loaded.units[0].ownerID, loaded.units[1].ownerID), isTrue);
+  });
 }
