@@ -154,6 +154,12 @@ class ActionPanel3D extends StatefulWidget {
   /// More for a selected unit, under the header (the auto-harvest switch).
   final Widget? extra;
 
+  /// Over everything else of an own unit (it waits at a rally point).
+  final Widget? topBanner;
+
+  /// Under what an own building does (its rally point).
+  final Widget? buildingExtra;
+
   /// Shown instead of the hint of where a grey building could be put up (null: the hint).
   final String? buildNote;
 
@@ -186,6 +192,8 @@ class ActionPanel3D extends StatefulWidget {
     this.aiLevelOf,
     this.preview,
     this.extra,
+    this.topBanner,
+    this.buildingExtra,
     this.buildNote,
     this.foundNote,
   });
@@ -808,11 +816,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (unit != null && widget.topBanner != null) widget.topBanner!,
           _header(unit, building, big),
           // What my building does (and brings each round).
           if (building != null && building.ownerID == widget.gameState.currentPlayerId) ...[
             const SizedBox(height: 8),
             BuildingInfo(state: widget.gameState, building: building),
+            if (widget.buildingExtra != null) widget.buildingExtra!,
           ],
           // Standing in reach of an enemy tower: what its shot does tonight.
           if (unit != null && unit.ownerID == widget.gameState.currentPlayerId)
@@ -865,7 +875,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               ),
             SizedBox(height: big ? 10 : 8),
             SizedBox(
-              height: big ? 100 : 88,
+              // (larger text needs a taller tile: the name takes two lines)
+              height: (big ? 100 : 88) + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2,
               // The row fades out at the right edge, with a chevron, when
               // there is more to swipe to.
               child: EdgeFadeRow(

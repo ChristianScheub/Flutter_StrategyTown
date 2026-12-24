@@ -49,6 +49,12 @@ class MapDescription {
   /// Where the settler autopilot takes the player's settlers (the tile outlined, a gold flag, a name).
   final List<SettlerSite> settlerSites;
 
+  /// The player's rally points (a flag and the building's name on each tile).
+  final List<RallyFlag> rallyFlags;
+
+  /// The way from the selected building to its rally point (empty: none).
+  final List<Position> rallyPath;
+
   /// While a settler is selected in a game with a city gap: the zones round
   /// the cities and the free sites (null: none).
   final FoundingView? founding;
@@ -89,12 +95,27 @@ class MapDescription {
     this.travelRoutes = const [],
     this.exploreMarks = const [],
     this.settlerSites = const [],
+    this.rallyFlags = const [],
+    this.rallyPath = const [],
     this.founding,
     this.onOverview,
     this.territoryOn = true,
     this.onTerritory,
     this.eventMarks,
   });
+}
+
+/// A rally point on the map.
+class RallyFlag {
+  final Position position;
+  final String label;
+  const RallyFlag(this.position, this.label);
+
+  @override
+  bool operator ==(Object other) => other is RallyFlag && other.position == position && other.label == label;
+
+  @override
+  int get hashCode => Object.hash(position, label);
 }
 
 /// A city site a settler of the autopilot is heading for.

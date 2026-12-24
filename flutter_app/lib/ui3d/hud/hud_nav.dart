@@ -345,7 +345,12 @@ class _Door extends StatelessWidget {
             Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: 24, color: color),
               const SizedBox(height: 2),
-              Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+              // One line, smaller if need be ("Diplomacy" with large text on a narrow phone).
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label,
+                    maxLines: 1, softWrap: false, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+              ),
             ]),
             if (tag != null)
               Positioned(

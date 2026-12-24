@@ -208,6 +208,7 @@ class ArmyOverview {
     GameState state, {
     Map<String, AutoOrder> orders = const {},
     Set<String> builders = const {},
+    Set<String> waiting = const {},
     Map<String, List<String>> marches = const {},
     Map<String, MarchStop> stops = const {},
     Set<String>? known,
@@ -261,6 +262,8 @@ class ArmyOverview {
         danger.add(u);
         continue;
       }
+      // Waits at a rally point as the player wished: nothing to remind of.
+      if (waiting.contains(u.id)) continue;
       if (reminders.idleWorkers && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
         idle.add(u);
         continue;

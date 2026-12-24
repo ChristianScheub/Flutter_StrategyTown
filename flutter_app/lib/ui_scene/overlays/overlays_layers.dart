@@ -61,12 +61,15 @@ List<SceneLayer> overlayLayers() {
           f.input.map.travelDestinations,
           f.input.map.travelRoutes,
           f.input.map.exploreMarks,
+          f.input.map.rallyFlags,
+          f.input.map.rallyPath,
           f.input.map.units,
         ],
         planOf: (f) {
           final m = f.input.map;
           return TravelPlan.from(
-            destinations: m.travelDestinations,
+            destinations: [...m.travelDestinations, for (final flag in m.rallyFlags) flag.position],
+            path: m.rallyPath,
             routes: m.travelRoutes,
             units: m.units,
             exploreMarks: m.exploreMarks,
