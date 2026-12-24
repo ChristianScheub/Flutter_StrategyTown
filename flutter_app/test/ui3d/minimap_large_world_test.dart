@@ -12,6 +12,14 @@ import 'package:flutter_city_frontend/widgets/explored_area.dart' show ExploredA
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
+/// The picture the mini map draws now, if it has one.
+ui.Image? _picture(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.descendant(of: find.byType(MiniMap3D), matching: find.byType(CustomPaint)))
+    .map((c) => c.painter)
+    .whereType<CustomPainter>()
+    .map((dynamic p) => p.image as ui.Image?)
+    .first;
+
 void main() {
   testWidgets('shows land and sea over the whole of a 4,100-tile world', (tester) async {
     // The west half (x < 0) is sea, the east half land.
@@ -52,6 +60,12 @@ void main() {
         ),
       ),
     ));
+    // A picture of this size is made in the background (slices, then the image from its pixels).
+    for (var i = 0; i < 100 && _picture(tester) == null; i++) {
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    }
+    await tester.pump();
     final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
     final rgba = await tester.runAsync(() async {
       final image = await boundary.toImage(pixelRatio: 1);

@@ -2079,9 +2079,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final at = selection.selectedUnit?.position ?? selection.selectedBuilding?.position;
     final all = [...items, if (at != null) ..._rallyChips(state, at)];
     if (all.isNotEmpty) return PanelWithStrip(strip: TileStrip3D(items: all), panel: panel);
-    final hint = firstCityHint(state, selection);
-    if (hint != null) return PanelWithStrip(strip: hint, panel: panel);
-    return panel;
+    return PanelWithStrip(strip: firstCityHint(state, selection), panel: panel);
   }
 
   /// Every wall of the row the selected wall belongs to goes up one level.
