@@ -17,21 +17,20 @@ String endViewer(GameState state) {
   return state.playerManager.humanPlayers.firstOrNull?.id ?? current;
 }
 
-/// Where the view goes at the end: the capital of [me], else its largest city, else (all cities lost) the former city
-/// that was the largest when it was taken (the latest of equals); null: the view stays.
+/// Where the capital of [me] is or was: the one place the end of a game asks, so that rules about capitals can be
+/// hooked in here. Until the engine knows one for everybody: the capital it has, else the oldest own city, else the
+/// first city that was taken from [me]; null: the view stays.
 Position? endPosition(GameState state, String me) {
   final capital = CityArea.capitalOf(state, me);
   if (capital != null) return capital.position;
-  CityCenter? largest;
+  // The buildings are in the order they were made.
   for (final b in state.buildings) {
-    if (b is CityCenter && b.ownerID == me && (largest == null || b.level > largest.level)) largest = b;
+    if (b is CityCenter && b.ownerID == me) return b.position;
   }
-  if (largest != null) return largest.position;
-  CityCapture? lost;
   for (final c in state.events.captures) {
-    if (c.victim == me && (lost == null || c.oldLevel >= lost.oldLevel)) lost = c;
+    if (c.victim == me) return Position(x: c.x, y: c.y);
   }
-  return lost == null ? null : Position(x: lost.x, y: lost.y);
+  return null;
 }
 
 /// One goal of a mission at its end.

@@ -40,15 +40,15 @@ void main() {
       loot: const {},
       gained: 0);
 
-  test('the view goes to the largest own city, else to where the largest lost one was, else nowhere', () {
-    expect(endPosition(game([city, other]), 'player'), city.position);
+  test('the view goes to the oldest own city, else to where the first lost one was, else nowhere', () {
+    final younger = cityAt('c', 9, 'player');
+    expect(endPosition(game([other, city, younger]), 'player'), city.position);
 
     var lost = game([other]);
     expect(endPosition(lost, 'player'), isNull);
     lost = lost.copyWith(
-        events: lost.events
-            .copyWith(captures: [taken(4, 3), taken(5, 6), taken(6, 6, round: 8), taken(7, 9, victim: 'ai_player')]));
-    expect(endPosition(lost, 'player'), const Position(x: 6, y: 1), reason: 'the latest of the two largest');
+        events: lost.events.copyWith(captures: [taken(7, 9, victim: 'ai_player'), taken(4, 3), taken(5, 6, round: 8)]));
+    expect(endPosition(lost, 'player'), const Position(x: 4, y: 1));
   });
 
   test('a lost game says so, in which round, and counts the most cities there ever were', () {
