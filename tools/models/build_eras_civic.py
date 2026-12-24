@@ -393,22 +393,27 @@ def build_great(e, M):
         cone(M, 0, .12, .825, .065, .09, 'gold', 10)
         steps(M, 0, -.26, .42, 3, 'stone_light')
     elif e == 5:
-        B(M, 0, .06, .012, .84, .64, .09, 'concrete')
-        band(M, 0, .06, .84, .64, .035, .045, 'glass', out=.003)
-        for x, y, h in ((-.2, .14, .72), (.12, .2, .58), (.22, -.06, .44)):
-            B(M, x, y, .102, .26, .22, h, 'concrete')
-            for i in range(int(h / .09)):
-                band(M, x, y, .26, .22, .135 + i * .09, .04, 'glass', out=.003)
-            for dx in (-.131, .131):
-                B(M, x + dx, y - .111, .102, .022, .022, h, 'concrete_dark', bevel=0)
-            flat(M, x, y, .102 + h, .28, .24)
-        # a glass reading room as a low pyramid
-        solid(M, -.17, -.14, .102, .36, .3, .02, .02, .24, 'glass')
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                strut(M, (-.17 + sx * .18, -.14 + sy * .15, .102), (-.17, -.14, .345), .006, 'steel')
-        steps(M, .12, -.29, .3, 3, 'concrete')
-        for x in (-.36, .38):
+        # a broad block with a front of tall fins like books on a shelf, one stack tower behind
+        B(M, 0, .03, .012, .86, .6, .06, 'concrete_dark')
+        x, y, w, d = 0, .05, .78, .46
+        B(M, x, y, .072, w, d, .34, 'concrete')
+        on_face(M, x, y, w, d, '-y', 0, .09, w - .06, .29, 'glass', out=.003)
+        for i in range(14):
+            fx = -.36 + i * .0554
+            B(M, fx, y - d / 2 - .032, .072, .016, .06, .36, 'render_w', bevel=0)
+        B(M, x, y - d / 2 - .03, .432, w + .04, .09, .035, 'concrete')
+        for z in (.13, .23, .33):
+            windows(M, x, y, w, d, z, 4, .07, .05, faces=('+x', '-x'))
+        flat(M, x, y, .412, w + .03, d + .03)
+        B(M, -.17, .14, .42, .26, .2, .34, 'render_w')
+        for i in range(8):
+            on_face(M, -.17, .14, .26, .2, '-y', -.105 + i * .03, .45, .012, .28, 'glass')
+        flat(M, -.17, .14, .76, .28, .22)
+        solid(M, .18, .06, .42, .24, .2, .02, .02, .11, 'glass')
+        on_face(M, x, y - .03, w, d, '-y', 0, .072, .12, .13, 'dark', out=.004)
+        B(M, 0, -.245, .2, .24, .08, .018, 'concrete_dark')
+        steps(M, 0, -.29, .4, 3, 'concrete')
+        for x in (-.38, .4):
             B(M, x, -.34, .012, .012, .012, .26, 'steel', bevel=0)
     else:
         B(M, 0, .06, .012, .86, .68, .06, 'composite')
