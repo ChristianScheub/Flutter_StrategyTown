@@ -1406,7 +1406,9 @@ class MilitaryModule {
     final search = key * 1048576 + radius;
     var field = _searched[search];
     // No way at all: the search is left until a unit asks that may be in it.
-    if (field == null && _parts.cutOff(state.map, _searchDams, from, goal)) {
+    // Not under fog of war: every player then has a map of its own, the parts
+    // were walked through again and again and cost far more than they saved.
+    if (field == null && !state.fogOfWar && _parts.cutOff(state.map, _searchDams, from, goal)) {
       _fields[key] = _Field(state.map, _searchDams, goal, radius, search);
       return null;
     }
