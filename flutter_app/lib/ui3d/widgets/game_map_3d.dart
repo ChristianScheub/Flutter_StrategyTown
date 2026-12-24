@@ -420,7 +420,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     final from = widget.cameraPosition;
-    _camera = IsoCamera.atTile(from.x, from.y, zoom: IsoCamera.fromControllerZoomFactor.clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
+    // A map that left before this one was there says where it looked.
+    final left = widget.controller?.leftView;
+    widget.controller?.leftView = null;
+    final at = left?.tile ?? from;
+    _camera = IsoCamera.atTile(at.x, at.y,
+        zoom: (IsoCamera.fromControllerZoomFactor * (left?.zoom ?? 1)).clamp(IsoCamera.minZoom, IsoCamera.maxZoom));
     _flight = createTicker(_onFlightTick);
     _glide = createTicker(_onGlide);
     _motionTicker = createTicker((elapsed) {
@@ -632,7 +637,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   /// When another map takes over the controller while this one is
-  /// replaced, it starts where this view was, at about the same zoom.
+  /// replaced, it starts where this view was, at about the same zoom. A map
+  /// that is not there yet finds the view in the controller.
   void _handOver() {
     final c = widget.controller;
     // After a failure there is no view to hand over.
@@ -641,7 +647,14 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final (x, y) = _camera.centerTile;
     final zoom = _camera.zoom / IsoCamera.fromControllerZoomFactor;
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (c.jumpToPosition == null || c.jumpToPosition == ownJump) return;
+      if (c.jumpToPosition == null || c.jumpToPosition == ownJump) {
+        c.leftView = (tile: Position(x: x, y: y), zoom: zoom.clamp(0.1, 2.5));
+        if (c.jumpToPosition == ownJump) {
+          c.jumpToPosition = null;
+          c.setZoom = null;
+        }
+        return;
+      }
       c.setZoom?.call(zoom.clamp(0.1, 2.5));
       c.jumpToPosition?.call(Position(x: x, y: y));
     });

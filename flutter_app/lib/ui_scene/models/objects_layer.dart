@@ -16,6 +16,7 @@ import 'model_manifest.dart';
 import 'objects/animation_rig.dart';
 import 'objects/badge_plan.dart';
 import 'objects/objects_plan.dart';
+import '../camera/view_geometry.dart';
 import '../overlays/overlay_style.dart';
 import 'owner_tint.dart';
 
@@ -397,14 +398,16 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _tint(model, entry.ownerMaterial, _tone(_colors[id]!, !view.own && view.dimmed));
     if (view.own && view.dimmed) _ownerTint.conceal(model, naval: view.isNaval);
     final rig = AnimationRig.attach(objectId: id, modelId: entry.id, model: model);
+    // A unit stands turned with the camera (it faces the player); buildings keep to the tile grid, as on the classic map.
+    final turned = Node(localTransform: vm.Matrix4.rotationY(ViewGeometry.yaw))..add(model);
     if (rig != null) {
       _setShadows(model, _unitShadows);
-      root.add(model);
+      root.add(turned);
       _uAnim[id] = rig;
     } else {
       final scene = _scene;
       if (scene == null) return;
-      _uBatched[id] = _batches.add(scene, id, model, root.position, unit: true, unitShadows: _unitShadows);
+      _uBatched[id] = _batches.add(scene, id, turned, root.position, unit: true, unitShadows: _unitShadows);
     }
     _uModelled.add(id);
   }
