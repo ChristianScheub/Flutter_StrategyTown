@@ -570,6 +570,16 @@ class ResearchModule {
   bool _buyMastery(AiView v) {
     final r = s.state.researchOf(s.playerId);
     if (EraRules.eraOf(s.state, s.playerId) < _masteryEra) return false;
+    // In the last era a player that plays to win keeps every university on the tree while a technology is open
+    // (even if it cannot be paid yet): the first to finish the victory research wins, and a level of mastery only
+    // postpones it.
+    if (plan.playsToWin &&
+        v.state.researchVictory &&
+        AiExperiment.onFor('raceFocus', s.playerId) &&
+        EraRules.eraOf(s.state, s.playerId) >= 6 &&
+        ResearchRules.available(s.state, s.playerId).isNotEmpty) {
+      return false;
+    }
     final universities = v.buildingCount(BuildingType.university);
     if (r.masteryActive.length >= universities ~/ 2 && ResearchRules.available(s.state, s.playerId).isNotEmpty) {
       return false;
