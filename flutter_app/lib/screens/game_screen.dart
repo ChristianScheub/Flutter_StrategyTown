@@ -715,12 +715,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onFlight: _flyHome,
               onPrimary: (route) => _leaveEnd(route,
                   newGame: true, then: next == null ? _newGame : () => _playMission(next!)),
-              onStats: (route) => Stats3D.show(route,
-                  tab: StatsTab.timeline, onLeave: () => Navigator.of(route).pop()),
+              onStats: (route) {
+                Stats3D.show(route, tab: StatsTab.timeline, onLeave: () => Navigator.of(route).pop());
+              },
               onMenu: (route) =>
                   _leaveEnd(route, newGame: false, then: () => Navigator.of(context).popUntil((r) => r.isFirst)),
             ));
-    if (mounted) setState(() => _ending = false);
+    // (the Results button of the bar may have opened it again already)
+    if (mounted && !GameEndScreen.showing) setState(() => _ending = false);
   }
 
   /// The camera goes home: to the capital, or to where it was.
@@ -745,7 +747,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Leaves the end screen for another game or the main menu, after asking about saving the finished one.
   Future<void> _leaveEnd(BuildContext route, {required bool newGame, required VoidCallback then}) async {
     if (!await _confirmFinished(route, newGame: newGame) || !mounted || !route.mounted) return;
-    Navigator.of(route).pop();
+    final end = ModalRoute.of(route);
+    Navigator.of(route)
+      ..popUntil((r) => r == end)
+      ..pop();
     then();
   }
 
@@ -774,8 +779,18 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (!save) return true;
     final saved = await SaveGameService.saveGame(ref.read(gameStateProvider), name: 'Quick Save');
     if (!mounted) return false;
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(SaveGameService.saveMessage(saved, context.t('gameScreen:gameQuickSaved')))));
+    final message = SaveGameService.saveMessage(saved, context.t('gameScreen:gameQuickSaved'));
+    if (saved) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } else if (over.mounted) {
+      // A snack bar would lie under the end screen.
+      await showDialog<void>(
+        context: over,
+        builder: (dialogContext) => AlertDialog(content: Text(message), actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('common:close'))),
+        ]),
+      );
+    }
     // A game that could not be saved is not left.
     _finishedSaved = saved;
     return saved;
@@ -1391,6 +1406,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               ref.read(gameStateProvider),
               name: 'Quick Save'
             );
+            // A finished game saved by hand needs no question when it is left.
+            if (success && ref.read(gameStateProvider).isGameOver) _finishedSaved = true;
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(SaveGameService.saveMessage(success, context.t('gameScreen:gameQuickSaved')))),
@@ -1428,6 +1445,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             ref.read(mapStyleProvider.notifier).toggle();
             break;
           case 'new_game':
+            if (ref.read(gameStateProvider).isGameOver &&
+                !await _confirmFinished(_dialogContext, newGame: true)) {
+              break;
+            }
             _newGame();
             break;
           case 'research':

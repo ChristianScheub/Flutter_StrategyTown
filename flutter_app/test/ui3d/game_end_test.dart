@@ -3,13 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_end_view.dart';
+import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_over_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUpAll(Campaign.install);
+
   CityCenter cityAt(String id, int x, String owner) =>
       CityCenter(id: id, position: Position(x: x, y: x), unitCosts: const {}, ownerID: owner);
   final city = cityAt('a', 3, 'player');
@@ -189,6 +193,61 @@ void main() {
     await tester.pump(const Duration(minutes: 2));
   });
 
+  test('a mission goal "by round N" is judged in the round the game was', () {
+    final s = ScenarioStart.build(Campaign.byId('foundations_04')!.resolve(const GameSetup()), worldSeed: 1).state;
+    final objectives = ObjectiveLibrary.of('foundations_04');
+    final limit = objectives.stars.map((g) => g.when).whereType<ByRound>().first.round;
+    final done = s.copyWith(
+        turn: limit + 1,
+        scenario: s.scenario!.withObjectives(
+            s.scenario!.objectives!.copyWith(verdict: Verdict(won: true, round: limit, stars: 3))));
+    final goal = objectives.stars.firstWhere((g) => g.when is ByRound);
+    final shown = GameEndData.of(done).goals.where((g) => g.bonus).toList()[objectives.stars.indexOf(goal)];
+    expect(shown.met, isTrue);
+  });
+
+  test('when a person wins, the end is theirs, also if another one is at the screen', () {
+    var players = PlayerManager.withDefaultPlayersAndAI();
+    players = players.addPlayer(Player.human(id: 'friend', name: 'Friend'));
+    final state = game([cityAt('f', 5, 'friend')]).copyWith(playerManager: players);
+    expect(state.winnerIds, ['friend']);
+    expect(endViewer(state), 'friend');
+    expect(endPosition(state, endViewer(state)), const Position(x: 5, y: 5));
+  });
+
+  for (final (name, size, scale) in [
+    ('a phone held sideways', const Size(568, 320), 1.0),
+    ('large text', const Size(360, 640), 2.0),
+  ]) {
+    testWidgets('$name: everything is there and reachable', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final state = game([city]);
+      final data = GameEndData.of(state.copyWith(history: [
+        TurnService.withRoundStats(state.copyWith(history: const []), 1).history.single,
+      ]));
+      await tester.pumpWidget(MaterialApp(
+        builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+        home: GameEndScreen(
+            data: data,
+            instant: true,
+            primaryLabel: 'New game',
+            onFlight: (_) {},
+            onPrimary: (_) {},
+            onStats: (_) {},
+            onMenu: (_) {}),
+      ));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byKey(const ValueKey('gameEndMap')));
+      await tester.pump();
+      expect(tester.getRect(find.byKey(const ValueKey('gameEndMap'))).bottom, lessThanOrEqualTo(size.height));
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('a game that ends now is not saved by itself: leaving it asks first', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
@@ -216,6 +275,31 @@ void main() {
     await tester.tap(find.text('Stay'));
     await wait();
     expect(find.byKey(const Key('gameOverTitle')), findsOneWidget);
+
+    // Looking at the map and then asking the menu for a new game asks too.
+    await tester.tap(find.byKey(const ValueKey('gameEndMap')));
+    await wait();
+    await tester.tap(find.text('More'));
+    await wait();
+    await tester.tap(find.text('Save & load'));
+    await wait();
+    final entry = find.byKey(const ValueKey('more-new_game'));
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await wait();
+    expect(find.text('This finished game is not saved automatically.'), findsOneWidget);
+    await tester.tap(find.text('Stay'));
+    await wait();
+    await tester.tap(find.byKey(const ValueKey('resultsButton')));
+    await wait();
+
+    // The Results button of the bar below the statistics keeps the map bare.
+    await tester.tap(find.byKey(const ValueKey('gameOverStats')));
+    await wait();
+    await tester.tap(find.text('RESULTS').last);
+    await wait();
+    expect(find.byKey(const Key('gameOverTitle')), findsOneWidget);
+    expect(tester.widget<GameHud3D>(find.byType(GameHud3D)).bare, isTrue);
 
     await tester.tap(find.byKey(const ValueKey('gameEndPrimary')));
     await wait();

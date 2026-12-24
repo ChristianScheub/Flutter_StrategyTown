@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,10 +11,16 @@ import 'hud_style.dart';
 import 'mission_stars.dart';
 import 'share_chart.dart';
 
-/// Whose end it is: the player at the screen, else the first person in the game.
+/// Whose end it is: a person who won (the one at the screen first), else the player at the screen if a person, else
+/// the first person in the game.
 String endViewer(GameState state) {
   final current = state.currentPlayerId;
-  if (state.playerManager.isHumanPlayer(current)) return current;
+  final people = state.playerManager.isHumanPlayer;
+  final winners = state.winnerIds;
+  if (winners.contains(current) && people(current)) return current;
+  final winner = winners.where(people).firstOrNull;
+  if (winner != null) return winner;
+  if (people(current)) return current;
   return state.playerManager.humanPlayers.firstOrNull?.id ?? current;
 }
 
@@ -23,7 +30,7 @@ String endViewer(GameState state) {
 Position? endPosition(GameState state, String me) {
   final capital = CityArea.capitalOf(state, me);
   if (capital != null) return capital.position;
-  // The buildings are in the order they were made.
+  // The buildings are in the order they were made (a conquered city keeps its place, so it can be the oldest).
   for (final b in state.buildings) {
     if (b is CityCenter && b.ownerID == me) return b.position;
   }
@@ -164,7 +171,8 @@ class GameEndData {
     final id = state.scenario?.id;
     if (mission == null || id == null) return const [];
     final definition = ObjectiveLibrary.of(id);
-    final view = ObjectiveView(state, mission, state.turn);
+    // Judged in the round the engine judged them, not in the one that began since.
+    final view = ObjectiveView(state, mission, mission.verdict?.round ?? state.turn);
     final stage = definition.stages.where((s) => s.id == mission.stage).firstOrNull;
     return [
       for (final g in stage?.goals ?? const <Goal>[])
@@ -192,9 +200,10 @@ class GameEndScreen extends StatefulWidget {
 
   /// Show the world: called once when the flight starts; [animate] false: be there at once.
   final void Function(bool animate) onFlight;
-  final void Function(BuildContext context) onPrimary;
-  final void Function(BuildContext context) onStats;
-  final void Function(BuildContext context) onMenu;
+  /// Where to go from here; while one of them runs (a question, a save) no button answers.
+  final FutureOr<void> Function(BuildContext context) onPrimary;
+  final FutureOr<void> Function(BuildContext context) onStats;
+  final FutureOr<void> Function(BuildContext context) onMenu;
 
   const GameEndScreen({
     super.key,
@@ -241,7 +250,19 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
   /// The sheet rises; its buttons answer only after it has settled.
   late final AnimationController _rise;
   _Phase _phase = _Phase.word;
-  bool _flown = false, _started = false;
+  bool _flown = false, _started = false, _busy = false;
+
+  Future<void> _go(FutureOr<void> Function(BuildContext context) action) async {
+    if (_busy) return;
+    final result = action(context);
+    if (result is! Future<void>) return;
+    setState(() => _busy = true);
+    try {
+      await result;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   void initState() {
@@ -412,8 +433,19 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
 
   Widget _endView(BuildContext context) {
     final data = widget.data;
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
     return LayoutBuilder(builder: (context, box) {
-      return Column(children: [
+      // Too low for a fixed head and a sheet with its own scrolling: then the whole end scrolls.
+      final low = largeText || box.maxHeight < 560;
+      final sheet = SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero)
+            .animate(CurvedAnimation(parent: _rise, curve: Curves.easeOutCubic)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 520, maxHeight: low ? double.infinity : box.maxHeight * 0.64),
+          child: _sheet(context, scrolls: !low),
+        ),
+      );
+      final children = [
         const SizedBox(height: 14),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _word(44)),
         Padding(padding: const EdgeInsets.fromLTRB(24, 2, 24, 0), child: _line(data.why, size: 14)),
@@ -423,29 +455,25 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
             child: _line(context.t('gameEnd:loaded', args: {'turn': widget.loadedRound!}), size: 12),
           ),
         if (data.stars != null) Padding(padding: const EdgeInsets.only(top: 6), child: MissionStars(data.stars!, size: 30)),
-        const Spacer(),
-        SlideTransition(
-          position: Tween(begin: const Offset(0, 1), end: Offset.zero)
-              .animate(CurvedAnimation(parent: _rise, curve: Curves.easeOutCubic)),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 520, maxHeight: box.maxHeight * 0.64),
-            child: _sheet(context),
-          ),
-        ),
-      ]);
+        if (!low) const Spacer(),
+        sheet,
+      ];
+      return low
+          ? SingleChildScrollView(key: const ValueKey('gameEndScroll'), child: Column(children: children))
+          : Column(children: children);
     });
   }
 
-  Widget _sheet(BuildContext context) {
+  Widget _sheet(BuildContext context, {required bool scrolls}) {
     final data = widget.data;
-    final ready = _rise.isCompleted;
+    final ready = _rise.isCompleted && !_busy;
     return Container(
       margin: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
       decoration: HudStyle.box(radius: 18, color: HudStyle.panelSolid),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Flexible(
-          child: SingleChildScrollView(
+        _Body(
+            scrolls: scrolls,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 for (final (label, value) in data.numbers)
@@ -487,13 +515,12 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
                 ),
               if (data.history.length > 1) ..._chart(context),
             ]),
-          ),
         ),
         const SizedBox(height: 10),
         FilledButton(
           key: const ValueKey('gameEndPrimary'),
           autofocus: true,
-          onPressed: ready ? () => widget.onPrimary(context) : null,
+          onPressed: ready ? () => _go(widget.onPrimary) : null,
           style: FilledButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
           child: Text(widget.primaryLabel),
         ),
@@ -502,7 +529,7 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
           Expanded(
             child: OutlinedButton(
               key: const ValueKey('gameOverStats'),
-              onPressed: ready ? () => widget.onStats(context) : null,
+              onPressed: ready ? () => _go(widget.onStats) : null,
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
               child: Text(context.t('gameOver3d:statistics')),
             ),
@@ -511,7 +538,7 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
           Expanded(
             child: OutlinedButton(
               key: const ValueKey('gameEndMenu'),
-              onPressed: ready ? () => widget.onMenu(context) : null,
+              onPressed: ready ? () => _go(widget.onMenu) : null,
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
               child: Text(context.t('gameScreen:mainMenu')),
             ),
@@ -562,6 +589,18 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
       ]),
     ];
   }
+}
+
+/// The middle of the sheet: it takes what room is left and scrolls in it, or is simply as high as it is.
+class _Body extends StatelessWidget {
+  final bool scrolls;
+  final Widget child;
+
+  const _Body({required this.scrolls, required this.child});
+
+  @override
+  Widget build(BuildContext context) =>
+      scrolls ? Flexible(child: SingleChildScrollView(child: child)) : child;
 }
 
 /// A few bursts of light over the map while the camera flies home.

@@ -35,6 +35,7 @@ class CameraHandover {
 
   late final void Function(Offset) _pan = _onPan;
   late final void Function(double) _zoomBy = _onZoomBy;
+  late final void Function(Position, {required double zoom, double lift, Duration? duration}) _view = _onView;
 
   CameraHandover(this.controller, this.camera, {this.onMove}) {
     controller.panBy = _pan;
@@ -44,6 +45,7 @@ class CameraHandover {
     controller.setZoom = _zoom;
     // This map has no place for a tile on the screen to tell (the classic map's closure must not outlive it).
     controller.screenOf = null;
+    controller.flyToView = _view;
     final left = controller.leftView;
     if (left != null) {
       controller.leftView = null;
@@ -58,6 +60,19 @@ class CameraHandover {
     } else {
       camera.flyTo(p);
     }
+  }
+
+  /// Zooms and goes to [p] so that it stands [lift] pixels above the middle; without a [duration] at once.
+  void _onView(Position p, {required double zoom, double lift = 0, Duration? duration}) {
+    camera.setControllerZoom(zoom);
+    camera.stopMotion();
+    final from = camera.center;
+    camera.jumpTo(p);
+    camera.panByScreen(Offset(0, -lift));
+    if (duration == null) return;
+    final to = camera.center;
+    camera.center = from;
+    camera.flyTo(Position(x: to.dx.round(), y: to.dy.round()));
   }
 
   void _onPan(Offset delta) {
@@ -91,6 +106,7 @@ class CameraHandover {
         controller.leftView = (tile: tile, zoom: zoom);
         controller.jumpToPosition = null;
         controller.setZoom = null;
+        if (identical(controller.flyToView, _view)) controller.flyToView = null;
         if (identical(controller.panBy, _pan)) controller.panBy = null;
         if (identical(controller.zoomBy, _zoomBy)) controller.zoomBy = null;
         return;
