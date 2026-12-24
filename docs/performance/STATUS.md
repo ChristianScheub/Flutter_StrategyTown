@@ -445,4 +445,9 @@ accepted commands were logged and replayed without any computer logic (checksums
   PR 636 (training reads the enemy once a turn; upgrades of a turn with one list copy, about 5-15 % of late rounds by
   the session's runs). Three sessions at work: computer modules, app side during autoplay, new costs on current main.
   Today's rule changes on main were measured and added no large cost.
+- **05:10** Merged, same results: PR 646 (explored tracking no longer walks all buildings after each Combat AI order;
+  that human turn 140 -> 79 ms per round) and PR 647 (recorder lines of moves, attacks and upgrades written directly,
+  about 0.7 %). App-side session finished and archived (no other app item of real size; drawing 2-4 % spread out; not
+  measured on a phone, on the realistic map or with fog). New finder session: release build settings, end of round,
+  the autosave stall. PR 636 still waits for main to be merged into its branch.
 

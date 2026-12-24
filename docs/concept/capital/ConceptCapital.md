@@ -211,7 +211,7 @@ before it falls.
 ### 6.4 User interface and interaction
 
 - **Countdown.** A standing panel on the map shows both sides how many rounds are left; the diplomacy window and the
-  standings say it too. The old capital is marked in its city panel.
+  standings say it too, and so does the Victory tab of the Empire. The old capital is marked in its city panel.
 - **Before an attack.** The preview of a capture says that the city is a capital, or what taking it back does.
 - **Naming a capital.** The confirmation shows the price of the player's era and, after a loss, that it is doubled.
 - **Messages.** The round report names captures of capitals, changes of holder, escapes and realms that pass on.
@@ -264,9 +264,9 @@ The numbers sit in one place (`CapitalRules`), and so does the test that exclude
 
 No mockups were made. The built screens (from `flutter_app/test/screenshots/capital_screenshots_test.dart`):
 
-| The countdown on the map | The diplomacy window | A new capital |
-|---|---|---|
-| ![countdown](screenshots/countdown-desktop.png) | ![diplomacy](screenshots/diplomacy-desktop.png) | ![new capital](screenshots/new-capital-phone.png) |
+| The countdown on the map | The diplomacy window | A new capital | The Victory tab |
+|---|---|---|---|
+| ![countdown](screenshots/countdown-desktop.png) | ![diplomacy](screenshots/diplomacy-desktop.png) | ![new capital](screenshots/new-capital-phone.png) | ![victory](screenshots/victory-phone.png) |
 
 ## 8. Where the content of this document lives
 

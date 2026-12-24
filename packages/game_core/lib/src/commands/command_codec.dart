@@ -23,6 +23,8 @@ class CommandCodec {
         'type': c.type,
         'playerId': c.playerId,
         ...switch (c) {
+          // moveUnit, attack and upgradeBuilding are also written by hand in `GameRecorder.commandLine`: a field added or
+          // changed here has to be added there too, or recordings lose it.
           MoveUnit() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y, if (c.covert) 'covert': true},
           FoundCity() => {'unitId': c.unitId},
           BuildWithUnit() => {'unitId': c.unitId, 'buildingType': c.buildingType.name},
@@ -33,10 +35,12 @@ class CommandCodec {
             },
           Harvest() => {'unitId': c.unitId},
           TrainUnit() => {'buildingId': c.buildingId, 'unitType': c.unitType.name},
+          // Also in `GameRecorder.commandLine` (see MoveUnit).
           UpgradeBuilding() => {'buildingId': c.buildingId},
           UpgradeUnit() => {'unitId': c.unitId},
           RepairWall() => {'buildingId': c.buildingId},
           SetAutoRepair() => {'buildingId': c.buildingId, 'on': c.on},
+          // Also in `GameRecorder.commandLine` (see MoveUnit).
           Attack() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
           LayMine() => {'unitId': c.unitId},
           Demolish() => {'unitId': c.unitId},

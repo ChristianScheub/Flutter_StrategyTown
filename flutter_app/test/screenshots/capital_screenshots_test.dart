@@ -16,6 +16,7 @@ import 'package:flutter_city_frontend/ui3d/codex/codex_section.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_window.dart';
 import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
+import 'package:flutter_city_frontend/ui3d/hud/stats_3d.dart';
 import 'package:flutter_city_frontend/widgets/capital_confirm.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,6 +104,13 @@ void main() {
     Diplomacy3D.show(tester.element(find.byType(GameScreen)));
     await settle(tester, frames: 6);
     await shoot(tester, 'diplomacy-desktop');
+  });
+
+  shotTest('the Victory tab', (tester) async {
+    await open(tester, phone);
+    Stats3D.show(tester.element(find.byType(GameScreen)));
+    await settle(tester, frames: 6);
+    await shoot(tester, 'victory-phone');
   });
 
   shotTest('a new capital', (tester) async {
