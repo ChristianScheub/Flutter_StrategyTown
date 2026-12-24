@@ -136,7 +136,7 @@ class _Found {
 }
 
 /// What is found today: "screen orientation" -> findings. Nothing is added for new work: translate the text, or give it
-/// room. A spot that is fixed leaves the list.
+/// room. A spot that is fixed leaves the list; a listed text that is reworded gets its entry replaced.
 const _known = <String, _Found>{
   // The buttons of the start screen reach below a phone held sideways. In English too.
   'start landscape': _Found(overflows: 1),
@@ -171,6 +171,10 @@ const _known = <String, _Found>{
   'keys portrait': _Found(unmarked: ['Esc']),
   'keys landscape': _Found(unmarked: ['Esc']),
 };
+
+/// Pull request 703 mends these screens. Until it is in, they pass with their entry in [_known] or with nothing found,
+/// so that the order of the two merges does not matter. Their entries and this set go once it is in.
+const _mendedBy703 = {'start landscape', 'start with a save portrait', 'start with a save landscape'};
 
 final _openKey = UniqueKey();
 
@@ -289,6 +293,7 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
 
         expect(errors.where((e) => !e.contains('overflowed')), isEmpty);
+        if (_mendedBy703.contains(id) && errors.isEmpty && cut.isEmpty && broken.isEmpty && unmarked.isEmpty) return;
         expect(
             _Found(overflows: errors.length, cut: [...cut], broken: [...broken], unmarked: [...unmarked.toSet()]).map,
             (_known[id] ?? const _Found()).map,
