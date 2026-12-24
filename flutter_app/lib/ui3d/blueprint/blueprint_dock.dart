@@ -38,6 +38,13 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
     final total = BlueprintRules.totalCost(state, me, steps);
     if (ui.slim) return _slimBar(context, unit, steps);
     if (MediaQuery.sizeOf(context).height < 500) return _sideways(context, unit, steps);
+    // A small phone while a row is drawn: no title, so that the hint is whole and the map keeps its room.
+    if (d != null &&
+        ui.selectedStep == null &&
+        ui.pickedCityJob == null &&
+        MediaQuery.sizeOf(context).height / (MediaQuery.textScalerOf(context).scale(10) / 10) < 600) {
+      return _smallRow(context, unit, d);
+    }
     final brushes = ui.selectedStep == null && ui.pickedCityJob == null && d == null;
     return Container(
       key: const ValueKey('blueprintDock'),
@@ -193,10 +200,15 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
       final open = d.mode == PlanMode.ring && blocked > 0;
       content = [
         icon('blueprintKeepRow', Icons.chevron_left, context.t('blueprint:brushes'), ui.keepRow),
-        text(
-            '${context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles)}'
-            '${open ? ' · ${context.t('blueprint:gap', count: blocked)}' : ''}',
-            color: open ? HudStyle.gold : HudStyle.text),
+        Flexible(
+          // (as many lines as it takes: nothing is cut)
+          child: Text(
+              '${context.t(_toolKey(d))} · '
+              '${context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles)}'
+              '${open ? ' · ${context.t('blueprint:gap', count: blocked)}' : ''}',
+              key: const ValueKey('blueprintDrawn'),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: open ? HudStyle.gold : HudStyle.text, height: 1.15)),
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: CostRow({for (final e in ResearchRules.buildCost(state, me, d.type).entries) e.key: e.value * tiles},
@@ -470,9 +482,17 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
     ]);
   }
 
-  Widget _rowTools(BuildContext context, GameState state, String me, WallPlanDraft d) {
-    final tiles = ui.draftTiles;
-    final cost = ResearchRules.buildCost(state, me, d.type);
+  /// The word of the tool in use.
+  static String _toolKey(WallPlanDraft d) => d.gateTool
+      ? 'blueprint:gate'
+      : switch (d.mode) {
+          PlanMode.tap => 'blueprint:tap',
+          PlanMode.line => 'blueprint:draw',
+          PlanMode.ring => 'blueprint:ring',
+        };
+
+  /// How a row is put on the map: the tools, a ring's distances and what to do.
+  List<Widget> _toolControls(BuildContext context, WallPlanDraft d) {
     Widget tool(Key key, IconData? icon, String label, bool selected, VoidCallback? onTap) => Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -503,32 +523,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
             ),
           ),
         );
-    final (gates, blocked) = d.openings;
-    return _box([
-      Row(children: [
-        Expanded(
-          child: Text(
-              tiles.isEmpty
-                  ? context.t(d.isDam ? 'blueprint:dam' : 'blueprint:walls')
-                  : context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles.length),
-              key: const ValueKey('blueprintDrawn'),
-              style: _bold),
-        ),
-        TextButton.icon(
-          key: const ValueKey('blueprintKeepRow'),
-          onPressed: ui.keepRow,
-          style: TextButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-          icon: const Icon(Icons.chevron_left, size: 20),
-          label: Text(context.t('blueprint:brushes')),
-        ),
-      ]),
-      if (tiles.isNotEmpty) CostRow({for (final e in cost.entries) e.key: e.value * tiles.length}, state: state, me: me),
-      if (d.mode == PlanMode.ring && blocked > 0)
-        Text(context.t('blueprint:notClosed', count: blocked), style: const TextStyle(fontSize: 12, color: HudStyle.gold))
-      else if (d.mode == PlanMode.ring && gates > 0)
-        Text(context.t('blueprint:gates', count: gates), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
-      if (!ResearchRules.canBuild(state, me, d.type))
-        Text(context.t('blueprint:waitsResearch'), style: const TextStyle(fontSize: 12, color: blueprintAmber)),
+    return [
       const SizedBox(height: 4),
       Row(children: [
         tool(const ValueKey('mode-tap'), Icons.touch_app, context.t('blueprint:tap'), d.mode == PlanMode.tap && !d.gateTool, () {
@@ -565,6 +560,128 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
                   PlanMode.ring => 'blueprint:hintRing',
                 }),
           style: const TextStyle(fontSize: 12, color: HudStyle.muted, height: 1.3)),
+    ];
+  }
+
+  /// The row tool on a small phone: who, Undo and Start in the first line, then what is drawn.
+  Widget _smallRow(BuildContext context, Unit unit, WallPlanDraft d) {
+    final state = ui.state;
+    final me = unit.ownerID;
+    final runner = ui.runner();
+    final other = ui.otherArchitect;
+    final tiles = ui.draftTiles.length;
+    final (gates, blocked) = d.openings;
+    final open = d.mode == PlanMode.ring && blocked > 0;
+    final tag = context.t('blueprint:tag', args: {'n': runner.numberOf(unit)});
+    const target = Size(HudStyle.touch, HudStyle.touch);
+    return Container(
+      key: const ValueKey('blueprintDock'),
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          _abortButton(context),
+          const SizedBox(width: 8),
+          if (other != null)
+            TextButton(
+              key: const ValueKey('blueprintSwitch'),
+              onPressed: () => _switchTo(context, other),
+              style: TextButton.styleFrom(minimumSize: target, padding: EdgeInsets.zero),
+              child: Text('$tag ⇄'),
+            )
+          else
+            Text(tag, style: const TextStyle(fontWeight: FontWeight.w800, color: HudStyle.gold)),
+          const Spacer(),
+          IconButton(
+            key: const ValueKey('blueprintUndo'),
+            tooltip: context.t('blueprint:undo'),
+            constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
+            onPressed: ui.canUndo ? ui.undo : null,
+            icon: const Icon(Icons.undo),
+          ),
+          const SizedBox(width: 4),
+          FilledButton(
+            key: const ValueKey('blueprintDone'),
+            onPressed: () => ui.done(byButton: true),
+            style: FilledButton.styleFrom(minimumSize: target, padding: const EdgeInsets.symmetric(horizontal: 14)),
+            child: Text(context.t(_doneKey(unit, short: true)), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ]),
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                IconButton(
+                  key: const ValueKey('blueprintKeepRow'),
+                  tooltip: context.t('blueprint:brushes'),
+                  constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
+                  onPressed: ui.keepRow,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                            text: tiles == 0
+                                ? context.t(d.isDam ? 'blueprint:dam' : 'blueprint:walls')
+                                : context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles)),
+                        if (open)
+                          TextSpan(
+                              text: ' · ${context.t('blueprint:gap', count: blocked)}',
+                              style: const TextStyle(color: HudStyle.gold)),
+                      ]),
+                      key: const ValueKey('blueprintDrawn'),
+                      style: _bold,
+                    ),
+                    if (tiles > 0)
+                      CostRow({for (final e in ResearchRules.buildCost(state, me, d.type).entries) e.key: e.value * tiles},
+                          state: state, me: me),
+                  ]),
+                ),
+              ]),
+              if (d.mode == PlanMode.ring && !open && gates > 0)
+                Text(context.t('blueprint:gates', count: gates), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
+              if (!ResearchRules.canBuild(state, me, d.type))
+                Text(context.t('blueprint:waitsResearch'), style: const TextStyle(fontSize: 12, color: blueprintAmber)),
+              ..._toolControls(context, d),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _rowTools(BuildContext context, GameState state, String me, WallPlanDraft d) {
+    final tiles = ui.draftTiles;
+    final cost = ResearchRules.buildCost(state, me, d.type);
+    final (gates, blocked) = d.openings;
+    return _box([
+      Row(children: [
+        Expanded(
+          child: Text(
+              tiles.isEmpty
+                  ? context.t(d.isDam ? 'blueprint:dam' : 'blueprint:walls')
+                  : context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles.length),
+              key: const ValueKey('blueprintDrawn'),
+              style: _bold),
+        ),
+        TextButton.icon(
+          key: const ValueKey('blueprintKeepRow'),
+          onPressed: ui.keepRow,
+          style: TextButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+          icon: const Icon(Icons.chevron_left, size: 20),
+          label: Text(context.t('blueprint:brushes')),
+        ),
+      ]),
+      if (tiles.isNotEmpty) CostRow({for (final e in cost.entries) e.key: e.value * tiles.length}, state: state, me: me),
+      if (d.mode == PlanMode.ring && blocked > 0)
+        Text(context.t('blueprint:notClosed', count: blocked), style: const TextStyle(fontSize: 12, color: HudStyle.gold))
+      else if (d.mode == PlanMode.ring && gates > 0)
+        Text(context.t('blueprint:gates', count: gates), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
+      if (!ResearchRules.canBuild(state, me, d.type))
+        Text(context.t('blueprint:waitsResearch'), style: const TextStyle(fontSize: 12, color: blueprintAmber)),
+      ..._toolControls(context, d),
     ]);
   }
 
