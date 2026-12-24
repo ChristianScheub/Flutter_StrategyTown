@@ -43,9 +43,9 @@
 A test that walks the app by itself. It taps whatever it finds and checks rules that must hold on **every** screen. It
 does not know the screens, so a new screen, scenario or mission is tested without editing the test. It runs headless
 (no emulator, no browser) in its **own workflow**, beside the existing ones. A report on each pull request lists the
-changed UI lines it did not run, so its blind spots are visible. A prototype ran 31 runs on the owner's screen sizes in
-3 min 51 s on 4 cores and executed 65 % of the UI lines. Its layout findings turned out much smaller than their
-pictures suggest (21.3), so the overflow check needs a threshold.
+changed UI lines it did not run, so its blind spots are visible. A prototype ran 34 runs on the owner's screen sizes in
+a little over 3 minutes on 4 cores and executed 67 % of the UI lines. On `main` (`8bde950`) it finds one defect: in an
+iPhone browser, in a game without a library, the line saying why a research is locked is cut off (21.3).
 
 ### 1.2 In plain words
 
@@ -165,7 +165,7 @@ watch after every action; the **reach report** compares what ran with what the p
 | Check | Catches | In the prototype |
 |---|---|---|
 | No uncaught exception | crashes of a screen | yes |
-| No layout overflow of 4 px or more (proposal), reported with its size | cut-off content | yes, without the threshold |
+| No overflow that costs something: no text less than 85 % visible, no control that does not react where it is drawn | cut-off content | yes |
 | No text key on screen | a missing translation | yes |
 | No printed `Error…` / `… failed:` | failures the app catches and only logs | yes |
 | No computer player threw (`TurnOrchestrator.agentErrors`) | AI crashes, which the round swallows | yes |
@@ -174,18 +174,24 @@ watch after every action; the **reach report** compares what ran with what the p
 | Some way out of every screen | dead ends | no |
 | A run ends in time | hangs | yes (test timeout) |
 
+The overflow check measures the render tree after every action. It does not count pixels: the warning stripes of the
+debug build look the same for 1 px and for 60 px, 2 px of padding lose nothing, and Flutter reports an overflowing box
+only the first time. What has to be scrolled to is not lost.
+
 ### 6.3 Numbers and tuning values (all proposals)
 
 | Value | Pull request | Night |
 |---|---|---|
-| Window sizes (D-09) | iPhone 18 Pro 402x874, iPhone 18 Pro Max 440x956 (both with a safe area of 62 above, 34 below), MacBook Air 13.6" 1470x956 | the same |
+| Window sizes (D-09, D-10) | iPhone browser 390x675, iPhone 18 Pro 402x874, iPhone 18 Pro Max 440x956 (the two phones with a safe area of 62 above, 34 below), MacBook Air 13.6" 1470x956 | the same |
 | Text scale | 1.0 | 1.0 and 1.3 (1.3 reports only, see Q-02) |
-| Game runs | new, after 40 rounds, late (up to 150), each in 3 sizes, 200 steps | 600 steps |
-| Catalog runs | each scenario and mission, iPhone 18 Pro, 60 steps | 200 steps |
+| Game runs | new, after 40 rounds, late (up to 150), each in 4 sizes, 200 steps | 600 steps |
+| Catalog runs | each scenario and mission, iPhone browser (the lowest window), 60 steps | 200 steps |
 | Seeds | 1 | 3, taken from the run number |
 
-The phones get the safe area because without it the test has 96 points more height than the device. A browser window on
-the MacBook is lower than the screen (menu and tab bar); the runs use the whole screen.
+The phones get the safe area because without it the test has 96 points more height than the device. The browser on the
+phone keeps that area to itself; its window (390x675) is read from the owner's screenshot, and a test at that size puts
+the research sheet within 1 point of where the screenshot shows it. A browser window on the MacBook is lower than the
+screen too (menu and tab bar); those runs use the whole screen.
 
 Action mix: 10 % a random point (map and anything that is not a button), 8 % scroll, 4 % long press, 5 % a key of the
 keyboard, the rest a tap on a control or, when nothing is new, sometimes "back".
@@ -200,7 +206,7 @@ flutter test crawler/plan_test.dart
 ```
 
 ```bash
-flutter test crawler/generated/after_40_402_test.dart --dart-define=SEED=1
+flutter test crawler/generated/after_40_390x675_test.dart --dart-define=SEED=1
 ```
 
 The job summary holds the reach report, for example:
@@ -225,7 +231,9 @@ states stay true to the game) and means a run is comparable only on the same cod
   the same function, `bootstrap()`, or it tests an app that does not exist. The prototype missed `Campaign.install`
   at first: the mission panel never ran.
 - **Fonts.** The test engine's font is wider than real letters. Every family the app names (`Roboto`, `Georgia`, the
-  icons) is loaded; else overflows are invented.
+  icons) is loaded; else overflows are invented. A text style that names no family still gets the square test font: the
+  notice bar was reported off screen at text scale 1.3, and is not with real letters. The app should name a family
+  there.
 - **Destructive buttons** (delete a save, leave the game) are fine: the storage is a fresh mock.
 - **A finding that is also on `main`.** A pull request with new buttons steers the path elsewhere and may meet an old
   defect. It is still a defect. The report says whether the failing line is part of the diff (proposal).
@@ -262,7 +270,8 @@ states stay true to the game) and means a run is comparable only on the same cod
 
 | # | Image | What it shows | Based on |
 |---|---|---|---|
-| 1 | ![Start menu cut off](images/01-start-menu-360x640.png) | The start menu at 360x640 with a saved game: "Options" looks lost under the warning stripes; measured, it is 98 % visible but reacts only in its upper part (21.3; 360x640 is no longer a target size, D-09) | picture taken by the prototype on `d43f21f` (test renderer) |
+| 1 | ![Start menu at 360x640](images/01-start-menu-360x640.png) | The start menu at 360x640 with a saved game: "Options" looks lost under the warning stripes; measured, it is 98 % visible but reacts only in its upper part (21.3; 360x640 is not a target size, D-09) | picture taken by the prototype on `d43f21f` (test renderer) |
+| 2 | ![Research detail with the cut line](images/02-research-line-cut-390x675.png) | The defect found on `main`: research "Drill" in an iPhone browser without a library; the red line saying why it is locked is cut off at the bottom | test renderer at 390x675 on `8bde950`, warning stripes switched off |
 
 ## 8. Where the content of this document lives
 
@@ -289,6 +298,8 @@ states stay true to the game) and means a run is comparable only on the same cod
 | D-07 | 2026-12-24 | The code lives in `flutter_app/crawler/`, outside `test/` | the existing job does not run it; no workflow to change | Proposed |
 | D-08 | 2026-12-24 | The reach report informs and never fails a run | a number to chase would invite hollow runs | Proposed |
 | D-09 | 2026-12-24 | Window sizes: iPhone 18 Pro, iPhone 18 Pro Max, MacBook Air (13.6"; there is no 14" Air) | the owner's devices; the sizes proposed before were too small | Decided |
+| D-10 | 2026-12-24 | The game in an iPhone browser, 390x675, is a further size; the catalog runs use it | the owner plays there; it is the lowest window | Decided |
+| D-11 | 2026-12-24 | An overflow counts when a text is hidden or a control does not react, not from a number of pixels | the pixels and the pictures misled twice | Proposed |
 
 ## 10. Alternatives considered
 
@@ -504,17 +515,17 @@ flowchart TD
 | K-05 | Run time grows with the catalogs | certain, slowly | low | matrix |
 | K-06 | Chance misses a path | certain | medium | nightly seeds, start states, reach report |
 | K-07 | Green is read as "the feature works" | medium | medium | non-goals; widget and engine tests stay |
-| K-08 | A finding is judged by its picture: the warning stripes cover about a tenth of the panel, whatever the overflow | seen | high: false reports | report the pixels; measure what is hidden or cannot be tapped before calling it a defect |
+| K-08 | A finding is judged by its picture: the warning stripes cover about a tenth of the panel, whatever the overflow | seen | high: false reports | the check measures what is hidden or cannot be tapped (D-11) |
 
 ## 15. Open questions
 
 | ID | Question | Options | Recommendation | Needed by | Status |
 |---|---|---|---|---|---|
 | Q-01 | Does a red crawl block a merge? (`CLAUDE.md`: all checks but `apk`/`ipa` must be green, so a new one does by default) | block from the start; report only for two weeks (add it to the ignored jobs) | report only for two weeks, then block | stage 1 | Open |
-| Q-02 | Gate text scale 1.3? It finds overflows in the action panel today | now; after they are fixed; never | after they are fixed | stage 3 | Open |
+| Q-02 | Gate text scale 1.3? It finds the research detail hiding the greyed-out "Research" button today (21.3) | now; after they are fixed; never | after they are fixed | stage 3 | Open |
 | Q-03 | Who hears of a red night? | the red run only; an issue | the red run first | stage 2 | Open |
 | Q-04 | A browser smoke test later? | yes; no | yes, small and separate | after stage 3 | Open |
-| Q-05 | Add the height of the game in an iPhone browser (about 402x696, read from the owner's screenshot) as a size? The owner plays there | yes; no | yes | stage 1 | Open |
+| Q-05 | Add the height of the game in an iPhone browser as a size? The owner plays there | yes; no | yes | stage 1 | Closed: yes (D-10) |
 
 ## 16. Implementation plan
 
@@ -554,6 +565,7 @@ No review yet.
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | The iPhone browser added as a size (D-10, Q-05); it is 390x675, not the 402x696 named before (the screenshot was read with the wrong width). Overflows are measured by what they cost (D-11). Measured on `8bde950` (21.3). |
 | 2026-12-24 | Corrected: the layout findings are far smaller than reported before (21.3, K-08, Q-05), after the owner's screenshot. |
 | 2026-12-24 | Window sizes changed to the owner's devices, phones with safe area (D-09); measured again on `e6cdfe8`. |
 | 2026-12-24 | Document created, with prototype and measurements. |
@@ -585,6 +597,7 @@ All measured on 2026-12-24 in a Linux container with 4 cores, Flutter 3.50.3. Sc
 | The same with 600 steps and 3 seeds (18 runs) | `a35a042b` | 68.9 % |
 | Planner: 31 runs with scenarios, missions and 360x640 | `d43f21f` | 62.1 % |
 | Planner: 31 runs on the sizes of D-09 | `e6cdfe8` | 65.4 % |
+| Planner: 34 runs on the sizes of D-09 and D-10 | `8bde950` | 66.6 % |
 
 Never reached with the 360x640 planner include wall plans, the troop panel, sending a unit to build, the save/load window of
 the 3D screen and the nuclear launch.
@@ -605,22 +618,30 @@ did not get to.
 
 ### 21.3 Findings
 
-Measured by geometry and taps, not by the pictures (2026-12-24, research on `f3d5b4b`, start menu on the same):
+On `main` at `8bde950`, normal text size, 2026-12-24: 34 runs, run twice (seed 1, and seed 2 with 250 steps). **One
+defect**, at `tech_tree_3d.dart:264`, in the iPhone browser only; nothing else in either pass. Save and load gave the same
+state for the free game, both scenarios and all 20 missions.
 
-| Case | What is really lost |
+The research detail, every one of the 122 technologies at 390x675, by geometry:
+
+| State of the game | What is lost |
 |---|---|
-| Technology detail, iPhone 18 Pro (402x874), the crawler's finding | 1 to 2 px of padding: nothing visible |
-| Technology detail, a game with a library, 402x696 and 402x874, all technologies | the "Research" button is fully visible |
-| Technology detail, round 1 without a library, 402x696 (iPhone browser) | 72 of 122 overflow by 16 to 33 px; for 52 of them the red reason line is cut to 57 %; these have no button |
-| Start menu, 360x640 with a save (29 px) | "Options" is 98 % visible, but taps at half and 80 % of its height do nothing |
-| `action_panel_3d.dart` at scale 1.3 | not measured |
+| No library yet (round 1) | at 72 technologies the red line saying why is cut, at 5 of them it is gone. The line is pinned below the scrolling text, so scrolling does not bring it up |
+| With a library: nothing researched; one technology open, with 0 to 3 free universities; open but not affordable | nothing is cut; every button that can be pressed is fully visible |
 
-No other finding at scale 1.0 on the sizes of D-09. Save and load gave the same state for the free game, both scenarios
-and all 20 missions.
+No finding at 402x874, 440x956 and 1470x956. In the first pass 17 further overflows cost nothing and were not reported.
+
+Extra pass at text scale 1.3, not part of the gate (on the same commit, the browser then taken as 402x696): the same
+line, and the greyed-out "Research" button (which cannot be pressed without a library), are hidden.
+
+Measured earlier and not repeated: the start menu at 360x640 with a save (`f3d5b4b`, not a target size) overflows by
+29 px; "Options" is 98 % visible, but taps at half and 80 % of its height do nothing.
 
 ### 21.4 Other experiments
 
 - Four faults planted in the statistics screen, the diplomacy window, the income view and an encyclopedia page were
   all found by 6 runs of 200 steps in 1 min 47 s (`a35a042b`).
+- The overflow check was tried on four cases measured by hand: it reports the dead button and the cut line, and passes
+  an overflow of 11 px that loses nothing and a sheet that fits.
 - With the test engine's default font, a crawl reported three overflows that vanish with Roboto. With `Georgia` not
   loaded, the start title wrapped and an overflow was reported where there is none (360x640, scale 1.15, no save).

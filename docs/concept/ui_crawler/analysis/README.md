@@ -1,7 +1,7 @@
 # Prototype behind the concept
 
 Throwaway code that produced the numbers of [ConceptUiCrawler.md](../ConceptUiCrawler.md). It is not the planned
-implementation and is not run by CI. It was run on `e6cdfe8` with Flutter 3.50.3.
+implementation and is not run by CI. It was run on `8bde950` with Flutter 3.50.3.
 
 ## Run it
 
@@ -19,8 +19,10 @@ flutter test crawler_prototype/plan_test.dart
 flutter test crawler_prototype/generated --concurrency=4 --coverage
 ```
 
-Pictures of findings are written to `flutter_app/build/crawler/`. On `e6cdfe8` three runs on the iPhone 18 Pro size
-fail with an overflow of 1 to 2 px that hides nothing (section 21.3 of the concept). Options: `--dart-define=SEED=2`, `STEPS=600`, `SCALE=1.3`.
+Pictures of findings are written to `flutter_app/build/crawler/`. On `8bde950` some runs at the iPhone browser size fail:
+the research detail cuts off the line saying why a research is locked (section 21.3 of the concept). Which runs meet it
+depends on the seed. `checks.dart` decides which overflows count. Options: `--dart-define=SEED=2`, `STEPS=600`,
+`SCALE=1.3`.
 
 The save/load check:
 

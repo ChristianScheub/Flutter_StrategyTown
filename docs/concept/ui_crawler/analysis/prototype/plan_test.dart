@@ -12,25 +12,26 @@ void main() {
     dir.createSync();
     var runs = 0;
     void run(String start, int width, int height, int steps) {
-      final name = '${start.replaceAll(RegExp(r'[^A-Za-z0-9]'), '_')}_$width';
+      final name = '${start.replaceAll(RegExp(r'[^A-Za-z0-9]'), '_')}_${width}x$height';
+      final notch = width < 500 && height > 800; // the phone as an app; the browser window keeps no safe area
       File('${dir.path}/${name}_test.dart').writeAsStringSync('''
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../crawler.dart';
 
-void main() => crawl('$start', const Size($width, $height), steps: $steps);
+void main() => crawl('$start', const Size($width, $height), steps: $steps, notch: $notch);
 ''');
       runs++;
     }
 
-    // iPhone 18 Pro, iPhone 18 Pro Max, MacBook Air 13.6" (logical sizes).
+    // The game in an iPhone browser (390x675, from a screenshot), iPhone 18 Pro, iPhone 18 Pro Max, MacBook Air 13.6" (logical sizes).
     for (final start in ['fresh', 'after:40', 'after:150']) {
-      for (final (w, h) in [(402, 874), (440, 956), (1470, 956)]) {
+      for (final (w, h) in [(390, 675), (402, 874), (440, 956), (1470, 956)]) {
         run(start, w, h, 200);
       }
     }
     for (final s in [...ScenarioCatalog.all, ...Campaign.missions]) {
-      run('scenario:${s.id}', 402, 874, 60);
+      run('scenario:${s.id}', 390, 675, 60);
     }
     print('PLAN $runs runs');
   });

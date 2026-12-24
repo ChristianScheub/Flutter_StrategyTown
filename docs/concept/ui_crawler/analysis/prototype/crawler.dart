@@ -17,12 +17,11 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'checks.dart';
+
 const seed = int.fromEnvironment('SEED', defaultValue: 1);
 const textScale = String.fromEnvironment('SCALE', defaultValue: '1.0');
 const stepsOverride = int.fromEnvironment('STEPS');
-
-final tappable = find.byWidgetPredicate(
-    (w) => (w is InkResponse && w.onTap != null) || (w is GestureDetector && (w.onTap != null || w.onTapUp != null)));
 
 const keys = [
   LogicalKeyboardKey.enter, LogicalKeyboardKey.enter, LogicalKeyboardKey.escape, LogicalKeyboardKey.tab, LogicalKeyboardKey.space, //
@@ -86,7 +85,8 @@ GameState scenarioGame(String id) {
 }
 
 /// One run: `fresh`, `after:N` (a free game after N rounds) or `scenario:ID` (a scenario or mission at its start).
-void crawl(String start, Size size, {required int steps}) {
+/// [notch] gives the window the safe area of an iPhone app; the game in a browser has none.
+void crawl(String start, Size size, {required int steps, bool notch = false}) {
   testWidgets('$start ${size.width.toInt()}x${size.height.toInt()} seed $seed', (tester) async {
     Campaign.install(); // as main() does; the real crawler calls one bootstrap() shared with main()
     TurnOrchestrator.verbose = false;
@@ -95,11 +95,12 @@ void crawl(String start, Size size, {required int steps}) {
     final findings = <String, String>{};
     final trail = <String>[];
     final seen = <String>{};
+    final harmless = <String>{};
 
     await runZoned(() async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
-      if (size.width < 500) {
+      if (notch) {
         // The safe area of the iPhones: the island above and the home bar below take room from the app.
         const safe = FakeViewPadding(top: 62, bottom: 34);
         tester.view.padding = safe;
@@ -122,11 +123,30 @@ void crawl(String start, Size size, {required int steps}) {
       String path() => trail.skip(max(0, trail.length - 8)).join(' > ');
       void found(String what) => findings.putIfAbsent(what, () => path());
 
+      // Where each overflowing box was written; whether it matters is measured after the action (checks.dart).
+      final lines = <Object, String>{};
       final onError = FlutterError.onError;
       FlutterError.onError = (d) {
         final at = RegExp(r'lib/[\w/]+\.dart:\d+').firstMatch(d.toString())?.group(0) ?? '?';
-        found('${d.exceptionAsString().split('\n').first}  [$at]');
+        final message = d.exceptionAsString().split('\n').first;
+        final box = d.informationCollector?.call().map((n) => n.value).whereType<RenderFlex>().firstOrNull;
+        if (box != null && message.contains('overflowed')) {
+          lines[box] = at;
+        } else {
+          found('$message  [$at]');
+        }
       };
+
+      void measure() {
+        for (final loss in overflows(tester, size)) {
+          final at = lines[loss.flex] ?? 'a box already reported';
+          if (loss.what.isEmpty) {
+            harmless.add(at);
+          } else {
+            found('overflow of ${loss.pixels.round()} px [$at]: ${loss.what.join('; ')}');
+          }
+        }
+      }
 
       // A picture of the screen for every new finding, under build/crawler/.
       final screen = GlobalKey();
@@ -162,6 +182,7 @@ void crawl(String start, Size size, {required int steps}) {
 
       await tester.pumpWidget(RepaintBoundary(key: screen, child: ProviderScope(overrides: appOverrides, child: const MyApp())));
       await settle();
+      measure();
       await picture();
       await enter();
       if (saved != null) {
@@ -230,6 +251,7 @@ void crawl(String start, Size size, {required int steps}) {
         }
         final error = tester.takeException();
         if (error != null) found('$error'.split('\n').first);
+        measure();
         await picture();
       }
       await tester.pumpWidget(const SizedBox());
@@ -243,7 +265,10 @@ void crawl(String start, Size size, {required int steps}) {
       if (TurnOrchestrator.agentErrors != agentErrors) found('a computer player threw during its turn');
     }, zoneSpecification: ZoneSpecification(print: (self, parent, zone, line) => printed.add(line)));
 
-    Zone.current.print('CRAWL $start ${size.width.toInt()} seed $seed: ${seen.length} controls, ${watch.elapsed.inSeconds} s, ${findings.length} findings');
+    Zone.current.print('CRAWL $start ${size.width.toInt()} seed $seed: ${seen.length} controls, ${watch.elapsed.inSeconds} s, ${findings.length} findings, ${harmless.length} harmless overflows');
+    for (final f in findings.entries) {
+      Zone.current.print('FINDING ${start} ${size.width.toInt()}x${size.height.toInt()} | ${f.key} | after: ${f.value}');
+    }
     expect(findings, isEmpty, reason: [for (final f in findings.entries) '${f.key}\n    after: ${f.value}'].join('\n'));
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

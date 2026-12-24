@@ -21,6 +21,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 
   await family('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf', 'Roboto-Light.ttf', 'Roboto-Italic.ttf', 'Roboto-Black.ttf']);
   await family('Georgia', ['Roboto-Bold.ttf']); // the start title asks for it; Android and web fall back to Roboto
+  // A style that names no family falls back to the test engine's square font: give that name real letters too.
+  await family('FlutterTest', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf']);
   await family('MaterialIcons', ['MaterialIcons-Regular.otf']);
   await testMain();
 }
