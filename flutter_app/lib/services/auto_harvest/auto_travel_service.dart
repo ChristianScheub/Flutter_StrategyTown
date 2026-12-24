@@ -1,3 +1,4 @@
+import 'march_service.dart';
 import 'package:game_core/game_core.dart';
 // The AI's own map helper: how its units walk to a far goal turn by turn.
 // ignore: implementation_imports
@@ -286,7 +287,7 @@ class AutoTravelService {
     if (unit.isCombatUnit) {
       // A fighter is not walked into a fight: with an enemy in reach the
       // player decides.
-      if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit) + (unit.combatCapability?.attackRange ?? 1))) {
+      if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= (MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit)) * MarchService.landFactor(state, e) + (unit.combatCapability?.attackRange ?? 1))) {
         notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsInReach', args: {'name': name})));
         return UnitPlan(steps, notices, const {}, state);
       }

@@ -2162,7 +2162,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
     final focus = _troop;
     if (troop == null || focus == null || position == focus.at) return false;
-    final chosen = troop.chosen(focus.count);
+    final chosen = troop.walkers(focus.count);
     if (chosen.isEmpty) return false;
     if (chosen.any((u) => CombatRules.canAttack(state, u, position))) {
       setState(() {
@@ -2212,7 +2212,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final focus = _troop;
     final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
     if (focus == null || troop == null) return 0;
-    final chosen = troop.chosen(focus.count);
+    final chosen = troop.walkers(focus.count);
     final controller = ref.read(gameControllerProvider);
     final moved = TroopMove.execute(state, TroopMove.movers(state, chosen, to), to, controller.dispatch);
     final left = Troop.of(ref.read(gameStateProvider), focus.at, focus.type, state.currentPlayerId);
@@ -2303,7 +2303,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final state = ref.read(gameStateProvider);
     final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
     // A troop that has acted is let go by a tap anywhere.
-    if (troop == null || position == troop.at || troop.ready.isEmpty) return false;
+    if (troop == null || position == troop.at || troop.walkers(null).isEmpty) return false;
     final occupied = state.units.any((u) => u.position == position) ||
         state.buildings.any((b) => b.position == position);
     if (occupied) return false;

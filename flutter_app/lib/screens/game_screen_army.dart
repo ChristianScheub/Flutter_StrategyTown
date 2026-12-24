@@ -608,7 +608,7 @@ extension _ArmyCommand on _GameScreenState {
       goal: goal,
       staging: goal != draft.target,
       turns: turns,
-      arrives: turns == null ? null : state.turn + turns - (lead.canMove ? 1 : 0),
+      arrives: turns == null ? null : state.turn + turns - (lead.canAct ? 1 : 0),
       others: others.isEmpty ? null : armyName(others),
       together: draft.together,
       onTogether: (on) => _update(() {

@@ -169,6 +169,18 @@ void main() {
       expect(moved, movers.length);
       expect(GameState.unitById(s.units, half.id)!.position, from);
     });
+
+    test('a troop with only half points left moves as one, not only its lead', () {
+      const from = Position(x: 1, y: 0), to = Position(x: 2, y: 0);
+      final three = [
+        for (var i = 0; i < 3; i++) make(UnitType.soldierTroop, 1, 0, 'player').copyWith(actionsLeft: 0, halfPoint: true)
+      ];
+      final state = atWar(three);
+      final troop = Troop.of(state, from, UnitType.soldierTroop, 'player');
+      expect(troop.chosen(null), isEmpty);
+      expect(TroopMove.movers(state, troop.walkers(null), to), hasLength(3));
+      expect(troop.walkers(2), hasLength(2));
+    });
   });
 
   group('on the map', () {

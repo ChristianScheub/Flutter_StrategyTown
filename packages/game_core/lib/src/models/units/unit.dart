@@ -236,8 +236,9 @@ abstract class Unit extends Equatable {
   /// What is left to move with, in half action points.
   int get moveHalves => actionsLeft * 2 + (halfPoint ? 1 : 0);
 
-  /// Whether there is anything left to move with (half a point is enough for a
-  /// tile of own land; [canAct] asks for a whole one).
+  /// Whether there is anything left to move with: half a point is enough for a
+  /// tile of own land (two with the longer stride, or one of other land).
+  /// [canAct] asks for a whole one.
   bool get canMove => moveHalves > 0;
 
   /// The unit with its turn used up.
