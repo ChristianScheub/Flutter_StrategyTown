@@ -83,6 +83,7 @@ class BlueprintUi extends ChangeNotifier {
   /// The row tool is put away: what was drawn is a step, and the brushes are back.
   void keepRow() {
     if (draft == null) return;
+    draft!.dragEnd();
     commitDraft();
     brush = null;
     _refresh();
@@ -138,7 +139,8 @@ class BlueprintUi extends ChangeNotifier {
   /// Ends the mode; what was drawn goes to the architect, who begins at once.
   void done() {
     if (_unitId == null) return;
-    _leave(run: true);
+    // "Close" (nothing changed) starts nothing.
+    _leave(run: changed);
     _refresh();
     notifyListeners();
   }
@@ -222,14 +224,18 @@ class BlueprintUi extends ChangeNotifier {
   /// The tiles the drawn row would take (walls still to build, not taken by another step).
   List<Position> get draftTiles {
     final d = draft;
-    final plan = d?.plan;
-    if (d == null || plan == null) return const [];
+    if (d == null) return const [];
     final taken = {
       for (final (_, t) in runner().reservedSites(_me)) t,
     };
     final own = _redrawing == null ? null : steps.where((s) => s.id == _redrawing).firstOrNull;
     if (own != null) taken.removeAll(own.tiles);
-    return [for (final t in WallPlanner.remaining(_state!, _me, plan)) if (!taken.contains(t)) t];
+    final old = {...?own?.tiles};
+    // What can be built, and what the redrawn step waited for already (a tile taken for now stays).
+    return [
+      for (final t in d.classified)
+        if ((t.spot == PlanSpot.wall || (t.spot == PlanSpot.blocked && old.contains(t.at))) && !taken.contains(t.at)) t.at
+    ];
   }
 
   /// Puts the drawn row into the blueprint.
@@ -433,9 +439,10 @@ class BlueprintUi extends ChangeNotifier {
     final line = d?.mode == PlanMode.line;
     return MapTileInput(
       onTap: tapTile,
-      onDragStart: line ? d!.dragStart : null,
-      onDragUpdate: line ? d!.dragUpdate : null,
-      onDragEnd: line ? d!.dragEnd : null,
+      // Asked for anew each time: the row may have been put away in mid-stroke (a save).
+      onDragStart: line ? (p) => draft?.dragStart(p) : null,
+      onDragUpdate: line ? (p) => draft?.dragUpdate(p) : null,
+      onDragEnd: line ? () => draft?.dragEnd() : null,
     );
   }
 

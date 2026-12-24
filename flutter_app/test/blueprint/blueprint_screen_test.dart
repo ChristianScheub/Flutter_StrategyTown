@@ -279,6 +279,28 @@ void main() {
     expect(rows(c, 'a'), ['wall 13,9 13,10']);
   });
 
+  testWidgets('redrawing a row keeps the tiles that are only taken for now', (tester) async {
+    final c = await open(tester, start());
+    final hub = c.read(autopilotHubProvider);
+    hub.update(hub.settings.withPaused(true));
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-wall');
+    for (final p in walls) {
+      tapMap(tester, p);
+    }
+    await frames(tester, 3);
+    await press(tester, 'blueprintKeepRow');
+    final s = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).updateState(
+        s.copyWith(buildings: [...s.buildings, Building.create(BuildingType.farm, walls[1], ownerID: me)]));
+    await frames(tester);
+    await press(tester, 'step-${c.read(blueprintProvider).stepsOf('a').single.id}');
+    await press(tester, 'stepMove');
+    await press(tester, 'blueprintKeepRow');
+    expect(rows(c, 'a'), ['wall 13,9 13,10 13,11']);
+  });
+
   testWidgets('the wall brush never drafts a ring by itself, and Undo takes a ring back', (tester) async {
     final c = await open(tester, start());
     await select(tester, c, 'a');
