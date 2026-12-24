@@ -4,6 +4,7 @@ import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'diplomacy_window.dart';
 
 void main() {
   GameState start({int turn = 30, int warSince = 10}) {
@@ -53,10 +54,9 @@ void main() {
 
   testWidgets('the details show the factors, the sum and the result of an answer', (tester) async {
     await open(tester, start(), AiDifficulty.easy);
+    await unfold(tester, 'ai_player');
     expect(find.byKey(const ValueKey('details-body-ai_player')), findsNothing);
-    await tester.ensureVisible(find.byKey(const ValueKey('details-ai_player')));
-    await tester.tap(find.byKey(const ValueKey('details-ai_player')));
-    await tester.pumpAndSettle();
+    await about(tester, 'ai_player', 'reasons');
     expect(find.byKey(const ValueKey('factors-ai_player-peace')), findsOneWidget);
     expect(find.text('War age'), findsOneWidget);
     // The table of the answer (the opinion has a table of its own above it).
@@ -69,9 +69,7 @@ void main() {
 
   testWidgets('a hard reason is shown as one, and waiting is offered when it passes', (tester) async {
     await open(tester, start(warSince: 25), AiDifficulty.easy);
-    await tester.ensureVisible(find.byKey(const ValueKey('details-ai_player')));
-    await tester.tap(find.byKey(const ValueKey('details-ai_player')));
-    await tester.pumpAndSettle();
+    await about(tester, 'ai_player', 'reasons');
     expect(find.byKey(const ValueKey('factor-veto')), findsOneWidget);
     expect(find.textContaining('only 5 rounds old'), findsWidgets);
     expect(find.byKey(const ValueKey('help-ai_player-peace')), findsOneWidget);
@@ -80,9 +78,7 @@ void main() {
 
   testWidgets('the other tabs show the offers and what has happened', (tester) async {
     await open(tester, start(), AiDifficulty.easy);
-    await tester.ensureVisible(find.byKey(const ValueKey('details-ai_player')));
-    await tester.tap(find.byKey(const ValueKey('details-ai_player')));
-    await tester.pumpAndSettle();
+    await about(tester, 'ai_player', 'reasons');
     await tester.tap(find.byKey(const ValueKey('tab-ai_player-history')));
     await tester.pumpAndSettle();
     expect(find.textContaining('War since round 10.'), findsWidgets);
@@ -108,12 +104,12 @@ void main() {
 
     testWidgets('the card shows the opinion bar, the reputation and the history of incidents', (tester) async {
       await open(tester, deep(), AiDifficulty.medium);
+      await tapShown(tester, 'diplomacy-tab-world');
       expect(find.byKey(const ValueKey('reputation')), findsOneWidget);
+      await unfold(tester, 'ai_player');
       expect(find.byKey(const ValueKey('opinion-bar-ai_player')), findsOneWidget);
       expect(find.textContaining('Opinion of you: '), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const ValueKey('details-ai_player')));
-      await tester.tap(find.byKey(const ValueKey('details-ai_player')));
-      await tester.pumpAndSettle();
+      await about(tester, 'ai_player', 'reasons');
       // Reasons: the opinion table with the incidents that still count.
       expect(find.byKey(const ValueKey('opinion-ai_player')), findsOneWidget);
       expect(find.textContaining('City conquered'), findsOneWidget);
@@ -126,11 +122,13 @@ void main() {
 
     testWidgets('Very easy keeps no opinions', (tester) async {
       await open(tester, deep(), AiDifficulty.veryEasy);
+      await unfold(tester, 'ai_player');
       expect(find.text('Keeps no opinions'), findsOneWidget);
     });
 
     testWidgets('the war question names the reputation, the missing reason and the reactions', (tester) async {
       await open(tester, deep(treaty: true), AiDifficulty.medium);
+      await unfold(tester, 'ai_player');
       final button = find.widgetWithText(OutlinedButton, 'Declare war');
       await tester.ensureVisible(button);
       await tester.tap(button);
