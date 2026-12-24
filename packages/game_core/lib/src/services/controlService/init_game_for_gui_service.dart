@@ -1,3 +1,4 @@
+import 'package:game_world/game_world.dart' show DrawnMap;
 import 'package:riverpod/riverpod.dart';
 
 import '../../agents/rule_based/ai_profile.dart' show AiHandicap;
@@ -26,8 +27,9 @@ class InitGameForGuiService {
     String humanPlayerName = "Player",
     String aiPlayerName = "Computer",
     GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
+    DrawnMap? drawn,
   }) {
-    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, defaultProfile: _notifier.aiProfile));
+    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, defaultProfile: _notifier.aiProfile, drawn: drawn));
   }
 
   /// Starts a game of computer players only (the trainer, the tools, the tests).

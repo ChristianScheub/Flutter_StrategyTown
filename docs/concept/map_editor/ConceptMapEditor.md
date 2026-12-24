@@ -351,6 +351,8 @@ No change to AI code is planned. The AI already plays on fixed maps with a frame
 tiles poor when it has fewer than 8 resource tiles, no wood, or neither stone nor iron, and then ships settlers over
 water (read, not run). "Land" is the walkable land its cities stand on, with connected starts the one region they
 share (other islands do not count), so the validator counts that region and warns when it is that small.
+Measured on 2026-12-25 (`analysis/ai_maps.dart`, run from `packages/game_core`): Medium computer players on five kinds of
+shaped maps (48 to 96, 2 to 9 places), 60 rounds: all 147 sides had a second city.
 Not verified: how it plays on very small or very narrow maps and on drawn maps with choke points; stage 2 runs AI
 games on a few test maps before the editor ships. Sea-only maps are blocked (D-11) because the free game has always
 guaranteed one connected land, so nothing proves that a computer player that must cross water behaves well.

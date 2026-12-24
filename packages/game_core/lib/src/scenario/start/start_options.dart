@@ -26,4 +26,9 @@ final class StartOptions {
   final int cityGap;
   final EventFrequency events;
   final EventFrequency sky;
+
+  /// These options with a city spacing of [most] tiles at the most.
+  StartOptions cappedCityGap(int most) => cityGap <= most
+      ? this
+      : StartOptions(fogOfWar: fogOfWar, researchVictory: researchVictory, cityGap: most, events: events, sky: sky);
 }
