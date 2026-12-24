@@ -68,6 +68,15 @@ class GameRecorder {
     lines.add(commandLine(before.turn, ids, c));
   }
 
+  /// Forgets [command] again when it is the last thing recorded: a person who gave up takes it back while the end of the
+  /// game is still on the screen, and the game stands as before it.
+  bool takeBack(GameCommand command) {
+    final body = '"c":${jsonEncode(CommandCodec.toJson(command))}}';
+    if (!lines.last.startsWith('{"e":"cmd"') || !lines.last.endsWith(body)) return false;
+    lines.removeLast();
+    return true;
+  }
+
   /// The line of a command: the text `jsonEncode` would write for it. The commands a late round gives by the thousand
   /// (moves, attacks, upgrades) are written directly, which takes a fifth of the time; the others go through the codec.
   static String commandLine(int turn, int ids, GameCommand c) {
