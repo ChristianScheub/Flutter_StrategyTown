@@ -34,7 +34,7 @@ void main() {
           if (u.ownerID == me && u.type == UnitType.settler) u.position,
       ];
       if (homes.isEmpty) {
-        expect(const ['foundations_04', 'caesar_11', 'caesar_13', 'caesar_17', 'caesar_18'], contains(m.id));
+        expect(const ['foundations_04', 'caesar_11', 'caesar_17', 'caesar_18'], contains(m.id));
         continue;
       }
       final farmer = UnitFactory.createUnit(UnitType.farmer, homes.first, ownerID: me);

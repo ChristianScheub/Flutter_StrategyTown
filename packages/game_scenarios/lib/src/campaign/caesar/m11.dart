@@ -30,7 +30,7 @@ final bibracte = mission(
       unit(UnitType.commander, 5, 10),
       // Where the carts are headed: seen from the start of the road as the place to reach.
       fortress(7, 3),
-    ], stock: stock(wood: 200, stone: 100, iron: 100, food: 1500)),
+    ], stock: stock(wood: 200, stone: 100, iron: 100, food: 2600)),
     scripted('helvetii', 'Helvetii', SeatRole.assault),
     scripted('blockade', 'Helvetian blockade', SeatRole.guard, [troop(15, 3), troop(15, 4), bowman(16, 2)]),
   ],
