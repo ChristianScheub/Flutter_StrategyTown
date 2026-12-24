@@ -97,7 +97,8 @@ final class Territory {
   }
 
   /// The players that own a building, and so may own land (worked out once per territory).
-  late final Set<String> owners = _owners();
+  Set<String> get owners => _ownersFound ??= _owners();
+  Set<String>? _ownersFound;
 
   Set<String> _owners() {
     final owners = <String>{};
@@ -224,7 +225,7 @@ final class Territory {
     final added = [for (var k = kept; k < buildings.length; k++) TerritorySource.of(buildings[k])];
     if (added.any((s) => s.tier == SourceTier.city)) return null;
 
-    final next = [...was];
+    final next = was.sublist(0); // one bulk copy; [next] becomes [sources] as it is, which nothing changes afterwards
     for (var r = removed.length - 1; r >= 0; r--) {
       next.removeAt(removed[r]);
     }
@@ -244,7 +245,16 @@ final class Territory {
     for (var k = kept; k < next.length; k++) {
       claimed += _enter(next, k, claims, tiles);
     }
-    return Territory._(List.unmodifiable(next), tiles, claims, claimed, area, buildings);
+    final territory = Territory._(next, tiles, claims, claimed, area, buildings);
+    // No source gone or in other hands and no new owner (an upgrade): the same owners in the same order.
+    final owners = _ownersFound;
+    if (owners != null &&
+        removed.isEmpty &&
+        changed.every((k) => next[k].ownerId == was[k].ownerId) &&
+        added.every((s) => owners.contains(s.ownerId))) {
+      territory._ownersFound = owners;
+    }
+    return territory;
   }
 
   /// Whether [now] in the place of [was] only adds claims: no city (its land comes from the [CityArea]), the same tile and
@@ -358,7 +368,7 @@ final class Territory {
       final s = sources[i];
       if (tiles.putIfAbsent(s.x, s.y, i) && claims.get(s.x, s.y) < 0) claimed++;
     }
-    return Territory._(List.unmodifiable(sources), tiles, claims, claimed, area, buildings);
+    return Territory._(sources, tiles, claims, claimed, area, buildings);
   }
 
   /// Calls [visit] with the tile and the Manhattan distance of every tile of the diamond of [s].
