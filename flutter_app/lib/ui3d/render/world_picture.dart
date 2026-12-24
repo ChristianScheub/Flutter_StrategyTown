@@ -113,6 +113,9 @@ class WorldPicture extends ChangeNotifier {
   /// Whether a background job is making the next image.
   bool get busy => _job != null;
 
+  /// Whether a background job is still working through its tiles (not once it only waits for its image).
+  bool get working => _job?.timer?.isActive ?? false;
+
   /// Makes the image of what [explored] shows of [map], unless it is made (or being made)
   /// already. With [land] the land is laid over with the colour of its owner, with a darker pixel on every
   /// border between two owners unless [borders] is false, and the player's own land in gold unless [markOwn] is false (the mini map
