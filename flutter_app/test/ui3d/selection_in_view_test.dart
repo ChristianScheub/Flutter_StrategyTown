@@ -9,6 +9,7 @@ import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_city_frontend/ui3d/hud/tile_strip_3d.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/free_view.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -251,6 +252,34 @@ void main() {
       expectFree(tester, c, city.position);
       await close(tester);
     });
+
+    for (final (name, key) in const [('next unit', LogicalKeyboardKey.space), ('next need', LogicalKeyboardKey.keyN)]) {
+      testWidgets('"$name" flies once, without a standstill on the way ($label)', (tester) async {
+        final c = await open(tester);
+        final farmer = await farmerAt(tester, c);
+        final map = c.read(gameMapControllerProvider)!;
+        map.jumpToPosition!(const Position(x: 2, y: 2));
+        await frames(tester);
+        final steps = <double>[];
+        var last = map.screenOf!(farmer.position)!;
+        await tester.sendKeyEvent(key);
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          final now = map.screenOf!(farmer.position)!;
+          steps.add((now - last).distance);
+          last = now;
+        }
+        final moving = steps.skipWhile((s) => s < 0.01).toList();
+        final end = moving.lastIndexWhere((s) => s >= 0.01);
+        expect(end, greaterThan(6), reason: '$moving');
+        expect(moving.sublist(3, end - 3).every((s) => s > 0.3), isTrue, reason: '$moving');
+        expect(c.read(selectionProvider).unitId, farmer.id);
+        await frames(tester);
+        // (on the small screen the sheet of a need is so tall that there is room for the tile only)
+        expectFree(tester, c, farmer.position, figure: key != LogicalKeyboardKey.keyN);
+        await close(tester);
+      });
+    }
 
     testWidgets('a move of the player is not taken back, a free figure does not move ($label)', (tester) async {
       final c = await open(tester);

@@ -697,7 +697,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     cam.panBy(moveIntoFreeView(figure, blocked, Offset.zero & box.size, head: head, sheet: sheet));
     final (toX, toY) = _flight.isActive ? _flightTo : (_camera.centerX, _camera.centerY);
     if ((cam.centerX - toX).abs() < 1e-6 && (cam.centerY - toY).abs() < 1e-6) return;
-    _flyToWorld(cam.centerX, cam.centerY, zoom: zooming ? cam.zoom : null);
+    if (zooming || !_bendFlight(cam.centerX, cam.centerY)) {
+      _flyToWorld(cam.centerX, cam.centerY, zoom: zooming ? cam.zoom : null);
+    }
     _autoFlight = true;
   }
 
@@ -981,6 +983,19 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flightLast = Duration.zero;
     if (_flight.isActive) _flight.stop();
     _flight.start();
+  }
+
+  /// Gives the flight under way another end ([x], [y]) without starting it anew: the view stays where it is now and goes
+  /// on at its speed. "Next unit" and the like jump first and the panels of what they select are measured after; a new
+  /// flight then would be a stop in mid-air. False when there is no flight, or it has all but arrived.
+  bool _bendFlight(double x, double y) {
+    if (!_flight.isActive) return false;
+    final t = Curves.easeInOutCubic.transform((_flightAt.inMicroseconds / _flightDuration.inMicroseconds).clamp(0.0, 1.0));
+    if (t > 0.9) return false;
+    // (the start that puts the flight, this far along, exactly where the view is)
+    _flightFrom = ((_camera.centerX - x * t) / (1 - t), (_camera.centerY - y * t) / (1 - t));
+    _flightTo = (x, y);
+    return true;
   }
 
   void _onFlightTick(Duration elapsed) {
