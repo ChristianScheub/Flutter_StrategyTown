@@ -20,4 +20,9 @@ class GameMapController {
 
   /// Closes what the map itself has open over it; false when nothing is.
   bool Function()? closeOverlay;
+
+  /// Where a map that left the screen looked (tile in the middle and zoom as
+  /// for [setZoom]), for the map that takes its place only later; that one
+  /// starts there and clears it.
+  ({Position tile, double zoom})? leftView;
 }
