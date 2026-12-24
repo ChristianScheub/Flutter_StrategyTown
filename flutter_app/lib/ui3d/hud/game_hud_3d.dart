@@ -61,6 +61,10 @@ class GameHud3D extends StatefulWidget {
   /// What can be done with the selection (the action panel of the game).
   final Widget actions;
 
+  /// The player is choosing a tile on the map: [actions] is the narrow bar that says so (shown with or without a
+  /// selection), and the combat preview stays away.
+  final bool picking;
+
   final VoidCallback onEndTurn;
 
   /// The computer players are playing their round: the end turn button shows
@@ -173,6 +177,7 @@ class GameHud3D extends StatefulWidget {
     required this.map,
     this.moreMenu,
     required this.actions,
+    this.picking = false,
     required this.onEndTurn,
     this.turnBusy = false,
     this.modeChip,
@@ -556,8 +561,9 @@ class _GameHud3DState extends State<GameHud3D> {
             // The panel of the selection stands above the bar; the bar itself
             // never moves and is never covered.
             Positioned(
-              left: compact ? 8 : 120,
-              right: compact ? 8 : 120,
+              // (the bar of a tile choice takes the whole width, so that it stays one low row)
+              left: widget.picking ? 8 + (rail ? HudBar.railWidth : 0) : (compact ? 8 : 120),
+              right: widget.picking ? 8 : (compact ? 8 : 120),
               bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
               // Never taller than the room between the top bar and the bar (a phone held sideways).
               child: ConstrainedBox(
@@ -856,7 +862,9 @@ class _GameHud3DState extends State<GameHud3D> {
 
   Widget _bottom(Size size) {
     final Widget child;
-    if (_hasSelection) {
+    if (widget.picking) {
+      child = KeyedSubtree(key: const ValueKey('picking'), child: widget.actions);
+    } else if (_hasSelection) {
       final unit = _sel.selectedUnit;
       final odds = _combatOdds;
       final actions = ConstrainedBox(

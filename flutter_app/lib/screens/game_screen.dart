@@ -3,6 +3,7 @@ import 'package:game_scenarios/game_scenarios.dart';
 import '../l10n/app_texts.dart';
 import '../services/rally/rally_provider.dart';
 import '../services/rally/rally_runner.dart';
+import '../widgets/map_pick_bar.dart';
 import '../widgets/rally_ui.dart';
 import '../services/settings_service.dart';
 import '../ui3d/hud/mission_panel.dart';
@@ -1233,6 +1234,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final enemyCity = _knowsEnemyCity(gameState);
     final troop = _activeTroop(gameState, selection);
     final army = gameState.isCurrentPlayerHuman ? _armyOverview(gameState) : null;
+    // While a tile is chosen on the map only the bar that says so stands on it; after a first choice that still has to be
+    // confirmed (what to build there, the march) its sheet does, without the preview and the report.
+    final pickBar = _pickBar(gameState);
+    final choosing = pickBar != null || ref.watch(sendBuildDraftProvider) != null || _march != null;
     return Theme(
       data: HudStyle.theme(Theme.of(context), screen: MediaQuery.sizeOf(context)),
       child: Scaffold(
@@ -1244,21 +1249,24 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             bare: _ending,
             selection: selection,
             map: _mapWhileRounds(gameState, selection),
+            picking: pickBar != null,
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
             modeChip: const ModeChip(),
-            showCombatOdds: troop == null,
+            showCombatOdds: troop == null && !choosing,
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
             cover: _mapCover,
             onNextNeed: _nextNeed,
             // Not while a wall plan is laid out: it would cover the plan's numbers.
-            banner: planSheet == null ? _armyBanner(gameState) : null,
-            report: _reportWidget(gameState),
-            eraBanner: _eraBanner(gameState),
+            banner: planSheet == null && !choosing ? _armyBanner(gameState) : null,
+            report: choosing ? null : _reportWidget(gameState),
+            eraBanner: choosing ? null : _eraBanner(gameState),
             onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
-            coach: _rankTip && gameState.isCurrentPlayerHuman
+            coach: choosing
+                ? null
+                : _rankTip && gameState.isCurrentPlayerHuman
                 ? CoachCard(
                     title: context.t('gameScreen:firstPromotion'),
                     text: context.t('gameScreen:promotionCoach', args: {
@@ -1282,8 +1290,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 : _victoryHint && gameState.isCurrentPlayerHuman && !gameState.isGameOver && gameState.turn > 1
                 ? VictoryHint(onOpen: _showEmpire, onClose: _victoryHintSeen)
                 : null,
-            actions: planSheet ??
-                _rallyPickCard(gameState) ??
+            actions: pickBar ??
+                planSheet ??
                 _sendBuildSheet(gameState) ??
                 _marchCard(gameState) ??
                 _troopPanel(gameState, troop) ??
@@ -1628,6 +1636,49 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     ref.read(rallyPickProvider.notifier).state = pick.copyWith(at: position);
     return true;
+  }
+
+  /// The bar of the tile choice the player is in the middle of (null: none).
+  Widget? _pickBar(GameState state) {
+    final rally = _rallyPickCard(state);
+    if (rally != null) return rally;
+    final water = _waterPick;
+    if (water != null) {
+      return MapPickBar(
+          icon: Icons.water_rounded,
+          text: context.t('gameScreenArmy:tapWaterTile', args: {
+            'what': water.$2 == BuildingType.dam ? context.t('gameScreenArmy:dam') : context.t('gameScreenArmy:seaBarrier')
+          }),
+          onCancel: () => setState(() => _waterPick = null));
+    }
+    final march = _marchPick;
+    if (march != null) {
+      return MapPickBar(
+          icon: Icons.east,
+          text: context.t('gameScreenArmy:tapWhere', count: march.length),
+          onCancel: () => setState(() => _marchPick = null));
+    }
+    final plan = ref.watch(planSitePickProvider);
+    if (plan != null) {
+      return MapPickBar(
+          icon: Icons.location_city_rounded,
+          text: context.t('planPanel:tapCityTile', args: {'name': plan.type.nameIn(context)}),
+          onCancel: () => ref.read(planSitePickProvider.notifier).state = null);
+    }
+    // "Send to…" (after a first tap of a builder its sheet asks what to build instead).
+    final picked = ref.watch(travelPickProvider);
+    final unit = picked == null || ref.watch(sendBuildDraftProvider) != null ? null : GameState.unitById(state.units, picked);
+    if (unit == null || unit.ownerID != state.currentPlayerId || !state.isCurrentPlayerHuman) return null;
+    final site = _sitePick(state);
+    return MapPickBar(
+        icon: Icons.touch_app,
+        text: site != null
+            ? context.t('gameScreen:tapCityTile', args: {'name': site.nameIn(context)})
+            : context.t('travelButton:tapDestination', args: {'name': unit.type.nameIn(context)}),
+        onCancel: () {
+          ref.read(travelPickProvider.notifier).state = null;
+          ref.read(buildSitePickProvider.notifier).state = null;
+        });
   }
 
   Widget? _rallyPickCard(GameState state) {
@@ -2345,7 +2396,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (unit == null) return;
     ref.read(buildSitePickProvider.notifier).state = (unit.id, type);
     ref.read(travelPickProvider.notifier).state = unit.id;
-    _say(context.t('gameScreen:tapCityTile', args: {'name': type.nameIn(context)}));
   }
 
   /// While "Send to…" waits for a destination: sends the unit to [position]
@@ -2610,6 +2660,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       // Another player is at the screen: an "Undo" of the one before is not theirs.
       if (previous != null && previous.currentPlayerId != next.currentPlayerId) {
         ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+        ref.read(travelPickProvider.notifier).state = null;
+        ref.read(buildSitePickProvider.notifier).state = null;
+        ref.read(planSitePickProvider.notifier).state = null;
+        _marchPick = null;
+        _waterPick = null;
       }
     });
     return _build3d(gameState, selection);
