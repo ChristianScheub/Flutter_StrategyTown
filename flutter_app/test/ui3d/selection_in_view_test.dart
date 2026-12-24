@@ -92,13 +92,18 @@ void main() {
     }
 
     /// The tile of [p] is on the screen, and nothing that is painted over the map lies over it.
-    void expectFree(WidgetTester tester, ProviderContainer c, Position p) {
+    void expectFree(WidgetTester tester, ProviderContainer c, Position p, {bool figure = true}) {
       final map = c.read(gameMapControllerProvider)!;
       final at = map.screenOf!(p)!;
       expect((Offset.zero & size).contains(at), isTrue, reason: 'on the screen: $at');
-      final state = tester.widget<GameMap3D>(find.byType(GameMap3D));
-      for (final r in state.blocked!.value) {
+      // (measured anew: the panels stand in their places by now)
+      for (final r in tester.widget<GameMap3D>(find.byType(GameMap3D)).blocked!.measure()) {
         expect(r.contains(at), isFalse, reason: 'free at $at, but under $r');
+        // (on a flat screen there is room for the tile only)
+        if (figure && size.height > 360) {
+          expect(Rect.fromLTRB(at.dx - 16, at.dy - 32, at.dx + 16, at.dy + 6).overlaps(r), isFalse,
+              reason: 'the figure at $at is under $r');
+        }
       }
       expect(tester.takeException(), isNull);
     }
@@ -126,6 +131,65 @@ void main() {
       c.read(gameControllerProvider).selectBuilding(city.id);
       await frames(tester);
       expectFree(tester, c, city.position);
+      await close(tester);
+    });
+
+    Future<Unit> farmerAt(WidgetTester tester, ProviderContainer c) async {
+      c.read(gameControllerProvider).selectBuilding(c.read(gameStateProvider).buildings.first.id);
+      await frames(tester);
+      c.read(gameControllerProvider).trainUnitGeneric(UnitType.farmer);
+      await frames(tester);
+      c.read(gameControllerProvider).clearSelection();
+      await frames(tester);
+      return c.read(gameStateProvider).units.firstWhere((u) => u.type == UnitType.farmer);
+    }
+
+    testWidgets('choosing where to send a unit: the view stays where the player took it ($label)', (tester) async {
+      final c = await open(tester);
+      final farmer = await farmerAt(tester, c);
+      c.read(gameControllerProvider).selectUnit(farmer.id);
+      await frames(tester);
+      final send = find.byKey(const ValueKey('travel'));
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await frames(tester);
+      final map = c.read(gameMapControllerProvider)!;
+      map.panBy!(Offset(-size.width * 0.4, 0));
+      await frames(tester);
+      final before = map.screenOf!(farmer.position)!;
+      await tester.tapAt(Offset(size.width * 0.5, size.height > size.width ? size.height * 0.4 : 100));
+      await frames(tester);
+      expect((map.screenOf!(farmer.position)! - before).distance, lessThan(2), reason: 'the destination was chosen there');
+      await close(tester);
+    });
+
+    testWidgets('the map is not moved under a finger that rests on it ($label)', (tester) async {
+      final c = await open(tester);
+      final city = c.read(gameStateProvider).buildings.first;
+      final map = c.read(gameMapControllerProvider)!;
+      map.jumpToPosition!(const Position(x: 2, y: 2));
+      await frames(tester);
+      final away = map.screenOf!(city.position)!;
+      c.read(gameControllerProvider).selectBuilding(city.id);
+      await tester.pump(const Duration(milliseconds: 16));
+      final finger = await tester.startGesture(size.height > size.width ? Offset(size.width * 0.75, size.height * 0.3) : const Offset(260, 90));
+      await frames(tester, 5);
+      expect((map.screenOf!(city.position)! - away).distance, lessThan(2), reason: 'still while the finger rests');
+      await finger.cancel();
+      await frames(tester);
+      expectFree(tester, c, city.position);
+      await close(tester);
+    });
+
+    testWidgets('a selection while the map still glides is brought into view ($label)', (tester) async {
+      final c = await open(tester);
+      final farmer = await farmerAt(tester, c);
+      await tester.flingFrom(Offset(size.width * 0.5, size.height > size.width ? size.height * 0.4 : 100),
+          Offset(size.width * 0.3, 0), 3000);
+      await tester.pump(const Duration(milliseconds: 16));
+      c.read(gameControllerProvider).selectUnit(farmer.id);
+      await frames(tester, 30);
+      expectFree(tester, c, farmer.position);
       await close(tester);
     });
 

@@ -53,3 +53,8 @@ List<Rect> paintedRects(RenderObject? root) {
   if (root != null) visit(root);
   return rects;
 }
+
+/// What the screen around the map tells it about what lies over it, measured when asked.
+class BlockedAreas {
+  List<Rect> Function() measure = () => const [];
+}

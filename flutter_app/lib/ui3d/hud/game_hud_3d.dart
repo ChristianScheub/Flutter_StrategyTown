@@ -182,8 +182,8 @@ class GameHud3D extends StatefulWidget {
   /// tiles one can tap clear of them.
   final ValueNotifier<List<Rect>>? cover;
 
-  /// Told where everything of the HUD that stands on the map is (top bar, chips, banners, hints, panels).
-  final ValueNotifier<List<Rect>>? blocked;
+  /// Asked by the map where everything of the HUD that stands on it is (top bar, chips, banners, hints, panels).
+  final BlockedAreas? blocked;
 
   const GameHud3D({
     super.key,
@@ -517,30 +517,29 @@ class _GameHud3DState extends State<GameHud3D> {
     if (down != null && (e.position - down).distance <= kTouchSlop) _escape();
   }
 
-  /// Tells [GameHud3D.cover] where the bottom panel and the turn buttons are, and [GameHud3D.blocked] where all of the
-  /// HUD on the map is.
-  void _reportCover() {
-    if (!mounted) return;
-    List<Rect> rectsOf(Iterable<GlobalKey> keys) => [
-          for (final key in keys)
-            if (key.currentContext?.findRenderObject() case final RenderBox box
-                when box.attached && box.hasSize && !box.size.isEmpty)
-              box.localToGlobal(Offset.zero) & box.size,
-        ];
-    void tell(ValueNotifier<List<Rect>>? to, List<Rect> rects) {
-      if (to != null && !listEquals(rects, to.value)) to.value = rects;
-    }
+  List<Rect> _blockedRects() => mounted
+      ? [
+          for (final key in [..._overKeys.values, _bottomKey, _turnKey]) ...paintedRects(key.currentContext?.findRenderObject()),
+        ]
+      : const [];
 
-    // (the blocked ones first: a change of the cover is what makes the map look again)
-    tell(widget.blocked, [
-      for (final key in [..._overKeys.values, _bottomKey, _turnKey]) ...paintedRects(key.currentContext?.findRenderObject()),
-    ]);
-    tell(widget.cover, rectsOf([_bottomKey, _turnKey]));
+  /// Tells [GameHud3D.cover] where the bottom panel and the turn buttons are.
+  void _reportCover() {
+    final cover = widget.cover;
+    if (cover == null || !mounted) return;
+    final rects = <Rect>[
+      for (final key in [_bottomKey, _turnKey])
+        if (key.currentContext?.findRenderObject() case final RenderBox box
+            when box.attached && box.hasSize && !box.size.isEmpty)
+          box.localToGlobal(Offset.zero) & box.size,
+    ];
+    if (!listEquals(rects, cover.value)) cover.value = rects;
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.cover != null || widget.blocked != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reportCover());
+    if (widget.cover != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reportCover());
+    widget.blocked?.measure = _blockedRects;
     final size = MediaQuery.sizeOf(context);
     final compact = size.width < _compactWidth;
     final rail = HudBar.useRail(context);

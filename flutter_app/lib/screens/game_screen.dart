@@ -4,6 +4,7 @@ import '../l10n/app_texts.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../services/rally/rally_provider.dart';
 import '../services/rally/rally_runner.dart';
+import '../ui3d/widgets/free_view.dart';
 import '../widgets/map_pick_bar.dart';
 import '../widgets/rally_ui.dart';
 import '../services/settings_service.dart';
@@ -196,7 +197,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// Where the 3D HUD's panels cover the map (the map keeps targets clear).
   final ValueNotifier<List<Rect>> _mapCover = ValueNotifier(const []);
-  final ValueNotifier<List<Rect>> _mapBlocked = ValueNotifier(const []);
+  final BlockedAreas _mapBlocked = BlockedAreas();
+  final ValueNotifier<bool> _holdView = ValueNotifier(false);
 
   /// The game saves itself every 15 minutes (and when the app goes to the
   /// background), with its recording.
@@ -441,6 +443,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         frame: _blueprint.frame,
         covered: _mapCover,
         blocked: _mapBlocked,
+        holdView: _holdView,
         defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
             selected: selection.selectedBuilding,
             all: _defenseView,
@@ -687,7 +690,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (_blueprints?.beforeSave == _blueprint.beforeSave) _blueprints!.beforeSave = null;
     _blueprint.dispose();
     _mapCover.dispose();
-    _mapBlocked.dispose();
+    _holdView.dispose();
     super.dispose();
   }
 
@@ -1311,6 +1314,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // confirmed (what to build there, the march) its sheet does, without the preview and the report.
     final pickBar = planSheet == null ? _pickBar(gameState, selection) : null;
     final choosing = planSheet != null || pickBar != null || ref.watch(sendBuildDraftProvider) != null || _march != null;
+    _holdView.value = choosing;
     return Theme(
       data: HudStyle.theme(Theme.of(context), screen: MediaQuery.sizeOf(context)),
       child: Scaffold(
