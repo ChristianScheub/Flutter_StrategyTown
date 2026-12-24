@@ -149,11 +149,10 @@ const _known = <String, _Found>{
   // "Research" in the bar and the era next to it; on the bar of a city also the names of units.
   'game portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
   'game with a unit portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
-  'game with a city portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»'], broken: ['«Luumbberrjaack»', '«Coommmannder»']),
+  'game with a city portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
   'game landscape': _Found(cut: ['«Chhooose reeseearrch»']),
   'game with a unit landscape': _Found(cut: ['«Chhooose reeseearrch»']),
-  'game with a city landscape':
-      _Found(cut: ['«Chhooose reeseearrch»'], broken: ['«Luumbberrjaack»', '«Coommmannder»', '«Arrchhittect»']),
+  'game with a city landscape': _Found(cut: ['«Chhooose reeseearrch»']),
   // The tabs and the filters of the research tree.
   'research portrait': _Found(cut: ['«Reeseearrch»', '«Alll brrannchhes»']),
   'research landscape': _Found(cut: ['«Reeseearrch»', '«Maasttery»', '«Alll brrannchhes»', 'III «Guunppowwder Agge»']),

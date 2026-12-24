@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -265,6 +267,9 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
   static final _harvesters = <(ResourceType, TileType), List<UnitType>>{};
 
   static const tileEmoji = {TileType.grass: '🌿', TileType.water: '🌊', TileType.mountain: '⛰️', TileType.forest: '🌲'};
+
+  /// The system's text is so large that a tile gives its picture less room.
+  static bool largeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(12) > 12 * 1.3 + 0.01;
 
   static bool touch(BuildContext context) => HudStyle.isTouch(context);
 
@@ -959,9 +964,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             : widget.card;
     final threat = unit != null && mine ? DefenseView.threatAt(widget.known ?? widget.gameState, unit, unit.position) : 0;
     final breach = building == null ? null : BuildingFall.note(building, mine: mine);
-    Widget line(Widget child, {bool tight = false}) => Container(
+    Widget line(Widget child, {bool tight = false, double vertical = 6}) => Container(
         decoration: HudStyle.box(color: HudStyle.panelSolid),
-        padding: tight ? const EdgeInsets.fromLTRB(10, 1, 8, 1) : const EdgeInsets.fromLTRB(10, 6, 8, 6),
+        padding: tight ? const EdgeInsets.fromLTRB(10, 1, 8, 1) : EdgeInsets.fromLTRB(10, vertical, 8, vertical),
         margin: EdgeInsets.only(bottom: tight ? 2 : 4),
         child: child);
     Widget warning(IconData icon, Color color, String text, {Key? key}) => line(Row(key: key, children: [
@@ -992,10 +997,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         if (_crowded)
           line(_underClaim(actions, _tiles(actions, hint, big, flat: true)), tight: true)
         else
-          line(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _claimLine(actions),
-            _tiles(actions, hint, big),
-          ])),
+          line(
+              Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _claimLine(actions),
+                _tiles(actions, hint, big),
+              ]),
+              // Large text: less frame around the row, so that the sheet leaves the map its room.
+              vertical: ActionPanel3D.largeText(context) ? 4 : 6),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1601,11 +1609,31 @@ class _ActionTileState extends State<_ActionTile> {
     super.dispose();
   }
 
+  double _longestWord(BuildContext context, String label, TextStyle style) {
+    final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
+    var longest = 0.0;
+    for (final word in label.split(' ')) {
+      painter
+        ..text = TextSpan(text: word, style: DefaultTextStyle.of(context).style.merge(style))
+        ..layout();
+      longest = math.max(longest, painter.width);
+    }
+    painter.dispose();
+    return longest.ceilToDouble();
+  }
+
   @override
   Widget build(BuildContext context) {
     final a = widget.action;
     final big = widget.big;
-    final width = big ? 96.0 : 86.0;
+    final labelStyle =
+        TextStyle(color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1);
+    // As wide as the longest word of its name: a name wraps between words, never inside one.
+    final width = math.max(big ? 96.0 : 86.0, _longestWord(context, a.label, labelStyle) + 12);
+    // Large text takes its room from the picture, not from the name or the price.
+    final art = big ? 34.0 : 30.0;
+    final artHeight =
+        ActionPanel3D.largeText(context) ? math.max(24.0, art - (MediaQuery.textScalerOf(context).scale(12) - 12)) : art;
     final tip = HudStyle.hoverTip(context, [a.label, if (a.blocked != null) a.blocked!, if (a.help != null) a.help!].join('\n'));
     return MouseRegion(
       onEnter: (_) => _show(true),
@@ -1648,11 +1676,11 @@ class _ActionTileState extends State<_ActionTile> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       SizedBox(
-                        height: widget.flat ? _ActionTile._flatArt : (big ? 34 : 30),
-                        child: Center(
-                          child: widget.flat
-                              ? FittedBox(child: a.art ?? Text(a.emoji))
-                              : a.art ?? Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22)),
+                        height: widget.flat ? _ActionTile._flatArt : artHeight,
+                        child: FittedBox(
+                          // A flat tile's small model is scaled into its room, the others only ever shrink.
+                          fit: widget.flat ? BoxFit.contain : BoxFit.scaleDown,
+                          child: a.art ?? Text(a.emoji, style: widget.flat ? null : TextStyle(fontSize: big ? 26 : 22)),
                         ),
                       ),
                       Text(
@@ -1660,8 +1688,7 @@ class _ActionTileState extends State<_ActionTile> {
                         maxLines: 2,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1),
+                        style: labelStyle,
                       ),
                       if (a.blocked != null && a.blocked != context.t('actionCards:notEnough'))
                         // The whole reason, smaller if need be (not cut off).
