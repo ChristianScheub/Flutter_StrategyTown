@@ -118,7 +118,7 @@ map needs.
 
 1. A drawn map is just a world: below the engine it is data, above it the normal free game.
 2. One validator, used by the editor and by the start: what the editor calls playable, starts.
-3. A map that cannot be played can always be saved as a draft.
+3. In the painting editors a map that cannot be played can always be saved as a draft.
 4. A save never depends on the map library.
 
 ## 4. Requirements
@@ -193,7 +193,7 @@ Validator (`MapCheck`, pure function, returns a list of issues with a kind and a
 | Starts at least 10 tiles apart (Manhattan distance, as `cityGap`) | blocking below 10, warning below 20 (proposal) | |
 | Each start has wood, stone and food within 10 tiles | warning (proposal) | |
 | Each start has iron within 15 tiles | warning (proposal) | |
-| More than 600 walkable tiles in all (`SettleWater.smallLand`, see 6.5) | warning | |
+| More than 600 walkable tiles on the connected land of the starts (`SettleWater.smallLand`, see 6.5) | warning | |
 
 The rules of the circle start (`SettlerCircle`: a region of at least 3,000 tiles, 5 tiles apart, drawn positions) apply only
 to drawn positions on generated worlds and are not used here (a 48 x 48 map has only 2,304 tiles). The table above is
@@ -213,7 +213,7 @@ Warnings do not block. The connectivity and city checks call the engine's rules 
 | Start places | 2 to 9 | from `GameSetup.maxOpponents` |
 | Blocking / warning distance | 10 / 20 tiles | proposal |
 | Reach for wood, stone, food / iron | 10 / 15 tiles | proposal |
-| Little land (warning) | 600 walkable tiles or fewer in all | from `SettleWater.smallLand` |
+| Little land (warning) | 600 walkable tiles or fewer on the connected land of the starts | from `SettleWater.smallLand` |
 | Start places by size in flow 2 | 3 / 6 / 9 on 48 / 64 / 96 | proposal |
 | Autosave delay after a stroke | 1 second | proposal |
 | Undo steps | 50 strokes | proposal |
@@ -267,9 +267,11 @@ the first real game.
 - Generator: `shape(shape, size, water, forest, mountains, seed, places) -> DrawnMap`, a pure function. It places the
   starts on the largest land, clears the tiles round each, puts the resources near (D-19) and joins the starts by land,
   so every result passes `MapCheck` (tested for every shape at the slider ends, every size, many seeds).
-- Start places: default 2; "+" adds one on the free grass farthest from the others; "-" removes the last. At most 3 on
+- Start places: default 2; "+" adds one on the free grass of the same connected land farthest from the others; "-" removes the last. At most 3 on
   48, 6 on 64, 9 on 96 (proposal). "Shuffle" and the sliders make a new map with fresh starts (undo brings the old one).
-- Edit: a map with a recipe opens the Shape step with its settings; saving replaces that map (saved games keep theirs).
+- Edit: a map with a recipe opens with its stored map and starts; it is generated again only when size, shape, a slider
+  or "Shuffle" is used. "Use map" replaces that map (saved games keep theirs).
+- Leaving with unsaved changes asks first.
 
 **Flow 3 "Build in the world"** (3D view). New map opens a generated world in the real 3D view with a palette like the
 build bar; tap or drag paints. "Test" starts a game on the map at once with the remembered drawn-map set-up (none yet:
@@ -300,8 +302,8 @@ draw exact maps, choose flow 1. Flow 3 is the most fun to look at but costs the 
 No change to AI code is planned. The AI already plays on fixed maps with a frame (Europe); `LandParts` uses
 `map.frame`. One assumption matters here: `SettleWater` (`agents/rule_based/settle_water.dart`) calls land of at most 600
 tiles poor when it has fewer than 8 resource tiles, no wood, or neither stone nor iron, and then ships settlers over
-water (read, not run). "Land" is the walkable land its cities stand on; with connected starts that is the whole map's
-land, so it matters only on maps with very little land, which the validator warns about.
+water (read, not run). "Land" is the walkable land its cities stand on, with connected starts the one region they
+share (other islands do not count), so the validator counts that region and warns when it is that small.
 Not verified: how it plays on very small or very narrow maps and on drawn maps with choke points; stage 2 runs AI
 games on a few test maps before the editor ships. Sea-only maps are blocked (D-11) because the free game has always
 guaranteed one connected land, so nothing proves that a computer player that must cross water behaves well.
@@ -317,7 +319,7 @@ guaranteed one connected land, so nothing proves that a computer player that mus
 | Start on the map edge | Allowed if it passes the checks. |
 | Events on a drawn map (floods, meteorites) | As on any map; they change tiles, stored as overrides. |
 | Fish | Only where drawn (no random fish), so a harbour is only worthwhile where the player put fish. A fish tile is `WorldKind.sea` for `kindAt` (reusing `SketchWorld` as it is would call it land). |
-| Remembered set-up | The random world keeps its key (`setting_game_setup`). A drawn-map set-up has its own, with the chosen map id beside it. A missing or draft map falls back to "Random"; capping rivals never writes into the random-world memory. |
+| Remembered set-up | The random world keeps its key (`setting_game_setup`). A drawn-map set-up has its own, with the chosen map's library key (`map.<number>`, not the content id `drawn:`, which changes with every edit) beside it. A missing or draft map falls back to "Random"; capping rivals never writes into the random-world memory. |
 | Scenarios and missions | No World switch: it is a hidden option for every scenario; only the free game has it. |
 | Chosen map deleted or turned into a draft | The set-up shows "Random" again and says so. |
 | Copy of a map | A new entry "<name> 2"; same content, same id, harmless. |
@@ -479,7 +481,7 @@ lies under the simulated notch.
 | `GroundKind.fish` and its `_groundTile` case | `world_source.dart`, `tile_map.dart` | changed |
 | Shape generator (island, lakes, two valleys, plains) | `game_world/lib/src/world/map_shapes.dart`, pure function of shape, size, sliders, seed, number of places | new (R-08) |
 | `TileMap.drawn(map, seed)`, `toJson` with `drawn` | `tile_map.dart` | changed |
-| Drawn-map set-up memory, map name in saves, rival count heading and steppers (`game_setup_screen.dart`) | `settings_service.dart`, `save_game_service.dart`, `load_game_screen.dart` | changed |
+| Drawn-map set-up memory (with the map's library key), map name in saves, rival count heading and steppers (`game_setup_screen.dart`) | `settings_service.dart`, `save_game_service.dart`, `load_game_screen.dart` | changed |
 | Fixed start positions | `scenario/scenario.dart` `CirclePlan`, `scenario_start.dart` `_circleStart` | changed (only when a drawn map is given) |
 | `MapCheck` | `game_core/lib/src/scenario/drawn/map_check.dart` | new |
 | Reading a drawn map | `tile_map.dart` `fromJson` (the common point of every load): build from `drawn`, check version, row lengths, legend and places, fail on a `drawn:` id without data | changed |
@@ -528,8 +530,9 @@ Shape of the data (rows and width shortened to fit here):
 
 No new game command: the editor changes a `DrawnMap`, not a `GameState`. A recording starts with the whole state
 (`game_recorder.dart`, `start`: `jsonEncode(state.toJson())`), so it carries the drawn map; stage 2 replays one to prove it.
-`CirclePlan` gets an optional `drawn` (`DrawnMap`) and uses its places; it throws when there are more seats than places
-or the map fails `MapCheck`. The app shows a message and stays on the set-up (today `start_flow.dart` opens the game
+`CirclePlan` gets an optional `drawn` (`DrawnMap`) and uses its places; `_circleStart` throws when there are more seats than places
+or the map fails `MapCheck` (not `CirclePlan` itself, which is built outside the `try`); `GameStarter.startPlan` turns
+that into `StartFailed` and `initSinglePlayerGame` returns false. The app shows a message and stays on the set-up (today `start_flow.dart` opens the game
 screen even when `initSinglePlayerGame` returns false; the drawn path must check it).
 `MapCheck.check(DrawnMap) -> List<MapIssue>` (kind, start index, position).
 
@@ -690,7 +693,7 @@ Effort is a relative size (S, M, L), not a date.
 | PR | Stage | Content | Changes behaviour |
 |---|---|---|---|
 | 1 | 1 | Data model, codec, world, fish | no |
-| 2 | 1 | Shapes (flow 2) | no |
+| 2 | 1 | Shapes (flow 2; the test that every shape passes `MapCheck` comes with PR 4) | no |
 | 3 | 2 | World in `TileMap`, save and load, flood cache key | no (no way to make a drawn map yet) |
 | 4 | 2 | Start with places, `MapCheck` | no |
 | 5 | 3 | Map library | no |
@@ -760,11 +763,13 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 | | | | Pictures against own rules (start on forest, "of 8", iron warning) | Accepted: redrawn; the mock maps are now checked against 6.2 by the script |
 | | | | App loads through `SaveGameService`, not `GameStarter` | Accepted: 2.1, 11.1, 11.2 |
 | | | | Fish `kindAt`, flood plan cache, 3D rebuild in flow 3 | Accepted: 6.6, 11.1, 11.4 |
+| 2026-12-24 | Opus, pass 2 | the changes of pass 1 | Start check in the wrong place; remembered map by content id; drafts in flow 2 and Edit unclear; little-land rule measured the wrong land | All accepted (11.3, 6.6, principle 3, 6.4, 6.2). Verdict: satisfied with these in |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | Opus pass 2: four corrections; Opus and author agree. |
 | 2026-12-24 | Opus review: D-22 to D-24, start chain, load path, flow 2 specified, pictures corrected. |
 | 2026-12-24 | Challenge round 3 and UX feedback on the first pictures: D-17 to D-21, pictures redrawn. |
 | 2026-12-24 | Challenge rounds 1 and 2: D-15, D-16, edge cases. |
