@@ -14,13 +14,15 @@ typedef RivalChoice = ({String level, String? style});
 Future<RivalChoice?> showRivalSheet(BuildContext context, {required int number, required String level, required String? style}) {
   final wide = MediaQuery.of(context).size.width >= 900;
   final sheet = RivalSheet(number: number, level: level, style: style, wide: wide);
+  // This sheet covers a busy screen: fully opaque, unlike the other HUD panels.
+  final background = HudStyle.panelSolid.withValues(alpha: 1);
   if (wide) {
     return showDialog<RivalChoice>(
       context: context,
       builder: (_) => Theme(
         data: HudStyle.theme(Theme.of(context)),
         child: Dialog(
-          backgroundColor: HudStyle.panelSolid,
+          backgroundColor: background,
           insetPadding: const EdgeInsets.all(24),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(HudStyle.radius), side: const BorderSide(color: HudStyle.rim)),
           child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180, maxHeight: 700), child: sheet),
@@ -31,7 +33,7 @@ Future<RivalChoice?> showRivalSheet(BuildContext context, {required int number, 
   return showModalBottomSheet<RivalChoice>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: HudStyle.panelSolid,
+    backgroundColor: background,
     shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)), side: BorderSide(color: HudStyle.rim)),
     builder: (_) => Theme(
@@ -90,7 +92,7 @@ class _RivalSheetState extends State<RivalSheet> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(10), border: Border.all(color: HudStyle.rim)),
           child: Text(context.t('rivalSheet:playstyleLocked', args: {'why': why}),
-              key: const ValueKey('playstyle-locked'), style: const TextStyle(fontSize: 14)),
+              key: const ValueKey('playstyle-locked'), style: const TextStyle(fontSize: 14, color: HudStyle.text)),
         ),
         const SizedBox(height: 12),
         Text(PlayStyle.all.map((s) => s.nameIn(context)).join(' · '), style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
@@ -116,7 +118,7 @@ class _RivalSheetState extends State<RivalSheet> {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(context.t('setup:rivalNumber', args: {'number': widget.number}), style: const TextStyle(fontSize: 22)),
+            Text(context.t('setup:rivalNumber', args: {'number': widget.number}), style: const TextStyle(fontSize: 22, color: HudStyle.text)),
             Text(context.t('rivalSheet:summary', args: {'level': levelLabel, 'style': styleLabel}),
                 style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
           ]),
@@ -258,7 +260,7 @@ class LevelRow extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  Text(info.level.nameIn(context), style: const TextStyle(fontSize: 16)),
+                  Text(info.level.nameIn(context), style: const TextStyle(fontSize: 16, color: HudStyle.text)),
                   _Badge(context.t(info.bonusStart ? 'rivalSheet:bonusStart' : 'rivalSheet:noBonus'),
                       info.bonusStart ? HudStyle.gold : const Color(0xFFAEB6C1)),
                   if (info.different) _Badge(context.t('rivalSheet:differentPlaystyle'), HudStyle.own),
@@ -320,7 +322,7 @@ class StyleCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(style.icon, color: HudStyle.gold, size: 30),
             const SizedBox(height: 4),
-            Text(style.nameIn(context), style: const TextStyle(fontSize: 17)),
+            Text(style.nameIn(context), style: const TextStyle(fontSize: 17, color: HudStyle.text)),
             Text(style.lineIn(context), style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
             const SizedBox(height: 6),
             if (t == null)
