@@ -7,6 +7,7 @@ import '../../commands/game_command.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
+import '../../rules/movement_rules.dart';
 import '../../rules/naval_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/territory_rules.dart';
@@ -36,6 +37,10 @@ class FleetModule {
   static const _foodFloor = 120;
 
   void run({bool combatOnly = false}) {
+    if (plan.defendOnly) {
+      _bringHome(AiView(s.state, s.playerId));
+      return;
+    }
     if (!plan.wantsResearch) return;
     final v = AiView(s.state, s.playerId);
     // Without a city there is nothing to feed ships from.
@@ -47,6 +52,56 @@ class FleetModule {
       }
     }
     seaLift(combatOnly: combatOnly);
+  }
+
+  /// "AI defends": loaded boats sail back and put their troops ashore on my own land.
+  void _bringHome(AiView v) {
+    for (final boat in v.myUnits.where((u) => u.isNaval && NavalRules.capacity(u.type) > 0).toList()) {
+      var b = UnitPlaces.find(s.state.units, boat.id);
+      if (b == null || !b.canAct || NavalRules.cargoOf(s.state, b.id).isEmpty) continue;
+      final city = v.nearestCity(b.position);
+      if (city == null || _putAshore(b, city.position)) continue;
+      final mooring = _mooring(b, city.position);
+      final path = mooring == null ? null : PathFinder.path(s.state, b, mooring);
+      // Too far out for the search: closer to home first.
+      final leg = path == null || path.isEmpty
+          ? MapScan(s.state).stepToward(b, city.position)
+          : MovementRules.legEnd(s.state, b, path);
+      if (leg != null) s.move(b.id, leg);
+      b = UnitPlaces.find(s.state.units, boat.id);
+      if (b != null) _putAshore(b, city.position);
+    }
+  }
+
+  /// How far (action points of sailing) a shore is searched for.
+  static const _mooringSearch = 40;
+
+  /// The water tile [boat] reaches soonest from which troops can step onto my land; a way round a coast counts, the distance
+  /// as the crow flies does not.
+  Position? _mooring(Unit boat, Position home) {
+    Position? best;
+    var cost = 1 << 30;
+    for (final e in PathFinder.reachable(s.state, boat, _mooringSearch).entries) {
+      if (e.value >= cost || _homeShore(e.key, home).isEmpty) continue;
+      best = e.key;
+      cost = e.value;
+    }
+    return best;
+  }
+
+  /// The free tiles of my land right beside [water].
+  List<Position> _homeShore(Position water, Position home) =>
+      [for (final p in _shore(water, home)) if (plan.mayTarget(s.state, s.playerId, p)) p];
+
+  /// Unloads [boat] onto the free tiles of my land beside it; false when nobody got off.
+  bool _putAshore(Unit boat, Position home) {
+    var landed = false;
+    for (final passenger in NavalRules.cargoOf(s.state, boat.id)) {
+      final spots = _homeShore(boat.position, home);
+      if (spots.isEmpty) break;
+      if (s.issue(Disembark(s.playerId, passenger.id, spots.first)).ok) landed = true;
+    }
+    return landed;
   }
 
   // ---- training ---------------------------------------------------------------

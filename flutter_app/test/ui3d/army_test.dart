@@ -121,7 +121,8 @@ void main() {
             {List<MarchRow> marches = const [],
             void Function(int)? onNeed,
             void Function(String)? onCancel,
-            VoidCallback? onAll}) =>
+            VoidCallback? onAll,
+            VoidCallback? onEndTurn}) =>
         ArmyOverviewSheet(
           overview: o,
           round: 12,
@@ -140,6 +141,7 @@ void main() {
           onStopHarvest: (_) {},
           onStopWall: (_) {},
           onClose: () {},
+          onEndTurn: onEndTurn,
         );
 
     testWidgets('in peace the overview says nothing needs the player', (tester) async {
@@ -156,6 +158,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Near (15, 15)'), findsOneWidget);
       expect(find.text('Send to…'), findsWidgets);
+    });
+
+    testWidgets('with something waiting, the round can be ended all the same', (tester) async {
+      tester.view.physicalSize = const Size(900, 1800);
+      addTearDown(tester.view.reset);
+      final s = world(testMap(), squad(UnitType.farmer, 2, 5, 5, 'w'), buildings: [city]);
+      var ended = false;
+      await tester.pumpWidget(host(sheet(ArmyOverview.of(s), onEndTurn: () => ended = true)));
+      await tester.tap(find.byKey(const ValueKey('armyEndTurn')));
+      expect(ended, isTrue);
     });
 
     testWidgets('a need is one tap away; marches can be stopped one by one or all after a question',

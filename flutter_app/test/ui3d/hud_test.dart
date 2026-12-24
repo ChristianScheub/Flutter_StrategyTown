@@ -55,6 +55,14 @@ void main() {
 
   setUp(calls.clear);
 
+  testWidgets('a tap on the middle of End turn ends the round, also while something needs the player', (tester) async {
+    await tester.pumpWidget(hud(Selection.none, needs: 1));
+    await tester.pumpAndSettle();
+    final button = find.ancestor(of: find.text('END TURN'), matching: find.byType(InkWell)).first;
+    await tester.tapAt(tester.getCenter(button));
+    expect(calls, ['end']);
+  });
+
   testWidgets('while the computers play, only the spinner of the end turn button asks for frames', (tester) async {
     await tester.pumpWidget(hud(Selection.none, needs: 1));
     await tester.pumpAndSettle();

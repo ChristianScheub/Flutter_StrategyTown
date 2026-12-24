@@ -6,7 +6,9 @@ import 'package:game_core/game_core.dart';
 import '../auto_harvest/auto_harvest_service.dart';
 import 'research_planner.dart';
 import 'research_settings.dart';
+import 'savings.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// Starts research for the human player at the start of each of their turns
 /// (app only): every free university gets the next technology of the goal.
@@ -26,6 +28,16 @@ class ResearchRunner extends ChangeNotifier {
 
   /// "Stop all" of the hub.
   bool paused = false;
+
+  /// What saving areas above keep from the research (set by the hub).
+  Map<ResourceType, int> Function(GameState state, String me)? held;
+
+  /// The technology the next round would start, for saving up: once a university stands.
+  SavingTarget? savingTarget(GameState state, String me) {
+    if (!_settings.enabled || !state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.university)) return null;
+    final next = ResearchPlanner.ranked(state, me, _settings).firstOrNull;
+    return next == null ? null : SavingTarget(next.tech.nameIn(null), next.tech.cost);
+  }
 
   /// The autopilot conductor starts the turn (see the hub's money order).
   bool deferTurn = false;
@@ -80,7 +92,7 @@ class ResearchRunner extends ChangeNotifier {
     _running = true;
     final lines = <String>[];
     try {
-      final steps = ResearchPlanner.steps(start, playerId, _settings);
+      final steps = ResearchPlanner.steps(start, playerId, _settings, held: held?.call(start, playerId) ?? const {});
       var masteryDone = false;
       for (final (command, why) in steps) {
         if (command is BuyMastery) {

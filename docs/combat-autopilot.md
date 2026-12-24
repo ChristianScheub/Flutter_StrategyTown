@@ -1,6 +1,18 @@
 # Selective combat AI
 
-Open **Autopilot → Selective → Combat AI**. Enable Hard combat tactics once. Combat runs automatically at the start of each of your turns without confirmation. **Run now** is optional for the current turn. Check a unit in the searchable roster to keep it under manual control. The report counts accepted commands, including attacks. You still end the turn.
+Open **Autopilot → Selective → Combat AI** and choose who commands your troops: **Me** (the default), **AI defends** or **AI attacks too**. Both AI choices use the Hard combat tactics, and combat then runs automatically at the start of each of your turns without confirmation. **Run now** is optional for the current turn. Check a unit in the searchable roster to keep it under manual control. The report counts accepted commands, including attacks. You still end the turn.
+
+## AI defends
+
+The same Hard tactics, told to stay at home (`CombatSession.defendOnly`, `AiPlan.defendOnly`). Opponents never have it set, so their play is unchanged.
+
+- The units fight enemies threatening the empire, also just past the border. Threats are measured from home (`AiView.homeThreats`): enemy fighters on the player's land, or within 7 tiles of their buildings or of their civilians on their land. A spy or settler far away does not draw the army out.
+- Cities, buildings and walls are attacked only on the player's own claimed land. That includes walking onto a hostile building (which would capture it), air strikes, sabotage, air drops and units garrisoned in a building abroad.
+- A unit away from home leaves first and fights back only when it cannot move.
+- Loaded boats sail back (round coasts too) and unload at home; loaded transport planes fly home and let their troops out. Paratroopers fight and walk home like other soldiers. Troops on another island stay until the player ships them back.
+- An expendable unit (a missile) is not spent on something abroad.
+- No siege, no march on a campaign target. A city that was lost is not retaken; the round report says so once (`RoundReport.notRetakenNews`).
+- The choice is stored per player in the save sidecar. Old saves with the combat AI on keep attacking.
 
 ## Shared rules
 

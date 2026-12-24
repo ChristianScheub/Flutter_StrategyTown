@@ -82,6 +82,10 @@ final class Territory {
   /// Whether [p] is land of [playerId].
   bool isOwn(String playerId, Position p) => ownerAt(p) == playerId;
 
+  /// Whether the land under [p] is claimed by [playerId], whatever stands on it: a tower somebody else put up on my land is
+  /// still on my land, the centre of another city is not.
+  bool claimedBy(String playerId, Position p) => claimSourceAt(p)?.ownerId == playerId;
+
   /// Calls [visit] with the tile and the owner of every tile that belongs to somebody (the order of the tiles is not specified).
   /// What the map layer draws its borders from.
   void forEachClaimed(void Function(int x, int y, String owner) visit) {

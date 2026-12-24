@@ -103,6 +103,12 @@ extension _ArmyCommand on _GameScreenState {
               final overview = _armyOverview(state);
               void close() => Navigator.of(sheetContext).pop();
               return ArmyOverviewSheet(
+                onEndTurn: state.isCurrentPlayerHuman && !state.isGameOver && !ref.watch(turnRunningProvider)
+                    ? () {
+                        close();
+                        _endTurn(state);
+                      }
+                    : null,
                 ranks: state.isCurrentPlayerHuman ? VeteranRules.armyRanks(state, state.currentPlayerId) : null,
                 onMastery: () {
                   close();
