@@ -155,7 +155,16 @@ class ExploredArea {
     return true;
   }
 
+  /// The lists [see] has looked through, and for whom. A state's lists are replaced, never changed, so the same list again
+  /// holds nothing new.
+  List<Building>? _buildingsSeen;
+  List<Unit>? _unitsSeen;
+  String? _seenFor;
+
   void clear() {
+    _buildingsSeen = null;
+    _unitsSeen = null;
+    _seenFor = null;
     _blocks.clear();
     _count = 0;
     _anchors.clear();
@@ -182,14 +191,23 @@ class ExploredArea {
     }
   }
 
-  /// Adds what [player] sees from where its buildings and units stand now.
+  /// Adds what [player] sees from where its buildings and units stand now. It is asked after every order, so the
+  /// thousands of buildings are not looked through again while only units have moved.
   void see(GameState state, String player) {
-    for (final b in state.buildings) {
-      if (b.ownerID == player) _from(b.position);
+    final samePlayer = player == _seenFor;
+    if (!samePlayer || !identical(state.buildings, _buildingsSeen)) {
+      for (final b in state.buildings) {
+        if (b.ownerID == player) _from(b.position);
+      }
     }
-    for (final u in state.units) {
-      if (u.ownerID == player) _from(u.position);
+    if (!samePlayer || !identical(state.units, _unitsSeen)) {
+      for (final u in state.units) {
+        if (u.ownerID == player) _from(u.position);
+      }
     }
+    _buildingsSeen = state.buildings;
+    _unitsSeen = state.units;
+    _seenFor = player;
   }
 
   /// What has been seen, as the places it was seen from (small enough to save).
