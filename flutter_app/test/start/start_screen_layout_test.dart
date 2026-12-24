@@ -1,0 +1,95 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/screens/start/start_screen.dart';
+import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../auto_harvest/test_world.dart';
+
+/// The start menu on phones, held either way: every entry can be reached.
+void main() {
+  // A screen and what its notch and home bar take away.
+  const landscape = [
+    (Size(640, 360), EdgeInsets.fromLTRB(32, 0, 0, 0)),
+    (Size(640, 360), EdgeInsets.fromLTRB(44, 0, 44, 21)),
+    (Size(844, 390), EdgeInsets.fromLTRB(47, 0, 47, 21)),
+    (Size(932, 430), EdgeInsets.fromLTRB(59, 0, 59, 21)),
+  ];
+  const portrait = [
+    (Size(360, 640), EdgeInsets.fromLTRB(0, 24, 0, 0)),
+    (Size(390, 844), EdgeInsets.fromLTRB(0, 47, 0, 34)),
+  ];
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SaveGameService.exploredToSave = null;
+    SaveGameService.levelSummary = () => 'Very hard';
+  });
+
+  Future<void> show(WidgetTester tester, Size size, EdgeInsets safe, {required bool saved, required double textScale}) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    final padding = FakeViewPadding(left: safe.left, top: safe.top, right: safe.right, bottom: safe.bottom);
+    tester.view.padding = padding;
+    tester.view.viewPadding = padding;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    if (saved) {
+      final game = world(testMap(tiles: [forest(5, 5, 100)]), [unitAt(UnitType.lumberjack, 5, 5, id: 'lj')]);
+      await tester.runAsync(() => SaveGameService.autoSave(game));
+    }
+    await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: StartScreen())));
+    await tester.pumpAndSettle();
+  }
+
+  /// Wholly on the screen, inside the safe area.
+  void expectVisible(WidgetTester tester, String key, Size size, EdgeInsets safe) {
+    final r = tester.getRect(find.byKey(ValueKey(key)));
+    final area = safe.deflateRect(Offset.zero & size).inflate(.01);
+    expect(area.contains(r.topLeft) && area.contains(r.bottomRight), isTrue, reason: '$key at $r is outside $area');
+  }
+
+  for (final (size, safe) in [...landscape, ...portrait]) {
+    for (final saved in [false, true]) {
+      for (final textScale in [1.0, 1.3, 1.6]) {
+        testWidgets('${size.width.toInt()}x${size.height.toInt()} $safe, ${saved ? 'with' : 'without'} a save, text $textScale: every entry can be reached', (tester) async {
+          await show(tester, size, safe, saved: saved, textScale: textScale);
+          expect(tester.takeException(), isNull);
+          // The way on needs no scrolling.
+          expectVisible(tester, saved ? 'continue' : 'campaign', size, safe);
+
+          // Where something lies below, the screen says so.
+          final hint = find.byKey(const ValueKey('scrollHint'));
+          final below = tester.getRect(find.byKey(const ValueKey('how-to-play'))).bottom > size.height - safe.bottom;
+          if (below) expect(hint, findsOneWidget);
+
+          final entries = [
+            saved ? 'continue' : 'campaign',
+            'new-game',
+            if (saved) 'campaign',
+            'scenario-game',
+            if (saved) 'load-game',
+            'how-to-play',
+          ];
+          for (final key in entries) {
+            await tester.ensureVisible(find.byKey(ValueKey(key)));
+            await tester.pumpAndSettle();
+            expectVisible(tester, key, size, safe);
+            expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget, reason: key);
+          }
+        });
+      }
+    }
+  }
+
+  testWidgets('a phone on its side: the title left of the menu', (tester) async {
+    await show(tester, const Size(844, 390), EdgeInsets.zero, saved: false, textScale: 1);
+    final title = tester.getRect(find.text('STRATEGY\nTOWN'));
+    final menu = tester.getRect(find.byKey(const ValueKey('campaign')));
+    expect(title.right, lessThan(menu.left));
+    expect(find.byKey(const ValueKey('scrollHint')), findsNothing);
+  });
+}
